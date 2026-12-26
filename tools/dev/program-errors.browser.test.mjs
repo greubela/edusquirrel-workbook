@@ -49,7 +49,7 @@ describe('a failing run', {concurrency: true}, () => {
     assert.equal(error, `  File "<workbook>", line ${shown.indexOf('main()') + 1}, in <module>\n` +
       `  File "<workbook>", line ${shown.indexOf('my_test()') + 1}, in main\nNameError: name 'my_test' is not defined`);
     const log = await panel.locator('.program-console').textContent();
-    assert.match(log, /koch\(270\.0, 3\)\nTurtle -> forward\(270\.0\)\n {2}File "<workbook>"/, log);
+    assert.match(log, /koch\(270\.0, 3\)\nTurtle -> forward\(270\)\n {2}File "<workbook>"/, log);
     assert.doesNotMatch(log, wrappers);
     assert.deepEqual(errors, []);
   });

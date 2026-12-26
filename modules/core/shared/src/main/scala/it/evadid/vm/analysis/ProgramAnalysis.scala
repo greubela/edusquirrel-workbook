@@ -8,44 +8,48 @@ import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramRun, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramRun, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import upickle.default.ReadWriter
 
 
 /** What can be known about a program without running it dynamically.
   *
-  * Static facts come from the shared BeExpression: the turtle run (from the bounded interpreter, without
-  * side effects), the dependencies it calls without anything defining them and the source
+  * Static facts come from the shared BeExpression: the startup run (`run`, from the bounded interpreter, without
+  * side effects; the one static run of the program from its start, [[ProgramRun.of]]), the dependencies it calls without anything defining them and the source
   * it could not represent, with the located `diagnostics` of a program of one text ([[ReadingDiagnostics]]). Dynamic execution (console output, network access) runs in Pyodide, so the analysis
   * also carries the Python source: Python as written, other languages converted. A `Left` explains why a fact is
   * unavailable. `mains` are the program's main methods ([[mainsOf]]), whose green flags in the editors run them.
   */
 final case class ProgramAnalysis(
     python: Either[String, String],
-    turtle: Either[String, ProgramAnalysis.TurtleRun],
+    run: ProgramRunRecord,
     unknownDependency: Option[BeUnknownDependency],
     unsupportedSource: Seq[String],
     diagnostics: Seq[Diagnostic],
     mains: Vector[MainEntry]
 ) derives ReadWriter {
   /** The commands of a completed run, which graders compare. */
-  def completedCommands: Either[String, Seq[TurtleCommand[Double]]] =
-    turtle.flatMap(run => Either.cond(run.outcome == ExecutionOutcome.Completed, run.commands,
-      s"Turtle execution did not complete: ${run.outcome}."))
+  def completedCommands: Either[String, Seq[TurtleCommand[Double]]] = run.outcome match {
+    case ExecutionOutcome.Completed => Right(run.turtleCommands)
+    case ExecutionOutcome.Unrunnable(reason) => Left(reason)
+    case outcome => Left(s"Turtle execution did not complete: $outcome.")
+  }
 
-  /** A preview may replay an early stop, but cannot represent unsupported or unfinished source. */
-  def drawingRun: Either[String, ProgramAnalysis.TurtleRun] =
-    if unsupportedSource.nonEmpty then Left(s"Unsupported source: ${unsupportedSource.mkString(", ")}") else turtle
+  /** The startup run as a preview replays it, also an early stop; none for a program that cannot run or whose
+    * unsupported or unfinished source it cannot represent.
+    */
+  def drawingRun: Either[String, ProgramRunRecord] = run.outcome match {
+    case _ if unsupportedSource.nonEmpty => Left(s"Unsupported source: ${unsupportedSource.mkString(", ")}")
+    case ExecutionOutcome.Unrunnable(reason) => Left(reason)
+    case _ => Right(run)
+  }
 
   /** The program's completed drawing, refused with the unrepresentable source when there is any. */
   def drawing: Either[String, Seq[TurtleCommand[Double]]] = drawingRun.flatMap(_ => completedCommands)
 }
 
 object ProgramAnalysis {
-  /** The turtle commands the interpreter executed, in order, and how the run ended (possibly early). */
-  final case class TurtleRun(commands: Seq[TurtleCommand[Double]], outcome: ExecutionOutcome) derives ReadWriter
-
   /** The main methods of a Java or Python state ([[ProgrammingStateConverter.mainEntries]]); none for other states and
     * for text that does not parse.
     */
@@ -86,11 +90,8 @@ object ProgramAnalysis {
     // Diagnostics are placed by line and column in a program's one text; several modules have none yet.
     val diagnostics = single.fold(Nil)(only => ReadingDiagnostics.of(only, unknownPaths))
     val python = runnable.python
-    // The startup run Run and graders share ([[ProgramRun.of]]).
-    val turtle = ProgramRun.of(state, ProgramRunRequest(ProgramEntry.Startup(main))) match {
-      case run if run.outcome.isInstanceOf[ExecutionOutcome.Unrunnable] => Left(run.failure.getOrElse(""))
-      case run => Right(TurtleRun(run.turtleCommands, run.outcome))
-    }
-    ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, diagnostics, mainsOf(state))
+    // The startup run that Run and graders share ([[ProgramRun.of]]).
+    val run = ProgramRun.of(state, ProgramRunRequest(ProgramEntry.Startup(main)))
+    ProgramAnalysis(python, run, expression.toOption.flatMap(_.unknownDependency), unsupported, diagnostics, mainsOf(state))
   }
 }

@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.basic.DeferredRendering
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramRun, ProgramRunRequest}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramRunRecord, ProgramRunRequest}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationReader, AnnotationRequest}
@@ -21,13 +21,13 @@ import scala.util.Try
   */
 final case class PreviewRuns(reader: ProgrammingState => AnnotationReader[ProgrammingState]) {
   /** The run `run` of `state`; fails with the reason when the annotation does not complete. */
-  def run(state: ProgrammingState, run: ProgramRunRequest): Future[ProgramRun] =
+  def run(state: ProgrammingState, run: ProgramRunRequest): Future[ProgramRunRecord] =
     reader(state).annotation(AnnotationFormat.ProgramRunFormat, AnnotationRequest.Run(run), force = true)
 
   /** The run `run` of `source`'s state once it has rested ([[DeferredRendering]]), so typing stays responsive. */
   def rendering(source: Signal[ProgrammingState], run: ProgramRunRequest, delay: FiniteDuration = DeferredRendering.defaultDelay)
-    (using ExecutionContext): DeferredRendering[ProgrammingState, ProgramRun] =
-    new DeferredRendering[ProgrammingState, ProgramRun](source, this.run(_, run), delay)
+    (using ExecutionContext): DeferredRendering[ProgrammingState, ProgramRunRecord] =
+    new DeferredRendering[ProgrammingState, ProgramRunRecord](source, this.run(_, run), delay)
 }
 
 object PreviewRuns {
@@ -45,7 +45,7 @@ object PreviewRuns {
   /** A prepared run as previews show it: the run, else the reason it is unavailable (the program cannot run or the
     * annotation failed).
     */
-  def outcome(prepared: Try[ProgramRun]): Either[String, ProgramRun] =
+  def outcome(prepared: Try[ProgramRunRecord]): Either[String, ProgramRunRecord] =
     prepared.toEither.left.map(error => Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
       .flatMap(run => run.outcome match {
         case ExecutionOutcome.Unrunnable(reason) => Left(reason)

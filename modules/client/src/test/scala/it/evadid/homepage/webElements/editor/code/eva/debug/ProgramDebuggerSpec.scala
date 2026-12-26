@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva.debug
 
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramRunRequest}
 
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.*
@@ -13,7 +13,8 @@ import it.evadid.homepage.webElements.editor.code.component.pythoneditor.PythonC
 import it.evadid.homepage.webElements.editor.code.eva.{EvaEditorContext, EvaEditorLabels, EvaEditorTab, EvaTestContext, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgrammingExecutionLabels, RequestedAnnotation}
 import it.evadid.homepage.control.analysis.LocalWorker
-import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramStep, ProgramSteps, StepFrame, StepVariable}
+import it.evadid.vm.execution.python.{ProgramStep, StepFrame, StepVariable}
+import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
@@ -30,20 +31,20 @@ class ProgramDebuggerSpec extends EditorDomSuite {
   private val program = ProgrammingState.fromRaw("def twice(x):\n    return 2 * x\n\ny = twice(3)\nprint(y)\nmissing()\n", Python)
 
   /** The recorded run of `program`: lines 1, 4, 2 (in `twice`), 5 and 6, which fails, then its final state. */
-  private val steps = ProgramSteps(Vector.empty, Vector(
+  private val steps = ProgramRunRecord.Stepped(ProgramRunRequest(recordSteps = true), ExecutionOutcome.Completed, Vector.empty, Vector(
     ProgramStep(1, Vector(StepFrame(None, 1, Vector.empty))),
     ProgramStep(4, Vector(StepFrame(None, 4, Vector.empty))),
     ProgramStep(2, Vector(StepFrame(None, 4, Vector.empty), StepFrame(Some("twice"), 2, Vector(StepVariable("x", "3", parameter = true))))),
     ProgramStep(5, Vector(StepFrame(None, 5, Vector(StepVariable("y", "6")))), Vector(ProgramLogEvent(at, ProgramLogKind.Output, "6\n"))),
     ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6"))))),
-    ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6")))), ended = true)), ProgramEntry.start, ExecutionOutcome.Completed)
+    ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6")))), ended = true)))
 
   /** The recorded steps as Eva receives them, and the requests for them. */
   private final class Recorded {
     val requests: Var[Vector[AnnotationRequest]] = Var(Vector.empty)
-    val annotation: RequestedAnnotation[ProgramSteps] = RequestedAnnotation(
+    val annotation: SteppedRuns = SteppedRuns(RequestedAnnotation(
       Val(Some(AnnotationState.Generated(AnnotationStatus.Failed("NameError: name 'missing' is not defined"), steps, at))),
-      Val(Some(program)), request => requests.update(_ :+ request), () => (), Val(None))
+      Val(Some(program)), request => requests.update(_ :+ request), () => (), Val(None)))
   }
 
   private def label(key: String): String = InteractionEditorTexts(InteractionEditorLabel.ProgramDebugger(key))
@@ -70,7 +71,8 @@ class ProgramDebuggerSpec extends EditorDomSuite {
     def next(): Unit = button(root, InteractionEditorTexts(InteractionEditorLabel.StepNavigator("Next"))).click()
 
     try {
-      assertEquals(recorded.requests.now(), Vector(AnnotationRequest.OfAnswer), "opening it requests the answer's steps")
+      assertEquals(recorded.requests.now(), Vector(AnnotationRequest.Run(recorded.annotation.request)),
+        "opening it requests the answer's stepped run")
       assertEquals(status, label("Next").filledIn(Seq("1")))
       next()
       next()
@@ -111,7 +113,7 @@ class ProgramDebuggerSpec extends EditorDomSuite {
       assert(!shown.isInstanceOf[ProgramDebugger], "the editor first")
       button(root, label("Tab")).click()
       assert(shown.isInstanceOf[ProgramDebugger], "Debug shows the debugger")
-      assertEquals(recorded.requests.now(), Vector(AnnotationRequest.OfAnswer))
+      assertEquals(recorded.requests.now(), Vector(AnnotationRequest.Run(recorded.annotation.request)))
       button(root, InteractionEditorTexts(InteractionEditorLabel.CodeComponentEditor("ModeUml"))).click()
       assert(!shown.isInstanceOf[ProgramDebugger], "a mode tab shows the editor")
       assertEquals(config.now().mode, FractionalEditorMode.Uml)

@@ -3,7 +3,9 @@ package it.evadid.vm.execution.unittest
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.execution.{ProgramEntry, RunnableProgram}
+import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.io.JsonText
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEntry, RunnableProgram}
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import upickle.default.*
 import upickle.implicits.key
@@ -31,7 +33,13 @@ private[evadid] object ProgrammingTestRunner {
       @key("shared_module") sharedModule: Option[HarnessModule],
       @key("collect_drawing") collectDrawing: Boolean,
       @key("check_drawing_recursion") checkDrawingRecursion: Boolean,
-      @key("drawing_owner") drawingOwner: Option[String]) derives ReadWriter
+      @key("drawing_owner") drawingOwner: Option[String],
+      limits: HarnessLimits) derives ReadWriter
+
+  /** The budgets the harness counts down ([[ExecutionLimits]]): executed lines and opcodes, characters written and
+    * turtle commands; a run past one is [[ExecutionOutcome.LimitExceeded]].
+    */
+  private final case class HarnessLimits(steps: Int, output: Int, commands: Int) derives ReadWriter
 
   private object HarnessRequest {
     val contextKey = "_eva_request"
@@ -40,71 +48,95 @@ private[evadid] object ProgrammingTestRunner {
   /** The shared module a test calls into ([[RunnableProgram.SharedModule]]), its functions in order. */
   private final case class HarnessModule(startup: String, functions: Seq[String]) derives ReadWriter
 
-  private val unavailable = Result(BeTestResult.Error("Unit-test execution is unavailable."))
+  /** Why a run produced no verdict: the execution itself failed, so a forced grading runs it again. */
+  private def executionFailed(message: String): Future[Result] = Future.failed(SerializedException(message))
 
-  /** A run that failed, with its reason: the client's serialized error says what went wrong. */
-  private def failedRun(error: Throwable) =
-    Result(BeTestResult.Error(s"Unit-test execution failed: ${Option(error.getMessage).getOrElse(error.getClass.getSimpleName)}"))
-
-  private val invalidResult = Result(BeTestResult.Error("The unit-test service returned an invalid result."))
   private val turtlePrimitivesByCommand = SnapBlockCatalog.Primitives.map(p => p.command -> p).toMap
   private val turtlePrimitives = ujson.Obj.from(SnapBlockCatalog.Primitives.flatMap { primitive =>
     primitive.allPythonNames.map(_ -> ujson.Obj("command" -> primitive.command,
       "arity" -> primitive.arity, "inputs" -> writeJs(primitive.inputKinds.map(_.toString))))
   })
 
+  /** Runs `tests` against `program` within `limits` ([[HarnessLimits]]). The result is the test's verdict
+    * ([[BeTestResult]]); a run that could not reach one (no Python, an invalid test or harness report) fails with the
+    * reason.
+    */
   def execute(program: RunnableProgram.TestModule, tests: String,
       executor: ExecutionClient, observeProgram: Boolean = false, observeInvocation: Boolean = false,
       observeComparison: Boolean = false, collectDrawing: Boolean = false,
-      checkDrawingUsesRecursion: Boolean = false, drawingOwner: Option[String] = None): Future[Result] = {
+      checkDrawingUsesRecursion: Boolean = false, drawingOwner: Option[String] = None,
+      limits: ExecutionLimits = ExecutionLimits.unitTest): Future[Result] = {
     val source = program.source
     if source == null || tests == null || source.length > 32768 || tests.trim.isEmpty || tests.length > 8192 then
-      Future.successful(Result(BeTestResult.Error("The unit-test input is empty or exceeds its limits.")))
+      executionFailed("The unit-test input is empty or exceeds its limits.")
     else {
       val harness = HarnessRequest(source, tests, turtlePrimitives, observeProgram, observeInvocation,
         observeComparison && observeInvocation, program.shared.map(module => HarnessModule(module.startup, module.functions.toSeq.sorted)),
-        collectDrawing, checkDrawingUsesRecursion, drawingOwner)
+        collectDrawing, checkDrawingUsesRecursion, drawingOwner, HarnessLimits(limits.maxSteps, limits.maxOutput, limits.maxCommands))
       val request = WorkerCommands.RunPythonRequest(script, context = Map(HarnessRequest.contextKey -> writeJs(harness)),
         captureStdout = false, captureStderr = false)
       val factory = WorkerCommands.runPython
-      if !Try(factory.isHandledBy(executor, request)).getOrElse(false) then Future.successful(unavailable)
+      if !Try(factory.isHandledBy(executor, request)).getOrElse(false) then executionFailed("Unit-test execution is unavailable.")
       else Try(factory.sendCommandTo(executor, request)).fold(
-        error => Future.successful(failedRun(error)),
-        _.map { reply =>
+        error => executionFailed(failure(error)),
+        _.recoverWith { case NonFatal(error) => Future.failed(SerializedException(failure(error))) }.flatMap { reply =>
           val report = reply.result
-          if report.stdout == "" && report.stderr == "" then
-            decode(report.value, observeProgram, observeInvocation, observeComparison, program, collectDrawing, checkDrawingUsesRecursion, drawingOwner.isDefined)
-          else invalidResult
-        }.recover { case NonFatal(error) => failedRun(error) })
+          Try(require(report.stdout == "" && report.stderr == "")).flatMap(_ => Try(JsonText.read[HarnessReport](report.value) -> report.value.obj.keySet.toSet))
+            .flatMap(decode(_, _, observeProgram, observeInvocation, observeComparison, program, collectDrawing, checkDrawingUsesRecursion, drawingOwner.isDefined))
+            .fold({
+              case reason: SerializedException => Future.failed(reason)
+              case _ => executionFailed("The unit-test service returned an invalid result.")
+            }, Future.successful)
+        })
     }
   }
 
-  private def decode(value: ujson.Value, observeProgram: Boolean, observeInvocation: Boolean, observeComparison: Boolean,
-      program: RunnableProgram.TestModule, collectDrawing: Boolean, checkDrawingUsesRecursion: Boolean, checkOwner: Boolean): Result = Try {
-    require(value != null)
-    val drawingExpected = collectDrawing && value("status").str == "passed"
-    require(value.obj.contains("drawing") == drawingExpected)
-    require(value.obj.contains("drawingWithoutRecursion") == (drawingExpected && checkDrawingUsesRecursion))
-    require(value.obj.contains("drawingOwnerRanges") == (drawingExpected && checkOwner))
-    val keys = value.obj.keySet.toSet -- Set("testInvocation", "drawing", "drawingWithoutRecursion", "drawingOwnerRanges")
-    require(keys == Set("status", "reason") || observeProgram && keys == Set("status", "reason", "programObservation"))
-    val status = value("status").str
-    val reason = value("reason").str
-    val result = (status, reason) match {
-      case ("passed", "") => BeTestResult.Passed
-      case ("failed", "assertion" | "student-syntax" | "student-runtime") => BeTestResult.Failed
-      case ("error", "invalid-tests") => BeTestResult.Error("The unit-test definition is invalid.")
-      case ("error", "execution-limit") => BeTestResult.Error("The unit-test execution exceeded its limits.")
-      case ("error", "test-runtime") => BeTestResult.Error("The unit tests could not be evaluated.")
-      case ("error", "program-execution" | "java-execution") => BeTestResult.Error("The program invocation did not complete.")
-      case _ => throw IllegalArgumentException("Invalid unit-test result.")
+  private def failure(error: Throwable): String =
+    s"Unit-test execution failed: ${Option(error.getMessage).getOrElse(error.getClass.getSimpleName)}"
+
+  /** What the harness script reports ([[script]]): the status and reason of the run, and what it observed. */
+  private final case class HarnessReport(status: String, reason: String, programObservation: ujson.Value = ujson.Null,
+      testInvocation: ujson.Value = ujson.Null, drawing: ujson.Value = ujson.Null,
+      drawingWithoutRecursion: ujson.Value = ujson.Null, drawingOwnerRanges: ujson.Value = ujson.Null) derives ReadWriter
+
+  /** The verdict of a run that reported `status` and `reason` (decision D6): a failed assertion, or the program's own
+    * outcome (it could not be read, raised an error, or exceeded its limits); `None` where the run reached no verdict.
+    */
+  private def verdict(status: String, reason: String): Option[BeTestResult] = (status, reason) match {
+    case ("passed", "") => Some(BeTestResult.Passed)
+    case ("failed", "assertion") => Some(BeTestResult.Failed(TestFailure.Assertion))
+    case ("failed", "student-syntax") => Some(BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable("The program cannot be read."))))
+    case ("failed", "student-runtime") => Some(BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Failed("The program raised an error."))))
+    case ("error", "execution-limit") => Some(BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.LimitExceeded)))
+    case ("error", "program-execution" | "java-execution") =>
+      Some(BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable("The program cannot be started as the test calls it."))))
+    case _ => None
+  }
+
+  private def decode(report: HarnessReport, fields: Set[String], observeProgram: Boolean, observeInvocation: Boolean, observeComparison: Boolean,
+      program: RunnableProgram.TestModule, collectDrawing: Boolean, checkDrawingUsesRecursion: Boolean, checkOwner: Boolean): Try[Result] = Try {
+    val status = report.status
+    val reason = report.reason
+    val result = verdict(status, reason) match {
+      case Some(found) => found
+      case None => (status, reason) match {
+        case ("error", "invalid-tests") => throw SerializedException("The unit-test definition is invalid.")
+        case ("error", "test-runtime") => throw SerializedException("The unit tests could not be evaluated.")
+        case _ => throw IllegalArgumentException("Invalid unit-test result.")
+      }
     }
-    val observation = value.obj.get("programObservation").filter(_ != ujson.Null).map { report =>
+    val drawingExpected = collectDrawing && status == "passed"
+    require(fields("drawing") == drawingExpected)
+    require(fields("drawingWithoutRecursion") == (drawingExpected && checkDrawingUsesRecursion))
+    require(fields("drawingOwnerRanges") == (drawingExpected && checkOwner))
+    val observed = fields -- Set("testInvocation", "drawing", "drawingWithoutRecursion", "drawingOwnerRanges")
+    require(observed == Set("status", "reason") || observeProgram && observed == Set("status", "reason", "programObservation"))
+    val observation = Option(report.programObservation).filter(_ != ujson.Null).map { found =>
       require(status == "passed" || status == "failed" && reason == "assertion")
-      require(report.obj.keySet.toSet == Set("commandCount", "commands"))
-      val count = report("commandCount").num
+      require(found.obj.keySet.toSet == Set("commandCount", "commands"))
+      val count = found("commandCount").num
       require(count.isValidInt)
-      val rows = report("commands").arr
+      val rows = found("commands").arr
       require(rows.size <= ProgrammingTestProgramObservation.PrefixLength)
       val commands = rows.toList.map { row =>
         require(row.arr.nonEmpty)
@@ -115,7 +147,7 @@ private[evadid] object ProgrammingTestRunner {
       ProgrammingTestProgramObservation(count.toInt, commands)
     }
     val invocation = Option.when(observeInvocation && (drawingExpected || status == "failed" && reason == "assertion")) {
-      value.obj.get("testInvocation").flatMap(ProgrammingTestInvocation.fromReport(_, observeComparison)).filter { invocation =>
+      Option(report.testInvocation).filter(_ != ujson.Null).flatMap(ProgrammingTestInvocation.fromReport(_, observeComparison)).filter { invocation =>
         invocation.entry match {
           case ProgramEntry.Call(function, _) => program.shared.exists(_.functions(function.name))
           case _: ProgramEntry.Startup => true
@@ -123,9 +155,9 @@ private[evadid] object ProgrammingTestRunner {
       }
     }.flatten
 
-    def drawing(rows: ujson.Value): List[TurtleCommand[Double]] = {
-      require(rows.arr.size <= ProgrammingTestProgramObservation.MaxCommands)
-      rows.arr.toList.map { row =>
+    def drawing(rows: Seq[ujson.Value]): List[TurtleCommand[Double]] = {
+      require(rows.size <= ProgrammingTestProgramObservation.MaxCommands)
+      rows.toList.map { row =>
         val values = row.arr.toList
         val name = values.head.str
         val inputs = values.tail
@@ -144,31 +176,26 @@ private[evadid] object ProgrammingTestRunner {
       }
     }
 
-    val drawn = value.obj.get("drawing").map(drawing)
-    val ranges = value.obj.get("drawingOwnerRanges").toList.flatMap { data =>
-      require(data.arr.size <= ProgrammingTestProgramObservation.MaxCommands)
-      val count = drawn.fold(0)(_.size)
-      val intervals = data.arr.toList.map { row =>
-        require(row.arr.size == 2 && row.arr.forall(_.num.isValidInt))
-        val (start, end) = (row(0).num.toInt, row(1).num.toInt)
-        require(0 <= start && start <= end && end <= count)
-        (start, end)
-      }
-      require(intervals.zip(intervals.drop(1)).forall((first, second) => first._2 <= second._1))
-      intervals
-    }
+    val drawn = Option(report.drawing).filter(_ != ujson.Null).map(rows => drawing(rows.arr.toSeq))
+    val ranges = Option(report.drawingOwnerRanges).filter(_ != ujson.Null).toList.flatMap(_.arr.toList.map { row =>
+      require(row.arr.size == 2 && row.arr.forall(_.num.isValidInt))
+      (row(0).num.toInt, row(1).num.toInt)
+    })
+    require(ranges.size <= ProgrammingTestProgramObservation.MaxCommands)
+    require(ranges.forall((start, end) => 0 <= start && start <= end && end <= drawn.fold(0)(_.size)))
+    require(ranges.zip(ranges.drop(1)).forall((first, second) => first._2 <= second._1))
     Result(result, observation, invocation, drawn,
-      value.obj.get("drawingWithoutRecursion").filterNot(_ == ujson.Null).map(drawing), ranges)
-  }.getOrElse(invalidResult)
+      Option(report.drawingWithoutRecursion).filter(_ != ujson.Null).map(rows => drawing(rows.arr.toSeq)), ranges)
+  }
 
   private val script =
-    """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None):
+    """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None, limits=None):
     import ast
     import math
     import sys
 
     runs = 2 if check_drawing_recursion else 1
-    budget = [250000 * runs, 4096 * runs, 10000]
+    budget = [limits["steps"] * runs, limits["output"] * runs, limits["commands"]]
     shared = isinstance(shared_module, dict)
     observed = [None]
     observation_allowed = [True]

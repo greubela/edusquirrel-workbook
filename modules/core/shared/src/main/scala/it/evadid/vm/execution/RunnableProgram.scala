@@ -9,6 +9,7 @@ import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
 
+import java.time.Instant
 import scala.util.control.NonFatal
 
 /** A program prepared to run from `entry`, for every engine: the one place that decides what runs. A startup run starts
@@ -26,6 +27,15 @@ import scala.util.control.NonFatal
 final case class RunnableProgram private(state: ProgrammingState, entry: ProgramEntry, main: Option[StructurePath]) {
   /** The request `request` as a run of this program records it, with the resolved [[entry]]. */
   def request(request: ProgramRunRequest): ProgramRunRequest = request.copy(entry = entry)
+
+  /** What a run's log starts with, logged `at`: with several main methods (Java classes holding a `main`), a warning
+    * naming the one that ran.
+    */
+  def startNotes(at: Instant): Vector[ProgramLogEvent] = (ProgramAnalysis.mainsOf(state), entry) match {
+    case (mains, ProgramEntry.Startup(Some(ran))) if mains.size > 1 => Vector(ProgramLogEvent(at, ProgramLogEntry.Warning(
+      s"Several main methods were found (in ${mains.map(_.owner.label).mkString(", ")}); only ${StructurePath(ran.definitions.dropRight(1)).label}.main was run.\n")))
+    case _ => Vector.empty
+  }
 
   /** The program's one text, if it has exactly one. */
   private def single: Option[ProgrammingStateTextBased.SingleModule] = state match {

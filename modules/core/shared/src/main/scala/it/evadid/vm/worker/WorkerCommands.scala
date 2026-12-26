@@ -5,7 +5,8 @@ import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.analysis.FlowchartGutter
 import it.evadid.vm.state.snap.SnapScalaModel
-import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, PythonConsoleProgram, PythonTurtleCalls}
+import it.evadid.vm.execution.python.{PythonConsoleProgram, PythonTurtleCalls}
+import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind}
 import upickle.default.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.analysis.ProgramAnalysis
@@ -53,15 +54,16 @@ object WorkerCommands {
     }
   }
 
-  /** A program to run in Pyodide as `run` asks, with traced turtle calls, recording each line it runs up to `steps`
-    * steps when given ([[PythonConsoleProgram.wrap]]).
+  /** A program to run in Pyodide as `run` asks, with traced turtle calls, recording each line it runs up to its limit
+    * when the request records steps ([[PythonConsoleProgram.wrap]]).
     */
-  case class RunProgramRequest(state: ProgrammingState, run: ProgramRunRequest, steps: Option[Int] = None) derives ReadWriter {
+  case class RunProgramRequest(state: ProgrammingState, run: ProgramRunRequest) derives ReadWriter {
     /** The Python job that runs it: the program prepared from `run`'s entry ([[RunnableProgram.python]]), or why it
       * cannot run.
       */
     def python: Either[String, RunPythonRequest] = RunnableProgram.of(state, run.entry).python
-      .map(code => RunPythonRequest(code, turtleCalls = PythonTurtleCalls.Traced, steps = steps))
+      .map(code => RunPythonRequest(code, turtleCalls = PythonTurtleCalls.Traced,
+        steps = Option.when(run.recordSteps)(run.limits.maxRecordedSteps)))
   }
 
   /** How a [[RunProgramRequest]] ran: it could not start, or it ran with `log`; a program's error fails the command. */

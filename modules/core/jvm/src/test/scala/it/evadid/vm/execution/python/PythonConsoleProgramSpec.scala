@@ -23,6 +23,7 @@ class Out(io.TextIOBase):
 sys.stdout = Out()
 console = types.ModuleType("${PythonConsoleProgram.traceModule}")
 console.call = lambda receiver, call: log.append("call " + (receiver + " -> " + call if receiver else call))
+console.module = lambda call: log.append("module " + call)
 sys.modules["${PythonConsoleProgram.traceModule}"] = console
 try:
 $program
@@ -40,7 +41,8 @@ sys.__stdout__.write("\\n".join(line.replace("\\n", "\\\\n") for line in log))
     } finally Files.deleteIfExists(script)
   }
 
-  test("calls of the program's own functions, methods and constructors are logged in order with their arguments") {
+  test("calls of the program's own functions, methods and constructors are logged in order with their arguments; module calls as their recorded call") {
+    val forward = """module {"call": "forward", "numbers": [100.0], "texts": []}"""
     val log = run(
       """import turtle
         |class Box:
@@ -71,11 +73,13 @@ sys.__stdout__.write("\\n".join(line.replace("\\n", "\\\\n") for line in log))
         |""".stripMargin)
     assertEquals(log, Seq(
       "out start", "out \\n",
-      "call square(100)", "call Turtle -> forward(100)", "call Turtle -> forward(100)",
+      "call square(100)", forward, forward,
       "call Box(2)", "call Box -> grow(3, True)",
       "call Box -> unit()", "call Box(1)",
       "call countdown(2)", "call countdown(1)", "call countdown(0)",
       "out end", "out \\n"))
+    assertEquals(PythonModuleStubs.entry(forward.stripPrefix("module ")).kind, it.evadid.vm.execution.ProgramLogKind.Call)
+    assertEquals(PythonModuleStubs.entry(forward.stripPrefix("module ")).message, "Turtle -> forward(100)")
   }
 
   test("generators, special methods other than constructors, and the wrapper's own helpers are not logged") {
@@ -111,6 +115,7 @@ sys.__stdout__.write("\\n".join(line.replace("\\n", "\\\\n") for line in log))
         s"""import sys, types
 console = types.ModuleType("${PythonConsoleProgram.traceModule}")
 console.call = lambda receiver, call: None
+console.module = lambda call: None
 sys.modules["${PythonConsoleProgram.traceModule}"] = console
 $program""")
       val process = new ProcessBuilder("python3", "-I", script.toString).start()

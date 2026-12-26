@@ -24,7 +24,8 @@ import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.conversion.{Consequence, ConversionChange}
 import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer, PipelineStepId, StructurePath}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonTurtleCalls}
+import it.evadid.vm.execution.python.PythonTurtleCalls
+import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
@@ -36,7 +37,7 @@ import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.{ProgramTraceAnnotator, PyodideTraceAnnotator}
 import it.evadid.workbook.session.user.ProgramRunner
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
-import it.evadid.vm.execution.ProgramRun
+import it.evadid.vm.execution.ProgramLog
 import it.evadid.vm.state.*
 import it.evadid.workbook.model.{InteractionInfo, InteractionScope}
 import it.evadid.workbook.sync.{SyncConnection, UpdateImportance, UsageContext}
@@ -63,7 +64,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   /** One programming exercise starting at `program`; `python` stands in for Pyodide and may report parts. */
   private final class Fixture(program: ProgrammingState,
       python: (RunPythonRequest, ExecutionProgress) => Future[RunPythonResult] = (request, _) => console(request),
-      own: List[WorkbookInteractionAnnotator[ProgrammingState, ?]] = List(PyodideTraceAnnotator())) {
+      own: List[WorkbookInteractionAnnotator[ProgrammingState, ?]] = List(PyodideTraceAnnotator()),
+      workerTimeout: Option[FiniteDuration] = None) {
     val requests = State(Vector.empty[RunPythonRequest])
     private val executor = ExecutionClient(Seq(
       WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
@@ -81,7 +83,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       def futureExecutionContext: ExecutionContext = queue
 
       override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = {
-        val worker = runWorkers(timeout.toMillis.toDouble)
+        // A worker stops at the run's time limit, or sooner where the test says so.
+        val worker = runWorkers(workerTimeout.getOrElse(timeout).toMillis.toDouble)
         Some(IsolatedExecution(worker, () => worker.close()))
       }
     }
@@ -172,7 +175,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   test("Run runs the kind of run the setting chooses, each recording its own trace; the console shows only the chosen kind's, without tabs") {
     val program = ProgrammingState.fromRaw("print(\"hello\")\nforward(10)\n", Python, KnownDependencies.libraries)
-    val fixture = Fixture(program, own = ProgramTraceAnnotator.all())
+    val fixture = Fixture(program, own = ProgramTraceAnnotator.all)
     val panel = fixture.panel()
     val close = mount(panel)
     eventually(!run(panel.ref).disabled, "the worker analysed the program").flatMap { _ =>
@@ -230,7 +233,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val fixture = Fixture(ProgrammingState.fromRaw("while True:\n    print('tick')\n", Python), (_, progress) => {
       progress.send(Seq(entry(ProgramLogKind.Output, "tick\n")))
       Promise[RunPythonResult]().future
-    }, List(PyodideTraceAnnotator(200.millis)))
+    }, workerTimeout = Some(200.millis))
     val panel = fixture.panel()
     val close = mount(panel)
     eventually(!run(panel.ref).disabled, "analysed").flatMap { _ =>
@@ -238,7 +241,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       eventually(panel.ref.querySelector(".program-console__error") != null, panel.ref.textContent)
     }.map { _ =>
       assert(log(panel.ref).startsWith("tick\n"), log(panel.ref))
-      assertEquals(panel.ref.querySelector(".program-console__error").textContent, ProgramTraceAnnotator.timedOut(200.millis))
+      assertEquals(panel.ref.querySelector(".program-console__error").textContent, ProgramTraceAnnotator.timedOut(200.millis), "the worker stopped at its own limit")
       assert(fixture.runWorkers.created.forall(_.terminated), "the endless loop's worker is terminated")
       assert(!run(panel.ref).disabled, "the program can run again")
     }.andThen(_ => close())
@@ -430,13 +433,14 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   test("console lines: calls end the line before them, omitted entries are marked, a failure follows the entries") {
     import ProgrammingExecutionPanel.{Line, lines}
-    val trace = ProgramTrace(Vector(entry(ProgramLogKind.Output, "a"), entry(ProgramLogKind.Call, "Turtle -> left(90)"),
-      entry(ProgramLogKind.Call, "Turtle -> forward(1)"), entry(ProgramLogKind.Error, "warning\n"), entry(ProgramLogKind.Output, "b")), 7, ProgramEntry.start, ExecutionOutcome.Completed)
+    val trace = ProgramRunRecord.Console(ProgramRunRequest(), ExecutionOutcome.Completed, ProgramLog(Vector(entry(ProgramLogKind.Output, "a"),
+      entry(ProgramLogKind.Call, "Turtle -> left(90)"), entry(ProgramLogKind.Call, "Turtle -> forward(1)"), entry(ProgramLogKind.Error, "warning\n"),
+      entry(ProgramLogKind.Output, "b")), 7))
     assertEquals(lines(Some(AnnotationState.Generated(AnnotationStatus.Failed("boom"), trace, Instant.EPOCH))), Vector(
       Line(-1, ProgramLogKind.Call, "…\n"), Line(7, ProgramLogKind.Output, "a"), Line(8, ProgramLogKind.Call, "\nTurtle -> left(90)\n"),
       Line(9, ProgramLogKind.Call, "Turtle -> forward(1)\n"), Line(10, ProgramLogKind.Error, "warning\n"),
       Line(11, ProgramLogKind.Output, "b"), Line(12, ProgramLogKind.Error, "\nboom")))
-    assertEquals(lines(Some(AnnotationState.Running(ProgramTrace.of(Seq(entry(ProgramLogKind.Output, "x\n"))), Instant.EPOCH))),
+    assertEquals(lines(Some(AnnotationState.Running(ProgramRunRecord.of(ProgramRunRequest(), Seq(entry(ProgramLogKind.Output, "x\n"))), Instant.EPOCH))),
       Vector(Line(0, ProgramLogKind.Output, "x\n")))
     assertEquals(lines(Some(AnnotationState.Requested(Instant.EPOCH))), Vector.empty)
     assertEquals(lines(None), Vector.empty)
@@ -446,13 +450,13 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     import ProgrammingExecutionPanel.{Line, lines}
     val failed = AnnotationStatus.Failed("  File \"<workbook>\", line 9, in main\n  File \"<workbook>\", line 5, in _eva_not_supported\n" +
       "EvaNotSupported: int y = = ;")
-    assertEquals(lines(Some(AnnotationState.Generated(failed, ProgramTrace.of(Seq(entry(ProgramLogKind.Output, "a\n"))), Instant.EPOCH)),
+    assertEquals(lines(Some(AnnotationState.Generated(failed, ProgramRunRecord.of(ProgramRunRequest(), Seq(entry(ProgramLogKind.Output, "a\n"))), Instant.EPOCH)),
       "Stopped at: _"), Vector(Line(0, ProgramLogKind.Output, "a\n"), Line(1, ProgramLogKind.Error, "Stopped at: int y = = ;")))
     // The static run's stop reads the same.
     assertEquals(lines(Some(AnnotationState.Generated(AnnotationStatus.Failed("This part of the program cannot run: int y = = ;"),
-      ProgramTrace.empty, Instant.EPOCH)), "Stopped at: _"), Vector(Line(0, ProgramLogKind.Error, "Stopped at: int y = = ;")))
+      ProgramRunRecord.empty(ProgramRunRequest()), Instant.EPOCH)), "Stopped at: _"), Vector(Line(0, ProgramLogKind.Error, "Stopped at: int y = = ;")))
     // Other errors stay as written.
-    assertEquals(lines(Some(AnnotationState.Generated(AnnotationStatus.Failed("NameError: x"), ProgramTrace.empty, Instant.EPOCH)),
+    assertEquals(lines(Some(AnnotationState.Generated(AnnotationStatus.Failed("NameError: x"), ProgramRunRecord.empty(ProgramRunRequest()), Instant.EPOCH)),
       "Stopped at: _"), Vector(Line(0, ProgramLogKind.Error, "NameError: x")))
   }
 }

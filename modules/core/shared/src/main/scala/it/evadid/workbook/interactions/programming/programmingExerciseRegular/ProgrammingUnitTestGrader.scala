@@ -82,16 +82,20 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
     contextInformation.languageTexts.fold(graded)(texts => graded.flatMap(described(_, texts)))
   }
 
-  /** Runs [[test]] on `state` with `executor` and grades it, without recording the run. */
+  /** Runs [[test]] on `state` with `executor` and grades it, without recording the run; a run that reached no verdict
+    * grades as [[GradingStatus.TestError]].
+    */
   def gradeState(state: ProgrammingState, executor: ExecutionClient): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
-    test.run(state, executor).map(gradeResult(state, _))
+    test.run(state, executor).map(gradeResult(state, _)).recover { case NonFatal(error) =>
+      GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state,
+        GradingStatus.TestError(SerializedException(Option(error.getMessage).getOrElse(error.toString))), None, None, Instant.now())
+    }
 
   /** The grading of `result`, a run of [[test]] on `state`. */
   private def gradeResult(state: ProgrammingState, result: ProgrammingTestRunner.Result): GradingResult[ProgrammingState, AdditionalProgrammingTestInfo] = {
     val status = result.result match {
       case BeTestResult.Passed => drawingTest.fold[GradingStatus](GradingStatus.Correct)(_.grade(result))
-      case BeTestResult.Failed => GradingStatus.Incorrect
-      case BeTestResult.Error(message) => GradingStatus.TestError(SerializedException(message))
+      case BeTestResult.Failed(_) => GradingStatus.Incorrect
     }
     val invocation = result.testInvocation.filter(_ => publishInvocationArguments && !status.isCorrect && importance != GradingImportance.HIDDEN_TEST)
     val info = Option.when(result.programObservation.nonEmpty || invocation.nonEmpty)(
