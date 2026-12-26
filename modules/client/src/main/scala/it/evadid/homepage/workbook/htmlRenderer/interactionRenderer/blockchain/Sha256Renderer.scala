@@ -14,17 +14,21 @@ import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRende
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.core.util.crypto.Sha256
-import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.homepage.webElements.editor.commits.TextDraft
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 case object Sha256Renderer extends LineBasedRenderingFactory[Sha256Interaction] {
   override protected def createRendering(fullInfo: FullInfo, e: Sha256Interaction): AtomarLineRendering = {
-    val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
+    // Each text is a draft of its part of the answer; the hashes and their difference follow what is typed.
+    def draftOf(first: Boolean): TextDraft = TextDraft.ofAnswer(fullInfo.interactions, e, a => if first then a.first else a.second,
+      (a, typed) => if first then a.copy(first = typed) else a.copy(second = typed))
+    val drafts = Map(true -> draftOf(true), false -> draftOf(false))
+    val typed: Signal[Sha256Answer] = drafts(true).text.combineWith(drafts(false).text).map(Sha256Answer(_, _))
 
     def textField(first: Boolean): Element = label(
       span(text <-- fullInfo.signals.textSignal(BlockchainWorkbook(if first then "firstInput" else "secondInput"))),
-      textArea(maxLength := Sha256Interaction.maxTextLength,
-        controlled(value <-- state.signal.map(a => if first then a.first else a.second),
-          onInput.mapToValue --> (value => state.update(a => if first then a.copy(first = value) else a.copy(second = value))))))
+      drafts(first).withUncommittedMark(textArea(maxLength := Sha256Interaction.maxTextLength, drafts(first).binders),
+        fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted"))))
 
     val compare = e.task == CompareSha256()
     val zeros = e.task match {
@@ -38,11 +42,11 @@ case object Sha256Renderer extends LineBasedRenderingFactory[Sha256Interaction] 
         AnswerReset.of(fullInfo.interactions, e).button(fullInfo.signals.textSignal(BlockchainWorkbook("reset")))),
       div(cls := "hash-results sha256-results", table(
         caption(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("shaResults"))),
-        tbody(children <-- state.signal.map(answer => e.hashes(answer).zipWithIndex.map { (hash, i) =>
+        tbody(children <-- typed.map(answer => e.hashes(answer).zipWithIndex.map { (hash, i) =>
           tr(th(text <-- fullInfo.signals.textSignal(BlockchainWorkbook(if i == 0 then "firstInput" else "secondInput"))), td(code(hash)))
         })))),
       Option.when(compare)(p(cls := "sha256-difference", role := "status", aria.live := "polite",
-        text <-- state.signal.map(a => Sha256.differingBits(a.first, a.second)).combineWith(fullInfo.signals.textSignal(BlockchainWorkbook("shaDifference")))
+        text <-- typed.map(a => Sha256.differingBits(a.first, a.second)).combineWith(fullInfo.signals.textSignal(BlockchainWorkbook("shaDifference")))
           .map((count, template) => template.filledIn(Seq(count.toString))))),
       // The prefix task's verdict is its grader's, shown in the shared feedback panel below.
       Option.when(compare)(p(cls := "hash-feedback", role := "status", aria.live := "polite", text <-- fullInfo.signals.textSignal(BlockchainWorkbook("shaComparisonSaved"))))

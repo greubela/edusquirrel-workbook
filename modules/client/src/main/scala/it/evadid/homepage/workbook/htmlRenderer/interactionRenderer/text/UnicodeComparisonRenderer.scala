@@ -14,22 +14,26 @@ import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRende
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.text.*
 import it.evadid.workbook.interactions.text.UnicodeText
-import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.homepage.webElements.editor.commits.TextDraft
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 case object UnicodeComparisonRenderer extends LineBasedRenderingFactory[UnicodeComparisonInteraction] {
   override protected def createRendering(fullInfo: FullInfo, e: UnicodeComparisonInteraction): AtomarLineRendering = {
-    val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
+    // Each text is a draft of its part of the answer; the tables and the comparison follow what is typed.
+    def draftOf(first: Boolean): TextDraft = TextDraft.ofAnswer(fullInfo.interactions, e, a => if first then a.first else a.second,
+      (a, typed) => if first then a.copy(first = typed) else a.copy(second = typed))
+    val drafts = Map(true -> draftOf(true), false -> draftOf(false))
+    val typed: Signal[UnicodeComparisonAnswer] = drafts(true).text.combineWith(drafts(false).text).map(UnicodeComparisonAnswer(_, _))
 
     def inputField(first: Boolean): Element = label(
       span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(if first then "unicodeFirst" else "unicodeSecond"))),
-      textArea(maxLength := UnicodeComparisonInteraction.maxTextLength,
-        controlled(value <-- state.signal.map(a => if first then a.first else a.second),
-          onInput.mapToValue --> (value => state.update(a => if first then a.copy(first = value) else a.copy(second = value))))))
+      drafts(first).withUncommittedMark(textArea(maxLength := UnicodeComparisonInteraction.maxTextLength, drafts(first).binders),
+        fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted"))))
 
     def codeTable(first: Boolean): Element = table(
       caption(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(if first then "unicodeFirst" else "unicodeSecond"))),
       thead(tr(List("unicodePosition", "unicodeGlyph", "unicodeHex", "unicodeDecimal", "unicodeValidity").map(key => th(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(key)))))),
-      tbody(children <-- state.signal.map { answer =>
+      tbody(children <-- typed.map { answer =>
         UnicodeText.characters(if first then answer.first else answer.second).map { character =>
           tr(td(character.position.toString), td(code(character.glyph)), td(code(character.hexadecimal)), td(character.codePoint.toString),
             td(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(if character.wellFormed then "unicodeScalar" else "unicodeUnpaired"))),
@@ -43,7 +47,7 @@ case object UnicodeComparisonRenderer extends LineBasedRenderingFactory[UnicodeC
       div(cls := "unicode-controls", inputField(true), inputField(false),
         AnswerReset.of(fullInfo.interactions, e).button(fullInfo.signals.textSignal(DigitalWorkbooks("unicodeReset")))),
       p(cls := "unicode-status", role := "status", aria.live := "polite",
-        text <-- LabelSelection(state.signal, Seq("unicodeEqual", "unicodeDifferent"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))(a =>
+        text <-- LabelSelection(typed, Seq("unicodeEqual", "unicodeDifferent"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))(a =>
           Some(if a.first == a.second then "unicodeEqual" else "unicodeDifferent"))),
       div(cls := "unicode-tables", codeTable(true), codeTable(false)))
     AtomarLineRendering.basicLine(fullInfo, e, dom)
