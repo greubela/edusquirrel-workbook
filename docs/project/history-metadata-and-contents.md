@@ -1,19 +1,75 @@
-# To-do: history metadata in memory, contents only where needed
+# History metadata in memory, contents only where needed
 
-Status: **wanted**, design not started.
+Status: **design**, decisions recorded below; implementation not started.
 
-Every history is held in memory with the full content of all its events. Programming states can grow large and change
-often, so long editing makes these histories heavy. Wanted: all event metadata
-([`EventMetadata`](../../modules/core/shared/src/main/scala/it/evadid/workbook/history/events/EventMetadata.scala),
-already used by synchronization) stays in memory; contents only for a selection, e.g. always the latest answer with
-its feedback, everything of the current section and everything not yet confirmed by a store.
+Every history is held in memory with the full content of all its events. Programming states grow large and change
+often: a programming exercise with 2000 stored versions of a 300-line program (33 MB of event text) adds about 37 MB of
+heap and about 1 s of blocked main thread to a reload of the PRIMM Python workbook (optimized build, local account).
+Wanted: all event metadata stays in memory; contents only where they are needed.
 
-Starting points for the design:
+## What exists
 
-- The current answer is always held and read through `State` and derived signals, so it stays synchronous.
-- Value comparisons over older answers (`FeedbackControl`, the history cleanup, `EventSyncStrategy`) need only the
-  answer's state reference, which the metadata could carry.
-- Reading older contents is needed only on demand and can be asynchronous: answer navigation (the target of back and
-  forward), `GradingEvidence` (graders that see all given answers), submissions and exports (load everything first).
-- Contents would be cached through `EvaDataCache`, not a custom cache.
-- Measure first with a long programming history: memory and startup time.
+- [`EventMetadata`](../../modules/core/shared/src/main/scala/it/evadid/workbook/history/events/EventMetadata.scala)
+  (ID, time, kind, importance) orders answers and picks the latest without contents.
+- Servers answer listings with the latest answer and its feedback in full and the other events as metadata
+  (`HistoryInformation.answer`); [`RemoteHistoryCache`](../../modules/core/shared/src/main/scala/it/evadid/workbook/sync/remote/RemoteHistoryCache.scala)
+  keeps them per destination (`DestinationKnowledge.known`) and derives `RemoteOnly` events.
+- But `RemoteHistoryCache.loadDetails` then loads every `RemoteOnly` content, and
+  [`LocalIndexedDbEventStore`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/syncDestination/LocalIndexedDbEventStore.scala)
+  answers everything in full (`inFull = true`), so after a reload every history is complete in memory.
+
+## Rules
+
+1. **A history holds a subset; the entry knows every event by metadata (D1).** `InteractionHistory` stays "the events
+   held locally". What is known but not held is metadata in the entry's `CacheState`. Rules over all answers (the
+   latest answer, navigation steps) read metadata; rules over contents read the held events.
+2. **One holding policy, in core.** Held in full: the latest answer with its feedback; every event no store has
+   confirmed yet; the whole history of the exercises in view. The client tells the controller which exercises are in
+   view (those of the current section); core decides what that means for each history.
+3. **Load and release by the policy.** `loadDetails` loads only what the policy asks for. Leaving the view releases
+   confirmed contents the policy no longer needs. `CacheState` distinguishes *released* events (still known, content
+   loadable) from *discarded* ones (dropped by the cleanup, never asked for again).
+4. **Compare answers by reference (D2).** Each answer event's metadata carries its state reference (fingerprint). The
+   feedback lookup (`FeedbackControl`), the cleanup (`InteractionHistory.retained`) and `EventSyncStrategy` compare
+   references instead of values, so they need no released content.
+5. **Asynchronous only where old contents are read.** Answer navigation loads its target before recording the
+   restoration (`InteractionController.navigate`); graders that see all given answers (`GradingEvidence`) and
+   submissions and exports load what they need first. The current answer stays synchronous, read through `State` and
+   derived signals.
+6. **The local store lists like a server.** It answers listings with the latest answer and its feedback in full and
+   the rest as metadata, and details by ID, by `HistoryInformation.answer` (one rule for all destinations). A row stores
+   its metadata in its own fields (event ID, timestamp, kind, importance, state reference) next to the unchanged event
+   text, so listing decodes no event.
+7. **No answer is lost by the new row layout.** The event format does not change. The database upgrade
+   (`onupgradeneeded`, as `importPrevious` does for the earlier store) reads every row once and adds its fields from the
+   event text; a row that cannot be read is dropped with a warning, as today. For a local account IndexedDB is the only
+   store, and online accounts keep unconfirmed answers there, so rows are never removed for this.
+
+## Decisions
+
+- **D1: Held contents live in the history,** as a subset chosen by the policy, not in a separate `EvaDataCache` per
+  event: a held event reads synchronously as today, and the state of a history stays in one place.
+- **D2: The state reference is computed when the event is created** and stored with it (row field, listed metadata),
+  so a start decodes and hashes nothing; computing it on load would decode every content again.
+- **D3: The server follows later.** Until its listings carry the reference, the client loads the contents of events a
+  server reports without one, as today; this concerns online accounts with events from other devices. A server column
+  would need its own decision under the persisted-data policy.
+
+## Open
+
+- **D4: When released contents leave memory:** at once when the view changes, or in idle time, or only above a size.
+- **D5: What answer navigation shows while its target loads** (for an exercise out of view; in view, everything is
+  held).
+- Align with the history codec change that reads events one by one (separate work).
+- Measure the cost per change of the history rules over long histories before and after.
+
+## What it touches
+
+- core: `InteractionHistory` and `EventMetadata` (reference), `RemoteHistoryCache` (`CacheState` released vs
+  discarded, `loadDetails` by policy), a holding policy next to `InteractionSync`, `InteractionController` (view,
+  `navigate` asynchronous), `AnswerNavigation` (steps from metadata), `FeedbackControl`, `EventSyncStrategy`,
+  `GradingEvidence`, `HistoryInformation`.
+- client: `LocalIndexedDbEventStore` (row fields, upgrade, listing by metadata), the section view telling the controller
+  what is in view, `InteractionSignals` unchanged.
+- tests: core specs of the policy (what is held after a reload, a view change, a confirmation), of navigation to a
+  released answer, of the cleanup by reference; `LocalIndexedDbEventStoreSpec` for the upgrade keeping every row.
