@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.state.ProgramFixtures.snapOf
+import it.evadid.vm.state.ProgramFixtures.{snapOf, drawing}
 import it.evadid.vm.conversion.ReadText
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -34,7 +34,7 @@ class SnapReadingSpec extends FunSuite {
   }
 
   private def firstArgs(state: ProgrammingState) =
-    state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head)
+    drawing(state).map(_.args.head)
 
   private def nonEmptyLines(text: String): List[String] = text.linesIterator.map(_.trim).filter(_.nonEmpty).toList
 
@@ -261,7 +261,7 @@ class SnapReadingSpec extends FunSuite {
     val python = printed(project)
     assertContainsAll(python, "turtle.setx(turtle.xcor() + 10)", "turtle.sety(turtle.ycor() + -20)", "turtle.setx(turtle.ycor() * 2)")
     val state = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
-    assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.asDouble),
+    assertEquals(drawing(state).map(_.asDouble),
       List(TurtleCommand.Goto(3.0, 4.0), TurtleCommand.SetX(13.0), TurtleCommand.SetY(-16.0), TurtleCommand.SetX(-32.0)))
     assertEquals(state.toJavaCode.linesIterator.map(_.trim).filter(line => line.startsWith("Turtle.setX") || line.startsWith("Turtle.setY")).toList,
       List("Turtle.setX(Turtle.getX() + 10);", "Turtle.setY(Turtle.getY() + -20);", "Turtle.setX(Turtle.getY() * 2);"))

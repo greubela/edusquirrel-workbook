@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -62,7 +63,7 @@ class IntrinsicFeaturesSpec extends FunSuite {
     val source = ProgrammingState.fromRaw("import math\nforward(len('  Ab c  '.strip()))\nforward(math.pi)\nforward(math.floor(-2.5 + 0.5))\n", Python, KnownDependencies.libraries).toBeExpression
     for language <- Seq(Python, Java, SnapLanguage) do {
       val state = ProgrammingStateConverter.convertToLanguage(source, language).toOption.getOrElse(fail(s"No $language state"))
-      assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(4.0, math.Pi, -2.0))
+      assertEquals(drawing(state).flatMap(_.args), List(4.0, math.Pi, -2.0))
     }
   }
   test("splitting observes the interpreter's item limit") {

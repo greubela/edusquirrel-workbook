@@ -10,6 +10,7 @@ import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.*
+import it.evadid.vm.state.ProgramFixtures.{drawing, python}
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
@@ -21,7 +22,7 @@ import scala.concurrent.Future
   */
 class ReporterExerciseSpec extends FunSuite {
   private val square = TurtleGraphic.TurtleGraphicProgram(
-    ProgrammingState.fromRaw("for _ in range(4):\n    forward(20)\n    left(90)\n", Python, KnownDependencies.libraries).toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    drawing(python("for _ in range(4):\n    forward(20)\n    left(90)\n")))
   private val reporters = "def side(n: float) -> float:\n    return n * 4\n\ndef more(i: float) -> bool:\n    return i < 4\n\n" +
     "i = 0\nwhile more(i):\n    forward(side(5))\n    left(90)\n    i = i + 1\n"
   private val answer = ProgrammingState.fromRaw(reporters, Python, KnownDependencies.libraries)

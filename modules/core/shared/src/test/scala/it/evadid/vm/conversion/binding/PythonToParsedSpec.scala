@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.ProgramFixtures.{drawing, python}
 
 import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralParameter, NeutralStatement, NeutralTree, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralOperator
@@ -52,8 +52,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   private def drawn(code: String): List[Double] =
-    ProgrammingState.fromRaw(code, AppLanguage.Python, KnownDependencies.libraries)
-      .toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head)
+    drawing(python(code)).map(_.args.head)
 
   test("range loops repeat, count with steps like Python or are reported") {
     assertEquals(parse("for _ in range(3):\n    pass\n"), Seq(S.Repeat(E.Literal("3"), Seq(S.Pass))))

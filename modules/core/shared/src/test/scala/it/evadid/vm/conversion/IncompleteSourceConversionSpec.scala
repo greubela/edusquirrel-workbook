@@ -135,7 +135,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
     Seq("from turtle import *\nforward(10)\n", "import turtle\nturtle.forward(10)\n", "from turtle import forward\nforward(10)\n",
       "forward(10)\nimport turtle\n").foreach { source =>
       val state = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
-      assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(10.0), source)
+      assertEquals(drawing(state).flatMap(_.args), List(10.0), source)
       assert(!ProgrammingStateConverter.convertToLanguage(state, Java).losesFunctionality, source)
     }
     val aliased = ProgrammingState.fromRaw("import turtle as t\nt.forward(10)\n", Python, KnownDependencies.libraries)

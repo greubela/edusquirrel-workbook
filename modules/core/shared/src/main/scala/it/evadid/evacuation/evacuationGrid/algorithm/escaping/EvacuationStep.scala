@@ -39,27 +39,17 @@ object EvacuationStep {
         }
       }
 
-      val time1 = System.nanoTime()
       val routingMap = calculateRoutingMap(initialState, neighbour)
-      val time2 = System.nanoTime()
       val evaSteps: Seq[EvacuationStep] = EvacuationStep.calculateEvacuationSteps(initialState,
         evacuationStrategy,
         neighbour,
         evacuationStrategy.createInitialSimulationInformation(initialState, neighbour, routingMap), maxSteps)
-      val time3 = System.nanoTime()
-
-      val diff1 = (time2 - time1) / 1000000000.0
-      val diff2 = (time3 - time2) / 1000000000.0
-
-      println("routing map: " + diff1 + ", steps: " + diff2)
 
       evaSteps.foreach(curStep => {
         curStep.microSteps.foreach(addToBuffer)
         stepList += stateList.size - 1
       })
 
-      println("steps: " + stepList + ", states: " + stateList.size)
-      (stateList.toList, stepList.toList)
 
       Evacuation(initialState, stateList.toList, stepList.toList)
     }

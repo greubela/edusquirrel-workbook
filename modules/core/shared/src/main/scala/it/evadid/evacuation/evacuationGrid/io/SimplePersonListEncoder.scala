@@ -1,5 +1,6 @@
 package it.evadid.evacuation.evacuationGrid.io
 
+import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.evacuation.core.datastructures.matrix.{MatrixDimension, MatrixPosition}
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMap
 import it.evadid.evacuation.core.graphic.sprites.traits.PersonSprite
@@ -10,6 +11,7 @@ import it.evadid.evacuation.evacuationGrid.model.Person
 import scala.collection.immutable.HashSet
 
 case class SimplePersonListEncoder(spriteMap: EvaSpriteMap, dim: MatrixDimension) extends IO[Set[Person], Array[Byte]] {
+  private val logger = ConsoleLogger("SimplePersonListEncoder")
 
   private def encode(in: Person): Array[Byte] = ByteFixedLengthIntIO.encode(in.pos.cPos.x) ++ ByteFixedLengthIntIO.encode(in.pos.cPos.y) ++ ByteFixedLengthIntIO.encode(in.sprite.id)
 
@@ -33,7 +35,7 @@ case class SimplePersonListEncoder(spriteMap: EvaSpriteMap, dim: MatrixDimension
         sprite.map(Person(tup._2, pos, _))
       })
     } else {
-      println("A simple encoded person should have 12 bytes -> Ignoring Persons!!")
+      logger.logWarn("A simple encoded person should have 12 bytes -> Ignoring Persons!")
       new HashSet[Person]()
     }
 

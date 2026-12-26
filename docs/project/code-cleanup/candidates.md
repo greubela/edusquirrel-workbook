@@ -1,25 +1,15 @@
 # Code clean-up: open candidates
 
-Status: **to do**. Larger clean-ups found in passes over core, client and tests that are not done yet. Each is a pull
-request of its own; check that the candidate still holds before starting.
+Status: **to do**. Larger clean-ups found in passes over core, client and tests that are not done yet; check that a
+candidate still holds before starting.
 
-## Core
+## Client
 
-- **Phase changes copy every node.** `NormalizeJava`, `AdjustJavaUnsupported` and `AdjustPythonUnsupported` rebuild each
-  unchanged node by hand (`case JavaComment(span, text) => JavaComment(span, text)`), because `JavaAstRewrite` and
-  `PythonAstRewrite` keep the phase. A generic traversal that only changes the phase type parameter would remove these
-  copies in both languages.
-- **Reflection helpers copied three times.** `reflections(...)` and `reflectionTable(...)` exist in
-  `CreateBlockchainWorkbook`, `CreateImageRecognitionWorkbook` and `CreatePhishingWorkbook` (`workbook/content/wip`);
-  one shared helper in the workbook creator would do.
-- **`BeDataType`**: one data type ends in a bare `// todo` without saying what is missing.
-- **`println` instead of the logger** in `CreatePlantworkshopWorkbook` and throughout the evacuation code
-  (`evacuation/…`, `editor/evacuation/…`).
-- **Dead evacuation code.** `CachedPathfinding`, `ReveresedCachedPathfinding` and `CachedObjectPoolFactoryMap` are used
-  nowhere.
+- **Evacuation grid editor.** The legacy grid editor (`editor/evacuation/grid/…`, `EvaControl`, `ProgramState`) still
+  holds mutable `var` state, commented-out code and controllers no page uses; whether it stays at all is open.
 
 ## Tests
 
-- The drawn turtle commands (`state.toBeExpression.turtleCommandExecutionInfo.completedCommands`) are read by hand in
-  many specs; one test helper would do.
-- `converted(...)` (convert, check nothing is lost, fail otherwise) is written separately in several conversion specs.
+- Specs that define a local `drawing` (`MonksWorkbookSpec`, `OverloadedMethodsSpec`) and those that read a
+  `BeProgram` or pipeline result directly still read `turtleCommandExecutionInfo.completedCommands` by hand; the shared
+  helper is `ProgramFixtures.drawing`.

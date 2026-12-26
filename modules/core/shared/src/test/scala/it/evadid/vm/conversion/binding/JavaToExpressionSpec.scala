@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.ReadText
 
@@ -122,7 +123,7 @@ class JavaToExpressionSpec extends FunSuite {
     assert(classProgram.toBeExpression.programExecution.completed)
     val fragment = ProgrammingState.fromRaw("Turtle.forward(5);\nTurtle.turnLeft(90);", Java, KnownDependencies.libraries)
     assert(fragment.toBeExpression.programExecution.completed)
-    assertEquals(fragment.toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 2)
+    assertEquals(drawing(fragment).size, 2)
   }
 
   test("array reads, chained calls and parenthesised values translate") {
@@ -187,7 +188,7 @@ class JavaToExpressionSpec extends FunSuite {
     val python = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, AppLanguage.Python)
     val text = python.toOption.fold(fail(python.messages.toString))(_.toString)
     assert(!text.contains("class Main"), text)
-    assertEquals(python.toOption.get.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(25.0, 41.0, 1.0))
+    assertEquals(drawing(python.toOption.get).map(_.args.head), List(25.0, 41.0, 1.0))
     // Python assigns the fields that call functions at the start of main; Java read back keeps that form and its drawing.
     assertEquals(ProgrammingStateConverter.convertToLanguage(python.toOption.get.toBeExpression, Java).toOption.map(_.toBeExpression.turtleCommandExecutionInfo.completedCommands),
       ProgrammingStateConverter.convertToLanguage(state.toBeExpression, Java).toOption.map(_.toBeExpression.turtleCommandExecutionInfo.completedCommands))

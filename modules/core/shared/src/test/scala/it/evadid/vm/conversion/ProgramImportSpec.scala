@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
@@ -135,7 +136,7 @@ class ProgramImportSpec extends FunSuite {
       assertEquals(answer.modules.map(_.id.name), Vector("Main.java", "Helper.java"), "one module per class file, the library class left out")
       assertEquals(answer.modules.flatMap(module => ProgrammingStateTextBased(Vector(module), Set.empty).definedClasses.keys).toSet,
         Set("Main", "Helper").map(BeEntityName.fromCodeString))
-      assertEquals(answer.toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 1)
+      assertEquals(drawing(answer).size, 1)
       val withoutTurtle = ProgramImport.plan(read, Set.empty, Java)
       assertEquals(withoutTurtle.notAllowed, Set(KnownDependencies.turtle))
     }

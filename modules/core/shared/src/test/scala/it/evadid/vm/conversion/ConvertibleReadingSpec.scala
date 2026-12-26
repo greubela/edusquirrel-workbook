@@ -36,7 +36,7 @@ class ConvertibleReadingSpec extends FunSuite {
     assertEquals(python.added, Set.empty[BeDependency])
     val java = ProgrammingStateConverter.convert(raw, Java, turtle).orThrow.state
     assertEquals(java.associatedLanguage, Java)
-    assertEquals(java.toBeExpression.turtleCommandExecutionInfo.completedCommands, python.state.toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    assertEquals(drawing(java), drawing(python.state))
   }
 
   test("the dependencies a conversion yields: libraries called without depending on them") {
@@ -64,7 +64,7 @@ class ConvertibleReadingSpec extends FunSuite {
     assert(!converted.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), converted.stepDiagnostics.toString)
     val state = converted.orThrow.state.asInstanceOf[ProgrammingStateTextBased]
     assertEquals(state.modules.map(module => module.id.name -> module.text), Vector("Main.java" -> start.text.trim, "Helper.java" -> helper.text.trim))
-    assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 1)
+    assertEquals(drawing(state).size, 1)
     val python = ProgrammingStateConverter.convert(project.RawProgram.of(module("box.py", SourceKind.PythonModule, "class Box:\n    side = 2\n"),
       Vector(module("main.py", SourceKind.PythonModule, "print(Box.side)\n"))), Python, Set.empty).orThrow.state.asInstanceOf[ProgrammingStateTextBased]
     assertEquals(python.modules.map(_.id.name), Vector("box.py", "main.py"))

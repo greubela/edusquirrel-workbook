@@ -42,12 +42,9 @@ case class ScenarioEditorMode(
 
   private var overlays: List[(PositionInMatrix, OverlaySprite)] = List()
 
-  override def onEnteringMode(): Unit = {
-    println("entered scenario editor mode!")
-  }
+  override def onEnteringMode(): Unit = {}
 
   override def onLeavingMode(): Unit = {
-    println("leaving scenario editor mode!")
     overlays = List()
     selectedTile = Option.empty
   }
@@ -74,8 +71,6 @@ case class ScenarioEditorMode(
 
   private var selectedTile: Option[Sprite] = Option.empty
 
-  def mainAreaTileMapController2: TileMapController = TileMapController.loggingController
-
   def mainAreaTileMapController: TileMapController = TileMapController.from(new SimpleTileMapController {
 
     override def onOver(pos: PositionInMatrix): Unit = {
@@ -85,7 +80,7 @@ case class ScenarioEditorMode(
     }
 
     override def onClick(pos: PositionInMatrix): Unit = if (canEdit() && pos.isInRange && pos.dim == floorMatrix.dim) selectedTile match {
-      case None => println("Clicked without selection!")
+      case None => ()
       case Some(sprite: FloorSprite) =>
         val newState = EvaFloorMap(floorMatrix.replace(pos, sprite), persons)
         writeFloor(newState)

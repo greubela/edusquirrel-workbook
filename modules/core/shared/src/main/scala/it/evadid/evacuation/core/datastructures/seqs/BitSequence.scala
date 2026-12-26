@@ -111,14 +111,6 @@ object BitSequence {
 
   val empty = new BitSequence(List())
 
-  def main(args: Array[String]): Unit = {
-    val arr = Array(0, 1, 2, 3, 4, 5).map(_.asInstanceOf[Byte])
-
-    arr.foreach(nr => println(s"$nr: ${apply(nr)}"))
-    println(BitSequence(arr))
-    println(getBitplane(arr.map(BitSequence(_)).toIndexedSeq, 1))
-  }
-
   def fullInt(int: Int): BitSequence = BitSequence(int).ensureSize(32)
 
   def apply(arr: Array[Byte]): BitSequence = {

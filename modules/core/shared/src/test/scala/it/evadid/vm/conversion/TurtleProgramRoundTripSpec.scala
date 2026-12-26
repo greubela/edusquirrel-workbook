@@ -346,7 +346,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
       assertEquals(ProgrammingState.serializer.serialize(state), stored)
     }
     val literal = ProgrammingState.fromRaw("String note = \"" + "(" * 2000 + "\"; forward(12);", Java, KnownDependencies.libraries)
-    assertEquals(literal.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(12.0))
+    assertEquals(drawing(literal).flatMap(_.args), List(12.0))
   }
 
   test("full Java state programs enforce execution limits on endless loops") {

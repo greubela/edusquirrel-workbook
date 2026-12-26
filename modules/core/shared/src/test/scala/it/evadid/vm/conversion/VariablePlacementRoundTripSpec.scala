@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.state.ProgramFixtures.converted
+import it.evadid.vm.state.ProgramFixtures.{converted, drawing}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
@@ -17,7 +17,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
   private def route(state: ProgrammingState, languages: Seq[ProgrammingLanguage]) = languages.foldLeft(state)(converted)
 
   private def commands(state: ProgrammingState) =
-    state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(command => command.getClass.getSimpleName -> command.args)
+    drawing(state).map(command => command.getClass.getSimpleName -> command.args)
 
   /** A variable's name with its Java and Python types. */
   private final case class Variable(name: String, java: String, python: String)

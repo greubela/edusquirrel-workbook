@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
@@ -22,7 +23,7 @@ class SnapDetachedRoundTripSpec extends FunSuite {
       val layout = SnapTestReading.read(snap.toSnapXml).canvasLayout
       assertEquals(layout.scripts.count(_.hasReceiveGo), 1)
       assertEquals(layout.scripts.count(!_.hasReceiveGo), 1)
-      assertEquals(snap.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(10.0))
+      assertEquals(drawing(snap).map(_.args.head), List(10.0))
       assertEquals(snap.toPythonState.toBeExpression.toPythonCode, original.toPythonCode)
     }
   }
@@ -41,7 +42,7 @@ class SnapDetachedRoundTripSpec extends FunSuite {
       val layout = SnapTestReading.read(snap.toSnapXml).canvasLayout
       assertEquals(layout.scripts.filterNot(_.hasReceiveGo).map(_.callCount), List(1, 1, 2), snap.toSnapXml)
       assertEquals(layout.scripts.map(_.y).distinct.size, layout.scripts.size, "stacked scripts do not share a position")
-      assertEquals(snap.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(10.0))
+      assertEquals(drawing(snap).map(_.args.head), List(10.0))
       assertEquals(snap.toPythonCode, python)
     }
   }
@@ -50,15 +51,15 @@ class SnapDetachedRoundTripSpec extends FunSuite {
     val loose = ProgrammingState.fromRaw(source.replace("<block s=\"receiveGo\"/>", ""), SnapLanguage, KnownDependencies.libraries).toBeExpression.toSnapStructured
     val layout = SnapTestReading.read(loose.toSnapXml).canvasLayout
     assert(layout.scripts.forall(!_.hasReceiveGo), loose.toSnapXml)
-    assertEquals(loose.toBeExpression.turtleCommandExecutionInfo.completedCommands, Nil)
+    assertEquals(drawing(loose), Nil)
   }
 
   test("custom calls nested in branches and their reporter arguments are not replayed as startup") {
     val python = ProgrammingStateTextBased.fromRaw(
       "def step(distance):\n    forward(distance)\nfor i in range(2):\n    if i == 0:\n        step(-10)\n    else:\n        step(20)\n", Python, KnownDependencies.libraries)
     val snap = python.toSnapStructured
-    val expected = python.toBeExpression.turtleCommandExecutionInfo.completedCommands
-    assertEquals(snap.toBeExpression.turtleCommandExecutionInfo.completedCommands, expected)
+    val expected = drawing(python)
+    assertEquals(drawing(snap), expected)
     assertEquals(expected.map(_.args.head), List(-10.0, 20.0))
   }
 
