@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.project
 
-import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.naming.BeEntityName
 import java.util.Locale
 import upickle.default.*
@@ -15,12 +15,15 @@ enum SourceKind(val language: ProgrammingLanguage, val extension: String, val pe
   case PythonModule extends SourceKind(Python, "py", "python-module")
   case SnapProject extends SourceKind(SnapLanguage, "xml", "snap-project")
   case EvaExpression extends SourceKind(EvaLanguage, "evacode", "eva-expression")
+  /** An Arduino sketch: global declarations, functions and `struct`s, started by `setup()` and `loop()`. */
+  case ArduinoSketch extends SourceKind(ArduinoC, "ino", "arduino-sketch")
 
   /** Whether a module of this kind holds module code beside its classes (statements, functions and variables outside
     * any class), which the structure editors edit as an owner of its own
-    * ([[it.evadid.vm.conversion.layer.StructurePath.moduleCode]]): a Python module and Java's loose statements (`.jsh`).
+    * ([[it.evadid.vm.conversion.layer.StructurePath.moduleCode]]): a Python module, Java's loose statements (`.jsh`) and an
+    * Arduino sketch.
     */
-  def holdsModuleCode: Boolean = this == PythonModule || this == JavaStatements
+  def holdsModuleCode: Boolean = this == PythonModule || this == JavaStatements || this == ArduinoSketch
 }
 
 object SourceKind {
