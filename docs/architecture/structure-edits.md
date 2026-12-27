@@ -50,9 +50,10 @@ object StructureEdits {
 
 The only language-specific part, behind one trait in `vm.editing.text`:
 
-`StructureWriter` names what differs: valid names, whether types are required, whether an owner's text reads, the
+`StructureWriter` names what differs: whether types are required, whether an owner's text reads, the
 text of a class, function, constructor (with the attributes it assigns) and attribute, where a member is inserted, and
-the placeholder of an emptied body.
+the placeholder of an emptied body. Whether a name is valid is the one rule of `SourceNames.validName` for the
+writer's language, shared with the block editor and the readers ([valid names](programming-conversions.md#writing-patterns)).
 
 Dialogs compose no declaration text of their own. `JavaMethodEditing` holds only what the method editor needs
 (ranges, finding an edited method). This is not a converter: it writes new text into one language's own text and

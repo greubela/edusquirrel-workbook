@@ -26,10 +26,10 @@ final case class CommandUsageGrader(
   require(maximum >= 0, "A command usage maximum must not be negative.")
   require(testId.nonEmpty && testId == testId.trim, "A command limit needs a test ID.")
 
-  def persistedType: String = CommandUsageGrader.codec.persistedType
+  def persistedName: String = CommandUsageGrader.codec.persistedName
 
   override protected def identityContent: ujson.Value =
-    ujson.Obj("type" -> persistedType, "command" -> writeJs(command), "maximum" -> maximum,
+    ujson.Obj("type" -> persistedName, "command" -> writeJs(command), "maximum" -> maximum,
       "measure" -> writeJs(measure), "testId" -> testId, "importance" -> writeJs(importance))
 
   override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR

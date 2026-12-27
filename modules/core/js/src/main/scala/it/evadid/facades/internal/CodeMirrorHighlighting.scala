@@ -1,10 +1,13 @@
 package it.evadid.facades.internal
 
 import it.evadid.facades.CodeMirror.Api as CodeMirrorApi
+import it.evadid.vm.naming.SourceNames
 import scala.scalajs.js
 import CodeMirrorApi.*
 
 private[evadid] object CodeMirrorHighlighting {
+  // Words of every highlighted language (Python, Java, C/C++ of Arduino) left unmarked: not SourceNames.reservedWords,
+  // which holds only the languages programs are written in.
   private val reservedIdentifiers = Set(
     "if", "else", "elif", "for", "while", "do", "switch", "case", "default", "break", "continue", "return",
     "int", "void", "char", "float", "double", "long", "short", "bool", "boolean", "byte", "word", "string",
@@ -62,7 +65,6 @@ private[evadid] object CodeMirrorHighlighting {
   private def buildDecorations(view: View, styleComments: Boolean): DecorationSet = {
     val ranges = new js.Array[js.Object]()
     val doc = view.state.doc
-    val identifiers = new js.RegExp("\\b[A-Za-z_][A-Za-z0-9_]*\\b", "g")
     val brackets = new js.RegExp("[{}[\\]()]", "g")
     var rangeIndex = 0
     while (rangeIndex < view.visibleRanges.length) {
@@ -79,12 +81,10 @@ private[evadid] object CodeMirrorHighlighting {
         }): js.Function1[SyntaxNode, Boolean]
       ))
       val text = doc.sliceString(visible.from, visible.to)
-      identifiers.lastIndex = 0
-      var matched = identifiers.exec(text)
-      while (matched != null) {
-        val word = matched(0).get
-        val start = visible.from + matched.index
-        val end = start + word.length
+      SourceNames.nameSpans(text).foreach { (from, to) =>
+        val word = text.substring(from, to)
+        val start = visible.from + from
+        val end = visible.from + to
         if (!reservedIdentifiers(word) && !isInCommentOrString(view.state, start)) {
           val nextChar = nextNonSpaceChar(doc, end)
           val cssClass =
@@ -94,11 +94,10 @@ private[evadid] object CodeMirrorHighlighting {
             else "cm-plain-name"
           ranges.push(Libraries.Decoration.mark(js.Dynamic.literal(`class` = cssClass)).range(start, end))
         }
-        matched = identifiers.exec(text)
       }
 
       brackets.lastIndex = 0
-      matched = brackets.exec(text)
+      var matched = brackets.exec(text)
       while (matched != null) {
         val start = visible.from + matched.index
         if (!isInCommentOrString(view.state, start))

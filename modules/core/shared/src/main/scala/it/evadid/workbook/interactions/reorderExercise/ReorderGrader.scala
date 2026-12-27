@@ -33,7 +33,7 @@ private[reorderExercise] object ReorderGrading {
 
 case class ReorderCodeGrader(lines: Seq[String], orderConstraints: Seq[(Int, Int)])
   extends WorkbookInteractionGrader[ReorderInteractionState[String], Unit] derives ReadWriter {
-  def persistedType: String = ReorderCodeGrader.codec.persistedType
+  def persistedName: String = ReorderCodeGrader.codec.persistedName
 
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
@@ -51,7 +51,7 @@ object ReorderCodeGrader {
 
 case class ReorderMapIdGrader(ids: Seq[LanguageMapContentId])
   extends WorkbookInteractionGrader[ReorderInteractionState[LanguageMapContentId], Unit] derives ReadWriter {
-  def persistedType: String = ReorderMapIdGrader.codec.persistedType
+  def persistedName: String = ReorderMapIdGrader.codec.persistedName
 
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY

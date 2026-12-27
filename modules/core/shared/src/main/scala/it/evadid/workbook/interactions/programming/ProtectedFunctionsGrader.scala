@@ -31,12 +31,12 @@ final case class ProtectedFunctionsGrader(
   require(testId.nonEmpty && testId == testId.trim, "A protection check needs a test ID.")
   require(allowedChanges.restricts || keepGivenFunctions, "Only restricted changes or kept functions need a protection check.")
 
-  def persistedType: String = ProtectedFunctionsGrader.codec.persistedType
+  def persistedName: String = ProtectedFunctionsGrader.codec.persistedName
 
   // The starting program is identified by its persisted form, not by its in-memory trees; functions in a stable order.
   override protected def identityContent: ujson.Value = {
     import upickle.default.writeJs
-    val identity = ujson.Obj("type" -> persistedType, "testId" -> testId, "importance" -> writeJs(importance),
+    val identity = ujson.Obj("type" -> persistedName, "testId" -> testId, "importance" -> writeJs(importance),
       "allowedChanges" -> allowedChanges.ordinal, "functions" -> ujson.Arr.from(allowedChanges.named.toSeq.map(JsonText.write(_)).sorted),
       "startingProgram" -> writeJs(startingProgram))
     // Kept functions extend the identity only where they are checked, so earlier restricted checks keep theirs.

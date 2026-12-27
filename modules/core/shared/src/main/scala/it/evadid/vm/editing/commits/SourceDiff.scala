@@ -74,13 +74,17 @@ object SourceDiff {
     val (lines, own, other) = (Lines(base).lines, Lines(ours).lines, Lines(theirs).lines)
     /** A change of `[from, to)` of the base lines into `by`. */
     final case class Edit(from: Int, to: Int, by: Vector[String], mine: Boolean)
+
     def edits(side: Vector[String], mine: Boolean) =
       hunks(lines, side).map { case ((from, to), (sideFrom, sideTo)) => Edit(from, to, side.slice(sideFrom, sideTo), mine) }
+
     val all = (edits(own, true) ++ edits(other, false)).sortBy(edit => (edit.from, edit.to))
+
     // Changes of the same base lines, or insertions at the same place (whose order is open), form one cluster; changes
     // of adjoining lines apply one after the other.
     def collides(last: Vector[Edit], edit: Edit) =
       edit.from < last.map(_.to).max || (edit.from == edit.to && last.exists(other => other.from == edit.from && other.to == edit.from))
+
     val clusters = all.foldLeft(Vector.empty[Vector[Edit]]) { (found, edit) =>
       found.lastOption match {
         case Some(last) if collides(last, edit) => found.init :+ (last :+ edit)

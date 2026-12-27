@@ -131,11 +131,11 @@ object FeedbackSource {
     * `gradingData`, the data codecs of the format whose histories are read.
     */
   def codec[SA, GA](hintData: ReadWriter[SA], gradingData: ReadWriter[GA]): ReadWriter[FeedbackSource[?]] = readwriter[ujson.Value].bimap[FeedbackSource[?]]({
-    case Annotation(format) => ujson.Obj("$type" -> "annotation", "format" -> format.name)
+    case Annotation(format) => ujson.Obj("$type" -> "annotation", "format" -> format.persistedName)
     case hint: Hint[?] => ujson.Obj("$type" -> "hint", "entity" -> writeJs(hint.entity))
     case grading: Grading[?] => ujson.Obj("$type" -> "grading", "grader" -> writeJs(grading.grader))
   }, json => json("$type").str match {
-    case "annotation" => Annotation(AnnotationFormat.fromName(json("format").str))
+    case "annotation" => Annotation(AnnotationFormat.registry.read(json("format").str))
     case "hint" => Hint(JsonText.read[FeedbackEntity](json("entity")))(using hintData)
     case "grading" => Grading(JsonText.read[GraderReference](json("grader")))(using gradingData)
     case other => throw IllegalArgumentException(s"Unknown feedback source $other")

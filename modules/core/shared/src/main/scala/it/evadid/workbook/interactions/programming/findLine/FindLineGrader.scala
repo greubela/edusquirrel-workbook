@@ -14,7 +14,7 @@ import scala.concurrent.Future
   */
 final case class FindLineGrader(program: ProgrammingState, lineIndex: Int)
   extends WorkbookInteractionGrader[FindLineAnswer, Unit] derives ReadWriter {
-  def persistedType: String = FindLineGrader.codec.persistedType
+  def persistedName: String = FindLineGrader.codec.persistedName
 
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
@@ -22,7 +22,7 @@ final case class FindLineGrader(program: ProgrammingState, lineIndex: Int)
 
   // A program holds runtime definitions (its libraries): identified by its saved JSON instead.
   override protected def identityContent: ujson.Value =
-    ujson.Obj("type" -> persistedType, "program" -> upickle.default.writeJs(program), "lineIndex" -> lineIndex)
+    ujson.Obj("type" -> persistedName, "program" -> upickle.default.writeJs(program), "lineIndex" -> lineIndex)
 
   /** Whether `answer` chose the statement that drew the line. */
   def isCorrect(answer: FindLineAnswer): Boolean = answer.chosen.exists { chosen =>

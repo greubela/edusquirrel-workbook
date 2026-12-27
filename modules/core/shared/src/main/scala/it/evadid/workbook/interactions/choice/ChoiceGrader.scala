@@ -18,7 +18,7 @@ import upickle.default.ReadWriter
 case class ChoiceGrader(options: Seq[ChoiceOptionWorkbookContent], allowMultiple: Boolean,
     runningBehavior: FeedbackRunningBehavior, explanations: Map[Int, LanguageMapContentId] = Map.empty)
   extends WorkbookInteractionGrader[ChoiceState, Unit] derives ReadWriter {
-  def persistedType: String = ChoiceGrader.codec.persistedType
+  def persistedName: String = ChoiceGrader.codec.persistedName
 
   // Without explanations the identity leaves them out, so saved checks of choices authored before explanations existed
   // (the deployed Monks workbook) still find their grader.

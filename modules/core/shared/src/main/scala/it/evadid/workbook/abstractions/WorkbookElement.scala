@@ -29,7 +29,7 @@ object WorkbookElement {
 
 sealed trait WorkbookElement {
   val elementId: ElementId
-  lazy val asRef = WorkbookElementReference(elementId, Some(WorkbookElementFactory.persistedTypeOf(this)))
+  lazy val asRef = WorkbookElementReference(elementId, Some(WorkbookElementFactory.persistedNameOf(this)))
 
   lazy val childrenOfThisElement: Seq[WorkbookElement]
   /** The interactions in this element's subtree, each once: several stages share one exercise
@@ -110,7 +110,7 @@ object WorkbookInteractionElement {
     upickle.default.readwriter[WorkbookElement].bimap(element => element, {
       case element: WorkbookInteractionElement[?] if element.interactionFormat == value.value =>
         element.asInstanceOf[WorkbookInteractionElement[F]]
-      case element => throw new IllegalArgumentException(s"Expected interaction format ${value.value.name}, got ${element.getClass.getSimpleName}")
+      case element => throw new IllegalArgumentException(s"Expected interaction format ${value.value.persistedName}, got ${element.getClass.getSimpleName}")
     })
 }
 

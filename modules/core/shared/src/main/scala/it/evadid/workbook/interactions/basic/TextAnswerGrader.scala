@@ -12,7 +12,7 @@ import scala.concurrent.Future
   * the feedback whether the text is right or wrong.
   */
 case class TextAnswerGrader(check: TextCheck) extends WorkbookInteractionGrader[String, Unit] derives ReadWriter {
-  def persistedType: String = TextAnswerGrader.codec.persistedType
+  def persistedName: String = TextAnswerGrader.codec.persistedName
 
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY

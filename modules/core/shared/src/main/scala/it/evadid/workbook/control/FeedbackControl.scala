@@ -246,7 +246,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
       annotationOf(format, forState, request, force).flatMap { record =>
         record.outcome match {
           case FeedbackOutcome.Completed(value) => Future.successful(value)
-          case FeedbackOutcome.Stopped(_) => Future.failed(SerializedException(s"The ${format.name} annotation was stopped"))
+          case FeedbackOutcome.Stopped(_) => Future.failed(SerializedException(s"The ${format.persistedName} annotation was stopped"))
           case FeedbackOutcome.Failed(failure, _) => Future.failed(failure.exception)
         }
       }(using ExecutionContext.parasitic)
@@ -256,9 +256,9 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   private def annotation[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
       request: AnnotationRequest, context: FeedbackControl.Request[FeedbackRecord[A]]): Future[FeedbackRecord[A]] =
     reuseOrRun(forState, history.recordedAnnotation(format, forState, Some(request)), context.computed, context.force)(annotatorOf(format) match {
-      case None => Future.failed(SerializedException.failed(FailureCause.Unavailable, s"The interaction has no annotator of ${format.name}"))
+      case None => Future.failed(SerializedException.failed(FailureCause.Unavailable, s"The interaction has no annotator of ${format.persistedName}"))
       case Some((annotator, runs)) =>
-        run(FeedbackSource.Annotation(format), s"${format.name} annotation", forState, runs, runKey(format, forState, request), Some(format.empty(forState, request)))(
+        run(FeedbackSource.Annotation(format), s"${format.persistedName} annotation", forState, runs, runKey(format, forState, request), Some(format.empty(forState, request)))(
           annotator.annotate(forState, request, target.execution, _))
     })
 

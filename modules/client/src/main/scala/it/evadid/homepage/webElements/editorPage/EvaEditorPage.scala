@@ -34,9 +34,9 @@ final class EvaEditorPage(fullInfo: FullInfo, target: Either[Option[SingleExerci
 
   override def getDomElement(): Element = target match {
     case Right(found) => EditorPage(fullInfo, found.page.href, label(found.page match {
-        case SiteRoute.Workbook(_) => "backToWorkbook"
-        case _ => "back"
-      }),
+      case SiteRoute.Workbook(_) => "backToWorkbook"
+      case _ => "back"
+    }),
       fullInfo.signals.textSignal(found.workbook.loadedWorkbook.metadata.workbookTitle),
       Seq(span(cls := "editor-page__section", text <-- fullInfo.signals.textSignal(found.section.metadata.sectionTitle))),
       HtmlProgrammingExerciseRenderer.editor(fullInfo, found.exercise, fullInfo.interactions.boundVar(found.exercise, UpdateImportance.MAJOR))

@@ -24,7 +24,7 @@ object ReorderType {
   def label(reorderType: ReorderType): String = reorderType match {
     case BASIC_STRINGS => "BASIC_STRINGS"
     case LANGUAGE_MAP_IDS => "LANGUAGE_MAP_IDS"
-    case CODELINES(language) => s"CODELINES(${AppLanguage.ser.serialize(language)})"
+    case CODELINES(language) => s"CODELINES(${language.name})"
   }
 
   private[reorderExercise] val serializer: Serializer[ReorderType] = new Serializer[ReorderType] {

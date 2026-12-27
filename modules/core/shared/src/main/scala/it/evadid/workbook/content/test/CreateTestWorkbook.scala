@@ -35,8 +35,10 @@ import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
 import it.evadid.workbook.content.wip.CreateEvacuationWorkbook
-import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationExperiment, EvacuationFlowInteraction,
-  EvacuationSimulationInteraction}
+import it.evadid.workbook.interactions.evacuation.{
+  EvacuationConstructFloorInteraction, EvacuationExperiment, EvacuationFlowInteraction,
+  EvacuationSimulationInteraction
+}
 
 case class CreateTestWorkbook() extends WorkbookFactory {
 

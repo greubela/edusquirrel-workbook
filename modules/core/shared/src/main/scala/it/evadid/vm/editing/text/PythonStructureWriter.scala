@@ -11,13 +11,11 @@ import it.evadid.vm.conversion.layer.{AttributeDeclaration, OtherMemberDeclarati
 object PythonStructureWriter extends StructureWriter {
   override def language: ProgrammingLanguage = Python
 
-  override def validName(name: String): Boolean = name.headOption.exists(c => c.isLetter || c == '_') &&
-    name.forall(c => c.isLetterOrDigit || c == '_') && !SourceNames.reservedWords(Python)(name)
-
   override def typesRequired: Boolean = false
 
   /** Whether the grammar reads all of `code` and its classes, functions and parameters have valid names. */
   override def readable(code: String): Boolean = {
+    def validName(name: String) = SourceNames.validName(name, Python)
     val parsed = ProgrammingStateConverter.source(code, Python)
     parsed.unreadable.isEmpty && parsed.declarations.classes.forall(owner => validName(owner.name)) &&
       parsed.declarations.allFunctions.forall(function => validName(function.name) &&

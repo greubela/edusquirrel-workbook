@@ -212,9 +212,10 @@ feedback” section.
   ([language maps and styles](../../README.md#language-maps-and-styles)); controls follow language signals.
 - Keep native dependency readiness and typed handles in core JS's
   `it.evadid.facades`. Optional preloading must not block the initial page render.
-- Register the element factory and `HtmlRenderFactory` renderer. Add grader codecs
+- Register the element type in `WorkbookElementFactory.registry` and its renderer in `HtmlRenderFactory`
+  (`HtmlRenderFactorySpec` checks every registered type has one), with a sample in `WorkbookElementSamples`. Add grader codecs
   to the formats that allow them in `InteractionFormat`; element-definition codecs
-  read graders through the given `ReadWriter[WorkbookInteractionGrader[T, A]]` (its `knownCodecs`).
+  read graders through the given `ReadWriter[WorkbookInteractionGrader[T, A]]` (its `registry`).
 - Test shared behavior/codecs on JVM and Scala.js, and browser workflows involving
   persistence, language changes and editor lifetimes.
 

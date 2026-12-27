@@ -166,7 +166,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
         original.events.ids.diff(saved.events.ids)))
       assertEquals(saved.latestAnswer.map(_.value), Some(edited), s"$id saves the edit")
       assertEquals(task.keyForSerialization, id + "_history")
-      assertEquals(saved.format.name, "TurtleRecreateShapeInteractionFormat")
+      assertEquals(saved.format.persistedName, "TurtleRecreateShapeInteractionFormat")
     }
   }
 
@@ -187,7 +187,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
     val graph = info("loadedWorkbook")
     val definitions = graph("elements").arr.toVector.map { definition =>
       if definition("elementId").str != "monks-e1" then definition
-      else replacing(replacing(definition, "elementType", ujson.Str("TurtleRecreateShapeInteraction")),
+      else replacing(replacing(definition, "$type", ujson.Str("TurtleRecreateShapeInteraction")),
         "allConstructorFields", ujson.Obj("deployedDefinitionIsNotRead" -> true))
     }
     val obsoleteGraph = replacing(graph, "elements", ujson.Arr.from(definitions))

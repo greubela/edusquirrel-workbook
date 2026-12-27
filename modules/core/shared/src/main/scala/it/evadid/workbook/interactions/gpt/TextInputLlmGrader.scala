@@ -20,7 +20,7 @@ case class TextInputLlmGrader(
     solution: Option[LanguageMapContentId],
     gradeData: ContentForLlmInteraction)
   extends WorkbookInteractionGrader[String, MessengerModel] derives ReadWriter {
-  def persistedType: String = TextInputLlmGrader.codec.persistedType
+  def persistedName: String = TextInputLlmGrader.codec.persistedName
 
   override val importance: GradingImportance = GradingImportance.REQUIRED_TEST
   override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY

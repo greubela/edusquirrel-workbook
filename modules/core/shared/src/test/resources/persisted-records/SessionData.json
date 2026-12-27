@@ -72,7 +72,7 @@
       "elements": [
         {
           "elementId": "snapshot-workbook",
-          "elementType": "Workbook",
+          "$type": "Workbook",
           "allConstructorFields": {
             "metadata": {
               "author": [
@@ -97,7 +97,7 @@
         },
         {
           "elementId": "section",
-          "elementType": "WorkbookSection",
+          "$type": "WorkbookSection",
           "allConstructorFields": {
             "metadata": {
               "sectionTitle": "LangMapId(snapshot/section)",
@@ -113,7 +113,7 @@
         },
         {
           "elementId": "answer",
-          "elementType": "TextInteraction",
+          "$type": "TextInteraction",
           "allConstructorFields": {}
         }
       ]
@@ -124,7 +124,7 @@
         "elements": [
           {
             "elementId": "section",
-            "elementType": "WorkbookSection",
+            "$type": "WorkbookSection",
             "allConstructorFields": {
               "metadata": {
                 "sectionTitle": "LangMapId(snapshot/section)",
@@ -140,7 +140,7 @@
           },
           {
             "elementId": "answer",
-            "elementType": "TextInteraction",
+            "$type": "TextInteraction",
             "allConstructorFields": {}
           }
         ]

@@ -146,7 +146,7 @@ class ProgramDataTestGraderSpec extends FunSuite {
     assertEquals(exercise.copy(method = SortingMethod.AnyMethod).methodExpectations(Seq(2, 1)), Nil)
     assertEquals(exercise.exampleRun.entry, ProgramEntry.Call(FunctionReference("sortiere"), Seq(ProgramValue.NumberList(SortListExercise.defaultExample))))
     assertEquals(exercise.interactionFormat, InteractionFormat.SortListExerciseFormat)
-    assertEquals(InteractionFormat.fromName(InteractionFormat.SortListExerciseFormat.name), InteractionFormat.SortListExerciseFormat)
+    assertEquals(InteractionFormat.registry.read(InteractionFormat.SortListExerciseFormat.persistedName), InteractionFormat.SortListExerciseFormat)
   }
 
   test("sort exercise tests pass for a correct solution in every allowed method and reject invalid configurations") {

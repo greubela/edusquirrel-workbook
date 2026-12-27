@@ -7,6 +7,7 @@ import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.vm.conversion.project.{ModuleId, SourceKind}
 import it.evadid.vm.conversion.pythoncode.*
+import it.evadid.vm.naming.SourceNames
 
 /** [[PythonSourceFacts]] read from a Python text's Parsed tree as the learner wrote it: the grammar step, cached per
   * text ([[PythonProgramParser.parseModuleStep]]). The pipeline's parse reads the same tree but blanks library code such
@@ -162,8 +163,7 @@ private[vm] object PythonSourceFactsReading {
       FormatField.findAllMatchIn(raw.replace("{{", "").replace("}}", "")).map(_.group(1)).mkString(" "))
 
   private val FormatField = """\{([^{}]*)\}""".r
-  private val Identifier = """[A-Za-z_][A-Za-z0-9_]*""".r
 
   /** The identifiers a part kept as text mentions: the one scan of such parts. */
-  private def identifiers(code: String): Iterator[String] = Identifier.findAllIn(code)
+  private def identifiers(code: String): Iterator[String] = SourceNames.namesIn(code)
 }

@@ -83,7 +83,7 @@ class WritingRoundTripLawSpec extends FunSuite {
   }
 
   for (name, source, language) <- programs; writer <- Seq(JavaWriter, JavaStatementsWriter, PythonWriter) do
-    test(s"$name: ${writer.kind.persistedName} output reads up to Normalized unchanged") {
+    test(s"$name: ${upickle.default.writeJs(writer.kind).str} output reads up to Normalized unchanged") {
       val written = writer.write(ProgrammingState.fromRaw(source, language).toBeExpression, English)
       (written.parts.map(part => writer.module(written, Vector(part))) :+ writer.whole(written)).foreach { text =>
         assertEquals(rewrites(text, writer.kind), Vector.empty, text)
@@ -91,7 +91,7 @@ class WritingRoundTripLawSpec extends FunSuite {
     }
 
   for writer <- Seq(JavaWriter, JavaStatementsWriter, PythonWriter) do
-    test(s"unused code written apart: ${writer.kind.persistedName} modules read up to Normalized unchanged") {
+    test(s"unused code written apart: ${upickle.default.writeJs(writer.kind).str} modules read up to Normalized unchanged") {
       val program = ProgrammingState.fromRaw("def helper():\n    print(1)\ndef unused_code():\n    total = 0\n    total += 2\n    helper()\n" +
         "def main():\n    helper()\nmain()\n", Python).toBeExpression
       val written = writer.writeWithUnusedCodeApart(program, English)

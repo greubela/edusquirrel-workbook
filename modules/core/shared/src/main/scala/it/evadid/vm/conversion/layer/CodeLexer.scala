@@ -2,6 +2,8 @@ package it.evadid.vm.conversion.layer
 
 import fastparse.*
 import fastparse.NoWhitespace.*
+import it.evadid.core.datastructures.language.AppLanguage.Python
+import it.evadid.vm.naming.SourceNames
 
 private[conversion] object CodeLexer {
 
@@ -158,21 +160,12 @@ private[conversion] object CodeLexer {
   // ==========================================
   // 4. Identifiers, Structural Spaces & Comments
   // ==========================================
-  // Identifiers may use any letters, as in Python 3 and Java (`länge`, `größe`).
-  def ID_START[ctx: P]: P[Unit] = P(CharPred(c => c.isLetter || c == '_'))
+  def ID_START[ctx: P]: P[Unit] = P(CharPred(SourceNames.nameStart))
 
-  def ID_CONTINUE[ctx: P]: P[Unit] = P(CharPred(c => c.isLetterOrDigit || c == '_'))
+  def ID_CONTINUE[ctx: P]: P[Unit] = P(CharPred(SourceNames.namePart))
 
-  def KEYWORD[ctx: P]: P[Unit] = P(
-    StringIn(
-      "import", "from", "if", "else", "async", "or", "yield", "and",
-      "await", "not", "global", "del", "assert", "while", "for", "as",
-      "try", "lambda", "continue", "class", "def", "return", "finally",
-      "is", "None", "raise"
-    ) ~~ !ID_CONTINUE
-  )
-
-  def NAME[ctx: P]: P[String] = P(!(KEYWORD) ~~ ID_START ~~ ID_CONTINUE.rep).!
+  /** A name ([[SourceNames.nameStart]]) that is not one of Python's reserved words. */
+  def NAME[ctx: P]: P[String] = P(ID_START ~~ ID_CONTINUE.rep).!.filter(name => !SourceNames.reservedWords(Python)(name))
 
   def NEWLINE[ctx: P]: P[Unit] = P("\r".? ~~ "\n")
 
