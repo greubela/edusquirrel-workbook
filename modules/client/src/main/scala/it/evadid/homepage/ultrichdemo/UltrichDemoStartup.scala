@@ -32,12 +32,15 @@ object UltrichDemoStartup {
     }
 
     val fullInfo = HtmlFullWorkbookApp.fullInfo
-    HomepageStartupLogic.renderElementIntoApp(fullInfo.loggerSystemInfo.contentControlLogger, div(
+    val logger = fullInfo.loggerSystemInfo.contentControlLogger
+    HomepageStartupLogic.renderElementIntoApp(logger, div(
       // FeedbackDemoElement names the back link in the chosen language.
       a(idAttr := "fdBackBtn", href := SitePages.url(SiteRoute.Folder), "← Zurück"),
       button(cls := "fd-theme-toggle", aria.label := "Thema wechseln", onClick --> (_ => toggleTheme()),
         span(cls := "fd-tt-track", span(cls := "fd-tt-thumb"),
           span(cls := "fd-tt-icon fd-tt-icon--dark", aria.hidden := true), span(cls := "fd-tt-icon fd-tt-icon--light", aria.hidden := true))),
       FeedbackDemoElement.element(fullInfo)))
+    // The rule hints are texts of the language maps.
+    HomepageStartupLogic.startLanguages(logger)
   }
 }
