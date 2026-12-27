@@ -252,6 +252,10 @@ case class InteractionHistory[F <: InteractionFormat](
   def taskHints: Seq[FeedbackRecord[Hint[InteractionFormat.Scaffolding[F]]]] =
     endedRecords.flatMap((_, record) => hints.typed(record)).toSeq.sortBy(_.time)
 
+  /** The task's ended hints of `scaffolder`, oldest first ([[taskHints]]). */
+  def taskHintsOf(scaffolder: ScaffolderReference): Seq[FeedbackRecord[Hint[InteractionFormat.Scaffolding[F]]]] =
+    endedRecords.flatMap((_, record) => hintsOf(scaffolder).typed(record)).toSeq.sortBy(_.time)
+
   /** The recorded annotation of `format` for `state` ([[recordedFeedback]]), of those that answer `request` where one is
     * given ([[AnnotationFormat.answers]]: formats whose requests run side by side record one per request, a unit-test run
     * per test).

@@ -225,6 +225,9 @@ details[open] > .feedback-summary { border-bottom: 1px solid var(--color-border-
 
 .feedback-hint-text { line-height: 1.5; }
 
+/* The hints a stepwise scaffolder gave, numbered in order. */
+.feedback-hint-steps { display: grid; gap: var(--space-xs); padding-inline-start: calc(var(--space-md) + 1.25em); }
+
 .interaction-hint-panel:not(.feedback-status--neutral),
 .feedback-panel button.scaffolding-info:is(.feedback-status--pending, .feedback-status--error) {
     border-color: var(--tone);

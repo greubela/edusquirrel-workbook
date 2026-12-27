@@ -97,7 +97,7 @@ trait WorkbookFactory {
     * wrong. */
   protected def contentChoice(elementId: ElementId, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
       allowMultiple: Boolean = false, expected: Option[Seq[Int]] = None,
-      explanations: Map[Int, LanguageMapContentId] = Map.empty): WorkbookContentChoiceInteraction = {
+      explanations: Map[Int, LanguageMapContentId] = Map.empty, hintCards: Seq[LanguageMapContentId] = Nil): WorkbookContentChoiceInteraction = {
     import it.evadid.workbook.elements.WorkbookContent
     import it.evadid.workbook.interactions.choice.{ChoiceGrader, WorkbookContentChoiceInteraction}
     import WorkbookContentChoiceInteraction.*
@@ -111,7 +111,7 @@ trait WorkbookFactory {
           GradingForChoice(if correct then Verdict.Correct else Verdict.Incorrect,
             if correct then LanguageMapContentId("digitalWorkbooks/correct") else ChoiceGrader.tryAgain)
         })
-      }, explanations)
+      }, explanations, hintCards)
   }
 
   /*

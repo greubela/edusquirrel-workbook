@@ -59,8 +59,8 @@ investigate, modify, make, optional extra tasks), each split into subtasks with 
 | `code` | 62 / 8 | Plain textarea; not run or checked | `ProgrammingExercise`: editor, unit tests, turtle graders, hints | Main gain: run and test modify/make tasks |
 | `canvas` | 0 / 0 | Colour-filled canvas (prototype) | — | Drop |
 
-Scaffolding: staged hints (next one after 10 s, none after checking) map to collapsible hints, which have no staging or
-delay yet; the "answer options" help turns a text subtask into a choice (8 times in Caesar); sentence starters and
+Scaffolding: staged hints (next one after 10 s, none after checking) map to hint cards (`hintCards` of a text or
+choice, `HintCardScaffolder`), shown one after another without the delay; the "answer options" help turns a text subtask into a choice (8 times in Caesar); sentence starters and
 line explanations are collapsible content. The optional per-task survey (two 5-point items, problems) maps to
 `AssignmentInteraction.likert` plus text.
 
@@ -92,8 +92,10 @@ code, its names and outputs stay German.
   editor unless it draws, with the editor's AI hints instead of Max's.
 - The program is a language-map `code` entry; its copy in `PrimmPythonCourse` starts the editors
   (`PrimmPythonWorkbookSpec` keeps both equal).
-- `TodoLabel`s mark what is missing: Max's staged hints (kept as `<subtask>Hint<n>`, decision pending), the per-task
-  survey and tasks that need `input()` (`Verzweigungen` reads a fixed weekday and says so).
+- Max's staged hints of text and choice subtasks (`<subtask>Hint<n>`) are their hint cards; the next one is asked
+  for at once, without the original's 10 s wait.
+- `TodoLabel`s mark what is missing: the per-task survey and tasks that need `input()` (`Verzweigungen` reads a fixed
+  weekday and says so).
 - Not migrated: Caesar and grades (`examples.htm`), `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by
   `index.htm`).
 

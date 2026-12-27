@@ -6,15 +6,18 @@ import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.InteractionFormat.ChoiceInteractionFormat
 import it.evadid.workbook.abstractions.WorkbookInteractionElement
 import it.evadid.workbook.abstractions.grading.*
+import it.evadid.workbook.abstractions.scaffolding.HintCardScaffolder
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import java.time.Instant
 import upickle.default.*
 
-/** `explanations` optionally say, by option index, why an option is right or wrong ([[ChoiceGrader]]). */
+/** `explanations` optionally say, by option index, why an option is right or wrong ([[ChoiceGrader]]); `hintCards` are the
+  * author's hints, shown one after another ([[HintCardScaffolder]]).
+  */
 case class WorkbookContentChoiceInteraction(elementId: ElementId, config: ChoiceConfig, options: Seq[ChoiceOptionWorkbookContent],
-    explanations: Map[Int, LanguageMapContentId] = Map.empty)
+    explanations: Map[Int, LanguageMapContentId] = Map.empty, hintCards: Seq[LanguageMapContentId] = Nil)
   extends WorkbookInteractionElement[ChoiceInteractionFormat.type] {
   require(options.nonEmpty && options.map(_.content).distinct.size == options.size, "Provide distinct nonempty choices")
   require(options.forall(_.gradingForChoice.isDefined) || options.forall(_.gradingForChoice.isEmpty), "Either all or none of the options must have gradings")
@@ -28,6 +31,9 @@ case class WorkbookContentChoiceInteraction(elementId: ElementId, config: Choice
 
   override val gradingElements = Option.when(options.forall(_.gradingForChoice.nonEmpty))(
     ChoiceGrader(options, config.allowMultipleSelected.contains(true), config.gradingBehavior, explanations)).toSeq
+
+  override val scaffoldingElements = Option.when(hintCards.nonEmpty)(
+    HintCardScaffolder[ChoiceState, Unit, Unit](hintCards)).toSeq
 
   override def validateState(state: ChoiceState): Unit = {
     require(state.selectionEvents.forall(event => options.contains(event.selected)), "Stored choice does not belong to this exercise")
@@ -69,16 +75,18 @@ object WorkbookContentChoiceInteraction {
   }
 
   val factory = new WorkbookElementFactory.SimpleWorkbookElementFactory[WorkbookContentChoiceInteraction] {
-    override protected val constructorFieldOrder = List("elementId", "config", "options", "explanations")
+    override protected val constructorFieldOrder = List("elementId", "config", "options", "explanations", "hintCards")
 
-    // A choice without explanations is written as before explanations existed.
+    // A choice without explanations or hint cards is written as before they existed.
     override def finishSerialization(base: WorkbookElementSerializable, e: WorkbookContentChoiceInteraction): WorkbookElementSerializable = {
       val written = base.withElementAddedAs("config", e.config).withElementAddedAs("options", e.options)
-      if e.explanations.isEmpty then written else written.withElementAddedAs("explanations", e.explanations.toSeq.sortBy(_._1))
+      val explained = if e.explanations.isEmpty then written else written.withElementAddedAs("explanations", e.explanations.toSeq.sortBy(_._1))
+      if e.hintCards.isEmpty then explained else explained.withElementAddedAs("hintCards", e.hintCards)
     }
 
     override def finishDeserialization(e: WorkbookElementSerializable): WorkbookContentChoiceInteraction =
       WorkbookContentChoiceInteraction(e.elementId, e.getElementAs[ChoiceConfig]("config"), e.getElementAs[Seq[ChoiceOptionWorkbookContent]]("options"),
-        e.getOptionalElementAs[Seq[(Int, LanguageMapContentId)]]("explanations", Nil).toMap)
+        e.getOptionalElementAs[Seq[(Int, LanguageMapContentId)]]("explanations", Nil).toMap,
+        e.getOptionalElementAs[Seq[LanguageMapContentId]]("hintCards", Nil))
   }
 }
