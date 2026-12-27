@@ -22,8 +22,8 @@ import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.content.wip.PhishingMailboxData
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, HintLabel, TaskLabel}
-import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
-import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction.{ContentForLlmInteraction, LlmHelp}
 
 import it.evadid.vm.execution.turtle.TurtleGraphic.*
 import it.evadid.vm.state.*
@@ -118,13 +118,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     section(ElementId("text-feedback-demo"), "testWorkbook/sec7", List(
       container("testWorkbook/sec7cont1", List(
-        TextInputWithScaffoldingAndGrading(
-          ElementId("demo-feedback-1"),
-          instr,
-          Some(solut),
-          Some(scaffData),
-          List(gradeData1)
-        ))
+        TextInteraction(ElementId("demo-feedback-1"), llm = Some(LlmHelp(instr, Some(solut), Some(scaffData), List(gradeData1)))))
       )))
   }
 

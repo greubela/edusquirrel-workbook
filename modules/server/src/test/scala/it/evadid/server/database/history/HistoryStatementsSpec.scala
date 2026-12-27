@@ -12,14 +12,15 @@ import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.workbook.sync.destination.DatabaseHistoryFormat.{BlobFormat, RelationalFormat}
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat, ScaffolderReference}
-import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat}
+import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackSource}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
 import it.evadid.workbook.abstractions.grading.{Assessment, GradingResult, Verdict}
 import it.evadid.workbook.abstractions.scaffolding.Hint
 import it.evadid.workbook.history.*
 import it.evadid.workbook.history.events.*
-import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithScaffoldingAndGrading}
+import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
+import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, UpdateImportance, UsageContext}
 import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
@@ -39,7 +40,7 @@ import scala.io.{Codec, Source}
   * MySQL itself (text ordering, collations, locks and rollback).
   */
 class HistoryStatementsSpec extends FunSuite {
-  private val format = TextInputWithLlmGradingAndScaffoldingFormat
+  private val format = TextInteractionFormat
   private type History = InteractionHistory[format.type]
   private val context = UsageContext("program", "scenario", "student")
   private val key = "answer_history"
@@ -48,7 +49,7 @@ class HistoryStatementsSpec extends FunSuite {
   private val transcript = MessengerModel(List(Message("entity-specific transcript", MessengerModel.pAgent)))
 
   private def grader(index: Int) = TextInputLlmGrader(LanguageMapContentId("test/task"), None,
-    TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(LanguageMapContentId(s"test/criterion-$index"), Map.empty))
+    TextInteraction.ContentForLlmInteraction(LanguageMapContentId(s"test/criterion-$index"), Map.empty))
 
   private def fixtureId(value: String): EventId = EventId(UUID.nameUUIDFromBytes(value.getBytes(UTF_8)).toString)
 
@@ -59,7 +60,7 @@ class HistoryStatementsSpec extends FunSuite {
         Some(transcript)), at.plusSeconds(1))
     }
     val scaffolding = FeedbackRecord(InteractionFormat.hintSource(format, ScaffolderReference("tutor")), InteractionFormat.referenceOf(format, value),
-      FeedbackOutcome.Completed(Hint(LanguageMap.universalMap[HumanLanguage]("scaffolding"), FeedbackEntity.LlmEntity, Some(transcript))), at.plusSeconds(2))
+      FeedbackOutcome.Completed(Hint(LanguageMap.universalMap[HumanLanguage]("scaffolding"), FeedbackEntity.LlmEntity, Some(it.evadid.workbook.abstractions.scaffolding.AdditionalInfoLlmScaffolding(transcript)))), at.plusSeconds(2))
     val result = InteractionHistory.empty(format).addState(InteractionState(value, UpdateImportance.MAJOR, at))
       .addGradings(grades).addFeedback(scaffolding)
     result.copy(events = InteractionEvents(result.events.values.map {

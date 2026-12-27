@@ -15,10 +15,8 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, LabeledWorkbookElement, TwoColumnPanel, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.qr.CreateQrCodeInteraction
-import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, MessagingInteraction, TextInteraction}
+import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
 import it.evadid.workbook.interactions.codeTaskToggle.{CodeTaskToggleInteraction, SketchDownloadInteraction}
-import it.evadid.workbook.interactions.gpt.GptInteractionElement
-import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.sql.SqlCommandExercise
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
@@ -149,15 +147,12 @@ object WorkbookElementFactory {
     ElementType("ContentDisplay", ContentDisplay.factory),
     ElementType("WorkbookSubmissionElement", WorkbookSubmissionElement.factory),
     ElementType("TextInteraction", TextInteraction.factory),
-    ElementType("MessagingInteraction", MessagingInteraction.factory),
     ElementType("LabeledCheckboxInteraction", LabeledCheckboxInteraction.factory),
     ElementType("LabeledNumberInteraction", LabeledNumberInteraction.factory),
     ElementType("SketchDownloadInteraction", SketchDownloadInteraction.factory),
     ElementType("CodeTaskToggleInteraction", CodeTaskToggleInteraction.factory),
     ElementType("ReorderInteraction", ReorderInteraction.factory),
     ElementType("AssignmentInteraction", AssignmentInteraction.factory),
-    ElementType("GptInteractionElement", GptInteractionElement.factory),
-    ElementType("TextInputWithScaffoldingAndGrading", TextInputWithScaffoldingAndGrading.factory),
     ElementType("WorkbookSection", WorkbookSection.factory),
     ElementType("ExerciseContainer", ExerciseContainer.factory),
     ElementType("ExerciseSelection", ExerciseSelection.factory),

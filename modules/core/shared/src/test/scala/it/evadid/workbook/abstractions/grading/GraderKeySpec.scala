@@ -4,7 +4,8 @@ import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.crypto.ContentIdentity
-import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithScaffoldingAndGrading}
+import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
+import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.slideshow.SlideshowGrader
 import it.evadid.workbook.serialization.WorkbookElementReference
 import scala.collection.immutable.ListMap
@@ -14,22 +15,22 @@ class GraderKeySpec extends munit.FunSuite {
   private val slide = WorkbookElementReference(ElementId("slide"), Some("ContentDisplay"))
 
   test("identical content has the same key regardless of instance, variable or list position") {
-    val first = TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(LanguageMapContentId("test/first"), Map.empty)
+    val first = TextInteraction.ContentForLlmInteraction(LanguageMapContentId("test/first"), Map.empty)
     val second = first.copy(instructionForLlm = LanguageMapContentId("test/second"))
-    val exercise = TextInputWithScaffoldingAndGrading(ElementId("answer"), LanguageMapContentId("test/task"), contentGrading = List(first, second, first))
+    val exercise = TextInteraction(ElementId("answer"), llm = Some(TextInteraction.LlmHelp(LanguageMapContentId("test/task"), criteria = List(first, second, first))))
     val keys = exercise.gradingElements.map(_.key)
     assertEquals(keys.head, keys.last)
     assert(keys.head != keys(1))
     assertEquals(exercise.copy(elementId = ElementId("other")).gradingElements.map(_.key), keys)
-    assertEquals(exercise.copy(contentGrading = List(second, first)).gradingElements.map(_.key), List(keys(1), keys.head))
-    val grader = exercise.gradingElements.head
+    assertEquals(exercise.copy(llm = exercise.llm.map(_.copy(criteria = List(second, first)))).gradingElements.map(_.key), List(keys(1), keys.head))
+    val grader = exercise.gradingElements.collectFirst { case llm: TextInputLlmGrader => llm }.get
     assertEquals(read[TextInputLlmGrader](write(grader)).key, grader.key)
   }
 
   test("map iteration order does not affect the content identity") {
     val one = LanguageMapContentId("test/one")
     val two = LanguageMapContentId("test/two")
-    val criteria = TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(one, ListMap(one -> two, two -> one))
+    val criteria = TextInteraction.ContentForLlmInteraction(one, ListMap(one -> two, two -> one))
     val grader = TextInputLlmGrader(one, None, criteria)
     val reordered = grader.copy(gradeData = criteria.copy(goodExampleInteractions = ListMap(two -> one, one -> two)))
     assertEquals(grader.key, reordered.key)

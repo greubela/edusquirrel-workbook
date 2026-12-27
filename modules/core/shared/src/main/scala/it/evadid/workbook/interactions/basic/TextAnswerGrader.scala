@@ -4,6 +4,7 @@ import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
+import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import upickle.default.ReadWriter
 
 import scala.concurrent.Future
@@ -11,7 +12,7 @@ import scala.concurrent.Future
 /** Checks a text on request against its accepted spellings ([[AcceptedAnswers]]); the check's explanation, if any, is
   * the feedback whether the text is right or wrong.
   */
-case class TextAnswerGrader(check: TextCheck) extends WorkbookInteractionGrader[String, Unit] derives ReadWriter {
+case class TextAnswerGrader(check: TextCheck) extends WorkbookInteractionGrader[String, MessengerModel] derives ReadWriter {
   def persistedName: String = TextAnswerGrader.codec.persistedName
 
   override val importance = GradingImportance.REQUIRED_TEST

@@ -11,12 +11,13 @@ import it.evadid.workbook.sync.SQLCommands.*
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.workbook.session.user.{User, UserConfig, UserTokenInfo}
-import it.evadid.workbook.abstractions.InteractionFormat.{TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat}
+import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat, ScaffolderReference}
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackSource}
 import it.evadid.workbook.abstractions.grading.{Assessment, GradingResult, Verdict}
 import it.evadid.workbook.abstractions.scaffolding.Hint
-import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithScaffoldingAndGrading}
+import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
+import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.workbook.history.*
@@ -43,7 +44,7 @@ import java.util.concurrent.{CountDownLatch, TimeUnit}
   * layout sends and how it reads its rows are checked without a database in `HistoryStatementsSpec`.
   */
 class InteractionHistoryMysqlSpec extends FunSuite {
-  private val format = TextInputWithLlmGradingAndScaffoldingFormat
+  private val format = TextInteractionFormat
   private type History = InteractionHistory[format.type]
   private val logger = BasicLogger()
   private val context = UsageContext("program", "scenario", "student")
@@ -57,7 +58,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
   private def config = MysqlTestDatabase.config.withoutCredentials
 
   private def grader(index: Int) = TextInputLlmGrader(LanguageMapContentId("test/task"), None,
-    TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(LanguageMapContentId(s"test/criterion-$index"), Map.empty))
+    TextInteraction.ContentForLlmInteraction(LanguageMapContentId(s"test/criterion-$index"), Map.empty))
 
   private val transcript = MessengerModel(List(Message("transcript", MessengerModel.pAgent)))
 
@@ -67,7 +68,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
   private def history(value: String = "first", at: Instant = time): History = {
     val grades = (0 to 1).map(index => GradingResult.completed(grader(index), value, Assessment(Verdict.Correct, None, Some(transcript)), at.plusSeconds(1)))
     val scaffolding = FeedbackRecord(InteractionFormat.hintSource(format, ScaffolderReference("tutor")), InteractionFormat.referenceOf(format, value),
-      FeedbackOutcome.Completed(Hint(LanguageMap.universalMap("scaffolding"), FeedbackEntity.LlmEntity, Some(transcript))), at.plusSeconds(2))
+      FeedbackOutcome.Completed(Hint(LanguageMap.universalMap("scaffolding"), FeedbackEntity.LlmEntity, Some(it.evadid.workbook.abstractions.scaffolding.AdditionalInfoLlmScaffolding(transcript)))), at.plusSeconds(2))
     val result = InteractionHistory.empty(format).addState(InteractionState(value, UpdateImportance.MAJOR, at))
       .addGradings(grades).addFeedback(scaffolding)
     result.copy(events = InteractionEvents(result.events.values.map {

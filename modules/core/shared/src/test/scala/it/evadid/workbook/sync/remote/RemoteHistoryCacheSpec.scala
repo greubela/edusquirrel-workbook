@@ -529,10 +529,10 @@ class RemoteHistoryCacheSpec extends FunSuite {
       : Future[Assessment[Unit]] = throw AssertionError("The cache must not execute graders")
     }
     val grading: Event = FeedbackEndedEvent(FeedbackRecord(InteractionFormat.gradingSource(TextInteractionFormat, grader.reference), ref("1"),
-      FeedbackOutcome.Completed(Assessment[Unit](Verdict.Correct)), time.plusSeconds(5)))
+      FeedbackOutcome.Completed(Assessment[it.evadid.workbook.interactions.gpt.chat.MessengerModel](Verdict.Correct)), time.plusSeconds(5)))
     val hints = InteractionFormat.hintSource(TextInteractionFormat, ScaffolderReference("tutor"))
     val scaffolding: Event = FeedbackEndedEvent(FeedbackRecord(hints, ref("1"),
-      FeedbackOutcome.Completed(Hint[Unit](LanguageMap.universalMap("Hint"), FeedbackEntity.LlmEntity, None)), time.plusSeconds(6)))
+      FeedbackOutcome.Completed(Hint[it.evadid.workbook.abstractions.scaffolding.AdditionalInfoLlmScaffolding](LanguageMap.universalMap("Hint"), FeedbackEntity.LlmEntity, None)), time.plusSeconds(6)))
     val destination = new Destination
     destination.persisted.set(Map(key -> history(event(1, 1), grading, scaffolding)))
     val control = syncingEverything(destination)

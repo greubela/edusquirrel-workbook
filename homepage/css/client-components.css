@@ -173,7 +173,6 @@
 
 .svg-button { fill: none; }
 .svg-button path { stroke: var(--color-text-primary); stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; }
-.author-avatar > .ui-icon { width: var(--space-2xl); height: var(--space-2xl); color: var(--color-background-neutral); }
 
 .svg-overlay { fill: var(--color-accent-error); stroke: var(--color-accent-error); stroke-width: 2px; }
 .svg-underlay { fill: none; stroke: var(--color-accent-error); stroke-dasharray: 4 2; }

@@ -48,10 +48,10 @@ class GdpDeployedDataSpec extends FunSuite {
   private val references = Seq("AnswerTableInteractionFormat", "BinaryPixelInteractionFormat", "BlockchainInteractionFormat",
     "ChoiceInteractionFormat", "CodeTaskToggleInteractionFormat", "CompressionExperimentInteractionFormat", "CoordinatePlotInteractionFormat",
     "LabeledCheckboxInteractionFormat",
-    "LikertScaleInteractionFormat", "MailboxFormat", "MatchingInteractionFormat", "MessagingInteractionFormat", "ProgrammingExerciseFormat",
+    "LikertScaleInteractionFormat", "MailboxFormat", "MatchingInteractionFormat", "ProgrammingExerciseFormat",
     "ProgrammingExerciseWithLlmScaffoldingAndGrading", "QrCodeInteractionFormat", "ReorderCodeInteractionFormat", "ReorderMapIdInteractionFormat",
     "Sha256InteractionFormat", "SlideshowFormat", "SortingReasonInteractionFormat", "SquareMiddleHashInteractionFormat",
-    "TextInputWithLlmGradingAndScaffoldingFormat", "TextInteractionFormat", "ThresholdNeuronInteractionFormat",
+    "TextInteractionFormat", "ThresholdNeuronInteractionFormat",
     "TurtleRecreateShapeInteractionFormat", "UnicodeComparisonInteractionFormat")
   /** Evacuation floors are evacuationGrid scenarios now; their deployed tile grids are not among the data kept (persisted-data policy). */
   private val discarded = Seq("EvacuationConstructFloorInteractionFormat", "EvacuationExperimentFormat")
@@ -275,37 +275,5 @@ class GdpDeployedDataSpec extends FunSuite {
     intercept[Exception](upickle.default.read[SessionData](monks))
     assertEquals(GdpDeployedData.session(monks, _ => None), None)
     assertEquals(GdpDeployedData.session(reference, _ => None), None)
-  }
-
-  // That version wrote a message's author as its JSON text inside a string; its references hold no messages.
-  test("deployed chats keep their authors, written again as objects") {
-    import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
-    import it.evadid.workbook.interactions.basic.MessagingInteraction.MessengerModelScaffolding
-    val messages = ujson.Arr(ujson.Obj("text" -> "Hint",
-      "author" -> """{"name":"AI Agent","personId":"turtle-stitch-helper","role":"AGENT","abbreviation":"AI"}""",
-      "timestamp" -> "2026-11-28T12:00:00.123456793Z"))
-    val transcript = MessengerModel(List(Message("Hint", MessengerModel.pAgent, Instant.parse("2026-11-28T12:00:00.123456793Z"))))
-
-    def deployed(format: String)(edit: ujson.Value => Unit): String = {
-      val json = ujson.read(GdpDeployedFixtures.read(s"persisted-histories/$format.json"))
-      json("historyJson")("events")("values").arr.foreach(edit)
-      json.render()
-    }
-
-    def writtenAgain(json: String): String = {
-      val read = InteractionHistoryJson.deserialize(json)
-      val written = InteractionHistoryJson.fromHistory(read.format, read.toTyped).serialized
-      assert(!written.contains("\\\"personId\\\""), s"${read.format.persistedName}: an author is an object")
-      assertEquals(InteractionHistoryJson.deserialize(written).toTyped.events.values: Set[?], read.toTyped.events.values: Set[?])
-      written
-    }
-
-    val chat = deployed("MessagingInteractionFormat")(_.obj.get("newState").foreach(state => state("messengerModel")("messages") = messages))
-    val answer = InteractionHistoryJson.deserialize(chat).typedAs(InteractionFormat.MessagingInteractionFormat).answerEvents
-      .collectFirst { case event: AnswerChangedEvent[InteractionFormat.MessagingInteractionFormat.type] => event }.get
-    assertEquals(answer.newState, MessengerModelScaffolding(transcript))
-    // Feedback names it by the key of its JSON as that version wrote it.
-    assertEquals(answer.gdpDeployedReference, Some(StateReference(ContentIdentity.key(eventsOf(chat).head("newState")))))
-    writtenAgain(chat)
   }
 }

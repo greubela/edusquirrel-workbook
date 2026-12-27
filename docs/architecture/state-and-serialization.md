@@ -193,8 +193,8 @@ DEPLOYED_FOR_GDP_DO_NOT_CHANGE version.
 
 ### Data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version
 
-That version (branch `DEPLOYED_FOR_GDP_DO_NOT_CHANGE`, commit `9df5fe916`) served the Monks workbook
-(`CreateMonksWorkbook`; histories keyed by program `edusquirrel`, scenario `MonksWorkbook`, `<elementId>_history`;
+That version (branch `DEPLOYED_FOR_GDP_DO_NOT_CHANGE`, commit `9df5fe916`) served only the Monks workbook
+(`CreateMonksWorkbook`; no other workbook ran, so no chats or LLM text feedback were saved; histories keyed by program `edusquirrel`, scenario `MonksWorkbook`, `<elementId>_history`;
 element IDs unchanged). [`GdpDeployedProgram`](../../modules/core/shared/src/main/scala/it/evadid/vm/state/GdpDeployedProgram.scala) (programs)
 and [`GdpDeployedData`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/GdpDeployedData.scala) (other records, sessions)
 have one reader per record kind whose schema changed; each runs only after the current reader fails, and only the
@@ -210,7 +210,6 @@ current format is written. Current codecs read the rest unchanged.
 | Hints (`ScaffoldingStartedEvent`, `ScaffoldingCompletedEvent`) | Not read: left out like any event of a withdrawn schema; a hint is requested again. |
 | Gradings (`GradingStartedEvent`, `GradingCompletedEvent`) | Not read: left out like any event of a withdrawn schema; the answer is graded again. |
 | Feedback | Refers to answers by that version's fingerprint (programs: printed text; others: key of their JSON as written, sets in that version's order). Programs' pseudo states carry it; other formats keep it as `AnswerChangedEvent.gdpDeployedReference` where it differs, resolved by `InteractionHistory.stateOf`. |
-| Message authors (chats) | JSON text inside a string, read by `GdpDeployedData.chatParticipant`; written as an object. |
 | Browser histories (IndexedDB store `variableHistoryStore`, one record per context) | Imported into the current event store when it opens, then that store is deleted (`LocalIndexedDbEventStore.importPrevious`); an unreadable record is dropped with a warning. |
 | Session files | The deployed workbook copy is ignored; the session continues in the current Monks workbook (`GdpDeployedData.session`, used by `UserSessionControl`). |
 
