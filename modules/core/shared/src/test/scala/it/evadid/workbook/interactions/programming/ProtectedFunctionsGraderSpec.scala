@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.programming.AllowedChanges.*
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.workbook.support.TestExecutionContext
@@ -24,9 +24,9 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
   private val renamedParameter = ProgrammingStateTextBased.fromRaw(
     "def quadrat(laenge):\n    for i in range(4):\n        forward(laenge)\n        right(90)\n\ndef main():\n    quadrat(100)\n\nmain()", Python)
 
-  private def changed(allowed: AllowedChanges, state: ProgrammingState, reference: ProgrammingState = template): Future[(GradingStatus, Seq[String])] = {
+  private def changed(allowed: AllowedChanges, state: ProgrammingState, reference: ProgrammingState = template): Future[(Verdict, Seq[String])] = {
     val grader = ProtectedFunctionsGrader(allowed, reference, "protected")
-    grader.gradeStateSafe(state, true, UpdateImportance.MAJOR, TestExecutionContext()).map(_.gradingStatus -> grader.changed(state))
+    grader.resultFor(state, TestExecutionContext()).map(_.verdict.get -> grader.changed(state))
   }
 
   test("locked functions must keep parameters and body in every language; free and new functions may change") {
@@ -38,10 +38,10 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
       whitelisted <- Future.traverse(Seq(reformatted, renamedParameter, changedMain))(changed(onlyQuadrat, _))
       quadratLocked <- Future.traverse(Seq(reformatted, renamedParameter))(changed(BlacklistedMethods(functionsNamed(template, "quadrat")), _))
     } yield {
-      assertEquals(same.map(_._1), Seq.fill(3)(GradingStatus.Correct))
-      assertEquals(mainChanged, GradingStatus.Incorrect -> Seq("main"))
-      assertEquals(whitelisted, Seq(GradingStatus.Correct -> Nil, GradingStatus.Correct -> Nil, GradingStatus.Incorrect -> Seq("main")))
-      assertEquals(quadratLocked, Seq.fill(2)(GradingStatus.Incorrect -> Seq("quadrat")))
+      assertEquals(same.map(_._1), Seq.fill(3)(Verdict.Correct))
+      assertEquals(mainChanged, Verdict.Incorrect -> Seq("main"))
+      assertEquals(whitelisted, Seq(Verdict.Correct -> Nil, Verdict.Correct -> Nil, Verdict.Incorrect -> Seq("main")))
+      assertEquals(quadratLocked, Seq.fill(2)(Verdict.Incorrect -> Seq("quadrat")))
     }
   }
 
@@ -52,8 +52,8 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
       main <- changed(BlacklistedMethods(functionsNamed(javaTemplate, "main")), helperChanged, javaTemplate)
       greet <- changed(BlacklistedMethods(functionsNamed(javaTemplate, "greet")), helperChanged, javaTemplate)
     } yield {
-      assertEquals(main._1, GradingStatus.Correct)
-      assertEquals(greet._1, GradingStatus.Incorrect)
+      assertEquals(main._1, Verdict.Correct)
+      assertEquals(greet._1, Verdict.Incorrect)
     }
   }
 
@@ -84,15 +84,15 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
     val javaKept = ProgrammingStateTextBased.fromRaw("public class Main {\n  static void quadrat(int laenge) {\n    forward(laenge);\n  }\n\n" +
       "  public static void main(String[] args) {\n    quadrat(10);\n  }\n}\n", Java)
 
-    def graded(state: ProgrammingState) = grader.gradeStateSafe(state, true, UpdateImportance.MAJOR, TestExecutionContext())
-      .map(_.gradingStatus -> grader.missing(state))
+    def graded(state: ProgrammingState) = grader.resultFor(state, TestExecutionContext())
+      .map(_.verdict.get -> grader.missing(state))
 
     for {
       kept <- Future.traverse(Seq(template, template.toSnapStructured, reformatted, renamedParameter, changedMain, javaKept))(graded)
       lost <- Future.traverse(Seq(removed, removed.toSnapStructured, extraParameter))(graded)
     } yield {
-      assertEquals(kept, Seq.fill(6)(GradingStatus.Correct -> Nil))
-      assertEquals(lost, Seq.fill(3)(GradingStatus.Incorrect -> Seq("quadrat")))
+      assertEquals(kept, Seq.fill(6)(Verdict.Correct -> Nil))
+      assertEquals(lost, Seq.fill(3)(Verdict.Incorrect -> Seq("quadrat")))
       val freed = ProtectedFunctionsGrader(BlacklistedMethods(functionsNamed(template, "main")), template, "protected")
       assertEquals(freed.missing(removed), Nil, "without keepGivenFunctions only locked functions count")
     }
@@ -122,6 +122,6 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
     intercept[IllegalArgumentException](functionsNamed(program, "Main.other"))
     val javaStart = ProgrammingStateTextBased.fromRaw("public class Main {\n  static void greet(int times) {\n    System.out.println(\"Hallo\");\n  }\n\n  public static void main(String[] args) {\n    greet(2);\n  }\n}\n", Java)
     changed(BlacklistedMethods(functionsNamed(javaStart, "main", "greet")), javaStart.toPythonState, javaStart)
-      .map(result => assertEquals(result, GradingStatus.Correct -> Nil, "the same program in Python keeps the locked functions"))
+      .map(result => assertEquals(result, Verdict.Correct -> Nil, "the same program in Python keeps the locked functions"))
   }
 }

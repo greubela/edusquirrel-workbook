@@ -16,7 +16,7 @@ object TurtleDrawingScenes {
   def assess(commands: Seq[TurtleCommand[Double]], target: TurtleGraphic, policy: TurtleDrawingPolicy)
   : Either[TurtleDrawingProblem, Assessment] =
     TurtleGradingLogic.assess(TurtleGraphic(commands), target, policy).map(comparison =>
-      Assessment(comparison.gradingStatus.isCorrect, TurtleJsxGraphRenderer.buildScene(comparison)))
+      Assessment(comparison.verdict.isCorrect, TurtleJsxGraphRenderer.buildScene(comparison)))
 
   def targetScene(target: TurtleGraphic): Either[TurtleDrawingProblem, Scene] =
     TurtleGradingLogic.checked(target).map(drawingScene)

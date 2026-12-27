@@ -9,7 +9,7 @@ import it.evadid.vm.execution.turtle.TurtleDrawingComparison
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.execution.turtle.SegmentArrangement.Piece
 import it.evadid.vm.execution.turtle.TurtleDrawingComparison.Segment
-import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.vm.conversion.layer.Messages
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.vm.execution.turtle.TurtleGraphic.{Angle, Movement}
@@ -51,11 +51,11 @@ object TurtleGradingLogic {
           TurtleLineStatus.EXPECTED_BUT_MISSING else TurtleLineStatus.CORRECT, expectedIndex = Some(index))
       }.toList ++ extra.map(segment => GradingLine(Line(segment.from, segment.to), TurtleLineStatus.EXISTING_BUT_UNEXPECTED))
     } else compareLines(linesOfActual, linesOfExpected, tolerance, gradeJumps)
-    lazy val gradingStatus: GradingStatus = {
+    lazy val verdict: Verdict = {
       val graded = difference.filter(line => gradeJumps || !line.jump)
-      if graded.forall(_.status == TurtleLineStatus.CORRECT) then GradingStatus.Correct
-      else if graded.exists(_.status == TurtleLineStatus.CORRECT) then GradingStatus.PartiallyCorrect
-      else GradingStatus.Incorrect
+      if graded.forall(_.status == TurtleLineStatus.CORRECT) then Verdict.Correct
+      else if graded.exists(_.status == TurtleLineStatus.CORRECT) then Verdict.PartiallyCorrect
+      else Verdict.Incorrect
     }
 
     /** Target angles refer to the lines of their target movements at their vertex, also when those lines are
@@ -110,8 +110,8 @@ object TurtleGradingLogic {
     } yield compare(actual, expected, policy)
 
   /** The verdict of [[assess]]: a drawing that cannot be compared is incorrect. */
-  def gradingStatus(actual: TurtleGraphic, expected: TurtleGraphic, policy: TurtleDrawingPolicy): GradingStatus =
-    assess(actual, expected, policy).fold(_ => GradingStatus.Incorrect, _.gradingStatus)
+  def verdict(actual: TurtleGraphic, expected: TurtleGraphic, policy: TurtleDrawingPolicy): Verdict =
+    assess(actual, expected, policy).fold(_ => Verdict.Incorrect, _.verdict)
 
   private def compare(actual: TurtleGraphic, expected: TurtleGraphic, policy: TurtleDrawingPolicy): TurtleGraphicComparison =
     TurtleGraphicComparison(actual, expected, tolerance = if policy == TurtleDrawingPolicy.Coverage then coverageTolerance else 1e-7,

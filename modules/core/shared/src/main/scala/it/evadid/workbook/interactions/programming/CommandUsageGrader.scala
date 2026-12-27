@@ -40,11 +40,11 @@ final case class CommandUsageGrader(
     if measure == CommandUsageMeasure.CallsDuringExecution then List(ProgramRunAnnotator()) else Nil
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
-  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+  : Future[Assessment[AdditionalProgrammingTestInfo]] =
     handleGrading(state, GradingEvidence.none[ProgrammingState], context)
 
   override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
-      context: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
+      context: ExecutionContextInformation): Future[Assessment[AdditionalProgrammingTestInfo]] = {
     given ExecutionContext = context.futureExecutionContext
 
     val count = measure match {
@@ -69,7 +69,7 @@ final case class CommandUsageGrader(
     count.map { count =>
       val label = command.name.universalInterpretation()
       val description = s"$label: $count ${if measure == CommandUsageMeasure.OccurrencesInCode then "occurrences in code" else "executed calls"}; at most $maximum allowed."
-      GradingResult(this, state, if count <= maximum then GradingStatus.Correct else GradingStatus.Incorrect,
+      Assessment(if count <= maximum then Verdict.Correct else Verdict.Incorrect,
         LanguageMap.universalMap[AppLanguage.HumanLanguage](description), None)
     }
   }

@@ -115,7 +115,7 @@ usage counts.
 [`TurtleGradingLogic`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/TurtleGradingLogic.scala)
 (core) holds the limits (comparable command types, tracing and comparison work, display range), the coverage tolerance
 and the verdict: `checked` accepts a drawing or names its `TurtleDrawingProblem`, `assess` compares within the limits,
-and `gradingStatus` is the verdict every grader, hint and preview uses (a drawing beyond the limits is incorrect).
+and `verdict` is the verdict every grader, hint and preview uses (a drawing beyond the limits is incorrect).
 Problems are `Message-TurtleDrawing*` language-map entries ([messages](messages.md#translations)). The client's
 `TurtleDrawingScenes` only builds the boards' scenes from core's results.
 

@@ -10,7 +10,8 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.workbook.abstractions.IsolatedExecution
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
-import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationRun}
+import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
@@ -31,7 +32,7 @@ class PyodideSteppedRunSpec extends FunSuite {
   }
 
   /** The steps of `program`, joined from its parts as an answer's annotation joins them (also when it ends as the
-    * answer's result, [[AnnotationRun.Ended]]), and the reason it did not complete.
+    * answer's result, [[FeedbackRun.Ended]]), and the reason it did not complete.
     */
   private def steps(program: ProgrammingState, maxSteps: Int = ExecutionLimits.defaultRecordedSteps): Future[(ProgramRunRecord.Stepped, Option[String])] = {
     val request = AnnotationRequest.Run(ProgramRunRequest(limits = ExecutionLimits(maxRecordedSteps = maxSteps), recordSteps = true))
@@ -39,7 +40,7 @@ class PyodideSteppedRunSpec extends FunSuite {
     PyodideTraceAnnotator().annotate(program, request, execution, part => parts.update(PyodideTraceFormat.append(_, part)))
       .result.transform(outcome => scala.util.Success(outcome match {
         case scala.util.Success(run) => (run, run.failure)
-        case scala.util.Failure(AnnotationRun.Ended(part: ProgramRunRecord)) =>
+        case scala.util.Failure(FeedbackRun.Ended(part: ProgramRunRecord)) =>
           val joined = PyodideTraceFormat.append(parts.now(), part)
           (joined, joined.failure)
         case scala.util.Failure(failure) => (parts.now(), Some(failure.getMessage))

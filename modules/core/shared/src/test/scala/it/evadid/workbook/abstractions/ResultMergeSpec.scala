@@ -3,78 +3,72 @@ package it.evadid.workbook.abstractions
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
 import it.evadid.workbook.elements.WorkbookContent
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, German}
+import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.core.util.crypto.ContentIdentity
-import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult, GradingStatus, WorkbookInteractionGrader}
-import it.evadid.workbook.abstractions.FeedbackRunningBehavior
-import it.evadid.workbook.abstractions.scaffolding.ScaffoldingResult
-import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus.{ScaffoldingError, ScaffoldingFeedback}
+import it.evadid.workbook.abstractions.grading.{Assessment, Verdict}
+import it.evadid.workbook.abstractions.scaffolding.Hint
+import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord, FeedbackSource, FeedbackState}
+import it.evadid.core.util.error.FailureCause
 import munit.FunSuite
 
 import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
-import scala.concurrent.Future
 
 class ResultMergeSpec extends FunSuite {
-  private object Grader extends WorkbookInteractionGrader[String, String] {
-    override val persistedName = "MergeTestGrader"
-    override val key = "merge-grader"
-    override val importance = GradingImportance.REQUIRED_TEST
-    override val runningBehavior = FeedbackRunningBehavior.RUN_ALWAYS
-    override val gradingEntity = FeedbackEntity.TestEntity
-
-    override protected def handleGrading(state: String, context: ExecutionContextInformation) =
-      Future.successful(GradingResult(this, state, GradingStatus.Correct))
-  }
-
   private val t0 = LocalDateTime.of(2026, 1, 1, 10, 0).toInstant(ZoneOffset.UTC)
 
-  private def grade(status: GradingStatus, time: Instant = t0, feedback: Option[WorkbookContent] = None) =
-    GradingResult(Grader, "a", status, feedback, None, time)
+  private val source = FeedbackSource.Grading[String](GraderReference("merge-grader"))
+
+  private def grade(verdict: Verdict, time: Instant = t0, feedback: Option[WorkbookContent] = None) =
+    FeedbackRecord(source, StateReference("a"), FeedbackOutcome.Completed(Assessment[String](verdict, feedback, None)), time)
+
+  private def failed(time: Instant) = FeedbackRecord(source, StateReference("a"),
+    FeedbackOutcome.Failed[Assessment[String]](FeedbackFailure(FailureCause.Unreachable, "offline"), None), time)
+
+  private def merged(records: FeedbackRecord[Assessment[String]]*) = FeedbackRecord.preferred(records).get
 
   private def text(pairs: (AppLanguage.HumanLanguage, String)*) = Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[AppLanguage.HumanLanguage](pairs.toMap)))
 
-  test("grading merges prefer finished results, then newer ones, then the more informative status") {
-    assertEquals(grade(GradingStatus.NotRequested).merge(grade(GradingStatus.Correct)).gradingStatus, GradingStatus.Correct)
-    assertEquals(grade(GradingStatus.Incorrect).merge(grade(GradingStatus.NotFinished, t0.plus(Duration.ofDays(1)))).gradingStatus, GradingStatus.Incorrect)
-    assertEquals(grade(GradingStatus.Incorrect).merge(grade(GradingStatus.Correct, t0.plusSeconds(1))).gradingStatus, GradingStatus.Correct)
-    assertEquals(grade(GradingStatus.Correct).merge(grade(GradingStatus.Incorrect)).gradingStatus, GradingStatus.Incorrect)
-    assertEquals(grade(GradingStatus.PartiallyCorrect).merge(grade(GradingStatus.Correct)).gradingStatus, GradingStatus.PartiallyCorrect)
-    intercept[IllegalArgumentException](grade(GradingStatus.Correct).merge(grade(GradingStatus.Correct).copy(gradedState = "b")))
+  private def feedbackOf(record: FeedbackRecord[Assessment[String]]) = record.outcome.arrived.flatMap(_.feedback)
+
+  test("of a grader's records, a completed one beats failed ones and the newer one others; of two at one time, the first") {
+    assertEquals(merged(grade(Verdict.Incorrect), grade(Verdict.Correct, t0.plusSeconds(1))).outcome.arrived.map(_.verdict), Some(Verdict.Correct))
+    assertEquals(merged(grade(Verdict.Correct), failed(t0.plusSeconds(1))).outcome.arrived.map(_.verdict), Some(Verdict.Correct))
+    assertEquals(merged(failed(t0), failed(t0.plusSeconds(1))).time, t0.plusSeconds(1))
+    assertEquals(merged(grade(Verdict.Correct), grade(Verdict.Incorrect)).outcome.arrived.map(_.verdict), Some(Verdict.Correct))
   }
 
-  test("grading merges keep translations the preferred result lacks") {
-    val merged = grade(GradingStatus.Correct, feedback = text(German -> "gut", English -> "good"))
-      .merge(grade(GradingStatus.Correct, t0.plusSeconds(1), text(English -> "fine")))
-    assertEquals((merged.feedbackInformation.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.get.contentIn(English).map(_.asString), merged.feedbackInformation.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.get.contentIn(German).map(_.asString)), (Some("fine"), Some("gut")))
-    val complete = grade(GradingStatus.Correct, feedback = text(English -> "old"))
-      .merge(grade(GradingStatus.Correct, t0.plusSeconds(1), text(English -> "new", German -> "neu")))
-    assertEquals(complete.feedbackInformation, text(English -> "new", German -> "neu"))
-    assertEquals(grade(GradingStatus.Correct, feedback = text(English -> "kept")).merge(grade(GradingStatus.Correct, t0.plusSeconds(1))).feedbackInformation,
+  test("an assessment keeps the translations of its feedback that the preferred one lacks") {
+    val keeping = merged(grade(Verdict.Correct, feedback = text(German -> "gut", English -> "good")),
+      grade(Verdict.Correct, t0.plusSeconds(1), text(English -> "fine")))
+    val languages = feedbackOf(keeping).collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.get
+    assertEquals((languages.contentIn(English).map(_.asString), languages.contentIn(German).map(_.asString)), (Some("fine"), Some("gut")))
+    assertEquals(feedbackOf(merged(grade(Verdict.Correct, feedback = text(English -> "old")),
+      grade(Verdict.Correct, t0.plusSeconds(1), text(English -> "new", German -> "neu")))), text(English -> "new", German -> "neu"))
+    assertEquals(feedbackOf(merged(grade(Verdict.Correct, feedback = text(English -> "kept")), grade(Verdict.Correct, t0.plusSeconds(1)))),
       text(English -> "kept"))
-  }
-
-  test("feedback-free results merge safely and newer content IDs remain content IDs") {
-    val empty = grade(GradingStatus.Correct)
-    assertEquals(empty.merge(empty).feedbackInformation, None)
+    // Content IDs stay content IDs.
     val content = WorkbookContent(LanguageMapContentId("test/feedback"))
-    val latest = empty.copy(feedbackInformation = Some(content), gradingTime = t0.plusSeconds(1))
-    assertEquals(empty.merge(latest).feedbackInformation, Some(content))
-    assertEquals(latest.merge(empty).feedbackInformation, Some(content))
+    val latest = grade(Verdict.Correct, t0.plusSeconds(1), Some(content))
+    assertEquals(feedbackOf(merged(grade(Verdict.Correct), latest)), Some(content))
+    assertEquals(feedbackOf(merged(grade(Verdict.Correct), grade(Verdict.Correct))), None)
   }
 
-  test("scaffolding merges prefer feedback over errors and newer results otherwise") {
-    def hint(text: String, time: Instant) = ScaffoldingResult[String, String]("a", ScaffoldingFeedback(LanguageMap.universalMap(text)), FeedbackEntity.LlmEntity, None, time)
+  test("of a hint's records, a completed one beats failed ones and the newer one others, taking the languages it lacks") {
+    val source = FeedbackSource.Hint[String](FeedbackEntity.LlmEntity)
+    val reference = StateReference("a")
 
-    val error = ScaffoldingResult.forError[String, String]("a", Left("offline"), FeedbackEntity.LlmEntity).copy(scaffoldingTime = t0.plus(Duration.ofDays(1)))
-    assert(error.scaffoldingStatus.isInstanceOf[ScaffoldingError])
-    assertEquals(hint("first", t0).merge(error).scaffoldingStatus, ScaffoldingFeedback(LanguageMap.universalMap("first")))
-    assertEquals(error.merge(hint("first", t0)).scaffoldingStatus, ScaffoldingFeedback(LanguageMap.universalMap("first")))
-    assertEquals(hint("first", t0).merge(hint("second", t0.plusSeconds(1))).scaffoldingStatus, ScaffoldingFeedback(LanguageMap.universalMap("second")))
-    val older = ScaffoldingResult.forError[String, String]("a", Right(IllegalStateException("x")), FeedbackEntity.LlmEntity).copy(scaffoldingTime = t0)
-    assert(older.merge(error).scaffoldingStatus.isInstanceOf[ScaffoldingError])
-    assertEquals(error.merge(older).scaffoldingTime, error.scaffoldingTime)
-    intercept[IllegalArgumentException](error.merge(error.copy(forState = "b")))
+    def hint(texts: Map[HumanLanguage, String], time: Instant) =
+      FeedbackRecord(source, reference, FeedbackOutcome.Completed(Hint[String](LanguageMap.mapBasedLanguageMap(texts), FeedbackEntity.LlmEntity, None)), time)
+
+    val failed = FeedbackRecord(source, reference, FeedbackOutcome.Failed(FeedbackFailure(FailureCause.Unreachable, "offline"), None),
+      t0.plus(Duration.ofDays(1)))
+    val first = hint(Map(English -> "first", German -> "erster"), t0)
+    assertEquals(FeedbackRecord.preferred(Seq(first, failed)), Some(first))
+    assertEquals(FeedbackRecord.preferred(Seq(failed, failed.copy(time = t0))), Some(failed))
+    val second = hint(Map(English -> "second"), t0.plusSeconds(1))
+    assertEquals(FeedbackRecord.preferred(Seq(first, second, failed)).flatMap(_.outcome.arrived).map(_.text),
+      Some(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "second", German -> "erster"))))
   }
 
   test("content identities are canonical for maps, sets and numbers and reject unknown values") {

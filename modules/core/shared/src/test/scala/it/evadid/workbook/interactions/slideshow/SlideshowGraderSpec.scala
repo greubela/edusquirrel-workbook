@@ -4,7 +4,7 @@ import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.abstractions.grading.{GradingEvidence, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{GradingEvidence, Verdict}
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.support.{OfflineController, TestExecutionContext}
@@ -27,9 +27,9 @@ class SlideshowGraderSpec extends FunSuite {
     val answers = OfflineController.of(deck)
     val grader = deck.gradingElements.head
 
-    def show(index: Int): Future[GradingStatus] = {
+    def show(index: Int): Future[Verdict] = {
       answers.setStateFromUserInteraction(deck, showing(index), MAJOR)
-      answers.feedback(deck).getOrCalculateGrading().map(_.graderResultMap(grader).gradingStatus)
+      answers.feedback(deck).getOrCalculateGrading().map(_.graderResultMap(grader).verdict.get)
     }
 
     for {
@@ -40,10 +40,10 @@ class SlideshowGraderSpec extends FunSuite {
       all <- show(0)
       back <- show(1)
     } yield {
-      assertEquals(Seq(first, second, again, all, back), Seq(GradingStatus.PartiallyCorrect, GradingStatus.PartiallyCorrect,
-        GradingStatus.PartiallyCorrect, GradingStatus.Correct, GradingStatus.Correct))
+      assertEquals(Seq(first, second, again, all, back), Seq(Verdict.PartiallyCorrect, Verdict.PartiallyCorrect,
+        Verdict.PartiallyCorrect, Verdict.Correct, Verdict.Correct))
       val history = answers.currentHistory(deck)
-      assertEquals(history.gradingForState(deck.gradingElements, showing(1)).graderResultMap(grader).gradingStatus, GradingStatus.Correct)
+      assertEquals(history.gradingForState(deck.gradingElements, showing(1)).graderResultMap(grader).verdict, Some(Verdict.Correct))
       val serializer = deck.interactionFormat.historySerializer
       assertEquals(serializer.deserialize(serializer.serialize(history)), history)
     }
@@ -53,12 +53,11 @@ class SlideshowGraderSpec extends FunSuite {
     val grader = deck.gradingElements.head
     val history = GradingEvidence((0 to 1).map(index => InteractionState(showing(index), MAJOR, Instant.EPOCH)))
     for {
-      alone <- grader.gradeStateSafe(showing(2), false, MAJOR, TestExecutionContext())
-      single <- Slideshow(ElementId("single"), Seq(slide(0))).gradingElements.head.gradeStateSafe(Slideshow(ElementId("single"), Seq(slide(0))).defaultValue, false, MAJOR,
-        TestExecutionContext())
-      withHistory <- grader.gradeStateSafe(showing(2), false, MAJOR, TestExecutionContext(), history)
-    } yield assertEquals(Seq(alone, single, withHistory).map(_.gradingStatus),
-      Seq(GradingStatus.PartiallyCorrect, GradingStatus.Correct, GradingStatus.Correct))
+      alone <- grader.resultFor(showing(2), TestExecutionContext())
+      single <- Slideshow(ElementId("single"), Seq(slide(0))).gradingElements.head.resultFor(Slideshow(ElementId("single"), Seq(slide(0))).defaultValue, TestExecutionContext())
+      withHistory <- grader.resultFor(showing(2), TestExecutionContext(), history)
+    } yield assertEquals(Seq(alone, single, withHistory).flatMap(_.verdict),
+      Seq(Verdict.PartiallyCorrect, Verdict.Correct, Verdict.Correct))
   }
 
   test("a restored slideshow cannot show a foreign slide") {

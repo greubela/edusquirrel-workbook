@@ -14,7 +14,6 @@ import it.evadid.vm.state.{
 }
 import it.evadid.workbook.reports.{CheckReport, GradingSummary, InteractionReport, SubmittedInteraction}
 import it.evadid.workbook.session.SessionData
-import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 
 import java.time.Instant
@@ -91,9 +90,8 @@ final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedI
     given ExecutionContext = context.futureExecutionContext
 
     val graders = regraders(regrade)
-    val importance = report.latestGiven.fold(UpdateImportance.DEFAULT)(_.updateImportance)
     val answers = GradingEvidence.of(readable)
-    Future.sequence(graders.map(_.gradeStateSafe(answer, forceGrading = true, importance, context, answers))).map(results =>
+    Future.sequence(graders.map(_.resultFor(answer, context, answers))).map(results =>
       GradingSummary(graders, GradedState(answer, results.map(result => result.grader -> result).toMap)))
   }
 

@@ -2,7 +2,7 @@ package it.evadid.workbook.reports
 
 import it.evadid.workbook.abstractions.StateReference
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.grading.{GradingStatus}
+import it.evadid.workbook.abstractions.feedback.FeedbackOutcome
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.history.InteractionHistory
 
@@ -26,21 +26,19 @@ object CheckReport {
 
   private case class Check(answer: StateReference, time: Instant, passed: Boolean)
 
-  private def isAssessment(status: GradingStatus): Boolean = status match {
-    case GradingStatus.Correct | GradingStatus.Incorrect | GradingStatus.PartiallyCorrect => true
-    case _ => false
-  }
-
   def apply[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], history: InteractionHistory[F]): CheckReport = {
     val graders = interaction.gradingElements
     if !graders.exists(_.runningBehavior == FeedbackRunningBehavior.RUN_ONLY_MANUALLY) then untracked
     else {
       val references = graders.map(_.reference).toSet
       val checks = history.gradingRecords.toSeq.flatMap { (answer, byGrader) =>
-        val results = byGrader.view.filterKeys(references).values.toSeq
-        Option.when(results.map(_.grader).toSet == references && results.forall(result => isAssessment(result.gradingStatus)))(
-          Check(answer, results.map(_.gradingTime).reduce((a, b) => if a.isAfter(b) then a else b),
-            results.forall(_.gradingStatus.isCorrect)))
+        val results = byGrader.view.filterKeys(references).toSeq
+        val assessments = results.flatMap((_, record) => record.outcome match {
+          case FeedbackOutcome.Completed(assessment) => Some(assessment)
+          case _ => None
+        })
+        Option.when(results.map(_._1).toSet == references && assessments.size == results.size)(
+          Check(answer, results.map(_._2.time).reduce((a, b) => if a.isAfter(b) then a else b), assessments.forall(_.isCorrect)))
       }
       val firstPassed = checks.filter(_.passed).map(_.time).reduceOption((a, b) => if a.isBefore(b) then a else b)
       val failed = checks.filterNot(_.passed)

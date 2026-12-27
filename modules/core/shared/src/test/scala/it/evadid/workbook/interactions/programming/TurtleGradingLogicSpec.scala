@@ -12,7 +12,7 @@ import TurtleGraphic.Movement
 import TurtleGradingLogic.{GradingLine, TurtleGraphicComparison, TurtleLineStatus}
 import TurtleLineStatus.*
 import munit.FunSuite
-import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.workbook.abstractions.grading.Verdict
 
 class TurtleGradingLogicSpec extends FunSuite {
   private def cmd(name: String, args: Double*): TurtleCommand[Double] = TurtleCommand.fromText(name, args.toList)
@@ -110,7 +110,7 @@ class TurtleGradingLogicSpec extends FunSuite {
     // Target angles refer to the piece of their movement at the vertex.
     val halves = TurtleGraphicComparison(graphic(cmd("forward", 5), cmd("forward", 5), cmd("right", 90), cmd("forward", 10)),
       graphic(cmd("forward", 10), cmd("right", 90), cmd("forward", 10)))
-    assertEquals(halves.gradingStatus, GradingStatus.Correct)
+    assertEquals(halves.verdict, Verdict.Correct)
     assertEquals(halves.difference.map(_.expectedIndex), List(Some(0), Some(0), Some(1)))
     assertEquals(halves.angles.map(a => (a.lineBefore, a.lineAfter)), List((1, 2)))
   }
@@ -125,9 +125,9 @@ class TurtleGradingLogicSpec extends FunSuite {
     val state = ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries)
     val target = graphic(cmd("forward", 10))
     val drawn = TurtleGraphic.drawnBy(state.toBeExpression)
-    val strokes = TurtleGradingLogic.gradingStatus(drawn, target, TurtleDrawingPolicy.Strokes)
-    RecreateShapeGrader(target, REQUIRED_TEST).gradeStateSafe(state, true, UpdateImportance.MAJOR, ExecutionContextInformation.default)
-      .map(result => assertEquals(result.gradingStatus, strokes))
+    val strokes = TurtleGradingLogic.verdict(drawn, target, TurtleDrawingPolicy.Strokes)
+    RecreateShapeGrader(target, REQUIRED_TEST).resultFor(state, ExecutionContextInformation.default)
+      .map(result => assertEquals(result.verdict, Some(strokes)))
   }
 
   test("drawings are compared only within the limits; beyond them the problem is the verdict's reason") {
@@ -161,26 +161,26 @@ class TurtleGradingLogicSpec extends FunSuite {
     // Coverage samples each line at half its tolerance.
     def coverage(drawn: Seq[TurtleCommand[Double]], expected: Seq[TurtleCommand[Double]]) =
       TurtleGradingLogic.assess(TurtleGraphic.TurtleGraphicProgram(drawn.toList), TurtleGraphic.TurtleGraphicProgram(expected.toList),
-        TurtleDrawingPolicy.Coverage).map(_.gradingStatus)
+        TurtleDrawingPolicy.Coverage).map(_.verdict)
 
     val withinBudget = List(cmd("forward", 2499.875))
-    assertEquals(coverage(withinBudget, withinBudget), Right(GradingStatus.Correct))
+    assertEquals(coverage(withinBudget, withinBudget), Right(Verdict.Correct))
     assertEquals(coverage(List(cmd("forward", 2500)), withinBudget), Left(TooLarge))
     assertEquals(coverage(withinBudget, List(cmd("forward", 2500))), Left(TooLarge))
     val manySegments = List.fill(1001)(cmd("forward", 0.001))
     assertEquals(coverage(manySegments, manySegments), Left(TooLarge))
-    assertEquals(TurtleGradingLogic.gradingStatus(TurtleGraphic.TurtleGraphicProgram(List(cmd("unknown"))), target,
-      TurtleDrawingPolicy.Strokes), GradingStatus.Incorrect)
+    assertEquals(TurtleGradingLogic.verdict(TurtleGraphic.TurtleGraphicProgram(List(cmd("unknown"))), target,
+      TurtleDrawingPolicy.Strokes), Verdict.Incorrect)
   }
 
   test("coverage counts a target line as covered within its absolute tolerance") {
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
-    def shifted(offset: Double) = TurtleGradingLogic.gradingStatus(
+    def shifted(offset: Double) = TurtleGradingLogic.verdict(
       graphic(cmd("penup"), cmd("goto", 0, offset), cmd("pendown"), cmd("forward", 10)), graphic(cmd("forward", 10)),
       TurtleDrawingPolicy.Coverage)
 
     assertEquals(TurtleGradingLogic.coverageTolerance, 0.25)
-    assertEquals(shifted(0.25), GradingStatus.Correct)
-    assertNotEquals(shifted(0.251), GradingStatus.Correct)
+    assertEquals(shifted(0.25), Verdict.Correct)
+    assertNotEquals(shifted(0.251), Verdict.Correct)
   }
 }
