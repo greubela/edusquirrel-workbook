@@ -1,7 +1,9 @@
 package it.evadid.vm.analysis
 
 import it.evadid.vm.diagnostics.DiagnosticPlaces.*
-import it.evadid.vm.execution.{ProgramRun, ProgramRunRequest}
+import it.evadid.vm.execution.{ProgramRun, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.layer.SourceIdentity
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -101,6 +103,13 @@ class ProgramAnalysisSpec extends FunSuite {
     assertEquals(run, ProgramRun.of(state), "the analysis holds the program's one startup run")
     assert(analysis.completedCommands.isLeft)
     assertEquals(upickle.default.read[ProgramAnalysis](upickle.default.write(analysis)), analysis)
+  }
+
+  test("a run places its calls in the reading its tree comes from, also when later readings evicted it from the cache") {
+    val runnable = RunnableProgram.of(ProgrammingState.fromRaw("forward(17)\nright(23)\nforward(29)\n", Python, KnownDependencies.libraries))
+    val program = runnable.expression.fold(fail(_), _.expression)
+    (1 to 40).foreach(n => ProgrammingStateConverter.toBeExpression(ProgrammingState.fromRaw(s"forward($n)\n", Python, KnownDependencies.libraries)))
+    assertEquals(program.subtree.flatMap(node => runnable.sites.get(SourceIdentity(node))).distinct.sorted, Seq(1, 2, 3))
   }
 
   test("unknown calls, reads and writes in Java are located by the parser") {
