@@ -11,7 +11,10 @@ How to prepare, open and finish a pull request.
   `subscribe_pr_activity`, elsewhere a scheduled check-in), and fix what fails until CI is green on the head.
 - Fill in the [pull request template](../../.github/pull_request_template.md). Its Tests section names the tests run
   locally ([tests](tests.md)).
-- Related functionality should get their own commits, but land in the same PR for a review that analyses all of them.
+- **Related functionality: one pull request, several commits.** Functionality that belongs together lands in one
+  pull request, split into commits by step, so that one review sees all of it. Split it into several pull requests
+  only when the parts are independent in content (each is useful and reviewable without the others), or when projects
+  running in parallel depend on a part and need it merged first.
 
 ## Screenshots for UI changes
 
