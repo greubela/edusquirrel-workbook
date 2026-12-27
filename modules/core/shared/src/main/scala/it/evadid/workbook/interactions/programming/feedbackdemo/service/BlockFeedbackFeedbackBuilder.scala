@@ -2,16 +2,11 @@ package it.evadid.workbook.interactions.programming.feedbackdemo.service
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.workbook.interactions.programming.feedbackdemo.BlockFeedbackTestResultFormatter
-import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackRequest, FeedbackTestDisplay, PythonRunStatus, PythonRuntimeOutcome, PythonTestResult, BlockFeedbackResult}
+import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackRequest, PythonRunStatus, PythonRuntimeOutcome, PythonTestResult, BlockFeedbackResult}
 import it.evadid.vm.analysis.PythonSourceFacts
-import it.evadid.workbook.interactions.programming.feedbackdemo.rules.RuleFindings
-import it.evadid.core.datastructures.language.MessageText
-import it.evadid.vm.diagnostics.{Diagnostic, Severity}
-import it.evadid.workbook.interactions.programming.feedbackdemo.model.FeedbackStatus
 
-/**
-  * Builds the final UI feedback from runtime outcomes and the derived test plan.
+/** Composes the demo tutor's feedback from the answer's test results and the derived test plan; the static rules'
+  * findings are shown live beside the code, not repeated here.
   */
 object BlockFeedbackFeedbackBuilder:
 
@@ -79,10 +74,7 @@ object BlockFeedbackFeedbackBuilder:
   def buildFeedback(
       request: BlockFeedbackRequest,
       plan: BlockFeedbackTestPlan,
-      outcome: PythonRuntimeOutcome,
-      pythonRules: Seq[Diagnostic],
-      vmRules: Seq[Diagnostic],
-      messages: MessageText => String
+      outcome: PythonRuntimeOutcome
   ): BlockFeedbackResult =
     val rawPython = request.pythonSource
     val hints0 =
@@ -91,27 +83,17 @@ object BlockFeedbackFeedbackBuilder:
         tests = outcome.tests,
         runtimeError = outcome.runtimeError,
         planHints = plan.derivedHints,
-        pythonRules = pythonRules,
-        vmRules = if request.pythonSourceOverride.isDefined then Seq.empty else vmRules,
-        messages = messages,
         humanLanguage = request.humanLanguage
       )
-    val (normalizedScore, status) =
-      computeScoreAndStatus(
-        rawPython,
-        outcome.tests,
-        outcome.normalizedScore,
-        if outcome.runtimeError.nonEmpty then Some(PythonRunStatus.RuntimeError) else outcome.runStatus,
-        request.config.enableUnitTests
-      )
+    val normalizedScore = computeScore(rawPython, outcome.tests, outcome.normalizedScore)
     val summary = sanitizeStudentMessage(buildSummary(outcome.tests, normalizedScore, request.humanLanguage))
 
-    val allTestsPassed = request.config.enableUnitTests && outcome.tests.nonEmpty && outcome.tests.forall(_.passed) &&
+    val allTestsPassed = outcome.tests.nonEmpty && outcome.tests.forall(_.passed) &&
       outcome.runStatus.contains(PythonRunStatus.Success) && outcome.runtimeError.isEmpty
     // "Orphaned" functions, irrelevant to the exercise: a student pastes in `def merge_sorted(...)` when working on a
     // Fibonacci exercise and never calls it.
     val orphanedDefs =
-      if request.config.isScriptExercise then PythonSourceFacts.of(rawPython).unusedFunctions.map(_.name) else Seq.empty
+      if request.isScriptExercise then PythonSourceFacts.of(rawPython).unusedFunctions.map(_.name) else Seq.empty
     val hintsRaw =
       if hints0.nonEmpty then hints0
       else if allTestsPassed then
@@ -134,7 +116,7 @@ object BlockFeedbackFeedbackBuilder:
         Seq(buildIntelligentPassFeedback(
           humanLanguage = request.humanLanguage,
           rawPython = rawPython,
-          isScriptExercise = request.config.isScriptExercise,
+          isScriptExercise = request.isScriptExercise,
           deadCodeIssues = deadCodeIssues ++ orphanHints,
           perfSuggestions = perfSuggestions,
           styleSuggestions = styleSuggestions
@@ -144,45 +126,12 @@ object BlockFeedbackFeedbackBuilder:
     val hints = hintsRaw.map(sanitizeStudentMessage).filter(_.nonEmpty)
 
     val displayHints = if hints.nonEmpty then hints else Seq(summary)
-    val testDefMap = (plan.visibleTests ++ plan.hiddenTests).map(t => t.name -> t).toMap
-    val visibleTestNames = plan.visibleTests.map(_.name).toSet
-    val isGermanForDisplay = request.humanLanguage == AppLanguage.German
-    val displayTests = outcome.tests.map { test =>
-      val runtimeMsg = test.message.filter(_.trim.nonEmpty).getOrElse("")
-      val isHidden = !visibleTestNames.contains(test.name)
-      val msg =
-        if runtimeMsg.nonEmpty then runtimeMsg
-        else if !test.passed || isHidden then
-          testDefMap.get(test.name)
-            .flatMap(td => if isGermanForDisplay then td.hintDE else td.hint)
-            .getOrElse("")
-        else ""
-      val expectedActual =
-        if isHidden then None
-        else
-          BlockFeedbackTestResultFormatter.expectedActual(
-            test = test,
-            humanLanguage = request.humanLanguage,
-            onlyWhenFailed = true
-          )
-      FeedbackTestDisplay(
-        name = test.name,
-        passed = test.passed,
-        message = msg,
-        expectedActual = expectedActual
-      )
-    }
-
     BlockFeedbackResult(
       summary = summary,
       tests = outcome.tests,
       generalHints = hints,
       displayHints = displayHints,
-      displayTests = displayTests,
-      allTestsPassed = allTestsPassed,
-      rawPython = rawPython,
-      status = status,
-      normalizedScore = normalizedScore
+      allTestsPassed = allTestsPassed
     )
 
   private def buildIntelligentPassFeedback(
@@ -219,9 +168,6 @@ object BlockFeedbackFeedbackBuilder:
       tests: Seq[PythonTestResult],
       runtimeError: Option[String],
       planHints: Seq[String],
-      pythonRules: Seq[Diagnostic],
-      vmRules: Seq[Diagnostic],
-      messages: MessageText => String,
       humanLanguage: HumanLanguage
   ): Seq[String] =
     val runtimeHints =
@@ -230,70 +176,21 @@ object BlockFeedbackFeedbackBuilder:
           .filterNot(_.passed)
           .flatMap(_.message)
           .filterNot(isRedundantTestMessage)
-    val ruleHints = formatRuleHints(pythonRules ++ vmRules, messages)
-
     val distinctPlanHints = planHints.map(_.trim).filter(_.nonEmpty).distinct
-    val distinctRuleHints = ruleHints.map(_.trim).filter(_.nonEmpty).distinct
     val distinctRuntimeHints = runtimeHints.map(_.trim).filter(_.nonEmpty).distinct
 
     if rawPython.trim.isEmpty then
       distinctPlanHints
     else if distinctPlanHints.nonEmpty then
-      Seq(buildTutorMessage(distinctPlanHints, distinctRuleHints, distinctRuntimeHints, humanLanguage))
+      Seq(distinctPlanHints.mkString("\n\n").trim)
     else
-      (distinctRuleHints ++ distinctRuntimeHints).distinct
+      distinctRuntimeHints
 
-  private def buildTutorMessage(
-      planHints: Seq[String],
-      ruleHints: Seq[String],
-      runtimeHints: Seq[String],
-      humanLanguage: HumanLanguage
-  ): String =
-    val isGerman = humanLanguage == AppLanguage.German
-    val base = planHints.mkString("\n\n").trim
-
-    val extras =
-      Seq(
-        if ruleHints.nonEmpty then
-          val intro = if isGerman then "Zus\u00E4tzlich (kurze Checks):" else "Also (quick checks):"
-          Some(intro + "\n" + ruleHints.map(h => s"- $h").mkString("\n"))
-        else None,
-        None
-      ).flatten
-
-    if extras.nonEmpty then (base + "\n\n" + extras.mkString("\n\n")).trim
-    else base
-
-  /** One hint per rule with warnings or errors, each place of a code smell in it ([[RuleFindings]]). */
-  private def formatRuleHints(results: Seq[Diagnostic], messages: MessageText => String): Seq[String] =
-    RuleFindings.perRule(results.filter(_.severity != Severity.Info)).map(RuleFindings.describe(_, messages))
-
-  private def computeScoreAndStatus(
-      rawPython: String,
-      tests: Seq[PythonTestResult],
-      runtimeScore: Option[Double],
-      runtimeStatus: Option[PythonRunStatus],
-      testsEnabled: Boolean
-  ): (Double, FeedbackStatus) =
-    val trimmed = rawPython.trim
-    if trimmed.isEmpty then
-      (0.0, FeedbackStatus.NOT_STARTET)
-    else if !testsEnabled then
-      (1.0, FeedbackStatus.IN_PROGRESS)
-    else
-      val score = runtimeScore.getOrElse(
-        if tests.isEmpty then 0.0
-        else math.max(0.0, math.min(1.0, tests.count(_.passed).toDouble / tests.size))
-      )
-      val status = runtimeStatus match
-        case Some(PythonRunStatus.Success) if tests.nonEmpty && tests.forall(_.passed) && score >= 1.0 => FeedbackStatus.FINISHED
-        case Some(PythonRunStatus.RuntimeError) => FeedbackStatus.IN_PROGRESS
-        case Some(PythonRunStatus.Success) => FeedbackStatus.IN_PROGRESS
-        case Some(PythonRunStatus.Failed) => FeedbackStatus.IN_PROGRESS
-        case None if tests.isEmpty => FeedbackStatus.IN_PROGRESS
-        case None if tests.exists(!_.passed) => FeedbackStatus.IN_PROGRESS
-        case None => FeedbackStatus.IN_PROGRESS
-      (score, status)
+  /** The share of passed tests: none for an empty answer, else as the results state it or counted. */
+  private def computeScore(rawPython: String, tests: Seq[PythonTestResult], runtimeScore: Option[Double]): Double =
+    if rawPython.trim.isEmpty then 0.0
+    else runtimeScore.getOrElse(
+      if tests.isEmpty then 0.0 else math.max(0.0, math.min(1.0, tests.count(_.passed).toDouble / tests.size)))
 
   private def buildSummary(
       tests: Seq[PythonTestResult],
