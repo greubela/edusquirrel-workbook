@@ -45,9 +45,9 @@ case class ProgramStructureGrader(
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
-  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
+  : Future[Assessment[AdditionalProgrammingTestInfo]] = Future {
     val passed = satisfies(state.toBeExpression.expression)
-    GradingResult(this, state, if passed then GradingStatus.Correct else GradingStatus.Incorrect)
+    Assessment(if passed then Verdict.Correct else Verdict.Incorrect)
   }(using context.futureExecutionContext)
 
   /** The code that can run: unused code ([[BeProgram.usedCode]]) neither satisfies nor violates a requirement. */

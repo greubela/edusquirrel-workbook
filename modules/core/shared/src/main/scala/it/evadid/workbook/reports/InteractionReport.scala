@@ -59,7 +59,7 @@ object InteractionReport {
     val answer = latestGiven.fold(interaction.defaultValue)(_.value)
     InteractionReport(interaction, latestGiven,
       GradingSummary(graders, history.gradingForState(graders, answer)),
-      ScaffoldingReport(history.scaffoldingForState(answer)),
+      ScaffoldingReport(history.hintForState(answer)),
       CheckReport(interaction, history), unreadable)
   }
 }

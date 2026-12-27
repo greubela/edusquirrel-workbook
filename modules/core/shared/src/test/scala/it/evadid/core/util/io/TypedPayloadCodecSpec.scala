@@ -3,16 +3,15 @@ package it.evadid.core.util.io
 import it.evadid.workbook.support.OfflineController
 
 import it.evadid.workbook.abstractions.{ElementId, FeedbackEntity}
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.abstractions.StateReference
-import it.evadid.workbook.abstractions.scaffolding.ScaffoldingRecord
+import it.evadid.workbook.abstractions.scaffolding.Hint
+import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.language.LanguageMap
 import munit.FunSuite
 import upickle.default.*
 
 import it.evadid.workbook.abstractions.InteractionFormat.*
-import java.time.{LocalDateTime, ZoneOffset}
 
 class TypedPayloadCodecSpec extends FunSuite {
   test("the default codec imports do not provide a catch-all ReadWriter[Any]") {
@@ -26,11 +25,9 @@ class TypedPayloadCodecSpec extends FunSuite {
   test("dynamic scaffolding payloads retain JSON types and nested structure in saved history") {
     val payload: ujson.Value = ujson.Obj("number" -> 42, "bool" -> true, "nothing" -> ujson.Null,
       "nested" -> ujson.Arr("学校", 1.25, false, ujson.Obj("value" -> "text")))
-    val result = ScaffoldingResult[String, ujson.Value]("draft", ScaffoldingStatus.ScaffoldingRequestedButNotFinished(),
-      FeedbackEntity.SystemEntity, Some(payload), LocalDateTime.of(2026, 11, 10, 12, 0).toInstant(ZoneOffset.UTC))
-    val record = result.record(StateReference("draft"))
-    assertEquals(read[ScaffoldingRecord[ujson.Value]](write(record)), record)
-    assertEquals(readBinary[ScaffoldingRecord[ujson.Value]](writeBinary(record)), record)
+    val hint = Hint[ujson.Value](LanguageMap.universalMap[HumanLanguage]("Hint"), FeedbackEntity.SystemEntity, Some(payload))
+    assertEquals(read[Hint[ujson.Value]](write(hint)), hint)
+    assertEquals(readBinary[Hint[ujson.Value]](writeBinary(hint)), hint)
   }
 
   test("interactions without grading or scaffolding information use Unit payloads") {

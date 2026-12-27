@@ -9,7 +9,7 @@ import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.{AdditionalLoggingOutput, ExecutionClientResponseTimestamps}
 import it.evadid.distribution.formats.WorkerExecutionProtocol.{Progress, Reply, Request, Response}
 import it.evadid.core.util.logging.Logger
-import it.evadid.core.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.derived.{ConsoleLogger, PrintToStdLogger}
 import org.scalajs.dom
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
@@ -55,9 +55,10 @@ object WebWorkerBackendServer {
 
   def main(args: Array[String]): Unit = {
     val scope = dom.DedicatedWorkerGlobalScope.self
+    val logger = ConsoleLogger("WebWorkerBackendServer")
 
     def post(message: String): Unit = Try(scope.postMessage(message)).failed
-      .foreach(err => Console.err.println(s"Worker reply could not be posted: $err"))
+      .foreach(err => logger.logError(s"Worker reply could not be posted: $err"))
 
     scope.onmessage = (event: dom.MessageEvent) => {
       val raw = event.data match {

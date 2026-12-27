@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.state.ProgramFixtures.{python, drawing}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.state.ProgramFixtures.{drawing, javaMain, python}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -36,8 +35,6 @@ class CountingLoopSpec extends FunSuite {
   private def distances(state: ProgrammingState): Seq[Double] =
     drawing(state).flatMap(_.args)
 
-  private def java(body: String) = ProgrammingState.fromRaw(s"class Main {\n    public static void main(String[] args) {\n$body\n    }\n}\n", Java, KnownDependencies.libraries)
-
   test("Python counting loops whose counter is never read are fixed repetitions") {
     Seq("range(4)", "range(0, 4)", "range(1, 5)", "range(0, 8, 2)", "range(4, 0, -1)", "range(7, -1, -2)").foreach { range =>
       val state = python(s"for _ in $range:\n    forward(10)\n")
@@ -50,7 +47,7 @@ class CountingLoopSpec extends FunSuite {
   test("Java counting for loops whose counter is not used in the body are fixed repetitions") {
     Seq("int i = 0; i < 4; i++", "int i = 0; i < 4; ++i", "int i = 1; i <= 4; i++", "int i = 4; i > 0; i--",
       "int i = 4; i >= 1; i -= 1", "int i = 0; i < 8; i += 2", "int i = 0; i < 4; i = i + 1").foreach { header =>
-      val state = java(s"for ($header) {\n    Turtle.forward(10);\n}")
+      val state = javaMain(s"for ($header) {\n    Turtle.forward(10);\n}")
       assertEquals(loops(state), Vector(Loop.Repeat(4)), header)
       assertEquals(distances(state), Seq.fill(4)(10.0), header)
     }
@@ -66,7 +63,7 @@ class CountingLoopSpec extends FunSuite {
     assert(down.toPythonCode.contains("for i in range(3, 0, -1):"), down.toPythonCode)
     // A script's counter is the program's variable (a static field in Java), counted with a loop counter of its own.
     assert("""for \(int (\w+) = 3; \1 >= 1; \1 = \1 - 1\) \{""".r.findFirstIn(down.toJavaCode).nonEmpty, down.toJavaCode)
-    val javaDown = java("for (int i = 3; i > 0; i--) {\n    Turtle.forward(i);\n}")
+    val javaDown = javaMain("for (int i = 3; i > 0; i--) {\n    Turtle.forward(i);\n}")
     assertEquals(loops(javaDown), Vector(Loop.For("i", "3", "1")))
     assertEquals(distances(javaDown), Seq(3.0, 2.0, 1.0))
   }
@@ -85,7 +82,7 @@ class CountingLoopSpec extends FunSuite {
 
   test("counts from computed bounds are repetitions too, and a zero count repeats nothing") {
     Seq(python("n = 3\nfor _ in range(n):\n    forward(1)\n"),
-      java("double n = 3;\nfor (int i = 0; i < n; i++) {\n    Turtle.forward(1);\n}")).foreach { state =>
+      javaMain("double n = 3;\nfor (int i = 0; i < n; i++) {\n    Turtle.forward(1);\n}")).foreach { state =>
       assert(loops(state).forall(_.isInstanceOf[Loop.RepeatComputed]), loops(state).toString)
       assertEquals(distances(state), Seq(1.0, 1.0, 1.0))
     }
@@ -104,20 +101,20 @@ class CountingLoopSpec extends FunSuite {
     assertEquals(loops(stepped), Vector(Loop.While))
     assert(stepped.toBeExpression.expression.toString.contains("BeAssignVariable"), "the counter is initialised before the loop")
     assertEquals(distances(stepped), Seq(10.0, 7.0, 4.0, 1.0))
-    val doubling = java("for (int i = 1; i < 100; i = i * 2) {\n    Turtle.forward(i);\n}")
+    val doubling = javaMain("for (int i = 1; i < 100; i = i * 2) {\n    Turtle.forward(i);\n}")
     assertEquals(loops(doubling), Vector(Loop.While))
     assertEquals(distances(doubling), Seq(1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0))
-    val shrinking = java("int n = 6;\nfor (int i = 0; i < n; i++) {\n    n = n - 1;\n    Turtle.forward(1);\n}")
+    val shrinking = javaMain("int n = 6;\nfor (int i = 0; i < n; i++) {\n    n = n - 1;\n    Turtle.forward(1);\n}")
     assertEquals(loops(shrinking), Vector(Loop.While))
     assertEquals(distances(shrinking), Seq(1.0, 1.0, 1.0))
     // A loop that counts with a variable of its own counts, however it is written (WhileToCountingFor).
-    val noCondition = java("int i = 0;\nfor (; i < 2; ) {\n    Turtle.forward(5);\n    i++;\n}")
+    val noCondition = javaMain("int i = 0;\nfor (; i < 2; ) {\n    Turtle.forward(5);\n    i++;\n}")
     assertEquals(loops(noCondition), Vector(Loop.Repeat(2)))
     assertEquals(distances(noCondition), Seq(5.0, 5.0))
   }
 
   test("two Java loops may declare the same counter") {
-    val state = java("for (int i = 1; i < 9; i *= 2) {\n    Turtle.forward(i);\n}\nfor (int i = 2; i < 9; i *= 2) {\n    Turtle.forward(i);\n}")
+    val state = javaMain("for (int i = 1; i < 9; i *= 2) {\n    Turtle.forward(i);\n}\nfor (int i = 2; i < 9; i *= 2) {\n    Turtle.forward(i);\n}")
     assertEquals(distances(state), Seq(1.0, 2.0, 4.0, 8.0, 2.0, 4.0, 8.0))
   }
 
@@ -144,7 +141,7 @@ class CountingLoopSpec extends FunSuite {
     assert(up.toBeExpression.toPythonCode.contains("for i in range(3):"), up.toBeExpression.toPythonCode)
     val down = python("k = 5\nwhile k >= 1:\n    forward(1)\n    k = k - 2\n")
     assertEquals(loops(down), Vector(Loop.Repeat(3)), "literal bounds and an unread counter are a fixed repetition")
-    val java = this.java("int j = 3;\nwhile (j > 0) {\n    Turtle.forward(j);\n    j--;\n}")
+    val java = javaMain("int j = 3;\nwhile (j > 0) {\n    Turtle.forward(j);\n    j--;\n}")
     assertEquals(loops(java), Vector(Loop.For("j", "3", "1")))
     assertEquals(distances(java), Seq(3.0, 2.0, 1.0))
   }

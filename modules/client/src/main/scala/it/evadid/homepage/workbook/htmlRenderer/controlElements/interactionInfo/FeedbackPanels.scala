@@ -133,7 +133,7 @@ object FeedbackPanels {
       span(cls := "feedback-button-label", child.text <-- LabelSelection(details.expanded,
         Seq(WorkbookLabel.FeedbackPanel("DetailsHide"), WorkbookLabel.FeedbackPanel("DetailsShow")), view.label)(open => Some(if open then WorkbookLabel.FeedbackPanel("DetailsHide") else WorkbookLabel.FeedbackPanel("DetailsShow")))))
     val shownSince = Instant.now()
-    val newVerdicts = view.grading.map(_.entries.filter(_.executed).flatMap(_.result).map(_.gradingTime).maxOption).distinct.changes.filter(_.exists(_.isAfter(shownSince)))
+    val newVerdicts = view.grading.map(_.entries.filter(_.executed).flatMap(_.result).flatMap(_.time).maxOption).distinct.changes.filter(_.exists(_.isAfter(shownSince)))
     Seq(div(cls := barCss, actions(view, Some(toggle), () => details.set(true)), newVerdicts --> (_ => details.set(true))),
       details.body(cls := "feedback-details", statusLine(view), gradingCard(view, Placement.Overview))) ++
       hintCard(view, Placement.Overview).toSeq
@@ -246,7 +246,7 @@ object FeedbackPanels {
     })
 
   private def entryRow[F <: InteractionFormat](view: InteractionFeedbackView[F], entry: GradingSummary.Entry): Element = {
-    val time = entry.result.filter(_ => entry.executed && !entry.hidden).map(_.gradingTime)
+    val time = entry.result.filter(_ => entry.executed && !entry.hidden).flatMap(_.time)
     li(cls := s"feedback-entry feedback-status--${entry.tone.css}",
       span(cls := "feedback-entry__icon", createFeedbackIcon(if entry.hidden then UiIcon.FeedbackHidden else entry.tone.icon)),
       div(cls := "feedback-entry__body",

@@ -4,6 +4,7 @@ import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
 import it.evadid.homepage.webElements.basic.{PreviewTurns, UiIcon}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.ContentFrame
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -91,12 +92,12 @@ object TurtleJsxGraphRenderer:
       // A section's boards draw one per browser task, those near the visible area first ([[PreviewTurns]]).
       onMountBind(context => libraryLoaded.combineWith(title.map(boardTitle).distinct,
         Signal.fromFuture(PreviewTurns.turnFor(context.thisNode.ref, context.owner))(using JSExecutionContext.queue)) --> {
-        case (Some(Success(_)), text, turn) =>
+        case (Loadable.Ready(_), text, turn) =>
           // JSXGraph shows the board's title only as the container's label.
           if board.now().nonEmpty then context.thisNode.ref.setAttribute("aria-label", text)
           else turn.foreach(show(context.thisNode.ref, text, _))
-        case (Some(Failure(error)), _, _) => showError(context.thisNode.ref, error)
-        case (None, _, _) => ()
+        case (Loadable.Failed(error), _, _) => showError(context.thisNode.ref, error)
+        case (Loadable.Pending, _, _) => ()
       }),
       onUnmountCallback { _ =>
         // The button may stand in the frame's corner row, outside the panel.
@@ -110,12 +111,10 @@ object TurtleJsxGraphRenderer:
   private def boardTitle(title: String): String = Option(title).map(_.trim).filter(_.nonEmpty).getOrElse("Turtle drawing")
 
   /** Loads JSXGraph on demand; the signal completes with the loading outcome. */
-  private def libraryLoaded: Signal[Option[Try[Unit]]] = {
+  private def libraryLoaded: Signal[Loadable[Unit]] = {
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-    if facades.JSXGraph.available then Val(Some(Success(())))
-    else Try(facades.JSXGraph.preload()).fold(
-      error => Val(Some(Failure(error))),
-      loading => Signal.fromFuture(loading.transform(outcome => Success(outcome))))
+    if facades.JSXGraph.available then Val(Loadable.Ready(()))
+    else Try(facades.JSXGraph.preload()).fold(error => Val(Loadable.failed(error)), LoadableSignals.fromFuture)
   }
 
   private def showError(container: dom.html.Div, error: Throwable): Unit = {

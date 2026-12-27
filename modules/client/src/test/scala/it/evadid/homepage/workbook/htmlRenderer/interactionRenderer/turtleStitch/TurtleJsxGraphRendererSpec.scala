@@ -49,9 +49,9 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       Future.traverse(TurtleDrawingPolicy.values.toList) { policy =>
         val visual = assessed(source.toBeExpression.turtleCommandExecutionInfo.completedCommands, target, policy)
         RecreateShapeGrader(target, GradingImportance.REQUIRED_TEST, comparisonPolicy = policy)
-          .gradeStateSafe(source, true, UpdateImportance.MAJOR, ExecutionContextInformation.default).map { saved =>
-            assertEquals(visual.matches, saved.gradingStatus.isCorrect, clues(code, policy))
-            assertEquals(visual.scene.lines.forall(_.result == LineResult.Correct), saved.gradingStatus.isCorrect)
+          .resultFor(source, ExecutionContextInformation.default).map { saved =>
+            assertEquals(visual.matches, saved.isCorrect, clues(code, policy))
+            assertEquals(visual.scene.lines.forall(_.result == LineResult.Correct), saved.isCorrect)
           }
       }
     }
@@ -67,7 +67,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     val commands = ProgramAnalysis.of(state).completedCommands.toOption.get
     TurtleDrawingPolicy.values.toList.foreach { policy =>
       val preview = assessed(commands, target, policy)
-      val graded = TurtleGradingLogic.gradingStatus(TurtleGraphic.drawnBy(state.toBeExpression), target, policy)
+      val graded = TurtleGradingLogic.verdict(TurtleGraphic.drawnBy(state.toBeExpression), target, policy)
       assertEquals(preview.matches, graded.isCorrect, clues(policy))
     }
   }

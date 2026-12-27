@@ -104,7 +104,7 @@ trait WorkbookFactory {
       options.zipWithIndex.map { (id, index) =>
         ChoiceOptionWorkbookContent(WorkbookContent(id), expected.map { indices =>
           val correct = indices.contains(index)
-          GradingForChoice(if correct then GradingStatus.Correct else GradingStatus.Incorrect,
+          GradingForChoice(if correct then Verdict.Correct else Verdict.Incorrect,
             if correct then LanguageMapContentId("digitalWorkbooks/correct") else ChoiceGrader.tryAgain)
         })
       }, explanations)

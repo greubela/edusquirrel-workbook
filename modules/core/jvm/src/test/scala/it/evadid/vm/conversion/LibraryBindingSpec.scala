@@ -9,7 +9,6 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.*
 import munit.FunSuite
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
-import it.evadid.workbook.sync.UpdateImportance
 
 /** Library calls bind to the libraries the state itself depends on; nothing outside the state changes its meaning. */
 class LibraryBindingSpec extends FunSuite {
@@ -60,18 +59,18 @@ class LibraryBindingSpec extends FunSuite {
   }
 
   test("graders read the program with the state's own dependencies") {
-    import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
+    import it.evadid.workbook.abstractions.grading.{GradingImportance, Verdict}
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
     import it.evadid.vm.execution.turtle.TurtleGraphic
     import scala.concurrent.Await
     import scala.concurrent.duration.*
     val grader = RecreateShapeGrader(TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"), GradingImportance.REQUIRED_TEST)
 
-    def grade(state: ProgrammingState) = Await.result(grader.gradeStateSafe(state, true, UpdateImportance.MAJOR,
-      ExecutionContextInformation.default), 10.seconds).gradingStatus
+    def grade(state: ProgrammingState) = Await.result(grader.resultFor(state,
+      ExecutionContextInformation.default), 10.seconds).verdict
 
-    assertEquals(grade(python("forward(10)\n", Set(turtle))), GradingStatus.Correct)
-    // Without the turtle library, `forward` is undefined code and draws nothing.
-    assertNotEquals(grade(python("forward(10)\n", Set(system, fetchText))), GradingStatus.Correct)
+    assertEquals(grade(python("forward(10)\n", Set(turtle))), Some(Verdict.Correct))
+    // Without the turtle library, `forward` is undefined code: the program fails and the grader gives no verdict.
+    assertEquals(grade(python("forward(10)\n", Set(system, fetchText))), None)
   }
 }

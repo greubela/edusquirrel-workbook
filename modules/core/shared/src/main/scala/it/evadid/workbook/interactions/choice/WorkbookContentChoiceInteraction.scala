@@ -53,7 +53,7 @@ case class WorkbookContentChoiceInteraction(elementId: ElementId, config: Choice
 object WorkbookContentChoiceInteraction {
   case class ChoiceConfig(instruction: LanguageMapContentId, allowMultipleSelected: Option[Boolean], gradingBehavior: FeedbackRunningBehavior) derives ReadWriter
 
-  case class GradingForChoice(answerCorrectness: GradingStatus, feedbackIfChosen: LanguageMapContentId) derives ReadWriter
+  case class GradingForChoice(answerCorrectness: Verdict, feedbackIfChosen: LanguageMapContentId) derives ReadWriter
 
   case class ChoiceOptionWorkbookContent(content: WorkbookContent, gradingForChoice: Option[GradingForChoice]) derives ReadWriter
 

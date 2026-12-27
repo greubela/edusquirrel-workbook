@@ -47,9 +47,9 @@ final case class ProgrammingPermissionsGrader(
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
-  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
+  : Future[Assessment[AdditionalProgrammingTestInfo]] = Future {
     val permitted = violations(state).isEmpty
-    GradingResult(this, state, if permitted then GradingStatus.Correct else GradingStatus.Incorrect,
+    Assessment(if permitted then Verdict.Correct else Verdict.Incorrect,
       if permitted then ProgrammingPermissionsGrader.passed else ProgrammingPermissionsGrader.failed, None)
   }(using context.futureExecutionContext)
 

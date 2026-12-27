@@ -5,7 +5,6 @@ import it.evadid.workbook.abstractions.grading.*
 import it.evadid.vm.state.ProgrammingState
 import upickle.default.ReadWriter
 
-import java.time.Instant
 import scala.concurrent.Future
 
 /** Checks on request whether the chosen statement is the one whose call drew `program`'s line `lineIndex`, in the
@@ -30,9 +29,9 @@ final case class FindLineGrader(program: ProgrammingState, lineIndex: Int)
     WrittenStatements.of(program, chosen.language).toOption.flatMap(_.drawing(lineIndex)).contains(chosen.place)
   }
 
-  override protected def handleGrading(answer: FindLineAnswer, context: ExecutionContextInformation): Future[GradingResult[FindLineAnswer, Unit]] =
+  override protected def handleGrading(answer: FindLineAnswer, context: ExecutionContextInformation): Future[Assessment[Unit]] =
     Future {
-      GradingResult(this, answer, if isCorrect(answer) then GradingStatus.Correct else GradingStatus.Incorrect, None, None, Instant.now())
+      Assessment(if isCorrect(answer) then Verdict.Correct else Verdict.Incorrect, None, None)
     }(using context.futureExecutionContext)
 }
 

@@ -1,115 +1,74 @@
 package it.evadid.workbook.abstractions.grading
 
-
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
+import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackState}
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.abstractions.grading.GradingStatus.*
-import it.evadid.workbook.abstractions.{GraderReference, StateReference}
-import upickle.default.*
 
 import java.time.Instant
 
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
-
-case class GradingResult[T, GA]
-(
-    grader: WorkbookInteractionGrader[T, GA],
-    gradedState: T,
-    gradingStatus: GradingStatus,
-    feedbackInformation: Option[WorkbookContent],
-    additionalData: Option[GA],
-    gradingTime: Instant
-) {
-
-
-  /** This result as saved in a history, with its answer's `state` reference. */
-  def record(state: StateReference): GradingRecord[GA] =
-    GradingRecord(grader.reference, state, gradingStatus, feedbackInformation, additionalData, gradingTime)
-
-  def merge(other: GradingResult[T, GA]): GradingResult[T, GA] = {
-    require(grader == other.grader && gradedState == other.gradedState, "Only results for the same grader and state can be merged.")
-    GradingResult.merged(this, other)(_.gradingStatus, _.gradingTime, _.feedbackInformation, (result, feedback) => result.copy(feedbackInformation = feedback))
-  }
-}
-
-/** A grading result as saved in a history. It refers to its grader and answer instead of copying them; a reader
-  * resolves it against the interaction's current graders and the answer it asks about.
+/** What is known about one grader's assessment of an answer ([[FeedbackState]]), with the grader and the answer it was
+  * resolved against: a history refers to both ([[it.evadid.workbook.history.InteractionHistory.gradingForState]]).
   */
-case class GradingRecord[GA](
-    grader: GraderReference,
-    state: StateReference,
-    gradingStatus: GradingStatus,
-    feedbackInformation: Option[WorkbookContent],
-    additionalData: Option[GA],
-    gradingTime: Instant
-) derives ReadWriter {
-  def resolve[T](grader: WorkbookInteractionGrader[T, GA], gradedState: T): GradingResult[T, GA] =
-    GradingResult(grader, gradedState, gradingStatus, feedbackInformation, additionalData, gradingTime)
+final case class GradingResult[T, GA](grader: WorkbookInteractionGrader[T, GA], gradedState: T, state: FeedbackState[Assessment[GA]]) {
+  def assessment: Option[Assessment[GA]] = state match {
+    case FeedbackState.Ended(FeedbackOutcome.Completed(assessment), _) => Some(assessment)
+    case _ => None
+  }
 
-  def merge(other: GradingRecord[GA]): GradingRecord[GA] = {
-    require(grader == other.grader && state == other.state, "Only results for the same grader and state can be merged.")
-    GradingResult.merged(this, other)(_.gradingStatus, _.gradingTime, _.feedbackInformation, (record, feedback) => record.copy(feedbackInformation = feedback))
+  def verdict: Option[Verdict] = assessment.map(_.verdict)
+
+  def isCorrect: Boolean = verdict.contains(Verdict.Correct)
+
+  def feedbackInformation: Option[WorkbookContent] = assessment.flatMap(_.feedback)
+
+  def additionalData: Option[GA] = assessment.flatMap(_.data)
+
+  /** Why the grader gave no assessment, where it failed. */
+  def failure: Option[FeedbackFailure] = state match {
+    case FeedbackState.Ended(FeedbackOutcome.Failed(failure, _), _) => Some(failure)
+    case _ => None
+  }
+
+  /** Requested or running, without an outcome yet. */
+  def pending: Boolean = state match {
+    case FeedbackState.Requested(_) | FeedbackState.Running(_, _) => true
+    case _ => false
+  }
+
+  def ended: Boolean = state.isInstanceOf[FeedbackState.Ended[?]]
+
+  /** Whether a forced request grades again: nothing was asked yet, or the grader gave no assessment
+    * ([[FeedbackOutcome.shouldRetry]]).
+    */
+  def shouldRetry: Boolean = state match {
+    case FeedbackState.NotRequested => true
+    case FeedbackState.Ended(outcome, _) => outcome.shouldRetry
+    case _ => false
+  }
+
+  /** When it was requested, or when it ended. */
+  def time: Option[Instant] = state match {
+    case FeedbackState.NotRequested => None
+    case FeedbackState.Requested(since) => Some(since)
+    case FeedbackState.Running(_, since) => Some(since)
+    case FeedbackState.Ended(_, at) => Some(at)
   }
 }
 
 object GradingResult {
+  def notRequested[T, GA](grader: WorkbookInteractionGrader[T, GA], gradedState: T): GradingResult[T, GA] =
+    GradingResult(grader, gradedState, FeedbackState.NotRequested)
 
+  def completed[T, GA](grader: WorkbookInteractionGrader[T, GA], gradedState: T, assessment: Assessment[GA],
+                          at: Instant = Instant.now()): GradingResult[T, GA] =
+    GradingResult(grader, gradedState, FeedbackState.Ended(FeedbackOutcome.Completed(assessment), at))
 
-  def apply[T, GA](grader: WorkbookInteractionGrader[T, GA],
-                      gradedState: T,
-                      gradingStatus: GradingStatus): GradingResult[T, GA] = {
-    new GradingResult[T, GA](grader, gradedState, gradingStatus, None, None, Instant.now())
-  }
+  /** The result of a grading that ended with `outcome`: its assessment, or why it gave none ([[FeedbackFailure.of]]). */
+  def of[T, GA](grader: WorkbookInteractionGrader[T, GA], gradedState: T, outcome: scala.util.Try[Assessment[GA]],
+      at: Instant = Instant.now()): GradingResult[T, GA] =
+    outcome.fold(error => failed(grader, gradedState, FeedbackFailure.of(error), at), completed(grader, gradedState, _, at))
 
-  def apply[T, GA](grader: WorkbookInteractionGrader[T, GA],
-                      gradedState: T,
-                      gradingStatus: GradingStatus,
-                      feedbackInformation: LanguageMap[HumanLanguage],
-                      additionalData: Option[GA],
-                  ): GradingResult[T, GA] = {
-    new GradingResult(grader, gradedState, gradingStatus, Some(WorkbookContent(feedbackInformation)), additionalData, Instant.now())
-  }
-
-
-  def apply[T, GA](grader: WorkbookInteractionGrader[T, GA],
-                      gradedState: T,
-                      gradingStatus: GradingStatus,
-                      feedbackInformation: LanguageMapContentId,
-                      additionalData: Option[GA],
-                  ): GradingResult[T, GA] = {
-    new GradingResult(grader, gradedState, gradingStatus, Some(WorkbookContent(feedbackInformation)), additionalData, Instant.now())
-  }
-
-
-  /** Two results of one grader for one answer: an assessment beats an error or pending state, then the later one
-    * wins; the winner keeps the other's feedback in languages it lacks.
-    */
-  private[grading] def merged[R](first: R, second: R)(status: R => GradingStatus, time: R => Instant,
-      feedback: R => Option[WorkbookContent], withFeedback: (R, Option[WorkbookContent]) => R): R = {
-    val preferred =
-      if statusPriority(status(second)) < 2 && statusPriority(status(first)) >= 2 then first
-      else if statusPriority(status(second)) >= 2 && statusPriority(status(first)) < 2 then second
-      else if time(second).isAfter(time(first)) then second
-      else if time(first).isAfter(time(second)) then first
-      else if statusPriority(status(second)) > statusPriority(status(first)) then second
-      else first
-    val remaining = if preferred == first then second else first
-    withFeedback(preferred, (feedback(remaining), feedback(preferred)) match {
-      case (Some(old: WorkbookContent.LanguageMapBasedContent), Some(current: WorkbookContent.LanguageMapBasedContent)) => Some(WorkbookContent(current.languageMap.withFallback(old.languageMap)))
-      case (_, Some(current)) => Some(current)
-      case (previous, None) => previous
-    })
-  }
-
-  private def statusPriority(status: GradingStatus): Int = status match {
-    case TestError(_) => 1
-    case Incorrect => 4
-    case PartiallyCorrect => 3
-    case Correct => 2
-    case NotFinished => 0
-    case NotRequested => -1
-  }
-
+  def failed[T, GA](grader: WorkbookInteractionGrader[T, GA], gradedState: T, failure: FeedbackFailure,
+                       at: Instant = Instant.now()): GradingResult[T, GA] =
+    GradingResult(grader, gradedState, FeedbackState.Ended(FeedbackOutcome.Failed(failure, None), at))
 
 }

@@ -6,8 +6,8 @@ import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.content.test.CreateEmbroideryPreviewWorkbook
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
+import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.sync.UpdateImportance
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -36,15 +36,14 @@ class EmbroideryExplorationsSpec extends FunSuite {
     Future.traverse(changes) { exercise =>
       val changed = exercise.graders.sampleSolution.getOrElse(fail(exercise.elementId.text))
 
-      def grades(state: ProgrammingState) = Future.traverse(exercise.gradingElements)(_.gradeStateSafe(state, true,
-        UpdateImportance.MAJOR, ExecutionContextInformation.default)).map(_.map(_.gradingStatus))
+      def grades(state: ProgrammingState) = Future.traverse(exercise.gradingElements)(_.resultFor(state, ExecutionContextInformation.default)).map(_.map(_.verdict))
 
       for {
         correct <- Future.traverse(Seq(changed, changed.toSnapStructured))(grades)
         initial <- grades(exercise.defaultValue)
       } yield {
-        correct.foreach(results => assert(results.forall(_.isCorrect), clues(exercise.elementId, results)))
-        assert(initial.exists(!_.isCorrect), exercise.elementId)
+        correct.foreach(results => assert(results.forall(_.contains(Verdict.Correct)), clues(exercise.elementId, results)))
+        assert(initial.exists(!_.contains(Verdict.Correct)), exercise.elementId)
       }
     }
   }

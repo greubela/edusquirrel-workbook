@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.Signal
 import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
-import it.evadid.homepage.control.analysis.ProgramAnalyzer.Status
+import it.evadid.core.datastructures.state.Loadable
 import it.evadid.vm.conversion.{ConversionChange, Consequence}
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -31,12 +31,12 @@ final case class EvaConversionTexts(unparsable: String, unsupported: String, lin
     * disabled while pending and when blocked, warned with its changes, each quoting the `code` it changes. Without an
     * analysis (no worker), the tab is available and a switch reports its own failure.
     */
-  def availability(target: Status[Consequence],
+  def availability(target: Loadable[Consequence],
       code: ConversionChange => Option[String] = _ => None): Availability = target match {
-    case Status.Pending => Availability.Pending(pending)
-    case Status.Failed(_) | Status.Ready(Consequence.Unchanged) => Availability.Available
-    case Status.Ready(Consequence.Blocked(found)) => Availability.Disabled(blockedBy(found))
-    case Status.Ready(Consequence.Changes(found)) => Availability.Warned(listed(found, code))
+    case Loadable.Pending => Availability.Pending(pending)
+    case Loadable.Failed(_) | Loadable.Ready(Consequence.Unchanged) => Availability.Available
+    case Loadable.Ready(Consequence.Blocked(found)) => Availability.Disabled(blockedBy(found))
+    case Loadable.Ready(Consequence.Changes(found)) => Availability.Warned(listed(found, code))
   }
 
   /** The errors `found` that block a switch, under the `blocked` heading, one line each as [[errors]] lists them. */

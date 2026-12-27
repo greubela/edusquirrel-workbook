@@ -8,7 +8,6 @@ import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
 import it.evadid.workbook.abstractions.ExecutionContextInformation
-import java.time.Instant
 import scala.concurrent.Future
 import upickle.default.ReadWriter
 
@@ -32,25 +31,25 @@ case class ChoiceGrader(options: Seq[ChoiceOptionWorkbookContent], allowMultiple
   override val importance = GradingImportance.REQUIRED_TEST
   override val gradingEntity = FeedbackEntity.TestEntity
 
-  override protected def handleGrading(state: ChoiceState, context: ExecutionContextInformation): Future[GradingResult[ChoiceState, Unit]] = Future {
+  override protected def handleGrading(state: ChoiceState, context: ExecutionContextInformation): Future[Assessment[Unit]] = Future {
     require(state.selectionEvents.forall(event => options.contains(event.selected)), "Choice does not belong to this exercise")
     val selected = state.selectedOptions
     require(allowMultiple || selected.size <= 1, "Only one choice may be selected")
     val grades = selected.flatMap(_.gradingForChoice)
     val expected = options.filter(_.gradingForChoice.exists(_.answerCorrectness.isCorrect)).toSet
-    val status = if selected.isEmpty then GradingStatus.Incorrect
+    val status = if selected.isEmpty then Verdict.Incorrect
     else if !allowMultiple then grades.head.answerCorrectness
-    else if ChoiceGrader.wrongSelections(options, state).nonEmpty then GradingStatus.Incorrect
-    else if selected.toSet == expected then GradingStatus.Correct
-    else GradingStatus.PartiallyCorrect
+    else if ChoiceGrader.wrongSelections(options, state).nonEmpty then Verdict.Incorrect
+    else if selected.toSet == expected then Verdict.Correct
+    else Verdict.PartiallyCorrect
     val allExplanations = options.indices.flatMap(explanations.get).map(WorkbookContent(_))
     val feedback =
       if explanations.isEmpty then Option.when(!allowMultiple)(grades.headOption.map(g => WorkbookContent(g.feedbackIfChosen))).flatten
-      else if status == GradingStatus.Correct then Some(WorkbookContent.CombinedContent(allExplanations))
+      else if status == Verdict.Correct then Some(WorkbookContent.CombinedContent(allExplanations))
       else if allowMultiple || selected.isEmpty then Some(WorkbookContent(ChoiceGrader.tryAgain))
       else explanations.get(options.indexOf(selected.head)).map(WorkbookContent(_))
         .orElse(grades.headOption.map(g => WorkbookContent(g.feedbackIfChosen)))
-    GradingResult(this, state, status, feedback, None, Instant.now())
+    Assessment(status, feedback, None)
   }(using context.futureExecutionContext)
 }
 
@@ -63,6 +62,6 @@ object ChoiceGrader {
     * the options marked after a failed check ([[WorkbookContentChoiceInteraction.wrongParts]]). */
   def wrongSelections(options: Seq[ChoiceOptionWorkbookContent], state: ChoiceState): Set[Int] =
     options.zipWithIndex.collect { case (option, index) if state.selectedOptions.contains(option) &&
-      option.gradingForChoice.exists(_.answerCorrectness == GradingStatus.Incorrect) => index
+      option.gradingForChoice.exists(_.answerCorrectness == Verdict.Incorrect) => index
     }.toSet
 }

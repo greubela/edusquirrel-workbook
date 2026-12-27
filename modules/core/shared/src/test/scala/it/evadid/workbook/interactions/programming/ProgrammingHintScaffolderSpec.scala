@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.abstractions.grading.Assessment
+
 import it.evadid.vm.execution.{ProgramEntry, ProgramValue}
 
 import it.evadid.workbook.registry.Commands.given
@@ -21,9 +23,10 @@ import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.FeedbackEntity.{SystemEntity, TestEntity}
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{GradingResult, Verdict}
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.workbook.abstractions.scaffolding.Hint
+import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader}
 import it.evadid.vm.state.*
@@ -72,12 +75,16 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     def prompts: Vector[ujson.Value] = requests.map(request => ujson.read(request.prompt))
   }
 
-  /** The control records a failed hint as an error result for the answer, with the reason. */
-  private def rejected(result: ScaffoldingResult[ProgrammingState, ?]): Boolean =
-    result.scaffoldingStatus match {
-      case ScaffoldingStatus.ScaffoldingError(message) => message.contains("does not match the expected format")
+  /** The control records a hint that could not be written as failed for the answer, with the reason. */
+  private def rejected(result: FeedbackRecord[?]): Boolean =
+    result.outcome match {
+      case FeedbackOutcome.Failed(failure, _) => failure.detail.contains("does not match the expected format")
       case _ => false
     }
+
+  /** The hint a record holds. */
+  private def hintOf[SA](result: FeedbackRecord[Hint[SA]]): Hint[SA] =
+    result.outcome.arrived.getOrElse(fail(s"no hint was written: $result"))
 
   private val taskTexts = Map[HumanLanguage, String](
     German -> "Gib die Summe zweier positiver Zahlen zurück.", English -> "Return the sum of two positive integers.")
@@ -97,7 +104,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   private val drawingDiffers = "Deine Zeichnung stimmt noch nicht mit der Vorlage überein."
   private val noHintTexts = Map("HintNoChange" -> noChange, "HintAllChecksPassed" -> allPassed, "HintDrawingDiffers" -> drawingDiffers)
 
-  private def shown(text: String) = ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](German -> text)))
+  private def shown(text: String) = LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](German -> text))
 
   /** A Java exercise holding `answer` in an offline controller of its own. */
   private final case class Answered(element: ProgrammingExercise, answers: InteractionController) {
@@ -149,10 +156,9 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       assertEquals(prompt("template")("language").str, Java.name, "the starting program is sent beside the answer")
       assertEquals(prompt.obj.keySet.toSet, Set("feedbackLanguage", "editorLanguage", "task", "template", "source", "checks"))
 
-      assertEquals(result.forState, ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries): ProgrammingState)
-      assertEquals(result.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(
+      assertEquals(hintOf(result).text, (LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(
         German -> "What does sum return when a is smaller than b?"))), "identifier backticks are removed")
-      val accepted = ujson.read(result.additionalInformation.get.completeHistory.messages.head.text)
+      val accepted = ujson.read(hintOf(result).data.get.completeHistory.messages.head.text)
       assertEquals(accepted("hints")(0)("evidenceIds").arr.map(_.str).toList, List("source-3", "task"))
     }
   }
@@ -209,11 +215,11 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val backend = new LlmBackend("""{"hints":[{"text":"Which result does check one report for this method?","evidenceIds":["check-1"]}]}""")
     val answer = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
     val element = exercise(answer, tests = true)
-    element.addGrading(GradingResult(element.grader, answer, GradingStatus.Incorrect, None, None, Instant.now()))
+    element.addGrading(GradingResult.completed(element.grader, answer, Assessment(Verdict.Incorrect)))
     element.hint(context(backend, language = English)).map { result =>
       val checks = backend.prompts.head("checks").arr.toList
       assertEquals(checks, List(ujson.Obj("id" -> "check-1", "required" -> true, "status" -> "incorrect")))
-      assertEquals(result.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(
+      assertEquals(hintOf(result).text, (LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(
         English -> "Which result does check one report for this method?"))))
     }
   }
@@ -222,17 +228,17 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val backend = new LlmBackend("""{"hints":[]}""")
     val answer = ProgrammingState.fromRaw("def total(a, b):\n    return a + b", Python, KnownDependencies.libraries)
     val graded = exercise(answer, tests = true)
-    graded.addGrading(GradingResult(graded.grader, answer, GradingStatus.Correct))
+    graded.addGrading(GradingResult.completed(graded.grader, answer, Assessment(Verdict.Correct)))
     for {
       passed <- graded.hint(context(backend))
       _ = assertEquals(backend.requests.size, 0)
       noEvidence <- exercise(answer).hint(context(backend))
     } yield {
       assertEquals(backend.requests.size, 1)
-      assertEquals(passed.scaffoldingStatus, shown(allPassed))
-      assertEquals(noEvidence.scaffoldingStatus, shown(noChange))
-      assertEquals(passed.scaffoldingEntity, FeedbackEntity.TestEntity)
-      assertEquals(noEvidence.scaffoldingEntity, FeedbackEntity.SystemEntity)
+      assertEquals(hintOf(passed).text, shown(allPassed))
+      assertEquals(hintOf(noEvidence).text, shown(noChange))
+      assertEquals(hintOf(passed).author, FeedbackEntity.TestEntity)
+      assertEquals(hintOf(noEvidence).author, FeedbackEntity.SystemEntity)
     }
   }
 
@@ -253,16 +259,16 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val exercise = exerciseWithHidden(List(partial, passed, hiddenCheck))
     val answer = exercise.element.defaultValue
 
-    def result(grader: ProgrammingUnitTestGrader, status: GradingStatus, argument: String) = {
+    def result(grader: ProgrammingUnitTestGrader, verdict: Verdict, argument: String) = {
       val call = ProgrammingTestInvocation(ProgramEntry.call("sum", ProgramValue.Integer(BigInt(argument))))
-      GradingResult(grader, answer, status).copy(additionalData = Some(AdditionalProgrammingTestInfo(
-        LanguageMap.mapBasedLanguageMap(Map.empty[HumanLanguage, String]), testInvocation = Some(call))))
+      GradingResult.completed(grader, answer, Assessment(verdict, None, Some(AdditionalProgrammingTestInfo(
+        LanguageMap.mapBasedLanguageMap(Map.empty[HumanLanguage, String]), testInvocation = Some(call)))))
     }
 
     val backend = new LlmBackend("""{"hints":[]}""")
     val ctx = context(backend)
-    List(result(partial, GradingStatus.PartiallyCorrect, "1"), result(passed, GradingStatus.Correct, "2"),
-      result(hiddenCheck, GradingStatus.PartiallyCorrect, "8021")).foreach(exercise.addGrading)
+    List(result(partial, Verdict.PartiallyCorrect, "1"), result(passed, Verdict.Correct, "2"),
+      result(hiddenCheck, Verdict.PartiallyCorrect, "8021")).foreach(exercise.addGrading)
     exercise.element.scaffoldingElement.get.handleFeedbackGeneration(answer, exercise.evidence(answer), ctx).map { _ =>
       val checks = backend.prompts.head("checks").arr.toList
       assertEquals(checks.map(_("status").str), List("partially-correct", "correct"))
@@ -279,16 +285,16 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val privateInfo = AdditionalProgrammingTestInfo(LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](
       English -> "Internal grading note")), testInvocation = Some(ProgrammingTestInvocation(ProgramEntry.call("sum",
       ProgramValue.Integer(8021)))))
-    val failing = GradingResult(hiddenCheck, answer, GradingStatus.Incorrect, None, Some(privateInfo), Instant.now())
-    val cases = List(None -> false, Some(failing) -> false, Some(GradingResult(hiddenCheck, older, GradingStatus.Correct)) -> false,
-      Some(GradingResult(hiddenCheck, answer, GradingStatus.Correct)) -> true)
+    val failing = GradingResult.completed(hiddenCheck, answer, Assessment(Verdict.Incorrect, None, Some(privateInfo)))
+    val cases = List(None -> false, Some(failing) -> false, Some(GradingResult.completed(hiddenCheck, older, Assessment(Verdict.Correct))) -> false,
+      Some(GradingResult.completed(hiddenCheck, answer, Assessment(Verdict.Correct))) -> true)
     Future.traverse(cases) { (hidden, solved) =>
       val element = exerciseWithHidden()
       val backend = new LlmBackend("""{"hints":[]}""")
       val ctx = context(backend)
-      (List(GradingResult(publicCheck, answer, GradingStatus.Correct)) ++ hidden.toList).foreach(element.addGrading)
+      (List(GradingResult.completed(publicCheck, answer, Assessment(Verdict.Correct))) ++ hidden.toList).foreach(element.addGrading)
       element.element.scaffoldingElement.get.handleFeedbackGeneration(answer, element.evidence(answer), ctx).map { result =>
-        assertEquals(result.scaffoldingEntity, if solved then TestEntity else SystemEntity)
+        assertEquals(result.author, if solved then TestEntity else SystemEntity)
         assertEquals(backend.requests.size, if solved then 0 else 1)
         backend.requests.foreach { request =>
           assertEquals(ujson.read(request.prompt)("checks").arr.toList,
@@ -305,16 +311,16 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val element = exerciseWithHidden()
     val answer = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
     val backend = new LlmBackend()
-    val hiddenPassed = GradingResult(hiddenCheck, answer, GradingStatus.Correct)
+    val hiddenPassed = GradingResult.completed(hiddenCheck, answer, Assessment(Verdict.Correct))
     // The results change while the fallback message is looked up.
     val changing = TestLanguageMaps.texts(State[HumanLanguage](German)) { id =>
       if id == InteractionEditorLabel.ProgrammingEditor("HintAllChecksPassed") then {
-        element.addGrading(hiddenPassed.copy(gradingStatus = GradingStatus.Incorrect, gradingTime = hiddenPassed.gradingTime.plusSeconds(1)))
+        element.addGrading(GradingResult.completed(hiddenCheck, answer, Assessment(Verdict.Incorrect), hiddenPassed.time.get.plusSeconds(1)))
         Some(LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](German -> "Kein Hinweis.")))
       } else maps(taskTexts)(id)
     }
     val ctx = TestExecutionContext(backend, languageTexts = Some(changing))
-    element.addGrading(GradingResult(publicCheck, answer, GradingStatus.Correct))
+    element.addGrading(GradingResult.completed(publicCheck, answer, Assessment(Verdict.Correct)))
     element.addGrading(hiddenPassed)
     val hint = element.element.scaffoldingElement.get.handleFeedbackGeneration(answer, element.evidence(answer), ctx)
     for {
@@ -330,11 +336,11 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val answer = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
     val element = exercise(answer, tests = true)
     val feedback = LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](English -> "The result was negative."))
-    element.addGrading(GradingResult(element.grader, answer, GradingStatus.Incorrect, feedback, None))
+    element.addGrading(GradingResult.completed(element.grader, answer, Assessment(Verdict.Incorrect, feedback, None)))
     element.hint(context(backend, language = English)).map { result =>
       assertEquals(backend.prompts.head("checks")(0)("feedback").str, "The result was negative.")
-      assertEquals(result.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(
-        LanguageMap.mapBasedLanguageMap(Map(English -> "Trace the two arguments through the return expression."))))
+      assertEquals(hintOf(result).text, (
+        LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "Trace the two arguments through the return expression."))))
     }
   }
 
@@ -342,7 +348,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val backend = new LlmBackend("""{"hints":[{"text":"Why does check one fail?","evidenceIds":["check-1"]}]}""")
     exercise(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), tests = true).hint(context(backend)).map { result =>
       assertEquals(backend.prompts.head("checks")(0), ujson.Obj("id" -> "check-1", "required" -> true, "status" -> "unavailable"))
-      assert(rejected(result), result.scaffoldingStatus.toString)
+      assert(rejected(result), result.toString)
     }
   }
 
@@ -353,8 +359,8 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   test("a reply with several grounded observations displays and saves only its first hint") {
     val backend = new LlmBackend(hints("Look at the first line." -> "source-1", "Trace the return." -> "source-3", "Read the task again." -> "task"))
     exercise(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)).hint(context(backend)).map { result =>
-      assertEquals(result.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(German -> "Look at the first line."))))
-      val saved = ujson.read(result.additionalInformation.get.completeHistory.messages.head.text)
+      assertEquals(hintOf(result).text, (LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> "Look at the first line."))))
+      val saved = ujson.read(hintOf(result).data.get.completeHistory.messages.head.text)
       assertEquals(saved("hints").arr.map(_("text").str).toList, List("Look at the first line."))
     }
   }
@@ -364,7 +370,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       "    polygon(4, 30)\n\nmain()\n"
     val backend = new LlmBackend(hints("Was zeichnet `polygon(4, 30)`, nachdem `turtle.forward(50)` gelaufen ist?" -> "source-8"))
     exercise(ProgrammingState.fromRaw(program, Python, KnownDependencies.libraries)).hint(context(backend)).map { result =>
-      assertEquals(result.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(
+      assertEquals(hintOf(result).text, (LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(
         German -> "Was zeichnet polygon(4, 30), nachdem turtle.forward(50) gelaufen ist?"))))
     }
   }
@@ -442,12 +448,11 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     // The unedited answer: the starting program with the exercise's libraries.
     val current = shape.defaultValue
     for {
-      grade <- grader.gradeStateSafe(current, true, UpdateImportance.MAJOR, ctx)
-      _ = assertEquals(grade.gradingStatus, GradingStatus.Correct)
+      grade <- grader.resultFor(current, ctx)
+      _ = assertEquals(grade.verdict, Some(Verdict.Correct))
       _ = answers.updateHistory(shape)(_.addGrading(grade))
       hint <- shape.scaffoldingElement.get.handleFeedbackGeneration(current, answers.feedback(shape).evidenceFor(current), ctx)
     } yield {
-      assert(!hint.scaffoldingStatus.isError)
       assertEquals(backend.prompts.head("checks")(0)("scope").str, "drawing")
       assertEquals(backend.prompts.head("checks")(0)("status").str, "correct")
     }
@@ -473,7 +478,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       assertEquals(check("drawingComparison")("notInTarget").num, 0.0)
       assertEquals(check("drawingComparison")("missing").num, 0.0)
       assert(backend.requests.head.systemPrompt.contains("drawnTwice"))
-      assertEquals(result.scaffoldingStatus, shown(drawingDiffers))
+      assertEquals(hintOf(result).text, shown(drawingDiffers))
     }
   }
 
@@ -483,7 +488,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     OfflineController.of(context(backend), shape).feedback(shape).getOrCalculateScaffolding().map { result =>
       assertEquals(backend.requests.size, 1, "a matching drawing still asks the model about the required approach")
       assertEquals(backend.prompts.head("checks")(0)("status").str, "correct")
-      assertEquals(result.scaffoldingStatus, shown(allPassed))
+      assertEquals(hintOf(result).text, shown(allPassed))
     }
   }
 

@@ -5,7 +5,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 import it.evadid.vm.worker.WorkerCommands.ConversionAnalysisRequest
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
-import it.evadid.homepage.control.analysis.ProgramAnalyzer.Status
+import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
 import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange, Consequence, Normalization, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
@@ -40,23 +40,23 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
     .map(ConversionAnalysisRequest(_, _, normalize = true))
 
   /** The analysis of what switching the current draft converts: pending until it has arrived. */
-  val analysis: Signal[Status[ConversionAnalysis]] = analyzer.conversionStatusOf(requests)
+  val analysis: Signal[Loadable[ConversionAnalysis]] = analyzer.conversionStatusOf(requests)
 
   /** The latest analysed answer (as a forced commit writes it) with its analysis, kept while the next one is pending,
     * for the editors' notes.
     */
   val analysed: Signal[Option[Analysed]] =
-    ProgramAnalyzer.latest(analysis.combineWith(requests).map[Status[Analysed]] {
-      case (Status.Ready(result), current) => Status.Ready(Analysed(current.state, result))
-      case (Status.Failed(reason), _) => Status.Failed(reason)
-      case _ => Status.Pending
+    LoadableSignals.lastReady(analysis.combineWith(requests).map[Loadable[Analysed]] {
+      case (Loadable.Ready(result), current) => Loadable.Ready(Analysed(current.state, result))
+      case (failed: Loadable.Failed, _) => failed
+      case _ => Loadable.Pending
     }, Option.empty[Analysed])(Some(_)).distinct
 
   /** What switching to `language` does with the answer: pending while the current answer is analysed (every
     * re-analysis included, so the tabs offer only what the current answer converts to), then that analysis; the
     * answer's own language is lossless.
     */
-  def target(language: ProgrammingLanguage): Signal[Status[Consequence]] =
+  def target(language: ProgrammingLanguage): Signal[Loadable[Consequence]] =
     analysis.combineWith(answer.signal.map(_.associatedLanguages).distinct).map(targetOf(language, _, _)).distinct
 
 
@@ -128,13 +128,13 @@ object EvaConversionController {
   /** What converting an answer with modules of the languages `current` to `language` does, by one `analysis` of it
     * ([[EvaConversionController.target]], the workbook's downloads): the answer's own languages are lossless.
     */
-  def targetOf(language: ProgrammingLanguage, analysis: Status[ConversionAnalysis], current: Set[ProgrammingLanguage]): Status[Consequence] =
+  def targetOf(language: ProgrammingLanguage, analysis: Loadable[ConversionAnalysis], current: Set[ProgrammingLanguage]): Loadable[Consequence] =
     (analysis, current) match {
       // A language the answer has modules of is shown without converting.
-      case (_, current) if current(language) => Status.Ready(Consequence.Unchanged)
-      case (Status.Ready(found), _) => found.targets.get(language).fold[Status[Consequence]](Status.Pending)(Status.Ready(_))
-      case (Status.Failed(reason), _) => Status.Failed(reason)
-      case (Status.Pending, _) => Status.Pending
+      case (_, current) if current(language) => Loadable.Ready(Consequence.Unchanged)
+      case (Loadable.Ready(found), _) => found.targets.get(language).fold[Loadable[Consequence]](Loadable.Pending)(Loadable.Ready(_))
+      case (failed: Loadable.Failed, _) => failed
+      case (Loadable.Pending, _) => Loadable.Pending
     }
 
   /** Identifies one requested switch; a newer request supersedes it. */

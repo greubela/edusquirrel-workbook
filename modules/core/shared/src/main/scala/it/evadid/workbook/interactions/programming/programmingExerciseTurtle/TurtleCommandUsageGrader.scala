@@ -23,7 +23,6 @@ import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.ReadWriter
 
-import java.time.Instant
 import upickle.implicits.key
 
 enum CommandUsageMeasure derives ReadWriter {
@@ -54,11 +53,11 @@ case class TurtleCommandUsageGrader(
     if measure == CommandUsageMeasure.CallsDuringExecution then List(ProgramRunAnnotator()) else Nil
 
   override protected def handleGrading(state: ProgrammingState, contextInformation: ExecutionContextInformation)
-  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+  : Future[Assessment[AdditionalProgrammingTestInfo]] =
     handleGrading(state, GradingEvidence.none[ProgrammingState], contextInformation)
 
   override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
-      contextInformation: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
+      contextInformation: ExecutionContextInformation): Future[Assessment[AdditionalProgrammingTestInfo]] = {
     given ExecutionContext = contextInformation.futureExecutionContext
 
     val count = measure match {
@@ -79,8 +78,8 @@ case class TurtleCommandUsageGrader(
       }
     }
     count.map { count =>
-      val status = if count <= maximum then GradingStatus.Correct else GradingStatus.Incorrect
-      GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, status, Some(WorkbookContent(description(count))), None, Instant.now())
+      val status = if count <= maximum then Verdict.Correct else Verdict.Incorrect
+      Assessment(status, Some(WorkbookContent(description(count))), None)
     }
   }
 

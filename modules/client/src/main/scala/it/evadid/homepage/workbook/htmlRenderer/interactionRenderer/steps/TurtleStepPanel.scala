@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.state.Loadable
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -35,11 +36,11 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
   private val rendering = new DeferredRendering[ProgrammingState, Either[String, ProgramRunRecord]](
     source, value => analyzer.analyse(value).map(_.drawingRun), delay)
 
-  private val executions: Signal[Option[Either[String, ProgramRunRecord]]] =
-    rendering.result.map(_.map(_.toEither.left.map(error => Option(error.getMessage).getOrElse(error.getClass.getSimpleName)).flatten))
+  private val executions: Signal[Loadable[ProgramRunRecord]] =
+    rendering.result.map(_.flatMap(_.fold(Loadable.unavailable, Loadable.Ready(_))))
 
   private val commands: Signal[Vector[TurtleCommand[Double]]] =
-    executions.map(_.flatMap(_.toOption).fold(Vector.empty)(_.turtleCommands.toVector)).distinct
+    executions.map(_.toOption.fold(Vector.empty)(_.turtleCommands.toVector)).distinct
 
   private val navigator = new StepNavigator(commands.map(_.size), text)
 
@@ -59,13 +60,13 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
       else InteractionEditorLabel.TurtleSteps("Command") -> Seq(step.toString, TurtleStepPanel.describe(all(step - 1))))
     }),
     child.maybe <-- executions.map {
-      case Some(Left(message)) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Unavailable"), message, text)))
-      case Some(Right(run)) => run.outcome match {
+      case failed: Loadable.Failed => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Unavailable"), failed.message, text)))
+      case Loadable.Ready(run) => run.outcome match {
         case ExecutionOutcome.Failed(message) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Failed"), message, text)))
         case ExecutionOutcome.LimitExceeded => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Limit"))))
         case _ => None
       }
-      case None => None
+      case Loadable.Pending => None
     })
 }
 

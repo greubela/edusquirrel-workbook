@@ -14,7 +14,7 @@ import it.evadid.homepage.webElements.editor.code.eva.EvaEditorContext.ShownIn
 import it.evadid.homepage.webElements.editor.code.eva.debug.DebuggableEditor
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgramRunState, ProgrammingExecutionPanel}
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
-import it.evadid.homepage.control.analysis.ProgramAnalyzer.Status
+import it.evadid.core.datastructures.state.Loadable
 import it.evadid.vm.conversion.{Consequence, ConversionChange}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
@@ -184,7 +184,7 @@ final case class EvaEditor(
   /** The tab of the workbook's language while the answer has no modules of it (a pseudo answer has its own dialog) and
     * no switch is converting it, with what converting it there does.
     */
-  private val differing: Signal[Option[(EvaEditorTab, Status[Consequence])]] = language.fold(Val(None))(workbook =>
+  private val differing: Signal[Option[(EvaEditorTab, Loadable[Consequence])]] = language.fold(Val(None))(workbook =>
     // One combination, so the workbook's language and the answer are always seen together.
     workbook.chosen.signal.combineWith(workbook.offered, answer.signal, tabsSignal, conversion.switching, conversion.analysis).map {
       case (_, _, _: PseudoProgrammingState, _, _, _) | (_, _, _, _, true, _) => None
@@ -199,7 +199,7 @@ final case class EvaEditor(
     */
   private val languageDialog: Signal[Option[Element]] = differing.combineWith(answer.signal.map(_.associatedLanguage).distinct,
     environment.labels.stateDialogs, environment.labels.conversion, conversion.analysed).map {
-    case (Some((tab, target)), answerLanguage, texts, conversionTexts, analysed) if target != Status.Ready(Consequence.Unchanged) =>
+    case (Some((tab, target)), answerLanguage, texts, conversionTexts, analysed) if target != Loadable.Ready(Consequence.Unchanged) =>
       Some(EvaStateDialogs.languageDialog(answerLanguage, tab.language, target, texts, conversionTexts,
         change => analysed.flatMap(_.code(change)), () => conversion.switchTo(tab), () => language.foreach(_.choose(answerLanguage))))
     case _ => None
@@ -267,7 +267,7 @@ final case class EvaEditor(
       language.map(_.chosen.signal.distinct --> (follow(_))),
       // Converting changes nothing: no question.
       differing --> {
-        case Some((tab, Status.Ready(Consequence.Unchanged))) => conversion.switchTo(tab)
+        case Some((tab, Loadable.Ready(Consequence.Unchanged))) => conversion.switchTo(tab)
         case _ => ()
       },
       selected.changes --> (_ => debugging.set(false)),
