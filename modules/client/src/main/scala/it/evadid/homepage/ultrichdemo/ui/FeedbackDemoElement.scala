@@ -11,13 +11,12 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.commits.TextDraft
-import it.evadid.homepage.ultrichdemo.BlockFeedbackTestResultFormatter
-import it.evadid.homepage.ultrichdemo.ai.CommandLlmClient
-import it.evadid.homepage.ultrichdemo.config.BlockFeedbackExerciseRegistry
-import it.evadid.homepage.ultrichdemo.diagnosis.PythonCodeMirrorDiagnostics
-import it.evadid.homepage.ultrichdemo.model.{FeedbackTestDisplay, BlockFeedbackResult}
-import it.evadid.homepage.ultrichdemo.service.BlockFeedbackService
-import it.evadid.homepage.ultrichdemo.model.FeedbackStatus
+import it.evadid.workbook.interactions.programming.feedbackdemo.BlockFeedbackTestResultFormatter
+import it.evadid.workbook.interactions.programming.feedbackdemo.ai.CommandLlmClient
+import it.evadid.workbook.interactions.programming.feedbackdemo.config.BlockFeedbackExerciseRegistry
+import it.evadid.workbook.interactions.programming.feedbackdemo.model.{FeedbackTestDisplay, BlockFeedbackResult}
+import it.evadid.workbook.interactions.programming.feedbackdemo.service.BlockFeedbackService
+import it.evadid.workbook.interactions.programming.feedbackdemo.model.FeedbackStatus
 import it.evadid.vm.code.others.BeStartProgram
 import org.scalajs.dom
 
