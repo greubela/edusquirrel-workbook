@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
 import {chromium} from 'playwright';
-import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
+import {chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
 import {serveFile, siteFile} from './site-files.mjs';
 
 // The import over the whole page: Eva's program output tab, the dialog's file input and the native editor. Detection,
@@ -35,7 +35,7 @@ test('an uploaded .java file replaces the answer the editor shows', async () => 
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await chooseSection(page, sections => sections.first());
     await chooseHumanLanguage(page, 'English');
-    await page.getByRole('button', {name: /Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).last().click();
+    await editorOpeners(page).last().click();
     const editor = page.locator('dialog[open] .eva-editor');
     await editor.locator('.cm-content').waitFor();
     await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);

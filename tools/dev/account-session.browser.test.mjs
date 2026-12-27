@@ -6,7 +6,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, describe, test} from 'node:test';
 import {chromium} from 'playwright';
-import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
+import {chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
 import {serveFile, siteFile} from './site-files.mjs';
 
 // What logging in needs a real browser for: the backend transport, IndexedDB and localStorage across reloads, the
@@ -332,7 +332,7 @@ describe('account session', {concurrency:true}, () => {
     test('keeps the line typed last in the code editor when the page is reloaded at once', async () => {
       const openCodeEditor = async () => {
         await chooseSection(page, sections => sections.first());
-        await page.getByRole('button', {name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).last().click();
+        await editorOpeners(page).last().click();
         const code = page.locator('dialog[open] .eva-editor .cm-content');
         await code.waitFor();
         return code;

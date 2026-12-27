@@ -443,68 +443,14 @@ dialog {
     border-radius: var(--space-md);
 }
 
-/* The link to the exercise alone (ExerciseLinkButton): the note below it confirms the copy with the link. */
-.exercise-link {
-    position: relative;
-    display: flex;
-}
-
-.exercise-link__note {
-    position: absolute;
-    top: calc(100% + var(--space-xs));
-    left: 0;
-    z-index: 5;
-    width: 22rem;
-    max-width: 80vw;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-    padding: var(--space-sm) var(--space-md);
-    border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-base);
-    box-shadow: var(--shadow-medium);
-    color: var(--color-text-primary);
-    text-align: start;
-}
-
-.exercise-link__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-weight: 600;
-}
-
-.exercise-link__close {
-    width: auto;
-    border: none;
-    background: transparent;
-    padding: var(--space-xs);
-}
-
-.exercise-link__close:hover { background: var(--color-background-colored); }
-
-.exercise-link__url {
-    width: 100%;
-    box-sizing: border-box;
-    padding: var(--space-xs) var(--space-sm);
-    border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-sm);
-    background: var(--color-background-neutral);
-    font-family: monospace;
-    font-size: 0.8rem;
-}
-
-.exercise-link__explanation {
-    margin: 0;
-    font-size: 0.85rem;
-    color: var(--color-text-secondary);
-}
+/* A copy or paste confirmed on its button (CopyButton, AnswerClipboard): the check in the success colour, the warning
+   in the error colour; a paste waiting for its second click in the accent colour. */
+.copy-button--copied > .ui-icon { color: var(--color-accent-success); }
+.copy-button--failed > .ui-icon { color: var(--color-accent-error); }
+.copy-button--confirm > .ui-icon { color: var(--color-accent-primary); }
 
 /* ProgrammingExerciseLine's program card: the preview, centred and framed at its own size, which opens the editor on a
-   click, above one compact bar: the project's downloads, upload and link at the left; editing (a text link),
-   hint (outlined) and check (the one filled button) at the right. Hover only recolours. */
-/* The card is as wide as the wider of preview and bar and centred in its cell, so the bar lines up under the preview. */
+   click. Hover only recolours. */
 .program-card {
     display: flex;
     flex-direction: column;
@@ -561,20 +507,18 @@ dialog {
 }
 .program-card__overlay-label > .ui-icon { width: 16px; height: 16px; }
 
-/* The bar sets its own small type: the line's text size would make its controls outgrow the preview. */
-.program-card__bar {
+/* The Code row's transfers (ProgrammingExerciseLine.codeRow): one flat group, the download sign, then a button per
+   language; the upload stands beside it alike. */
+.code-transfers {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-xs);
-    min-width: 0;
     font-size: 0.875rem;
     line-height: 1.2;
 }
-.program-card__spacer { flex: 1; }
-.program-card__bar .ui-icon { width: 16px; height: 16px; }
+.code-transfers .ui-icon { width: 16px; height: 16px; }
 
-/* One flat group: the download sign, then a button per language. The upload and the link stand beside it alike. */
 .project-downloads {
     display: inline-flex;
     align-items: center;
@@ -588,7 +532,7 @@ dialog {
 }
 .project-downloads__icon { display: inline-flex; margin-inline-end: 2px; }
 
-.program-card__bar :is(button.project-downloads__language, .eva-editor__import > button, .exercise-link > button) {
+.code-transfers :is(button.project-downloads__language, .eva-editor__import > button) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -603,42 +547,21 @@ dialog {
     box-shadow: none;
     cursor: pointer;
 }
-/* The upload and the link to the exercise alone (its title names it) are icons beside the downloads. */
-.program-card__bar :is(.eva-editor__import, .exercise-link) > button {
+/* The upload (its title names it) is an icon beside the downloads. */
+.code-transfers .eva-editor__import > button {
     width: 32px;
     height: 32px;
     border-color: var(--color-border-soft);
     background: var(--color-surface-base);
 }
-.program-card__bar :is(.eva-editor__import, .exercise-link) > button > span:not(.ui-icon) { display: none; }
-.program-card__bar :is(button.project-downloads__language, .eva-editor__import > button, .exercise-link > button):hover:not([aria-disabled="true"]) {
+.code-transfers .eva-editor__import > button > span:not(.ui-icon) { display: none; }
+.code-transfers :is(button.project-downloads__language, .eva-editor__import > button):hover:not([aria-disabled="true"]) {
     background: var(--color-surface-muted);
 }
-.program-card__bar button.project-downloads__language[aria-disabled="true"] > :not(.availability-sign, .hover-box) { opacity: 0.45; }
+.code-transfers button.project-downloads__language[aria-disabled="true"] > :not(.availability-sign, .hover-box) { opacity: 0.45; }
 /* The sign sits on the button's corner, so a small button needs no room for it beside its icon. */
-.program-card__bar button.project-downloads__language.availability-marked { padding-inline-end: 0; }
-.program-card__bar button.project-downloads__language > .availability-sign { top: -6px; right: -6px; }
-
-/* Edit is a text link with the open arrow, not a button: no frame or fill in any state, underlined while hovered. */
-.program-card__bar button.program-card__edit,
-.program-card__bar button.program-card__edit:is(:hover, :focus) {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-xs);
-    height: 32px;
-    margin: 0;
-    padding: 0 var(--space-xs);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--color-accent-primary);
-    box-shadow: none;
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-}
-.program-card__bar button.program-card__edit:hover > span { text-decoration: underline; text-underline-offset: 3px; }
-.program-card__bar button.program-card__edit:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.code-transfers button.project-downloads__language.availability-marked { padding-inline-end: 0; }
+.code-transfers button.project-downloads__language > .availability-sign { top: -6px; right: -6px; }
 
 /* Fullscreen editor with its tabbed side panel (task and feedback, then the editor's own tabs), one gap apart. */
 .editor-with-side-panel {

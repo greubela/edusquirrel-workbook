@@ -149,7 +149,7 @@ The loaded project is never written into an answer history; exploration has no g
 `ProgrammingExercise.exploreProject(id, path)` selects this configuration, and
 `editorConfig.readOnly` also supports a directly supplied initial program.
 
-How the overview line looks (program card, bar, previews, download and upload): [controls and layout](../lookandfeel/controls-and-layout.md#programming-exercise-line).
+How the overview line looks (program card, Code row, previews, download and upload): [controls and layout](../lookandfeel/controls-and-layout.md#programming-exercise-line).
 
 Several tasks can share one exercise's program as [stages](programming-exercise-stages.md), each with its own text and
 the tests it checks.

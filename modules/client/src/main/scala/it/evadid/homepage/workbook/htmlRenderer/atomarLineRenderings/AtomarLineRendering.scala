@@ -1,6 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings
 
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.ExerciseLinkButton
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionRow
 import it.evadid.workbook.elements.WorkbookContent
 
 import com.raquo.laminar.api.L.*
@@ -60,10 +61,11 @@ object AtomarLineRendering {
 
   /** What a line does with `interaction`, below its preview: the button opening the fullscreen editor
     * ([[openEditorButton]]) and, where the exercise opens on its own, the link to it ([[ExerciseLinkButton]], as in a
-    * programming exercise's bar).
+    * programming exercise's Code row).
     */
   def editorActions(fullInfo: FullInfo, interaction: WorkbookInteractionElement[? <: InteractionFormat], openEditor: () => HtmlAppElement): Element =
-    div(cls := "editor-card__actions", openEditorButton(fullInfo, openEditor), ExerciseLinkButton(fullInfo, interaction))
+    div(cls := "editor-card__actions", openEditorButton(fullInfo, openEditor),
+      ExerciseLinkButton(fullInfo, interaction, InteractionEditorLabel.ProgrammingEditor("CopyLink")))
 
   /** The button opening the fullscreen editor. The editor is created on opening (`openEditor`), so it starts from the
     * current answer and is released when fullscreen closes.
@@ -86,9 +88,12 @@ object AtomarLineRendering {
     case i: WorkbookInteractionElement[? <: InteractionFormat] => RenderingInteractionLine(fullInfo, GradedPart.whole(i), content, additionalCssString)
   }
 
-  /** A line of `cards` reporting on `part` (an interaction, or a stage of a shared exercise); see [[cardLine]]. */
-  def partCardLine[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], cards: Seq[ElementCard]): AtomarLineRendering =
-    RenderingInteractionLine(fullInfo, part, cardLineContent(part.element, cards), "element-card-grid")
+  /** A line of `cards` reporting on `part` (an interaction, or a stage of a shared exercise), with its renderer's own
+    * `extraRows` in the rail; see [[cardLine]].
+    */
+  def partCardLine[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], cards: Seq[ElementCard],
+      extraRows: Seq[InteractionRow] = Nil): AtomarLineRendering =
+    RenderingInteractionLine(fullInfo, part, cardLineContent(part.element, cards), "element-card-grid", extraRows)
 
 
 }

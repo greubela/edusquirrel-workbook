@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
-import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
+import {chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
 import {serveFile, siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -24,7 +24,7 @@ const policy = {hold: false};
 const headers = {'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true',
   'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'Content-Type, Authorization, Content-Encoding'};
 const draft = 'class Drawing {\n  static void square(int side) {';
-const openEditor = () => page.getByRole('button', {name: /Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).last().click();
+const openEditor = () => editorOpeners(page).last().click();
 const closeEditor = () => page.locator('.fullscreen-close-button').click();
 const shownHint = text => page.waitForFunction(text => [...document.querySelectorAll('.interaction-drawer .feedback-hint-text')]
   .some(hint => hint.textContent.includes(text)), text);
