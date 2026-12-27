@@ -42,7 +42,7 @@ import scala.concurrent.{ExecutionContext, Promise}
   * samples it wrote (`samples`): a history per programming format with Java, Python, Snap and block answers, each graded,
   * hinted and run, the references it derived for the answers (`answers.json`), and a session file of the Monks workbook,
   * the course it served.
-  * Everything is read, programs from their plain text, nothing is discarded, feedback finds its converted answer, and
+  * Everything but the formats in `discarded` is read, programs from their plain text, feedback finds its converted answer, and
   * what is written again is the current format.
   */
 class GdpDeployedDataSpec extends FunSuite {
@@ -52,12 +52,15 @@ class GdpDeployedDataSpec extends FunSuite {
     "ChoiceInteractionFormat", "CodeTaskToggleInteractionFormat", "CompressionExperimentInteractionFormat", "CoordinatePlotInteractionFormat",
     "LabeledCheckboxInteractionFormat",
     "LikertScaleInteractionFormat", "MailboxFormat", "MatchingInteractionFormat", "MessagingInteractionFormat", "ProgrammingExerciseFormat",
-    "ProgrammingExerciseWithLlmScaffoldingAndGrading", "QrCodeInteractionFormat", "ReorderCodeInteractionFormat", "ReorderMapIdInteractionFormat",
+    "ProgrammingExerciseWithLlmScaffoldingAndGrading", "QrCodeInteractionFormat", "ReorderMapIdInteractionFormat",
     "Sha256InteractionFormat", "SlideshowFormat", "SortListExerciseFormat", "SortingReasonInteractionFormat", "SquareMiddleHashInteractionFormat",
     "TextInputWithLlmGradingAndScaffoldingFormat", "TextInteractionFormat", "ThresholdNeuronInteractionFormat", "TurtleProjectFormat",
     "TurtleRecreateShapeInteractionFormat", "UnicodeComparisonInteractionFormat")
-  /** Evacuation floors are evacuationGrid scenarios now; their deployed tile grids are not among the data kept (persisted-data policy). */
-  private val discarded = Seq("EvacuationConstructFloorInteractionFormat", "EvacuationExperimentFormat")
+  /** Evacuation floors are evacuationGrid scenarios now; their deployed tile grids are not among the data kept (persisted-data policy).
+    * Code reorder answers saved their line type as `"CODELINES(<language>)"`, which is now an object; they are migrated
+    * by hand, not read.
+    */
+  private val discarded = Seq("EvacuationConstructFloorInteractionFormat", "EvacuationExperimentFormat", "ReorderCodeInteractionFormat")
   /** Each deployed history by name: its JSON and what it reads as, read once for the suite. */
   private lazy val histories: Seq[(String, String, InteractionHistoryJson)] =
     (references.map(name => s"persisted-histories/$name") ++ programFormats.map(name => s"samples/$name")).map { name =>
@@ -94,7 +97,7 @@ class GdpDeployedDataSpec extends FunSuite {
     }.toMap
   }
 
-  test("deployed evacuation floors are unreadable answers, so that storage leaves them out") {
+  test("deployed evacuation floors and code reorder answers are unreadable answers, so that storage leaves them out") {
     discarded.foreach { name =>
       val read = InteractionHistoryJson.deserialize(GdpDeployedFixtures.read(s"persisted-histories/$name.json"))
       assert(read.toTyped.answerEvents.isEmpty && read.unreadableEvents.nonEmpty, name)

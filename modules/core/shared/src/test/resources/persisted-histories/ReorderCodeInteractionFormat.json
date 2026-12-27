@@ -51,7 +51,10 @@
               11,
               12
             ],
-            "elementType": "CODELINES(C)"
+            "elementType": {
+              "$type": "CODELINES",
+              "associatedLanguage": "C"
+            }
           },
           "timestamp": "2026-11-28T12:00:00.123456789Z",
           "updateImportance": "MAJOR",
@@ -59,7 +62,7 @@
         },
         {
           "$type": "GradingStartedEvent",
-          "state": "StateReference(sha256:5d48ce25041817d0d75afa2a2b28cba2b8b6d95ec01a3205a58fbf4a34a9a358)",
+          "state": "StateReference(sha256:bf2a27a9be6ad69214283221f0300dac058883af5eb0b60b13bb23e16b474e79)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
           "grader": "GraderReference(sha256:1dece514c2f291ddfbc486d7c218c615272430db260eb7013564e3c1338c9c51)",
           "eventId": "00000000-0000-4000-8000-000000000002"
@@ -68,7 +71,7 @@
           "$type": "GradingCompletedEvent",
           "record": {
             "grader": "GraderReference(sha256:1dece514c2f291ddfbc486d7c218c615272430db260eb7013564e3c1338c9c51)",
-            "state": "StateReference(sha256:5d48ce25041817d0d75afa2a2b28cba2b8b6d95ec01a3205a58fbf4a34a9a358)",
+            "state": "StateReference(sha256:bf2a27a9be6ad69214283221f0300dac058883af5eb0b60b13bb23e16b474e79)",
             "gradingStatus": "Incorrect",
             "feedbackInformation": {
               "$type": "LanguageMapBasedContent",
