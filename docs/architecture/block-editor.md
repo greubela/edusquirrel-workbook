@@ -54,6 +54,6 @@ pixels (`round()` in `editors.css`, `structure-editor.css`), since fractional he
 apart.
 
 The reader's one setting (`FractionalCodeEditorConfig.showFlowchartGutter`, in the workbook the user's
-`HomepageControl.structureEditorConfig`) decides it for every CodeMirror view: editors take it in
-`CodeMirrorEditor.Content.Edited`'s configuration, read-only views (code previews, the debugger) in
-`Content.Shown`; neither has a default. Snap! previews are Snap's own images and have no gutter.
+`HomepageControl.structureEditorConfig`, as `HomepageSignalInfo.flowchartShown`) decides it for every CodeMirror view:
+editors take it as the `flowchart` signal of `CodeMirrorEditor.Content.Edited`, read-only views (code previews, the
+debugger) in `Content.Shown`; no editor configuration holds a copy of it. Snap! previews are Snap's own images and have no gutter.

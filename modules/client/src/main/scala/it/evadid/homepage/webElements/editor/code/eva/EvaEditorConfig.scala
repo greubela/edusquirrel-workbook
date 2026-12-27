@@ -7,9 +7,12 @@ import it.evadid.homepage.webElements.editor.code.block.BlockProgramEditor
 import it.evadid.homepage.webElements.editor.abstractions.WebEditorConfig
 import it.evadid.homepage.webElements.editor.code.snap.SnapCodeEditor
 import it.evadid.homepage.webElements.editor.code.snap.SnapCodeEditorConfig
+import it.evadid.workbook.interactions.programming.ProgrammingEditorConfig
 
-/** Eva's languages and the Snap editor's configuration for one exercise. The Java and Python structure editors'
-  * configuration is the user's, which stays across exercises ([[EvaEditorEnvironment.structureEditorConfig]]).
+/** Eva's languages and the Snap editor's configuration for one exercise. It is built in one place from what the task
+  * allows ([[forExercise]]); what the user prefers (the structure editors' configuration with the flowchart gutter, the
+  * programming and display language) is the user's, which stays across exercises
+  * ([[EvaEditorEnvironment.structureEditorConfig]]), and editors read it from there.
   */
 case class EvaEditorConfig(
     enabledLanguages: Seq[ProgrammingLanguage] = List(SnapLanguage, Python, Java, EvaLanguage),
@@ -25,6 +28,11 @@ case class EvaEditorConfig(
 
 object EvaEditorConfig {
   def Default: EvaEditorConfig = EvaEditorConfig()
+
+  /** The one place an exercise's configuration becomes Eva's: its languages, Snap palette and project transfers. */
+  def forExercise(task: ProgrammingEditorConfig): EvaEditorConfig =
+    EvaEditorConfig(enabledLanguages = task.allowedLanguages, snapConfig = SnapCodeEditorConfig.forProgramming(task),
+      projectUpload = task.projectUpload, projectDownload = task.projectDownload)
 
   /** The language choices of `languages` that have an editor, in their order. Editors receive logging, labels, the
     * display language and the structure editors' configuration through their [[EvaEditorTab.Binding]] when created, so

@@ -32,11 +32,8 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
   * ([[ProgrammingExercise.overviewPreviews]], [[ProgrammingExercise.sidePreviews]]) of the answer.
   */
 case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[ProgrammingExercise] {
-  /** Eva's configuration for `element`: its languages, Snap palette and project transfers. */
-  private[homepage] def config(element: ProgrammingExercise): EvaEditorConfig =
-    EvaEditorConfig(enabledLanguages = element.editorConfig.allowedLanguages,
-      snapConfig = SnapCodeEditorConfig.forProgramming(element.editorConfig), projectUpload = element.editorConfig.projectUpload,
-      projectDownload = element.editorConfig.projectDownload)
+  /** Eva's configuration for `element` ([[EvaEditorConfig.forExercise]]). */
+  private[homepage] def config(element: ProgrammingExercise): EvaEditorConfig = EvaEditorConfig.forExercise(element.editorConfig)
 
   /** The cards of `contents`, previews of `answer` to `element`. */
   private def previewCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState],

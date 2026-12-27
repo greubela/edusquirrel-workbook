@@ -1,7 +1,6 @@
 package it.evadid.homepage.ultrichdemo.ui
 
 import it.evadid.vm.diagnostics.Severity
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.codeMirrorConfigVar
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.homepage.control.model.FullInfo
@@ -322,7 +321,7 @@ object FeedbackDemoElement:
     val editorDiagnostics = Var(Seq.empty[CodeMirrorEditor.Diagnostic])
     lazy val pythonEditor: CodeMirrorEditor = CodeMirrorEditor(
       CodeMirrorEditor.Content.Edited(TextDraft.into(pythonCodeVar), fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading")),
-        fullInfo.homepage.structureEditorConfig.codeMirrorConfigVar),
+        fullInfo.signals.flowchartShown),
       Python,
       diagnostics = editorDiagnostics.signal
     )

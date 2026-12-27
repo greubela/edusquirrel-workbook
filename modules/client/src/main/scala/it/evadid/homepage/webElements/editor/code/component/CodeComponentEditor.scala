@@ -14,7 +14,7 @@ import it.evadid.homepage.webElements.editor.code.component.CodeComponentLabels.
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{codeMirrorConfigVar, modeVar}
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.modeVar
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.Normalization
 import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath}
@@ -151,8 +151,7 @@ final class CodeComponentEditor(
     diagnostics = analysis.marked(conversionFailure.map(_.toSeq)).combineWith(analysis.warnings, marking.errors).map(_ ++ _ ++ _),
     changes = marking.changes, lineNotes = marking.notes, runFlags = printedFlags, definitions = navigation.definitions,
     locked = lockedSpans)
-  private val editorConfig = config.codeMirrorConfigVar
-  private val classEditor = OwnerCodeEditor(logger, state, loadingLabel, editorConfig, overlays, navigation.focus, commitDelay)
+  private val classEditor = OwnerCodeEditor(logger, state, loadingLabel, config.signal.map(_.showFlowchartGutter), overlays, navigation.focus, commitDelay)
 
   private val commits = CodeComponentCommits(state, answer, partialAnswer, temporaryAnswer, commitRequests,
     central, conversion.map(_.flatMap(found => found.analysis.normalization.map(found.state -> _))).distinct, normalized,
