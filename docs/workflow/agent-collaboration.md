@@ -8,14 +8,16 @@ with the most likely reading where the work can continue meanwhile, and say whic
 
 ## Central decisions are discussed in the chat
 
-A design document in a pull request records decisions; it does not replace discussing them. Bring each central
-decision (structure, data model, behavior, look, anything hard to change later or against an earlier decision) into the
-chat with the user:
+A design document in a pull request records decisions; it does not replace discussing them. Split every design into
+single decisions and bring each central one (structure, data model, behavior, look, anything hard to change later or
+against an earlier decision) into the chat with the user, one at a time or as a short list of separate questions:
 
 - Describe it so that it can be judged without opening the pull request: the question, the options with their
   trade-offs (sketches or screenshots where they help) and a recommendation.
 - Discuss it there and wait for the user's explicit final approval before implementing it; work that does not depend on
   it may continue meanwhile.
+- Ask for approval per decision. Do not offer "approve everything at once" as an option: a bundled approval hides the
+  single choices from the user. If the user approves several at once anyway, name each decision that approval covers.
 - Record the approved decision in the design document and point to it in the chat. Smaller decisions that follow from
   an approved one need no separate approval; name them in the pull request.
 
