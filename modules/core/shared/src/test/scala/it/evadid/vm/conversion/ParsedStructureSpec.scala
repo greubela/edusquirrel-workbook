@@ -12,6 +12,7 @@ import it.evadid.vm.code.usage.*
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.state.*
+import it.evadid.vm.state.ProgramFixtures.javaMainSource
 import munit.FunSuite
 import it.evadid.vm.conversion.printing.EntryFunction
 
@@ -105,7 +106,7 @@ class ParsedStructureSpec extends FunSuite {
   }
 
   private def java(members: String, main: String) =
-    moduleJava(s"class Main {\n$members\n    public static void main(String[] args) {\n$main\n    }\n}\n")
+    moduleJava(javaMainSource(main, members))
 
   test("module variables, a typed helper, loops and branches build one tree in Python and Java") {
     val python = ProgrammingState.fromRaw(

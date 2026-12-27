@@ -20,11 +20,6 @@ object ImageConfigFactory {
     WebImageConfig(id, resourceRoot + "img/icons/" + name + ".svg", name, Map("click" -> onClick), Map(), Map("class" -> "map-editor-control-button"), true)
   }
 
-  /*def forEditorControlSelection(name: String, onClick: MouseEvent => Any): ImageConfig = {
-    println("forEditorControlSelection(" + name + ", " + onClick + ")")
-    ImageConfig("map-editor-control-button", "./img/tiles/" + name + ".png", name, Map("click" -> onClick), Map())
-  }*/
-
   def firstFrameForTile(sprite: Sprite, spriteMap: SpriteMap): WebImageConfig = {
     val mouseEvents: Map[String, MouseEvent => Any] = Map()
     val dragEvents: Map[String, DragEvent => Any] = Map()

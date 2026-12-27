@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion
 
 import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
-import it.evadid.vm.state.ProgramFixtures.{python, drawing}
+import it.evadid.vm.state.ProgramFixtures.{drawing, javaMain, python}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
@@ -17,9 +17,6 @@ import munit.FunSuite
   * dictionaries; it iterates lists with `for each`.
   */
 class SetDictConversionSpec extends FunSuite {
-  private def java(main: String, members: String = "") =
-    ProgrammingState.fromRaw(s"import java.util.*;\n\nclass Main {\n$members\npublic static void main(String[] args) {\n$main\n}\n}\n", Java, KnownDependencies.libraries)
-
   private def intrinsics(state: ProgrammingState): Set[BeIntrinsic] =
     state.toBeExpression.expression.subtree.collect { case call: BeFunctionCall => call.funcDef.intrinsic }.flatten.toSet
 
@@ -109,7 +106,7 @@ class SetDictConversionSpec extends FunSuite {
     }
   }
 
-  private val javaCollections = java(
+  private val javaCollections = javaMain(
     """Set<Integer> primes = new HashSet<>(List.of(2, 3, 5));
       |Set<String> names = Set.of("a");
       |Map<String, Integer> scores = new HashMap<>();
@@ -212,7 +209,7 @@ class SetDictConversionSpec extends FunSuite {
     assertEquals(back.toBeExpression.toJavaCode, viaJava.toBeExpression.toJavaCode)
   }
 
-  private val javaLoops = java(
+  private val javaLoops = javaMain(
     """List<Integer> xs = new ArrayList<>(List.of(1, 2, 3));
       |int sum = 0;
       |for (int x : xs) {
