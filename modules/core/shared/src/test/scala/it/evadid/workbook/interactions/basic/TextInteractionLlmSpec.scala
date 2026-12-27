@@ -279,7 +279,7 @@ class TextInteractionLlmSpec extends FunSuite {
     assertEquals(element.childrenOfThisElement, Nil)
     assertEquals(OfflineController.of(element).currentValue(element), "")
     assertEquals(element.gradingElements.collect { case llm: TextInputLlmGrader => llm.gradeData.instructionForLlm }, List(criterion, secondCriterion))
-    assertEquals(element.scaffoldingElements.map(_.hints.instructionForLlm), List(hint))
+    assertEquals(element.scaffoldingElements.collect { case chat: TextChatScaffolder => chat.hints.instructionForLlm }, List(hint))
     assertEquals(read[WorkbookElement](write[WorkbookElement](element)), element)
     assertEquals(WorkbookElementFactory.parseAll(List(element.toSerialized)).head, element)
     assertEquals(WorkbookElementSerializable.fromStringConstructorLike(element.toStringConstructorLike), element.toSerialized)

@@ -202,15 +202,19 @@ task's when the answer changes, and that answer stays in the history.
   a request of their own (`sameRequest`).
 - `FeedbackControl.getOrCalculateScaffolding(scaffolder, retryErrors, request)` asks the scaffolder with the current
   answer. A hint on the answer joins a pending one of that scaffolder or reuses its recorded one of an unchanged answer (`retryErrors` forces
-  failed ones again); a question joins the same pending question and is otherwise asked anew, and only of a
+  failed ones again), except of a scaffolder that gives its hints step by step (`hintSteps`, e.g.
+  [`HintCardScaffolder`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/scaffolding/HintCardScaffolder.scala),
+  the author's cards in every language, by `FeedbackEntity.AuthoredEntity`): each request gives its next hint, counted
+  over the task, whatever the answer, and fails `Unavailable` after the last; a question joins the same pending question and is otherwise asked anew, and only of a
   scaffolder that `answersQuestions`. A scaffolder that cannot give a hint fails its future with a stated cause
   (`Unavailable` when no text in the needed language came back). The scaffolder reads `ScaffoldingEvidence`: the
   latest answer, the gradings of the answer and the task's hints of every scaffolder (`InteractionHistory.taskHints`,
   oldest first). `getCurrentStateOfScaffolding` and `InteractionHistory.hintForState` give the `FeedbackState` of a
   scaffolder's hint on an answer (pending while any of its hint requests of that answer is);
   [`ScaffoldingReport`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/ScaffoldingReport.scala)
-  reads it for the views, one per scaffolder in `InteractionReport.scaffolding`. The views show the first scaffolder's
-  hints; how several are shown is not designed yet. The server stores hint events in `scaffolding_event`.
+  reads it for the views, one per scaffolder in `InteractionReport.scaffolding`; of a stepwise scaffolder it also lists
+  the hints it gave the task (`Steps`), which the views number in order, offering the next one until all are shown.
+  The views show the first scaffolder's hints; how several are shown is not designed yet. The server stores hint events in `scaffolding_event`.
 
 ## Gradings
 

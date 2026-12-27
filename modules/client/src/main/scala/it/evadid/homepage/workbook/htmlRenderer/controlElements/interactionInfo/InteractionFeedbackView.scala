@@ -6,7 +6,7 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
@@ -132,6 +132,16 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
     LabelSelection(scaffolding, ScaffoldingReport.Status.values.map(_.message), label)(result => Some(result.status.message))
       .combineWith(scaffolding, fullInfo.signals.languageSelection).map((status, result, selection) =>
         result.feedback.filter(_.availableLanguages.nonEmpty).fold(status)(_.resolveText(selection)))
+
+  /** Whether the scaffolder gives its hints step by step ([[ScaffoldingReport.Steps]]). */
+  val stepwise: Signal[Boolean] = scaffolding.map(_.steps.nonEmpty).distinct
+
+  /** Whether another hint can be asked for: not once a stepwise scaffolder gave all its hints. */
+  val moreHints: Signal[Boolean] = scaffolding.map(_.more).distinct
+
+  /** The hints a stepwise scaffolder gave the task, oldest first, each in the page language; empty for other scaffolders. */
+  val shownSteps: Signal[Seq[LanguageMapContent]] = scaffolding.map(_.steps.fold(Nil)(_.shown)).distinct
+    .combineWith(fullInfo.signals.languageSelection).map((shown, selection) => shown.flatMap(_.resolve(selection)))
 
   private def request(operation: => Future[?]): Unit = {
     val result = Try(operation).fold(Future.failed, identity)

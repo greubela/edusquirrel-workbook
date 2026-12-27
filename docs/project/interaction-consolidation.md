@@ -28,6 +28,8 @@ design workbook, the other catalogue workbooks, embroidery "Stiche" and chapter 
   and a chat with the LLM (`TextChatScaffolder`): a first hint on the answer, then an answer to each of the learner's
   questions, recorded as the task's hints. It replaces `GptInteractionElement`, `MessagingInteraction` and
   `TextInputWithScaffoldingAndGrading`.
+- `TextInteraction.hintCards` and `WorkbookContentChoiceInteraction.hintCards` are the author's hint cards
+  (`HintCardScaffolder`): each request shows the next card, listed under the earlier ones.
 - To do: show the chat in the page (a button that opens the continuing chat). Until then the page shows the first
   hint as other hints; the display is planned separately.
 - `LabeledNumberInteraction` stays its own element with a +/− spinner. To do: step 1 for integers and 0.1 for decimals

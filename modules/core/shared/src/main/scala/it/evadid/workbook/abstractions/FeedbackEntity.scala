@@ -20,4 +20,8 @@ object FeedbackEntity {
   @key("SystemEntity")
   case object SystemEntity extends FeedbackEntity
 
+  /** The workbook's author, whose texts are shown as written ([[it.evadid.workbook.abstractions.scaffolding.HintCardScaffolder]]). */
+  @key("AuthoredEntity")
+  case object AuthoredEntity extends FeedbackEntity
+
 }

@@ -164,8 +164,9 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
 
   /** Asks the scaffolder `scaffolder` refers to what `request` asks with the current answer. A hint on the answer joins
     * a pending one of the scaffolder and current answer or returns its recorded one (a failed or stopped one only unless
-    * `retryErrors`, [[FeedbackOutcome.shouldRetry]]); a question joins the same pending question and is otherwise asked
-    * anew. The hint records the request it answers ([[HintValue.request]]).
+    * `retryErrors`, [[FeedbackOutcome.shouldRetry]]), except of a scaffolder giving its hints step by step, which gives
+    * its next one; a question joins the same pending question and is otherwise asked anew. The hint records the request
+    * it answers ([[HintValue.request]]).
     */
   def getOrCalculateScaffolding(scaffolder: ScaffolderReference, retryErrors: Boolean = false,
       request: HintRequest = HintRequest.OfAnswer): Future[FeedbackRecord[Hint]] =
@@ -174,7 +175,8 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   /** The hint of `reference`'s scaffolder for `request` with `forState` ([[getOrCalculateScaffolding]]). */
   private def hint(forState: InteractionStateType, reference: ScaffolderReference, request: HintRequest,
       context: FeedbackControl.Request[FeedbackRecord[Hint]]): Future[FeedbackRecord[Hint]] = {
-    def ask = target.interaction.scaffoldingElements.find(_.reference == reference) match {
+    val scaffolder = target.interaction.scaffoldingElements.find(_.reference == reference)
+    def ask = scaffolder match {
       case None => Future.failed(SerializedException.failed(FailureCause.Unavailable, "The interaction has no such scaffolder"))
       case Some(scaffolder) if request != HintRequest.OfAnswer && !scaffolder.answersQuestions =>
         Future.failed(SerializedException.failed(FailureCause.Unavailable, "The scaffolder answers no questions"))
@@ -184,7 +186,9 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
             .map(_.copy(request = request))(using ExecutionContext.parasitic)))
     }
 
-    if request == HintRequest.OfAnswer then reuseOrRun(forState, history.recordedHint(reference, forState), context.computed, context.force)(ask) else ask
+    // A scaffolder giving its hints step by step gives the next one with every request ([[WorkbookInteractionScaffolder.hintSteps]]).
+    val reusesHint = request == HintRequest.OfAnswer && scaffolder.forall(_.hintSteps.isEmpty)
+    if reusesHint then reuseOrRun(forState, history.recordedHint(reference, forState), context.computed, context.force)(ask) else ask
   }
 
   /** What a hint with `forState` reads from the history when the scaffolder asks for it: the latest answer, the grader
