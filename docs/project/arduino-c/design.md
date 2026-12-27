@@ -1,0 +1,68 @@
+# Arduino-C as a language of programming exercises
+
+Status: **design**. Decisions E1, C1 to C4 are made; open points are listed at the end.
+
+Goal: the plant workshop's code tasks become stages of one programming exercise
+([stages](../../architecture/programming-exercise-stages.md)) checked by unit tests. That needs an Arduino sketch to be
+read, run, tested and written like a Java or Python program. Today `AppLanguage.C` is only a name (ordering snippets,
+syntax colours); no frontend reads it and no writer writes it.
+
+Follow-up designs in the same series: a workbook level ("Niveau", one variant per level of a task) and the plant
+workshop rebuilt on stages (`docs/project/plant-workshop-stages/`, written when they start).
+
+## Decisions
+
+- **E1 Own language.** Arduino-C becomes a text language of its own (frontend, writer, Arduino library), not Java
+  statements dressed as C: a hidden second way would show "Java" and need its own `.ino` translation.
+- **C1 Breadth.** The reader understands broader C, not only the workshop's subset: global and local variables with
+  `const`, functions (`int`, `long`, `float`, `double`, `bool`, `char`, `void`), `if`/`else`, `while`, `do`/`while`,
+  `for`, `switch`, `break`/`continue`, arithmetic, comparison, logic and compound assignment, string literals, arrays
+  (fixed size, initialiser lists, indexing) and `struct`s (fields, initialisers, member access). What it does not
+  understand stays as an unsupported node with its reason, as in the other frontends.
+- **C1b Pointers.** Only pointers to structs and arrays: `&s`, `p->f`, `*p` of a struct and arrays as parameters read
+  as references to the object, which the neutral layer already has. Pointers to scalars, pointer arithmetic, `malloc`
+  and casts between pointer types are unsupported: the neutral layer has no memory model, and one would touch every
+  language.
+- **C2 Converting.** C converts both ways like Java and Python: a C frontend reads to the neutral layer and a C writer
+  writes from it, so a program can switch between C, Python and Java tabs where an exercise offers them.
+- **C3 Arduino library.** `pinMode`, `digitalWrite`, `digitalRead`, `analogRead`, `analogWrite`, `delay`, `millis`,
+  `Serial.begin`, `Serial.print`, `Serial.println` and the constants `HIGH`, `LOW`, `INPUT`, `OUTPUT`, `A0` to `A5`
+  form one library with one operation table, like the turtle's (`TurtleOperations`). Its calls go to recording stubs
+  (`ExecutionRecording`); unit tests set the values `analogRead`/`digitalRead` answer and check the recorded calls.
+  `Serial.print*` writes to the console. Python and Java spell the operations the same.
+- **C4 Running.** A run of a sketch calls `setup()` once, then `loop()` once. `delay` is recorded, not waited for.
+  Unit tests call single functions directly.
+
+## Architecture
+
+Each transformation is its own pipeline step or pattern, as small as it can be, so every step is visible in the
+pipeline and testable on its own (as in `JavaFrontend`, `PythonFrontend`).
+
+- `SourceKind.CSource` (`c`, persisted `c-source`): one translation unit per module. `AppLanguage.C` stays the
+  language; `.ino` is the download's file ending only.
+- `CFrontend extends TextFrontend` in `vm/conversion/ccode/`: `CTokens`/`CLexer`, `CGrammar` and `CProgramParser`
+  (Parsed), then layers of single patterns:
+  - Normalized: redundant parentheses, `x += 1`/`x++` as one assignment form, `for` with one counter as a counting
+    loop, `do`/`while` and `switch` as their neutral forms or unsupported.
+  - Adjusted: a `struct` as a class with fields only; `&s`, `p->f`, `(*p).f` as references and member access
+    (C1b); arrays as fixed-size lists; `setup`/`loop` as the program's start (C4); unsupported constructs with reasons.
+  - Lowered: `CToNeutral` with the program's facts (types, scopes), then C's spellings of built-ins and the Arduino
+    library (`ReadIntrinsicCalls`).
+- `CWriter` in `vm/conversion/ccode/`, registered in `LanguageWriter.all`: writing patterns like Java's (types from
+  hints, `struct` for field-only classes, a C spelling per intrinsic); constructs C cannot express (dicts, sets,
+  classes with methods) are reported as not writable, as Java does for what it lacks.
+- Arduino library: `ArduinoOperations` (one record per operation: name, spellings, arguments, what a call records)
+  beside `TurtleOperations`; a `KnownDependencies.arduino` dependency; the recording prelude generated from both tables.
+- `Pipelines.textReadings` gains the C reading, so editor features (completion, diagnostics, layout) follow.
+
+## Tests
+
+- Core: one round-trip spec per direction with a program of about 15 lines covering what the others do not
+  (C → neutral → C; Python → C; C → Python run with recorded calls), extending the existing conversion specs.
+- One unit-test spec: a sketch's function called with a set `analogRead` value, its recorded calls checked.
+
+## Open points
+
+- Integer width: Arduino's `int` is 16 bits; whether conversions keep C's overflow or treat `int` like Java's.
+- `String` (Arduino's class) versus `char[]` for texts.
+- Block (Snap) view of C programs: none until an exercise needs it.
