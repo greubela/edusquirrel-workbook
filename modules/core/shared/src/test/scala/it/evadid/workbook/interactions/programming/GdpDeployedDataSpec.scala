@@ -22,7 +22,10 @@ import it.evadid.workbook.support.{OfflineController, TestExecutionContext}
 import it.evadid.workbook.sync.{UpdateImportance}
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 import it.evadid.workbook.history.events.*
-import it.evadid.workbook.session.SessionData
+import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
+import it.evadid.workbook.elements.structure.Workbook
+import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import munit.FunSuite
 import it.evadid.core.util.crypto.ContentIdentity
@@ -172,7 +175,7 @@ class GdpDeployedDataSpec extends FunSuite {
       .map(events => ujson.Obj("allPanels" -> ujson.Arr.from(panels.map(ujson.Str(_))), "events" -> events))
     val keys = written.map(ContentIdentity.key)
     val graded = keys(2)
-    val history = ujson.Obj("format" -> format.name, "historyJson" -> ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr.from(
+    val history = ujson.Obj("format" -> format.persistedName, "historyJson" -> ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr.from(
       written.zipWithIndex.map((answer, index) => ujson.Obj("$type" -> "AnswerChangedEvent", "newState" -> answer,
         "timestamp" -> s"2026-11-28T12:00:1${index}.000000000Z", "updateImportance" -> (if index == 0 then "DEFAULT" else "MAJOR"),
         "eventId" -> s"00000000-0000-4000-8000-00000000000$index")) :+
@@ -251,10 +254,14 @@ class GdpDeployedDataSpec extends FunSuite {
   test("deployed user configuration and session files are read") {
     val config = upickle.default.read[UserConfig](GdpDeployedFixtures.read("persisted-records/UserConfig.json"))
     assertEquals(upickle.default.read[UserConfig](upickle.default.write(config)), config)
+    // A deployed session holds the deployed definition of its workbook, whose elements that version tagged as
+    // `elementType`; it is not read: the session continues in the current definition of its workbook (for Monks the
+    // client's GdpDeployedSessionSpec, which also checks its histories' events), and only there.
     val reference = GdpDeployedFixtures.read("persisted-records/SessionData.json")
-    assertEquals(upickle.default.read[SessionData](reference).knownUsageData.size, 1)
-    // A deployed Monks session holds the deployed definition of its workbook, which is not read: it continues in the
-    // current one (the client's GdpDeployedSessionSpec, which also checks its histories' events), and only there.
+    intercept[Exception](upickle.default.read[SessionData](reference))
+    val current = AllWorkbookInfo(Workbook(ElementId("snapshot-workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("snapshot/title"),
+      LanguageConfig(Seq(AppLanguage.English))), Seq.empty), WorkbookConfig(None), Map.empty)
+    assertEquals(GdpDeployedData.session(reference, id => Option.when(id == ElementId("snapshot-workbook"))(current)).map(_.knownUsageData.size), Some(1))
     val monks = GdpDeployedFixtures.read("samples/SessionData-MonksWorkbook.json")
     intercept[Exception](upickle.default.read[SessionData](monks))
     assertEquals(GdpDeployedData.session(monks, _ => None), None)
@@ -279,7 +286,7 @@ class GdpDeployedDataSpec extends FunSuite {
     def writtenAgain(json: String): String = {
       val read = InteractionHistoryJson.deserialize(json)
       val written = InteractionHistoryJson.fromHistory(read.format, read.toTyped).serialized
-      assert(!written.contains("\\\"personId\\\""), s"${read.format.name}: an author is an object")
+      assert(!written.contains("\\\"personId\\\""), s"${read.format.persistedName}: an author is an object")
       assertEquals(InteractionHistoryJson.deserialize(written).toTyped.events.values: Set[?], read.toTyped.events.values: Set[?])
       written
     }

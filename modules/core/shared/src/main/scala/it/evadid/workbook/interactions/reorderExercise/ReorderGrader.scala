@@ -34,7 +34,7 @@ private[reorderExercise] object ReorderGrading {
   */
 case class ReorderGrader(itemCount: Int, orderConstraints: Seq[(Int, Int)])
   extends WorkbookInteractionGrader[ReorderInteractionState, Unit] derives ReadWriter {
-  def persistedType: String = ReorderGrader.codec.persistedType
+  def persistedName: String = ReorderGrader.codec.persistedName
 
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY

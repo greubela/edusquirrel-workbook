@@ -6,7 +6,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.controlStructures.BeFor
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall}
-import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.types.BeDataType
 
 /** Finds the calls a program makes into code that neither the program nor a configured dependency defines,
@@ -36,8 +36,14 @@ object UnknownDependencies {
   /** A read of the attribute at the written path `path` (e.g. `Seq("Config", "screen", "title")`). */
   final case class UnknownAttribute(path: Seq[String])
 
-  /** A dotted path, read as a whole or written by an assignment (`=`, not `==`). */
-  private val attributeSource = """([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+)(?:\s*=(?!=)[\s\S]*)?""".r
+  /** The dotted path `text` reads as a whole or writes by an assignment (`=`, not `==`), if it is one. */
+  private def attributeSource(text: String): Option[String] = {
+    val path = text.takeWhile(char => SourceNames.namePart(char) || char == '.')
+    val rest = text.drop(path.length).dropWhile(_.isWhitespace)
+    val segments = path.split('.').toSeq
+    val assigned = text.length == path.length || (rest.startsWith("=") && !rest.startsWith("=="))
+    Option.when(segments.size > 1 && !path.endsWith(".") && segments.forall(SourceNames.isName) && assigned)(path)
+  }
 
   def attributes(expression: BeExpression): Seq[UnknownAttribute] = {
     val nodes = expression.subtree
@@ -49,7 +55,7 @@ object UnknownDependencies {
       case definition: BeDefineClass => definition.name
     } ++ nodes.collect { case definition: BeDefineFunction => definition.inputs.map(_.name) }.flatten)
       .map(_.universalInterpretation()).toSet ++ Set("self", "this")
-    nodes.collect { case BeExpressionUnsupported(attributeSource(path), _, _, _) => path }
+    nodes.collect { case BeExpressionUnsupported(text, _, _, _) => text }.flatMap(attributeSource)
       .filterNot(path => bound(BeEntityName.fromCodeString(path.takeWhile(_ != '.')).universalInterpretation()))
       .map(path => UnknownAttribute(path.split('.').toSeq)).distinct
   }

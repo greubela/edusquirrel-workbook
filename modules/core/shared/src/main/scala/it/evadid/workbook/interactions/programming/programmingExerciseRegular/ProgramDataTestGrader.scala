@@ -79,7 +79,7 @@ case class ProgramDataTestGrader(
       */
     publicDescriptionArguments: Map[String, String] = Map.empty
 ) extends ProgrammingTestGrader derives ReadWriter {
-  def persistedType: String = ProgramDataTestGrader.codec.persistedType
+  def persistedName: String = ProgramDataTestGrader.codec.persistedName
 
   /** The values for the description's places in order. */
   def descriptionValues: Seq[String] = publicDescriptionArguments.toSeq.sortBy(_._1).map(_._2)

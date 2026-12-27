@@ -5,7 +5,7 @@ import path from 'node:path';
 import test, {after, before} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection, currentSectionTitle, openRailMenu} from './workbook-navigation.mjs';
-import {siteFile} from './site-files.mjs';
+import {serveFile, siteFile} from './site-files.mjs';
 
 // monks-workbook-solution.browser.test.mjs solves every task; these tests cover what solving does not and needs a real
 // browser for: navigation and scrolling, mouse connections, image decoding, native editors and Snap!. Session files are tested in sbt
@@ -14,7 +14,6 @@ import {siteFile} from './site-files.mjs';
 // AnswerTableInteractionSpec).
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
-const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'};
 const readMap = file => readFile(path.join(root, 'resources/languageMaps/eva', file), 'utf8').then(JSON.parse);
 const [labels, basic, editorLabels] = await Promise.all(
   ['monksWorkbook/map-de.json', 'basic/map-de.json', 'interactionEditor/map-de.json'].map(readMap));
@@ -33,7 +32,7 @@ before(async () => {
     if (url.origin !== origin) return route.abort();
     const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
     if (!file.startsWith(root + path.sep)) return route.abort();
-    try { await route.fulfill({body:await readFile(file),contentType:mime[path.extname(file)] || 'application/octet-stream'}); }
+    try { await serveFile(route, file); }
     catch { await route.fulfill({status:404,body:'Not found'}); }
   });
   await routeCodeMirrorBundle(page);

@@ -8,7 +8,7 @@ import it.evadid.workbook.interactions.evacuation.EvacuationSimulationInteractio
 import it.evadid.workbook.interactions.evacuation.EvacuationConstructFloorInteraction
 import it.evadid.workbook.interactions.evacuation.EvacuationFlowInteraction
 import it.evadid.core.util.io.Serializer
-import it.evadid.core.util.io.serializer.ConstructorLikeSerializer
+import it.evadid.core.util.io.serializer.{ConstructorLikeSerializer, Persisted, PersistedNames}
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
@@ -122,75 +122,75 @@ object WorkbookElementFactory {
     override def addElementsToSerialization(element: T): Map[String, ujson.Value] = Map()
   }
 
-  /** The persisted element type names; each saved element names its factory by this literal. */
-  private lazy val knownFactoriesMap: Map[String, WorkbookElementFactory[? <: WorkbookElement]] = Map(
-    "TwoColumnPanel" -> TwoColumnPanel.factory,
-    "ExerciseGroup" -> ExerciseGroup.factory,
-    "CompressionExperimentInteraction" -> CompressionExperimentInteraction.factory,
-    "CreateQrCodeInteraction" -> CreateQrCodeInteraction.factory,
-    "MailboxInteraction" -> MailboxInteraction.factory,
-    "WorkbookContentChoiceInteraction" -> WorkbookContentChoiceInteraction.factory,
-    "AnswerTableInteraction" -> AnswerTableInteraction.factory,
-    "CoordinatePlotInteraction" -> CoordinatePlotInteraction.factory,
-    "BinaryPixelInteraction" -> BinaryPixelInteraction.factory,
-    "SquareMiddleHashInteraction" -> SquareMiddleHashInteraction.factory,
-    "Sha256Interaction" -> Sha256Interaction.factory,
-    "BlockchainInteraction" -> BlockchainInteraction.factory,
-    "EvacuationSimulationInteraction" -> EvacuationSimulationInteraction.factory,
-    "EvacuationConstructFloorInteraction" -> EvacuationConstructFloorInteraction.factory,
-    "EvacuationFlowInteraction" -> EvacuationFlowInteraction.factory,
-    "UnicodeComparisonInteraction" -> UnicodeComparisonInteraction.factory,
-    "ThresholdNeuronInteraction" -> ThresholdNeuronInteraction.factory,
-    "Workbook" -> Workbook.factory,
-    "LabeledWorkbookElement" -> LabeledWorkbookElement.factory,
-    "CollapsibleInstructionElement" -> CollapsibleInstructionElement.factory,
-    "ContentDisplay" -> ContentDisplay.factory,
-    "WorkbookSubmissionElement" -> WorkbookSubmissionElement.factory,
-    "TextInteraction" -> TextInteraction.factory,
-    "MessagingInteraction" -> MessagingInteraction.factory,
-    "LabeledCheckboxInteraction" -> LabeledCheckboxInteraction.factory,
-    "LabeledNumberInteraction" -> LabeledNumberInteraction.factory,
-    "SketchDownloadInteraction" -> SketchDownloadInteraction.factory,
-    "CodeTaskToggleInteraction" -> CodeTaskToggleInteraction.factory,
-    "ReorderInteraction" -> ReorderInteraction.factory,
-    "AssignmentInteraction" -> AssignmentInteraction.factory,
-    "GptInteractionElement" -> GptInteractionElement.factory,
-    "TextInputWithScaffoldingAndGrading" -> TextInputWithScaffoldingAndGrading.factory,
-    "WorkbookSection" -> WorkbookSection.factory,
-    "ExerciseContainer" -> ExerciseContainer.factory,
-    "ExerciseSelection" -> ExerciseSelection.factory,
-    "Slideshow" -> Slideshow.factory,
-    "TurtleStitchRecreateShapeInteractionLegacy" -> TurtleStitchRecreateShapeInteractionLegacy.factory,
-    "SqlCommandExercise" -> SqlCommandExercise.factory,
-    "ProgrammingExercise" -> ProgrammingExercise.factory,
-    "ProgrammingExerciseStage" -> ProgrammingExerciseStage.factory,
-    "SortListExercise" -> SortListExercise.factory,
-    "FindLineProgrammingExercise" -> FindLineProgrammingExercise.factory,
-    //  "FileBasedImageElement" -> ImageElement.FileBasedImageElement.factory,
-    "LanguageMapBasedWorkbookImageElement" -> LanguageMapBasedWorkbookImageElement.factory
-  )
+  /** A persisted element type: saved elements name their factory by `persistedName` in `elementType`. */
+  final case class ElementType(persistedName: String, factory: WorkbookElementFactory[? <: WorkbookElement]) extends Persisted
 
-  private[workbook] def registeredElementTypes: Set[String] = knownFactoriesMap.keySet
+  /** Every element type; element classes are not sealed, so the list is kept here. */
+  lazy val registry: PersistedNames[ElementType] = PersistedNames(List(
+    ElementType("TwoColumnPanel", TwoColumnPanel.factory),
+    ElementType("ExerciseGroup", ExerciseGroup.factory),
+    ElementType("CompressionExperimentInteraction", CompressionExperimentInteraction.factory),
+    ElementType("CreateQrCodeInteraction", CreateQrCodeInteraction.factory),
+    ElementType("MailboxInteraction", MailboxInteraction.factory),
+    ElementType("WorkbookContentChoiceInteraction", WorkbookContentChoiceInteraction.factory),
+    ElementType("AnswerTableInteraction", AnswerTableInteraction.factory),
+    ElementType("CoordinatePlotInteraction", CoordinatePlotInteraction.factory),
+    ElementType("BinaryPixelInteraction", BinaryPixelInteraction.factory),
+    ElementType("SquareMiddleHashInteraction", SquareMiddleHashInteraction.factory),
+    ElementType("Sha256Interaction", Sha256Interaction.factory),
+    ElementType("BlockchainInteraction", BlockchainInteraction.factory),
+    ElementType("EvacuationSimulationInteraction", EvacuationSimulationInteraction.factory),
+    ElementType("EvacuationConstructFloorInteraction", EvacuationConstructFloorInteraction.factory),
+    ElementType("EvacuationFlowInteraction", EvacuationFlowInteraction.factory),
+    ElementType("UnicodeComparisonInteraction", UnicodeComparisonInteraction.factory),
+    ElementType("ThresholdNeuronInteraction", ThresholdNeuronInteraction.factory),
+    ElementType("Workbook", Workbook.factory),
+    ElementType("LabeledWorkbookElement", LabeledWorkbookElement.factory),
+    ElementType("CollapsibleInstructionElement", CollapsibleInstructionElement.factory),
+    ElementType("ContentDisplay", ContentDisplay.factory),
+    ElementType("WorkbookSubmissionElement", WorkbookSubmissionElement.factory),
+    ElementType("TextInteraction", TextInteraction.factory),
+    ElementType("MessagingInteraction", MessagingInteraction.factory),
+    ElementType("LabeledCheckboxInteraction", LabeledCheckboxInteraction.factory),
+    ElementType("LabeledNumberInteraction", LabeledNumberInteraction.factory),
+    ElementType("SketchDownloadInteraction", SketchDownloadInteraction.factory),
+    ElementType("CodeTaskToggleInteraction", CodeTaskToggleInteraction.factory),
+    ElementType("ReorderInteraction", ReorderInteraction.factory),
+    ElementType("AssignmentInteraction", AssignmentInteraction.factory),
+    ElementType("GptInteractionElement", GptInteractionElement.factory),
+    ElementType("TextInputWithScaffoldingAndGrading", TextInputWithScaffoldingAndGrading.factory),
+    ElementType("WorkbookSection", WorkbookSection.factory),
+    ElementType("ExerciseContainer", ExerciseContainer.factory),
+    ElementType("ExerciseSelection", ExerciseSelection.factory),
+    ElementType("Slideshow", Slideshow.factory),
+    ElementType("TurtleStitchRecreateShapeInteractionLegacy", TurtleStitchRecreateShapeInteractionLegacy.factory),
+    ElementType("SqlCommandExercise", SqlCommandExercise.factory),
+    ElementType("ProgrammingExercise", ProgrammingExercise.factory),
+    ElementType("ProgrammingExerciseStage", ProgrammingExerciseStage.factory),
+    ElementType("SortListExercise", SortListExercise.factory),
+    ElementType("FindLineProgrammingExercise", FindLineProgrammingExercise.factory),
+    ElementType("LanguageMapBasedWorkbookImageElement", LanguageMapBasedWorkbookImageElement.factory)
+  ))
 
-  private lazy val persistedTypes: Map[WorkbookElementFactory[? <: WorkbookElement], String] = knownFactoriesMap.map(_.swap)
+  private lazy val byFactory: Map[WorkbookElementFactory[? <: WorkbookElement], ElementType] = registry.all.map(entry => entry.factory -> entry).toMap
 
-  /** The persisted type name of `element`, taken from the factory registry. */
-  def persistedTypeOf(element: WorkbookElement): String =
-    persistedTypes.getOrElse(element.associatedFactory, throw SerializedException(s"No persisted type registered for WorkbookElement ${element.elementId}"))
+  /** The persisted type name of `element`, taken from the registry. */
+  def persistedNameOf(element: WorkbookElement): String =
+    byFactory.get(element.associatedFactory).map(_.persistedName)
+      .getOrElse(throw SerializedException(s"No persisted type registered for WorkbookElement ${element.elementId}"))
 
-  private[workbook] def factoryFor(elementType: String): WorkbookElementFactory[? <: WorkbookElement] =
-    knownFactoriesMap.getOrElse(elementType, throw SerializedException(s"No factory known for WorkbookElement with type $elementType"))
+  private[workbook] def factoryFor(elementType: String): WorkbookElementFactory[? <: WorkbookElement] = registry.read(elementType).factory
 
   def parse(element: WorkbookElementSerializable, knownElements: Map[ElementId, WorkbookElement] = Map()): WorkbookElement = {
     parseAll(List(element), knownElements).head
   }
 
   def parseAll(elementsInOrder: Seq[WorkbookElementSerializable], knownElements: Map[ElementId, WorkbookElement] = Map()): Seq[WorkbookElement] = {
-    parseAll(elementsInOrder, elementsInOrder, knownElements, knownFactoriesMap, Set.empty[ElementId])._1
+    parseAll(elementsInOrder, elementsInOrder, knownElements, Set.empty[ElementId])._1
   }
 
   def parseAllAsMap(elementsInOrder: Seq[WorkbookElementSerializable], knownElements: Map[ElementId, WorkbookElement] = Map()): Map[ElementId, WorkbookElement] = {
-    parseAll(elementsInOrder, elementsInOrder, knownElements, knownFactoriesMap, Set.empty[ElementId])._2
+    parseAll(elementsInOrder, elementsInOrder, knownElements, Set.empty[ElementId])._2
   }
 
   /** The outcome of one pass over the open elements. */
@@ -206,7 +206,6 @@ object WorkbookElementFactory {
       elementsInOrder: Seq[WorkbookElementSerializable],
       open: Seq[WorkbookElementSerializable],
       alreadyParsed: Map[ElementId, WorkbookElement],
-      knownFactories: Map[String, WorkbookElementFactory[? <: WorkbookElement]],
       expandedRegistryIds: Set[ElementId]
   ): (Seq[WorkbookElement], Map[ElementId, WorkbookElement]) = {
     if (open.isEmpty) {
@@ -218,20 +217,18 @@ object WorkbookElementFactory {
         (resList, resMap)
       }
     } else {
-      val pass = open.foldLeft(ParsePass(expandedIds = expandedRegistryIds))(parseStep(knownFactories, alreadyParsed))
+      val pass = open.foldLeft(ParsePass(expandedIds = expandedRegistryIds))(parseStep(alreadyParsed))
       if (pass.stillOpen.nonEmpty && pass.finished.isEmpty && pass.provided.isEmpty) {
         throw SerializedException(s"Iteration with no progress, likely because of a cyclic dependency, stop parsing! (still open: ${open.map(_.elementId)})")
       } else {
-        parseAll(elementsInOrder, pass.stillOpen.toList ++ pass.provided, alreadyParsed ++ pass.finished, knownFactories, pass.expandedIds)
+        parseAll(elementsInOrder, pass.stillOpen.toList ++ pass.provided, alreadyParsed ++ pass.finished, pass.expandedIds)
       }
     }
   }
 
   /** Provides an element's nested serializations the first time its ID is seen, then parses it if all its references are resolved. */
-  private def parseStep(knownFactories: Map[String, WorkbookElementFactory[? <: WorkbookElement]], alreadyParsed: Map[ElementId, WorkbookElement])
-    (pass: ParsePass, element: WorkbookElementSerializable): ParsePass = {
-    val factory = knownFactories.getOrElse(element.elementType,
-      throw SerializedException(s"No factory known for WorkbookElement with type ${element.elementType}"))
+  private def parseStep(alreadyParsed: Map[ElementId, WorkbookElement])(pass: ParsePass, element: WorkbookElementSerializable): ParsePass = {
+    val factory = factoryFor(element.elementType)
     val expanded =
       if pass.expandedIds.contains(element.elementId) then pass
       else pass.copy(
@@ -253,7 +250,7 @@ trait WorkbookElementFactory[T <: WorkbookElement] {
 
   /** `element`'s ID and persisted type, without fields; the ID is never repeated among the fields. */
   protected def toFactoryBase(element: T): WorkbookElementSerializable =
-    WorkbookElementSerializable(element.elementId, WorkbookElementFactory.persistedTypeOf(element), Map.empty)
+    WorkbookElementSerializable(element.elementId, WorkbookElementFactory.persistedNameOf(element), Map.empty)
 
   /** This element alone; the elements it references are serialized beside it, once each (see [[SerializedWorkbook]]). */
   def toSerializableElement(element: T): WorkbookElementSerializable

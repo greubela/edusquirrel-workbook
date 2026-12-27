@@ -5,11 +5,10 @@ import path from 'node:path';
 import test from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseProgrammingLanguage, chooseSection} from './workbook-navigation.mjs';
-import {siteFile} from './site-files.mjs';
+import {serveFile, siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
-const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 
 test('provided embroidery projects open read-only, calculate their output and retain the original XML download', async () => {
   const browser = await chromium.launch({chromiumSandbox:true,
@@ -24,7 +23,7 @@ test('provided embroidery projects open read-only, calculate their output and re
       if (url.origin !== origin) return route.abort();
       const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
       if (!file.startsWith(root + path.sep)) return route.abort();
-      try { await route.fulfill({body:await readFile(file), contentType:mime[path.extname(file)] || 'application/octet-stream'}); }
+      try { await serveFile(route, file); }
       catch { await route.fulfill({status:404, body:'Not found'}); }
     });
     await routeCodeMirrorBundle(page);

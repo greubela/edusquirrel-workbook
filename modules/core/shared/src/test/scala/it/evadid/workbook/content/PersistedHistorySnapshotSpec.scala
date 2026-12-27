@@ -55,7 +55,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
       Seq.tabulate(5)(i => LanguageMapContentId(s"snapshot/scale-$i"))))
   private lazy val samples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =
     (fixedSamples ++ factories.flatMap((_, factory) => factory().createWorkbook.allInteractionsInThisInstance.sortBy(_.keyForSerialization)))
-      .distinctBy(_.interactionFormat.name)
+      .distinctBy(_.interactionFormat.persistedName)
 
   /** An answer, a grading start and result, and a hint for `interaction`'s default answer, with fixed IDs and times. */
   private def history[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionHistory[F] = {
@@ -121,18 +121,18 @@ class PersistedHistorySnapshotSpec extends FunSuite {
   }
 
   test("published formats are covered") {
-    assert(samples.size >= 10, samples.map(_.interactionFormat.name).toString)
+    assert(samples.size >= 10, samples.map(_.interactionFormat.persistedName).toString)
     val published = factories.flatMap((_, factory) => factory().createWorkbook.allInteractionsInThisInstance)
     published.foreach(interaction => interaction.annotators.foreach(annotator =>
       assert(interaction.interactionFormat.annotationFormats.contains(annotator.format),
-        s"${interaction.keyForSerialization} generates ${annotator.format.name}, which ${interaction.interactionFormat.name} does not list")))
+        s"${interaction.keyForSerialization} generates ${annotator.format.persistedName}, which ${interaction.interactionFormat.persistedName} does not list")))
   }
 
   test("saved histories keep their persisted schema for every format") {
     val differences = samples.flatMap { interaction =>
-      val path = s"$directory/${interaction.interactionFormat.name}.json"
+      val path = s"$directory/${interaction.interactionFormat.persistedName}.json"
       val written = sample(interaction)
-      Option.when(!Snapshots.matches(path, written))(interaction.interactionFormat.name)
+      Option.when(!Snapshots.matches(path, written))(interaction.interactionFormat.persistedName)
     }
     assertEquals(differences, Nil, "persisted schema changed for these formats; see the spec's comment")
   }
@@ -140,7 +140,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
   test("a saved history of every format reads back as written, its answer included") {
     samples.foreach { interaction =>
       val read = InteractionHistoryJson.deserialize(sample(interaction)).typedAs(interaction.interactionFormat)
-      assertEquals(read, history(interaction), interaction.interactionFormat.name)
+      assertEquals(read, history(interaction), interaction.interactionFormat.persistedName)
     }
   }
 
@@ -154,7 +154,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     val json = ujson.read(InteractionHistoryJson.fromHistory(format, history).serialized)
     json("historyJson")("events")("values") = ujson.Arr.from(json("historyJson")("events")("values").arr.sortBy(_("eventId").str))
     val written = json.render(indent = 2) + "\n"
-    val path = s"$directory/restorations/${format.name}.json"
+    val path = s"$directory/restorations/${format.persistedName}.json"
     assert(Snapshots.matches(path, written), "persisted schema changed; see the spec's comment")
     assertEquals(InteractionHistoryJson.deserialize(written).typedAs(format), history)
   }

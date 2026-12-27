@@ -25,6 +25,7 @@ import java.time.Instant
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.workbook.abstractions.feedback.FeedbackSource
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
+import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import it.evadid.workbook.interactions.blockchain.TeachingChain
 import it.evadid.workbook.interactions.compression.CompressionExperiment
 import it.evadid.workbook.interactions.evacuation.{EvacuationExperiment, EvacuationFloorPlan, EvacuationFlowScenario}
@@ -42,7 +43,7 @@ import scala.concurrent.ExecutionContext
 import scala.util.{Failure, Success, Try}
 
 /** A workbook-independent, finite association of saved state, feedback and their codecs. */
-sealed trait InteractionFormat {
+sealed trait InteractionFormat extends Persisted {
   type InteractionStateType
   type GradingInfoType
   type ScaffoldingInfoType
@@ -56,9 +57,6 @@ sealed trait InteractionFormat {
   final def scaffoldingInfoSerializer: Serializer[InteractionFormat.Scaffolding[this.type]] = codecs.scaffoldingInfoSerializer
 
   final def historySerializer: Serializer[InteractionHistory[this.type]] = codecs.historySerializer
-
-  /** The stable name histories are tagged with; independent of the object's name. */
-  def name: String
 
   /** The annotations its histories may hold; annotators of its interactions generate only these. */
   def annotationFormats: Seq[AnnotationFormat[?, ?]]
@@ -82,7 +80,7 @@ object InteractionFormat {
     * [[it.evadid.vm.state.PseudoProgrammingState]] its hash ([[programReference]]),
     * which for an answer of the deployed version is the reference its feedback uses.
     */
-  sealed abstract class Typed[S: ReadWriter, G: ReadWriter, A: ReadWriter](val name: String,
+  sealed abstract class Typed[S: ReadWriter, G: ReadWriter, A: ReadWriter](val persistedName: String,
       annotations: => Seq[AnnotationFormat[S, ?]] = Nil,
       gdpDeployedReference: (ujson.Value, => ujson.Value) => Option[StateReference] = GdpDeployedData.writtenReference,
       ownReference: S => Option[StateReference] = (_: S) => None) extends InteractionFormat {
@@ -95,7 +93,7 @@ object InteractionFormat {
 
     final lazy val codecs: Codecs[this.type] =
       new Codecs[this.type](this, summon[ReadWriter[S]], summon[ReadWriter[G]], summon[ReadWriter[A]],
-        EvaDataCache[S, StateReference](ConsoleLogger(s"$name fingerprints"), SyncCacheFunction(reference), capacity = Some(4096)),
+        EvaDataCache[S, StateReference](ConsoleLogger(s"$persistedName fingerprints"), SyncCacheFunction(reference), capacity = Some(4096)),
         (json, state) => if ownReference(state).isDefined then None else gdpDeployedReference(json, writeJs(state)))
   }
 
@@ -207,7 +205,7 @@ object InteractionFormat {
   def requireSupported[F <: InteractionFormat](format: F, event: InteractionEvent[F]): Unit = event match {
     case sourced: SourcedFeedbackEvent[F] => sourced.source match {
       case FeedbackSource.Annotation(annotation) => require(format.annotationFormats.contains(annotation),
-        s"${format.name} holds no ${annotation.name} annotations")
+        s"${format.persistedName} holds no ${annotation.persistedName} annotations")
     }
     case _ => ()
   }
@@ -294,46 +292,14 @@ object InteractionFormat {
   /** The statement chosen as the one drawing a highlighted line. */
   case object FindLineInteractionFormat extends Typed[FindLineAnswer, Unit, Unit]("FindLineInteractionFormat")
 
-  lazy val knownFormats: Seq[InteractionFormat] = List(
-    TextInteractionFormat,
-    LabeledCheckboxInteractionFormat,
-    MessagingInteractionFormat,
-    TextInputWithLlmGradingAndScaffoldingFormat,
-    ChoiceInteractionFormat,
-    ProgrammingExerciseWithLlmScaffoldingAndGrading,
-    SqlCommandExerciseFormat,
-    QrCodeInteractionFormat,
-    BinaryPixelInteractionFormat,
-    TurtleProjectFormat,
-    CoordinatePlotInteractionFormat,
-    CodeTaskToggleInteractionFormat,
-    SketchDownloadInteractionFormat,
-    MailboxFormat,
-    AnswerTableInteractionFormat,
-    UnicodeComparisonInteractionFormat,
-    BlockchainInteractionFormat,
-    Sha256InteractionFormat,
-    SquareMiddleHashInteractionFormat,
-    ReorderInteractionFormat,
-    AssignmentInteractionFormat,
-    SlideshowFormat,
-    EvacuationConstructFloorInteractionFormat,
-    ThresholdNeuronInteractionFormat,
-    CompressionExperimentInteractionFormat,
-    TurtleRecreateShapeInteractionFormat,
-    ProgrammingExerciseFormat,
-    SortListExerciseFormat,
-    EvacuationExperimentFormat,
-    EvacuationFlowInteractionFormat,
-    FindLineInteractionFormat
-  )
+  /** Every format, as the compiler finds them. */
+  lazy val registry: PersistedNames[InteractionFormat] = PersistedNames.ofSealed[InteractionFormat]
 
   /** The format named `name`; a name the version deployed for the GdP course wrote for a format merged since is read
     * as the current one ([[GdpDeployedData.format]]).
     */
   def fromName(name: String): InteractionFormat =
-    knownFormats.find(_.name == name).orElse(GdpDeployedData.format(name))
-      .getOrElse(throw new IllegalArgumentException(s"Unknown interaction format '$name'"))
+    registry.find(name).orElse(GdpDeployedData.format(name)).getOrElse(registry.read(name))
 
-  given ReadWriter[InteractionFormat] = readwriter[String].bimap(_.name, fromName)
+  given ReadWriter[InteractionFormat] = readwriter[String].bimap(_.persistedName, fromName)
 }

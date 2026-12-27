@@ -5,7 +5,7 @@ import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseProgrammingLanguage, chooseSection} from './workbook-navigation.mjs';
-import {siteFile} from './site-files.mjs';
+import {serveFile, siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -80,6 +80,8 @@ before(async () => {
     // Snap's dictionary scripts; the language maps read the same files as data.
     if (/\/adjusted\/lang-.*\.js$/.test(url.pathname) && route.request().resourceType() === 'script') localeRequests.push(url.pathname);
     try {
+      // Only the patched files go through Playwright's pipe (serveFile).
+      if (!/\/turtlestitchsrc\/(blocks|gui|store)\.js$/.test(url.pathname)) return await serveFile(route, file);
       let body = await fs.readFile(file);
       if (url.pathname.endsWith('/turtlestitchsrc/blocks.js')) body = Buffer.from(body.toString() + `
         (() => {

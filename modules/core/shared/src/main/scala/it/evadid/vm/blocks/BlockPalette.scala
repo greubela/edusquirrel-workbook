@@ -34,6 +34,7 @@ object BlockPalette {
   /** The palette whose colour named `token` ([[shadeToken]], [[snapToken]]) is `color(token)`. */
   def fromTokens(color: String => RGBColor): BlockPalette = {
     def hue(name: String) = (0 until shades).map(shade => color(shadeToken(name, shade)))
+
     BlockPalette(hue("gray"), hue("red"), hue("green"), hue("blue"), hue("yellow"),
       BlockCategory.builtIn.map(category => category -> color(snapToken(category))).toMap)
   }

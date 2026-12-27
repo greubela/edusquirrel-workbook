@@ -17,7 +17,7 @@ import scala.concurrent.Future
 
 class ResultMergeSpec extends FunSuite {
   private object Grader extends WorkbookInteractionGrader[String, String] {
-    override val persistedType = "MergeTestGrader"
+    override val persistedName = "MergeTestGrader"
     override val key = "merge-grader"
     override val importance = GradingImportance.REQUIRED_TEST
     override val runningBehavior = FeedbackRunningBehavior.RUN_ALWAYS

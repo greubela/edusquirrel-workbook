@@ -22,7 +22,7 @@ import scala.concurrent.Future
 case class RecreateShapeGrader(desiredResult: TurtleGraphic, override val importance: GradingImportance, testId: String = "shape",
     comparisonPolicy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes)
   extends ProgrammingTestGrader derives ReadWriter {
-  def persistedType: String = RecreateShapeGrader.codec.persistedType
+  def persistedName: String = RecreateShapeGrader.codec.persistedName
 
   require(comparisonPolicy != null, "A shape comparison needs a drawing policy.")
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")

@@ -5,7 +5,7 @@ import path from 'node:path';
 import test, {after, before} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
-import {siteFile} from './site-files.mjs';
+import {serveFile, siteFile} from './site-files.mjs';
 
 // A Monks session file written by the version deployed for the GdP course holds its answers unconverted (pseudo states):
 // Eva asks before converting one, and only «Convert» converts it. What the browser adds to EvaStateDialogsSpec (the
@@ -13,7 +13,6 @@ import {siteFile} from './site-files.mjs';
 // The tests share one page and run in order.
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
-const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 const sessionFile = path.join(root, 'modules/core/shared/src/test/resources/gdp-deployed/samples/SessionData-MonksWorkbook.json');
 
 let browser, page;
@@ -36,7 +35,7 @@ before(async () => {
     if (url.origin !== origin) return route.abort();
     const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
     if (!file.startsWith(root + path.sep)) return route.abort();
-    try { await route.fulfill({body:await readFile(file),contentType:mime[path.extname(file)] || 'application/octet-stream'}); }
+    try { await serveFile(route, file); }
     catch { await route.fulfill({status:404,body:'Not found'}); }
   });
   await routeCodeMirrorBundle(page);

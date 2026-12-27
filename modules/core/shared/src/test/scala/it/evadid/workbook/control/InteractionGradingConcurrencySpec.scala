@@ -35,7 +35,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   private type Text = TextInputWithLlmGradingAndScaffoldingFormat.type
 
   private final class GatedGrader(behavior: FeedbackRunningBehavior) extends WorkbookInteractionGrader[String, MessengerModel] {
-    override val persistedType = "GatedTestGrader"
+    override val persistedName = "GatedTestGrader"
     val gates = State(Map.empty[String, Promise[Unit]])
     val graded = State(Vector.empty[String])
 

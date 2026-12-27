@@ -13,7 +13,7 @@ import scala.concurrent.Future
   */
 case class AssignmentGrader(expected: Seq[Int], categoryCount: Int, immediate: Boolean = false)
   extends WorkbookInteractionGrader[AssignmentState, Int] derives ReadWriter {
-  def persistedType: String = AssignmentGrader.codec.persistedType
+  def persistedName: String = AssignmentGrader.codec.persistedName
 
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior =

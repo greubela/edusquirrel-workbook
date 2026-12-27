@@ -4,16 +4,14 @@ import it.evadid.vm.execution.{ProgramRunRecord, ProgramRunRequest}
 import it.evadid.vm.execution.unittest.{ProgramTest, ProgramTestRun}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowAnnotator, EvacuationFlowResult, EvacuationFlowScenario}
+import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import upickle.default.*
 
 /** What an annotation of answers of type `S` is and how it is saved: a workbook-independent singleton with a stable
   * name and the codec of its value `A`. Annotations arrive in parts: `append` adds a part to what arrived so far,
   * starting from `empty`. Generating one is the work of a [[WorkbookInteractionAnnotator]].
   */
-sealed trait AnnotationFormat[-S, A] {
-  /** The stable name saved annotations are tagged with; independent of the object's name. */
-  def name: String
-
+sealed trait AnnotationFormat[-S, A] extends Persisted {
   def codec: ReadWriter[A]
 
   /** The annotation of `state` that `request` asks for before any part arrived, which a generation records also when
@@ -43,7 +41,7 @@ sealed trait AnnotationFormat[-S, A] {
 }
 
 object AnnotationFormat {
-  sealed abstract class Typed[S, A](val name: String)(using rw: ReadWriter[A]) extends AnnotationFormat[S, A] {
+  sealed abstract class Typed[S, A](val persistedName: String)(using rw: ReadWriter[A]) extends AnnotationFormat[S, A] {
     final def codec: ReadWriter[A] = rw
   }
 
@@ -119,11 +117,8 @@ object AnnotationFormat {
     }
   }
 
-  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramRunFormat, PyodideTraceFormat, ProgramTestRunFormat,
-    EvacuationFlowResultFormat)
+  /** Every annotation format, as the compiler finds them. */
+  lazy val registry: PersistedNames[AnnotationFormat[?, ?]] = PersistedNames.ofSealed[AnnotationFormat[?, ?]]
 
-  def fromName(name: String): AnnotationFormat[?, ?] =
-    knownFormats.find(_.name == name).getOrElse(throw new IllegalArgumentException(s"Unknown annotation format '$name'"))
-
-  given ReadWriter[AnnotationFormat[?, ?]] = readwriter[String].bimap(_.name, fromName)
+  given ReadWriter[AnnotationFormat[?, ?]] = registry.readWriter
 }

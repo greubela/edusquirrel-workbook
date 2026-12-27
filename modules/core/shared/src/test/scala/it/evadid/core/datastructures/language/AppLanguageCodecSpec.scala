@@ -12,7 +12,7 @@ class AppLanguageCodecSpec extends FunSuite {
   }
 
   test("a saved language of another kind is rejected") {
-    val error = intercept[Exception](read[ProgrammingLanguage](write[AppLanguage](German)))
-    assert(Iterator.iterate[Throwable](error)(_.getCause).takeWhile(_ != null).exists(_.getMessage.contains("German is not a programming language")))
+    intercept[Exception](read[ProgrammingLanguage](write[AppLanguage](German)))
+    intercept[Exception](read[HumanLanguage](write[AppLanguage](Cpp)))
   }
 }

@@ -40,7 +40,7 @@ class FeedbackControlSpec extends FunSuite {
       synchronous: Boolean = false, gate: Option[Promise[Unit]] = None, retryGate: Option[Promise[Unit]] = None,
       behavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ALWAYS) extends WorkbookInteractionGrader[String, MessengerModel] {
     override val key = UUID.randomUUID().toString
-    override val persistedType = "CountingTestGrader"
+    override val persistedName = "CountingTestGrader"
     val calls = State(0)
     override val importance = GradingImportance.REQUIRED_TEST
     override val runningBehavior = behavior

@@ -13,5 +13,6 @@ object ElementId {
   extension (id: ElementId) def text: String = id
 
   given ReadWriter[ElementId] = summon[ReadWriter[String]]
+
   given Ordering[ElementId] = Ordering.String
 }

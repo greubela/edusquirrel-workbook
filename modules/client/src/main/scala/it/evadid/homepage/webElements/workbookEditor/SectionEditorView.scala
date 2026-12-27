@@ -29,7 +29,7 @@ final class SectionEditorView(fullInfo: FullInfo, state: WorkbookEditorState, fi
   private def inspector(element: WorkbookElement, isSection: Boolean): Element = div(
     cls := "workbook-editor__inspector-content",
     h3(child.text <-- textOf(if isSection then "SectionSettings" else "ElementSettings")),
-    div(cls := "workbook-editor__type", WorkbookElementFactory.persistedTypeOf(element)),
+    div(cls := "workbook-editor__type", WorkbookElementFactory.persistedNameOf(element)),
     // A section's id names it in the workbook's settings; an element's is mostly generated and stays folded away.
     if isSection then idField(element) else emptyNode,
     // Built once per element: a text's change must not rebuild the area being typed in.

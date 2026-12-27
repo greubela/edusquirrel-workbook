@@ -38,7 +38,7 @@ case class ProgramStructureGrader(
     publicDescription: LanguageMapContentId,
     importance: GradingImportance = GradingImportance.REQUIRED_TEST
 ) extends ProgrammingTestGrader derives ReadWriter {
-  def persistedType: String = ProgramStructureGrader.codec.persistedType
+  def persistedName: String = ProgramStructureGrader.codec.persistedName
 
   require(testId.nonEmpty && testId == testId.trim, "A structure test needs a nonempty ID.")
   override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR

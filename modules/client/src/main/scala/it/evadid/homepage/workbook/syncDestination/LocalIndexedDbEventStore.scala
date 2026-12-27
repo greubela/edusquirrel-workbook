@@ -69,7 +69,7 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
         val live = stored.filterNot(description => removed.getOrElse(key, Set.empty)(description.eventId))
         val sentIds = sent.get(key).fold(Set.empty[EventId])(_.ids)
         val needed = sent.get(key).fold(Seq.empty[Description])(written =>
-          if live.exists(_.format != written.history.format.name) then live else live.filter(description => sentIds(description.eventId)))
+          if live.exists(_.format != written.history.format.persistedName) then live else live.filter(description => sentIds(description.eventId)))
         Future.sequence(needed.map(description => IndexedDbAccess.onResult(events.get(description.id))(found => Row.of(found.asInstanceOf[js.Any]).toOption)))
           .map(rows => write(events, metadata, key, stored, rows.flatten, sent.get(key), removed.getOrElse(key, Set.empty)))
       })).map(_.foldLeft(SyncSuccess.emptyNow[EventId]())(_.combine(_)))
@@ -349,11 +349,11 @@ object LocalIndexedDbEventStore {
 
     def ids: Set[EventId] = texts.map(_._1).toSet
 
-    def rows(key: SyncContext): Seq[Row] = texts.map((id, text) => Row(key, id, history.format.name, text))
+    def rows(key: SyncContext): Seq[Row] = texts.map((id, text) => Row(key, id, history.format.persistedName, text))
 
     /** In the order of [[rows]]. */
     def descriptions(key: SyncContext): Seq[Description] =
-      texts.map((id, _) => Description(SyncContext.serializer.serialize(key), history.format.name, described(id)))
+      texts.map((id, _) => Description(SyncContext.serializer.serialize(key), history.format.persistedName, described(id)))
   }
 
   /** A record of [[metadataStore]]: an event's metadata, written as JSON text. */

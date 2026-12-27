@@ -29,7 +29,7 @@ case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.
     * unreadable event is left out ([[unreadableEvents]]).
     */
   private lazy val read: InteractionFormat.ReadHistory[format.type] =
-    ParsingContext(s"interaction history (${format.name})", historyJson.render()) {
+    ParsingContext(s"interaction history (${format.persistedName})", historyJson.render()) {
       InteractionFormat.codecsFor[format.type](format).readHistory(historyJson)
     }
 
@@ -59,7 +59,7 @@ case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.
   private[model] def writtenEvents: Map[EventId, WrittenEvent] = Map.empty
 
   def typedAs[F <: InteractionFormat](expected: F): InteractionHistory[F] = {
-    require(format == expected, s"History format ${format.name} does not match ${expected.name}")
+    require(format == expected, s"History format ${format.persistedName} does not match ${expected.persistedName}")
     // The format singleton determines the history's type.
     toTyped.asInstanceOf[InteractionHistory[F]]
   }
@@ -137,7 +137,7 @@ object InteractionHistoryJson {
   def storing(sent: InteractionHistoryJson)(stored: => Option[InteractionHistoryJson]): Try[Storing] = {
     sent.requireReadable()
     Try(stored.map { record =>
-      require(record.format == sent.format, s"The stored history has the format ${record.format.name}, the sent one ${sent.format.name}")
+      require(record.format == sent.format, s"The stored history has the format ${record.format.persistedName}, the sent one ${sent.format.persistedName}")
       record.toTyped
       record
     }) match {
@@ -195,7 +195,7 @@ object InteractionHistoryJson {
 
   /** An envelope for a history read as text, e.g. from a database column; malformed JSON fails here. */
   def apply(format: InteractionFormat, historyJson: String): InteractionHistoryJson =
-    ParsingContext(s"interaction history (${format.name})", historyJson)(InteractionHistoryJson(format, JsonText.parse(historyJson)))
+    ParsingContext(s"interaction history (${format.persistedName})", historyJson)(InteractionHistoryJson(format, JsonText.parse(historyJson)))
 
   /** The history of the events saved as `texts` ([[eventTexts]]), read like a stored record: an event that cannot be
     * read is left out ([[unreadableEvents]]).

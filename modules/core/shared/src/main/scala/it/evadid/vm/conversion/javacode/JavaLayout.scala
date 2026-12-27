@@ -13,6 +13,8 @@ import it.evadid.vm.conversion.layer.SourceLayout.{Lines, Tokens, capped, kept}
   */
 private[conversion] object JavaLayout {
   private val style = LayoutStyle.java
+  // The words after which a space stands, soft keywords included: a layout rule, not the reserved words of
+  // SourceNames.reservedWords that decide what is a name.
   private val keywords = Set("if", "for", "while", "switch", "catch", "synchronized", "try", "return", "throw", "assert", "yield", "case")
 
   /** A body without braces: its tokens and the token whose line it is indented from. */
