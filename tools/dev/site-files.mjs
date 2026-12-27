@@ -34,7 +34,8 @@ let fileServer;
   * the browser reads the file from a server on 127.0.0.1 that only serves the files passed here. A fulfilled body
   * travels base64-encoded through Playwright's pipe to Chromium: there, client.js (about 70 MB), loaded by several pages
   * at once, made a write to the pipe fail (ENOBUFS), and Chromium, its pipe closed, quit in the middle of a suite.
-  * Rejects, as reading it would, when `file` is no file. */
+  * Rejects, as reading it would, when `file` is no file. A document the test fulfills itself has no address, which
+  * Chromium counts as public: its context needs the permission 'local-network-access' to read from this server. */
 export async function serveFile(route, file, headers = {}) {
   if (!(await stat(file)).isFile()) throw new Error(`Not a file: ${file}`);
   fileServer ??= new Promise((resolveServer, reject) => {

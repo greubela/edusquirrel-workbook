@@ -68,7 +68,7 @@ const whileCounting = job => page.evaluate(async job => {
 
 before(async () => {
   browser = await chromium.launch({chromiumSandbox: true, executablePath: process.env.CHROMIUM_PATH || chromium.executablePath()});
-  const context = await browser.newContext();
+  const context = await browser.newContext({permissions:['local-network-access']}); // see serveFile
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/edusquirrel-workbook/worker-test') return route.fulfill({contentType: 'text/html', body: '<!doctype html><p id="status">Ready</p>'});

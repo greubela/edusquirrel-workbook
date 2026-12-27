@@ -76,7 +76,8 @@ describe('startup loading', {concurrency:true}, () => {
       assert.equal(requests.filter(url=>url.includes('/algebrite@')).length,1,'Algebrite preheats without opening an editor');
       assert.equal(await page.evaluate(()=>typeof window.Algebrite),'undefined','Algebrite loading cannot block initial rendering');
       await page.waitForFunction(()=>window.startedWorkers.some(url=>url.endsWith('/artifacts/newest/worker.js')));
-      assert.equal((await workerRequest).url(),origin+prefix+'artifacts/newest/worker.js','configuration timeout cannot stall worker preheating');
+      // The request that the browser read from serveFile's server reports that server's address; its predicate checks ours.
+      assert(await workerRequest.then(()=>true,()=>false),'configuration timeout cannot stall worker preheating');
       assert(!requests.some(url=>url.includes('/homepage/deployment/')),'configuration uses one known location');
     });
 

@@ -63,7 +63,7 @@ ${snapScripts.map(script => `<script src="${base}${script}"></script>`).join('\n
 let browser, page, corpus;
 before(async () => {
   browser = await chromium.launch({chromiumSandbox:true, executablePath:process.env.CHROMIUM_PATH || chromium.executablePath()});
-  page = await browser.newPage();
+  page = await browser.newPage({permissions:['local-network-access']}); // see serveFile
   page.setDefaultTimeout(30000);
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
