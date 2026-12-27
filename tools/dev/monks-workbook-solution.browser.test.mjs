@@ -6,11 +6,10 @@ import path from 'node:path';
 import test, {after, before} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
-import {siteFile} from './site-files.mjs';
+import {serveFile, siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
-const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'};
 const readMap = file => readFile(path.join(root, 'resources/languageMaps/eva', file), 'utf8').then(JSON.parse);
 
 // Each interaction type but the editor's is solved through the UI; grading, hidden tests and the survey's consent are tested in sbt
@@ -31,7 +30,7 @@ before(async () => {
     if (url.origin !== origin) return route.abort();
     const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
     if (!file.startsWith(root + path.sep)) return route.abort();
-    try { await route.fulfill({body:await readFile(file),contentType:mime[path.extname(file)] || 'application/octet-stream'}); }
+    try { await serveFile(route, file); }
     catch { await route.fulfill({status:404,body:'Not found'}); }
   });
   await routeCodeMirrorBundle(page);

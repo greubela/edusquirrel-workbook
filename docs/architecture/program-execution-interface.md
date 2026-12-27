@@ -156,6 +156,13 @@ A failed test holds the record of the program run it called last (`ProgrammingTe
 (`ProgramTestRun`) can show what the program did. A run whose entry no `ProgramEntry` describes (arguments that are
 not `ProgramValue`s) has no record. How a failed test shows its run is open.
 
+A failed assert of one comparison (`assert add(1, 2) == 3`, any operator) also reports both values
+([`AssertionComparison`](../../modules/core/shared/src/main/scala/it/evadid/vm/execution/unittest/AssertionComparison.scala),
+`Result.comparison`): the harness splits such an assert so that each side is evaluated once and bound before the
+comparison, since evaluating it again could call the learner's code twice and show other values. The expected side is
+the literal one where only one side is a literal, else the right one. Only the feedback demo shows the values; showing
+them in workbook exercises needs a technical and a UI design first.
+
 ## Rules
 
 - A unit test wraps entries. There is no entry case for tests, because a test checks results and is not itself a start.

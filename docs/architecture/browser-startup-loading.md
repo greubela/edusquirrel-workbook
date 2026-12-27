@@ -9,7 +9,8 @@ feedback demo), which share `HomepageStartupLogic`'s preheating, mounting (`rend
 language startup (`startLanguages`).
 
 `HomepageStartupLogic.preheat(turtle)` starts CodeMirror, Algebrite and configuration
-loading before rendering, independently of editor creation. Turtle pages (`SitePages`) also
+loading before rendering, independently of editor creation; a page that only goes on to another one
+([shape of the day](workbooks/shape-of-the-day.md)) preheats nothing. Turtle pages (`SitePages`) also
 preheat Snap and JSXGraph. Mounting never awaits these requests, language-cache
 restoration or remote refresh. CodeMirror keeps an editable textarea until ready.
 Dependency failures have bounded deadlines and remain local to their consumers.

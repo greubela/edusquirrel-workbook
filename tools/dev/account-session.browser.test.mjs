@@ -7,7 +7,7 @@ import path from 'node:path';
 import {after, before, describe, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
-import {siteFile} from './site-files.mjs';
+import {serveFile, siteFile} from './site-files.mjs';
 
 // What logging in needs a real browser for: the backend transport, IndexedDB and localStorage across reloads, the
 // session download on logout. Login states, saved and malformed cached logins, the credentials form and the commands
@@ -17,7 +17,6 @@ import {siteFile} from './site-files.mjs';
 // its page and run in order.
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
-const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 const corsHeaders = {'access-control-allow-origin':origin,'access-control-allow-credentials':'true',
   'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'Content-Type, Authorization, Content-Encoding'};
 
@@ -54,7 +53,7 @@ async function openPage({execute, onMissing = () => {}} = {}) {
     if (url.pathname === '/seed') return route.fulfill({contentType:'text/html',body:'<html></html>'});
     const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
     if (!file.startsWith(root + path.sep)) return route.abort();
-    try { await route.fulfill({body:await readFile(file),contentType:mime[path.extname(file)] || 'application/octet-stream'}); }
+    try { await serveFile(route, file); }
     catch { onMissing(url.pathname); await route.fulfill({status:404,body:'Not found'}); }
   });
   await routeCodeMirrorBundle(context);

@@ -6,10 +6,8 @@ import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, Java, Python}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, LanguageTexts}
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
 import it.evadid.core.util.error.{FailureCause, SerializedException}
 import it.evadid.workbook.interactions.gpt.LLMCommands
-import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult, Verdict, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint, ScaffoldingEvidence, WorkbookInteractionScaffolder}
@@ -62,9 +60,9 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
               noHint(FeedbackEntity.TestEntity, None, AllChecksPassed)
             else {
               val request = context.request(locale, task, currentState).copy(llmConfiguration = contextInformation.llmConfiguration, user = contextInformation.user)
-              sendRequest(request, contextInformation).flatMap { response =>
+              LLMCommands.requestFeedback(request, contextInformation.executor).flatMap { response =>
                 verifyChecks(currentState, evidence, context, locale)
-                val hints = parse(response.result, context.evidenceIds(locale))
+                val hints = parse(response, context.evidenceIds(locale))
                 val accepted = JsonText.render(ujson.Obj("hints" -> ujson.Arr.from(hints.map(_.toJson))))
                 val info = Some(AdditionalInfoLlmScaffolding(MessengerModel(List(Message(accepted, MessengerModel.pAgent)))))
                 hints.headOption match {
@@ -81,9 +79,6 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
     texts.contentOption(id).map(_.asString)
       .filter(text => text != null && text.trim.nonEmpty && text.length <= 8000)
       .getOrElse(throw IllegalArgumentException("Public task instructions are missing or too long."))
-
-  private def sendRequest(request: LLMCommands.FeedbackLlmRequest, contextInformation: ExecutionContextInformation): Future[ExecutionSuccess[String]] =
-    LLMCommands.feedbackLlmCommandFactory.sendCommandTo(contextInformation.executor, request, Some(BasicLogger()))
 
   private def hintResult(state: ProgrammingState, locale: HumanLanguage, text: String, entity: FeedbackEntity,
       info: Option[AdditionalInfoLlmScaffolding]): Hint[AdditionalInfoLlmScaffolding] =

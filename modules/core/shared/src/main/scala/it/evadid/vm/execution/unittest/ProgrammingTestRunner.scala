@@ -21,7 +21,8 @@ private[evadid] object ProgrammingTestRunner {
   case class Result(result: BeTestResult, programObservation: Option[ProgrammingTestProgramObservation] = None,
       testInvocation: Option[ProgrammingTestInvocation] = None, drawing: Option[List[TurtleCommand[Double]]] = None,
       drawingWithoutRecursion: Option[List[TurtleCommand[Double]]] = None,
-      drawingOwnerRanges: Seq[(Int, Int)] = Nil, run: Option[ProgramRunRecord] = None) derives ReadWriter
+      drawingOwnerRanges: Seq[(Int, Int)] = Nil, run: Option[ProgramRunRecord] = None,
+      comparison: Option[AssertionComparison] = None) derives ReadWriter
 
   private given ExecutionContext = ExecutionContext.global
 
@@ -109,7 +110,7 @@ private[evadid] object ProgrammingTestRunner {
   private final case class HarnessReport(status: String, reason: String, programObservation: ujson.Value = ujson.Null,
       testInvocation: ujson.Value = ujson.Null, drawing: ujson.Value = ujson.Null,
       drawingWithoutRecursion: ujson.Value = ujson.Null, drawingOwnerRanges: ujson.Value = ujson.Null,
-      run: ujson.Value = ujson.Null) derives ReadWriter
+      run: ujson.Value = ujson.Null, comparison: ujson.Value = ujson.Null) derives ReadWriter
 
   /** The verdict of a run that reported `status` and `reason` (decision D6): a failed assertion, or the program's own
     * outcome (it could not be read, raised an error, or exceeded its limits); `None` where the run reached no verdict.
@@ -167,7 +168,7 @@ private[evadid] object ProgrammingTestRunner {
     require(fields("drawing") == drawingExpected)
     require(fields("drawingWithoutRecursion") == (drawingExpected && checkDrawingUsesRecursion))
     require(fields("drawingOwnerRanges") == (drawingExpected && checkOwner))
-    val observed = fields -- Set("testInvocation", "drawing", "drawingWithoutRecursion", "drawingOwnerRanges", "run")
+    val observed = fields -- Set("testInvocation", "drawing", "drawingWithoutRecursion", "drawingOwnerRanges", "run", "comparison")
     require(observed == Set("status", "reason") || observeProgram && observed == Set("status", "reason", "programObservation"))
     val observation = Option(report.programObservation).filter(_ != ujson.Null).map { found =>
       require(status == "passed" || status == "failed" && reason == "assertion")
@@ -228,8 +229,12 @@ private[evadid] object ProgrammingTestRunner {
       ProgrammingTestInvocation.fromReport(found("entry"), mains = name => program.mains.get(name).map(_.path)).map(invocation =>
         ProgramRunRecord.Console(ProgramRunRequest(invocation.entry, limits), runOutcome(found("outcome"), program.asWritten), runLog(found("log"))))
     }
+    val comparison = Option(report.comparison).filter(_ != ujson.Null).map { found =>
+      require(result == BeTestResult.Failed(TestFailure.Assertion))
+      AssertionComparison.fromReport(found)
+    }
     Result(result, observation, invocation, drawn,
-      Option(report.drawingWithoutRecursion).filter(_ != ujson.Null).map(rows => drawing(rows.arr.toSeq)), ranges, run)
+      Option(report.drawingWithoutRecursion).filter(_ != ujson.Null).map(rows => drawing(rows.arr.toSeq)), ranges, run, comparison)
   }
 
   /** The harness: it runs the program from its prelude, defining `_eva_record` ([[ExecutionRecording.record]]), to
@@ -240,6 +245,8 @@ private[evadid] object ProgrammingTestRunner {
     import ast
     import math
     import sys
+
+    COMPARED = "_eva_compared"
 
 RUNTIME
     runs = 2 if check_drawing_recursion else 1
@@ -383,6 +390,8 @@ RUNTIME
         if budget.exceeded():
             status, reason = "error", "execution-limit"
         report = {"status": status, "reason": reason}
+        if status == "failed" and reason == "assertion" and compared[0] is not None:
+            report["comparison"] = compared[0]
         if last_run["started"] and last_run["entry"] is not None and (
                 status == "failed" and reason in ("assertion", "student-runtime") or reason == "execution-limit"):
             error = last_run["error"] if reason == "student-runtime" else None
@@ -432,11 +441,57 @@ RUNTIME
         else:
             observed[0] = frozen
 
+    compared = [None]
+    comparisons = []
+
+    def operand(index):
+        return ast.Subscript(ast.Name(COMPARED, ast.Load()), ast.Constant(index), ast.Load())
+
+    def held_comparisons(tree):
+        # The tests with each assert of one comparison split in two statements: the first binds both operands to
+        # COMPARED, the second compares them. Each side is evaluated once, as written; a failed assertion reports them
+        # (failed_comparison). Every other assert first clears COMPARED.
+        body = []
+        for node in tree.body:
+            test = node.test
+            if isinstance(test, ast.Compare) and len(test.ops) == 1:
+                left, right = test.left, test.comparators[0]
+                comparisons.append({"operator": type(test.ops[0]).__name__,
+                    "expectedLeft": invocation_literal(left) and not invocation_literal(right)})
+                value = ast.Tuple([ast.Constant(len(comparisons) - 1), left, right], ast.Load())
+                check = ast.Assert(ast.Compare(operand(1), test.ops, [operand(2)]), node.msg)
+            else:
+                value, check = ast.Constant(None), node
+            for statement in (ast.Assign([ast.Name(COMPARED, ast.Store())], value), check):
+                body.append(ast.copy_location(statement, node))
+        return ast.fix_missing_locations(ast.Module(body, []))
+
+    def shown(value):
+        # The value as Python writes it, cut to 200 characters; None where writing it fails.
+        try:
+            text = repr(value)
+        except BaseException:
+            return None
+        if type(text) is not str:
+            return None
+        return text if len(text) <= 200 else text[:199] + "\u2026"
+
+    def failed_comparison(namespace):
+        # The comparison of the assert that failed, from the operands it bound to COMPARED.
+        held = namespace.get(COMPARED)
+        if type(held) is not tuple or len(held) != 3 or type(held[0]) is not int or not 0 <= held[0] < len(comparisons):
+            return
+        comparison = comparisons[held[0]]
+        expected, actual = (held[1], held[2]) if comparison["expectedLeft"] else (held[2], held[1])
+        expected, actual = shown(expected), shown(actual)
+        if expected is not None and actual is not None:
+            compared[0] = dict(comparison, expected=expected, actual=actual)
+
     try:
         tree = ast.parse(tests, filename=runtime.TESTS, mode="exec")
         if not tree.body or not all(isinstance(node, ast.Assert) for node in tree.body):
             return result("error", "invalid-tests")
-        test_code = compile(tree, runtime.TESTS, "exec", optimize=0)
+        test_code = compile(held_comparisons(tree), runtime.TESTS, "exec", optimize=0)
     except BaseException:
         return result("error", "invalid-tests")
     invocation_name = invocation_candidate() if publish_invocation is True else None
@@ -686,6 +741,7 @@ RUNTIME
         except ProgramExecutionError:
             return result("error", "program-execution")
         except AssertionError as error:
+            failed_comparison(namespace)
             if publish_invocation is True:
                 invocation_failed(error)
             return result("failed", "assertion")

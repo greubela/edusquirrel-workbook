@@ -1,10 +1,16 @@
 package it.evadid.core.util.time
 
-import java.time.{Instant, LocalDateTime, ZoneOffset}
+import java.time.{Instant, LocalDate, LocalDateTime, ZoneOffset}
 import scala.scalajs.js
 
 /** The viewer's time zone as the browser applies it, so no time zone database is bundled. */
 object LocalZone {
+  /** The viewer's date today. */
+  def today(): LocalDate = {
+    val now = new js.Date()
+    LocalDate.of(now.getFullYear().toInt, now.getMonth().toInt + 1, now.getDate().toInt)
+  }
+
   def offsetAt(instant: Instant): ZoneOffset =
     ZoneOffset.ofTotalSeconds(math.round(-new js.Date(instant.toEpochMilli.toDouble).getTimezoneOffset() * 60).toInt)
 
