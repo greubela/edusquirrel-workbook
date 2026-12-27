@@ -270,7 +270,7 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
           assertEquals(state.now(), invalid)
           state.set(initial)
           assert(!(container.querySelector("canvas") eq canvas))
-          settle()
+          eventually(impl.previewed.size >= 2, "the restored preview waits for its turn")
         }.map(_ => assertEquals(impl.previewed, List(initial.toSnapXml, initial.toSnapXml)))
         .andThen(_ => mounted.unmount())
     }
