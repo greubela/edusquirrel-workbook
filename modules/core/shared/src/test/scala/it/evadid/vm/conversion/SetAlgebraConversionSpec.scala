@@ -2,7 +2,7 @@ package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
-import it.evadid.vm.state.ProgramFixtures.python
+import it.evadid.vm.state.ProgramFixtures.{javaMain, python}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -18,9 +18,6 @@ import munit.FunSuite
   * set of two sets, so a union, intersection or difference is the whole value of an assignment.
   */
 class SetAlgebraConversionSpec extends FunSuite {
-  private def java(main: String) =
-    ProgrammingState.fromRaw(s"import java.util.*;\n\nclass Main {\npublic static void main(String[] args) {\n$main\n}\n}\n", Java, KnownDependencies.libraries)
-
   private def intrinsics(state: ProgrammingState): Set[BeIntrinsic] =
     state.toBeExpression.expression.subtree.collect { case call: BeFunctionCall => call.funcDef.intrinsic }.flatten.toSet
 
@@ -93,7 +90,7 @@ class SetAlgebraConversionSpec extends FunSuite {
     assertEquals(back.toBeExpression.toJavaCode, viaJava.toBeExpression.toJavaCode)
   }
 
-  private val javaAlgebra = java(
+  private val javaAlgebra = javaMain(
     """Set<Integer> a = new HashSet<>(List.of(1, 2, 3));
       |Set<Integer> b = Set.of(3, 4);
       |Set<Integer> union = new HashSet<>(a);

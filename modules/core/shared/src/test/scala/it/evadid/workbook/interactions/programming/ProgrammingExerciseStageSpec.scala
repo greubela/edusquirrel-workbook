@@ -1,10 +1,12 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.abstractions.grading.Assessment
+
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
-import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, Verdict}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
@@ -59,8 +61,8 @@ class ProgrammingExerciseStageSpec extends FunSuite {
     val passed = exercise.gradingElements.filterNot(_ == second)
     val history = InteractionHistory.empty(exercise.interactionFormat)
       .addState(InteractionState(answer, UpdateImportance.MAJOR, Instant.now()))
-      .addGrading(GradedState(answer, (passed.map(grader => grader -> GradingResult(grader, answer, GradingStatus.Correct)) :+
-        (second -> GradingResult(second, answer, GradingStatus.Incorrect))).toMap))
+      .addGrading(GradedState(answer, (passed.map(grader => grader -> GradingResult.completed(grader, answer, Assessment(Verdict.Correct))) :+
+        (second -> GradingResult.completed(second, answer, Assessment(Verdict.Incorrect)))).toMap))
     assertEquals(stage1.part.report(Try(history)).progress, InteractionProgress.Correct)
     assertEquals(stage2.part.report(Try(history)).progress, InteractionProgress.Interacted)
   }

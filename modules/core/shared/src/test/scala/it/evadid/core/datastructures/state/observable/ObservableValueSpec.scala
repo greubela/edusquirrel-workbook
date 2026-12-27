@@ -272,66 +272,9 @@ class ObservableValueSpec extends FunSuite {
     }
   }
 
-  test("optional derivation evaluates the initial input once and keeps the last accepted value") {
-    val source = ObservableValueImpl(Some(1))
-    var calls = 0
-    val derived = source.deriveSome(n => {
-      calls += 1;
-      if (n > 0) Some(n * 2) else None
-    })
-    assertEquals(calls, 1)
-    source.onNewValueArrived(Success(0))
-    assertEquals(derived.now(), Some(2))
-    source.onNewValueArrived(Success(2))
-    assertEquals(derived.now(), Some(4))
-  }
-
-  test("optional derivation propagates base and transformation failures then recovers") {
-    val source = ObservableValueImpl(Some(1))
-    val derived = source.deriveSome(n => if (n == 2) throw new IllegalArgumentException("transform") else Some(n))
-    val error = new IllegalArgumentException("base")
-    source.onNewValueArrived(Failure(error))
-    assertEquals(failureOf(derived).getCause, error)
-    source.onNewValueArrived(Success(2))
-    assertEquals(failureOf(derived).getMessage, "transform")
-    source.onNewValueArrived(Success(3))
-    assertEquals(derived.now(), Some(3))
-  }
-
-  test("optional derivation honors the requested execution context") {
-    val context = new QueuedContext
-    val derived = ConstantValueObservable(1).deriveSome(n => Some(n * 2), ExecutionMethod.ExecuteLocalAsync(context))
-    assertEquals(derived.now(), None)
-    context.drain()
-    assertEquals(derived.now(), Some(2))
-  }
-
-  for ((policy, expected) <- derivationPolicies) {
-    test(s"future derivation serializes pending work and respects $policy") {
-      val source = ObservableValueImpl(Some(1))
-      val seen = ListBuffer.empty[Int]
-      val promises = scala.collection.mutable.Map.empty[Int, Promise[Int]]
-      val derived = source.deriveAsync(n => {
-        seen += n;
-        val p = Promise[Int]();
-        promises(n) = p;
-        p.future
-      }, deriveLogic = policy)
-      val pending = derived.currentValueOrWaitForUpdate
-      source.onNewValueArrived(Success(2))
-      source.onNewValueArrived(Success(3))
-      assertEquals(seen.toList, List(1))
-      promises(1).success(10)
-      assertEquals(pending.value, Some(Success(10)))
-      expected.tail.foreach(n => promises(n).success(n * 10))
-      assertEquals(seen.toList, expected)
-      assertEquals(derived.now(), Some(30))
-    }
-  }
-
   test("derived observers can enqueue another input while a result is being published") {
     val source = ObservableValueImpl(Some(1))
-    val derived = source.deriveAsync(n => Future.successful(n * 10))
+    val derived = source.deriveValue(n => n * 10)
     val received = ListBuffer.empty[Int]
     derived.addObserver((n: Int) => {
       received += n
@@ -342,72 +285,11 @@ class ObservableValueSpec extends FunSuite {
     assertEquals(derived.now(), Some(30))
   }
 
-  test("future derivation propagates failed futures, thrown functions and base failures") {
-    val source = ObservableValueImpl(Some(1))
-    val error = new IllegalArgumentException("future")
-    val derived = source.deriveAsync(n => if (n == 1) Future.failed[Int](error) else if (n == 2) throw new IllegalArgumentException("function") else Future.successful(n))
-    assertEquals(derived.currentValueOrWaitForUpdate.value, Some(Failure(error)))
-    source.onNewValueArrived(Success(2))
-    assertEquals(failureOf(derived).getMessage, "function")
-    source.onNewValueArrived(Failure(error))
-    assertEquals(failureOf(derived).getCause, error)
-    source.onNewValueArrived(Success(3))
-    assertEquals(derived.now(), Some(3))
-  }
-
-  test("future derivation invokes its function on the requested execution context") {
-    val context = new QueuedContext
-    var calls = 0
-    val derived = ConstantValueObservable(2).deriveAsync(n => {
-      calls += 1;
-      Future.successful(n)
-    }, ExecutionMethod.ExecuteLocalAsync(context))
-    assertEquals(calls, 0)
-    context.drain()
-    assertEquals(calls, 1)
-    assertEquals(derived.now(), Some(2))
-  }
-
-  for ((policy, expected) <- derivationPolicies) {
-    test(s"optional derivation respects $policy while queued") {
-      val context = new QueuedContext
-      val source = ObservableValueImpl(Some(1))
-      val seen = ListBuffer.empty[Int]
-      val derived = source.deriveSome(n => {
-        seen += n;
-        Some(n)
-      }, ExecutionMethod.ExecuteLocalAsync(context), policy)
-      source.onNewValueArrived(Success(2))
-      source.onNewValueArrived(Success(3))
-      context.drain()
-      assertEquals(seen.toList, expected)
-      assertEquals(derived.now(), Some(3))
-    }
-  }
-
-  test("optional and future derivations replay a pre-existing base failure") {
+  test("a derivation replays a pre-existing base failure") {
     val source = ObservableValueImpl[Int](None)
     val error = new IllegalArgumentException("existing failure")
     source.onNewValueArrived(Failure(error))
-    val optional = source.deriveSome(n => Some(n))
-    val asynchronous = source.deriveAsync(n => Future.successful(n))
-    for (derived <- List(optional, asynchronous)) {
-      assertEquals(failureOf(derived).getCause, error)
-    }
-  }
-
-  test("a failed future releases queued derivations for subsequent inputs") {
-    val source = ObservableValueImpl(Some(1))
-    val first = Promise[Int]()
-    val second = Promise[Int]()
-    val derived = source.deriveAsync(n => if (n == 1) first.future else second.future)
-    val pending = derived.currentValueOrWaitForUpdate
-    source.onNewValueArrived(Success(2))
-    val error = new IllegalArgumentException("first")
-    first.failure(error)
-    assertEquals(pending.value, Some(Failure(error)))
-    second.success(20)
-    assertEquals(derived.now(), Some(20))
+    assertEquals(failureOf(source.deriveValue(n => n)).getCause, error)
   }
 
 }

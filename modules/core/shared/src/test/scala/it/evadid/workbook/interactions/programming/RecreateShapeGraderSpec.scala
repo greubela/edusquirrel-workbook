@@ -9,7 +9,7 @@ import it.evadid.workbook.support.OfflineController
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 
-import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{GradingImportance, Verdict}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleDrawingPolicy}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
@@ -32,8 +32,8 @@ class RecreateShapeGraderSpec extends FunSuite {
     val commands = drawing(state)
     assertEquals(commands.size, 5, clues(commands))
     Future.traverse(List(state, state.toSnapStructured, state.toJavaState)) { source =>
-      RecreateShapeGrader(target, GradingImportance.REQUIRED_TEST).gradeStateSafe(source, true, MAJOR, TestExecutionContext()).map { result =>
-        assertEquals(result.gradingStatus, GradingStatus.Correct, clues(source, commands))
+      RecreateShapeGrader(target, GradingImportance.REQUIRED_TEST).resultFor(source, TestExecutionContext()).map { result =>
+        assertEquals(result.verdict, Some(Verdict.Correct), clues(source, commands))
       }
     }
 
@@ -49,15 +49,15 @@ class RecreateShapeGraderSpec extends FunSuite {
 
   test("interaction grading follows its drawing policy for travel and subdivision") {
     val cases = List(
-      ("forward(5)\nforward(5)", "M0 0 L10 0", List(GradingStatus.Correct, GradingStatus.Correct, GradingStatus.Correct)),
+      ("forward(5)\nforward(5)", "M0 0 L10 0", List(Verdict.Correct, Verdict.Correct, Verdict.Correct)),
       ("forward(10)\npen_up()\ngoto_x_y(10, 5)\ngoto_x_y(20, 0)\npen_down()\nforward(10)", "M0 0 L10 0 M20 0 L30 0",
-        List(GradingStatus.PartiallyCorrect, GradingStatus.Correct, GradingStatus.Correct)))
+        List(Verdict.PartiallyCorrect, Verdict.Correct, Verdict.Correct)))
     Future.traverse(cases) { (program, path, grades) =>
       Future.traverse(TurtleDrawingPolicy.values.toList.zip(grades)) { (policy, expected) =>
         val interaction = ProgrammingExercise.recreateTurtleShape(ElementId(s"policy-$policy"), ProgrammingState.fromRaw(program, Python, KnownDependencies.libraries), TurtleGraphic.TurtleGraphicSvgString(path), comparisonPolicy = policy)
         // The unedited default answer has no event, so its grading must be requested.
         OfflineController.of(interaction).feedback(interaction).getOrCalculateGrading(forceGrading = true).map { result =>
-          assertEquals(result.testsWithResults.head.gradingStatus, expected, clues(policy, program))
+          assertEquals(result.testsWithResults.head.verdict, Some(expected), clues(policy, program))
         }
       }
     }
@@ -76,11 +76,11 @@ class RecreateShapeGraderSpec extends FunSuite {
 
     answers.setStateFromUserInteraction(interaction, first, MAJOR)
     requested().flatMap { old =>
-      assertEquals(old.testsWithResults.head.gradingStatus, GradingStatus.PartiallyCorrect)
+      assertEquals(old.testsWithResults.head.verdict, Some(Verdict.PartiallyCorrect))
       answers.setStateFromUserInteraction(interaction, corrected, MAJOR)
       requested().map { current =>
         assertEquals(current.state, corrected)
-        assertEquals(current.testsWithResults.head.gradingStatus, GradingStatus.Correct)
+        assertEquals(current.testsWithResults.head.verdict, Some(Verdict.Correct))
         assertEquals(answers.currentHistory(interaction).gradingForState(interaction.gradingElements, first), old)
       }
     }
@@ -102,8 +102,8 @@ class RecreateShapeGraderSpec extends FunSuite {
 
     answers.feedback(interaction).getOrCalculateGrading().map { automatic =>
       val shape = interaction.gradingElements.head
-      assertEquals(automatic.graderResultMap(shape).gradingStatus, GradingStatus.Correct)
-      assertEquals(automatic.graderResultMap(limit).gradingStatus, GradingStatus.Correct)
+      assertEquals(automatic.graderResultMap(shape).verdict, Some(Verdict.Correct))
+      assertEquals(automatic.graderResultMap(limit).verdict, Some(Verdict.Correct))
       assertEquals(runs, 1, "the shape grader and the limit share one recorded run")
     }
   }

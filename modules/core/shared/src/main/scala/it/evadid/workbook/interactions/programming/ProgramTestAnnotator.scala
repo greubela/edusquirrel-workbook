@@ -3,7 +3,8 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.execution.unittest.ProgramTestRun
 import it.evadid.workbook.abstractions.ExecutionContextInformation
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, WorkbookInteractionAnnotator}
+import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTestRunFormat
 import it.evadid.vm.state.ProgrammingState
 
@@ -19,11 +20,11 @@ final case class ProgramTestAnnotator() extends WorkbookInteractionAnnotator[Pro
   val format: AnnotationFormat[ProgrammingState, ProgramTestRun] = ProgramTestRunFormat
 
   def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
-      partial: ProgramTestRun => Unit): AnnotationRun[ProgramTestRun] = request match {
+      partial: ProgramTestRun => Unit): FeedbackRun[ProgramTestRun] = request match {
     case AnnotationRequest.RunTest(test) =>
       given ExecutionContext = execution.futureExecutionContext
 
-      AnnotationRun(test.run(state, execution.executor).map(result => ProgramTestRun(test.key, Some(result))), () => ())
-    case _ => AnnotationRun(Future.failed(SerializedException("A unit-test run needs the test to run")), () => ())
+      FeedbackRun(test.run(state, execution.executor).map(result => ProgramTestRun(test.key, Some(result))), () => ())
+    case _ => FeedbackRun(Future.failed(SerializedException("A unit-test run needs the test to run")), () => ())
   }
 }

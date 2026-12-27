@@ -7,6 +7,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.state.Loadable
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.vm.execution.ProgramRunRecord
@@ -24,8 +25,8 @@ final class ProgramDataPreview(state: Signal[ProgrammingState], view: ExerciseDa
     label: LanguageMapContentId => Signal[String]) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
 
-  private val executions: Signal[Option[Either[String, ProgramRunRecord]]] =
-    runs.rendering(state, view.run).result.map(_.map(PreviewRuns.outcome))
+  private val executions: Signal[Loadable[ProgramRunRecord]] =
+    runs.rendering(state, view.run).result.map(_.flatMap(PreviewRuns.outcome))
 
   private def listView(values: Vector[Double]): Element =
     ol(cls := "program-data-list", aria.label <-- label(InteractionEditorLabel.ProgramData("List")),
@@ -45,9 +46,9 @@ final class ProgramDataPreview(state: Signal[ProgrammingState], view: ExerciseDa
 
   override def getDomElement(): Element = div(cls := "program-data-preview",
     child <-- executions.map {
-      case None => p(cls := "program-data-preview__pending", child.text <-- label(InteractionEditorLabel.ProgramData("Running")))
-      case Some(Left(message)) => problem(PreviewRuns.problem(InteractionEditorLabel.ProgramData("Unavailable"), message, label))
-      case Some(Right(execution)) => div(
+      case Loadable.Pending => p(cls := "program-data-preview__pending", child.text <-- label(InteractionEditorLabel.ProgramData("Running")))
+      case failed: Loadable.Failed => problem(PreviewRuns.problem(InteractionEditorLabel.ProgramData("Unavailable"), failed.message, label))
+      case Loadable.Ready(execution) => div(
         {
           val after = execution.observations.argumentLists.headOption.getOrElse(Vector.empty)
           view match {

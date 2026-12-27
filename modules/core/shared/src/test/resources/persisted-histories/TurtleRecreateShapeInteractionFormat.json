@@ -478,29 +478,40 @@
           "eventId": "00000000-0000-4000-8000-000000000001"
         },
         {
-          "$type": "GradingStartedEvent",
+          "$type": "FeedbackRequestedEvent",
+          "source": {
+            "$type": "grading",
+            "grader": "GraderReference(sha256:c4867b90d487dc5a25f0a40b40e0fda6e0eef767ce4f060676025fd099784bb0)"
+          },
           "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
-          "grader": "GraderReference(sha256:c4867b90d487dc5a25f0a40b40e0fda6e0eef767ce4f060676025fd099784bb0)",
           "eventId": "00000000-0000-4000-8000-000000000002"
         },
         {
-          "$type": "GradingCompletedEvent",
+          "$type": "FeedbackEndedEvent",
           "record": {
-            "grader": "GraderReference(sha256:c4867b90d487dc5a25f0a40b40e0fda6e0eef767ce4f060676025fd099784bb0)",
-            "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
-            "gradingStatus": "Incorrect",
-            "feedbackInformation": {
-              "$type": "LanguageMapBasedContent",
-              "languageMap": [
-                [
-                  "English",
-                  "Feedback"
-                ]
-              ]
+            "source": {
+              "$type": "grading",
+              "grader": "GraderReference(sha256:c4867b90d487dc5a25f0a40b40e0fda6e0eef767ce4f060676025fd099784bb0)"
             },
-            "additionalData": null,
-            "gradingTime": "2026-11-28T12:00:00.123456791Z"
+            "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
+            "outcome": {
+              "$type": "Completed",
+              "value": {
+                "verdict": "Incorrect",
+                "feedback": {
+                  "$type": "LanguageMapBasedContent",
+                  "languageMap": [
+                    [
+                      "English",
+                      "Feedback"
+                    ]
+                  ]
+                },
+                "data": null
+              }
+            },
+            "time": "2026-11-28T12:00:00.123456791Z"
           },
           "eventId": "00000000-0000-4000-8000-000000000003"
         },

@@ -1,5 +1,7 @@
 package it.evadid.homepage.control.info
 
+import it.evadid.workbook.abstractions.grading.GradingFixtures
+
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -12,12 +14,14 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.workbook.session.user.{AllUserInfo, UserConfig}
 import it.evadid.homepage.control.info.interaction.{GradingReporter, SyncReporter}
-import it.evadid.workbook.reports.InteractionReport
+import it.evadid.workbook.reports.{GradingSummary, InteractionReport}
 import it.evadid.homepage.control.model.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.workbook.abstractions.{ElementId, FeedbackEntity, InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.workbook.abstractions.grading.{Assessment, GradingResult, Verdict}
+import it.evadid.workbook.abstractions.feedback.FeedbackState
+import it.evadid.workbook.interactions.gpt.chat.MessengerModel
+import it.evadid.homepage.workbook.HintHistories
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction
@@ -25,8 +29,6 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.sync.{SyncInformationWithContext, UpdateImportance}
 import it.evadid.workbook.reports.{InteractionSyncReport, ScaffoldingReport}
-import it.evadid.workbook.interactions.gpt.chat.MessengerModel
-import it.evadid.core.util.error.SerializedException
 import java.time.{LocalDateTime, ZoneOffset}
 
 class InteractionReportersSpec extends EditorDomSuite {
@@ -46,9 +48,8 @@ class InteractionReportersSpec extends EditorDomSuite {
     AllDisplayInfo(false, None), LanguageMapStorage.empty))
 
   /** Records a grading of `element`'s answer; the page ignores it unless the element's workbook is open. */
-  private def complete(page: FullInfo, element: TextInputWithScaffoldingAndGrading, status: GradingStatus, offset: Long): Unit =
-    page.interactions.updateHistory(element)(_.addGrading(GradingResult(element.gradingElements.head,
-      page.interactions.currentValue(element), status, None, None, at.plusSeconds(offset))))
+  private def complete(page: FullInfo, element: TextInputWithScaffoldingAndGrading, state: java.time.Instant => FeedbackState[Assessment[MessengerModel]], offset: Long): Unit =
+    page.interactions.updateHistory(element)(_.addGrading(GradingResult(element.gradingElements.head, page.interactions.currentValue(element), state(at.plusSeconds(offset)))))
 
   test("registry covers all formats and reuses entries across UI and user changes") {
     val element = exercise("shared")
@@ -88,19 +89,19 @@ class InteractionReportersSpec extends EditorDomSuite {
     reporter.report.foreach(value => first.set(Some(value)))(using firstOwner)
     reporter.report.foreach(value => second.set(Some(value)))(using secondOwner)
     assert(first.now().get eq second.now().get)
-    complete(full, element, GradingStatus.Correct, 1)
+    complete(full, element, GradingFixtures.assessed(Verdict.Correct, _), 1)
     assert(first.now().get eq second.now().get)
     assertEquals(first.now().get.grading.correct, 1)
     assert(first.now().get.grading.status.isCorrect)
     firstOwner.killSubscriptions()
     secondOwner.killSubscriptions()
-    complete(full, element, GradingStatus.Incorrect, 2)
+    complete(full, element, GradingFixtures.assessed(Verdict.Incorrect, _), 2)
     assert(first.now().get.grading.status.isCorrect)
     val remounted = new ManualOwner
     try {
       val latest = reporter.report.observe(using remounted)
       assertEquals(latest.now().grading.correct, 0)
-      assertEquals(latest.now().grading.status, GradingStatus.Incorrect)
+      assertEquals(latest.now().grading.status, GradingSummary.Status.Assessed(Verdict.Incorrect))
     } finally remounted.killSubscriptions()
   }
 
@@ -118,14 +119,14 @@ class InteractionReportersSpec extends EditorDomSuite {
       full.state.switchWorkbook(Some(newWorkbook))
       assert(!(full.reporters.reportersFor(newElement) eq oldReporter))
       intercept[IllegalArgumentException](full.reporters.reportersFor(oldElement))
-      complete(full, oldElement, GradingStatus.Correct, 1)
+      complete(full, oldElement, GradingFixtures.assessed(Verdict.Correct, _), 1)
       assertEquals(active.now().get.grading.correct, 0, "a closed workbook's interaction has no answers on the page")
-      complete(full, newElement, GradingStatus.Incorrect, 2)
-      assertEquals(active.now().get.grading.status, GradingStatus.Incorrect)
+      complete(full, newElement, GradingFixtures.assessed(Verdict.Incorrect, _), 2)
+      assertEquals(active.now().get.grading.status, GradingSummary.Status.Assessed(Verdict.Incorrect))
       full.state.switchWorkbook(Some(oldWorkbook))
       assertEquals(active.now().get.grading.correct, 0, "reopening starts from the stored answers")
       assert(!(full.reporters.reportersFor(oldElement) eq oldReporter))
-      complete(full, newElement, GradingStatus.Correct, 3)
+      complete(full, newElement, GradingFixtures.assessed(Verdict.Correct, _), 3)
       assertEquals(active.now().get.grading.correct, 0)
       full.state.switchWorkbook(None)
       assert(full.reporters.all.now().isEmpty)
@@ -159,15 +160,16 @@ class InteractionReportersSpec extends EditorDomSuite {
     try {
       val report = reporter.report.observe(using owner)
 
-      def hint(status: ScaffoldingStatus, offset: Long): Unit = full.interactions.updateHistory(element)(_.addScaffolding(ScaffoldingResult[String, MessengerModel]("", status, FeedbackEntity.TestEntity, None, at.plusSeconds(offset))))
+      def hint(text: String, offset: Long): Unit = full.interactions.updateHistory(element)(
+        HintHistories.shown(_, "", LanguageMap.universalMap[HumanLanguage](text), FeedbackEntity.TestEntity, at.plusSeconds(offset)))
 
-      hint(ScaffoldingStatus.ScaffoldingRequestedButNotFinished(), 1)
+      full.interactions.updateHistory(element)(HintHistories.requested(_, "", FeedbackEntity.TestEntity, at.plusSeconds(1)))
       assertEquals(report.now().scaffolding.status, ScaffoldingReport.Status.Pending)
       assert(report.now().scaffolding.feedback.isEmpty)
-      hint(ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.universalMap[HumanLanguage]("hint")), 2)
+      hint("hint", 2)
       assertEquals(report.now().scaffolding.status, ScaffoldingReport.Status.Ready)
       full.interactions.updateHistory(element)(_.addState(InteractionState("new", UpdateImportance.MAJOR, at.plusSeconds(3))))
-      hint(ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.universalMap[HumanLanguage]("late")), 4)
+      hint("late", 4)
       assertEquals(report.now().scaffolding.status, ScaffoldingReport.Status.NotRequested)
       assert(report.now().scaffolding.feedback.isEmpty)
     } finally owner.killSubscriptions()
@@ -185,11 +187,11 @@ class InteractionReportersSpec extends EditorDomSuite {
       assert(!report.now().gradingRequestable, "the starting answer")
       answer("first", 1)
       assert(report.now().gradingRequestable)
-      complete(full, element, GradingStatus.Incorrect, 3)
+      complete(full, element, GradingFixtures.assessed(Verdict.Incorrect, _), 3)
       assert(!report.now().gradingRequestable, "a result for the current answer")
       answer("second", 4)
       assert(report.now().gradingRequestable)
-      complete(full, element, GradingStatus.TestError(SerializedException("failure")), 5)
+      complete(full, element, GradingFixtures.failed("failure", _), 5)
       assert(report.now().gradingRequestable, "a failed run may be retried")
     } finally owner.killSubscriptions()
   }

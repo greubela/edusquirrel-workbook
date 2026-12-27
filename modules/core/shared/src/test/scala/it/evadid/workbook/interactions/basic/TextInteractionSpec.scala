@@ -4,7 +4,7 @@ import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.support.TestExecutionContext
@@ -19,7 +19,7 @@ class TextInteractionSpec extends FunSuite {
   private val explanation = LanguageMapContentId("test/why")
   private val checked = TextInteraction(ElementId("checked"), Some(TextCheck(Seq("String", "Zeichenkette"), Some(explanation))))
 
-  private def check(answer: String) = checked.gradingElements.head.gradeStateSafe(answer, true, UpdateImportance.MAJOR, TestExecutionContext())
+  private def check(answer: String) = checked.gradingElements.head.resultFor(answer, TestExecutionContext())
 
   test("a free text has no grader") {
     assert(TextInteraction(ElementId("free")).gradingElements.isEmpty)
@@ -30,9 +30,9 @@ class TextInteractionSpec extends FunSuite {
       lowerCase <- check("string")
       empty <- check("")
     } yield {
-      assertEquals(right.gradingStatus, GradingStatus.Correct)
-      assertEquals(lowerCase.gradingStatus, GradingStatus.Incorrect)
-      assertEquals(empty.gradingStatus, GradingStatus.Incorrect)
+      assertEquals(right.verdict, Some(Verdict.Correct))
+      assertEquals(lowerCase.verdict, Some(Verdict.Incorrect))
+      assertEquals(empty.verdict, Some(Verdict.Incorrect))
     }
   }
   test("its explanation is the feedback of every check, right or wrong") {

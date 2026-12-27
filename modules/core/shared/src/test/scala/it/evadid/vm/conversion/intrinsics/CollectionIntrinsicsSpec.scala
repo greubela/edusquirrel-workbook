@@ -5,6 +5,7 @@ import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralOperator, NeutralProgram, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
+import it.evadid.vm.state.ProgramFixtures.javaMainSource
 import munit.FunSuite
 
 /** Reading sets and dictionaries into the neutral layer: literals, constructions and membership; their methods are
@@ -23,7 +24,7 @@ class CollectionIntrinsicsSpec extends FunSuite {
     case S.Declare(_, _, Some(value), _) => value
   }.toSeq
 
-  private def java(main: String) = neutral(Java, s"import java.util.*;\nclass Main {\npublic static void main(String[] args) {\n$main\n}\n}\n")
+  private def java(main: String) = neutral(Java, javaMainSource(main))
 
   private val (one, two) = (E.Literal("1"), E.Literal("2"))
   private val (a, b) = (E.Literal("\"a\""), E.Literal("\"b\""))

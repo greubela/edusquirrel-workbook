@@ -23,7 +23,7 @@ import it.evadid.workbook.interactions.gpt.LLMCommands
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.core.util.logging.Logger
-import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{GradingImportance, Verdict}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.abstractions.feedback.FeedbackRecordSyntax.*
 import it.evadid.vm.execution.unittest.BeTestResult
@@ -63,15 +63,12 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     for {
       passed <- grader.gradeState(answer, new Worker(report("passed", "")))
       failed <- grader.gradeState(answer, new Worker(report("failed", "assertion")))
-      error <- grader.gradeState(answer, new Worker(report("error", "invalid-tests")))
+      error <- grader.gradeState(answer, new Worker(report("error", "invalid-tests"))).failed
     } yield {
-      assertEquals(passed.gradingStatus, GradingStatus.Correct)
-      assertEquals(passed.additionalData, None)
-      assertEquals(failed.gradingStatus, GradingStatus.Incorrect)
-      error.gradingStatus match {
-        case GradingStatus.TestError(message) => assert(message.contains("definition is invalid"), message)
-        case other => fail(s"Unexpected $other")
-      }
+      assertEquals(passed.verdict, Verdict.Correct)
+      assertEquals(passed.data, None)
+      assertEquals(failed.verdict, Verdict.Incorrect)
+      assert(error.getMessage.contains("definition is invalid"), error.getMessage)
     }
   }
 
@@ -87,7 +84,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     val control = controller.feedback(exercise)
     // The automatic grading of the change does not run the tests; the check button does.
     control.getOrCalculateGrading().flatMap(_ => control.getOrCalculateGrading(forceGrading = true)).flatMap { graded =>
-      assertEquals(graded.graderResultMap.values.map(_.gradingStatus).toSet, Set[GradingStatus](GradingStatus.Correct), graded.toString)
+      assertEquals(graded.graderResultMap.values.flatMap(_.verdict).toSet, Set(Verdict.Correct), graded.toString)
       assertEquals(worker.requests.now().size, 2, "the two tests ran side by side")
       val history = controller.currentHistory(exercise)
       for grader <- List(area, other) do
@@ -109,7 +106,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     val hidden = public.copy(importance = GradingImportance.HIDDEN_TEST)
     val worker = new Worker(failedReport)
     for {
-      shown <- public.gradeStateSafe(answer, forceGrading = true, UpdateImportance.MAJOR, TestExecutionContext(worker, languageTexts = Some(resolver)))
+      shown <- public.resultFor(answer, TestExecutionContext(worker, languageTexts = Some(resolver)))
       secret <- hidden.gradeState(answer, new Worker(report("failed", "assertion")), resolver)
     } yield {
       val info = shown.additionalData.get
@@ -117,8 +114,8 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
       assertEquals(info.programObservation.map(_.commandCount), Some(1))
       assert(info.testInvocation.nonEmpty)
       assertEquals(worker.requests.now().head.context("_eva_request")("observe_program"), ujson.Bool(true))
-      assertEquals(secret.gradingStatus, GradingStatus.Incorrect)
-      assertEquals(secret.additionalData, None)
+      assertEquals(secret.verdict, Verdict.Incorrect)
+      assertEquals(secret.data, None)
     }
   }
 
@@ -155,10 +152,8 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     val source = ProgrammingState.fromRaw("forward(10)\n", Python)
     Future.traverse(reports) { (grader, payload) =>
       val worker = new Worker(payload)
-      grader.gradeState(source, worker).map { result =>
+      grader.gradeState(source, worker).failed.map { _ =>
         assertEquals(worker.requests.now().size, 1)
-        assert(result.gradingStatus.isInstanceOf[GradingStatus.TestError])
-        assertEquals(result.additionalData, None)
       }
     }.map(_ => ())
   }
@@ -188,8 +183,8 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     val context = TestExecutionContext(ExecutionClient(List(new Worker(report("failed", "assertion", "testInvocation" -> call)), llm)),
       languageTexts = Some(resolver))
     val state = exercise.defaultValue
-    grader.gradeStateSafe(state, forceGrading = true, UpdateImportance.MAJOR, context).flatMap { result =>
-      assertEquals(result.gradingStatus, GradingStatus.Incorrect)
+    grader.resultFor(state, context).flatMap { result =>
+      assertEquals(result.verdict, Some(Verdict.Incorrect))
       assert(result.additionalData.flatMap(_.testInvocation).exists(_.entry match {
         case ProgramEntry.Call(function, _) => function.name == "area"
         case _ => false

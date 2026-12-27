@@ -4,8 +4,9 @@ import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat
-import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.workbook.abstractions.grading.{Assessment, GradedState, GradingResult, Verdict, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.scaffolding.Hint
+import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackSource, FeedbackState}
 import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
@@ -40,22 +41,28 @@ class InteractionHistorySpec extends FunSuite {
   private def answer(value: String, second: Int, importance: UpdateImportance = MINOR): Event =
     AnswerChangedEvent[F](value, t(second), importance)
 
-  private def graded(value: String, second: Int, by: WorkbookInteractionGrader[String, MessengerModel] = spelling, status: GradingStatus = GradingStatus.Correct) =
-    GradingResult[String, MessengerModel](by, value, status, None, None, t(second))
+  private def graded(value: String, second: Int, by: WorkbookInteractionGrader[String, MessengerModel] = spelling, verdict: Verdict = Verdict.Correct) =
+    GradingResult.completed[String, MessengerModel](by, value, Assessment(verdict), t(second))
 
-  private def gradingDone(value: String, second: Int, by: WorkbookInteractionGrader[String, MessengerModel] = spelling, status: GradingStatus = GradingStatus.Correct): Event =
-    GradingCompletedEvent[F](graded(value, second, by, status).record(ref(value)))
+  private def gradingSource(by: WorkbookInteractionGrader[String, MessengerModel]) = InteractionFormat.gradingSource(format, by.reference)
+
+  private def gradingDone(value: String, second: Int, by: WorkbookInteractionGrader[String, MessengerModel] = spelling, verdict: Verdict = Verdict.Correct): Event =
+    FeedbackEndedEvent[F](FeedbackRecord(gradingSource(by), ref(value), FeedbackOutcome.Completed(Assessment[MessengerModel](verdict)), t(second)))
 
   private def gradingStarted(value: String, second: Int, by: WorkbookInteractionGrader[String, MessengerModel] = spelling): Event =
-    GradingStartedEvent[F](ref(value), t(second), by.reference)
+    FeedbackRequestedEvent[F](gradingSource(by), ref(value), t(second))
 
-  private def hint(value: String, second: Int) =
-    ScaffoldingResult[String, MessengerModel](value, ScaffoldingStatus.ScaffoldingFeedback(
-      LanguageMap.universalMap(s"hint for $value")), tutor, None, t(second))
+  /** The graders whose assessments `history` records. */
+  private def gradedBy(history: InteractionHistory[F]) = history.sourcedEvents.toSeq.map(_.source).collect { case grading: FeedbackSource.Grading[?] => grading.grader }
 
-  private def hintDone(value: String, second: Int): Event = ScaffoldingCompletedEvent[F](hint(value, second).record(ref(value)))
+  private val hints = InteractionFormat.hintSource(format, tutor)
 
-  private def hintStarted(value: String, second: Int): Event = ScaffoldingStartedEvent[F](ref(value), t(second), tutor)
+  private def hint(value: String, second: Int) = FeedbackRecord(hints, ref(value),
+    FeedbackOutcome.Completed(Hint[MessengerModel](LanguageMap.universalMap(s"hint for $value"), tutor, None)), t(second))
+
+  private def hintDone(value: String, second: Int): Event = FeedbackEndedEvent[F](hint(value, second))
+
+  private def hintStarted(value: String, second: Int): Event = FeedbackRequestedEvent[F](hints, ref(value), t(second))
 
   private def history(events: Event*) = InteractionHistory[F](format, InteractionEvents(events.toSet))
 
@@ -102,51 +109,44 @@ class InteractionHistorySpec extends FunSuite {
     val projected = restarted.gradingForState(Seq(spelling, content, unused, spelling), state)
     assertEquals(projected.state, state)
     assertEquals(projected.graderResultMap.keySet, Set(spelling, content, unused), "known graders appear once")
-    assertEquals(projected.graderResultMap(spelling).gradingStatus, GradingStatus.Correct)
-    assertEquals(projected.graderResultMap(content).gradingStatus, GradingStatus.NotFinished, "a newer start supersedes an older result")
-    assertEquals(projected.graderResultMap(content).gradingTime, t(3))
-    assertEquals(projected.graderResultMap(unused).gradingStatus, GradingStatus.NotRequested)
-    val tie = history(gradingStarted(state, 4), gradingDone(state, 4, status = GradingStatus.Incorrect))
-    assertEquals(tie.gradingForState(Seq(spelling), state).graderResultMap(spelling).gradingStatus, GradingStatus.Incorrect,
+    assertEquals(projected.graderResultMap(spelling).verdict, Some(Verdict.Correct))
+    assertEquals(projected.graderResultMap(content).pending, true, "a newer start supersedes an older result")
+    assertEquals(projected.graderResultMap(content).time, Some(t(3)))
+    assertEquals(projected.graderResultMap(unused).state, FeedbackState.NotRequested)
+    val tie = history(gradingStarted(state, 4), gradingDone(state, 4, verdict = Verdict.Incorrect))
+    assertEquals(tie.gradingForState(Seq(spelling), state).graderResultMap(spelling).verdict, Some(Verdict.Incorrect),
       "completion wins a timestamp tie")
-    assertEquals(restarted.gradingForState(Seq(spelling), "never graded").graderResultMap(spelling).gradingStatus, GradingStatus.NotRequested)
+    assertEquals(restarted.gradingForState(Seq(spelling), "never graded").graderResultMap(spelling).state, FeedbackState.NotRequested)
   }
 
   test("scaffolding projects the latest hint lifecycle for the state") {
-    assertEquals(history(answer("a", 0)).scaffoldingForState("a"), None)
-    val pending = history(hintStarted("a", 1)).scaffoldingForState("a")
-    assertEquals(pending.map(_.scaffoldingStatus), Some(ScaffoldingStatus.ScaffoldingRequestedButNotFinished()))
-    assertEquals(pending.map(_.scaffoldingTime), Some(t(1)))
-    assertEquals(history(hintStarted("a", 1), hintDone("a", 2)).scaffoldingForState("a"), Some(hint("a", 2)))
-    assertEquals(history(hintDone("a", 2), hintStarted("a", 3)).scaffoldingForState("a").map(_.scaffoldingStatus),
-      Some(ScaffoldingStatus.ScaffoldingRequestedButNotFinished()), "a requested follow-up hint is pending again")
-    assertEquals(history(hintDone("b", 2)).scaffoldingForState("a"), None)
+    assertEquals(history(answer("a", 0)).hintForState("a"), FeedbackState.NotRequested)
+    assertEquals(history(hintStarted("a", 1)).hintForState("a"), FeedbackState.Requested(t(1)))
+    assertEquals(history(hintStarted("a", 1), hintDone("a", 2)).hintForState("a"), FeedbackState.Ended(hint("a", 2).outcome, t(2)))
+    assertEquals(history(hintDone("a", 2), hintStarted("a", 3)).hintForState("a"), FeedbackState.Requested(t(3)),
+      "a requested follow-up hint is pending again")
+    assertEquals(history(hintDone("b", 2)).hintForState("a"), FeedbackState.NotRequested)
   }
 
   test("adding results ignores unfinished gradings and never duplicates a published result") {
     val empty = InteractionHistory.empty(format)
-    assertEquals(empty.addGrading(graded("a", 1, status = GradingStatus.NotFinished)), empty)
-    assertEquals(empty.addGrading(graded("a", 1, status = GradingStatus.NotRequested)), empty)
+    assertEquals(empty.addGrading(GradingResult(spelling, "a", FeedbackState.Requested(t(1)))), empty)
+    assertEquals(empty.addGrading(GradingResult.notRequested(spelling, "a")), empty)
     val once = empty.addGrading(graded("a", 1))
     assertEquals(once.addGrading(graded("a", 1)), once)
-    assertEquals(once.addGradings(Seq(graded("a", 1), graded("a", 2))).gradingEvents.size, 2)
+    assertEquals(gradedBy(once.addGradings(Seq(graded("a", 1), graded("a", 2)))).size, 2)
     val both = empty.addGrading(GradedState("a", Map(spelling -> graded("a", 1), content -> graded("a", 1, content))))
-    assertEquals(both.gradingEvents.map(_.grader), Set(spelling.reference, content.reference))
-    val requested = ScaffoldingResult[String, MessengerModel]("a", ScaffoldingStatus.ScaffoldingRequestedButNotFinished(), tutor, None, t(1))
-    val started = empty.addScaffolding(requested)
-    assertEquals(started.scaffoldingEvents.map(_.getClass.getSimpleName), Set("ScaffoldingStartedEvent"))
-    assertEquals(started.addScaffolding(requested), started)
-    val finished = started.addScaffolding(hint("a", 2))
-    assertEquals(finished.addScaffolding(hint("a", 2)), finished)
-    assertEquals(finished.scaffoldingForState("a"), Some(hint("a", 2)))
+    assertEquals(gradedBy(both).toSet, Set(spelling.reference, content.reference))
+    val finished = empty.addFeedback(hint("a", 2))
+    assertEquals(finished.addFeedback(hint("a", 2)), finished)
+    assertEquals(finished.recordedHint("a"), Some(hint("a", 2)))
   }
 
-  test("histories built from results project the same answers and feedback") {
+  test("histories built from results project the same answers and gradings") {
     val states = Set(InteractionState("a", MINOR, t(1)), InteractionState("b", MAJOR, t(2)))
-    val built = InteractionHistory.fromResults[F](format, states, Set(GradedState("b", Map(spelling -> graded("b", 3)))), Set(hint("b", 4)))
+    val built = InteractionHistory.fromResults[F](format, states, Set(GradedState("b", Map(spelling -> graded("b", 3)))))
     assertEquals(built.answerStates, states)
     assertEquals(built.gradingForState(Seq(spelling), "b").graderResultMap(spelling), graded("b", 3))
-    assertEquals(built.scaffoldingForState("b"), Some(hint("b", 4)))
   }
 
   test("event identities survive codecs; an equal event or state is added once, different content under a known id never") {

@@ -1,6 +1,7 @@
 package it.evadid.workbook.abstractions.annotation
 
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
+import it.evadid.workbook.abstractions.feedback.FeedbackRun
 
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.execution.ProgramRunRequest
@@ -49,23 +50,7 @@ trait WorkbookInteractionAnnotator[S, A] {
   def maxConcurrentRuns: Int = Int.MaxValue
 
   /** Starts generating the annotation of `state` that `request` asks for; parts go to `partial` as they arrive. */
-  def annotate(state: S, request: AnnotationRequest, execution: ExecutionContextInformation, partial: A => Unit): AnnotationRun[A]
-}
-
-/** A started generation: its complete result, and how to stop it. Once stopped, `result` may never complete. A result
-  * that fails with [[AnnotationRun.Ended]] completes the annotation with the parts that arrived and the last part it
-  * holds; any other failure fails it.
-  */
-final case class AnnotationRun[A](result: Future[A], cancel: () => Unit)
-
-object AnnotationRun {
-  /** Ends a generation whose parts so far are its result, followed by `part`: a program run that stopped at an error or
-    * its time limit, whose output until then is the answer's result.
-    */
-  final case class Ended[A](part: A) extends RuntimeException("The annotation ended with the parts that arrived", null, false, false)
-
-  /** A generation that ends at once with `part` ([[Ended]]). */
-  def ended[A](part: A): AnnotationRun[A] = AnnotationRun(Future.failed(Ended(part)), () => ())
+  def annotate(state: S, request: AnnotationRequest, execution: ExecutionContextInformation, partial: A => Unit): FeedbackRun[A]
 }
 
 /** How a grader reads an annotation of the answer it grades ([[it.evadid.workbook.abstractions.grading.GradingEvidence]]). */
@@ -87,7 +72,7 @@ object AnnotationReader {
       def annotation[A](format: AnnotationFormat[S, A], request: AnnotationRequest, force: Boolean): Future[A] =
         annotators.find(_.format == format).fold(Future.failed(new IllegalArgumentException(s"No annotator of ${format.persistedName}"))) { annotator =>
           annotator.asInstanceOf[WorkbookInteractionAnnotator[S, A]].annotate(state, request, execution, _ => ()).result
-            .recover { case AnnotationRun.Ended(part) => format.append(format.empty(state, request), part.asInstanceOf[A]) }(using ExecutionContext.parasitic)
+            .recover { case FeedbackRun.Ended(part) => format.append(format.empty(state, request), part.asInstanceOf[A]) }(using ExecutionContext.parasitic)
         }
     }
 }

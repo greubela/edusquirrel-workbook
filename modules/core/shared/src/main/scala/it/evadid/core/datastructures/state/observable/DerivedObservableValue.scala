@@ -3,12 +3,12 @@ package it.evadid.core.datastructures.state.observable
 import it.evadid.core.datastructures.state.*
 
 import scala.collection.mutable
-import scala.concurrent.{ExecutionContext, Future, Promise}
+import scala.concurrent.{Future, Promise}
 import scala.util.*
 
 
 private case class DerivedObservableValue[I, O](
-    deriveFunc: Either[I => O, I => Future[O]],
+    deriveFunc: I => O,
     executeDerivateFunctionWith: ExecutionMethod,
     deriveLogic: ObserverDerivationLogic
 ) extends ForwardingObservableValue[O] {
@@ -33,15 +33,7 @@ private case class DerivedObservableValue[I, O](
   private def runDerivation(input: Try[I]): Unit = input match {
     case Failure(error) =>
       finishedDerivation(Failure(new IllegalStateException("Derived Observable Value failed because of base value error", error)))
-    case Success(value) => deriveFunc match {
-      case Left(function) =>
-        executeDerivateFunctionWith.handleExecution(function, value, finishedDerivation)
-      case Right(function) =>
-        executeDerivateFunctionWith.handleExecution[I, Future[O]](function, value, {
-          case Success(future) => future.onComplete(finishedDerivation)(using ExecutionContext.parasitic)
-          case Failure(error) => finishedDerivation(Failure(error))
-        })
-    }
+    case Success(value) => executeDerivateFunctionWith.handleExecution(deriveFunc, value, finishedDerivation)
   }
 
   private def finishedDerivation(result: Try[O]): Unit = syncLock.synchronized {

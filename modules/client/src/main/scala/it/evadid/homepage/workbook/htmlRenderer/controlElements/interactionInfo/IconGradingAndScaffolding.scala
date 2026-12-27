@@ -35,24 +35,25 @@ case class IconGradingAndScaffolding[F <: InteractionFormat](
 
   /** The grading icon, one stable element following `summary` (see [[InteractionInfoPanel.statusIcon]]). */
   def gradingIcon(summary: Signal[GradingSummary]): Element = {
-    import it.evadid.workbook.abstractions.grading.GradingStatus.*
+    import it.evadid.workbook.abstractions.grading.Verdict.*
+    import GradingSummary.Status.{Assessed, Error, NotRequested, Pending}
     if !gradingReporter.isGradingSupported then div()
     else InteractionInfoPanel.statusIcon(fullInfo, "grading-info", summary, (report: GradingSummary) => report.status match {
       case NotRequested => UiIcon.GradingUnrequested
-      case NotFinished => UiIcon.GradingPending
-      case TestError(_) => UiIcon.GradingError
-      case Incorrect => UiIcon.GradingIncorrect
-      case Correct => UiIcon.GradingCorrect
-      case PartiallyCorrect => UiIcon.GradingPartial
+      case Pending => UiIcon.GradingPending
+      case Error => UiIcon.GradingError
+      case Assessed(Incorrect) => UiIcon.GradingIncorrect
+      case Assessed(Correct) => UiIcon.GradingCorrect
+      case Assessed(PartiallyCorrect) => UiIcon.GradingPartial
     }, report => {
       val (key, arguments) = report.status match {
         case NotRequested => (WorkbookLabel.GradingIcon("TooltipStart"), Seq(report.total.toString))
-        case NotFinished => (WorkbookLabel.GradingIcon("TooltipUnfinished"), Seq(report.unfinished.toString, report.correct.toString, report.total.toString))
-        case TestError(_) => (WorkbookLabel.GradingIcon("TooltipError"), Seq(report.retries.toString, report.correct.toString, report.total.toString))
+        case Pending => (WorkbookLabel.GradingIcon("TooltipUnfinished"), Seq(report.unfinished.toString, report.correct.toString, report.total.toString))
+        case Error => (WorkbookLabel.GradingIcon("TooltipError"), Seq(report.retries.toString, report.correct.toString, report.total.toString))
         case _ => (WorkbookLabel.GradingIcon("TooltipNrCorrect"), Seq(report.correct.toString, report.total.toString))
       }
       fullInfo.signals.textSignal(key, arguments)
-    }, WorkbookLabel.GradingIcon("Label"), report => report.status != NotFinished && report.status != Correct,
+    }, WorkbookLabel.GradingIcon("Label"), report => report.status != Pending && !report.status.isCorrect,
       () => onGradingRequested(), Some(InteractionFeedbackPanel.railSummary(fullInfo, workbookInteractionElement, gradingReporter) ->
         summary.map(report => report.entries.exists(_.executed) && !report.pending).distinct))
   }
