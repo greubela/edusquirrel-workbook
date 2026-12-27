@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming.feedbackdemo.decision
 
 import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackRequest, PythonRuntimeOutcome}
 import it.evadid.vm.analysis.PythonSourceFacts
-import it.evadid.workbook.interactions.programming.feedbackdemo.rules.{RuleResult, RuleSeverity}
+import it.evadid.vm.diagnostics.Diagnostic
 
 /**
   * Internal, centralized data container for downstream analytics/ML.
@@ -12,8 +12,8 @@ import it.evadid.workbook.interactions.programming.feedbackdemo.rules.{RuleResul
   */
 final case class BlockFeedbackSignals(
     rawPython: String,
-    pythonRules: Seq[RuleResult],
-    vmRules: Seq[RuleResult],
+    pythonRules: Seq[Diagnostic],
+    vmRules: Seq[Diagnostic],
     runtimeOutcome: PythonRuntimeOutcome,
     linesOfCode: Int,
     nonEmptyLineCount: Int,
@@ -34,8 +34,8 @@ object BlockFeedbackSignals {
 
   def from(
       request: BlockFeedbackRequest,
-      pythonRules: Seq[RuleResult],
-      vmRules: Seq[RuleResult],
+      pythonRules: Seq[Diagnostic],
+      vmRules: Seq[Diagnostic],
       runtimeOutcome: PythonRuntimeOutcome
   ): BlockFeedbackSignals =
     val raw = Option(request.pythonSource).getOrElse("")
@@ -89,7 +89,4 @@ object BlockFeedbackSignals {
       val markers = Seq("empty", "single", "one", "edge", "boundary", "negative", "zero", "[]", "-", "0")
       markers.count(m => texts.exists(_.contains(m)))
     }
-
-  private[decision] def countFailed(results: Seq[RuleResult], severity: RuleSeverity): Int =
-    results.count(r => !r.passed && r.severity == severity)
 }

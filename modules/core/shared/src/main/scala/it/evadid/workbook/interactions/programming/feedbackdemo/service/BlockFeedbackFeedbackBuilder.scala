@@ -5,7 +5,9 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.workbook.interactions.programming.feedbackdemo.BlockFeedbackTestResultFormatter
 import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackRequest, FeedbackTestDisplay, PythonRunStatus, PythonRuntimeOutcome, PythonTestResult, BlockFeedbackResult}
 import it.evadid.vm.analysis.PythonSourceFacts
-import it.evadid.workbook.interactions.programming.feedbackdemo.rules.{RuleResult, RuleSeverity}
+import it.evadid.workbook.interactions.programming.feedbackdemo.rules.RuleFindings
+import it.evadid.core.datastructures.language.MessageText
+import it.evadid.vm.diagnostics.{Diagnostic, Severity}
 import it.evadid.workbook.interactions.programming.feedbackdemo.model.FeedbackStatus
 
 /**
@@ -78,8 +80,9 @@ object BlockFeedbackFeedbackBuilder:
       request: BlockFeedbackRequest,
       plan: BlockFeedbackTestPlan,
       outcome: PythonRuntimeOutcome,
-      pythonRules: Seq[RuleResult],
-      vmRules: Seq[RuleResult]
+      pythonRules: Seq[Diagnostic],
+      vmRules: Seq[Diagnostic],
+      messages: MessageText => String
   ): BlockFeedbackResult =
     val rawPython = request.pythonSource
     val hints0 =
@@ -90,6 +93,7 @@ object BlockFeedbackFeedbackBuilder:
         planHints = plan.derivedHints,
         pythonRules = pythonRules,
         vmRules = if request.pythonSourceOverride.isDefined then Seq.empty else vmRules,
+        messages = messages,
         humanLanguage = request.humanLanguage
       )
     val (normalizedScore, status) =
@@ -215,8 +219,9 @@ object BlockFeedbackFeedbackBuilder:
       tests: Seq[PythonTestResult],
       runtimeError: Option[String],
       planHints: Seq[String],
-      pythonRules: Seq[RuleResult],
-      vmRules: Seq[RuleResult],
+      pythonRules: Seq[Diagnostic],
+      vmRules: Seq[Diagnostic],
+      messages: MessageText => String,
       humanLanguage: HumanLanguage
   ): Seq[String] =
     val runtimeHints =
@@ -225,7 +230,7 @@ object BlockFeedbackFeedbackBuilder:
           .filterNot(_.passed)
           .flatMap(_.message)
           .filterNot(isRedundantTestMessage)
-    val ruleHints = formatRuleHints(pythonRules) ++ formatRuleHints(vmRules)
+    val ruleHints = formatRuleHints(pythonRules ++ vmRules, messages)
 
     val distinctPlanHints = planHints.map(_.trim).filter(_.nonEmpty).distinct
     val distinctRuleHints = ruleHints.map(_.trim).filter(_.nonEmpty).distinct
@@ -259,22 +264,9 @@ object BlockFeedbackFeedbackBuilder:
     if extras.nonEmpty then (base + "\n\n" + extras.mkString("\n\n")).trim
     else base
 
-  private def formatRuleHints(results: Seq[RuleResult]): Seq[String] =
-    def sanitizeRuleMessage(msg: String): String =
-      Option(msg)
-        .getOrElse("")
-        .replaceAll("(^|\\n)\\s*(?:PY|VM)_[A-Z0-9_]+\\s*:\\s*", "$1")
-        .replaceAll("\\b(?:PY|VM)_[A-Z0-9_]+\\s*:\\s*", "")
-        .trim
-
-    results
-      .filterNot(_.passed)
-      .filter(r => r.severity match
-        case RuleSeverity.Warning | RuleSeverity.Error => true
-        case RuleSeverity.Info => false
-      )
-      .map(r => sanitizeRuleMessage(r.message))
-      .filter(_.nonEmpty)
+  /** One hint per rule with warnings or errors, each place of a code smell in it ([[RuleFindings]]). */
+  private def formatRuleHints(results: Seq[Diagnostic], messages: MessageText => String): Seq[String] =
+    RuleFindings.perRule(results.filter(_.severity != Severity.Info)).map(RuleFindings.describe(_, messages))
 
   private def computeScoreAndStatus(
       rawPython: String,

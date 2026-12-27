@@ -1,106 +1,101 @@
 package it.evadid.workbook.interactions.programming.feedbackdemo.rules
 
 import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.MapTexts.*
+import it.evadid.vm.diagnostics.{CodeSmell, Diagnostic, DiagnosticKind, Severity}
 import munit.FunSuite
 
 final class PythonStaticRulesSpec extends FunSuite {
 
-  private def rule(code: String, id: String): RuleResult =
-    PythonStaticRules.runAll(code, AppLanguage.English)
-      .find(_.id == id).getOrElse(fail(s"Expected rule $id"))
+  private def found(code: String, rule: CodeSmell): Seq[Diagnostic] =
+    PythonStaticRules.runAll(code).filter(_.kind == DiagnosticKind.CodeSmell(rule))
+
+  /** The 1-based lines of each finding of `rule`. */
+  private def lines(code: String, rule: CodeSmell): Seq[(Int, Int)] =
+    found(code, rule).flatMap(_.location.map(at => at.span.startLine -> at.span.endLine))
+
+  private def subjects(code: String, rule: CodeSmell): Seq[String] = found(code, rule).map(_.subject)
 
   test("blank code is empty, any statement is not, and a line of 120 characters is too long") {
-    assert(!rule("   \n  ", "PY_EMPTY").passed)
-    assert(rule("x = 1\nprint(x)\n", "PY_NON_EMPTY").passed)
-    assert(!rule("a" * 120, "PY_LONG_LINES").passed)
+    assertEquals(found("   \n  ", CodeSmell.EmptyProgram).map(_.severity), Seq(Severity.Error))
+    assertEquals(PythonStaticRules.runAll("x = 1\nprint(x)\n"), Nil)
+    assertEquals(lines("x = 1\n" + "a" * 120, CodeSmell.LongLine), Seq(2 -> 2))
   }
 
-  test("metrics count non-empty lines and report trailing whitespace and blank-line streaks by line") {
+  test("trailing whitespace is found on each line, and each run of too many blank lines as the lines it spans") {
     val code = "x = 1  \n\n\n\n\ny = 2\t\nprint(x)"
-    assertEquals(rule(code, "PY_LINECOUNT").details, Some("3"))
-    val trailing = rule(code, "PY_TRAILING_WHITESPACE")
-    assert(!trailing.passed)
-    assertEquals(trailing.details, Some("Zeilen: 1, 6"))
-    val blank = rule(code, "PY_BLANK_LINES")
-    assert(!blank.passed)
-    assertEquals(blank.details, Some("Maximaler Block leerer Zeilen: 4"))
+    assertEquals(lines(code, CodeSmell.TrailingWhitespace), Seq(1 -> 1, 6 -> 6))
+    assertEquals(lines(code, CodeSmell.BlankLines), Seq(2 -> 5))
+    assert(found(code, CodeSmell.BlankLines).forall(_.severity == Severity.Info))
     val tidy = "x = 1\n\ny = 2\n"
-    assert(rule(tidy, "PY_TRAILING_WHITESPACE").passed)
-    assert(rule(tidy, "PY_BLANK_LINES").passed)
-    assert(rule(tidy, "PY_LONG_LINES").passed)
+    assertEquals(PythonStaticRules.runAll(tidy), Nil)
   }
 
   test("risky runtime calls produce warnings only when present") {
+    val risks = Seq(CodeSmell.InputCall, CodeSmell.EndlessLoop, CodeSmell.SleepCall, CodeSmell.RandomUse)
     val code = "import time, random\nwhile True:\n    time.sleep(1)\n    x = input()\n    print(random.choice([1]))\n"
-    val ids = PythonStaticRules.runAll(code).map(_.id).toSet
-    assert(Set("PY_INPUT_USAGE", "PY_WHILE_TRUE", "PY_SLEEP_USAGE", "PY_RANDOM_USAGE").subsetOf(ids))
-    val quiet = PythonStaticRules.runAll("x = 1").map(_.id).toSet
-    assert(Set("PY_INPUT_USAGE", "PY_WHILE_TRUE", "PY_SLEEP_USAGE", "PY_RANDOM_USAGE").intersect(quiet).isEmpty)
-    assert(!quiet.contains("PY_UNUSED_IMPORTS"))
-    assert(!quiet.contains("PY_MISSING_RETURN"))
+    risks.foreach(rule => assertEquals(found(code, rule).map(_.severity), Seq(Severity.Warning), rule))
+    assertEquals(PythonStaticRules.runAll("x = 1"), Nil)
   }
 
   test("print spam is reported above three print calls") {
     val many = (1 to 4).map(i => s"print($i)").mkString("\n")
-    val spam = rule(many, "PY_PRINT_SPAM")
-    assert(!spam.passed)
-    assertEquals(spam.details, Some("4"))
-    assert(rule("print(1)\nprint (2)", "PY_PRINT_SPAM").passed)
+    assertEquals(found(many, CodeSmell.PrintCalls).map(_.english), Seq("Found 4 print statements. Remove debug output or reduce it significantly."))
+    assertEquals(found("print(1)\nprint (2)", CodeSmell.PrintCalls), Nil)
   }
 
-  test("messages follow the requested human language") {
-    val german = PythonStaticRules.runAll("", AppLanguage.German).head
-    assert(german.message.startsWith("Es wurde kein Python-Code"))
-    val english = PythonStaticRules.runAll(null, AppLanguage.English).head
-    assertEquals(english.id, "PY_EMPTY")
-    assert(english.message.startsWith("No Python code found"))
+  test("messages are texts of the language maps") {
+    assert(PythonStaticRules.runAll("").head.message.getInLanguage(AppLanguage.German).startsWith("Es wurde kein Python-Code"))
+    assert(PythonStaticRules.runAll(null).head.english.startsWith("No Python code found"))
   }
 
-  test("unused imports honour aliases, multiple modules and from-imports") {
-    assert(rule("import math as m\nprint(m.sqrt(4))", "PY_UNUSED_IMPORTS").passed)
-    assert(rule("import numpy as np, os.path\nnp.zeros(os.path.sep)", "PY_UNUSED_IMPORTS").passed)
-    assert(rule("from math import sqrt as root, pi\nprint(root(pi))", "PY_UNUSED_IMPORTS").passed)
-    assert(rule("from math import *\nprint(pi)", "PY_UNUSED_IMPORTS").passed)
-    assert(rule("from math import (floor,\n    ceil)\nprint(floor(1), ceil(2))", "PY_UNUSED_IMPORTS").passed)
-    assertEquals(rule("from math import (floor,\n    ceil)\nprint(floor(1))", "PY_UNUSED_IMPORTS").details, Some("line 1: 'ceil'"),
+  test("unused imports honour aliases, multiple modules and from-imports, each at its line") {
+    val rule = CodeSmell.UnusedImport
+    assertEquals(found("import math as m\nprint(m.sqrt(4))", rule), Nil)
+    assertEquals(found("import numpy as np, os.path\nnp.zeros(os.path.sep)", rule), Nil)
+    assertEquals(found("from math import sqrt as root, pi\nprint(root(pi))", rule), Nil)
+    assertEquals(found("from math import *\nprint(pi)", rule), Nil)
+    assertEquals(found("from math import (floor,\n    ceil)\nprint(floor(1), ceil(2))", rule), Nil)
+    assertEquals(lines("from math import (floor,\n    ceil)\nprint(floor(1))", rule), Seq(1 -> 1),
       "a name imported on a continuation line counts")
-    assertEquals(rule("import math\n# math.pi\nprint('math')", "PY_UNUSED_IMPORTS").details, Some("line 1: 'math'"),
-      "comments and strings do not use a name")
-    assert(rule("import math\nprint(f\"{math.pi:.2f}\")", "PY_UNUSED_IMPORTS").passed, "an f-string field uses a name")
+    assertEquals(subjects("import math\n# math.pi\nprint('math')", rule), Seq("math"), "comments and strings do not use a name")
+    assertEquals(found("import math\nprint(f\"{math.pi:.2f}\")", rule), Nil, "an f-string field uses a name")
 
-    val unused = rule("import os, sys\nimport math as m\nfrom math import pi, tau\nprint(os.name, pi, sys)", "PY_UNUSED_IMPORTS")
-    assert(!unused.passed)
-    assertEquals(unused.details, Some("line 2: 'm', line 3: 'tau'"))
-    assertEquals(rule("from math import pi\npipe = 1", "PY_UNUSED_IMPORTS").details, Some("line 1: 'pi'"))
-    assertEquals(rule("import math\nfrom math import pi\nprint(pi)", "PY_UNUSED_IMPORTS").details, Some("line 1: 'math'"))
+    val code = "import os, sys\nimport math as m\nfrom math import pi, tau\nprint(os.name, pi, sys)"
+    assertEquals(subjects(code, rule), Seq("m", "tau"))
+    assertEquals(lines(code, rule), Seq(2 -> 2, 3 -> 3))
+    assertEquals(found(code, rule).map(_.english), Seq("“m” is imported but not used.", "“tau” is imported but not used."))
+    assertEquals(subjects("import math\nfrom math import pi\nprint(pi)", rule), Seq("math"))
   }
 
   test("missing return checks only each top-level function body") {
+    val rule = CodeSmell.MissingReturn
     val code = "def helper(x):\n    print(x)\n\ndef stub():\n    pass\n\nprint(helper(1))\n"
-    val missing = rule(code, "PY_MISSING_RETURN")
-    assert(!missing.passed)
-    assertEquals(missing.details, Some("'helper' (line 1)"))
+    assertEquals(subjects(code, rule), Seq("helper"))
+    assertEquals(lines(code, rule), Seq(1 -> 1))
 
-    val ok = "async def load():\n    value = 1\n    return value\n\ndef empty():\n    # todo\n    ...\n"
-    assert(rule(ok, "PY_MISSING_RETURN").passed)
-    val commentOnly = "def f():\n    x = 1  # return later\n    returned = x\n"
-    assertEquals(rule(commentOnly, "PY_MISSING_RETURN").details, Some("'f' (line 1)"))
-    assert(rule("def f(x):\n    if x: return 1\n    return 2", "PY_MISSING_RETURN").passed)
-    assertEquals(rule("def outer():\n    def inner():\n        return 1\n    inner()\n", "PY_MISSING_RETURN").details, Some("'outer' (line 1)"),
+    assertEquals(found("async def load():\n    value = 1\n    return value\n\ndef empty():\n    # todo\n    ...\n", rule), Nil)
+    assertEquals(subjects("def f():\n    x = 1  # return later\n    returned = x\n", rule), Seq("f"))
+    assertEquals(found("def f(x):\n    if x: return 1\n    return 2", rule), Nil)
+    assertEquals(subjects("def outer():\n    def inner():\n        return 1\n    inner()\n", rule), Seq("outer"),
       "a nested function's return is not its owner's")
-    assertEquals(rule("@decorated\ndef f():\n    print(1)\n", "PY_MISSING_RETURN").details, Some("'f' (line 2)"), "the line of its def")
+    assertEquals(lines("@decorated\ndef f():\n    print(1)\n", rule), Seq(2 -> 2), "the line of its def")
   }
 
   test("risky calls and prints are read from code, not from comments or strings") {
-    val quiet = PythonStaticRules.runAll("# while True: time.sleep(1)\ntext = 'input() random.x print(1)'\n").map(_.id).toSet
-    assert(Set("PY_INPUT_USAGE", "PY_WHILE_TRUE", "PY_SLEEP_USAGE", "PY_RANDOM_USAGE").intersect(quiet).isEmpty, quiet.toString)
-    assertEquals(rule("# print(1)\ntext = 'print(2)'\n", "PY_PRINT_SPAM").details, Some("0"))
+    assertEquals(PythonStaticRules.runAll("# while True: time.sleep(1)\ntext = 'input() random.x print(1)'\n"), Nil)
   }
 
-  test("what reading finds is one rule each, by its kind and line; readable code passes") {
-    assert(rule("x = 1\nprint(x)\n", "PY_DIAGNOSTICS").passed)
-    val unsupported = rule("x = 1\nwith open('a') as file:\n    print(x)\n", "PY_UNSUPPORTED")
-    assert(!unsupported.passed)
-    assertEquals(unsupported.details, Some("2"))
+  test("what reading finds follows as reading reports it") {
+    val unsupported = PythonStaticRules.runAll("x = 1\nwith open('a') as file:\n    print(x)\n").filter(_.kind.isUnsupported)
+    assertEquals(unsupported.flatMap(_.location.map(_.span.startLine)), Seq(2))
+  }
+
+  test("one hint per rule names the lines of all its places") {
+    val code = "import os\nimport sys\n" + "a" * 120 + "\n" + "b" * 120 + "\n"
+    val hints = RuleFindings.perRule(PythonStaticRules.runAll(code)).map(RuleFindings.describe(_, _.getInLanguage(AppLanguage.English)))
+    assertEquals(hints.take(2), Seq(
+      "The line is longer than 100 characters. Shorter lines improve readability. (lines 3, 4)",
+      "“os” is imported but not used. “sys” is imported but not used. (lines 1, 2)"))
   }
 }

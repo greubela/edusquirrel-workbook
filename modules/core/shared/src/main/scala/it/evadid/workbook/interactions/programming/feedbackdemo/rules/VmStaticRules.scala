@@ -2,19 +2,23 @@ package it.evadid.workbook.interactions.programming.feedbackdemo.rules
 
 import it.evadid.vm.types.BeChildRole.ConditionInControlStructure
 import it.evadid.vm.types.BeScope.GlobalScope
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
-import it.evadid.core.datastructures.language.AppLanguage.*
+import it.evadid.core.datastructures.language.LanguageSelection
+import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
+import it.evadid.vm.conversion.layer.Messages
+import it.evadid.vm.diagnostics.{CodeSmell, Diagnostic, Severity}
 import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.types.{BeChildInfo, BeUseValueReference}
 
 /**
-  * Static rules executed on the VM model (BeExpression).
+  * Static rules on the VM model (BeExpression), each finding a [[Diagnostic]] of kind
+  * [[it.evadid.vm.diagnostics.DiagnosticKind.CodeSmell]]; the model holds no source places, so they name their code by
+  * `subject` where they can.
   *
   * Goals:
   *  - validate program structure (empty vs. non-empty, nesting depth).
@@ -23,17 +27,12 @@ import it.evadid.vm.types.{BeChildInfo, BeUseValueReference}
   */
 object VmStaticRules {
 
-  private def t(lang: HumanLanguage)(de: String, en: String): String =
-    if lang == AppLanguage.German then de else en
+  private val MaxNestingAllowed = 8
 
-  /** Executes all VM-based rules and returns a list of RuleResult. */
-  def runAll(root: BeExpression, humanLanguage: HumanLanguage = LanguageSelection.defaultHuman): Seq[RuleResult] = {
+  /** The findings of every rule, names of variables in `humanLanguage`. */
+  def runAll(root: BeExpression, humanLanguage: HumanLanguage = LanguageSelection.defaultHuman): Seq[Diagnostic] = {
     val allExprs: Seq[BeExpression] = root.subtree
-
-    (checkEmptyProgram(root, humanLanguage) ++
-      Seq(checkMaxNesting(root, humanLanguage, maxDepthAllowed = 8)) ++
-      checkUnusedVariables(allExprs, humanLanguage) ++
-      checkUnreachableAfterReturn(allExprs, humanLanguage)).toList
+    (emptyProgram(root) ++ deepNesting(root) ++ unusedVariables(allExprs, humanLanguage) ++ unreachableAfterReturn(allExprs)).toList
   }
 
   private def directChildrenWithPos(expr: BeExpression): Seq[(BeChildInfo, BeExpression)] =
@@ -41,52 +40,13 @@ object VmStaticRules {
       .getChildren(withExtensions = false, GlobalScope())
       .collect { case BeExpressionReference(pos, childExpr) => (pos, childExpr) }
 
-  /** Checks whether the program is empty or missing a start sequence. */
-  private def checkEmptyProgram(root: BeExpression, humanLanguage: HumanLanguage): Seq[RuleResult] = root match {
+  /** A program without a start sequence, or with an empty one. */
+  private def emptyProgram(root: BeExpression): Option[Diagnostic] = root match {
     case BeStartProgram(None) =>
-      Seq(
-        RuleResult(
-          id = "VM_EMPTY_PROGRAM",
-          category = "VM_STRUCTURE",
-          severity = RuleSeverity.Error,
-          passed = false,
-          message = t(humanLanguage)(
-            "Das Programm besitzt keinen Start-Block oder keine auszuführenden Anweisungen.",
-            "The program has no start block or no executable statements."
-          ),
-          details = Some("BeStartProgram ohne Start-Sequenz.")
-        )
-      )
-
+      Some(Diagnostic.codeSmell(CodeSmell.EmptyProgram, Severity.Error, Messages("CodeSmell-NoStart")))
     case BeStartProgram(Some(seq)) if seq.body.isEmpty =>
-      Seq(
-        RuleResult(
-          id = "VM_EMPTY_PROGRAM",
-          category = "VM_STRUCTURE",
-          severity = RuleSeverity.Error,
-          passed = false,
-          message = t(humanLanguage)(
-            "Die Start-Sequenz des Programms ist leer.",
-            "The program start sequence is empty."
-          ),
-          details = Some("BeStartProgram mit leerer Start-Sequenz.")
-        )
-      )
-
-    case _ =>
-      Seq(
-        RuleResult(
-          id = "VM_NON_EMPTY_PROGRAM",
-          category = "VM_STRUCTURE",
-          severity = RuleSeverity.Info,
-          passed = true,
-          message = t(humanLanguage)(
-            "Es wurden ausführbare Blöcke im Programm gefunden.",
-            "Executable blocks were found in the program."
-          ),
-          details = None
-        )
-      )
+      Some(Diagnostic.codeSmell(CodeSmell.EmptyProgram, Severity.Error, Messages("CodeSmell-EmptyStart")))
+    case _ => None
   }
 
   /**
@@ -122,36 +82,14 @@ object VmStaticRules {
     loop(root, controlDepth = 0, inCondition = false)
   }
 
-  private def checkMaxNesting(root: BeExpression, humanLanguage: HumanLanguage, maxDepthAllowed: Int): RuleResult = {
+  private def deepNesting(root: BeExpression): Option[Diagnostic] = {
     val maxDepth = computeMaxNesting(root)
-    if maxDepth <= maxDepthAllowed then
-      RuleResult(
-        id = "VM_MAX_NESTING",
-        category = "VM_STRUCTURE",
-        severity = RuleSeverity.Info,
-        passed = true,
-        message = t(humanLanguage)(
-          s"Die Verschachtelungstiefe ($maxDepth) liegt im empfohlenen Bereich (≤ $maxDepthAllowed).",
-          s"The nesting depth ($maxDepth) is within the recommended range (≤ $maxDepthAllowed)."
-        ),
-        details = Some(maxDepth.toString)
-      )
-    else
-      RuleResult(
-        id = "VM_MAX_NESTING",
-        category = "VM_STRUCTURE",
-        severity = RuleSeverity.Warning,
-        passed = false,
-        message = t(humanLanguage)(
-          s"Die Verschachtelungstiefe ($maxDepth) überschreitet den empfohlenen Wert von $maxDepthAllowed Ebenen.",
-          s"The nesting depth ($maxDepth) exceeds the recommended limit of $maxDepthAllowed levels."
-        ),
-        details = Some(maxDepth.toString)
-      )
+    Option.when(maxDepth > MaxNestingAllowed)(Diagnostic.codeSmell(CodeSmell.DeepNesting, Severity.Warning,
+      Messages("CodeSmell-DeepNesting", Messages.number(maxDepth), Messages.number(MaxNestingAllowed))))
   }
 
-  /** Finds defined variables and checks whether they are used at least once. */
-  private def checkUnusedVariables(allExprs: Seq[BeExpression], humanLanguage: HumanLanguage): Seq[RuleResult] = {
+  /** Defined variables that nothing uses, each by its name. */
+  private def unusedVariables(allExprs: Seq[BeExpression], humanLanguage: HumanLanguage): Seq[Diagnostic] = {
     val defined = allExprs.collect { case d: BeDefineVariable => d }.distinct
     val used = allExprs.flatMap {
       case BeUseValue(_, Some(ctx)) => Some(ctx)
@@ -159,87 +97,17 @@ object VmStaticRules {
       case BeUseValue(BeUseValueReference(v), _) => Some(v)
       case _ => None
     }.toSet
-
-    if defined.isEmpty then Seq.empty
-    else {
-      val unused = defined.filterNot(used)
-
-      if unused.isEmpty then
-        Seq(
-          RuleResult(
-            id = "VM_UNUSED_VARIABLES",
-            category = "VM_VARIABLES",
-            severity = RuleSeverity.Info,
-            passed = true,
-            message = t(humanLanguage)(
-              "Alle definierten Variablen werden im Programmverlauf verwendet.",
-              "All defined variables are used in the program."
-            ),
-            details = None
-          )
-        )
-      else {
-        val names = unused.toList
-          .map(_.name.getNameIn(humanLanguage, NamingStyle.SnakeCase))
-          .mkString(", ")
-
-        Seq(
-          RuleResult(
-            id = "VM_UNUSED_VARIABLES",
-            category = "VM_VARIABLES",
-            severity = RuleSeverity.Warning,
-            passed = false,
-            message = t(humanLanguage)(
-              s"Die folgenden Variablen werden nie verwendet: $names.",
-              s"The following variables are never used: $names."
-            ),
-            details = Some(names)
-          )
-        )
-      }
+    defined.filterNot(used).map { variable =>
+      val name = variable.name.getNameIn(humanLanguage, NamingStyle.SnakeCase)
+      Diagnostic.codeSmell(CodeSmell.UnusedVariable, Severity.Warning, Messages("CodeSmell-UnusedVariable", Messages.code(name)), name)
     }
   }
 
-  /** Checks whether sequences contain unreachable code after a 'return'. */
-  private def checkUnreachableAfterReturn(allExprs: Seq[BeExpression], humanLanguage: HumanLanguage): Seq[RuleResult] = {
-    val sequences = allExprs.collect { case s: BeSequence => s }
-
-    val unreachablePerSeq: Seq[Int] = sequences.map { seq =>
-      val body = seq.body
+  /** Each sequence with statements after a 'return', which never run. */
+  private def unreachableAfterReturn(allExprs: Seq[BeExpression]): Seq[Diagnostic] =
+    allExprs.collect { case s: BeSequence => s.body }.flatMap { body =>
       val idx = body.indexWhere(_.isInstanceOf[BeReturn])
-      if idx >= 0 && idx < body.size - 1 then body.size - idx - 1
-      else 0
+      Option.when(idx >= 0 && idx < body.size - 1)(Diagnostic.codeSmell(CodeSmell.UnreachableCode, Severity.Warning,
+        Messages("CodeSmell-UnreachableCode", Messages.number(body.size - idx - 1))))
     }
-
-    val totalUnreachable = unreachablePerSeq.sum
-
-    if totalUnreachable == 0 then
-      Seq(
-        RuleResult(
-          id = "VM_NO_UNREACHABLE_AFTER_RETURN",
-          category = "VM_CONTROL",
-          severity = RuleSeverity.Info,
-          passed = true,
-          message = t(humanLanguage)(
-            "Es wurde kein offensichtlich unerreichbarer Code nach einem 'return'-Block gefunden.",
-            "No obviously unreachable code after a 'return' block was found."
-          ),
-          details = None
-        )
-      )
-    else
-      Seq(
-        RuleResult(
-          id = "VM_UNREACHABLE_AFTER_RETURN",
-          category = "VM_CONTROL",
-          severity = RuleSeverity.Warning,
-          passed = false,
-          message = t(humanLanguage)(
-            s"Es wurden $totalUnreachable Anweisung(en) nach einem 'return'-Block gefunden, die niemals ausgeführt werden.",
-            s"Found $totalUnreachable statement(s) after a 'return' block that will never execute."
-          ),
-          details = Some(s"$totalUnreachable Anweisungen nach return.")
-        )
-      )
-  }
 }

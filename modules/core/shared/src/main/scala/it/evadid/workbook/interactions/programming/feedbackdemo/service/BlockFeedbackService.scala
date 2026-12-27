@@ -1,14 +1,14 @@
 package it.evadid.workbook.interactions.programming.feedbackdemo.service
 
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageSelection}
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageSelection, MessageText}
 import it.evadid.workbook.interactions.programming.feedbackdemo.ai.{LlmClient, PromptTemplates, QualityGate}
 import it.evadid.workbook.interactions.programming.feedbackdemo.config.{BlockFeedbackConfig, BlockFeedbackConfigProvider, BlockFeedbackExerciseRegistry}
 import it.evadid.workbook.interactions.programming.feedbackdemo.diagnosis.{DiagnosisAdapters, DiagnosisEngine}
 import it.evadid.workbook.interactions.programming.feedbackdemo.decision.{BlockFeedbackSignals, DecisionLayer}
 import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackMeta, BlockFeedbackRequest, BlockFeedbackResult, FeedbackDebug, PythonRunStatus, PythonRuntimeOutcome}
 import it.evadid.vm.analysis.PythonSourceFacts
-import it.evadid.workbook.interactions.programming.feedbackdemo.rules.{PythonStaticRules, VmStaticRules}
+import it.evadid.workbook.interactions.programming.feedbackdemo.rules.{PythonStaticRules, RuleFindings, VmStaticRules}
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.code.abstractions.BeExpression
 
@@ -65,10 +65,14 @@ object BlockFeedbackService:
       humanLanguage = humanLanguage
     )
 
+  /** The feedback on `request`, its tests run by `executor`; `messages` puts core's texts in words, such as the static
+    * rules' findings ([[RuleFindings]]).
+    */
   def generateFeedback(
       request: BlockFeedbackRequest,
       llmClient: LlmClient,
-      executor: ExecutionClient
+      executor: ExecutionClient,
+      messages: MessageText => String
   )(using ExecutionContext): Future[BlockFeedbackResult] =
     val effectiveConfig =
       BlockFeedbackConfigProvider.resolveConfig(request.meta.exerciseId, request.config)
@@ -81,7 +85,7 @@ object BlockFeedbackService:
     val rawPython = effectiveRequest.pythonSource
     val pythonRules =
       if effectiveRequest.config.enablePythonStaticChecks then
-        PythonStaticRules.runAll(rawPython, effectiveRequest.humanLanguage)
+        PythonStaticRules.runAll(rawPython)
       else Nil
     // Imported text Python is not a complete VM model.
     val vmRules =
@@ -266,10 +270,11 @@ object BlockFeedbackService:
           planWithAi,
           outcome,
           pythonRules,
-          vmRules
+          vmRules,
+          messages
         )
 
-        val ruleHintsCount = pythonRules.count(!_.passed) + vmRules.count(!_.passed)
+        val ruleHintsCount = RuleFindings.perRule(pythonRules ++ vmRules).size
         val runtimeHintsCount =
           outcome.runtimeError.toSeq.size + outcome.tests.count(t => !t.passed && t.message.exists(_.trim.nonEmpty))
 

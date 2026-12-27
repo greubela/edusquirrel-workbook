@@ -7,7 +7,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection, LanguageTexts}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.commits.TextDraft
@@ -553,8 +553,12 @@ object FeedbackDemoElement:
           )
           .copy(pythonSourceOverride = Some(pythonCodeVar.now()))
 
+      // Core's texts in the demo's own language, which may differ from the page's.
+      val texts = new LanguageTexts(fullInfo.homepage.signal.now().languageMapStore.languageMaps.get,
+        LanguageSelection(selectedLanguageVar.now(), AppLanguage.Python))
+
       BlockFeedbackService
-        .generateFeedback(req, demoLlmClient(fullInfo), fullInfo.workers.execution)
+        .generateFeedback(req, demoLlmClient(fullInfo), fullInfo.workers.execution, texts.message)
         .onComplete { result =>
           submissions.finish(submission).foreach { isCurrent =>
             isRunningVar.set(false)

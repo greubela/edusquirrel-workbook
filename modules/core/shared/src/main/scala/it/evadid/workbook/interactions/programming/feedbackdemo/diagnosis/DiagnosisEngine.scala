@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.workbook.interactions.programming.feedbackdemo.decision.{BlockFeedbackSignals, DecisionLayer}
 import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackRequest, PythonTestResult}
-import it.evadid.workbook.interactions.programming.feedbackdemo.rules.RuleResult
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.workbook.interactions.programming.feedbackdemo.service.BlockFeedbackTestPlan
 
 object DiagnosisEngine:
@@ -166,23 +166,18 @@ object DiagnosisEngine:
         }
       else Nil
 
-    val ruleEvidence =
-      (failedRules(signals.pythonRules).take(4).zipWithIndex.map { case (r, idx) =>
+    def ruleEvidence(prefix: String, kind: EvidenceKind, found: Seq[Diagnostic]) =
+      found.take(4).zipWithIndex.map { case (diagnostic, idx) =>
+        val rule = ruleId(diagnostic)
         EvidenceItem(
-          id = s"py_rule_${idx}_${safeId(r.id)}",
-          kind = EvidenceKind.StaticRule,
-          title = s"${r.id} (${r.severity})",
-          details = truncate(r.message + r.details.map(d => "\n" + d).getOrElse(""), 400)
+          id = s"${prefix}_rule_${idx}_${safeId(rule)}",
+          kind = kind,
+          title = s"$rule (${diagnostic.severity})",
+          details = truncate(diagnostic.text + diagnostic.location.map(at => s"\nline ${at.span.startLine}").getOrElse(""), 400)
         )
-      } ++
-        failedRules(signals.vmRules).take(4).zipWithIndex.map { case (r, idx) =>
-          EvidenceItem(
-            id = s"vm_rule_${idx}_${safeId(r.id)}",
-            kind = EvidenceKind.VmRule,
-            title = s"${r.id} (${r.severity})",
-            details = truncate(r.message + r.details.map(d => "\n" + d).getOrElse(""), 400)
-          )
-        }).toSeq
+      }
+    val rulesEvidence =
+      ruleEvidence("py", EvidenceKind.StaticRule, signals.pythonRules) ++ ruleEvidence("vm", EvidenceKind.VmRule, signals.vmRules)
 
     val signalEvidence =
       Seq(
@@ -204,7 +199,7 @@ object DiagnosisEngine:
         )
       }
 
-    (testEvidence ++ runtimeErr ++ stderr ++ stdout ++ ruleEvidence ++ signalEvidence ++ heuristicEvidence).distinctBy(_.id)
+    (testEvidence ++ runtimeErr ++ stderr ++ stdout ++ rulesEvidence ++ signalEvidence ++ heuristicEvidence).distinctBy(_.id)
 
   private def summarizeTestResult(t: PythonTestResult): String =
     val msg = t.message.getOrElse("")
@@ -213,8 +208,11 @@ object DiagnosisEngine:
     val msgShort = if msg.trim.isEmpty then "" else "\nmessage=" + truncate(msg.replace("\r\n", "\n"), 200)
     s"expected=${exp}\nactual=${act}${msgShort}".trim
 
-  private def failedRules(rules: Seq[RuleResult]): Seq[RuleResult] =
-    rules.filterNot(_.passed)
+  /** The rule a finding breaks: a code smell's rule, otherwise its kind. */
+  private def ruleId(found: Diagnostic): String = found.kind match {
+    case DiagnosticKind.CodeSmell(rule) => rule.toString
+    case other => other.toString.takeWhile(_ != '(')
+  }
 
   private def recommendNextChecks(
       lang: HumanLanguage,

@@ -34,8 +34,7 @@ Prompt, Qualitätsprüfung), bezieht aber alles Darunterliegende aus core:
   Isolation und alle Testtypen entfallen. Ein Programm, das endlos läuft, stoppt an
   `ExecutionLimits` statt an einem Timeout.
 - LLM: ein öffentlicher Aufruf in `LLMCommands` (aus `TextInputLlmSupport.send`), den Workbook und Demo teilen.
-- Regeln: liefern `Diagnostic` statt `RuleResult`; `RuleSeverity` und `DecisionLayer.Severity` entfallen zugunsten von
-  `Severity`. Für Stilregeln (lange Zeilen, Leerzeichen am Zeilenende) bekommt `DiagnosticKind` einen Fall `Style`.
+- Regeln: liefern `Diagnostic` statt `RuleResult` (Entscheidung 5); `RuleSeverity` entfällt zugunsten von `Severity`.
 - Ergebnis: Die Demo startet Tests und Hinweis über `FeedbackControl` (`getOrCalculateGrading`,
   `getOrCalculateScaffolding`) und zeigt den Stand über `InteractionReport`, `GradingSummary` und `ScaffoldingReport`.
   Diese Berichte bleiben stehen, wenn der Status-Thread `GradingStatus`/`ScaffoldingStatus` neu fasst (mit ihm
@@ -79,13 +78,36 @@ Entschieden: entfernen.
 - Fixtures und Pakete entfallen ungenutzt.
 - Demo-Specs zu Worker, Timeout und Isolation entfallen; die Regeln dazu testet core schon.
 
-## Umsetzung (bei A)
+## Entscheidung 4: Paket
 
-Mehrere PRs, jeder für sich grün:
-1. LLM-Aufruf teilen (`LLMCommands.requestFeedback`), Tests über `ProgramTest` (größter Teil der Doppelung).
-2. Regeln auf `Diagnostic`, Severity-Typen entfernen; ML entfernen (falls Entscheidung 3 so fällt).
-3. Ergebnis über `FeedbackControl` und die Berichte; Hinweis-Pipeline als Scaffolder.
-4. Nicht-DOM-Teile nach core verschieben.
+Entschieden: Alles, was kein DOM braucht, liegt in einem Paket `workbook/interactions/programming/feedbackdemo` in core,
+die Regeln eingeschlossen. Der Client behält Start, Element, Einreichungs-Tracker und die Markierung von
+Laufzeitfehlern im Editor.
+
+## Entscheidung 5: Regeln auf `Diagnostic`
+
+Entschieden: Die Regeln melden `Diagnostic` mit der neuen Art `DiagnosticKind.CodeSmell(rule)`; `CodeSmell` zählt die
+Regeln auf (leeres Programm, lange Zeile, Leerzeichen am Zeilenende, zu viele Leerzeilen, viele `print`, `input()`,
+`while True`, `time.sleep`, `random`, ungenutzter Import, fehlendes `return`, tiefe Verschachtelung, ungenutzte Variable,
+unerreichbarer Code).
+
+- Je Fundstelle ein `Diagnostic` mit Ort (Python-Regeln) bzw. Name als `subject` (VM-Regeln, das Modell kennt keine
+  Orte). Die Demo fasst die Fundstellen einer Regel zu einem Hinweis mit Zeilenangabe zusammen (`RuleFindings`).
+- Texte stehen als `Message-CodeSmell-…` in den `interactionEditor`-Sprachdateien. Die Demo übergibt der Pipeline die
+  Übersetzung (`MessageText => String`) in ihrer eigenen Sprache.
+- Was das Lesen findet (`ReadingDiagnostics`), geht unverändert durch.
+- Regeln, die nur „bestanden“ melden, entfallen.
+- Testergebnisse, Diagnose/Evidenz und `DecisionLayer.Severity` bleiben eigene Typen: Sie sagen nichts über eine Stelle
+  im Code.
+
+Offen: welche Art ein Laufzeitfehler mit Zeile bekommt (eigene Art `RuntimeError` oder `Notice`). Kein Editor stellt
+Laufzeitfehler bisher im Code dar; die Konsole zeigt sie als Text.
+
+## Umsetzung
+
+Ein PR mit mehreren Commits, jeder für sich grün: LLM-Aufruf teilen und Tests über `ProgramTest`; Vergleichswerte im
+core-Runner; ML entfernen; Pipeline nach core; Regeln auf `Diagnostic`. Das Ergebnis über `FeedbackControl` und die
+Berichte (Hinweis-Pipeline als Scaffolder) folgt als eigener PR, sobald der Status-Thread seine Typen festgelegt hat.
 
 ## To-do: Erwartet/Tatsächlich in Workbook-Aufgaben
 

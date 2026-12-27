@@ -3,6 +3,7 @@ package it.evadid.workbook.interactions.programming.feedbackdemo.service
 import it.evadid.vm.state.ProgramFixtures.pythonProgram
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
+import it.evadid.core.datastructures.language.MapTexts.*
 import it.evadid.workbook.interactions.programming.feedbackdemo.ai.LlmClient
 import it.evadid.workbook.interactions.programming.feedbackdemo.config.BlockFeedbackConfig
 import it.evadid.workbook.interactions.programming.feedbackdemo.model.BlockFeedbackRequest
@@ -39,7 +40,7 @@ final class PythonSourceFeedbackSpec extends FunSuite:
         submissionNr = 1,
         config = config
       )
-      BlockFeedbackService.generateFeedback(request, noLlm, ExecutionClient(Nil)).map { feedback =>
+      BlockFeedbackService.generateFeedback(request, noLlm, ExecutionClient(Nil), _.getInLanguage(AppLanguage.English)).map { feedback =>
         assertEquals(feedback.debug.get.ruleHintsCount, 0)
         assert(!feedback.displayHints.mkString("\n").contains("quick checks"))
         assertEquals(feedback.rawPython, source)
@@ -54,7 +55,7 @@ final class PythonSourceFeedbackSpec extends FunSuite:
       submissionNr = 1,
       config = config
     )
-    BlockFeedbackService.generateFeedback(request, noLlm, ExecutionClient(Nil)).map { feedback =>
+    BlockFeedbackService.generateFeedback(request, noLlm, ExecutionClient(Nil), _.getInLanguage(AppLanguage.English)).map { feedback =>
       assert(feedback.debug.get.ruleHintsCount > 0)
     }
   }
