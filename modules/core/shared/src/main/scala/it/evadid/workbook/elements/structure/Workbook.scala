@@ -10,6 +10,8 @@ import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.*
 import it.evadid.workbook.reports.GradedPart
+import it.evadid.workbook.elements.display.SketchDownload
+import it.evadid.workbook.interactions.programming.ProgrammingExerciseStage
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 import ujson.Value
 import upickle.default
@@ -73,6 +75,23 @@ case class Workbook(
     s"${variants.elementId} offers the levels ${variants.levels.mkString(", ")}, the workbook ${metadata.levels.available.mkString(", ")}"
   }
   require(levelProblems.isEmpty, s"Workbook $elementId has level variants that do not match its levels: ${levelProblems.mkString("; ")}")
+
+  /** The graded part whose solution enables `download`: the part of the element it names. */
+  def partEnabling(download: SketchDownload): Option[GradedPart[? <: InteractionFormat]] =
+    allChildrenFullSubtree.find(_.elementId == download.source.solvedBy).toSeq.flatMap(GradedPart.in(_, WorkbookLevel.default)) match {
+      case Seq(part) => Some(part)
+      case _ => None
+    }
+
+  /** Every sketch download names one graded part of the workbook, its own program a stage. */
+  private lazy val downloadProblems: Seq[String] = allChildrenFullSubtree.collect { case download: SketchDownload =>
+    download -> partEnabling(download)
+  }.collect {
+    case (download, None) => s"${download.elementId} names ${download.source.solvedBy}, which is not one graded part"
+    case (download, Some(part)) if download.source.isInstanceOf[SketchDownload.Source.OwnProgram] && !part.element.isInstanceOf[ProgrammingExerciseStage] =>
+      s"${download.elementId} downloads the program of ${download.source.solvedBy}, which is no stage"
+  }
+  require(downloadProblems.isEmpty, s"Workbook $elementId has sketch downloads it cannot resolve: ${downloadProblems.mkString("; ")}")
 
   /** What the workbook's derived content refers to; every reference holds. */
   lazy val contentReferences: ContentReferences = ContentReferences(allChildrenFullSubtree)

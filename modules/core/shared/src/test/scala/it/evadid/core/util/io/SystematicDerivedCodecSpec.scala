@@ -59,7 +59,6 @@ class SystematicDerivedCodecSpec extends FunSuite {
   }
 
   test("derived interaction-state codecs write the same JSON as their formats' serializers") {
-    import it.evadid.workbook.interactions.codeTaskToggle.CodeTaskToggleState
     import it.evadid.workbook.interactions.assignment.AssignmentState
     def compatible[T: ReadWriter](value: T, serializer: it.evadid.core.util.io.Serializer[T]): Unit = {
       assertRoundTrips(value)
@@ -67,7 +66,6 @@ class SystematicDerivedCodecSpec extends FunSuite {
       assertEquals(read[T](serializer.serialize(value)), value)
     }
 
-    assertRoundTrips(CodeTaskToggleState(false, "print('hello')"))
     assertRoundTrips(AssignmentState(List(Some(1), None), List("because", "")))
   }
 

@@ -17,7 +17,6 @@ import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBased
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, WorkbookLabel}
 import it.evadid.workbook.interactions.basic.*
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
-import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeRequirement, CodeTaskToggleInteraction, SketchDownloadInteraction}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.structure.*
@@ -166,42 +165,6 @@ trait WorkbookFactory {
       orderConstraints: Seq[(Int, Int)] = Nil
   ): ReorderInteraction = {
     ReorderInteraction.codeLines(baseId, snippets, programmingLanguage, hints = hints, orderConstraints = orderConstraints)
-  }
-
-  protected def codeTaskToggle(
-      reorderId: ElementId,
-      snippets: Seq[String],
-      codeEditorTitle: String,
-      advancedCodeTemplate: String,
-      hints: Seq[LanguageMapContentId] = List.empty,
-      orderConstraints: Seq[(Int, Int)] = Nil,
-      advancedRequirements: Seq[AdvancedCodeRequirement] = Nil,
-      advancedSuccessMessage: String = InteractionEditorLabel.CodeTaskToggle("AdvancedFeedbackSuccess").fullId
-  ): CodeTaskToggleInteraction = {
-    CodeTaskToggleInteraction(
-      nextId(reorderId.text + "-toggle"),
-      codeReorder(reorderId, snippets, AppLanguage.C, hints, orderConstraints),
-      LanguageMapContentId(codeEditorTitle),
-      advancedCodeTemplate,
-      advancedRequirements,
-      LanguageMapContentId(advancedSuccessMessage)
-    )
-  }
-
-  protected def sketchDownload(
-      buttonLabelKey: String,
-      sketchContent: String,
-      filename: String,
-      id: String,
-      unlockWhenReorderCorrect: ElementId
-  ): SketchDownloadInteraction = {
-    SketchDownloadInteraction(
-      nextId(id),
-      LanguageMapContentId(buttonLabelKey),
-      filename,
-      sketchContent,
-      unlockWhenReorderCorrect
-    )
   }
 
   protected def sortingExercise(

@@ -17,9 +17,8 @@ design workbook, the other catalogue workbooks, embroidery "Stiche" and chapter 
   it. Restricted language constructs (`ProgrammingPermissionsGrader`) are an optional test; the command limits
   (`CommandUsageGrader`, `TurtleCommandUsageGrader`) stay required.
 - To do: `SqlCommandExercise` (design workbook only) saves under `SqlCommandExerciseFormat` and has no grader.
-- To do: the plant workbook's Arduino tasks (`CodeTaskToggleInteraction`, `SketchDownloadInteraction`) stay as they are
-  until Arduino C is planned as a language of `ProgrammingExercise`. Their C check runs in the editor instead of a
-  grader, and the download saves an empty text as its answer.
+- The plant workbook's Arduino tasks are `ProgrammingExerciseStage`s of one Arduino C exercise; its downloads are
+  `SketchDownload` display elements and save no answer.
 
 ## Text
 

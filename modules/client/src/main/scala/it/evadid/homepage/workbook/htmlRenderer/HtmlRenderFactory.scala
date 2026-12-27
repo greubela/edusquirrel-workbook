@@ -21,7 +21,6 @@ import it.evadid.homepage.webElements.basic.HtmlImageElement
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.*
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.*
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.codeTaskToggle.{HtmlCodeTaskToggleRenderer, HtmlSketchDownloadRenderer}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.reorderExercise.HtmlReorderInteractionRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching.HtmlAssignmentRenderer
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
@@ -35,7 +34,8 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.qr.CreateQrC
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.*
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
-import it.evadid.workbook.interactions.codeTaskToggle.{CodeTaskToggleInteraction, SketchDownloadInteraction}
+import it.evadid.workbook.elements.display.SketchDownload
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.HtmlSketchDownloadRenderer
 import it.evadid.workbook.interactions.gpt.GptInteractionElement
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.TextInputWithScaffoldingAndGradingRenderer
@@ -129,6 +129,7 @@ object HtmlRenderFactory {
       case c: CollapsibleInstructionElement => Some(fullInfo => HtmlCollapsibleInstructionRenderer.renderWorkbookElement(fullInfo, c))
       case s: WorkbookSubmissionElement => Some(fullInfo => HtmlWorkbookSubmissionRenderer.renderWorkbookElement(fullInfo, s))
       case i: WorkbookImageElement => Some(fullInfo => HtmlProxyAppElementRenderer.renderWorkbookElement(fullInfo, i, HtmlImageElement(fullInfo, i)))
+      case d: SketchDownload => Some(fullInfo => HtmlSketchDownloadRenderer.renderWorkbookElement(fullInfo, d))
       // interactions
       case e: CompressionExperimentInteraction => Some(fullInfo => CompressionExperimentRenderer.renderWorkbookElement(fullInfo, e))
       case h: SquareMiddleHashInteraction => Some(fullInfo => SquareMiddleHashRenderer.renderWorkbookElement(fullInfo, h))
@@ -149,8 +150,6 @@ object HtmlRenderFactory {
       case i: LabeledCheckboxInteraction => Some(fullInfo => HtmlBasicCheckboxRenderer.renderWorkbookElement(fullInfo, i))
       case i: LabeledNumberInteraction => Some(fullInfo => HtmlBasicNumberRenderer.renderWorkbookElement(fullInfo, i))
       case r: ReorderInteraction => Some(fullInfo => HtmlReorderInteractionRenderer.renderWorkbookElement(fullInfo, r))
-      case c: CodeTaskToggleInteraction => Some(fullInfo => HtmlCodeTaskToggleRenderer.renderWorkbookElement(fullInfo, c))
-      case d: SketchDownloadInteraction => Some(fullInfo => HtmlSketchDownloadRenderer.renderWorkbookElement(fullInfo, d))
       case i: AssignmentInteraction => Some(fullInfo => HtmlAssignmentRenderer.renderWorkbookElement(fullInfo, i))
       // plugins -- turtle
       // plugins -- gpt

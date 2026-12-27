@@ -38,7 +38,7 @@ object AnswerHistory {
 
   object Labels {
     def fromContent(text: LanguageMapContentId => Signal[String]): Labels =
-      Labels(text(InteractionEditorLabel.Editor("History")), text(InteractionEditorLabel.CodeTaskToggle("Reset")),
+      Labels(text(InteractionEditorLabel.Editor("History")), text(InteractionEditorLabel.Editor("Reset")),
         text(InteractionEditorLabel.Editor("HistoryBack")), text(InteractionEditorLabel.Editor("HistoryForward")),
         text(InteractionEditorLabel.Editor("HistoryLatest")))
   }

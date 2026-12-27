@@ -30,7 +30,8 @@ case class WorkbookSection
   lazy val exerciseContainers: Seq[ExerciseContainer] = WorkbookSection.containersIn(sectionContent)
 
   /** The section's tasks in reading order, as the section menu shows them: each outermost exercise container
-    * holding interactions, each exercise selection, each task offered per level ([[LevelVariants]]) and each
+    * holding interactions, each exercise selection, each task offered per level ([[LevelVariants]] holding
+    * interactions; one of content alone, such as a download per level, is none) and each
     * interaction or programming exercise stage outside any container. A task's progress is that of its interactions
     * (`InteractionProgress.of`), of a task per level that of the chosen level's variant.
     */
@@ -56,7 +57,7 @@ object WorkbookSection {
   private def tasksIn(elements: Seq[WorkbookElement]): Seq[WorkbookElement] = elements.flatMap {
     case container: ExerciseContainer => Seq(container).filter(_.allInteractionsInThisInstance.nonEmpty)
     case selection: ExerciseSelection => Seq(selection)
-    case variants: LevelVariants => Seq(variants)
+    case variants: LevelVariants => Seq(variants).filter(_.allInteractionsInThisInstance.nonEmpty)
     case stage: ProgrammingExerciseStage => Seq(stage)
     case interaction: WorkbookInteractionElement[?] => Seq(interaction)
     case other => tasksIn(other.childrenOfThisElement)
