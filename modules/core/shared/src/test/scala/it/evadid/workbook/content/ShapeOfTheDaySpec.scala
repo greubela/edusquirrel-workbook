@@ -1,0 +1,36 @@
+package it.evadid.workbook.content
+
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramRun}
+import it.evadid.workbook.content.SingleExercise.Address
+import munit.FunSuite
+
+import java.time.LocalDate
+
+class ShapeOfTheDaySpec extends FunSuite {
+  private val schedule = ShapeOfTheDay.schedule
+  private val (first, last) = (schedule.firstKey, schedule.lastKey)
+
+  test("every day's exercise resolves, and its sample solution runs to completion and draws its target") {
+    schedule.keys.foreach(day => assert(ShapeOfTheDay.exerciseOn(day).nonEmpty, day))
+    ShapeOfTheDay.exercises.foreach { exercise =>
+      val solution = exercise.graders.sampleSolution.getOrElse(fail(exercise.elementId))
+      val run = ProgramRun.of(solution)
+      assertEquals(run.outcome, ExecutionOutcome.Completed, exercise.elementId)
+      assert(run.completedTurtleCommands.nonEmpty, exercise.elementId)
+      assert(exercise.shapeGrader.nonEmpty, exercise.elementId)
+    }
+  }
+
+  test("the page shows the asked day up to today, else today, and a day without exercise gives way to the first day") {
+    val today = schedule.keys.drop(1).head
+    def shown(requested: Option[String], on: LocalDate = today) = ShapeOfTheDay.dayShown(requested, on)
+    assertEquals(shown(Some(first.toString)), Some(first))
+    assertEquals(shown(None), Some(today))
+    assertEquals(shown(Some(last.toString)), Some(today))
+    assertEquals(shown(Some("5.1.2027")), Some(today))
+    assertEquals(shown(Some("2025-01-01")), Some(first))
+    assertEquals(shown(None, last.plusDays(1)), Some(first))
+    assertEquals(shown(None, first.minusDays(1)), None)
+    assertEquals(ShapeOfTheDay.addressFor(Some(first.toString), today), Some(Address(ShapeOfTheDay.page, schedule(first))))
+  }
+}
