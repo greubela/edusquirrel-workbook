@@ -127,32 +127,20 @@ object ProgramLogEvent {
     })
 }
 
-/** A run's log: its entries after `omitted` earlier ones. A log streamed from a worker keeps its latest
-  * [[ProgramLog.maxEntries]] entries ([[appended]]), so a saved run stays bounded while positions in the whole log stay
-  * known; a static run keeps every entry, as graders read all of its commands.
+/** A run's log: every entry the run logged, in order. A log is never shortened; the run's limits bound it
+  * ([[ExecutionLimits]]: what it writes, the module commands it records, the calls it traces), as they stop the run.
   */
-final case class ProgramLog(entries: Vector[ProgramLogEvent] = Vector.empty, omitted: Int = 0) derives ReadWriter {
-  require(omitted >= 0, "A log omits no negative number of entries")
+final case class ProgramLog(entries: Vector[ProgramLogEvent] = Vector.empty) derives ReadWriter {
+  /** This log followed by `more`. */
+  def appended(more: Seq[ProgramLogEvent]): ProgramLog = ProgramLog(entries ++ more)
 
-  /** Whether the log holds every entry the run logged. */
-  def complete: Boolean = omitted == 0
-
-  /** This log followed by `more`, dropping the earliest entries beyond [[ProgramLog.maxEntries]]. */
-  def appended(more: Seq[ProgramLogEvent]): ProgramLog = {
-    val all = entries ++ more
-    val dropped = (all.size - ProgramLog.maxEntries).max(0)
-    ProgramLog(all.drop(dropped), omitted + dropped)
-  }
-
-  /** This log followed by `part`, a later part of the same run; entries the part omitted followed all of this log's. */
-  def followedBy(part: ProgramLog): ProgramLog =
-    if part.omitted == 0 then appended(part.entries) else ProgramLog(part.entries, omitted + entries.size + part.omitted)
+  /** This log followed by `part`, a later part of the same run. */
+  def followedBy(part: ProgramLog): ProgramLog = appended(part.entries)
 
   /** The module commands the log holds, in order. */
   def moduleCommands: Vector[ModuleCommand] = entries.collect { case ProgramLogEvent(_, ProgramLogEntry.Module(command)) => command }
 }
 
 object ProgramLog {
-  val maxEntries = 2000
   val empty: ProgramLog = ProgramLog()
 }

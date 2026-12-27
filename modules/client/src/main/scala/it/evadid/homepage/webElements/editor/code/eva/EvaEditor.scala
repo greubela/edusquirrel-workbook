@@ -261,7 +261,7 @@ final case class EvaEditor(
       conversion.binders,
       environment.trace.fold(emptyMod)(trace => mainRequests.events.withCurrentValueOf(run).collect { case (main, state) if state.runnable => main } --> {
         main =>
-          trace.run(AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main)))))
+          trace.run(AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main)), recordCalls = true)))
           mainRuns.emit(main)
       }),
       language.map(_.chosen.signal.distinct --> (follow(_))),

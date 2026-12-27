@@ -55,7 +55,8 @@ Both share [`ProgramExecutionRecord`](../../modules/core/shared/src/main/scala/i
 of a predefined module (`turtleCommands`, and `completedTurtleCommands` for a completed run).
 
 The log ([`ProgramLog`](../../modules/core/shared/src/main/scala/it/evadid/vm/execution/ProgramLog.scala)) keeps
-the latest `ProgramLog.maxEntries` events and counts the rest. Its entries are typed:
+every event; it is never shortened, as the run's limits stop the run instead (`maxOutput`, `maxCommands`, and
+`maxCalls` for a run that traces the program's calls). Its entries are typed:
 
 | Entry | What it records |
 | --- | --- |
@@ -105,9 +106,10 @@ Console, debugger and unit tests run the program through one Python module,
 [`PythonRuntime`](../../modules/core/shared/src/main/scala/it/evadid/vm/execution/python/PythonRuntime.scala).
 `PythonConsoleProgram.wrap` and the harness script only choose how it reports and what drives it. A `Run` gives the
 fresh namespace a run starts in (its prelude binds the stubs, whose calls reach `_eva_record`: each counted, then
-reported as the `ModuleCommand` the interpreter records for it), counts what the run writes, and logs each call of a
-function the program defines. Without steps it traces only calls (`sys.setprofile`, nearly free), so a console run
-counts no lines; a debugger's or unit test's run traces each line with one `sys.settrace` function, which counts the
+reported as the `ModuleCommand` the interpreter records for it), counts what the run writes, and, when the request asks
+(`recordCalls`: the console's runs and the debugger's), logs each call of a function the program defines, counted
+against `maxCalls`; a unit test's run logs none. Without steps it traces only those calls (`sys.setprofile`, nearly
+free), so a console run counts no lines; a debugger's or unit test's run traces each line with one `sys.settrace` function, which counts the
 line, records it as a step and tells the harness's watchers of the program's calls and returns (recursion checks,
 the calls that drew). A report decides where entries go: streamed to the worker as they happen (console, debugger),
 printed (`Logged`), or collected for a test's record. A run ends with its outcome as the job's value
@@ -222,11 +224,9 @@ it has no case for `BeIntrinsic.FetchText`).
   Every reader is in the client (console, debugger, previews, graders through `GradingEvidence`); no server code reads
   a `ProgramRunRecord`, and gradings save their own result. After a reload the console is empty until the program
   runs again.
-- **No truncation, only stops.** `ProgramLog.maxEntries`, `omitted`, the console's "…" and `log.complete` go: a run is
-  never shortened, only ended by a limit. Output is bounded by `maxOutput`, module commands by `maxCommands`, steps by
-  `maxRecordedSteps`. The trace of the program's own calls (`Call` entries, shown only in the console) is written only
-  when the request asks (`recordCalls`, the console's runs); such a run stops after `maxCalls` (100,000) calls as
-  `LimitExceeded`. Graders and previews write no trace and have no call limit, so a recursive `fib(25)` runs there.
+- **No truncation, only stops** (done). The log is never shortened, only ended by a limit: output by `maxOutput`,
+  module commands by `maxCommands`, steps by `maxRecordedSteps`, the trace of the program's own calls by `maxCalls`
+  (100,000), written only when the request asks (`recordCalls`, the console's and the debugger's runs).
 - **Inputs of modules are part of the request.** `inputs: ModuleInputs` holds values per module, e.g. a sequence of
   values per Arduino pin for `analogRead`/`digitalRead`: each call gives the next value, then the last one stays; a pin
   without values reads 0, in both engines. The interpreter reads them at the intrinsic, Pyodide passes them to the

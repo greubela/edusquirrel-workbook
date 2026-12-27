@@ -33,7 +33,7 @@ final case class PyodideTraceAnnotator(override val runningBehavior: FeedbackRun
   val format: AnnotationFormat[ProgrammingState, ProgramRunRecord] = PyodideTraceFormat
 
   def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
-      partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = AnnotationRequest.programRun(state, request) match {
+      partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = PyodideTraceFormat.run(state, request) match {
     case None => FeedbackRun(Future.failed(SerializedException("A Pyodide run needs a program run's request")), () => ())
     case Some(run) if run.recordSteps && !ProgramTraceAnnotator.runsAsWritten(state) =>
       FeedbackRun.ended(ProgramRunRecord.empty(run) match {

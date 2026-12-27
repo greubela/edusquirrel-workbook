@@ -41,11 +41,9 @@ trait ProgramExecutionRecord {
 
   def turtleCommands: List[TurtleCommand[Double]] = commands(BeModules.Turtle).toList
 
-  /** The turtle commands of a completed run with its whole log; grading callers must not silently accept a partial
-    * execution.
-    */
+  /** The turtle commands of a completed run; grading callers must not silently accept a partial execution. */
   def completedTurtleCommands: List[TurtleCommand[Double]] = {
-    require(completed && log.complete, s"Program execution did not complete: ${failure.getOrElse("entries were omitted")}")
+    require(completed, s"Program execution did not complete: ${failure.getOrElse("")}")
     turtleCommands
   }
 }
@@ -119,11 +117,10 @@ object ProgramRunRecord {
     if request.recordSteps then Stepped(request) else Console(request)
 
   /** The record of a run of `request` that logged `log` and ended with `outcome`: a stepped run's [[ProgramLogEntry.Step]]
-    * entries start its steps, which the entries after them belong to; a console log keeps its latest entries
-    * ([[ProgramLog.appended]]).
+    * entries start its steps, which the entries after them belong to.
     */
   def of(request: ProgramRunRequest, log: Seq[ProgramLogEvent], outcome: ExecutionOutcome = ExecutionOutcome.Completed): ProgramRunRecord =
-    if !request.recordSteps then Console(request, outcome, ProgramLog.empty.appended(log))
+    if !request.recordSteps then Console(request, outcome, ProgramLog(log.toVector))
     else {
       val (start, steps) = log.foldLeft((Vector.empty[ProgramLogEvent], Vector.empty[ProgramStep])) {
         case ((start, steps), ProgramLogEvent(_, ProgramLogEntry.Step(step))) => (start, steps :+ step)

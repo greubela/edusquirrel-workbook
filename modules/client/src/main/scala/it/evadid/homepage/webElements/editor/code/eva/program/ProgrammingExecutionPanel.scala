@@ -195,7 +195,7 @@ object ProgrammingExecutionPanel {
     stoppedPrefixes.find(last.startsWith).map(prefix => last.drop(prefix.length))
   }
 
-  /** The console of an annotation: a mark for omitted earlier entries, then the log's entries, then the reason a
+  /** The console of an annotation: the log's entries, then the reason a
     * failed run gives. Output and errors appear as written; a traced call takes a line of its own, ending the line
     * printed before it. A line depends only on its entry and the one before. A run stopped at a part that cannot run gives
     * that part as `stoppedAt` words it, without the frames of the written Python (decision D7 of docs/architecture/messages.md).
@@ -207,17 +207,16 @@ object ProgrammingExecutionPanel {
 
     def endsLine(index: Int) = index < 0 || entries(index).kind == ProgramLogKind.Call || entries(index).message.endsWith("\n")
 
-    val omitted = Option.when(trace.omitted > 0)(Line(-1, ProgramLogKind.Call, "…\n"))
     val shown = entries.indices.map { index =>
       val event = entries(index)
       val text = event.kind match {
         case ProgramLogKind.Call => (if endsLine(index - 1) then "" else "\n") + event.message + "\n"
         case _ => event.message
       }
-      Line(trace.omitted + index, event.kind, text)
+      Line(index, event.kind, text)
     }
-    val reason = failure.map(message => Line(trace.omitted + entries.size, ProgramLogKind.Error,
+    val reason = failure.map(message => Line(entries.size, ProgramLogKind.Error,
       (if endsLine(entries.size - 1) then "" else "\n") + message))
-    (omitted ++ shown ++ reason).toVector
+    (shown ++ reason).toVector
   }
 }

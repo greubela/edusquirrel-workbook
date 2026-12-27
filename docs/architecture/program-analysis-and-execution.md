@@ -125,10 +125,10 @@ of the answer as a forced commit writes it (`CommitPreview.written`), analysed b
 - A Pyodide run's result carries one ordered log of `ProgramLogEvent`s; `RunPythonResult.stdout`/`stderr` derive from
   it. The worker's `PyodideCommandRuntime` is its one writer: stream text as it arrives, the recording stubs' module
   calls ([execution interface](program-execution-interface.md#engines)), and calls of the program's own functions
-  (`square(100)`, `Box -> grow(3)`, `Box(2)`), together up to `JobOutput.maxCalls`.
+  (`square(100)`, `Box -> grow(3)`, `Box(2)`) when the request traces them (`ProgramRunRequest.recordCalls`), every
+  one: the run's limits stop the run instead (`ExecutionLimits.maxCommands`, `maxCalls`).
 - Entries stream while running as `ExecutionProgress`, sent as recorded (Python blocks the event loop) up to
-  `JobOutput.reportsPerWindow` per window; the record's `ProgramLog` keeps the latest `ProgramLog.maxEntries` and
-  counts the rest.
+  `JobOutput.reportsPerWindow` per window; the record's `ProgramLog` keeps every entry.
 - A failed run's reason is the program's error (`ProgramTraceAnnotator.failed`): the innermost cause
   (`SerializedException.rootCauseOf`), of a Python traceback only the program's frames and the error
   (`PythonConsoleProgram.programError`); converted languages show the error alone. The full failure is logged by the

@@ -137,18 +137,13 @@ private[evadid] object ProgrammingTestRunner {
 
   /** The log the runtime collected of a test's run ([[PythonRuntime.collectedEntries]]). */
   private def runLog(value: ujson.Value): ProgramLog = {
-    val omitted = value("omitted").num
-    require(omitted.isValidInt && omitted >= 0)
     val entries = value("entries").arr.toVector.map(entry => entry.arr.toList match {
       case ujson.Str("Output") :: ujson.Str(text) :: Nil => ProgramLogEvent(Instant.EPOCH, ProgramLogKind.Output, text)
       case ujson.Str("Error") :: ujson.Str(text) :: Nil => ProgramLogEvent(Instant.EPOCH, ProgramLogKind.Error, text)
-      case ujson.Str("Call") :: ujson.Str(owner) :: ujson.Str(text) :: Nil =>
-        ProgramLogEvent(Instant.EPOCH, ProgramLogKind.Call, ProgramLogEntry.callMessage(owner, text))
       case ujson.Str("Module") :: ujson.Str(call) :: Nil => ProgramLogEvent(Instant.EPOCH, PythonModuleStubs.entry(call))
       case other => throw IllegalArgumentException(s"Unknown log entry $other")
     })
-    require(entries.size <= ProgramLog.maxEntries)
-    ProgramLog(entries, omitted.toInt)
+    ProgramLog(entries)
   }
 
   private def decode(report: HarnessReport, fields: Set[String], observeProgram: Boolean, observeInvocation: Boolean, observeComparison: Boolean,
@@ -250,7 +245,8 @@ private[evadid] object ProgrammingTestRunner {
 
 RUNTIME
     runs = 2 if check_drawing_recursion else 1
-    budget = runtime.Budget(limits["steps"] * runs, limits["output"] * runs, limits["commands"])
+    # A test's run traces no calls of the program's own functions (Collected), so it spends no calls.
+    budget = runtime.Budget(limits["steps"] * runs, limits["output"] * runs, limits["commands"], 0)
     collected = runtime.Collected()
     run = runtime.Run(prelude, budget, collected)
     last_run = {"started": False, "entry": None, "error": None}

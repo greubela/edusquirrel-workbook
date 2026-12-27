@@ -115,7 +115,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
       ProgramRunRequest(ProgramEntry.Call(FunctionReference("sort"), Seq(ProgramValue.NumberList(Seq(2, 1))))),
       ExecutionOutcome.Completed, ProgramLog((List(ModuleCommand.System(SystemCommand.PrintToOut("Output\n")),
         ModuleCommand.System(SystemCommand.PrintToErr("Error\n"))) ++ everyTurtleCommand.map(ModuleCommand.Turtle(_)))
-        .map(command => ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command))).toVector, 1),
+        .map(command => ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command))).toVector),
       RunObservations(Vector(Vector(1, 2)), List(ListCommand.Get(0, 2), ListCommand.Set(0, 1)), Some(1),
         Map(BeCallableReference.turtle("forward") -> 1)))
     case AnnotationFormat.EvacuationFlowResultFormat => EvacuationFlowResult(EvacuationFlowStrategy.MultipleGoal30, 2400, 3, 7,

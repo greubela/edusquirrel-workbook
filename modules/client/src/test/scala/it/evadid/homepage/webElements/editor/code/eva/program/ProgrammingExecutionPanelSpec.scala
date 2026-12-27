@@ -433,15 +433,15 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }.andThen(_ => close())
   }
 
-  test("console lines: calls end the line before them, omitted entries are marked, a failure follows the entries") {
+  test("console lines: calls end the line before them, a failure follows the entries") {
     import ProgrammingExecutionPanel.{Line, lines}
     val trace = ProgramRunRecord.Console(ProgramRunRequest(), ExecutionOutcome.Completed, ProgramLog(Vector(entry(ProgramLogKind.Output, "a"),
       entry(ProgramLogKind.Call, "Turtle -> left(90)"), entry(ProgramLogKind.Call, "Turtle -> forward(1)"), entry(ProgramLogKind.Error, "warning\n"),
-      entry(ProgramLogKind.Output, "b")), 7))
+      entry(ProgramLogKind.Output, "b"))))
     assertEquals(lines(FeedbackState.Ended(FeedbackOutcome.Completed(trace.copy(outcome = ExecutionOutcome.Failed("boom"))), Instant.EPOCH)), Vector(
-      Line(-1, ProgramLogKind.Call, "…\n"), Line(7, ProgramLogKind.Output, "a"), Line(8, ProgramLogKind.Call, "\nTurtle -> left(90)\n"),
-      Line(9, ProgramLogKind.Call, "Turtle -> forward(1)\n"), Line(10, ProgramLogKind.Error, "warning\n"),
-      Line(11, ProgramLogKind.Output, "b"), Line(12, ProgramLogKind.Error, "\nboom")))
+      Line(0, ProgramLogKind.Output, "a"), Line(1, ProgramLogKind.Call, "\nTurtle -> left(90)\n"),
+      Line(2, ProgramLogKind.Call, "Turtle -> forward(1)\n"), Line(3, ProgramLogKind.Error, "warning\n"),
+      Line(4, ProgramLogKind.Output, "b"), Line(5, ProgramLogKind.Error, "\nboom")))
     assertEquals(lines(FeedbackState.Running(Some(ProgramRunRecord.of(ProgramRunRequest(), Seq(entry(ProgramLogKind.Output, "x\n")))), Instant.EPOCH)),
       Vector(Line(0, ProgramLogKind.Output, "x\n")))
     assertEquals(lines(FeedbackState.Requested(Instant.EPOCH)), Vector.empty)

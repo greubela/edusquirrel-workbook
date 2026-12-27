@@ -74,14 +74,16 @@ object ProgramValue {
   }
 }
 
-/** What a run of a program asks for, whatever engine runs it: where it starts, within which limits and whether it records
+/** What a run of a program asks for, whatever engine runs it: where it starts, within which limits, whether it records
   * each line it runs with the program's calls and their variables (`recordSteps`, for the debugger; a console run does
-  * not). The engine is the annotation format that runs it
+  * not) and whether it traces the calls of the program's own functions (`recordCalls`, for the console, which shows
+  * them; such a run stops after `limits.maxCalls` of them; the static interpreter traces none, so its runs ignore it).
+  * The engine is the annotation format that runs it
   * ([[it.evadid.workbook.abstractions.annotation.AnnotationRequest.Run]]), so that all that ask for the same run share
   * it.
   */
 final case class ProgramRunRequest(entry: ProgramEntry = ProgramEntry.start, limits: ExecutionLimits = ExecutionLimits(),
-    recordSteps: Boolean = false) derives ReadWriter {
+    recordSteps: Boolean = false, recordCalls: Boolean = false) derives ReadWriter {
   /** This request as a run of `state` records it: its entry resolved ([[RunnableProgram.of]]), so that equal runs have
     * equal requests.
     */

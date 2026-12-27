@@ -34,7 +34,7 @@ class AnnotationHistorySpec extends FunSuite {
   private val source = FeedbackSource.Annotation(PyodideTraceFormat)
 
   private def record(status: Ended = Ended.Completed, time: Instant = at) =
-    FeedbackRecord(source, ref(program), outcomeOf(status, ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.start), log = ProgramLog(log, 3))), time)
+    FeedbackRecord(source, ref(program), outcomeOf(status, ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.start), log = ProgramLog(log))), time)
 
   test("annotation events round-trip with their format's name, typed value and fixed tags") {
     val requested = FeedbackRequestedEvent[F](source, ref(program), at)
@@ -47,7 +47,7 @@ class AnnotationHistorySpec extends FunSuite {
     assertEquals(json("$type").str, "FeedbackEndedEvent")
     assertEquals(json("record")("source")("format").str, "ProgramTrace")
     assertEquals(json("record")("outcome")("failure")("cause").str, "Internal")
-    assertEquals(json("record")("outcome")("partial")("log")("omitted").num, 3.0)
+    assertEquals(json("record")("outcome")("partial")("log")("entries").arr.size, 2)
     assertEquals(json("record")("time").str, "2026-11-29T12:00:00.123456789Z")
     assertEquals(ujson.read(codecs.eventSerializer.serialize(requested))("source")("format").str, "ProgramTrace")
     val history = InteractionHistory[F](format, InteractionEvents(Set(AnswerChangedEvent[F](program, at, UpdateImportance.MAJOR), requested, generated)))
@@ -98,7 +98,7 @@ class AnnotationHistorySpec extends FunSuite {
       .addFeedback(record(Ended.Stopped, at.plusSeconds(2)))
       .addFeedback(record(Ended.Failed("late"), at.plusSeconds(3)))
       .addFeedbackRequest(source, program, at.plusSeconds(4))
-      .addFeedback(FeedbackRecord(source, ref(typed), outcomeOf(Ended.Stopped, ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.start), log = ProgramLog(log, 3))), at.plusSeconds(5)))
+      .addFeedback(FeedbackRecord(source, ref(typed), outcomeOf(Ended.Stopped, ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.start), log = ProgramLog(log))), at.plusSeconds(5)))
       .cleanedHistory()
     assertEquals(statuses(cleaned, program), Set[Ended](Ended.Completed))
     assertEquals(cleaned.recordedAnnotation(PyodideTraceFormat, program).map(_.ended), Some(Ended.Completed))
@@ -112,7 +112,7 @@ class AnnotationHistorySpec extends FunSuite {
       StructureDefinition(StructureType.Function, "main", Some(Vector("String[]"))))))
 
     def run(status: Ended, main: Option[StructurePath], seconds: Int) =
-      FeedbackRecord(source, ref(program), outcomeOf(status, ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.Startup(main)), log = ProgramLog(log, 0))), at.plusSeconds(seconds))
+      FeedbackRecord(source, ref(program), outcomeOf(status, ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.Startup(main)), log = ProgramLog(log))), at.plusSeconds(seconds))
 
     def runs(history: InteractionHistory[F]) = history.sourcedEvents.collect {
       case event: FeedbackEndedEvent[F] => event.record.ended -> event.record.outcome.arrived.collect { case run: ProgramRunRecord => run }.flatMap(_.main)
@@ -128,21 +128,20 @@ class AnnotationHistorySpec extends FunSuite {
       Ended.Completed -> main("Second")), "another main's stopped run stays")
     assertEquals(cleaned.recordedAnnotation(PyodideTraceFormat, program).map(_.value.main), Some(main("Second")))
     assertEquals(cleaned.annotationForState(PyodideTraceFormat, program, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(main("Second"))))), FeedbackState.Ended(FeedbackOutcome.Completed(
-      ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.Startup(main("Second"))), log = ProgramLog(log, 0))), at.plusSeconds(2)))
+      ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.Startup(main("Second"))), log = ProgramLog(log))), at.plusSeconds(2)))
     val completedFirst = cleaned.addFeedback(run(Ended.Completed, main("First"), 3)).cleanedHistory()
     assertEquals(runs(completedFirst), Set[(Ended, Option[StructurePath])](Ended.Completed -> main("First"),
       Ended.Completed -> main("Second")), "First's completed run supersedes its stop")
   }
 
-  test("a console run keeps its latest entries and counts the omitted ones; parts append") {
-    val many = (1 to ProgramLog.maxEntries + 7).map(i => ProgramLogEvent(at, ProgramLogKind.Output, s"$i\n"))
+  test("a console run keeps every entry; parts append") {
+    val many = (1 to 2007).map(i => ProgramLogEvent(at, ProgramLogKind.Output, s"$i\n"))
     // Parts name the main method their run started at; the run keeps it.
     val main = StructurePath.moduleCode / StructureDefinition(StructureType.Function, "main")
     val request = ProgramRunRequest(ProgramEntry.Startup(Some(main)))
     val trace = ProgramRunRecord.of(request, many)
-    assertEquals(trace.log.entries.size, ProgramLog.maxEntries)
-    assertEquals(trace.log.omitted, 7)
-    assertEquals(trace.log.entries.head.message, "8\n")
+    assertEquals(trace.log.entries.size, 2007)
+    assertEquals(trace.log.entries.head.message, "1\n")
     val parts = PyodideTraceFormat.append(PyodideTraceFormat.append(ProgramRunRecord.empty(request), ProgramRunRecord.of(request, many.take(5))),
       ProgramRunRecord.of(request, many.drop(5)))
     assertEquals(parts, trace)

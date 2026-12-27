@@ -1,7 +1,7 @@
 package it.evadid.vm.execution.python
 
 import it.evadid.vm.conversion.ExecutionRecording
-import it.evadid.vm.execution.{ExecutionLimits, ProgramLog}
+import it.evadid.vm.execution.ExecutionLimits
 
 /** The Python runtime every Pyodide run of a program uses, a console's ([[PythonConsoleProgram]]) as a unit test's
   * ([[it.evadid.vm.execution.unittest.ProgrammingTestRunner]]): the module `_eva_runtime` ([[bound]]) with
@@ -15,11 +15,14 @@ import it.evadid.vm.execution.{ExecutionLimits, ProgramLog}
   *    ([[programFile]]) and its tests ([[testsFile]]) against the budget, records each line as a step up to `steps`
   *    and tells the run's `watchers` of the calls and returns of the program's code; any other run (a console's)
   *    traces only calls, which costs next to nothing, so it counts no lines: its time limit stops it instead;
-  *  - `Budget(steps, output, commands)`, the counts a run may spend ([[ExecutionLimits]]: executed lines, characters
-  *    written, recorded calls); spending past one raises `LimitExceeded`, which also ends a run that catches it;
-  *  - the reports: `Streamed(console)` passes the run's entries to the worker's console module as they happen
-  *    ([[PythonConsoleProgram.traceModule]]), `Printed()` prints the recorded calls instead, `Collected()` keeps the
-  *    last [[ProgramLog.maxEntries]] entries for the run's record ([[collectedEntries]]);
+  *  - `Budget(steps, output, commands, calls)`, the counts a run may spend ([[ExecutionLimits]]: executed lines,
+  *    characters written, recorded module calls, traced calls of the program's own functions); spending past one raises
+  *    `LimitExceeded`, which also ends a run that catches it;
+  *  - the reports: `Streamed(console, calls)` passes the run's entries to the worker's console module as they happen
+  *    ([[PythonConsoleProgram.traceModule]]), with the calls of the program's own functions when `calls`
+  *    ([[it.evadid.vm.execution.ProgramRunRequest.recordCalls]]); `Printed()` prints the recorded calls instead;
+  *    `Collected()` keeps every entry for the run's record ([[collectedEntries]]) but no calls of the program's own
+  *    functions, so that a test's run is bounded by its limits alone;
   *  - `outcome(run, error)`, how a run ended: `{"outcome": "Completed"}`, `{"outcome": "LimitExceeded"}` (a budget,
   *    the recorded steps, memory or the recursion depth ran out) or `{"outcome": "Failed", "error": traceback}`.
   */
@@ -33,15 +36,14 @@ object PythonRuntime {
   /** The file name the execution Python's prelude runs as. */
   val preludeFile = "<eva-prelude>"
 
-  /** The kinds of a `Collected` report's entries: `["Output", text]`, `["Error", text]`, `["Call", owner, text]` and
-    * `["Module", json]` ([[PythonModuleStubs.Recorded]]); a report holds them as `{"entries": [...], "omitted": n}`.
+  /** The kinds of a `Collected` report's entries: `["Output", text]`, `["Error", text]` and `["Module", json]` ([[PythonModuleStubs.Recorded]]); a report holds them as `{"entries": [...]}`.
     */
-  val collectedEntries: Seq[String] = Seq("Output", "Error", "Call", "Module")
+  val collectedEntries: Seq[String] = Seq("Output", "Error", "Module")
 
   /** Python statements that bind `name` to the runtime module, each line indented by `indent`. */
   def bound(name: String, indent: String = ""): String = {
     val names = ujson.Obj("PROGRAM" -> programFile, "TESTS" -> testsFile, "PRELUDE" -> preludeFile,
-      "RECORD" -> ExecutionRecording.record, "MAX_ENTRIES" -> ProgramLog.maxEntries, "MAX_ITEMS" -> ProgramStep.maxItems,
+      "RECORD" -> ExecutionRecording.record, "MAX_ITEMS" -> ProgramStep.maxItems,
       "MAX_ITEM_DEPTH" -> ProgramStep.maxItemDepth, "MAX_VALUE_LENGTH" -> ProgramStep.maxValueLength)
     s"""$name = __import__("types").ModuleType("_eva_runtime")
        |$name.__dict__.update(${names.render()})
@@ -49,17 +51,16 @@ object PythonRuntime {
       .linesIterator.map(indent + _).mkString("\n")
   }
 
-  /** The Python call whose JSON a budget of `limits` is: `Budget(steps, output, commands)`. */
+  /** The Python call whose JSON a budget of `limits` is: `Budget(steps, output, commands, calls)`. */
   def budget(runtime: String, limits: ExecutionLimits, runs: Int = 1): String =
-    s"$runtime.Budget(${limits.maxSteps * runs}, ${limits.maxOutput * runs}, ${limits.maxCommands})"
+    s"$runtime.Budget(${limits.maxSteps * runs}, ${limits.maxOutput * runs}, ${limits.maxCommands}, ${limits.maxCalls})"
 
   /** The runtime's Python; [[bound]] defines the names it reads: the file names `PROGRAM`, `TESTS` and `PRELUDE`, the
-    * name of the recording function `RECORD` and the bounds `MAX_ENTRIES`, `MAX_ITEMS`, `MAX_ITEM_DEPTH` and
+    * name of the recording function `RECORD` and the bounds `MAX_ITEMS`, `MAX_ITEM_DEPTH` and
     * `MAX_VALUE_LENGTH`.
     */
   private val source: String =
     """import builtins
-import collections
 import json
 import math
 import sys
@@ -72,8 +73,8 @@ class LimitExceeded(BaseException):
 
 
 class Budget:
-    def __init__(self, steps, output, commands):
-        self.left = [steps, output, commands]
+    def __init__(self, steps, output, commands, calls):
+        self.left = [steps, output, commands, calls]
 
     def exceeded(self):
         return any(left < 0 for left in self.left)
@@ -99,10 +100,9 @@ def recorded(name, args):
 
 
 class Streamed:
-    calls = True
-
-    def __init__(self, console):
+    def __init__(self, console, calls):
         self.console = console
+        self.calls = calls
 
     def output(self, kind, text, stream):
         stream.write(text)
@@ -136,24 +136,22 @@ class Printed:
 
 
 class Collected:
-    calls = True
+    calls = False
 
     def __init__(self):
         self.clear()
 
     def clear(self):
-        self.entries = collections.deque(maxlen=MAX_ENTRIES)
-        self.count = 0
+        self.entries = []
 
     def add(self, entry):
         self.entries.append(entry)
-        self.count += 1
 
     def output(self, kind, text, stream):
         self.add([kind, text])
 
     def call(self, owner, text):
-        self.add(["Call", owner, text])
+        pass
 
     def module(self, name, args, kwargs):
         self.add(["Module", recorded(name, args)])
@@ -162,7 +160,7 @@ class Collected:
         pass
 
     def log(self):
-        return {"entries": list(self.entries), "omitted": self.count - len(self.entries)}
+        return {"entries": list(self.entries)}
 
 
 class Output:
@@ -311,6 +309,7 @@ class Run:
             owner = local["cls"].__name__
             parameters = parameters[1:]
         arguments = ", ".join(shown(local[parameter]) for parameter in parameters if parameter in local)
+        self.budget.spend(3, 1)
         self.flush()
         if name == "__init__" and owner:
             self.report.call("", owner + "(" + arguments + ")")

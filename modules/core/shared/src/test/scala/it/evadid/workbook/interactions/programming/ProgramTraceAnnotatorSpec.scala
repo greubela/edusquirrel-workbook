@@ -64,12 +64,13 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     val java = ProgrammingState.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); Turtle.forward(10); } }", Java)
     val main = Some(mainOf("Main"))
     annotator.annotate(java, AnnotationRequest.OfAnswer, isolated.execution, part => parts.update(_ :+ part)).result.map { trace =>
-      val request = ProgramRunRequest(ProgramEntry.Startup(main))
-      assertEquals(trace, ProgramRunRecord.of(request, log), "the run records the main method it started at")
+      val request = ProgramRunRequest(ProgramEntry.Startup(main), recordCalls = true)
+      assertEquals(trace, ProgramRunRecord.of(request, log), "the run records the main method it started at, tracing the program's calls")
       assertEquals(parts.now(), Vector(ProgramRunRecord.of(request, log.take(1), ExecutionOutcome.Cancelled),
         ProgramRunRecord.of(request, log.drop(1), ExecutionOutcome.Cancelled)), "parts of a running run have not ended")
       val job = isolated.requests.now().head
       assertEquals(job.turtleCalls, PythonTurtleCalls.Traced)
+      assert(job.recordCalls, "Run traces the program's calls for the console")
       assertEquals(job.code, ProgramAnalysis.of(java).python.toOption.get, "the Python form of the shared BeExpression")
       assertEquals(isolated.closed.now(), 1)
     }

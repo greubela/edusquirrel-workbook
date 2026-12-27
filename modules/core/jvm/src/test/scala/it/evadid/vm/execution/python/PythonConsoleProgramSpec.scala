@@ -20,9 +20,10 @@ class PythonConsoleProgramSpec extends FunSuite {
   /** The run's log as lines, `out`, `call` and `module` (a module call as the log shows it), then how it ended
     * where it did not complete.
     */
-  private def run(module: ExecutionModule, limits: ExecutionLimits = ExecutionLimits()): Seq[String] = {
+  private def run(module: ExecutionModule, limits: ExecutionLimits = ExecutionLimits(), recordCalls: Boolean = true): Seq[String] = {
     assume(CPythonRuntime.available, "python3 is not installed")
-    val result = CPythonRuntime.run(RunPythonRequest(module.source, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced, limits = limits))
+    val result = CPythonRuntime.run(RunPythonRequest(module.source, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced, limits = limits,
+      recordCalls = recordCalls))
     val lines = result.log.map(event => event.entry match {
       case ProgramLogEntry.Module(ModuleCommand.Turtle(_)) => "module " + event.message
       case ProgramLogEntry.Call(text) => "call " + text
@@ -128,5 +129,16 @@ class PythonConsoleProgramSpec extends FunSuite {
     assertEquals(run(module, ExecutionLimits(maxSteps = 10)).last, "module Turtle -> forward(1)", "lines are not counted")
     val printing = ProgrammingStateConverter.executionModule("print('x' * 50)\n").orThrow
     assertEquals(run(printing, ExecutionLimits(maxOutput = 20)), Seq("LimitExceeded"))
+  }
+
+  test("only a run that records calls logs them, and it stops after its limit of calls; the log is never shortened") {
+    val recursive = ProgrammingStateConverter.executionModule("def f(n):\n    return n if n < 2 else f(n - 1) + f(n - 2)\nprint(f(15))\n").orThrow
+    assertEquals(run(recursive, recordCalls = false), Seq("out 610", "out \\n"), "without recordCalls a deep recursion runs to its end, untraced")
+    assertEquals(run(recursive, ExecutionLimits(maxCalls = 100)).last, "LimitExceeded")
+    assertEquals(run(recursive, ExecutionLimits(maxCalls = 100)).count(_.startsWith("call ")), 100)
+    val printing = ProgrammingStateConverter.executionModule("for i in range(3000):\n    print(i)\n").orThrow
+    val lines = run(printing)
+    assertEquals(lines.size, 6000, "each number and its line break, none dropped")
+    assertEquals(lines.take(2), Seq("out 0", "out \\n"))
   }
 }

@@ -13,7 +13,9 @@ import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStra
   * answers ([[AnnotationFormat.answers]]).
   */
 enum AnnotationRequest {
-  /** The annotation of the answer as it is: a program runs from its own start, its first main method. */
+  /** The annotation of the answer as it is: a program runs from its own start, its first main method, as the console
+    * shows it, with the calls of the program's own functions ([[ProgramRunRequest.recordCalls]]).
+    */
   case OfAnswer
   /** A run of the program as `run` asks ([[it.evadid.vm.execution.ProgramRunRequest]]): from a main method (a green
     * flag), or a call that graders judge. The format is the engine that runs it.
@@ -31,7 +33,7 @@ object AnnotationRequest {
     * program-run format reads its request from.
     */
   def programRun(state: ProgrammingState, request: AnnotationRequest): Option[ProgramRunRequest] = (request match {
-    case OfAnswer => Some(ProgramRunRequest())
+    case OfAnswer => Some(ProgramRunRequest(recordCalls = true))
     case Run(run) => Some(run)
     case _ => None
   }).map(_.resolved(state))

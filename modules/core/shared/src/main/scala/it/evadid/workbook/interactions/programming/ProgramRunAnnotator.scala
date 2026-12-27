@@ -26,7 +26,7 @@ final case class ProgramRunAnnotator(override val runningBehavior: FeedbackRunni
   val format: AnnotationFormat[ProgrammingState, ProgramRunRecord] = ProgramRunFormat
 
   def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
-      partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = AnnotationRequest.programRun(state, request) match {
+      partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = ProgramRunFormat.run(state, request) match {
     case None => FeedbackRun(Future.failed(SerializedException("A static program run needs its request")), () => ())
     // The startup run is the one the analysis holds, so it runs once.
     case Some(run) if run == ProgramRunRequest().resolved(state) => FeedbackRun(execution.analysis(state).map(_.run)(using execution.futureExecutionContext), () => ())
