@@ -6,7 +6,7 @@ import it.evadid.vm.worker.WorkerCommands.ConversionAnalysisRequest
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.download.{ProjectDownloadButton, ProjectImportDialog}
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
-import it.evadid.homepage.control.analysis.ProgramAnalyzer.Status
+import it.evadid.core.datastructures.state.Loadable
 import it.evadid.vm.state.ProgrammingState
 
 /** What Eva does with the answer as a whole, at the start of its footer, below the editor: its
@@ -40,7 +40,7 @@ object EvaProjectControls {
     def availability(language: ProgrammingLanguage): Signal[Availability] =
       analysis.combineWith(answer.signal.map(_.associatedLanguages).distinct, environment.labels.conversion).map { (found, current, texts) =>
         EvaConversionController.targetOf(language, found, current) match {
-          case Status.Pending => Availability.Available
+          case Loadable.Pending => Availability.Available
           case target => texts.availability(target)
         }
       }.distinct

@@ -1,11 +1,8 @@
 package it.evadid.core.datastructures.state
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.state.async.AsyncDataState.*
-import it.evadid.core.datastructures.state.async.{AsyncData, AsyncDataState}
 import it.evadid.core.datastructures.state.observable.{ObservableValue, ObservableValueImpl}
 
-import scala.concurrent.{ExecutionContext, Future}
 import com.raquo.airstream.state.{LazyDerivedVar, LazyStrictSignal}
 import scala.util.{Failure, Success, Try}
 
@@ -74,20 +71,6 @@ object StateHelper {
       underlying.foreach(next => res.onNewValueArrived(Success.apply(next)))
       res
     }
-
-    def toAsync(using Owner): AsyncData[Nothing, T] = underlying.toObservableValue.toAsync
-
-    def mapAsync[O](func: T => Future[O])(using ExecutionContext, Owner): AsyncData[Nothing, O] = toAsync.mapAsync(func)
-
-  }
-
-
-  implicit class RichAsyncData[F, S](underlying: AsyncData[F, S]) {
-
-    /** Observes the data only while the signal has observers. */
-    def toStateSignal: Signal[AsyncDataState[?, S]] =
-      underlying.observeAllStates.toSignal(AsyncDataLoading[F, S]())
-
   }
 
   /** A Var backed by `state`: reads come from the state, writes go to it, and its signal observes the state only

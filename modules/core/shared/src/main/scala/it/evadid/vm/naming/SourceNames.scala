@@ -40,6 +40,37 @@ object SourceNames {
     ArduinoC -> Set("HIGH", "INPUT", "LOW", "OUTPUT", "PI", "Serial", "String", "abs", "analogRead", "analogWrite", "delay",
       "digitalRead", "digitalWrite", "max", "millis", "min", "pinMode", "random", "sqrt"))
 
+  /** Whether `char` can start a name: a letter (also `ä`, `ß`) or `_`. One rule for every language, for the names
+    * editors create and the names readers find in a text: Python and Java read such letters, and a name that only one
+    * language could spell (Java's `$`) could not be converted.
+    */
+  def nameStart(char: Char): Boolean = char.isLetter || char == '_'
+
+  /** Whether `char` can continue a name: a letter, a digit or `_`. */
+  def namePart(char: Char): Boolean = char.isLetterOrDigit || char == '_'
+
+  /** Whether `text` is a name by [[nameStart]] and [[namePart]], reserved or not. */
+  def isName(text: String): Boolean = text.headOption.exists(nameStart) && text.forall(namePart)
+
+  /** Whether a program written in `language` can name something `name` as typed: a name not reserved there. Editors
+    * of a language's text check this; the block editor checks only [[isName]], as the writers keep reserved words apart.
+    */
+  def validName(name: String, language: ProgrammingLanguage): Boolean =
+    isName(name) && !reservedWords.get(language).exists(_.contains(name))
+
+  /** Where the names in `text` stand, in order, as start and end: each run of [[namePart]] that starts with
+    * [[nameStart]] (`a1 + 2b` → `a1`).
+    */
+  def nameSpans(text: String): Iterator[(Int, Int)] =
+    text.indices.iterator.filter(index => nameStart(text(index)) && (index == 0 || !namePart(text(index - 1))))
+      .map(start => start -> (text.indexWhere(char => !namePart(char), start) match {
+        case -1 => text.length
+        case end => end
+      }))
+
+  /** The names in `text`, in order ([[nameSpans]]). */
+  def namesIn(text: String): Iterator[String] = nameSpans(text).map((start, end) => text.substring(start, end))
+
   /** Why `name` is kept apart in `language`, if it is. */
   def keptApart(name: String, language: ProgrammingLanguage): Option[KeptApart] =
     if reservedWords.get(language).exists(_.contains(name)) then Some(KeptApart.Keyword)

@@ -140,7 +140,7 @@ private[conversion] object ProjectLayout {
   private def failed(message: MessageText): StepResult.Failed = StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, message))
 
   private def unwritable(kind: SourceKind): Diagnostic =
-    Diagnostic.failure(DiagnosticKind.Notice, Messages("NoWriter", Messages.code(kind.persistedName)))
+    Diagnostic.failure(DiagnosticKind.Notice, Messages("NoWriter", Messages.code(upickle.default.writeJs(kind).str)))
 
   /** Kinds whose text keeps the program's dependencies: Snap's project in its scene header
     * ([[it.evadid.vm.conversion.snapcode.SnapMetaHeader]]), Eva's state in its JSON.
@@ -166,7 +166,7 @@ private[conversion] object ProjectLayout {
   private def archive(layout: ArchiveLayout, written: Written): StepResult[RawProgram] = {
     val kinds = written.byKind.keys.toVector
     if kinds.exists(!writer(_).splittable) then
-      if kinds.size > 1 then failed(Messages("WholeProgramKinds", Messages.code(kinds.filterNot(writer(_).splittable).map(_.persistedName).mkString(", "))))
+      if kinds.size > 1 then failed(Messages("WholeProgramKinds", Messages.code(kinds.filterNot(writer(_).splittable).map(upickle.default.writeJs(_).str).mkString(", "))))
       else {
         val output = written.byKind(layout.globalCode.kind)
         val stem = output.globalCode.fold("main")(_.fileStem)
@@ -175,7 +175,7 @@ private[conversion] object ProjectLayout {
       }
     else {
       val classNames = written.byKind.values.map(_.classNames.toSet).toSet
-      if classNames.size > 1 then failed(Messages("WritersDiffer", Messages.code(kinds.map(_.persistedName).mkString(", "))))
+      if classNames.size > 1 then failed(Messages("WritersDiffer", Messages.code(kinds.map(upickle.default.writeJs(_).str).mkString(", "))))
       else {
         val reference = written.byKind(layout.classes.kind)
         val unknown = layout.classOverrides.keySet -- reference.classNames

@@ -99,7 +99,8 @@ histories store only indices, so the content they show changes no answer format.
 
 An interaction attaches independent `WorkbookInteractionGrader[T, GA]` checks and
 at most one `WorkbookInteractionScaffolder[T, GA, SA]`, which reads the recorded latest
-answer and gradings as `ScaffoldingEvidence`. Results belong to the exact answer assessed,
+answer and gradings as `ScaffoldingEvidence`. Results belong to the exact answer assessed
+([feedback on an answer](interaction-formats-and-histories.md#feedback-on-an-answer)),
 with localized feedback and optional typed additional data. Add automated
 feedback only where the task has a defensible grading contract.
 
@@ -211,9 +212,10 @@ feedback” section.
   ([language maps and styles](../../README.md#language-maps-and-styles)); controls follow language signals.
 - Keep native dependency readiness and typed handles in core JS's
   `it.evadid.facades`. Optional preloading must not block the initial page render.
-- Register the element factory and `HtmlRenderFactory` renderer. Add grader codecs
+- Register the element type in `WorkbookElementFactory.registry` and its renderer in `HtmlRenderFactory`
+  (`HtmlRenderFactorySpec` checks every registered type has one), with a sample in `WorkbookElementSamples`. Add grader codecs
   to the formats that allow them in `InteractionFormat`; element-definition codecs
-  read graders through the given `ReadWriter[WorkbookInteractionGrader[T, A]]` (its `knownCodecs`).
+  read graders through the given `ReadWriter[WorkbookInteractionGrader[T, A]]` (its `registry`).
 - Test shared behavior/codecs on JVM and Scala.js, and browser workflows involving
   persistence, language changes and editor lifetimes.
 

@@ -17,16 +17,27 @@ dependency; several exercises can share one.
 
 ## Current wire format
 
-Persisted names are fixed literals, never class names, so code can be renamed without touching saved data:
+Persisted names are fixed literals, never class names, so code can be renamed without touching saved data. Where the
+name lives depends on the kind:
+
+- Enum cases and sealed singletons are saved with `derives ReadWriter` and an `@upickle.implicits.key` literal on each
+  case. The language gives them their closed set and exact reading; nothing is listed by hand.
+- A `PersistedNames` registry (`core/util/io/serializer`) is used only where that is not enough: a name is looked up
+  outside a codec (formats by route or table column, element types in `ElementRef`), or the values are not singletons
+  of a sealed type (graders' codecs, atomic data types, libraries). Its values are `Persisted` with a `persistedName`;
+  it checks the names are distinct, looks them up and gives the string codec. Sealed kinds take its values from the
+  compiler (`PersistedNames.ofSealed`).
 
 | Saved value | Name source |
 | --- | --- |
-| Format | `Typed(name, …)`, resolved by the finite `knownFormats` registry |
+| Format | `Typed(persistedName, …)`, in `InteractionFormat.registry` (likewise `AnnotationFormat.registry`) |
 | Event | `@key` on each event case class (`$type`) |
-| Grader | its companion's `codec` (`serializedType`), for workbook definitions |
+| Grader | its companion's `codec` (`$type`), listed in `WorkbookInteractionGrader.registry` |
 | Feedback reference | `GraderReference(<key>)` and `StateReference(<fingerprint>)` |
-| Workbook element type, `ElementRef(<type>/<id>)` | the literal key in `WorkbookElementFactory`'s registry |
-| Other sealed cases (`$type`) and enum values | `@upickle.implicits.key`; hand-written codecs (`BeExpression`, `BeDataType`, `AppLanguage`, `ReorderType`) name theirs explicitly |
+| Workbook element type, `ElementRef(<type>/<id>)` | its `ElementType` in `WorkbookElementFactory.registry` (`$type`) |
+| Enum cases and sealed singletons (`SourceKind`, `PipelineLayer`, `MailFolder`, `AppLanguage`, …) | `@upickle.implicits.key` on each case, written as that string |
+| Other sealed cases (`$type`) | `@upickle.implicits.key` on each case class |
+| Atomic data type, library (`KnownDependencies`) | their `PersistedNames` registry; `BeExpression` and the rest of `BeDataType` have hand-written codecs |
 
 Unknown names are rejected (no dynamic class loading or element-ID lookup). Pinned by
 [PersistedNamesSpec](../../modules/core/shared/src/test/scala/it/evadid/workbook/serialization/PersistedNamesSpec.scala),
@@ -57,8 +68,8 @@ charge reports it (`logExceptionWarn`: the connection's `SyncLogger` or `restore
 restored or read history per key (`InteractionEntry.validate` rejects answers the exercise does not accept), a read
 event that cannot be read ([reading histories](history-storage-and-synchronization.md#reading-histories)), is
 incomplete or whose ID names other content, one key of a write (a stored record conflicting with the sent
-events is kept and nothing counts as stored), a destination's flush, a grader's result (its `TestError`), an annotation
-part or result (`Failed`) and a reaction to a change.
+events is kept and nothing counts as stored), a destination's flush, a grader's, scaffolder's or annotator's result (`Failed`), an annotation
+part and a reaction to a change.
 
 `InteractionEvents` is the one guard of events: it holds only complete ones (`InteractionEvents.missingField`: no
 `null`/`undefined` in the event, its fields or its answer or record), so the decoder discards an incomplete event's
@@ -70,8 +81,8 @@ with its default and a warning, so the rest of the page renders
 
 ## Event contract
 
-`InteractionHistory[F]` stores one `InteractionEvents[F]` set of answer changes, grading and scaffolding
-starts/completions and annotation requests/results (`FeedbackRequestedEvent`, `FeedbackEndedEvent`). State and feedback views are derived projections, not separate
+`InteractionHistory[F]` stores one `InteractionEvents[F]` set of answer changes and the requests and results of
+gradings, hints and annotations (`FeedbackRequestedEvent`, `FeedbackEndedEvent`). State and feedback views are derived projections, not separate
 stores.
 
 - Every event has a client-generated [`EventId`](../../modules/core/shared/src/main/scala/it/evadid/workbook/history/events/EventId.scala)
@@ -83,11 +94,13 @@ stores.
 - Instants are written only as `DefaultSerializer.instantText`
   ([timestamp representation](history-storage-and-synchronization.md#timestamp-representation)); display converts with
   `InfoUtil.localDateTime`, whose `LocalZone` takes the browser's offset, so no zone database is bundled.
-- Saved error statuses (`TestError`, `ScaffoldingError`) keep only the messages of the error and its causes.
+- Failed gradings, hints and annotations keep a `FeedbackFailure`: a cause and only the messages of the error and its
+  causes, never a stack trace ([Gradings](#gradings)).
 - Feedback never copies its grader or answer: it refers to the grader by content key (hash of persisted type and
   parameters) and to the answer by its [fingerprint](state-and-serialization.md#fingerprints-and-canonical-codecs).
-  Readers pass the current graders and the answer (`gradingForState`, `completedScaffolding`), so results of removed
-  graders are not shown. A newer grading start is a retry in progress; completion wins a timestamp tie.
+  Readers pass the current graders and the answer (`gradingForState`, `hintForState`), so results of removed
+  graders are not shown. A newer request is a retry in progress; a completed result beats failures and stops of the
+  same answer, otherwise the later result wins (`FeedbackOutcome.preferred`).
 - Requests and completions default to `MAJOR`, so a history keeps what was asked even without a result; codecs omit
   fields at their default.
 - `cleanedHistory()` is the one cleanup: it drops DEFAULT answers once another exists, TEMPORARY answers once a later
@@ -99,6 +112,47 @@ stores.
   fingerprint and is not computed again. [`AnswerNavigation`](../../modules/core/shared/src/main/scala/it/evadid/workbook/history/AnswerNavigation.scala)
   derives the history buttons (reset, back, forward, latest) over the written MINOR/MAJOR answers; restorations are no
   steps, and an uncommitted draft being left is first recorded as MINOR (`InteractionController.navigate`).
+
+## Feedback on an answer
+
+Gradings, hints and annotations are feedback on one answer and share one model, one saved format and one request
+path; the kinds differ only in their source and value ([Gradings](#gradings), [Hints](#hints), [Annotations](#annotations)).
+
+- [`Feedback.scala`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/feedback/Feedback.scala):
+  a `FeedbackSource` (`Grading(grader)`, `Hint(entity)`, `Annotation(format)`) names what gives the feedback, a
+  `FeedbackRecord` holds its source, the answer's reference, a `FeedbackOutcome` and the time.
+  `Completed(value)` means the producer delivered its result (a program that raised an error included: that is part
+  of the run); `Stopped(partial)` and `Failed(failure, partial)` mean it gave none, keeping the parts so far.
+  `FeedbackState` is what is known about it: `NotRequested`, `Requested`, `Running(partial)`, `Ended(outcome)`.
+- A [`FeedbackFailure`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/feedback/FeedbackFailure.scala)
+  is a typed [`FailureCause`](../../modules/core/shared/src/main/scala/it/evadid/core/util/error/FailureCause.scala)
+  (`Unreachable`, `TimedOut`, `Unreadable`, `Unavailable`, `Internal`; the page shows it by its language-map entry
+  `FeedbackFailure-<cause>`, and `retryHelps` says whether running again may help) and a technical English detail.
+  Where an error arises, `SerializedException.failed` states its cause; it survives serialization between clients,
+  workers and the server, and an error without one is `Internal`. A cause rather than a translated text, because
+  failures often arise where no language map is loaded (the server, a worker).
+- Saved as two events for every kind, `FeedbackRequestedEvent(source, state, time)` and `FeedbackEndedEvent(record)`;
+  the source's `$type` (`grading`, `hint`, `annotation`) selects the value codec. Feedback events of other shapes
+  are not read (answers stay); one pair of events is what lets the kinds share their rules.
+- Each rule is implemented once and used by every kind. **Retry**: a request reuses a completed record of its
+  answer and source; a forced one generates again what has no completed record (`FeedbackOutcome.shouldRetry`).
+  **Merge**: of the records of one answer and source (and request), a completed one beats failed and stopped ones,
+  otherwise the later one wins, and the winner takes the translations it lacks from the others
+  (`FeedbackOutcome.preferred`, `FeedbackSource.completedWith`). **Cleanup**: `cleanedHistory` drops failed and stopped
+  records that a completed one supersedes. **Projection**: `InteractionHistory.recordedFeedback` and `feedbackState`
+  read an answer's feedback; each kind passes only its `FeedbackSelection`.
+- **One request path**: [`FeedbackControl`](../../modules/core/shared/src/main/scala/it/evadid/workbook/control/FeedbackControl.scala)
+  joins a running request for the same key (shared through `EvaDataCache`), reuses a recorded or session-computed
+  record (`reuseOrRun`), and otherwise runs the producer (`run`): it stops a running request the key does not tell
+  apart and the oldest beyond the producer's limit (`maxConcurrentRuns`), records the request, buffers parts in
+  [`StreamedResults`](../../modules/core/shared/src/main/scala/it/evadid/workbook/control/StreamedResults.scala)
+  (parts never enter the history), and records the end once: completed, failed or stopped. Graders, scaffolders and
+  annotators keep their own interfaces, since their evidence differs; each is adapted to one
+  [`FeedbackRun`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/feedback/FeedbackRun.scala)
+  (result, cancel, parts). A producer that gives no result fails its future; a missing or malformed result is
+  reported and recorded as failed. Only annotators send parts and can be stopped.
+- Results of an earlier answer are recorded for that answer while the history holds it; results of a previous session
+  record nothing into the new one.
 
 ## Annotations
 
@@ -113,26 +167,11 @@ An annotation describes an answer rather than judging it (e.g. a program run's c
   per format (`annotators`): its own `annotationElements` and those its graders read (`WorkbookInteractionGrader.annotators`). Like a grader it has a `FeedbackRunningBehavior`: the controller annotates a
   changed answer (or changed importance) when allowed, reusing a recorded or running annotation; `maxConcurrentRuns`
   stops the oldest run (recorded as stopped).
-- Annotations use the common feedback model of
-  [`Feedback.scala`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/feedback/Feedback.scala)
-  ([design](../project/answer-feedback/answer-feedback.md)): a `FeedbackSource` (`Annotation(format)`) names what gives
-  the feedback, a `FeedbackRecord` holds its source, the answer's reference, a `FeedbackOutcome` and the time.
-  `Completed(value)` means the producer delivered its result (a program that raised an error included: that is part
-  of the run); `Stopped(partial)` and `Failed(failure, partial)` mean it gave none, keeping the parts so far. A
-  [`FeedbackFailure`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/feedback/FeedbackFailure.scala)
-  is a typed [`FailureCause`](../../modules/core/shared/src/main/scala/it/evadid/core/util/error/FailureCause.scala)
-  (`Unreachable`, `TimedOut`, `Unreadable`, `Unavailable`, `Internal`; the page shows it by its language-map entry
-  `FeedbackFailure-<cause>`, and `retryHelps` says whether running again may help) and a technical English detail.
-  Where an error arises, `SerializedException.failed` states its cause; it survives serialization between clients,
-  workers and the server, and an error without one is `Internal`.
-- `FeedbackControl.getOrCalculateAnnotation(format, force, request)` joins a running request or reuses the record
-  unless forced, records a `FeedbackRequestedEvent`, buffers parts in
-  [`StreamedResults`](../../modules/core/shared/src/main/scala/it/evadid/workbook/control/StreamedResults.scala) and
-  records a `FeedbackEndedEvent` with the `FeedbackRecord`. Parts never enter the history.
-  `getCurrentStateOfAnnotation` and `InteractionSignals.annotationSignal` give a `FeedbackState` (`NotRequested`,
-  `Requested`, `Running(partial)`, `Ended(outcome)`): the buffer while running in this session, otherwise the history;
-  `stopAnnotation` stops a run. Runs of an earlier answer are recorded for that answer; runs of a previous session
-  record nothing into the new one. The server stores these events in `annotation_event` with their `annotation_format`.
+- Annotations use the [common feedback model](#feedback-on-an-answer) with the source `Annotation(format)`; an
+  annotator starts a `FeedbackRun` and sends parts as they arrive. `FeedbackControl.getOrCalculateAnnotation(format,
+  force, request)` requests one; `getCurrentStateOfAnnotation` and `InteractionSignals.annotationSignal` give its
+  `FeedbackState`: the parts while it runs in this session, otherwise the history; `stopAnnotation` stops a run. The
+  server stores these events in `annotation_event` with their `annotation_format`.
 - An `AnnotationRequest` is `OfAnswer` (default, automatic runs), `Run(run: ProgramRunRequest)`, `RunTest(test)` or `SimulateFlow(strategy)`. Requests are not saved;
   `AnnotationFormat.answers` decides whether a record answers one (a program run records its resolved request, whose entry is `Startup(None)`
   only for programs without a main method: Python module code, Snap, blocks; a `ProgramTestRun` the key of its test), and
@@ -141,6 +180,40 @@ An annotation describes an answer rather than judging it (e.g. a program run's c
   unit-test runs of different tests, static runs of different configurations; `AnnotationFormat.canonical` makes requests
   for the same run one, e.g. Run and the startup run graders read). Graders read annotations through `GradingEvidence.annotations`. `cleanedHistory` drops stopped/failed records
   superseded by a completed one for the same request (`AnnotationFormat.sameRequest`).
+
+## Hints
+
+A hint helps with an answer without judging it. Hints use the [common feedback model](#feedback-on-an-answer).
+
+- A [`Hint`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/scaffolding/Hint.scala)`[SA]`
+  is the hint's text in the human languages, its author (`FeedbackEntity`: an LLM or the authored fallback) and the
+  scaffolder's data `SA` (e.g. the LLM conversation). Its source is `FeedbackSource.Hint(entity)`, the entity of the
+  interaction's `WorkbookInteractionScaffolder`, so a hint written by the fallback still answers the LLM scaffolder's
+  request. A completed hint takes the translations of another completed hint for the same answer (`completedWith`).
+- `FeedbackControl.getOrCalculateScaffolding` requests the hint of the current answer (`retryErrors` forces failed
+  ones again); a scaffolder that cannot give a hint fails its future with a stated cause (`Unavailable` when no
+  text in the needed language came back). `getCurrentStateOfScaffolding` and `InteractionHistory.hintForState` give
+  its `FeedbackState`; [`ScaffoldingReport`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/ScaffoldingReport.scala)
+  reads it for the views. The server stores hint events in `scaffolding_event`.
+
+## Gradings
+
+A grading judges an answer. Gradings use the [common feedback model](#feedback-on-an-answer).
+
+- An [`Assessment`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/grading/Assessment.scala)`[GA]`
+  is the grader's `Verdict` (`Correct`, `PartiallyCorrect`, `Incorrect`), the feedback it shows and the grader's data
+  `GA` (e.g. the LLM conversation or the test's call). A grader that cannot judge the answer gives no verdict: its
+  future fails (`gradeStateSafe`), and the grading ends `Failed` with a stated cause. The verdict is apart from the
+  lifecycle, so views and reports never match a verdict and a pending state together. Its source is
+  `FeedbackSource.Grading(grader)`, the grader's content key; a completed assessment takes the translations of another
+  completed one for the same answer (`completedWith`).
+- [`GradingResult`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/grading/GradingResult.scala)
+  is a grader's `FeedbackState` for one answer. `FeedbackControl.getOrCalculateGrading` requests a grading per grader
+  that `shouldRunGrader` allows; graders that read the history grade again on every such request. Requests share a
+  grader's running grading. `InteractionHistory.gradingForState`, `recordedGrading` and `recordedGradings` read them;
+  outside a session (a review) `resultFor` grades unrecorded and never fails. [`GradingSummary`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/GradingSummary.scala)
+  derives the overall `Status` (`NotRequested`, `Pending`, `Error`, `Assessed(verdict)`) the views, reports and
+  submissions show. The server stores grading events in `grading_event`.
 
 ## Verification
 

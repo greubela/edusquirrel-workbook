@@ -7,7 +7,7 @@ invalid drafts); they are not a second answer store. Layers: [interaction archit
 ## Rules for persisted data
 
 - **No legacy data.** When a saved schema changes, existing records are removed and only the current format is written and read: no migration readers, adapters for earlier formats, old field/tag aliases or backward-compatible payloads. The one exception is data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version, read by `GdpDeployedProgram` and `GdpDeployedData` only after the current reader fails and written again in the current format; add no such readers for other schemas ([details](#data-written-by-the-deployed_for_gdp_do_not_change-version)).
-- Persisted names (formats, element types, `$type` tags and enum values, grader types) are explicit literals, not class names. `PersistedHistorySnapshotSpec` and `PersistedRecordSnapshotSpec` pin the saved formats.
+- Persisted names (formats, element types, `$type` tags and enum values, grader types) are explicit literals, not class names. Enum cases and sealed singletons carry theirs in `@key` with `derives ReadWriter`; a `PersistedNames` registry only where a name is looked up outside a codec or the values are not sealed singletons ([where names live](interaction-formats-and-histories.md#current-wire-format)). `PersistedHistorySnapshotSpec` and `PersistedRecordSnapshotSpec` pin the saved formats.
 - Points in time are `Instant`s, written only as `DefaultSerializer.instantText` (nine-digit ISO 8601 UTC, also in
   database columns); convert to `LocalDateTime` only for display (`InfoUtil.localDateTime`) or zone-less boundaries
   such as ZIP entries. Shown and file-name forms come only from `InfoUtil` (`datetimeFormattedForHumans`,
@@ -103,8 +103,14 @@ in iteration order, so types holding one put a canonical codec beside their deri
 private given ReadWriter[Set[Int]] = DefaultSerializer.canonicalSet(readwriter[Int])
 ```
 
-Shared `AsyncData` mappings and recoveries run sequentially in source order, also across failures; a late result never
-overwrites a newer one, and the first-result future keeps its first finished state.
+A value that is loaded or computed asynchronously is a
+[`Loadable`](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/Loadable.scala) (`Pending`,
+`Ready`, `Failed` with a `SerializedException` that keeps its `FailureCause`), held in a `Var`/`Signal` or `State` like
+any other value; there is no separate container for asynchronous data.
+[`LoadableSignals`](../../modules/core/js/src/main/scala/it/evadid/core/datastructures/state/LoadableSignals.scala)
+builds it from a future (`fromFuture`), follows the latest of changing requests so that a superseded result is never
+shown (`latestOf`), and keeps the last ready view while the next is pending (`lastReady`). Feedback on answers has its
+own recorded lifecycle (`FeedbackState`); it shares only the failure cause.
 
 ## Answer state and sessions
 
@@ -160,7 +166,7 @@ never reach the new state. Resetting is described in [resetting answers](history
 Cleanup is part of the [event contract](interaction-formats-and-histories.md#event-contract); transmission is chosen by the
 [sync strategies](history-storage-and-synchronization.md#binding-and-event-flow).
 
-Grading and scaffolding run through `interactions.feedback(element)`. The history is the record of feedback: statuses
+Grading and hints run through `interactions.feedback(element)` ([Gradings](interaction-formats-and-histories.md#gradings)). The history is the record of feedback: statuses
 are read from it; starts and results are published into it while it holds their answer. A request joins a pending
 request for the same answer; otherwise it runs the graders without a completed result (and, when forced, those whose
 result asks for a retry). A start read from another device marks the answer pending without blocking local grading.
@@ -201,12 +207,14 @@ current format is written. Current codecs read the rest unchanged.
 | TurtleStitch uploads (`TurtleProjectFormat`, `{"programXml":…}` or `{}`) | A deployed answer of its XML (Snap, `TurtleStitchRecreateShapeInteractionLegacy.dependencies`) under the key of its JSON. |
 | Slideshow answers (`{"allPanels":…,"events":…}`, the navigation up to the answer) | The slide the answer showed (`GdpDeployedData.slideshowState`): the latest navigation's target, else the first slide. Each navigation wrote an answer, so the history keeps every slide shown. Feedback finds the answer by the key of its JSON as written. |
 | Runs (`AnnotationRequestedEvent`, `AnnotationGeneratedEvent`) | Not read: left out like any event of a withdrawn schema; a run is recorded again when the program runs. |
+| Hints (`ScaffoldingStartedEvent`, `ScaffoldingCompletedEvent`) | Not read: left out like any event of a withdrawn schema; a hint is requested again. |
+| Gradings (`GradingStartedEvent`, `GradingCompletedEvent`) | Not read: left out like any event of a withdrawn schema; the answer is graded again. |
 | Feedback | Refers to answers by that version's fingerprint (programs: printed text; others: key of their JSON as written, sets in that version's order). Programs' pseudo states carry it; other formats keep it as `AnswerChangedEvent.gdpDeployedReference` where it differs, resolved by `InteractionHistory.stateOf`. |
-| Message authors (chats, LLM feedback transcripts) | JSON text inside a string, read by `GdpDeployedData.chatParticipant`; written as an object. |
+| Message authors (chats) | JSON text inside a string, read by `GdpDeployedData.chatParticipant`; written as an object. |
 | Browser histories (IndexedDB store `variableHistoryStore`, one record per context) | Imported into the current event store when it opens, then that store is deleted (`LocalIndexedDbEventStore.importPrevious`); an unreadable record is dropped with a warning. |
 | Session files | The deployed workbook copy is ignored; the session continues in the current Monks workbook (`GdpDeployedData.session`, used by `UserSessionControl`). |
 
-Grading results stay but show only for graders whose reference is unchanged. Tests: `GdpDeployedDataSpec` (core) and
+Tests: `GdpDeployedDataSpec` (core) and
 `GdpDeployedSessionSpec` (client) read that version's references and samples in
 [`gdp-deployed`](../../modules/core/shared/src/test/resources/gdp-deployed) (the Monks session sample holds synthetic
 program histories and excerpts of an anonymised deployed session); `gdp-deployed-answer.browser.test.mjs` continues it

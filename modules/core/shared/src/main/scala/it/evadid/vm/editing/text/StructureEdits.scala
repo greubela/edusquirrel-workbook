@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.layer.{
   AttributeDeclaration, FunctionDeclaration, ParameterDeclaration, SourceSpan, StructureDefinition,
   StructurePath, StructureType
 }
-import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** The structure editor's edits of a Java or Python module (adding a function, constructor or attribute, changing an
@@ -47,7 +47,7 @@ object StructureEdits {
     val writer = StructureWriter.of(module.associatedLanguage)
     request match {
       case Request.AddFunction(owner, name, parameters, returnType, isStatic) =>
-        if !writer.validName(name.trim) then Left(Refusal.InvalidName)
+        if !SourceNames.validName(name.trim, writer.language) then Left(Refusal.InvalidName)
         else if writer.typesRequired && returnType.trim.isEmpty then Left(Refusal.MissingType)
         else ownerAt(module, owner, writer).flatMap(found =>
           found.added(writer.function(name.trim, parameters.trim, returnType.trim, isStatic, found.inModuleCode), StructureType.Function).map(found.written))
@@ -65,7 +65,7 @@ object StructureEdits {
         val path = owner / StructureDefinition(StructureType.Variable, name)
         val declaration = writer.attribute(attribute.copy(name = name, typeText = attribute.typeText.trim,
           initializer = attribute.initializer.trim), owner == StructurePath.moduleCode)
-        if !writer.validName(name) then Left(Refusal.InvalidName)
+        if !SourceNames.validName(name, writer.language) then Left(Refusal.InvalidName)
         else if writer.typesRequired && attribute.typeText.trim.isEmpty then Left(Refusal.MissingType)
         else ownerAt(module, owner, writer).flatMap { found =>
           if !previous.contains(path) && found.definitions.exists(_.path == path) then Left(Refusal.Exists)
@@ -98,7 +98,7 @@ object StructureEdits {
     val writer = StructureWriter.of(module.associatedLanguage)
     val key = BeEntityName.fromCodeString(name.trim)
     val source = writer.classSource(name.trim)
-    if !writer.validName(name.trim) then Left(Refusal.InvalidName)
+    if !SourceNames.validName(name.trim, writer.language) then Left(Refusal.InvalidName)
     else if module.definedClasses.keys.exists(ProgramOwners.sameName(_, key)) then Left(Refusal.Exists)
     else if !writer.readable(source) then Left(Refusal.Unreadable)
     else Right(source -> ProgramOwners.path(key))
@@ -190,8 +190,6 @@ object StructureEdits {
 /** The language-specific part of [[StructureEdits]]: names, declarations and where they go in an owner's text. */
 trait StructureWriter {
   def language: ProgrammingLanguage
-
-  def validName(name: String): Boolean
 
   /** Whether a function's return type and an attribute's type must be given. */
   def typesRequired: Boolean

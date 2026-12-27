@@ -1,6 +1,7 @@
 package it.evadid.vm.types
 
 import it.evadid.core.util.io.JsonText
+import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMap
@@ -28,8 +29,9 @@ object BeDataType {
 
   /** Atomic types are saved by their registered name, e.g. `"Int"`. */
   private given rwAtom: ReadWriter[BeDataTypeAtomic] = readwriter[String].bimap[BeDataTypeAtomic](
-    atomic => namedAtomicTypes.find(_._2 eq atomic).map(_._1).getOrElse(throw new IllegalArgumentException("Cannot serialize an unregistered atomic data type")),
-    name => namedAtomicTypes.find(_._1 == name).map(_._2).getOrElse(throw SerializedException(s"Unknown atomic data type $name")))
+    atomic => atomicTypes.all.find(_.dataType eq atomic).map(_.persistedName)
+      .getOrElse(throw new IllegalArgumentException("Cannot serialize an unregistered atomic data type")),
+    name => atomicTypes.read(name).dataType)
 
   // Atomic and singleton codecs write JSON strings. They cannot be merged by
   // macroRW, which requires case-class readers for every sealed-trait member.
@@ -250,12 +252,14 @@ object BeDataType {
   }*/
 
 
-  private lazy val namedAtomicTypes = List(
-    "String" -> String, "Numeric" -> Numeric, "Int" -> Int,
-    "Boolean" -> Boolean, "Date" -> Date, "Unit" -> Unit, "Error" -> Error
-  )
+  /** An atomic type saved under `persistedName`; atomic types are values, not singletons, so they are registered here. */
+  private final case class AtomicTypeName(persistedName: String, dataType: BeDataTypeAtomic) extends Persisted
 
-  lazy val allAtomic = namedAtomicTypes.map(_._2)
+  private lazy val atomicTypes: PersistedNames[AtomicTypeName] = PersistedNames(List(
+    AtomicTypeName("String", String), AtomicTypeName("Numeric", Numeric), AtomicTypeName("Int", Int),
+    AtomicTypeName("Boolean", Boolean), AtomicTypeName("Date", Date), AtomicTypeName("Unit", Unit), AtomicTypeName("Error", Error)))
+
+  lazy val allAtomic: Seq[BeDataTypeAtomic] = atomicTypes.all.map(_.dataType)
 
 
   case class BeDataTypeAtomic(

@@ -68,7 +68,7 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
   protected final def lockedContextRow[A](context: SyncContext, format: InteractionFormat, initial: Seq[String])
     (read: ResultSet => A): A = {
     val key = identity(context)
-    statements.update(contextTable.insertIfAbsent, (key ++ (format.name +: initial)) *)
+    statements.update(contextTable.insertIfAbsent, (key ++ (format.persistedName +: initial)) *)
     statements.query(contextTable.lockRow, key *)(read).head
   }
 

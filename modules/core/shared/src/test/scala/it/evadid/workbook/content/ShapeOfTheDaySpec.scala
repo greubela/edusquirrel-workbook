@@ -23,7 +23,9 @@ class ShapeOfTheDaySpec extends FunSuite {
 
   test("the page shows the asked day up to today, else today, and a day without exercise gives way to the first day") {
     val today = schedule.keys.drop(1).head
+
     def shown(requested: Option[String], on: LocalDate = today) = ShapeOfTheDay.dayShown(requested, on)
+
     assertEquals(shown(Some(first.toString)), Some(first))
     assertEquals(shown(None), Some(today))
     assertEquals(shown(Some(last.toString)), Some(today))

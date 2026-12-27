@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.German
 import it.evadid.core.datastructures.language.{AppLanguage, MessageText}
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.editor.code.eva.{EvaConversionTexts, EvaEditorLabels}
-import it.evadid.homepage.control.analysis.ProgramAnalyzer.Status
+import it.evadid.core.datastructures.state.Loadable
 import it.evadid.vm.conversion.{ConversionChange, ProgrammingStateConverter, Consequence}
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind, UnsupportedReason}
 import it.evadid.vm.conversion.project.ModuleIdPathBased
@@ -45,17 +45,17 @@ class EvaConversionTextsSpec extends FunSuite {
       Diagnostic.notice(MessageText.Untranslated(message)), path)
 
     val draw = StructurePath(Vector(StructureDefinition(StructureType.Class, "Main"), StructureDefinition(StructureType.Function, "draw", Some(Vector("int")))))
-    assertEquals(german.availability(Status.Pending), Availability.Pending("Wird geprüft …"))
-    assertEquals(german.availability(Status.Ready(Consequence.Unchanged)), Availability.Available)
-    assertEquals(german.availability(Status.Failed("no worker")), Availability.Available, "a switch then reports its own failure")
+    assertEquals(german.availability(Loadable.Pending), Availability.Pending("Wird geprüft …"))
+    assertEquals(german.availability(Loadable.Ready(Consequence.Unchanged)), Availability.Available)
+    assertEquals(german.availability(Loadable.unavailable("no worker")), Availability.Available, "a switch then reports its own failure")
     // Blocked: the errors, each at its line where it has one, in the one list format (docs/lookandfeel/messages.md#wording).
     val unreadable = Diagnostic.unreadable("x +;", Some(CodeLocation(ModuleIdPathBased("Main.java"), SourceSpan(30, 34, 4, 4))))
     val unplaced = Diagnostic.unsupported("", None, UnsupportedReason.Construct("hide"))
-    assertEquals(german.availability(Status.Ready(Consequence.Blocked(Vector(unreadable, unplaced)))), Availability.Disabled(
+    assertEquals(german.availability(Loadable.Ready(Consequence.Blocked(Vector(unreadable, unplaced)))), Availability.Disabled(
       "Nicht übertragbar:\n• Zeile 4: " + InteractionEditorTexts.messagesIn(German)(unreadable.message) +
         "\n• " + InteractionEditorTexts.messagesIn(German)(unplaced.message)))
     assertEquals(german.switchedTo("Python", 3), "Nach Python gewechselt – Änderungen: 3")
-    assertEquals(german.availability(Status.Ready(Consequence.Changes(Vector(change("A loop counts", Some(draw)),
+    assertEquals(german.availability(Loadable.Ready(Consequence.Changes(Vector(change("A loop counts", Some(draw)),
       change("A loop counts", Some(draw)), change("Main moves", Some(StructurePath.moduleCode)), change("Lost", None))))),
       Availability.Warned("Der Wechsel ändert:\n• Main.draw(int): A loop counts\n• Main moves\n• Lost"))
     assertEquals(german.running(Seq(change("x += 2 becomes x = x + 2", Some(draw)))),

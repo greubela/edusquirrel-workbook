@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.state.*
-import it.evadid.vm.state.ProgramFixtures.drawing
+import it.evadid.vm.state.ProgramFixtures.{drawing, javaMain}
 import it.evadid.workbook.abstractions.InteractionFormat
 import munit.FunSuite
 import scala.util.control.NonFatal
@@ -41,8 +41,6 @@ class IncompleteSourceConversionSpec extends FunSuite {
   private def text(state: ProgrammingState): String =
     if state.associatedLanguage == Python then state.toPythonCode else state.toJavaCode
 
-  private def java(body: String) = s"class Main {\n    public static void main(String[] args) {\n$body\n    }\n}\n"
-
   private val cases = Seq(
     Case("Python if without colon", ProgrammingState.fromRaw("forward(10)\nif x > 3\n    forward(5)\nright(90)\n", Python, KnownDependencies.libraries),
       "if x > 3", unparsable, 2, 1, "must end with ':'"),
@@ -59,9 +57,9 @@ class IncompleteSourceConversionSpec extends FunSuite {
       "turtle.Turtle()", unsupported, 2, 5, "Turtle objects"),
     Case("Python range bound changed in its loop", ProgrammingState.fromRaw("n = 3\nfor i in range(n):\n    n = n + 1\n    forward(10)\n", Python, KnownDependencies.libraries),
       "for i in range(", unsupported, 2, 1, "store the bound"),
-    Case("Java missing semicolon", ProgrammingState.fromRaw(java("        Turtle.forward(10)\n        Turtle.turnRight(90);"), Java, KnownDependencies.libraries),
+    Case("Java missing semicolon", javaMain("        Turtle.forward(10)\n        Turtle.turnRight(90);"),
       "Turtle.forward(10)", unparsable, 3, 9),
-    Case("Java half-typed expression", ProgrammingState.fromRaw(java("        double x = 3 + ;"), Java, KnownDependencies.libraries), "double x = 3 + ;", unparsable, 3, 9),
+    Case("Java half-typed expression", javaMain("        double x = 3 + ;"), "double x = 3 + ;", unparsable, 3, 9),
     Case("Java unfinished helper", ProgrammingStateTextBased.fromRaw(
       "class Main {\n    static void draw() {\n        Turtle.forward(\n    }\n    public static void main(String[] args) {\n        draw();\n    }\n}\n", Java, KnownDependencies.libraries),
       "Turtle.forward(", unparsable, 3, 9),
@@ -136,7 +134,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
 
   test("running a program stops at unfinished code instead of skipping it, in Python and Java") {
     val python = ProgrammingState.fromRaw("forward(10)\nright(90\nforward(5)\n", Python, KnownDependencies.libraries)
-    val javaState = ProgrammingState.fromRaw(java("        Turtle.forward(10);\n        Turtle.forward(5)"), Java, KnownDependencies.libraries)
+    val javaState = javaMain("        Turtle.forward(10);\n        Turtle.forward(5)")
     Seq(python, ProgrammingState.fromRaw("forward(10)\nimport os\nforward(5)\n", Python, KnownDependencies.libraries)).foreach { state =>
       val info = state.toBeExpression.turtleCommandExecutionInfo
       assertEquals(info.executedTurtleCommandsInOrder.flatMap(_.args), List(10.0), "commands before the problem are kept")

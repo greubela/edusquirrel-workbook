@@ -191,7 +191,7 @@ class JavaToExpressionSpec extends FunSuite {
     assert(!text.contains("class Main"), text)
     assertEquals(drawing(python.toOption.get).map(_.args.head), List(25.0, 41.0, 1.0))
     // Python assigns the fields that call functions at the start of main; Java read back keeps that form and its drawing.
-    assertEquals(ProgrammingStateConverter.convertToLanguage(python.toOption.get.toBeExpression, Java).toOption.map(_.toBeExpression.turtleCommandExecutionInfo.completedCommands),
-      ProgrammingStateConverter.convertToLanguage(state.toBeExpression, Java).toOption.map(_.toBeExpression.turtleCommandExecutionInfo.completedCommands))
+    assertEquals(ProgrammingStateConverter.convertToLanguage(python.toOption.get.toBeExpression, Java).toOption.map(drawing),
+      ProgrammingStateConverter.convertToLanguage(state.toBeExpression, Java).toOption.map(drawing))
   }
 }

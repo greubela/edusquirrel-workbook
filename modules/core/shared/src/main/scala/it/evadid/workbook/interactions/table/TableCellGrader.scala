@@ -9,7 +9,7 @@ import upickle.default.ReadWriter
 
 /** Checks one editable cell on request; `expected` lists the accepted spellings. */
 case class TableCellGrader(index: Int, expected: Seq[String]) extends WorkbookInteractionGrader[TableAnswer, Unit] derives ReadWriter {
-  def persistedType: String = TableCellGrader.codec.persistedType
+  def persistedName: String = TableCellGrader.codec.persistedName
 
   require(index >= 0 && expected.nonEmpty, "A table grader needs a cell and accepted answers")
   override val importance = GradingImportance.REQUIRED_TEST
@@ -18,7 +18,7 @@ case class TableCellGrader(index: Int, expected: Seq[String]) extends WorkbookIn
 
   override protected def handleGrading(state: TableAnswer, context: ExecutionContextInformation) = Future {
     require(state.values.indices.contains(index), "Stored table dimensions do not match the exercise")
-    GradingResult(this, state, if AcceptedAnswers.accepts(expected, state.values(index)) then GradingStatus.Correct else GradingStatus.Incorrect)
+    Assessment(if AcceptedAnswers.accepts(expected, state.values(index)) then Verdict.Correct else Verdict.Incorrect)
   }(using context.futureExecutionContext)
 }
 

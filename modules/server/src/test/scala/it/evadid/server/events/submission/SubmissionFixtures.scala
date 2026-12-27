@@ -9,7 +9,7 @@ import it.evadid.workbook.session.user.{User, UserConfig}
 import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.workbook.abstractions.InteractionFormat.{ChoiceInteractionFormat, TextInteractionFormat}
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{Assessment, GradingResult, Verdict}
 import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
@@ -34,8 +34,8 @@ object SubmissionFixtures {
   val essay: TextInteraction = TextInteraction(ElementId("essay"))
   val quiz: WorkbookContentChoiceInteraction = WorkbookContentChoiceInteraction(ElementId("quiz"),
     ChoiceConfig(id("prompt"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS),
-    Seq(ChoiceOptionWorkbookContent(WorkbookContent(id("right")), Some(GradingForChoice(GradingStatus.Correct, id("yes")))),
-      ChoiceOptionWorkbookContent(WorkbookContent(id("wrong")), Some(GradingForChoice(GradingStatus.Incorrect, id("no"))))))
+    Seq(ChoiceOptionWorkbookContent(WorkbookContent(id("right")), Some(GradingForChoice(Verdict.Correct, id("yes")))),
+      ChoiceOptionWorkbookContent(WorkbookContent(id("wrong")), Some(GradingForChoice(Verdict.Incorrect, id("no"))))))
   val untouched: TextInteraction = TextInteraction(ElementId("untouched"))
 
   val workbook: Workbook = Workbook(ElementId("courses/submission-test"),
@@ -54,7 +54,7 @@ object SubmissionFixtures {
 
   private val quizHistory = InteractionHistoryJson.fromHistory(ChoiceInteractionFormat, InteractionHistory.empty(ChoiceInteractionFormat)
     .addState(InteractionState(quizAnswer, UpdateImportance.MAJOR, savedAt.minus(Duration.ofMinutes(5))))
-    .addGrading(GradingResult(quiz.gradingElements.head, quizAnswer, GradingStatus.Correct, None, None, savedAt.minus(Duration.ofMinutes(4)))))
+    .addGrading(GradingResult.completed(quiz.gradingElements.head, quizAnswer, Assessment(Verdict.Correct), savedAt.minus(Duration.ofMinutes(4)))))
 
   private val untouchedHistory = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat)
     .addState(InteractionState(untouched.defaultValue, UpdateImportance.DEFAULT, savedAt.minus(Duration.ofMinutes(1)))))

@@ -2,10 +2,9 @@ package it.evadid.server.events.submission
 
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.core.util.logging.Logger
-import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.serialization.WorkbookElementReference
-import it.evadid.workbook.reports.SubmittedInteraction
+import it.evadid.workbook.reports.{GradingSummary, SubmittedInteraction}
 import it.evadid.workbook.session.SessionData
 import upickle.default.*
 
@@ -14,7 +13,7 @@ import java.time.Instant
 
 /** The learner's latest answer of one interaction; `gradingStatus` is empty for interactions without graders. */
 case class SubmittedInteractionState(interaction: WorkbookElementReference, format: InteractionFormat,
-    lastStateSerialized: String, gradingStatus: Option[GradingStatus]) derives ReadWriter
+    lastStateSerialized: String, gradingStatus: Option[GradingSummary.Status]) derives ReadWriter
 
 /** The identity claimed in the submitted session (unverified) and the address it was received from. */
 case class SubmittingUser(userName: String, userMail: String, userIp: InetAddress) derives ReadWriter
@@ -32,7 +31,7 @@ case class SimpleSubmission(submittedAt: Instant, workbook: WorkbookElementRefer
     submittedInteractions: Seq[SubmittedInteractionState]) derives ReadWriter {
   def missingCount: Int = interactionCount - submittedInteractions.size
 
-  def correctCount: Int = submittedInteractions.count(_.gradingStatus.contains(GradingStatus.Correct))
+  def correctCount: Int = submittedInteractions.count(_.gradingStatus.exists(_.isCorrect))
 }
 
 object SimpleSubmission {

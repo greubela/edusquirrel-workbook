@@ -9,7 +9,8 @@ import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, 
 import it.evadid.workbook.abstractions.InteractionFormat.{BinaryPixelInteractionFormat, ChoiceInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
-import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerEvent, AnswerRestoredEvent, EventId, GradingCompletedEvent, GradingStartedEvent, InteractionEvent, InteractionEvents}
+import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerEvent, AnswerRestoredEvent, EventId, FeedbackEndedEvent, FeedbackRequestedEvent, InteractionEvent, InteractionEvents}
+import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackState}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceState
 import it.evadid.workbook.interactions.pixel.{BinaryPixelImage, BinaryPixelInteraction}
@@ -161,12 +162,13 @@ class MalformedDataSpec extends FunSuite {
   /** Events that miss a field, or a field of their answer or record, as a decoder or a script can leave them. */
   private def incompleteEvents: Seq[InteractionEvent[Text]] = {
     val complete = AnswerChangedEvent[Text]("answer", at, MAJOR)
-    val record = GradingRecord[Unit](GraderReference("grader"), InteractionFormat.referenceOf(TextInteractionFormat, "answer"),
-      GradingStatus.Correct, None, None, at)
+    val source = InteractionFormat.gradingSource(TextInteractionFormat, GraderReference("grader"))
+    val record = FeedbackRecord(source, InteractionFormat.referenceOf(TextInteractionFormat, "answer"),
+      FeedbackOutcome.Completed(Assessment[Unit](Verdict.Correct)), at)
     Seq(null, complete.copy[Text](newState = null), complete.copy[Text](timestamp = null), complete.copy[Text](updateImportance = null),
       complete.copy[Text](eventId = null), complete.copy[Text](gdpDeployedReference = Some(null)),
-      AnswerRestoredEvent[Text]("answer", None, null, MINOR), GradingStartedEvent[Text](null, at, GraderReference("grader")),
-      GradingCompletedEvent[Text](record.copy(gradingTime = null)), GradingCompletedEvent[Text](record.copy(state = null)))
+      AnswerRestoredEvent[Text]("answer", None, null, MINOR), FeedbackRequestedEvent[Text](source, null, at),
+      FeedbackEndedEvent[Text](record.copy(time = null)), FeedbackEndedEvent[Text](record.copy(state = null)))
   }
 
   test("a history holds only complete events: an event missing a field, or one of its answer or record, never enters it") {
@@ -312,7 +314,7 @@ class MalformedDataSpec extends FunSuite {
       "an unknown format" -> envelope("NoSuchFormat", malformedTextHistories(0)._2),
       "another format" -> InteractionHistoryJson.fromHistory(BinaryPixelInteractionFormat, InteractionHistory.empty(BinaryPixelInteractionFormat)
         .addEvent(AnswerChangedEvent[BinaryPixelInteractionFormat.type](BinaryPixelImage.blank(2, 2), at, MAJOR))).serialized) ++
-      malformedTextHistories.map((name, history) => name -> envelope(TextInteractionFormat.name, history))
+      malformedTextHistories.map((name, history) => name -> envelope(TextInteractionFormat.persistedName, history))
     val broken = faults.map((name, _) => TextInteraction(ElementId(s"broken-${name.replace(' ', '-')}")))
     val readable = TextInteraction(ElementId("readable"))
     val store = GatedHistoryStore(context)
@@ -418,13 +420,13 @@ class MalformedDataSpec extends FunSuite {
   // FEEDBACK
 
   private type Graded = TextInputWithLlmGradingAndScaffoldingFormat.type
-  private type Result = GradingResult[String, MessengerModel]
+  private type Result = Assessment[MessengerModel]
 
   /** A grader whose result `reply` gives. */
   private class Grader(reply: (Grader, String) => Future[Result], behavior: FeedbackRunningBehavior =
   FeedbackRunningBehavior.RUN_ONLY_MANUALLY) extends WorkbookInteractionGrader[String, MessengerModel] {
     override val key = UUID.randomUUID().toString
-    override val persistedType = "MalformedDataTestGrader"
+    override val persistedName = "MalformedDataTestGrader"
     override val importance = GradingImportance.REQUIRED_TEST
     override val runningBehavior = behavior
     override val gradingEntity = FeedbackEntity.TestEntity
@@ -432,7 +434,7 @@ class MalformedDataSpec extends FunSuite {
     override protected def handleGrading(state: String, context: ExecutionContextInformation): Future[Result] = reply(this, state)
   }
 
-  private def correct = new Grader((grader, state) => Future.successful(GradingResult(grader, state, GradingStatus.Correct)))
+  private def correct = new Grader((_, _) => Future.successful(Assessment(Verdict.Correct)))
 
   private def graded(id: String, graders: List[WorkbookInteractionGrader[String, MessengerModel]]): WorkbookInteractionElement[Graded] =
     new WorkbookInteractionElement[Graded] {
@@ -443,24 +445,22 @@ class MalformedDataSpec extends FunSuite {
       override val gradingElements = graders
     }
 
-  test("a grader result that is missing, belongs to another grader or is thrown is recorded as that grader's error and reported") {
-    val other = correct
+  test("an assessment that is missing or a grader that throws is recorded as that grader's failure; a missing one is reported") {
     val missing = new Grader((_, _) => Future.successful(null))
-    val foreign = new Grader((_, state) => Future.successful(GradingResult(other, state, GradingStatus.Correct)))
+    val incomplete = new Grader((_, _) => Future.successful(Assessment(null)))
     val throwing = new Grader((_, _) => Future.unit.map(_ => ???)) {
-      override def gradeStateSafe(state: String, forceGrading: Boolean, importance: UpdateImportance, context: ExecutionContextInformation,
-          history: GradingEvidence[String]): Future[Result] =
+      override def gradeStateSafe(state: String, context: ExecutionContextInformation, history: GradingEvidence[String]): Future[Result] =
         throw IllegalStateException("broken grader")
     }
     val good = correct
-    val exercise = graded("graded", List(missing, foreign, throwing, good))
+    val exercise = graded("graded", List(missing, incomplete, throwing, good))
     val logger = SyncLogger(BasicLogger())
     val answers = offline(logger, exercise)
     answers.feedback(exercise).getOrCalculateGrading(forceGrading = true).map { result =>
-      Seq(missing, foreign, throwing).foreach(grader => assert(result.graderResultMap(grader).gradingStatus.isInstanceOf[GradingStatus.TestError], grader))
-      assertEquals(result.graderResultMap(good).gradingStatus, GradingStatus.Correct)
-      assertEquals(answers.feedback(exercise).getCurrentStateOfGrading("answer").graderResultMap(good).gradingStatus, GradingStatus.Correct)
-      assertEquals(logger.getOut().split("Recovered from exception by: Recorded an error for the malformed result of grader").length - 1, 3)
+      Seq(missing, incomplete, throwing).foreach(grader => assert(result.graderResultMap(grader).failure.nonEmpty, grader))
+      assertEquals(result.graderResultMap(good).verdict, Some(Verdict.Correct))
+      assertEquals(answers.feedback(exercise).getCurrentStateOfGrading("answer").graderResultMap(good).verdict, Some(Verdict.Correct))
+      assertEquals(logger.getOut().split("Recovered from exception by: Recorded the missing or malformed result of the grading of grader").length - 1, 2)
     }
   }
 
@@ -471,25 +471,25 @@ class MalformedDataSpec extends FunSuite {
     val logger = SyncLogger(BasicLogger())
     val answers = offline(logger, exercise)
     val received = answers.currentHistory(exercise)
-      .addGrading(GradingResult(foreign, "answer", GradingStatus.Incorrect))
-      .addGrading(GradingResult(own, "never answered", GradingStatus.Incorrect))
+      .addGrading(GradingResult.completed(foreign, "answer", Assessment(Verdict.Incorrect)))
+      .addGrading(GradingResult.completed(own, "never answered", Assessment(Verdict.Incorrect)))
     answers.restoreHistory(logger, exercise, InteractionHistoryJson.fromHistory(TextInputWithLlmGradingAndScaffoldingFormat, received))
     assertEquals(answers.currentValue(exercise), "answer")
-    assertEquals(answers.feedback(exercise).getCurrentStateOfGrading("answer").graderResultMap.get(own).map(_.gradingStatus),
-      Some(GradingStatus.NotRequested))
+    assertEquals(answers.feedback(exercise).getCurrentStateOfGrading("answer").graderResultMap.get(own).map(_.state),
+      Some(FeedbackState.NotRequested))
     answers.feedback(exercise).getOrCalculateGrading(forceGrading = true).map { result =>
-      assertEquals(result.graderResultMap(own).gradingStatus, GradingStatus.Correct)
+      assertEquals(result.graderResultMap(own).verdict, Some(Verdict.Correct))
       assertEquals(result.graderResultMap.keySet.map(_.key), Set(own.key))
       assertEquals(logger.getOut(), "")
     }
   }
 
   test("a reaction to a change that fails is reported; it neither reaches the writer nor stops the other reactions") {
-    val broken = new Grader((grader, state) => Future.successful(GradingResult(grader, state, GradingStatus.Correct))) {
+    val broken = new Grader((_, _) => Future.successful(Assessment(Verdict.Correct))) {
       override def shouldRunGrader(forceGrading: Boolean, importance: UpdateImportance): Boolean = throw IllegalStateException("broken grader")
     }
     val failing = graded("failing", List(broken))
-    val working = graded("working", List(new Grader((grader, state) => Future.successful(GradingResult(grader, state, GradingStatus.Correct)),
+    val working = graded("working", List(new Grader((_, _) => Future.successful(Assessment(Verdict.Correct)),
       FeedbackRunningBehavior.RUN_ALWAYS)))
     val logger = SyncLogger(BasicLogger())
     val answers = offline(logger, failing, working)
@@ -500,6 +500,6 @@ class MalformedDataSpec extends FunSuite {
     recovered(logger, "Skipped the reactions to the change of failing_history")
     assert(!logger.getOut().contains("working_history"), logger.getOut())
     answers.feedback(working).getOrCalculateGrading().map(result =>
-      assert(result.graderResultMap.values.forall(_.gradingStatus == GradingStatus.Correct), "the other interaction was graded automatically"))
+      assert(result.graderResultMap.values.forall(_.verdict.contains(Verdict.Correct)), "the other interaction was graded automatically"))
   }
 }

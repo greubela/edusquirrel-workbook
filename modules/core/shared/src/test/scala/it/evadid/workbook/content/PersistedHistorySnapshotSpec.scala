@@ -7,8 +7,8 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.content.test.CreateTestWorkbook
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.workbook.abstractions.grading.{Assessment, Verdict}
+import it.evadid.workbook.abstractions.scaffolding.Hint
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord, FeedbackSource}
 import it.evadid.core.util.error.FailureCause
@@ -55,7 +55,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
       Seq.tabulate(5)(i => LanguageMapContentId(s"snapshot/scale-$i"))))
   private lazy val samples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =
     (fixedSamples ++ factories.flatMap((_, factory) => factory().createWorkbook.allInteractionsInThisInstance.sortBy(_.keyForSerialization)))
-      .distinctBy(_.interactionFormat.name)
+      .distinctBy(_.interactionFormat.persistedName)
 
   /** An answer, a grading start and result, and a hint for `interaction`'s default answer, with fixed IDs and times. */
   private def history[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionHistory[F] = {
@@ -64,15 +64,17 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     val base = InteractionHistory.empty(format).addEvent(AnswerChangedEvent[F](answer, time, UpdateImportance.MAJOR, id(1)))
     val reference = base.referenceOf(answer)
     val graded = interaction.gradingElements.headOption.fold(base) { grader =>
-      base.addEvent(GradingStartedEvent[F](reference, time.plusNanos(1), grader.reference, eventId = id(2)))
-        .addEvent(GradingCompletedEvent[F](GradingResult(grader, answer, GradingStatus.Incorrect,
-          Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "Feedback")))), None, time.plusNanos(2)).record(reference),
+      val source = InteractionFormat.gradingSource(format, grader.reference)
+      base.addEvent(FeedbackRequestedEvent[F](source, reference, time.plusNanos(1), eventId = id(2)))
+        .addEvent(FeedbackEndedEvent[F](FeedbackRecord(source, reference, FeedbackOutcome.Completed(Assessment[InteractionFormat.Grading[F]](Verdict.Incorrect,
+          Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "Feedback")))), None)), time.plusNanos(2)),
           eventId = id(3)))
     }
     val hinted = interaction.scaffoldingElement.fold(graded) { scaffolder =>
-      graded.addEvent(ScaffoldingCompletedEvent[F](ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]](answer,
-        ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(English -> "Hint"))), scaffolder.scaffoldingEntity, None,
-        time.plusNanos(3)).record(reference), eventId = id(4)))
+      val source = InteractionFormat.hintSource(format, scaffolder.scaffoldingEntity)
+      graded.addEvent(FeedbackEndedEvent[F](FeedbackRecord(source, reference, FeedbackOutcome.Completed(
+        Hint[InteractionFormat.Scaffolding[F]](LanguageMap.mapBasedLanguageMap(Map(English -> "Hint")), scaffolder.scaffoldingEntity, None)),
+        time.plusNanos(3)), eventId = id(4)))
     }
     val annotated = interaction.annotators.zipWithIndex.foldLeft(hinted) { case (history, (annotator, index)) =>
       history.addEvent(FeedbackRequestedEvent[F](FeedbackSource.Annotation(annotator.format), reference, time.plusNanos(4), eventId = id(5 + 2 * index)))
@@ -121,18 +123,18 @@ class PersistedHistorySnapshotSpec extends FunSuite {
   }
 
   test("published formats are covered") {
-    assert(samples.size >= 10, samples.map(_.interactionFormat.name).toString)
+    assert(samples.size >= 10, samples.map(_.interactionFormat.persistedName).toString)
     val published = factories.flatMap((_, factory) => factory().createWorkbook.allInteractionsInThisInstance)
     published.foreach(interaction => interaction.annotators.foreach(annotator =>
       assert(interaction.interactionFormat.annotationFormats.contains(annotator.format),
-        s"${interaction.keyForSerialization} generates ${annotator.format.name}, which ${interaction.interactionFormat.name} does not list")))
+        s"${interaction.keyForSerialization} generates ${annotator.format.persistedName}, which ${interaction.interactionFormat.persistedName} does not list")))
   }
 
   test("saved histories keep their persisted schema for every format") {
     val differences = samples.flatMap { interaction =>
-      val path = s"$directory/${interaction.interactionFormat.name}.json"
+      val path = s"$directory/${interaction.interactionFormat.persistedName}.json"
       val written = sample(interaction)
-      Option.when(!Snapshots.matches(path, written))(interaction.interactionFormat.name)
+      Option.when(!Snapshots.matches(path, written))(interaction.interactionFormat.persistedName)
     }
     assertEquals(differences, Nil, "persisted schema changed for these formats; see the spec's comment")
   }
@@ -140,7 +142,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
   test("a saved history of every format reads back as written, its answer included") {
     samples.foreach { interaction =>
       val read = InteractionHistoryJson.deserialize(sample(interaction)).typedAs(interaction.interactionFormat)
-      assertEquals(read, history(interaction), interaction.interactionFormat.name)
+      assertEquals(read, history(interaction), interaction.interactionFormat.persistedName)
     }
   }
 
@@ -154,7 +156,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     val json = ujson.read(InteractionHistoryJson.fromHistory(format, history).serialized)
     json("historyJson")("events")("values") = ujson.Arr.from(json("historyJson")("events")("values").arr.sortBy(_("eventId").str))
     val written = json.render(indent = 2) + "\n"
-    val path = s"$directory/restorations/${format.name}.json"
+    val path = s"$directory/restorations/${format.persistedName}.json"
     assert(Snapshots.matches(path, written), "persisted schema changed; see the spec's comment")
     assertEquals(InteractionHistoryJson.deserialize(written).typedAs(format), history)
   }

@@ -4,7 +4,7 @@ import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.abstractions.InteractionFormat.MailboxFormat
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
-import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.grading.{GradingImportance, Verdict, WorkbookInteractionGrader}
 import it.evadid.workbook.sync.UpdateImportance
 import munit.FunSuite
 import it.evadid.workbook.support.TestExecutionContext
@@ -169,7 +169,7 @@ class MailSimulatorSpec extends FunSuite {
     val exercise = MailboxInteraction(ElementId("sorting"), Seq(mail, other), "me@x.org")
     assertEquals(exercise.gradingElements.map(_.importance), Seq(GradingImportance.REQUIRED_TEST, GradingImportance.OPTIONAL_TEST))
     assertEquals(MailboxInteraction(ElementId("practice"), Seq(mail.copy(expectedFolder = None)), "me@x.org", allowCompose = true).gradingElements, Nil)
-    val codecs = WorkbookInteractionGrader.knownCodecs.map(_.persistedType)
+    val codecs = WorkbookInteractionGrader.registry.all.map(_.persistedName)
     assert(codecs.contains("MailSortingGrader") && codecs.contains("MailLinkCheckGrader"), codecs.toString)
   }
 
@@ -178,20 +178,20 @@ class MailSimulatorSpec extends FunSuite {
     val List(sorting, links) = exercise.gradingElements.toList: @unchecked
 
     def grade(state: MailboxState) = Future.sequence(exercise.gradingElements.map(
-      _.gradeStateSafe(state, forceGrading = true, UpdateImportance.MAJOR, TestExecutionContext())))
+      _.resultFor(state, TestExecutionContext())))
 
     val half = replay(MoveMailEvent("1", MailFolder.TRASH, at), MoveMailEvent("2", MailFolder.ARCHIVE, at),
       ClickedOnLinkInMailEvent("1", "https://bank.example.invalid", at))
     val right = half.withEvent(MoveMailEvent("2", MailFolder.MARKED, at))
     assertEquals(exercise.wrongParts(half), Set(1))
     assertEquals(exercise.wrongParts(start), Set.empty[Int], "unsorted messages are no mistakes")
-    assertEquals(sorting.persistedType, "MailSortingGrader");
-    assertEquals(links.persistedType, "MailLinkCheckGrader")
+    assertEquals(sorting.persistedName, "MailSortingGrader");
+    assertEquals(links.persistedName, "MailLinkCheckGrader")
     for (unsorted <- grade(start); partial <- grade(half); passed <- grade(right)) yield {
-      assertEquals(unsorted.map(_.gradingStatus), Seq(GradingStatus.Incorrect, GradingStatus.Correct))
+      assertEquals(unsorted.flatMap(_.verdict), Seq(Verdict.Incorrect, Verdict.Correct))
       assertEquals(unsorted.head.additionalData, Some(MailboxGradingInfo(MailSortingResult(2, 0, 0), 0)))
-      assertEquals(partial.map(_.gradingStatus), Seq(GradingStatus.PartiallyCorrect, GradingStatus.Incorrect))
-      assertEquals(passed.head.gradingStatus, GradingStatus.Correct)
+      assertEquals(partial.flatMap(_.verdict), Seq(Verdict.PartiallyCorrect, Verdict.Incorrect))
+      assertEquals(passed.head.verdict, Some(Verdict.Correct))
     }
   }
 }

@@ -5,7 +5,6 @@ import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.abstractions.ExecutionContextInformation
-import java.time.Instant
 import scala.concurrent.Future
 import upickle.default.ReadWriter
 
@@ -14,15 +13,15 @@ import upickle.default.ReadWriter
   */
 case class MatchingGrader(expected: Seq[Int], rightCount: Int)
   extends WorkbookInteractionGrader[MatchingInteractionState, Int] derives ReadWriter {
-  def persistedType: String = MatchingGrader.codec.persistedType
+  def persistedName: String = MatchingGrader.codec.persistedName
 
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
 
-  override protected def handleGrading(state: MatchingInteractionState, context: ExecutionContextInformation): Future[GradingResult[MatchingInteractionState, Int]] = Future {
+  override protected def handleGrading(state: MatchingInteractionState, context: ExecutionContextInformation): Future[Assessment[Int]] = Future {
     val correct = MatchingGrader.correctCount(expected, rightCount, state)
-    GradingResult(this, state, MatchingGrader.status(correct, expected.size), None, Some(correct), Instant.now())
+    Assessment(MatchingGrader.status(correct, expected.size), None, Some(correct))
   }(using context.futureExecutionContext)
 }
 
@@ -42,8 +41,8 @@ object MatchingGrader {
   def wrongConnections(expected: Seq[Int], rightCount: Int, state: MatchingInteractionState): Set[Int] =
     verdicts(expected, rightCount, state).zipWithIndex.collect { case (Some(false), index) => index }.toSet
 
-  def status(correct: Int, total: Int): GradingStatus =
-    if correct == total then GradingStatus.Correct
-    else if correct == 0 then GradingStatus.Incorrect
-    else GradingStatus.PartiallyCorrect
+  def status(correct: Int, total: Int): Verdict =
+    if correct == total then Verdict.Correct
+    else if correct == 0 then Verdict.Incorrect
+    else Verdict.PartiallyCorrect
 }

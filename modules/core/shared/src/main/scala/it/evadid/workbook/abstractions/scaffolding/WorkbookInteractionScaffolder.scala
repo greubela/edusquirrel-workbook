@@ -20,24 +20,21 @@ object ScaffoldingEvidence {
   def none[T, GA]: Reader[T, GA] = () => ScaffoldingEvidence(None, Nil)
 }
 
+/** Writes hints about answers; a hint that cannot be written fails its future, its cause stated where it arose
+  * ([[it.evadid.core.util.error.SerializedException.failed]]).
+  */
 trait WorkbookInteractionScaffolder[T, GA, SA] {
 
-  private def failWith(state: T, err: Either[String, Throwable]): Future[ScaffoldingResult[T, SA]] = Future.successful(ScaffoldingResult.forError(state, err, scaffoldingEntity))
-
-  def generateFeedbackSafe(state: T, evidence: ScaffoldingEvidence.Reader[T, GA], contextInformation: ExecutionContextInformation): Future[ScaffoldingResult[T, SA]] =
-    try {
-      handleFeedbackGeneration(state, evidence, contextInformation).recoverWith {
-        case err: Throwable => failWith(state, Right(err))
-      }(using contextInformation.futureExecutionContext)
-    } catch {
+  /** [[handleFeedbackGeneration]], which fails its future instead of throwing. */
+  def generateFeedbackSafe(state: T, evidence: ScaffoldingEvidence.Reader[T, GA], contextInformation: ExecutionContextInformation): Future[Hint[SA]] =
+    try handleFeedbackGeneration(state, evidence, contextInformation)
+    catch {
       // A stack overflow from the student's program fails this hint, not the session; other fatal errors propagate.
-      case err@(NonFatal(_) | _: StackOverflowError) => failWith(state, Right(err))
+      case err@(NonFatal(_) | _: StackOverflowError) => Future.failed(err)
     }
 
-
+  /** Who the scaffolder is; its hints are recorded under it ([[it.evadid.workbook.abstractions.feedback.FeedbackSource.Hint]]). */
   def scaffoldingEntity: FeedbackEntity
 
-  def handleFeedbackGeneration(currentState: T, evidence: ScaffoldingEvidence.Reader[T, GA], contextInformation: ExecutionContextInformation): Future[ScaffoldingResult[T, SA]]
-
-
+  def handleFeedbackGeneration(currentState: T, evidence: ScaffoldingEvidence.Reader[T, GA], contextInformation: ExecutionContextInformation): Future[Hint[SA]]
 }

@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
-import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.workbook.abstractions.grading.Verdict
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.CommandUsageMeasure
 import it.evadid.vm.state.ProgrammingState
@@ -35,14 +35,14 @@ class CommandUsageGraderSpec extends FunSuite {
 
   test("source and runtime maxima apply independently to user-defined functions") {
     val checks = Seq(
-      (CommandUsageMeasure.OccurrencesInCode, 3, GradingStatus.Correct),
-      (CommandUsageMeasure.OccurrencesInCode, 2, GradingStatus.Incorrect),
-      (CommandUsageMeasure.CallsDuringExecution, 6, GradingStatus.Correct),
-      (CommandUsageMeasure.CallsDuringExecution, 5, GradingStatus.Incorrect))
+      (CommandUsageMeasure.OccurrencesInCode, 3, Verdict.Correct),
+      (CommandUsageMeasure.OccurrencesInCode, 2, Verdict.Incorrect),
+      (CommandUsageMeasure.CallsDuringExecution, 6, Verdict.Correct),
+      (CommandUsageMeasure.CallsDuringExecution, 5, Verdict.Incorrect))
     Future.traverse(checks) { (measure, maximum, expected) =>
       val grader = CommandUsageGrader(step, maximum, measure, "steps")
-      grader.gradeStateSafe(state, true, UpdateImportance.MAJOR, ExecutionContextInformation.default).map { result =>
-        assertEquals(result.gradingStatus, expected)
+      grader.resultFor(state, ExecutionContextInformation.default).map { result =>
+        assertEquals(result.verdict, Some(expected))
       }
     }
   }
@@ -62,8 +62,8 @@ class CommandUsageGraderSpec extends FunSuite {
   test("partial runs cannot satisfy execution limits") {
     val infinite = ProgrammingState.fromRaw("def step(n):\n    return n\nwhile True:\n    step(1)\n", Python, KnownDependencies.libraries)
     CommandUsageGrader(step, Int.MaxValue, CommandUsageMeasure.CallsDuringExecution, "infinite")
-      .gradeStateSafe(infinite, true, UpdateImportance.MAJOR, ExecutionContextInformation.default).map { result =>
-        assert(result.gradingStatus.isError)
+      .resultFor(infinite, ExecutionContextInformation.default).map { result =>
+        assert(result.failure.nonEmpty)
       }
   }
   test("variadic console calls have one canonical identity and short-circuiting skips unevaluated calls") {

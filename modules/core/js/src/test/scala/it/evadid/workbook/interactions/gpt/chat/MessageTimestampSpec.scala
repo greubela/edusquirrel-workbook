@@ -1,12 +1,9 @@
 package it.evadid.workbook.interactions.gpt.chat
 
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingRecord, ScaffoldingStatus}
-
-
-import it.evadid.core.datastructures.language.AppLanguage.German
+import it.evadid.core.datastructures.language.AppLanguage.{German, HumanLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.workbook.abstractions.{FeedbackEntity, StateReference}
-import it.evadid.workbook.abstractions.scaffolding.ScaffoldingResult
+import it.evadid.workbook.abstractions.FeedbackEntity
+import it.evadid.workbook.abstractions.scaffolding.Hint
 import munit.FunSuite
 import scala.scalajs.js
 import upickle.default.*
@@ -19,11 +16,10 @@ class MessageTimestampSpec extends FunSuite {
     try {
       date.updateDynamic("now")((() => instant): js.Function0[Double])
       val conversation = MessengerModel(List(Message("Hint", MessengerModel.pAgent)))
-      val result = ScaffoldingResult("answer", ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(German -> "Hinweis"))), FeedbackEntity.LlmEntity, Some(conversation))
-      val record = result.record(StateReference("answer"))
-      val saved = write(record)
+      val hint = Hint(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> "Hinweis")), FeedbackEntity.LlmEntity, Some(conversation))
+      val saved = write(hint)
       date.updateDynamic("now")((() => instant + 1000): js.Function0[Double])
-      assertEquals(read[ScaffoldingRecord[MessengerModel]](saved), record)
+      assertEquals(read[Hint[MessengerModel]](saved), hint)
     } finally date.updateDynamic("now")(originalNow)
   }
 }

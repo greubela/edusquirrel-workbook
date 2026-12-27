@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
-import it.evadid.homepage.control.analysis.ProgramAnalyzer.Status
+import it.evadid.core.datastructures.state.Loadable
 import it.evadid.vm.state.ProgrammingState
 
 /** The drawing of the current program, from its static analysis: the shared BeExpression's turtle commands,
@@ -19,12 +19,12 @@ final class StaticTurtleDrawing(source: Signal[ProgrammingState], messages: Sign
 
     div(cls := "static-turtle-drawing",
       child <-- analyzer.statusOf(source).map {
-        case Status.Ready(analysis) => analysis.drawing.fold(reason => unavailable(Val(reason)), commands =>
+        case Loadable.Ready(analysis) => analysis.drawing.fold(reason => unavailable(Val(reason)), commands =>
           TurtleDrawingScenes.drawingScene(commands).fold(problem => unavailable(messages.map(_(problem.text))),
             scene => TurtleJsxGraphRenderer.render(scene, "Turtle drawing",
               messages.map(_(MessageText.Entry(TurtleJsxGraphRenderer.ResetViewLabel))))))
-        case Status.Failed(reason) => unavailable(Val(reason))
-        case Status.Pending => div(cls := "static-turtle-drawing__pending")
+        case failed: Loadable.Failed => unavailable(Val(failed.message))
+        case Loadable.Pending => div(cls := "static-turtle-drawing__pending")
       })
   }
 }

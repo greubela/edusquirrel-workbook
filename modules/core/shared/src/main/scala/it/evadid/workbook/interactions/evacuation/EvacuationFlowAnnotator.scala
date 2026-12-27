@@ -2,7 +2,8 @@ package it.evadid.workbook.interactions.evacuation
 
 import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
 import it.evadid.workbook.abstractions.ExecutionContextInformation
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, WorkbookInteractionAnnotator}
+import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.EvacuationFlowResultFormat
 
 /** Simulates a flow evacuation scenario with the strategy a request names ([[EvacuationFlowAnnotator.strategyOf]]) and
@@ -12,8 +13,8 @@ final case class EvacuationFlowAnnotator() extends WorkbookInteractionAnnotator[
   val format: AnnotationFormat[EvacuationFlowScenario, EvacuationFlowResult] = EvacuationFlowResultFormat
 
   def annotate(state: EvacuationFlowScenario, request: AnnotationRequest, execution: ExecutionContextInformation,
-      partial: EvacuationFlowResult => Unit): AnnotationRun[EvacuationFlowResult] =
-    AnnotationRun(EvacuationFlowResult.of(state.graph, EvacuationFlowAnnotator.strategyOf(request))(using execution.futureExecutionContext), () => ())
+      partial: EvacuationFlowResult => Unit): FeedbackRun[EvacuationFlowResult] =
+    FeedbackRun(EvacuationFlowResult.of(state.graph, EvacuationFlowAnnotator.strategyOf(request))(using execution.futureExecutionContext), () => ())
 }
 
 object EvacuationFlowAnnotator {

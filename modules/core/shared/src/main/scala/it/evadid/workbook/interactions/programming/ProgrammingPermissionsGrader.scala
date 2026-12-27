@@ -30,13 +30,13 @@ final case class ProgrammingPermissionsGrader(
 ) extends ProgrammingTestGrader derives ReadWriter {
   require(testId.nonEmpty && testId == testId.trim, "A permission check needs a test ID.")
 
-  def persistedType: String = ProgrammingPermissionsGrader.codec.persistedType
+  def persistedName: String = ProgrammingPermissionsGrader.codec.persistedName
 
   // Definition types may contain runtime predicates: identify the persisted rules, not their product internals.
   override protected def identityContent: ujson.Value = {
     import it.evadid.core.util.crypto.ContentIdentity
     import upickle.default.writeJs
-    ujson.Obj("type" -> persistedType, "testId" -> testId, "importance" -> writeJs(importance),
+    ujson.Obj("type" -> persistedName, "testId" -> testId, "importance" -> writeJs(importance),
       "dependencies" -> ujson.Arr.from(config.allowedDependencies.map(_.structureName.universalInterpretation()).sorted),
       "structures" -> ujson.Arr.from(config.allowedStructures.toSeq.map(_.toString).sorted),
       "commands" -> config.allowedCommands.fold[ujson.Value](ujson.Null)(commands =>
@@ -47,9 +47,9 @@ final case class ProgrammingPermissionsGrader(
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
-  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
+  : Future[Assessment[AdditionalProgrammingTestInfo]] = Future {
     val permitted = violations(state).isEmpty
-    GradingResult(this, state, if permitted then GradingStatus.Correct else GradingStatus.Incorrect,
+    Assessment(if permitted then Verdict.Correct else Verdict.Incorrect,
       if permitted then ProgrammingPermissionsGrader.passed else ProgrammingPermissionsGrader.failed, None)
   }(using context.futureExecutionContext)
 

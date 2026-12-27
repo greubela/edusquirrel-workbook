@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
 import ProgramStructureRequirement.*
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
-import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.support.TestExecutionContext
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -18,12 +18,12 @@ class ProgramStructureGraderSpec extends FunSuite {
 
   private def grade(state: ProgrammingState, requirement: ProgramStructureRequirement) =
     ProgramStructureGrader(requirement, "structure", LanguageMapContentId("test/structure"))
-      .gradeStateSafe(state, true, UpdateImportance.MAJOR, TestExecutionContext())
+      .resultFor(state, TestExecutionContext())
 
   test("comments and strings do not satisfy structural requirements") {
     val source = ProgrammingStateTextBased.fromRaw("# def quadrat(distanz): for i in range(4):\nforward(100)", Python)
     Future.traverse(Seq(UsesLoop, DefinesFunction("quadrat", Seq("distanz")))) { requirement =>
-      grade(source, requirement).map(result => assertEquals(result.gradingStatus, GradingStatus.Incorrect))
+      grade(source, requirement).map(result => assertEquals(result.verdict, Some(Verdict.Incorrect)))
     }
   }
 
@@ -31,7 +31,7 @@ class ProgramStructureGraderSpec extends FunSuite {
     val source = ProgrammingStateTextBased.fromRaw("def quadrat(distanz):\n    for i in range(4):\n        forward(distanz)\n        right(90)\nfor j in range(5):\n    quadrat(100)", Python)
     Future.traverse(Seq(source, source.toSnapStructured)) { state =>
       Future.traverse(Seq(UsesLoop, DefinesFunction("quadrat", Seq("distanz")))) { requirement =>
-        grade(state, requirement).map(result => assertEquals(result.gradingStatus, GradingStatus.Correct))
+        grade(state, requirement).map(result => assertEquals(result.verdict, Some(Verdict.Correct)))
       }
     }
   }
@@ -42,7 +42,7 @@ class ProgramStructureGraderSpec extends FunSuite {
       ProgrammingStateTextBased.fromRaw("def quadrat():\n    forward(100)\nquadrat()", Python) -> NoFunctions,
       ProgrammingStateTextBased.fromRaw("penup()\nforward(100)", Python) -> OnlyCommands(Seq("forward", "right")))
     Future.traverse(cases)((state, requirement) => grade(state, requirement).map(result =>
-      assertEquals(result.gradingStatus, GradingStatus.Incorrect)))
+      assertEquals(result.verdict, Some(Verdict.Incorrect))))
   }
 
   test("unused code neither satisfies nor violates structural requirements or command limits, in every language") {
@@ -51,17 +51,17 @@ class ProgramStructureGraderSpec extends FunSuite {
       "def unused_code():\n    for i in range(2):\n        forward(10)\n        pen_up()\nforward(10)", Python)
     val penUp = TurtleCommandUsageGrader(TurtleIntrinsics.named("pen_up").get.name, 0, CommandUsageMeasure.OccurrencesInCode, "pen-up")
     Future.traverse(Seq(python, python.toSnapStructured, python.toJavaState)) { state =>
-      val expected = Seq(UsesLoop -> GradingStatus.Incorrect, NoLoops -> GradingStatus.Correct,
-        OnlyCommands(Seq("forward")) -> GradingStatus.Correct)
+      val expected = Seq(UsesLoop -> Verdict.Incorrect, NoLoops -> Verdict.Correct,
+        OnlyCommands(Seq("forward")) -> Verdict.Correct)
       Future.traverse(expected)((requirement, status) => grade(state, requirement).map(result =>
-        assertEquals(result.gradingStatus, status, clues(requirement, state)))).flatMap { _ =>
-        penUp.gradeStateSafe(state, true, UpdateImportance.MAJOR, TestExecutionContext())
-          .map(result => assertEquals(result.gradingStatus, GradingStatus.Correct, clues(state)))
+        assertEquals(result.verdict, Some(status), clues(requirement, state)))).flatMap { _ =>
+        penUp.resultFor(state, TestExecutionContext())
+          .map(result => assertEquals(result.verdict, Some(Verdict.Correct), clues(state)))
       }
     }
   }
 
   test("unparsable source reports an error instead of passing absence requirements") {
-    grade(ProgrammingStateTextBased.fromRaw("def ???", Python), NoLoops).map(result => assert(result.gradingStatus.isError))
+    grade(ProgrammingStateTextBased.fromRaw("def ???", Python), NoLoops).map(result => assert(result.failure.nonEmpty))
   }
 }

@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook
 
+import it.evadid.workbook.abstractions.grading.GradingFixtures
+
 import it.evadid.workbook.elements.WorkbookContent
 
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
@@ -10,15 +12,14 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.TextInputWithScaffoldingAndGradingRenderer
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionFeedbackPanel
 import it.evadid.workbook.abstractions.{ElementId, FeedbackEntity}
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.homepage.control.info.interaction.GradingReporter
-import it.evadid.workbook.history.InteractionState
+import it.evadid.workbook.history.{InteractionHistory, InteractionState}
+import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat
 import it.evadid.workbook.sync.UpdateImportance
 import java.time.Instant
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{GradingResult, Verdict}
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
-import it.evadid.core.util.error.SerializedException
 import org.scalajs.dom.HTMLButtonElement
 import it.evadid.workbook.reports.GradedPart
 
@@ -38,8 +39,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
     val exercise = hintExercise("renderer-saved-hint")
     inOpenWorkbook(exercise) {
       val content = LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "English hint\nSecond line", German -> "Deutscher Hinweis"))
-      fullInfo.interactions.updateHistory(exercise)(_.addScaffolding(ScaffoldingResult[String, MessengerModel]("",
-        ScaffoldingStatus.ScaffoldingFeedback(content), FeedbackEntity.LlmEntity, None, Instant.now())))
+      fullInfo.interactions.updateHistory(exercise)(HintHistories.shown(_, "", content, FeedbackEntity.LlmEntity, Instant.now()))
       val element = TextInputWithScaffoldingAndGradingRenderer.renderAppElement(fullInfo, exercise).getDomElement()
       val close = mount(element)
       try {
@@ -69,28 +69,30 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
       val close = mount(element)
       val time = Instant.now()
 
-      def save(status: ScaffoldingStatus, offset: Long): Unit = fullInfo.interactions.updateHistory(exercise)(_.addScaffolding(
-        ScaffoldingResult[String, MessengerModel]("", status, FeedbackEntity.TestEntity, None, time.plusSeconds(offset))))
+      def save(record: (InteractionHistory[TextInputWithLlmGradingAndScaffoldingFormat.type], Instant) => InteractionHistory[TextInputWithLlmGradingAndScaffoldingFormat.type],
+          offset: Long): Unit = fullInfo.interactions.updateHistory(exercise)(record(_, time.plusSeconds(offset)))
+
+      def shown(text: String) = HintHistories.shown[TextInputWithLlmGradingAndScaffoldingFormat.type](_, "", LanguageMap.universalMap[HumanLanguage](text), FeedbackEntity.TestEntity, _)
 
       try {
         val panel = element.ref.querySelector(".interaction-hint-panel")
         val button = element.ref.querySelector("button.scaffolding-info").asInstanceOf[HTMLButtonElement]
         assert(panel.hasAttribute("hidden"))
-        save(ScaffoldingStatus.ScaffoldingRequestedButNotFinished(), 1)
+        save(HintHistories.requested(_, "", FeedbackEntity.TestEntity, _), 1)
         assert(button.disabled)
         assertEquals(button.getAttribute("aria-busy"), "true")
         assert(panel.hasAttribute("hidden"))
-        save(ScaffoldingStatus.ScaffoldingError(SerializedException("PRIVATE ERROR")), 2)
+        save(HintHistories.failed(_, "", "PRIVATE ERROR", FeedbackEntity.TestEntity, _), 2)
         assert(!button.disabled)
         assert(panel.hasAttribute("hidden"))
         assert(!element.ref.textContent.contains("PRIVATE ERROR"))
-        save(ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.universalMap[HumanLanguage]("CURRENT HINT")), 3)
+        save(shown("CURRENT HINT"), 3)
         assert(!panel.hasAttribute("hidden"))
         assertEquals(panel.querySelector(".feedback-hint-text").textContent, "CURRENT HINT")
         fullInfo.interactions.updateHistory(exercise)(_.addState(InteractionState("changed answer", UpdateImportance.MAJOR, time.plusSeconds(4))))
         assert(panel.hasAttribute("hidden"))
         assertEquals(panel.querySelector(".feedback-hint-text").textContent, "")
-        save(ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.universalMap[HumanLanguage]("LATE OLD HINT")), 5)
+        save(shown("LATE OLD HINT"), 5)
         assert(panel.hasAttribute("hidden"))
         fullInfo.interactions.updateHistory(exercise)(_.addState(InteractionState("", UpdateImportance.MAJOR, time.plusSeconds(6))))
         assert(!panel.hasAttribute("hidden"))
@@ -104,7 +106,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
       contentGrading = List("first", "second").map(id => ContentForLlmInteraction(LanguageMapContentId(s"test/$id"), Map.empty)))
     inOpenWorkbook(exercise) {
       val results = exercise.gradingElements.zipWithIndex.map { (grader, index) =>
-        GradingResult[String, MessengerModel](grader, "", if index == 0 then GradingStatus.Correct else GradingStatus.PartiallyCorrect, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage](s"Feedback for criterion $index"))), None, Instant.now())
+        GradingResult(grader, "", GradingFixtures.assessed(if index == 0 then Verdict.Correct else Verdict.PartiallyCorrect, Instant.now(), feedback = Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage](s"Feedback for criterion $index")))))
       }
       fullInfo.interactions.updateHistory(exercise)(_.addGradings(results))
       val element = TextInputWithScaffoldingAndGradingRenderer.renderAppElement(fullInfo, exercise).getDomElement()
@@ -126,13 +128,13 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
     inOpenWorkbook(exercise) {
       val grader = exercise.gradingElements.head
       val otherLanguage = if fullInfo.signals.languageSelection.now().human == English then German else English
-      val wrongAnswer = GradingResult[String, MessengerModel](grader, "another answer", GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("Wrong answer feedback"))), None, Instant.now())
-      val wrongLanguage = wrongAnswer.copy(gradedState = "", feedbackInformation = Some(WorkbookContent(
-        LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(otherLanguage -> "Wrong language feedback")))))
+      val wrongAnswer = GradingResult(grader, "another answer", GradingFixtures.assessed(Verdict.Correct, Instant.now(), feedback = Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("Wrong answer feedback")))))
+      val wrongLanguage = GradingResult(grader, "", GradingFixtures.assessed(Verdict.Correct, Instant.now(), feedback = Some(WorkbookContent(
+        LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(otherLanguage -> "Wrong language feedback"))))))
       val element = TextInputWithScaffoldingAndGradingRenderer.renderAppElement(fullInfo, exercise).getDomElement()
       val close = mount(element)
       try {
-        // Use the correct event-based API - addGrading creates a GradingCompletedEvent
+        // Use the correct event-based API - addGrading records the ended grading
         fullInfo.interactions.updateHistory(exercise)(_.addGrading(wrongAnswer))
         assertEquals(shownEntries(element.ref).length, 1)
         assert(!element.ref.textContent.contains("Wrong answer feedback"))

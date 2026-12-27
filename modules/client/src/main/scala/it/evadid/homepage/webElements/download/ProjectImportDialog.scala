@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Progra
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.homepage.webElements.basic.{FileChoice, ModalDialog, UiIcon}
 import it.evadid.homepage.webElements.editor.code.eva.{EvaConversionTexts, EvaStateDialogTexts, EvaStateDialogs}
-import it.evadid.homepage.control.analysis.ProgramAnalyzer.Status
+import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
 import it.evadid.vm.conversion.ProgramImport
 import it.evadid.vm.conversion.project.RawProgram
 import it.evadid.vm.code.defining.BeDependency
@@ -82,12 +82,9 @@ object ProjectImportDialog {
       chosen => choose(chosen.head))
 
     val requests: Signal[Request] = source.signal.combineWith(text.signal, chosen.signal, answer.signal, libraries).map(Request.apply).distinct
-    val status: Signal[Status[Option[Preview]]] = requests.composeChanges(_.debounce(250)).flatMapSwitch { request =>
-      Signal.fromFuture(preview(request).map(Status.Ready(_)).recover { case error => Status.Failed(error.getMessage) }, Status.Pending)
-        .map(request -> _)
-    }.combineWith(requests).map((read, result, current) => if read == current then result else Status.Pending)
+    val status: Signal[Loadable[Option[Preview]]] = LoadableSignals.latestOf(requests, debounceMillis = 250)(preview)
     val importable: Signal[Option[ProgrammingState]] = status.map {
-      case Status.Ready(Some(Preview(_, _, Right(plan)))) => plan.answer
+      case Loadable.Ready(Some(Preview(_, _, Right(plan)))) => plan.answer
       case _ => None
     }
 
@@ -110,7 +107,7 @@ object ProjectImportDialog {
               onChange.mapToValue --> (name => Var.set(chosen -> ProgramImport.textLanguages.find(_.name == name), source -> Source.Text)))),
           span(cls := "project-import__detected", aria.live := "polite",
             child.text <-- status.combineWith(labels.detected).map {
-              case (Status.Ready(Some(Preview(_, Some(language), _))), detected) => detected.filledIn(Seq(language.name))
+              case (Loadable.Ready(Some(Preview(_, Some(language), _))), detected) => detected.filledIn(Seq(language.name))
               case _ => ""
             })),
         textArea(cls := "project-import__code", aria.label <-- labels.textHeading, spellCheck := false,
@@ -145,14 +142,14 @@ object ProjectImportDialog {
     }
   }
 
-  private def previewOf(current: Status[Option[Preview]], texts: ProjectImportLabels.Texts, conversion: EvaStateDialogTexts,
+  private def previewOf(current: Loadable[Option[Preview]], texts: ProjectImportLabels.Texts, conversion: EvaStateDialogTexts,
       errors: EvaConversionTexts, human: HumanLanguage): Seq[Element] = current match {
-    case Status.Pending => Seq(p(texts.reading))
-    case Status.Failed(reason) => Seq(p(cls := "project-import__problem", reason))
-    case Status.Ready(None) => Seq(p(texts.empty))
-    case Status.Ready(Some(Preview(_, _, Left(ProgramImport.Unreadable.Reason(reason))))) => Seq(p(cls := "project-import__problem", conversion.message(reason)))
-    case Status.Ready(Some(Preview(_, _, Left(ProgramImport.Unreadable.NoProgram)))) => Seq(p(cls := "project-import__problem", texts.noProgram))
-    case Status.Ready(Some(Preview(name, _, Right(plan)))) =>
+    case Loadable.Pending => Seq(p(texts.reading))
+    case failed: Loadable.Failed => Seq(p(cls := "project-import__problem", failed.message))
+    case Loadable.Ready(None) => Seq(p(texts.empty))
+    case Loadable.Ready(Some(Preview(_, _, Left(ProgramImport.Unreadable.Reason(reason))))) => Seq(p(cls := "project-import__problem", conversion.message(reason)))
+    case Loadable.Ready(Some(Preview(_, _, Left(ProgramImport.Unreadable.NoProgram)))) => Seq(p(cls := "project-import__problem", texts.noProgram))
+    case Loadable.Ready(Some(Preview(name, _, Right(plan)))) =>
       val source = p(strong(texts.readFrom.filledIn(Seq(name.getOrElse(""), plan.languages.map(_.name).mkString(", ")))
         .stripPrefix(": ").capitalize))
       val reading = if plan.unsupported.isEmpty then Option.when(plan.conversion.failure.isEmpty)(p(texts.readable)).toSeq

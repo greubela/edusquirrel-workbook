@@ -10,7 +10,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, German, Huma
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.choice.WorkbookContentChoiceInteractionRenderer
-import it.evadid.workbook.abstractions.grading.{GradingStatus}
+import it.evadid.workbook.abstractions.grading.Verdict
+import it.evadid.workbook.reports.GradingSummary
 import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import WorkbookContentChoiceInteraction.*
@@ -43,7 +44,7 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
   test("content options localize without changing selections and use the shared grading panel") {
     val options = Seq("First" -> "Erste", "Second" -> "Zweite").map { (en, de) =>
       ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> en, German -> de))),
-        Some(GradingForChoice(GradingStatus.Correct, LanguageMapContentId("digitalWorkbooks/correct"))))
+        Some(GradingForChoice(Verdict.Correct, LanguageMapContentId("digitalWorkbooks/correct"))))
     }
     val exercise = WorkbookContentChoiceInteraction(ElementId("renderer-choice"), ChoiceConfig(LanguageMapContentId("test/prompt"), Some(true), FeedbackRunningBehavior.RUN_ALWAYS), options)
     load(exercise)
@@ -62,7 +63,7 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
       assertEquals(element.ref.querySelectorAll(".choice-feedback").length, 0)
       assertEquals(element.ref.querySelectorAll(".feedback-entry").length, 1)
       fullInfo.interactions.feedback(exercise).getOrCalculateGrading().map { graded =>
-        assert(graded.testsWithResults.forall(_.gradingStatus.isCorrect))
+        assert(graded.testsWithResults.forall(_.isCorrect))
       }
     }.andThen { case _ => close() }
   }
@@ -88,7 +89,7 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
   test("only a check grades; a failed check marks the wrong option until the next change and the solved strip counts the attempts") {
     val options = Seq(true, false).zipWithIndex.map { (correct, index) =>
       ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.universalMap[HumanLanguage](s"Option $index")),
-        Some(GradingForChoice(if correct then GradingStatus.Correct else GradingStatus.Incorrect, LanguageMapContentId("digitalWorkbooks/correct"))))
+        Some(GradingForChoice(if correct then Verdict.Correct else Verdict.Incorrect, LanguageMapContentId("digitalWorkbooks/correct"))))
     }
     val exercise = WorkbookContentChoiceInteraction(ElementId("checked-choice"), ChoiceConfig(LanguageMapContentId("test/prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
     load(exercise)
@@ -112,18 +113,18 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
       select(1)
       control.getOrCalculateGrading()
     }.flatMap { unchecked =>
-      assertEquals(unchecked.totalEvaluation(), GradingStatus.NotRequested)
+      assertEquals(unchecked.totalEvaluation(), GradingSummary.Status.NotRequested)
       assert(!marked(1))
       check()
     }.flatMap { failed =>
-      assertEquals(failed.totalEvaluation(), GradingStatus.Incorrect)
+      assertEquals(failed.totalEvaluation(), GradingSummary.Status.Assessed(Verdict.Incorrect))
       assert(marked(1))
       assert(tracker.isEmpty)
       select(0)
       assert(!marked(1), "the mark ends with the next interaction")
       check()
     }.map { solved =>
-      assertEquals(solved.totalEvaluation(), GradingStatus.Correct)
+      assertEquals(solved.totalEvaluation(), GradingSummary.Status.Assessed(Verdict.Correct))
       assert(!marked(0) && !marked(1))
       assertEquals(tracker.map(_.querySelector(".interaction-info__attempts-count").textContent), Some("2"))
     }.andThen { case _ => close() }

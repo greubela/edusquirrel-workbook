@@ -5,7 +5,6 @@ import it.evadid.workbook.abstractions.grading.*
 import it.evadid.vm.state.ProgrammingState
 import upickle.default.ReadWriter
 
-import java.time.Instant
 import scala.concurrent.Future
 
 /** Checks on request whether the chosen statement is the one whose call drew `program`'s line `lineIndex`, in the
@@ -15,7 +14,7 @@ import scala.concurrent.Future
   */
 final case class FindLineGrader(program: ProgrammingState, lineIndex: Int)
   extends WorkbookInteractionGrader[FindLineAnswer, Unit] derives ReadWriter {
-  def persistedType: String = FindLineGrader.codec.persistedType
+  def persistedName: String = FindLineGrader.codec.persistedName
 
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
@@ -23,16 +22,16 @@ final case class FindLineGrader(program: ProgrammingState, lineIndex: Int)
 
   // A program holds runtime definitions (its libraries): identified by its saved JSON instead.
   override protected def identityContent: ujson.Value =
-    ujson.Obj("type" -> persistedType, "program" -> upickle.default.writeJs(program), "lineIndex" -> lineIndex)
+    ujson.Obj("type" -> persistedName, "program" -> upickle.default.writeJs(program), "lineIndex" -> lineIndex)
 
   /** Whether `answer` chose the statement that drew the line. */
   def isCorrect(answer: FindLineAnswer): Boolean = answer.chosen.exists { chosen =>
     WrittenStatements.of(program, chosen.language).toOption.flatMap(_.drawing(lineIndex)).contains(chosen.place)
   }
 
-  override protected def handleGrading(answer: FindLineAnswer, context: ExecutionContextInformation): Future[GradingResult[FindLineAnswer, Unit]] =
+  override protected def handleGrading(answer: FindLineAnswer, context: ExecutionContextInformation): Future[Assessment[Unit]] =
     Future {
-      GradingResult(this, answer, if isCorrect(answer) then GradingStatus.Correct else GradingStatus.Incorrect, None, None, Instant.now())
+      Assessment(if isCorrect(answer) then Verdict.Correct else Verdict.Incorrect, None, None)
     }(using context.futureExecutionContext)
 }
 

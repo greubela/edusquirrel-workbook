@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.eva.program
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.state.Loadable
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.basic.DeferredRendering
@@ -13,7 +14,6 @@ import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.FiniteDuration
-import scala.util.Try
 
 /** How previews run a program: as a static run of the answer they show ([[AnnotationFormat.ProgramRunFormat]],
   * [[AnnotationRequest.Run]]), the one way Eva's Run and the graders run it too, so equal runs are shared and an
@@ -42,15 +42,13 @@ object PreviewRuns {
   def unrecorded(execution: ExecutionContextInformation): PreviewRuns =
     PreviewRuns(state => AnnotationReader.unrecorded(state, List(ProgramRunAnnotator()), execution))
 
-  /** A prepared run as previews show it: the run, else the reason it is unavailable (the program cannot run or the
-    * annotation failed).
+  /** A run as previews show it: unavailable, with the reason, if the program cannot run. Combined with the preparation
+    * (`Loadable.flatMap`), a failed annotation is unavailable as well.
     */
-  def outcome(prepared: Try[ProgramRunRecord]): Either[String, ProgramRunRecord] =
-    prepared.toEither.left.map(error => Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
-      .flatMap(run => run.outcome match {
-        case ExecutionOutcome.Unrunnable(reason) => Left(reason)
-        case _ => Right(run)
-      })
+  def outcome(run: ProgramRunRecord): Loadable[ProgramRunRecord] = run.outcome match {
+    case ExecutionOutcome.Unrunnable(reason) => Loadable.unavailable(reason)
+    case _ => Loadable.Ready(run)
+  }
 
   /** Why a preview shows no complete run, in page words: a run stopped at a part that cannot run as the console words
     * it (`ProgramExecution-StoppedAt`, decision D7 of docs/architecture/messages.md), any other `message` after the `heading`

@@ -16,7 +16,8 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
 import it.evadid.workbook.sync.{SyncConnection, UpdateImportance, UsageContext}
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerEvent, FeedbackEvent, GradingCompletedEvent, GradingStartedEvent, InteractionEvent}
+import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerEvent, FeedbackEndedEvent, FeedbackEvent, FeedbackRequestedEvent, InteractionEvent, SourcedFeedbackEvent}
+import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackSource, FeedbackState}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.support.GatedHistoryStore
 import munit.FunSuite
@@ -35,7 +36,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   private type Text = TextInputWithLlmGradingAndScaffoldingFormat.type
 
   private final class GatedGrader(behavior: FeedbackRunningBehavior) extends WorkbookInteractionGrader[String, MessengerModel] {
-    override val persistedType = "GatedTestGrader"
+    override val persistedName = "GatedTestGrader"
     val gates = State(Map.empty[String, Promise[Unit]])
     val graded = State(Vector.empty[String])
 
@@ -50,9 +51,9 @@ class InteractionGradingConcurrencySpec extends FunSuite {
     override val runningBehavior = behavior
     override val gradingEntity = FeedbackEntity.TestEntity
 
-    override protected def handleGrading(state: String, context: ExecutionContextInformation): Future[GradingResult[String, MessengerModel]] = {
+    override protected def handleGrading(state: String, context: ExecutionContextInformation): Future[Assessment[MessengerModel]] = {
       graded.update(_ :+ state)
-      gate(state).future.map(_ => GradingResult(this, state, if state == "right" then GradingStatus.Correct else GradingStatus.Incorrect))
+      gate(state).future.map(_ => Assessment(if state == "right" then Verdict.Correct else Verdict.Incorrect))
     }
   }
 
@@ -70,16 +71,19 @@ class InteractionGradingConcurrencySpec extends FunSuite {
     controller
   }
 
+  /** What the history knows about the only grader's assessment of `answer`. */
   private def status[F <: InteractionFormat](answers: InteractionController,
-                                                interaction: WorkbookInteractionElement[F], answer: InteractionFormat.State[F]): GradingStatus =
-    answers.currentHistory(interaction).gradingForState(interaction.gradingElements, answer).testsWithResults.head.gradingStatus
+      interaction: WorkbookInteractionElement[F], answer: InteractionFormat.State[F]): GradingResult[?, ?] =
+    answers.currentHistory(interaction).gradingForState(interaction.gradingElements, answer).testsWithResults.head
+
+  private def gradingStarts(history: InteractionHistory[?]): Int = history.gradingEvents.count(_.isInstanceOf[FeedbackRequestedEvent[?]])
 
   // A choice exercise graded only on request; its histories cross a destination.
   private def id(name: String) = LanguageMapContentId(s"test/$name")
 
   private val choice = WorkbookContentChoiceInteraction(ElementId("choice"), ChoiceConfig(id("prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY),
     (0 to 1).map(i => ChoiceOptionWorkbookContent(WorkbookContent(id(s"option$i")),
-      Some(GradingForChoice(if i == 0 then GradingStatus.Correct else GradingStatus.Incorrect, id(s"feedback$i"))))))
+      Some(GradingForChoice(if i == 0 then Verdict.Correct else Verdict.Incorrect, id(s"feedback$i"))))))
   private val right = choice.select(choice.defaultValue, 0, true)
   private val wrong = choice.select(choice.defaultValue, 1, true)
   private val grader = choice.gradingElements.head
@@ -105,14 +109,14 @@ class InteractionGradingConcurrencySpec extends FunSuite {
     answers.setStateFromUserInteraction(exercise, "wrong", MAJOR)
     answers.setStateFromUserInteraction(exercise, "right", MAJOR, Instant.now().plusSeconds(1))
     assertEquals(grader.graded.now(), Vector("wrong", "right"), "each answer starts its own automatic grading")
-    assertEquals(status(answers, exercise, "right"), GradingStatus.NotFinished)
+    assertEquals(status(answers, exercise, "right").pending, true)
     val earlier = answers.feedback(exercise).getOrCalculateGrading(false, "wrong")
     grader.gate("right").success(())
     grader.gate("wrong").success(())
     answers.feedback(exercise).getOrCalculateGrading().zip(earlier).map { (current, _) =>
       assertEquals(current.state, "right")
-      assertEquals(status(answers, exercise, "right"), GradingStatus.Correct)
-      assertEquals(status(answers, exercise, "wrong"), GradingStatus.Incorrect, "the late result belongs to the earlier answer")
+      assertEquals(status(answers, exercise, "right").verdict, Some(Verdict.Correct))
+      assertEquals(status(answers, exercise, "wrong").verdict, Some(Verdict.Incorrect), "the late result belongs to the earlier answer")
       assertEquals(answers.currentValue(exercise), "right")
     }
   }
@@ -147,15 +151,15 @@ class InteractionGradingConcurrencySpec extends FunSuite {
       answers.setStateFromUserInteraction(exercise, "right", UpdateImportance.MINOR, start.plusSeconds(1))
       answers.feedback(exercise).getOrCalculateGrading()
     }.flatMap { _ =>
-      val started = answers.currentHistory(exercise).gradingEvents.count(_.isInstanceOf[GradingStartedEvent[?]])
+      val started = gradingStarts(answers.currentHistory(exercise))
       answers.navigate(exercise, _.back, start.plusSeconds(2))
       answers.navigate(exercise, _.latest, start.plusSeconds(3))
       answers.navigate(exercise, _.back, start.plusSeconds(4))
       answers.feedback(exercise).getOrCalculateGrading().map { graded =>
         assertEquals(answers.currentValue(exercise), "wrong")
         assertEquals(grader.graded.now(), Vector("wrong", "right"), "each answer is graded once")
-        assertEquals(answers.currentHistory(exercise).gradingEvents.count(_.isInstanceOf[GradingStartedEvent[?]]), started)
-        assertEquals(graded.testsWithResults.map(_.gradingStatus), Set[GradingStatus](GradingStatus.Incorrect), "the restored answer keeps its result")
+        assertEquals(gradingStarts(answers.currentHistory(exercise)), started)
+        assertEquals(graded.testsWithResults.map(_.verdict), Set[Option[Verdict]](Some(Verdict.Incorrect)), "the restored answer keeps its result")
       }
     }
   }
@@ -181,14 +185,14 @@ class InteractionGradingConcurrencySpec extends FunSuite {
     val answers = offline(exercise)
     answers.setStateFromUserInteraction(exercise, "right", MAJOR)
     val pending = answers.feedback(exercise).getOrCalculateGrading(forceGrading = true)
-    val earlier = GradingResult[String, MessengerModel](grader, "right", GradingStatus.Incorrect, None, None, Instant.now().minusSeconds(5))
+    val earlier = GradingResult.completed[String, MessengerModel](grader, "right", Assessment(Verdict.Incorrect), Instant.now().minusSeconds(5))
     answers.updateHistory(exercise)(_.mergeWith(InteractionHistory.empty[Text](TextInputWithLlmGradingAndScaffoldingFormat).addGrading(earlier)))
-    assertEquals(answers.feedback(exercise).getCurrentStateOfGrading("right").testsWithResults.head.gradingStatus, GradingStatus.NotFinished,
+    assertEquals(answers.feedback(exercise).getCurrentStateOfGrading("right").testsWithResults.head.pending, true,
       "the newer local start is still running")
     grader.gate("right").success(())
     pending.map { result =>
-      assertEquals(result.testsWithResults.head.gradingStatus, GradingStatus.Correct)
-      assertEquals(status(answers, exercise, "right"), GradingStatus.Correct, "the local completion is newer than the merged one")
+      assertEquals(result.testsWithResults.head.verdict, Some(Verdict.Correct))
+      assertEquals(status(answers, exercise, "right").verdict, Some(Verdict.Correct), "the local completion is newer than the merged one")
     }
   }
 
@@ -196,18 +200,18 @@ class InteractionGradingConcurrencySpec extends FunSuite {
     val store = GatedHistoryStore(context)
     val now = Instant.now()
     store.seed(choice, remote(AnswerChangedEvent[Choice](wrong, now.minusSeconds(10), MAJOR),
-      GradingStartedEvent[Choice](ref(wrong), now.minusSeconds(5), grader.reference)))
+      FeedbackRequestedEvent[Choice](InteractionFormat.gradingSource(choice.interactionFormat, grader.reference), ref(wrong), now.minusSeconds(5))))
     val answers = store.controllerFor(choice)
     answers.setStateFromUserInteraction(choice, right, MAJOR)
     answers.sync.fetch(choice, forceFlush = true).flatMap { _ =>
       assertEquals(answers.currentValue(choice), right, "the newer local answer stays current")
-      assertEquals(status(answers, choice, wrong), GradingStatus.NotFinished, "the server's start belongs to the previous answer")
-      assertEquals(status(answers, choice, right), GradingStatus.NotRequested)
+      assertEquals(status(answers, choice, wrong).pending, true, "the server's start belongs to the previous answer")
+      assertEquals(status(answers, choice, right).state, FeedbackState.NotRequested)
       answers.feedback(choice).getOrCalculateGrading(forceGrading = true)
     }.map { graded =>
       assertEquals(graded.state, right)
-      assertEquals(status(answers, choice, right), GradingStatus.Correct)
-      assertEquals(status(answers, choice, wrong), GradingStatus.NotFinished, "no grading runs for an answer that is not current")
+      assertEquals(status(answers, choice, right).verdict, Some(Verdict.Correct))
+      assertEquals(status(answers, choice, wrong).pending, true, "no grading runs for an answer that is not current")
     }
   }
 
@@ -215,19 +219,19 @@ class InteractionGradingConcurrencySpec extends FunSuite {
     val store = GatedHistoryStore(context)
     val now = Instant.now()
     store.seed(choice, remote(AnswerChangedEvent[Choice](wrong, now.minusSeconds(10), MAJOR),
-      GradingStartedEvent[Choice](ref(wrong), now.minusSeconds(5), grader.reference)))
+      FeedbackRequestedEvent[Choice](InteractionFormat.gradingSource(choice.interactionFormat, grader.reference), ref(wrong), now.minusSeconds(5))))
     val answers = store.controllerFor(choice)
     answers.sync.fetch(choice, forceFlush = true).flatMap { _ =>
       assertEquals(answers.currentValue(choice), wrong)
-      assertEquals(answers.feedback(choice).getCurrentStateOfGrading(wrong).testsWithResults.head.gradingStatus, GradingStatus.NotFinished)
+      assertEquals(answers.feedback(choice).getCurrentStateOfGrading(wrong).testsWithResults.head.pending, true)
       answers.feedback(choice).getOrCalculateGrading(forceGrading = true)
     }.flatMap { graded =>
-      assertEquals(graded.testsWithResults.head.gradingStatus, GradingStatus.Incorrect)
-      assertEquals(status(answers, choice, wrong), GradingStatus.Incorrect, "the local completion is newer than the remote start")
+      assertEquals(graded.testsWithResults.head.verdict, Some(Verdict.Incorrect))
+      assertEquals(status(answers, choice, wrong).verdict, Some(Verdict.Incorrect), "the local completion is newer than the remote start")
       answers.sync.store(choice, forceFlush = true)
     }.map { _ =>
       val stored = InteractionHistoryJson.deserialize(store.values.now().values.head).typedAs(choice.interactionFormat)
-      assertEquals(stored.gradingForState(choice.gradingElements, wrong).testsWithResults.head.gradingStatus, GradingStatus.Incorrect,
+      assertEquals(stored.gradingForState(choice.gradingElements, wrong).testsWithResults.head.verdict, Some(Verdict.Incorrect),
         "the destination receives the completion")
     }
   }
@@ -235,12 +239,13 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   test("a completed grading read from another device is reused instead of grading again") {
     val store = GatedHistoryStore(context)
     val now = Instant.now()
-    val completed = GradingResult(grader, right, GradingStatus.Correct, None, None, now.minusSeconds(5))
-    store.seed(choice, remote(AnswerChangedEvent[Choice](right, now.minusSeconds(10), MAJOR), GradingCompletedEvent[Choice](completed.record(ref(right)))))
+    val completed = FeedbackRecord(InteractionFormat.gradingSource(choice.interactionFormat, grader.reference), ref(right),
+      FeedbackOutcome.Completed(Assessment[InteractionFormat.Grading[Choice]](Verdict.Correct)), now.minusSeconds(5))
+    store.seed(choice, remote(AnswerChangedEvent[Choice](right, now.minusSeconds(10), MAJOR), FeedbackEndedEvent[Choice](completed)))
     val answers = store.controllerFor(choice)
     answers.sync.fetch(choice, forceFlush = true).flatMap(_ => answers.feedback(choice).getOrCalculateGrading(forceGrading = true)).map { graded =>
-      assertEquals(graded.testsWithResults.head.gradingStatus, GradingStatus.Correct)
-      assertEquals(answers.currentHistory(choice).gradingEvents.count(_.isInstanceOf[GradingStartedEvent[?]]), 0, "no local grading started")
+      assertEquals(graded.testsWithResults.head.verdict, Some(Verdict.Correct))
+      assertEquals(gradingStarts(answers.currentHistory(choice)), 0, "no local grading started")
     }
   }
 
@@ -254,7 +259,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
     answers.setStateFromUserInteraction(exercise, "right", MAJOR)
     grader.gate("right").success(())
     pending.map { _ =>
-      assertEquals(status(answers, exercise, "right"), GradingStatus.NotRequested, "the next user's identical answer is not graded by the previous run")
+      assertEquals(status(answers, exercise, "right").state, FeedbackState.NotRequested, "the next user's identical answer is not graded by the previous run")
       assert(answers.currentHistory(exercise).gradingEvents.isEmpty)
     }
   }

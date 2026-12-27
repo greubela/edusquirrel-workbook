@@ -7,7 +7,8 @@ import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{RunProgramRequest, RunProgramResult}
 import it.evadid.vm.execution.python.PythonConsoleProgram
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, WorkbookInteractionAnnotator}
+import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramExecutionRecord, ProgramLogEvent, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
@@ -32,10 +33,10 @@ final case class PyodideTraceAnnotator(override val runningBehavior: FeedbackRun
   val format: AnnotationFormat[ProgrammingState, ProgramRunRecord] = PyodideTraceFormat
 
   def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
-      partial: ProgramRunRecord => Unit): AnnotationRun[ProgramRunRecord] = AnnotationRequest.programRun(state, request) match {
-    case None => AnnotationRun(Future.failed(SerializedException("A Pyodide run needs a program run's request")), () => ())
+      partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = AnnotationRequest.programRun(state, request) match {
+    case None => FeedbackRun(Future.failed(SerializedException("A Pyodide run needs a program run's request")), () => ())
     case Some(run) if run.recordSteps && !ProgramTraceAnnotator.runsAsWritten(state) =>
-      AnnotationRun.ended(ProgramRunRecord.empty(run) match {
+      FeedbackRun.ended(ProgramRunRecord.empty(run) match {
         case stepped: ProgramRunRecord.Stepped => stepped.copy(outcome = ExecutionOutcome.Unrunnable(ProgramTraceAnnotator.onlyPythonSteps))
         case other => other
       })
@@ -57,12 +58,12 @@ object ProgramTraceAnnotator {
     * which is released before the result is known. The record holds the run's log after the notes on its start
     * ([[RunnableProgram.startNotes]]); parts go to `partial` as they arrive. A program that cannot start, raises an
     * error ([[failed]]), exceeds its limits or runs out of time ends the annotation with what it logged so far
-    * ([[AnnotationRun.Ended]]), its log as the parts it sent; only a failure of the execution itself fails it.
+    * ([[FeedbackRun.Ended]]), its log as the parts it sent; only a failure of the execution itself fails it.
     */
   private[programming] def runInPyodide(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation,
-      partial: ProgramRunRecord => Unit): AnnotationRun[ProgramRunRecord] =
+      partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] =
     execution.isolatedExecution(run.limits.maxSeconds.seconds) match {
-      case None => AnnotationRun(Future.failed(SerializedException.failed(FailureCause.Unavailable,
+      case None => FeedbackRun(Future.failed(SerializedException.failed(FailureCause.Unavailable,
         "Programs run only where a worker of their own is available")), () => ())
       case Some(isolated) =>
         given ExecutionContext = execution.futureExecutionContext
@@ -76,25 +77,25 @@ object ProgramTraceAnnotator {
         val ran = WorkerCommands.runProgram.sendCommandTo(isolated.client,
           RunProgramRequest(state, run),
           progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, running)))).map(_.result).flatMap {
-          case RunProgramResult.Unrunnable(reason) => Future.failed(AnnotationRun.Ended(of(Nil, ExecutionOutcome.Unrunnable(reason))))
+          case RunProgramResult.Unrunnable(reason) => Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Unrunnable(reason))))
           case RunProgramResult.Ran(log, ExecutionOutcome.Completed) => Future.successful(of(notes ++ log, ExecutionOutcome.Completed))
           case RunProgramResult.Ran(log, ExecutionOutcome.Failed(traceback)) =>
-            Future.failed(AnnotationRun.Ended(of(Nil, ExecutionOutcome.Failed(programError(traceback, runsAsWritten(state)).getOrElse(traceback)))))
-          case RunProgramResult.Ran(_, outcome) => Future.failed(AnnotationRun.Ended(of(Nil, outcome)))
+            Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(programError(traceback, runsAsWritten(state)).getOrElse(traceback)))))
+          case RunProgramResult.Ran(_, outcome) => Future.failed(FeedbackRun.Ended(of(Nil, outcome)))
         }
         val result = ran.transform { outcome =>
           // The worker is released before the result is known.
           isolated.close()
           outcome.recover {
-            case ended: AnnotationRun.Ended[?] => throw ended
-            case stopped: ExecutionTimedOut => throw AnnotationRun.Ended(of(Nil, ExecutionOutcome.TimedOut(timedOut(stopped.limit))))
+            case ended: FeedbackRun.Ended[?] => throw ended
+            case stopped: ExecutionTimedOut => throw FeedbackRun.Ended(of(Nil, ExecutionOutcome.TimedOut(timedOut(stopped.limit))))
             case failure => programError(failure, runsAsWritten(state)) match {
-              case Some(error) => throw AnnotationRun.Ended(of(Nil, ExecutionOutcome.Failed(error)))
+              case Some(error) => throw FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(error)))
               case None => throw SerializedException(failed(failure, runsAsWritten(state)), failure)
             }
           }
         }
-        AnnotationRun(result, isolated.close)
+        FeedbackRun(result, isolated.close)
     }
 
   /** The reason recorded for a run stopped at its time limit. */

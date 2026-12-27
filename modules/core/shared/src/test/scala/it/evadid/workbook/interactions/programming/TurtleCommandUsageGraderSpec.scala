@@ -24,14 +24,14 @@ import scala.concurrent.ExecutionContext.Implicits.global
 import upickle.default.*
 import munit.FunSuite
 import it.evadid.workbook.abstractions.{ElementId, StateReference}
-import it.evadid.workbook.abstractions.grading.GradingRecord
+import it.evadid.workbook.abstractions.grading.Assessment
 
 class TurtleCommandUsageGraderSpec extends FunSuite {
   private def grader(command: String, maximum: Int, measure: CommandUsageMeasure): TurtleCommandUsageGrader =
     TurtleCommandUsageGrader(TurtleIntrinsics.named(command).get.name, maximum, measure, s"limit-$command-$measure")
 
   private def unforced(testGrader: ProgrammingTestGrader, state: ProgrammingState): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
-    testGrader.gradeStateSafe(state, false, UpdateImportance.MAJOR, TestExecutionContext())
+    testGrader.resultFor(state, TestExecutionContext())
 
   private val loop = ProgrammingState.fromRaw("for i in range(4):\n    forward(10)", Python, KnownDependencies.libraries)
   private val target = TurtleGraphic(List.fill(4)(TurtleCommand.Forward(10.0)))
@@ -48,22 +48,22 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
     assertEquals(constraints.size, 3)
     assertEquals(constraints.map(_.key).distinct.size, 3)
     assert(constraints.forall(_.importance == GradingImportance.REQUIRED_TEST))
-    Future.traverse(interaction.gradingElements)(_.gradeStateSafe(loop, true, UpdateImportance.MAJOR, TestExecutionContext())).map { results =>
-      assertEquals(results.head.gradingStatus, GradingStatus.Correct)
-      assertEquals(results.slice(1, 4).map(_.gradingStatus), List(GradingStatus.Correct, GradingStatus.Correct, GradingStatus.Incorrect))
+    Future.traverse(interaction.gradingElements)(_.resultFor(loop, TestExecutionContext())).map { results =>
+      assertEquals(results.head.verdict, Some(Verdict.Correct))
+      assertEquals(results.slice(1, 4).flatMap(_.verdict), List(Verdict.Correct, Verdict.Correct, Verdict.Incorrect))
     }
   }
 
   test("source and execution limits include the boundary and work across Python, Snap and Java fragments") {
     val cases = List(
-      (CommandUsageMeasure.OccurrencesInCode, 1, GradingStatus.Correct),
-      (CommandUsageMeasure.OccurrencesInCode, 0, GradingStatus.Incorrect),
-      (CommandUsageMeasure.CallsDuringExecution, 4, GradingStatus.Correct),
-      (CommandUsageMeasure.CallsDuringExecution, 3, GradingStatus.Incorrect))
+      (CommandUsageMeasure.OccurrencesInCode, 1, Verdict.Correct),
+      (CommandUsageMeasure.OccurrencesInCode, 0, Verdict.Incorrect),
+      (CommandUsageMeasure.CallsDuringExecution, 4, Verdict.Correct),
+      (CommandUsageMeasure.CallsDuringExecution, 3, Verdict.Incorrect))
     Future.traverse(List(loop, loop.toSnapStructured, loop.toJavaState)) { state =>
       Future.traverse(cases) { (measure, maximum, expected) =>
         unforced(grader("fd", maximum, measure), state).map { result =>
-          assertEquals(result.gradingStatus, expected, clues(state, measure))
+          assertEquals(result.verdict, Some(expected), clues(state, measure))
           val feedback = result.feedbackInformation.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.get
           assert(feedback.contentIn(English).map(_.asString).exists(_.contains(maximum.toString)))
           assert(feedback.contentIn(Danish).map(_.asString).exists(_.nonEmpty))
@@ -84,8 +84,8 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
       source <- unforced(grader("forward", 1, CommandUsageMeasure.OccurrencesInCode), java)
       runtime <- unforced(grader("forward", 3, CommandUsageMeasure.CallsDuringExecution), java)
     } yield {
-      assertEquals(source.gradingStatus, GradingStatus.Correct)
-      assertEquals(runtime.gradingStatus, GradingStatus.Incorrect)
+      assertEquals(source.verdict, Some(Verdict.Correct))
+      assertEquals(runtime.verdict, Some(Verdict.Incorrect))
     }
   }
 
@@ -98,8 +98,8 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
       allowed <- unforced(constraints.head, state)
       rotation <- unforced(grader("turn", 2, CommandUsageMeasure.CallsDuringExecution), state)
     } yield {
-      assertEquals(allowed.gradingStatus, GradingStatus.Correct)
-      assertEquals(rotation.gradingStatus, GradingStatus.Incorrect)
+      assertEquals(allowed.verdict, Some(Verdict.Correct))
+      assertEquals(rotation.verdict, Some(Verdict.Incorrect))
       assertEquals(exercise(MaxCommandUsage()).gradingElements.size, 2)
     }
   }
@@ -110,8 +110,8 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
       source <- unforced(grader("forward", 1, CommandUsageMeasure.OccurrencesInCode), state)
       runtime <- unforced(grader("forward", 0, CommandUsageMeasure.CallsDuringExecution), state)
     } yield {
-      assertEquals(source.gradingStatus, GradingStatus.Incorrect)
-      assertEquals(runtime.gradingStatus, GradingStatus.Correct)
+      assertEquals(source.verdict, Some(Verdict.Incorrect))
+      assertEquals(runtime.verdict, Some(Verdict.Correct))
     }
   }
 
@@ -122,9 +122,9 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
       runtime <- unforced(grader("forward", 0, CommandUsageMeasure.CallsDuringExecution), infinite)
       invalid <- unforced(grader("forward", 0, CommandUsageMeasure.OccurrencesInCode), ProgrammingState.fromRaw("forward(", Python, KnownDependencies.libraries))
     } yield {
-      assertEquals(source.gradingStatus, GradingStatus.Correct)
-      assert(runtime.gradingStatus.isError)
-      assert(invalid.gradingStatus.isError)
+      assertEquals(source.verdict, Some(Verdict.Correct))
+      assert(runtime.failure.nonEmpty)
+      assert(invalid.failure.nonEmpty)
     }
   }
 
@@ -139,9 +139,9 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
           forbidden <- unforced(grader("forward", 0, measure), state)
           one <- unforced(grader("forward", 1, measure), state)
         } yield {
-          assertEquals(user.gradingStatus, GradingStatus.Correct)
-          assertEquals(forbidden.gradingStatus, GradingStatus.Incorrect, clues(measure))
-          assertEquals(one.gradingStatus, GradingStatus.Correct)
+          assertEquals(user.verdict, Some(Verdict.Correct))
+          assertEquals(forbidden.verdict, Some(Verdict.Incorrect), clues(measure))
+          assertEquals(one.verdict, Some(Verdict.Correct))
         }
       }
     }
@@ -171,9 +171,9 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
     assertEquals(read[ProgrammingTestGrader](write(g)), g)
     assertEquals(readBinary[ProgrammingTestGrader](writeBinary(g)), g)
     unforced(g, loop).map { result =>
-      val record = result.record(StateReference("program"))
-      assertEquals(read[GradingRecord[AdditionalProgrammingTestInfo]](write(record)), record)
-      assertEquals(readBinary[GradingRecord[AdditionalProgrammingTestInfo]](writeBinary(record)), record)
+      val assessment = result.assessment.get
+      assertEquals(read[Assessment[AdditionalProgrammingTestInfo]](write(assessment)), assessment)
+      assertEquals(readBinary[Assessment[AdditionalProgrammingTestInfo]](writeBinary(assessment)), assessment)
     }
   }
 

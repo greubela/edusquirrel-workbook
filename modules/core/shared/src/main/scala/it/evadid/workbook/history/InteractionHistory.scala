@@ -2,12 +2,10 @@ package it.evadid.workbook.history
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.abstractions.{GraderReference, InteractionFormat, StateReference}
-import it.evadid.workbook.abstractions.grading.GradingRecord
-import it.evadid.workbook.abstractions.scaffolding.ScaffoldingRecord
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.workbook.abstractions.scaffolding.Hint
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
-import it.evadid.workbook.abstractions.feedback.{FeedbackRecord, FeedbackSource, FeedbackState}
-import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.feedback.{FeedbackRecord, FeedbackSelection, FeedbackSource, FeedbackState}
+import it.evadid.workbook.abstractions.grading.{Assessment, GradedState, GradingResult, WorkbookInteractionGrader}
 import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
 import it.evadid.workbook.history.events.*
 
@@ -52,16 +50,12 @@ case class InteractionHistory[F <: InteractionFormat](
   lazy val answerEvents: Set[AnswerEvent[F]] = events.values.collect {
     case event: AnswerEvent[F] => event
   }
-  lazy val gradingEvents: Set[GradingEvent[F]] = events.values.collect {
-    case event: GradingEvent[F] => event
-  }
-  lazy val scaffoldingEvents: Set[ScaffoldingEvent[F]] = events.values.collect {
-    case event: ScaffoldingEvent[F] => event
-  }
   /** Requests and ends of feedback named by its source. */
   lazy val sourcedEvents: Set[SourcedFeedbackEvent[F]] = events.values.collect {
     case event: SourcedFeedbackEvent[F] => event
   }
+  /** Requests and ends of the graders' assessments. */
+  lazy val gradingEvents: Set[SourcedFeedbackEvent[F]] = sourcedEvents.filter(_.source.isInstanceOf[FeedbackSource.Grading[?]])
   // Annotations are only of the formats the history's format lists.
   sourcedEvents.foreach(InteractionFormat.requireSupported(format, _))
   /** The ended feedback, each record with the answer its event belongs to. */
@@ -83,14 +77,13 @@ case class InteractionHistory[F <: InteractionFormat](
   def latestGiven: Option[InteractionState[InteractionFormat.State[F]]] =
     latestAnswer.filter(answer => InteractionHistory.isGiven(answer.updateImportance))
 
-  /** Completed gradings per answer and grader, merged; readers resolve them with [[gradingForState]]. */
-  lazy val gradingRecords: Map[StateReference, Map[GraderReference, GradingRecord[InteractionFormat.Grading[F]]]] =
-    gradingEvents.collect { case event: GradingCompletedEvent[F] => event.record.copy(state = answerOf(event.state)) }.groupBy(_.state).view
-      .mapValues(_.groupBy(_.grader).view.mapValues(_.reduce(_.merge(_))).toMap).toMap
-  /** Completed hints per answer, merged; readers resolve them with [[scaffoldingForState]]. */
-  lazy val scaffoldingRecords: Map[StateReference, ScaffoldingRecord[InteractionFormat.Scaffolding[F]]] =
-    scaffoldingEvents.collect { case event: ScaffoldingCompletedEvent[F] => event.record.copy(state = answerOf(event.state)) }.groupBy(_.state).view
-      .mapValues(_.reduce(_.merge(_))).toMap
+  /** The recorded assessments per answer and grader, each the one that stands for it ([[FeedbackRecord.preferred]]). */
+  lazy val gradingRecords: Map[StateReference, Map[GraderReference, FeedbackRecord[Assessment[InteractionFormat.Grading[F]]]]] =
+    endedRecords.flatMap((_, record) => record.source match {
+      case grading: FeedbackSource.Grading[?] => record.as(InteractionFormat.gradingSource(format, grading.grader)).map(grading.grader -> _)
+      case _ => None
+    }).groupBy(_._2.state).view.mapValues(_.groupBy(_._1).view.mapValues(records => FeedbackRecord.preferred(records.map(_._2)).get).toMap).toMap
+
   /** Confirmation requires the latest answer and every feedback event for it. Stores that list by metadata apply the
     * same rule to metadata ([[it.evadid.workbook.sync.model.HistoryInformation.answer]]); here it reads contents, so
     * that only the latest answer is fingerprinted.
@@ -99,7 +92,7 @@ case class InteractionHistory[F <: InteractionFormat](
     val answers = InteractionHistory.latest(cleanedHistory().answerEvents).toSet
     val states = answers.map(stateOf)
     answers.map(event => event: InteractionEvent[F]) ++
-      (gradingEvents ++ scaffoldingEvents ++ sourcedEvents).filter(event => states(stateOf(event)))
+      sourcedEvents.filter(event => states(stateOf(event)))
   }
 
   /** Whether the learner answered ([[latestGiven]]). */
@@ -119,44 +112,18 @@ case class InteractionHistory[F <: InteractionFormat](
   def addStates(states: Iterable[InteractionState[InteractionFormat.State[F]]]): InteractionHistory[F] =
     states.foldLeft(this)(_.addState(_))
 
-  def addGrading(result: GradingResult[InteractionFormat.State[F], InteractionFormat.Grading[F]]): InteractionHistory[F] = result.gradingStatus match {
-    case GradingStatus.NotRequested | GradingStatus.NotFinished => this
-    case _ =>
-      val record = result.record(referenceOf(result.gradedState))
-      if gradingEvents.exists {
-        case event: GradingCompletedEvent[F] => event.record == record
-        case _ => false
-      } then this
-      else addEvent(GradingCompletedEvent(record))
+  /** Records an ended `result`; one without an outcome records nothing. */
+  def addGrading(result: GradingResult[InteractionFormat.State[F], InteractionFormat.Grading[F]]): InteractionHistory[F] = result.state match {
+    case FeedbackState.Ended(outcome, at) =>
+      addFeedback(FeedbackRecord(InteractionFormat.gradingSource(format, result.grader.reference), referenceOf(result.gradedState), outcome, at))
+    case _ => this
   }
-
-  /** Records that `grader` started grading `state`. */
-  def addGradingStart(state: InteractionFormat.State[F],
-      grader: WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]], timestamp: Instant): InteractionHistory[F] =
-    addEvent(GradingStartedEvent(referenceOf(state), timestamp, grader.reference))
 
   def addGrading(result: GradedState[InteractionFormat.State[F], InteractionFormat.Grading[F]]): InteractionHistory[F] =
     result.graderResultMap.values.foldLeft(this)(_.addGrading(_))
 
   def addGradings(results: Iterable[GradingResult[InteractionFormat.State[F], InteractionFormat.Grading[F]]]): InteractionHistory[F] =
     results.foldLeft(this)(_.addGrading(_))
-
-  def addScaffolding(result: ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]]): InteractionHistory[F] = {
-    val record = result.record(referenceOf(result.forState))
-    result.scaffoldingStatus match {
-      case _: ScaffoldingStatus.ScaffoldingRequestedButNotFinished if scaffoldingEvents.exists {
-        case event: ScaffoldingStartedEvent[F] => event.state == record.state && event.timestamp == record.scaffoldingTime && event.scaffoldingEntity == record.scaffoldingEntity
-        case _ => false
-      } => this
-      case _: ScaffoldingStatus.ScaffoldingRequestedButNotFinished =>
-        addEvent(ScaffoldingStartedEvent(record.state, record.scaffoldingTime, record.scaffoldingEntity))
-      case _ if scaffoldingEvents.exists {
-        case event: ScaffoldingCompletedEvent[F] => event.record == record
-        case _ => false
-      } => this
-      case _ => addEvent(ScaffoldingCompletedEvent(record))
-    }
-  }
 
   /** Records that feedback from `source` was requested for `state`. */
   def addFeedbackRequest(source: FeedbackSource[?], state: InteractionFormat.State[F], timestamp: Instant): InteractionHistory[F] =
@@ -169,9 +136,6 @@ case class InteractionHistory[F <: InteractionFormat](
       case _ => false
     } then this
     else addEvent(FeedbackEndedEvent(record))
-
-  def addScaffoldings(results: Iterable[ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]]]): InteractionHistory[F] =
-    results.foldLeft(this)(_.addScaffolding(_))
 
   /** Removes superseded DEFAULT and TEMPORARY answers and upgraded ones with the feedback of only those answers; see
     * [[InteractionHistory.retained]]. Feedback of retained answers stays, except stopped and failed feedback that
@@ -218,83 +182,86 @@ case class InteractionHistory[F <: InteractionFormat](
     if kept eq events then this else copy(events = kept)
   }
 
-  /** Project the latest lifecycle event per configured grader identity. Completion wins a timestamp tie. */
-  def gradingForState(knownGraders: Seq[WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]]], state: InteractionFormat.State[F]): GradedState[InteractionFormat.State[F], InteractionFormat.Grading[F]] = {
-    val answer = referenceOf(state)
-    val relevant = gradingEvents.filter(stateOf(_) == answer).groupBy(_.grader)
-    val results = knownGraders.distinctBy(_.key).map { grader =>
-      val candidates = relevant.getOrElse(grader.reference, Set.empty)
-      val latest = InteractionEvents.latestTies(candidates)
-      val latestTime = latest.headOption.map(_.timestamp)
-      val completed = candidates.collect { case event: GradingCompletedEvent[F] if latest.exists(_.isInstanceOf[GradingCompletedEvent[F]]) =>
-        event.record.resolve(grader, state)
-      }
-      val result = completed.reduceOption(_.merge(_)).getOrElse(GradingResult(
-        grader, state,
-        if latest.nonEmpty then GradingStatus.NotFinished else GradingStatus.NotRequested,
-        None, None, latestTime.getOrElse(Instant.MIN)))
-      grader -> result
-    }.toMap
-    GradedState(state, results)
-  }
+  /** The latest assessment of `state` of each of `knownGraders` ([[feedbackState]]), resolved against the grader. */
+  def gradingForState(knownGraders: Seq[WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]]], state: InteractionFormat.State[F]): GradedState[InteractionFormat.State[F], InteractionFormat.Grading[F]] =
+    GradedState(state, knownGraders.distinctBy(_.key).map(grader =>
+      grader -> GradingResult(grader, state, feedbackState(FeedbackSelection.of(InteractionFormat.gradingSource(format, grader.reference)), state))).toMap)
 
-  def scaffoldingForState(state: InteractionFormat.State[F]): Option[ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]]] = {
-    val answer = referenceOf(state)
-    val relevant = scaffoldingEvents.filter(stateOf(_) == answer)
-    val latest = InteractionEvents.latestTies(relevant)
-    if latest.exists(_.isInstanceOf[ScaffoldingCompletedEvent[F]]) then completedScaffolding(state)
-    else latest.collectFirst { case event: ScaffoldingStartedEvent[F] =>
-      ScaffoldingResult(state, ScaffoldingStatus.ScaffoldingRequestedButNotFinished(), event.scaffoldingEntity, None, event.timestamp)
-    }
-  }
-
-  /** The recorded annotation of `format` for `state` ([[FeedbackRecord.preferred]]), of those that answer `request`
-    * where one is given ([[AnnotationFormat.answers]]: formats whose requests run side by side record one per request, a
-    * unit-test run per test).
+  /** The feedback of `state` that stands for it ([[FeedbackRecord.preferred]]), of the records `selection` takes and,
+    * where `answers` is given, of those whose value answers the request (a record without a value answers every one).
+    * The one projection of recorded feedback; each kind names only its selection.
     */
-  def recordedAnnotation[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F],
-      request: Option[AnnotationRequest] = None): Option[FeedbackRecord[A]] =
-    FeedbackRecord.preferred(annotationRecords(format, state, request))
-
-  private def annotationRecords[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F],
-                                      request: Option[AnnotationRequest]): Seq[FeedbackRecord[A]] = {
+  def recordedFeedback[V](selection: FeedbackSelection[V], state: InteractionFormat.State[F],
+      answers: Option[V => Boolean] = None): Option[FeedbackRecord[V]] = {
     val answer = referenceOf(state)
-    val source = FeedbackSource.Annotation(format)
-    endedRecords.flatMap((_, record) => Option.when(record.state == answer)(record).flatMap(_.as(source)))
-      .filter(record => request.forall(asked => record.outcome.arrived.forall(format.answers(state, _, asked))))
+    FeedbackRecord.preferred(endedRecords.flatMap((_, record) => Option.when(record.state == answer)(record).flatMap(selection.typed))
+      .filter(record => answers.forall(asked => record.outcome.arrived.forall(asked))))
   }
 
-  /** The latest annotation of `format` for `state`: ended, or only requested; an ended one wins a timestamp tie, a
-    * completed one over others ([[recordedAnnotation]]). Of a format whose requests run side by side, the latest one
-    * ended for `request` ([[AnnotationFormat.answers]]).
+  /** The latest feedback of `state` that `selection` takes: ended, or only requested; an ended one wins a timestamp tie,
+    * a completed one over others ([[FeedbackRecord.preferred]]). With `answers` (feedback whose requests run side by
+    * side), only ended records whose value answers the request count, since a request event names none.
     */
-  def annotationForState[A](format: AnnotationFormat[InteractionFormat.State[F], A],
-      state: InteractionFormat.State[F], request: AnnotationRequest = AnnotationRequest.OfAnswer): FeedbackState[A] = {
+  def feedbackState[V](selection: FeedbackSelection[V], state: InteractionFormat.State[F],
+      answers: Option[V => Boolean] = None): FeedbackState[V] = {
     val answer = referenceOf(state)
-    val source = FeedbackSource.Annotation(format)
-    // Requests that run side by side record one annotation each; a request names none, so only ended ones tell.
-    val answering = sourcedEvents.filter(event => event.source == source && stateOf(event) == answer).filter {
-      case event: FeedbackEndedEvent[F] => !format.concurrentRequests ||
-        event.record.as(source).flatMap(_.outcome.arrived).forall(format.answers(state, _, request))
-      case _ => !format.concurrentRequests
+    val counted = sourcedEvents.filter(event => selection.matches(event.source) && stateOf(event) == answer).filter {
+      case event: FeedbackEndedEvent[F] => answers.forall(asked => selection.typed(event.record).flatMap(_.outcome.arrived).forall(asked))
+      case _ => answers.isEmpty
     }
-    val latest = InteractionEvents.latestTies(answering)
-    FeedbackRecord.preferred(latest.toSeq.collect { case event: FeedbackEndedEvent[F] => event.record }.flatMap(_.as(source))) match {
+    val latest = InteractionEvents.latestTies(counted)
+    FeedbackRecord.preferred(latest.toSeq.collect { case event: FeedbackEndedEvent[F] => event.record }.flatMap(selection.typed)) match {
       case Some(record) => FeedbackState.Ended(record.outcome, record.time)
       case None => latest.headOption.fold(FeedbackState.NotRequested)(event => FeedbackState.Requested(event.timestamp))
     }
   }
 
-  /** The completed results for `state` of those `graders` that recorded one. */
-  def completedGradings(graders: Seq[WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]]],
-      state: InteractionFormat.State[F]): Seq[GradingResult[InteractionFormat.State[F], InteractionFormat.Grading[F]]] = {
-    val recorded = gradingRecords.getOrElse(referenceOf(state), Map.empty)
-    graders.distinctBy(_.key).flatMap(grader => recorded.get(grader.reference).map(_.resolve(grader, state)))
-  }
+  /** Hints of this history's format, whoever gives them: their source reads the format's hint data
+    * ([[InteractionFormat.hintSource]]).
+    */
+  def hints: FeedbackSelection[Hint[InteractionFormat.Scaffolding[F]]] = FeedbackSelection(
+    _.isInstanceOf[FeedbackSource.Hint[?]],
+    record => record.source match {
+      case hint: FeedbackSource.Hint[?] => record.as(InteractionFormat.hintSource(format, hint.entity))
+      case _ => None
+    })
 
-  /** The completed hint for `state`, if one was recorded. */
-  def completedScaffolding(state: InteractionFormat.State[F]): Option[ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]]] =
-    scaffoldingRecords.get(referenceOf(state)).map(_.resolve(state))
+  /** The hint of `state` that stands for it, if one ended ([[recordedFeedback]]). */
+  def recordedHint(state: InteractionFormat.State[F]): Option[FeedbackRecord[Hint[InteractionFormat.Scaffolding[F]]]] =
+    recordedFeedback(hints, state)
+
+  /** The latest hint of `state` ([[feedbackState]]). */
+  def hintForState(state: InteractionFormat.State[F]): FeedbackState[Hint[InteractionFormat.Scaffolding[F]]] =
+    feedbackState(hints, state)
+
+  /** The recorded annotation of `format` for `state` ([[recordedFeedback]]), of those that answer `request` where one is
+    * given ([[AnnotationFormat.answers]]: formats whose requests run side by side record one per request, a unit-test run
+    * per test).
+    */
+  def recordedAnnotation[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F],
+      request: Option[AnnotationRequest] = None): Option[FeedbackRecord[A]] =
+    recordedFeedback(FeedbackSelection.of(FeedbackSource.Annotation(format)), state, request.map(asked => format.answers(state, _, asked)))
+
+  /** The latest annotation of `format` for `state` ([[feedbackState]]); of a format whose requests run side by side, the
+    * latest one ended for `request` ([[AnnotationFormat.answers]]).
+    */
+  def annotationForState[A](format: AnnotationFormat[InteractionFormat.State[F], A],
+      state: InteractionFormat.State[F], request: AnnotationRequest = AnnotationRequest.OfAnswer): FeedbackState[A] =
+    feedbackState(FeedbackSelection.of(FeedbackSource.Annotation(format)), state,
+      Option.when(format.concurrentRequests)(format.answers(state, _, request)))
+
+  /** The grading of `state` by `grader` that stands for it, if one ended ([[recordedFeedback]]). */
+  def recordedGrading(grader: WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]],
+      state: InteractionFormat.State[F]): Option[FeedbackRecord[Assessment[InteractionFormat.Grading[F]]]] =
+    recordedFeedback(FeedbackSelection.of(InteractionFormat.gradingSource(format, grader.reference)), state)
+
+  /** The ended gradings of `state` (assessments, and failures where a grader gave none) of those `graders` that
+    * recorded one ([[recordedGrading]]).
+    */
+  def recordedGradings(graders: Seq[WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]]],
+      state: InteractionFormat.State[F]): Seq[GradingResult[InteractionFormat.State[F], InteractionFormat.Grading[F]]] =
+    graders.distinctBy(_.key).flatMap(grader => recordedGrading(grader, state).map(record =>
+      GradingResult(grader, state, FeedbackState.Ended(record.outcome, record.time))))
 
   /** This history with the events of `other`; itself where it holds them all, so that what it derived stays. */
   def mergeWith(other: InteractionHistory[F]): InteractionHistory[F] = {
@@ -413,8 +380,8 @@ object InteractionHistory {
 
   /** Build events from typed answers and completed results; this does not decode an older saved schema. */
   def fromResults[F <: InteractionFormat](format: F, states: Set[InteractionState[InteractionFormat.State[F]]],
-      gradings: Set[GradedState[InteractionFormat.State[F], InteractionFormat.Grading[F]]] = Set.empty[GradedState[InteractionFormat.State[F], InteractionFormat.Grading[F]]], scaffoldings: Set[ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]]] = Set.empty[ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]]]): InteractionHistory[F] =
-    empty(format).addStates(states).addGradings(gradings.flatMap(_.graderResultMap.values)).addScaffoldings(scaffoldings)
+      gradings: Set[GradedState[InteractionFormat.State[F], InteractionFormat.Grading[F]]] = Set.empty[GradedState[InteractionFormat.State[F], InteractionFormat.Grading[F]]]): InteractionHistory[F] =
+    empty(format).addStates(states).addGradings(gradings.flatMap(_.graderResultMap.values))
 
   // no backward compatible version!
 }

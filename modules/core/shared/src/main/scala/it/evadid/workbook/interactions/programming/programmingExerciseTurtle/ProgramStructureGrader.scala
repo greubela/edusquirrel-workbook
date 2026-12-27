@@ -38,16 +38,16 @@ case class ProgramStructureGrader(
     publicDescription: LanguageMapContentId,
     importance: GradingImportance = GradingImportance.REQUIRED_TEST
 ) extends ProgrammingTestGrader derives ReadWriter {
-  def persistedType: String = ProgramStructureGrader.codec.persistedType
+  def persistedName: String = ProgramStructureGrader.codec.persistedName
 
   require(testId.nonEmpty && testId == testId.trim, "A structure test needs a nonempty ID.")
   override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
-  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
+  : Future[Assessment[AdditionalProgrammingTestInfo]] = Future {
     val passed = satisfies(state.toBeExpression.expression)
-    GradingResult(this, state, if passed then GradingStatus.Correct else GradingStatus.Incorrect)
+    Assessment(if passed then Verdict.Correct else Verdict.Incorrect)
   }(using context.futureExecutionContext)
 
   /** The code that can run: unused code ([[BeProgram.usedCode]]) neither satisfies nor violates a requirement. */

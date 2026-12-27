@@ -58,7 +58,7 @@ class MonksWorkbookSpec extends FunSuite {
     val ids = Seq("monks-e1", "monks-e3", "monks-e4", "monks-e5", "monks-e6b", "monks-k4").map(ElementId(_))
     assertEquals(programming.map(_.elementId), ids)
     assertEquals(programming.map(_.keyForSerialization), ids.map(_.text + "_history"))
-    assertEquals(programming.map(_.interactionFormat.name), Seq.fill(ids.size)("TurtleRecreateShapeInteractionFormat"))
+    assertEquals(programming.map(_.interactionFormat.persistedName), Seq.fill(ids.size)("TurtleRecreateShapeInteractionFormat"))
   }
 
   test("each language map holds exactly the keys the workbook uses, in order of first use") {
@@ -350,14 +350,14 @@ class MonksWorkbookSpec extends FunSuite {
   private def grade(id: String, source: String) = {
     val state = ProgrammingStateTextBased.fromRaw(source, Java, drawingTask(id).defaultValue.availableDependencies)
     val context = TestExecutionContext(CPythonRuntime.client)
-    Future.traverse(drawingTask(id).gradingElements ++ reviewChecks(id))(_.gradeStateSafe(state, true, UpdateImportance.MAJOR, context))
+    Future.traverse(drawingTask(id).gradingElements ++ reviewChecks(id))(_.resultFor(state, context))
   }
 
   test("independently authored solutions of every drawing task pass all of its graders and the grading scheme's checks") {
     assume(CPythonRuntime.available, "needs CPython")
     Future.traverse(editorIds)(id => grade(id, Solutions.byTask(id)).map(id -> _)).map(_.foreach { (id, results) =>
       assert(results.nonEmpty, id)
-      results.foreach(result => assert(result.gradingStatus.isCorrect, clues(id, result.grader, result.gradingStatus)))
+      results.foreach(result => assert(result.isCorrect, clues(id, result.grader, result.state)))
     })
   }
 

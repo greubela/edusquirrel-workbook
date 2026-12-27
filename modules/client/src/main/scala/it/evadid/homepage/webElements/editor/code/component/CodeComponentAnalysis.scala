@@ -6,7 +6,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.vm.uml.UmlClassDiagram
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
-import it.evadid.homepage.control.analysis.ProgramAnalyzer.Status
+import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.vm.code.defining.BeUnknownDependency
@@ -29,15 +29,15 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
     * the next is analysed.
     */
   val unknownClasses: Signal[UmlStructureSelector.Unknown] =
-    ProgramAnalyzer.latest(analysis, Option.empty[BeUnknownDependency])(_.unknownDependency)
-      .combineWith(analysis.map(_ == Status.Pending))
+    LoadableSignals.lastReady(analysis, Option.empty[BeUnknownDependency])(_.unknownDependency)
+      .combineWith(analysis.map(_ == Loadable.Pending))
       .map((unknown, pending) => UmlStructureSelector.Unknown(unknown.fold(UmlClassDiagram(Nil))(ProgrammingStateConverter.unknownUmlDiagram), pending))
 
   private val focused = state.map(current => (current.focus, current.text)).distinct
 
   /** Located diagnostics (unknown names, unreadable statements, …), only while the analysis describes the current source. */
   val warnings: Signal[Seq[CodeMirrorEditor.Diagnostic]] = marked(analysis.combineWith(messages).map {
-    case (Status.Ready(result), message) => result.diagnostics.map(found => found -> message(found.message))
+    case (Loadable.Ready(result), message) => result.diagnostics.map(found => found -> message(found.message))
     case _ => Nil
   })
 
@@ -48,27 +48,27 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
     }.flatten)
 
   /** Whether the last analysis found statements it cannot read: it stays while the next is analysed. */
-  val unreadable: Signal[Boolean] = ProgramAnalyzer.latest(analysis, false)(_.diagnostics.exists(_.kind == DiagnosticKind.Unreadable)).distinct
+  val unreadable: Signal[Boolean] = LoadableSignals.lastReady(analysis, false)(_.diagnostics.exists(_.kind == DiagnosticKind.Unreadable)).distinct
 
   /** The shown module's main methods ([[ProgrammingStateConverter.mainEntries]]) with the text they were found in:
     * the last ones stay while the next is analysed and while the source has unfinished brackets, strings or comments
     * (in which none are found).
     */
-  val located: Signal[(Vector[MainEntry], String)] = ProgramAnalyzer.latest(
+  val located: Signal[(Vector[MainEntry], String)] = LoadableSignals.lastReady(
     analysis.combineWith(state.map(current => (current.focus, current.text)).distinct, structureReady).map {
-      case (Status.Ready(result), (focus, text), true) => Status.Ready(result.mains.filter(_.module == focus) -> text)
-      case (Status.Failed(reason), _, true) => Status.Failed(reason)
-      case _ => Status.Pending
+      case (Loadable.Ready(result), (focus, text), true) => Loadable.Ready(result.mains.filter(_.module == focus) -> text)
+      case (failed: Loadable.Failed, _, true) => failed
+      case _ => Loadable.Pending
     }, (Vector.empty[MainEntry], ""))(identity).distinct
 
   /** The main methods of [[located]]. */
   val mains: Signal[Vector[MainEntry]] = located.map(_._1).distinct
 
   /** The main methods of every module, which the diagram flags: the last ones stay as [[located]]'s do. */
-  val allMains: Signal[Set[StructurePath]] = ProgramAnalyzer.latest(
+  val allMains: Signal[Set[StructurePath]] = LoadableSignals.lastReady(
     analysis.combineWith(structureReady).map {
-      case (Status.Ready(result), true) => Status.Ready(result.mains.map(_.path).toSet)
-      case (Status.Failed(reason), true) => Status.Failed(reason)
-      case _ => Status.Pending
+      case (Loadable.Ready(result), true) => Loadable.Ready(result.mains.map(_.path).toSet)
+      case (failed: Loadable.Failed, true) => failed
+      case _ => Loadable.Pending
     }, Set.empty[StructurePath])(identity).distinct
 }

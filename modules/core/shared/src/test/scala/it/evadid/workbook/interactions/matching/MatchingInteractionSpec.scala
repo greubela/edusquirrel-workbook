@@ -6,7 +6,7 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{GradingResult, Verdict}
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
@@ -25,7 +25,7 @@ class MatchingInteractionSpec extends FunSuite {
     List(id("r0"), id("r1"), id("r2"), id("r3")), Some(List(0, 2, 0)))
 
   private def grade(state: MatchingInteractionState): Future[GradingResult[MatchingInteractionState, Int]] =
-    matching.gradingElements.head.gradeStateSafe(state, true, UpdateImportance.MAJOR, TestExecutionContext())
+    matching.gradingElements.head.resultFor(state, TestExecutionContext())
 
   private def answered(selection: Option[Int]*): MatchingInteractionState = MatchingInteractionState(selection)
 
@@ -47,8 +47,8 @@ class MatchingInteractionSpec extends FunSuite {
       answered(Some(3), Some(3), Some(3)))
     Future.traverse(states)(grade).map { results =>
       assertEquals(results.map(_.additionalData), List(Some(3), Some(1), Some(0), Some(0)))
-      assertEquals(results.map(_.gradingStatus),
-        List(GradingStatus.Correct, GradingStatus.PartiallyCorrect, GradingStatus.Incorrect, GradingStatus.Incorrect))
+      assertEquals(results.flatMap(_.verdict),
+        List(Verdict.Correct, Verdict.PartiallyCorrect, Verdict.Incorrect, Verdict.Incorrect))
     }
   }
 
@@ -85,7 +85,7 @@ class MatchingInteractionSpec extends FunSuite {
       assertEquals(read[WorkbookContent](write(content)), content)
       assertEquals(readBinary[WorkbookContent](writeBinary(content)), content)
     }
-    assertEquals(rich.interactionFormat.name, matching.interactionFormat.name)
+    assertEquals(rich.interactionFormat.persistedName, matching.interactionFormat.persistedName)
     assertEquals(rich.connect(rich.defaultValue, 0, Some(0)).selectedRightIndicesByLeftIndex, Seq(Some(0), None))
   }
 

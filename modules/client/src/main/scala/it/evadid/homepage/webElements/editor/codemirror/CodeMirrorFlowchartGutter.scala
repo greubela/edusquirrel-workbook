@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.codemirror
 
 
 import it.evadid.vm.analysis.FlowchartGutter
+import it.evadid.vm.analysis.FlowchartGutter.RowKind
 import it.evadid.facades.CodeMirror
 import it.evadid.core.util.logging.Logger
 
@@ -19,7 +20,7 @@ object CodeMirrorFlowchartGutter {
   /** Rows that end a structure; they move onto following source lines without rows of their own (such as `}`). An
     * else row stays on its own line: the `else`, or the decision of an `else if`/`elif`.
     */
-  private val closing = Set("endelseif", "endif", "endloop", "stop")
+  private val closing = Set(RowKind.EndElseIf, RowKind.EndIf, RowKind.EndLoop, RowKind.Stop)
 
   /** `lineHeights(n)` is the height in pixels of source line `n`; `lineHeights(0)`, that of the editor's empty
     * header line above the first (0 without one). A graph's start that shares its line with other rows moves up
@@ -44,38 +45,38 @@ object CodeMirrorFlowchartGutter {
         !others.exists((from, to) => from <= line && line <= to)
 
       val trailing = Iterator.from(last + 1).takeWhile(free)
-        .take(plan.reverse.takeWhile(row => closing(row.kind) && !row.fixed).size).map(FlowchartGutter.FlowLine(_, "after")).toList
+        .take(plan.reverse.takeWhile(row => closing(row.kind) && !row.fixed).size).map(FlowchartGutter.FlowLine(_, RowKind.After)).toList
       val gaps = plan.zipWithIndex.flatMap { (line, index) =>
         val next = plan.lift(index + 1).map(_.line).getOrElse(line.line)
-        line :: ((line.line + 1) until next).map(FlowchartGutter.FlowLine(_, "gap")).toList
+        line :: ((line.line + 1) until next).map(FlowchartGutter.FlowLine(_, RowKind.Gap)).toList
       }
       val rows = settle(gaps ::: trailing) match {
-        case start :: next :: rest if start.kind == "start" && next.line == start.line && start.line > 0 && free(start.line - 1) =>
+        case start :: next :: rest if start.kind == RowKind.Start && next.line == start.line && start.line > 0 && free(start.line - 1) =>
           start.copy(line = start.line - 1) :: next :: rest
         case settled => settled
       }
       val layout = FlowLayout(rows.map { row =>
         row.kind match {
-          case "start" => FlowLine.Plain(FlowShape.ProgramStarter)
-          case "stop" => FlowLine.Plain(FlowShape.ProgramStopper)
-          case "return" => FlowLine.Plain(FlowShape.Return)
-          case "if" => FlowLine.Increase(FlowShape.IfElseSplit, FlowShape.Directed(true, false))
-          case "else" => FlowLine.Replace(FlowShape.IfElseCross, FlowShape.Directed(true, false))
-          case "elseif" => FlowLine.Regroup(FlowShape.ElseIfSplit, 1, List.fill(2)(FlowShape.Directed(true, false)))
-          case "nextelseif" => FlowLine.Regroup(FlowShape.ElseIfResplit, 2, List.fill(2)(FlowShape.Directed(true, false)))
-          case "endif" => FlowLine.Decrease(FlowShape.IfElseUnion)
-          case "endelseif" => FlowLine.Regroup(FlowShape.ElseIfUnion, 2, Nil)
-          case "loop" => FlowLine.Increase(FlowShape.RepetitionSplit, FlowShape.DownUp(false))
-          case "endloop" => FlowLine.Decrease(FlowShape.RepetitionUnion)
-          case "output" => FlowLine.Plain(FlowShape.Output)
-          case _ => FlowLine.Plain(FlowShape.Directed(true, true))
+          case RowKind.Start => FlowLine.Plain(FlowShape.ProgramStarter)
+          case RowKind.Stop => FlowLine.Plain(FlowShape.ProgramStopper)
+          case RowKind.Return => FlowLine.Plain(FlowShape.Return)
+          case RowKind.If => FlowLine.Increase(FlowShape.IfElseSplit, FlowShape.Directed(true, false))
+          case RowKind.Else => FlowLine.Replace(FlowShape.IfElseCross, FlowShape.Directed(true, false))
+          case RowKind.ElseIf => FlowLine.Regroup(FlowShape.ElseIfSplit, 1, List.fill(2)(FlowShape.Directed(true, false)))
+          case RowKind.NextElseIf => FlowLine.Regroup(FlowShape.ElseIfResplit, 2, List.fill(2)(FlowShape.Directed(true, false)))
+          case RowKind.EndIf => FlowLine.Decrease(FlowShape.IfElseUnion)
+          case RowKind.EndElseIf => FlowLine.Regroup(FlowShape.ElseIfUnion, 2, Nil)
+          case RowKind.Loop => FlowLine.Increase(FlowShape.RepetitionSplit, FlowShape.DownUp(false))
+          case RowKind.EndLoop => FlowLine.Decrease(FlowShape.RepetitionUnion)
+          case RowKind.Output => FlowLine.Plain(FlowShape.Output)
+          case RowKind.Process | RowKind.Gap | RowKind.After => FlowLine.Plain(FlowShape.Directed(true, true))
         }
       })
       // A statement sharing its line with other rows still gets the three segments its arrow needs
       // (`FlowOverlay.directed` draws one from three quarters of its four-segment step).
       val shared = rows.groupBy(_.line).collect { case (line, together) if together.size > 1 => line }.toSet
       (plan, rows, layout, rows.zip(layout.flowHeights(1.0)).map { (row, weight) =>
-        row -> (if Set("process", "output")(row.kind) && shared(row.line) then math.max(weight, 3.0) else weight)
+        row -> (if Set(RowKind.Process, RowKind.Output)(row.kind) && shared(row.line) then math.max(weight, 3.0) else weight)
       })
     }
 
@@ -130,25 +131,25 @@ object CodeMirrorFlowchartGutter {
       lines.map((line, slice) => line -> slice.copy(x = x))
     }
     val rows = slices.groupMap(_._1)(_._2).map { (line, layers) =>
-      val title = chart.nodes.find(_.line == line).map(node => s"${node.kind}: ${node.label}").getOrElse("")
+      val title = chart.nodes.find(_.line == line).map(node => s"${node.kind.toString.toLowerCase}: ${node.label}").getOrElse("")
       line -> FlowchartRow(layers, title)
     }
     Flowchart(slices.map((_, slice) => slice.x + slice.width).maxOption.getOrElse(1.0), rows, required)
   }
 
   /** Each run of closing rows not yet on their closing braces takes the source lines of the gap rows right after it, its
-    * last rows first; trailing lines after a graph (kind `after`) serve only this and are otherwise dropped.
+    * last rows first; trailing lines after a graph (`After`) serve only this and are otherwise dropped.
     */
   private def settle(rows: List[FlowchartGutter.FlowLine]): List[FlowchartGutter.FlowLine] = rows match {
     case Nil => Nil
-    case head :: tail if head.kind == "after" => settle(tail)
+    case head :: tail if head.kind == RowKind.After => settle(tail)
     case head :: _ if closing(head.kind) && !head.fixed =>
       val (closings, afterClosings) = rows.span(row => closing(row.kind) && !row.fixed)
-      val (gaps, rest) = afterClosings.span(row => row.kind == "gap" || row.kind == "after")
+      val (gaps, rest) = afterClosings.span(row => row.kind == RowKind.Gap || row.kind == RowKind.After)
       val moved = math.min(closings.size, gaps.size)
       val (staying, moving) = closings.splitAt(closings.size - moved)
       staying ::: moving.zip(gaps).map((row, gap) => row.copy(line = gap.line)) :::
-        gaps.drop(moved).filter(_.kind == "gap") ::: settle(rest)
+        gaps.drop(moved).filter(_.kind == RowKind.Gap) ::: settle(rest)
     case head :: tail => head :: settle(tail)
   }
 }

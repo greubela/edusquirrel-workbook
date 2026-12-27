@@ -22,7 +22,10 @@ import it.evadid.workbook.support.{OfflineController, TestExecutionContext}
 import it.evadid.workbook.sync.{UpdateImportance}
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 import it.evadid.workbook.history.events.*
-import it.evadid.workbook.session.SessionData
+import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
+import it.evadid.workbook.elements.structure.Workbook
+import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import munit.FunSuite
 import it.evadid.core.util.crypto.ContentIdentity
@@ -35,8 +38,8 @@ import scala.concurrent.{ExecutionContext, Promise}
   * samples it wrote (`samples`): a history per programming format with Java, Python, Snap and block answers, each graded,
   * hinted and run, the references it derived for the answers (`answers.json`), and a session file of the Monks workbook,
   * the course it served.
-  * Everything but that version's runs is read, programs from their plain text, feedback finds its converted answer,
-  * and what is written again is the current format. Its runs, saved as annotation events, are left out like any event
+  * Everything but that version's runs and hints is read, programs from their plain text, feedback finds its converted
+  * answer, and what is written again is the current format. Its runs and hints are left out like any event
   * of a withdrawn schema.
   */
 class GdpDeployedDataSpec extends FunSuite {
@@ -95,16 +98,17 @@ class GdpDeployedDataSpec extends FunSuite {
     }
   }
 
-  /** The events of a deployed history's JSON but its runs, which are not read. */
-  private def readableEventsOf(json: String): Seq[ujson.Value] = eventsOf(json).filterNot(event => deployedRuns(event("$type").str))
+  /** The events of a deployed history's JSON but its runs, hints and gradings, which are not read. */
+  private def readableEventsOf(json: String): Seq[ujson.Value] = eventsOf(json).filterNot(event => withdrawn(event("$type").str))
 
-  private val deployedRuns = Set("AnnotationRequestedEvent", "AnnotationGeneratedEvent")
+  private val withdrawn = Set("AnnotationRequestedEvent", "AnnotationGeneratedEvent", "ScaffoldingStartedEvent", "ScaffoldingCompletedEvent",
+    "GradingStartedEvent", "GradingCompletedEvent")
 
-  test("every deployed history is read with all its events but its runs, and written again in the current format") {
+  test("every deployed history is read with all its events but its runs, hints and gradings, and written again in the current format") {
     histories.foreach { (name, json, read) =>
       val history = read.toTyped
       assertEquals(history.size, readableEventsOf(json).size, s"$name lost events")
-      assertEquals(read.unreadableEvents.size, eventsOf(json).size - readableEventsOf(json).size, s"$name: only its runs are left out")
+      assertEquals(read.unreadableEvents.size, eventsOf(json).size - readableEventsOf(json).size, s"$name: only its runs, hints and gradings are left out")
       // Each event also reads alone, as the server reads its rows.
       readableEventsOf(json).foreach(event => assert(history.events.values.contains(
         InteractionFormat.codecsFor(read.format).eventSerializer.deserialize(event.render())), s"$name: ${event.render().take(200)}"))
@@ -127,7 +131,6 @@ class GdpDeployedDataSpec extends FunSuite {
       saved.foreach { case (name, (event, _)) =>
         val reference = history.stateOf(event)
         assert(history.gradingRecords.contains(reference) == history.gradingEvents.nonEmpty, s"$format $name: grading")
-        assert(history.scaffoldingRecords.contains(reference) == history.scaffoldingEvents.nonEmpty, s"$format $name: hint")
       }
       // The latest answer's feedback is confirmed with it.
       val feedback = history.events.values.exists(_.isInstanceOf[FeedbackEvent[?]])
@@ -159,6 +162,17 @@ class GdpDeployedDataSpec extends FunSuite {
   // That version saved a slideshow's navigation in its answer, a set of events in the order it kept them; each
   // navigation wrote a new answer. Each reads as the slide it showed, and its feedback, which names it by the key of its
   // JSON as written, still finds it.
+
+  /** A grading of the answer with the key `graded`, as the current version writes it. */
+  private def gradingOf[F <: InteractionFormat](format: F, graded: String): ujson.Value = {
+    import it.evadid.workbook.abstractions.GraderReference
+    import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord}
+    import it.evadid.workbook.abstractions.grading.{Assessment, Verdict}
+    val record = FeedbackRecord(InteractionFormat.gradingSource(format, GraderReference("sha256:any")), StateReference(graded),
+      FeedbackOutcome.Completed(Assessment[InteractionFormat.Grading[F]](Verdict.PartiallyCorrect)), Instant.parse("2026-11-28T12:00:20Z"))
+    ujson.read(InteractionFormat.codecsFor(format).eventSerializer.serialize(FeedbackEndedEvent[F](record)))
+  }
+
   test("deployed slideshow answers read as the slide they showed, and their feedback finds them") {
     import it.evadid.workbook.interactions.slideshow.SlideshowState
     val format = InteractionFormat.SlideshowFormat
@@ -172,13 +186,11 @@ class GdpDeployedDataSpec extends FunSuite {
       .map(events => ujson.Obj("allPanels" -> ujson.Arr.from(panels.map(ujson.Str(_))), "events" -> events))
     val keys = written.map(ContentIdentity.key)
     val graded = keys(2)
-    val history = ujson.Obj("format" -> format.name, "historyJson" -> ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr.from(
+    val history = ujson.Obj("format" -> format.persistedName, "historyJson" -> ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr.from(
       written.zipWithIndex.map((answer, index) => ujson.Obj("$type" -> "AnswerChangedEvent", "newState" -> answer,
         "timestamp" -> s"2026-11-28T12:00:1${index}.000000000Z", "updateImportance" -> (if index == 0 then "DEFAULT" else "MAJOR"),
         "eventId" -> s"00000000-0000-4000-8000-00000000000$index")) :+
-        ujson.Obj("$type" -> "GradingCompletedEvent", "record" -> ujson.Obj("grader" -> "GraderReference(sha256:any)",
-          "state" -> s"StateReference($graded)", "gradingStatus" -> "PartiallyCorrect", "feedbackInformation" -> ujson.Null,
-          "additionalData" -> ujson.Null, "gradingTime" -> "2026-11-28T12:00:20.000000000Z"), "eventId" -> "00000000-0000-4000-8000-000000000009")))))
+        gradingOf(format, graded)))))
     val read = InteractionHistoryJson.deserialize(history.render()).typedAs(format)
     val shown = read.answerEvents.toSeq.sortBy(_.timestamp).map(_.newState.shownPanel.referencedId)
     assertEquals(shown, Seq("panel-1", "panel-1", "panel-2", "panel-3").map(ElementId(_)))
@@ -251,10 +263,14 @@ class GdpDeployedDataSpec extends FunSuite {
   test("deployed user configuration and session files are read") {
     val config = upickle.default.read[UserConfig](GdpDeployedFixtures.read("persisted-records/UserConfig.json"))
     assertEquals(upickle.default.read[UserConfig](upickle.default.write(config)), config)
+    // A deployed session holds the deployed definition of its workbook, whose elements that version tagged as
+    // `elementType`; it is not read: the session continues in the current definition of its workbook (for Monks the
+    // client's GdpDeployedSessionSpec, which also checks its histories' events), and only there.
     val reference = GdpDeployedFixtures.read("persisted-records/SessionData.json")
-    assertEquals(upickle.default.read[SessionData](reference).knownUsageData.size, 1)
-    // A deployed Monks session holds the deployed definition of its workbook, which is not read: it continues in the
-    // current one (the client's GdpDeployedSessionSpec, which also checks its histories' events), and only there.
+    intercept[Exception](upickle.default.read[SessionData](reference))
+    val current = AllWorkbookInfo(Workbook(ElementId("snapshot-workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("snapshot/title"),
+      LanguageConfig(Seq(AppLanguage.English))), Seq.empty), WorkbookConfig(None), Map.empty)
+    assertEquals(GdpDeployedData.session(reference, id => Option.when(id == ElementId("snapshot-workbook"))(current)).map(_.knownUsageData.size), Some(1))
     val monks = GdpDeployedFixtures.read("samples/SessionData-MonksWorkbook.json")
     intercept[Exception](upickle.default.read[SessionData](monks))
     assertEquals(GdpDeployedData.session(monks, _ => None), None)
@@ -262,7 +278,7 @@ class GdpDeployedDataSpec extends FunSuite {
   }
 
   // That version wrote a message's author as its JSON text inside a string; its references hold no messages.
-  test("deployed chats and LLM feedback transcripts keep their authors, written again as objects") {
+  test("deployed chats keep their authors, written again as objects") {
     import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
     import it.evadid.workbook.interactions.basic.MessagingInteraction.MessengerModelScaffolding
     val messages = ujson.Arr(ujson.Obj("text" -> "Hint",
@@ -279,16 +295,10 @@ class GdpDeployedDataSpec extends FunSuite {
     def writtenAgain(json: String): String = {
       val read = InteractionHistoryJson.deserialize(json)
       val written = InteractionHistoryJson.fromHistory(read.format, read.toTyped).serialized
-      assert(!written.contains("\\\"personId\\\""), s"${read.format.name}: an author is an object")
+      assert(!written.contains("\\\"personId\\\""), s"${read.format.persistedName}: an author is an object")
       assertEquals(InteractionHistoryJson.deserialize(written).toTyped.events.values: Set[?], read.toTyped.events.values: Set[?])
       written
     }
-
-    val text = deployed("TextInputWithLlmGradingAndScaffoldingFormat")(_.obj.get("record").foreach(record =>
-      Seq("additionalData", "additionalInformation").filter(record.obj.contains).foreach(key => record(key) = ujson.Obj("messages" -> messages))))
-    val feedback = InteractionHistoryJson.deserialize(writtenAgain(text)).typedAs(InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat)
-    assertEquals(feedback.gradingRecords.values.flatMap(_.values).map(_.additionalData).toList, List(Some(transcript)))
-    assertEquals(feedback.scaffoldingRecords.values.map(_.additionalInformation).toList, List(Some(transcript)))
 
     val chat = deployed("MessagingInteractionFormat")(_.obj.get("newState").foreach(state => state("messengerModel")("messages") = messages))
     val answer = InteractionHistoryJson.deserialize(chat).typedAs(InteractionFormat.MessagingInteractionFormat).answerEvents

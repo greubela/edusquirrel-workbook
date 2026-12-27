@@ -25,8 +25,9 @@ import it.evadid.workbook.history.events.*
 import it.evadid.workbook.sync.UpdateImportance
 import java.time.Instant
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
-import it.evadid.workbook.abstractions.feedback.FeedbackSource
+import it.evadid.workbook.abstractions.feedback.{FeedbackRecord, FeedbackSource}
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
+import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import it.evadid.workbook.interactions.blockchain.TeachingChain
 import it.evadid.workbook.interactions.compression.CompressionExperiment
 import it.evadid.workbook.interactions.evacuation.{EvacuationExperiment, EvacuationFloorPlan, EvacuationFlowScenario}
@@ -44,7 +45,7 @@ import scala.concurrent.ExecutionContext
 import scala.util.{Failure, Success, Try}
 
 /** A workbook-independent, finite association of saved state, feedback and their codecs. */
-sealed trait InteractionFormat {
+sealed trait InteractionFormat extends Persisted {
   type InteractionStateType
   type GradingInfoType
   type ScaffoldingInfoType
@@ -58,9 +59,6 @@ sealed trait InteractionFormat {
   final def scaffoldingInfoSerializer: Serializer[InteractionFormat.Scaffolding[this.type]] = codecs.scaffoldingInfoSerializer
 
   final def historySerializer: Serializer[InteractionHistory[this.type]] = codecs.historySerializer
-
-  /** The stable name histories are tagged with; independent of the object's name. */
-  def name: String
 
   /** The annotations its histories may hold; annotators of its interactions generate only these. */
   def annotationFormats: Seq[AnnotationFormat[?, ?]]
@@ -84,7 +82,7 @@ object InteractionFormat {
     * [[it.evadid.vm.state.PseudoProgrammingState]] its hash ([[programReference]]),
     * which for an answer of the deployed version is the reference its feedback uses.
     */
-  sealed abstract class Typed[S: ReadWriter, G: ReadWriter, A: ReadWriter](val name: String,
+  sealed abstract class Typed[S: ReadWriter, G: ReadWriter, A: ReadWriter](val persistedName: String,
       annotations: => Seq[AnnotationFormat[S, ?]] = Nil,
       gdpDeployedReference: (ujson.Value, => ujson.Value) => Option[StateReference] = GdpDeployedData.writtenReference,
       ownReference: S => Option[StateReference] = (_: S) => None) extends InteractionFormat {
@@ -97,7 +95,7 @@ object InteractionFormat {
 
     final lazy val codecs: Codecs[this.type] =
       new Codecs[this.type](this, summon[ReadWriter[S]], summon[ReadWriter[G]], summon[ReadWriter[A]],
-        EvaDataCache[S, StateReference](ConsoleLogger(s"$name fingerprints"), SyncCacheFunction(reference), capacity = Some(4096)),
+        EvaDataCache[S, StateReference](ConsoleLogger(s"$persistedName fingerprints"), SyncCacheFunction(reference), capacity = Some(4096)),
         (json, state) => if ownReference(state).isDefined then None else gdpDeployedReference(json, writeJs(state)))
   }
 
@@ -108,6 +106,14 @@ object InteractionFormat {
     format.codecs.asInstanceOf[Codecs[F]]
 
   inline def instance[F <: InteractionFormat](using value: ValueOf[F]): F = value.value
+
+  /** The hints of `format`'s scaffolder, which `entity` names. */
+  def hintSource[F <: InteractionFormat](format: F, entity: FeedbackEntity): FeedbackSource.Hint[Scaffolding[F]] =
+    FeedbackSource.Hint(entity)(using codecsFor(format).scaffoldingCodec)
+
+  /** The assessments of the grader `grader` refers to, of `format`. */
+  def gradingSource[F <: InteractionFormat](format: F, grader: GraderReference): FeedbackSource.Grading[Grading[F]] =
+    FeedbackSource.Grading(grader)(using codecsFor(format).gradingCodec)
 
   /** The reference saved feedback uses for `state` of `format`. */
   def referenceOf[F <: InteractionFormat](format: F, state: State[F]): StateReference = codecsFor(format).fingerprint(state)
@@ -128,21 +134,22 @@ object InteractionFormat {
 
     private given restoredRW: ReadWriter[AnswerRestoredEvent[F]] = macroRW
 
-    private given gradingStartedRW: ReadWriter[GradingStartedEvent[F]] = macroRW
+    /** The codec of the format's hint data, which its hint sources carry ([[FeedbackSource.Hint]]). */
+    val scaffoldingCodec: ReadWriter[Scaffolding[F]] = givenScaffolding
 
-    private given gradingCompletedRW: ReadWriter[GradingCompletedEvent[F]] = macroRW
+    /** The codec of the format's grading data, which its grading sources carry ([[FeedbackSource.Grading]]). */
+    val gradingCodec: ReadWriter[Grading[F]] = givenGrading
 
-    private given scaffoldingStartedRW: ReadWriter[ScaffoldingStartedEvent[F]] = macroRW
+    private given sourceRW: ReadWriter[FeedbackSource[?]] = FeedbackSource.codec(givenScaffolding, givenGrading)
 
-    private given scaffoldingCompletedRW: ReadWriter[ScaffoldingCompletedEvent[F]] = macroRW
+    private given recordRW: ReadWriter[FeedbackRecord[?]] = FeedbackRecord.codec(sourceRW)
 
     private given feedbackRequestedRW: ReadWriter[FeedbackRequestedEvent[F]] = macroRW
 
     private given feedbackEndedRW: ReadWriter[FeedbackEndedEvent[F]] = macroRW
 
     private val taggedEventRW: ReadWriter[InteractionEvent[F]] = ReadWriter.merge(
-      answerRW, restoredRW, gradingStartedRW, gradingCompletedRW, scaffoldingStartedRW, scaffoldingCompletedRW,
-      feedbackRequestedRW, feedbackEndedRW)
+      answerRW, restoredRW, feedbackRequestedRW, feedbackEndedRW)
 
     // Never create a new identity while decoding a saved event with a missing ID; EventId validates the format. A
     // field read as null leaves the event incomplete, which fails here, before a set of events compares it
@@ -209,7 +216,8 @@ object InteractionFormat {
   def requireSupported[F <: InteractionFormat](format: F, event: InteractionEvent[F]): Unit = event match {
     case sourced: SourcedFeedbackEvent[F] => sourced.source match {
       case FeedbackSource.Annotation(annotation) => require(format.annotationFormats.contains(annotation),
-        s"${format.name} holds no ${annotation.name} annotations")
+        s"${format.persistedName} holds no ${annotation.persistedName} annotations")
+      case _: FeedbackSource.Hint[?] | _: FeedbackSource.Grading[?] => ()
     }
     case _ => ()
   }
@@ -304,46 +312,8 @@ object InteractionFormat {
   /** The statement chosen as the one drawing a highlighted line. */
   case object FindLineInteractionFormat extends Typed[FindLineAnswer, Unit, Unit]("FindLineInteractionFormat")
 
-  lazy val knownFormats: Seq[InteractionFormat] = List(
-    TextInteractionFormat,
-    LabeledCheckboxInteractionFormat,
-    MessagingInteractionFormat,
-    TextInputWithLlmGradingAndScaffoldingFormat,
-    ChoiceInteractionFormat,
-    ProgrammingExerciseWithLlmScaffoldingAndGrading,
-    SqlCommandExerciseFormat,
-    QrCodeInteractionFormat,
-    BinaryPixelInteractionFormat,
-    TurtleProjectFormat,
-    CoordinatePlotInteractionFormat,
-    CodeTaskToggleInteractionFormat,
-    SketchDownloadInteractionFormat,
-    MailboxFormat,
-    AnswerTableInteractionFormat,
-    UnicodeComparisonInteractionFormat,
-    BlockchainInteractionFormat,
-    Sha256InteractionFormat,
-    SquareMiddleHashInteractionFormat,
-    ReorderCodeInteractionFormat,
-    ReorderMapIdInteractionFormat,
-    MatchingInteractionFormat,
-    LikertScaleInteractionFormat,
-    SortingInteractionFormat,
-    SortingReasonInteractionFormat,
-    SlideshowFormat,
-    EvacuationConstructFloorInteractionFormat,
-    ThresholdNeuronInteractionFormat,
-    CompressionExperimentInteractionFormat,
-    TurtleRecreateShapeInteractionFormat,
-    ProgrammingExerciseFormat,
-    SortListExerciseFormat,
-    EvacuationExperimentFormat,
-    EvacuationFlowInteractionFormat,
-    FindLineInteractionFormat
-  )
+  /** Every format, as the compiler finds them. */
+  lazy val registry: PersistedNames[InteractionFormat] = PersistedNames.ofSealed[InteractionFormat]
 
-  def fromName(name: String): InteractionFormat =
-    knownFormats.find(_.name == name).getOrElse(throw new IllegalArgumentException(s"Unknown interaction format '$name'"))
-
-  given ReadWriter[InteractionFormat] = readwriter[String].bimap(_.name, fromName)
+  given ReadWriter[InteractionFormat] = registry.readWriter
 }

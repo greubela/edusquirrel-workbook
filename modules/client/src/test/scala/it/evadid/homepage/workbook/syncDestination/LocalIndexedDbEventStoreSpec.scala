@@ -106,7 +106,7 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
       val events = Seq(answer("a", 1), answer("b", 2), answer("c", 3))
       (json(events *).eventTexts :+ (EventId(new UUID(0L, 9L).toString) -> "{not an event}")).foreach((id, event) =>
         db.put("EvaDidInteractionDB", "events", context + "\u0000" + id.value,
-          js.Dynamic.literal(id = context + "\u0000" + id.value, context = context, eventId = id.value, format = text.name, event = event)))
+          js.Dynamic.literal(id = context + "\u0000" + id.value, context = context, eventId = id.value, format = text.persistedName, event = event)))
       store.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key))), Map.empty), EventSyncStrategy.SYNC_EVERYTHING).map { listing =>
         assertEquals(listing.historyOnlyLatest(key).eventIds, Set(answer("c", 3).eventId), "only the latest answer is sent in full")
         assertEquals(listing.metadataOnly(key).map(_.eventId).toSet, Set(answer("a", 1).eventId, answer("b", 2).eventId))

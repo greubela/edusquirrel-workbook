@@ -3,7 +3,6 @@ package it.evadid.server.database.history
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
-import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.sync.SQLCommands.*
@@ -16,8 +15,8 @@ import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat}
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackSource}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.workbook.abstractions.grading.{Assessment, GradingResult, Verdict}
+import it.evadid.workbook.abstractions.scaffolding.Hint
 import it.evadid.workbook.history.*
 import it.evadid.workbook.history.events.*
 import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithScaffoldingAndGrading}
@@ -56,17 +55,19 @@ class HistoryStatementsSpec extends FunSuite {
   /** An answer with two gradings and a scaffolding, with IDs fixed by its value and time. */
   private def history(value: String = "first", at: Instant = time): History = {
     val grades = (0 to 1).map { index =>
-      GradingResult(grader(index), value, GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("feedback"))),
-        Some(transcript), at.plusSeconds(1))
+      GradingResult.completed(grader(index), value, Assessment(Verdict.Correct, LanguageMap.universalMap[HumanLanguage]("feedback"),
+        Some(transcript)), at.plusSeconds(1))
     }
-    val scaffolding = ScaffoldingResult(value, ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.universalMap("scaffolding")),
-      FeedbackEntity.LlmEntity, Some(transcript), at.plusSeconds(2))
+    val scaffolding = FeedbackRecord(InteractionFormat.hintSource(format, FeedbackEntity.LlmEntity), InteractionFormat.referenceOf(format, value),
+      FeedbackOutcome.Completed(Hint(LanguageMap.universalMap[HumanLanguage]("scaffolding"), FeedbackEntity.LlmEntity, Some(transcript))), at.plusSeconds(2))
     val result = InteractionHistory.empty(format).addState(InteractionState(value, UpdateImportance.MAJOR, at))
-      .addGradings(grades).addScaffolding(scaffolding)
+      .addGradings(grades).addFeedback(scaffolding)
     result.copy(events = InteractionEvents(result.events.values.map {
       case event: AnswerChangedEvent[format.type] => event.copy[format.type](eventId = fixtureId(s"answer/$value/$at"))
-      case event: GradingCompletedEvent[format.type] => event.copy[format.type](eventId = fixtureId(s"grading/$value/$at/${event.grader.key}"))
-      case event: ScaffoldingCompletedEvent[format.type] => event.copy[format.type](eventId = fixtureId(s"scaffolding/$value/$at"))
+      case event: FeedbackEndedEvent[format.type] => event.copy[format.type](eventId = fixtureId(event.source match {
+        case grading: FeedbackSource.Grading[?] => s"grading/$value/$at/${grading.grader.key}"
+        case _ => s"scaffolding/$value/$at"
+      }))
       case event => event
     }))
   }
@@ -148,23 +149,27 @@ class HistoryStatementsSpec extends FunSuite {
   }
 
   /** The relational context row of `sync` (id 7), stored with `storedFormat`. */
-  private def relationalContext(storedFormat: String = format.name): PartialFunction[(String, Seq[Any]), Seq[Row]] = {
+  private def relationalContext(storedFormat: String = format.persistedName): PartialFunction[(String, Seq[Any]), Seq[Row]] = {
     case (sql, _) if sql.startsWith("SELECT id,format FROM sync_context_id") => Seq(Seq("id" -> 7L, "format" -> storedFormat))
+  }
+
+  /** The table the relational layout stores `event` in. */
+  private def tableOf(event: InteractionEvent[?]): String = EventKind.of(event) match {
+    case EventKind.Answer => "answer_event"
+    case EventKind.Grading => "grading_event"
+    case EventKind.Scaffolding => "scaffolding_event"
+    case EventKind.Annotation => "annotation_event"
   }
 
   /** The event rows of `history`, as the relational layout stores them, by table. */
   private def eventRows[F <: InteractionFormat](format: F, history: InteractionHistory[F]): Map[String, Seq[Row]] =
-    history.events.values.toSeq.groupBy {
-      case _: AnswerEvent[F] => "answer_event"
-      case _: GradingEvent[F] => "grading_event"
-      case _: ScaffoldingEvent[F] => "scaffolding_event"
-      case _: SourcedFeedbackEvent[F] => "annotation_event"
-    }.map((table, events) => table -> events.zipWithIndex.map { (event, index) =>
+    history.events.values.toSeq.groupBy(tableOf).map((table, events) => table -> events.zipWithIndex.map { (event, index) =>
       Seq("id" -> (index + 1).toLong, "event_id" -> event.eventId.value, "serialized_data" -> eventJson(format, event),
         "timestamp_nano" -> DefaultSerializer.instantText(event.timestamp)) ++
         (event match {
           case sourced: SourcedFeedbackEvent[F] => sourced.source match {
-            case FeedbackSource.Annotation(format) => Seq("annotation_format" -> format.name)
+            case FeedbackSource.Annotation(format) => Seq("annotation_format" -> format.persistedName)
+            case _: (FeedbackSource.Hint[?] | FeedbackSource.Grading[?]) => Nil
           }
           case _ => Nil
         })
@@ -175,7 +180,7 @@ class HistoryStatementsSpec extends FunSuite {
     val rows = eventRows(format, history)
     {
       case (sql, _) if sql.startsWith("SELECT id,variable_id,format FROM sync_context_id") =>
-        Seq(Seq("id" -> 7L, "variable_id" -> key, "format" -> format.name))
+        Seq(Seq("id" -> 7L, "variable_id" -> key, "format" -> format.persistedName))
       case (sql, Seq(_, eventId)) if sql.startsWith("SELECT serialized_data FROM ") =>
         val table = sql.stripPrefix("SELECT serialized_data FROM ").takeWhile(_ != ' ')
         rows.getOrElse(table, Nil).filter(_.contains("event_id" -> eventId)).map(row => row.filter(_._1 == "serialized_data"))
@@ -185,7 +190,7 @@ class HistoryStatementsSpec extends FunSuite {
     }
   }
 
-  private def blobStored(json: String, storedFormat: String = format.name): PartialFunction[(String, Seq[Any]), Seq[Row]] = {
+  private def blobStored(json: String, storedFormat: String = format.persistedName): PartialFunction[(String, Seq[Any]), Seq[Row]] = {
     case (sql, _) if sql.startsWith("SELECT format,history_json FROM blob_history") =>
       Seq(Seq("format" -> storedFormat, "history_json" -> json))
     case (sql, _) if sql.startsWith("SELECT variable_id,format,history_json FROM blob_history") =>
@@ -199,7 +204,7 @@ class HistoryStatementsSpec extends FunSuite {
     val sent = history()
     val result = storage(RelationalFormat, db).store(StoreToDbRequest(sync, encoded(sent), BackendDatabase, RelationalFormat))
     assertEquals(result.elementsAdded, sent.events.ids)
-    assertEquals(db.matching("INSERT INTO sync_context_id").map(_.values), Vector(identity(sync) :+ format.name))
+    assertEquals(db.matching("INSERT INTO sync_context_id").map(_.values), Vector(identity(sync) :+ format.persistedName))
     assertEquals(db.matching("SELECT id,format FROM sync_context_id").map(_.values), Vector(identity(sync)))
     val inserted = db.statements.filter(_.sql.matches("INSERT INTO \\w+_event .*"))
     assertEquals(inserted.map(_.sql.split(' ')(2)).sorted, Vector("answer_event", "grading_event", "grading_event", "scaffolding_event"))
@@ -275,10 +280,10 @@ class HistoryStatementsSpec extends FunSuite {
     val result = storage(BlobFormat, db).store(StoreToDbRequest(sync, encoded(stored.mergeWith(delta)), BackendDatabase, BlobFormat))
     assertEquals((result.elementsAdded, result.elementsUnchanged), (delta.events.ids, stored.events.ids))
     val empty = historyJson(format, InteractionHistory.empty(format))
-    assertEquals(db.matching("INSERT INTO blob_history").map(_.values), Vector(identity(sync) ++ Seq(format.name, empty)))
+    assertEquals(db.matching("INSERT INTO blob_history").map(_.values), Vector(identity(sync) ++ Seq(format.persistedName, empty)))
     assertEquals(db.matching("SELECT format,history_json FROM blob_history").map(_.values), Vector(identity(sync)))
     assertEquals(db.matching("UPDATE blob_history").map(_.values),
-      Vector(Seq(format.name, historyJson(format, stored.mergeWith(delta))) ++ identity(sync)))
+      Vector(Seq(format.persistedName, historyJson(format, stored.mergeWith(delta))) ++ identity(sync)))
   }
 
   test("a stored history of another format is replaced: its context takes the sent format, which the workbook element decides") {
@@ -287,13 +292,13 @@ class HistoryStatementsSpec extends FunSuite {
     val request = StoreToDbRequest(sync, InteractionHistoryJson.fromHistory(LabeledCheckboxInteractionFormat, checkbox), BackendDatabase, RelationalFormat)
     val relational = Scripted(relationalContext())
     assertEquals(storage(RelationalFormat, relational).store(request).elementsAdded, checkbox.events.ids)
-    assertEquals(relational.matching("UPDATE sync_context_id").map(_.values), Vector(Seq(LabeledCheckboxInteractionFormat.name, 7L)))
+    assertEquals(relational.matching("UPDATE sync_context_id").map(_.values), Vector(Seq(LabeledCheckboxInteractionFormat.persistedName, 7L)))
 
     // The blob of the earlier format is replaced, not merged.
     val blob = Scripted(blobStored(historyJson(format, history())))
     assertEquals(storage(BlobFormat, blob).store(request.copy(databaseFormat = BlobFormat)).elementsAdded, checkbox.events.ids)
     assertEquals(blob.matching("UPDATE blob_history").map(_.values.take(2)),
-      Vector(Seq(LabeledCheckboxInteractionFormat.name, historyJson(LabeledCheckboxInteractionFormat, checkbox))))
+      Vector(Seq(LabeledCheckboxInteractionFormat.persistedName, historyJson(LabeledCheckboxInteractionFormat, checkbox))))
   }
 
   test("a bulk store locks its contexts in a fixed order within one transaction, each under its own format") {
@@ -302,12 +307,12 @@ class HistoryStatementsSpec extends FunSuite {
       .addEvent(AnswerChangedEvent[LabeledCheckboxInteractionFormat.type](true, time, UpdateImportance.MAJOR))
     val histories = Seq(encoded(history("z")), InteractionHistoryJson.fromHistory(LabeledCheckboxInteractionFormat, checkbox), encoded(history()))
     val db = Scripted { case (sql, values) if sql.startsWith("SELECT id,format FROM sync_context_id") =>
-      Seq(Seq("id" -> 7L, "format" -> histories(contexts.map(identity).indexOf(values)).format.name))
+      Seq(Seq("id" -> 7L, "format" -> histories(contexts.map(identity).indexOf(values)).format.persistedName))
     }
     storage(RelationalFormat, db).storeAll(BulkStoreToDbRequest(contexts, histories, BackendDatabase, RelationalFormat))
     val sorted = contexts.sortBy(c => (c.programId, c.scenarioId, c.userId, c.keyForSerialisation))
     assertEquals(db.matching("INSERT INTO sync_context_id").map(_.values),
-      sorted.map(c => identity(c) :+ histories(contexts.indexOf(c)).format.name).toVector)
+      sorted.map(c => identity(c) :+ histories(contexts.indexOf(c)).format.persistedName).toVector)
     assertEquals(db.statements.filter(sent => sent.sql == "COMMIT" || sent.sql == "ROLLBACK"), Vector(Sent("COMMIT")))
   }
 
@@ -333,17 +338,17 @@ class HistoryStatementsSpec extends FunSuite {
       .addFeedbackRequest(FeedbackSource.Annotation(PyodideTraceFormat), program, time.plusSeconds(1))
       .addFeedback(FeedbackRecord(FeedbackSource.Annotation(PyodideTraceFormat), InteractionFormat.referenceOf(programs, program),
         FeedbackOutcome.Stopped(Some(trace)), time.plusSeconds(2)))
-    val db = Scripted(relationalContext(programs.name))
+    val db = Scripted(relationalContext(programs.persistedName))
     storage(RelationalFormat, db).store(StoreToDbRequest(sync, InteractionHistoryJson.fromHistory(programs, stored), BackendDatabase, RelationalFormat))
     val annotations = db.matching("INSERT INTO annotation_event")
     assertEquals(annotations.size, 2)
-    assert(annotations.forall(_.values.last == PyodideTraceFormat.name), annotations.toString)
+    assert(annotations.forall(_.values.last == PyodideTraceFormat.persistedName), annotations.toString)
     // Read back, a row naming another format is discarded and the other events still load.
     val rows = eventRows(programs, stored)
     val tampered = rows.updated("annotation_event", rows("annotation_event").zipWithIndex.map((row, index) =>
       if index == 0 then row.map((column, value) => column -> (if column == "annotation_format" then "Other" else value)) else row))
     val reading = Scripted {
-      case (sql, _) if sql.startsWith("SELECT id,variable_id,format") => Seq(Seq("id" -> 7L, "variable_id" -> key, "format" -> programs.name))
+      case (sql, _) if sql.startsWith("SELECT id,variable_id,format") => Seq(Seq("id" -> 7L, "variable_id" -> key, "format" -> programs.persistedName))
       case (sql, _) if sql.startsWith("SELECT id,event_id") => tampered.getOrElse(sql.split(" FROM ")(1).takeWhile(_ != ' '), Nil)
     }
     val read = readAll(storage(RelationalFormat, reading), RelationalFormat)(sync).typedAs(programs)
@@ -376,7 +381,7 @@ class HistoryStatementsSpec extends FunSuite {
       table -> parts.flatten.zipWithIndex.map((row, index) => row.map((c, v) => c -> (if c == "id" then (index + 1).toLong else v))))
 
     def db(histories: History*) = Scripted {
-      case (sql, _) if sql.startsWith("SELECT id,variable_id,format") => Seq(Seq("id" -> 7L, "variable_id" -> key, "format" -> format.name))
+      case (sql, _) if sql.startsWith("SELECT id,variable_id,format") => Seq(Seq("id" -> 7L, "variable_id" -> key, "format" -> format.persistedName))
       case (sql, _) if sql.startsWith("SELECT id,event_id") => rows(histories *).getOrElse(sql.split(" FROM ")(1).takeWhile(_ != ' '), Nil)
     }
 
@@ -406,7 +411,7 @@ class HistoryStatementsSpec extends FunSuite {
       val corrupt = history().answerEvents.head.eventId
       val rows = eventRows(format, combined)
       val db = Scripted {
-        case (sql, _) if sql.startsWith("SELECT id,variable_id,format") => Seq(Seq("id" -> 7L, "variable_id" -> key, "format" -> format.name))
+        case (sql, _) if sql.startsWith("SELECT id,variable_id,format") => Seq(Seq("id" -> 7L, "variable_id" -> key, "format" -> format.persistedName))
         case (sql, _) if sql.startsWith("SELECT id,event_id") =>
           rows.getOrElse(sql.split(" FROM ")(1).takeWhile(_ != ' '), Nil).map(row =>
             if row.contains("event_id" -> corrupt.value) then row.map((c, v) => c -> (if c == "timestamp_nano" then stored else v)) else row)
@@ -422,9 +427,9 @@ class HistoryStatementsSpec extends FunSuite {
     val other = context.toSyncContext("other_history")
     val good = historyJson(format, history("other"))
     val blob = Scripted { case (sql, _) if sql.startsWith("SELECT variable_id,format,history_json") => Seq(
-      Seq("variable_id" -> key, "format" -> format.name, "history_json" -> "{\"broken\": true}"),
+      Seq("variable_id" -> key, "format" -> format.persistedName, "history_json" -> "{\"broken\": true}"),
       Seq("variable_id" -> "unknown", "format" -> "unknown-format", "history_json" -> good),
-      Seq("variable_id" -> "other_history", "format" -> format.name, "history_json" -> good))
+      Seq("variable_id" -> "other_history", "format" -> format.persistedName, "history_json" -> good))
     }
     val all = Set(sync, other, context.toSyncContext("unknown"))
     assertEquals(readAll(storage(BlobFormat, blob), BlobFormat, all).keySet, Set(other))
@@ -432,7 +437,7 @@ class HistoryStatementsSpec extends FunSuite {
     val rows = eventRows(format, history())
     val relational = Scripted {
       case (sql, _) if sql.startsWith("SELECT id,variable_id,format") =>
-        Seq(Seq("id" -> 7L, "variable_id" -> key, "format" -> format.name), Seq("id" -> 8L, "variable_id" -> "unknown", "format" -> "unknown-format"))
+        Seq(Seq("id" -> 7L, "variable_id" -> key, "format" -> format.persistedName), Seq("id" -> 8L, "variable_id" -> "unknown", "format" -> "unknown-format"))
       case (sql, Seq(7L, _*)) if sql.startsWith("SELECT id,event_id") =>
         val table = sql.split(" FROM ")(1).takeWhile(_ != ' ')
         rows.getOrElse(table, Nil).map(row => if table == "answer_event" then row.map((c, v) => c -> (if c == "serialized_data" then "{\"broken\": true}" else v)) else row)
@@ -470,46 +475,42 @@ class HistoryStatementsSpec extends FunSuite {
       (removed + fixtureId("never stored")).map(id => Seq[Any](7L, id.value)))
     val blob = Scripted(blobStored(historyJson(format, stored)))
     assertEquals(storage(BlobFormat, blob).delete(request.copy(databaseFormat = BlobFormat)).elementsRemoved, removed)
-    assertEquals(blob.matching("UPDATE blob_history").map(_.values.take(2)), Vector(Seq(format.name,
+    assertEquals(blob.matching("UPDATE blob_history").map(_.values.take(2)), Vector(Seq(format.persistedName,
       historyJson(format, stored.copy(events = stored.events.selecting(event => !removed(event.eventId)))))))
   }
 
   // --- Data the deployed GdP version wrote ------------------------------------------------------------------------
 
-  /** core's sample of every kind of program, as the version deployed for the GdP course stored it. Its runs, saved as
-    * annotation events, are not read.
+  /** core's sample of every kind of program, as the version deployed for the GdP course stored it. Its runs and hints
+    * are not read.
     */
   private object Deployed {
     type Program = InteractionFormat.ProgrammingExerciseFormat.type
     val format: Program = InteractionFormat.ProgrammingExerciseFormat
     val text: String = Using.resource(Source.fromResource("gdp-deployed/samples/ProgrammingExerciseFormat.json")(using Codec.UTF8))(_.mkString)
-    /** Its events but its runs, which are not read. */
+    /** Its events but its runs and hints, which are not read. */
     val events: Seq[(ujson.Value, InteractionEvent[Program])] = ujson.read(text)("historyJson")("events")("values").arr.toSeq
-      .filterNot(json => Set("AnnotationRequestedEvent", "AnnotationGeneratedEvent")(json("$type").str))
+      .filterNot(json => Set("AnnotationRequestedEvent", "AnnotationGeneratedEvent", "ScaffoldingStartedEvent", "ScaffoldingCompletedEvent")(json("$type").str))
       .map(json => json -> InteractionFormat.codecsFor(format).eventSerializer.deserialize(json.render()))
     val ids: Set[EventId] = events.map(_._2.eventId).toSet
 
     /** The rows as that version wrote them: each event's JSON as it was written. */
     def relational: PartialFunction[(String, Seq[Any]), Seq[Row]] = {
-      def table(event: InteractionEvent[Program]) = event match {
-        case _: AnswerEvent[Program] => "answer_event"
-        case _: GradingEvent[Program] => "grading_event"
-        case _: ScaffoldingEvent[Program] => "scaffolding_event"
-        case _: SourcedFeedbackEvent[Program] => "annotation_event"
-      }
+      def table(event: InteractionEvent[Program]) = tableOf(event)
 
       def row(json: ujson.Value, event: InteractionEvent[Program]): Row =
         Seq("id" -> (events.indexWhere(_._2 == event) + 1).toLong, "event_id" -> event.eventId.value, "serialized_data" -> json.render(),
           "timestamp_nano" -> DefaultSerializer.instantText(event.timestamp)) ++
           (event match {
             case sourced: SourcedFeedbackEvent[Program] => sourced.source match {
-              case FeedbackSource.Annotation(format) => Seq("annotation_format" -> format.name)
+              case FeedbackSource.Annotation(format) => Seq("annotation_format" -> format.persistedName)
+              case _: (FeedbackSource.Hint[?] | FeedbackSource.Grading[?]) => Nil
             }
             case _ => Nil
           })
       {
         case (sql, _) if sql.startsWith("SELECT id,variable_id") || sql.startsWith("SELECT id,format") =>
-          Seq(Seq("id" -> 7L, "variable_id" -> key, "format" -> format.name))
+          Seq(Seq("id" -> 7L, "variable_id" -> key, "format" -> format.persistedName))
         case (sql, Seq(_, eventId)) if sql.startsWith("SELECT serialized_data FROM ") =>
           events.filter((_, event) => event.eventId.value == eventId).map((json, _) => Seq("serialized_data" -> json.render()))
         case (sql, _) if sql.startsWith("SELECT id,event_id") =>
@@ -520,9 +521,9 @@ class HistoryStatementsSpec extends FunSuite {
 
   test("deployed GdP events read as pseudo states; stored back with a new answer, only that answer is written") {
     Seq(Scripted(Deployed.relational) -> RelationalFormat,
-      Scripted(blobStored(ujson.read(Deployed.text)("historyJson").render(), Deployed.format.name)) -> BlobFormat).foreach { (db, layout) =>
+      Scripted(blobStored(ujson.read(Deployed.text)("historyJson").render(), Deployed.format.persistedName)) -> BlobFormat).foreach { (db, layout) =>
       val deployed = readAll(storage(layout, db), layout)(sync).typedAs(Deployed.format)
-      assertEquals(deployed.events.values, Deployed.events.map(_._2).toSet, s"$layout: every deployed event but the runs reads")
+      assertEquals(deployed.events.values, Deployed.events.map(_._2).toSet, s"$layout: every deployed event but the runs and hints reads")
       assert(deployed.answerEvents.exists(_.newState.isInstanceOf[PseudoProgrammingState]), "answers read as pseudo states")
       // The worst case: a client sends the deployed events back with a new answer.
       val changed = deployed.addState(InteractionState(ProgrammingState.fromRaw("print(1)", Python), UpdateImportance.MAJOR, time))

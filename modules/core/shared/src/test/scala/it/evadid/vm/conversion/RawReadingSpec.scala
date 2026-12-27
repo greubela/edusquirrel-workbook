@@ -64,7 +64,7 @@ class RawReadingSpec extends FunSuite {
     output(Pipelines.rawComparable(written(single(kind), output(tree(raw)))))
 
   for kind <- Seq(SourceKind.JavaCompilationUnit, SourceKind.PythonModule) do
-    test(s"a ${kind.persistedName} archive with a module per class reads as the program it was written from") {
+    test(s"a ${upickle.default.writeJs(kind).str} archive with a module per class reads as the program it was written from") {
       val archive = written(perClass(kind))
       assert(archive.modules.size > 1, archive.modules.map(_.id.name))
       assertEquals(readAgain(archive, kind), output(Pipelines.rawComparable(written(single(kind)))))

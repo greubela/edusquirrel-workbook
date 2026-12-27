@@ -3,24 +3,20 @@ package it.evadid.workbook.session.user
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import upickle.default.*
+import upickle.implicits.key
 
 /** The view of a fractional (structure) code editor, as its mode tabs show them: the code of one class (Python: its
   * module), focused on a function, or the class diagram of the whole program.
   */
-enum FractionalEditorMode(val persistedName: String) {
-  case Class extends FractionalEditorMode("class")
-  case Uml extends FractionalEditorMode("uml")
-}
-
-object FractionalEditorMode {
-  given ReadWriter[FractionalEditorMode] = readwriter[String].bimap(_.persistedName,
-    name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown editor mode: $name")))
+enum FractionalEditorMode derives ReadWriter {
+  @key("class") case Class
+  @key("uml") case Uml
 }
 
 /** How Eva runs a program (its single Run and the green flags): statically, by Eva's own interpreter, or in Pyodide. */
-enum ProgramRunner(val persistedName: String) {
-  case Static extends ProgramRunner("static")
-  case Pyodide extends ProgramRunner("pyodide")
+enum ProgramRunner derives ReadWriter {
+  @key("static") case Static
+  @key("pyodide") case Pyodide
 }
 
 object ProgramRunner {
@@ -32,9 +28,6 @@ object ProgramRunner {
 
   /** The runner running the program as `format`, none for a format that is not a console run's. */
   def of(format: AnnotationFormat[?, ?]): Option[ProgramRunner] = values.find(runner => this.format(runner) == format)
-
-  given ReadWriter[ProgramRunner] = readwriter[String].bimap(_.persistedName,
-    name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown program runner: $name")))
 }
 
 /** The class diagram of a fractional code editor (its UML mode): whether it lists private members

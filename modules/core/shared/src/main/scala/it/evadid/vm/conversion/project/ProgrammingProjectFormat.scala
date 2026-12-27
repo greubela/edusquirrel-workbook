@@ -9,14 +9,14 @@ import upickle.implicits.key
 /** A grammar entry point, independent of how its text is packaged; Eva's text is the shared tree's state as JSON
   * ([[it.evadid.vm.state.ProgrammingState.serializer]]).
   */
-enum SourceKind(val language: ProgrammingLanguage, val extension: String, val persistedName: String) {
-  case JavaCompilationUnit extends SourceKind(Java, "java", "java-compilation-unit")
-  case JavaStatements extends SourceKind(Java, "jsh", "java-statements")
-  case PythonModule extends SourceKind(Python, "py", "python-module")
-  case SnapProject extends SourceKind(SnapLanguage, "xml", "snap-project")
-  case EvaExpression extends SourceKind(EvaLanguage, "evacode", "eva-expression")
+enum SourceKind(val language: ProgrammingLanguage, val extension: String) derives ReadWriter {
+  @key("java-compilation-unit") case JavaCompilationUnit extends SourceKind(Java, "java")
+  @key("java-statements") case JavaStatements extends SourceKind(Java, "jsh")
+  @key("python-module") case PythonModule extends SourceKind(Python, "py")
+  @key("snap-project") case SnapProject extends SourceKind(SnapLanguage, "xml")
+  @key("eva-expression") case EvaExpression extends SourceKind(EvaLanguage, "evacode")
   /** An Arduino sketch: global declarations, functions and `struct`s, started by `setup()` and `loop()`. */
-  case ArduinoSketch extends SourceKind(ArduinoC, "ino", "arduino-sketch")
+  @key("arduino-sketch") case ArduinoSketch extends SourceKind(ArduinoC, "ino")
 
   /** Whether a module of this kind holds module code beside its classes (statements, functions and variables outside
     * any class), which the structure editors edit as an owner of its own
@@ -31,19 +31,11 @@ object SourceKind {
     * project or an Eva expression.
     */
   def ofText(language: ProgrammingLanguage): Option[SourceKind] = values.find(_.language == language)
-
-  given ReadWriter[SourceKind] = readwriter[String].bimap(_.persistedName,
-    name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown source kind: $name")))
 }
 
-enum ModuleEncoding(val persistedName: String) {
-  case Source extends ModuleEncoding("source")
-  case Annotated extends ModuleEncoding("annotated")
-}
-
-object ModuleEncoding {
-  given ReadWriter[ModuleEncoding] = readwriter[String].bimap(_.persistedName,
-    name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown module encoding: $name")))
+enum ModuleEncoding derives ReadWriter {
+  @key("source") case Source
+  @key("annotated") case Annotated
 }
 
 final case class ModuleFormat(kind: SourceKind, encoding: ModuleEncoding) derives ReadWriter {
@@ -66,14 +58,9 @@ object ModuleFormat {
   }.headOption
 }
 
-enum ModuleSplitting(val persistedName: String) {
-  case OneModulePerClass extends ModuleSplitting("one-module-per-class")
-  case OneModulePerPart extends ModuleSplitting("one-module-per-part")
-}
-
-object ModuleSplitting {
-  given ReadWriter[ModuleSplitting] = readwriter[String].bimap(_.persistedName,
-    name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown module splitting: $name")))
+enum ModuleSplitting derives ReadWriter {
+  @key("one-module-per-class") case OneModulePerClass
+  @key("one-module-per-part") case OneModulePerPart
 }
 
 /** Layout is an instruction to a language writer; the storage codec never rearranges or converts modules.

@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.unittest.CPythonRuntime
-import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
 
@@ -50,8 +50,8 @@ class ReviewChecksSpec extends FunSuite {
       List.fill(3)(List(TurtleCommand.Forward(10.0), TurtleCommand.Left(90.0), TurtleCommand.Forward(10.0), TurtleCommand.Right(90.0))).flatten),
     ReviewChecks.startCalls("main", Seq("stufen" -> Seq(3), "springe" -> Seq(50), "stufen" -> Seq(2))))
 
-  private def statuses(answer: ProgrammingState): Future[Seq[GradingStatus]] =
-    Future.traverse(checks)(_.gradeState(answer, python).map(_.gradingStatus))
+  private def statuses(answer: ProgrammingState): Future[Seq[Verdict]] =
+    Future.traverse(checks)(_.gradeState(answer, python).map(_.verdict))
 
   test("a solved program passes every check in Java, Python and Snap; each check fails what breaks its rule") {
     val answer = java(solved)
@@ -64,8 +64,8 @@ class ReviewChecksSpec extends FunSuite {
       solvedResults <- Future.traverse(Seq(answer, answer.toPythonState, answer.toSnapStructured))(statuses)
       brokenResults <- Future.traverse(broken)(statuses)
     } yield {
-      solvedResults.foreach(results => assertEquals(results, Seq.fill(checks.size)(GradingStatus.Correct)))
-      assertEquals(brokenResults.map(_.map(_ == GradingStatus.Correct)),
+      solvedResults.foreach(results => assertEquals(results, Seq.fill(checks.size)(Verdict.Correct)))
+      assertEquals(brokenResults.map(_.map(_ == Verdict.Correct)),
         Seq(Seq(false, true, true), Seq(true, false, true), Seq(true, true, false)))
     }
   }

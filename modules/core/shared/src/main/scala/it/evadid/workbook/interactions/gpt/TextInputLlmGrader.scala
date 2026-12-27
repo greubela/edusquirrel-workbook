@@ -13,7 +13,6 @@ import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.Co
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import upickle.default.*
 
-import java.time.Instant
 import scala.concurrent.Future
 
 case class TextInputLlmGrader(
@@ -21,13 +20,13 @@ case class TextInputLlmGrader(
     solution: Option[LanguageMapContentId],
     gradeData: ContentForLlmInteraction)
   extends WorkbookInteractionGrader[String, MessengerModel] derives ReadWriter {
-  def persistedType: String = TextInputLlmGrader.codec.persistedType
+  def persistedName: String = TextInputLlmGrader.codec.persistedName
 
   override val importance: GradingImportance = GradingImportance.REQUIRED_TEST
   override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity: FeedbackEntity = FeedbackEntity.LlmEntity
 
-  override protected def handleGrading(state: String, contextInformation: ExecutionContextInformation): Future[GradingResult[String, MessengerModel]] = {
+  override protected def handleGrading(state: String, contextInformation: ExecutionContextInformation): Future[Assessment[MessengerModel]] = {
     TextInputLlmSupport.resolve(exerciseText :: gradeData.instructionForLlm :: (solution.toList ++ gradeData.goodExampleInteractions.keys ++ gradeData.goodExampleInteractions.values).toList, contextInformation.languageTexts).flatMap { (language, content) =>
       val prompt = JsonText.render(ujson.Obj("feedbackLanguage" -> language.name, "task" -> content(exerciseText),
         "criterion" -> content(gradeData.instructionForLlm), "answer" -> state,
@@ -44,11 +43,11 @@ case class TextInputLlmGrader(
         val conversation = MessengerModel(List(Message(system, MessengerModel.pWorkbook),
           Message(prompt, MessengerModel.pFallbackStudent), Message(Option(response).getOrElse(""), MessengerModel.pAgent)))
 
-        def result(status: GradingStatus, feedback: String, transcript: MessengerModel): GradingResult[String, chat.MessengerModel] = {
+        def result(status: Verdict, feedback: String, transcript: MessengerModel): Assessment[chat.MessengerModel] = {
           if (feedback.nonEmpty) {
-            GradingResult(this, state, status, LanguageMap.mapBasedLanguageMap(Map(language -> feedback)), Some(transcript))
+            Assessment(status, LanguageMap.mapBasedLanguageMap(Map(language -> feedback)), Some(transcript))
           } else {
-            GradingResult(this, state, status, None, Some(transcript), Instant.now())
+            Assessment(status, None, Some(transcript))
           }
         }
 
@@ -78,14 +77,14 @@ case class TextInputLlmGrader(
 object TextInputLlmGrader {
   lazy val codec: WorkbookInteractionGrader.Codec[TextInputLlmGrader] = WorkbookInteractionGrader.codec("TextInputLlmGrader")
 
-  private[gpt] def status(marker: String): Option[GradingStatus] = marker match {
-    case "CORRECT" => Some(GradingStatus.Correct)
-    case "INCORRECT" => Some(GradingStatus.Incorrect)
-    case "PARTIALL_CORRECT" => Some(GradingStatus.PartiallyCorrect)
+  private[gpt] def status(marker: String): Option[Verdict] = marker match {
+    case "CORRECT" => Some(Verdict.Correct)
+    case "INCORRECT" => Some(Verdict.Incorrect)
+    case "PARTIALL_CORRECT" => Some(Verdict.PartiallyCorrect)
     case _ => None
   }
 
-  private[gpt] def parse(response: String): Option[(String, GradingStatus)] = Option(response).map(_.trim).flatMap { text =>
+  private[gpt] def parse(response: String): Option[(String, Verdict)] = Option(response).map(_.trim).flatMap { text =>
     val boundary = text.lastIndexWhere(_.isWhitespace)
     status(text.substring(boundary + 1)).map(text.substring(0, boundary + 1).trim -> _)
   }

@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.code.eva.debug
 
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.state.Loadable
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -50,9 +51,9 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
   /** The code the recorded run ran, or why it cannot be shown. */
   private val source: Signal[Either[String, String]] = steps.annotation.program.flatMapSwitch(_.fold(Val(Right(""): Either[String, String]))(program =>
     analyzer.statusOf(Val(program)).map {
-      case ProgramAnalyzer.Status.Ready(analysis) => analysis.python
-      case ProgramAnalyzer.Status.Failed(reason) => Left(reason)
-      case ProgramAnalyzer.Status.Pending => Right("")
+      case Loadable.Ready(analysis) => analysis.python
+      case failed: Loadable.Failed => Left(failed.message)
+      case Loadable.Pending => Right("")
     })).distinct
 
   /** Whether position `step` of `value` is the run's end. */

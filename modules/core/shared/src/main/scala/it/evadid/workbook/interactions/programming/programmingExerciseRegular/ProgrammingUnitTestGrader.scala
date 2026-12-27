@@ -22,7 +22,6 @@ import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTestRu
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import upickle.default.*
 
-import java.time.Instant
 import scala.concurrent.Future
 import scala.util.Try
 import scala.util.control.NonFatal
@@ -43,7 +42,7 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
     sharedProgram: Boolean = false,
     drawingTest: Option[DrawingTest] = None)
   extends ProgrammingTestGrader {
-  def persistedType: String = ProgrammingUnitTestGrader.codec.persistedType
+  def persistedName: String = ProgrammingUnitTestGrader.codec.persistedName
 
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")
   require(!publishCommandComparison || publishInvocationArguments, "A public command comparison requires its invocation arguments.")
@@ -68,12 +67,12 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
   /** The test runs as an annotation of the answer ([[ProgramTestAnnotator]]), which the answer's session records. */
   override val annotators: Seq[WorkbookInteractionAnnotator[ProgrammingState, ?]] = List(ProgramTestAnnotator())
 
-  override protected def handleGrading(state: ProgrammingState, contextInformation: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+  override protected def handleGrading(state: ProgrammingState, contextInformation: ExecutionContextInformation): Future[Assessment[AdditionalProgrammingTestInfo]] =
     handleGrading(state, GradingEvidence.none[ProgrammingState], contextInformation)
 
   /** Grades the answer's run of [[test]]: recorded, else requested now (also anew after a failed run). */
   override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
-      contextInformation: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
+      contextInformation: ExecutionContextInformation): Future[Assessment[AdditionalProgrammingTestInfo]] = {
     val run = evidence.annotations.fold(Future.failed[ProgramTestRun](SerializedException("The test run cannot be read here"))) {
       _.annotation(ProgramTestRunFormat, AnnotationRequest.RunTest(test), force = true)
     }
@@ -83,44 +82,38 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
   }
 
   /** Runs [[test]] on `state` with `executor` and grades it, without recording the run; a run that reached no verdict
-    * grades as [[GradingStatus.TestError]].
+    * fails the future.
     */
-  def gradeState(state: ProgrammingState, executor: ExecutionClient): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
-    test.run(state, executor).map(gradeResult(state, _)).recover { case NonFatal(error) =>
-      GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state,
-        GradingStatus.TestError(SerializedException(Option(error.getMessage).getOrElse(error.toString))), None, None, Instant.now())
-    }
+  def gradeState(state: ProgrammingState, executor: ExecutionClient): Future[Assessment[AdditionalProgrammingTestInfo]] =
+    test.run(state, executor).map(gradeResult(state, _))
 
   /** The grading of `result`, a run of [[test]] on `state`. */
-  private def gradeResult(state: ProgrammingState, result: ProgrammingTestRunner.Result): GradingResult[ProgrammingState, AdditionalProgrammingTestInfo] = {
+  private def gradeResult(state: ProgrammingState, result: ProgrammingTestRunner.Result): Assessment[AdditionalProgrammingTestInfo] = {
     val status = result.result match {
-      case BeTestResult.Passed => drawingTest.fold[GradingStatus](GradingStatus.Correct)(_.grade(result))
-      case BeTestResult.Failed(_) => GradingStatus.Incorrect
+      case BeTestResult.Passed => drawingTest.fold(Verdict.Correct)(_.grade(result))
+      case BeTestResult.Failed(_) => Verdict.Incorrect
     }
     val invocation = result.testInvocation.filter(_ => publishInvocationArguments && !status.isCorrect && importance != GradingImportance.HIDDEN_TEST)
     val info = Option.when(result.programObservation.nonEmpty || invocation.nonEmpty)(
       AdditionalProgrammingTestInfo(LanguageMap.empty[HumanLanguage], result.programObservation, invocation))
-    GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, status, None, info, Instant.now())
+    Assessment(status, None, info)
   }
 
   def gradeState(state: ProgrammingState, executor: ExecutionClient, texts: ObservableValue[LanguageTexts]):
-  Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+  Future[Assessment[AdditionalProgrammingTestInfo]] =
     gradeState(state, executor).flatMap(described(_, texts))
 
-  /** `result` with the test's public description, where it shows one: not for hidden tests, and only for a result that
-    * passed or failed.
-    */
-  private def described(result: GradingResult[ProgrammingState, AdditionalProgrammingTestInfo], texts: ObservableValue[LanguageTexts]):
-  Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
-    val description = publicDescription.filter(_ => importance != GradingImportance.HIDDEN_TEST &&
-      Set[GradingStatus](GradingStatus.Correct, GradingStatus.Incorrect, GradingStatus.PartiallyCorrect).contains(result.gradingStatus))
+  /** `result` with the test's public description, where it shows one: not for hidden tests. */
+  private def described(result: Assessment[AdditionalProgrammingTestInfo], texts: ObservableValue[LanguageTexts]):
+  Future[Assessment[AdditionalProgrammingTestInfo]] = {
+    val description = publicDescription.filter(_ => importance != GradingImportance.HIDDEN_TEST)
     description.fold(Future.successful(result)) { id =>
       texts.currentValueOrWaitForUpdate.map(_.translations(id).fold(result) { description =>
         val info = AdditionalProgrammingTestInfo.fromPublicDescription(description).map { described =>
-          described.copy(programObservation = result.additionalData.flatMap(_.programObservation),
-            testInvocation = result.additionalData.flatMap(_.testInvocation))
-        }.orElse(result.additionalData)
-        result.copy(additionalData = info)
+          described.copy(programObservation = result.data.flatMap(_.programObservation),
+            testInvocation = result.data.flatMap(_.testInvocation))
+        }.orElse(result.data)
+        result.copy(data = info)
       }).recover { case NonFatal(_) => result }
     }
   }
@@ -131,20 +124,21 @@ object ProgrammingUnitTestGrader {
     case Matches(target: TurtleGraphic, requireRecursion: Boolean = false)
     case DrawnBy(function: String)
 
-    private[programmingExerciseRegular] def grade(result: ProgrammingTestRunner.Result): GradingStatus =
-      result.drawing.fold[GradingStatus](GradingStatus.TestError("The test returned no drawing.")) { commands =>
+    /** The verdict on the drawing of `result`; it fails where the test returned none to judge. */
+    private[programmingExerciseRegular] def grade(result: ProgrammingTestRunner.Result): Verdict =
+      result.drawing.fold(throw SerializedException("The test returned no drawing.")) { commands =>
         this match {
           case DrawnBy(_) =>
-            if TurtleGraphic.drawnOnlyWithin(commands, result.drawingOwnerRanges) then GradingStatus.Correct else GradingStatus.Incorrect
+            if TurtleGraphic.drawnOnlyWithin(commands, result.drawingOwnerRanges) then Verdict.Correct else Verdict.Incorrect
           case Matches(target, requireRecursion) =>
-            def compare(graphic: TurtleGraphic) = TurtleGradingLogic.gradingStatus(graphic, target, TurtleDrawingPolicy.Coverage)
+            def compare(graphic: TurtleGraphic) = TurtleGradingLogic.verdict(graphic, target, TurtleDrawingPolicy.Coverage)
 
             val status = compare(TurtleGraphic(commands))
             if !status.isCorrect || !requireRecursion then status
             else result.drawingWithoutRecursion match {
-              case Some(other) if compare(TurtleGraphic(other)).isCorrect => GradingStatus.Incorrect
-              case Some(_) => GradingStatus.Correct
-              case None => GradingStatus.NotFinished
+              case Some(other) if compare(TurtleGraphic(other)).isCorrect => Verdict.Incorrect
+              case Some(_) => Verdict.Correct
+              case None => throw SerializedException("The test returned no drawing without recursion to compare.")
             }
         }
       }
@@ -168,12 +162,12 @@ object ProgrammingUnitTestGrader {
       grader.drawingTest)),
     value => {
       val fields = value.obj.toMap
-      require(fields.get("serializedType").forall(_ == ujson.Str(codec.persistedType)),
+      require(fields.get("$type").forall(_ == ujson.Str(codec.persistedName)),
         "Unexpected programming grader type.")
       val payload = {
         require(fields.keySet.subsetOf(Set("testId", "pythonTestCode", "importance", "publicDescription",
           "publishProgramObservation", "publishInvocationArguments", "publishCommandComparison", "sharedProgram",
-          "drawingTest", "serializedType")),
+          "drawingTest", "$type")),
           "Unexpected programming test fields.")
         require(fields.get("publishProgramObservation").forall(_.boolOpt.isDefined),
           "Publishing a program observation requires a boolean setting.")
@@ -181,7 +175,7 @@ object ProgrammingUnitTestGrader {
           "Publishing invocation arguments requires a boolean setting.")
         require(fields.get("publishCommandComparison").forall(_.boolOpt.isDefined),
           "Publishing command comparisons requires a boolean setting.")
-        JsonText.read[Payload](ujson.Obj.from(fields - "serializedType"))
+        JsonText.read[Payload](ujson.Obj.from(fields - "$type"))
       }
       ProgrammingUnitTestGrader(payload.testId, payload.pythonTestCode, payload.importance, payload.publicDescription,
         payload.publishProgramObservation, payload.publishInvocationArguments, payload.publishCommandComparison, payload.sharedProgram,

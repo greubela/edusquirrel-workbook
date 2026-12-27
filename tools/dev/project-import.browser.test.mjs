@@ -1,11 +1,10 @@
 import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
-import {siteFile} from './site-files.mjs';
+import {serveFile, siteFile} from './site-files.mjs';
 
 // The import over the whole page: Eva's program output tab, the dialog's file input and the native editor. Detection,
 // pasting, Cancel, file formats and .jsh loose statements are tested in sbt: ProjectImportDialogSpec, ProgramImportSpec,
@@ -13,8 +12,6 @@ import {siteFile} from './site-files.mjs';
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
 const prefix = '/edusquirrel-workbook/';
-const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
-  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png'};
 
 test('an uploaded .java file replaces the answer the editor shows', async () => {
   const browser = await chromium.launch({chromiumSandbox: true,
@@ -30,7 +27,7 @@ test('an uploaded .java file replaces the answer the editor shows', async () => 
       const relative = decodeURIComponent(url.pathname.slice(prefix.length));
       if (relative.split('/').includes('..')) return route.abort();
       const file = siteFile(root, relative) ?? path.join(root, 'missing');
-      try { await route.fulfill({body: await readFile(file), contentType: mime[path.extname(file)] || 'application/octet-stream'}); }
+      try { await serveFile(route, file); }
       catch { await route.fulfill({status: 404, body: 'Not found'}); }
     });
     await routeCodeMirrorBundle(page);
