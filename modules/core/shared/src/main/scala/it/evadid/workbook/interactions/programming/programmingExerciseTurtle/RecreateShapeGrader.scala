@@ -19,7 +19,8 @@ import upickle.default.*
 
 import scala.concurrent.Future
 
-case class RecreateShapeGrader(desiredResult: TurtleGraphic, override val importance: GradingImportance, testId: String = "shape",
+/** Compares the answer's drawing with `target`'s as `comparisonPolicy` says. */
+case class RecreateShapeGrader(target: ShapeTarget, override val importance: GradingImportance, testId: String = "shape",
     comparisonPolicy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes)
   extends ProgrammingTestGrader derives ReadWriter {
   def persistedName: String = RecreateShapeGrader.codec.persistedName
@@ -37,10 +38,12 @@ case class RecreateShapeGrader(desiredResult: TurtleGraphic, override val import
     handleGrading(state, GradingEvidence.none[ProgrammingState], contextInformation)
 
   override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
-      contextInformation: ExecutionContextInformation): Future[Assessment[AdditionalProgrammingTestInfo]] =
-    ProgramRunAnnotator.read(evidence, ProgramRunRequest(engine = ProgramEngine.PyodideOrStatic)).map { run =>
-      Assessment[AdditionalProgrammingTestInfo](TurtleGradingLogic.verdict(TurtleGraphic(run.completedTurtleCommands), desiredResult, comparisonPolicy))
-    }(using contextInformation.futureExecutionContext)
+      contextInformation: ExecutionContextInformation): Future[Assessment[AdditionalProgrammingTestInfo]] = {
+    given scala.concurrent.ExecutionContext = contextInformation.futureExecutionContext
+    ProgramRunAnnotator.read(evidence, ProgramRunRequest(engine = ProgramEngine.PyodideOrStatic)).zip(target.drawing(contextInformation)).map { (run, desired) =>
+      Assessment[AdditionalProgrammingTestInfo](TurtleGradingLogic.verdict(TurtleGraphic(run.completedTurtleCommands), desired, comparisonPolicy))
+    }
+  }
 
   /** Grades after each change of at least MINOR importance, as the editor's comparison with the target is shown anyway:
     * it reads the static run the exercise records after such a change ([[it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.all]]), so only the

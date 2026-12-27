@@ -3,7 +3,7 @@ package it.evadid.workbook.content
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.execution.ProgramRun
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ElementId
@@ -47,8 +47,7 @@ object ShapeOfTheDay {
     val elementId: ElementId = ElementId(s"$page-$name")
 
     lazy val exercise: ProgrammingExercise = ProgrammingExercise.recreateTurtleShape(elementId, python("").toSnapStructured,
-      TurtleGraphic(ProgramRun.of(python(solution)).completedTurtleCommands), editorConfig = ProgrammingEditorConfig(),
-      graders = ProgrammingGraders(sampleSolution = Some(python(solution))), instructionText = Some(key("recreateTask")))
+      ShapeTarget.SampleSolution(python(solution)), editorConfig = ProgrammingEditorConfig(), instructionText = Some(key("recreateTask")))
 
     def titleKey: String = {
       val words = name.split('-')

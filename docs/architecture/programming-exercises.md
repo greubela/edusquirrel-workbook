@@ -27,7 +27,7 @@ val rules = ProgrammingEditorConfig(
 val task = ProgrammingExercise.recreateTurtleShape(
   elementId = ElementId("stable-exercise-id"),
   initProgram = initialProgram,
-  desiredResult = targetDrawing,
+  target = ShapeTarget.Drawing(targetDrawing),
   editorConfig = rules,
   instructionText = Some(taskText)
 )
@@ -38,6 +38,11 @@ parameters and return types (`side: float = 200`, `def hexagon(side: float) -> N
 hints a variable's type comes from its first value, so converting `side = 200` followed by
 `side = side * 0.95` to Java declares `int side` and casts each product back to `int`, which
 changes the drawing.
+
+The target (`ShapeTarget`) is either a written drawing (`ShapeTarget.Drawing`) or the drawing a sample solution draws
+(`ShapeTarget.SampleSolution`), which also becomes the task's sample solution. The grader and the target previews run a
+sample solution as every other program runs, through the page's run service (`ExecutionContextInformation.run`,
+engine `PyodideOrStatic`, cached per page), so its drawing is known once that run ended.
 
 The shape factory adds its independent `RecreateShapeGrader` and, when there is public
 task text, the optional hint task. Additional checks go in `ProgrammingGraders`, rather

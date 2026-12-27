@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
+
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.vm.state.snap.{PaletteLayout, ProgrammingEditorPalette, SnapPaletteCatalog}
@@ -72,7 +74,7 @@ class ProgrammingEditorPaletteSpec extends FunSuite {
     Seq(ProgrammingEditorConfig.beginnerTurtle, ProgrammingEditorConfig.embroidery,
       ProgrammingEditorConfig.allLibraries, ProgrammingEditorConfig(allowedStructures = Set.empty)).foreach { config =>
       val original = ProgrammingExercise.recreateTurtleShape(ElementId("custom-shape"), ProgrammingState.fromRaw("forward(10)", Python),
-        TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"), editorConfig = config)
+        ShapeTarget.Drawing(TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")), editorConfig = config)
       val restored = Seq(
         WorkbookElementFactory.serializerRefBasedJson.deserialize(WorkbookElementFactory.serializerRefBasedJson.serialize(original)),
         WorkbookElementFactory.serializerConstructorLike.deserialize(original.toStringConstructorLike))

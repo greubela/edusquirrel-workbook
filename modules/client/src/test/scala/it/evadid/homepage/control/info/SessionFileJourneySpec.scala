@@ -1,5 +1,7 @@
 package it.evadid.homepage.control.info
 
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
+
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
@@ -44,7 +46,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
     ProgrammingExercise.defaultDependencies)
 
   private def workbook(): AllWorkbookInfo = {
-    val interactions = List(ProgrammingExercise.recreateTurtleShape(ElementId("square"), ProgrammingState.fromRaw("pass\n", Python), square), TextInteraction(ElementId("note")))
+    val interactions = List(ProgrammingExercise.recreateTurtleShape(ElementId("square"), ProgrammingState.fromRaw("pass\n", Python), ShapeTarget.Drawing(square)), TextInteraction(ElementId("note")))
     val section = WorkbookSection(ElementId("section"), WorkbookSectionMetadata(LanguageMapContentId("journey/section")), interactions)
     AllWorkbookInfo(Workbook(ElementId("journey/workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("journey/title"),
       LanguageConfig(Seq(AppLanguage.English))), Seq(section)), WorkbookConfig(Some(section)), Map.empty)

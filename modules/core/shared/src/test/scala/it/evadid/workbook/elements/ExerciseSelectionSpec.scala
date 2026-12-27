@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements
 
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
+
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.AppLanguage.English
@@ -22,7 +24,7 @@ class ExerciseSelectionSpec extends FunSuite {
   private def title(id: String) = LanguageMapContentId(s"test/$id")
 
   private def shape(id: String) = Choice(title(id),
-    ProgrammingExercise.recreateTurtleShape(ElementId(id), ProgrammingState.fromRaw("forward(10)", Python), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")))
+    ProgrammingExercise.recreateTurtleShape(ElementId(id), ProgrammingState.fromRaw("forward(10)", Python), ShapeTarget.Drawing(TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"))))
 
   private val shapes = ExerciseSelection(ElementId("shapes"), title("shapes"), 2, Seq(shape("a"), shape("b"), shape("c")))
   private val deepening = ExerciseSelection(ElementId("more"), title("more"), 0, Seq(shape("d"), Choice(title("free"), ProgrammingExercise.free(ElementId("free")))))

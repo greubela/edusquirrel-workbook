@@ -149,8 +149,8 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
       override def run(state: ProgrammingState, request: ProgramRunRequest): Future[ProgramRunRecord] =
         programRuns.loadAsFuture((state, request))(using futureExecutionContext)
 
-      /** A new workbook worker whose requests may take `timeout`. */
-      override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = Some(workers.isolated(timeout))
+      /** A new workbook worker whose requests may take `timeout`, where the environment has workers. */
+      override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = workers.isolated(timeout)
 
       /** The analysis the page's analysis worker shares with the editors and previews; computed here where no worker
         * answers (no `Worker` in the environment, a failed worker), as the result is the same.

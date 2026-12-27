@@ -8,6 +8,7 @@ import it.evadid.homepage.control.analysis.SharedWorker
 import it.evadid.workbook.abstractions.IsolatedExecution
 
 import scala.concurrent.duration.FiniteDuration
+import scala.scalajs.js
 
 /** The workbook workers (`worker.js`) of one page state ([[it.evadid.homepage.control.model.FullInfo]]): the worker
   * that executes feedback commands and new workers for runs of their own.
@@ -18,8 +19,10 @@ final class PageWorkers {
   lazy val execution: WebWorkerExecutionClient =
     WebWorkerExecutionClient.fromWorker(Workers.takeOrCreate(ClientRuntimeConfig.workerUrl))
 
-  /** A new worker whose requests may take `timeout`; closing it terminates the worker. */
-  def isolated(timeout: FiniteDuration): IsolatedExecution = {
+  /** A new worker whose requests may take `timeout`, closing it terminates the worker; none where the environment has no
+    * `Worker`.
+    */
+  def isolated(timeout: FiniteDuration): Option[IsolatedExecution] = Option.when(js.typeOf(js.Dynamic.global.Worker) != "undefined") {
     val worker = PageWorkers.create(timeout.toMillis.toDouble)
     IsolatedExecution(worker, () => worker.close())
   }

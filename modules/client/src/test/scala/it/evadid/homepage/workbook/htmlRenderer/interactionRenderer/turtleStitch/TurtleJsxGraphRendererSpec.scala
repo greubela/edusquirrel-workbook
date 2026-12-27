@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
+
 import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -48,7 +50,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       val target = TurtleGraphic.TurtleGraphicSvgString(path)
       Future.traverse(TurtleDrawingPolicy.values.toList) { policy =>
         val visual = assessed(source.toBeExpression.turtleCommandExecutionInfo.completedCommands, target, policy)
-        RecreateShapeGrader(target, GradingImportance.REQUIRED_TEST, comparisonPolicy = policy)
+        RecreateShapeGrader(ShapeTarget.Drawing(target), GradingImportance.REQUIRED_TEST, comparisonPolicy = policy)
           .resultFor(source, ExecutionContextInformation.default).map { saved =>
             assertEquals(visual.matches, saved.isCorrect, clues(code, policy))
             assertEquals(visual.scene.lines.forall(_.result == LineResult.Correct), saved.isCorrect)

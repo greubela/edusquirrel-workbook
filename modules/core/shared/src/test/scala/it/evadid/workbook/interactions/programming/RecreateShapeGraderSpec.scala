@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
+
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.vm.state.ProgramFixtures.drawing
@@ -32,7 +34,7 @@ class RecreateShapeGraderSpec extends FunSuite {
     val commands = drawing(state)
     assertEquals(commands.size, 5, clues(commands))
     Future.traverse(List(state, state.toSnapStructured, state.toJavaState)) { source =>
-      RecreateShapeGrader(target, GradingImportance.REQUIRED_TEST).resultFor(source, TestExecutionContext()).map { result =>
+      RecreateShapeGrader(ShapeTarget.Drawing(target), GradingImportance.REQUIRED_TEST).resultFor(source, TestExecutionContext()).map { result =>
         assertEquals(result.verdict, Some(Verdict.Correct), clues(source, commands))
       }
     }
@@ -40,7 +42,7 @@ class RecreateShapeGraderSpec extends FunSuite {
   }
 
   test("the starting program uses the exercise's turtle and console output, whatever the source calls") {
-    val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("dependencies"), ProgrammingState.fromRaw("x = 1", Python), TurtleGraphic.TurtleGraphicSvgString("M0 0 L10 0"))
+    val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("dependencies"), ProgrammingState.fromRaw("x = 1", Python), ShapeTarget.Drawing(TurtleGraphic.TurtleGraphicSvgString("M0 0 L10 0")))
     import it.evadid.vm.conversion.dependencies.KnownDependencies
     assertEquals(interaction.initProgram, interaction.defaultValue)
     assertEquals(interaction.defaultValue.availableDependencies, Set(KnownDependencies.turtle, KnownDependencies.system),
@@ -54,7 +56,7 @@ class RecreateShapeGraderSpec extends FunSuite {
         List(Verdict.PartiallyCorrect, Verdict.Correct, Verdict.Correct)))
     Future.traverse(cases) { (program, path, grades) =>
       Future.traverse(TurtleDrawingPolicy.values.toList.zip(grades)) { (policy, expected) =>
-        val interaction = ProgrammingExercise.recreateTurtleShape(ElementId(s"policy-$policy"), ProgrammingState.fromRaw(program, Python, KnownDependencies.libraries), TurtleGraphic.TurtleGraphicSvgString(path), comparisonPolicy = policy)
+        val interaction = ProgrammingExercise.recreateTurtleShape(ElementId(s"policy-$policy"), ProgrammingState.fromRaw(program, Python, KnownDependencies.libraries), ShapeTarget.Drawing(TurtleGraphic.TurtleGraphicSvgString(path)), comparisonPolicy = policy)
         // The unedited default answer has no event, so its grading must be requested.
         OfflineController.of(interaction).feedback(interaction).getOrCalculateGrading(forceGrading = true).map { result =>
           assertEquals(result.testsWithResults.head.verdict, Some(expected), clues(policy, program))
@@ -67,7 +69,7 @@ class RecreateShapeGraderSpec extends FunSuite {
     val target = TurtleGraphic.TurtleGraphicSvgString("M0 0 L100 0 L100 100 L200 100")
     val first = ProgrammingState.fromRaw("forward(100)\nforward(100)", Python, KnownDependencies.libraries)
     val corrected = ProgrammingState.fromRaw("forward(100)\nturn_right(90)\nforward(100)\nturn_right(270)\nforward(100)", Python, KnownDependencies.libraries)
-    val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("edited-staircase"), first, target)
+    val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("edited-staircase"), first, ShapeTarget.Drawing(target))
     val answers = OfflineController.of(interaction)
 
     // Each edit's automatic grading skips the shape grader; the requested one after it runs it.
@@ -90,7 +92,7 @@ class RecreateShapeGraderSpec extends FunSuite {
     val target = TurtleGraphic.TurtleGraphicSvgString("M0 0 L10 0")
     val limit = TurtleCommandUsageGrader(TurtleIntrinsics.named("forward").get.name, 1, CommandUsageMeasure.CallsDuringExecution, "limit")
     val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("automatic-shape"), ProgrammingState.fromRaw("forward(5)", Python,
-      KnownDependencies.libraries), target, graders = ProgrammingGraders(Seq(limit), None))
+      KnownDependencies.libraries), ShapeTarget.Drawing(target), graders = ProgrammingGraders(Seq(limit), None))
     val answers = OfflineController.of(interaction)
     val answered = ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries)
     answers.setStateFromUserInteraction(interaction, answered, MAJOR)

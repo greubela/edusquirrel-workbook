@@ -1,5 +1,7 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
+
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 
@@ -145,7 +147,7 @@ class MonksWorkbookSpec extends FunSuite {
     assertEquals(tasks.map(_.elementId).toList, editorIds.map(id => ElementId("monks-" + id)))
     tasks.foreach { task =>
       assertEquals(task.editorConfig.allowedLanguages, Seq(SnapLanguage, Python, Java), task.elementId)
-      assert(shapeGrader(task).desiredResult.renderLines.nonEmpty, task.elementId)
+      assert(shapeGrader(task).target match { case ShapeTarget.Drawing(graphic) => graphic.renderLines.nonEmpty; case _ => false }, task.elementId)
       assert(task.initProgram.isInstanceOf[ProgrammingStateTextBased], task.elementId)
     }
   }

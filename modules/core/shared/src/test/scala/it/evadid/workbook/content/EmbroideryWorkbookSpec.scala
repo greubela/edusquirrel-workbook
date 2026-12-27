@@ -80,7 +80,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     matching.left.collect { case WorkbookContent.DerivedContent(_, ContentView.Program(ProgramSource.Fixed(state))) => state }
 
   private def shownDrawings(matching: MatchingInteraction) =
-    matching.right.collect { case WorkbookContent.DerivedContent(_, ContentView.Drawing(DrawingSource.Fixed(graphic), _)) => graphic }
+    matching.right.collect { case WorkbookContent.DerivedContent(_, ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.Fixed(state)), _)) => drawingOf(state) }
 
   private def drawingOf(state: ProgrammingState) = TurtleGraphic(drawing(state))
 

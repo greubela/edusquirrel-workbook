@@ -107,7 +107,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
 
   test("turtle definitions default to stroke grading without changing their saved source") {
     val source = ProgrammingState.fromRaw(" \r\nforward(10)\n\t ", Python)
-    val original = ProgrammingExercise.recreateTurtleShape(ElementId("turtle-default-policy"), source, lineGraphic, editorConfig = turtleConfig)
+    val original = ProgrammingExercise.recreateTurtleShape(ElementId("turtle-default-policy"), source, ShapeTarget.Drawing(lineGraphic), editorConfig = turtleConfig)
     val serialized = original.toSerialized
     val legacy = serialized.copy(allConstructorFields = serialized.allConstructorFields - "comparisonPolicy")
     assert(!legacy.allConstructorFields.contains("comparisonPolicy"))
@@ -115,7 +115,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
     assertEquals(shapeGrader(restored).comparisonPolicy, TurtleDrawingPolicy.Strokes)
     assertEquals(restored.elementId, original.elementId)
     assertEquals(restored.initProgram, original.initProgram)
-    assertEquals(shapeGrader(restored).desiredResult, shapeGrader(original).desiredResult)
+    assertEquals(shapeGrader(restored).target, shapeGrader(original).target)
     assertEquals(restored.editorConfig.maxCommandUsage, original.editorConfig.maxCommandUsage)
     assertEquals(restored.interactionFormat.stateSerializer.serialize(source), original.interactionFormat.stateSerializer.serialize(source))
   }
@@ -134,7 +134,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       policy <- TurtleDrawingPolicy.values
       source <- sources
     } do {
-      val original = ProgrammingExercise.recreateTurtleShape(ElementId(s"turtle-policy-$policy"), source, lineGraphic, comparisonPolicy = policy, editorConfig = turtleConfig)
+      val original = ProgrammingExercise.recreateTurtleShape(ElementId(s"turtle-policy-$policy"), source, ShapeTarget.Drawing(lineGraphic), comparisonPolicy = policy, editorConfig = turtleConfig)
       val explicit = original.toSerialized
       val restoredDefinitions = List(
         WorkbookElementFactory.parse(explicit),
@@ -162,7 +162,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
         |    static void linie(double length) { Turtle.forward(length); }
         |    public static void main(String[] args) { linie(10); }
         |}""".stripMargin, Java)
-    val stock = ProgrammingExercise.recreateTurtleShape(ElementId("turtle-suite"), source, lineGraphic)
+    val stock = ProgrammingExercise.recreateTurtleShape(ElementId("turtle-suite"), source, ShapeTarget.Drawing(lineGraphic))
     val grader = ProgrammingUnitTestGrader("draw-line", """assert run_function("linie", [10])["commands"] == [["forward", 10]]""",
       importance = OPTIONAL_TEST, publicDescription = Some(content("turtle/draw-line")),
       publishProgramObservation = true, publishInvocationArguments = true, publishCommandComparison = true,
@@ -185,7 +185,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   }
 
   test("invalid turtle definition comparison policies do not fall back to stroke grading") {
-    val original = ProgrammingExercise.recreateTurtleShape(ElementId("turtle-invalid-policy"), ProgrammingState.fromRaw("forward(10)", Python), lineGraphic)
+    val original = ProgrammingExercise.recreateTurtleShape(ElementId("turtle-invalid-policy"), ProgrammingState.fromRaw("forward(10)", Python), ShapeTarget.Drawing(lineGraphic))
     List[ujson.Value](ujson.Str("Other"), ujson.Null, ujson.Num(1), ujson.Bool(true), ujson.Obj()).foreach { policy =>
       val group = upickle.default.writeJs(original.graders)
       val checks = group("availableGraders").arr.toVector
