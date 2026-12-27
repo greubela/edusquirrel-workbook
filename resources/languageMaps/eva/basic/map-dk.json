@@ -87,7 +87,7 @@
   "Settings-FlowchartHint": "Også i kodevisninger.",
   "Settings-SilentWarningsHint": "Meld også sjældne afvigelser fra sprogets adfærd.",
   "Settings-Runner": "Kør programmer",
-  "Settings-RunnerHint": "Hvor en opgave tillader begge.",
+  "Settings-RunnerHint": "For Kør, de grønne flag og kørslen efter en ændring.",
   "Settings-BrowserHistory": "Browser (IndexedDB)",
   "Settings-BrowserHistoryHint": "Hele historikken, kun i denne browser.",
   "Settings-BrowserLatest": "Browser (localStorage)",

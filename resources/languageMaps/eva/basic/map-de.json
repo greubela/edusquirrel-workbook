@@ -87,7 +87,7 @@
   "Settings-FlowchartHint": "Auch in Code-Vorschauen.",
   "Settings-SilentWarningsHint": "Auch seltene Abweichungen vom Verhalten der Sprache melden.",
   "Settings-Runner": "Programme ausführen",
-  "Settings-RunnerHint": "Wo eine Aufgabe beides erlaubt.",
+  "Settings-RunnerHint": "Für Ausführen, die grünen Flaggen und den Lauf nach einer Änderung.",
   "Settings-BrowserHistory": "Browser (IndexedDB)",
   "Settings-BrowserHistoryHint": "Ganzer Verlauf, nur in diesem Browser.",
   "Settings-BrowserLatest": "Browser (localStorage)",
