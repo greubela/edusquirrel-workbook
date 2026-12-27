@@ -24,7 +24,7 @@ import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
-import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseWithLlmScaffoldingAndGrading
+import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader}
 import it.evadid.vm.state.*
 import it.evadid.workbook.control.InteractionController
@@ -105,7 +105,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
     def evidence(state: ProgrammingState) = answers.feedback(element).evidenceFor(state)
 
-    def addGrading(result: GradingResult[ProgrammingState, InteractionFormat.Grading[ProgrammingExerciseWithLlmScaffoldingAndGrading.type]]): Unit =
+    def addGrading(result: GradingResult[ProgrammingState, InteractionFormat.Grading[ProgrammingExerciseFormat.type]]): Unit =
       answers.updateHistory(element)(_.addGrading(result))
 
     def hint(execution: ExecutionContextInformation) = {

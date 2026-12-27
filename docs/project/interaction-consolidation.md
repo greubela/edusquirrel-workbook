@@ -13,9 +13,8 @@ design workbook, the other catalogue workbooks, embroidery "Stiche" and chapter 
 - Editor configuration: the task holds what it allows (`ProgrammingEditorConfig`), the user what they prefer
   (`FractionalCodeEditorConfig`, programming and display language); Eva's configuration is built from the task in one
   place (`EvaEditorConfig.forExercise`).
-- To do: every program is saved under `ProgrammingExerciseFormat`; `TurtleRecreateShapeInteractionFormat` and
-  `ProgrammingExerciseWithLlmScaffoldingAndGrading` go, old histories are migrated by hand.
-- To do: restricted language constructs (`ProgrammingPermissionsGrader`) are an optional test; the command limits
+- Every program is saved under `ProgrammingExerciseFormat`; the names the GdP deployment wrote for programs are read as
+  it. Restricted language constructs (`ProgrammingPermissionsGrader`) are an optional test; the command limits
   (`CommandUsageGrader`, `TurtleCommandUsageGrader`) stay required.
 - To do: `SqlCommandExercise` (design workbook only) saves under `SqlCommandExerciseFormat` and has no grader.
 - To do: the plant workbook's Arduino tasks (`CodeTaskToggleInteraction`, `SketchDownloadInteraction`) stay as they are

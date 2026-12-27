@@ -131,10 +131,10 @@ class SubmissionReviewSpec extends FunSuite {
 
   test("a review saved to continue it later reads back as its files, the reviewer's decisions and its gradings") {
     import it.evadid.workbook.abstractions.ExecutionContextInformation
-    import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+    import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
     val bytes = upickle.default.write(session(checked((Seq(0, 1), GradingStatus.Correct, 1)))).getBytes(UTF_8)
     val submission = Submission("alex.eva", SessionData.readFile(new String(bytes, UTF_8), _ => None).get)
-    val regrade = ReviewRegrade(TurtleRecreateShapeInteractionFormat, _ => true)
+    val regrade = ReviewRegrade(ProgrammingExerciseFormat, _ => true)
     val answer = submission.interaction(program.elementId).get
     val decisions = ReviewDecisions.empty.marked("alex.eva", "style", Some(false)).noted("alex.eva", "Rekursion fehlt")
     for {

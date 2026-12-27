@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookStructureElement, WorkbookStructuringType}
-import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.abstractions.WorkbookStructuringType.PROGRAMMING_EXERCISE_STAGE
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.reports.GradedPart
@@ -40,7 +40,7 @@ final case class ProgrammingExerciseStage(override val elementId: ElementId, exe
   /** What the stage checks: the tests it names and the exercise's checks that hold in every stage (permissions,
     * protected functions, usage limits). The one place deciding a stage's graders.
     */
-  lazy val part: GradedPart[TurtleRecreateShapeInteractionFormat.type] = GradedPart(this, exercise, exercise.gradingElements.filter {
+  lazy val part: GradedPart[ProgrammingExerciseFormat.type] = GradedPart(this, exercise, exercise.gradingElements.filter {
     case test if exercise.graders.availableGraders.contains(test) => checkedTests.contains(test.testId)
     case _ => true
   })

@@ -92,7 +92,7 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
       val live = stored.filterNot(description => removed(description.eventId))
       val history = written.history
       InteractionHistoryJson.storing(history)(contents.headOption.map(first =>
-        InteractionHistoryJson.ofEvents(InteractionFormat.registry.read(first.format), contents.map(_.event)))) match {
+        InteractionHistoryJson.ofEvents(InteractionFormat.fromName(first.format), contents.map(_.event)))) match {
         case Failure(error) =>
           syncLogger.logExceptionWarn(s"Kept the stored history of ${key.keyForSerialisation}: it conflicts with the events to store", error)
           removal
@@ -152,7 +152,7 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
       val (same, other) = stored.partition(_.format == first.format)
       if other.nonEmpty then syncLogger.logExceptionWarn(s"Ignored ${other.size} stored events of another format",
         IllegalStateException(s"The context ${first.context} holds events of ${first.format} and ${other.map(_.format).distinct.mkString(", ")}"))
-      Try(InteractionFormat.registry.read(first.format)).fold(error => {
+      Try(InteractionFormat.fromName(first.format)).fold(error => {
         syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error)
         None
       }, format => Some(format -> same))
@@ -205,7 +205,7 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
         SyncContext.serializer.tryDeserialize(context).fold(error => {
           syncLogger.logExceptionWarn(s"Dropped unreadable unconfirmed events of $context", error)
           None
-        }, key => InteractionHistoryJson.readable(Seq(key -> rows))(of => InteractionHistoryJson.ofEvents(InteractionFormat.registry.read(format), of.map(_.event)),
+        }, key => InteractionHistoryJson.readable(Seq(key -> rows))(of => InteractionHistoryJson.ofEvents(InteractionFormat.fromName(format), of.map(_.event)),
             EventSyncStrategy.SYNC_EVERYTHING, (_, error) => syncLogger.logExceptionWarn(s"Dropped unreadable unconfirmed events of $context", error))
           .get(key).map(history => key -> Sent(history)))
       }.toMap
@@ -236,7 +236,7 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
     val request = events.getAll()
     request.onsuccess = (_: dom.Event) => readRows(request.result).groupBy(row => (row.context, row.format)).foreach { case ((_, format), rows) =>
       def described(of: Seq[Row]): Map[EventId, EventMetadata] =
-        InteractionHistoryJson.ofEvents(InteractionFormat.registry.read(format), of.map(_.event)).toTyped.metadata
+        InteractionHistoryJson.ofEvents(InteractionFormat.fromName(format), of.map(_.event)).toTyped.metadata
 
       val together = Try(described(rows)).toOption
       rows.foreach(row => together.flatMap(_.get(row.eventId)).orElse(Try(described(Seq(row))(row.eventId)).toOption).fold {

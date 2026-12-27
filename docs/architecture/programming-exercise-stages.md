@@ -23,7 +23,7 @@ exercise selection holds its exercises.
 
 - The **shared exercise** is a normal `ProgrammingExercise`: starting program, `editorConfig` and the tests of all its
   stages (`graders.availableGraders`). It owns the one answer, the one history and the one persisted format
-  (`TurtleRecreateShapeInteractionFormat`, unchanged): no new persisted history data. It is not placed in the workbook
+  (`ProgrammingExerciseFormat`): no new persisted history data. It is not placed in the workbook
   itself; every stage refers to it, and a saved workbook restores one instance for all of them.
 - A **stage** is placed like any interaction, with a line of its own. It has no answer, history or graders of its own:
   its own task text, and the tests it checks.
