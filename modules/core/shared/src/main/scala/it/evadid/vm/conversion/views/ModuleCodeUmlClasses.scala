@@ -23,11 +23,11 @@ private[conversion] object ModuleCodeUmlClasses {
   /** A text's module box and its classes. */
   final case class ModuleCodeUml(module: UmlClass, classes: UmlClassDiagram)
 
-  /** The step for texts of `language` (its steps' ids starting with `prefix`), cached by the module's text: editors ask for the diagram of an unchanged class
+  /** The step `info` for texts of `language`, cached by the module's text: editors ask for the diagram of an unchanged class
     * many times.
     */
-  def step(prefix: String, language: ProgrammingLanguage): SyncPipeline[Declared, ModuleCodeUml] = Pipeline.syncFromFunction[Declared, ModuleCodeUml](
-      PipelineStepInfo(s"$prefix-uml-classes", PipelineLayer.Parsed))(read => StepResult.Succeeded(apply(read, language)))
+  def step(info: PipelineStepInfo, language: ProgrammingLanguage): SyncPipeline[Declared, ModuleCodeUml] = Pipeline.syncFromFunction[Declared, ModuleCodeUml](
+      info)(read => StepResult.Succeeded(apply(read, language)))
     .cachedBy(_.source, Some(256))
 
   def apply(read: Declared, language: ProgrammingLanguage): ModuleCodeUml = {

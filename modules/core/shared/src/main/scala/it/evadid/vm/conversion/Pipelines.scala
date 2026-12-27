@@ -198,17 +198,17 @@ private[conversion] object Pipelines {
   val java: TextReading[JavaFrontend.type, UmlClassDiagram] =
     TextReading(JavaFrontend, JavaUmlClasses.step, (diagram, _) => diagram.classes.toVector, JavaUmlDiagram(_))(ParsedProgram.Java(_))
   /** A Python stub is one module, drawn as the box of its module name. */
-  val python: TextReading[PythonFrontend.type, ModuleCodeUmlClasses.ModuleCodeUml] = moduleCodeReading(PythonFrontend)(ParsedProgram.Python(_))
+  val python: TextReading[PythonFrontend.type, ModuleCodeUmlClasses.ModuleCodeUml] = moduleCodeReading(PythonFrontend, PipelineStepInfo("python-uml-classes", PipelineLayer.Parsed))(ParsedProgram.Python(_))
   /** A sketch is module code like a Python module, drawn as Python's are; its structs are classes with fields. */
-  val arduino: TextReading[ArduinoFrontend.type, ModuleCodeUmlClasses.ModuleCodeUml] = moduleCodeReading(ArduinoFrontend)(ParsedProgram.Arduino(_))
+  val arduino: TextReading[ArduinoFrontend.type, ModuleCodeUmlClasses.ModuleCodeUml] = moduleCodeReading(ArduinoFrontend, PipelineStepInfo("arduino-uml-classes", PipelineLayer.Parsed))(ParsedProgram.Arduino(_))
 
-  /** The reading of a language whose texts hold module code ([[SourceKind.holdsModuleCode]]): a library stub is one
-    * module, drawn as the box of its module name.
+  /** The reading of a language whose texts hold module code ([[SourceKind.holdsModuleCode]]), drawing its classes in the
+    * step `umlStep`: a library stub is one module, drawn as the box of its module name.
     */
-  private def moduleCodeReading[F <: TextFrontend & Singleton](frontend: F)(asParsed: SourceProgram[frontend.Node[Parsed]] => ParsedProgram)(
+  private def moduleCodeReading[F <: TextFrontend & Singleton](frontend: F, umlStep: PipelineStepInfo)(asParsed: SourceProgram[frontend.Node[Parsed]] => ParsedProgram)(
       using Declarations[frontend.Node[Parsed]], Scopes[frontend.Node[Parsed]]): TextReading[F, ModuleCodeUmlClasses.ModuleCodeUml] = {
     lazy val reading: TextReading[F, ModuleCodeUmlClasses.ModuleCodeUml] =
-      TextReading(frontend, ModuleCodeUmlClasses.step(frontend.stepPrefix, frontend.language), (read, stub) => stub.module.toVector.map(module =>
+      TextReading(frontend, ModuleCodeUmlClasses.step(umlStep, frontend.language), (read, stub) => stub.module.toVector.map(module =>
         ModuleCodeUmlClasses.named(read.module, BeEntityName.fromCodeString(module), "")), ModuleCodeUmlDiagram(_, reading))(asParsed)
     reading
   }
