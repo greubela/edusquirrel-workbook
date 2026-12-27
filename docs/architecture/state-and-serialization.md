@@ -7,7 +7,7 @@ invalid drafts); they are not a second answer store. Layers: [interaction archit
 ## Rules for persisted data
 
 - **No legacy data.** When a saved schema changes, existing records are removed and only the current format is written and read: no migration readers, adapters for earlier formats, old field/tag aliases or backward-compatible payloads. The one exception is data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version, read by `GdpDeployedProgram` and `GdpDeployedData` only after the current reader fails and written again in the current format; add no such readers for other schemas ([details](#data-written-by-the-deployed_for_gdp_do_not_change-version)).
-- Persisted names (formats, element types, `$type` tags and enum values, grader types) are explicit literals, not class names. `PersistedHistorySnapshotSpec` and `PersistedRecordSnapshotSpec` pin the saved formats.
+- Persisted names (formats, element types, `$type` tags and enum values, grader types) are explicit literals, not class names. Enum cases and sealed singletons carry theirs in `@key` with `derives ReadWriter`; a `PersistedNames` registry only where a name is looked up outside a codec or the values are not sealed singletons ([where names live](interaction-formats-and-histories.md#current-wire-format)). `PersistedHistorySnapshotSpec` and `PersistedRecordSnapshotSpec` pin the saved formats.
 - Points in time are `Instant`s, written only as `DefaultSerializer.instantText` (nine-digit ISO 8601 UTC, also in
   database columns); convert to `LocalDateTime` only for display (`InfoUtil.localDateTime`) or zone-less boundaries
   such as ZIP entries. Shown and file-name forms come only from `InfoUtil` (`datetimeFormattedForHumans`,
