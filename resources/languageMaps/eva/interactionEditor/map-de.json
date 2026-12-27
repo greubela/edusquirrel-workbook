@@ -446,6 +446,7 @@
   "Message-ReasonMainClassBesideModule": "Eine Klasse Main neben Modulcode hat keine Java-Form: Java hält das Modul in der Klasse Main.",
   "Message-ReasonJavaValueCount": {"template": "_ nimmt in Java eine andere Zahl von Werten."},
   "Message-ReasonNoArduinoForm": {"template": "_ hat keine Arduino-C-Form."},
+  "Message-ReasonArduinoStructs": "Structs werden noch nicht unterstützt.",
   "Message-ReasonNoJavaForm": {"template": "_ hat keine Java-Form."},
   "Message-ReasonJavaTruthValue": "Java hat für dieses Argument von bool(...) keinen Wahrheitswert. Vergleiche es ausdrücklich, zum Beispiel mit != 0.",
   "Message-ReasonNullStringItems": "Neue String-Arrays enthalten null, das keine gemeinsame Form hat. Gib ihre Elemente mit {...} an.",
