@@ -15,7 +15,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectExpression, BeUseValue}
 import it.evadid.vm.conversion.snapcode.{SnapControlFlow, SnapExpressionSupport}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.modules.{BeModule, BeModules, DictFunctionality, ListFunctionality, ModuleCommand, SetFunctionality, SystemCommand, SystemFunctionality}
+import it.evadid.vm.modules.{ArduinoCommand, ArduinoFunctionality, BeModule, BeModules, DictFunctionality, ListFunctionality, ModuleCommand, SetFunctionality, SystemCommand, SystemFunctionality}
 import it.evadid.vm.execution.data.ListCommand
 import it.evadid.vm.execution.turtle.TurtleCommandSites
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, NumericLiteral, StringLiteral}
@@ -77,9 +77,10 @@ object BeProgramInterpreter {
     * already part of it ([[RunnableProgram]]).
     */
   def run(expression: BeExpression, entry: ProgramEntry = ProgramEntry.start,
-      limits: ExecutionLimits = ExecutionLimits(), isCancelled: () => Boolean = () => false): ProgramExecution = {
+      limits: ExecutionLimits = ExecutionLimits(), isCancelled: () => Boolean = () => false,
+      inputs: ModuleInputs = ModuleInputs.none): ProgramExecution = {
     val initial = State.initial(expression)
-    val run = Run(limits, isCancelled)
+    val run = Run(limits, isCancelled, inputs)
     val finished = guarded(initial) {
       entry match {
         case _: ProgramEntry.Startup => run.interpret(expression, initial)
@@ -223,7 +224,7 @@ object BeProgramInterpreter {
     }
 
   /** One execution: its limits and cancellation check are fixed while each step returns a new [[State]]. */
-  private final class Run(limits: ExecutionLimits, isCancelled: () => Boolean) {
+  private final class Run(limits: ExecutionLimits, isCancelled: () => Boolean, inputs: ModuleInputs) {
     /** Calls the program's function `name` directly; module variables are initialized by startup code, which this does not run. */
     def callEntry(function: FunctionReference, arguments: Seq[ProgramValue], initial: State): State = {
       val name = function.name
@@ -537,6 +538,7 @@ object BeProgramInterpreter {
         val (call, evaluated) = resolveArguments(unresolved, before)
         val state = evaluated.observeCall(call.funcDef)
         if BeModules.System.owns(call.funcDef) then recordPrint(call, state)
+        else if BeModules.Arduino.owns(call.funcDef) then arduinoCall(call, state)._2
         else userDefinition(call, state) match {
           case Some(definition) => invoke(definition, call.arguments.map(eval(_, state)), state)._2
           case None if TurtleOperations.queryOf(call.funcDef).nonEmpty => state
@@ -556,6 +558,31 @@ object BeProgramInterpreter {
       else if state.turtleCount >= limits.maxCommands then state.copy(status = ExecutionOutcome.LimitExceeded)
       else state.copy(recorded = state.recorded :+ ModuleCommand.Turtle(command), turtleCount = state.turtleCount + 1,
         turtleCalls = state.turtleCalls :+ origin)
+    }
+
+    /** Runs the Arduino operation `call` (its arguments resolved) calls: a command and a read are recorded, a read
+      * answering its pin's next input ([[ModuleInputs.answer]]); `millis` answers the delays so far, a constant its value.
+      */
+    private def arduinoCall(call: BeFunctionCall, state: State): (Value, State) = {
+      import ArduinoFunctionality.Kind
+      val operation = ArduinoFunctionality.operation(call.funcDef).get
+      val arguments = call.arguments.map(evalNumber(_, state))
+      val earlier = state.recorded.collect { case ModuleCommand.Arduino(command) => command }
+
+      def recorded(command: ArduinoCommand) =
+        if earlier.size >= limits.maxCommands then state.copy(status = ExecutionOutcome.LimitExceeded)
+        else state.copy(recorded = state.recorded :+ ModuleCommand.Arduino(command))
+
+      operation.kind match {
+        case Kind.Constant(value) => (Value.Num(value.toDouble), state)
+        case Kind.Clock => (Value.Num(earlier.filter(_.operation == "delay").flatMap(_.arguments.headOption).sum), state)
+        case Kind.Command => (Value.Nothing, recorded(ArduinoCommand(operation.name, arguments)))
+        case Kind.Read =>
+          val input = ArduinoFunctionality.input(arguments.head)
+          val read = earlier.count(command => command.operation == operation.name && command.arguments.headOption.map(ArduinoFunctionality.input).contains(input))
+          val value = inputs.answer(ArduinoFunctionality.moduleName, input, read)
+          (Value.Num(value), recorded(ArduinoCommand(operation.name, arguments, Some(value))))
+      }
     }
 
     /** Where the turtle is after the drawing commands recorded so far, as a query reports it. */
@@ -595,6 +622,10 @@ object BeProgramInterpreter {
             val (right, afterRight) = resolveCalls(call.arguments(1), afterLeft)
             (literal(truth(evalBool(right, afterRight)), BeDataType.Boolean), afterRight)
           }
+        case call: BeFunctionCall if BeModules.Arduino.owns(call.funcDef) =>
+          val (resolved, evaluated) = resolveArguments(call, state)
+          val (value, after) = arduinoCall(resolved, evaluated.observeCall(call.funcDef))
+          (literal(value, BeDataType.Int), after)
         case call: BeFunctionCall if TurtleOperations.queryOf(call.funcDef).nonEmpty =>
           (literal(Value.Num(turtleCoordinate(TurtleOperations.queryOf(call.funcDef).get, state)), BeDataType.Numeric),
             state.observeCall(call.funcDef))

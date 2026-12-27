@@ -40,6 +40,9 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
       case E.Member(E.Name("Math"), "PI") if language == Java && !defined("Math") => E.Call(Seq("pi"), Nil)
       case E.Member(E.Name("math"), "pi") if language == Python && !defined("math") => E.Call(Seq("pi"), Nil)
       case E.Name("pi") if language == Python && !defined("pi") => E.Call(Seq("pi"), Nil)
+      // The Arduino library's constants are fields (`HIGH`, `Arduino.HIGH`); the shared tree calls them ([[ArduinoIntrinsics]]).
+      case E.Name(name) if ArduinoIntrinsics.isConstant(language, Seq(name)) && !defined(name) => E.Call(Seq(name), Nil)
+      case E.Member(E.Name(owner), name) if ArduinoIntrinsics.isConstant(language, Seq(owner, name)) && !defined(owner) => E.Call(Seq(owner, name), Nil)
       case call@E.Call(path, arguments) if IntrinsicSpellings.meaning(language, path, arguments, defined).nonEmpty =>
         IntrinsicSpellings.meaning(language, path, arguments, defined).get
     }

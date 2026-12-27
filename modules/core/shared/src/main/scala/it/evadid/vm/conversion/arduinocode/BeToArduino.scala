@@ -15,7 +15,7 @@ import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
 import it.evadid.vm.conversion.writing.{PartRole, WrittenPart}
 import it.evadid.vm.diagnostics.UnsupportedReason
-import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
+import it.evadid.vm.modules.{ArduinoFunctionality, ListFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -353,6 +353,10 @@ private[vm] object BeToArduino {
       case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) => print(call, scope)
       case Some(intrinsic) if TextIntrinsics.intrinsics(intrinsic) => textOperation(call, scope)
       case _ if ListFunctionality.isListOperation(call.funcDef) => listOperation(call, scope)
+      case Some(BeIntrinsic.Arduino) =>
+        val spelled = ArduinoFunctionality.operation(call.funcDef).get
+        if spelled.isConstant then spelled.arduino.mkString(".")
+        else s"${spelled.arduino.mkString(".")}(${call.arguments.map(value(_, scope)).mkString(", ")})"
       case Some(BeIntrinsic.RandomInteger) => s"random(${value(call.arguments.head, scope)}, ${operandOf("+", 0, call.arguments(1), scope)} + 1)"
       case Some(intrinsic) if builtins(intrinsic) => builtin(intrinsic, call.arguments, scope)
       case _ if call.isOperator => operator(call, scope)

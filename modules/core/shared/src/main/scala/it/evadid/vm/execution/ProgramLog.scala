@@ -3,7 +3,7 @@ package it.evadid.vm.execution
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.vm.execution.python.ProgramStep
-import it.evadid.vm.modules.{ModuleCommand, SystemCommand}
+import it.evadid.vm.modules.{ArduinoFunctionality, ModuleCommand, SystemCommand}
 import upickle.default.*
 import upickle.implicits.key
 
@@ -46,15 +46,16 @@ enum ProgramLogEntry {
   def kind: ProgramLogKind = this match {
     case Module(ModuleCommand.System(SystemCommand.PrintToOut(_))) => ProgramLogKind.Output
     case Module(ModuleCommand.System(SystemCommand.PrintToErr(_))) => ProgramLogKind.Error
-    case Module(ModuleCommand.Turtle(_)) | Call(_) => ProgramLogKind.Call
+    case Module(ModuleCommand.Turtle(_) | ModuleCommand.Arduino(_)) | Call(_) => ProgramLogKind.Call
     case Warning(_) => ProgramLogKind.Warning
     case Step(_) => ProgramLogKind.Step
   }
 
-  /** The entry as a console shows it: text as written, a call on one line, e.g. `Turtle -> forward(100)`. */
+  /** The entry as a console shows it: text as written, a call on one line, e.g. `Turtle -> forward(100)`, `Arduino -> analogRead(14) = 300`. */
   def message: String = this match {
     case Module(ModuleCommand.System(command)) => command.text
     case Module(ModuleCommand.Turtle(command)) => ProgramLogEntry.callMessage("Turtle", ProgramRun.call(command))
+    case Module(ModuleCommand.Arduino(command)) => ProgramLogEntry.callMessage(ArduinoFunctionality.moduleName, ProgramRun.call(command))
     case Call(text) => text
     case Warning(text) => text
     case Step(step) => JsonText.write(step)

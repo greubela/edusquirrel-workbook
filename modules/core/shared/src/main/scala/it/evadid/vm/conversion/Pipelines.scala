@@ -291,15 +291,16 @@ private[conversion] object Pipelines {
   private val bind: SyncPipeline[NeutralRead, ReadProgram] = Pipeline.syncFromFunction(bindInfo)((read: NeutralRead) => read.parts match {
     case Vector() => StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, Messages("NoModules")))
     case parts =>
+      val dependencies = read.dependencies ++ parts.flatMap((language, _) => KnownDependencies.builtIn(language))
       val program = ParsedProgramBuilder.bindParts(parts.map((language, program) => ParsedProgramBuilder(language) -> program),
-        read.dependencies, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage)).bound
+        dependencies, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage)).bound
       // A call that nothing defines is kept as written; converting keeps it, but no language can run it. Unsupported or
       // unreadable code, which converting refuses with its own reason, may be what defines it.
       val incomplete = program.program.subtree.exists {
         case _: BeExpressionUnsupported | _: BeExpressionUnparsable => true
         case _ => false
       }
-      StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(program.program, read.dependencies), Vector.empty,
+      StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(program.program, dependencies), Vector.empty,
         program.sourceOrigins, program.sourceFunctions, KnownDependencies.calledIn(program.program).toSet ++ program.missingLibraries),
         program.patternReports ++ program.differenceReports ++ program.undefinedFunctions.filterNot(_ => incomplete).map(name => Diagnostic.notice(Messages("UndefinedCall", Messages.code(name)))))
   })
