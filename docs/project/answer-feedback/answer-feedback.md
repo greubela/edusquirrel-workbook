@@ -1,6 +1,6 @@
 # One lifecycle for feedback on an answer
 
-Status: **design**. D1 to D4 are decided; implementation waits for final approval.
+Status: **in progress**. D1 to D4 are decided; step 1 (annotations) is implemented, steps 2 to 4 follow.
 
 Grading, hints (scaffolding) and annotations (program runs, unit-test runs, flow simulations) are feedback on one
 answer. They share one lifecycle: requested, running, ended with a result or a failure, recorded in the history,
@@ -53,7 +53,7 @@ enum FeedbackOutcome[+V] {
 }
 
 /** One recorded feedback: who produced it, for which answer, how it ended, when. */
-final case class FeedbackRecord[K, V](source: K, state: StateReference, outcome: FeedbackOutcome[V], time: Instant)
+final case class FeedbackRecord[V](source: FeedbackSource[V], state: StateReference, outcome: FeedbackOutcome[V], time: Instant)
 
 /** What is known about one feedback of one answer, in this session. */
 enum FeedbackState[+V] {
@@ -68,31 +68,32 @@ enum FeedbackState[+V] {
 
 The three kinds differ only in source and value:
 
-| Kind | Source `K` | Value `V` |
+| Kind | Source (`FeedbackSource[V]` case) | Value `V` |
 | --- | --- | --- |
-| Grading | `GraderReference` | `Assessment[GA](verdict: Verdict, feedback: Option[WorkbookContent], data: Option[GA])`, `Verdict = Correct \| PartiallyCorrect \| Incorrect` |
-| Hint | `FeedbackEntity` | `Hint[SA](text: LanguageMap[HumanLanguage], data: Option[SA])` |
-| Annotation | `AnnotationFormat[S, A]` (+ request, `AnnotationFormat.answers`) | `A` (e.g. `ProgramRunRecord` with its `ExecutionOutcome`) |
+| Grading | `Grading(grader: GraderReference)` | `Assessment[GA](verdict: Verdict, feedback: Option[WorkbookContent], data: Option[GA])`, `Verdict = Correct \| PartiallyCorrect \| Incorrect` |
+| Hint | `Hint(entity: FeedbackEntity)` | `Hint[SA](text: LanguageMap[HumanLanguage], data: Option[SA])` |
+| Annotation | `Annotation(format: AnnotationFormat[?, A])` (+ request, `AnnotationFormat.answers`) | `A` (e.g. `ProgramRunRecord` with its `ExecutionOutcome`) |
 
-A `FeedbackKind[K, V]` object per kind holds what differs: the value codec, which records answer a request (only
+The sealed `FeedbackSource[V]` holds what differs: the value codec, which records are the same request (only
 annotations have requests; the others answer every request) and how a newer value takes missing translations from an
-older one (`Assessment.feedback`, `Hint.text`; annotations take none).
+older one (`Assessment.feedback`, `Hint.text`; annotations take none). Its saved form names the kind and its source,
+e.g. `{"$type":"annotation","format":"ProgramTrace"}`.
 
 ## Rules
 
-Each rule is implemented once, in `FeedbackRecord` / `FeedbackKind`, and used by all kinds:
+Each rule is implemented once, in `FeedbackRecord` / `FeedbackSource`, and used by all kinds:
 
 1. **Retry.** A request reuses a completed record of its answer and source. A forced request generates again whatever
    has no completed record (`FeedbackOutcome.shouldRetry`). Graders that read the history (`readsHistory`) still grade
    on every request that runs them, as today.
 2. **Merge.** Of two records for the same answer, source (and request): a completed one beats a failed or stopped one;
    otherwise the later one wins, a completed one winning a tie. The winner takes missing translations from the other
-   (`FeedbackKind`).
+   (`FeedbackSource`).
 3. **Cleanup.** `cleanedHistory` drops failed and stopped records that a completed one of the same answer, source and
    request supersedes, for all kinds.
 4. **Projection.** One history function gives the `FeedbackState` of one answer, source and request, and one gives
    the completed record. They replace the six functions in the table. The records are held in one map whose lookup by
-   a `FeedbackKind` is typed; its single cast sits there, with the reason.
+   a `FeedbackSource` is typed (`FeedbackRecord.as`); its single cast sits there, with the reason.
 5. **One request path.** `FeedbackControl` runs every kind the same way: join a running request, reuse a completed
    record, record the request, buffer parts (`StreamedResults`), record the end, stop on request, respect a producer's
    `maxConcurrentRuns`. Graders, scaffolders and annotators keep their own interfaces (their evidence differs) and are
@@ -170,7 +171,7 @@ feedback of existing histories is dropped (D1).
 
 Each step is one pull request; each changes the saved events of its kind:
 
-1. Model, rules and `FeedbackKind` in core; annotations move to it (`AnnotationStatus`, `AnnotationState` go), with
+1. Model, rules and `FeedbackSource` in core; annotations move to it (`AnnotationStatus`, `AnnotationState` go), with
    the execution panel, debugger and flow player.
 2. Hints move to it (`ScaffoldingStatus` goes; `ScaffoldingReport`, `FeedbackPresentation`).
 3. Gradings move to it (`GradingStatus` splits; graders return `Assessment` or fail; `GradingSummary`,

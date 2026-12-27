@@ -11,7 +11,7 @@ for all of them; problems in the text itself are one list of diagnostics with tw
 
 1. **One rule for "latest result".** `LatestResult` is computed in one place for analyses and annotations alike; no
    view keeps its own last value (today: `ProgramAnalyzer.latest`, the drawing kept in `CompareShapePreview`, the
-   debugger's and console's own matching against `AnnotationState`).
+   debugger's and console's own matching against `FeedbackState`).
 2. **Results belong to states.** A result always names the state it was computed for (`StateReference`). Whether it
    is current is derived by comparing that state with the editor's current one, never stored.
 3. **Outdated, not wrong.** A result of an earlier state stays visible, dimmed, with the reason why it is not current.

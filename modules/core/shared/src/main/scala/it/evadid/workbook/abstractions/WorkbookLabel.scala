@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 enum WorkbookLabel {
   case WorkbookNavigation, JumpRail, UserMenu, ContentDisplay
   /** The feedback panel below an exercise and beside an editor, with its grading and hint status texts. */
-  case FeedbackPanel, GradingStatus, ScaffoldingStatus
+  case FeedbackPanel, GradingStatus, ScaffoldingStatus, FeedbackFailure
   /** The status icons and the attempt counter of an interaction. */
   case GradingIcon, SyncIcon, InteractionInfo
   /** The flags choosing the human language. */

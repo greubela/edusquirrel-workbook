@@ -183,7 +183,7 @@ DEPLOYED_FOR_GDP_DO_NOT_CHANGE version.
 
 That version (branch `DEPLOYED_FOR_GDP_DO_NOT_CHANGE`, commit `9df5fe916`) served the Monks workbook
 (`CreateMonksWorkbook`; histories keyed by program `edusquirrel`, scenario `MonksWorkbook`, `<elementId>_history`;
-element IDs unchanged). [`GdpDeployedProgram`](../../modules/core/shared/src/main/scala/it/evadid/vm/state/GdpDeployedProgram.scala) (programs, runs)
+element IDs unchanged). [`GdpDeployedProgram`](../../modules/core/shared/src/main/scala/it/evadid/vm/state/GdpDeployedProgram.scala) (programs)
 and [`GdpDeployedData`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/GdpDeployedData.scala) (other records, sessions)
 have one reader per record kind whose schema changed; each runs only after the current reader fails, and only the
 current format is written. Current codecs read the rest unchanged.
@@ -194,7 +194,7 @@ current format is written. Current codecs read the rest unchanged.
 | Withdrawn libraries (`IeeeDivide`, …) | Left out, as in every program's libraries (`KnownDependencies`). |
 | TurtleStitch uploads (`TurtleProjectFormat`, `{"programXml":…}` or `{}`) | A deployed answer of its XML (Snap, `TurtleStitchRecreateShapeInteractionLegacy.dependencies`) under the key of its JSON. |
 | Slideshow answers (`{"allPanels":…,"events":…}`, the navigation up to the answer) | The slide the answer showed (`GdpDeployedData.slideshowState`): the latest navigation's target, else the first slide. Each navigation wrote an answer, so the history keeps every slide shown. Feedback finds the answer by the key of its JSON as written. |
-| Runs (traces without `main`) | A `ProgramTrace` run from the program's start, its turtle calls as `Call` text; the history names the plain Run's main (`GdpDeployedData.annotation`, `ProgramAnalysis.startMain`). |
+| Runs (`AnnotationRequestedEvent`, `AnnotationGeneratedEvent`) | Not read: left out like any event of a withdrawn schema; a run is recorded again when the program runs. |
 | Feedback | Refers to answers by that version's fingerprint (programs: printed text; others: key of their JSON as written, sets in that version's order). Programs' pseudo states carry it; other formats keep it as `AnswerChangedEvent.gdpDeployedReference` where it differs, resolved by `InteractionHistory.stateOf`. |
 | Message authors (chats, LLM feedback transcripts) | JSON text inside a string, read by `GdpDeployedData.chatParticipant`; written as an object. |
 | Browser histories (IndexedDB store `variableHistoryStore`, one record per context) | Imported into the current event store when it opens, then that store is deleted (`LocalIndexedDbEventStore.importPrevious`); an unreadable record is dropped with a warning. |

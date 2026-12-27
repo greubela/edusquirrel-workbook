@@ -8,10 +8,9 @@ import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingEvidence, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingEvidence, ScaffoldingResult, ScaffoldingStatus}
-import it.evadid.workbook.abstractions.annotation.{
-  AnnotationFormat, AnnotationReader, AnnotationRecord, AnnotationRequest, AnnotationRun, AnnotationState,
-  AnnotationStatus, WorkbookInteractionAnnotator
-}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationReader, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}
+import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord, FeedbackSource, FeedbackState}
+import it.evadid.core.util.error.FailureCause
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.history.InteractionHistory
@@ -225,7 +224,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   private type AnnotationKey = (InteractionStateType, AnnotationFormat[?, ?], AnnotationRequest)
 
   /** The running annotations, which requests share; completed ones are read from the history. */
-  private val annotations = feedbackCache[AnnotationKey, AnnotationRecord[?]]("annotations") {
+  private val annotations = feedbackCache[AnnotationKey, FeedbackRecord[?]]("annotations") {
     case ((forState, format, request), context) =>
       // The key's format is one of this interaction's ([[getOrCalculateAnnotation]]), whose value type is its own.
       annotation(format.asInstanceOf[AnnotationFormat[InteractionStateType, Any]], forState, request, context.force)
@@ -257,25 +256,30 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     annotatorOf(format).map(_._2.observable)
 
   /** The annotation of `format` for `forState` that `request` asks for (of a format whose requests run side by side;
-    * otherwise the answer's one): running here, else as the history records it; `None` when none was requested.
+    * otherwise the answer's one): running here, else as the history records it.
     */
   def getCurrentStateOfAnnotation[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
-      request: AnnotationRequest = AnnotationRequest.OfAnswer): Option[AnnotationState[A]] = {
+      request: AnnotationRequest = AnnotationRequest.OfAnswer): FeedbackState[A] = {
     val asked = format.canonical(forState, request)
-    annotatorOf(format).flatMap(_._2.running(runKey(format, forState, asked))).map(running => AnnotationState.Running(running.value, running.since))
-      .orElse(history.annotationForState(format, forState, asked))
+    annotatorOf(format).flatMap(_._2.running(runKey(format, forState, asked)))
+      .fold(history.annotationForState(format, forState, asked))(running => FeedbackState.Running(Some(running.value), running.since))
   }
 
   /** Joins a running annotation of `format` for the current answer and `request`, returns its recorded one when that
     * answers `request` ([[AnnotationFormat.answers]]: e.g. a run of the requested main method), or generates it: the
     * request is recorded, parts are buffered while it runs, and the result is recorded. Like a forced grading, `force`
-    * generates anew only a recorded annotation whose status asks for it ([[AnnotationStatus.shouldRetry]]), so the
+    * generates anew only a recorded annotation whose outcome asks for it ([[FeedbackOutcome.shouldRetry]]), so the
     * unchanged answer's completed annotation is not computed again.
     */
   def getOrCalculateAnnotation[A](format: AnnotationFormat[InteractionStateType, A], force: Boolean = false,
-      request: AnnotationRequest = AnnotationRequest.OfAnswer): Future[AnnotationRecord[A]] =
-    currentAnswer.fold(noAnswer)(forState => shared(annotations, (forState, format, format.canonical(forState, request)))(FeedbackControl.Request(force, _))
-      .map(_.asInstanceOf[AnnotationRecord[A]])(using ExecutionContext.parasitic))
+      request: AnnotationRequest = AnnotationRequest.OfAnswer): Future[FeedbackRecord[A]] =
+    currentAnswer.fold(noAnswer)(forState => annotationOf(format, forState, request, force))
+
+  /** The shared request for the annotation of `format` for `forState`; the key's format is the record's source. */
+  private def annotationOf[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
+      request: AnnotationRequest, force: Boolean): Future[FeedbackRecord[A]] =
+    shared(annotations, (forState, format, format.canonical(forState, request)))(FeedbackControl.Request(force, _))
+      .map(record => record.as(FeedbackSource.Annotation(format)).get)(using ExecutionContext.parasitic)
 
   /** How graders and previews of `forState` read its annotations ([[GradingEvidence.annotations]]): as
     * [[getOrCalculateAnnotation]] for that answer, the value of a completed one, else its reason as the failure. Requests
@@ -283,26 +287,26 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     */
   def annotationReader(forState: InteractionStateType): AnnotationReader[InteractionStateType] = new AnnotationReader[InteractionStateType] {
     def annotation[A](format: AnnotationFormat[InteractionStateType, A], request: AnnotationRequest, force: Boolean): Future[A] =
-      shared(annotations, (forState, format, format.canonical(forState, request)))(FeedbackControl.Request(force, _)).flatMap { record =>
-        record.status match {
-          case AnnotationStatus.Completed => Future.successful(record.value.asInstanceOf[A])
-          case AnnotationStatus.Stopped => Future.failed(SerializedException(s"The ${format.name} annotation was stopped"))
-          case AnnotationStatus.Failed(message) => Future.failed(SerializedException(message))
+      annotationOf(format, forState, request, force).flatMap { record =>
+        record.outcome match {
+          case FeedbackOutcome.Completed(value) => Future.successful(value)
+          case FeedbackOutcome.Stopped(_) => Future.failed(SerializedException(s"The ${format.name} annotation was stopped"))
+          case FeedbackOutcome.Failed(failure, _) => Future.failed(failure.exception)
         }
       }(using ExecutionContext.parasitic)
   }
 
   /** The recorded annotation of `format` for `forState` that answers `request`, or a new one ([[getOrCalculateAnnotation]]). */
   private def annotation[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
-      request: AnnotationRequest, force: Boolean): Future[AnnotationRecord[A]] =
-    history.completedAnnotation(format, forState, Some(request))
-      .filterNot(record => force && record.status.shouldRetry)
+      request: AnnotationRequest, force: Boolean): Future[FeedbackRecord[A]] =
+    history.recordedAnnotation(format, forState, Some(request))
+      .filterNot(record => force && record.outcome.shouldRetry)
       .fold(annotate(format, forState, request))(Future.successful)
 
   private def annotate[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
-                             request: AnnotationRequest): Future[AnnotationRecord[A]] =
+                             request: AnnotationRequest): Future[FeedbackRecord[A]] =
     annotatorOf(format) match {
-      case None => Future.failed(SerializedException(s"The interaction has no annotator of ${format.name}"))
+      case None => Future.failed(SerializedException.failed(FailureCause.Unavailable, s"The interaction has no annotator of ${format.name}"))
       case Some((annotator, buffer)) =>
         val key = runKey(format, forState, request)
         // The answer shows one run: a running one for another request (another main method) stops.
@@ -311,20 +315,21 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
         buffer.keys.toSeq.flatMap(buffer.running(_)).sortBy(_.order).dropRight(annotator.maxConcurrentRuns - 1)
           .flatMap(running => annotationStops.now().get(running.request)).foreach(_())
         val requested = Instant.now()
-        publishFor(forState)(_.addAnnotationRequest(forState, format, requested))
+        val source = FeedbackSource.Annotation(format)
+        publishFor(forState)(_.addFeedbackRequest(source, forState, requested))
         val running = buffer.start(key, format.empty(forState, request), requested)
-        val result = Promise[AnnotationRecord[A]]()
+        val result = Promise[FeedbackRecord[A]]()
         /** Claimed by the first of completion, failure and stop. */
         val outcome = Promise[Unit]()
 
         /** Records the outcome once. It holds no lock while it reads and updates the answer's states: their observers run
           * under their own locks, which may be on their way here (an answer change starting this annotation again).
           */
-        def finish(status: AnnotationStatus, value: A => A): Unit =
+        def finish(ended: A => FeedbackOutcome[A]): Unit =
           if buffer.isRunning(key, running) && outcome.trySuccess(()) then {
-            val record = AnnotationRecord(history.referenceOf(forState), format, status, value(buffer.running(key).get.value), Instant.now())
+            val record = FeedbackRecord(source, history.referenceOf(forState), ended(buffer.running(key).get.value), Instant.now())
             // Recorded before the buffer ends, so views never show the request without its parts.
-            publishFor(forState)(_.addAnnotation(record))
+            publishFor(forState)(_.addFeedback(record))
             buffer.end(key, running)
             annotationStops.update(_ - running.request)
             result.trySuccess(record)
@@ -338,20 +343,21 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
           target.logger.logExceptionWarn(s"Ignored a malformed part of the ${format.name} annotation of ${interaction.keyForSerialization}", error))
 
         Try(annotator.annotate(forState, request, target.execution, addPart)) match {
-          case Failure(error) => finish(AnnotationStatus.Failed(messageOf(error)), identity)
+          case Failure(error) => finish(parts => FeedbackOutcome.Failed(FeedbackFailure.of(error), Some(parts)))
           case Success(run) =>
             annotationStops.update(_.updated(running.request, () => {
-              finish(AnnotationStatus.Stopped, identity);
+              finish(parts => FeedbackOutcome.Stopped(Some(parts)));
               run.cancel()
             }))
             run.result.onComplete {
               case Success(value) if InteractionEntry.isMissing(value) =>
-                target.logger.logExceptionWarn(s"Recorded the missing ${format.name} annotation of ${interaction.keyForSerialization} as failed",
-                  IllegalStateException("The annotator completed without a result"))
-                finish(AnnotationStatus.Failed("The annotator completed without a result"), identity)
-              case Success(value) => finish(AnnotationStatus.Completed, _ => value)
-              case Failure(AnnotationRun.Ended(part)) => finish(AnnotationStatus.Completed, format.append(_, part.asInstanceOf[A]))
-              case Failure(error) => finish(AnnotationStatus.Failed(messageOf(error)), identity)
+                val missing = IllegalStateException("The annotator completed without a result")
+                target.logger.logExceptionWarn(s"Recorded the missing ${format.name} annotation of ${interaction.keyForSerialization} as failed", missing)
+                finish(parts => FeedbackOutcome.Failed(FeedbackFailure.of(missing), Some(parts)))
+              case Success(value) => finish(_ => FeedbackOutcome.Completed(value))
+              // The run's parts have the format's value type.
+              case Failure(AnnotationRun.Ended(part)) => finish(parts => FeedbackOutcome.Completed(format.append(parts, part.asInstanceOf[A])))
+              case Failure(error) => finish(parts => FeedbackOutcome.Failed(FeedbackFailure.of(error), Some(parts)))
             }(using ExecutionContext.parasitic)
         }
         result.future
@@ -386,8 +392,6 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
       annotatorOf(format).flatMap(_._2.running(runKey(format, forState, format.canonical(forState, request))))
         .flatMap(running => annotationStops.now().get(running.request)).foreach(_())
     }
-
-  private def messageOf(error: Throwable): String = Option(error.getMessage).getOrElse(error.toString)
 
   // SHARED REQUESTS
 

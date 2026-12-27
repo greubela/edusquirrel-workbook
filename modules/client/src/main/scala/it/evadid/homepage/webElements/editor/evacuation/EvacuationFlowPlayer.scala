@@ -10,7 +10,8 @@ import it.evadid.evacuation.evacuationFlow.graphic.panes.EvacuationAnimationDraw
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.Playback
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationStatus}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
+import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord}
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowAnnotator, EvacuationFlowInteraction, EvacuationFlowResult, EvacuationFlowScenario}
 
@@ -37,7 +38,9 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
   /** The chosen strategy's completed annotation of the scenario. */
   private val result: Signal[Option[EvacuationFlowResult]] =
     fullInfo.interactions.historySignal(interaction).combineWith(strategy.signal, arrived.signal).map((history, chosen, here) =>
-      history.completedAnnotation(format, scenario, Some(AnnotationRequest.SimulateFlow(chosen))).filter(_.status == AnnotationStatus.Completed).map(_.value)
+      history.recordedAnnotation(format, scenario, Some(AnnotationRequest.SimulateFlow(chosen))).collect {
+          case FeedbackRecord(_, _, FeedbackOutcome.Completed(value), _) => value
+        }
         .orElse(here.get(chosen))).distinct
   /** The chosen strategy's simulation once it is ready. */
   private val shown: Signal[Option[(EvacuationFlowResult, EvacuationFlowSimulation)]] =
@@ -53,8 +56,11 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
     failed.set(None)
     // A recorded result of the strategy is reused (FeedbackControl.getOrCalculateAnnotation).
     fullInfo.interactions.feedback(interaction).getOrCalculateAnnotation(format, request = AnnotationRequest.SimulateFlow(chosen))
-      .foreach(record => if (record.status == AnnotationStatus.Completed) arrived.update(_.updated(chosen, record.value))
-      else failed.set(Some(record.status.toString)))
+      .foreach(record => record.outcome match {
+        case FeedbackOutcome.Completed(value) => arrived.update(_.updated(chosen, value))
+        case FeedbackOutcome.Failed(failure, _) => failed.set(Some(failure.detail))
+        case stopped: FeedbackOutcome.Stopped[?] => failed.set(Some(stopped.toString))
+      })
     EvacuationFlowResult.simulation(scenario.graph, chosen).foreach(run => if (strategy.now() == chosen) simulation.set(Some(chosen -> run)))
   }
 

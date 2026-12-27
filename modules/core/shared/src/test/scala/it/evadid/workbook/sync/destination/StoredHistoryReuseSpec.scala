@@ -39,8 +39,8 @@ class StoredHistoryReuseSpec extends FunSuite {
   private def id(index: Int, kind: Int): EventId = EventId(f"30000000-0000-4000-8000-${index * 10 + kind}%012d")
 
   private def requested(reference: StateReference, index: Int): ujson.Value =
-    ujson.Obj("$type" -> "AnnotationRequestedEvent", "state" -> writeJs(reference),
-      "timestamp" -> DefaultSerializer.instantText(at(index).plusSeconds(1)), "format" -> "ProgramTrace", "eventId" -> id(index, 2).value)
+    ujson.Obj("$type" -> "FeedbackRequestedEvent", "source" -> ujson.Obj("$type" -> "annotation", "format" -> "ProgramTrace"),
+      "state" -> writeJs(reference), "timestamp" -> DefaultSerializer.instantText(at(index).plusSeconds(1)), "eventId" -> id(index, 2).value)
 
   private def record(events: Seq[ujson.Value]): String =
     ujson.Obj("format" -> format.name, "historyJson" -> ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr.from(events)))).render()

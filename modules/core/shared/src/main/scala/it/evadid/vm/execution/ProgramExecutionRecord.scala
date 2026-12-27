@@ -1,16 +1,13 @@
 package it.evadid.vm.execution
 
-import it.evadid.core.util.io.JsonText
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.execution.data.ListCommand
 import it.evadid.vm.execution.python.ProgramStep
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.modules.{BeModule, BeModules}
-import it.evadid.vm.state.GdpDeployedProgram
 import upickle.default.*
 
-import scala.util.Try
 
 /** What every recorded run of a program shares, whatever engine ran it and whether it recorded steps
   * ([[ProgramRunRecord]]): what it was asked to run (with its entry resolved, [[RunnableProgram.of]]), how it ended and
@@ -135,12 +132,5 @@ object ProgramRunRecord {
       Stepped(request, outcome, start, steps)
     }
 
-  /** Writes and reads the current schema, or else a run written by the version deployed for the GdP course
-    * ([[GdpDeployedProgram.programTrace]]).
-    */
-  given ReadWriter[ProgramRunRecord] = {
-    val current: ReadWriter[ProgramRunRecord] = macroRW
-    readwriter[ujson.Value].bimap(writeJs(_)(using current), json => Try(JsonText.read[ProgramRunRecord](json)(using current)).fold(failure =>
-      GdpDeployedProgram.programTrace(json).getOrElse(throw failure), identity))
-  }
+  given ReadWriter[ProgramRunRecord] = macroRW
 }

@@ -1,24 +1,16 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.*
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.interactions.gpt.chat.ChatParticipant
 import it.evadid.core.util.crypto.ContentIdentity
-import it.evadid.vm.execution.ProgramEntry
-import it.evadid.vm.execution.ProgramRunRecord
 import it.evadid.workbook.abstractions.StateReference
-import it.evadid.workbook.abstractions.annotation.AnnotationRecord
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.workbook.interactions.slideshow.SlideshowState
 import it.evadid.workbook.serialization.WorkbookElementReference
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
-import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
-import it.evadid.core.util.logging.derived.ConsoleLogger
-import it.evadid.vm.conversion.layer.StructurePath
 import upickle.default.*
 
-import scala.concurrent.ExecutionContext
 import it.evadid.workbook.session.user.{User, UserConfig}
 import it.evadid.workbook.sync.SyncContext
 import it.evadid.workbook.sync.model.InteractionHistoryJson
@@ -34,20 +26,13 @@ import scala.util.Try
   * Python's module as that version joined them, Snap's project XML with its type headers as meta information) with its
   * libraries, so the program text is kept and the current construction decides its structure; a block program's tree
   * is read by the current tree codec, whose schema extends the deployed one. Reading it meanwhile (graders, runs) reads
-  * that conversion. A run keeps its log ([[GdpDeployedProgram.programTrace]]), and its history names the main method it ran, the
-  * program's start ([[annotation]]). Answers of other formats keep the reference that version's feedback uses
+  * that conversion. Its runs, saved as feedback events of that version, are not read. Answers of other formats keep the reference that version's feedback uses
   * ([[writtenReference]], [[it.evadid.workbook.history.events.AnswerChangedEvent.gdpDeployedReference]]); a slideshow's
   * answer is the slide it showed ([[slideshowState]]). A message
   * names its author by JSON text inside a string ([[chatParticipant]]). A session file is continued in the current
   * definition of its workbook ([[session]]).
   */
 object GdpDeployedData {
-  /** Where a plain Run of a deployed answer starts, per answer: a history resolves its deployed runs ([[annotation]])
-    * whenever it derives their answers' feedback.
-    */
-  private val starts = EvaDataCache[ProgrammingState, Option[StructurePath]](ConsoleLogger("GdP deployed runs"),
-    SyncCacheFunction(ProgramAnalysis.startMain), capacity = Some(4096))
-
   /** The reference deployed feedback uses for an answer of another format the deployed version wrote as `json`, where
     * the current codec writes it otherwise, as `current`: that version named the answer by the key of its JSON as
     * written, which lists a set (a floor's people) in the order that version kept it, while the
@@ -59,20 +44,6 @@ object GdpDeployedData {
 
   // The deployed version's key of JSON: computed in the browser, whose number notation the canonical text follows.
   private def deployedKey(json: ujson.Value): StateReference = StateReference(ContentIdentity.key(json))
-
-  /** `record`, which deployed feedback holds for its answer `answer` (as converted), with what that version did not
-    * record: a run started at the program's start, the main method a plain Run starts at
-    * ([[ProgramAnalysis.startMain]]); none for a program without main methods.
-    */
-  def annotation[A](record: AnnotationRecord[A], answer: Any): AnnotationRecord[A] = (record.value, answer) match {
-    // The record's format determines its value's type.
-    // Later runs of the same (unconverted) answer name their main method; a run without one is the deployed one's, or
-    // one of a program without main methods, for which the start is none as well.
-    case (trace: ProgramRunRecord.Console, state: PseudoProgrammingState) if GdpDeployedProgram.isDeployed(state) && trace.main.isEmpty =>
-      record.copy(value = trace.copy(request = trace.request.copy(entry =
-        ProgramEntry.Startup(starts.tryLoadingSync(state)(using ExecutionContext.global).get))).asInstanceOf[A])
-    case _ => record
-  }
 
   /** A slideshow answer `json` the deployed version wrote: its slides and the navigation recorded up to it
     * (`allPanels`, `events` of `oldPanel`, `newPanel` and `proceededAt`), read as the slide it showed, the latest

@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.eva.program
 
-import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.core.util.error.FailureCause
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -49,7 +50,10 @@ final case class ProgrammingExecutionLabels(
     stopsAt: Signal[String],
 
     /** The console's line for a run stopped at code that cannot run (unsupported or unreadable), `_` its first line. */
-    stoppedAt: Signal[String]
+    stoppedAt: Signal[String],
+
+    /** The status of a run that did not come about, by its cause, with whether trying again helps. */
+    failure: FailureCause => Signal[String]
 ) {
   /** The name of the setting's option `runner`, which also captions the tab of its result. */
   def runnerOf(runner: ProgramRunner): Signal[String] = runner match {
@@ -80,5 +84,6 @@ object ProgrammingExecutionLabels {
     noMainMethod = text(InteractionEditorLabel.ProgramExecution("NoMainMethod")),
     draftsLeft = text(InteractionEditorLabel.ProgramExecution("DraftsLeft")),
     stopsAt = text(InteractionEditorLabel.ProgramExecution("StopsAt")),
-    stoppedAt = text(InteractionEditorLabel.ProgramExecution("StoppedAt")))
+    stoppedAt = text(InteractionEditorLabel.ProgramExecution("StoppedAt")),
+    failure = cause => text(WorkbookLabel.FeedbackFailure(cause.toString)))
 }

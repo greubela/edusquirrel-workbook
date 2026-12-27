@@ -14,7 +14,7 @@ import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, Struct
 import it.evadid.vm.execution.python.{PythonProgramErrorSpec, PythonTurtleCalls}
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution}
-import it.evadid.workbook.abstractions.annotation.{AnnotationRun, AnnotationFormat, AnnotationRequest, AnnotationState, AnnotationStatus}
+import it.evadid.workbook.abstractions.annotation.{AnnotationRun, AnnotationFormat, AnnotationRequest}
 import it.evadid.vm.execution.{ExecutionLimits, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.support.TestExecutionContext
@@ -213,10 +213,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
 
     def run(request: AnnotationRequest) = static.annotate(program, request, isolated.execution, _ => ()).result
 
-    def logged(run: ProgramRunRecord) = ProgramTraceAnnotator.shown(AnnotationState.Generated(AnnotationStatus.Completed, run, Instant.EPOCH)) match {
-      case AnnotationState.Generated(status, trace, _) => (status, trace.main, trace.log.entries.map(event => event.kind -> event.message))
-      case other => fail(s"a recorded run shows as recorded: $other")
-    }
+    def logged(run: ProgramRunRecord) = (run.failure, run.main, run.log.entries.map(event => event.kind -> event.message))
 
     assertEquals(ProgramTraceAnnotator.all.map(_.format: AnnotationFormat[?, ?]), AnnotationFormat.programRuns.toList,
       "exercises offer each kind of run")
@@ -225,7 +222,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       "Run, the first main method's green flag and the startup run graders read are one run")
     run(AnnotationRequest.OfAnswer).flatMap { ran =>
       assertEquals(ran.request, ProgramRunRequest(ProgramEntry.Startup(Some(mainOf("First")))))
-      assertEquals(logged(ran), (AnnotationStatus.Completed, Some(mainOf("First")), Vector(
+      assertEquals(logged(ran), (None, Some(mainOf("First")), Vector(
         ProgramLogKind.Warning -> "Several main methods were found (in First, Second); only First.main was run.\n",
         ProgramLogKind.Output -> "square\n",
         ProgramLogKind.Call -> "Turtle -> forward(10.5)", ProgramLogKind.Call -> "Turtle -> left(90)",
@@ -235,9 +232,8 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       assertEquals((isolated.requests.now(), isolated.timeouts.now()), (Vector.empty, Vector.empty), "a static run needs no worker")
       run(AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(mainOf("Second"))))))
     }.map { failed =>
-      val (status, main, _) = logged(failed)
-      assert(failed.failure.exists(_.nonEmpty), "a failing run records the interpreter's reason")
-      assertEquals(status, AnnotationStatus.Failed(failed.failure.get), "the console shows it as failed")
+      val (failure, main, _) = logged(failed)
+      assert(failure.exists(_.nonEmpty), "a failing run records the interpreter's reason")
       assertEquals(main, Some(mainOf("Second")))
     }
   }

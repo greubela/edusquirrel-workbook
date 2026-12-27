@@ -7,7 +7,8 @@ import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.vm.conversion.layer.{StructurePath, StructureType}
 import it.evadid.vm.execution.BeProgramInterpreter
 import it.evadid.vm.execution.{ProgramLog, ProgramLogKind, ProgramRunRecord}
-import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
+import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackState}
 
 /** Eva's console, shown in its program output side tab: a trace annotation of the current answer
   * ([[ProgramTraceSource]]) in one read-only console that is always shown: printed output, the error stream and
@@ -37,7 +38,7 @@ final class ProgrammingExecutionPanel(
     debug: Option[ProgrammingExecutionPanel.Debug] = None
 ) extends HtmlAppElement {
 
-  import ProgrammingExecutionPanel.{console, executedMethod, lines}
+  import ProgrammingExecutionPanel.{console, executedMethod, failureOf, lines}
 
   private def debugButton: Element = {
     val available = debug.fold(Val(false))(_.available)
@@ -50,10 +51,10 @@ final class ProgrammingExecutionPanel(
     val shown = trace.shownRun
 
     /** Whether a run of `kind` was requested and has no result yet: its Stop then takes its Run's place. */
-    def pendingOf(kind: ProgramTraceSource.Run): Signal[Boolean] = kind.annotation.map(_.exists {
-      case _: AnnotationState.Generated[?] => false
-      case _ => true
-    }).distinct
+    def pendingOf(kind: ProgramTraceSource.Run): Signal[Boolean] = kind.annotation.map {
+      case _: (FeedbackState.Requested[?] | FeedbackState.Running[?]) => true
+      case _ => false
+    }.distinct
 
     val pending: Signal[Boolean] = shown.flatMapSwitch(pendingOf).distinct
 
@@ -77,15 +78,17 @@ final class ProgrammingExecutionPanel(
       val annotation = kind.annotation
       val requested = kind.requested
 
-      /** Running, stopped, why the program cannot run, or finished (without output when the console stays empty). A
-        * completed trace recorded before the latest request answered it unchanged ([[ProgramTraceSource.Run.requested]]):
-        * the status says so before it.
+      /** Running, stopped, why the program cannot run, why no run came about (its cause, [[FeedbackFailure]]), or
+        * finished (without output when the console stays empty); nothing for a program that ended with an error, which
+        * its console shows. A completed trace recorded before the latest request answered it unchanged
+        * ([[ProgramTraceSource.Run.requested]]): the status says so before it.
         */
       val state: Signal[String] = annotation.combineWith(requested, run.map(_.reason)).flatMapSwitch {
-        case (Some(_: (AnnotationState.Running[?] | AnnotationState.Requested[?])), _, _) => labels.running
-        case (Some(AnnotationState.Generated(AnnotationStatus.Stopped, _, _)), _, _) => labels.stopped
+        case (_: (FeedbackState.Running[?] | FeedbackState.Requested[?]), _, _) => labels.running
+        case (FeedbackState.Ended(FeedbackOutcome.Stopped(_), _), _, _) => labels.stopped
         case (_, _, Some(reason)) => Val(reason)
-        case (shownTrace@Some(AnnotationState.Generated(AnnotationStatus.Completed, _, at)), requestedAt, _) =>
+        case (FeedbackState.Ended(FeedbackOutcome.Failed(failure, _), _), _, _) => labels.failure(failure.cause)
+        case (shownTrace@FeedbackState.Ended(FeedbackOutcome.Completed(trace), at), requestedAt, _) if trace.completed =>
           val finished = if lines(shownTrace).isEmpty then labels.finishedWithoutOutput else labels.finished
           if requestedAt.exists(_.isAfter(at)) then labels.unchanged.combineWith(finished).map(_ + " " + _) else finished
         case _ => Val("")
@@ -96,7 +99,7 @@ final class ProgrammingExecutionPanel(
           // Each request shows the status anew, so Run visibly answers even when it shows the recorded run again.
           child <-- requested.map(time => span(cls := "programming-execution__state",
             cls("programming-execution__state--requested") := time.nonEmpty, child.text <-- state)),
-          child.maybe <-- annotation.map(_.flatMap(ProgrammingExecutionPanel.traceOf).map(_.main)).distinct
+          child.maybe <-- annotation.map(ProgrammingExecutionPanel.traceOf(_).map(_.main)).distinct
             .combineWith(kind.startsAtMain, labels.executedMethod, labels.noMainMethod).map {
               case (Some(Some(main)), _, text, _) => Some(executedMethod(text, main, reveal))
               case (Some(None), true, _, none) => Some(span(cls := "programming-execution__main", none))
@@ -104,10 +107,7 @@ final class ProgrammingExecutionPanel(
             },
           // A failed run of a program that the other kind of run may run points to the setting choosing it.
           // (Not while the program cannot run at all: no kind of run helps then.)
-          openSettings.filter(_ => trace.choosable).fold(emptyMod)(open => child.maybe <-- annotation.map(_.exists {
-            case AnnotationState.Generated(AnnotationStatus.Failed(_), _, _) => true
-            case _ => false
-          }).combineWith(run.map(_.runnable)).map(_ && _).distinct.map(Option.when(_)(span(cls := "programming-execution__settings",
+          openSettings.filter(_ => trace.choosable).fold(emptyMod)(open => child.maybe <-- annotation.map(failureOf(_).nonEmpty).combineWith(run.map(_.runnable)).map(_ && _).distinct.map(Option.when(_)(span(cls := "programming-execution__settings",
             button(typ := "button", child.text <-- labels.chooseRunner, onClick.mapToUnit --> open)))))),
         console(annotation, labels.console, labels.stoppedAt))
     }
@@ -132,7 +132,7 @@ object ProgrammingExecutionPanel {
   /** A read-only console of `annotation` ([[lines]]): output as printed, errors and traced calls in their own colours,
     * named `label`, a run stopped at a part that cannot run worded by `stoppedAt`; also the debugger's output so far.
     */
-  def console(annotation: Signal[Option[AnnotationState[ProgramRunRecord]]], label: Signal[String],
+  def console(annotation: Signal[FeedbackState[ProgramRunRecord]], label: Signal[String],
       stoppedAt: Signal[String] = Val(raisedAt)): Element =
     pre(cls := "program-console", role := "log", aria.live := "polite", aria.label <-- label, tabIndex := 0,
       // Each entry keeps its element while the run appends more; the recorded result may still correct it.
@@ -166,10 +166,19 @@ object ProgrammingExecutionPanel {
   }
 
   /** The run an annotation shows: running or recorded. */
-  private def traceOf(annotation: AnnotationState[ProgramRunRecord]): Option[ProgramRunRecord] = annotation match {
-    case AnnotationState.Running(partial, _) => Some(partial)
-    case AnnotationState.Generated(_, value, _) => Some(value)
-    case AnnotationState.Requested(_) => None
+  private def traceOf(annotation: FeedbackState[ProgramRunRecord]): Option[ProgramRunRecord] = annotation match {
+    case FeedbackState.Running(partial, _) => partial
+    case FeedbackState.Ended(outcome, _) => outcome.arrived
+    case _ => None
+  }
+
+  /** Why a recorded run failed: the program's error (it failed, could not start, timed out or exceeded its limits), or
+    * the failure of the run itself in English ([[FeedbackFailure.detail]], its cause is the status).
+    */
+  private def failureOf(annotation: FeedbackState[ProgramRunRecord]): Option[String] = annotation match {
+    case FeedbackState.Ended(FeedbackOutcome.Completed(trace), _) => trace.failure
+    case FeedbackState.Ended(FeedbackOutcome.Failed(failure, _), _) => Some(failure.detail)
+    case _ => None
   }
 
   /** How a run's error reads when it reached a part that cannot run, `_` that part's first line: the written
@@ -191,11 +200,9 @@ object ProgrammingExecutionPanel {
     * printed before it. A line depends only on its entry and the one before. A run stopped at a part that cannot run gives
     * that part as `stoppedAt` words it, without the frames of the written Python (decision D7 of docs/architecture/messages.md).
     */
-  private[program] def lines(annotation: Option[AnnotationState[ProgramRunRecord]], stoppedAt: String = raisedAt): Vector[Line] = {
-    val trace = annotation.flatMap(traceOf).fold(ProgramLog.empty)(_.log)
-    val failure = annotation.collect { case AnnotationState.Generated(AnnotationStatus.Failed(message), _, _) =>
-      stoppedPart(message).fold(message)(part => stoppedAt.filledIn(Seq(part)))
-    }
+  private[program] def lines(annotation: FeedbackState[ProgramRunRecord], stoppedAt: String = raisedAt): Vector[Line] = {
+    val trace = traceOf(annotation).fold(ProgramLog.empty)(_.log)
+    val failure = failureOf(annotation).map(message => stoppedPart(message).fold(message)(part => stoppedAt.filledIn(Seq(part))))
     val entries = trace.entries
 
     def endsLine(index: Int) = index < 0 || entries(index).kind == ProgramLogKind.Call || entries(index).message.endsWith("\n")
