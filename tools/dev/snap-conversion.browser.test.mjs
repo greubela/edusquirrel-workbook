@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {serveFile} from './site-files.mjs';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
-const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 const block = (selector, inputs = '') => `<block s="${selector}">${inputs}</block>`;
 const literal = value => `<l>${value}</l>`;
 const variable = name => `<block var="${name}"/>`;
@@ -73,7 +73,7 @@ before(async () => {
     const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
     if (!file.startsWith(root + path.sep)) return route.abort();
     try {
-      await route.fulfill({body:await readFile(file),contentType:mime[path.extname(file)] || 'application/octet-stream'});
+      await serveFile(route, file);
     } catch {await route.fulfill({status:404,body:'Not found'});}
   });
   await page.goto(origin + '/host.html');

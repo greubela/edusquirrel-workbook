@@ -4,6 +4,7 @@ import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 import {fulfillPyodide, pyodideRoot} from './pyodide-test-runtime.mjs';
+import {serveFile} from './site-files.mjs';
 
 // What the worker needs a real browser for: loading worker.js and the pinned Pyodide runtime, keeping the page
 // responsive while jobs run, and Pyodide's own execution (streams, JSON conversion, globals). The command
@@ -71,7 +72,7 @@ before(async () => {
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/edusquirrel-workbook/worker-test') return route.fulfill({contentType: 'text/html', body: '<!doctype html><p id="status">Ready</p>'});
-    if (url.pathname === '/edusquirrel-workbook/artifacts/newest/worker.js') return route.fulfill({contentType: 'text/javascript', body: await fs.readFile(path.join(root, 'artifacts/newest/worker.js'))});
+    if (url.pathname === '/edusquirrel-workbook/artifacts/newest/worker.js') return serveFile(route, path.join(root, 'artifacts/newest/worker.js'));
     if (url.href.startsWith(pyodideRoot)) return fulfillPyodide(route);
     return route.abort();
   });

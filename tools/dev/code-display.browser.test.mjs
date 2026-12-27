@@ -5,7 +5,7 @@ import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseProgrammingLanguage, chooseSection, humanLanguageFlag} from './workbook-navigation.mjs';
-import {siteFile} from './site-files.mjs';
+import {serveFile, siteFile} from './site-files.mjs';
 
 // What code views need a real browser for: the page's scroll position while Snap! previews are drawn, and enlarging
 // framed content (a popover in the top layer). Which code a view shows is tested in sbt: CodeViewSpec (offered and chosen languages, authored code), LanguageMapSpec (code per
@@ -13,7 +13,6 @@ import {siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
-const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 
 let browser, page;
 const errors = [];
@@ -32,7 +31,7 @@ before(async () => {
     if (url.origin !== origin) return route.abort();
     const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
     if (!file.startsWith(root + path.sep)) return route.abort();
-    try {await route.fulfill({body:await readFile(file), contentType:mime[path.extname(file)] || 'application/octet-stream'});}
+    try {await serveFile(route, file);}
     catch {await route.fulfill({status:404, body:'Not found'});}
   });
   await routeCodeMirrorBundle(page);
