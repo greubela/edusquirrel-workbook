@@ -30,7 +30,7 @@ import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.blockchain.*
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader, SortListExercise, SortingMethod}
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader, SortingMethod}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
@@ -119,7 +119,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   }
 
   test("turtle comparison policies are saved by their persisted names") {
-    assertEquals(TurtleDrawingPolicy.values.toList.map(write(_)), List("\"Segments\"", "\"Strokes\"", "\"Coverage\""))
+    assertEquals(TurtleDrawingPolicy.values.toList.map(write(_)), List("\"Segments\"", "\"Strokes\"", "\"Coverage\"", "\"AnyDrawing\""))
     TurtleDrawingPolicy.values.foreach(policy => assertEquals(read[TurtleDrawingPolicy](write(policy)), policy))
   }
 

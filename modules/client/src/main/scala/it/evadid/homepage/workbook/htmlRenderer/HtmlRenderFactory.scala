@@ -27,7 +27,6 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching.Htm
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.findLine.HtmlFindLineRenderer
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{HtmlTurtleStitchRecreateShapeRendererLegacy}
 import it.evadid.homepage.workbook.htmlRenderer.structureRenderer.*
 import it.evadid.workbook.interactions.mailbox.MailboxInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.mailbox.HtmlMailboxRenderer
@@ -63,9 +62,6 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.blockchain.B
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.slideshow.HtmlSlideshowEditor
 import it.evadid.workbook.interactions.text.UnicodeComparisonInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.text.UnicodeComparisonRenderer
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{SortListExercise}
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.HtmlSortListExerciseRenderer
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
 
 trait HtmlRenderFactory[T <: WorkbookElement] {
 
@@ -156,7 +152,6 @@ object HtmlRenderFactory {
       case d: SketchDownloadInteraction => Some(fullInfo => HtmlSketchDownloadRenderer.renderWorkbookElement(fullInfo, d))
       case i: AssignmentInteraction => Some(fullInfo => HtmlAssignmentRenderer.renderWorkbookElement(fullInfo, i))
       // plugins -- turtle
-      case t: TurtleStitchRecreateShapeInteractionLegacy => Some(fullInfo => HtmlTurtleStitchRecreateShapeRendererLegacy.renderWorkbookElement(fullInfo, t))
       // plugins -- gpt
       case g: GptInteractionElement => Some(fullInfo => HtmlGptTextfieldInteractionRenderer.renderWorkbookElement(fullInfo, g))
       case t: TextInputWithScaffoldingAndGrading => Some(fullInfo => TextInputWithScaffoldingAndGradingRenderer.renderWorkbookElement(fullInfo, t))
@@ -165,7 +160,6 @@ object HtmlRenderFactory {
       case s: SqlCommandExercise => Some(fullInfo => HtmlSqlCommandExerciseRenderer.renderWorkbookElement(fullInfo, s))
       case p: ProgrammingExercise => Some(fullInfo => HtmlProgrammingExerciseRenderer.renderWorkbookElement(fullInfo, p))
       case s: ProgrammingExerciseStage => Some(fullInfo => HtmlProgrammingExerciseRenderer.Stage.renderWorkbookElement(fullInfo, s))
-      case s: SortListExercise => Some(fullInfo => HtmlSortListExerciseRenderer.renderWorkbookElement(fullInfo, s))
       case f: FindLineProgrammingExercise => Some(fullInfo => HtmlFindLineRenderer.renderWorkbookElement(fullInfo, f))
       case _ => None
     }

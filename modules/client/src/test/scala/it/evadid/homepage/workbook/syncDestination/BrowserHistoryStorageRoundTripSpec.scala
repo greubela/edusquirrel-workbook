@@ -6,7 +6,7 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.abstractions.InteractionFormat.{ProgrammingExerciseWithLlmScaffoldingAndGrading, TextInteractionFormat}
+import it.evadid.workbook.abstractions.InteractionFormat.{ProgrammingExerciseFormat, TextInteractionFormat}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.LocalStorageSyncDefinition
@@ -49,7 +49,7 @@ class BrowserHistoryStorageRoundTripSpec extends EditorDomSuite {
 
   test("local storage restores text and programming histories in a fresh session, then adds new events") {
     val text = TextInteractionFormat
-    val programming = ProgrammingExerciseWithLlmScaffoldingAndGrading
+    val programming = ProgrammingExerciseFormat
     val answerKey = usage.toSyncContext("answer")
     val programKey = usage.toSyncContext("program")
     val program: ProgrammingState = ProgrammingState.fromRaw("n = 2\nfor _ in range(n):\n    forward(5)\n", Python).toBeExpression

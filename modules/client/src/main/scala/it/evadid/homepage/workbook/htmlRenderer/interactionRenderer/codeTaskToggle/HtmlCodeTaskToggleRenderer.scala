@@ -1,6 +1,5 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.codeTaskToggle
 
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.codeMirrorConfigVar
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.workbook.control.InteractionSignals.*
@@ -42,7 +41,7 @@ object HtmlCodeTaskToggleRenderer extends LineBasedRenderingFactory[CodeTaskTogg
       successMessageId = interaction.advancedSuccessMessage,
       requirements = interaction.advancedRequirements,
       resolveText = fullInfo.signals.textSignal,
-      editorConfig = fullInfo.homepage.structureEditorConfig.codeMirrorConfigVar,
+      flowchart = fullInfo.signals.flowchartShown,
       language = interaction.language
     )
 

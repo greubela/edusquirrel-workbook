@@ -64,11 +64,13 @@ object GdpDeployedData {
   private final case class DeployedSlideshow(allPanels: Seq[WorkbookElementReference], events: Seq[DeployedSlideshowEvent])
     derives ReadWriter
 
-  /** The current format of a format name the deployed version wrote for a format merged since: both reorder formats
+  /** The current format of a format name the deployed version wrote for a format merged since: every program is
+    * [[InteractionFormat.ProgrammingExerciseFormat]], both reorder formats
     * are [[InteractionFormat.ReorderInteractionFormat]] (answers read by [[reorderState]]), matching, scale and both
     * sorting formats [[InteractionFormat.AssignmentInteractionFormat]] (answers read by [[assignmentState]]).
     */
   def format(name: String): Option[InteractionFormat] = name match {
+    case "TurtleRecreateShapeInteractionFormat" | "ProgrammingExerciseWithLlmScaffoldingAndGrading" => Some(InteractionFormat.ProgrammingExerciseFormat)
     case "ReorderCodeInteractionFormat" | "ReorderMapIdInteractionFormat" => Some(InteractionFormat.ReorderInteractionFormat)
     case "MatchingInteractionFormat" | "LikertScaleInteractionFormat" | "SortingInteractionFormat" | "SortingReasonInteractionFormat" =>
       Some(InteractionFormat.AssignmentInteractionFormat)

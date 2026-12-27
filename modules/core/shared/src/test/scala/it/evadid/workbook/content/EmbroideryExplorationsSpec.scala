@@ -7,7 +7,6 @@ import it.evadid.workbook.content.test.CreateEmbroideryPreviewWorkbook
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.abstractions.grading.Verdict
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
 import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 

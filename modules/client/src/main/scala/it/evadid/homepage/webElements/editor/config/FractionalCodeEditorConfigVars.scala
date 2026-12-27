@@ -16,9 +16,5 @@ object FractionalCodeEditorConfigVars {
       config.zoomLazy(_.showFlowchartGutter)((current, shown) => current.copy(showFlowchartGutter = shown))
     def silentWarningsShownVar: Var[Boolean] =
       config.zoomLazy(_.showSilentWarnings)((current, shown) => current.copy(showSilentWarnings = shown))
-    /** The CodeMirror configuration of the fragment editors: the default one with the configured flowchart gutter. */
-    def codeMirrorConfigVar: Var[CodeMirrorEditorConfig] =
-      config.zoomLazy(current => CodeMirrorEditorConfig.Default.copy(showFlowchartGutter = current.showFlowchartGutter))(
-        (current, codeMirror) => current.copy(showFlowchartGutter = codeMirror.showFlowchartGutter))
   }
 }

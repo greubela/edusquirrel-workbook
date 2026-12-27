@@ -64,6 +64,8 @@ enum ContentView derives ReadWriter {
   @key("Console") case Console(program: ProgramSource)
   /** The list or sudoku `program` leaves behind after `view`'s call. */
   @key("Data") case Data(program: ProgramSource, view: ExerciseDataView)
+  /** How `program` changes the number list of `view`'s call, one list operation per step. */
+  @key("DataSteps") case DataSteps(program: ProgramSource, view: ExerciseDataView)
 
   /** The programs the view shows or runs, directly or through what they draw. */
   def programs: Seq[ProgramSource] = this match {
@@ -73,6 +75,7 @@ enum ContentView derives ReadWriter {
     case Steps(program, frame) => program +: frame.toSeq.flatMap(ContentView.programsOf)
     case Console(program) => Seq(program)
     case Data(program, _) => Seq(program)
+    case DataSteps(program, _) => Seq(program)
   }
 
   /** The drawings the view shows. */
@@ -80,7 +83,7 @@ enum ContentView derives ReadWriter {
     case Drawing(source, _) => Seq(source)
     case Comparison(_, target) => Seq(target)
     case Steps(_, frame) => frame.toSeq
-    case Program(_) | Console(_) | Data(_, _) => Nil
+    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) => Nil
   }
 
   /** Why the view cannot show its sources as they are given, whatever they refer to: comparisons, marked lines and step
@@ -91,6 +94,7 @@ enum ContentView derives ReadWriter {
     case Comparison(_, target) if !target.isGraphic => Seq("only a turtle graphic can be compared with")
     case Steps(_, Some(frame)) if !frame.isGraphic => Seq("only a turtle graphic can frame steps")
     case Console(ProgramSource.Fixed(_) | ProgramSource.Localized(_)) => Seq("a console runs an exercise's answer")
+    case DataSteps(_, ExerciseDataView.Sudoku(_, _)) => Seq("only a number list is shown step by step")
     case _ => Nil
   }
 }

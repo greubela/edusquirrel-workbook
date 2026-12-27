@@ -6,7 +6,6 @@ import it.evadid.vm.uml.UmlEntityKey
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.codemirror.{CodeEditorClicks, CodeMirrorEditor, CodeMirrorFocusing}
 import it.evadid.homepage.webElements.editor.commits.{DraftCommits, TextDraft}
-import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.layer.{FunctionDeclaration, SourceText, StructurePath}
 import it.evadid.vm.conversion.views.CodeCompletion
@@ -34,7 +33,7 @@ final class OwnerCodeEditor(
     logger: Logger,
     val state: Var[CodeComponentEditorState],
     loadingLabel: Signal[String],
-    editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
+    flowchart: Signal[Boolean] = Val(true),
     overlays: ProgramOverlays = ProgramOverlays.none,
     focus: Signal[Option[UmlEntityKey]] = Val(None),
     typingPause: Int = DraftCommits.commitDelayMillis
@@ -132,7 +131,7 @@ final class OwnerCodeEditor(
         if focused.isEmpty then Nil else functions.filterNot(focused.contains).map((_, function) => OwnerCodeEditor.extent(text, function)))
     }).distinct
 
-  private val editor: CodeMirrorEditor = CodeMirrorEditor(CodeMirrorEditor.Content.Edited(draft, loadingLabel, editorConfig), sources.language,
+  private val editor: CodeMirrorEditor = CodeMirrorEditor(CodeMirrorEditor.Content.Edited(draft, loadingLabel, flowchart), sources.language,
     caret = caret, dependencies = state.signal.map(_.availableDependencies).distinct,
     diagnostics = localized(overlays.diagnostics),
     firstLineNumber = state.signal.combineWith(shown.signal)

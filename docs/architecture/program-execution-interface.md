@@ -177,14 +177,79 @@ them in workbook exercises needs a technical and a UI design first.
 - Annotation formats share `AnnotationRequest`. There are no request types per format, because the annotation framework
   is shared with the evacuation simulation.
 
+## Planned: one API, the engine as a flag of the request
+
+Status: designed and decided, not implemented yet. Until it is, the sections above describe the code.
+
+Goal: a flag chooses how a program runs; the API is otherwise identical. Not everything can run in Pyodide (the server
+on the JVM need not have it), and the static interpreter cannot run anything dynamic (e.g. `fetch_text` reading a URL;
+it has no case for `BeIntrinsic.FetchText`).
+
+### Structure
+
+- **The engine is part of the request.** `ProgramRunRequest(entry, limits, recordSteps, engine, observe, recordCalls,
+  inputs)` with `enum ProgramEngine { Static, Pyodide, PyodideOrStatic }` in `vm/execution` (the setting
+  `ProgramRunner` in `workbook/session/user` becomes this enum, as `vm` may not depend on `workbook`). There is one
+  format, `ProgramRunFormat`, and one annotator that hands the request to the engine it names; `PyodideTraceFormat`
+  and its second annotator go. Equal requests, engine included, share one run. The record names the engine that
+  actually ran, as a `PyodideOrStatic` request can be answered by either.
+- **One way to run, asynchronous only.** Every run is a request to an engine; there is no public synchronous run. The
+  interpreter runs synchronously only inside the static engine (on the worker or in a `Future`, as `ProgramAnalysis.of`
+  already does). `ProgrammingStateBeExpression.programExecution`, `execute`, `turtleCommandExecutionInfo`,
+  `TurtleProgramAnalysis.apply` and all direct calls of `ProgramRun.of` go: `ProgrammingHintScaffolder` and
+  `ProgramDataTestGrader.evaluate` read the run as an annotation, `TurtleGraphic.drawnBy` and `WrittenStatements` read
+  the record.
+- **Same types, gaps as `Unrunnable`.** Both engines take the same request and give the same `ProgramRunRecord`. What an
+  engine cannot do ends the run as `Unrunnable(reason)`: steps statically, `fetch_text` statically, observations in
+  Pyodide. `Call` entries run in Pyodide too (the console Python without the startup call, the function called with
+  its `ProgramValue`s as literals). Observations collected by tracing in Python and static steps are later work, each
+  with its own design.
+- **The call site is in the log.** `ProgramLogEntry.Module` carries the place in the learner's code of the call that
+  issued the command: statically from `sourceOrigins` (a text) or the block number (Snap, `SnapBlockMarks`), in Pyodide
+  from the caller's line (`sys._getframe(1).f_lineno` in the recording stub), only for Python as written. "Find the
+  line" reads it from the record instead of `ProgramExecution.turtleCalls`. Measured on the JVM: the static run of the
+  counting exploration (40 lines) takes 2.5–8 ms, today's `WrittenStatements.of` 0.4–1.1 ms, and the record is cached
+  per language instead of computed on each switch and grading; the line lookup costs 0.1–0.15 µs per call in CPython.
+- **Target drawings are runs of the sample solution.** A recreate-shape exercise holds its sample solution instead of a
+  stored target drawing; graders and previews request its run (asynchronous, shared), with the same flag as any run.
+  `ShapeOfTheDay`, `CreateEmbroideryWorkbook` and `EmbroideryExplorations.drawing` no longer run programs when the
+  workbook is built.
+- **Graders that need observations ask for them.** `observe`, like `recordSteps`: data and usage graders
+  (`ProgramDataTestGrader`, `CommandUsageGrader`) set it, Pyodide answers it as `Unrunnable`, so empty observations are
+  never graded.
+- **Runs are not saved.** Run annotations stay in the session's `FeedbackControl`, where equal requests share them
+  (`AnnotationFormat.persisted = false`); they are no longer written to IndexedDB or the server's `annotation_event`.
+  Every reader is in the client (console, debugger, previews, graders through `GradingEvidence`); no server code reads
+  a `ProgramRunRecord`, and gradings save their own result. After a reload the console is empty until the program
+  runs again.
+- **No truncation, only stops.** `ProgramLog.maxEntries`, `omitted`, the console's "…" and `log.complete` go: a run is
+  never shortened, only ended by a limit. Output is bounded by `maxOutput`, module commands by `maxCommands`, steps by
+  `maxRecordedSteps`. The trace of the program's own calls (`Call` entries, shown only in the console) is written only
+  when the request asks (`recordCalls`, the console's runs); such a run stops after `maxCalls` (100,000) calls as
+  `LimitExceeded`. Graders and previews write no trace and have no call limit, so a recursive `fib(25)` runs there.
+- **Inputs of modules are part of the request.** `inputs: ModuleInputs` holds values per module, e.g. a sequence of
+  values per Arduino pin for `analogRead`/`digitalRead`: each call gives the next value, then the last one stays; a pin
+  without values reads 0, in both engines. The interpreter reads them at the intrinsic, Pyodide passes them to the
+  recording stubs' prelude (designed with Arduino C, in progress).
+
+### Behavior
+
+- **Who chooses the engine.** The user's setting is the preference for the learner's own runs (Run, green flags).
+  Graders have their own preference, by default `PyodideOrStatic`. The debugger asks for Pyodide.
+- **Fallback.** `PyodideOrStatic` runs statically when Pyodide is not available (no worker: server, JVM) or cannot run
+  the request (`Unrunnable` for a missing capability, e.g. a `Call` with observations or a call site in Java); a
+  program's error or exceeded limit stays the result. `Pyodide` never falls back: without a worker the run fails as a
+  failure of the execution, and a forced request retries it.
+- **A gap in the console.** A run an engine cannot do shows its reason like any `Unrunnable`; the engine is switched
+  in the settings.
+
+Out of scope: unit tests. Their driver is the Python harness (`ProgrammingTestRunner`); there is no static one.
+
 ## Open
 
-- **Calls in Pyodide** (possible extension): a `Call` is unrunnable in the console and the debugger, because nothing
-  asks for one yet. A `Call` run would write the console Python without the startup call, call the function with the
-  arguments as Python literals of their `ProgramValue`s and return the result; with `recordSteps` the debugger could
-  step through it. Uses: a data grader that needs Python semantics, or the debugger showing the call a grader failed
-  on (would need its own UX design).
 - **Static steps**: the interpreter could record steps for Java and Snap debuggers.
+- **Observations in Python**: the shared Python runtime could collect `RunObservations` by tracing, so that `observe`
+  no longer needs the static engine.
 - **A failed test's run**: how grading feedback shows the run a failed test holds (its UX, and whether hidden tests
   show it).
 - **Is the static interpreter needed?** Per operation it is far slower than Python (a loop of 100,000 iterations:

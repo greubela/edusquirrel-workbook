@@ -5,7 +5,7 @@ import it.evadid.workbook.abstractions.ElementId
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.{
   LabeledCheckboxInteractionFormat, AssignmentInteractionFormat, TextInteractionFormat,
-  TurtleRecreateShapeInteractionFormat
+  ProgrammingExerciseFormat
 }
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
@@ -52,7 +52,7 @@ object MonksReviewScheme {
     ReviewChecks.drawsRecursively("monks-e6b-recursive", "zeichne_treppe", 5, CreateMonksWorkbook.Sketch.treppe(5))
 
   private def drawing(select: WorkbookInteractionGrader[?, ?] => Boolean, checks: ProgrammingUnitTestGrader*) =
-    ReviewRegrade(TurtleRecreateShapeInteractionFormat, select, checks)
+    ReviewRegrade(ProgrammingExerciseFormat, select, checks)
 
   /** How each editor task and the snowflake are graded again: the shape grader and the task's checks, or all graders. */
   private val regrade: Map[ElementId, ReviewRegrade[?]] = Map(

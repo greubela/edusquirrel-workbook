@@ -7,6 +7,9 @@ import it.evadid.workbook.serialization.WorkbookElementSerializable
 import upickle.default.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
 
+/** Downloads an Arduino sketch once a reorder task is solved. To do (docs/project/interaction-consolidation.md): it is no
+  * answer but saves an empty text as one; it stays until Arduino C is planned as a language of `ProgrammingExercise`.
+  */
 case class SketchDownloadInteraction(
     override val elementId: ElementId,
     buttonLabel: LanguageMapContentId,

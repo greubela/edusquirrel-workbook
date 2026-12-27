@@ -128,7 +128,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
     }
   }
   test("a monk programming history keeps its submitted answers through restore, edit and export") {
-    import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+    import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
     import it.evadid.workbook.history.InteractionHistory
     import it.evadid.workbook.history.events.AnswerChangedEvent
     import it.evadid.workbook.sync.model.InteractionHistoryJson
@@ -141,9 +141,9 @@ class SessionFileJourneySpec extends EditorDomSuite {
         "modules/core/shared/src/test/resources/gdp-deployed/samples/TurtleRecreateShapeInteractionFormat.json", "utf8")
       .asInstanceOf[String]
     val current = Seq(program, program.toSnapStructured).map { submitted =>
-      val history = InteractionHistory.empty(TurtleRecreateShapeInteractionFormat)
-        .addEvent(AnswerChangedEvent[TurtleRecreateShapeInteractionFormat.type](submitted, submittedAt, UpdateImportance.MAJOR))
-      InteractionHistoryJson.fromHistory(TurtleRecreateShapeInteractionFormat, history).serialized
+      val history = InteractionHistory.empty(ProgrammingExerciseFormat)
+        .addEvent(AnswerChangedEvent[ProgrammingExerciseFormat.type](submitted, submittedAt, UpdateImportance.MAJOR))
+      InteractionHistoryJson.fromHistory(ProgrammingExerciseFormat, history).serialized
     }
     (current :+ deployed).foreach { text =>
       val page = client(None, Some(user))
@@ -151,7 +151,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
         CreateMonksWorkbook().createEverything))
       val received = InteractionHistoryJson.deserialize(text)
       // Superseded DEFAULT answers are initial placeholders, not submitted solutions.
-      val original = received.typedAs(TurtleRecreateShapeInteractionFormat).cleanedHistory()
+      val original = received.typedAs(ProgrammingExerciseFormat).cleanedHistory()
       val logger = BasicLogger()
       val task = interaction(page, id).asInstanceOf[ProgrammingExercise]
       page.interactions.restoreHistory(logger, task, received)
@@ -160,13 +160,13 @@ class SessionFileJourneySpec extends EditorDomSuite {
       val edited = ProgrammingState.fromRaw("forward(29)\n", Python, ProgrammingExercise.defaultDependencies)
       page.interactions.setStateFromUserInteraction(task, edited, UpdateImportance.MAJOR)
       val exported = InteractionHistoryJson.fromHistory(task.interactionFormat, page.interactions.currentHistory(task))
-      val saved = InteractionHistoryJson.deserialize(exported.serialized).typedAs(TurtleRecreateShapeInteractionFormat)
+      val saved = InteractionHistoryJson.deserialize(exported.serialized).typedAs(ProgrammingExerciseFormat)
       assert(original.events.values.subsetOf(saved.events.values), clues(id,
         original.events.values.diff(saved.events.values).toSeq.map(event => (event.eventId, event.getClass.getSimpleName, event.timestamp)),
         original.events.ids.diff(saved.events.ids)))
       assertEquals(saved.latestAnswer.map(_.value), Some(edited), s"$id saves the edit")
       assertEquals(task.keyForSerialization, id + "_history")
-      assertEquals(saved.format.persistedName, "TurtleRecreateShapeInteractionFormat")
+      assertEquals(saved.format.persistedName, "ProgrammingExerciseFormat")
     }
   }
 
