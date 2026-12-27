@@ -15,7 +15,7 @@ import it.evadid.workbook.interactions.programming.{ProgrammingPermissionsGrader
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgramDataTestGrader, ProgrammingUnitTestGrader}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, RecreateShapeGrader, TurtleCommandUsageGrader}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, RecreateShapeGrader, TurtleCommandUsageGrader, TurtleDrawingPolicy}
 import it.evadid.homepage.control.info.interaction.GradingReporter
 import it.evadid.workbook.interactions.matching.MatchingGrader
 import it.evadid.workbook.interactions.programming.findLine.FindLineGrader
@@ -54,7 +54,9 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
       fullInfo.signals.textSignal(grader.publicDescription, grader.descriptionValues)
     case grader: ProgrammingUnitTestGrader => grader.publicDescription
       .map(fullInfo.signals.textSignal).getOrElse(Val(grader.testId))
-    case _: RecreateShapeGrader => fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("ShapeGraderDescription"))
+    case grader: RecreateShapeGrader => fullInfo.signals.textSignal(
+      if grader.comparisonPolicy == TurtleDrawingPolicy.AnyDrawing then InteractionEditorLabel.ProgrammingEditor("DrawingGraderDescription")
+      else InteractionEditorLabel.ProgrammingEditor("ShapeGraderDescription"))
     case _: MatchingGrader => fullInfo.signals.textSignal(InteractionEditorLabel.MatchingEditor("GraderDescription"))
     case _: FindLineGrader => fullInfo.signals.textSignal(InteractionEditorLabel.FindLineEditor("GraderDescription"))
     case grader: Sha256PrefixGrader => label(LanguageMapContentId("blockchainWorkbook/shaPrefixGrader")).map(_.filledIn(Seq(grader.zeros.toString)))

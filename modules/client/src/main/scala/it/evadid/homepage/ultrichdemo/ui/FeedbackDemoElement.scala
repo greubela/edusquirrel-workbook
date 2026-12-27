@@ -9,7 +9,6 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.IdleTask
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.commits.TextDraft
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.codeMirrorConfigVar
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
@@ -156,7 +155,7 @@ object FeedbackDemoElement:
 
     lazy val pythonEditor: CodeMirrorEditor = CodeMirrorEditor(
       CodeMirrorEditor.Content.Edited(TextDraft.into(pythonCodeVar), fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading")),
-        fullInfo.homepage.structureEditorConfig.codeMirrorConfigVar),
+        fullInfo.signals.flowchartShown),
       Python,
       diagnostics = editorDiagnostics
     )

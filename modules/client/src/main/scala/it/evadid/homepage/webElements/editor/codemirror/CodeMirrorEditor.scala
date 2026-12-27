@@ -10,7 +10,7 @@ import it.evadid.facades.CodeMirror.{CodeMirrorHandle, EditorConfig}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
-import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
+import it.evadid.core.datastructures.font.AppFont
 import it.evadid.vm.diagnostics.{Diagnostic as Found, Severity}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan, StructurePath}
@@ -181,13 +181,12 @@ case class CodeMirrorEditor(
   def typing: Boolean = typedText.exists(_.uncommitted)
 
   override def getDomElement(): L.Element = content match {
-    case Content.Edited(_, loadingLabel, config) => div(
+    case Content.Edited(_, loadingLabel, flowchart) => div(
       cls := "code-mirror-editor-host",
       typedText.toSeq.flatMap(_.commitBinders),
-      child <-- config.signal.map(_.showFlowchartGutter).distinct.map { showFlowchart =>
+      child <-- flowchart.distinct.map { showFlowchart =>
         nativeEditor(charted(showFlowchart),
-          styleAttr <-- config.signal.map(_.editorFont).map(font =>
-            s"--code-font-family: '${font.name}', 'Fira Code', 'JetBrains Mono', monospace; --code-font-size: ${font.sizeInPx}px;"),
+          styleAttr := s"--code-font-family: '${font.name}', 'Fira Code', 'JetBrains Mono', monospace; --code-font-size: ${font.sizeInPx}px;",
           p(cls := "code-mirror-editor__loading", role := "status",
             hidden <-- handle.signal.combineWith(loadFailed.signal).map((ready, failed) => ready.nonEmpty || failed),
             child.text <-- loadingLabel),
@@ -287,6 +286,9 @@ case class CodeMirrorEditor(
 object CodeMirrorEditor {
 
   /** Ctrl+Shift+I, or Cmd+Shift+I on macOS: the structure editors format what they show. */
+  /** The font of every code editor. */
+  val font: AppFont = AppFont("JetBrains Mono", 14)
+
   def isFormatShortcut(event: dom.KeyboardEvent): Boolean =
     (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.code == "KeyI"
 
@@ -294,11 +296,12 @@ object CodeMirrorEditor {
 
   /** What the editor shows, and whether the reader changes it. */
   enum Content {
-    /** The text the reader edits, in `config`'s font and flowchart gutter: typed text reaches its place as the
+    /** The text the reader edits, with the flowchart gutter while `flowchart` holds (the reader's setting,
+      * [[it.evadid.workbook.session.user.FractionalCodeEditorConfig.showFlowchartGutter]]): typed text reaches its place as the
       * `draft` commits. `loadingLabel` stands above a
       * read-only copy until the native editor has loaded; if loading fails, the copy is edited instead.
       */
-    case Edited(draft: TextDraft[?], loadingLabel: Signal[String], config: Var[CodeMirrorEditorConfig])
+    case Edited(draft: TextDraft[?], loadingLabel: Signal[String], flowchart: Signal[Boolean])
     /** `code` shown read-only and never written, as plain text until the native editor has loaded; with the flowchart
       * gutter while `flowchart` holds.
       */

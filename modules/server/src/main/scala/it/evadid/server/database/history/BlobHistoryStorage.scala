@@ -31,7 +31,7 @@ class BlobHistoryStorage(connection: Connection, logger: Logger) extends History
     val stored = lockedContextRow(request.syncContext, format, Seq(codec.serialize(InteractionHistory.empty[format.type](format)))) { row =>
       row.getString("format") -> row.getString("history_json")
     }
-    InteractionHistoryJson.storing(sent)(Some(InteractionHistoryJson(InteractionFormat.registry.read(stored._1), stored._2))).fold(error => {
+    InteractionHistoryJson.storing(sent)(Some(InteractionHistoryJson(InteractionFormat.fromName(stored._1), stored._2))).fold(error => {
       logger.logExceptionWarn(s"Kept the stored history of $key: it conflicts with the events to store", error)
       SyncSuccess.emptyNow[EventId]()
     }, storing => {
@@ -44,11 +44,11 @@ class BlobHistoryStorage(connection: Connection, logger: Logger) extends History
 
   protected def stored(keys: Set[SyncContext], strategy: EventSyncStrategy): Map[SyncContext, HistoryInformation.Stored] =
     HistoryInformation.Stored.byEventTime(readable(strategy, contextRows(keys)(row => row.getString("format") -> row.getString("history_json"))) {
-      (format, json) => InteractionHistoryJson(InteractionFormat.registry.read(format), json)
+      (format, json) => InteractionHistoryJson(InteractionFormat.fromName(format), json)
     })
 
   protected def deleteEvents(context: SyncContext, ids: Set[EventId]): Set[EventId] =
-    lockedExistingRow(context)(row => InteractionHistoryJson(InteractionFormat.registry.read(row.getString("format")), row.getString("history_json")))
+    lockedExistingRow(context)(row => InteractionHistoryJson(InteractionFormat.fromName(row.getString("format")), row.getString("history_json")))
       .fold(Set.empty[EventId]) { stored =>
         val format = stored.format
         val history = stored.typedAs[format.type](format)

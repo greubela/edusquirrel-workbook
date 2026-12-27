@@ -58,7 +58,7 @@ class MonksWorkbookSpec extends FunSuite {
     val ids = Seq("monks-e1", "monks-e3", "monks-e4", "monks-e5", "monks-e6b", "monks-k4").map(ElementId(_))
     assertEquals(programming.map(_.elementId), ids)
     assertEquals(programming.map(_.keyForSerialization), ids.map(_.text + "_history"))
-    assertEquals(programming.map(_.interactionFormat.persistedName), Seq.fill(ids.size)("TurtleRecreateShapeInteractionFormat"))
+    assertEquals(programming.map(_.interactionFormat.persistedName), Seq.fill(ids.size)("ProgrammingExerciseFormat"))
   }
 
   test("each language map holds exactly the keys the workbook uses, in order of first use") {
@@ -363,7 +363,7 @@ class MonksWorkbookSpec extends FunSuite {
 
   test("the grading scheme counts an editor task green by its drawing alone; its checks decide only whether it is solved as asked") {
     import it.evadid.workbook.session.user.User
-    import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+    import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
     import it.evadid.workbook.history.{InteractionHistory, InteractionState}
     import it.evadid.workbook.review.{ReviewFacts, ReviewedSubmission, Submission}
     import it.evadid.workbook.session.SessionData
@@ -379,8 +379,8 @@ class MonksWorkbookSpec extends FunSuite {
     val histories = MonksReviewScheme.editorTasks.map { id =>
       val task = drawingTask(id.text.stripPrefix("monks-"))
       val answer = ProgrammingStateTextBased.fromRaw(answers(id.text.stripPrefix("monks-")), Java, task.defaultValue.availableDependencies)
-      val history = InteractionHistory.empty(TurtleRecreateShapeInteractionFormat).addState(InteractionState(answer, UpdateImportance.MAJOR, time))
-      SyncContext("edusquirrel", monks.workbookId.text, user.id, task.keyForSerialization) -> InteractionHistoryJson.fromHistory(TurtleRecreateShapeInteractionFormat, history)
+      val history = InteractionHistory.empty(ProgrammingExerciseFormat).addState(InteractionState(answer, UpdateImportance.MAJOR, time))
+      SyncContext("edusquirrel", monks.workbookId.text, user.id, task.keyForSerialization) -> InteractionHistoryJson.fromHistory(ProgrammingExerciseFormat, history)
     }.toMap
     val submission = Submission("alex.eva", SessionData(time, histories, user, None, monks.createEverything))
     val scheme = MonksReviewScheme.scheme

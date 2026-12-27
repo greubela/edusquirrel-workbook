@@ -4,7 +4,7 @@ import it.evadid.vm.state.*
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.interactions.gpt.chat.ChatParticipant
 import it.evadid.core.util.crypto.ContentIdentity
-import it.evadid.workbook.abstractions.{ElementId, StateReference}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, StateReference}
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.workbook.interactions.slideshow.SlideshowState
 import it.evadid.workbook.serialization.WorkbookElementReference
@@ -59,6 +59,14 @@ object GdpDeployedData {
 
   private final case class DeployedSlideshow(allPanels: Seq[WorkbookElementReference], events: Seq[DeployedSlideshowEvent])
     derives ReadWriter
+
+  /** The current format of a format name the deployed version wrote for a format merged since: every program is
+    * [[InteractionFormat.ProgrammingExerciseFormat]].
+    */
+  def format(name: String): Option[InteractionFormat] = name match {
+    case "TurtleRecreateShapeInteractionFormat" | "ProgrammingExerciseWithLlmScaffoldingAndGrading" => Some(InteractionFormat.ProgrammingExerciseFormat)
+    case _ => None
+  }
 
   /** A deployed message author `json` (in chats and in the transcripts of LLM feedback): that version wrote its
     * [[ChatParticipant.BasicPerson]] as JSON text inside a string; `None` for any other JSON.

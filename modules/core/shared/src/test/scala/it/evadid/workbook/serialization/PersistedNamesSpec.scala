@@ -22,16 +22,16 @@ class PersistedNamesSpec extends FunSuite {
     assertEquals(InteractionFormat.registry.names, Set(
       "TextInteractionFormat", "LabeledCheckboxInteractionFormat", "MessagingInteractionFormat",
       "TextInputWithLlmGradingAndScaffoldingFormat", "ChoiceInteractionFormat",
-      "ProgrammingExerciseWithLlmScaffoldingAndGrading", "SqlCommandExerciseFormat", "QrCodeInteractionFormat",
-      "BinaryPixelInteractionFormat", "TurtleProjectFormat", "CoordinatePlotInteractionFormat",
+      "SqlCommandExerciseFormat", "QrCodeInteractionFormat",
+      "BinaryPixelInteractionFormat", "CoordinatePlotInteractionFormat",
       "CodeTaskToggleInteractionFormat", "SketchDownloadInteractionFormat", "MailboxFormat",
       "AnswerTableInteractionFormat", "UnicodeComparisonInteractionFormat", "BlockchainInteractionFormat",
       "Sha256InteractionFormat", "SquareMiddleHashInteractionFormat", "ReorderCodeInteractionFormat",
       "ReorderMapIdInteractionFormat", "MatchingInteractionFormat", "LikertScaleInteractionFormat",
       "SortingInteractionFormat", "SortingReasonInteractionFormat", "SlideshowFormat",
       "EvacuationConstructFloorInteractionFormat", "ThresholdNeuronInteractionFormat",
-      "CompressionExperimentInteractionFormat", "TurtleRecreateShapeInteractionFormat", "ProgrammingExerciseFormat",
-      "SortListExerciseFormat", "EvacuationExperimentFormat", "EvacuationFlowInteractionFormat",
+      "CompressionExperimentInteractionFormat", "ProgrammingExerciseFormat",
+      "EvacuationExperimentFormat", "EvacuationFlowInteractionFormat",
       "FindLineInteractionFormat"))
     assertEquals(AnnotationFormat.registry.names, Set("ProgramTrace", "ProgramRun", "EvacuationFlowResult", "ProgramTestRun"))
     InteractionFormat.registry.all.foreach(format => assert(InteractionFormat.registry.read(format.persistedName) eq format))

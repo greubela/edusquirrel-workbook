@@ -323,7 +323,7 @@ class UserSessionControlSpec extends EditorDomSuite {
   }
 
   test("malformed answer records in IndexedDB are ignored with a warning; installing the user restores the readable ones") {
-    import it.evadid.workbook.abstractions.InteractionFormat.{ProgrammingExerciseWithLlmScaffoldingAndGrading, TextInteractionFormat}
+    import it.evadid.workbook.abstractions.InteractionFormat.{ProgrammingExerciseFormat, TextInteractionFormat}
     import it.evadid.workbook.history.InteractionHistory
     import it.evadid.workbook.history.events.{AnswerChangedEvent, InteractionEvent, InteractionEvents}
     import it.evadid.workbook.interactions.basic.TextInteraction
@@ -340,7 +340,7 @@ class UserSessionControlSpec extends EditorDomSuite {
     val at = Instant.parse("2026-03-01T09:00:00Z")
     val saved = InteractionHistory(TextInteractionFormat, InteractionEvents(Set(
       AnswerChangedEvent[TextInteractionFormat.type]("saved answer", at, UpdateImportance.MAJOR): InteractionEvent[TextInteractionFormat.type])))
-    val programming = ProgrammingExerciseWithLlmScaffoldingAndGrading
+    val programming = ProgrammingExerciseFormat
     val program = InteractionHistory(programming, InteractionEvents(Set(AnswerChangedEvent[programming.type](
       ProgrammingState.fromRaw("forward(1)", AppLanguage.Python), at, UpdateImportance.MAJOR): InteractionEvent[programming.type])))
     val unhandled = Var(Vector.empty[Throwable])

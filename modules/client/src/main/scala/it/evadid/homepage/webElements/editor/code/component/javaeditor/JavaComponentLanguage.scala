@@ -8,7 +8,6 @@ import it.evadid.vm.uml.UmlEntityKey
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorTab
 import it.evadid.homepage.webElements.editor.code.component.{CodeComponentEvaTab, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation}
 import it.evadid.homepage.webElements.editor.code.component.{OwnerCodeEditor, OwnerSources}
-import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.workbook.session.user.FractionalEditorMode as Mode
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.editing.text.{ProgramEntryPoint, PythonMethodEditing}

@@ -12,7 +12,7 @@ import it.evadid.homepage.webElements.editor.code.eva.program.{PreviewRuns, Prog
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.TurtleStepPanel
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{SortStepPanel, TurtleStepPanel}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{CompareShapePreview, StaticTurtleDrawing, TurtleDrawingScenes, TurtleJsxGraphRenderer}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -90,6 +90,7 @@ object DerivedContentView {
     case _: ContentView.Steps => Some(UiIcon.Steps)
     case _: ContentView.Console => Some(UiIcon.Console)
     case _: ContentView.Data => Some(UiIcon.Data)
+    case _: ContentView.DataSteps => Some(UiIcon.Steps)
     case _: ContentView.Program | _: ContentView.Drawing => None
   }
 
@@ -114,6 +115,10 @@ object DerivedContentView {
         resolved.exercise.map(exercise => console(fullInfo, exercise, resolved.state, sources.analyzer)))
       case ContentView.Data(program, dataView) => sources.program(program).map(resolved =>
         new ProgramDataPreview(resolved.state, dataView, sources.runs(resolved), id => fullInfo.signals.textSignal(id)).getDomElement())
+      case ContentView.DataSteps(program, dataView) => for {
+        resolved <- sources.program(program)
+        list <- dataView.startingList
+      } yield new SortStepPanel(resolved.state, dataView.run, list, sources.runs(resolved), id => fullInfo.signals.textSignal(id)).getDomElement()
     }
     shown.getOrElse(div(cls := "derived-content--unresolved"))
   }
