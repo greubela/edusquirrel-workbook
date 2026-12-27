@@ -16,7 +16,7 @@ EduSquirrel builds interactive, multilingual student workbooks with Scala.js and
 | `tools/` | Site assembly, browser checks, fixture generators and optional LLM proxies |
 | `artifacts/` | Generated bundles and server assemblies; ignored by Git |
 | `project/` | sbt build definitions, plugins and artifact tasks |
-| `deployment/` | Deployment scripts per target (`database/` with the authoritative `setup.sql`, `server/`, `client/`), shared `lib/` and ignored `secrets/` with tracked `*.example` templates; `deploy.sh` runs them all, `dev.sh` builds and runs a local stack with a disposable database |
+| `deployment/` | Deployment scripts per target (`database/` with the authoritative `setup.sql`, `server/`, `client/`), shared `lib/` and ignored `secrets/` with tracked `*.example` templates; `deploy.sh` runs them all, `local-test.sh` builds and runs a local stack with a disposable database |
 | `docs/` | Guides: `architecture/` (technical design), `lookandfeel/` (looks, behavior, wording, workbook content), `workflow/` (instructions), `project/` (open work) |
 | `.github/` | CI workflows and repository tooling instructions |
 | `target/` | Generated Scala build output and reports; ignored by Git |
@@ -121,7 +121,14 @@ npm run assemble
 npm run preview
 ```
 
-This builds `artifacts/newest/client.js` and `worker.js`, assembles `_site/` as for GitHub Pages ([assemble-pages.mjs](tools/dev/assemble-pages.mjs)), and serves it at `http://localhost:4173/homepage/`. The npm `build` command runs `sbt buildJS`, updating both published browser artifacts. The client loads CodeMirror from the vendored `resources/programs/20261211CodeMirror/codemirror.js`, which no build regenerates ([update procedure](docs/architecture/browser-startup-loading.md#ownership)).
+This builds `artifacts/newest/client.js` and `worker.js`, assembles `_site/` as for GitHub Pages ([assemble-pages.mjs](tools/dev/assemble-pages.mjs)), and serves it at `http://localhost:4173/homepage/`.
+
+For the full local setup, [local-test.sh](deployment/local-test.sh) builds server, client and worker and runs the
+pages at `http://localhost:8000/homepage/` and the backend on port 9000 against a disposable database in Docker
+(`--pages-only` without backend, `--skip-build`, more in its header and the [deployment guide](docs/workflow/deployment.md#local-backend)).
+To serve only the repository's pages after a build, run `node tools/dev/serve-site.mjs` in the repository root (port
+8000). A plain file server such as `python -m http.server` shows the static start page but answers the page addresses
+(`homepage/workbook/<id>/` and so on) with 404, because it does not deliver `app.html` for them. The npm `build` command runs `sbt buildJS`, updating both published browser artifacts. The client loads CodeMirror from the vendored `resources/programs/20261211CodeMirror/codemirror.js`, which no build regenerates ([update procedure](docs/architecture/browser-startup-loading.md#ownership)).
 
 Useful artifact tasks:
 
