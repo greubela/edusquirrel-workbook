@@ -28,6 +28,7 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case HistoryBack extends UiIcon("history-back")
   case HistoryForward extends UiIcon("history-forward")
   case HistoryLatest extends UiIcon("history-latest")
+  case History extends UiIcon("history")
   // Workbook navigation
   case Outline extends UiIcon("outline")
   case NextTask extends UiIcon("next-task")

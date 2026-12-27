@@ -41,19 +41,16 @@ class FeedbackPresentationSpec extends EditorDomSuite {
     assertEquals(summary(exercise, assessed(Verdict.Incorrect), assessed(Verdict.Incorrect)).toneCounts, Seq(Tone.Incorrect -> 2))
   }
 
-  test("the action bar offers checking for graded exercises and hints only where a hint task exists") {
+  test("the rail offers the Test row with graders and the Tipp row with scaffolders, then Sync and Verlauf") {
     val graded = criteria(1)
     val hinted = TextInteraction(ElementId("hinted"), llm = Some(TextInteraction.LlmHelp(LanguageMapContentId("test/task"), hints = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))))
 
-    def buttons(exercise: TextInteraction): (Int, Int, Int) = {
-      val panel = InteractionFeedbackPanel(pageInfo, exercise, GradingReporter(GradedPart.whole(exercise), pageInfo.interactions)).getDomElement()
-      val close = mount(panel)
-      try (panel.ref.querySelectorAll("button.feedback-action--primary").length,
-        panel.ref.querySelectorAll("button.scaffolding-info").length, panel.ref.querySelectorAll(".feedback-grading").length)
-      finally close()
-    }
+    def rows(exercise: TextInteraction): Seq[String] =
+      InteractionRows.of(pageInfo, exercise, GradingReporter(GradedPart.whole(exercise), pageInfo.interactions), Nil).map(_.key)
 
-    assertEquals(buttons(graded), (1, 0, 1))
-    assertEquals(buttons(hinted), (0, 1, 0))
+    inOpenWorkbook(graded, hinted) {
+      assertEquals(rows(graded), Seq("test", "sync", "history"))
+      assertEquals(rows(hinted), Seq("hint", "sync", "history"))
+    }
   }
 }

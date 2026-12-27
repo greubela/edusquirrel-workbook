@@ -48,11 +48,9 @@ object AtomarLineRendering {
     )
   }
 
-  /** A line of `cards`; an interaction's feedback panel follows them unless the cards hold their own hint and check
-    * controls (`ownFeedback`, a programming exercise's bar).
-    */
-  def cardLine(fullInfo: FullInfo, workbookElement: WorkbookElement, cards: Seq[ElementCard], ownFeedback: Boolean = false): AtomarLineRendering =
-    basicLine(fullInfo, workbookElement, cardLineContent(workbookElement, cards), "element-card-grid", ownFeedback)
+  /** A line of `cards`. */
+  def cardLine(fullInfo: FullInfo, workbookElement: WorkbookElement, cards: Seq[ElementCard]): AtomarLineRendering =
+    basicLine(fullInfo, workbookElement, cardLineContent(workbookElement, cards), "element-card-grid")
 
   /** A card with `preview` on top of `interaction`'s [[editorActions]]. */
   def editorCard(fullInfo: FullInfo, interaction: WorkbookInteractionElement[? <: InteractionFormat], headline: LanguageMapContentId,
@@ -81,16 +79,16 @@ object AtomarLineRendering {
       preview: DomElementCollection, openEditor: () => Editor[?]): AtomarLineRendering =
     cardLine(fullInfo, interaction, List(editorCard(fullInfo, interaction, headline, preview, () => TaskEditorShell.of(fullInfo, interaction, openEditor()))))
 
-  def basicLine(fullInfo: FullInfo, workbookElement: WorkbookElement, content: DomElementCollection, additionalCssString: String = "",
-      ownFeedback: Boolean = false): AtomarLineRendering = workbookElement match {
+  def basicLine(fullInfo: FullInfo, workbookElement: WorkbookElement, content: DomElementCollection,
+      additionalCssString: String = ""): AtomarLineRendering = workbookElement match {
     case d: WorkbookDisplayElement => RenderingDisplayLine(d, content, additionalCssString)
     case s: WorkbookStructureElement[?] => RenderingStructureLine(s, content, additionalCssString)
-    case i: WorkbookInteractionElement[? <: InteractionFormat] => RenderingInteractionLine(fullInfo, GradedPart.whole(i), content, additionalCssString, ownFeedback)
+    case i: WorkbookInteractionElement[? <: InteractionFormat] => RenderingInteractionLine(fullInfo, GradedPart.whole(i), content, additionalCssString)
   }
 
   /** A line of `cards` reporting on `part` (an interaction, or a stage of a shared exercise); see [[cardLine]]. */
-  def partCardLine[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], cards: Seq[ElementCard], ownFeedback: Boolean = false): AtomarLineRendering =
-    RenderingInteractionLine(fullInfo, part, cardLineContent(part.element, cards), "element-card-grid", ownFeedback)
+  def partCardLine[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], cards: Seq[ElementCard]): AtomarLineRendering =
+    RenderingInteractionLine(fullInfo, part, cardLineContent(part.element, cards), "element-card-grid")
 
 
 }

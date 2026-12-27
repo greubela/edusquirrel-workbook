@@ -19,15 +19,15 @@ sealed trait SyncDestinationDefinition derives ReadWriter {
   /** What the learner reads for this place, in the settings and in the sync row; any server place but the standard
     * ones reads as the Eva database.
     */
-  def title: LanguageMapContentId = WorkbookLabel.Settings(labelKey)
+  def title: LanguageMapContentId = labels._1
   /** What the place keeps, as the settings explain it. */
-  def hint: LanguageMapContentId = WorkbookLabel.Settings(s"${labelKey}Hint")
+  def hint: LanguageMapContentId = labels._2
 
-  private def labelKey: String = this match {
-    case SyncDestinationDefinition.defaultBrowserHistory => "BrowserHistory"
-    case SyncDestinationDefinition.defaultBrowserLatest => "BrowserLatest"
-    case SyncDestinationDefinition.defaultBlobDatabase => "BlobDatabase"
-    case _ => "Database"
+  private def labels: (LanguageMapContentId, LanguageMapContentId) = this match {
+    case SyncDestinationDefinition.defaultBrowserHistory => (WorkbookLabel.Settings("BrowserHistory"), WorkbookLabel.Settings("BrowserHistoryHint"))
+    case SyncDestinationDefinition.defaultBrowserLatest => (WorkbookLabel.Settings("BrowserLatest"), WorkbookLabel.Settings("BrowserLatestHint"))
+    case SyncDestinationDefinition.defaultBlobDatabase => (WorkbookLabel.Settings("BlobDatabase"), WorkbookLabel.Settings("BlobDatabaseHint"))
+    case _ => (WorkbookLabel.Settings("Database"), WorkbookLabel.Settings("DatabaseHint"))
   }
 
   def withoutCredentials: SyncDestinationDefinition = this match {

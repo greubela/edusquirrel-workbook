@@ -9,7 +9,6 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.eva.{CodeView, EvaEditorConfig, EvaProjectControls}
-import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionFeedbackPanel
 import org.scalajs.dom
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
@@ -25,9 +24,7 @@ import it.evadid.workbook.reports.GradedPart
   * ([[WorkbookContentPreview.program]]), which opens the fullscreen editor when clicked (hovering it says so); below it
   * the line's bar: the answer's download per language and upload ([[EvaProjectControls.lineTransfers]]) and, where the
   * workbook offers one, the link to the exercise alone ([[ExerciseLinkButton]]) at the left, at
-  * the right the button opening the editor and the hint and check controls
-  * ([[InteractionFeedbackPanel.barControls]]), which take the place of the feedback panel below the line. The
-  * `overviewCards` (such as the turtle preview) follow. Eva shows the answer beside the [[GradingSidePanel]]: the task,
+  * the right the button opening the editor. The `overviewCards` (such as the turtle preview) follow. Eva shows the answer beside the [[GradingSidePanel]]: the task,
   * the `sideCards` and the feedback. The editor and its side cards are created on opening, so they start from the
   * current answer and are released when fullscreen closes.
   */
@@ -36,7 +33,7 @@ object ProgrammingExerciseLine {
                                        config: EvaEditorConfig, task: Option[LanguageMapContentId] = None, overviewCards: Seq[ElementCard] = Nil,
                                        sideCards: () => Seq[ElementCard] = () => Nil)(using InteractionFormat.State[F] =:= ProgrammingState): AtomarLineRendering =
     AtomarLineRendering.partCardLine(fullInfo, part, programCard(fullInfo, part, answer, config,
-      () => editor(fullInfo, part, answer, config, task, sideCards())) +: overviewCards, ownFeedback = true)
+      () => editor(fullInfo, part, answer, config, task, sideCards())) +: overviewCards)
 
   /** Eva on `answer` beside the grading side panel of `part` (an exercise, or a stage of a shared one) with `task` and
     * `sideCards`; editing the answer shows the first card again (the comparison rather than the replay of the previous
@@ -72,8 +69,7 @@ object ProgrammingExerciseLine {
         ExerciseLinkButton(fullInfo, exercise),
         span(cls := "program-card__spacer"),
         button(typ := "button", cls := "program-card__edit", UiIcon.Open.element,
-          span(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.Editor("Edit"))), onClick --> (_ => open())),
-        InteractionFeedbackPanel.barControls(fullInfo, exercise, fullInfo.reporters.gradingFor(part), open))))
+          span(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.Editor("Edit"))), onClick --> (_ => open())))))
   }
 
   /** The whole answer in `config`'s languages, as the editor's class mode shows it, not only where it starts. */

@@ -64,21 +64,24 @@ before(async () => {
   await chooseSection(page, sections => sections.filter({hasText:feedbackTitle}));
   exercise = page.locator('.interaction-element').filter({has:page.locator('.text-input-feedback')});
   input = exercise.locator('.text-input-feedback textarea');
-  // The shared feedback panel below the exercise holds results and hints.
-  feedback = exercise.locator('.feedback-panel');
+  // The row a rail entry opens below the exercise holds results and hints.
+  feedback = exercise.locator('.interaction-drawer');
   await input.fill(answer);
 });
 after(() => browser?.close());
 
-test('the hint icon asks the backend for a hint on the answer, which appears below the exercise', async () => {
-  await exercise.locator('.interaction-element-info .scaffolding-info').click();
-  await feedback.locator('.interaction-hint-panel .feedback-text').getByText('Wann werden keine Karten mehr weitergegeben?', {exact: true}).waitFor();
+test('the hint row asks the backend for a hint on the answer, which appears below the exercise', async () => {
+  await exercise.locator('.interaction-rail__entry[data-row="hint"]').click();
+  await feedback.locator('.interaction-drawer__column:nth-child(3) button').click();
+  await feedback.locator('.feedback-hint-text').getByText('Wann werden keine Karten mehr weitergegeben?', {exact: true}).waitFor();
   assert.equal(requests.at(-1).answer, answer);
 });
 
-test('the check icon asks the backend for an assessment, whose feedback and result appear below the exercise', async () => {
-  await feedback.locator('button.feedback-details-toggle').click();
-  await exercise.locator('.interaction-element-info .grading-info').click();
+test('the Test row asks the backend for an assessment, whose feedback and result appear below the exercise', async () => {
+  await exercise.locator('.interaction-rail__entry[data-row="test"]').click();
+  await feedback.locator('button.feedback-action--primary').click();
+  // The result lists its tests while hovered.
+  await feedback.locator('button.feedback-bar-result').first().hover();
   await feedback.getByText('Deine Begründung passt.', {exact: true}).waitFor();
   await feedback.locator('.feedback-entry.feedback-status--partial').waitFor();
   assert.equal(requests.filter(prompt => !prompt.hints).at(0).answer, answer);

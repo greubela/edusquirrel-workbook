@@ -6,10 +6,10 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId}
+import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageSelection}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{InteractionFormat, ScaffolderReference, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ProgramStructureGrader
 import it.evadid.workbook.interactions.programming.{ProgrammingPermissionsGrader, ProgrammingTestGrader, ProtectedFunctionsGrader}
 import it.evadid.vm.state.ProgrammingState
@@ -29,7 +29,7 @@ import FeedbackPresentation.*
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try
 
-/** Presentation model shared by the overview panel and the editor sidebar; requests still belong to the interaction control. */
+/** Presentation model shared by an interaction's rows and the editor sidebar; requests still belong to the interaction control. */
 private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFormat](
     val interaction: WorkbookInteractionElement[F],
     reporter: GradingReporter,
@@ -44,9 +44,17 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
 
   val grading = reporter.summary
   val scaffolding = reporter.scaffolding
+  /** The hints of every scaffolder ([[GradingReporter.scaffoldings]]). */
+  val scaffoldings = reporter.scaffoldings
+  /** The checks that led to the solution, as a solved exercise counts them; `None` before it is solved or untracked. */
+  val solvedAtAttempt: Signal[Option[Int]] = reporter.report.map(report =>
+    Option.when(report.checks.tracked && report.grading.status.passed)(report.checks.failedChecks + 1)).distinct
   val gradingAction: Signal[GradingAction] = reporter.report.map(_.gradingAction).distinct
 
   def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
+
+  /** The languages a text is shown in, first choice first. */
+  def languageSelection: Signal[LanguageSelection] = fullInfo.signals.languageSelection
 
   def description(entry: GradingSummary.Entry): Signal[String] = entry.grader match {
     case grader: ProgramStructureGrader => fullInfo.signals.textSignal(grader.publicDescription)
@@ -133,14 +141,14 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
       .combineWith(scaffolding, fullInfo.signals.languageSelection).map((status, result, selection) =>
         result.feedback.filter(_.availableLanguages.nonEmpty).fold(status)(_.resolveText(selection)))
 
-  /** Whether the scaffolder gives its hints step by step ([[ScaffoldingReport.Steps]]). */
-  val stepwise: Signal[Boolean] = scaffolding.map(_.steps.nonEmpty).distinct
-
   /** Whether another hint can be asked for: not once a stepwise scaffolder gave all its hints. */
   val moreHints: Signal[Boolean] = scaffolding.map(_.more).distinct
 
   /** The hints a stepwise scaffolder gave the task, oldest first, each in the page language; empty for other scaffolders. */
-  val shownSteps: Signal[Seq[LanguageMapContent]] = scaffolding.map(_.steps.fold(Nil)(_.shown)).distinct
+  val shownSteps: Signal[Seq[LanguageMapContent]] = scaffolding.map(report => report.kind match {
+    case ScaffoldingReport.Kind.Steps(_) => report.hints.map(_.text)
+    case _ => Nil
+  }).distinct
     .combineWith(fullInfo.signals.languageSelection).map((shown, selection) => shown.flatMap(_.resolve(selection)))
 
   private def request(operation: => Future[?]): Unit = {
@@ -153,8 +161,12 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   /** Grades what the student sees: edits an editor shows but has not committed are committed first. */
   def requestGrading(): Unit = request(reporter.requestGrading())
 
-  def requestScaffolding(): Unit = reporter.scaffolder.foreach(scaffolder =>
-    request(fullInfo.interactions.feedback(interaction).getOrCalculateScaffolding(scaffolder, retryErrors = true)))
+  /** Asks the side panel's scaffolder for a hint ([[GradingReporter.scaffolder]]). */
+  def requestScaffolding(): Unit = reporter.scaffolder.foreach(requestScaffolding)
+
+  /** Asks `scaffolder` for a hint on the current answer; a failed one is asked again. */
+  def requestScaffolding(scaffolder: ScaffolderReference): Unit =
+    request(fullInfo.interactions.feedback(interaction).getOrCalculateScaffolding(scaffolder, retryErrors = true))
 }
 
 private[homepage] object InteractionFeedbackView {

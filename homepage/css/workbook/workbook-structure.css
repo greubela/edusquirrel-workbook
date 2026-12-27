@@ -156,7 +156,8 @@ dialog {
 .interaction-element {
     display: grid;
     grid-template-columns: var(--interaction-info-total-width) calc(100% - var(--space-element-left) - var(--interaction-info-total-width));
-    gap: var(--space-element-left);
+    column-gap: var(--space-element-left);
+    row-gap: 0;
     align-items: stretch;
 }
 
@@ -191,21 +192,6 @@ dialog {
     background-color: var(--progress-color, var(--color-background-colored));
     width: var(--interaction-info-content-width);
     padding: var(--space-element-left);
-}
-
-/* INFO PANEL ELEMENTS */
-.interaction-element-info .info-svg-container {
-    display: inline-block;
-
-    width: var(--info-icons-dimension);
-    height: var(--info-icons-dimension);
-
-    align-content: center;
-}
-
-.interaction-element-info .info-svg {
-    display: block;
-    fill: var(--textcolor-regular);
 }
 
 /* INTERACTION CONTENT */
