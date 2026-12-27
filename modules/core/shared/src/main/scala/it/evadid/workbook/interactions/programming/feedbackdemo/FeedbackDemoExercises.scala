@@ -25,7 +25,7 @@ object FeedbackDemoExercises {
   private def visible(name: String, code: String, hint: String = ""): ProgrammingUnitTestGrader =
     ProgrammingUnitTestGrader(name, code, GradingImportance.REQUIRED_TEST, Option.when(hint.nonEmpty)(lm(hint)))
 
-  /** A test the learner does not see; it runs once the visible tests pass, and only the tutor reads its hint. */
+  /** A test whose code the learner does not see; the demo runs it once the visible tests pass. */
   private def hidden(name: String, code: String, hint: String = ""): ProgrammingUnitTestGrader =
     ProgrammingUnitTestGrader(name, code, GradingImportance.HIDDEN_TEST, Option.when(hint.nonEmpty)(lm(hint)))
 
