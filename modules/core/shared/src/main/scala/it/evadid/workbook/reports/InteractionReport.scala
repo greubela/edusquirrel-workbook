@@ -1,21 +1,21 @@
 package it.evadid.workbook.reports
 
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{InteractionFormat, ScaffolderReference, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 
 import scala.util.Try
 
 /** What an interaction's history reports about it: the latest answer the learner gave ([[InteractionHistory.latestGiven]],
-  * else the interaction's default answer), how its recorded gradings and hint judged it and the learner's checks. The
-  * page's info strips, the review of submitted sessions and the server's submission summary all read it, so that they
-  * report the same answer. A report is of the given answer only, never of an earlier one: results of earlier states
+  * else the interaction's default answer), how its recorded gradings and the hint of each of its scaffolders judged it and
+  * the learner's checks. The page's info strips, the review of submitted sessions and the server's submission summary
+  * all read it, so that they report the same answer. A report is of the given answer only, never of an earlier one: results of earlier states
   * shown while typing are [LatestResult](docs/project/latest-results-while-typing.md)s.
   *
   * @param unreadable why the history could not be read; the report is then that of the interaction's default answer
   */
 final case class InteractionReport[F <: InteractionFormat] private(interaction: WorkbookInteractionElement[F],
-    latestGiven: Option[InteractionState[InteractionFormat.State[F]]], grading: GradingSummary, scaffolding: ScaffoldingReport,
+    latestGiven: Option[InteractionState[InteractionFormat.State[F]]], grading: GradingSummary, scaffolding: Map[ScaffolderReference, ScaffoldingReport],
     checks: CheckReport, unreadable: Option[Throwable]) {
   def answer: InteractionFormat.State[F] = latestGiven.fold(interaction.defaultValue)(_.value)
 
@@ -59,7 +59,7 @@ object InteractionReport {
     val answer = latestGiven.fold(interaction.defaultValue)(_.value)
     InteractionReport(interaction, latestGiven,
       GradingSummary(graders, history.gradingForState(graders, answer)),
-      ScaffoldingReport(history.hintForState(answer)),
+      interaction.scaffoldingElements.map(_.reference).map(scaffolder => scaffolder -> ScaffoldingReport(history.hintForState(scaffolder, answer))).toMap,
       CheckReport(interaction, history), unreadable)
   }
 }

@@ -277,12 +277,12 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     assertEquals(element.childrenOfThisElement, Nil)
     assertEquals(OfflineController.of(element).currentValue(element), "")
     assertEquals(element.gradingElements.map(_.gradeData.instructionForLlm), List(criterion, secondCriterion))
-    assertEquals(element.scaffoldingElement.get.scaffData.instructionForLlm, hint)
+    assertEquals(element.scaffoldingElements.head.scaffData.instructionForLlm, hint)
     assertEquals(read[WorkbookElement](write[WorkbookElement](element)), element)
     assertEquals(WorkbookElementFactory.parseAll(List(element.toSerialized)).head, element)
     assertEquals(WorkbookElementSerializable.fromStringConstructorLike(element.toStringConstructorLike), element.toSerialized)
     val empty = TextInputWithScaffoldingAndGrading(ElementId("plain"), task)
-    assertEquals(empty.scaffoldingElement, None)
+    assertEquals(empty.scaffoldingElements, Nil)
     assertEquals(empty.gradingElements, Nil)
   }
 
@@ -321,7 +321,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
   test("scaffolding follows its abstraction and exposes only configured hints, never grading criteria") {
     val f = new Fixture(List(Right("Welche Ursache könntest du nennen?")))
     val element = TextInputWithScaffoldingAndGrading(ElementId("essay"), task, contentScaffolding = Some(ContentForLlmInteraction(hint, Map.empty)), contentGrading = List(ContentForLlmInteraction(criterion, Map.empty)))
-    element.scaffoldingElement.get.handleFeedbackGeneration("current answer", HintRequest.OfAnswer, ScaffoldingEvidence.none, f.context).map { result =>
+    element.scaffoldingElements.head.handleFeedbackGeneration("current answer", HintRequest.OfAnswer, ScaffoldingEvidence.none, f.context).map { result =>
       assertEquals(result.text.getInLanguage(German), "Welche Ursache könntest du nennen?")
       assert(result.writtenByLlm)
       assertEquals(f.resolutions.now().toSet, Set(task, hint))

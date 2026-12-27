@@ -53,10 +53,10 @@ final case class ProgrammingExercise(
           keepGivenFunctions = editorConfig.keepGivenFunctions))
   override val annotationElements = ProgramTraceAnnotator.all
   // Palette and protection diagnostics are not task-completion evidence: a valid program alone does not solve a task.
-  override val scaffoldingElement = graders.copy(availableGraders = gradingElements.filterNot {
+  override val scaffoldingElements = graders.copy(availableGraders = gradingElements.filterNot {
     case _: ProgrammingPermissionsGrader | _: ProtectedFunctionsGrader => true
     case _ => false
-  }).scaffolderFor(defaultValue)
+  }).scaffolderFor(defaultValue).toList
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
   override val associatedFactory = ProgrammingExercise.factory
 

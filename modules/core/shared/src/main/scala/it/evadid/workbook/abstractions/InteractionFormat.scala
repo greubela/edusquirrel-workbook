@@ -105,9 +105,9 @@ object InteractionFormat {
 
   inline def instance[F <: InteractionFormat](using value: ValueOf[F]): F = value.value
 
-  /** The hints of `format`'s scaffolder, which `entity` names. */
-  def hintSource[F <: InteractionFormat](format: F, entity: FeedbackEntity): FeedbackSource.Hint[Scaffolding[F]] =
-    FeedbackSource.Hint(entity)(using codecsFor(format).scaffoldingCodec)
+  /** The hints of the scaffolder `scaffolder` refers to, of `format`. */
+  def hintSource[F <: InteractionFormat](format: F, scaffolder: ScaffolderReference): FeedbackSource.Hint[Scaffolding[F]] =
+    FeedbackSource.Hint(scaffolder)(using codecsFor(format).scaffoldingCodec)
 
   /** The assessments of the grader `grader` refers to, of `format`. */
   def gradingSource[F <: InteractionFormat](format: F, grader: GraderReference): FeedbackSource.Grading[Grading[F]] =

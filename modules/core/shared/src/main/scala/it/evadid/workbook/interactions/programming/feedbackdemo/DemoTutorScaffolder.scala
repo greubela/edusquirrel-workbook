@@ -28,6 +28,13 @@ import scala.concurrent.{ExecutionContext, Future}
 final class DemoTutorScaffolder(initProgram: ProgrammingState, graders: Seq[ProgrammingTestGrader], task: LanguageMapContentId)
   extends WorkbookInteractionScaffolder[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding] {
 
+  def persistedName: String = DemoTutorScaffolder.kind.persistedName
+
+  // Programs hold runtime definitions: identified by their saved JSON, graders by their keys.
+  override protected def identityContent: ujson.Value = ujson.Obj("type" -> persistedName,
+    "initProgram" -> upickle.default.writeJs(initProgram), "graders" -> ujson.Arr.from(graders.map(_.key)),
+    "task" -> upickle.default.writeJs(task))
+
   override def scaffoldingEntity: FeedbackEntity = FeedbackEntity.LlmEntity
 
   override def handleFeedbackGeneration(currentState: ProgrammingState, request: HintRequest,
@@ -61,6 +68,8 @@ final class DemoTutorScaffolder(initProgram: ProgrammingState, graders: Seq[Prog
 }
 
 object DemoTutorScaffolder {
+  val kind: WorkbookInteractionScaffolder.Kind = WorkbookInteractionScaffolder.kind[DemoTutorScaffolder]("DemoTutorScaffolder")
+
 
   /** The unit tests among `graders`, in order. */
   def unitTests(graders: Seq[ProgrammingTestGrader]): Seq[ProgrammingUnitTestGrader] =

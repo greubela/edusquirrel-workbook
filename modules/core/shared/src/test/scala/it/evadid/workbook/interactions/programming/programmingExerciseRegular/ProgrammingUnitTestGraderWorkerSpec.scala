@@ -211,7 +211,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
       }))
       val answers = OfflineController.of(exercise)
       answers.updateHistory(exercise)(_.addGrading(result))
-      exercise.scaffoldingElement.get.handleFeedbackGeneration(state, HintRequest.OfAnswer, answers.feedback(exercise).evidenceFor(state), context).map { _ =>
+      exercise.scaffoldingElements.head.handleFeedbackGeneration(state, HintRequest.OfAnswer, answers.feedback(exercise).evidenceFor(state), context).map { _ =>
         val check = ujson.read(llm.prompts.now().head)("checks")(0)
         assertEquals(check("id").str, "check-1")
         assertEquals(check("status").str, "incorrect")

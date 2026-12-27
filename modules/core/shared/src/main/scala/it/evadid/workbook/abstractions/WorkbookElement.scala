@@ -93,7 +93,10 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
   val defaultValue: InteractionStateType
 
   val gradingElements: Seq[WorkbookInteractionGrader[InteractionStateType, GradingInfoType]] = List()
-  val scaffoldingElement: Option[WorkbookInteractionScaffolder[InteractionStateType, GradingInfoType, ScaffoldingInfoType]] = None
+  /** The scaffolders that write this interaction's hints, side by side; each records its hints under its own reference
+    * ([[WorkbookInteractionScaffolder.reference]]); scaffolders with equal references are one.
+    */
+  val scaffoldingElements: Seq[WorkbookInteractionScaffolder[InteractionStateType, GradingInfoType, ScaffoldingInfoType]] = List()
   /** The annotations this interaction generates for its answers on its own, e.g. a program's runs. */
   val annotationElements: Seq[WorkbookInteractionAnnotator[InteractionStateType, ?]] = List()
 

@@ -22,6 +22,8 @@ case class TextInputLlmScaffolder(
   extends WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel] derives ReadWriter {
 
 
+  def persistedName: String = TextInputLlmScaffolder.kind.persistedName
+
   override def scaffoldingEntity: FeedbackEntity = LlmEntity
 
   override def handleFeedbackGeneration(state: String, request: HintRequest, evidence: ScaffoldingEvidence.Reader[String, MessengerModel, MessengerModel], contextInformation: ExecutionContextInformation): Future[Hint[MessengerModel]] = {
@@ -47,4 +49,8 @@ case class TextInputLlmScaffolder(
       }
     }
   }
+}
+
+object TextInputLlmScaffolder {
+  val kind: WorkbookInteractionScaffolder.Kind = WorkbookInteractionScaffolder.kind[TextInputLlmScaffolder]("TextInputLlmScaffolder")
 }

@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.storage.{AsyncCacheFunctionWithContext, EvaDataCacheWithContext}
 import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.core.util.error.SerializedException
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{InteractionFormat, ScaffolderReference, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.{Assessment, GradedState, GradingEvidence, GradingResult, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{HintRequest, Hint as HintValue, ScaffoldingEvidence}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationReader, AnnotationRequest, WorkbookInteractionAnnotator}
@@ -77,23 +77,24 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     case ((forState, grader), request) => grading(grader, forState, request)
   }
   private val gradingRuns = Runs[(InteractionStateType, String), Assessment[GradingInfoType]]((_, last) => last, Int.MaxValue)
-  /** Per answer and request: the running hint, which requests share, and the hint on the answer computed in this
-    * session.
+  /** Per answer, scaffolder and request: the running hint, which requests share, and the hint on the answer computed in
+    * this session.
     */
-  private val hints = feedbackCache[(InteractionStateType, HintRequest), FeedbackRecord[Hint]]("hints") {
-    case ((forState, request), context) => hint(forState, request, context)
+  private val hints = feedbackCache[(InteractionStateType, ScaffolderReference, HintRequest), FeedbackRecord[Hint]]("hints") {
+    case ((forState, scaffolder, request), context) => hint(forState, scaffolder, request, context)
   }
-  private val hintRuns = Runs[(InteractionStateType, HintRequest), Hint]((_, last) => last, Int.MaxValue)
+  private val hintRuns = Runs[(InteractionStateType, ScaffolderReference, HintRequest), Hint]((_, last) => last, Int.MaxValue)
 
   // STATUS
 
   /** The recorded grading of `forState`: pending, completed or not requested per grader. */
   def getCurrentStateOfGrading(forState: InteractionStateType): Graded = history.gradingForState(graders, forState)
 
-  /** The recorded hint on `forState` ([[HintRequest.OfAnswer]]): requested, ended or not requested; the task's hints
-    * are [[InteractionHistory.taskHints]].
+  /** The recorded hint of `scaffolder` on `forState` ([[HintRequest.OfAnswer]]): requested, ended or not requested; the
+    * task's hints are [[InteractionHistory.taskHints]].
     */
-  def getCurrentStateOfScaffolding(forState: InteractionStateType): FeedbackState[Hint] = history.hintForState(forState)
+  def getCurrentStateOfScaffolding(scaffolder: ScaffolderReference, forState: InteractionStateType): FeedbackState[Hint] =
+    history.hintForState(scaffolder, forState)
 
   // GRADING
 
@@ -161,31 +162,33 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
 
   // HINTS
 
-  /** Asks the scaffolder what `request` asks with the current answer. A hint on the answer joins a pending one of the
-    * current answer or returns its recorded one (a failed or stopped one only unless `retryErrors`,
-    * [[FeedbackOutcome.shouldRetry]]); a question joins the same pending question and is otherwise asked anew. The
-    * hint records the request it answers ([[HintValue.request]]).
+  /** Asks the scaffolder `scaffolder` refers to what `request` asks with the current answer. A hint on the answer joins
+    * a pending one of the scaffolder and current answer or returns its recorded one (a failed or stopped one only unless
+    * `retryErrors`, [[FeedbackOutcome.shouldRetry]]); a question joins the same pending question and is otherwise asked
+    * anew. The hint records the request it answers ([[HintValue.request]]).
     */
-  def getOrCalculateScaffolding(retryErrors: Boolean = false, request: HintRequest = HintRequest.OfAnswer): Future[FeedbackRecord[Hint]] =
-    currentAnswer.fold(noAnswer)(forState => shared(hints, (forState, request))(FeedbackControl.Request(retryErrors, _)))
+  def getOrCalculateScaffolding(scaffolder: ScaffolderReference, retryErrors: Boolean = false,
+      request: HintRequest = HintRequest.OfAnswer): Future[FeedbackRecord[Hint]] =
+    currentAnswer.fold(noAnswer)(forState => shared(hints, (forState, scaffolder, request))(FeedbackControl.Request(retryErrors, _)))
 
-  /** The hint for `request` with `forState` ([[getOrCalculateScaffolding]]). */
-  private def hint(forState: InteractionStateType, request: HintRequest, context: FeedbackControl.Request[FeedbackRecord[Hint]]): Future[FeedbackRecord[Hint]] = {
-    def ask = target.interaction.scaffoldingElement match {
-      case None => Future.failed(SerializedException.failed(FailureCause.Unavailable, "Cannot calculate scaffolding on an interaction without a scaffolder"))
+  /** The hint of `reference`'s scaffolder for `request` with `forState` ([[getOrCalculateScaffolding]]). */
+  private def hint(forState: InteractionStateType, reference: ScaffolderReference, request: HintRequest,
+      context: FeedbackControl.Request[FeedbackRecord[Hint]]): Future[FeedbackRecord[Hint]] = {
+    def ask = target.interaction.scaffoldingElements.find(_.reference == reference) match {
+      case None => Future.failed(SerializedException.failed(FailureCause.Unavailable, "The interaction has no such scaffolder"))
       case Some(scaffolder) if request != HintRequest.OfAnswer && !scaffolder.answersQuestions =>
-        Future.failed(SerializedException.failed(FailureCause.Unavailable, "The interaction's scaffolder answers no questions"))
+        Future.failed(SerializedException.failed(FailureCause.Unavailable, "The scaffolder answers no questions"))
       case Some(scaffolder) =>
-        run(InteractionFormat.hintSource(interaction.interactionFormat, scaffolder.scaffoldingEntity), "hint", forState, hintRuns, (forState, request), None)(_ =>
+        run(InteractionFormat.hintSource(interaction.interactionFormat, reference), "hint", forState, hintRuns, (forState, reference, request), None)(_ =>
           FeedbackRun.of(scaffolder.generateFeedbackSafe(forState, request, evidenceFor(forState), target.execution)
             .map(_.copy(request = request))(using ExecutionContext.parasitic)))
     }
 
-    if request == HintRequest.OfAnswer then reuseOrRun(forState, history.recordedHint(forState), context.computed, context.force)(ask) else ask
+    if request == HintRequest.OfAnswer then reuseOrRun(forState, history.recordedHint(reference, forState), context.computed, context.force)(ask) else ask
   }
 
   /** What a hint with `forState` reads from the history when the scaffolder asks for it: the latest answer, the grader
-    * results recorded for `forState` and the task's hints.
+    * results recorded for `forState` and the task's hints of every scaffolder.
     */
   def evidenceFor(forState: InteractionStateType): ScaffoldingEvidence.Reader[InteractionStateType, GradingInfoType, ScaffoldingInfoType] = () =>
     ScaffoldingEvidence(history.latestAnswer, history.recordedGradings(graders, forState).toList, history.taskHints)

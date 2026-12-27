@@ -110,8 +110,9 @@ blocks), so mouse, touch and pen work alike; matching lines and the block editor
 ## Grading and scaffolding
 
 An interaction attaches independent `WorkbookInteractionGrader[T, GA]` checks and
-at most one `WorkbookInteractionScaffolder[T, GA, SA]`, which reads the recorded latest
-answer, its gradings and the task's earlier hints as `ScaffoldingEvidence`. Gradings belong to the exact answer
+independent `WorkbookInteractionScaffolder[T, GA, SA]`s, each of which reads the recorded latest
+answer, its gradings and the task's earlier hints of every scaffolder as `ScaffoldingEvidence`; hints are recorded
+under their scaffolder's content key as results are under their grader's. Gradings belong to the exact answer
 assessed ([feedback on an answer](interaction-formats-and-histories.md#feedback-on-an-answer)); hints belong to the
 task and name the answer current when they were written
 ([hints](interaction-formats-and-histories.md#hints)),

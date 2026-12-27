@@ -96,10 +96,10 @@ stores.
   `InfoUtil.localDateTime`, whose `LocalZone` takes the browser's offset, so no zone database is bundled.
 - Failed gradings, hints and annotations keep a `FeedbackFailure`: a cause and only the messages of the error and its
   causes, never a stack trace ([Gradings](#gradings)).
-- Feedback never copies its grader or answer: it refers to the grader by content key (hash of persisted type and
-  parameters) and to the answer by its [fingerprint](state-and-serialization.md#fingerprints-and-canonical-codecs).
-  Readers pass the current graders and the answer (`gradingForState`, `hintForState`), so results of removed
-  graders are not shown. A newer request is a retry in progress; a completed result beats failures and stops of the
+- Feedback never copies its grader, scaffolder or answer: it refers to the grader (`GraderReference`) and the
+  scaffolder (`ScaffolderReference`) by content key (hash of persisted type and parameters) and to the answer by its
+  [fingerprint](state-and-serialization.md#fingerprints-and-canonical-codecs). Readers pass the current grader or
+  scaffolder and the answer (`gradingForState`, `hintForState`), so results of removed ones are not shown. A newer request is a retry in progress; a completed result beats failures and stops of the
   same answer, otherwise the later result wins (`FeedbackOutcome.preferred`).
 - Requests and completions default to `MAJOR`, so a history keeps what was asked even without a result; codecs omit
   fields at their default.
@@ -189,21 +189,28 @@ task's when the answer changes, and that answer stays in the history.
 
 - A [`Hint`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/scaffolding/Hint.scala)`[SA]`
   is the hint's text in the human languages, its author (`FeedbackEntity`: an LLM or the authored fallback) and the
-  scaffolder's data `SA` (e.g. the LLM conversation). Its source is `FeedbackSource.Hint(entity)`, the entity of the
-  interaction's `WorkbookInteractionScaffolder`, so a hint written by the fallback still answers the LLM scaffolder's
-  request. A hint also names the request it answers (`HintRequest`): `OfAnswer`, a hint on the current answer, or
+  scaffolder's data `SA` (e.g. the LLM conversation). An interaction has any number of scaffolders side by side
+  (`scaffoldingElements`, e.g. authored hint cards beside LLM help), as it has graders. Its source is
+  `FeedbackSource.Hint(scaffolder)`, saved as `{"$type":"hint","scaffolder":"ScaffolderReference(<key>)"}`: the
+  content key of the `WorkbookInteractionScaffolder` (its `persistedName`, listed in
+  `WorkbookInteractionScaffolder.registry`, and its parameters), so a hint written by the fallback still answers its
+  scaffolder's request, and changed parameters make a new scaffolder whose hints are its own. Hints saved before
+  hints named their scaffolder (`"entity"`) are unreadable events, left out and not rewritten; the learner asks again.
+  All scaffolders of a format share its data type `SA`. A hint also names the request it answers (`HintRequest`): `OfAnswer`, a hint on the current answer, or
   `Question(text)`, the learner's question; a saved hint without `request` is `OfAnswer`. A completed hint on an
   answer takes the translations of another completed hint on the same answer (`completedWith`); questions are each
   a request of their own (`sameRequest`).
-- `FeedbackControl.getOrCalculateScaffolding(retryErrors, request)` asks the scaffolder with the current answer. A
-  hint on the answer joins a pending one or reuses the recorded one of an unchanged answer (`retryErrors` forces
+- `FeedbackControl.getOrCalculateScaffolding(scaffolder, retryErrors, request)` asks the scaffolder with the current
+  answer. A hint on the answer joins a pending one of that scaffolder or reuses its recorded one of an unchanged answer (`retryErrors` forces
   failed ones again); a question joins the same pending question and is otherwise asked anew, and only of a
   scaffolder that `answersQuestions`. A scaffolder that cannot give a hint fails its future with a stated cause
   (`Unavailable` when no text in the needed language came back). The scaffolder reads `ScaffoldingEvidence`: the
-  latest answer, the gradings of the answer and the task's hints (`InteractionHistory.taskHints`, oldest first).
-  `getCurrentStateOfScaffolding` and `InteractionHistory.hintForState` give the `FeedbackState` of the hint on an
-  answer (pending while any hint request of that answer is); [`ScaffoldingReport`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/ScaffoldingReport.scala)
-  reads it for the views. The server stores hint events in `scaffolding_event`.
+  latest answer, the gradings of the answer and the task's hints of every scaffolder (`InteractionHistory.taskHints`,
+  oldest first). `getCurrentStateOfScaffolding` and `InteractionHistory.hintForState` give the `FeedbackState` of a
+  scaffolder's hint on an answer (pending while any of its hint requests of that answer is);
+  [`ScaffoldingReport`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/ScaffoldingReport.scala)
+  reads it for the views, one per scaffolder in `InteractionReport.scaffolding`. The views show the first scaffolder's
+  hints; how several are shown is not designed yet. The server stores hint events in `scaffolding_event`.
 
 ## Gradings
 

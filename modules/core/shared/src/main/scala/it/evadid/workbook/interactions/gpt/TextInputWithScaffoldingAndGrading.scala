@@ -23,7 +23,7 @@ case class TextInputWithScaffoldingAndGrading(
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
 
   override val gradingElements: Seq[TextInputLlmGrader] = contentGrading.map(gradeData => TextInputLlmGrader(instructionText, sampleSolution, gradeData))
-  override val scaffoldingElement: Option[TextInputLlmScaffolder] = contentScaffolding.map(scaffData => TextInputLlmScaffolder(instructionText, sampleSolution, scaffData))
+  override val scaffoldingElements: Seq[TextInputLlmScaffolder] = contentScaffolding.map(scaffData => TextInputLlmScaffolder(instructionText, sampleSolution, scaffData)).toList
 
   override val defaultValue: String = ""
 

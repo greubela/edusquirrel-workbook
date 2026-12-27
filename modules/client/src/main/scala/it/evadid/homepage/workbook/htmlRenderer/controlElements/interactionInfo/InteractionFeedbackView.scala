@@ -143,7 +143,8 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   /** Grades what the student sees: edits an editor shows but has not committed are committed first. */
   def requestGrading(): Unit = request(reporter.requestGrading())
 
-  def requestScaffolding(): Unit = request(fullInfo.interactions.feedback(interaction).getOrCalculateScaffolding(retryErrors = true))
+  def requestScaffolding(): Unit = reporter.scaffolder.foreach(scaffolder =>
+    request(fullInfo.interactions.feedback(interaction).getOrCalculateScaffolding(scaffolder, retryErrors = true)))
 }
 
 private[homepage] object InteractionFeedbackView {

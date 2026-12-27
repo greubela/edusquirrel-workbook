@@ -5,9 +5,10 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.control.InteractionController
 
 import com.raquo.laminar.api.L.*
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{InteractionFormat, ScaffolderReference, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
-import it.evadid.workbook.reports.{GradedPart, InteractionReport}
+import it.evadid.workbook.reports.{GradedPart, InteractionReport, ScaffoldingReport}
 
 import scala.concurrent.Future
 import scala.util.Try
@@ -17,13 +18,16 @@ import scala.util.Try
   */
 final class GradingReporter private(
     val isGradingSupported: Boolean,
-    val isScaffoldingSupported: Boolean,
+    val scaffolder: Option[ScaffolderReference],
     val report: Signal[InteractionReport[?]],
     val graders: Seq[WorkbookInteractionGrader[?, ?]],
     val requestGrading: () => Future[?]
 ) {
   val summary = report.map(_.grading)
-  val scaffolding = report.map(_.scaffolding)
+  /** Whether the part shows hints: those of its first scaffolder, until showing several is designed. */
+  def isScaffoldingSupported: Boolean = scaffolder.nonEmpty
+  val scaffolding: Signal[ScaffoldingReport] =
+    report.map(current => scaffolder.flatMap(current.scaffolding.get).getOrElse(ScaffoldingReport(FeedbackState.NotRequested)))
   val checks = report.map(_.checks)
 }
 
@@ -40,7 +44,8 @@ object GradingReporter {
       report: InteractionReport[?]
     }
     // A stage shows no hints: the history keeps one hint per answer, not one per stage (docs/architecture/programming-exercise-stages.md).
-    new GradingReporter(part.graders.nonEmpty, interaction.scaffoldingElement.nonEmpty && (part.element eq interaction),
+    new GradingReporter(part.graders.nonEmpty,
+      interaction.scaffoldingElements.headOption.map(_.reference).filter(_ => part.element eq interaction),
       report, part.graders, () => interactions.requestGrading(interaction, part.graders))
   }
 }
