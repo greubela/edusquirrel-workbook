@@ -305,8 +305,8 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
 
   test("every registered type has its own factory and a round-trip fixture") {
     // A factory registered under two names would lose one of them here.
-    assertEquals(elements.map(WorkbookElementFactory.persistedTypeOf).toSet, WorkbookElementFactory.registeredElementTypes)
-    assert(elements.forall(element => element.toSerialized.elementType == WorkbookElementFactory.persistedTypeOf(element)))
+    assertEquals(elements.map(WorkbookElementFactory.persistedNameOf).toSet, WorkbookElementFactory.registry.names)
+    assert(elements.forall(element => element.toSerialized.elementType == WorkbookElementFactory.persistedNameOf(element)))
   }
 
   test("parsing fails when references form a cycle") {

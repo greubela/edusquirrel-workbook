@@ -213,7 +213,7 @@ feedback” section.
   `it.evadid.facades`. Optional preloading must not block the initial page render.
 - Register the element factory and `HtmlRenderFactory` renderer. Add grader codecs
   to the formats that allow them in `InteractionFormat`; element-definition codecs
-  read graders through the given `ReadWriter[WorkbookInteractionGrader[T, A]]` (its `knownCodecs`).
+  read graders through the given `ReadWriter[WorkbookInteractionGrader[T, A]]` (its `registry`).
 - Test shared behavior/codecs on JVM and Scala.js, and browser workflows involving
   persistence, language changes and editor lifetimes.
 

@@ -43,7 +43,7 @@ class StoredHistoryReuseSpec extends FunSuite {
       "timestamp" -> DefaultSerializer.instantText(at(index).plusSeconds(1)), "format" -> "ProgramTrace", "eventId" -> id(index, 2).value)
 
   private def record(events: Seq[ujson.Value]): String =
-    ujson.Obj("format" -> format.name, "historyJson" -> ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr.from(events)))).render()
+    ujson.Obj("format" -> format.persistedName, "historyJson" -> ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr.from(events)))).render()
 
   /** Answers in the current format, each requested to run. */
   private def current: String = record((1 to answers).flatMap { index =>

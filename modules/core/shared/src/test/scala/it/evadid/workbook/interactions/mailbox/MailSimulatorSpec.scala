@@ -167,7 +167,7 @@ class MailSimulatorSpec extends FunSuite {
     val exercise = MailboxInteraction("sorting", Seq(mail, other), "me@x.org")
     assertEquals(exercise.gradingElements.map(_.importance), Seq(GradingImportance.REQUIRED_TEST, GradingImportance.OPTIONAL_TEST))
     assertEquals(MailboxInteraction("practice", Seq(mail.copy(expectedFolder = None)), "me@x.org", allowCompose = true).gradingElements, Nil)
-    val codecs = WorkbookInteractionGrader.knownCodecs.map(_.persistedType)
+    val codecs = WorkbookInteractionGrader.registry.all.map(_.persistedName)
     assert(codecs.contains("MailSortingGrader") && codecs.contains("MailLinkCheckGrader"), codecs.toString)
   }
 
@@ -183,8 +183,8 @@ class MailSimulatorSpec extends FunSuite {
     val right = half.withEvent(MoveMailEvent("2", MailFolder.MARKED, at))
     assertEquals(exercise.wrongParts(half), Set(1))
     assertEquals(exercise.wrongParts(start), Set.empty[Int], "unsorted messages are no mistakes")
-    assertEquals(sorting.persistedType, "MailSortingGrader");
-    assertEquals(links.persistedType, "MailLinkCheckGrader")
+    assertEquals(sorting.persistedName, "MailSortingGrader");
+    assertEquals(links.persistedName, "MailLinkCheckGrader")
     for (unsorted <- grade(start); partial <- grade(half); passed <- grade(right)) yield {
       assertEquals(unsorted.map(_.gradingStatus), Seq(GradingStatus.Incorrect, GradingStatus.Correct))
       assertEquals(unsorted.head.additionalData, Some(MailboxGradingInfo(MailSortingResult(2, 0, 0), 0)))

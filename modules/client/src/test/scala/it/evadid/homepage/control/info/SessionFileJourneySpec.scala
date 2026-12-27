@@ -164,7 +164,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
         original.events.ids.diff(saved.events.ids)))
       assertEquals(saved.latestAnswer.map(_.value), Some(edited), s"$id saves the edit")
       assertEquals(task.keyForSerialization, id + "_history")
-      assertEquals(saved.format.name, "TurtleRecreateShapeInteractionFormat")
+      assertEquals(saved.format.persistedName, "TurtleRecreateShapeInteractionFormat")
     }
   }
 

@@ -40,7 +40,7 @@ class ProgrammingGradersSpec extends FunSuite {
     assertEquals(exercise.graders.hintTask, Some(task))
     assert(exercise.scaffoldingElement.nonEmpty)
     assert(exercise.copy(graders = exercise.graders.copy(hintTask = None)).scaffoldingElement.isEmpty)
-    assertEquals(exercise.interactionFormat.name, "TurtleRecreateShapeInteractionFormat")
+    assertEquals(exercise.interactionFormat.persistedName, "TurtleRecreateShapeInteractionFormat")
     assertEquals(exercise.keyForSerialization, "live-shape_history")
     assertEquals(exercise.defaultValue, state.updateDependencies(_ ++ exercise.defaultValue.availableDependencies))
     // Definitions use the consolidated model; persisted answers retain their live format.

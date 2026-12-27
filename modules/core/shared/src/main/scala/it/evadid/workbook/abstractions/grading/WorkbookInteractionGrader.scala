@@ -23,6 +23,7 @@ import it.evadid.workbook.interactions.programming.findLine.FindLineGrader
 import it.evadid.workbook.interactions.mailbox.{MailLinkCheckGrader, MailSortingGrader}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.abstractions.annotation.{AnnotationReader, WorkbookInteractionAnnotator}
+import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import upickle.default.*
 
 import scala.reflect.ClassTag
@@ -33,12 +34,12 @@ import it.evadid.core.util.crypto.ContentIdentity
 
 trait WorkbookInteractionGrader[T, GA] {
   /** The stable name this grader type is persisted and identified under, independent of its class name. */
-  def persistedType: String
+  def persistedName: String
 
   /** The grader's persisted type and parameters; two graders of one type differ by their parameters. */
   protected def identityContent: ujson.Value = this match {
-    case product: Product => ContentIdentity.typed(persistedType, product)
-    case _ => throw IllegalArgumentException(s"$persistedType graders need an explicit identityContent")
+    case product: Product => ContentIdentity.typed(persistedName, product)
+    case _ => throw IllegalArgumentException(s"$persistedName graders need an explicit identityContent")
   }
 
   private lazy val contentKey: String = ContentIdentity.key(identityContent)
@@ -110,42 +111,39 @@ trait WorkbookInteractionGrader[T, GA] {
 object WorkbookInteractionGrader {
 
   /** The codec of one grader type, stored under its persisted name in `serializedType`. */
-  final class Codec[G <: WorkbookInteractionGrader[?, ?]](val persistedType: String, val readWriter: ReadWriter[G], val runtimeClass: Class[?])
+  final class Codec[G <: WorkbookInteractionGrader[?, ?]](val persistedName: String, val readWriter: ReadWriter[G], val runtimeClass: Class[?])
+    extends Persisted
 
-  def codec[G <: WorkbookInteractionGrader[?, ?]](persistedType: String)(using readWriter: ReadWriter[G], tag: ClassTag[G]): Codec[G] =
-    Codec(persistedType, readWriter, tag.runtimeClass)
+  def codec[G <: WorkbookInteractionGrader[?, ?]](persistedName: String)(using readWriter: ReadWriter[G], tag: ClassTag[G]): Codec[G] =
+    Codec(persistedName, readWriter, tag.runtimeClass)
 
-  /** Reads and writes the graders of `codecs`, tagged with their persisted type. */
-  def readWriter[T, A](codecs: Codec[? <: WorkbookInteractionGrader[T, A]]*): ReadWriter[WorkbookInteractionGrader[T, A]] = {
-    val byName = codecs.map(codec => codec.persistedType -> codec).toMap
-    require(byName.size == codecs.size, s"Grader types must have distinct persisted names: ${codecs.map(_.persistedType)}")
+  /** Every grader type. */
+  lazy val registry: PersistedNames[Codec[?]] = PersistedNames(List(CommandUsageGrader.codec, ProgrammingPermissionsGrader.codec,
+    ProtectedFunctionsGrader.codec, ChoiceGrader.codec, ReorderCodeGrader.codec, ReorderMapIdGrader.codec, TableCellGrader.codec,
+    SlideshowGrader.codec, RecreateShapeGrader.codec, TurtleCommandUsageGrader.codec, ProgramStructureGrader.codec,
+    TextInputLlmGrader.codec, ProgrammingUnitTestGrader.codec, ProgramDataTestGrader.codec, MatchingGrader.codec,
+    MailSortingGrader.codec, MailLinkCheckGrader.codec, TextAnswerGrader.codec, FindLineGrader.codec, Sha256PrefixGrader.codec,
+    HashCollisionGrader.codec, HashPreimageGrader.codec, PixelTargetGrader.codec))
 
-    def codecOf(name: String): Codec[? <: WorkbookInteractionGrader[T, A]] =
-      byName.getOrElse(name, throw SerializedException(s"No grader codec registered for '$name' (known: ${byName.keySet})"))
+  /** Graders tagged with their persisted type in `serializedType`; one codec for all `T` and `A`, which are erased. */
+  private lazy val graderReadWriter: ReadWriter[WorkbookInteractionGrader[Any, Any]] = {
+    def readWriterOf(name: String): ReadWriter[WorkbookInteractionGrader[Any, Any]] =
+      registry.read(name).readWriter.asInstanceOf[ReadWriter[WorkbookInteractionGrader[Any, Any]]]
 
-    readwriter[ujson.Value].bimap[WorkbookInteractionGrader[T, A]](
+    readwriter[ujson.Value].bimap[WorkbookInteractionGrader[Any, Any]](
       grader => {
-        val codec = codecOf(grader.persistedType).asInstanceOf[Codec[WorkbookInteractionGrader[T, A]]]
-        if !codec.runtimeClass.isInstance(grader) then
-          throw SerializedException(s"Grader ${grader.persistedType} does not have the type registered under that name")
-        val json = writeJs(grader)(using codec.readWriter)
-        json.obj.update("serializedType", grader.persistedType)
+        if !registry.read(grader.persistedName).runtimeClass.isInstance(grader) then
+          throw SerializedException(s"Grader ${grader.persistedName} does not have the type registered under that name")
+        val json = writeJs(grader)(using readWriterOf(grader.persistedName))
+        json.obj.update("serializedType", grader.persistedName)
         json
       },
       json => {
         val name = json.obj.get("serializedType").map(_.str)
           .getOrElse(throw SerializedException("Missing 'serializedType' of a saved grader"))
-        JsonText.read[WorkbookInteractionGrader[T, A]](json)(using codecOf(name).readWriter.asInstanceOf[ReadWriter[WorkbookInteractionGrader[T, A]]])
+        JsonText.read[WorkbookInteractionGrader[Any, Any]](json)(using readWriterOf(name))
       })
   }
 
-  /** Every grader type; formats restrict their graders to the types they accept. */
-  lazy val knownCodecs: Seq[Codec[? <: WorkbookInteractionGrader[?, ?]]] = List(CommandUsageGrader.codec, ProgrammingPermissionsGrader.codec, ProtectedFunctionsGrader.codec, ChoiceGrader.codec, ReorderCodeGrader.codec,
-    ReorderMapIdGrader.codec, TableCellGrader.codec, SlideshowGrader.codec, RecreateShapeGrader.codec, TurtleCommandUsageGrader.codec,
-    ProgramStructureGrader.codec, TextInputLlmGrader.codec, ProgrammingUnitTestGrader.codec, ProgramDataTestGrader.codec, MatchingGrader.codec,
-    MailSortingGrader.codec, MailLinkCheckGrader.codec, TextAnswerGrader.codec, FindLineGrader.codec,
-    Sha256PrefixGrader.codec, HashCollisionGrader.codec, HashPreimageGrader.codec, PixelTargetGrader.codec)
-
-  given [T, A]: ReadWriter[WorkbookInteractionGrader[T, A]] =
-    readWriter(knownCodecs.map(_.asInstanceOf[Codec[? <: WorkbookInteractionGrader[T, A]]]) *)
+  given [T, A]: ReadWriter[WorkbookInteractionGrader[T, A]] = graderReadWriter.asInstanceOf[ReadWriter[WorkbookInteractionGrader[T, A]]]
 }

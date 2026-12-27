@@ -83,7 +83,7 @@ class MatchingInteractionSpec extends FunSuite {
       assertEquals(read[WorkbookContent](write(content)), content)
       assertEquals(readBinary[WorkbookContent](writeBinary(content)), content)
     }
-    assertEquals(rich.interactionFormat.name, matching.interactionFormat.name)
+    assertEquals(rich.interactionFormat.persistedName, matching.interactionFormat.persistedName)
     assertEquals(rich.connect(rich.defaultValue, 0, Some(0)).selectedRightIndicesByLeftIndex, Seq(Some(0), None))
   }
 

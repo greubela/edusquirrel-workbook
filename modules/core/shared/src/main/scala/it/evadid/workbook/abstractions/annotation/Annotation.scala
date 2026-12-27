@@ -39,10 +39,10 @@ object AnnotationRecord {
   given ReadWriter[AnnotationRecord[?]] = readwriter[ujson.Value].bimap[AnnotationRecord[?]](record => encode(record), decode)
 
   private def encode[A](record: AnnotationRecord[A]): ujson.Value = ujson.Obj(
-    "state" -> writeJs(record.state), "format" -> record.format.name, "status" -> writeJs(record.status),
+    "state" -> writeJs(record.state), "format" -> record.format.persistedName, "status" -> writeJs(record.status),
     "value" -> writeJs(record.value)(using record.format.codec), "time" -> writeJs(record.time))
 
-  private def decode(json: ujson.Value): AnnotationRecord[?] = typed(AnnotationFormat.fromName(json("format").str), json)
+  private def decode(json: ujson.Value): AnnotationRecord[?] = typed(AnnotationFormat.registry.read(json("format").str), json)
 
   private def typed[A](format: AnnotationFormat[?, A], json: ujson.Value): AnnotationRecord[A] = AnnotationRecord(
     JsonText.read[StateReference](json("state")), format, JsonText.read[AnnotationStatus](json("status")),
@@ -134,7 +134,7 @@ object AnnotationReader {
   def unrecorded[S](state: S, annotators: Seq[WorkbookInteractionAnnotator[S, ?]], execution: ExecutionContextInformation): AnnotationReader[S] =
     new AnnotationReader[S] {
       def annotation[A](format: AnnotationFormat[S, A], request: AnnotationRequest, force: Boolean): Future[A] =
-        annotators.find(_.format == format).fold(Future.failed(new IllegalArgumentException(s"No annotator of ${format.name}"))) { annotator =>
+        annotators.find(_.format == format).fold(Future.failed(new IllegalArgumentException(s"No annotator of ${format.persistedName}"))) { annotator =>
           annotator.asInstanceOf[WorkbookInteractionAnnotator[S, A]].annotate(state, request, execution, _ => ()).result
             .recover { case AnnotationRun.Ended(part) => format.append(format.empty(state, request), part.asInstanceOf[A]) }(using ExecutionContext.parasitic)
         }

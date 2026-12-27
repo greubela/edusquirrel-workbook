@@ -236,7 +236,7 @@ class GdpDeployedDataSpec extends FunSuite {
       .map(events => ujson.Obj("allPanels" -> ujson.Arr.from(panels.map(ujson.Str(_))), "events" -> events))
     val keys = written.map(ContentIdentity.key)
     val graded = keys(2)
-    val history = ujson.Obj("format" -> format.name, "historyJson" -> ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr.from(
+    val history = ujson.Obj("format" -> format.persistedName, "historyJson" -> ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr.from(
       written.zipWithIndex.map((answer, index) => ujson.Obj("$type" -> "AnswerChangedEvent", "newState" -> answer,
         "timestamp" -> s"2026-11-28T12:00:1${index}.000000000Z", "updateImportance" -> (if index == 0 then "DEFAULT" else "MAJOR"),
         "eventId" -> s"00000000-0000-4000-8000-00000000000$index")) :+
@@ -343,7 +343,7 @@ class GdpDeployedDataSpec extends FunSuite {
     def writtenAgain(json: String): String = {
       val read = InteractionHistoryJson.deserialize(json)
       val written = InteractionHistoryJson.fromHistory(read.format, read.toTyped).serialized
-      assert(!written.contains("\\\"personId\\\""), s"${read.format.name}: an author is an object")
+      assert(!written.contains("\\\"personId\\\""), s"${read.format.persistedName}: an author is an object")
       assertEquals(InteractionHistoryJson.deserialize(written).toTyped.events.values: Set[?], read.toTyped.events.values: Set[?])
       written
     }

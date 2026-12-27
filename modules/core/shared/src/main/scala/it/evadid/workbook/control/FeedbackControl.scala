@@ -286,7 +286,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
       shared(annotations, (forState, format, format.canonical(forState, request)))(FeedbackControl.Request(force, _)).flatMap { record =>
         record.status match {
           case AnnotationStatus.Completed => Future.successful(record.value.asInstanceOf[A])
-          case AnnotationStatus.Stopped => Future.failed(SerializedException(s"The ${format.name} annotation was stopped"))
+          case AnnotationStatus.Stopped => Future.failed(SerializedException(s"The ${format.persistedName} annotation was stopped"))
           case AnnotationStatus.Failed(message) => Future.failed(SerializedException(message))
         }
       }(using ExecutionContext.parasitic)
@@ -302,7 +302,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   private def annotate[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
                              request: AnnotationRequest): Future[AnnotationRecord[A]] =
     annotatorOf(format) match {
-      case None => Future.failed(SerializedException(s"The interaction has no annotator of ${format.name}"))
+      case None => Future.failed(SerializedException(s"The interaction has no annotator of ${format.persistedName}"))
       case Some((annotator, buffer)) =>
         val key = runKey(format, forState, request)
         // The answer shows one run: a running one for another request (another main method) stops.
@@ -335,7 +335,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
           require(!InteractionEntry.isMissing(part), "The part is missing")
           buffer.add(key, running, part)
         }.failed.foreach(error =>
-          target.logger.logExceptionWarn(s"Ignored a malformed part of the ${format.name} annotation of ${interaction.keyForSerialization}", error))
+          target.logger.logExceptionWarn(s"Ignored a malformed part of the ${format.persistedName} annotation of ${interaction.keyForSerialization}", error))
 
         Try(annotator.annotate(forState, request, target.execution, addPart)) match {
           case Failure(error) => finish(AnnotationStatus.Failed(messageOf(error)), identity)
@@ -346,7 +346,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
             }))
             run.result.onComplete {
               case Success(value) if InteractionEntry.isMissing(value) =>
-                target.logger.logExceptionWarn(s"Recorded the missing ${format.name} annotation of ${interaction.keyForSerialization} as failed",
+                target.logger.logExceptionWarn(s"Recorded the missing ${format.persistedName} annotation of ${interaction.keyForSerialization} as failed",
                   IllegalStateException("The annotator completed without a result"))
                 finish(AnnotationStatus.Failed("The annotator completed without a result"), identity)
               case Success(value) => finish(AnnotationStatus.Completed, _ => value)

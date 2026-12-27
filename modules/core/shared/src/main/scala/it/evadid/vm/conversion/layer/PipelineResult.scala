@@ -3,6 +3,7 @@ package it.evadid.vm.conversion.layer
 import it.evadid.core.datastructures.language.{MessageArg, MessageText}
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
+import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import upickle.default.{ReadWriter, readwriter}
 
 /** A step's stable identity: a literal, never a class name, as it also names the step to workers. */
@@ -16,7 +17,7 @@ object PipelineStepId {
   * results group their steps' diagnostics by it ([[PipelineResult.byLayer]]). A view of a layer (declarations,
   * the layout-free comparison) belongs to the layer it reads; writing a BeExpression in a language is [[Writing]].
   */
-enum PipelineLayer(val id: String) {
+enum PipelineLayer(val persistedName: String) extends Persisted {
   case Raw extends PipelineLayer("raw")
   case Parsed extends PipelineLayer("parsed")
   case Normalized extends PipelineLayer("normalized")
@@ -27,9 +28,9 @@ enum PipelineLayer(val id: String) {
 }
 
 object PipelineLayer {
-  /** Written as its id. */
-  given ReadWriter[PipelineLayer] = readwriter[String].bimap(_.id, id =>
-    values.find(_.id == id).getOrElse(throw IllegalArgumentException(s"Unknown pipeline layer: $id")))
+  lazy val registry: PersistedNames[PipelineLayer] = PersistedNames(values.toSeq)
+
+  given ReadWriter[PipelineLayer] = registry.readWriter
 }
 
 /** An atomic step's identity, the layer it produces and its description for the UI. */

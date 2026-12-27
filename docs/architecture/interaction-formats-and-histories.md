@@ -17,16 +17,21 @@ dependency; several exercises can share one.
 
 ## Current wire format
 
-Persisted names are fixed literals, never class names, so code can be renamed without touching saved data:
+Persisted names are fixed literals, never class names, so code can be renamed without touching saved data. A value
+saved by name is a `Persisted` with its `persistedName`, and each kind has one `PersistedNames` registry
+(`core/util/io/serializer`) that checks the names are distinct, looks them up and gives the string codec. Sealed kinds
+take their registry from the compiler (`PersistedNames.ofSealed`), so a new format needs no list entry; the others list
+their values once:
 
 | Saved value | Name source |
 | --- | --- |
-| Format | `Typed(name, …)`, resolved by the finite `knownFormats` registry |
+| Format | `Typed(persistedName, …)`, in `InteractionFormat.registry` (likewise `AnnotationFormat.registry`) |
 | Event | `@key` on each event case class (`$type`) |
-| Grader | its companion's `codec` (`serializedType`), for workbook definitions |
+| Grader | its companion's `codec` (`serializedType`), listed in `WorkbookInteractionGrader.registry` |
 | Feedback reference | `GraderReference(<key>)` and `StateReference(<fingerprint>)` |
-| Workbook element type, `ElementRef(<type>/<id>)` | the literal key in `WorkbookElementFactory`'s registry |
-| Other sealed cases (`$type`) and enum values | `@upickle.implicits.key`; hand-written codecs (`BeExpression`, `BeDataType`, `AppLanguage`, `ReorderType`) name theirs explicitly |
+| Workbook element type, `ElementRef(<type>/<id>)` | its `ElementType` in `WorkbookElementFactory.registry` (`elementType`) |
+| Enum values written as a string (`SourceKind`, `PipelineLayer`, `MailFolder`, …) | the case's `persistedName`, in the enum's `registry` |
+| Other sealed cases (`$type`) | `@upickle.implicits.key`; hand-written codecs (`BeExpression`, `BeDataType`, `AppLanguage`, `ReorderType`) name theirs explicitly |
 
 Unknown names are rejected (no dynamic class loading or element-ID lookup). Pinned by
 [PersistedNamesSpec](../../modules/core/shared/src/test/scala/it/evadid/workbook/serialization/PersistedNamesSpec.scala),

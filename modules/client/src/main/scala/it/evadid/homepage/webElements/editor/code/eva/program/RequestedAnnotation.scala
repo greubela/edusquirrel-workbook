@@ -35,7 +35,7 @@ object RequestedAnnotation {
       request.set(asked)
       interactions.requestCommit(exercise)
       interactions.feedback(exercise).getOrCalculateAnnotation(typed, force = true, asked).failed
-        .foreach(error => logger.logExceptionWarn(s"The program of ${exercise.elementId} did not run (${format.name})", error))(using ExecutionContext.parasitic)
+        .foreach(error => logger.logExceptionWarn(s"The program of ${exercise.elementId} did not run (${format.persistedName})", error))(using ExecutionContext.parasitic)
     }
 
     val program = interactions.historySignal(exercise).map(_.latestAnswer.map(answer => programs(answer.value)))

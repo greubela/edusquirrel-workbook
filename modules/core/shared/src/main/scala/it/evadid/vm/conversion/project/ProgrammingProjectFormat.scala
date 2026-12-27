@@ -3,13 +3,14 @@ package it.evadid.vm.conversion.project
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.naming.BeEntityName
 import java.util.Locale
+import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import upickle.default.*
 import upickle.implicits.key
 
 /** A grammar entry point, independent of how its text is packaged; Eva's text is the shared tree's state as JSON
   * ([[it.evadid.vm.state.ProgrammingState.serializer]]).
   */
-enum SourceKind(val language: ProgrammingLanguage, val extension: String, val persistedName: String) {
+enum SourceKind(val language: ProgrammingLanguage, val extension: String, val persistedName: String) extends Persisted {
   case JavaCompilationUnit extends SourceKind(Java, "java", "java-compilation-unit")
   case JavaStatements extends SourceKind(Java, "jsh", "java-statements")
   case PythonModule extends SourceKind(Python, "py", "python-module")
@@ -29,18 +30,20 @@ object SourceKind {
     */
   def ofText(language: ProgrammingLanguage): Option[SourceKind] = values.find(_.language == language)
 
-  given ReadWriter[SourceKind] = readwriter[String].bimap(_.persistedName,
-    name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown source kind: $name")))
+  lazy val registry: PersistedNames[SourceKind] = PersistedNames(values.toSeq)
+
+  given ReadWriter[SourceKind] = registry.readWriter
 }
 
-enum ModuleEncoding(val persistedName: String) {
+enum ModuleEncoding(val persistedName: String) extends Persisted {
   case Source extends ModuleEncoding("source")
   case Annotated extends ModuleEncoding("annotated")
 }
 
 object ModuleEncoding {
-  given ReadWriter[ModuleEncoding] = readwriter[String].bimap(_.persistedName,
-    name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown module encoding: $name")))
+  lazy val registry: PersistedNames[ModuleEncoding] = PersistedNames(values.toSeq)
+
+  given ReadWriter[ModuleEncoding] = registry.readWriter
 }
 
 final case class ModuleFormat(kind: SourceKind, encoding: ModuleEncoding) derives ReadWriter {
@@ -63,14 +66,15 @@ object ModuleFormat {
   }.headOption
 }
 
-enum ModuleSplitting(val persistedName: String) {
+enum ModuleSplitting(val persistedName: String) extends Persisted {
   case OneModulePerClass extends ModuleSplitting("one-module-per-class")
   case OneModulePerPart extends ModuleSplitting("one-module-per-part")
 }
 
 object ModuleSplitting {
-  given ReadWriter[ModuleSplitting] = readwriter[String].bimap(_.persistedName,
-    name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown module splitting: $name")))
+  lazy val registry: PersistedNames[ModuleSplitting] = PersistedNames(values.toSeq)
+
+  given ReadWriter[ModuleSplitting] = registry.readWriter
 }
 
 /** Layout is an instruction to a language writer; the storage codec never rearranges or converts modules.

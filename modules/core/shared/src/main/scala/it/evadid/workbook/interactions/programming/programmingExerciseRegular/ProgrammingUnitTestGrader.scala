@@ -43,7 +43,7 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
     sharedProgram: Boolean = false,
     drawingTest: Option[DrawingTest] = None)
   extends ProgrammingTestGrader {
-  def persistedType: String = ProgrammingUnitTestGrader.codec.persistedType
+  def persistedName: String = ProgrammingUnitTestGrader.codec.persistedName
 
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")
   require(!publishCommandComparison || publishInvocationArguments, "A public command comparison requires its invocation arguments.")
@@ -168,7 +168,7 @@ object ProgrammingUnitTestGrader {
       grader.drawingTest)),
     value => {
       val fields = value.obj.toMap
-      require(fields.get("serializedType").forall(_ == ujson.Str(codec.persistedType)),
+      require(fields.get("serializedType").forall(_ == ujson.Str(codec.persistedName)),
         "Unexpected programming grader type.")
       val payload = {
         require(fields.keySet.subsetOf(Set("testId", "pythonTestCode", "importance", "publicDescription",
