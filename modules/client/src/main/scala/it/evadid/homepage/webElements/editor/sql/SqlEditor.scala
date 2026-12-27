@@ -154,7 +154,7 @@ final case class SqlEditor(answer: Var[String], databaseConfig: SqlDatabaseConfi
   )
 
   override def getDomElement(): Element = div(
-    cls := "sql-editor",
+    cls := "sql-editor", role := "group", aria.label := "SQL editor",
     onMountCallback { ctx =>
       blockState.update(_.withTexts(SqlBlocks.split(answer.now())))
       // The text changed elsewhere (the text editor, the answer): the blocks follow it. Blocks published with their text
