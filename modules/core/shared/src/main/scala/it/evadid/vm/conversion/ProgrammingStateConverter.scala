@@ -136,7 +136,12 @@ object ProgrammingStateConverter {
     * [[readSnap]] (kept per project), the shared tree as it is; a program defining a class of a library it depends on
     * fails.
     */
-  def toBeExpression(state: ProgrammingState): PipelineResult[ProgrammingStateBeExpression] = StateConversion.reading(state).map(_.program)
+  def toBeExpression(state: ProgrammingState): PipelineResult[ProgrammingStateBeExpression] = reading(state).map(_.program)
+
+  /** Converter 2 of any state as [[toBeExpression]] reads it, with a text state's reading ([[read]]) and the state:
+    * one value for all that derives from one reading, such as a run's tree ([[withEntry]]) and the places of its parts.
+    */
+  def reading(state: ProgrammingState): PipelineResult[ReadState] = StateConversion.reading(state)
 
   /** `state` in `language`, kept per state and language: in its own language itself (a Snap project without its
     * generated images); otherwise what reading it to the shared tree applied and reported ([[toBeExpression]]), then the
@@ -178,13 +183,13 @@ object ProgrammingStateConverter {
     */
   def mainEntries(state: ProgrammingStateTextBased): PipelineResult[Vector[MainEntry]] = MainEntry.step(state.raw)
 
-  /** `state` as the shared tree ([[toBeExpression]]), started at its main method `main` ([[mainEntries]])
+  /** A state read to the shared tree ([[reading]]), started at its main method `main` ([[mainEntries]])
     * instead of its first one: startup runs that main, the others are not run (Java's later global scripts' starts are
     * uncalled functions, [[it.evadid.vm.conversion.printing.EntryFunction.startingAt]]). Runs of a chosen main, by the
-    * interpreter and as Python to execute, start from this program. Fails for a main the program does not have.
+    * interpreter and as Python to execute, start from this program. Fails for a main the program does not have; a state that is no text has none.
     */
-  def withEntry(state: ProgrammingStateTextBased, main: StructurePath): PipelineResult[ProgrammingStateBeExpression] =
-    MainEntry.starting((state, main))
+  def withEntry(read: ReadState, main: StructurePath): PipelineResult[ProgrammingStateBeExpression] =
+    MainEntry.starting((read, main))
 
   /** What converting `state` to each of `targets` does ([[convertToLanguage]]): blocked, lossless or with its changes
     * located by definition, and what reading a Java or Python state changes: the relevant patterns its reading steps

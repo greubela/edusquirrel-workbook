@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.analysis.ReadingDiagnostics
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.layer.{SourceIdentity, StructurePath}
-import it.evadid.vm.conversion.{ExecutionModule, ExecutionRecording, MainEntry, ProgrammingStateConverter, UnitTestModule}
+import it.evadid.vm.conversion.{ExecutionModule, ExecutionRecording, MainEntry, ProgrammingStateConverter, ReadState, UnitTestModule}
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured, ProgrammingStateTextBased}
@@ -51,20 +51,20 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
 
   private def writtenPython: Option[String] = single.filter(_.associatedLanguage == Python).map(_.text)
 
-  lazy val expression: Either[String, ProgrammingStateBeExpression] = {
-    val read = ProgrammingStateConverter.toBeExpression(state).toEither.left.map(RunnableProgram.reason)
-    main.fold(read)(path => read.flatMap(_ => state match {
-      case value: ProgrammingStateTextBased => ProgrammingStateConverter.withEntry(value, path).toEither.left.map(RunnableProgram.reason)
-      case _ => Left(s"The program has no main method ${path.label}.")
-    }))
-  }
+  /** The program read once ([[ProgrammingStateConverter.reading]]): [[expression]], [[sites]] and the tree tests run
+    * derive from this one reading, as the sites name the nodes of the tree it read ([[ReadState]]).
+    */
+  private lazy val reading: Either[String, ReadState] = ProgrammingStateConverter.reading(state).toEither.left.map(RunnableProgram.reason)
+
+  lazy val expression: Either[String, ProgrammingStateBeExpression] =
+    reading.flatMap(read => main.fold(Right(read.program))(path => ProgrammingStateConverter.withEntry(read, path).toEither.left.map(RunnableProgram.reason)))
 
   /** The place in the learner's code of each call of [[expression]] that has one ([[ProgramLogEntry.Module]]'s site):
-    * the line a call starts on in a Java or Python text (its reading's source origins, the same tree, as readings are
-    * kept per program), the number of its block in a marked Snap project ([[SnapBlockMarks]]); none for a tree.
+    * the line a call starts on in a Java or Python text (the source origins of the [[reading]] its tree comes from), the
+    * number of its block in a marked Snap project ([[SnapBlockMarks]]); none for a tree.
     */
   lazy val sites: Map[SourceIdentity[BeExpression], Int] = state match {
-    case text: ProgrammingStateTextBased => ProgrammingStateConverter.read(text).toOption
+    case _: ProgrammingStateTextBased => reading.toOption.flatMap(_.reading)
       .fold(Map.empty)(_.sourceOrigins.view.mapValues(_.span.startLine).toMap)
     case _: ProgrammingStateSnapStructured => expression.fold(_ => Map.empty, program => SnapBlockMarks.numbered(program.expression))
     case _ => Map.empty
@@ -93,8 +93,7 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
   }
 
   /** The program's shared tree as read, without starting it at a main method: tests run the whole program. */
-  private lazy val read: Either[String, BeExpression] =
-    ProgrammingStateConverter.toBeExpression(state).toEither.left.map(RunnableProgram.reason).map(_.expression)
+  private lazy val read: Either[String, BeExpression] = reading.map(_.program.expression)
 
   /** The module a unit test runs against ([[RunnableProgram]]): Python of one module as written, unless `shared`; Java
     * and programs of several modules in the shared layout, the shared semantics of every language; Snap and trees

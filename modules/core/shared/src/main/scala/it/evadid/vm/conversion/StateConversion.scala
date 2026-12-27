@@ -18,20 +18,14 @@ import it.evadid.vm.state.{
   * [[Pipelines.snapDocumentToBe]], whose caches keep each reading once.
   */
 private[conversion] object StateConversion {
-  /** A state read to the shared tree; a text state with its reading and itself, whose module texts place the parts of
-    * the tree.
-    */
-  final case class Read(program: ProgrammingStateBeExpression, reading: Option[ReadProgram] = None,
-      source: Option[ProgrammingStateTextBased] = None)
-
   private val libraryClassesInfo = PipelineStepInfo("library-class-names", PipelineLayer.BeExpression)
 
   /** A program whose state depends on a library cannot define a class of that library's name (its own `Turtle` next to
     * the turtle module): calls of the name would be ambiguous. Library classes are not part of the program's tree. The
     * conflict is found once per read program ([[ProgrammingStateBeExpression.libraryClassConflict]]).
     */
-  private val libraryClasses: SyncPipeline[Read, Read] = Pipeline.syncFromFunction(libraryClassesInfo) { (read: Read) =>
-    read.program.libraryClassConflict.fold[StepResult[Read]](StepResult.Succeeded(read)) { (owner, library) =>
+  private val libraryClasses: SyncPipeline[ReadState, ReadState] = Pipeline.syncFromFunction(libraryClassesInfo) { (read: ReadState) =>
+    read.program.libraryClassConflict.fold[StepResult[ReadState]](StepResult.Succeeded(read)) { (owner, library) =>
       StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, Messages("LibraryClassConflict", Messages.code(owner.name.spelling(English)),
         Messages.code(library.structureName.spelling(English)))))
     }
@@ -41,14 +35,14 @@ private[conversion] object StateConversion {
     * applied; kept per program), a Snap project by [[ProgrammingStateConverter.readSnap]] (kept per project), the shared
     * tree as it is; each bound to the state's dependencies and checked against their class names.
     */
-  val reading: SyncPipeline[ProgrammingState, Read] = new SyncPipeline[ProgrammingState, Read] {
+  val reading: SyncPipeline[ProgrammingState, ReadState] = new SyncPipeline[ProgrammingState, ReadState] {
     override val steps: Vector[PipelineStepInfo] = (Pipelines.rawToBe.steps ++ Pipelines.snapDocumentToBe.steps) :+ libraryClassesInfo
 
-    override def apply(state: ProgrammingState): PipelineResult[Read] = Pipeline.continue(state match {
+    override def apply(state: ProgrammingState): PipelineResult[ReadState] = Pipeline.continue(state match {
       case value: ProgrammingStateTextBased =>
-        Pipelines.rawToBe(value.raw).map(read => Read(read.program, Some(read), Some(value)))
-      case value: ProgrammingStateSnapStructured => ProgrammingStateConverter.readSnap(value.model, value.metaInformation).map(Read(_))
-      case value: ProgrammingStateBeExpression => PipelineResult.Succeeded(Read(value))
+        Pipelines.rawToBe(value.raw).map(read => ReadState(read.program, Some(read), Some(value)))
+      case value: ProgrammingStateSnapStructured => ProgrammingStateConverter.readSnap(value.model, value.metaInformation).map(ReadState(_))
+      case value: ProgrammingStateBeExpression => PipelineResult.Succeeded(ReadState(value))
       case value: PseudoProgrammingState => Pipeline.continue(value.converted)(converted => apply(converted.state))
     })(libraryClasses.apply)
   }
@@ -60,13 +54,13 @@ private[conversion] object StateConversion {
     * out ([[it.evadid.vm.conversion.writing.WritingPattern]]). A part kept as written in another language has no form in
     * `language` and fails the writing step ([[withoutForm]]).
     */
-  private def writing(language: ProgrammingLanguage): SyncPipeline[Read, ProgrammingState] = {
+  private def writing(language: ProgrammingLanguage): SyncPipeline[ReadState, ProgrammingState] = {
     val write = written(language)
     val info = write.steps.last
-    new SyncPipeline[Read, ProgrammingState] {
+    new SyncPipeline[ReadState, ProgrammingState] {
       override val steps: Vector[PipelineStepInfo] = write.steps
 
-      override def apply(read: Read): PipelineResult[ProgrammingState] =
+      override def apply(read: ReadState): PipelineResult[ProgrammingState] =
         withoutForm(read, language).fold(write(read.program))(PipelineResult.Failed(info, _))
     }
   }
@@ -94,7 +88,7 @@ private[conversion] object StateConversion {
     * why, at the part or at the member that made it unsupported (an overloaded method of a class), that report's message
     * in each language and its place describe the failure.
     */
-  private def withoutForm(read: Read, target: ProgrammingLanguage): Option[Diagnostic] = {
+  private def withoutForm(read: ReadState, target: ProgrammingLanguage): Option[Diagnostic] = {
     def firstLine(fragment: String) = fragment.trim.linesIterator.nextOption().getOrElse("").trim
 
     read.program.expression.subtree.collectFirst {
