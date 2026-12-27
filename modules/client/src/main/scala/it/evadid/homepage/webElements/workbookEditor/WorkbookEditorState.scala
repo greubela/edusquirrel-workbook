@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.workbookEditor
 
+import it.evadid.workbook.abstractions.ElementId
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file.LoadedFile
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -29,9 +31,9 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   val draft: Signal[WorkbookDraft] = history.signal.map(_.present)
 
   val tab: Var[WorkbookEditorState.Tab] = Var(WorkbookEditorState.Tab.Workbook)
-  private val chosenSection: Var[Option[String]] = Var(None)
+  private val chosenSection: Var[Option[ElementId]] = Var(None)
   /** The element whose settings are shown; `None` shows the section's. */
-  val selection: Var[Option[String]] = Var(None)
+  val selection: Var[Option[ElementId]] = Var(None)
   /** Where the open template dialog adds its element. */
   val dialog: Var[Option[InsertionSlot]] = Var(None)
   /** Why the last change was refused, until the next one succeeds. */
@@ -41,12 +43,12 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   val section: Signal[Option[WorkbookSection]] = draft.combineWith(chosenSection.signal).map((current, chosen) =>
     chosen.flatMap(id => current.workbook.sections.find(_.elementId == id)).orElse(current.workbook.sections.headOption))
 
-  def chooseSection(id: String): Unit = {
+  def chooseSection(id: ElementId): Unit = {
     chosenSection.set(Some(id))
     selection.set(None)
   }
 
-  def editSection(id: String): Unit = {
+  def editSection(id: ElementId): Unit = {
     chooseSection(id)
     tab.set(WorkbookEditorState.Tab.Section)
   }
@@ -86,16 +88,16 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   }
 
   /** Renames element `oldId`, keeping it selected or chosen. */
-  def rename(oldId: String, newId: String): Unit = WorkbookEdits.rename(present, oldId, newId) match {
+  def rename(oldId: ElementId, newId: String): Unit = WorkbookEdits.rename(present, oldId, newId) match {
     case Right(next) =>
       problem.set(None)
       history.update(_.record(next))
-      if selection.now().contains(oldId) then selection.set(Some(newId.trim))
-      if chosenSection.now().contains(oldId) then chosenSection.set(Some(newId.trim))
+      if selection.now().contains(oldId) then selection.set(Some(ElementId(newId.trim)))
+      if chosenSection.now().contains(oldId) then chosenSection.set(Some(ElementId(newId.trim)))
     case Left(reason) => problem.set(Some(reason))
   }
 
-  def remove(id: String): Unit = {
+  def remove(id: ElementId): Unit = {
     edit(WorkbookEdits.remove(_, id))
     if selection.now().contains(id) then selection.set(None)
   }
@@ -164,7 +166,7 @@ object WorkbookEditorState {
     case Workbook, Section
   }
 
-  val NewWorkbookId = "my-workbook"
+  val NewWorkbookId: ElementId = ElementId("my-workbook")
   private val StoredDraftKey = "workbookEditorDraft"
   private val StoreDelayMs = 500
 

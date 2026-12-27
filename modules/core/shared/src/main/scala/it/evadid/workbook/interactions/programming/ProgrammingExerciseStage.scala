@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookStructureElement, WorkbookStructuringType}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookStructureElement, WorkbookStructuringType}
 import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
 import it.evadid.workbook.abstractions.WorkbookStructuringType.PROGRAMMING_EXERCISE_STAGE
 import it.evadid.workbook.elements.WorkbookContent
@@ -19,7 +19,7 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
   *
   * @param checkedTests the test IDs of the exercise's tests this stage checks, usually including an earlier stage's
   */
-final case class ProgrammingExerciseStage(override val elementId: String, exercise: ProgrammingExercise,
+final case class ProgrammingExerciseStage(override val elementId: ElementId, exercise: ProgrammingExercise,
     instructionText: LanguageMapContentId, checkedTests: Seq[String]) extends WorkbookStructureElement[ProgrammingExercise] {
   require(checkedTests.nonEmpty, s"Programming exercise stage $elementId checks no tests.")
   private val testIds = exercise.graders.availableGraders.map(_.testId).toSet
@@ -50,10 +50,10 @@ object ProgrammingExerciseStage {
   val factory: WorkbookElementFactory[ProgrammingExerciseStage] = new WorkbookElementFactory[ProgrammingExerciseStage] {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "exercise", "instructionText", "checkedTests")
 
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[String] =
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] =
       Set(element.getElementAs[WorkbookElementReference]("exercise").referencedId)
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[String, WorkbookElement]): ProgrammingExerciseStage =
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): ProgrammingExerciseStage =
       ProgrammingExerciseStage(element.elementId, element.getAndResolveWorkbookElement[ProgrammingExercise]("exercise", parsedElements),
         element.getElementAs[LanguageMapContentId]("instructionText"), element.getElementsAs[String]("checkedTests"))
 

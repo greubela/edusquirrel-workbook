@@ -1,5 +1,7 @@
 package it.evadid.core.serialization
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.sync.*
 import it.evadid.core.util.io.CodecLaws.assertRoundTrips
 import munit.FunSuite
@@ -21,7 +23,7 @@ class DefaultValueCodecsSpec extends FunSuite {
     val history = write(InteractionHistory.empty(TextInteractionFormat))
   }
   test("registry descriptors have a default codec") {
-    val descriptor = WorkbookElementSerializable("id", "TextInteraction", Map("value" -> ujson.Str("x")))
+    val descriptor = WorkbookElementSerializable(ElementId("id"), "TextInteraction", Map("value" -> ujson.Str("x")))
     assertRoundTrips(descriptor)
   }
 

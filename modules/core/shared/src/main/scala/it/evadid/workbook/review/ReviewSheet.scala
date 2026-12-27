@@ -62,7 +62,7 @@ object ReviewSheet {
     val submissions = reviewed.toVector.map { review =>
       val submission = review.submission
       Vector(Text(submission.session.userInfo.name), Text(submission.session.userInfo.mail),
-        Text(InfoUtil.datetimeFormattedForMail(submission.submitted)),
+        Text(InfoUtil.datetimeFormattedInFull(submission.submitted)),
         label(if submission.writtenBeforeUpdate then Labels.BeforeUpdate else Labels.AfterUpdate),
         Total(review.total(decisions), firstCriterion, lastCriterion)) ++
         criteria.map(review.points(_, decisions).fold(Empty)(points => Number(points))) ++

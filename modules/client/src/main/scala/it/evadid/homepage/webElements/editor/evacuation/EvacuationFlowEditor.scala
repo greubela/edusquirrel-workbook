@@ -5,7 +5,6 @@ import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
-import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.evacuation.evacuationFlow.model.evagraph.{ConnectionInfo, EvaGraphModel, Router}
@@ -117,7 +116,7 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
   private def drawWithSelection(canvas: EvaCanvas[?], value: (EvacuationFlowScenario, Option[Selection])): Unit = {
     val (scenario, selected) = value
     EvacuationFlowCanvas.drawGraph(canvas, scenario.graph)
-    canvas.setStrokeColor(RGBColor(255, 140, 0))
+    canvas.setStrokeColor(canvas.palette.selection)
     selected.foreach {
       case Selection.OfRouter(router) => canvas.drawCircle(router.pos.x, router.pos.y, 2 * hitDistance, 3)
       case Selection.OfConnection(a, b) => canvas.drawCircle(a.pos.between(b.pos, 0.5).x, a.pos.between(b.pos, 0.5).y, 2 * hitDistance, 3)

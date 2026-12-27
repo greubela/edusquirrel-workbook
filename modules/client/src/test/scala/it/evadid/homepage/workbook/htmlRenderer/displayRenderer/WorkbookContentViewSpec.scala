@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 import com.raquo.airstream.ownership.ManualOwner
 import it.evadid.vm.execution.turtle.TurtleCommand
@@ -74,15 +76,15 @@ class WorkbookContentViewSpec extends EditorDomSuite {
 
   test("derived content follows the answer of the exercise it refers to and shows the target of its grader") {
     val square = TurtleGraphic(Seq.fill(4)(Seq(TurtleCommand.Forward(20.0), TurtleCommand.Left(90.0))).flatten)
-    val exercise = ProgrammingExercise.recreateTurtleShape("source", ProgrammingState.fromRaw("print(1)\n", Python), square)
+    val exercise = ProgrammingExercise.recreateTurtleShape(ElementId("source"), ProgrammingState.fromRaw("print(1)\n", Python), square)
     inOpenWorkbook(exercise) {
       val sources = DerivedContentView.Sources(pageInfo)
       val owner = new ManualOwner
-      val shown = sources.program(ProgramSource.AnswerOf("source")).map(_.state.observe(using owner))
+      val shown = sources.program(ProgramSource.AnswerOf(ElementId("source"))).map(_.state.observe(using owner))
       val answer = ProgrammingState.fromRaw("print(2)\n", Python)
       pageInfo.interactions.boundVar(exercise, UpdateImportance.MAJOR).set(answer)
       assertEquals(shown.map(_.now()), Some(answer))
-      assertEquals(sources.drawing(DrawingSource.TargetOf("source")),
+      assertEquals(sources.drawing(DrawingSource.TargetOf(ElementId("source"))),
         Some(DerivedContentView.ResolvedDrawing.Graphic(square, exercise.shapeGrader.get.comparisonPolicy)))
       owner.killSubscriptions()
     }

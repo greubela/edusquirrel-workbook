@@ -1,5 +1,7 @@
 package it.evadid.workbook.authoring
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContent, LanguageMapContentId, LanguageScope}
@@ -31,11 +33,11 @@ final case class WorkbookDraft(workbook: Workbook, texts: ParsedTriples, textGro
   def textKind(id: LanguageMapContentId): TextKind = TextKind.of(entries(id).map(_.content))
 
   /** Element ids in use, so that new ones differ (answers are stored by element id). */
-  lazy val usedIds: Set[String] = (workbook +: workbook.allChildrenFullSubtree).map(_.elementId).toSet
+  lazy val usedIds: Set[ElementId] = (workbook +: workbook.allChildrenFullSubtree).map(_.elementId).toSet
 
   /** A new element id `<workbook>-<stem>-<n>`, `n` the smallest number not in use. */
-  def newId(stem: String): String =
-    LazyList.from(1).map(n => s"${workbook.elementId}-$stem-$n").find(!usedIds.contains(_)).get
+  def newId(stem: String): ElementId =
+    LazyList.from(1).map(n => ElementId(s"${workbook.elementId.text}-$stem-$n")).find(!usedIds.contains(_)).get
 }
 
 object WorkbookDraft {
@@ -47,8 +49,8 @@ object WorkbookDraft {
   }
 
   /** A new workbook `id` in German and English, with one empty section. */
-  def create(id: String): WorkbookDraft = {
-    val group = groupFor(id)
+  def create(id: ElementId): WorkbookDraft = {
+    val group = groupFor(id.text)
     val title = LanguageMapContentId(group, "title")
     val workbook = Workbook(id, WorkbookMetadata(Set(User("", "", "")), Set.empty, title, LanguageConfig(List(German, English), Some(German))), Nil)
     val draft = WorkbookDraft(workbook, ParsedTriples(Placeholders.texts(title, workbook.metadata.languages.availableHumanLanguages, Placeholders.WorkbookTitle)), group)

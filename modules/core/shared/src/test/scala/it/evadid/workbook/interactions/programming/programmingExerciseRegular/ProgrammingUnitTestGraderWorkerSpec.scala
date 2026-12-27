@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.vm.execution.ProgramEntry
 
 import it.evadid.workbook.registry.Commands.given
@@ -76,7 +78,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
   test("each test runs as an annotation of the graded answer, which its grader reads and later requests of that test reuse") {
     val area = ProgrammingUnitTestGrader("area", "assert area(2, 3) == 6")
     val other = ProgrammingUnitTestGrader("other", "assert area(1, 1) == 1")
-    val exercise = ProgrammingExercise.java("tested", initProgram = answer, graders = ProgrammingGraders(Seq(area, other), None))
+    val exercise = ProgrammingExercise.java(ElementId("tested"), initProgram = answer, graders = ProgrammingGraders(Seq(area, other), None))
     assert(exercise.annotators.exists(_.format == AnnotationFormat.ProgramTestRunFormat), "the graders' annotator is the exercise's")
     val worker = new Worker(report("passed", ""))
     val controller = OfflineController.of(TestExecutionContext(worker), exercise)
@@ -164,7 +166,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
   test("hints include the latest public check results of the current answer") {
     val grader = ProgrammingUnitTestGrader("area", """assert run_java("area", [2, 3])["commands"] == [["forward", 6]]""", publicDescription = Some(description),
       publishInvocationArguments = true)
-    val exercise = ProgrammingExercise.java("graded-hint", initProgram = ProgrammingState.fromRaw(
+    val exercise = ProgrammingExercise.java(ElementId("graded-hint"), initProgram = ProgrammingState.fromRaw(
       """public class Main {
         |  public static void main(String[] args) {}
         |  static void area(int width, int height) { Turtle.forward(width + height); }

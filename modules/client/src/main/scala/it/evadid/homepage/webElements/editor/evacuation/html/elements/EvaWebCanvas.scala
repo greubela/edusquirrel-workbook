@@ -2,14 +2,19 @@ package it.evadid.homepage.webElements.editor.evacuation.html.elements
 
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.evacuation.core.graphic.model.{EvaFont, EvaImage}
-import it.evadid.evacuation.shared.traits.graphic.{EvaCanvas, EvaMouseListener}
+import it.evadid.evacuation.shared.traits.graphic.{EvaCanvas, EvaMouseListener, EvacuationPalette}
+import it.evadid.homepage.webElements.basic.CssColors
 import org.scalajs.dom
 import org.scalajs.dom.html.{Canvas, Image}
 
 import scala.collection.mutable
 import scala.collection.mutable.ListBuffer
 
+/** A canvas in the page, drawing in the colours of `colors.css` ([[CssColors]]). */
 class EvaWebCanvas(width: Double, height: Double) extends EvaCanvas[Canvas] {
+
+  override val palette: EvacuationPalette = CssColors.evacuationPalette
+
 
   private val listener: mutable.ListBuffer[EvaMouseListener] = new ListBuffer()
 
@@ -37,8 +42,8 @@ class EvaWebCanvas(width: Double, height: Double) extends EvaCanvas[Canvas] {
     (canvas, ctx)
   }
 
-  protected var fillColor: RGBColor = setFillColor(RGBColor(0, 0, 0, 255))
-  protected var strokeColor: RGBColor = setStrokeColor(RGBColor(0, 0, 0, 255))
+  protected var fillColor: RGBColor = setFillColor(palette.ink)
+  protected var strokeColor: RGBColor = setStrokeColor(palette.ink)
 
   def getFillColor: RGBColor = fillColor
 

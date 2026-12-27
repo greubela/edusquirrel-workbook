@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
+import it.evadid.workbook.abstractions.ElementId
+
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory
@@ -29,8 +31,8 @@ class MalformedHistoryRenderingSpec extends UiDomSuite {
 
   for field <- Seq("timestamp", "newState", "updateImportance", "eventId") do
     test(s"an exercise whose stored history has a null $field renders its default answer; the others render theirs") {
-      val essay = TextInteraction("broken-essay")
-      val note = TextInteraction("restored-note")
+      val essay = TextInteraction(ElementId("broken-essay"))
+      val note = TextInteraction(ElementId("restored-note"))
       inOpenWorkbook(essay, note) {
         val logger = BasicLogger()
         val interactions = pageInfo.interactions

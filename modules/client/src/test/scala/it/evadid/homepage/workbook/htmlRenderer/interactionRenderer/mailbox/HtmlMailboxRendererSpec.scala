@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.mailbox
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
@@ -15,8 +17,8 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
 
   /** Opens a workbook holding `exercise` until the returned Future of `body` completes; grading needs it open. */
   private def whileOpen[T](exercise: MailboxInteraction)(body: => Future[T]): Future[T] = {
-    val section = WorkbookSection("mailbox", WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), Seq(exercise))
-    val workbook = Workbook("mailbox", Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"),
+    val section = WorkbookSection(ElementId("mailbox"), WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), Seq(exercise))
+    val workbook = Workbook(ElementId("mailbox"), Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"),
       LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val control = fullInfo.workbookNavigationControl
     control.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
@@ -24,7 +26,7 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
   }
 
   test("the fullscreen mailbox shows the shared feedback panel; its check marks the misplaced messages") {
-    val exercise = PhishingMailboxData.mailbox("renderer-mailbox")
+    val exercise = PhishingMailboxData.mailbox(ElementId("renderer-mailbox"))
     val misplaced = exercise.mails.head
     whileOpen(exercise) {
       mountedAsync(HtmlMailboxRenderer.renderAppElement(fullInfo, exercise).getDomElement()) { line =>

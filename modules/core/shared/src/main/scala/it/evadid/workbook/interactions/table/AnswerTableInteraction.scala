@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.table
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.workbook.abstractions.grading.AcceptedAnswers
 import it.evadid.workbook.abstractions.InteractionFormat.AnswerTableInteractionFormat
@@ -27,10 +27,9 @@ case class EditableTableCell(expected: Option[Seq[String]] = None, choices: Seq[
 
 case class TableAnswer(values: Seq[String]) derives ReadWriter
 
-
 /** Learner values contain only editable cells, in row-major order. Fixed cells cannot be overwritten.
   * `rowHeader` labels the column of row labels; without it the renderer uses a generic "row" label. */
-case class AnswerTableInteraction(elementId: String, caption: LanguageMapContentId,
+case class AnswerTableInteraction(elementId: ElementId, caption: LanguageMapContentId,
     rowLabels: Seq[LanguageMapContentId], columnLabels: Seq[LanguageMapContentId], rows: Seq[Seq[AnswerTableCell]],
     rowHeader: Option[LanguageMapContentId] = None)
   extends WorkbookInteractionElement[AnswerTableInteractionFormat.type] {
@@ -53,9 +52,7 @@ case class AnswerTableInteraction(elementId: String, caption: LanguageMapContent
     answer
   }
 
-
   override val associatedFactory = AnswerTableInteraction.factory
-
 
   def editableIndex(row: Int, column: Int): Option[Int] = {
     require(row >= 0 && row < rows.size && column >= 0 && column < columnLabels.size, "Cell is outside the table")
@@ -91,7 +88,7 @@ object AnswerTableInteraction {
   /** A table whose every cell the learner fills in, without expected answers; caption and labels are the entries
     * `<languageMapId>/<key>`.
     */
-  def editable(elementId: String, languageMapId: String, caption: String, rowKeys: Seq[String], columnKeys: Seq[String]): AnswerTableInteraction = {
+  def editable(elementId: ElementId, languageMapId: String, caption: String, rowKeys: Seq[String], columnKeys: Seq[String]): AnswerTableInteraction = {
     def id(key: String) = LanguageMapContentId(s"$languageMapId/$key")
 
     AnswerTableInteraction(elementId, id(caption), rowKeys.map(id), columnKeys.map(id), rowKeys.map(_ => columnKeys.map(_ => EditableTableCell())))

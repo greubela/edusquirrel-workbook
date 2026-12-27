@@ -1,6 +1,5 @@
 package it.evadid.homepage.workbook
 
-
 import it.evadid.workbook.elements.WorkbookContent
 
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
@@ -10,7 +9,7 @@ import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.TextInputWithScaffoldingAndGradingRenderer
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionFeedbackPanel
-import it.evadid.workbook.abstractions.FeedbackEntity
+import it.evadid.workbook.abstractions.{ElementId, FeedbackEntity}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.homepage.control.info.interaction.GradingReporter
 import it.evadid.workbook.history.InteractionState
@@ -23,7 +22,6 @@ import it.evadid.core.util.error.SerializedException
 import org.scalajs.dom.HTMLButtonElement
 import it.evadid.workbook.reports.GradedPart
 
-
 class TextInputFeedbackRendererSpec extends EditorDomSuite {
   /** The result rows the panel shows, without those the rail's hover summary repeats. */
   private def shownEntries(root: org.scalajs.dom.Element): Seq[org.scalajs.dom.Element] = {
@@ -31,8 +29,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
     (0 until all.length).map(all(_)).filter(_.closest(".hover-box") == null)
   }
 
-
-  private def hintExercise(id: String) = TextInputWithScaffoldingAndGrading(id, LanguageMapContentId("test/task"),
+  private def hintExercise(id: String) = TextInputWithScaffoldingAndGrading(ElementId(id), LanguageMapContentId("test/task"),
     contentGrading = Nil, contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
 
   test("the below-exercise panel restores hints without grading and preserves a collapsed hint across language changes") {
@@ -103,7 +100,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
   }
 
   test("each criterion renders its own saved feedback instead of repeating the first result") {
-    val exercise = TextInputWithScaffoldingAndGrading("renderer-criteria", LanguageMapContentId("test/task"),
+    val exercise = TextInputWithScaffoldingAndGrading(ElementId("renderer-criteria"), LanguageMapContentId("test/task"),
       contentGrading = List("first", "second").map(id => ContentForLlmInteraction(LanguageMapContentId(s"test/$id"), Map.empty)))
     inOpenWorkbook(exercise) {
       val results = exercise.gradingElements.zipWithIndex.map { (grader, index) =>
@@ -124,7 +121,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
   }
 
   test("feedback for another answer is hidden and localization uses the shared fallback") {
-    val exercise = TextInputWithScaffoldingAndGrading("renderer-stale", LanguageMapContentId("test/task"),
+    val exercise = TextInputWithScaffoldingAndGrading(ElementId("renderer-stale"), LanguageMapContentId("test/task"),
       contentGrading = List(ContentForLlmInteraction(LanguageMapContentId("test/check"), Map.empty)))
     inOpenWorkbook(exercise) {
       val grader = exercise.gradingElements.head

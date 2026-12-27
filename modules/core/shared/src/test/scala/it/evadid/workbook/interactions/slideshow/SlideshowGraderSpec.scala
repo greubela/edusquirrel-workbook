@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.slideshow
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.grading.{GradingEvidence, GradingStatus}
@@ -15,9 +17,9 @@ import scala.concurrent.{ExecutionContext, Future}
 class SlideshowGraderSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private def slide(index: Int) = ContentDisplay(s"slide-$index", WorkbookContent(LanguageMapContentId(s"test/slide$index")))
+  private def slide(index: Int) = ContentDisplay(ElementId(s"slide-$index"), WorkbookContent(LanguageMapContentId(s"test/slide$index")))
 
-  private val deck = Slideshow("deck", (0 to 2).map(slide))
+  private val deck = Slideshow(ElementId("deck"), (0 to 2).map(slide))
 
   private def showing(index: Int): SlideshowState = deck.showing(index).get
 
@@ -52,7 +54,7 @@ class SlideshowGraderSpec extends FunSuite {
     val history = GradingEvidence((0 to 1).map(index => InteractionState(showing(index), MAJOR, Instant.EPOCH)))
     for {
       alone <- grader.gradeStateSafe(showing(2), false, MAJOR, TestExecutionContext())
-      single <- Slideshow("single", Seq(slide(0))).gradingElements.head.gradeStateSafe(Slideshow("single", Seq(slide(0))).defaultValue, false, MAJOR,
+      single <- Slideshow(ElementId("single"), Seq(slide(0))).gradingElements.head.gradeStateSafe(Slideshow(ElementId("single"), Seq(slide(0))).defaultValue, false, MAJOR,
         TestExecutionContext())
       withHistory <- grader.gradeStateSafe(showing(2), false, MAJOR, TestExecutionContext(), history)
     } yield assertEquals(Seq(alone, single, withHistory).map(_.gradingStatus),

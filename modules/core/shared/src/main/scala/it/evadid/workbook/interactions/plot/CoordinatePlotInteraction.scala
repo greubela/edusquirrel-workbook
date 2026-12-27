@@ -2,12 +2,12 @@ package it.evadid.workbook.interactions.plot
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.CoordinatePlotInteractionFormat
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.workbook.interactions.plot.*
 
 /** A learner-authored graph. Bounds validate the answer; they do not grade a hypothesis. */
-case class CoordinatePlotInteraction(elementId: String, title: LanguageMapContentId,
+case class CoordinatePlotInteraction(elementId: ElementId, title: LanguageMapContentId,
     xLabel: LanguageMapContentId, yLabel: LanguageMapContentId, xAxis: PlotAxis, yAxis: PlotAxis)
   extends WorkbookInteractionElement[CoordinatePlotInteractionFormat.type] {
 
@@ -26,7 +26,6 @@ case class CoordinatePlotInteraction(elementId: String, title: LanguageMapConten
   }
 
   def put(answer: PlotAnswer, point: PlotPoint): PlotAnswer = checked(checked(answer).put(point))
-
 
 }
 

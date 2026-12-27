@@ -28,7 +28,7 @@ case class HomepageInfo(
 
   override val toString: String = s"HomepageInfo(userInfo: $userInfo, workbookInfo: $workbookInfo)"
 
-  lazy val toContext = UsageContext("edusquirrel", workbookInfo.map(_.loadedWorkbook.workbookId).getOrElse("[no workbook]"), userInfo.map(_.user.personId).getOrElse("[no user]"))
+  lazy val toContext = UsageContext("edusquirrel", workbookInfo.map(_.loadedWorkbook.workbookId.text).getOrElse("[no workbook]"), userInfo.map(_.user.personId).getOrElse("[no user]"))
 
   /** The open session without credentials, with each of `answers`' interaction's format-coded history; `None` without a workbook or user. */
   def toSessionData(answers: InteractionInfo): Option[SessionData] = for {

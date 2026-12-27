@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.review
 
+import it.evadid.workbook.abstractions.ElementId
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file.LoadedFile
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -37,7 +39,7 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
   /** Files being read. */
   val reading: Var[Int] = Var(0)
   /** Answers being graded again or waiting for it, by submission and interaction. */
-  val regrading: Var[Set[(String, String)]] = Var(Set.empty)
+  val regrading: Var[Set[(String, ElementId)]] = Var(Set.empty)
   /** The end of the regrading queued so far; regrading a further submission starts after it. */
   private val regradeQueue: Var[Future[Unit]] = Var(Future.unit)
 
@@ -107,7 +109,7 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
   /** A loaded file: a saved review's files, read with the gradings it saved, and its decisions; another file is read
     * and kept for saving if it held a submission.
     */
-  private def loadFile(fileName: String, bytes: Array[Byte], saved: Map[(String, String), InteractionHistoryJson]): Future[Unit] =
+  private def loadFile(fileName: String, bytes: Array[Byte], saved: Map[(String, ElementId), InteractionHistoryJson]): Future[Unit] =
     ReviewArchive.read(bytes, ReviewReading.ArchiveLimits).flatMap {
       case Some(review) => sequentially(review.files)((name, content) => loadFile(name, content, review.regraded))
         .map(_ => decisions.update(current => ReviewDecisions(current.marks ++ review.decisions.marks, current.notes ++ review.decisions.notes)))
@@ -115,7 +117,7 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
     }.recover(failed(fileName, ()))
 
   /** Reads the submissions `bytes` holds and returns how many. */
-  private def loadBytes(fileName: String, bytes: Array[Byte], saved: Map[(String, String), InteractionHistoryJson]): Future[Int] = {
+  private def loadBytes(fileName: String, bytes: Array[Byte], saved: Map[(String, ElementId), InteractionHistoryJson]): Future[Int] = {
     val loaded =
       if ReviewReading.isArchive(fileName) then Future(ZipArchive.entries(bytes, ReviewReading.ArchiveLimits)).flatMap(entries =>
         entries.filter(entry => ReviewReading.holdsSubmissions(entry.path))
@@ -149,7 +151,7 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
     * regrading queued before has ended, and adds the results to the submission's facts; an answer whose grading a
     * saved review holds (`saved`) takes it from there instead ([[ReviewedSubmission.withSavedGradings]]).
     */
-  private def queueRegrade(reviewed: ReviewedSubmission, saved: Map[(String, String), InteractionHistoryJson]): Unit = {
+  private def queueRegrade(reviewed: ReviewedSubmission, saved: Map[(String, ElementId), InteractionHistoryJson]): Unit = {
     val key = reviewed.key
     val (restored, answers) = reviewed.withSavedGradings(saved.collect { case ((`key`, id), history) => id -> history })
     submissions.update(_.map(current => if current.key == key then restored else current))

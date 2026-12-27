@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.component.javaeditor
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.vm.diagnostics.Severity
 import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.vm.execution.ExecutionOutcome
@@ -357,7 +359,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
   test("a method the exercise locks offers no Delete in the class diagram; the others still do") {
     val state = answer()
-    val exercise = ProgrammingExercise("locked", state.now(), ProgrammingEditorConfig(
+    val exercise = ProgrammingExercise(ElementId("locked"), state.now(), ProgrammingEditorConfig(
       allowedChanges = AllowedChanges.BlacklistedMethods(AllowedChanges.functionsNamed(state.now(), "Helper.other"))))
     mounted(view(CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown,
       mode = EditorMode.InExercise(exercise)))) { root =>

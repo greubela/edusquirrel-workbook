@@ -12,7 +12,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
-import it.evadid.workbook.abstractions.{InteractionFormat, StateReference}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, StateReference}
 import it.evadid.core.datastructures.state.State
 import it.evadid.vm.execution.ProgramRunRecord
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, WorkbookElement, WorkbookInteractionElement}
@@ -156,6 +156,9 @@ class GdpDeployedDataSpec extends FunSuite {
     assertEquals(codec.deserialize(codec.serialize(current)), current)
   }
 
+  // That version saved a slideshow's navigation in its answer, a set of events in the order it kept them; each
+  // navigation wrote a new answer. Each reads as the slide it showed, and its feedback, which names it by the key of its
+  // JSON as written, still finds it.
   test("deployed slideshow answers read as the slide they showed, and their feedback finds them") {
     import it.evadid.workbook.interactions.slideshow.SlideshowState
     val format = InteractionFormat.SlideshowFormat
@@ -178,7 +181,7 @@ class GdpDeployedDataSpec extends FunSuite {
           "additionalData" -> ujson.Null, "gradingTime" -> "2026-11-28T12:00:20.000000000Z"), "eventId" -> "00000000-0000-4000-8000-000000000009")))))
     val read = InteractionHistoryJson.deserialize(history.render()).typedAs(format)
     val shown = read.answerEvents.toSeq.sortBy(_.timestamp).map(_.newState.shownPanel.referencedId)
-    assertEquals(shown, Seq("panel-1", "panel-1", "panel-2", "panel-3"))
+    assertEquals(shown, Seq("panel-1", "panel-1", "panel-2", "panel-3").map(ElementId(_)))
     val second = read.answerEvents.toSeq.sortBy(_.timestamp).apply(2)
     assertEquals(read.stateOf(read.gradingEvents.head), read.stateOf(second))
     // Written again in the current format, the answers keep the references their feedback uses.

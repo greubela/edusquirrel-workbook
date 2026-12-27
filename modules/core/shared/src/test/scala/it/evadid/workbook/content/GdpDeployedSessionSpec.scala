@@ -2,7 +2,7 @@ package it.evadid.workbook.content
 
 import it.evadid.vm.state.GdpDeployedProgram
 
-import it.evadid.workbook.abstractions.InteractionFormat
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.history.events.{AnswerEvent, FeedbackEvent}
@@ -24,13 +24,13 @@ class GdpDeployedSessionSpec extends FunSuite {
     val session = GdpDeployedData.session(json, id => Option.when(id == monks.workbookId)(monks.createEverything))
       .getOrElse(fail("the deployed session file was not read"))
     assertEquals(session.workbookInfo.loadedWorkbook.workbookId, monks.workbookId)
-    assertEquals(session.workbookInfo.config.activeSection.map(_.elementId), Some("finishTitle"))
+    assertEquals(session.workbookInfo.config.activeSection.map(_.elementId), Some(ElementId("finishTitle")))
     val saved = ujson.read(json)("knownUsageData").arr
     assertEquals(session.knownUsageData.size, saved.size)
     // Each history belongs to an interaction of the current workbook, in that interaction's format.
     val interactions = monks.createWorkbook.allInteractionsInThisInstance.map(element => element.elementId -> element.interactionFormat).toMap
     session.knownUsageData.foreach { (context, stored) =>
-      assertEquals(interactions.get(context.keyForSerialisation.stripSuffix("_history")), Some(stored.format), context.toString)
+      assertEquals(interactions.get(ElementId(context.keyForSerialisation.stripSuffix("_history"))), Some(stored.format), context.toString)
       val history = stored.toTyped
       val answers = history.answerEvents.map(history.stateOf)
       assert(history.events.values.forall(event => answers(history.stateOf(event))), s"$context: feedback finds its answer")

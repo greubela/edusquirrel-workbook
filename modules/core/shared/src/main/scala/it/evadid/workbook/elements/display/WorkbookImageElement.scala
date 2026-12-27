@@ -2,7 +2,7 @@ package it.evadid.workbook.elements.display
 
 import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.WorkbookDisplayElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement}
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 
@@ -10,7 +10,7 @@ sealed trait WorkbookImageElement extends WorkbookDisplayElement
 
 object WorkbookImageElement {
 
-  def apply(elementId: String, languageMapContentId: LanguageMapContentId, location: ResourceLocation): WorkbookImageElement = LanguageMapBasedWorkbookImageElement(elementId, languageMapContentId, location)
+  def apply(elementId: ElementId, languageMapContentId: LanguageMapContentId, location: ResourceLocation): WorkbookImageElement = LanguageMapBasedWorkbookImageElement(elementId, languageMapContentId, location)
 
   object LanguageMapBasedWorkbookImageElement {
     val factory: WorkbookElementFactory[LanguageMapBasedWorkbookImageElement] = new SimpleWorkbookElementFactory[LanguageMapBasedWorkbookImageElement]() {
@@ -37,7 +37,7 @@ object WorkbookImageElement {
   }
 
   case class LanguageMapBasedWorkbookImageElement(
-      override val elementId: String,
+      override val elementId: ElementId,
       languageMapContentId: LanguageMapContentId,
       location: ResourceLocation,
       description: Option[LanguageMapContentId] = None,
@@ -45,6 +45,5 @@ object WorkbookImageElement {
   ) extends WorkbookImageElement {
     override val associatedFactory: WorkbookElementFactory[LanguageMapBasedWorkbookImageElement] = LanguageMapBasedWorkbookImageElement.factory
   }
-
 
 }

@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.workbook.abstractions.annotation.*
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, FeedbackRunningBehavior, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.history.events.{FeedbackEndedEvent, FeedbackRequestedEvent}
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackSource, FeedbackState}
@@ -67,7 +67,7 @@ class FeedbackAnnotationSpec extends FunSuite {
 
   private final case class Exercise(own: List[WorkbookInteractionAnnotator[ProgrammingState, ?]]) {
     val interaction: WorkbookInteractionElement[F] = new WorkbookInteractionElement[F] {
-      override val elementId = "program"
+      override val elementId = ElementId("program")
       override val defaultValue = first
       override lazy val childrenOfThisElement = List.empty[WorkbookElement]
       override val associatedFactory = TextInteraction.factory

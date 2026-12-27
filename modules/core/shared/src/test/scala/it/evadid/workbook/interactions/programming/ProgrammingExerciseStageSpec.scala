@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.ContentDisplay
@@ -26,21 +26,21 @@ class ProgrammingExerciseStageSpec extends FunSuite {
 
   private val first = ProgrammingUnitTestGrader("first", "assert first() == 1")
   private val second = ProgrammingUnitTestGrader("second", "assert second() == 2")
-  private val exercise = ProgrammingExercise("shared", ProgrammingState.fromRaw("public class A {\n}\n", Java),
+  private val exercise = ProgrammingExercise(ElementId("shared"), ProgrammingState.fromRaw("public class A {\n}\n", Java),
     ProgrammingEditorConfig.java, ProgrammingGraders(Seq(first, second)))
-  private val stage1 = ProgrammingExerciseStage("stage-1", exercise, text("task-1"), Seq("first"))
-  private val stage2 = ProgrammingExerciseStage("stage-2", exercise, text("task-2"), Seq("first", "second"))
-  private val section = WorkbookSection("staged", WorkbookSectionMetadata(text("section")), Seq(
-    ExerciseContainer("box-1", text("box-1"), Seq(stage1)),
-    ContentDisplay("between", WorkbookContent(text("between"))),
+  private val stage1 = ProgrammingExerciseStage(ElementId("stage-1"), exercise, text("task-1"), Seq("first"))
+  private val stage2 = ProgrammingExerciseStage(ElementId("stage-2"), exercise, text("task-2"), Seq("first", "second"))
+  private val section = WorkbookSection(ElementId("staged"), WorkbookSectionMetadata(text("section")), Seq(
+    ExerciseContainer(ElementId("box-1"), text("box-1"), Seq(stage1)),
+    ContentDisplay(ElementId("between"), WorkbookContent(text("between"))),
     stage2))
-  private val workbook = Workbook("ui/staged", WorkbookMetadata(Set.empty, Set.empty, text("title"), LanguageConfig(Seq(English))),
+  private val workbook = Workbook(ElementId("ui/staged"), WorkbookMetadata(Set.empty, Set.empty, text("title"), LanguageConfig(Seq(English))),
     Seq(section))
 
   test("stages are tasks and graded parts of their own over the one shared exercise") {
-    assertEquals(section.tasks.map(_.elementId), Seq("box-1", "stage-2"))
-    assertEquals(workbook.allInteractionsInThisInstance.map(_.elementId), Seq("shared"))
-    assertEquals(workbook.partsInReadingOrder.map(_._2.element.elementId), Seq("stage-1", "stage-2"))
+    assertEquals(section.tasks.map(_.elementId), Seq(ElementId("box-1"), ElementId("stage-2")))
+    assertEquals(workbook.allInteractionsInThisInstance.map(_.elementId), Seq(ElementId("shared")))
+    assertEquals(workbook.partsInReadingOrder.map(_._2.element.elementId), Seq(ElementId("stage-1"), ElementId("stage-2")))
     assert(workbook.partsInReadingOrder.forall(_._2.interaction eq exercise))
   }
 
@@ -49,8 +49,8 @@ class ProgrammingExerciseStageSpec extends FunSuite {
     assert(always.nonEmpty)
     assertEquals(stage1.part.graders, first +: always)
     assertEquals(stage2.part.graders, Seq(first, second) ++ always)
-    intercept[IllegalArgumentException](ProgrammingExerciseStage("unknown", exercise, text("task"), Seq("third")))
-    intercept[IllegalArgumentException](ProgrammingExerciseStage("texted", exercise.copy(instructionText = Some(text("own"))),
+    intercept[IllegalArgumentException](ProgrammingExerciseStage(ElementId("unknown"), exercise, text("task"), Seq("third")))
+    intercept[IllegalArgumentException](ProgrammingExerciseStage(ElementId("texted"), exercise.copy(instructionText = Some(text("own"))),
       text("task"), Seq("first")))
   }
 
@@ -68,7 +68,7 @@ class ProgrammingExerciseStageSpec extends FunSuite {
   test("a saved workbook restores the stages around one shared exercise") {
     val restored = SerializedWorkbook.fromElement(workbook).toElement.asInstanceOf[Workbook]
     val stages = restored.partsInReadingOrder.map(_._2.element).collect { case stage: ProgrammingExerciseStage => stage }
-    assertEquals(stages.map(stage => stage.elementId -> stage.checkedTests), Seq("stage-1" -> Seq("first"), "stage-2" -> Seq("first", "second")))
+    assertEquals(stages.map(stage => stage.elementId -> stage.checkedTests), Seq(ElementId("stage-1") -> Seq("first"), ElementId("stage-2") -> Seq("first", "second")))
     assert(stages.head.exercise eq stages(1).exercise)
   }
 }

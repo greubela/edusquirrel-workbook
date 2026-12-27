@@ -9,6 +9,7 @@ import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.A
 import it.evadid.core.datastructures.geometry.Bounds
 import it.evadid.vm.blocks.{BlockElements, BlockLook, BlockRenderingConfig, BlockRole, BlockView}
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.basic.CssColors
 import it.evadid.homepage.webElements.editor.code.eva.ProgrammingStateView
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorTab
 import it.evadid.core.util.logging.Logger
@@ -42,7 +43,7 @@ final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary,
     .map((current, at) => if BeProgramStructure.exists(current, at) then at else BeFocus.Main).distinct
 
   private val rendering = language.distinct.combineWith(labels.keywords.distinct, look.signal)
-    .map((human, keywords, shown) => BlockRenderingConfig(language = human, keywords = keywords, look = shown))
+    .map((human, keywords, shown) => BlockRenderingConfig(CssColors.blockPalette, language = human, keywords = keywords, look = shown))
   private val layout: Signal[AppElementRendered[Double]] = program.signal.combineWith(view.signal, rendering, focus)
     .map((current, display, config, at) => BlockDrawing.program(current, display, config, focus = at))
   private val roles = layout.map(BlockElements.roles)

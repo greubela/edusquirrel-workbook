@@ -5,7 +5,7 @@ import it.evadid.vm.state.GdpDeployedProgram
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, InteractionFormat}
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, InteractionFormat}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingEvidence, GradingResult, WorkbookInteractionGrader}
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.vm.state.{
@@ -29,14 +29,14 @@ final case class Submission(fileName: String, session: SessionData) {
   def submitted: Instant = session.timestampStorage
 
   /** Each interaction of the workbook with its submitted answer, by element id. */
-  lazy val interactions: Map[String, InteractionReview[?]] =
+  lazy val interactions: Map[ElementId, InteractionReview[?]] =
     SubmittedInteraction.all(session, session.workbookInfo.loadedWorkbook).map(submitted =>
       submitted.interaction.elementId -> InteractionReview(submitted)).toMap
 
-  def interaction(id: String): Option[InteractionReview[?]] = interactions.get(id)
+  def interaction(id: ElementId): Option[InteractionReview[?]] = interactions.get(id)
 
   /** The answer of the interaction `id` if it is of `format`, whose state type the answer then has. */
-  def answer[F <: InteractionFormat](format: F, id: String): Option[InteractionFormat.State[F]] =
+  def answer[F <: InteractionFormat](format: F, id: ElementId): Option[InteractionFormat.State[F]] =
     interaction(id).filter(_.interaction.interactionFormat == format).map(_.answer.asInstanceOf[InteractionFormat.State[F]])
 
   /** Whether the learner worked in the version deployed for the GdP course before the update: an answer of an

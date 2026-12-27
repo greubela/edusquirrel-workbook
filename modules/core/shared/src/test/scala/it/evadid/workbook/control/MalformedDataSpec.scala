@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.util.logging.{BasicLogger, Logger}
 import it.evadid.core.util.logging.derived.SyncLogger
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior, GraderReference, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior, GraderReference, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.{BinaryPixelInteractionFormat, ChoiceInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
@@ -78,7 +78,7 @@ class MalformedDataSpec extends FunSuite {
     "a null importance" -> withEvent(replaced("updateImportance", ujson.Null)))
 
   /** A pixel exercise whose image is 2x2. */
-  private def pixels = BinaryPixelInteraction("pixels", LanguageMapContentId("spec/pixels"), BinaryPixelImage.blank(2, 2))
+  private def pixels = BinaryPixelInteraction(ElementId("pixels"), LanguageMapContentId("spec/pixels"), BinaryPixelImage.blank(2, 2))
 
   private def offline(logger: SyncLogger, interactions: WorkbookInteractionElement[? <: InteractionFormat]*): InteractionController = {
     val controller = InteractionController(State(InteractionInfo.empty(context)))
@@ -90,8 +90,8 @@ class MalformedDataSpec extends FunSuite {
 
   for (malformation, json) <- malformedTextHistories do
     test(s"a stored record with $malformation is left out and reported; the answers stay unchanged") {
-      val essay = TextInteraction("essay")
-      val note = TextInteraction("note")
+      val essay = TextInteraction(ElementId("essay"))
+      val note = TextInteraction(ElementId("note"))
       val logger = BasicLogger()
       val answers = offline(SyncLogger(BasicLogger()), essay, note)
       answers.setStateFromUserInteraction(essay, "kept", MINOR, at)
@@ -104,7 +104,7 @@ class MalformedDataSpec extends FunSuite {
     }
 
   test("a stored record of another format, a rejected answer or an event ID naming another local event is discarded") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val image = pixels
     val logger = BasicLogger()
     val answers = offline(SyncLogger(BasicLogger()), essay, image)
@@ -121,8 +121,8 @@ class MalformedDataSpec extends FunSuite {
   }
 
   test("restoring several records discards only the malformed one; unknown keys and other workbooks change nothing") {
-    val essay = TextInteraction("essay")
-    val note = TextInteraction("note")
+    val essay = TextInteraction(ElementId("essay"))
+    val note = TextInteraction(ElementId("note"))
     val logger = BasicLogger()
     val answers = offline(SyncLogger(BasicLogger()), essay, note)
     answers.setStateFromUserInteraction(essay, "kept", MINOR, at)
@@ -138,7 +138,7 @@ class MalformedDataSpec extends FunSuite {
   }
 
   test("a record without any value is discarded and reported") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val logger = BasicLogger()
     val answers = offline(SyncLogger(BasicLogger()), essay)
     val before = answers.info
@@ -152,7 +152,7 @@ class MalformedDataSpec extends FunSuite {
 
   /** An exercise whose answer is a case class that accepts any field when it is constructed. */
   private def choice = new WorkbookInteractionElement[Choice] {
-    override val elementId = "choice"
+    override val elementId = ElementId("choice")
     override val defaultValue = ChoiceState(Nil)
     override lazy val childrenOfThisElement = List.empty[WorkbookElement]
     override val associatedFactory = TextInteraction.factory
@@ -184,8 +184,8 @@ class MalformedDataSpec extends FunSuite {
   }
 
   test("a change that would add an incomplete event is ignored with one warning each; the answers stay and can be read") {
-    val essay = TextInteraction("essay")
-    val note = TextInteraction("note")
+    val essay = TextInteraction(ElementId("essay"))
+    val note = TextInteraction(ElementId("note"))
     val logger = SyncLogger(BasicLogger())
     val answers = offline(logger, essay, note)
     answers.setStateFromUserInteraction(essay, "kept", MINOR, at)
@@ -209,8 +209,8 @@ class MalformedDataSpec extends FunSuite {
     entry.copy(cache = entry.cache.copy(histories = Map.empty))
 
   test("an exercise whose history cannot be read shows its default answer and navigation with a warning; the others read theirs") {
-    val essay = TextInteraction("essay")
-    val note = TextInteraction("note")
+    val essay = TextInteraction(ElementId("essay"))
+    val note = TextInteraction(ElementId("note"))
     val logger = SyncLogger(BasicLogger())
     val store = State(InteractionInfo.empty(context))
     val answers = InteractionController(store)
@@ -313,8 +313,8 @@ class MalformedDataSpec extends FunSuite {
       "another format" -> InteractionHistoryJson.fromHistory(BinaryPixelInteractionFormat, InteractionHistory.empty(BinaryPixelInteractionFormat)
         .addEvent(AnswerChangedEvent[BinaryPixelInteractionFormat.type](BinaryPixelImage.blank(2, 2), at, MAJOR))).serialized) ++
       malformedTextHistories.map((name, history) => name -> envelope(TextInteractionFormat.name, history))
-    val broken = faults.map((name, _) => TextInteraction(s"broken-${name.replace(' ', '-')}"))
-    val readable = TextInteraction("readable")
+    val broken = faults.map((name, _) => TextInteraction(ElementId(s"broken-${name.replace(' ', '-')}")))
+    val readable = TextInteraction(ElementId("readable"))
     val store = GatedHistoryStore(context)
     val answers = connected(store.syncLogger, Seq(store.forHistory()), (broken :+ readable) *)
     store.values.set(broken.zip(faults).map((interaction, fault) => raw(interaction) -> fault._2).toMap ++ Map(
@@ -329,7 +329,7 @@ class MalformedDataSpec extends FunSuite {
   }
 
   test("a write over a stored record whose events conflict with the sent ones keeps the record and reports it") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val store = GatedHistoryStore(context)
     val answers = connected(store.syncLogger, Seq(store.forHistory()), essay)
     answers.setStateFromUserInteraction(essay, "kept", MAJOR, at)
@@ -349,7 +349,7 @@ class MalformedDataSpec extends FunSuite {
     "fails" -> (() => Future.failed(IllegalStateException("offline"))),
     "answers nothing" -> (() => Future.successful(null))) do
     test(s"a read that $name is reported; the answers stay and another destination's answers still arrive") {
-      val essay = TextInteraction("essay")
+      val essay = TextInteraction(ElementId("essay"))
       val faulty = destination()
       val healthy = GatedHistoryStore(context)
       healthy.seed(essay, textHistory("remote", later))
@@ -364,7 +364,7 @@ class MalformedDataSpec extends FunSuite {
     }
 
   test("a read that answers a missing history for a key is reported and leaves the answer unchanged") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val faulty = destination()
     val logger = SyncLogger(BasicLogger())
     val answers = connected(logger, Seq(faulty), essay)
@@ -382,7 +382,7 @@ class MalformedDataSpec extends FunSuite {
     "fails" -> (() => Future.failed(IllegalStateException("offline"))),
     "acknowledges nothing" -> (() => Future.successful(null))) do
     test(s"a write that $name is reported; the answer stays and remains unconfirmed") {
-      val essay = TextInteraction("essay")
+      val essay = TextInteraction(ElementId("essay"))
       val faulty = destination()
       val logger = SyncLogger(BasicLogger())
       val answers = connected(logger, Seq(faulty), essay)
@@ -397,7 +397,7 @@ class MalformedDataSpec extends FunSuite {
     }
 
   test("a destination that fails to flush is reported and keeps neither the others from flushing nor a synchronization from completing") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val faulty = destination()
     val healthy = destination()
     val logger = SyncLogger(BasicLogger())
@@ -436,7 +436,7 @@ class MalformedDataSpec extends FunSuite {
 
   private def graded(id: String, graders: List[WorkbookInteractionGrader[String, MessengerModel]]): WorkbookInteractionElement[Graded] =
     new WorkbookInteractionElement[Graded] {
-      override val elementId = id
+      override val elementId = ElementId(id)
       override val defaultValue = "answer"
       override lazy val childrenOfThisElement = List.empty[WorkbookElement]
       override val associatedFactory = TextInteraction.factory

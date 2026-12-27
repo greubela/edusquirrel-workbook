@@ -11,7 +11,7 @@ import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
 import it.evadid.workbook.session.user.User
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.workbook.abstractions.{WorkbookDisplayElement, WorkbookElement}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, WorkbookElement}
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.display.WorkbookSubmissionElement
@@ -47,7 +47,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
 
   import CreateMonksWorkbook.*
 
-  override val workbookId: String = "MonksWorkbook"
+  override val workbookId: ElementId = ElementId("MonksWorkbook")
 
   override def reviewScheme: Option[ReviewScheme] = Some(MonksReviewScheme.scheme)
 
@@ -69,9 +69,9 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
   private def lm(name: String): LanguageMapContentId = LanguageMapContentId(key(name))
 
   private def panel(scene: Scene): WorkbookDisplayElement =
-    ExerciseGroup("monks-panel-" + scene.id,
+    ExerciseGroup(ElementId("monks-panel-" + scene.id),
       LanguageMapBasedWorkbookImageElement(
-        "monks-image-" + scene.id,
+        ElementId("monks-image-" + scene.id),
         LanguageMapContentId(key(scene.imageKey)),
         ResourceLocation.WorkbookResources,
         Some(LanguageMapContentId(key(scene.lines.head))),
@@ -81,7 +81,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
   /** Picture followed by its caption, which says what the picture shows. The image renderer does not display the
     * description itself, so the caption is added as text below the picture. */
   private def figure(id: String, fileKey: String, captionKey: String, copyright: CopyrightInfo): List[WorkbookElement] =
-    List(LanguageMapBasedWorkbookImageElement(id, lm(fileKey), ResourceLocation.WorkbookResources,
+    List(LanguageMapBasedWorkbookImageElement(ElementId(id), lm(fileKey), ResourceLocation.WorkbookResources,
       Some(lm(captionKey)), Some(copyright)), text(captionKey))
 
   /** Explanation of the Koch curve of the given depth, followed by its static picture and caption. */
@@ -98,7 +98,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
   /** Options are `<stem>Option0..n-1` unless explicit option keys are given. */
   private def choice(id: String, expected: List[Int], optionCount: Int, multiple: Boolean = false,
       optionKeys: Option[List[String]] = None): WorkbookContentChoiceInteraction =
-    contentChoice("monks-" + id, lm(stem(id) + "Question"),
+    contentChoice(ElementId("monks-" + id), lm(stem(id) + "Question"),
       optionKeys.getOrElse(List.tabulate(optionCount)(i => s"${stem(id)}Option$i")).map(lm), multiple, Some(expected))
 
   /** Matching task with connection lines: the statements `<stem>Row<i>` on the left, the categories `recursionRole<C>` on
@@ -107,14 +107,14 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
     */
   private def matching(id: String, categories: List[String], answers: List[String]): MatchingInteraction = {
     require(answers.forall(categories.contains), s"Unknown category in $id")
-    MatchingInteraction(s"monks-$id-match", None, answers.indices.map(i => WorkbookContent(lm(s"${stem(id)}Row$i"))).toList,
+    MatchingInteraction(ElementId(s"monks-$id-match"), None, answers.indices.map(i => WorkbookContent(lm(s"${stem(id)}Row$i"))).toList,
       categories.map(c => WorkbookContent(lm("recursionRole" + c.capitalize))), Some(answers.map(categories.indexOf)))
   }
 
   /** Free-input table. A cell lists accepted spellings separated by `|`; `columns` and `rowHeader` are full
     * language-map keys. */
   private def table(id: String, columns: List[String], answers: List[List[String]], rowHeader: String): AnswerTableInteraction =
-    AnswerTableInteraction("monks-" + id, lm(stem(id) + "Caption"),
+    AnswerTableInteraction(ElementId("monks-" + id), lm(stem(id) + "Caption"),
       answers.indices.map(i => lm(s"${stem(id)}Row$i")).toList, columns.map(lm),
       answers.map(_.map(cell => EditableTableCell(expected = Some(cell.split('|').toList)))), Some(lm(rowHeader)))
 
@@ -124,14 +124,14 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
 
   /** `items` are listed in their correct order; the interaction shuffles them. */
   private def reorder(id: String, itemCount: Int): ReorderMapIdInteraction =
-    ReorderMapIdInteraction("monks-" + id, List.tabulate(itemCount)(i => lm(s"${stem(id)}Item$i")), seed = id.hashCode.toLong)
+    ReorderMapIdInteraction(ElementId("monks-" + id), List.tabulate(itemCount)(i => lm(s"${stem(id)}Item$i")), seed = id.hashCode.toLong)
 
   /** Editor task: the `lead` text followed by a Java turtle editor whose drawing is compared with the sample
     * solution. The lead is also the instruction in the editor's side panel, so both always show the same task. */
   private def editorTask(id: String, lead: String, tests: List[ProgrammingTestGrader] = Nil,
       policy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes): List[WorkbookElement] =
     List(text(lead), ProgrammingExercise.recreateTurtleShape(
-      "monks-" + id, ProgrammingStateTextBased.fromRaw(EditorCode(id), Java), editorTarget(id),
+      ElementId("monks-" + id), ProgrammingStateTextBased.fromRaw(EditorCode(id), Java), editorTarget(id),
       comparisonPolicy = policy, editorConfig = EditorConfig,
       graders = ProgrammingGraders(tests), instructionText = Some(lm(lead))))
 
@@ -159,12 +159,12 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
   override lazy val createWorkbook: Workbook = workbook(
     key("workbookTitle"),
     List(
-      section("welcomeTitle", key("welcomeTitle"), List(
+      section(ElementId("welcomeTitle"), key("welcomeTitle"), List(
         container(key("welcomeTitle"), List(text("welcomeText"))))),
-      section("monks-story", key("sec1Title"), List(
+      section(ElementId("monks-story"), key("sec1Title"), List(
         container(key("cardStoryTitle"), List(
           text("introduction"),
-          Slideshow("monks-theater", theaterScenes.map(panel)))),
+          Slideshow(ElementId("monks-theater"), theaterScenes.map(panel)))),
         container(key("cardStoryTheoryTitle"), List(
           prompt("a1"),
           reorder("a1", 8),
@@ -190,10 +190,10 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
           choice("a6", List(1, 3, 5), 6, multiple = true),
           text("functionalOutro"))))),
 
-      section("monks-tower", key("sec2Title"), List(
+      section(ElementId("monks-tower"), key("sec2Title"), List(
         container(key("sec2Title"), List(
           prompt("c0"),
-          Slideshow("monks-counting-story", countingScenes.map(panel)))),
+          Slideshow(ElementId("monks-counting-story"), countingScenes.map(panel)))),
         container(key("towerTheoryTitle"), List(
           prompt("c1"),
           // Rebuilding the tower is not part of the algorithm: the tally marks alone carry the result, so
@@ -209,14 +209,14 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
           choice("strichliste", List(1, 2, 3, 5), 8, multiple = true),
           text("sec2Outro"))))),
 
-      section("monks-editor", key("sec3Title"), List(
+      section(ElementId("monks-editor"), key("sec3Title"), List(
         container(key("sec3Ex1Title"),
           editorTask("e1", "sec3Ex1Instr1") ++ editorTask("e3", "sec3Ex1Instr2")),
         container(key("sec3Ex2Title"),
           editorTask("e4", "sec3Ex2Instr1") ++ editorTask("e5", "sec3Ex2Instr2") ++ editorTask("e6b", "sec3Ex2Instr3") ++
             List(text("sec3Ex2Instr4"))))),
 
-      section("monks-koch", key("sec4Title"), List(
+      section(ElementId("monks-koch"), key("sec4Title"), List(
         container(key("sec4Ex1Title"),
           (0 to 2).toList.flatMap(kochFigure) ++ List(
             table("k1", List("kochSegmentsColumn0", "kochSegmentsColumn1"),
@@ -224,20 +224,20 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
         container(key("sec4Ex2Title"),
           editorTask("k4", "sec4Ex2Instr1", snowflakeTests, TurtleDrawingPolicy.Coverage) ++ List(text("sec4Ex2Instr2"))))),
 
-      section("finishTitle", key("finishTitle"), List[WorkbookElement](
+      section(ElementId("finishTitle"), key("finishTitle"), List[WorkbookElement](
         container(key("closingTitle"), List(text("closingText"))),
         // Optional survey. Consent is opt-in: the checkbox starts unchecked.
         container(key("surveyTitle"), List(
           text("surveyIntro"),
-          checklist(key("surveyConsent"), "monks-survey-consent"),
-          LikertScaleInteraction("monks-survey", None, List.tabulate(11)(i => lm(s"surveyItem$i")),
+          checklist(key("surveyConsent"), ElementId("monks-survey-consent")),
+          LikertScaleInteraction(ElementId("monks-survey"), None, List.tabulate(11)(i => lm(s"surveyItem$i")),
             List.tabulate(5)(i => lm(s"surveyScale$i"))),
           // Added while the workbook was live: a separate interaction keeps the saved answers of the survey above.
-          LikertScaleInteraction("monks-survey-flowchart", None, List(lm("surveyFlowchartItem")),
+          LikertScaleInteraction(ElementId("monks-survey-flowchart"), None, List(lm("surveyFlowchartItem")),
             List.tabulate(5)(i => lm(s"surveyScale$i"))),
           text("surveyAdditional"),
-          TextInteraction("free-feedback"))),
-        container(key("submitTitle"), List(text("submitInstruction"), WorkbookSubmissionElement("monks-submission")))))
+          TextInteraction(ElementId("free-feedback")))),
+        container(key("submitTitle"), List(text("submitInstruction"), WorkbookSubmissionElement(ElementId("monks-submission"))))))
     ),
     User.AndreGreubel
   )

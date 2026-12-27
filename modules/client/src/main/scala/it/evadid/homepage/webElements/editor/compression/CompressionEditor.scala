@@ -7,7 +7,9 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
-import it.evadid.homepage.webElements.basic.{LabelSelection, ParsedDraft, Playback}
+import it.evadid.homepage.webElements.basic.{LabelSelection, Playback}
+import it.evadid.homepage.webElements.editor.commits.TextDraft
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.compression.*
 
 import scala.concurrent.duration.DurationInt
@@ -27,11 +29,11 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
     def parsed(text: String): Option[Double] =
       text.toDoubleOption.filter(v => v.isFinite && v >= min && v <= max && (!integer || v == math.floor(v)))
 
-    val draft = ParsedDraft[Double](answer.signal.map(get), v => answer.update(set(_, v)), show, parsed)
+    val draft = TextDraft.ofValue[CompressionExperiment, Double](answer, get, set, show, parsed)
 
     label(cls := "compression-control", span(text <-- fullInfo.signals.textSignal(CompressionWorkbook(key))),
-      input(typ := "number", minAttr := min.toString, maxAttr := max.toString, stepAttr := (if integer then "1" else "any"),
-        draft.binders),
+      draft.withUncommittedMark(input(typ := "number", minAttr := min.toString, maxAttr := max.toString,
+        stepAttr := (if integer then "1" else "any"), draft.binders), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted"))),
       child <-- draft.invalid.map(bad => if bad then span(cls := "compression-error", text <-- fullInfo.signals.textSignal(CompressionWorkbook("invalidNumber"))) else span()))
   }
 

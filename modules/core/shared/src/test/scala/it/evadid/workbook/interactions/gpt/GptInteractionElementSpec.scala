@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.gpt
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
@@ -51,11 +53,11 @@ class GptInteractionElementSpec extends FunSuite {
     answers.currentValue(element.scaffoldingInteractionOp.get).messengerModel.orderedMessages
 
   test("the scaffolding chat is initialised once with the task, hints and current answer") {
-    val input = TextInteraction("gpt-answer")
-    val element = GptInteractionElement("gpt", input, task, Seq(hint), Nil)
+    val input = TextInteraction(ElementId("gpt-answer"))
+    val element = GptInteractionElement(ElementId("gpt"), input, task, Seq(hint), Nil)
     val answers = answersOf(element)
     answers.setStateFromUserInteraction(input, "my answer", UpdateImportance.MAJOR, Instant.now().plusSeconds(1))
-    assertEquals(element.childrenOfThisElement.map(_.elementId), Seq("gpt_scaffoldingMessenger"))
+    assertEquals(element.childrenOfThisElement.map(_.elementId), Seq(ElementId("gpt_scaffoldingMessenger")))
     assert(element.initScaffoldingIfEmpty(answers, MessengerModel.pFallbackStudent, texts()), "the student's answer is part of the chat")
     val shown = messages(answers, element).map(_.text)
     assert(shown.contains(s"text of ${task.fullId}"), shown)
@@ -68,10 +70,10 @@ class GptInteractionElementSpec extends FunSuite {
   }
 
   test("texts that are not loaded are marked as unresolved") {
-    val element = GptInteractionElement("gpt-unresolved", TextInteraction("gpt-empty"), task, Seq(hint), Nil)
+    val element = GptInteractionElement(ElementId("gpt-unresolved"), TextInteraction(ElementId("gpt-empty")), task, Seq(hint), Nil)
     val answers = answersOf(element)
     assert(!element.initScaffoldingIfEmpty(answers, MessengerModel.pFallbackStudent, texts(loaded = false)))
     assert(messages(answers, element).exists(_.text.contains(s"[unresolved: ${task.fullId}]")))
-    assertEquals(GptInteractionElement("no-hints", TextInteraction("x"), task, Nil, Nil).scaffoldingInteractionOp, None)
+    assertEquals(GptInteractionElement(ElementId("no-hints"), TextInteraction(ElementId("x")), task, Nil, Nil).scaffoldingInteractionOp, None)
   }
 }

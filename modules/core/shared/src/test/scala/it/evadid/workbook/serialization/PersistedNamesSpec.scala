@@ -1,6 +1,6 @@
 package it.evadid.workbook.serialization
 
-import it.evadid.workbook.abstractions.InteractionFormat
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.history.events.*
@@ -30,9 +30,9 @@ class PersistedNamesSpec extends FunSuite {
       "MailSortingGrader", "MailLinkCheckGrader", "TextAnswerGrader", "FindLineGrader", "Sha256PrefixGrader", "HashCollisionGrader",
       "HashPreimageGrader", "PixelTargetGrader"))
     assertEquals(WorkbookInteractionGrader.knownCodecs.map(_.persistedType).distinct.size, WorkbookInteractionGrader.knownCodecs.size)
-    val json = writeJs[Grader](SlideshowGrader(Seq(WorkbookElementReference("slide", None)), true))
+    val json = writeJs[Grader](SlideshowGrader(Seq(WorkbookElementReference(ElementId("slide"), None)), true))
     assertEquals(json("serializedType").str, "SlideshowGrader")
-    assertEquals(read[Grader](json), SlideshowGrader(Seq(WorkbookElementReference("slide", None)), true): Grader)
+    assertEquals(read[Grader](json), SlideshowGrader(Seq(WorkbookElementReference(ElementId("slide"), None)), true): Grader)
     intercept[Exception](read[Grader](ujson.Obj("serializedType" -> "RenamedGrader", "isRequired" -> true)))
   }
 

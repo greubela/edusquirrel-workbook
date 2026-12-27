@@ -27,7 +27,7 @@ import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepId, StructurePa
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.python.PythonTurtleCalls
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, IsolatedExecution, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackSource, FeedbackState}
@@ -81,7 +81,6 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     private val execution = new ExecutionContextInformation {
       def executor: ExecutionClient = ExecutionClient(Nil)
 
-
       def futureExecutionContext: ExecutionContext = queue
 
       override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = {
@@ -91,7 +90,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       }
     }
     val interaction: WorkbookInteractionElement[F] = new WorkbookInteractionElement[F] {
-      override val elementId = "program"
+      override val elementId = ElementId("program")
       override val defaultValue = program
       override lazy val childrenOfThisElement = List.empty[WorkbookElement]
       override val associatedFactory = TextInteraction.factory

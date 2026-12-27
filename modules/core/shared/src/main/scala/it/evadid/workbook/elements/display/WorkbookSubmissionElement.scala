@@ -5,13 +5,13 @@ import it.evadid.workbook.serialization.WorkbookElementFactory.NoContentElementF
 import it.evadid.workbook.serialization.WorkbookElementFactory
 
 /** A form that hands in the open workbook's answers under an entered name and address, without an account. */
-case class WorkbookSubmissionElement(override val elementId: String) extends WorkbookDisplayElement {
+case class WorkbookSubmissionElement(override val elementId: ElementId) extends WorkbookDisplayElement {
   override val associatedFactory: WorkbookElementFactory[WorkbookSubmissionElement] = WorkbookSubmissionElement.factory
 }
 
 object WorkbookSubmissionElement {
 
   val factory: NoContentElementFactory[WorkbookSubmissionElement] = new NoContentElementFactory[WorkbookSubmissionElement] {
-    override def callConstructor(elementId: String): WorkbookSubmissionElement = WorkbookSubmissionElement(elementId)
+    override def callConstructor(elementId: ElementId): WorkbookSubmissionElement = WorkbookSubmissionElement(elementId)
   }
 }

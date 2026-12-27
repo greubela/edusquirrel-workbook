@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.download
 
+import it.evadid.workbook.abstractions.ElementId
+
 import com.raquo.laminar.api.L.{Val, Var}
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -141,11 +143,11 @@ class ProjectImportDialogSpec extends EditorDomSuite {
 
   test("the upload beside a programming exercise's preview imports into the exercise's answer, unless the exercise bans it") {
     val config = ProgrammingEditorConfig.allLibraries
-    val exercise = ProgrammingExercise("preview-upload", ProgrammingState.fromRaw("print(1)\n", Python, config.allowedDependencies.toSet),
+    val exercise = ProgrammingExercise(ElementId("preview-upload"), ProgrammingState.fromRaw("print(1)\n", Python, config.allowedDependencies.toSet),
       config, ProgrammingGraders())
-    val banned = exercise.copy(elementId = "preview-upload-banned", editorConfig = config.copy(projectUpload = false))
-    val section = WorkbookSection("ui-section", WorkbookSectionMetadata(LanguageMapContentId("ui/section")), Seq(exercise, banned))
-    val workbook = Workbook("ui/workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
+    val banned = exercise.copy(elementId = ElementId("preview-upload-banned"), editorConfig = config.copy(projectUpload = false))
+    val section = WorkbookSection(ElementId("ui-section"), WorkbookSectionMetadata(LanguageMapContentId("ui/section")), Seq(exercise, banned))
+    val workbook = Workbook(ElementId("ui/workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
       LanguageConfig(Seq(English))), Seq(section))
     // Open while the import's Future runs: the answer belongs to the open workbook.
     pageInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
