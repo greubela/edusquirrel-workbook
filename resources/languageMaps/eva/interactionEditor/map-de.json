@@ -841,8 +841,6 @@
   "Message-NameKeptApartKeyword": {"template": "_ wird in _ umbenannt, auch wo es verwendet wird, weil _ in _ ein Schlüsselwort ist."},
   "Message-NameKeptApartLibraryName": {"template": "_ wird in _ umbenannt, auch wo es verwendet wird, weil es sonst den Namen _ von _ selbst verdecken könnte."},
   "Message-CodeSmell-EmptyCode": "Es wurde kein Python-Code gefunden. Füge zunächst eine Lösung ein, bevor weitere Analysen sinnvoll sind.",
-  "Message-CodeSmell-NoStart": "Das Programm besitzt keinen Start-Block oder keine auszuführenden Anweisungen.",
-  "Message-CodeSmell-EmptyStart": "Die Start-Sequenz des Programms ist leer.",
   "Message-CodeSmell-LongLine": {"template": "Die Zeile ist länger als _ Zeichen. Kürzere Zeilen verbessern die Lesbarkeit."},
   "Message-CodeSmell-TrailingWhitespace": "Am Zeilenende stehen Leerzeichen. Diese kannst du normalerweise entfernen.",
   "Message-CodeSmell-BlankLines": {"template": "Hier stehen mehr als _ Leerzeilen hintereinander. Versuche, leere Zeilen sparsamer einzusetzen."},
@@ -853,9 +851,6 @@
   "Message-CodeSmell-RandomUse": "Zufall (random) kann Tests nicht-deterministisch machen. Falls nötig, setze einen festen Seed oder vermeide Randomness.",
   "Message-CodeSmell-UnusedImport": {"template": "„_“ wird importiert, aber nicht verwendet."},
   "Message-CodeSmell-MissingReturn": {"template": "Der Funktion „_“ fehlt ein 'return'."},
-  "Message-CodeSmell-DeepNesting": {"template": "Die Verschachtelungstiefe (_) überschreitet den empfohlenen Wert von _ Ebenen."},
-  "Message-CodeSmell-UnusedVariable": {"template": "Die Variable „_“ wird nie verwendet."},
-  "Message-CodeSmell-UnreachableCode": {"template": "_ Anweisung(en) nach einem 'return' werden nie ausgeführt."},
   "Message-FeedbackLine": {"template": "Zeile _"},
   "Message-FeedbackLines": {"template": "Zeilen _"}
 }

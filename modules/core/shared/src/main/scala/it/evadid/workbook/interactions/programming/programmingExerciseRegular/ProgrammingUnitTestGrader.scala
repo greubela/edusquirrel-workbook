@@ -9,7 +9,8 @@ import it.evadid.core.datastructures.language.LanguageTexts
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.core.util.error.SerializedException
-import it.evadid.vm.execution.unittest.{BeTestResult, ProgramTest, ProgramTestRun, ProgrammingTestRunner}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramRunRecord}
+import it.evadid.vm.execution.unittest.{BeTestResult, ProgramTest, ProgramTestRun, ProgrammingTestRunner, TestFailure}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.vm.state.ProgrammingState
@@ -93,10 +94,25 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
       case BeTestResult.Passed => drawingTest.fold(Verdict.Correct)(_.grade(result))
       case BeTestResult.Failed(_) => Verdict.Incorrect
     }
-    val invocation = result.testInvocation.filter(_ => publishInvocationArguments && !status.isCorrect && importance != GradingImportance.HIDDEN_TEST)
-    val info = Option.when(result.programObservation.nonEmpty || invocation.nonEmpty)(
-      AdditionalProgrammingTestInfo(LanguageMap.empty[HumanLanguage], result.programObservation, invocation))
+    val published = importance != GradingImportance.HIDDEN_TEST
+    val invocation = result.testInvocation.filter(_ => publishInvocationArguments && !status.isCorrect && published)
+    val comparison = result.comparison.filter(_ => published)
+    val failure = Option.when(published)(programFailure(result)).flatten
+    val info = Option.when(result.programObservation.nonEmpty || invocation.nonEmpty || comparison.nonEmpty || failure.nonEmpty)(
+      AdditionalProgrammingTestInfo(LanguageMap.empty[HumanLanguage], result.programObservation, invocation, comparison, failure))
     Assessment(status, None, info)
+  }
+
+  /** The error the program of `result` stopped with, as its run recorded it (with the frames of the learner's code),
+    * else as the outcome states it.
+    */
+  private def programFailure(result: ProgrammingTestRunner.Result): Option[String] = result.result match {
+    case BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Failed(message))) =>
+      Some(result.run.collect { case ProgramRunRecord.Console(_, ExecutionOutcome.Failed(recorded), _, _) => recorded }.getOrElse(message))
+    case BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.LimitExceeded)) => Some("Execution limit exceeded")
+    case BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(reason))) => Some(reason)
+    case BeTestResult.Failed(TestFailure.Program(other)) => Some(other.toString)
+    case _ => None
   }
 
   def gradeState(state: ProgrammingState, executor: ExecutionClient, texts: ObservableValue[LanguageTexts]):
@@ -111,7 +127,8 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
       texts.currentValueOrWaitForUpdate.map(_.translations(id).fold(result) { description =>
         val info = AdditionalProgrammingTestInfo.fromPublicDescription(description).map { described =>
           described.copy(programObservation = result.data.flatMap(_.programObservation),
-            testInvocation = result.data.flatMap(_.testInvocation))
+            testInvocation = result.data.flatMap(_.testInvocation), comparison = result.data.flatMap(_.comparison),
+            programFailure = result.data.flatMap(_.programFailure))
         }.orElse(result.data)
         result.copy(data = info)
       }).recover { case NonFatal(_) => result }

@@ -55,7 +55,8 @@ case class HomepageInfo(
     userInfo.toList.flatMap(curUserInfo => curUserInfo.config.syncDestinations.map(_.forContext(toContext, dest => resolveSyncDefinition(dest, fullInfo))))
   }
 
-  private def resolveSyncDefinition(dest: SyncDestinationDefinition, fullInfo: FullInfo): SyncDestinationHistoryHandler = dest.match {
+  /** The handler that stores the answers in `dest`, with this user's credentials. */
+  def resolveSyncDefinition(dest: SyncDestinationDefinition, fullInfo: FullInfo): SyncDestinationHistoryHandler = dest.match {
     case db: SyncDestinationBasedOnHistoryDatabase =>
       val backend = fullInfo.defaults.backendExecutorWithCredentials(userInfo.flatMap(_.credentials.signedBackendToken))
       val database = userInfo.flatMap(_.credentials.databaseConfig).getOrElse(db.databaseConfig)

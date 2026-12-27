@@ -841,8 +841,6 @@
   "Message-NameKeptApartKeyword": {"template": "_ omdøbes til _, også hvor det bruges, fordi _ er et nøgleord i _."},
   "Message-NameKeptApartLibraryName": {"template": "_ omdøbes til _, også hvor det bruges, fordi det ellers kunne skjule navnet _ fra _ selv."},
   "Message-CodeSmell-EmptyCode": "Der blev ikke fundet nogen Python-kode. Indsæt først en løsning, før yderligere analyse giver mening.",
-  "Message-CodeSmell-NoStart": "Programmet har ingen startblok eller ingen sætninger, der kan udføres.",
-  "Message-CodeSmell-EmptyStart": "Programmets startsekvens er tom.",
   "Message-CodeSmell-LongLine": {"template": "Linjen er længere end _ tegn. Kortere linjer gør koden lettere at læse."},
   "Message-CodeSmell-TrailingWhitespace": "Linjen slutter med mellemrum. Dem kan du normalt fjerne.",
   "Message-CodeSmell-BlankLines": {"template": "Her er der mere end _ tomme linjer i træk. Prøv at bruge tomme linjer mere sparsomt."},
@@ -853,9 +851,6 @@
   "Message-CodeSmell-RandomUse": "Tilfældighed (random) kan gøre tests ikke-deterministiske. Brug om nødvendigt et fast seed, eller undgå tilfældighed.",
   "Message-CodeSmell-UnusedImport": {"template": "„_“ importeres, men bruges ikke."},
   "Message-CodeSmell-MissingReturn": {"template": "Funktionen „_“ mangler et 'return'."},
-  "Message-CodeSmell-DeepNesting": {"template": "Indlejringsdybden (_) overstiger den anbefalede grænse på _ niveauer."},
-  "Message-CodeSmell-UnusedVariable": {"template": "Variablen „_“ bruges aldrig."},
-  "Message-CodeSmell-UnreachableCode": {"template": "_ sætning(er) efter et 'return' udføres aldrig."},
   "Message-FeedbackLine": {"template": "linje _"},
   "Message-FeedbackLines": {"template": "linjer _"}
 }

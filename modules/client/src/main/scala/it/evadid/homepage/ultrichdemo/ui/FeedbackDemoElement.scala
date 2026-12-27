@@ -1,255 +1,81 @@
 package it.evadid.homepage.ultrichdemo.ui
 
-import it.evadid.vm.diagnostics.Severity
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.codeMirrorConfigVar
-import it.evadid.workbook.abstractions.InteractionEditorLabel
-
-import it.evadid.homepage.control.model.FullInfo
-
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection, LanguageTexts}
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
+import it.evadid.core.datastructures.language.LanguageTexts
+import it.evadid.core.datastructures.state.State
+import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.basic.IdleTask
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.commits.TextDraft
-import it.evadid.workbook.interactions.programming.feedbackdemo.{BlockFeedbackTestResultFormatter, RuntimeErrors}
-import it.evadid.workbook.interactions.programming.feedbackdemo.ai.CommandLlmClient
-import it.evadid.workbook.interactions.programming.feedbackdemo.config.BlockFeedbackExerciseRegistry
-import it.evadid.workbook.interactions.programming.feedbackdemo.model.{FeedbackTestDisplay, BlockFeedbackResult}
-import it.evadid.workbook.interactions.programming.feedbackdemo.service.BlockFeedbackService
-import it.evadid.workbook.interactions.programming.feedbackdemo.model.FeedbackStatus
-import it.evadid.vm.code.others.BeStartProgram
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.codeMirrorConfigVar
+import it.evadid.vm.state.ProgrammingState
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
+import it.evadid.workbook.abstractions.grading.{GradingImportance, Verdict}
+import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint}
+import it.evadid.workbook.control.InteractionController
+import it.evadid.workbook.control.InteractionSignals.*
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.interactions.programming.feedbackdemo.{BlockFeedbackTestResultFormatter, DemoTutorScaffolder, FeedbackDemoExercises, RuntimeErrors}
+import it.evadid.workbook.interactions.programming.feedbackdemo.model.{PythonRuntimeOutcome, PythonTestResult}
+import it.evadid.workbook.interactions.programming.feedbackdemo.rules.{PythonStaticRules, RuleFindings}
+import it.evadid.workbook.model.{InteractionInfo, InteractionScope}
+import it.evadid.workbook.sync.{SyncConnection, SyncInformation, UpdateImportance, UsageContext}
+import it.evadid.workbook.sync.destination.SyncDestinationDefinition
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
+import scala.concurrent.Future
 import scala.scalajs.js
-import scala.scalajs.js.JSON
 import scala.scalajs.js.timers.{SetIntervalHandle, clearInterval, setInterval}
 import scala.util.{Failure, Success}
 import scala.util.control.NonFatal
 import scala.util.matching.Regex
 
+/** The feedback demo's page: its exercises ([[FeedbackDemoExercises]]) are programming exercises whose answers live in
+  * an [[InteractionController]] of the page's own, kept in the browser's IndexedDB. "Run feedback" grades the visible
+  * tests, the hidden ones once those pass, and asks the demo tutor for a hint ([[DemoTutorScaffolder]]); the cards show
+  * what the history records for the current answer. The static rules' findings are marked in the editor as the code
+  * changes, with a runtime error the tests recorded.
+  */
 object FeedbackDemoElement:
 
-  private def demoLlmClient(fullInfo: FullInfo) = {
-    val context = fullInfo.workbookContextInformation
-    CommandLlmClient(fullInfo.backendExecutor, context.llmConfiguration, context.user)
-  }
+  private type DemoHint = Hint[AdditionalInfoLlmScaffolding]
 
-  private val defaultLanguage: HumanLanguage = AppLanguage.English
+  /** Where the demo's answers are kept: the browser, under a context of their own. */
+  private val context = UsageContext("edusquirrel", "feedbackDemo", "[demo]")
 
-  /** The editor's mark of the first runtime error the feedback reports, in the code it ran. */
-  private[ultrichdemo] def diagnosticsFor(feedback: BlockFeedbackResult): Seq[CodeMirrorEditor.Diagnostic] =
-    if feedback.allTestsPassed then Nil
-    else runtimeMarks(feedback.debug.flatMap(_.rawRuntimeError).iterator ++
-      feedback.tests.iterator.filterNot(_.passed).map(_.actual), feedback.rawPython)
+  /** The page's answers, bound to the demo's exercises and read back from the browser. */
+  private def answers(fullInfo: FullInfo): InteractionController =
+    val controller = new InteractionController(State(InteractionInfo.empty(context)), fullInfo.afterCurrentTask, IdleTask(_))
+    val local = SyncInformation(SyncDestinationDefinition.defaultBrowserHistory)
+      .forContext(context, fullInfo.homepageInfoNow().resolveSyncDefinition(_, fullInfo))
+    controller.bind(InteractionScope(context, FeedbackDemoExercises.all,
+      SyncConnection(Seq(local), fullInfo.workbookContextInformation, fullInfo.loggerSystemInfo.syncControlLogger)))
+    controller.sync.fetchAll().failed.foreach(error => controller.logger.logExceptionWarn("Feedback demo answers unavailable", error))
+    controller
 
-  /** The editor's mark of the first of `messages` that is a traceback naming a line of `code` ([[RuntimeErrors]]). */
-  private def runtimeMarks(messages: Iterator[String], code: String): Seq[CodeMirrorEditor.Diagnostic] =
-    messages.flatMap(RuntimeErrors.of(_, code)).flatMap(found => CodeMirrorEditor.mark(found, code, found.text)).take(1).toSeq
+  /** What the cards show of an answer: its code, its tests as the tutor reads them, its hint and its rule findings. */
+  private final case class AnswerView(code: String, tests: PythonRuntimeOutcome, hint: FeedbackState[DemoHint],
+      marks: Seq[CodeMirrorEditor.Diagnostic])
 
-  private[ultrichdemo] def restoredDiagnostics(feedback: js.Dynamic): Seq[CodeMirrorEditor.Diagnostic] =
-    if feedback == null || js.typeOf(feedback) != "object" ||
-      js.typeOf(feedback.rawPython) != "string" || js.typeOf(feedback.allTestsPassed) != "boolean" ||
-      feedback.allTestsPassed.asInstanceOf[Boolean] || !js.Array.isArray(feedback.editorDiagnostics) then Nil
-    else
-      val lineCount = feedback.rawPython.asInstanceOf[String].count(_ == '\n') + 1
-      feedback.editorDiagnostics.asInstanceOf[js.Array[js.Dynamic]].iterator.flatMap { value =>
-        if value == null || js.typeOf(value) != "object" ||
-          js.typeOf(value.line) != "number" || js.typeOf(value.message) != "string" then None
-        else
-          val line = value.line.asInstanceOf[Double]
-          val message = value.message.asInstanceOf[String]
-          if line >= 1 && line <= lineCount && line == math.floor(line) && message.trim.nonEmpty then
-            Some(CodeMirrorEditor.Diagnostic(line = line.toInt, message = message, severity = Severity.Error))
-          else None
-      }.take(1).toSeq
+  private def view(controller: InteractionController, exercise: ProgrammingExercise, texts: LanguageTexts): AnswerView =
+    val history = controller.currentHistory(exercise)
+    val state = controller.answerSignal(exercise).now()
+    val code = DemoTutorScaffolder.pythonSource(state)
+    val tests = DemoTutorScaffolder.outcome(state, controller.feedback(exercise).evidenceFor(state)().gradings,
+      DemoTutorScaffolder.unitTests(exercise.graders.availableGraders), texts)
+    val rules = RuleFindings.perRule(PythonStaticRules.runAll(code)).flatMap(found =>
+      found.flatMap(place => CodeMirrorEditor.mark(place, code, RuleFindings.describe(found, texts.message))))
+    val runtime = tests.runtimeError.flatMap(RuntimeErrors.of(_, code)).flatMap(found => CodeMirrorEditor.mark(found, code, found.text))
+    AnswerView(code, tests, history.hintForState(state), rules ++ runtime)
 
-  private[ultrichdemo] def canRestoreFeedback(state: js.Dynamic): Boolean =
-    if js.isUndefined(state) || state == null then return false
-    val feedback = state.feedback
-    if js.typeOf(state.feedbackVersion) != "number" || state.feedbackVersion.asInstanceOf[Int] != 2 ||
-      js.isUndefined(feedback) || feedback == null then false
-    else
-      val fields = Seq(state.exerciseId, state.language, state.code,
-        feedback.exerciseId, feedback.language, feedback.rawPython)
-      fields.forall(value => js.typeOf(value) == "string") &&
-        state.exerciseId.asInstanceOf[String] == feedback.exerciseId.asInstanceOf[String] &&
-        state.language.asInstanceOf[String] == feedback.language.asInstanceOf[String] &&
-        state.code.asInstanceOf[String].replace("\r\n", "\n") ==
-          feedback.rawPython.asInstanceOf[String].replace("\r\n", "\n")
-
-  private def genericSampleFromStatement(exerciseId: String): String =
-    val statement =
-      BlockFeedbackExerciseRegistry
-        .getExercise(exerciseId)
-        .flatMap(_.statementTranslations.get(AppLanguage.English))
-        .getOrElse("")
-
-    // Try to extract a signature like `foo(x, y)` from the statement.
-    val Sig = "`([a-zA-Z_]\\w*)\\(([^`]*)\\)`".r
-    statement match
-      case Sig(fn, params) =>
-        s"""def $fn($params):
-           |    # Example starter (intentionally incomplete to see feedback)
-           |    pass
-           |""".stripMargin
-      case _ =>
-        """# Select an exercise above.
-          |# If you see this, the demo couldn't infer a function signature.
-          |""".stripMargin
-
-  private def sampleCodeFor(exerciseId: String): String =
-    exerciseId match
-      case BlockFeedbackExerciseRegistry.addTwoNumbersExerciseId =>
-        """def add(a, b):
-          |    # Intentionally wrong example to see feedback:
-          |    return a - b
-          |""".stripMargin
-      case BlockFeedbackExerciseRegistry.maxInListExerciseId =>
-        """def max_in_list(xs):
-          |    # Intentionally wrong example to see feedback:
-          |    m = xs[0]
-          |    for x in xs:
-          |        if x < m:
-          |            m = x
-          |    return m
-          |""".stripMargin
-      case BlockFeedbackExerciseRegistry.balancedBracketsExerciseId =>
-        """def balanced_brackets(s):
-          |    # Intentionally wrong example to see feedback:
-          |    # This only counts parentheses and ignores order/types.
-          |    return s.count("(") == s.count(")")
-          |""".stripMargin
-      case BlockFeedbackExerciseRegistry.twoSumIndicesExerciseId =>
-        """def two_sum_indices(nums, target):
-          |    # Intentionally wrong example to see feedback:
-          |    # This returns values instead of indices (and can reuse the same element).
-          |    for a in nums:
-          |        for b in nums:
-          |            if a + b == target:
-          |                return (a, b)
-          |    return (-1, -1)
-          |""".stripMargin
-
-      case BlockFeedbackExerciseRegistry.palindromeExerciseId =>
-        """def is_palindrome(s):
-          |    # Intentionally incomplete: ignores case and non-alphanumeric characters.
-          |    return s == s[::-1]
-          |""".stripMargin
-
-      case BlockFeedbackExerciseRegistry.gcdExerciseId =>
-        """def gcd(a, b):
-          |    # Intentionally wrong: this does not compute the gcd.
-          |    return a - b
-          |""".stripMargin
-
-      case BlockFeedbackExerciseRegistry.countVowelsExerciseId =>
-        """def count_vowels(s):
-          |    # Intentionally wrong: counts only some vowels and ignores uppercase.
-          |    c = 0
-          |    for ch in s:
-          |        if ch in "ae":
-          |            c += 1
-          |    return c
-          |""".stripMargin
-
-      case BlockFeedbackExerciseRegistry.runLengthEncodeExerciseId =>
-        """def rle_encode(s):
-          |    # Intentionally wrong: just returns the input.
-          |    return s
-          |""".stripMargin
-
-      case BlockFeedbackExerciseRegistry.mergeSortedExerciseId =>
-        """def merge_sorted(a, b):
-          |    # Intentionally wrong: concatenates instead of merging.
-          |    return a + b
-          |""".stripMargin
-
-      case BlockFeedbackExerciseRegistry.uniquePreserveOrderExerciseId =>
-        """def unique(xs):
-          |    # Intentionally wrong: set() destroys order.
-          |    return list(set(xs))
-          |""".stripMargin
-
-      case BlockFeedbackExerciseRegistry.romanToIntExerciseId =>
-        """def roman_to_int(s):
-          |    # Intentionally wrong: ignores subtractive notation (e.g. IV, IX).
-          |    values = {'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000}
-          |    total = 0
-          |    for ch in s:
-          |        total += values.get(ch, 0)
-          |    return total
-          |""".stripMargin
-
-      case BlockFeedbackExerciseRegistry.intToRomanExerciseId =>
-        """def int_to_roman(n):
-          |    # Intentionally wrong: returns a decimal string.
-          |    return str(n)
-          |""".stripMargin
-
-      case BlockFeedbackExerciseRegistry.normalizeWhitespaceExerciseId =>
-        """def normalize_whitespace(s):
-          |    # Intentionally incomplete: only strips outer whitespace.
-          |    return s.strip()
-          |""".stripMargin
-
-      case BlockFeedbackExerciseRegistry.rotateListExerciseId =>
-        """def rotate_list(xs, k):
-          |    # Intentionally wrong: returns the list unchanged.
-          |    return xs
-          |""".stripMargin
-
-      case BlockFeedbackExerciseRegistry.fizzBuzzScriptExerciseId =>
-        """# Intentionally wrong: prints instead of collecting in a list,
-          |# and the "FizzBuzz" case is missing entirely.
-          |for n in range(1, 21):
-          |    if n % 3 == 0:
-          |        print("Fizz")
-          |    elif n % 5 == 0:
-          |        print("Buzz")
-          |    else:
-          |        print(n)
-          |""".stripMargin
-
-      case BlockFeedbackExerciseRegistry.evenSquaresScriptExerciseId =>
-        """# Intentionally wrong: squares ALL numbers instead of only the even ones.
-          |zahlen = list(range(1, 11))
-          |ergebnisse = []
-          |for n in zahlen:
-          |    ergebnisse.append(n ** 2)
-          |""".stripMargin
-
-      case BlockFeedbackExerciseRegistry.fibonacciScriptExerciseId =>
-        """# Intentionally wrong: adds the loop index i instead of the previous
-          |# two Fibonacci numbers.
-          |fibonacci = [1, 1]
-          |for i in range(2, 10):
-          |    fibonacci.append(fibonacci[-1] + i)
-          |""".stripMargin
-
-      case BlockFeedbackExerciseRegistry.primesScriptExerciseId =>
-        """# Intentionally wrong: includes 1 because range(2, 1) is empty,
-          |# so is_composite stays False and 1 passes the check.
-          |primzahlen = []
-          |for n in range(1, 51):
-          |    is_composite = False
-          |    for i in range(2, n):
-          |        if n % i == 0:
-          |            is_composite = True
-          |    if not is_composite:
-          |        primzahlen.append(n)
-          |""".stripMargin
-
-      case BlockFeedbackExerciseRegistry.wordCountScriptExerciseId =>
-        """# Intentionally wrong: always sets count to 1 instead of incrementing,
-          |# so repeated words are not counted correctly.
-          |text = "die Katze saß auf der Matte die Katze saß"
-          |wortanzahl = {}
-          |for wort in text.split():
-          |    wortanzahl[wort] = 1
-          |""".stripMargin
-
-      case _ => genericSampleFromStatement(exerciseId)
+  /** The hint's text in `language`, else in the language it was written in. */
+  private def hintText(hint: DemoHint, language: HumanLanguage): String =
+    hint.text.contentIn(language).orElse(AppLanguage.humanLanguages.iterator.flatMap(hint.text.contentIn).nextOption())
+      .map(_.asString).getOrElse("")
 
   private val pythonKeywords: Set[String] = Set(
     "False", "None", "True", "and", "as", "assert", "async", "await",
@@ -301,30 +127,45 @@ object FeedbackDemoElement:
       if result.isEmpty then Seq(span(text)) else result
 
   def element(fullInfo: FullInfo): HtmlElement =
-    val exercises = BlockFeedbackExerciseRegistry.listExercises
-    val defaultExerciseId = exercises.headOption.map(_.id).getOrElse("")
-
-    val selectedExerciseIdVar = Var(defaultExerciseId)
-    val pythonCodeVar = Var(sampleCodeFor(defaultExerciseId))
-    val selectedLanguageVar = Var(defaultLanguage)
+    val exercises = FeedbackDemoExercises.all
+    val controller = answers(fullInfo)
+    val languageSignal: Signal[HumanLanguage] = fullInfo.signals.languageSelection.map(_.human)
+    val selectedExerciseVar = Var(exercises.head)
+    val pythonCodeVar = Var(DemoTutorScaffolder.pythonSource(controller.answerSignal(exercises.head).now()))
     val showDebugVar = Var(false)
     val showEventLogVar = Var(true)
     val showTestsVar = Var(true)
     val showFeedbackVar = Var(true)
     val showEditorVar = Var(true)
-    val editorDiagnostics = Var(Seq.empty[CodeMirrorEditor.Diagnostic])
+    val isRunningVar = Var(false)
+    val eventLogVar = Var(Vector.empty[String])
+
+    /** The selected exercise's answer as the cards show it, following its history and the page's language. */
+    val answerView: Signal[AnswerView] = selectedExerciseVar.signal.flatMapSwitch(exercise =>
+      controller.historySignal(exercise).combineWith(fullInfo.signals.texts).map((_, texts) => view(controller, exercise, texts)))
+    val editorDiagnostics = answerView.map(_.marks)
+    val hintState: Signal[FeedbackState[DemoHint]] = answerView.map(_.hint)
+    val shownHint: Signal[Option[DemoHint]] = hintState.map {
+      case FeedbackState.Ended(FeedbackOutcome.Completed(hint), _) => Some(hint)
+      case _ => None
+    }
+    val hintError: Signal[Option[String]] = hintState.map {
+      case FeedbackState.Ended(FeedbackOutcome.Failed(failure, _), _) => Some(failure.detail)
+      case _ => None
+    }
+
     lazy val pythonEditor: CodeMirrorEditor = CodeMirrorEditor(
       CodeMirrorEditor.Content.Edited(TextDraft.into(pythonCodeVar), fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading")),
         fullInfo.homepage.structureEditorConfig.codeMirrorConfigVar),
       Python,
-      diagnostics = editorDiagnostics.signal
+      diagnostics = editorDiagnostics
     )
 
     def tx(lang: HumanLanguage, en: String, de: String): String =
       if lang == AppLanguage.German then de else en
 
     def tSig(en: String, de: String): Signal[String] =
-      selectedLanguageVar.signal.map(lang => tx(lang, en, de))
+      languageSignal.map(lang => tx(lang, en, de))
 
     def toggleL(labelSig: Signal[String], flag: Var[Boolean]): HtmlElement =
       label(
@@ -332,19 +173,6 @@ object FeedbackDemoElement:
         input(typ := "checkbox", checked <-- flag.signal, onInput.mapToChecked --> flag.set),
         span(child.text <-- labelSig)
       )
-
-    val isRunningVar = Var(false)
-    val errorVar = Var(Option.empty[String])
-    val feedbackVar = Var(Option.empty[BlockFeedbackResult])
-    val eventLogVar = Var(Vector.empty[String])
-    val submissions = new FeedbackSubmissionTracker
-    val feedbackContext = Var(Option.empty[(String, String)])
-
-    def setEditorDiagnostics(diagnostics: Seq[CodeMirrorEditor.Diagnostic]): Unit =
-      editorDiagnostics.set(diagnostics)
-
-    def currentContext: (String, String) =
-      selectedExerciseIdVar.now() -> selectedLanguageVar.now().toString
 
     val typedTextVar = Var("")
     val typingDoneVar = Var(true)
@@ -355,17 +183,6 @@ object FeedbackDemoElement:
       typingHandle.set(None)
       typedTextVar.set("")
       typingDoneVar.set(true)
-
-    def clearFeedback(): Unit =
-      feedbackContext.set(None)
-      setEditorDiagnostics(Nil)
-      feedbackVar.set(None)
-      errorVar.set(None)
-      stopTyping()
-
-    def invalidateFeedback(): Unit =
-      submissions.invalidate()
-      clearFeedback()
 
     def startTyping(fullText: String): Unit =
       stopTyping()
@@ -387,128 +204,10 @@ object FeedbackDemoElement:
       val line = s"[$nowLabel] $message"
       eventLogVar.update(lines => (lines :+ line).takeRight(80))
 
-    // Session persistence (sessionStorage)
-    val SS_KEY = "fdSession"
-
-    def saveSession(): Unit =
-      val currentFeedback = feedbackVar.now().filter { fb =>
-        feedbackContext.now().contains(currentContext) &&
-          fb.rawPython.replace("\r\n", "\n") == pythonCodeVar.now().replace("\r\n", "\n")
-      }
-      val fbJson: js.Any = currentFeedback match
-        case None => null.asInstanceOf[js.Any]
-        case Some(fb) =>
-          js.Dynamic.literal(
-            exerciseId = currentContext._1,
-            language = currentContext._2,
-            summary = fb.summary,
-            displayHints = js.Array(fb.displayHints *),
-            displayTests = js.Array(fb.displayTests.map { t =>
-              val ea: js.Any = t.expectedActual.fold(null.asInstanceOf[js.Any]) { ea =>
-                js.Dynamic.literal(
-                  expectedLabel = ea.expectedLabel,
-                  expected = ea.expected,
-                  actualLabel = ea.actualLabel,
-                  actual = ea.actual
-                )
-              }
-              js.Dynamic.literal(name = t.name, passed = t.passed, message = t.message, ea = ea)
-            } *),
-            allTestsPassed = fb.allTestsPassed,
-            rawPython = fb.rawPython,
-            status = fb.status.toString,
-            normalizedScore = fb.normalizedScore,
-            editorDiagnostics = js.Array(editorDiagnostics.now().map { diagnostic =>
-              js.Dynamic.literal(line = diagnostic.line, message = diagnostic.message)
-            } *)
-          )
-      val state = JSON.stringify(js.Dynamic.literal(
-        feedbackVersion = 2,
-        exerciseId = selectedExerciseIdVar.now(),
-        language = selectedLanguageVar.now().toString,
-        code = pythonCodeVar.now(),
-        eventLog = js.Array(eventLogVar.now() *),
-        showFeedback = showFeedbackVar.now(),
-        showTests = showTestsVar.now(),
-        showEventLog = showEventLogVar.now(),
-        showDebug = showDebugVar.now(),
-        error = errorVar.now().orNull,
-        feedback = fbJson
-      ))
-      dom.window.sessionStorage.setItem(SS_KEY, state)
-
-    val onPageHide: js.Function1[dom.Event, Unit] = _ =>
-      stopTyping()
-      saveSession()
-
-    def loadSession(): Unit =
-      val raw = dom.window.sessionStorage.getItem(SS_KEY)
-      if raw != null then
-        try
-          val s = JSON.parse(raw).asInstanceOf[js.Dynamic]
-          val exId = s.exerciseId.asInstanceOf[String]
-          if exId != null && exId.nonEmpty then selectedExerciseIdVar.set(exId)
-          val savedCode = s.code.asInstanceOf[String]
-          if savedCode != null then pythonCodeVar.set(savedCode)
-          val lang = s.language.asInstanceOf[String]
-          if lang == "German" then selectedLanguageVar.set(AppLanguage.German)
-          val boolOr = (field: js.Dynamic, default: Boolean) =>
-            if js.isUndefined(field) then default else field.asInstanceOf[Boolean]
-          showFeedbackVar.set(boolOr(s.showFeedback, showFeedbackVar.now()))
-          showTestsVar.set(boolOr(s.showTests, showTestsVar.now()))
-          showEventLogVar.set(boolOr(s.showEventLog, showEventLogVar.now()))
-          showDebugVar.set(boolOr(s.showDebug, showDebugVar.now()))
-          val logArr = s.eventLog.asInstanceOf[js.Array[String]]
-          if !js.isUndefined(logArr.asInstanceOf[js.Any]) && logArr != null then
-            eventLogVar.set(logArr.toSeq.toVector)
-          val fbRaw = s.feedback
-          if canRestoreFeedback(s) then
-            val fbD = fbRaw.asInstanceOf[js.Dynamic]
-            val displayHints = fbD.displayHints.asInstanceOf[js.Array[String]].toSeq
-            val displayTests = fbD.displayTests.asInstanceOf[js.Array[js.Dynamic]].toSeq.map { td =>
-              val eaRaw = td.ea
-              val ea: Option[BlockFeedbackTestResultFormatter.ExpectedActual] =
-                if js.isUndefined(eaRaw) || eaRaw == null then None
-                else
-                  val eaD = eaRaw.asInstanceOf[js.Dynamic]
-                  Some(BlockFeedbackTestResultFormatter.ExpectedActual(
-                    expectedLabel = eaD.expectedLabel.asInstanceOf[String],
-                    expected = eaD.expected.asInstanceOf[String],
-                    actualLabel = eaD.actualLabel.asInstanceOf[String],
-                    actual = eaD.actual.asInstanceOf[String]
-                  ))
-              FeedbackTestDisplay(
-                name = td.name.asInstanceOf[String],
-                passed = td.passed.asInstanceOf[Boolean],
-                message = td.message.asInstanceOf[String],
-                expectedActual = ea
-              )
-            }
-            val statusStr = fbD.status.asInstanceOf[String]
-            val status = FeedbackStatus.values.find(_.toString == statusStr).getOrElse(FeedbackStatus.FINISHED)
-            feedbackContext.set(Some(currentContext))
-            setEditorDiagnostics(restoredDiagnostics(fbD))
-            feedbackVar.set(Some(BlockFeedbackResult(
-              summary = fbD.summary.asInstanceOf[String],
-              tests = Seq.empty,
-              generalHints = Seq.empty,
-              displayHints = displayHints,
-              displayTests = displayTests,
-              allTestsPassed = fbD.allTestsPassed.asInstanceOf[Boolean],
-              rawPython = fbD.rawPython.asInstanceOf[String],
-              status = status,
-              normalizedScore = fbD.normalizedScore.asInstanceOf[Double]
-            )))
-            typingDoneVar.set(true)
-        catch case NonFatal(_) => () // corrupt session, ignore
-
-    loadSession()
-
-    def statementFor(exerciseId: String, lang: HumanLanguage): String =
-      exercises
-        .find(_.id == exerciseId)
-        .flatMap(_.statementTranslations.get(lang))
-        .getOrElse("")
+    /** Records the editor's code as the exercise's answer, where it differs. */
+    def commitCode(exercise: ProgrammingExercise, code: String): Unit =
+      if DemoTutorScaffolder.pythonSource(controller.answerSignal(exercise).now()) != code then
+        controller.setStateFromUserInteraction(exercise, ProgrammingState.fromRaw(code, Python), UpdateImportance.MAJOR)
 
     def renderInlineCode(text: String): Seq[Node] =
       val safe = Option(text).getOrElse("")
@@ -518,85 +217,43 @@ object FeedbackDemoElement:
         else span(part)
       }
 
-    def feedbackGlowClass(feedback: Option[BlockFeedbackResult], error: Option[String]): String =
+    def feedbackGlowClass(view: AnswerView, hint: Option[DemoHint], error: Option[String]): String =
       val base = "fd-card fd-feedback-card"
       if error.exists(_.trim.nonEmpty) then s"$base fd-feedback-card--active fd-feedback-card--bad"
+      else if hint.isEmpty then base
       else
-        feedback match
-          case Some(fb) =>
-            val hasTests = fb.displayTests.nonEmpty
-            val allPassed = hasTests && fb.allTestsPassed
-            val anyFailed = fb.displayTests.exists(!_.passed)
-            val tone =
-              if allPassed then "fd-feedback-card--good"
-              else if anyFailed then "fd-feedback-card--bad"
-              else "fd-feedback-card--warn"
-            s"$base fd-feedback-card--active $tone"
-          case None => base
+        val tests = view.tests.tests
+        val tone =
+          if tests.nonEmpty && tests.forall(_.passed) && view.tests.runtimeError.isEmpty then "fd-feedback-card--good"
+          else if tests.exists(!_.passed) then "fd-feedback-card--bad"
+          else "fd-feedback-card--warn"
+        s"$base fd-feedback-card--active $tone"
 
+    /** Grades the visible tests, the hidden ones once those pass, and asks the tutor for a hint on the answer. */
     def runFeedback(): Unit =
-      val submission = submissions.begin() match
-        case Some(value) => value
-        case None => return
-      val context = currentContext
-      clearFeedback()
+      val exercise = selectedExerciseVar.now()
+      commitCode(exercise, pythonCodeVar.now())
+      val control = controller.feedback(exercise)
+      val tests = DemoTutorScaffolder.unitTests(exercise.graders.availableGraders)
+      val (hidden, visible) = tests.partition(_.importance == GradingImportance.HIDDEN_TEST)
       isRunningVar.set(true)
+      stopTyping()
       logEvent("Run feedback started")
-
-      val req =
-        BlockFeedbackService
-          .requestForExerciseId(
-            exerciseId = selectedExerciseIdVar.now(),
-            studentProgram = BeStartProgram(),
-            submissionNr = 1,
-            humanLanguage = selectedLanguageVar.now()
-          )
-          .copy(pythonSourceOverride = Some(pythonCodeVar.now()))
-
-      // Core's texts in the demo's own language, which may differ from the page's.
-      val texts = new LanguageTexts(fullInfo.homepage.signal.now().languageMapStore.languageMaps.get,
-        LanguageSelection(selectedLanguageVar.now(), AppLanguage.Python))
-
-      BlockFeedbackService
-        .generateFeedback(req, demoLlmClient(fullInfo), fullInfo.workers.execution, texts.message)
-        .onComplete { result =>
-          submissions.finish(submission).foreach { isCurrent =>
-            isRunningVar.set(false)
-            if isCurrent then result match
-              case Success(feedback) =>
-                feedbackContext.set(Some(context))
-                setEditorDiagnostics(diagnosticsFor(feedback))
-                feedbackVar.set(Some(feedback))
+      control.getOrCalculateGradingOf(visible, forceGrading = true).flatMap { graded =>
+        val visiblePassed = visible.forall(test => graded.graderResultMap.get(test).flatMap(_.verdict).contains(Verdict.Correct))
+        if visiblePassed && hidden.nonEmpty then control.getOrCalculateGradingOf(hidden, forceGrading = true).map(_ => ())
+        else Future.successful(())
+      }.flatMap(_ => control.getOrCalculateScaffolding(retryErrors = true)).onComplete { result =>
+        isRunningVar.set(false)
+        result match
+          case Success(record) =>
+            record.outcome match
+              case FeedbackOutcome.Completed(hint) =>
                 logEvent("Feedback generated")
-                saveSession()
-                val primary = feedbackMessage(feedback).trim
-                val hints = feedbackHints(feedback).map(_.trim).filter(_.nonEmpty).distinct
-                val items =
-                  if hints.isEmpty then Seq(primary)
-                  else if hints.contains(primary) then hints
-                  else primary +: hints
-                startTyping(items.mkString("\n\n"))
-              case Failure(ex) =>
-                errorVar.set(Option(ex.getMessage).filter(_.nonEmpty).orElse(Some(ex.toString)))
-                setEditorDiagnostics(runtimeMarks(Iterator(Option(ex.getMessage).getOrElse(ex.toString)), pythonCodeVar.now()))
-                logEvent("Feedback failed: " + Option(ex.getMessage).getOrElse(ex.toString))
-                saveSession()
-          }
-        }
-
-    def feedbackMessage(feedback: BlockFeedbackResult): String =
-      val hint = feedback.displayHints.headOption.filter(_.trim.nonEmpty)
-      val firstFail = feedback.displayTests.find(!_.passed)
-      val msg = firstFail.map(_.message).filter(_.trim.nonEmpty)
-      val expectedActualDetails =
-        firstFail
-          .flatMap(_.expectedActual)
-          .map(info => s"${info.expectedLabel}: ${info.expected}\n${info.actualLabel}: ${info.actual}")
-      hint.orElse(msg).orElse(expectedActualDetails).getOrElse(feedback.summary)
-
-    def feedbackHints(feedback: BlockFeedbackResult): Seq[String] =
-      val hints = feedback.displayHints.map(_.trim).filter(_.nonEmpty)
-      if hints.nonEmpty then hints else Seq(feedback.summary)
+                startTyping(hintText(hint, fullInfo.homepageInfoNow().languageSelection.human))
+              case other => logEvent("Feedback failed: " + other)
+          case Failure(error) => logEvent("Feedback failed: " + Option(error.getMessage).getOrElse(error.toString))
+      }
 
     def renderFeedbackBlock(rawText: String, showCursor: Boolean = false, codeSymbols: Map[String, String] = Map.empty): HtmlElement =
       val normalized = Option(rawText).getOrElse("").replace("\r\n", "\n").trim
@@ -631,25 +288,8 @@ object FeedbackDemoElement:
           if showCursor then p((segs :+ cursorNode) *)
           else p(segs *)
 
-    def statusLabel: String =
-      if isRunningVar.now() then "Evaluating\u2026" else "ready"
-
-    def statusClass: String =
-      if isRunningVar.now() then "fd-status fd-status--running" else "fd-status fd-status--done"
-
-    def toggle(labelText: String, flag: Var[Boolean]): HtmlElement =
-      label(
-        cls := "fd-toggle",
-        input(
-          typ := "checkbox",
-          checked <-- flag.signal,
-          onInput.mapToChecked --> flag.set
-        ),
-        span(labelText)
-      )
-
-    def renderTestItems(tests: Seq[FeedbackTestDisplay], kind: String): HtmlElement =
-      if tests.isEmpty then div(cls := "fd-empty", "No tests")
+    def renderTestItems(tests: Seq[PythonTestResult], kind: String, lang: HumanLanguage): HtmlElement =
+      if tests.isEmpty then div(cls := "fd-empty", tx(lang, "No tests", "Keine Tests"))
       else
         ul(
           cls := "fd-list",
@@ -658,67 +298,27 @@ object FeedbackDemoElement:
             li(
               cls := clsName,
               div(strong(t.name)),
-              Option(t.message).filter(_.trim.nonEmpty).map(msg => div(msg)).getOrElse(div("No message")),
-              t.expectedActual
-                .map(info =>
-                  div(
-                    s"${info.expectedLabel}: ${info.expected}",
-                    br(),
-                    s"${info.actualLabel}: ${info.actual}"
-                  )
-                )
+              t.message.filter(_.trim.nonEmpty).map(msg => div(msg)).getOrElse(emptyNode),
+              BlockFeedbackTestResultFormatter.expectedActual(t, lang)
+                .map(info => div(s"${info.expectedLabel}: ${info.expected}", br(), s"${info.actualLabel}: ${info.actual}"))
                 .getOrElse(emptyNode)
             )
           }
         )
 
-    def debugMessage(feedback: BlockFeedbackResult, exerciseId: String): String =
-      val visibleTestByName: Map[String, String] =
-        BlockFeedbackExerciseRegistry
-          .byExerciseId
-          .get(exerciseId)
-          .map { ex =>
-            (ex.config.visibleTests ++ ex.config.hiddenTests)
-              .map(t => t.name -> t.code)
-              .toMap
-          }
-          .getOrElse(Map.empty)
-
-      val testsBlock =
-        if feedback.tests.isEmpty then "tests: <none>"
-        else
-          val lines = feedback.tests.map { t =>
-            val status = if t.passed then "PASS" else "FAIL"
-            val msg = t.message.filter(_.trim.nonEmpty).map(m => s" message=${m.trim}").getOrElse("")
-            val code = visibleTestByName.getOrElse(t.name, "<hidden>")
-            s"[$status] ${t.name} code=${code} expected=${t.expected} actual=${t.actual}$msg"
-          }
-          ("tests:" +: lines).mkString("\n")
-
-      feedback.debug match
-        case None => "(no debug info)"
-        case Some(d) =>
-          Seq(
-            s"llmEligible=${d.llmEligible}",
-            s"llmProxyAttempted=${d.llmProxyAttempted}",
-            s"aiHintAdded=${d.aiHintAdded}",
-            s"llmRewriteCount=${d.llmRewriteCount}" +
-              (if d.llmLastGateReasons.nonEmpty then s" (lastIssues: ${d.llmLastGateReasons.mkString(", ")})"
-              else if d.llmRewriteCount > 0 then " (passed after rewrite)"
-              else ""),
-            s"functionNameMismatch=${if d.functionNameMismatch.isEmpty then "none" else d.functionNameMismatch.mkString(", ")}",
-            s"planHintsCount=${d.planHintsCount}",
-            s"ruleHintsCount=${d.ruleHintsCount}",
-            s"runtimeHintsCount=${d.runtimeHintsCount}",
-            s"testsTotal=${d.testsTotal}",
-            s"testsFailed=${d.testsFailed}",
-            s"hasRuntimeError=${d.hasRuntimeError}",
-            s"hasEmptySource=${d.hasEmptySource}",
-            d.rawRuntimeError.map(e => s"rawRuntimeError=${e.take(200).replace("\n", " ↵ ")}").getOrElse("rawRuntimeError=none"),
-            s"primaryIssue=${d.primaryIssue}",
-            s"templateId=${d.templateId.getOrElse("")}",
-            testsBlock
-          ).mkString("\n")
+    def debugMessage(exercise: ProgrammingExercise, view: AnswerView): String =
+      val codes = DemoTutorScaffolder.unitTests(exercise.graders.availableGraders).map(test =>
+        test.testId -> (if test.importance == GradingImportance.HIDDEN_TEST then "<hidden>" else test.pythonTestCode)).toMap
+      val tests =
+        if view.tests.tests.isEmpty then "tests: <none>"
+        else ("tests:" +: view.tests.tests.map { t =>
+          s"[${if t.passed then "PASS" else "FAIL"}] ${t.name} code=${codes.getOrElse(t.name, "")} expected=${t.expected} actual=${t.actual}"
+        }).mkString("\n")
+      val hint = view.hint match
+        case FeedbackState.Ended(FeedbackOutcome.Completed(found), at) => s"hint: ${found.author} at $at"
+        case other => s"hint: $other"
+      Seq(hint, view.tests.runtimeError.map(e => s"runtimeError=${e.take(200).replace("\n", " ↵ ")}").getOrElse("runtimeError=none"),
+        tests).mkString("\n")
 
     div(
       cls := "fd-page",
@@ -740,23 +340,19 @@ object FeedbackDemoElement:
             div(
               cls := "fd-card-header",
               h3(cls := "fd-card-title", child.text <-- tSig("Session", "Sitzung")),
-              span(cls := statusClass, child.text <-- isRunningVar.signal
-                .combineWith(selectedLanguageVar.signal)
+              span(cls <-- isRunningVar.signal.map(running => if running then "fd-status fd-status--running" else "fd-status fd-status--done"),
+                child.text <-- isRunningVar.signal
+                .combineWith(languageSignal)
                 .map((r, lang) => if r then tx(lang, "Evaluating\u2026", "Bewertung l\u00e4uft\u2026") else tx(lang, "ready", "bereit")))
             ),
             div(
               cls := "fd-field",
               label(child.text <-- tSig("Exercise", "Aufgabe")),
               select(
-                value <-- selectedExerciseIdVar.signal,
-                onChange.mapToValue --> selectedExerciseIdVar.set,
+                value <-- selectedExerciseVar.signal.map(_.elementId.text),
+                onChange.mapToValue.map(id => exercises.find(_.elementId.text == id).getOrElse(exercises.head)) --> selectedExerciseVar.set,
                 exercises.map { ex =>
-                  option(
-                    value := ex.id,
-                    child.text <-- selectedLanguageVar.signal.map { lang =>
-                      ex.titleTranslations.getOrElse(lang, ex.id)
-                    }
-                  )
+                  option(value := ex.elementId.text, child.text <-- fullInfo.signals.textSignal(FeedbackDemoExercises.title(ex)))
                 }
               )
             ),
@@ -764,11 +360,11 @@ object FeedbackDemoElement:
               cls := "fd-field",
               label(child.text <-- tSig("Language", "Sprache")),
               select(
-                value <-- selectedLanguageVar.signal.map(_.toString),
+                value <-- languageSignal.map(_.toString),
                 onChange.mapToValue.map {
                   case s if s == AppLanguage.German.toString => AppLanguage.German
                   case _ => AppLanguage.English
-                } --> selectedLanguageVar.set,
+                } --> (language => fullInfo.displayControl.changeHumanLanguage(language)),
                 option(value := AppLanguage.English.toString, "English"),
                 option(value := AppLanguage.German.toString, "Deutsch")
               )
@@ -778,9 +374,9 @@ object FeedbackDemoElement:
               label(child.text <-- tSig("Statement", "Aufgabenstellung")),
               div(
                 cls := "fd-list-item fd-statement",
-                children <-- selectedExerciseIdVar.signal
-                  .combineWith(selectedLanguageVar.signal)
-                  .map { (id, lang) => renderInlineCode(statementFor(id, lang)) }
+                children <-- selectedExerciseVar.signal
+                  .flatMapSwitch(ex => ex.instructionText.fold(Val(""))(fullInfo.signals.textSignal(_)))
+                  .map(renderInlineCode)
               )
             ),
             div(
@@ -788,7 +384,7 @@ object FeedbackDemoElement:
                 cls := "fd-button",
                 disabled <-- isRunningVar.signal,
                 onClick --> (_ => runFeedback()),
-                children <-- isRunningVar.signal.combineWith(selectedLanguageVar.signal).map { (r, lang) =>
+                children <-- isRunningVar.signal.combineWith(languageSignal).map { (r, lang) =>
                   if r then
                     Seq(
                       span(cls := "fd-flask"),
@@ -817,7 +413,7 @@ object FeedbackDemoElement:
                     cls := "fd-card-header",
                     h3(cls := "fd-card-title", child.text <-- tSig("Event log", "Ereignisprotokoll"))
                   ),
-                  child <-- eventLogVar.signal.combineWith(selectedLanguageVar.signal).map { (lines, lang) =>
+                  child <-- eventLogVar.signal.combineWith(languageSignal).map { (lines, lang) =>
                     if lines.isEmpty then div(cls := "fd-empty", tx(lang, "No events yet", "Noch keine Ereignisse"))
                     else div(cls := "fd-event-log", lines.map(line => span(line)))
                   }
@@ -849,50 +445,28 @@ object FeedbackDemoElement:
             if show then
               Some(
                 div(
-                  className <-- feedbackVar.signal
-                    .combineWith(errorVar.signal)
-                    .map { (fb, err) => feedbackGlowClass(fb, err) },
+                  className <-- answerView.combineWith(shownHint, hintError).map(feedbackGlowClass),
                   div(
                     cls := "fd-card-header",
                     h3(
                       cls := "fd-card-title",
                       child.text <-- tSig("Feedback", "Feedback"),
-                      child.maybe <-- feedbackVar.signal.combineWith(selectedLanguageVar.signal).map { (fb, lang) =>
-                        val usedLlm = fb.flatMap(_.debug).exists(_.aiHintAdded)
-                        if usedLlm then
-                          val label = if lang == AppLanguage.German then "KI" else "AI"
-                          Some(span(cls := "ai-badge", label))
-                        else None
+                      child.maybe <-- shownHint.combineWith(languageSignal).map { (hint, lang) =>
+                        Option.when(hint.exists(_.writtenByLlm))(span(cls := "ai-badge", tx(lang, "AI", "KI")))
                       }
                     )
                   ),
-                  child.maybe <-- errorVar.signal.map {
-                    case Some(err) => Some(div(cls := "fd-list-item fd-list-item--fail", s"Error: $err"))
-                    case None => None
-                  },
-                  child.maybe <-- feedbackVar.signal.combineWith(typingDoneVar.signal).map {
-                    case (Some(fb), done) =>
-                      val primary = feedbackMessage(fb).trim
-                      val hints = feedbackHints(fb).map(_.trim).filter(_.nonEmpty).distinct
-                      val items =
-                        if hints.isEmpty then Seq(primary)
-                        else if hints.contains(primary) then hints
-                        else primary +: hints
-                      val symbols = extractCodeSymbols(pythonCodeVar.now())
-                      Some(
-                        if !done then
-                          div(
-                            cls := "fd-feedback",
-                            child <-- typedTextVar.signal.map(t => renderFeedbackBlock(t, showCursor = true, symbols))
-                          )
-                        else
-                          div(
-                            cls := "fd-feedback",
-                            items.map(s => renderFeedbackBlock(s, codeSymbols = symbols))
-                          )
-                      )
-                    case (None, _) =>
-                      Some(div(cls := "fd-empty", child.text <-- tSig("Run feedback to see results", "Feedback ausf\u00fchren um Ergebnisse zu sehen")))
+                  child.maybe <-- hintError.map(_.map(err => div(cls := "fd-list-item fd-list-item--fail", s"Error: $err"))),
+                  child <-- shownHint.combineWith(typingDoneVar.signal, languageSignal, answerView).map {
+                    case (Some(hint), done, lang, view) =>
+                      val symbols = extractCodeSymbols(view.code)
+                      if !done then
+                        div(cls := "fd-feedback", child <-- typedTextVar.signal.map(t => renderFeedbackBlock(t, showCursor = true, symbols)))
+                      else
+                        div(cls := "fd-feedback", hintText(hint, lang).split("\n\n").toSeq.map(_.trim).filter(_.nonEmpty)
+                          .map(item => renderFeedbackBlock(item, codeSymbols = symbols)))
+                    case (None, _, lang, _) =>
+                      div(cls := "fd-empty", tx(lang, "Run feedback to see results", "Feedback ausf\u00fchren um Ergebnisse zu sehen"))
                   }
                 )
               )
@@ -907,17 +481,17 @@ object FeedbackDemoElement:
                     cls := "fd-card-header",
                     h3(cls := "fd-card-title", child.text <-- tSig("Tests", "Tests"))
                   ),
-                  child.maybe <-- feedbackVar.signal.map {
-                    case Some(fb) =>
-                      val passed = fb.displayTests.filter(_.passed)
-                      val failed = fb.displayTests.filterNot(_.passed)
+                  child.maybe <-- answerView.combineWith(languageSignal).map {
+                    case (view, lang) if view.tests.tests.nonEmpty =>
                       Some(
                         div(
-                          div(cls := "fd-field", label(child.text <-- tSig("Passed", "Bestanden")), renderTestItems(passed, "pass")),
-                          div(cls := "fd-field", label(child.text <-- tSig("Failed", "Fehlgeschlagen")), renderTestItems(failed, "fail"))
+                          div(cls := "fd-field", label(child.text <-- tSig("Passed", "Bestanden")),
+                            renderTestItems(view.tests.tests.filter(_.passed), "pass", lang)),
+                          div(cls := "fd-field", label(child.text <-- tSig("Failed", "Fehlgeschlagen")),
+                            renderTestItems(view.tests.tests.filterNot(_.passed), "fail", lang))
                         )
                       )
-                    case None => Some(div(cls := "fd-empty", child.text <-- tSig("Run feedback to see test results", "Feedback ausf\u00fchren um Testergebnisse zu sehen")))
+                    case _ => Some(div(cls := "fd-empty", child.text <-- tSig("Run feedback to see test results", "Feedback ausf\u00fchren um Testergebnisse zu sehen")))
                   }
                 )
               )
@@ -932,51 +506,27 @@ object FeedbackDemoElement:
                     cls := "fd-card-header",
                     h3(cls := "fd-card-title", child.text <-- tSig("Debug", "Debug"))
                   ),
-                  child.maybe <-- feedbackVar.signal.map {
-                    case Some(fb) => Some(pre(debugMessage(fb, selectedExerciseIdVar.now())))
-                    case None => Some(div(cls := "fd-empty", child.text <-- tSig("No debug info", "Keine Debug-Informationen")))
-                  }
+                  child <-- selectedExerciseVar.signal.combineWith(answerView).map((exercise, view) => pre(debugMessage(exercise, view)))
                 )
               )
             else None
           }
         )
       ),
-      selectedLanguageVar.signal --> { lang =>
+      languageSignal --> { lang =>
         Option(dom.document.getElementById("fdBackBtn")).foreach { el =>
           el.textContent = "\u2190 " + tx(lang, "Back", "Zur\u00fcck")
         }
       },
-      // Persist session on every state change
-      selectedLanguageVar.signal.distinct.changes --> { _ =>
-        invalidateFeedback()
-        saveSession()
-      },
-      pythonCodeVar.signal.distinct.changes --> { _ =>
-        invalidateFeedback()
-        saveSession()
-      },
-      eventLogVar.signal --> { _ => saveSession() },
-      feedbackVar.signal --> { _ => saveSession() },
-      errorVar.signal --> { _ => saveSession() },
-      showFeedbackVar.signal --> { _ => saveSession() },
-      showTestsVar.signal --> { _ => saveSession() },
-      showEventLogVar.signal --> { _ => saveSession() },
-      showDebugVar.signal --> { _ => saveSession() },
-      selectedExerciseIdVar.signal.distinct.changes --> { id =>
-        invalidateFeedback()
-        pythonCodeVar.set(sampleCodeFor(id))
+      pythonCodeVar.signal.changes --> (code => commitCode(selectedExerciseVar.now(), code)),
+      // The editor follows the selected answer where it changes elsewhere, as when the browser's copy arrives.
+      answerView.map(_.code).distinct --> (code => if code != pythonCodeVar.now() then pythonCodeVar.set(code)),
+      selectedExerciseVar.signal.distinct.changes --> { _ =>
+        stopTyping()
         logEvent("Exercise changed")
-        saveSession()
-      },
-      onMountCallback { _ =>
-        // Force-save on every navigation away from this page
-        dom.window.addEventListener("pagehide", onPageHide)
       },
       onUnmountCallback { _ =>
-        submissions.dispose()
         isRunningVar.set(false)
         stopTyping()
-        dom.window.removeEventListener("pagehide", onPageHide)
-        saveSession()
+        controller.sync.sendPending()
       })

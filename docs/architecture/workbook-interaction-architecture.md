@@ -137,7 +137,8 @@ limits during execution, shape comparisons) request it as `ProgramRunFormat` (`A
 (`WorkbookInteractionGrader.annotators`); an interaction holds them beside its own (`WorkbookInteractionElement.annotators`),
 and grading outside a session (a review) generates them unrecorded. A slideshow's answer is the shown slide; `SlideshowGrader` checks that each slide was shown
 by some answer. LLM grading and hints run only on explicit request; each LLM grader assesses
-one criterion. Programming exercises share `ProgrammingHintScaffolder`. The check button is offered only while
+one criterion. An LLM hint is asked through `LlmHintLoop` (`interactions/gpt`): the kind writes the prompt and checks the
+answer, and the loop asks again with the check's reasons up to the kind's limit. Programming exercises share `ProgrammingHintScaffolder`; `ProgrammingGraders.hints` can choose the feedback demo's tutor (`DemoTutorScaffolder`) instead, until the two are unified. A unit test's assessment carries, for a test that is not hidden, the values its failed assert compared and the program's error (`AdditionalProgrammingTestInfo`). The check button is offered only while
 `InteractionReport.gradingRequestable`: for a changed answer without a result (failed runs may be retried).
 Their `ProgrammingGraders` value holds the typed `ProgrammingTestGrader` sequence
 and optional public task ID for hints. The runtime scaffolder is derived from

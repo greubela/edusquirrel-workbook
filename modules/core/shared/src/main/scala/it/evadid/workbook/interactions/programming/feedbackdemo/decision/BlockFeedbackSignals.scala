@@ -13,7 +13,6 @@ import it.evadid.vm.diagnostics.Diagnostic
 final case class BlockFeedbackSignals(
     rawPython: String,
     pythonRules: Seq[Diagnostic],
-    vmRules: Seq[Diagnostic],
     runtimeOutcome: PythonRuntimeOutcome,
     linesOfCode: Int,
     nonEmptyLineCount: Int,
@@ -35,7 +34,6 @@ object BlockFeedbackSignals {
   def from(
       request: BlockFeedbackRequest,
       pythonRules: Seq[Diagnostic],
-      vmRules: Seq[Diagnostic],
       runtimeOutcome: PythonRuntimeOutcome
   ): BlockFeedbackSignals =
     val raw = Option(request.pythonSource).getOrElse("")
@@ -61,7 +59,6 @@ object BlockFeedbackSignals {
     BlockFeedbackSignals(
       rawPython = raw,
       pythonRules = pythonRules,
-      vmRules = vmRules,
       runtimeOutcome = runtimeOutcome,
       linesOfCode = loc,
       nonEmptyLineCount = nonEmpty,

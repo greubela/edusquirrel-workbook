@@ -164,7 +164,7 @@ final class QualityGateSpec extends FunSuite {
       val tests = Seq("positive", "mixed", "negative").map(name =>
         PythonTestResult(name, passed, "9", if passed then "9" else "1", None))
       val signals = BlockFeedbackSignals(
-        rawPython = simpleSource, pythonRules = Nil, vmRules = Nil,
+        rawPython = simpleSource, pythonRules = Nil,
         runtimeOutcome = PythonRuntimeOutcome.empty.copy(tests = tests),
         linesOfCode = 6, nonEmptyLineCount = 6, commentLineCount = 0, blankLineCount = 0,
         printCount = 0, stdoutLineCount = 0, stderrLineCount = 0)

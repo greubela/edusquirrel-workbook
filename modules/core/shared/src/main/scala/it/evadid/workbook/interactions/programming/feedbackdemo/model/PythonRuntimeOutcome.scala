@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.programming.feedbackdemo.model
 
-/**
-  * Intermediate structure that groups the information returned from the Python runtime.
+/** The answer's test results as the tutor reads them from the recorded gradings: each test, how the tests ended as a
+  * whole, the share of passed tests, the first error the program stopped with, and what it wrote, where known.
   */
 final case class PythonRuntimeOutcome(
     tests: Seq[PythonTestResult],

@@ -119,6 +119,24 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     }
   }
 
+  test("public checks publish the values a failed assert compared and the program's error; hidden checks neither") {
+    val compared = ujson.Obj("operator" -> "Eq", "expectedLeft" -> false, "expected" -> "6", "actual" -> "5")
+    val grader = ProgrammingUnitTestGrader("area", "assert area(2, 3) == 6")
+    val hidden = grader.copy(importance = GradingImportance.HIDDEN_TEST)
+    for {
+      failed <- grader.gradeState(answer, new Worker(report("failed", "assertion", "comparison" -> compared)))
+      secret <- hidden.gradeState(answer, new Worker(report("failed", "assertion", "comparison" -> compared)))
+      raised <- grader.gradeState(answer, new Worker(report("failed", "student-runtime")))
+      hiddenRaised <- hidden.gradeState(answer, new Worker(report("failed", "student-runtime")))
+    } yield {
+      assertEquals(failed.data.flatMap(_.comparison).map(found => (found.expected, found.actual)), Some(("6", "5")))
+      assertEquals(secret.data, None)
+      assertEquals(raised.verdict, Verdict.Incorrect)
+      assertEquals(raised.data.flatMap(_.programFailure), Some("The program raised an error."))
+      assertEquals(hiddenRaised.data, None)
+    }
+  }
+
   test("graders round-trip through their strict codec and reject unknown or malformed settings") {
     val grader = ProgrammingUnitTestGrader("area", "assert True", GradingImportance.OPTIONAL_TEST, Some(description),
       publishProgramObservation = true, publishInvocationArguments = true, publishCommandComparison = true)
