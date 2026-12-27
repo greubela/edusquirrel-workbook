@@ -9,7 +9,7 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
 import it.evadid.workbook.interactions.matching.{MatchingGrader, MatchingInteraction, MatchingInteractionState}
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
+import it.evadid.workbook.interactions.reorderExercise.{ReorderInteraction, ReorderInteractionState}
 import it.evadid.workbook.interactions.table.{AnswerTableInteraction, EditableTableCell, TableAnswer}
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
@@ -68,9 +68,9 @@ class CheckReportSpec extends FunSuite {
       Seq(Seq(EditableTableCell(Some(Seq("1")))), Seq(EditableTableCell(Some(Seq("2")))), Seq(EditableTableCell(Some(Seq("3"))))))
     assertEquals(table.wrongParts(TableAnswer(Seq(" 1 ", "", "4"))), Set(2))
 
-    val reorder = ReorderMapIdInteraction(ElementId("reorder"), Seq("a", "b", "c", "d", "e").map(id))
+    val reorder = ReorderInteraction.texts(ElementId("reorder"), Seq("a", "b", "c", "d", "e").map(id))
     // Moving item 4 to the front shifts all others, but only item 4 is misplaced.
-    assertEquals(reorder.wrongParts(reorder.defaultValue.copy(currentOrder = Seq(4, 0, 1, 2, 3))), Set(4))
+    assertEquals(reorder.wrongParts(ReorderInteractionState(Seq(4, 0, 1, 2, 3))), Set(4))
   }
 
   private val secondGrader = MatchingGrader(Seq(1, 0, 1), 2)

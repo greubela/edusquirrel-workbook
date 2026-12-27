@@ -269,9 +269,7 @@ object InteractionFormat {
 
   case object SquareMiddleHashInteractionFormat extends Typed[SquareMiddleHashAnswer, Unit, Unit]("SquareMiddleHashInteractionFormat")
 
-  case object ReorderCodeInteractionFormat extends Typed[ReorderInteractionState[String], Unit, Unit]("ReorderCodeInteractionFormat")
-
-  case object ReorderMapIdInteractionFormat extends Typed[ReorderInteractionState[LanguageMapContentId], Unit, Unit]("ReorderMapIdInteractionFormat")
+  case object ReorderInteractionFormat extends Typed[ReorderInteractionState, Unit, Unit]("ReorderInteractionFormat")
 
   case object MatchingInteractionFormat extends Typed[MatchingInteractionState, Int, Unit]("MatchingInteractionFormat")
 
@@ -324,8 +322,7 @@ object InteractionFormat {
     BlockchainInteractionFormat,
     Sha256InteractionFormat,
     SquareMiddleHashInteractionFormat,
-    ReorderCodeInteractionFormat,
-    ReorderMapIdInteractionFormat,
+    ReorderInteractionFormat,
     MatchingInteractionFormat,
     LikertScaleInteractionFormat,
     SortingInteractionFormat,
@@ -342,8 +339,12 @@ object InteractionFormat {
     FindLineInteractionFormat
   )
 
+  /** The format named `name`; a name the version deployed for the GdP course wrote for a format merged since is read
+    * as the current one ([[GdpDeployedData.format]]).
+    */
   def fromName(name: String): InteractionFormat =
-    knownFormats.find(_.name == name).getOrElse(throw new IllegalArgumentException(s"Unknown interaction format '$name'"))
+    knownFormats.find(_.name == name).orElse(GdpDeployedData.format(name))
+      .getOrElse(throw new IllegalArgumentException(s"Unknown interaction format '$name'"))
 
   given ReadWriter[InteractionFormat] = readwriter[String].bimap(_.name, fromName)
 }

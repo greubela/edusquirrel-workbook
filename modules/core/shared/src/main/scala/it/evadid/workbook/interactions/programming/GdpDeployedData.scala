@@ -4,7 +4,8 @@ import it.evadid.vm.state.*
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.interactions.gpt.chat.ChatParticipant
 import it.evadid.core.util.crypto.ContentIdentity
-import it.evadid.workbook.abstractions.{ElementId, StateReference}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, StateReference}
+import it.evadid.workbook.interactions.reorderExercise.ReorderInteractionState
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.workbook.interactions.slideshow.SlideshowState
 import it.evadid.workbook.serialization.WorkbookElementReference
@@ -29,7 +30,8 @@ import scala.util.Try
   * that conversion. Its runs, saved as feedback events of that version, are not read. Answers of other formats keep the reference that version's feedback uses
   * ([[writtenReference]], [[it.evadid.workbook.history.events.AnswerChangedEvent.gdpDeployedReference]]); a slideshow's
   * answer is the slide it showed ([[slideshowState]]). A message
-  * names its author by JSON text inside a string ([[chatParticipant]]). A session file is continued in the current
+  * names its author by JSON text inside a string ([[chatParticipant]]). Its reorder histories name the formats merged
+  * since ([[format]]), their answers list items beside the order ([[reorderState]]). A session file is continued in the current
   * definition of its workbook ([[session]]).
   */
 object GdpDeployedData {
@@ -59,6 +61,20 @@ object GdpDeployedData {
 
   private final case class DeployedSlideshow(allPanels: Seq[WorkbookElementReference], events: Seq[DeployedSlideshowEvent])
     derives ReadWriter
+
+  /** The current format of a format name the deployed version wrote for a format merged since: both reorder formats
+    * are [[InteractionFormat.ReorderInteractionFormat]], whose answers it wrote as [[reorderState]].
+    */
+  def format(name: String): Option[InteractionFormat] = name match {
+    case "ReorderCodeInteractionFormat" | "ReorderMapIdInteractionFormat" => Some(InteractionFormat.ReorderInteractionFormat)
+    case _ => None
+  }
+
+  /** A reorder answer `json` the deployed version wrote, with its items, correct order and item type beside the order
+    * (`currentOrder`): read as that order. `None` for any other JSON.
+    */
+  def reorderState(json: ujson.Value): Option[ReorderInteractionState] =
+    json.objOpt.flatMap(_.get("currentOrder")).flatMap(order => Try(JsonText.read[Seq[Int]](order)).toOption).map(ReorderInteractionState(_))
 
   /** A deployed message author `json` (in chats and in the transcripts of LLM feedback): that version wrote its
     * [[ChatParticipant.BasicPerson]] as JSON text inside a string; `None` for any other JSON.

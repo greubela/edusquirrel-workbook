@@ -72,7 +72,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   private val turtleConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = twoForwards)
 
   private val elements: List[WorkbookElement] = {
-    val reorder = ReorderInteraction.ReorderCodeInteraction(
+    val reorder = ReorderInteraction.codeLines(
       ElementId("reorder-1"), List("move(10)", "turn(90)"), Python, seed = 7,
       hints = List(content("hint/one")), orderConstraints = List(0 -> 1)
     )
@@ -142,7 +142,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       CollapsibleInstructionElement(ElementId("collapsible-1"), content("hint/title"), content("hint/body"), initiallyCollapsed = false),
       WorkbookSubmissionElement(ElementId("submission-1")),
       reorder,
-      ReorderInteraction.ReorderMapIdInteraction(ElementId("reorder-map-1"), List(content("line/one"), content("line/two")), 9),
+      ReorderInteraction.texts(ElementId("reorder-map-1"), List(content("line/one"), content("line/two")), 9),
       MatchingInteraction(ElementId("matching-1"), Some(content("matching/task")), List(content("left/one"), content("left/two")).map(WorkbookContent.IdBasedContent.apply),
         List(content("right/one"), content("right/two"), content("right/three")).map(WorkbookContent.IdBasedContent.apply), Some(List(2, 0))),
       MatchingInteraction(ElementId("matching-ungraded"), None, List(WorkbookContent(content("left/one"))), List(WorkbookContent(content("right/one"))), None),
@@ -312,7 +312,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   test("parsing fails when references form a cycle") {
     val cyclicElements = List("first", "second").map { id =>
       WorkbookElementSerializable(ElementId(id), "CodeTaskToggleInteraction", Map())
-        .withElementAddedAs("reorder", it.evadid.workbook.serialization.WorkbookElementReference(ElementId(if (id == "first") "second" else "first"), Some("ReorderCodeInteraction")))
+        .withElementAddedAs("reorder", it.evadid.workbook.serialization.WorkbookElementReference(ElementId(if (id == "first") "second" else "first"), Some("ReorderInteraction")))
     }
 
     val error = intercept[SerializedException](WorkbookElementFactory.parseAll(cyclicElements))

@@ -50,7 +50,7 @@ container groups the questions of one exercise; its title key (`cont-1-2`, `sec3
 Task types map to these interactions: `WorkbookContentChoiceInteraction` (choice and multiple select),
 `MatchingInteraction` (A4 and C1: statements on the left are connected with categories on the right by
 dragging or by clicking both), `AnswerTableInteraction` (graded inputs; accepted spellings separated by `|`)
-and `ReorderMapIdInteraction`. Language-map keys derive from the task ID (`<id>-question`, `<id>-opt<i>`,
+and `ReorderInteraction` with texts (`ReorderInteraction.texts`). Language-map keys derive from the task ID (`<id>-question`, `<id>-opt<i>`,
 `<id>-row<i>`). Code snippets are language-dependent (German or English identifiers) and live in the
 per-language maps; `map-universal.json` holds image paths. Every map lists exactly the keys the workbook
 uses, in order of first use (`MonksWorkbookSpec`).

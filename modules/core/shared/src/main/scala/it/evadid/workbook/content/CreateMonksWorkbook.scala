@@ -23,7 +23,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseRegular.Pr
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingStateTextBased
-import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
+import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.slideshow.*
 import it.evadid.workbook.interactions.table.{AnswerTableInteraction, EditableTableCell}
 import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook}
@@ -123,8 +123,8 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
     table(id, List("answerColumn"), answers.map(List(_)), "questionColumn")
 
   /** `items` are listed in their correct order; the interaction shuffles them. */
-  private def reorder(id: String, itemCount: Int): ReorderMapIdInteraction =
-    ReorderMapIdInteraction(ElementId("monks-" + id), List.tabulate(itemCount)(i => lm(s"${stem(id)}Item$i")), seed = id.hashCode.toLong)
+  private def reorder(id: String, itemCount: Int): ReorderInteraction =
+    ReorderInteraction.texts(ElementId("monks-" + id), List.tabulate(itemCount)(i => lm(s"${stem(id)}Item$i")), seed = id.hashCode.toLong)
 
   /** Editor task: the `lead` text followed by a Java turtle editor whose drawing is compared with the sample
     * solution. The lead is also the instruction in the editor's side panel, so both always show the same task. */

@@ -26,7 +26,7 @@ Persisted names are fixed literals, never class names, so code can be renamed wi
 | Grader | its companion's `codec` (`serializedType`), for workbook definitions |
 | Feedback reference | `GraderReference(<key>)` and `StateReference(<fingerprint>)` |
 | Workbook element type, `ElementRef(<type>/<id>)` | the literal key in `WorkbookElementFactory`'s registry |
-| Other sealed cases (`$type`) and enum values | `@upickle.implicits.key`; hand-written codecs (`BeExpression`, `BeDataType`, `AppLanguage`, `ReorderType`) name theirs explicitly |
+| Other sealed cases (`$type`) and enum values | `@upickle.implicits.key`; hand-written codecs (`BeExpression`, `BeDataType`, `AppLanguage`) name theirs explicitly |
 
 Unknown names are rejected (no dynamic class loading or element-ID lookup). Pinned by
 [PersistedNamesSpec](../../modules/core/shared/src/test/scala/it/evadid/workbook/serialization/PersistedNamesSpec.scala),

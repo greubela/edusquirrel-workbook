@@ -2,101 +2,73 @@ package it.evadid.workbook.interactions.reorderExercise
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
-import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.InteractionFormat.ReorderInteractionFormat
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementSerializable
+import upickle.implicits.key
 import upickle.default.ReadWriter
 
-import it.evadid.workbook.abstractions.InteractionFormat.*
+/** What a [[ReorderInteraction]] orders, listed in the correct order. */
+enum ReorderItems derives ReadWriter {
+  /** Lines of a program in `language`, shown as code. */
+  @key("CodeLines") case CodeLines(lines: Seq[String], language: ProgrammingLanguage)
+  /** Texts of the language maps. */
+  @key("Texts") case Texts(ids: Seq[LanguageMapContentId])
+
+  def size: Int = this match {
+    case CodeLines(lines, _) => lines.size
+    case Texts(ids) => ids.size
+  }
+}
+
+/** Learners bring `items` into order by dragging; they start shuffled by `seed`. Without `orderConstraints` only the
+  * listed order is correct, with them every order that keeps each pair's first item before its second
+  * ([[ReorderGrader]]). `hints` are shown under the items of the same index.
+  */
+case class ReorderInteraction(override val elementId: ElementId, items: ReorderItems, seed: Long = 0,
+    hints: Seq[LanguageMapContentId] = Nil, orderConstraints: Seq[(Int, Int)] = Nil)
+  extends WorkbookInteractionElement[ReorderInteractionFormat.type] {
+
+  override val associatedFactory = ReorderInteraction.factory
+  require(orderConstraints.forall((first, second) => first != second && Seq(first, second).forall((0 until items.size).contains)),
+    "Order constraints must reference distinct existing items")
+  override val gradingElements = Seq(ReorderGrader(items.size, orderConstraints))
+
+  override def validateState(state: ReorderInteractionState): Unit =
+    require(state.sanitized(items.size) == state.order, "Stored order is no permutation of the exercise's items")
+
+  override val defaultValue: ReorderInteractionState = ReorderInteractionState.shuffled(items.size, seed)
+
+  /** Indices of the items to move, see [[ReorderGrading.misplaced]]. */
+  override def wrongParts(state: ReorderInteractionState): Set[Int] =
+    ReorderGrading.misplaced(state.sanitized(items.size), orderConstraints)
+
+  override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
+}
 
 object ReorderInteraction {
 
-  case class ReorderCodeInteraction(override val elementId: ElementId, lines: Seq[String], programmingLanguage: ProgrammingLanguage, seed: Long = 0, hints: Seq[LanguageMapContentId] = List.empty, orderConstraints: Seq[(Int, Int)] = Nil)
-    extends WorkbookInteractionElement[ReorderCodeInteractionFormat.type] {
+  def codeLines(elementId: ElementId, lines: Seq[String], language: ProgrammingLanguage, seed: Long = 0,
+      hints: Seq[LanguageMapContentId] = Nil, orderConstraints: Seq[(Int, Int)] = Nil): ReorderInteraction =
+    ReorderInteraction(elementId, ReorderItems.CodeLines(lines, language), seed, hints, orderConstraints)
 
-    override val associatedFactory = ReorderCodeInteraction.factory
-    require(orderConstraints.forall((first, second) => lines.indices.contains(first) && lines.indices.contains(second) && first != second),
-      "Order constraints must reference distinct existing lines")
-    override val gradingElements = Seq(ReorderCodeGrader(lines, orderConstraints))
+  def texts(elementId: ElementId, ids: Seq[LanguageMapContentId], seed: Long = 0): ReorderInteraction =
+    ReorderInteraction(elementId, ReorderItems.Texts(ids), seed)
 
-    override def validateState(state: ReorderInteractionState[String]): Unit =
-      require(state.elements == lines && state.correctOrder == lines.indices && state.elementType == ReorderType.CODELINES(programmingLanguage),
-        "Stored reorder content does not match the exercise")
+  val factory: SimpleWorkbookElementFactory[ReorderInteraction] = new SimpleWorkbookElementFactory[ReorderInteraction] {
+    override protected val constructorFieldOrder = List("elementId", "items", "seed", "hints", "orderConstraints")
 
-    override val defaultValue = ReorderInteractionState.initStateFromElementsAndSeed(lines, seed, ReorderType.CODELINES(programmingLanguage))
+    override def finishSerialization(base: WorkbookElementSerializable, element: ReorderInteraction): WorkbookElementSerializable =
+      base.withElementAddedAs("items", element.items)
+        .withElementAdded("seed", element.seed.toString)
+        .withElementAddedAs("hints", element.hints)
+        .withElementAddedAs("orderConstraints", element.orderConstraints)
 
-    /** Indices of the lines to move, see [[ReorderGrading.misplaced]]. */
-    override def wrongParts(state: ReorderInteractionState[String]): Set[Int] =
-      ReorderGrading.misplaced(state.sanitizedCurrentOrder, orderConstraints)
-
-    override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
-
-  }
-
-  object ReorderCodeInteraction {
-
-    val factory: SimpleWorkbookElementFactory[ReorderCodeInteraction] = new SimpleWorkbookElementFactory[ReorderCodeInteraction]() {
-      override protected val constructorFieldOrder = List("elementId", "stringLines", "programmingLanguage", "seed", "hints", "orderConstraints")
-
-      override def finishSerialization(baseElement: WorkbookElementSerializable, infoElement: ReorderCodeInteraction): WorkbookElementSerializable = {
-        baseElement
-          .withElementAddedAs("hints", infoElement.hints)
-          .withElementAddedAs("orderConstraints", infoElement.orderConstraints)
-          .withElementAddedAs[AppLanguage]("programmingLanguage", infoElement.programmingLanguage)
-          .withElementAdded("seed", infoElement.seed.toString)
-          .withElementsAdded("stringLines", infoElement.lines.toSeq)
-
-      }
-
-      override def finishDeserialization(element: WorkbookElementSerializable): ReorderCodeInteraction = {
-        ReorderCodeInteraction(
-          element.elementId,
-          element.getElementsAs("stringLines"),
-          element.getElementAs[ProgrammingLanguage]("programmingLanguage"),
-          element.getOptionalElementAs("seed", "0").toLongOption.getOrElse(0),
-          element.getElementsAs[LanguageMapContentId]("hints"),
-          element.getOptionalElementAs[Seq[(Int, Int)]]("orderConstraints", Nil)
-        )
-      }
-    }
-  }
-
-  case class ReorderMapIdInteraction(override val elementId: ElementId, ids: Seq[LanguageMapContentId], seed: Long = 0) extends WorkbookInteractionElement[ReorderMapIdInteractionFormat.type] {
-
-    override val associatedFactory = ReorderMapIdInteraction.factory
-    override val gradingElements = Seq(ReorderMapIdGrader(ids))
-
-    override def validateState(state: ReorderInteractionState[LanguageMapContentId]): Unit =
-      require(state.elements == ids && state.correctOrder == ids.indices && state.elementType == ReorderType.LANGUAGE_MAP_IDS,
-        "Stored reorder content does not match the exercise")
-
-    override val defaultValue = ReorderInteractionState.initStateFromElementsAndSeed(ids, seed, ReorderType.LANGUAGE_MAP_IDS)
-
-    /** Indices of the items to move, see [[ReorderGrading.misplaced]]. */
-    override def wrongParts(state: ReorderInteractionState[LanguageMapContentId]): Set[Int] =
-      ReorderGrading.misplaced(state.sanitizedCurrentOrder, Seq.empty)
-
-    override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
-
-  }
-
-  object ReorderMapIdInteraction {
-
-    val factory: SimpleWorkbookElementFactory[ReorderMapIdInteraction] = new SimpleWorkbookElementFactory[ReorderMapIdInteraction]() {
-      override protected val constructorFieldOrder = List("elementId", "contentToReorder", "seed")
-
-      override def finishSerialization(baseElement: WorkbookElementSerializable, infoElement: ReorderMapIdInteraction): WorkbookElementSerializable = {
-        baseElement
-          .withElementsAddedAs("contentToReorder", infoElement.ids)
-          .withElementAdded("seed", infoElement.seed.toString)
-      }
-
-      override def finishDeserialization(element: WorkbookElementSerializable): ReorderMapIdInteraction = {
-        ReorderMapIdInteraction(
-          element.elementId,
-          element.getElementsAs[LanguageMapContentId]("contentToReorder"),
-          element.getOptionalElementAs("seed", "0").toLongOption.getOrElse(0))
-      }
-    }
+    override def finishDeserialization(element: WorkbookElementSerializable): ReorderInteraction =
+      ReorderInteraction(element.elementId, element.getElementAs[ReorderItems]("items"),
+        element.getOptionalElementAs("seed", "0").toLongOption.getOrElse(0),
+        element.getOptionalElementAs[Seq[LanguageMapContentId]]("hints", Nil),
+        element.getOptionalElementAs[Seq[(Int, Int)]]("orderConstraints", Nil))
   }
 }

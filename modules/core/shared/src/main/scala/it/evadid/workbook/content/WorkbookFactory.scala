@@ -160,8 +160,8 @@ trait WorkbookFactory {
       programmingLanguage: ProgrammingLanguage,
       hints: Seq[LanguageMapContentId] = List.empty,
       orderConstraints: Seq[(Int, Int)] = Nil
-  ): ReorderInteraction.ReorderCodeInteraction = {
-    ReorderInteraction.ReorderCodeInteraction(baseId, snippets, programmingLanguage, hints = hints, orderConstraints = orderConstraints)
+  ): ReorderInteraction = {
+    ReorderInteraction.codeLines(baseId, snippets, programmingLanguage, hints = hints, orderConstraints = orderConstraints)
   }
 
   protected def codeTaskToggle(

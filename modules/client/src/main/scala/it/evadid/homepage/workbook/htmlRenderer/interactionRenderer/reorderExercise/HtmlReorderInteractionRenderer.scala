@@ -8,29 +8,23 @@ import com.raquo.laminar.api.L.*
 
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
-import it.evadid.workbook.interactions.reorderExercise.{ReorderInteraction, ReorderInteractionState}
+import it.evadid.workbook.interactions.reorderExercise.{ReorderInteraction, ReorderItems}
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import org.scalajs.dom
 
-object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderInteraction.ReorderCodeInteraction | ReorderInteraction.ReorderMapIdInteraction] {
-  override protected def createRendering(fullInfo: FullInfo, reorder: ReorderInteraction.ReorderCodeInteraction | ReorderInteraction.ReorderMapIdInteraction): AtomarLineRendering = {
+object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderInteraction] {
+  override protected def createRendering(fullInfo: FullInfo, reorder: ReorderInteraction): AtomarLineRendering = {
     // Items that a failed check found misplaced are marked until the answer changes.
     val wrong = fullInfo.reporters.reportersFor(reorder).grading.checks.map(_.wrongParts).distinct
-    val dom = reorder match {
-      case exercise: ReorderInteraction.ReorderCodeInteraction =>
-        renderReorder(fullInfo.interactions.boundVar(exercise, MAJOR), wrong,
-          (state, index) => div(cls := "reorder-item-content", pre(code(state.elements(index))),
-            exercise.hints.lift(index).map(id => span(cls := "reorder-item-hint", text <-- fullInfo.signals.textSignal(id)))),
+    val (content, itemCss): (Int => Element, String) = reorder.items match {
+      case ReorderItems.CodeLines(lines, _) =>
+        (index => div(cls := "reorder-item-content", pre(code(lines(index))),
+          reorder.hints.lift(index).map(id => span(cls := "reorder-item-hint", text <-- fullInfo.signals.textSignal(id)))),
           "reorder-item--code")
-      case exercise: ReorderInteraction.ReorderMapIdInteraction =>
-        renderReorder(fullInfo.interactions.boundVar(exercise, MAJOR), wrong,
-          (state, index) => span(text <-- fullInfo.signals.textSignal(state.elements(index))), "")
+      case ReorderItems.Texts(ids) => (index => span(text <-- fullInfo.signals.textSignal(ids(index))), "")
     }
-    AtomarLineRendering.basicLine(fullInfo, reorder, dom)
-  }
-
-  private def renderReorder[T](state: Var[ReorderInteractionState[T]], wrong: Signal[Set[Int]],
-                                  content: (ReorderInteractionState[T], Int) => Element, itemCss: String): Element = {
+    val state = fullInfo.interactions.boundVar(reorder, MAJOR)
+    val count = reorder.items.size
     val dragging = Var(Option.empty[Int])
     val hover = Var(Option.empty[Int])
 
@@ -42,7 +36,7 @@ object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderI
       }.getOrElse(items.length)
     }
 
-    div(cls := "workbook-interaction reorder-interaction",
+    val view = div(cls := "workbook-interaction reorder-interaction",
       div(cls := "reorder-list",
         onDragOver.preventDefault --> { event =>
           hover.set(Some(dropIndex(event.currentTarget.asInstanceOf[dom.html.Div], event.clientY)))
@@ -50,7 +44,7 @@ object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderI
         onDrop.preventDefault --> { event =>
           dragging.now().foreach { index =>
             val target = dropIndex(event.currentTarget.asInstanceOf[dom.html.Div], event.clientY)
-            state.update(_.moveElementToIndex(index, target))
+            state.update(_.moved(index, target, count))
           }
           dragging.set(None)
           hover.set(None)
@@ -58,10 +52,10 @@ object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderI
         // Items keep their DOM nodes while the order or drop position changes: the browser delivers the drop to the
         // node under the pointer at the last dragover, so re-creating nodes on each dragover would lose the drop.
         children <-- state.signal.combineWith(hover.signal.distinct).map { (answer, target) =>
-          val items: Seq[Option[(Int, T)]] = answer.currentOrder.map(index => Some(index -> answer.elements(index)))
+          val items: Seq[Option[Int]] = answer.sanitized(count).map(Some(_))
           target.fold(items)(index => items.take(index) ++ Seq(None) ++ items.drop(index))
         }.split(identity) { (entry, _, _) =>
-          entry.fold(div(cls := "drop-placeholder")) { (index, _) =>
+          entry.fold(div(cls := "drop-placeholder")) { index =>
             div(
               cls := s"reorder-item $itemCss",
               cls("reorder-item--dragging") <-- dragging.signal.map(_.contains(index)),
@@ -72,8 +66,9 @@ object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderI
                 dragging.set(None);
                 hover.set(None)
               }),
-              content(state.now(), index))
+              content(index))
           }
         }))
+    AtomarLineRendering.basicLine(fullInfo, reorder, view)
   }
 }

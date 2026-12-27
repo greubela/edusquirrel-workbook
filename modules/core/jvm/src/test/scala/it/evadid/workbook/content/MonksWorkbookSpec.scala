@@ -96,12 +96,12 @@ class MonksWorkbookSpec extends FunSuite {
     import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
     import it.evadid.workbook.interactions.table.AnswerTableInteraction
     import it.evadid.workbook.interactions.slideshow.Slideshow
-    import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
+    import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
     val exercises = workbook.allChildrenFullSubtree.collect {
       case exercise: WorkbookContentChoiceInteraction => exercise
       case exercise: AnswerTableInteraction => exercise
       case exercise: Slideshow => exercise
-      case exercise: ReorderMapIdInteraction => exercise
+      case exercise: ReorderInteraction => exercise
     }
     assert(exercises.nonEmpty)
     exercises.foreach(exercise => assert(exercise.gradingElements.nonEmpty, exercise.elementId))

@@ -19,7 +19,7 @@ object HtmlSketchDownloadRenderer extends LineBasedRenderingFactory[SketchDownlo
     val enabledSignal = fullInfo.signals.workbook.flatMapSwitch {
       case Some(workbookInfo) =>
         workbookInfo.loadedWorkbook.allContainedInteractionsById.get(download.unlockWhenReorderCorrect) match {
-          case Some(reorder: ReorderInteraction.ReorderCodeInteraction) =>
+          case Some(reorder: ReorderInteraction) =>
             fullInfo.reporters.reportersFor(reorder).grading.summary.map(_.status.isCorrect)
           case _ =>
             Val(false)
