@@ -224,9 +224,9 @@ def described(name, value, parameter, depth, seen):
 
 
 def variables(local, module, parameters):
-    # At module level the program's data, not its definitions, the turtle functions or modules.
+    # At module level the program's data, not its definitions, the turtle functions, modules or the run's inputs.
     return [described(name, value, name in parameters, 0, builtins.frozenset()) for name, value in builtins.list(local.items())
-            if not name.startswith("__") and not (module and (builtins.callable(value) or builtins.isinstance(value, types.ModuleType)))]
+            if not name.startswith("__") and not (module and (name == INPUTS or builtins.callable(value) or builtins.isinstance(value, types.ModuleType)))]
 
 
 def parameters_of(code):
