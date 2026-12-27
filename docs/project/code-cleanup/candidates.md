@@ -39,6 +39,18 @@ here.
   and `StateHelper`; its only consumer outside the bridge is `HtmlImageElement`. Everything else loads through `Future`s,
   `EvaDataCache` and signals. Direction: move images to that way and remove the family.
 
+- **Custom caches.** Beside `EvaDataCache`, `FloorMatrix.reachableNeighbourCache` and the client's
+  `ImageDrawer.cachedImages` keep results in a `mutable.Map`, and `FunctionalUtility.withCacheAndResolvedDependencies`
+  memoizes for `Tree`; the cache rule ([AGENTS.md](../../../AGENTS.md#golden-rules)) asks for `EvaDataCache`.
+- **Converters and codecs in the evacuation module.** `evacuation/core/io` keeps its own framework (`Converter`,
+  `Bijection`, `Encoder`, `Decoder`, `IO`, `AsyncIO` and about 30 instances, Base64 among them) beside core's
+  `TypeConverter`/`Serializer` and the upickle codecs; Base64 is also written in `LoadedFile` and the browser helpers.
+  Direction: keep only what compression and sprite maps really need, on core's converters.
+- **Two evacuation engines with parallel strategies.** The grid simulation (`evacuationGrid`, `EvacuationStrategy`)
+  and the flow simulation (`evacuationFlow`, `FlowStrategy`/`EvacuationFlowStrategy`) each define a
+  `ClosestGoalStrategy` and a `MultipleGoalStrategy` and their own routing map (`RoutingMap`, `FlowRoutingMap`). Both
+  simulations stay; their shared strategies could be one, which needs a design.
+
 ## Untyped conventions
 
 - **Identifiers as strings.** Elements use `ElementId`; workbook, section and user ids are still `String`
@@ -51,6 +63,13 @@ here.
 - **`println` beside the logger.** About 30 calls in main code, most in `CreatePlantworkshopWorkbook`, the evacuation
   routing, `LibraryStubs`, `FlowchartGutter` and `WebWorkerBackendServer`.
 
+## Styles
+
+- **Font sizes, radii and spacing without a scale.** `generic/dimensions.css` holds spacing (`--space-*`) and radius
+  (`--radius-*`) scales but no font-size scale: the sheets set about 120 font sizes as literals in 44 different values
+  (px, rem and em mixed), about 34 radii and about 107 paddings, margins and gaps in px; `--snap-category-padding` uses a
+  radius as padding. Needs a look-and-feel decision on the scale first.
+
 ## Client
 
 - **Evacuation grid editor.** The legacy grid editor (`editor/evacuation/grid/…`, `EvaControl`, `ProgramState`) still
@@ -61,3 +80,5 @@ here.
 - Specs that define a local `drawing` (`MonksWorkbookSpec`, `OverloadedMethodsSpec`) and those that read a
   `BeProgram` or pipeline result directly still read `turtleCommandExecutionInfo.completedCommands` by hand; the shared
   helper is `ProgramFixtures.drawing`.
+- About ten conversion specs wrap Java statements in their own `class Main` helper (`java(main, members)`,
+  `java(body)`), and four keep a local `converted`; `ProgramFixtures` holds the shared `python`, `java` and `converted`.
