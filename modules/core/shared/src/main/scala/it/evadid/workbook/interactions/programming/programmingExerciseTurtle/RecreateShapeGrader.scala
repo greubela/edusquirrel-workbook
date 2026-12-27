@@ -31,6 +31,10 @@ case class RecreateShapeGrader(target: ShapeTarget, override val importance: Gra
   /** The drawing is compared from the startup run, an annotation of the answer ([[ProgramRunAnnotator]]). */
   override val annotators: Seq[WorkbookInteractionAnnotator[ProgrammingState, ?]] = List(ProgramRunAnnotator())
 
+  // A sample solution holds runtime definitions (its libraries): the target is identified by its saved JSON instead.
+  override protected def identityContent: ujson.Value = ujson.Obj("type" -> persistedName, "target" -> writeJs(target),
+    "importance" -> writeJs(importance), "testId" -> testId, "comparisonPolicy" -> writeJs(comparisonPolicy))
+
   override protected def handleGrading(
       state: ProgrammingState,
       contextInformation: ExecutionContextInformation
