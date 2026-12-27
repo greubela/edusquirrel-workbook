@@ -1,6 +1,6 @@
-package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingExercise
+package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching
 
-object SortingFieldLayoutHelper {
+object AssignmentBoardLayout {
 
   def resolvedColumns(fieldCount: Int): Int = fieldCount match {
     case n if n <= 1 => 1

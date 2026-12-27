@@ -3,7 +3,9 @@ package it.evadid.workbook.interactions.codeTaskToggle
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 
 import it.evadid.workbook.abstractions.*
@@ -15,7 +17,7 @@ import it.evadid.workbook.abstractions.InteractionFormat.*
   */
 case class CodeTaskToggleInteraction(
     override val elementId: ElementId,
-    reorder: ReorderInteraction.ReorderCodeInteraction,
+    reorder: ReorderInteraction,
     codeEditorTitle: LanguageMapContentId,
     advancedCodeTemplate: String,
     advancedRequirements: Seq[AdvancedCodeRequirement] = Nil,
@@ -23,6 +25,12 @@ case class CodeTaskToggleInteraction(
 ) extends WorkbookInteractionElement[CodeTaskToggleInteractionFormat.type] {
 
   override val associatedFactory = CodeTaskToggleInteraction.factory
+
+  /** The language of the reorder task's code lines, which the advanced editor writes too. */
+  val language: ProgrammingLanguage = reorder.items.map(_.codeLanguage).distinct match {
+    case Seq(Some(language)) => language
+    case _ => throw IllegalArgumentException("A code task toggle reorders code lines of one language.")
+  }
 
   override val defaultValue: CodeTaskToggleState = CodeTaskToggleState(
     isBeginnerMode = true,
@@ -52,7 +60,7 @@ object CodeTaskToggleInteraction {
     override def fromSerializedElement(f: WorkbookElementSerializable, parsed: Map[ElementId, WorkbookElement]) = {
       CodeTaskToggleInteraction(
         f.elementId,
-        f.getAndResolveWorkbookElement[ReorderInteraction.ReorderCodeInteraction]("reorder", parsed),
+        f.getAndResolveWorkbookElement[ReorderInteraction]("reorder", parsed),
         f.getElementAs[LanguageMapContentId]("codeEditorTitle"), f.getElementAs("advancedCodeTemplate"),
         f.getElementsAs[AdvancedCodeRequirement]("advancedRequirements"),
         f.getElementAs[LanguageMapContentId]("advancedSuccessMessage"))

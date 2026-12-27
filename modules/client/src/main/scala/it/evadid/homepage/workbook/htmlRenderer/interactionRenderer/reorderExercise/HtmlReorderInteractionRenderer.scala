@@ -8,72 +8,55 @@ import com.raquo.laminar.api.L.*
 
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
-import it.evadid.workbook.interactions.reorderExercise.{ReorderInteraction, ReorderInteractionState}
+import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentView
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
+import it.evadid.homepage.webElements.basic.PointerDrag
 import org.scalajs.dom
 
-object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderInteraction.ReorderCodeInteraction | ReorderInteraction.ReorderMapIdInteraction] {
-  override protected def createRendering(fullInfo: FullInfo, reorder: ReorderInteraction.ReorderCodeInteraction | ReorderInteraction.ReorderMapIdInteraction): AtomarLineRendering = {
+object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderInteraction] {
+  override protected def createRendering(fullInfo: FullInfo, reorder: ReorderInteraction): AtomarLineRendering = {
     // Items that a failed check found misplaced are marked until the answer changes.
     val wrong = fullInfo.reporters.reportersFor(reorder).grading.checks.map(_.wrongParts).distinct
-    val dom = reorder match {
-      case exercise: ReorderInteraction.ReorderCodeInteraction =>
-        renderReorder(fullInfo.interactions.boundVar(exercise, MAJOR), wrong,
-          (state, index) => div(cls := "reorder-item-content", pre(code(state.elements(index))),
-            exercise.hints.lift(index).map(id => span(cls := "reorder-item-hint", text <-- fullInfo.signals.textSignal(id)))),
-          "reorder-item--code")
-      case exercise: ReorderInteraction.ReorderMapIdInteraction =>
-        renderReorder(fullInfo.interactions.boundVar(exercise, MAJOR), wrong,
-          (state, index) => span(text <-- fullInfo.signals.textSignal(state.elements(index))), "")
-    }
-    AtomarLineRendering.basicLine(fullInfo, reorder, dom)
-  }
+    def content(index: Int): Element = div(cls := "reorder-item-content", WorkbookContentView(fullInfo, reorder.items(index), inline = true),
+      reorder.hints.lift(index).map(id => span(cls := "reorder-item-hint", text <-- fullInfo.signals.textSignal(id))))
+    def itemCss(index: Int): String = if reorder.items(index).codeLanguage.nonEmpty then "reorder-item--code" else ""
+    val state = fullInfo.interactions.boundVar(reorder, MAJOR)
+    val count = reorder.items.size
+    val drag = PointerDrag[Int]()
+    val list = Var(Option.empty[dom.Element])
 
-  private def renderReorder[T](state: Var[ReorderInteractionState[T]], wrong: Signal[Set[Int]],
-                                  content: (ReorderInteractionState[T], Int) => Element, itemCss: String): Element = {
-    val dragging = Var(Option.empty[Int])
-    val hover = Var(Option.empty[Int])
+    /** Where the dragged item would go: the position among the other items under the pointer, as the item it would
+      * come before (`None` at the end). */
+    val target: Signal[Option[Option[Int]]] = drag.dragged.combineWith(drag.pointer, list.signal).map {
+      case (Some(item), Some((_, y)), Some(container)) =>
+        val others = container.querySelectorAll(".reorder-item").toSeq.filterNot(_.getAttribute("data-item") == item.toString)
+        val position = PointerDrag.insertionIndex(others, y)
+        Some(others.lift(position).flatMap(_.getAttribute("data-item").toIntOption))
+      case _ => None
+    }.distinct
 
-    def dropIndex(container: dom.html.Div, mouseY: Double): Int = {
-      val items = container.querySelectorAll(".reorder-item")
-      (0 until items.length).find { index =>
-        val rect = items.item(index).asInstanceOf[dom.html.Div].getBoundingClientRect()
-        mouseY < rect.top + rect.height / 2
-      }.getOrElse(items.length)
-    }
-
-    div(cls := "workbook-interaction reorder-interaction",
+    val view = div(cls := "workbook-interaction reorder-interaction",
+      drag.documentBindings { (item, event) =>
+        list.now().foreach { container =>
+          val others = container.querySelectorAll(".reorder-item").toSeq.filterNot(_.getAttribute("data-item") == item.toString)
+          val position = PointerDrag.insertionIndex(others, event.clientY)
+          val from = state.now().sanitized(count).indexOf(item)
+          state.update(_.moved(item, if position >= from then position + 1 else position, count))
+        }
+      },
       div(cls := "reorder-list",
-        onDragOver.preventDefault --> { event =>
-          hover.set(Some(dropIndex(event.currentTarget.asInstanceOf[dom.html.Div], event.clientY)))
-        },
-        onDrop.preventDefault --> { event =>
-          dragging.now().foreach { index =>
-            val target = dropIndex(event.currentTarget.asInstanceOf[dom.html.Div], event.clientY)
-            state.update(_.moveElementToIndex(index, target))
-          }
-          dragging.set(None)
-          hover.set(None)
-        },
-        // Items keep their DOM nodes while the order or drop position changes: the browser delivers the drop to the
-        // node under the pointer at the last dragover, so re-creating nodes on each dragover would lose the drop.
-        children <-- state.signal.combineWith(hover.signal.distinct).map { (answer, target) =>
-          val items: Seq[Option[(Int, T)]] = answer.currentOrder.map(index => Some(index -> answer.elements(index)))
-          target.fold(items)(index => items.take(index) ++ Seq(None) ++ items.drop(index))
-        }.split(identity) { (entry, _, _) =>
-          entry.fold(div(cls := "drop-placeholder")) { (index, _) =>
-            div(
-              cls := s"reorder-item $itemCss",
-              cls("reorder-item--dragging") <-- dragging.signal.map(_.contains(index)),
-              cls("answer-part--wrong") <-- wrong.map(_.contains(index)),
-              draggable := true,
-              onDragStart --> (_ => dragging.set(Some(index))),
-              onDragEnd --> (_ => {
-                dragging.set(None);
-                hover.set(None)
-              }),
-              content(state.now(), index))
-          }
+        onMountUnmountCallback(context => list.set(Some(context.thisNode.ref)), _ => list.set(None)),
+        cls("reorder-list--insert-end") <-- target.map(_.contains(None)),
+        children <-- state.signal.map(_.sanitized(count)).split(identity) { (index, _, _) =>
+          div(
+            cls := s"reorder-item ${itemCss(index)}",
+            dataAttr("item") := index.toString,
+            cls("reorder-item--insert-before") <-- target.map(_.contains(Some(index))),
+            cls("answer-part--wrong") <-- wrong.map(_.contains(index)),
+            drag.source(index),
+            content(index))
         }))
+    AtomarLineRendering.basicLine(fullInfo, reorder, view)
   }
 }

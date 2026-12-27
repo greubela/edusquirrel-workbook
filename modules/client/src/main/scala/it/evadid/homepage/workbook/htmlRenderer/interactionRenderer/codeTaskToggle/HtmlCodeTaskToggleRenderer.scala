@@ -42,7 +42,7 @@ object HtmlCodeTaskToggleRenderer extends LineBasedRenderingFactory[CodeTaskTogg
       requirements = interaction.advancedRequirements,
       resolveText = fullInfo.signals.textSignal,
       flowchart = fullInfo.signals.flowchartShown,
-      language = interaction.reorder.programmingLanguage
+      language = interaction.language
     )
 
     def modeButton(labelId: LanguageMapContentId, beginner: Boolean): Element = button(

@@ -62,7 +62,7 @@ investigate, modify, make, optional extra tasks), each split into subtasks with 
 Scaffolding: staged hints (next one after 10 s, none after checking) map to collapsible hints, which have no staging or
 delay yet; the "answer options" help turns a text subtask into a choice (8 times in Caesar); sentence starters and
 line explanations are collapsible content. The optional per-task survey (two 5-point items, problems) maps to
-`LikertScaleInteraction` plus text.
+`AssignmentInteraction.likert` plus text.
 
 Programs: the course uses `print`, `input`, loops, `def`, lists, `random.randint` and turtle (`forward`, `left`/`right`,
 `penup`/`pendown`, `pencolor`, `pensize`, `goto`, `dot`, `speed`, `write`, `mainloop`). Not representable in

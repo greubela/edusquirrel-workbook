@@ -1,17 +1,25 @@
 {
-  "format": "MatchingInteractionFormat",
+  "format": "ReorderInteractionFormat",
   "historyJson": {
     "events": {
       "values": [
         {
           "$type": "AnswerChangedEvent",
           "newState": {
-            "selectedRightIndicesByLeftIndex": [
-              null,
-              null,
-              null,
-              null,
-              null
+            "order": [
+              1,
+              0,
+              6,
+              12,
+              11,
+              3,
+              9,
+              2,
+              10,
+              7,
+              8,
+              4,
+              5
             ]
           },
           "timestamp": "2026-11-28T12:00:00.123456789Z",
@@ -22,9 +30,9 @@
           "$type": "FeedbackRequestedEvent",
           "source": {
             "$type": "grading",
-            "grader": "GraderReference(sha256:d45477fa93c2985ac9b37e1ec3e1b9f85d3e7e42a2f0df4d8636dd0ad30892d9)"
+            "grader": "GraderReference(sha256:0c00e17db6c724a7d46f8cb1f94efc78f2250c7000668e1e3956e8c672b19791)"
           },
-          "state": "StateReference(sha256:1d826e3479fdd3853f784fb87b45856d14e3592831cb227131c0b933951e318f)",
+          "state": "StateReference(sha256:7b131084e850ca4e0cf4b924b9accb72ff05bf5e94fddaac00c343ecaa08ee5a)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
           "eventId": "00000000-0000-4000-8000-000000000002"
         },
@@ -33,9 +41,9 @@
           "record": {
             "source": {
               "$type": "grading",
-              "grader": "GraderReference(sha256:d45477fa93c2985ac9b37e1ec3e1b9f85d3e7e42a2f0df4d8636dd0ad30892d9)"
+              "grader": "GraderReference(sha256:0c00e17db6c724a7d46f8cb1f94efc78f2250c7000668e1e3956e8c672b19791)"
             },
-            "state": "StateReference(sha256:1d826e3479fdd3853f784fb87b45856d14e3592831cb227131c0b933951e318f)",
+            "state": "StateReference(sha256:7b131084e850ca4e0cf4b924b9accb72ff05bf5e94fddaac00c343ecaa08ee5a)",
             "outcome": {
               "$type": "Completed",
               "value": {

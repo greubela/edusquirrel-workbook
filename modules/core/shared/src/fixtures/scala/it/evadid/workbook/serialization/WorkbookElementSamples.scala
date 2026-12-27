@@ -19,9 +19,7 @@ import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
 import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeRequirement, CodeTaskToggleInteraction, SketchDownloadInteraction}
 import it.evadid.workbook.interactions.gpt.{GptInteractionElement, TextInputWithScaffoldingAndGrading}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
-import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
-import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
-import it.evadid.workbook.interactions.sorting.sortingReasonExercise.{SortingReasonInteraction, SortingReasonItem}
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import upickle.default.*
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import WorkbookContentChoiceInteraction.*
@@ -70,7 +68,7 @@ object WorkbookElementSamples {
     * checked against the registry.
     */
   val elements: List[WorkbookElement] = {
-    val reorder = ReorderInteraction.ReorderCodeInteraction(
+    val reorder = ReorderInteraction.codeLines(
       ElementId("reorder-1"), List("move(10)", "turn(90)"), Python, seed = 7,
       hints = List(content("hint/one")), orderConstraints = List(0 -> 1)
     )
@@ -140,15 +138,15 @@ object WorkbookElementSamples {
       CollapsibleInstructionElement(ElementId("collapsible-1"), content("hint/title"), content("hint/body"), initiallyCollapsed = false),
       WorkbookSubmissionElement(ElementId("submission-1")),
       reorder,
-      ReorderInteraction.ReorderMapIdInteraction(ElementId("reorder-map-1"), List(content("line/one"), content("line/two")), 9),
-      MatchingInteraction(ElementId("matching-1"), Some(content("matching/task")), List(content("left/one"), content("left/two")).map(WorkbookContent.IdBasedContent.apply),
+      ReorderInteraction.texts(ElementId("reorder-map-1"), List(content("line/one"), content("line/two")), 9),
+      AssignmentInteraction.matching(ElementId("matching-1"), Some(content("matching/task")), List(content("left/one"), content("left/two")).map(WorkbookContent.IdBasedContent.apply),
         List(content("right/one"), content("right/two"), content("right/three")).map(WorkbookContent.IdBasedContent.apply), Some(List(2, 0))),
-      MatchingInteraction(ElementId("matching-ungraded"), None, List(WorkbookContent(content("left/one"))), List(WorkbookContent(content("right/one"))), None),
-      LikertScaleInteraction(ElementId("likert-1"), Some(content("survey/intro")), List(content("survey/one"), content("survey/two")),
+      AssignmentInteraction.matching(ElementId("matching-ungraded"), None, List(WorkbookContent(content("left/one"))), List(WorkbookContent(content("right/one"))), None),
+      AssignmentInteraction.likert(ElementId("likert-1"), Some(content("survey/intro")), List(content("survey/one"), content("survey/two")),
         List(content("scale/no"), content("scale/neutral"), content("scale/yes"))),
       CodeTaskToggleInteraction(ElementId("toggle-1"), reorder, content("title/editor"), "print('hello')", List(AdvancedCodeRequirement("print", content("hint/print"))), content("success/message")),
-      SortingInteraction(ElementId("sorting-1"), List(WorkbookContent(content("field/one"))), List(SortingItem(WorkbookContent.DerivedContent(WorkbookContent(content("item/one")), ContentView.Drawing(DrawingSource.Fixed(lineGraphic))), 0, content("feedback/wrong"))), content("button/open")),
-      SortingReasonInteraction(ElementId("sorting-reason-1"), List(WorkbookContent(content("field/one"))), List(SortingReasonItem(WorkbookContent(content("item/one")), 0, content("feedback/wrong"), content("reason/prompt"))), content("button/open"))
+      AssignmentInteraction.sortingImmediateFeedback(ElementId("sorting-1"), List(WorkbookContent(content("field/one"))), List((WorkbookContent.DerivedContent(WorkbookContent(content("item/one")), ContentView.Drawing(DrawingSource.Fixed(lineGraphic))), 0, content("feedback/wrong"))), content("button/open")),
+      AssignmentInteraction.sortingWithReason(ElementId("sorting-reason-1"), List(WorkbookContent(content("field/one"))), List((WorkbookContent(content("item/one")), 0, content("feedback/wrong"), content("reason/prompt"))), content("button/open"))
     )
   }
 }

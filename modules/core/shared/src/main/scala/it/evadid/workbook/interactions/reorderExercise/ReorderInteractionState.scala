@@ -1,77 +1,46 @@
 package it.evadid.workbook.interactions.reorderExercise
 
-import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.interactions.reorderExercise.ReorderType.CODELINES
+import it.evadid.core.util.io.JsonText
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 import upickle.default.*
 
-import scala.util.Random
+import scala.util.{Random, Try}
 
-/**
-  * Captures the model state for an interaction where a learner reorders a fixed list of elements.
-  * The state owns all order-validation and order-update rules so renderers can focus on collecting UI gestures and displaying the current order.
+/** A learner's order of a [[ReorderInteraction]]'s items: the item indices from top to bottom. The items and their
+  * correct order are the element's, so the answer holds only what the learner chose.
   */
+case class ReorderInteractionState(order: Seq[Int]) {
 
-case class ReorderInteractionState[T](
-    elements: Seq[T],
-    currentOrder: Seq[Int],
-    correctOrder: Seq[Int],
-    elementType: ReorderType
-) derives ReadWriter {
+  /** The order of `count` items, or the listed order when the saved one is no permutation of them. */
+  def sanitized(count: Int): Seq[Int] =
+    if order.length == count && order.toSet == (0 until count).toSet then order else 0 until count
 
-  assert(elements.size == correctOrder.size, "elements and correct order must have the same size!")
-  assert(elements.size == currentOrder.size, "elements and current order must have the same size!")
-  assert(elements.indices.forall(curIndex => currentOrder.contains(curIndex)), "all indices from elements must appear in current order!")
-  assert(elements.indices.forall(curIndex => correctOrder.contains(curIndex)), "all indices from elements must appear in correct order!")
-
-  /**
-    * Returns the canonical list of valid element indices for this reorder interaction.
-    * This is the fallback order when deserialized or externally supplied state contains missing, duplicate, or unknown indices.
+  /** The order after dropping `item` at the insertion point `insertIndex` (as the drag gesture shows: before the item
+    * that was there), clamped to the list; unchanged for an unknown item.
     */
-  lazy val validElementOrder: Seq[Int] = elements.indices.toList
-
-  /**
-    * Validates an order against this state's elements and falls back to the canonical order when needed.
-    * Keeping this in core ensures every renderer and future evaluator shares the same definition of a valid order.
-    */
-  def sanitizeOrder(order: Seq[Int]): Seq[Int] = {
-    if (order.length == elements.length && order.toSet == validElementOrder.toSet) order else validElementOrder
-  }
-
-  /**
-    * Returns the currently displayed order after applying the shared validation rules.
-    * Renderers should prefer this method over reading `currentOrder` directly when producing UI from persisted state.
-    */
-  lazy val sanitizedCurrentOrder: Seq[Int] = sanitizeOrder(currentOrder)
-
-  /**
-    * Moves an element index to a new insertion point and returns an updated state.
-    * The method mirrors drag-and-drop insertion semantics while preserving the immutable model state and clamping out-of-range insertion points.
-    */
-  def moveElementToIndex(draggedElementIndex: Int, insertIndex: Int): ReorderInteractionState[T] = {
-    val fromIndex = sanitizedCurrentOrder.indexOf(draggedElementIndex)
-    if (fromIndex < 0) this
+  def moved(item: Int, insertIndex: Int, count: Int): ReorderInteractionState = {
+    val current = sanitized(count)
+    val from = current.indexOf(item)
+    if from < 0 then this
     else {
-      val clean = sanitizedCurrentOrder.filterNot(_ == draggedElementIndex)
-      val adjustedInsertIndex = if (insertIndex > fromIndex) insertIndex - 1 else insertIndex
-      val safeIndex = adjustedInsertIndex.max(0).min(clean.length)
-      val (front, back) = clean.splitAt(safeIndex)
-      copy(currentOrder = front ++ List(draggedElementIndex) ++ back)
+      val rest = current.filterNot(_ == item)
+      val (front, back) = rest.splitAt((if insertIndex > from then insertIndex - 1 else insertIndex).max(0).min(rest.length))
+      ReorderInteractionState(front ++ Seq(item) ++ back)
     }
   }
-
 }
 
 object ReorderInteractionState {
+  private val current: ReadWriter[ReorderInteractionState] = macroRW
 
-  def initStateFromElementsAndSeed[T: ReadWriter](elementsInCorrectOrder: Seq[T], seed: Long, reorderType: ReorderType): ReorderInteractionState[T] = {
-    val shuffled: Seq[Int] = Random(seed).shuffle(elementsInCorrectOrder.indices.toList)
-    ReorderInteractionState[T](elementsInCorrectOrder, shuffled, elementsInCorrectOrder.indices.toList, reorderType)
-  }
+  /** The answers the version deployed for the GdP course wrote are read after the current reader failed
+    * ([[GdpDeployedData.reorderState]]).
+    */
+  given ReadWriter[ReorderInteractionState] = readwriter[ujson.Value].bimap[ReorderInteractionState](
+    state => writeJs(state)(using current),
+    json => Try(JsonText.read[ReorderInteractionState](json)(using current))
+      .fold(failure => GdpDeployedData.reorderState(json).getOrElse(throw failure), identity))
 
-
-  def forCode(lines: Seq[String], currentOrder: Seq[Int], correctOrder: Seq[Int], codelineType: CODELINES): ReorderInteractionState[String] = {
-    ReorderInteractionState[String](lines, currentOrder, correctOrder, codelineType)
-  }
-
-
+  /** `count` items shuffled by `seed`, the same permutation every time. */
+  def shuffled(count: Int, seed: Long): ReorderInteractionState = ReorderInteractionState(Random(seed).shuffle((0 until count).toList))
 }

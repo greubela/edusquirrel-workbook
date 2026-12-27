@@ -96,28 +96,28 @@ class MonksWorkbookSpec extends FunSuite {
     import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
     import it.evadid.workbook.interactions.table.AnswerTableInteraction
     import it.evadid.workbook.interactions.slideshow.Slideshow
-    import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
+    import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
     val exercises = workbook.allChildrenFullSubtree.collect {
       case exercise: WorkbookContentChoiceInteraction => exercise
       case exercise: AnswerTableInteraction => exercise
       case exercise: Slideshow => exercise
-      case exercise: ReorderMapIdInteraction => exercise
+      case exercise: ReorderInteraction => exercise
     }
     assert(exercises.nonEmpty)
     exercises.foreach(exercise => assert(exercise.gradingElements.nonEmpty, exercise.elementId))
   }
   test("the assignment tasks are graded matchings and the survey is an ungraded scale with opt-in consent") {
     import it.evadid.workbook.interactions.basic.LabeledCheckboxInteraction
-    import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
+    import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentLayout}
     val elements = workbook.allChildrenFullSubtree
-    val matchings = elements.collect { case matching: MatchingInteraction => matching }
+    val matchings = elements.collect { case matching: AssignmentInteraction if matching.layout == AssignmentLayout.Lines => matching }
     assertEquals(matchings.map(_.elementId).toSet, Set(ElementId("monks-a4-match"), ElementId("monks-c1-match")))
     matchings.foreach { matching =>
-      assertEquals(matching.expected.map(_.size), Some(matching.left.size), matching.elementId)
+      assertEquals(matching.expected.map(_.size), Some(matching.items.size), matching.elementId)
       assertEquals(matching.gradingElements.size, 1, matching.elementId)
     }
-    val survey = elements.collect { case scale: LikertScaleInteraction => scale }
-    assertEquals(survey.map(scale => (scale.elementId, scale.statements.size, scale.scale.size)), Seq((ElementId("monks-survey"), 11, 5), (ElementId("monks-survey-flowchart"), 1, 5)))
+    val survey = elements.collect { case scale: AssignmentInteraction if scale.layout == AssignmentLayout.Scale => scale }
+    assertEquals(survey.map(scale => (scale.elementId, scale.items.size, scale.categories.size)), Seq((ElementId("monks-survey"), 11, 5), (ElementId("monks-survey-flowchart"), 1, 5)))
     survey.foreach(scale => assert(scale.gradingElements.isEmpty, scale.elementId))
     val consent = elements.collect { case box: LabeledCheckboxInteraction if box.elementId == ElementId("monks-survey-consent") => box }
     assertEquals(consent.map(_.defaultValue), Seq(false))

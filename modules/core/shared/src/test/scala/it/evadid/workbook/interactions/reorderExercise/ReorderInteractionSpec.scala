@@ -15,37 +15,36 @@ import upickle.default.*
 class ReorderInteractionSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private def correct(exercise: ReorderInteraction.ReorderCodeInteraction, state: ReorderInteractionState[String]): Future[Boolean] =
+  private def correct(exercise: ReorderInteraction, state: ReorderInteractionState): Future[Boolean] =
     exercise.gradingElements.head.resultFor(state, TestExecutionContext()).map(_.isCorrect)
 
   private val lines = List("a = 1", "b = a + 1", "print(b)")
 
-  private def state(order: Int*) = ReorderInteractionState.forCode(lines, order, lines.indices, ReorderType.CODELINES(Python))
+  private def state(order: Int*) = ReorderInteractionState(order)
 
-  private val exercise = ReorderInteraction.ReorderCodeInteraction(ElementId("order"), lines, Python)
+  private val exercise = ReorderInteraction.codeLines(ElementId("order"), lines, Python)
 
   test("dropping an element inserts it before the target position, as the drag gesture shows") {
     val start = state(0, 1, 2)
-    assertEquals(start.moveElementToIndex(0, 3).currentOrder, List(1, 2, 0), "to the end")
-    assertEquals(start.moveElementToIndex(2, 0).currentOrder, List(2, 0, 1), "to the front")
-    assertEquals(start.moveElementToIndex(0, 2).currentOrder, List(1, 0, 2), "down by one")
-    assertEquals(start.moveElementToIndex(1, 1).currentOrder, List(0, 1, 2), "onto itself")
-    assertEquals(start.moveElementToIndex(1, 2).currentOrder, List(0, 1, 2), "just after itself")
+    assertEquals(start.moved(0, 3, 3).order, List(1, 2, 0), "to the end")
+    assertEquals(start.moved(2, 0, 3).order, List(2, 0, 1), "to the front")
+    assertEquals(start.moved(0, 2, 3).order, List(1, 0, 2), "down by one")
+    assertEquals(start.moved(1, 1, 3).order, List(0, 1, 2), "onto itself")
+    assertEquals(start.moved(1, 2, 3).order, List(0, 1, 2), "just after itself")
   }
 
   test("out-of-range drops are clamped and unknown elements leave the order unchanged") {
     val start = state(2, 0, 1)
-    assertEquals(start.moveElementToIndex(1, -5).currentOrder, List(1, 2, 0))
-    assertEquals(start.moveElementToIndex(2, 99).currentOrder, List(0, 1, 2))
-    assert(start.moveElementToIndex(7, 0) eq start)
+    assertEquals(start.moved(1, -5, 3).order, List(1, 2, 0))
+    assertEquals(start.moved(2, 99, 3).order, List(0, 1, 2))
+    assert(start.moved(7, 0, 3) eq start)
   }
 
   test("a seed shuffles the lines into the same permutation every time") {
-    val first = ReorderInteractionState.initStateFromElementsAndSeed(lines, 42, ReorderType.CODELINES(Python))
-    assertEquals(ReorderInteractionState.initStateFromElementsAndSeed(lines, 42, ReorderType.CODELINES(Python)), first)
-    assertEquals(first.currentOrder.sorted, lines.indices.toList)
-    assertEquals(first.correctOrder, lines.indices.toList)
-    assertEquals(exercise.defaultValue, ReorderInteractionState.initStateFromElementsAndSeed(lines, 0, ReorderType.CODELINES(Python)))
+    val first = ReorderInteractionState.shuffled(lines.size, 42)
+    assertEquals(ReorderInteractionState.shuffled(lines.size, 42), first)
+    assertEquals(first.order.sorted, lines.indices.toList)
+    assertEquals(exercise.defaultValue, ReorderInteractionState.shuffled(lines.size, 0))
   }
 
   test("without constraints only the authored order is correct") {
@@ -71,14 +70,14 @@ class ReorderInteractionSpec extends FunSuite {
   }
 
   test("orders that are not a permutation of the lines are rejected") {
-    intercept[AssertionError](state(0, 0, 1))
-    intercept[AssertionError](state(0, 1))
-    assertEquals(state(2, 1, 0).sanitizeOrder(List(0, 0, 2)), lines.indices.toList, "a malformed order falls back to the listed order")
+    intercept[IllegalArgumentException](exercise.validateState(state(0, 0, 1)))
+    intercept[IllegalArgumentException](exercise.validateState(state(0, 1)))
+    assertEquals(state(0, 0, 2).sanitized(3), lines.indices, "a malformed order falls back to the listed order")
   }
 
   test("a moved state round-trips its serialized form") {
-    val moved = state(2, 0, 1).moveElementToIndex(1, 0)
-    assertEquals(read[ReorderInteractionState[String]](write(moved)), moved)
+    val moved = state(2, 0, 1).moved(1, 0, 3)
+    assertEquals(read[ReorderInteractionState](write(moved)), moved)
   }
 
   test("manual grading records a serializable result rather than renderer-only feedback") {

@@ -7,49 +7,48 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
-import it.evadid.workbook.interactions.matching.LikertScaleInteraction
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.sync.UpdateImportance
 
 /** Survey matrix: one row per statement, one radio button per scale point. On wide screens the scale labels
   * form a shared header row; on narrow screens every row shows its own labels (see `.likert-*` CSS).
   */
-object HtmlLikertScaleRenderer extends LineBasedRenderingFactory[LikertScaleInteraction] {
+object HtmlLikertScaleRenderer {
 
-  override protected def createRendering(fullInfo: FullInfo, e: LikertScaleInteraction): AtomarLineRendering = {
+  def rendering(fullInfo: FullInfo, e: AssignmentInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val clearLabel = fullInfo.signals.textSignal(InteractionEditorLabel.LikertScale("Clear"))
 
     def rating(row: Int): Signal[Option[Int]] =
-      state.signal.map(_.selectedRightIndex(row, e.statements.size, e.scale.size)).distinct
+      state.signal.map(answer => e.categoryOf(answer, row)).distinct
 
-    val rows = e.statements.zipWithIndex.map { (statement, row) =>
+    val rows = e.items.map(_.content).zipWithIndex.map { (statement, row) =>
       val statementId = s"${e.elementId}-statement-$row"
       div(cls := "likert-row", role := "radiogroup", aria.labelledBy := statementId,
         div(cls := "likert-row__statement", idAttr := statementId,
           InlineMarkdown.element(fullInfo.signals.textSignal(statement))),
-        e.scale.zipWithIndex.map { (point, column) =>
+        e.categories.zipWithIndex.map { (point, column) =>
           label(cls := "likert-option",
             input(typ := "radio", nameAttr := s"${e.elementId}-$row",
               checked <-- rating(row).map(_.contains(column)),
-              onChange.mapToChecked.filter(identity) --> (_ => state.update(e.rate(_, row, Some(column))))),
+              onChange.mapToChecked.filter(identity) --> (_ => state.update(e.assign(_, row, Some(column))))),
             span(cls := "likert-option__label", text <-- fullInfo.signals.textSignal(point)))
         },
         button(typ := "button", cls := "likert-row__clear",
           visibility <-- rating(row).map(answer => if answer.isEmpty then "hidden" else "visible"),
           disabled <-- rating(row).map(_.isEmpty),
-          onClick --> (_ => state.update(e.rate(_, row, None))),
+          onClick --> (_ => state.update(e.assign(_, row, None))),
           text <-- clearLabel))
     }
 
     val content = div(cls := "workbook-interaction likert-interaction",
-      styleProp("--likert-points") := e.scale.size.toString,
+      styleProp("--likert-points") := e.categories.size.toString,
       e.instruction.map(id => div(cls := "likert-instruction", InlineMarkdown.element(fullInfo.signals.textSignal(id)))),
       div(cls := "likert-header", aria.hidden := true,
         span(),
-        e.scale.map(point => span(cls := "likert-header__point", text <-- fullInfo.signals.textSignal(point))),
+        e.categories.map(point => span(cls := "likert-header__point", text <-- fullInfo.signals.textSignal(point))),
         span()),
       rows)
     AtomarLineRendering.basicLine(fullInfo, e, content)

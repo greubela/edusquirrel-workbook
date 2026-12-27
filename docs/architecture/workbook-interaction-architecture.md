@@ -87,13 +87,25 @@ answer tables save entered strings, and the programming structure editors save o
 Shown content is one type, `WorkbookContent` (core `datastructures/language`): language-map text, code or images
 (by id, as a map or hard-coded, or several combined), or named [derived content](derived-content.md) (a program, a
 drawing, a comparison, a step replay, a console or a program's data, from sources such as another exercise's answer).
-`ContentDisplay`, choices, matching, sorting and programming exercises' previews all hold it. The client shows it
+`ContentDisplay`, choices, assignments, reorder tasks and programming exercises' previews all hold it; code lines are
+language-map content whose entry is code in its language (`WorkbookContent.code`), so an item says itself that it is
+code without a format of its own. The client shows it
 through `WorkbookContentView` (derived content through `DerivedContentView`) and, inside items that own selection and
 dragging, through `WorkbookContentPreview` (inline text; derived content as a bounded preview whose enlarge button lies
 beside the item). Everything shown
-but running text lies in a [content frame](../lookandfeel/content-frame.md), the one way to show content large. In matching,
-several programs can match the same drawing and unused right-hand items act as distractors. Matching and sorting
-histories store only indices, so the content they show changes no answer format.
+but running text lies in a [content frame](../lookandfeel/content-frame.md), the one way to show content large.
+
+Assigning items to categories is one interaction, `AssignmentInteraction` (core `interactions/assignment`): its `flow`
+says whether every change is graded (`immediateFeedback`) and whether each item needs a reason first (`reasons`), its
+`layout` how it looks (`Lines` connected by lines, a `Board` of fields opened in fullscreen, a `Scale` for surveys).
+The companion builds the common configurations (`matching`, `likert`, `sortingImmediateFeedback`, `sortingWithReason`).
+Several items can share a category and unused categories act as distractors. A wrong placement stays and is marked
+until moved; the answer holds only what the learner chose (categories and reasons by index), no attempts or error
+counts, so the content shown changes no answer format. Ordering is one interaction, `ReorderInteraction`, whose items
+are `WorkbookContent`.
+
+Items are dragged with pointer events through the client's `PointerDrag` (reorder tasks, the assignment board, SQL
+blocks), so mouse, touch and pen work alike; matching lines and the block editor have their own pointer gestures.
 
 ## Grading and scaffolding
 
@@ -107,7 +119,8 @@ feedback only where the task has a defensible grading contract.
 `WorkbookInteractionGrader.shouldRunGrader(forceGrading, importance)` runs a grader when
 grading was requested (the check button) or when its `runningBehavior` (`RUN_ALWAYS`,
 `RUN_ON_AT_LEAST_MINOR`, `RUN_ONLY_MANUALLY`) accepts the answer's `UpdateImportance`.
-Choices, table cells, matchings and reorder tasks are graded on request; slideshow visits
+Choices, table cells, line and scale assignments and reorder tasks are graded on request, a board assignment with
+immediate feedback on every change; slideshow visits
 automatically, and hash and pixel tasks on every change ([immediate verdicts](immediate-verdict-graders.md)):
 a renderer shows no verdict of its own.
 

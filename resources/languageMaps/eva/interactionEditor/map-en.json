@@ -16,8 +16,6 @@
   "CodeTaskToggle-ResetConfirmNo": "Cancel",
   "SortingEditor-Start": "Start sorting exercise",
   "SortingEditor-CurrentTerm": "Current term",
-  "SortingEditor-LastErrorCount": {"template": "Errors in last attempt: _"},
-  "SortingEditor-SessionErrorCount": {"template": "Errors in this attempt: _"},
   "SortingEditor-FeedbackSuccess": "Very good! All terms are correctly assigned.",
   "SortingEditor-ErrorPopupOk": "Got it",
   "SortingEditor-ResetExercise": "Reset exercise",

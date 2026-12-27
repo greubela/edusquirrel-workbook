@@ -292,3 +292,15 @@
     outline: 2px solid var(--textcolor-regular);
     outline-offset: 2px;
 }
+
+/* An item dragged with PointerDrag: it follows the pointer above everything and lets it through to the drop target
+   below. Sources take no touch scrolling, so a drag starts on tablets too. */
+.pointer-drag-source, .pointer-drag-source * { touch-action: none; cursor: grab; user-select: none; }
+.pointer-drag--active {
+    position: relative;
+    z-index: 3000;
+    translate: var(--pointer-drag-x, 0) var(--pointer-drag-y, 0);
+    pointer-events: none;
+    cursor: grabbing;
+    box-shadow: var(--shadow-medium);
+}

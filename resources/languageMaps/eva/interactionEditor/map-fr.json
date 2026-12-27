@@ -16,8 +16,6 @@
   "CodeTaskToggle-ResetConfirmNo": "Annuler",
   "SortingEditor-Start": "Commencer l’exercice de tri",
   "SortingEditor-CurrentTerm": "Terme actuel",
-  "SortingEditor-LastErrorCount": {"template": "Erreurs lors du dernier essai : _"},
-  "SortingEditor-SessionErrorCount": {"template": "Erreurs lors de cet essai : _"},
   "SortingEditor-FeedbackSuccess": "Très bien ! Tous les termes sont correctement classés.",
   "SortingEditor-ErrorPopupOk": "Compris",
   "SortingEditor-ResetExercise": "Réinitialiser l’exercice",

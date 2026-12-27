@@ -8,10 +8,9 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
-import it.evadid.workbook.interactions.matching.MatchingInteraction
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
 import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
@@ -24,7 +23,7 @@ import org.scalajs.dom
   * remove button of a left item deletes its connection. Lines are drawn in an SVG overlay whose coordinates
   * are measured from the item buttons and re-measured whenever the board or an item changes size.
   */
-object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[MatchingInteraction] {
+object HtmlMatchingInteractionRenderer {
 
   private case class Point(x: Double, y: Double)
 
@@ -70,7 +69,7 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
     Point(event.clientX - origin.left, event.clientY - origin.top)
   }
 
-  override protected def createRendering(fullInfo: FullInfo, e: MatchingInteraction): AtomarLineRendering = {
+  def rendering(fullInfo: FullInfo, e: AssignmentInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val selected = Var(Option.empty[End])
     val drag = Var(Option.empty[Drag])
@@ -81,10 +80,10 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
     val wrong = fullInfo.reporters.reportersFor(e).grading.checks.map(_.wrongParts).distinct
 
     def connectionOf(leftIndex: Int): Signal[Option[Int]] =
-      state.signal.map(_.selectedRightIndex(leftIndex, e.left.size, e.right.size)).distinct
+      state.signal.map(answer => e.categoryOf(answer, leftIndex)).distinct
 
     def connect(leftIndex: Int, rightIndex: Option[Int]): Unit =
-      state.update(e.connect(_, leftIndex, rightIndex))
+      state.update(e.assign(_, leftIndex, rightIndex))
 
     /** Connects two items of different columns, given in either order. */
     def connectEnds(a: End, b: End): Unit = (a.side, b.side) match {
@@ -103,7 +102,7 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
 
     val connections: Signal[Seq[Connection]] = state.signal.combineWith(board.signal, layoutTick.signal).map { (answer, root, _) =>
       root.toSeq.flatMap { node =>
-        answer.sanitized(e.left.size, e.right.size).selectedRightIndicesByLeftIndex.zipWithIndex.flatMap { (target, leftIndex) =>
+        e.categoriesOf(answer).zipWithIndex.flatMap { (target, leftIndex) =>
           for {
             rightIndex <- target
             from <- anchor(node, End(Side.Left, leftIndex))
@@ -146,7 +145,7 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
         }
       })
 
-    val leftItems = e.left.zipWithIndex.map { (content, index) =>
+    val leftItems = e.items.map(_.content).zipWithIndex.map { (content, index) =>
       val view = WorkbookContentPreview(fullInfo, content)
       div(cls := "matching-row",
         // Placed before the item so the line leaving the item's right edge never crosses it. Always rendered,
@@ -167,13 +166,13 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
           child.maybe <-- connectionOf(index).map(_.map { rightIndex =>
             span(cls := "sr-only",
               text <-- fullInfo.signals.textSignal((InteractionEditorLabel.MatchingEditor("ConnectedTo")))
-                .combineWith(fullInfo.signals.textSignal(e.right(rightIndex)))
+                .combineWith(fullInfo.signals.textSignal(e.categories(rightIndex)))
                 .map((prefix, category) => s" ($prefix: $category)"))
           }),
           span(cls := "matching-dot", aria.hidden := true))))
     }
 
-    val rightItems = e.right.zipWithIndex.map { (content, index) =>
+    val rightItems = e.categories.zipWithIndex.map { (content, index) =>
       val view = WorkbookContentPreview(fullInfo, content)
       view.withEnlarge(button(typ := "button", cls := "matching-item matching-item--right",
         itemControls(End(Side.Right, index)),

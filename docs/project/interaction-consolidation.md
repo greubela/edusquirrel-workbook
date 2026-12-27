@@ -33,12 +33,14 @@ design workbook, the other catalogue workbooks, embroidery "Stiche" and chapter 
 ## Choosing, assigning, ordering
 
 - Choice, answer table, checkbox and slideshow interactions are each their own.
-- To do: one assignment interaction for matching, Likert scale, sorting and sorting with reasons. All give each item one
-  of N categories; the flow (immediate feedback, a reason per card, a scale without a solution) is configuration, with
-  companion factory methods for common ones. Sorting decides correctness in its state and saves UI state (error
-  count, a wrong placement's preview) in its answer; in the merged interaction a grader decides and the answer holds
-  only placements.
-- To do: `ReorderMapIdInteraction` (monks) and `ReorderCodeInteraction` (plants) become one reorder interaction.
+- `AssignmentInteraction` is the one assignment interaction: matching, Likert scale, sorting and sorting with reasons
+  each give an item one of N categories. The flow (immediate feedback, a reason per card, a scale without a solution)
+  and the layout (lines or a board) are configuration, with companion factory methods for common ones
+  (`matching`, `likert`, `sortingImmediateFeedback`, `sortingWithReason`). The grader decides; the answer holds only
+  placements and reasons.
+- `ReorderInteraction` is the one reorder interaction; its items are workbook content, code lines in the language map
+  (`ReorderInteraction.codeLines`, `texts`).
+- To do: the evacuation floor editor still drags with HTML5 drag and drop instead of pointer events (`PointerDrag`).
 
 ## Simulations and special tools
 

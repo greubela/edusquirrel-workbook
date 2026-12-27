@@ -45,12 +45,12 @@ container groups the questions of one exercise; its title key (`cont-1-2`, `sec3
 | `monks-tower` (2) | Counting slideshow; story and theory (C1, C2, C2b, `towerCode`); properties of the counting (`strichliste`) |
 | `monks-editor` (3) | Getting to know the editor (E1, E3); recursive drawing with bricks (E4, E5, E6b) |
 | `monks-koch` (4) | Koch curve explained per depth with pictures, K1 analysis table; K4 snowflake |
-| `finishTitle` | Closing text, survey (opt-in consent checkbox that starts unchecked, `LikertScaleInteraction` with eleven statements on a five point scale, free comments) and submission |
+| `finishTitle` | Closing text, survey (opt-in consent checkbox that starts unchecked, `AssignmentInteraction.likert` with eleven statements on a five point scale, free comments) and submission |
 
 Task types map to these interactions: `WorkbookContentChoiceInteraction` (choice and multiple select),
-`MatchingInteraction` (A4 and C1: statements on the left are connected with categories on the right by
+`AssignmentInteraction.matching` (A4 and C1: statements on the left are connected with categories on the right by
 dragging or by clicking both), `AnswerTableInteraction` (graded inputs; accepted spellings separated by `|`)
-and `ReorderMapIdInteraction`. Language-map keys derive from the task ID (`<id>-question`, `<id>-opt<i>`,
+and `ReorderInteraction` with texts (`ReorderInteraction.texts`). Language-map keys derive from the task ID (`<id>-question`, `<id>-opt<i>`,
 `<id>-row<i>`). Code snippets are language-dependent (German or English identifiers) and live in the
 per-language maps; `map-universal.json` holds image paths. Every map lists exactly the keys the workbook
 uses, in order of first use (`MonksWorkbookSpec`).
