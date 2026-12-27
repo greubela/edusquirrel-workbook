@@ -6,25 +6,36 @@ import it.evadid.vm.conversion.arduinocode.ArduinoType.{ArrayOf, Const, Named, P
 /** Which valid Arduino C has no shared form, and why, as [[it.evadid.vm.conversion.javacode.JavaUnsupported]] says for
   * Java. The adjusting step ([[AdjustArduinoUnsupported]]) asks here for each declaration, statement and expression;
   * the constructs that never have a shared form (their nodes exist up to Normalized) always have a reason here.
-  * Pointers are the exception: a pointer to a struct or an array reads as a reference to it (decision C1b), which
-  * adjusting decides from the declared types ([[ArduinoTypes]]).
+  * Pointers are the exception: a pointer to a struct or an array reads as a reference to it (decision C1b), which adjusting decides
+  * from the declared types ([[ArduinoTypes]]). Structs are not supported for now ([[structsSupported]]).
   */
 private[conversion] object ArduinoUnsupported {
+  /** Whether structs are supported. Not for now: no task needs them yet, and the shared tree does not keep that C
+    * copies a struct on assignment. Until then each struct type, definition and member access has the reason
+    * [[Reason.ArduinoStructs]], and [[BeToArduino]] writes no class; reading and converting them stays in place.
+    */
+  val structsSupported = false
+
+  private def structs: Option[Reason] = Option.unless(structsSupported)(Reason.ArduinoStructs)
+
   /** The file every sketch includes implicitly. */
   val arduinoHeader = "Arduino.h"
 
-  /** Why a declared type has no shared form: a pointer or reference to anything but a struct, an array or text, and a
-    * single `char` (as in Java, [[Reason.CharType]]).
+  /** Why a declared type has no shared form: a struct, also behind a pointer or reference, while
+    * [[structsSupported]] does not hold, a pointer to anything else, a reference to anything but an array or text, and a single
+    * `char` (as in Java, [[Reason.CharType]]).
     */
   def declaredType(declared: ArduinoType): Option[Reason] = declared match {
     case Const(qualified) => declaredType(qualified)
     case _ if ArduinoType.isText(declared) => None
+    case _: Named => structs
     case PointerTo(element) => ArduinoType.unqualified(element) match {
-      case _: Named => None
+      case _: Named => structs
       case other => Some(Reason.Construct(s"${other.spelling}*"))
     }
     case ReferenceTo(element) => ArduinoType.unqualified(element) match {
-      case _: Named | _: ArrayOf | ArduinoType.Text => None
+      case _: Named => structs
+      case _: ArrayOf | ArduinoType.Text => None
       case other => Some(Reason.Construct(s"${other.spelling}&"))
     }
     case ArrayOf(element, _) => declaredType(element)
@@ -42,13 +53,14 @@ private[conversion] object ArduinoUnsupported {
     case _: ArduinoBreak[?] | _: ArduinoContinue[?] => Some(Reason.NoSharedStatement)
     case variable: ArduinoVariableDeclaration[P] => declaredType(variable.arduinoType)
     case function: ArduinoFunctionDef[P] => (function.returnType +: function.parameters.map(_.arduinoType)).flatMap(declaredType).headOption
-    case struct: ArduinoStructDef[P] => struct.fields.map(_.arduinoType).flatMap(declaredType).headOption
+    case struct: ArduinoStructDef[P] => structs.orElse(struct.fields.map(_.arduinoType).flatMap(declaredType).headOption)
     case _ => None
   }
 
   /** Why an expression has no shared form, as far as its own syntax tells; `&` and `*` are decided by adjusting. */
   def expression[P](expression: ArduinoExpression[P]): Option[Reason] = expression match {
     case _: ArduinoConditional[?] => Some(Reason.ConditionalExpressions)
+    case _: ArduinoMember[?] => structs
     case ArduinoSizeof(_, operand) => Some(Reason.Construct(s"sizeof($operand)"))
     case _: ArduinoUpdate[?] => Some(Reason.NestedIncrement)
     case ArduinoCall(_, _, "", _, _) => Some(Reason.CalledValue)

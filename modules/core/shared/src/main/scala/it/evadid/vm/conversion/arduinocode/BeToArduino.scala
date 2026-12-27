@@ -24,6 +24,7 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUs
   *
   *  - A class of fields whose only method is a constructor setting each field from its parameter, in field order, is a
   *    `struct`; its constructions are initializer lists (`Pflanze p = {2, 300};`), which only a declaration holds.
+  *    While structs are not supported ([[ArduinoUnsupported.structsSupported]]), a class has no Arduino C form.
   *  - Lists are arrays: of their items (`int xs[] = {1, 2};`) or of a fixed number of zeros (`int xs[3];`), read and
   *    set by index. Other list operations, sets, dictionaries and classes with methods have no Arduino C form.
   *  - Texts are `String`s (decision C6b); a text literal joined with `+` is made a `String` first, as C would add to
@@ -153,7 +154,9 @@ private[vm] object BeToArduino {
       case _: BeForEach => noForm("for each")
       case _: BeDependency => ""
       case function: BeDefineFunction => this.function(function, scope)
-      case owner: BeDefineClass => struct(owner)
+      case owner: BeDefineClass =>
+        if ArduinoUnsupported.structsSupported then struct(owner)
+        else throw ProgrammingConversionException.unsupported(UnsupportedReason.ArduinoStructs)
       case variable: BeDefineVariable => declaration(variable, variable.initValue, scope)
       case BeAssignVariable(target, assigned) =>
         if scope.declared(variableName(target)) then s"${variableName(target)} = ${number(assigned, target.variableType, scope)}"

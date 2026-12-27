@@ -181,6 +181,8 @@ enum UnsupportedReason derives ReadWriter {
   case JavaValueCount(name: String)
   case NoJavaForm(call: String)
   case NoArduinoForm(construct: String)
+  /** An Arduino C struct: its type, definition or member access (not supported for now). */
+  case ArduinoStructs
   case JavaTruthValue
   case NullStringItems
   case ArrayItemsNeeded

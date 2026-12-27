@@ -446,6 +446,7 @@
   "Message-ReasonMainClassBesideModule": "A class Main next to module code has no Java form: Java keeps the module in class Main.",
   "Message-ReasonJavaValueCount": {"template": "_ takes a different number of values in Java."},
   "Message-ReasonNoArduinoForm": {"template": "_ has no Arduino C form."},
+  "Message-ReasonArduinoStructs": "Structs are not supported yet.",
   "Message-ReasonNoJavaForm": {"template": "_ has no Java form."},
   "Message-ReasonJavaTruthValue": "Java has no truth value for this bool(...) argument. Compare it explicitly, for example with != 0.",
   "Message-ReasonNullStringItems": "New String arrays hold null items, which have no shared form. Initialize them with {...}.",
