@@ -38,6 +38,13 @@ workshop rebuilt on stages (`docs/project/plant-workshop-stages/`, written when 
   Unit tests call single functions directly.
 - **C5 Integer width.** `int` is 32 bits, as in Java, so converting between Arduino C and Java keeps every type. On an
   Arduino Uno `int` is 16 bits: a value above 32767 overflows on the board but not in the browser.
+- **C6 Texts.** Arduino's `String`, string literals and `char[]`/`char*` holding text are all read as texts. The
+  `char` forms read only as whole texts: `strlen`, `strcmp`, `strcpy` and `strcat` as the text operations, a `char*`
+  as text the one exception to C1b. Indexing a single `char` reads as a character of the text; writing the terminating
+  `'\0'` or past the array's length is unsupported. Two read forms for one thing are a deliberate exception to "one
+  way to do a thing", as sketches use both.
+- **C6b Written texts.** The Arduino C writer writes every text as `String`, its operations as `String` methods: one
+  written form, without fixed lengths, matching the texts of Python and Java.
 
 ## Architecture
 
