@@ -94,25 +94,30 @@ object MainEntry {
 
   private val startInfo = PipelineStepInfo("start-at-main", PipelineLayer.BeExpression)
 
-  /** A state of Java or Python modules as the shared tree ([[StateConversion.reading]]) started at its main method
+  /** A state of Java or Python modules read to the shared tree ([[StateConversion.reading]]) started at its main method
     * `main` ([[step]]) instead of its first one ([[EntryFunction.startingAt]]), calling it last when the program does not
-    * ([[MainEntry.called]], [[EntryFunction.calling]]); fails for a main the program does not have.
+    * ([[MainEntry.called]], [[EntryFunction.calling]]); fails for a main the program does not have. It starts the tree
+    * read, not a second reading, whose nodes the places of the parts would not name ([[ReadState]]).
     */
-  private[conversion] val starting: SyncPipeline[(ProgrammingStateTextBased, StructurePath), ProgrammingStateBeExpression] =
-    new SyncPipeline[(ProgrammingStateTextBased, StructurePath), ProgrammingStateBeExpression] {
-      override val steps: Vector[PipelineStepInfo] = ((step.steps :+ startInfo) ++ StateConversion.reading.steps).distinct
+  private[conversion] val starting: SyncPipeline[(ReadState, StructurePath), ProgrammingStateBeExpression] =
+    new SyncPipeline[(ReadState, StructurePath), ProgrammingStateBeExpression] {
+      override val steps: Vector[PipelineStepInfo] = step.steps :+ startInfo
 
-      override def apply(input: (ProgrammingStateTextBased, StructurePath)): PipelineResult[ProgrammingStateBeExpression] = {
-        val (state, main) = input
-        Pipeline.continue(step(state.raw))(mains => Pipeline.continue(PipelineResult.of(startInfo,
-          Option(mains.indexWhere(_.path == main)).filter(_ >= 0).fold[StepResult[Int]](StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, Messages("NoMainMethod", Messages.code(main.label)))))(StepResult.Succeeded(_))))(index =>
-          StateConversion.reading(state).map(_.program).map(program => program.expression match {
-            case start: BeStartProgram =>
-              val started = EntryFunction.startingAt(start, BeEntityName.fromCodeString(JavaToNeutral.startName(index)),
-                JavaToNeutral.firstStartNames.map(BeEntityName.fromCodeString))
-              program.copy(expression = if mains(index).called then started else EntryFunction.calling(started, BeEntityName.fromCodeString("main")))
-            case _ => program
-          })))
+      override def apply(input: (ReadState, StructurePath)): PipelineResult[ProgrammingStateBeExpression] = {
+        val (read, main) = input
+        val noMain = PipelineResult.Failed(startInfo, Diagnostic.failure(DiagnosticKind.Notice, Messages("NoMainMethod", Messages.code(main.label))))
+        read.source.fold[PipelineResult[ProgrammingStateBeExpression]](noMain) { state =>
+          Pipeline.continue(step(state.raw))(mains => mains.indexWhere(_.path == main) match {
+            case index if index < 0 => noMain
+            case index => PipelineResult.Succeeded(read.program.expression match {
+              case start: BeStartProgram =>
+                val started = EntryFunction.startingAt(start, BeEntityName.fromCodeString(JavaToNeutral.startName(index)),
+                  JavaToNeutral.firstStartNames.map(BeEntityName.fromCodeString))
+                read.program.copy(expression = if mains(index).called then started else EntryFunction.calling(started, BeEntityName.fromCodeString("main")))
+              case _ => read.program
+            })
+          })
+        }
       }
     }
 

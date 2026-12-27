@@ -22,6 +22,9 @@ class MainEntrySpec extends FunSuite {
   private def textState(text: String, language: AppLanguage.ProgrammingLanguage): ProgrammingStateTextBased =
     ProgrammingStateTextBased.fromRaw(text, language, KnownDependencies.libraries)
 
+  private def startedAt(state: ProgrammingStateTextBased, main: StructurePath) =
+    ProgrammingStateConverter.withEntry(ProgrammingStateConverter.reading(state).orThrow, main)
+
   private def mains(text: String, language: AppLanguage.ProgrammingLanguage): Vector[MainEntry] =
     ProgrammingStateConverter.mainEntries(textState(text, language)).orThrow
 
@@ -79,15 +82,15 @@ class MainEntrySpec extends FunSuite {
   test("a run starts at the chosen main: startup calls its function last, the others do not run") {
     val program = textState(twoMains, Java)
     assertEquals(drawing(ProgrammingStateConverter.toBeExpression(program).orThrow), List(TurtleCommand.Forward(1.0)), "by default the first one")
-    assertEquals(ProgrammingStateConverter.withEntry(program, javaMain("First")).orThrow, ProgrammingStateConverter.toBeExpression(program).orThrow)
-    val second = ProgrammingStateConverter.withEntry(program, javaMain("Second")).orThrow
+    assertEquals(startedAt(program, javaMain("First")).orThrow, ProgrammingStateConverter.toBeExpression(program).orThrow)
+    val second = startedAt(program, javaMain("Second")).orThrow
     assertEquals(drawing(second), List(TurtleCommand.Forward(2.0)))
     val python = ProgrammingStateTextBased.of(second, Python).moduleTexts.head
     assert(python.trim.endsWith("main2()") && !python.linesIterator.contains("main()"), python)
-    val missing = ProgrammingStateConverter.withEntry(program, javaMain("Third"))
+    val missing = startedAt(program, javaMain("Third"))
     assertEquals(missing.failure.map(_.english), Some("The program has no main method Third.main(String[])."))
     val pythonProgram = textState("def main():\n    print(1)\n\nmain()\n", Python)
-    assertEquals(ProgrammingStateConverter.withEntry(pythonProgram, mains("def main():\n    print(1)\n\nmain()\n", Python).head.path).orThrow,
+    assertEquals(startedAt(pythonProgram, mains("def main():\n    print(1)\n\nmain()\n", Python).head.path).orThrow,
       ProgrammingStateConverter.toBeExpression(pythonProgram).orThrow, "Python's only main is its start")
   }
 
@@ -98,8 +101,8 @@ class MainEntrySpec extends FunSuite {
     val program = textState(overloaded, Java)
     assertEquals(mains(overloaded, Java).map(_.path), Vector(javaMain("First"), javaMain("Second")))
     assertEquals(drawing(ProgrammingStateConverter.toBeExpression(program).orThrow), List(TurtleCommand.Forward(1.0)))
-    assertEquals(drawing(ProgrammingStateConverter.withEntry(program, javaMain("First")).orThrow), List(TurtleCommand.Forward(1.0)))
-    assertEquals(drawing(ProgrammingStateConverter.withEntry(program, javaMain("Second")).orThrow), List(TurtleCommand.Forward(2.0)))
+    assertEquals(drawing(startedAt(program, javaMain("First")).orThrow), List(TurtleCommand.Forward(1.0)))
+    assertEquals(drawing(startedAt(program, javaMain("Second")).orThrow), List(TurtleCommand.Forward(2.0)))
     val single = "class Main {\n    static void main(int n) {\n        Turtle.forward(n);\n    }\n\n" +
       "    public static void main(String[] args) {\n        main(3);\n    }\n}"
     val python = ProgrammingStateTextBased.of(ProgrammingStateConverter.toBeExpression(textState(single, Java)).orThrow, Python).moduleTexts.head
