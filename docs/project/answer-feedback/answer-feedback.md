@@ -1,6 +1,6 @@
 # One lifecycle for feedback on an answer
 
-Status: **design**, open for approval. Nothing here is implemented.
+Status: **design**. D1 to D3 are decided, D4 is open. Nothing here is implemented.
 
 Grading, hints (scaffolding) and annotations (program runs, unit-test runs, flow simulations) are feedback on one
 answer. They share one lifecycle: requested, running, ended with a result or a failure, recorded in the history,
@@ -45,8 +45,8 @@ All types live in core, `workbook/abstractions/feedback/`.
   */
 enum FeedbackOutcome[+V] {
   case Completed(value: V)
-  /** `reason` is technical (an exception's message); views show a translated label and the reason as detail. */
-  case Failed(reason: String, partial: Option[V])
+  /** `failure` says why (D4). */
+  case Failed(failure: FeedbackFailure, partial: Option[V])
   case Stopped(partial: Option[V])
 
   def shouldRetry: Boolean = !this.isInstanceOf[Completed[?]]
@@ -104,40 +104,71 @@ Each rule is implemented once, in `FeedbackRecord` / `FeedbackKind`, and used by
 
 ## Saved format
 
-The saved events and records keep their exact JSON (`GradingStartedEvent`, `GradingCompletedEvent` with
-`gradingStatus`, `ScaffoldingStartedEvent`, `ScaffoldingCompletedEvent` with `scaffoldingStatus`,
-`AnnotationRequestedEvent`, `AnnotationGeneratedEvent` with `status`, and `SavedReview`). Each kind's codec maps its
-current saved form to `FeedbackRecord`; nothing else reads the saved shape. This is the current format, not a legacy
-reader: `PersistedHistorySnapshotSpec` and `PersistedRecordSnapshotSpec` stay unchanged. A stopped grading or hint is
-not recorded (as today), because their saved form has no such case.
+Feedback is saved as two events for every kind: `FeedbackRequestedEvent(kind, source, state, time)` and
+`FeedbackEndedEvent(record)`, with `kind` a fixed `@key` name (`grading`, `hint`, `annotation`) that selects the
+source and value codecs. They replace the six events `GradingStartedEvent`, `GradingCompletedEvent`,
+`ScaffoldingStartedEvent`, `ScaffoldingCompletedEvent`, `AnnotationRequestedEvent` and `AnnotationGeneratedEvent`.
+A stopped grading or hint is recorded like a stopped annotation.
 
-Reason: a changed schema would drop every recorded verdict, hint and run of existing histories ("no legacy data"),
-including the progress shown to learners and teachers, and LLM hints cannot be regenerated identically. Histories
-written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version keep using today's event shapes, so they would lose their
-feedback as well.
+Following "no legacy data", saved feedback events of the old shapes become unreadable and are left out on read
+(answers stay); the persisted-history and record snapshots (`PersistedHistorySnapshotSpec`,
+`PersistedRecordSnapshotSpec`, `SavedReview`) are rewritten. Should old verdicts, hints or runs be needed again, they
+are migrated by hand. The version deployed for the GdP course writes no data that cannot be migrated, so
+`GdpDeployedData` gets no reader for old feedback events.
 
 ## Decisions
 
-- **D1 Saved format.** (a) Keep the saved JSON, map it in the codecs (recommended, above). (b) One pair of new events
-  (`FeedbackRequestedEvent`, `FeedbackEndedEvent`) and drop existing feedback records. (c) New events plus a deliberate
-  migration of stored records on the server, and readers in `GdpDeployedData`.
-- **D2 Verdict apart from lifecycle.** (a) `GradingStatus` splits into `Verdict` (part of `Assessment`) and the
-  shared lifecycle (recommended). (b) `GradingStatus` stays as the grading value with its lifecycle cases; only hints
-  and annotations move to the model.
-- **D3 One request path.** (a) Running, stop, parts and the concurrency limit become part of the shared path; only
-  annotators send parts for now, streamed LLM hints could follow without new structure (recommended). (b) Only
-  statuses, records and rules are shared; the three request paths in `FeedbackControl` stay.
-- **D4 Failure reason.** (a) A technical `String` under a translated label, as today (recommended: failures here are
-  exceptions of the infrastructure; a program's own errors are `ExecutionOutcome` values in the run). (b)
-  `MessageText`, translated where core knows the reason.
+- **D1 Saved format: one pair of new events.** Existing feedback records are dropped; a manual migration remains
+  possible if they are needed (decided). Reason: one event pair is what allows the shared abstractions; keeping the
+  old shapes would need a mapping per kind in the codecs.
+- **D2 Verdict apart from lifecycle** (decided). `GradingStatus` splits into `Verdict`, part of `Assessment`, and the
+  shared lifecycle; a grader returns an `Assessment` or fails.
+- **D3 One request path** (decided). Running, stop, parts and the concurrency limit are part of the shared path in
+  `FeedbackControl`; only annotators send parts for now.
+- **D4 Failure reason** (open). See below.
 
+### D4: failure reason
+
+A failure here means the producer gave no result: the execution server or worker could not be reached, a response
+could not be read, no worker or LLM is available, a grader threw. A program's own errors are not failures but run
+values (`ExecutionOutcome`). The reason should tell a learner whether trying again helps, and be translatable, although
+it often arises where no language map is loaded (the server, the worker).
+
+Options:
+
+- (a) An English technical text, as today. Simple, but not translatable and nothing tells whether a retry helps.
+- (b) `MessageText` at each place that fails. `MessageText.Entry` holds only an entry ID and arguments, so the server
+  can create it without a language map; the client translates. But every failure site needs its own entry, and
+  "does a retry help" is still not machine-readable.
+- (c) A typed cause plus a technical detail (recommended):
+
+  ```scala
+  enum FailureCause derives ReadWriter {
+    case Unreachable     // server, worker or LLM did not answer (network, HTTP 5xx, worker crashed): retry later helps
+    case TimedOut        // no answer in time: retry helps
+    case Unreadable      // an answer arrived but could not be read (other client version): reloading the page helps
+    case Unavailable     // nothing here can produce it (no worker, no annotator, no LLM configured): retry does not help
+    case Internal        // the producer threw: retry does not help
+
+    def retryHelps: Boolean = this == Unreachable || this == TimedOut
+  }
+  final case class FeedbackFailure(cause: FailureCause, detail: String)  // in FeedbackOutcome.Failed
+  ```
+
+  The cause is classified once, where the failure arises: the execution clients (`JsRemoteExecutionClient`,
+  `WebWorkerExecutionClient`), the server's execution response (`ExecutionClientResponse` carries the cause beside its
+  `SerializedException`), the LLM client and `FeedbackControl` (missing producer). An exception without a cause is
+  `Internal`. Only the enum crosses the wire, so no language map is needed where it arises; the client shows one
+  translated label per cause (five entries) and whether to try again, and writes `detail` (the message with its
+  causes, English) to the console and an expandable detail.
 Small behaviour changes that follow from the rules: two gradings with the same time from different sessions no longer
 prefer the stricter verdict, only the completed one (rule 2); failed gradings and hints superseded by a completed one
-are cleaned from histories (rule 3); views can show a grading or hint that runs in this session as running.
+are cleaned from histories (rule 3); views can show a grading or hint that runs in this session as running; saved
+feedback of existing histories is dropped (D1).
 
 ## Steps
 
-Each step is one pull request with no saved-format change:
+Each step is one pull request; each changes the saved events of its kind:
 
 1. Model, rules and `FeedbackKind` in core; annotations move to it (`AnnotationStatus`, `AnnotationState` go), with
    the execution panel, debugger and flow player.
@@ -153,4 +184,5 @@ Each step is one pull request with no saved-format change:
 
 - The feedback-demo consolidation moves the demo onto `FeedbackControl` and the reports; it follows this model's names
   once they are merged.
-- Translatable texts (report item 6) may later turn `Failed.reason` into `MessageText` (D4b).
+- The GdP-deployed version can be replaced; whether `GdpDeployedData` and `GdpDeployedProgram` can then go is a
+  separate question.
