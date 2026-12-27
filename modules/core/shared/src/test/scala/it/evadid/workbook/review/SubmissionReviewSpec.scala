@@ -116,7 +116,7 @@ class SubmissionReviewSpec extends FunSuite {
         "submissionreview/columntotal;Mönche;;;submissionreview/columndetails;submissionreview/columnnote;submissionreview/columnfile\r\n" +
         ";;;;;Erledigt;Versuche;Stil;Erste\r\n" +
         "submissionreview/rowpoints;;;;4;2;1;1\r\n" +
-        s"Alex Muster;alex@example.invalid;${InfoUtil.datetimeFormattedForMail(at(30))};submissionreview/afterupdate;" +
+        s"Alex Muster;alex@example.invalid;${InfoUtil.datetimeFormattedInFull(at(30))};submissionreview/afterupdate;" +
         "4;2;1;1;1;\"Rekursion; sauber\";alex.eva\r\n")
 
     ZipArchive.files(ReviewSheet.ods(rows, at(30)), ZipArchive.Limits.Projects).map { files =>

@@ -10,7 +10,9 @@ invalid drafts); they are not a second answer store. Layers: [interaction archit
 - Persisted names (formats, element types, `$type` tags and enum values, grader types) are explicit literals, not class names. `PersistedHistorySnapshotSpec` and `PersistedRecordSnapshotSpec` pin the saved formats.
 - Points in time are `Instant`s, written only as `DefaultSerializer.instantText` (nine-digit ISO 8601 UTC, also in
   database columns); convert to `LocalDateTime` only for display (`InfoUtil.localDateTime`) or zone-less boundaries
-  such as ZIP entries. Browser code names no time zones, so no time zone database is bundled.
+  such as ZIP entries. Shown and file-name forms come only from `InfoUtil` (`datetimeFormattedForHumans`,
+  `datetimeFormattedInFull`, `downloadName`); no other code defines a date pattern. Browser code names no time zones, so
+  no time zone database is bundled.
 - Catch malformed or unsupported data at storage boundaries and discard the affected record without crashing or clearing
   unrelated data.
 - History APIs carry `[F <: InteractionFormat]`; formats are sealed singletons serialized by a stable name, independent
