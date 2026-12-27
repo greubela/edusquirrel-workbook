@@ -3,9 +3,6 @@ package it.evadid.workbook.interactions.gpt
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.{LanguageMapContentId, LanguageTexts}
 import it.evadid.core.datastructures.state.observable.ObservableValue
-import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.workbook.interactions.gpt.LLMCommands
-import it.evadid.core.util.logging.BasicLogger
 
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -19,6 +16,4 @@ private[gpt] object TextInputLlmSupport {
         .getOrElse(throw IllegalArgumentException(s"Missing LLM exercise content: ${id.fullId}"))).toMap
     })
 
-  def send(request: LLMCommands.FeedbackLlmRequest, executor: ExecutionClient): Future[String] =
-    LLMCommands.feedbackLlmCommandFactory.sendCommandTo(executor, request, Some(BasicLogger())).map(_.result)
 }

@@ -47,6 +47,10 @@ enum DiagnosticKind derives ReadWriter {
   @key("loss") case Loss
   /** Any other message of a step, such as a failure that is no property of the code. */
   @key("notice") case Notice
+  /** Where a run of the program stopped with an error, as its traceback names it. */
+  @key("runtime-error") case RuntimeError
+  /** Code that breaks a rule of style or risk ([[CodeSmell]]): it runs, but reads worse or may behave unexpectedly. */
+  @key("code-smell") case CodeSmell(rule: it.evadid.vm.diagnostics.CodeSmell)
 
   /** Whether it is unsupported code, for whatever reason. */
   def isUnsupported: Boolean = this match {
@@ -68,7 +72,8 @@ final case class Diagnostic(kind: DiagnosticKind, severity: Severity, subject: S
 /** The diagnostics with the severity their kind has, decided here, where they arise: unreadable and unsupported code,
   * unknown names and redeclarations are errors, as code that cannot run or convert; a function defined again is a
   * warning, as the program runs with the later one; so are relevant changes, behavior differences and losses. Changes
-  * that are not relevant and notices are information, unless a step fails with them ([[failure]]).
+  * that are not relevant and notices are information, unless a step fails with them ([[failure]]). A run's error is an
+  * error. A code smell has the severity its rule gives it ([[codeSmell]]).
   */
 object Diagnostic {
   /** `subject`, a statement the grammar cannot read. */
@@ -117,6 +122,15 @@ object Diagnostic {
   /** Any other message of a step: information. */
   def notice(message: MessageText, location: Option[CodeLocation] = None): Diagnostic =
     Diagnostic(DiagnosticKind.Notice, Severity.Info, "", location, message)
+
+  /** A run stopped with an error at `location`, as `message` says: an error. */
+  def runtimeError(message: MessageText, location: Option[CodeLocation]): Diagnostic =
+    Diagnostic(DiagnosticKind.RuntimeError, Severity.Error, "", location, message)
+
+  /** `subject` at `location` breaks `rule`, as `message` says, with the `severity` the rule gives it. */
+  def codeSmell(rule: CodeSmell, severity: Severity, message: MessageText, subject: String = "",
+      location: Option[CodeLocation] = None): Diagnostic =
+    Diagnostic(DiagnosticKind.CodeSmell(rule), severity, subject, location, message)
 
   /** Why a step fails, as `message` says: an error of `kind` ([[DiagnosticKind.Unreadable]], [[DiagnosticKind.Unsupported]]
     * or, for a failure that is no property of the code, [[DiagnosticKind.Notice]]).

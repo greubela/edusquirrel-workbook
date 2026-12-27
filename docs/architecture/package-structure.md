@@ -29,6 +29,9 @@ documented and reviewed, not checked by tests.
 - Code used by several editors goes to `homepage.webElements.editor.<shared part>` (`codemirror`, `commits`,
   `abstractions`); page-wide services go to `homepage.control`.
 - A helper with no domain goes to `core.util`; a helper that only one area uses stays in that area.
+- A stand-alone page keeps only its view in the client: the Python feedback demo's pipeline (rules, decision,
+  diagnosis, prompts, quality gate, exercises) lives in `workbook.interactions.programming.feedbackdemo`, its page in
+  `homepage.ultrichdemo`.
 
 ## Engines
 
