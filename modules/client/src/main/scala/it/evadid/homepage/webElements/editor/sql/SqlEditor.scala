@@ -7,7 +7,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.workbook.interactions.sql.SqlEditorCommands
 import it.evadid.workbook.interactions.sql.SqlEditorCommands.*
-import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
+import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, PointerDrag}
 import it.evadid.core.datastructures.language.AppLanguage.SQL
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.commits.TextDraft
@@ -34,8 +34,8 @@ final case class SqlEditor(answer: Var[String], databaseConfig: SqlDatabaseConfi
   private val executionError = Var(Option.empty[String])
   /** The current request's generation: a newer request or unmounting drops the completion of an older one. */
   private val generation = Var(0)
-  /** The block being dragged. */
-  private val draggedBlock = Var(Option.empty[Int])
+  /** Drags a block onto the place of another. */
+  private val blockDrag = PointerDrag[Int]()
 
   override def dismissOnOutsideClick: Boolean = false
 
@@ -94,6 +94,13 @@ final case class SqlEditor(answer: Var[String], databaseConfig: SqlDatabaseConfi
 
   private def renderBlocks(): Element = div(
     cls := "sql-editor__blocks",
+    blockDrag.documentBindings { (source, event) =>
+      PointerDrag.under(event.clientX, event.clientY, "[data-block]").flatMap(_.getAttribute("data-block").toIntOption)
+        .filter(_ != source).foreach { target =>
+          val current = blockState.now().items
+          publishItems(SqlBlocks.move(current, current.indexWhere(_.id == source), current.indexWhere(_.id == target)))
+        }
+    },
     div(cls := "sql-editor__palette", aria.label := "SQL block palette",
       SqlEditorPalette.palette.map { case (name, text) => button(typ := "button", name, onClick --> (_ => add(text))) }),
     div(cls := "sql-editor__palette", aria.label := "SQL comparison blocks",
@@ -104,21 +111,8 @@ final case class SqlEditor(answer: Var[String], databaseConfig: SqlDatabaseConfi
     div(
       children <-- blocks.split(_.id) { (id, initial, signal) =>
         div(
-          cls := "sql-editor__block", draggable := true,
-          onDragStart --> { event =>
-            draggedBlock.set(Some(id))
-            event.dataTransfer.setData("text/plain", id.toString)
-          },
-          onDragEnd --> (_ => draggedBlock.set(None)),
-          onDragOver --> { event => if draggedBlock.now().nonEmpty then event.preventDefault() },
-          onDrop --> { event =>
-            event.preventDefault()
-            draggedBlock.now().foreach { source =>
-              val current = blockState.now().items
-              publishItems(SqlBlocks.move(current, current.indexWhere(_.id == source), current.indexWhere(_.id == id)))
-            }
-            draggedBlock.set(None)
-          },
+          cls := "sql-editor__block", dataAttr("block") := id.toString,
+          blockDrag.source(id),
           div(cls := "sql-editor__block-heading",
             strong(child.text <-- signal.map(b => SqlBlocks.label(b.text))),
             button(typ := "button", aria.label := "Move block up", "↑",
@@ -164,7 +158,7 @@ final case class SqlEditor(answer: Var[String], databaseConfig: SqlDatabaseConfi
       }(using ctx.owner)
       request(false)
     },
-    onUnmountCallback { _ => Var.set(generation -> (generation.now() + 1), busy -> false, draggedBlock -> None) },
+    onUnmountCallback { _ => Var.set(generation -> (generation.now() + 1), busy -> false) },
     h2("SQL editor"),
     div(cls := "sql-editor__toolbar",
       div(role := "tablist", aria.label := "SQL editor modes",
