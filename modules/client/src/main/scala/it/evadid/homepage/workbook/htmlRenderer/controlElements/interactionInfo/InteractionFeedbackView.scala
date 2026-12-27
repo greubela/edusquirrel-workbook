@@ -54,8 +54,9 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
       fullInfo.signals.textSignal(grader.publicDescription, grader.descriptionValues)
     case grader: ProgrammingUnitTestGrader => grader.publicDescription
       .map(fullInfo.signals.textSignal).getOrElse(Val(grader.testId))
-    case grader: RecreateShapeGrader => fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor(
-      if grader.comparisonPolicy == TurtleDrawingPolicy.AnyDrawing then "DrawingGraderDescription" else "ShapeGraderDescription"))
+    case grader: RecreateShapeGrader => fullInfo.signals.textSignal(
+      if grader.comparisonPolicy == TurtleDrawingPolicy.AnyDrawing then InteractionEditorLabel.ProgrammingEditor("DrawingGraderDescription")
+      else InteractionEditorLabel.ProgrammingEditor("ShapeGraderDescription"))
     case _: MatchingGrader => fullInfo.signals.textSignal(InteractionEditorLabel.MatchingEditor("GraderDescription"))
     case _: FindLineGrader => fullInfo.signals.textSignal(InteractionEditorLabel.FindLineEditor("GraderDescription"))
     case grader: Sha256PrefixGrader => label(LanguageMapContentId("blockchainWorkbook/shaPrefixGrader")).map(_.filledIn(Seq(grader.zeros.toString)))
