@@ -202,10 +202,8 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
     }
   }
 
-  /** Completes once readiness already granted has reached the mounted elements. */
-
-  /** Waits until ready previews had their turns to draw ([[it.evadid.homepage.webElements.basic.PreviewTurns]]), each a
-    * few browser tasks later.
+  /** Gives ready previews time for their turns ([[it.evadid.homepage.webElements.basic.PreviewTurns]]), each a few
+    * browser tasks later. Only for checking that nothing more happens: wait for an expected change with `eventually`.
     */
   private def settle(): Future[Unit] = {
     val done = Promise[Unit]()
@@ -234,7 +232,7 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       var received = List.empty[ProgrammingState]
       state.signal.foreach(next => received = received :+ next)(using owner)
       val mounted = render(container, snapPreview(state, impl).getDomElement())
-      settle().map { _ =>
+      eventually(impl.previewed.nonEmpty, "the preview draws on its turn").map { _ =>
         val canvas = container.querySelector("canvas")
         val drafts = List("\n", "\r\n\t ", "\n\n  ").map(suffix => wrap(source + suffix))
         drafts.foreach { draft =>
@@ -418,10 +416,10 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val impl = new RecordingImpl
       val mounted = render(container, snapPreview(state, impl, language.signal).getDomElement())
       val original = container.querySelector("canvas")
-      settle().flatMap { _ =>
+      eventually(impl.previewed.nonEmpty, "the preview draws on its turn").flatMap { _ =>
         language.set(Russian)
         assert(!(container.querySelector("canvas") eq original))
-        settle()
+        eventually(impl.previewed.size >= 2, "the fresh preview draws on its turn")
       }.flatMap { _ =>
         assertEquals(impl.languages.now(), List(German, Russian))
         assertEquals(impl.previewed, List(initial.toSnapXml, initial.toSnapXml))
