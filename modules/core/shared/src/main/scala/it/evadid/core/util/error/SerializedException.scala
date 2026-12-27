@@ -56,7 +56,7 @@ object SerializedException {
     * beneath the clients and wrappers that passed it on.
     */
   def statedFailureOf(error: Throwable): Option[(FailureCause, SerializedException)] =
-    chainOf(error).take(32).collectFirst { case stating @ SerializedException(_, _, _, Some(stated)) => stated -> stating }
+    chainOf(error).take(32).collectFirst { case stating@SerializedException(_, _, _, Some(stated)) => stated -> stating }
 
   /** A failure with the cause `failureCause`, raised where it arises. */
   def failed(failureCause: FailureCause, msg: String, cause: Option[Throwable] = None): SerializedException =
