@@ -116,6 +116,47 @@
     --color-gray-14: #2E2E2E;
     --color-gray-15: #1E1E1E;
 
+    /* Block and control-flow drawings (BlockPalette): the client reads these where it draws, as an SVG drawn into an
+       image does not see the page's variables. Five shades per hue, darkest first. */
+    --color-block-gray-0: #282828;
+    --color-block-gray-1: #2E2E2E;
+    --color-block-gray-2: #4F4F4F;
+    --color-block-gray-3: #797979;
+    --color-block-gray-4: #989898;
+    --color-block-red-0: #8B0A00;
+    --color-block-red-1: #A00C00;
+    --color-block-red-2: #B02A20;
+    --color-block-red-3: #C15C54;
+    --color-block-red-4: #C18783;
+    --color-block-green-0: #006A13;
+    --color-block-green-1: #007B15;
+    --color-block-green-2: #18872B;
+    --color-block-green-3: #40955F;
+    --color-block-green-4: #64946C;
+    --color-block-blue-0: #032E5B;
+    --color-block-blue-1: #083768;
+    --color-block-blue-2: #1C4673;
+    --color-block-blue-3: #3C5C7E;
+    --color-block-blue-4: #586B7E;
+    --color-block-yellow-0: #8B5300;
+    --color-block-yellow-1: #A06000;
+    --color-block-yellow-2: #B07620;
+    --color-block-yellow-3: #C19554;
+    --color-block-yellow-4: #C1A883;
+    /* Snap's category colours for blocks drawn in Snap's look without Snap: SpriteMorph.prototype.blockColor of the
+       bundled editor (adjustedObjects.js), which the native editor reads itself. */
+    --color-snap-motion: #4A6CD4;
+    --color-snap-looks: #8F56E3;
+    --color-snap-sound: #CF4AD9;
+    --color-snap-pen: #00A178;
+    --color-snap-control: #E6A822;
+    --color-snap-sensing: #0494DC;
+    --color-snap-operators: #62C213;
+    --color-snap-variables: #F3761D;
+    --color-snap-lists: #D94D11;
+    --color-snap-other: #969696;
+    --color-snap-embroidery: #007800;
+
     /* Choices for Specific Elements */
 
     /* Textcolors */

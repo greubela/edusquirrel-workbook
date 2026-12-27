@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.vectorShapes.svg
 
-import it.evadid.vm.blocks.{BlockPaths, BlockRenderingConfig, FlowDecorationPaths}
+import it.evadid.vm.blocks.{BlockFixtures, BlockPaths, FlowDecorationPaths}
 
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilderCommand.MoveAbs
 import it.evadid.core.datastructures.geometry.{Bounds, Dimension, Point}
@@ -72,7 +72,7 @@ class SvgPathRoundTripSuite extends FunSuite {
     assertBuilderRoundTrip(BlockPaths.buildLiteralShape(Bounds(Point(10.0, 5.0), Dimension(120.0, 80.0))))
   }
 
-  private def decorationFactory = FlowDecorationPaths[Double](BlockRenderingConfig().segmentSize)
+  private def decorationFactory = FlowDecorationPaths[Double](BlockFixtures.rendering.segmentSize)
 
   test("data arrow left from decoration factory keeps canonical representation after round trip") {
     assertBuilderRoundTrip(decorationFactory.dataArrowLeft(Point(32.0, 24.0)))

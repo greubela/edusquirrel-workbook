@@ -37,7 +37,7 @@ class BeExpressionBlocksSpec extends FunSuite {
     if node.children.isEmpty then List(node) else node.children.flatMap(leaves)
 
   private def laidOut(view: BlockView, highlight: BlockHighlight = BlockHighlight()) =
-    BlockElements.layout(BeExpressionBlocks.program(program, view, highlight = highlight))
+    BlockElements.layout(BeExpressionBlocks.program(program, view, BlockFixtures.rendering, highlight = highlight))
 
   test("every view lays out finite, non-empty drawings") {
     ControlFlowDisplay.values.foreach { display =>
@@ -59,7 +59,7 @@ class BeExpressionBlocksSpec extends FunSuite {
   }
 
   private def snapLook(view: BlockView) =
-    BlockElements.layout(BeExpressionBlocks.program(program, view, BlockRenderingConfig(look = BlockLook.Snap)))
+    BlockElements.layout(BeExpressionBlocks.program(program, view, BlockRenderingConfig(BlockFixtures.palette, look = BlockLook.Snap)))
 
   test("Snap's look offers the same slots, statements, values and variables to edit as Eva's") {
     def roles(rendered: AppElementRendered[Double]) = BlockElements.roles(rendered).map(_._1).toSet
@@ -92,7 +92,7 @@ class BeExpressionBlocksSpec extends FunSuite {
     def texts(template: String) = {
       val keywords = BlockKeywords(Map(BlockKeywords.Keyword.RepeatTimes -> template))
       val rendered = BlockElements.layout(BeExpressionBlocks.template(BeBlockLibrary.turtle.templates(6).statement,
-        BlockRenderingConfig(keywords = keywords)))
+        BlockRenderingConfig(BlockFixtures.palette, keywords = keywords)))
       leaves(rendered).collect { case leaf if leaf.baseElement.isInstanceOf[AppShapeTextElement[?]] =>
         leaf.baseElement.asInstanceOf[AppShapeTextElement[?]].text -> leaf.myBounds.startX
       }.sortBy(_._2).map(_._1)
@@ -109,11 +109,11 @@ class BeExpressionBlocksSpec extends FunSuite {
     assertEquals(body.size, 1)
     ControlFlowDisplay.values.foreach { display =>
       val view = BlockView(controlFlow = display)
-      val idle = BlockElements.layout(BeExpressionBlocks.program(emptyLoop, view))
+      val idle = BlockElements.layout(BeExpressionBlocks.program(emptyLoop, view, BlockFixtures.rendering))
       val heights = BlockElements.roles(idle).collect { case (BlockRole.Slot(slot), bounds) => slot -> bounds.height }.toMap
       assert(slots.filterNot(body.contains).forall(heights(_) == 0.0), (display, heights))
       if display != ControlFlowDisplay.Hidden then assert(heights(body.head) > 0.0, (display, heights))
-      val dragging = BlockElements.layout(BeExpressionBlocks.program(emptyLoop, view,
+      val dragging = BlockElements.layout(BeExpressionBlocks.program(emptyLoop, view, BlockFixtures.rendering,
         highlight = BlockHighlight(dragging = true, accepting = slots.toSet, destination = body.headOption)))
       assertEquals(BlockElements.roles(dragging), BlockElements.roles(idle), display)
     }
@@ -136,7 +136,7 @@ class BeExpressionBlocksSpec extends FunSuite {
   }
 
   test("the control-flow overlay rows line up with the block rows") {
-    val segment = BlockRenderingConfig().segmentSize
+    val segment = BlockFixtures.rendering.segmentSize
     val rendered = laidOut(BlockView())
     val blocks = rendered.children.head
     assertEquals(blocks.outerBounds.startPoint, Point(0.0, segment))
@@ -148,10 +148,10 @@ class BeExpressionBlocksSpec extends FunSuite {
 
   test("library templates draw labelled control structures and plain commands") {
     BeBlockLibrary.turtle.templates.foreach { template =>
-      val size = BlockElements.size(BeExpressionBlocks.template(template.statement))
+      val size = BlockElements.size(BeExpressionBlocks.template(template.statement, BlockFixtures.rendering))
       assert(size.width > 0 && size.height > 0, template)
     }
-    assert(BlockElements.roles(BlockElements.layout(BeExpressionBlocks.program(BeProgram.empty, BlockView()))).nonEmpty)
+    assert(BlockElements.roles(BlockElements.layout(BeExpressionBlocks.program(BeProgram.empty, BlockView(), BlockFixtures.rendering))).nonEmpty)
     assert(BeProgramEditing.find(program, BeNodePath.root).nonEmpty)
   }
 
@@ -168,7 +168,7 @@ class BeExpressionBlocksSpec extends FunSuite {
     val statements = references ++ List(BeUseValue(BeDataValueUnit(), None),
       BeExpressionUnparsable("unfinished(", UnsupportedReason.Unreadable), BeExpressionUnsupported("unknown construct"))
     val rendered = BlockElements.layout(BeExpressionBlocks.program(
-      BeProgram(BeStartProgram(Some(BeSequence.optionalBody(statements)))), BlockView()))
+      BeProgram(BeStartProgram(Some(BeSequence.optionalBody(statements)))), BlockView(), BlockFixtures.rendering))
     assert(rendered.outerBounds.width > 0 && rendered.outerBounds.height > 0)
     assert(leaves(rendered).forall(leaf => leaf.myBounds.width.isFinite && leaf.myBounds.height.isFinite))
     val roles = BlockElements.roles(rendered).map(_._1)

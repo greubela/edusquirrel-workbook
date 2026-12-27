@@ -69,7 +69,7 @@ class FlowDecorationPathsSpec extends FunSuite {
   }
 
   test("decoration orientation does not alter its paint or layout size") {
-    val paints = BlockRenderingConfig().paints
+    val paints = BlockFixtures.rendering.paints
     val kinds = Seq(FlowDecorationKind.StartTriangle, FlowDecorationKind.SplitSymbol,
       FlowDecorationKind.UnionSymbol(true), FlowDecorationKind.UnionSymbol(false)) ++
       (for {direction <- Seq(false, true); active <- Seq(false, true)} yield

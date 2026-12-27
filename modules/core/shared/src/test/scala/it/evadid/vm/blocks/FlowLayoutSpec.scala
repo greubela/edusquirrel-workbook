@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.geometry.{Bounds, Dimension, Point}
 import munit.FunSuite
 
 class FlowLayoutSpec extends FunSuite {
-  private val rendering = BlockRenderingConfig(segmentSize = 5)
+  private val rendering = BlockRenderingConfig(BlockFixtures.palette, segmentSize = 5)
 
   test("each flow shape spans its minimum row and accepts extra background space") {
     val shapes = Seq(FlowShape.ProgramStarter, FlowShape.ProgramStopper, FlowShape.Empty, FlowShape.FunctionCall,

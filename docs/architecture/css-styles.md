@@ -5,8 +5,10 @@ shadow ink) and `generic/dimensions.css` (sizes, typography, shadows). Laminar b
 workbook page and editor page loads `workbook/workbook.css` (`SitePages`), which only imports, in cascade order, the page
 frame and navigation (`workbook-structure.css`, `workbook-header.css`, `workbook-catalog.css`) and then workbook content
 (`display-elements.css`, editors and interaction files); keep page-level and interaction-specific rules in separate
-files. Workbook-specific sheets such as `monks-workbook.css` follow it. Canvas rendering reads styles at the DOM
-boundary; computed drawing geometry and self-contained SVG/image exports still require values in code.
+files. Workbook-specific sheets such as `monks-workbook.css` follow it. Inline SVG uses classes or variables; drawings
+that cannot see the page's variables (canvas, an SVG drawn into an image) read the colours at the DOM boundary, like
+block drawings: `BlockPalette` in core names the `--color-block-*` and `--color-snap-*` tokens, `CssColors` in the client
+reads them. Only computed drawing geometry stays in code.
 
 How the shared controls look: [controls and layout](../lookandfeel/controls-and-layout.md).
 

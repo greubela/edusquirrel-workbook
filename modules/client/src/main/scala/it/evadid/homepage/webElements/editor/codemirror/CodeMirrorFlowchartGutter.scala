@@ -28,6 +28,7 @@ object CodeMirrorFlowchartGutter {
   def render(chart: FlowchartGutter.Chart, lineHeights: Seq[Double]): CodeMirror.Flowchart = {
     import it.evadid.facades.CodeMirror.{Flowchart, FlowchartRow, FlowchartSlice}
     import it.evadid.vm.blocks.{BlockElements, BlockRenderingConfig, FlowLayout, FlowLine, FlowShape}
+    import it.evadid.homepage.webElements.basic.CssColors
     import it.evadid.core.datastructures.vectorShapes.renderer.SvgLaminarRenderer
     import org.scalajs.dom
     import scala.scalajs.js.URIUtils.encodeURIComponent
@@ -87,7 +88,7 @@ object CodeMirrorFlowchartGutter {
     def lineHeight(line: Int) =
       math.max(lineHeights.lift(line).filter(_ > 0).getOrElse(fallbackLineHeight), required.getOrElse(line, 0.0))
 
-    val config = BlockRenderingConfig(segmentSize = segment, flowStrokeFraction = 1.0 / 3)
+    val config = BlockRenderingConfig(CssColors.blockPalette, segmentSize = segment, flowStrokeFraction = 1.0 / 3)
 
     def depthOf(plan: List[FlowchartGutter.FlowLine]) =
       chart.nodes.filter(node => plan.exists(_.line == node.line)).map(_.depth).minOption.getOrElse(0)
