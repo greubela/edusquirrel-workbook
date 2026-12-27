@@ -1,6 +1,6 @@
 # Arduino-C as a language of programming exercises
 
-Status: **design**. Decisions E1, C1 to C5 are made; open points are listed at the end.
+Status: **design**. Decisions E1, C1 to C6 are made; open points are listed at the end.
 
 Goal: the plant workshop's code tasks become stages of one programming exercise
 ([stages](../../architecture/programming-exercise-stages.md)) checked by unit tests. That needs an Arduino sketch to be
@@ -65,5 +65,5 @@ pipeline and testable on its own (as in `JavaFrontend`, `PythonFrontend`).
 
 ## Open points
 
-- `String` (Arduino's class) versus `char[]` for texts.
+- Which text form the C writer writes (C6 reads both).
 - Block (Snap) view of C programs: none until an exercise needs it.
