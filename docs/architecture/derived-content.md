@@ -19,6 +19,7 @@ or sorting item, a choice option, a programming exercise's line or Eva's side pa
 | `Steps(program, frame)` | how the program draws, one command per step |
 | `Console(program)` | the console of an exercise's run, with Run and Stop |
 | `Data(program, view)` | the list or sudoku the program leaves |
+| `DataSteps(program, view)` | how the program changes the number list of the view's call, one list operation per step |
 
 Rules:
 

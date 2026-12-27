@@ -290,8 +290,6 @@ object InteractionFormat {
 
   case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("ProgrammingExerciseFormat", programAnnotations, ownReference = programReference)
 
-  case object SortListExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("SortListExerciseFormat", programAnnotations, ownReference = programReference)
-
   case object EvacuationExperimentFormat extends Typed[EvacuationExperiment, Unit, Unit]("EvacuationExperimentFormat")
 
   /** evacuationFlow's graph scenario. */
@@ -333,7 +331,6 @@ object InteractionFormat {
     CompressionExperimentInteractionFormat,
     TurtleRecreateShapeInteractionFormat,
     ProgrammingExerciseFormat,
-    SortListExerciseFormat,
     EvacuationExperimentFormat,
     EvacuationFlowInteractionFormat,
     FindLineInteractionFormat

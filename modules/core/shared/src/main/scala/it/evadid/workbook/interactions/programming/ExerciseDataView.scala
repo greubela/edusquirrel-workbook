@@ -16,6 +16,12 @@ enum ExerciseDataView derives ReadWriter {
     case Sudoku(function, arguments) => ProgramEntry.Call(FunctionReference(function), arguments)
   }
 
+  /** The values of the call's first number-list argument: the list the call changes. */
+  def startingList: Option[Seq[Int]] = (this match {
+    case NumberList(_, arguments) => arguments
+    case Sudoku(_, arguments) => arguments
+  }).collectFirst { case ProgramValue.NumberList(values) => values }
+
   /** The static run of [[call]] that previews show. */
   def run: ProgramRunRequest = ProgramRunRequest(call)
 }

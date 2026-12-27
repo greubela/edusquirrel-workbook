@@ -170,7 +170,6 @@ object WorkbookElementFactory {
     "SqlCommandExercise" -> SqlCommandExercise.factory,
     "ProgrammingExercise" -> ProgrammingExercise.factory,
     "ProgrammingExerciseStage" -> ProgrammingExerciseStage.factory,
-    "SortListExercise" -> SortListExercise.factory,
     "FindLineProgrammingExercise" -> FindLineProgrammingExercise.factory,
     //  "FileBasedImageElement" -> ImageElement.FileBasedImageElement.factory,
     "LanguageMapBasedWorkbookImageElement" -> LanguageMapBasedWorkbookImageElement.factory
