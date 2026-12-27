@@ -100,8 +100,14 @@ unerreichbarer Code).
 - Testergebnisse, Diagnose/Evidenz und `DecisionLayer.Severity` bleiben eigene Typen: Sie sagen nichts über eine Stelle
   im Code.
 
-Offen: welche Art ein Laufzeitfehler mit Zeile bekommt (eigene Art `RuntimeError` oder `Notice`). Kein Editor stellt
-Laufzeitfehler bisher im Code dar; die Konsole zeigt sie als Text.
+Entschieden: Ein Laufzeitfehler mit Zeile wird ein `Diagnostic` der neuen Art `DiagnosticKind.RuntimeError`
+(`RuntimeErrors` liest den Traceback); die Demo markiert ihn über die core→CodeMirror-Umwandlung
+(`CodeMirrorEditor.mark`). Kein Editor stellt Laufzeitfehler bisher im Code dar, die Konsole zeigt sie als Text.
+
+## To-do: Laufzeitfehler in den Editoren markieren
+
+Die Editoren könnten `RuntimeError` im Code markieren wie die Demo. Dafür ist ein UI-Design nötig, das abgenommen
+werden muss.
 
 ## Umsetzung
 

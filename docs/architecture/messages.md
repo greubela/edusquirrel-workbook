@@ -19,6 +19,7 @@ Two kinds of messages, kept apart because they answer different questions:
 enum Severity { case Error, Warning, Info }   // Error: stops a run where reached, does not convert; Warning: runs, matters; Info: neither
 enum DiagnosticKind {                          // literal persisted names
   case Unreadable, UnknownName, Redeclared, Redefined, Loss, Notice
+  case RuntimeError                             // where a run stopped with an error, as its traceback names it
   case Unsupported(reason: UnsupportedReason)
   case AppliedPattern(pattern: PatternId, relevant: Boolean)
   case BehaviorDifference(difference: BehaviorDifferenceId, silent: Boolean)

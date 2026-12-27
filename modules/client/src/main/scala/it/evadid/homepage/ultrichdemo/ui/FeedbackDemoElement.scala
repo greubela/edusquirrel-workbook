@@ -11,7 +11,7 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection, L
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.commits.TextDraft
-import it.evadid.workbook.interactions.programming.feedbackdemo.BlockFeedbackTestResultFormatter
+import it.evadid.workbook.interactions.programming.feedbackdemo.{BlockFeedbackTestResultFormatter, RuntimeErrors}
 import it.evadid.workbook.interactions.programming.feedbackdemo.ai.CommandLlmClient
 import it.evadid.workbook.interactions.programming.feedbackdemo.config.BlockFeedbackExerciseRegistry
 import it.evadid.workbook.interactions.programming.feedbackdemo.model.{FeedbackTestDisplay, BlockFeedbackResult}
@@ -37,15 +37,15 @@ object FeedbackDemoElement:
 
   private val defaultLanguage: HumanLanguage = AppLanguage.English
 
+  /** The editor's mark of the first runtime error the feedback reports, in the code it ran. */
   private[ultrichdemo] def diagnosticsFor(feedback: BlockFeedbackResult): Seq[CodeMirrorEditor.Diagnostic] =
     if feedback.allTestsPassed then Nil
-    else
-      val messages = feedback.debug.flatMap(_.rawRuntimeError).iterator ++
-        feedback.tests.iterator.filterNot(_.passed).map(_.actual)
-      val lineCount = feedback.rawPython.count(_ == '\n') + 1
-      messages.flatMap(PythonCodeMirrorDiagnostics.forRuntimeMessage)
-        .filter(diagnostic => diagnostic.line <= lineCount)
-        .take(1).toSeq
+    else runtimeMarks(feedback.debug.flatMap(_.rawRuntimeError).iterator ++
+      feedback.tests.iterator.filterNot(_.passed).map(_.actual), feedback.rawPython)
+
+  /** The editor's mark of the first of `messages` that is a traceback naming a line of `code` ([[RuntimeErrors]]). */
+  private def runtimeMarks(messages: Iterator[String], code: String): Seq[CodeMirrorEditor.Diagnostic] =
+    messages.flatMap(RuntimeErrors.of(_, code)).flatMap(found => CodeMirrorEditor.mark(found, code, found.text)).take(1).toSeq
 
   private[ultrichdemo] def restoredDiagnostics(feedback: js.Dynamic): Seq[CodeMirrorEditor.Diagnostic] =
     if feedback == null || js.typeOf(feedback) != "object" ||
@@ -578,10 +578,7 @@ object FeedbackDemoElement:
                 startTyping(items.mkString("\n\n"))
               case Failure(ex) =>
                 errorVar.set(Option(ex.getMessage).filter(_.nonEmpty).orElse(Some(ex.toString)))
-                val runtimeDiagnostics =
-                  PythonCodeMirrorDiagnostics.forRuntimeMessage(Option(ex.getMessage).getOrElse(ex.toString))
-                    .filter(_.line <= pythonCodeVar.now().count(_ == '\n') + 1).toSeq
-                setEditorDiagnostics(PythonCodeMirrorDiagnostics.deduplicate(runtimeDiagnostics))
+                setEditorDiagnostics(runtimeMarks(Iterator(Option(ex.getMessage).getOrElse(ex.toString)), pythonCodeVar.now()))
                 logEvent("Feedback failed: " + Option(ex.getMessage).getOrElse(ex.toString))
                 saveSession()
           }
