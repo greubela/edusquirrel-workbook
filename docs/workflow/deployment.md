@@ -74,25 +74,22 @@ Compose names the project after its directory (`server`), so a backend previousl
 
 ## Local backend
 
-For development, [dev.sh](../../deployment/dev.sh) builds the server, client and worker and runs
+For development, [local-test.sh](../../deployment/local-test.sh) builds the server, client and worker and runs
 them without secrets: the backend on port 9000 against a disposable MySQL 8.4 in Docker (from
-`setup.sql`, on `127.0.0.1:3307`), the pages at `http://localhost:8000/homepage/`. Mail and LLM
-settings stay unset, so those commands fail. It needs sbt, Node.js, Java and a running Docker.
+`setup.sql`, on `127.0.0.1:3307`), the pages at `http://localhost:8000/homepage/` (127.0.0.1 only). Mail and LLM
+settings stay unset, so those commands fail. It needs sbt, Node.js, Java and a running Docker; on Windows it runs in
+Git Bash with Docker Desktop. It generates the page configuration `deployment/client/.env` from `client.env`.
 
 ```sh
-deployment/dev.sh                    # build + run; Ctrl-C stops and removes everything
-deployment/dev.sh --skip-build       # run the artifacts that are already built
-deployment/dev.sh --keep-database    # keep data in the Docker volume edusquirrel-dev-mysql-data
+deployment/local-test.sh                    # build + run; Ctrl-C stops and removes everything
+deployment/local-test.sh --skip-build       # run the artifacts that are already built
+deployment/local-test.sh --keep-database    # keep data in the Docker volume edusquirrel-dev-mysql-data
+deployment/local-test.sh --with-backend     # backend with server.env (its database, real mail) instead of Docker
+deployment/local-test.sh --pages-only       # only the pages, which then use the production backend
 ```
 
 A kept database whose schema no longer matches `setup.sql` stops the server; remove it with
 `docker volume rm edusquirrel-dev-mysql-data`.
-
-[locally-test-server.sh](../../deployment/client/locally-test-server.sh) serves the pages at
-`http://localhost:8000` (127.0.0.1 only) and generates `deployment/client/.env` from
-`client.env`; `--with-backend` also runs the local `server.jar` on port 9000 with the settings
-of `server.env` (its database, real mail) and points the pages at it; `--with-dev-backend` uses
-the disposable Docker database instead, which `dev.sh` passes after building.
 
 To try client and server changes together by hand (for example workbook submissions), run the
 server directly and point the local page at it:
