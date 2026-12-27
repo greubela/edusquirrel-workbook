@@ -127,9 +127,9 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
       publishProgramObservation = true, publishInvocationArguments = true, publishCommandComparison = true)
     assertEquals(read[ProgrammingUnitTestGrader](write(grader)), grader)
     val tagged = ujson.read(write(grader))
-    tagged("serializedType") = "ProgrammingUnitTestGrader"
+    tagged("$type") = "ProgrammingUnitTestGrader"
     assertEquals(read[ProgrammingUnitTestGrader](tagged), grader)
-    intercept[Exception](read[ProgrammingUnitTestGrader]("""{"testId":"a","pythonTestCode":"x","serializedType":"Other"}"""))
+    intercept[Exception](read[ProgrammingUnitTestGrader]("""{"testId":"a","pythonTestCode":"x","$type":"Other"}"""))
     intercept[Exception](read[ProgrammingUnitTestGrader]("""{"testId":"a","pythonTestCode":"x","surprise":1}"""))
     intercept[Exception](read[ProgrammingUnitTestGrader]("""{"testId":"a","pythonTestCode":"x","publishProgramObservation":"yes"}"""))
     intercept[Exception](read[ProgrammingUnitTestGrader]("""{"testId":"a","pythonTestCode":"x","publishInvocationArguments":1}"""))

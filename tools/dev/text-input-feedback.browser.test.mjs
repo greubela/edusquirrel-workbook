@@ -6,13 +6,11 @@ import path from 'node:path';
 import test, {after, before} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
-import {siteFile} from './site-files.mjs';
+import {serveFile, siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
 const prefix = '/edusquirrel-workbook/';
-const mime = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css',
-  '.json':'application/json', '.svg':'image/svg+xml', '.png':'image/png'};
 
 // What the LLM-graded text answer needs a real browser for: the whole page flow from the exercise's icons through the
 // backend command to the feedback below the exercise. Requests, the classification retry, shared pending requests,
@@ -54,7 +52,7 @@ before(async () => {
     const relative = decodeURIComponent(url.pathname.slice(prefix.length));
     if (relative.split('/').includes('..')) return route.abort();
     const file = siteFile(root, relative) ?? path.join(root, 'missing');
-    try {await route.fulfill({body:await readFile(file),contentType:mime[path.extname(file)] || 'application/octet-stream'});}
+    try {await serveFile(route, file);}
     catch {await route.fulfill({status:404,body:'Not found'});}
   });
   await routeCodeMirrorBundle(page);

@@ -24,6 +24,6 @@ the submission review. A renderer never decides correctness itself.
    the panel leave them closed. Renderers show only what is not a verdict: "invalid input" and "exploration saved" for
    the hash tasks, the pixel progress line.
 5. Graders are `REQUIRED_TEST`, `TestEntity`, with persisted names equal to the class names, registered in
-   `WorkbookInteractionGrader.knownCodecs` and `PersistedNamesSpec`. Their descriptions in `InteractionFeedbackView`
+   `WorkbookInteractionGrader.registry` and `PersistedNamesSpec`. Their descriptions in `InteractionFeedbackView`
    come from the interactions' own language maps (`blockchainWorkbook`, `digitalWorkbooks`).
 6. Grading results are persisted with the answer history.

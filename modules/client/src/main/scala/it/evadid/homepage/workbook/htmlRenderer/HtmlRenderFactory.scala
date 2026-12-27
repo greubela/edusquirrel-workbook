@@ -101,65 +101,78 @@ object HtmlRenderFactory {
     HtmlWorkbookElement[T, AtomarLineRendering](workbookElement, rl)
   }
 
-  /** Renders any element; renderer failures become a visible placeholder instead of breaking the page. */
+  /** Renders any element; an element without a renderer or whose renderer fails becomes a visible placeholder instead
+    * of breaking the page.
+    */
   def render[T <: WorkbookElement](fullInfo: FullInfo, anyElement: T): HtmlWorkbookElement[WorkbookElement, HtmlAppElement] =
-    try anyElement match {
-      case c: ExerciseContainer => HtmlExerciseContainerRenderer.render(fullInfo, c)
-      case s: ExerciseSelection => HtmlExerciseSelectionRenderer.render(fullInfo, s)
-      case other => renderWorkbookElement(fullInfo, other).asInstanceOf[HtmlWorkbookElement[WorkbookElement, HtmlAppElement]]
-    } catch case NonFatal(e) =>
+    try renderingOf(anyElement).fold(missingRenderer(fullInfo, anyElement).asInstanceOf[HtmlWorkbookElement[WorkbookElement, HtmlAppElement]])(_(fullInfo))
+    catch case NonFatal(e) =>
       createPlaceholderElement(fullInfo, anyElement, s"Cannot render Element ${anyElement.getClass.getSimpleName} because of exception: ${e.getMessage}")
         .asInstanceOf[HtmlWorkbookElement[WorkbookElement, HtmlAppElement]]
 
-  def renderWorkbookElement[T <: WorkbookElement](fullInfo: FullInfo, anyElement: T): HtmlWorkbookElement[WorkbookElement, AtomarLineRendering] = {
-    anyElement match {
-      case p: TwoColumnPanel => HtmlTwoColumnPanelRenderer.renderWorkbookElement(fullInfo, p)
-      case g: ExerciseGroup => HtmlExerciseGroupRenderer.renderWorkbookElement(fullInfo, g)
-      case c: ContentDisplay => HtmlContentDisplayRenderer.renderWorkbookElement(fullInfo, c)
-      case b: LabeledWorkbookElement[?] => HtmlLabeledWorkbookElementRenderer(b).renderWorkbookElement(fullInfo, b)
-      case c: CollapsibleInstructionElement => HtmlCollapsibleInstructionRenderer.renderWorkbookElement(fullInfo, c)
-      case s: WorkbookSubmissionElement => HtmlWorkbookSubmissionRenderer.renderWorkbookElement(fullInfo, s)
-      case i: WorkbookImageElement => HtmlProxyAppElementRenderer.renderWorkbookElement(fullInfo, i, HtmlImageElement(fullInfo, i))
+  def renderWorkbookElement[T <: WorkbookElement](fullInfo: FullInfo, anyElement: T): HtmlWorkbookElement[WorkbookElement, AtomarLineRendering] =
+    lineRenderingOf(anyElement).fold(missingRenderer(fullInfo, anyElement))(_(fullInfo))
 
+  /** How `element` renders on a page: exercise containers and selections as app elements of their own, the rest as
+    * lines; none for a type without a renderer. Element classes are not sealed, so `HtmlRenderFactorySpec` checks that
+    * every registered element type has one.
+    */
+  def renderingOf(element: WorkbookElement): Option[FullInfo => HtmlWorkbookElement[WorkbookElement, HtmlAppElement]] = element match {
+    case c: ExerciseContainer => Some(fullInfo => HtmlExerciseContainerRenderer.render(fullInfo, c))
+    case s: ExerciseSelection => Some(fullInfo => HtmlExerciseSelectionRenderer.render(fullInfo, s))
+    case other => lineRenderingOf(other).map(_.andThen(_.asInstanceOf[HtmlWorkbookElement[WorkbookElement, HtmlAppElement]]))
+  }
+
+  private def lineRenderingOf(element: WorkbookElement): Option[FullInfo => HtmlWorkbookElement[WorkbookElement, AtomarLineRendering]] =
+    element match {
+      case p: TwoColumnPanel => Some(fullInfo => HtmlTwoColumnPanelRenderer.renderWorkbookElement(fullInfo, p))
+      case g: ExerciseGroup => Some(fullInfo => HtmlExerciseGroupRenderer.renderWorkbookElement(fullInfo, g))
+      case c: ContentDisplay => Some(fullInfo => HtmlContentDisplayRenderer.renderWorkbookElement(fullInfo, c))
+      case b: LabeledWorkbookElement[?] => Some(fullInfo => HtmlLabeledWorkbookElementRenderer(b).renderWorkbookElement(fullInfo, b))
+      case c: CollapsibleInstructionElement => Some(fullInfo => HtmlCollapsibleInstructionRenderer.renderWorkbookElement(fullInfo, c))
+      case s: WorkbookSubmissionElement => Some(fullInfo => HtmlWorkbookSubmissionRenderer.renderWorkbookElement(fullInfo, s))
+      case i: WorkbookImageElement => Some(fullInfo => HtmlProxyAppElementRenderer.renderWorkbookElement(fullInfo, i, HtmlImageElement(fullInfo, i)))
       // interactions
-      case e: CompressionExperimentInteraction => CompressionExperimentRenderer.renderWorkbookElement(fullInfo, e)
-      case h: SquareMiddleHashInteraction => SquareMiddleHashRenderer.renderWorkbookElement(fullInfo, h)
-      case h: Sha256Interaction => Sha256Renderer.renderWorkbookElement(fullInfo, h)
-      case h: BlockchainInteraction => BlockchainRenderer.renderWorkbookElement(fullInfo, h)
-      case e: EvacuationSimulationInteraction => EvacuationSimulationRenderer.renderWorkbookElement(fullInfo, e)
-      case e: EvacuationConstructFloorInteraction => EvacuationConstructFloorRenderer.renderWorkbookElement(fullInfo, e)
-      case e: EvacuationFlowInteraction => EvacuationFlowRenderer.renderWorkbookElement(fullInfo, e)
-      case h: UnicodeComparisonInteraction => UnicodeComparisonRenderer.renderWorkbookElement(fullInfo, h)
-      case p: BinaryPixelInteraction => BinaryPixelRenderer.renderWorkbookElement(fullInfo, p)
-      case t: AnswerTableInteraction => AnswerTableRenderer.renderWorkbookElement(fullInfo, t)
-      case p: CoordinatePlotInteraction => CoordinatePlotRenderer.renderWorkbookElement(fullInfo, p)
-      case c: WorkbookContentChoiceInteraction => WorkbookContentChoiceInteractionRenderer.renderWorkbookElement(fullInfo, c)
-      case n: ThresholdNeuronInteraction => ThresholdNeuronRenderer.renderWorkbookElement(fullInfo, n)
-      case m: MailboxInteraction => HtmlMailboxRenderer.renderWorkbookElement(fullInfo, m)
-      case q: CreateQrCodeInteraction => CreateQrCodeInteractionRenderer.renderWorkbookElement(fullInfo, q)
-      case i: TextInteraction => HtmlSimpleTextInteractionRenderer.renderWorkbookElement(fullInfo, i)
-      case i: LabeledCheckboxInteraction => HtmlBasicCheckboxRenderer.renderWorkbookElement(fullInfo, i)
-      case i: LabeledNumberInteraction => HtmlBasicNumberRenderer.renderWorkbookElement(fullInfo, i)
-      case s: SortingInteraction => HtmlSortingInteractionRenderer.renderWorkbookElement(fullInfo, s)
-      case s: SortingReasonInteraction => HtmlSortingReasonInteractionRenderer.renderWorkbookElement(fullInfo, s)
-      case r: ReorderInteraction.ReorderCodeInteraction => HtmlReorderInteractionRenderer.renderWorkbookElement(fullInfo, r)
-      case r: ReorderInteraction.ReorderMapIdInteraction => HtmlReorderInteractionRenderer.renderWorkbookElement(fullInfo, r)
-      case c: CodeTaskToggleInteraction => HtmlCodeTaskToggleRenderer.renderWorkbookElement(fullInfo, c)
-      case d: SketchDownloadInteraction => HtmlSketchDownloadRenderer.renderWorkbookElement(fullInfo, d)
-      case i: MatchingInteraction => HtmlMatchingInteractionRenderer.renderWorkbookElement(fullInfo, i)
-      case i: LikertScaleInteraction => HtmlLikertScaleRenderer.renderWorkbookElement(fullInfo, i)
+      case e: CompressionExperimentInteraction => Some(fullInfo => CompressionExperimentRenderer.renderWorkbookElement(fullInfo, e))
+      case h: SquareMiddleHashInteraction => Some(fullInfo => SquareMiddleHashRenderer.renderWorkbookElement(fullInfo, h))
+      case h: Sha256Interaction => Some(fullInfo => Sha256Renderer.renderWorkbookElement(fullInfo, h))
+      case h: BlockchainInteraction => Some(fullInfo => BlockchainRenderer.renderWorkbookElement(fullInfo, h))
+      case e: EvacuationSimulationInteraction => Some(fullInfo => EvacuationSimulationRenderer.renderWorkbookElement(fullInfo, e))
+      case e: EvacuationConstructFloorInteraction => Some(fullInfo => EvacuationConstructFloorRenderer.renderWorkbookElement(fullInfo, e))
+      case e: EvacuationFlowInteraction => Some(fullInfo => EvacuationFlowRenderer.renderWorkbookElement(fullInfo, e))
+      case h: UnicodeComparisonInteraction => Some(fullInfo => UnicodeComparisonRenderer.renderWorkbookElement(fullInfo, h))
+      case p: BinaryPixelInteraction => Some(fullInfo => BinaryPixelRenderer.renderWorkbookElement(fullInfo, p))
+      case t: AnswerTableInteraction => Some(fullInfo => AnswerTableRenderer.renderWorkbookElement(fullInfo, t))
+      case p: CoordinatePlotInteraction => Some(fullInfo => CoordinatePlotRenderer.renderWorkbookElement(fullInfo, p))
+      case c: WorkbookContentChoiceInteraction => Some(fullInfo => WorkbookContentChoiceInteractionRenderer.renderWorkbookElement(fullInfo, c))
+      case n: ThresholdNeuronInteraction => Some(fullInfo => ThresholdNeuronRenderer.renderWorkbookElement(fullInfo, n))
+      case m: MailboxInteraction => Some(fullInfo => HtmlMailboxRenderer.renderWorkbookElement(fullInfo, m))
+      case q: CreateQrCodeInteraction => Some(fullInfo => CreateQrCodeInteractionRenderer.renderWorkbookElement(fullInfo, q))
+      case i: TextInteraction => Some(fullInfo => HtmlSimpleTextInteractionRenderer.renderWorkbookElement(fullInfo, i))
+      case i: LabeledCheckboxInteraction => Some(fullInfo => HtmlBasicCheckboxRenderer.renderWorkbookElement(fullInfo, i))
+      case i: LabeledNumberInteraction => Some(fullInfo => HtmlBasicNumberRenderer.renderWorkbookElement(fullInfo, i))
+      case s: SortingInteraction => Some(fullInfo => HtmlSortingInteractionRenderer.renderWorkbookElement(fullInfo, s))
+      case s: SortingReasonInteraction => Some(fullInfo => HtmlSortingReasonInteractionRenderer.renderWorkbookElement(fullInfo, s))
+      case r: ReorderInteraction.ReorderCodeInteraction => Some(fullInfo => HtmlReorderInteractionRenderer.renderWorkbookElement(fullInfo, r))
+      case r: ReorderInteraction.ReorderMapIdInteraction => Some(fullInfo => HtmlReorderInteractionRenderer.renderWorkbookElement(fullInfo, r))
+      case c: CodeTaskToggleInteraction => Some(fullInfo => HtmlCodeTaskToggleRenderer.renderWorkbookElement(fullInfo, c))
+      case d: SketchDownloadInteraction => Some(fullInfo => HtmlSketchDownloadRenderer.renderWorkbookElement(fullInfo, d))
+      case i: MatchingInteraction => Some(fullInfo => HtmlMatchingInteractionRenderer.renderWorkbookElement(fullInfo, i))
+      case i: LikertScaleInteraction => Some(fullInfo => HtmlLikertScaleRenderer.renderWorkbookElement(fullInfo, i))
       // plugins -- turtle
       // plugins -- gpt
-      case g: GptInteractionElement => HtmlGptTextfieldInteractionRenderer.renderWorkbookElement(fullInfo, g)
-      case t: TextInputWithScaffoldingAndGrading => TextInputWithScaffoldingAndGradingRenderer.renderWorkbookElement(fullInfo, t)
+      case g: GptInteractionElement => Some(fullInfo => HtmlGptTextfieldInteractionRenderer.renderWorkbookElement(fullInfo, g))
+      case t: TextInputWithScaffoldingAndGrading => Some(fullInfo => TextInputWithScaffoldingAndGradingRenderer.renderWorkbookElement(fullInfo, t))
       // plugins -- slideshow & reorder
-      case s: Slideshow => HtmlSlideshowEditor.renderWorkbookElement(fullInfo, s)
-      case s: SqlCommandExercise => HtmlSqlCommandExerciseRenderer.renderWorkbookElement(fullInfo, s)
-      case p: ProgrammingExercise => HtmlProgrammingExerciseRenderer.renderWorkbookElement(fullInfo, p)
-      case s: ProgrammingExerciseStage => HtmlProgrammingExerciseRenderer.Stage.renderWorkbookElement(fullInfo, s)
-      case f: FindLineProgrammingExercise => HtmlFindLineRenderer.renderWorkbookElement(fullInfo, f)
-      case other => createPlaceholderElement(fullInfo, other, "HtmlRenderFactory::renderWorkbookElement cannot yet render objects of type '" + other.getClass.getName + "'!")
+      case s: Slideshow => Some(fullInfo => HtmlSlideshowEditor.renderWorkbookElement(fullInfo, s))
+      case s: SqlCommandExercise => Some(fullInfo => HtmlSqlCommandExerciseRenderer.renderWorkbookElement(fullInfo, s))
+      case p: ProgrammingExercise => Some(fullInfo => HtmlProgrammingExerciseRenderer.renderWorkbookElement(fullInfo, p))
+      case s: ProgrammingExerciseStage => Some(fullInfo => HtmlProgrammingExerciseRenderer.Stage.renderWorkbookElement(fullInfo, s))
+      case f: FindLineProgrammingExercise => Some(fullInfo => HtmlFindLineRenderer.renderWorkbookElement(fullInfo, f))
+      case _ => None
     }
-  }
+
+  private def missingRenderer(fullInfo: FullInfo, element: WorkbookElement): HtmlWorkbookElement[WorkbookElement, AtomarLineRendering] =
+    createPlaceholderElement(fullInfo, element, "HtmlRenderFactory cannot yet render objects of type '" + element.getClass.getName + "'!")
 
 }

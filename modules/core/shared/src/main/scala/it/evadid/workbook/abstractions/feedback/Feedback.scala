@@ -90,9 +90,9 @@ object FeedbackSource {
   }
 
   given ReadWriter[FeedbackSource[?]] = readwriter[ujson.Value].bimap[FeedbackSource[?]]({
-    case Annotation(format) => ujson.Obj("$type" -> "annotation", "format" -> format.name)
+    case Annotation(format) => ujson.Obj("$type" -> "annotation", "format" -> format.persistedName)
   }, json => json("$type").str match {
-    case "annotation" => Annotation(AnnotationFormat.fromName(json("format").str))
+    case "annotation" => Annotation(AnnotationFormat.registry.read(json("format").str))
     case other => throw IllegalArgumentException(s"Unknown feedback source $other")
   })
 }

@@ -312,7 +312,7 @@ class MalformedDataSpec extends FunSuite {
       "an unknown format" -> envelope("NoSuchFormat", malformedTextHistories(0)._2),
       "another format" -> InteractionHistoryJson.fromHistory(BinaryPixelInteractionFormat, InteractionHistory.empty(BinaryPixelInteractionFormat)
         .addEvent(AnswerChangedEvent[BinaryPixelInteractionFormat.type](BinaryPixelImage.blank(2, 2), at, MAJOR))).serialized) ++
-      malformedTextHistories.map((name, history) => name -> envelope(TextInteractionFormat.name, history))
+      malformedTextHistories.map((name, history) => name -> envelope(TextInteractionFormat.persistedName, history))
     val broken = faults.map((name, _) => TextInteraction(ElementId(s"broken-${name.replace(' ', '-')}")))
     val readable = TextInteraction(ElementId("readable"))
     val store = GatedHistoryStore(context)
@@ -424,7 +424,7 @@ class MalformedDataSpec extends FunSuite {
   private class Grader(reply: (Grader, String) => Future[Result], behavior: FeedbackRunningBehavior =
   FeedbackRunningBehavior.RUN_ONLY_MANUALLY) extends WorkbookInteractionGrader[String, MessengerModel] {
     override val key = UUID.randomUUID().toString
-    override val persistedType = "MalformedDataTestGrader"
+    override val persistedName = "MalformedDataTestGrader"
     override val importance = GradingImportance.REQUIRED_TEST
     override val runningBehavior = behavior
     override val gradingEntity = FeedbackEntity.TestEntity

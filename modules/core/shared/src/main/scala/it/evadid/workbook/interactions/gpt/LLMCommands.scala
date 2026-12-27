@@ -7,6 +7,10 @@ import it.evadid.distribution.command.ExecutionCommandFactory
 import upickle.default.*
 import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import it.evadid.distribution.command.CommandLog
+import it.evadid.core.util.logging.BasicLogger
+import it.evadid.distribution.clients.ExecutionClient
+
+import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try
 
 object LLMCommands {
@@ -64,5 +68,9 @@ object LLMCommands {
       storeLogIntoTable = Some(CommandLog.FeedbackLlmAudit),
       commandLogFilter = Some(feedbackRequestForCommandLog)
     )
+
+  /** Sends `request` with `executor` and answers the LLM's text: the one way to ask for feedback from an LLM. */
+  def requestFeedback(request: FeedbackLlmRequest, executor: ExecutionClient)(using ExecutionContext): Future[String] =
+    feedbackLlmCommandFactory.sendCommandTo(executor, request, Some(BasicLogger())).map(_.result)
 
 }

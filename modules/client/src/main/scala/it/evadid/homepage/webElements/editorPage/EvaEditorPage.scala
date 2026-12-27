@@ -15,7 +15,8 @@ import it.evadid.workbook.sync.UpdateImportance
   *
   * With an exercise of a workbook ([[SingleExercise.Found]], whose workbook the page has opened), Eva shows it exactly as
   * that workbook's fullscreen editor does ([[HtmlProgrammingExerciseRenderer.editor]]: task, previews, hints and
-  * checks) on the workbook's own answer; the bar names the workbook and the section and leads back into the workbook.
+  * checks) on the workbook's own answer; the bar names the workbook and the section and leads back to the page the
+  * exercise names ([[SingleExercise.Found.page]]).
   * Otherwise Eva edits the program of [[CreateEvaEditorWorkbook]], created as in a workbook ([[WorkbookEvaEditor]]) so
   * that it runs, debugs and keeps its history alike, but as no task: its shell has only Eva's own tabs; an address
   * that names no exercise (`target` is `Left(Some(...))`) is noted in the bar.
@@ -32,7 +33,10 @@ final class EvaEditorPage(fullInfo: FullInfo, target: Either[Option[SingleExerci
   }
 
   override def getDomElement(): Element = target match {
-    case Right(found) => EditorPage(fullInfo, found.page.href, label("backToWorkbook"),
+    case Right(found) => EditorPage(fullInfo, found.page.href, label(found.page match {
+      case SiteRoute.Workbook(_) => "backToWorkbook"
+      case _ => "back"
+    }),
       fullInfo.signals.textSignal(found.workbook.loadedWorkbook.metadata.workbookTitle),
       Seq(span(cls := "editor-page__section", text <-- fullInfo.signals.textSignal(found.section.metadata.sectionTitle))),
       HtmlProgrammingExerciseRenderer.editor(fullInfo, found.exercise, fullInfo.interactions.boundVar(found.exercise, UpdateImportance.MAJOR))

@@ -1,6 +1,8 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat}
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.history.events.*
@@ -16,24 +18,44 @@ import upickle.default.*
 class PersistedNamesSpec extends FunSuite {
   private type Grader = WorkbookInteractionGrader[SlideshowState, Unit]
 
-  test("formats are saved under their declared names") {
-    val names = InteractionFormat.knownFormats.map(_.name)
-    assertEquals(names.distinct, names)
-    assertEquals(InteractionFormat.knownFormats.map(format => InteractionFormat.fromName(format.name)), InteractionFormat.knownFormats)
-    assert(names.contains("TextInteractionFormat") && names.contains("ProgrammingExerciseWithLlmScaffoldingAndGrading"))
+  test("the registries hold every format and annotation format under its declared name") {
+    assertEquals(InteractionFormat.registry.names, Set(
+      "TextInteractionFormat", "LabeledCheckboxInteractionFormat", "MessagingInteractionFormat",
+      "TextInputWithLlmGradingAndScaffoldingFormat", "ChoiceInteractionFormat",
+      "ProgrammingExerciseWithLlmScaffoldingAndGrading", "SqlCommandExerciseFormat", "QrCodeInteractionFormat",
+      "BinaryPixelInteractionFormat", "TurtleProjectFormat", "CoordinatePlotInteractionFormat",
+      "CodeTaskToggleInteractionFormat", "SketchDownloadInteractionFormat", "MailboxFormat",
+      "AnswerTableInteractionFormat", "UnicodeComparisonInteractionFormat", "BlockchainInteractionFormat",
+      "Sha256InteractionFormat", "SquareMiddleHashInteractionFormat", "ReorderCodeInteractionFormat",
+      "ReorderMapIdInteractionFormat", "MatchingInteractionFormat", "LikertScaleInteractionFormat",
+      "SortingInteractionFormat", "SortingReasonInteractionFormat", "SlideshowFormat",
+      "EvacuationConstructFloorInteractionFormat", "ThresholdNeuronInteractionFormat",
+      "CompressionExperimentInteractionFormat", "TurtleRecreateShapeInteractionFormat", "ProgrammingExerciseFormat",
+      "EvacuationExperimentFormat", "EvacuationFlowInteractionFormat",
+      "FindLineInteractionFormat"))
+    assertEquals(AnnotationFormat.registry.names, Set("ProgramTrace", "ProgramRun", "EvacuationFlowResult", "ProgramTestRun"))
+    InteractionFormat.registry.all.foreach(format => assert(InteractionFormat.registry.read(format.persistedName) eq format))
+  }
+
+  test("a registry rejects duplicate names and data naming an unknown value") {
+    final case class Named(persistedName: String) extends Persisted
+    intercept[IllegalArgumentException](PersistedNames(Seq(Named("a"), Named("a"))))
+    val registry = PersistedNames(Seq(Named("a"), Named("b")))
+    assertEquals(registry.find("b"), Some(Named("b")))
+    assertEquals(registry.find("c"), None)
+    intercept[Exception](read[Named](ujson.Str("c"))(using registry.readWriter))
   }
 
   test("grader types are saved under distinct declared names") {
-    assertEquals(WorkbookInteractionGrader.knownCodecs.map(_.persistedType).toSet, Set("CommandUsageGrader", "ProgrammingPermissionsGrader", "ProtectedFunctionsGrader", "ChoiceGrader", "ReorderCodeGrader",
+    assertEquals(WorkbookInteractionGrader.registry.names, Set("CommandUsageGrader", "ProgrammingPermissionsGrader", "ProtectedFunctionsGrader", "ChoiceGrader", "ReorderCodeGrader",
       "ReorderMapIdGrader", "TableCellGrader", "SlideshowGrader", "RecreateShapeGrader", "TurtleCommandUsageGrader",
       "ProgramStructureGrader", "TextInputLlmGrader", "ProgrammingUnitTestGrader", "ProgramDataTestGrader", "MatchingGrader",
       "MailSortingGrader", "MailLinkCheckGrader", "TextAnswerGrader", "FindLineGrader", "Sha256PrefixGrader", "HashCollisionGrader",
       "HashPreimageGrader", "PixelTargetGrader"))
-    assertEquals(WorkbookInteractionGrader.knownCodecs.map(_.persistedType).distinct.size, WorkbookInteractionGrader.knownCodecs.size)
     val json = writeJs[Grader](SlideshowGrader(Seq(WorkbookElementReference(ElementId("slide"), None)), true))
-    assertEquals(json("serializedType").str, "SlideshowGrader")
+    assertEquals(json("$type").str, "SlideshowGrader")
     assertEquals(read[Grader](json), SlideshowGrader(Seq(WorkbookElementReference(ElementId("slide"), None)), true): Grader)
-    intercept[Exception](read[Grader](ujson.Obj("serializedType" -> "RenamedGrader", "isRequired" -> true)))
+    intercept[Exception](read[Grader](ujson.Obj("$type" -> "RenamedGrader", "isRequired" -> true)))
   }
 
   test("events are saved under their declared tags") {

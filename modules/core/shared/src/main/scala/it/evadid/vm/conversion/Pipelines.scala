@@ -361,7 +361,7 @@ private[conversion] object Pipelines {
       val reader = raw.modules.map(module => readings.indexWhere(_._1.kinds(module.format.kind)))
       val groups = raw.modules.zip(reader).groupMap(_._2)(_._1)
       groups.get(-1) match {
-        case Some(unread) => PipelineResult.Failed(mergeInfo, Diagnostic.failure(DiagnosticKind.Notice, Messages("NoReader", Messages.code(unread.map(_.format.kind.persistedName).distinct.mkString(", ")))))
+        case Some(unread) => PipelineResult.Failed(mergeInfo, Diagnostic.failure(DiagnosticKind.Notice, Messages("NoReader", Messages.code(unread.map(source => upickle.default.writeJs(source.format.kind).str).distinct.mkString(", ")))))
         case None =>
           reader.distinct.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(NeutralRead(Vector.empty, raw.dependencies))) { (done, index) =>
             Pipeline.continue(done)(read => Pipeline.continue(readings(index)._2(groups(index)))(program =>

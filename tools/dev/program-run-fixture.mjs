@@ -1,9 +1,8 @@
 import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import {fulfillPyodide, pyodideRoot} from './pyodide-test-runtime.mjs';
-import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {changeSettings, chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
-import {siteFile} from './site-files.mjs';
+import {serveFile, siteFile} from './site-files.mjs';
 
 // Running a program of the workbook design page's editor in a real browser: the worker runs it on the pinned Pyodide
 // runtime, the console shows its output and native CodeMirror's gutter its green flags. Used by main-flags and
@@ -11,8 +10,6 @@ import {siteFile} from './site-files.mjs';
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
 const prefix = '/edusquirrel-workbook/';
-const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
-  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png'};
 
 /** The workbook design page in English, on a page of its own in `browser`, with the editor of its `which` ('first' or
   * 'last') program open in Class Mode, in the editor's `language` tab when one is named. */
@@ -29,7 +26,7 @@ export async function openEditor(browser, {which = 'last', language, settings} =
     const relative = decodeURIComponent(url.pathname.slice(prefix.length));
     if (relative.split('/').includes('..')) return route.abort();
     const file = siteFile(root, relative) ?? path.join(root, 'missing');
-    try { await route.fulfill({body: await readFile(file), contentType: mime[path.extname(file)] || 'application/octet-stream'}); }
+    try { await serveFile(route, file); }
     catch { await route.fulfill({status: 404, body: 'Not found'}); }
   });
   await routeCodeMirrorBundle(page);

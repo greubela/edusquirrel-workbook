@@ -1,7 +1,8 @@
 package it.evadid.vm.conversion
 
 import it.evadid.vm.diagnostics.Diagnostic
-import it.evadid.core.datastructures.language.AppLanguage.English
+import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.layer.{AppliedPattern, Pipeline, PipelineLayer, PipelineStepInfo, PatternInfo, StepResult, SyncPipeline}
@@ -39,11 +40,7 @@ object ExecutionRecording {
 
   /** The stubs' functions: every Python spelling of each turtle operation. */
   val turtleNames: Seq[String] = TurtleOperations.operations.flatMap(operation => operation.name +: (operation.aliases ++ operation.pythonName))
-    .distinct.filter(name => name.matches("[A-Za-z_][A-Za-z0-9_]*") && !keywords(name)).sorted
-
-  private def keywords: Set[String] = Set("False", "None", "True", "and", "as", "assert", "async", "await", "break", "class",
-    "continue", "def", "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import", "in", "is",
-    "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield")
+    .distinct.filter(name => SourceNames.validName(name, Python)).sorted
 
   /** Python that binds [[module]] (also as the module `turtle`, so `import turtle` reaches the stubs); with
     * `globals`, also each stub as a global of the program, as Python as written calls them unqualified.

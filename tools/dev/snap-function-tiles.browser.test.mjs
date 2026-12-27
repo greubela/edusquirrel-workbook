@@ -5,7 +5,7 @@ import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
-import {siteFile} from './site-files.mjs';
+import {serveFile, siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -40,6 +40,8 @@ before(async () => {
     const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
     if (!file.startsWith(root + path.sep)) return route.abort();
     try {
+      // Only the patched file goes through Playwright's pipe (serveFile).
+      if (!url.pathname.endsWith('/turtlestitchsrc/gui.js')) return await serveFile(route, file);
       let body = await fs.readFile(file);
       if (url.pathname.endsWith('/turtlestitchsrc/gui.js')) body = Buffer.from(body.toString() + `
         (() => {

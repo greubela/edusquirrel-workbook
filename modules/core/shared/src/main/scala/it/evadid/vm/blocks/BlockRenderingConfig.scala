@@ -68,7 +68,7 @@ final case class BlockPaints(palette: BlockPalette, flowStroke: Double, symbolSt
 
   /** Snap's block of `category`: its colour, outlined darker. */
   def snap(category: SnapVocabulary.BlockCategory): BlockPaint = {
-    val color = palette.snap(category).toRGB
+    val color = palette.snap(category)
     BlockPaint(color, RGBColor((color.red * 0.8).toInt, (color.green * 0.8).toInt, (color.blue * 0.8).toInt))
   }
 

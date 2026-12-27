@@ -39,7 +39,7 @@ case class TurtleCommandUsageGrader(
     testId: String,
     importance: GradingImportance = GradingImportance.REQUIRED_TEST
 ) extends ProgrammingTestGrader derives ReadWriter {
-  def persistedType: String = TurtleCommandUsageGrader.codec.persistedType
+  def persistedName: String = TurtleCommandUsageGrader.codec.persistedName
 
   require(maximum >= 0, "A command usage maximum must not be negative.")
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")

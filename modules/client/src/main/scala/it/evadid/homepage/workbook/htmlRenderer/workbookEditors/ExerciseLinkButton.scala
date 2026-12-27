@@ -5,6 +5,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.control.startup.SitePages
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.util.time.LocalZone
 
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.content.SingleExercise
@@ -28,7 +29,7 @@ object ExerciseLinkButton {
 
   def apply(fullInfo: FullInfo, exercise: WorkbookInteractionElement[? <: InteractionFormat]): Modifier[HtmlElement] =
     child.maybe <-- fullInfo.signals.workbook
-      .map(_.flatMap(info => SingleExercise.addressOf(info.loadedWorkbook.workbookId, exercise))).distinct
+      .map(_.flatMap(info => SingleExercise.addressOf(info.loadedWorkbook.workbookId, exercise, LocalZone.today()))).distinct
       .map(_.map(address => element(fullInfo, address)))
 
   /** The Eva page's full address for `address` ([[SingleExercise.Address.href]]). */

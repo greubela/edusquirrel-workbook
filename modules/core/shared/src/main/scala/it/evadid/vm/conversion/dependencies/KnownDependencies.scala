@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.dependencies
 
 import it.evadid.core.util.io.JsonText
+import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -87,10 +88,12 @@ object KnownDependencies {
     * `optional`: its intrinsics are the library's own, which a program has only when it depends on it ([[provides]]);
     * the other entries' intrinsics are language built-ins every program has. Entries are in registry order.
     */
-  private final case class Entry(key: String, dependency: BeDependency, intrinsics: Seq[BeIntrinsic] = Nil, pythonModules: Seq[String] = Nil,
+  private final case class Entry(persistedName: String, dependency: BeDependency, intrinsics: Seq[BeIntrinsic] = Nil, pythonModules: Seq[String] = Nil,
       javaFunction: Option[Seq[String]] = None, stubs: Map[ProgrammingLanguage, Seq[LibraryStub]] = Map.empty, optional: Boolean = false)
+    extends Persisted
 
-  private val entries: Seq[Entry] = Seq(
+  /** The libraries, saved by name; they are values, not singletons, so they are registered here. */
+  private val registry: PersistedNames[Entry] = PersistedNames(Seq(
     Entry("Turtle", turtle, Seq(BeIntrinsic.Turtle), Seq("turtle"), stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonTurtle, Some("turtle")))),
       optional = true),
     Entry("FetchText", fetchText, Seq(BeIntrinsic.FetchText), javaFunction = Some(Seq("Web", "fetchText")),
@@ -108,7 +111,9 @@ object KnownDependencies {
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
     Entry("Random", random, Seq(BeIntrinsic.Random), Seq("random"),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
-  )
+  ))
+
+  private def entries: Seq[Entry] = registry.all
 
   private def entry(dependency: BeDependency): Option[Entry] = entries.find(_.dependency eq dependency).orElse(entries.find(_.dependency == dependency))
 
@@ -178,9 +183,9 @@ object KnownDependencies {
     * the tree codec writes it. A name the registry does not hold fails here; a program's set of libraries leaves it out.
     */
   given ReadWriter[BeDependency] = upickle.default.readwriter[ujson.Value].bimap(
-    dependency => entry(dependency).fold(upickle.default.writeJs[BeExpression](dependency)(using BeExpression.rw))(found => ujson.Str(found.key)),
+    dependency => entry(dependency).fold(upickle.default.writeJs[BeExpression](dependency)(using BeExpression.rw))(found => ujson.Str(found.persistedName)),
     {
-      case ujson.Str(key) => entries.find(_.key == key).map(_.dependency).getOrElse(throw IllegalArgumentException(s"Unknown dependency '$key'."))
+      case ujson.Str(name) => registry.read(name).dependency
       case json => JsonText.read[BeExpression](json)(using BeExpression.rw) match {
         case dependency: BeDependency => dependency
         case other => throw IllegalArgumentException(s"${other.getClass.getSimpleName} is no dependency.")
@@ -204,7 +209,7 @@ object KnownDependencies {
     upickle.default.readwriter[ujson.Value].bimap[Set[BeDependency]](
       upickle.default.writeJs(_)(using canonical),
       json => JsonText.read(ujson.Arr.from(json.arr.filterNot {
-        case ujson.Str(key) => !entries.exists(_.key == key)
+        case ujson.Str(name) => registry.find(name).isEmpty
         case _ => false
       }))(using canonical))
   }

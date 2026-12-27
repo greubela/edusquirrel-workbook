@@ -6,19 +6,16 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection, LanguageTexts}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.commits.TextDraft
-import it.evadid.homepage.ultrichdemo.BlockFeedbackTestResultFormatter
-import it.evadid.homepage.ultrichdemo.ai.CommandLlmClient
-import it.evadid.homepage.ultrichdemo.config.BlockFeedbackExerciseRegistry
-import it.evadid.homepage.ultrichdemo.diagnosis.PythonCodeMirrorDiagnostics
-import it.evadid.homepage.ultrichdemo.ml.MlRouter
-import it.evadid.homepage.ultrichdemo.model.{FeedbackTestDisplay, BlockFeedbackResult}
-import it.evadid.homepage.ultrichdemo.runtime.PythonRuntimeService
-import it.evadid.homepage.ultrichdemo.service.BlockFeedbackService
-import it.evadid.homepage.ultrichdemo.model.FeedbackStatus
+import it.evadid.workbook.interactions.programming.feedbackdemo.{BlockFeedbackTestResultFormatter, RuntimeErrors}
+import it.evadid.workbook.interactions.programming.feedbackdemo.ai.CommandLlmClient
+import it.evadid.workbook.interactions.programming.feedbackdemo.config.BlockFeedbackExerciseRegistry
+import it.evadid.workbook.interactions.programming.feedbackdemo.model.{FeedbackTestDisplay, BlockFeedbackResult}
+import it.evadid.workbook.interactions.programming.feedbackdemo.service.BlockFeedbackService
+import it.evadid.workbook.interactions.programming.feedbackdemo.model.FeedbackStatus
 import it.evadid.vm.code.others.BeStartProgram
 import org.scalajs.dom
 
@@ -39,15 +36,15 @@ object FeedbackDemoElement:
 
   private val defaultLanguage: HumanLanguage = AppLanguage.English
 
+  /** The editor's mark of the first runtime error the feedback reports, in the code it ran. */
   private[ultrichdemo] def diagnosticsFor(feedback: BlockFeedbackResult): Seq[CodeMirrorEditor.Diagnostic] =
     if feedback.allTestsPassed then Nil
-    else
-      val messages = feedback.debug.flatMap(_.rawRuntimeError).iterator ++
-        feedback.tests.iterator.filterNot(_.passed).map(_.actual)
-      val lineCount = feedback.rawPython.count(_ == '\n') + 1
-      messages.flatMap(PythonCodeMirrorDiagnostics.forRuntimeMessage)
-        .filter(diagnostic => diagnostic.line <= lineCount)
-        .take(1).toSeq
+    else runtimeMarks(feedback.debug.flatMap(_.rawRuntimeError).iterator ++
+      feedback.tests.iterator.filterNot(_.passed).map(_.actual), feedback.rawPython)
+
+  /** The editor's mark of the first of `messages` that is a traceback naming a line of `code` ([[RuntimeErrors]]). */
+  private def runtimeMarks(messages: Iterator[String], code: String): Seq[CodeMirrorEditor.Diagnostic] =
+    messages.flatMap(RuntimeErrors.of(_, code)).flatMap(found => CodeMirrorEditor.mark(found, code, found.text)).take(1).toSeq
 
   private[ultrichdemo] def restoredDiagnostics(feedback: js.Dynamic): Seq[CodeMirrorEditor.Diagnostic] =
     if feedback == null || js.typeOf(feedback) != "object" ||
@@ -303,10 +300,6 @@ object FeedbackDemoElement:
       if result.isEmpty then Seq(span(text)) else result
 
   def element(fullInfo: FullInfo): HtmlElement =
-    // Start loading Pyodide in the background immediately so it is ready
-    // by the time the user submits their first code (execution timeout is ~4s).
-    PythonRuntimeService.warmup()
-
     val exercises = BlockFeedbackExerciseRegistry.listExercises
     val defaultExerciseId = exercises.headOption.map(_.id).getOrElse("")
 
@@ -559,8 +552,12 @@ object FeedbackDemoElement:
           )
           .copy(pythonSourceOverride = Some(pythonCodeVar.now()))
 
+      // Core's texts in the demo's own language, which may differ from the page's.
+      val texts = new LanguageTexts(fullInfo.homepage.signal.now().languageMapStore.languageMaps.get,
+        LanguageSelection(selectedLanguageVar.now(), AppLanguage.Python))
+
       BlockFeedbackService
-        .generateFeedback(req, demoLlmClient(fullInfo))
+        .generateFeedback(req, demoLlmClient(fullInfo), fullInfo.workers.execution, texts.message)
         .onComplete { result =>
           submissions.finish(submission).foreach { isCurrent =>
             isRunningVar.set(false)
@@ -580,10 +577,7 @@ object FeedbackDemoElement:
                 startTyping(items.mkString("\n\n"))
               case Failure(ex) =>
                 errorVar.set(Option(ex.getMessage).filter(_.nonEmpty).orElse(Some(ex.toString)))
-                val runtimeDiagnostics =
-                  PythonCodeMirrorDiagnostics.forRuntimeMessage(Option(ex.getMessage).getOrElse(ex.toString))
-                    .filter(_.line <= pythonCodeVar.now().count(_ == '\n') + 1).toSeq
-                setEditorDiagnostics(PythonCodeMirrorDiagnostics.deduplicate(runtimeDiagnostics))
+                setEditorDiagnostics(runtimeMarks(Iterator(Option(ex.getMessage).getOrElse(ex.toString)), pythonCodeVar.now()))
                 logEvent("Feedback failed: " + Option(ex.getMessage).getOrElse(ex.toString))
                 saveSession()
           }
@@ -715,7 +709,6 @@ object FeedbackDemoElement:
             s"planHintsCount=${d.planHintsCount}",
             s"ruleHintsCount=${d.ruleHintsCount}",
             s"runtimeHintsCount=${d.runtimeHintsCount}",
-            s"mlModelLoaded=${MlRouter.isReady}",
             s"testsTotal=${d.testsTotal}",
             s"testsFailed=${d.testsFailed}",
             s"hasRuntimeError=${d.hasRuntimeError}",

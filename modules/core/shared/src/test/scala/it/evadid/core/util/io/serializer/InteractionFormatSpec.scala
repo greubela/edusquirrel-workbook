@@ -14,9 +14,9 @@ class InteractionFormatSpec extends FunSuite {
   private val time = LocalDateTime.of(2026, 11, 17, 12, 1, 2, 123456789).toInstant(ZoneOffset.UTC)
 
   test("every known format has a unique stable name and roundtrips without a workbook") {
-    assertEquals(knownFormats.map(_.name).distinct.size, knownFormats.size)
-    knownFormats.foreach { format =>
-      assertEquals(write[InteractionFormat](format), s"\"${format.name}\"")
+    assertEquals(registry.all.map(_.persistedName).distinct.size, registry.all.size)
+    registry.all.foreach { format =>
+      assertEquals(write[InteractionFormat](format), s"\"${format.persistedName}\"")
       assert(read[InteractionFormat](write[InteractionFormat](format)) eq format)
       val empty = InteractionHistory.empty[format.type](format)
       assertEquals(format.historySerializer.deserialize(format.historySerializer.serialize(empty)), empty)

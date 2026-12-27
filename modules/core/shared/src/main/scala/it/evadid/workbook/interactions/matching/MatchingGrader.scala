@@ -14,7 +14,7 @@ import upickle.default.ReadWriter
   */
 case class MatchingGrader(expected: Seq[Int], rightCount: Int)
   extends WorkbookInteractionGrader[MatchingInteractionState, Int] derives ReadWriter {
-  def persistedType: String = MatchingGrader.codec.persistedType
+  def persistedName: String = MatchingGrader.codec.persistedName
 
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY

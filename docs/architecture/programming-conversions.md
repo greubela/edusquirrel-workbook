@@ -357,6 +357,13 @@ Library functions and calls the program does not define keep their names. Readin
 name is kept apart only in the language that needs it.
 `WritingPatternsSpec`, `VisibilityRoundTripSpec`.
 
+**Valid names** have one rule too, in `SourceNames`: a name starts with a letter (also `ä`, `ß`) or `_` and goes on
+with letters, digits and `_` (`isName`), in every language and for every reader of names in a text (the lexers,
+`namesIn`). Java's `$` is left out, as Python could not spell such a name. The text editors' dialogs refuse the
+reserved words of their language (`validName`), since a name stands there as typed; the block editor takes them, and
+the writers keep them apart as above. The keyword lists of the formatters (`PythonLayout`, `JavaLayout`) are a
+different rule, the words after which a space stands.
+
 ## Reading text as written
 
 Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`: `readState`/`convert`, then

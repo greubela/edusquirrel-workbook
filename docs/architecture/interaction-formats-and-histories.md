@@ -17,16 +17,27 @@ dependency; several exercises can share one.
 
 ## Current wire format
 
-Persisted names are fixed literals, never class names, so code can be renamed without touching saved data:
+Persisted names are fixed literals, never class names, so code can be renamed without touching saved data. Where the
+name lives depends on the kind:
+
+- Enum cases and sealed singletons are saved with `derives ReadWriter` and an `@upickle.implicits.key` literal on each
+  case. The language gives them their closed set and exact reading; nothing is listed by hand.
+- A `PersistedNames` registry (`core/util/io/serializer`) is used only where that is not enough: a name is looked up
+  outside a codec (formats by route or table column, element types in `ElementRef`), or the values are not singletons
+  of a sealed type (graders' codecs, atomic data types, libraries). Its values are `Persisted` with a `persistedName`;
+  it checks the names are distinct, looks them up and gives the string codec. Sealed kinds take its values from the
+  compiler (`PersistedNames.ofSealed`).
 
 | Saved value | Name source |
 | --- | --- |
-| Format | `Typed(name, …)`, resolved by the finite `knownFormats` registry |
+| Format | `Typed(persistedName, …)`, in `InteractionFormat.registry` (likewise `AnnotationFormat.registry`) |
 | Event | `@key` on each event case class (`$type`) |
-| Grader | its companion's `codec` (`serializedType`), for workbook definitions |
+| Grader | its companion's `codec` (`$type`), listed in `WorkbookInteractionGrader.registry` |
 | Feedback reference | `GraderReference(<key>)` and `StateReference(<fingerprint>)` |
-| Workbook element type, `ElementRef(<type>/<id>)` | the literal key in `WorkbookElementFactory`'s registry |
-| Other sealed cases (`$type`) and enum values | `@upickle.implicits.key`; hand-written codecs (`BeExpression`, `BeDataType`, `AppLanguage`, `ReorderType`) name theirs explicitly |
+| Workbook element type, `ElementRef(<type>/<id>)` | its `ElementType` in `WorkbookElementFactory.registry` (`$type`) |
+| Enum cases and sealed singletons (`SourceKind`, `PipelineLayer`, `MailFolder`, `AppLanguage`, …) | `@upickle.implicits.key` on each case, written as that string |
+| Other sealed cases (`$type`) | `@upickle.implicits.key` on each case class |
+| Atomic data type, library (`KnownDependencies`) | their `PersistedNames` registry; `BeExpression` and the rest of `BeDataType` have hand-written codecs |
 
 Unknown names are rejected (no dynamic class loading or element-ID lookup). Pinned by
 [PersistedNamesSpec](../../modules/core/shared/src/test/scala/it/evadid/workbook/serialization/PersistedNamesSpec.scala),
