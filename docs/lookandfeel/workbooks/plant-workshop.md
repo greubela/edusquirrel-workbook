@@ -6,8 +6,12 @@ The Girls' Day plant-watering workshop is a native workbook at
 Seven sections lead from motivation and wiring through sensor, moisture and pump to the complete
 system, testing and a bonus, combining checklists, slideshows, code tasks and Arduino downloads.
 
-Code tasks use `CodeTaskToggle`: ordering tasks for beginners, code templates with requirements for
-advanced learners. `TODO_*` markers in the templates are deliberate gaps for learners. Texts live in
+The workbook has the levels Entry and Advanced. Each code section has one task in two variants: at Entry
+level the learner orders the section's lines; at Advanced level the learner writes the section's function
+(`messen`, `istTrocken`, `giessen`, `loop`) as a stage of one Arduino C exercise, checked by unit tests on
+the recorded run. Each stage checks its own tests and those of the earlier stages. Below each task a
+`SketchDownload` button saves the sketch once the task is solved: at Entry level the reference sketch, at
+Advanced level the learner's own program. Texts live in
 `resources/languageMaps/eva/plantWorkshop/`; the workbook uses the shared workbook styles.
 The [Arduino reference sketch](plant-workshop-arduino-reference.ino) is the subject-matter reference.
 

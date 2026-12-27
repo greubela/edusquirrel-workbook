@@ -16,7 +16,7 @@ import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookEl
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, MessagingInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
-import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeRequirement, CodeTaskToggleInteraction, SketchDownloadInteraction}
+import it.evadid.workbook.elements.display.SketchDownload
 import it.evadid.workbook.interactions.gpt.{GptInteractionElement, TextInputWithScaffoldingAndGrading}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
@@ -135,7 +135,8 @@ object WorkbookElementSamples {
       MessagingInteraction(ElementId("messaging-1")),
       LabeledCheckboxInteraction(ElementId("checkbox-1"), content("label/checkbox")),
       LabeledNumberInteraction(ElementId("number-1"), content("label/number"), NumberType.FractionLike, "1.5", BigDecimal("0.125")),
-      SketchDownloadInteraction(ElementId("download-1"), content("label/download"), special, special, ElementId("reorder-1")),
+      SketchDownload(ElementId("download-1"), content("label/download"), "sketch", SketchDownload.Source.Reference(special, ElementId("reorder-1"))),
+      SketchDownload(ElementId("download-own"), content("label/download"), "own", SketchDownload.Source.OwnProgram(ElementId("java-stage"))),
       ContentDisplay(ElementId("display-1"), WorkbookContent(content("instruction/body"))),
       CollapsibleInstructionElement(ElementId("collapsible-1"), content("hint/title"), content("hint/body"), initiallyCollapsed = false),
       WorkbookSubmissionElement(ElementId("submission-1")),
@@ -146,7 +147,6 @@ object WorkbookElementSamples {
       AssignmentInteraction.matching(ElementId("matching-ungraded"), None, List(WorkbookContent(content("left/one"))), List(WorkbookContent(content("right/one"))), None),
       AssignmentInteraction.likert(ElementId("likert-1"), Some(content("survey/intro")), List(content("survey/one"), content("survey/two")),
         List(content("scale/no"), content("scale/neutral"), content("scale/yes"))),
-      CodeTaskToggleInteraction(ElementId("toggle-1"), reorder, content("title/editor"), "print('hello')", List(AdvancedCodeRequirement("print", content("hint/print"))), content("success/message")),
       AssignmentInteraction.sortingImmediateFeedback(ElementId("sorting-1"), List(WorkbookContent(content("field/one"))), List((WorkbookContent.DerivedContent(WorkbookContent(content("item/one")), ContentView.Drawing(DrawingSource.Fixed(lineGraphic))), 0, content("feedback/wrong"))), content("button/open")),
       AssignmentInteraction.sortingWithReason(ElementId("sorting-reason-1"), List(WorkbookContent(content("field/one"))), List((WorkbookContent(content("item/one")), 0, content("feedback/wrong"), content("reason/prompt"))), content("button/open"))
     )

@@ -16,7 +16,6 @@ import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookEl
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, MessagingInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
-import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeRequirement, CodeTaskToggleInteraction, SketchDownloadInteraction}
 import it.evadid.workbook.interactions.gpt.{GptInteractionElement, TextInputWithScaffoldingAndGrading}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
@@ -220,8 +219,8 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
 
   test("parsing fails when references form a cycle") {
     val cyclicElements = List("first", "second").map { id =>
-      WorkbookElementSerializable(ElementId(id), "CodeTaskToggleInteraction", Map())
-        .withElementAddedAs("reorder", it.evadid.workbook.serialization.WorkbookElementReference(ElementId(if (id == "first") "second" else "first"), Some("ReorderInteraction")))
+      val other = it.evadid.workbook.serialization.WorkbookElementReference(ElementId(if (id == "first") "second" else "first"), Some("TwoColumnPanel"))
+      WorkbookElementSerializable(ElementId(id), "TwoColumnPanel", Map()).withElementAddedAs("left", other).withElementAddedAs("right", other)
     }
 
     val error = intercept[SerializedException](WorkbookElementFactory.parseAll(cyclicElements))
