@@ -4,7 +4,8 @@ import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.workbook.interactions.reorderExercise.{ReorderInteraction, ReorderItems}
+import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 
 import it.evadid.workbook.abstractions.*
@@ -22,9 +23,9 @@ case class CodeTaskToggleInteraction(
   override val associatedFactory = CodeTaskToggleInteraction.factory
 
   /** The language of the reorder task's code lines, which the advanced editor writes too. */
-  val language: ProgrammingLanguage = reorder.items match {
-    case ReorderItems.CodeLines(_, language) => language
-    case ReorderItems.Texts(_) => throw IllegalArgumentException("A code task toggle reorders code lines.")
+  val language: ProgrammingLanguage = reorder.items.map(_.codeLanguage).distinct match {
+    case Seq(Some(language)) => language
+    case _ => throw IllegalArgumentException("A code task toggle reorders code lines of one language.")
   }
 
   override val defaultValue: CodeTaskToggleState = CodeTaskToggleState(
