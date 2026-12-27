@@ -7,7 +7,7 @@ import it.evadid.core.util.error.FailureCause
 import it.evadid.workbook.abstractions.{ElementId, FeedbackEntity}
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord}
 import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.reports.InteractionReport
+import it.evadid.workbook.reports.{InteractionReport, ScaffoldingReport}
 import it.evadid.workbook.support.{OfflineController, TestExecutionContext, TestLanguageMaps}
 import it.evadid.workbook.sync.UpdateImportance
 import munit.FunSuite
@@ -46,7 +46,7 @@ class HintCardScaffolderSpec extends FunSuite {
     } yield {
       assertEquals((text(first, German), text(first, English)), (Some("first de"), Some("first en")))
       assertEquals(first.outcome.arrived.map(_.author), Some(FeedbackEntity.AuthoredEntity))
-      assertEquals((afterFirst.hints.size, afterFirst.total, afterFirst.more), (1, Some(2), true))
+      assertEquals((afterFirst.hints.size, afterFirst.kind, afterFirst.more), (1, ScaffoldingReport.Kind.Steps(2), true))
       assert(!afterFirst.isFallbackHint, "an authored card is no fallback")
       assertEquals(text(second, German), Some("second de"))
       assertEquals(report.hints.map(_.text.getInLanguage(German)), Seq("first de", "second de"))

@@ -63,4 +63,23 @@ object InfoUtil {
     */
   def datetimeFormattedInFull(dateTime: Instant = Instant.now()): String = localDateTime(dateTime).format(fullFormat)
 
+
+  /** How long before `now` something happened (`since`), as a reader counts it: under a minute, in whole minutes below
+    * an hour, in whole hours below a day, otherwise earlier (and shown by its time).
+    */
+  def elapsed(since: Instant, now: Instant): Elapsed = {
+    val seconds = java.time.Duration.between(since, now).getSeconds
+    if seconds < 60 then Elapsed.JustNow
+    else if seconds < 3600 then Elapsed.Minutes(seconds / 60)
+    else if seconds < 86400 then Elapsed.Hours(seconds / 3600)
+    else Elapsed.Earlier
+  }
+
+  /** See [[elapsed]]. */
+  enum Elapsed {
+    case JustNow
+    case Minutes(count: Long)
+    case Hours(count: Long)
+    case Earlier
+  }
 }
