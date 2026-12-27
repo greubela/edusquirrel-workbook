@@ -140,7 +140,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val element = HtmlProgrammingExerciseRenderer.renderAppElement(fullInfo, sortExercise).getDomElement()
     val close = mount(element)
     eventually(all(element.ref, ".step-navigator__position") == Seq("0 / 1"), element.ref.textContent).map { _ =>
-      assert(element.ref.querySelector(".program-card__bar .feedback-bar-control") != null, "the line's bar offers the check")
+      assert(element.ref.querySelector(".interaction-rail__entry[data-row='test']") != null, "the line's rail offers the check")
       val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, sortExercise, Var(sortExercise.initProgram)).sidePanel.getDomElement()
       val closeSide = mount(side)
       try assertEquals(side.ref.querySelectorAll(".feedback-panel .feedback-entry").length, sortExercise.gradingElements.size,
@@ -170,15 +170,16 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     }).andThen(_ => close())
   }
 
-  test("the overview feedback panel appears only for interactions with grading or hints") {
+  test("the rail offers the Test row only for interactions with graders") {
     val plain = TextInteraction(ElementId("plain-text"))
     load(plain, sortExercise)
     val graded = AtomarLineRendering.basicLine(fullInfo, sortExercise, DomElementSingle(div("content"))).getDomElement()
     val ungraded = AtomarLineRendering.basicLine(fullInfo, plain, DomElementSingle(div("content"))).getDomElement()
     val close = mount(div(graded, ungraded))
     try {
-      assertEquals(graded.ref.querySelectorAll(".feedback-panel--overview").length, 1)
-      assertEquals(ungraded.ref.querySelectorAll(".feedback-panel").length, 0)
+      assertEquals(graded.ref.querySelectorAll(".interaction-rail__entry[data-row='test']").length, 1)
+      assertEquals(ungraded.ref.querySelectorAll(".interaction-rail__entry[data-row='test']").length, 0)
+      assertEquals(ungraded.ref.querySelectorAll(".interaction-rail__entry").length, 2, "Sync and Verlauf")
     } finally close()
   }
   test("read-only inline projects load even when their Future completes before mounting") {

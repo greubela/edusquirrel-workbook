@@ -178,10 +178,25 @@ Feedback views derive everything from the history; nothing is stored separately:
 - `fullInfo.reporters.reportersFor(element)` returns the shared `grading` and `sync` reporters of
   one loaded workbook instance. Components consume them rather than constructing their own;
   lookups reject elements of another instance. Reporter signals observe history only while observed.
+- Beside each interaction's line lies its rail
+  ([`InteractionRail`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionRail.scala)),
+  coloured by its progress, with an entry per row
+  ([`InteractionRow`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionRow.scala):
+  icon, short name, tooltip, optional badge, and three columns: state | complement | action). A click on an entry opens
+  its row below the line in the rail's colour until a second click; hovering an entry with a mouse opens it while the
+  pointer stays there, in place of a pinned one. At most one row is open; which one is client state of the line, not
+  kept. `InteractionRows.of` is the one place of the rows and their order: Test (with graders: required tests |
+  optional tests | check request or when it ran, from `GradingAction`), Tipp (with scaffolders: the chosen hint | the
+  hints of every scaffolder | a request per scaffolder, from `ScaffoldingReport.hints` and `kind`), the rows a renderer
+  adds (`RenderingInteractionLine.extraRows`, such as a programming line's Code row: downloads and upload | the link
+  to the exercise alone | open the editor), Sync (`InteractionSyncReport.summary`: the places and which confirmed |
+  the settings | sync now) and Verlauf (copy and paste of the answer, `AnswerClipboard` | `AnswerHistory.stepper`). A result in short (`ResultButton`) lists its parts
+  on hover or focus as `FeedbackEntryRow`s, the rows of the editor side panel's result list. Every copy (the link to an
+  exercise, an answer) confirms itself on its button (`CopyButton`: a check and "Copied" for two seconds, a warning where the
+  browser refuses).
 - [`FeedbackPanels`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/FeedbackPanels.scala)
-  is the one component set for both placements: below the exercise in the overview and beside the
-  fullscreen editor. Hidden tests appear only as status rows; internal test programs and LLM
-  instructions are never displayed.
+  is the feedback beside the fullscreen editor, whose check request and result list the Test row shares. Hidden tests
+  appear only as status rows; internal test programs and LLM instructions are never displayed.
 
 - [`WorkbookJumpRail`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/WorkbookJumpRail.scala),
   fixed at the page's left edge, jumps to the first graded part (an interaction or a

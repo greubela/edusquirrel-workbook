@@ -1,0 +1,113 @@
+package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
+
+import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.util.time.InfoUtil
+import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
+import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookLabel}
+import it.evadid.workbook.reports.{GradingAction, GradingSummary}
+
+import java.time.Instant
+
+/** The row of an interaction's checks: its required tests | its optional tests | the check request or when it ran
+  * ([[GradingAction]]). Each group of tests shows, once checked, a [[ResultButton]] with a dot per test, whose list
+  * shows every test of the group as the editor's side panel does; until then how many tests wait for a check.
+  */
+private[interactionInfo] object TestRow {
+  /** The tests of one column: the required ones (hidden ones included) or the optional ones. */
+  private enum Group(val part: GradingSummary => GradingSummary, val score: LanguageMapContentId, val unchecked: LanguageMapContentId,
+      val none: LanguageMapContentId) {
+    case Required extends Group(_.required, WorkbookLabel.InteractionRow("RequiredScore"), WorkbookLabel.InteractionRow("RequiredUnchecked"),
+      WorkbookLabel.InteractionRow("NoRequired"))
+    case Optional extends Group(_.optional, WorkbookLabel.InteractionRow("OptionalScore"), WorkbookLabel.InteractionRow("OptionalUnchecked"),
+      WorkbookLabel.InteractionRow("NoOptional"))
+  }
+
+  def apply[F <: InteractionFormat](view: InteractionFeedbackView[F]): InteractionRow =
+    InteractionRow("test", view.grading.map(icon), WorkbookLabel.InteractionRow("Test"), summaryText(view, Group.Required), Val(None),
+      () => InteractionRow.Columns(column(view, Group.Required), column(view, Group.Optional), action(view)))
+
+  private[interactionInfo] def icon(summary: GradingSummary): UiIcon = {
+    import GradingSummary.Level.*
+    import GradingSummary.Status.{Assessed, Error, NotRequested, Pending}
+    summary.status match {
+      case NotRequested => UiIcon.GradingUnrequested
+      case Pending => UiIcon.GradingPending
+      case Error => UiIcon.GradingError
+      case Assessed(Incorrect) => UiIcon.GradingIncorrect
+      case Assessed(PartiallyCorrect) => UiIcon.GradingPartial
+      case Assessed(Correct | RequiredCorrect) => UiIcon.GradingCorrect
+    }
+  }
+
+  /** Whether the group's tests were asked to check the current answer: they have a result or are running. */
+  private def checked(group: GradingSummary): Boolean = group.entries.exists(entry => entry.executed || entry.group == GradingSummary.Group.Pending)
+
+  /** The group in short, e.g. "1/2 required tests" or "2 required tests · unchecked"; of the required tests of a solved
+    * exercise also at which check it was solved.
+    */
+  private def summaryText[F <: InteractionFormat](view: InteractionFeedbackView[F], group: Group): Signal[String] = {
+    val score = view.grading.map(group.part).map(part => (part.total, part.correct, checked(part))).distinct.flatMapSwitch {
+      case (0, _, _) => view.label(group.none)
+      case (total, _, false) => view.label(group.unchecked).map(_.filledIn(Seq(total.toString)))
+      case (total, correct, true) => view.label(group.score).map(_.filledIn(Seq(correct.toString, total.toString)))
+    }
+    if group == Group.Optional then score
+    else score.combineWith(view.solvedAtAttempt, view.label(WorkbookLabel.InteractionRow("SolvedAtAttempt"))).map {
+      case (text, Some(attempt), template) => template.filledIn(Seq(text, attempt.toString))
+      case (text, None, _) => text
+    }
+  }
+
+  private def column[F <: InteractionFormat](view: InteractionFeedbackView[F], group: Group): Modifier[HtmlElement] = {
+    val part = view.grading.map(group.part)
+    child <-- part.map(checked).distinct.map {
+      case false => span(cls := "interaction-drawer__note", child.text <-- summaryText(view, group))
+      case true => ResultButton(part.map(_.tone), part.map(_.entries.map(_.tone)),
+        part.combineWith(view.label(group.score)).map((current, template) =>
+          template.filledIn(Seq(current.correct.toString, current.total.toString))),
+        FeedbackPanels.gradingEntries(view, group.part), summaryText(view, group))
+    }
+  }
+
+  /** What the action column shows: a request (to check, or to check again what failed), the running check or the time
+    * of the last one. A new element only when this changes, not with each time.
+    */
+  private enum Shown {
+    case Request(name: LanguageMapContentId)
+    case Running, Checked
+  }
+
+  /** The check request while one can be asked for (greyed while the answer is missing), else what the check is doing or
+    * when it ran.
+    */
+  private def action[F <: InteractionFormat](view: InteractionFeedbackView[F]): Modifier[HtmlElement] =
+    child <-- view.gradingAction.map {
+      case GradingAction.RetryErrors => Shown.Request(WorkbookLabel.InteractionRow("Retry"))
+      case GradingAction.Running => Shown.Running
+      case GradingAction.Checked(_) => Shown.Checked
+      case GradingAction.Check | GradingAction.Unavailable => Shown.Request(WorkbookLabel.InteractionRow("Check"))
+    }.distinct.map {
+      case Shown.Request(name) => FeedbackPanels.gradingButton(view, view.label(name))
+      case Shown.Running => span(cls := "interaction-drawer__note", role := "status",
+        createFeedbackIcon(UiIcon.FeedbackPending), span(child.text <-- view.label(WorkbookLabel.InteractionRow("Running"))))
+      case Shown.Checked => span(cls := "interaction-drawer__note", role := "status", child.text <-- checkedAt(view))
+    }
+
+  /** When the latest check ended, counted from now and counted again every half minute, e.g. "Checked 2 min. ago". */
+  private def checkedAt[F <: InteractionFormat](view: InteractionFeedbackView[F]): Signal[String] = {
+    val now = EventStream.periodic(30000).map(_ => Instant.now()).startWith(Instant.now())
+    view.gradingAction.combineWith(now).map {
+      case (GradingAction.Checked(at), current) => Some(at -> InfoUtil.elapsed(at, current))
+      case _ => None
+    }.distinct.flatMapSwitch {
+      case Some((_, InfoUtil.Elapsed.JustNow)) => view.label(WorkbookLabel.InteractionRow("CheckedJustNow"))
+      case Some((_, InfoUtil.Elapsed.Minutes(count))) => view.label(WorkbookLabel.InteractionRow("CheckedMinutes")).map(_.filledIn(Seq(count.toString)))
+      case Some((_, InfoUtil.Elapsed.Hours(count))) => view.label(WorkbookLabel.InteractionRow("CheckedHours")).map(_.filledIn(Seq(count.toString)))
+      case Some((at, InfoUtil.Elapsed.Earlier)) => view.label(WorkbookLabel.InteractionRow("CheckedAt")).map(_.filledIn(Seq(InfoUtil.datetimeFormattedForHumans(at))))
+      case None => Val("")
+    }
+  }
+}

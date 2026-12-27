@@ -49,3 +49,8 @@ export async function changeSettings(page, change) {
   await page.keyboard.press('Escape');
   await page.locator('.settings-page').waitFor({state: 'detached'});
 }
+
+// What opens an editor in the workbook, in page order: a programming line's preview (a click on it opens Eva; the
+// button is in the line's Code row) or another line's "Open editor" button.
+export const editorOpeners = scope => scope.locator('.program-card__preview:not(.program-card__preview--static)')
+  .or(scope.getByRole('button', {name: /Editor öffnen|Open editor/i}));

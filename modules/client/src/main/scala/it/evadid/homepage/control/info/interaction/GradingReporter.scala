@@ -18,14 +18,19 @@ import scala.util.Try
   */
 final class GradingReporter private(
     val isGradingSupported: Boolean,
-    val scaffolder: Option[ScaffolderReference],
+    val scaffolders: Seq[ScaffolderReference],
     val report: Signal[InteractionReport[?]],
     val graders: Seq[WorkbookInteractionGrader[?, ?]],
     val requestGrading: () => Future[?]
 ) {
   val summary = report.map(_.grading)
-  /** Whether the part shows hints: those of its first scaffolder, until showing several is designed. */
-  def isScaffoldingSupported: Boolean = scaffolder.nonEmpty
+  /** Whether the part shows hints. */
+  def isScaffoldingSupported: Boolean = scaffolders.nonEmpty
+  /** The hints of every scaffolder of the part, in the interaction's order. */
+  val scaffoldings: Signal[Seq[(ScaffolderReference, ScaffoldingReport)]] =
+    report.map(current => scaffolders.flatMap(reference => current.scaffolding.get(reference).map(reference -> _)))
+  /** The scaffolder whose hints the editor's side panel shows: the first, until the side panel shows several. */
+  val scaffolder: Option[ScaffolderReference] = scaffolders.headOption
   val scaffolding: Signal[ScaffoldingReport] =
     report.map(current => scaffolder.flatMap(current.scaffolding.get).getOrElse(ScaffoldingReport(FeedbackState.NotRequested)))
   val checks = report.map(_.checks)
@@ -45,7 +50,7 @@ object GradingReporter {
     }
     // A stage shows no hints: the history keeps one hint per answer, not one per stage (docs/architecture/programming-exercise-stages.md).
     new GradingReporter(part.graders.nonEmpty,
-      interaction.scaffoldingElements.headOption.map(_.reference).filter(_ => part.element eq interaction),
+      interaction.scaffoldingElements.map(_.reference).filter(_ => part.element eq interaction),
       report, part.graders, () => interactions.requestGrading(interaction, part.graders))
   }
 }

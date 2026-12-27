@@ -22,4 +22,11 @@ class InfoUtilSpec extends FunSuite {
     val otherDay = now.withMonth(if (now.getMonthValue == 1) 2 else 1).withDayOfMonth(3).withHour(4).withMinute(5)
     assertEquals(InfoUtil.datetimeFormattedForHumans(localInstant(otherDay)), f"04:05 (03.${otherDay.getMonthValue}%02d)")
   }
+
+  test("elapsed time counts whole minutes below an hour and whole hours below a day") {
+    import InfoUtil.Elapsed.*
+    val now = Instant.parse("2026-12-27T12:00:00Z")
+    Seq(59L -> JustNow, 60L -> Minutes(1), 3599L -> Minutes(59), 3600L -> Hours(1), 86399L -> Hours(23), 86400L -> Earlier)
+      .foreach((seconds, expected) => assertEquals(InfoUtil.elapsed(now.minusSeconds(seconds), now), expected))
+  }
 }

@@ -19,9 +19,8 @@ the submission review. A renderer never decides correctness itself.
    outputs) stays model logic.
 3. **Graders run on every change** (`RUN_ON_AT_LEAST_MINOR`; the editors write `MAJOR` updates), so the learner keeps
    the immediate verdict. The check button stays disabled, because every changed answer gets a result at once.
-4. **Only the shared feedback panel shows the verdict.** It appears as soon as an interaction has graders; its details
-   open when a new verdict arrives (`FeedbackPanels.collapsedOverview`), while verdicts recorded before the page showed
-   the panel leave them closed. Renderers show only what is not a verdict: "invalid input" and "exploration saved" for
+4. **Only the shared feedback shows the verdict:** the rail's colour and its Test row, which an interaction with
+   graders has. Renderers show only what is not a verdict: "invalid input" and "exploration saved" for
    the hash tasks, the pixel progress line.
 5. Graders are `REQUIRED_TEST`, `TestEntity`, with persisted names equal to the class names, registered in
    `WorkbookInteractionGrader.registry` and `PersistedNamesSpec`. Their descriptions in `InteractionFeedbackView`

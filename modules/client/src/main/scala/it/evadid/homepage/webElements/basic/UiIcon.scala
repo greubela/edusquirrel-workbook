@@ -21,6 +21,12 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Upload extends UiIcon("upload")
   /** Copies a link, such as the one to a single exercise. */
   case Link extends UiIcon("link")
+  /** A copy confirmed ([[CopyButton]]). */
+  case Copied extends UiIcon("copied")
+  /** Copies an answer to the clipboard. */
+  case Copy extends UiIcon("copy")
+  /** Pastes an answer from the clipboard. */
+  case Paste extends UiIcon("paste")
   case Edit extends UiIcon("edit")
   case Open extends UiIcon("open")
   case Chevron extends UiIcon("chevron")
@@ -28,6 +34,7 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case HistoryBack extends UiIcon("history-back")
   case HistoryForward extends UiIcon("history-forward")
   case HistoryLatest extends UiIcon("history-latest")
+  case History extends UiIcon("history")
   // Workbook navigation
   case Outline extends UiIcon("outline")
   case NextTask extends UiIcon("next-task")

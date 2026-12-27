@@ -72,8 +72,13 @@ object InteractionReport {
       GradingSummary(graders, history.gradingForState(graders, answer)),
       interaction.scaffoldingElements.map { scaffolder =>
         val reference = scaffolder.reference
-        reference -> ScaffoldingReport(history.hintForState(reference, answer), scaffolder.hintSteps.map(total =>
-          ScaffoldingReport.Steps(history.taskHintsOf(reference).map(_.outcome).collect { case FeedbackOutcome.Completed(hint) => hint.text }, total)))
+        val current = history.referenceOf(answer)
+        reference -> ScaffoldingReport(history.hintForState(reference, answer),
+          history.taskHintsOf(reference).flatMap(record => record.outcome match {
+            case FeedbackOutcome.Completed(hint) => Some(ScaffoldingReport.Given(hint.text, hint.writtenByLlm, record.time, record.state == current))
+            case _ => None
+          }),
+          ScaffoldingReport.Kind.of(scaffolder))
       }.toMap,
       CheckReport(interaction, history), unreadable)
   }

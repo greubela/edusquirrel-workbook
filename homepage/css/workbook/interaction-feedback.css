@@ -1,7 +1,7 @@
 @import url("../generic/ai-badge.css");
 
-/* Grading and hint feedback, shared by the workbook overview (below an exercise)
-   and the fullscreen editor sidebar. Both render FeedbackPanels with the same markup. */
+/* Grading and hint feedback of the fullscreen editor sidebar (FeedbackPanels) and of an interaction's rows
+   (InteractionRail), which share its buttons and result lists. */
 
 /* Tokens are defined in generic/colors.css. Tone variables: every status-colored part reads --tone / --tone-surface. */
 .feedback-status--correct { --tone: var(--feedback-correct); --tone-surface: var(--feedback-correct-surface); }
@@ -20,17 +20,6 @@
     line-height: 1.45;
     text-align: start;
 }
-
-/* Exercise content keeps its full-height layout; the panel follows it instead of overflowing. A class, not
-   :has(> .feedback-panel): the fullscreen editor lies within the content, and the :has() rule restyled all of it on each
-   change of the editor's DOM (each cursor step). */
-.interaction-element-content.interaction-element-content--with-feedback {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-md);
-}
-.interaction-element-content.interaction-element-content--with-feedback > * { height: auto; }
-.interaction-element-content.interaction-element-content--with-feedback > :not(.feedback-panel) { flex: 1 1 auto; }
 
 .side-panel-interaction {
     display: grid;
@@ -67,9 +56,9 @@
 .feedback-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 
 /* Scoped with the element name to win over the global `:root button` defaults in colors.css. */
-:is(.feedback-panel, .feedback-bar-control) button.feedback-action,
-:is(.feedback-panel, .feedback-bar-control) button.feedback-action:hover,
-:is(.feedback-panel, .feedback-bar-control) button.feedback-action:focus {
+:is(.feedback-panel, .interaction-drawer) button.feedback-action,
+:is(.feedback-panel, .interaction-drawer) button.feedback-action:hover,
+:is(.feedback-panel, .interaction-drawer) button.feedback-action:focus {
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
@@ -86,25 +75,22 @@
     cursor: pointer;
 }
 
-:is(.feedback-panel, .feedback-bar-control) button.feedback-action:hover:not(:disabled) { background: var(--color-surface-muted); }
-:is(.feedback-panel, .feedback-bar-control) button.feedback-action--primary,
-:is(.feedback-panel, .feedback-bar-control) button.feedback-action--primary:hover,
-:is(.feedback-panel, .feedback-bar-control) button.feedback-action--primary:focus {
+:is(.feedback-panel, .interaction-drawer) button.feedback-action:hover:not(:disabled) { background: var(--color-surface-muted); }
+:is(.feedback-panel, .interaction-drawer) button.feedback-action--primary,
+:is(.feedback-panel, .interaction-drawer) button.feedback-action--primary:hover,
+:is(.feedback-panel, .interaction-drawer) button.feedback-action--primary:focus {
     border-color: var(--color-accent-primary);
     background: var(--color-accent-primary);
     color: var(--color-text-inverse);
 }
-:is(.feedback-panel, .feedback-bar-control) button.feedback-action--primary:hover:not(:disabled) { border-color: var(--color-accent-strong); background: var(--color-accent-strong); }
-:is(.feedback-panel, .feedback-bar-control) button.feedback-action:disabled { cursor: progress; opacity: 0.6; }
-:is(.feedback-panel, .feedback-bar-control) button.feedback-action:focus-visible,
+:is(.feedback-panel, .interaction-drawer) button.feedback-action--primary:hover:not(:disabled) { border-color: var(--color-accent-strong); background: var(--color-accent-strong); }
+:is(.feedback-panel, .interaction-drawer) button.feedback-action:disabled { cursor: default; opacity: 0.6; }
+:is(.feedback-panel, .interaction-drawer) button.feedback-action[aria-busy="true"] { cursor: progress; }
+:is(.feedback-panel, .interaction-drawer) button.feedback-action:focus-visible,
 .feedback-summary:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
 }
-
-/* Overview: status line and results behind the details toggle, collapsed by default. */
-.feedback-details { display: grid; gap: var(--space-sm); min-width: 0; }
-
 
 .feedback-status-line {
     display: flex;
@@ -259,49 +245,17 @@ details[open] > .feedback-summary { border-bottom: 1px solid var(--color-border-
     border-radius: var(--radius-sm);
 }
 
-/* Attempts (checked answers) until the exercise was solved, on the green strip beside the exercise. */
-.interaction-info__attempts {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-width: 44px;
-    color: var(--color-text-primary);
-    font-size: 0.625rem;
-    line-height: 1.3;
-    text-align: center;
-}
-
-.interaction-info__attempts-count {
-    font-size: 1rem;
-    font-weight: 700;
-}
-
-/* A line's own bar (FeedbackPanels.barControls): hint and check, each turning into its result once there is one. They
-   take the bar's compact size: hint outlined in the accent, check the one filled button. The result keeps the button's
-   size; hovering shows the details in a box above, a click opens them in the editor. */
-.feedback-bar-control { display: inline-flex; }
-.feedback-bar-control button.feedback-action,
-.feedback-bar-control button.feedback-action:is(:hover, :focus) {
+/* A result in short (ResultButton): a dot per part in its tone and the count. */
+.interaction-drawer button.feedback-action.feedback-bar-result,
+.interaction-drawer button.feedback-action.feedback-bar-result:is(:hover, :focus) {
     gap: var(--space-xs);
-    min-height: 32px;
-    padding: 0 var(--space-md);
-    font-size: inherit;
-}
-.feedback-bar-control .feedback-icon { width: 16px; height: 16px; }
-.feedback-bar-control button.feedback-action.scaffolding-info:not(.feedback-bar-result),
-.feedback-bar-control button.feedback-action.scaffolding-info:not(.feedback-bar-result):is(:hover, :focus) {
-    border-color: color-mix(in srgb, var(--color-accent-primary) 40%, transparent);
-    color: var(--color-accent-primary);
-}
-.feedback-bar-control button.feedback-action.scaffolding-info:not(.feedback-bar-result):hover { border-color: var(--color-accent-primary); }
-.feedback-bar-control button.feedback-action.feedback-bar-result,
-.feedback-bar-control button.feedback-action.feedback-bar-result:is(:hover, :focus) {
     border-color: color-mix(in srgb, var(--tone, var(--feedback-neutral)) 45%, transparent);
     background: var(--tone-surface, var(--feedback-neutral-surface));
     color: var(--tone, var(--feedback-neutral));
     font-variant-numeric: tabular-nums;
 }
-.feedback-bar-control button.feedback-action.feedback-bar-result:hover { border-color: var(--tone, var(--feedback-neutral)); }
+.interaction-drawer button.feedback-action.feedback-bar-result:hover { border-color: var(--tone, var(--feedback-neutral)); }
+.interaction-drawer .feedback-icon { width: 16px; height: 16px; }
 .feedback-bar-result__dots { display: inline-flex; gap: 3px; }
 .feedback-bar-result__dot {
     width: 8px;
@@ -310,31 +264,20 @@ details[open] > .feedback-summary { border-bottom: 1px solid var(--color-border-
     background: var(--tone, var(--feedback-neutral));
 }
 
-/* The hover box: a compact list, one line per check; only what did not pass keeps its colour and its feedback. */
-.feedback-bar-box[popover] {
+/* Its list while hovered or focused: every part as the editor's side panel lists it. */
+.feedback-result-box[popover] {
     display: grid;
     gap: var(--space-xs);
     width: max-content;
-    max-width: min(26rem, 90vw);
+    max-width: min(28rem, 90vw);
     max-height: min(24rem, 60vh);
-    overflow: hidden;
+    overflow: auto;
     font-size: 0.875rem;
+    line-height: 1.45;
     white-space: normal;
 }
-.feedback-bar-box[popover]:not(:popover-open) { display: none; }
-.feedback-bar-box > p { margin: 0; }
-.feedback-bar-box__title { font-weight: 600; }
-.feedback-bar-box__more {
-    padding-block-start: var(--space-xs);
-    border-block-start: 1px solid var(--color-border-soft);
-    color: var(--color-accent-primary);
-    font-size: 0.8125rem;
-}
-.feedback-bar-box .feedback-entries { gap: 2px; margin: 0; padding: 0; }
-.feedback-bar-box .feedback-entry { gap: var(--space-xs); padding: 3px var(--space-xs); border-inline-start: 0; }
-.feedback-bar-box .feedback-entry.feedback-status--correct { background: none; }
-.feedback-bar-box .feedback-entry.feedback-status--correct .feedback-text,
-.feedback-bar-box .feedback-entry__status { display: none; }
-.feedback-bar-box .feedback-test-description { font-weight: 500; }
-.feedback-bar-box .feedback-entry .feedback-icon { width: 16px; height: 16px; }
-.feedback-bar-box .feedback-text { color: var(--color-text-secondary); font-size: 0.8125rem; }
+.feedback-result-box[popover]:not(:popover-open) { display: none; }
+.feedback-result-box > p { margin: 0; }
+.feedback-result-box__title { font-weight: 600; }
+.feedback-result-box .feedback-entries { margin: 0; padding: 0; }
+.feedback-result-box .feedback-entry .feedback-icon { width: 16px; height: 16px; }

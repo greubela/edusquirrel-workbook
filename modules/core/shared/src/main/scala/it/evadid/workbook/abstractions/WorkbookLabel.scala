@@ -8,10 +8,10 @@ import it.evadid.core.util.error.FailureCause
   */
 enum WorkbookLabel {
   case WorkbookNavigation, JumpRail, UserMenu, ContentDisplay
-  /** The feedback panel below an exercise and beside an editor, with its grading and hint status texts. */
+  /** The feedback panel beside an editor, with its grading and hint status texts. */
   case FeedbackPanel, GradingStatus, ScaffoldingStatus, FeedbackFailure
-  /** The status icons and the attempt counter of an interaction. */
-  case GradingIcon, SyncIcon, InteractionInfo
+  /** The rail beside an interaction and the rows it opens below it. */
+  case InteractionRow
   /** The flags choosing the human language. */
   case LanguageFlags
   /** An exercise selection's goal line and cards. */

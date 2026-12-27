@@ -67,11 +67,11 @@ its own: an interaction with all its graders, or a stage with its exercise and t
 - `InteractionController.requestGrading(interaction, graders)` and `FeedbackControl.getOrCalculateGradingOf` grade only
   the requested graders; gradings running for the same answer and graders are shared. Results are recorded per grader
   and answer in the one history, so a stage reuses results another stage recorded for the same answer.
-- The client keeps one `GradingReporter` per part (`InteractionReporterRegistry.gradingFor`): a stage's line, strip,
+- The client keeps one `GradingReporter` per part (`InteractionReporterRegistry.gradingFor`): a stage's line, rail,
   check button and editor side panel read its report and request its graders.
 - Stages offer **no hints**: the history keeps one hint per answer, not one per stage, so a hint asked in one stage
   would show in the others.
-- The attempts counter on a solved strip counts the checks of the shared answer, from every stage.
+- The attempts a solved stage names in its required tests' result count the checks of the shared answer, from every stage.
 
 ## Code locations
 

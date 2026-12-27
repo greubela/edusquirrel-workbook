@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import test, {after, before} from 'node:test';
 import {chromium} from 'playwright';
-import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
+import {chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
 import {serveFile, siteFile} from './site-files.mjs';
 
 // A Monks session file written by the version deployed for the GdP course holds its answers unconverted (pseudo states):
@@ -17,7 +17,7 @@ const sessionFile = path.join(root, 'modules/core/shared/src/test/resources/gdp-
 
 let browser, page;
 const errors = [];
-const openEditor = () => page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).first().click();
+const openEditor = () => editorOpeners(page.locator('.workbook-body')).first().click();
 const dialog = () => page.locator('dialog[open] .eva-state-dialog');
 /** Waits until the conversion dialog offers Convert, once the conversion is analysed. */
 const convertOffered = async () => {
