@@ -3,7 +3,7 @@
 Every editor follows one contract and works standalone (without a workbook, an exercise or a side panel); editors with
 settings form a second, configurable tier. Beside a fullscreen editor, one shell shows what belongs to the **task**
 (instruction, task modules, hints, checks) apart from what belongs to the **editor** (Eva's console). The
-editors' shared building blocks (reset, `ParsedDraft`, playback, file choice, dialog, icons) are in
+editors' shared building blocks (reset, `TextDraft`, playback, file choice, dialog, icons) are in
 [editor building blocks](editor-building-blocks.md); how renderers open editors is in
 [workbook interaction architecture](workbook-interaction-architecture.md#renderer-and-editor-boundary).
 

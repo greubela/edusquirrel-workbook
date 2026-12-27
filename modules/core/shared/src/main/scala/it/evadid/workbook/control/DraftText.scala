@@ -8,11 +8,11 @@ import it.evadid.workbook.sync.UpdateImportance.{MAJOR, MINOR}
   * history step, another device): the draft is kept where it already reads as the new value (`0.50` for `0.5`), else
   * the new value is shown, also in place of an invalid draft. Text typed and not yet committed is merged with the
   * change instead: where both changed the same lines, what is typed wins. An editor's own writes thus never reformat
-  * what is typed. Every draft follows it (`ParsedDraft`, `TextDraft`); see
+  * what is typed. Every draft follows it (`TextDraft`, the QR editor); see
   * `docs/architecture/editor-building-blocks.md` (E1).
   */
 object DraftText {
-  /** For drafts that write every valid value at once (`ParsedDraft`): they never hold an uncommitted valid draft. */
+  /** For a draft that writes every valid value at once and keeps its own state (the QR editor). */
   def following[V](draft: String, next: V, show: V => String, parse: String => Option[V]): String =
     if parse(draft).contains(next) then draft else show(next)
 

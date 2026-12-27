@@ -6,35 +6,25 @@ side panel, history buttons for every editor); every block takes plain signals a
 
 ## Blocks
 
-### ParsedDraft
-
-`ParsedDraft[V](answer: Signal[V], write: V => Unit, show: V => String, parse: String => Option[V])` in
-`webElements/basic`: the text a field shows (`text: Var[String]`), whether it is `invalid`, and the binders for an
-`input`/`textArea`. A valid draft is written at once; an invalid one stays local and never reaches the answer.
-
-**One rule for outside changes (E1):** when the answer changes, the draft is kept if it already reads as the new value
-(`parse(text) == Some(new)`, so `0.50` stays for `0.5`), else replaced by `show(new)`: an invalid draft is replaced by
-a reset, a history step or another device's change, and the editor's own writes never reformat what is being typed.
-Typed text ([TextDraft](#textdraft)) merges instead: the lines typed since the draft last followed its place and the
-lines changed outside are both kept, and where both changed the same lines or inserted at the same place, typed text wins
-(`SourceDiff.merged`, a three-way merge of the lines). The rule is `DraftText` in core (`following`, and
-`followingText` for text). The QR
-editor keeps its own state (whether a text fits depends on the other options) but follows the answer through
-`DraftText.following` too. The evacuation floor's scenario text is a load/store buffer, not a draft of the answer, and
-stays as it is.
-
-Fields holding several values (Neuron's weights and threshold, Blockchain's nonce per block) use one `ParsedDraft`
-per field, `write` updating their part of the answer; Neuron's "safe for every example" check (`NeuronParameters.safeFor`) is its `parse`.
-
 ### TextDraft
 
-`TextDraft[L](place, read, changes, write, commitRequests, upgradable, same, pause)` in `webElements/editor/commits`:
-typed text stays a draft until it is committed, automatically after a pause in typing (`DraftText.Commit.Automatic`,
-MINOR) and explicitly on leaving the field, Ctrl+S, a commit request, hiding the page and unmounting (`Explicit`,
+`TextDraft[L](place, read, changes, write, commitRequests, upgradable, same, pause, committable)` in
+`webElements/editor/commits` is the one draft of every typed field: typed text stays a draft until it is committed,
+automatically after a pause in typing (`DraftText.Commit.Automatic`, MINOR; without a pause, `pause = 0`, as it is
+typed) and explicitly on leaving the field, Ctrl+S, a commit request, hiding the page and unmounting (`Explicit`,
 MAJOR, which also upgrades an automatic commit); the triggers are `DraftCommits`. It offers the shown `text`,
 `pending`, the binders for an `input`/`textArea` and `withUncommittedMark`, the icon over the field's corner while the
-draft is pending. Views that should follow typing at once (Unicode's tables, the hashes) read `text`; history, sync
+draft is pending (or cannot be committed), and `invalid` (`aria-invalid`) for text that is not `committable`. Views
+that should follow typing at once (Unicode's tables, the hashes) read `text`; history, sync
 and grading follow the answer.
+
+**One rule for outside changes (E1):** when the text at the draft's place changes from outside (a reset, a history
+step, another device), the lines typed since the draft last followed its place and the lines changed outside are both
+kept; where both changed the same lines or inserted at the same place, typed text wins (`SourceDiff.merged`, a
+three-way merge of the lines). Text that is not `committable` (a number that does not read) is replaced instead.
+Resets and history steps of an answer first ask its editors to commit (`InteractionController.navigate`), so nothing
+typed is lost there; the editor's own writes never reformat what is being typed. The rule is
+`DraftText.followingText` in core.
 
 A draft belongs to its place `L`: `place()` is the place the view shows, `read` the text at a place (`None` once it
 is gone), `changes` fires when either changes. A field's place is `Unit`; the code editor's is the shown owner
@@ -45,9 +35,17 @@ is written. `same(draft, stored)` tells a draft that writes the stored text (the
 so equivalent formatting stays in the editor, also when its own commit renames the owner.
 
 `TextDraft.ofAnswer(interactions, interaction, get, set)` drafts a text part of an answer: `set` applies the typed
-text to the answer at commit time, so several drafts may edit one answer (one per field, like `ParsedDraft`), and an
+text to the answer at commit time, so several drafts may edit one answer (one per field), and an
 explicit commit upgrades an answer whose latest step is MINOR. `TextDraftEditor` (text answers), the Unicode
 comparison, SHA-256 and the square-middle hash use it. Plain text fields of answers never write per keystroke.
+
+`TextDraft.ofValue(target, get, set, show, parse, pause = 0)` drafts a value of an editor's `Var`: the field shows
+`show(value)`, and text that reads (`parse`) is written at once; text that does not read stays in the field, marked
+invalid, until the next outside change replaces it. Text reading as the stored value stays as typed (`0.50` for
+`0.5`). Neuron's weights and threshold (its `parse` checks `NeuronParameters.safeFor`), Blockchain's nonce per block,
+Compression's numbers and the evacuation speed use it. The QR editor keeps its own state (whether a text fits depends
+on the other options) but follows the answer through `DraftText.following`. The evacuation floor's scenario text is a
+load/store buffer, not a draft of the answer.
 
 `TextDraft.into(target, same, pause)` drafts a `Var[String]` whose owner decides how a change is recorded (SQL,
 fill-in code). `CodeMirrorEditor.Content.Edited` takes the draft it edits: the native editor reports its document

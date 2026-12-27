@@ -9,7 +9,9 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
-import it.evadid.homepage.webElements.basic.{LabelSelection, ParsedDraft}
+import it.evadid.homepage.webElements.basic.LabelSelection
+import it.evadid.homepage.webElements.editor.commits.TextDraft
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.evacuation.*
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMaps
 import it.evadid.homepage.webElements.editor.evacuation.grid.control.traits.TileMapController
@@ -18,8 +20,8 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
   extends Editor[EvacuationExperiment] {
   private val editing = Var(true)
   private val plan = Var(answer.now().floor)
-  private val speed = ParsedDraft[Double](answer.signal.map(_.settings.speedMetresPerSecond),
-    value => answer.update(e => e.copy(settings = e.settings.copy(speedMetresPerSecond = value))), _.toString, EvacuationSettings.parseSpeed)
+  private val speed = TextDraft.ofValue[EvacuationExperiment, Double](answer, _.settings.speedMetresPerSecond,
+    (e, value) => e.copy(settings = e.settings.copy(speedMetresPerSecond = value)), _.toString, EvacuationSettings.parseSpeed)
   private val labelDraft = Var("")
   private val error = Var("")
   private val playback = new EvacuationPlayback
@@ -53,8 +55,8 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
           answer.update(e => e.copy(settings = e.settings.copy(
             neighbourhood = EvacuationNeighbourhood.valueOf(value))))
         }))),
-      label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationSpeed"))), input(typ := "text",
-        onInput --> (_ => resetPlayback()), speed.binders)),
+      label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationSpeed"))), speed.withUncommittedMark(input(typ := "text",
+        onInput --> (_ => resetPlayback()), speed.binders), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted")))),
       button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPrepare")),
         disabled <-- speed.invalid,
         onClick --> (_ => {

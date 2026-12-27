@@ -37,7 +37,7 @@ case class QrCodeEditor(fullInfo: FullInfo, answer: Var[QrCode], requirements: Q
       // Restored/synchronized state also updates an already constructed editor.
       answer.signal.changes.foreach { code =>
         // The text follows the answer as every draft does; whether it fits also depends on the options, so the
-        // editor keeps its own state (QrCodeEditorState) rather than a ParsedDraft.
+        // editor keeps its own state (QrCodeEditorState) rather than a TextDraft.
         val shown = DraftText.following[String](draft.now(), code.text, identity, Some(_))
         if shown != draft.now() then {
           draft.set(shown)

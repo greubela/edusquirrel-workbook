@@ -32,8 +32,9 @@ class ThresholdNeuronEditorSpec extends UiDomSuite {
       assertEquals(state.now(), NeuronParameters(Seq(1, 1), 1.5))
       assertEquals(rows(root).map(_(3)), List("0", "0", "1"))
       assert(rows(root).forall(_(5).contains(loadingText("digitalWorkbooks/matches"))), "the AND gate is solved")
-      typeInto(inputs(root).head, "0.5")
-      assertEquals(state.now().weights, Seq(0.5, 1.0))
+      typeInto(inputs(root).head, "0.50")
+      assertEquals(state.now().weights, Seq(0.5, 1.0), "a number is saved as it is typed")
+      assertEquals(valueOf(inputs(root).head), "0.50", "text reading as the saved number stays as typed")
       assertEquals(rows(root)(2)(2), "1.5")
     }
   }
