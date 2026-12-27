@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.layer
 
+import it.evadid.vm.conversion.arduinocode.ArduinoAstElement
 import it.evadid.vm.conversion.javacode.JavaAstElement
 import it.evadid.vm.conversion.pythoncode.PythonAstElement
 
@@ -26,5 +27,12 @@ private[conversion] object Children {
     def children(node: PythonAstElement[Phase.Parsed]): Seq[PythonAstElement[Phase.Parsed]] = node.children.collect { case child: PythonAstElement[Phase.Parsed] @unchecked => child }
 
     def span(node: PythonAstElement[Phase.Parsed]): SourceSpan = node.span
+  }
+
+  given Children[ArduinoAstElement[Phase.Parsed]] with {
+    def children(node: ArduinoAstElement[Phase.Parsed]): Seq[ArduinoAstElement[Phase.Parsed]] =
+      node.children.collect { case child: ArduinoAstElement[Phase.Parsed] @unchecked => child }
+
+    def span(node: ArduinoAstElement[Phase.Parsed]): SourceSpan = node.span
   }
 }
