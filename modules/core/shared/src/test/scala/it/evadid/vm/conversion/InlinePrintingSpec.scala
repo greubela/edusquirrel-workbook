@@ -6,13 +6,14 @@ import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
+import it.evadid.vm.state.ProgramFixtures.javaMain
 import munit.FunSuite
 
 /** Printing without ending the line, the shared `print_inline` and `print_inline_to_err`: Java's `System.out.print` and
   * `System.err.print`, Python's `print(…, end=…)`; Snap has no block for it.
   */
 class InlinePrintingSpec extends FunSuite {
-  private def java(main: String) = ProgrammingState.fromRaw(s"class Main {\npublic static void main(String[] args) {\n$main\n}\n}\n", Java).toBeExpression
+  private def java(main: String) = javaMain(main).toBeExpression
 
   private def python(source: String) = ProgrammingState.fromRaw(source, Python).toBeExpression
 

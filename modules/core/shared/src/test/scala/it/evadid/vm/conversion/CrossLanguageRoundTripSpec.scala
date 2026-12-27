@@ -327,7 +327,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     val fallback = converted(unmarked.toBeExpression, Python).toPythonState.toString
     assert(fallback.linesIterator.exists(_.startsWith("x: int = 3")) && fallback.linesIterator.exists(_.startsWith("y: int")) &&
       !fallback.contains("    x: "), fallback)
-    assertEquals(converted(unmarked.toBeExpression, Python).toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(4.0))
+    assertEquals(drawing(converted(unmarked.toBeExpression, Python)).flatMap(_.args), List(4.0))
     assertRoundTripsFromEachLanguage(python, Some(Seq(forward(6))))
   }
 

@@ -7,6 +7,7 @@ import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.ProgramFixtures.javaMain
 import munit.FunSuite
 
 /** Lists and Java arrays share one form, the objects of the built-in `List` class; every language reads and prints
@@ -15,10 +16,7 @@ import munit.FunSuite
 class ListConversionSpec extends FunSuite {
   private def python(source: String) = ProgrammingState.fromRaw(source, Python)
 
-  private def java(main: String, members: String = "") =
-    ProgrammingState.fromRaw(s"class Main {\n$members\npublic static void main(String[] args) {\n$main\n}\n}\n", Java)
-
-  private val arrays = java(
+  private val arrays = javaMain(
     """int[] numbers = new int[3];
       |numbers[0] = 1;
       |int x = numbers[1];
@@ -82,9 +80,9 @@ class ListConversionSpec extends FunSuite {
   }
 
   test("array brackets after a name declare an array: locals, fields and parameters read as with T[] name") {
-    val cStyle = java("boolean flags[] = new boolean[2];\nint a[] = {1, 2};\nflags[1] = a[0] == 1;\nSystem.out.println(sum(a) + total[0]);",
+    val cStyle = javaMain("boolean flags[] = new boolean[2];\nint a[] = {1, 2};\nflags[1] = a[0] == 1;\nSystem.out.println(sum(a) + total[0]);",
       "static int total[] = {4};\nstatic int sum(int xs[]) { return xs[0] + xs[1]; }")
-    val canonical = java("boolean[] flags = new boolean[2];\nint[] a = {1, 2};\nflags[1] = a[0] == 1;\nSystem.out.println(sum(a) + total[0]);",
+    val canonical = javaMain("boolean[] flags = new boolean[2];\nint[] a = {1, 2};\nflags[1] = a[0] == 1;\nSystem.out.println(sum(a) + total[0]);",
       "static int[] total = {4};\nstatic int sum(int[] xs) { return xs[0] + xs[1]; }")
     assertEquals(cStyle.toBeExpression.toJavaCode, canonical.toBeExpression.toJavaCode)
     assertEquals(cStyle.toBeExpression.programExecution.stdout, "7\n")

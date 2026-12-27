@@ -17,6 +17,15 @@ object ProgramFixtures extends Assertions {
   /** `source` read as Java with the known libraries. */
   def java(source: String): ProgrammingState = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
 
+  /** A Java class `Main` holding `members` (left out when empty) and a `main` method running the statements `main`. */
+  def javaMainSource(main: String, members: String = ""): String = {
+    val memberLines = if members.isEmpty then "" else members + "\n"
+    s"class Main {\n$memberLines    public static void main(String[] args) {\n$main\n    }\n}\n"
+  }
+
+  /** [[javaMainSource]] read as Java with the known libraries. */
+  def javaMain(main: String, members: String = ""): ProgrammingState = java(javaMainSource(main, members))
+
   /** The block tree of the Python `source`, read without libraries. */
   def pythonProgram(source: String): BeProgram =
     BeProgram(ProgrammingStateConverter.toBeExpression(ProgrammingStateTextBased.single(Python, source, Set.empty)).orThrow.expression)
