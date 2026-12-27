@@ -10,7 +10,7 @@ import it.evadid.homepage.webElements.basic.IdleTask
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, ScaffolderReference}
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
 import it.evadid.workbook.abstractions.grading.{GradingImportance, Verdict}
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint}
@@ -60,6 +60,9 @@ object FeedbackDemoElement:
   private final case class AnswerView(code: String, tests: PythonRuntimeOutcome, hint: FeedbackState[DemoHint],
       marks: Seq[CodeMirrorEditor.Diagnostic])
 
+  /** The exercise's tutor, the scaffolder of every demo exercise ([[FeedbackDemoExercises]]). */
+  private def tutor(exercise: ProgrammingExercise): ScaffolderReference = exercise.scaffoldingElements.head.reference
+
   private def view(controller: InteractionController, exercise: ProgrammingExercise, texts: LanguageTexts): AnswerView =
     val history = controller.currentHistory(exercise)
     val state = controller.answerSignal(exercise).now()
@@ -69,7 +72,7 @@ object FeedbackDemoElement:
     val rules = RuleFindings.perRule(PythonStaticRules.runAll(code)).flatMap(found =>
       found.flatMap(place => CodeMirrorEditor.mark(place, code, RuleFindings.describe(found, texts.message))))
     val runtime = tests.runtimeError.flatMap(RuntimeErrors.of(_, code)).flatMap(found => CodeMirrorEditor.mark(found, code, found.text))
-    AnswerView(code, tests, history.hintForState(state), rules ++ runtime)
+    AnswerView(code, tests, history.hintForState(tutor(exercise), state), rules ++ runtime)
 
   /** The hint's text in `language`, else in the language it was written in. */
   private def hintText(hint: DemoHint, language: HumanLanguage): String =
@@ -242,7 +245,7 @@ object FeedbackDemoElement:
         val visiblePassed = visible.forall(test => graded.graderResultMap.get(test).flatMap(_.verdict).contains(Verdict.Correct))
         if visiblePassed && hidden.nonEmpty then control.getOrCalculateGradingOf(hidden, forceGrading = true).map(_ => ())
         else Future.successful(())
-      }.flatMap(_ => control.getOrCalculateScaffolding(retryErrors = true)).onComplete { result =>
+      }.flatMap(_ => control.getOrCalculateScaffolding(tutor(exercise), retryErrors = true)).onComplete { result =>
         isRunningVar.set(false)
         result match
           case Success(record) =>

@@ -40,8 +40,8 @@ class ProgrammingGradersSpec extends FunSuite {
     assertEquals(exercise.gradingElements, expected)
     assertEquals(exercise.gradingElements.map(_.key), expected.map(_.key))
     assertEquals(exercise.graders.hintTask, Some(task))
-    assert(exercise.scaffoldingElement.nonEmpty)
-    assert(exercise.copy(graders = exercise.graders.copy(hintTask = None)).scaffoldingElement.isEmpty)
+    assert(exercise.scaffoldingElements.nonEmpty)
+    assert(exercise.copy(graders = exercise.graders.copy(hintTask = None)).scaffoldingElements.isEmpty)
     assertEquals(exercise.interactionFormat.persistedName, "ProgrammingExerciseFormat")
     assertEquals(exercise.keyForSerialization, "live-shape_history")
     assertEquals(exercise.defaultValue, state.updateDependencies(_ ++ exercise.defaultValue.availableDependencies))
@@ -58,9 +58,9 @@ class ProgrammingGradersSpec extends FunSuite {
     assertEquals(free.graders.availableGraders, java.graders.availableGraders)
     assertEquals(free.graders.availableGraders, tests)
     assertEquals(java.graders.availableGraders, tests)
-    assert(free.scaffoldingElement.isEmpty)
-    assert(java.scaffoldingElement.nonEmpty)
-    assert(java.copy(graders = java.graders.copy(hintTask = None)).scaffoldingElement.isEmpty)
+    assert(free.scaffoldingElements.isEmpty)
+    assert(java.scaffoldingElements.nonEmpty)
+    assert(java.copy(graders = java.graders.copy(hintTask = None)).scaffoldingElements.isEmpty)
   }
   test("the primary model preserves the self-contained initial state and serializes only configuration") {
     val rules = ProgrammingEditorConfig(allowedDependencies = Nil)
@@ -79,7 +79,7 @@ class ProgrammingGradersSpec extends FunSuite {
     assert(project.editorConfig.readOnly)
     assertEquals(project.providedProject, Some("workbookresources/project.xml"))
     assertEquals(project.gradingElements, Nil)
-    assert(project.scaffoldingElement.isEmpty)
+    assert(project.scaffoldingElements.isEmpty)
     assertEquals(read[ProgrammingExercise](write(project)), project)
     intercept[IllegalArgumentException](project.copy(editorConfig = project.editorConfig.copy(readOnly = false)))
   }

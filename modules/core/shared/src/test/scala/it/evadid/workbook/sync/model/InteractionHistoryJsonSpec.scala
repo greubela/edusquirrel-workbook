@@ -6,7 +6,7 @@ import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageMapContentId}
 import it.evadid.core.util.error.SerializedException
 import it.evadid.core.util.error.SerializedException.SimpleStackTraceElement
-import it.evadid.workbook.abstractions.FeedbackEntity
+import it.evadid.workbook.abstractions.{FeedbackEntity, ScaffolderReference}
 import it.evadid.workbook.abstractions.InteractionFormat.{
   ChoiceInteractionFormat, LabeledCheckboxInteractionFormat,
   SqlCommandExerciseFormat, TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat
@@ -37,7 +37,7 @@ class InteractionHistoryJsonSpec extends FunSuite {
   private val feedback: LanguageMap[AppLanguage.HumanLanguage] = LanguageMap.mapBasedLanguageMap(Map(
     AppLanguage.English -> "Try again", AppLanguage.German -> "Noch einmal"))
   private val answerRef = InteractionFormat.referenceOf(feedbackFormat, answer)
-  private val hints = InteractionFormat.hintSource(feedbackFormat, FeedbackEntity.LlmEntity)
+  private val hints = InteractionFormat.hintSource(feedbackFormat, ScaffolderReference("tutor"))
   private val grading = InteractionFormat.gradingSource(feedbackFormat, grader.reference)
   private val feedbackHistory = InteractionHistory[FeedbackFormat](feedbackFormat, InteractionEvents(Set(
     AnswerChangedEvent[FeedbackFormat](answer, time, UpdateImportance.MINOR),
@@ -232,5 +232,21 @@ class InteractionHistoryJsonSpec extends FunSuite {
     val otherFormat = InteractionHistoryJson.deserialize(valid.copy(format = LabeledCheckboxInteractionFormat).serialized)
     assert(otherFormat.toTyped.answerEvents.isEmpty && otherFormat.unreadableEvents.nonEmpty,
       "answers incompatible with the format are unreadable events")
+  }
+
+  test("hints saved before they named their scaffolder are left out; the rest of the history stays") {
+    val valid = InteractionHistoryJson.fromHistory(feedbackFormat, feedbackHistory)
+    def hintSource(event: ujson.Value): Option[ujson.Obj] =
+      event.obj.get("source").orElse(event.obj.get("record").flatMap(_.obj.get("source"))).collect {
+        case source: ujson.Obj if source("$type").str == "hint" => source
+      }
+    val values = valid.historyJson("events")("values").arr.toSeq.map(ujson.copy)
+    val old = values.flatMap(hintSource)
+    old.foreach { source => source.value.remove("scaffolder"); source("entity") = "LlmEntity" }
+    val read = InteractionHistoryJson.deserialize(InteractionHistoryJson(feedbackFormat, InteractionFormat.codecsFor(feedbackFormat).historyOf(values)).serialized)
+    assert(old.nonEmpty)
+    assertEquals(read.unreadableEvents.size, old.size)
+    assertEquals(read.typedAs(feedbackFormat).taskHints, Nil)
+    assertEquals(read.typedAs(feedbackFormat).answerEvents, feedbackHistory.answerEvents)
   }
 }

@@ -5,6 +5,7 @@ import it.evadid.workbook.abstractions.{ElementId, InteractionFormat}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
+import it.evadid.workbook.abstractions.scaffolding.WorkbookInteractionScaffolder
 import it.evadid.workbook.history.events.*
 import it.evadid.workbook.interactions.slideshow.{SlideshowGrader, SlideshowState}
 import it.evadid.workbook.sync.UpdateImportance
@@ -55,6 +56,10 @@ class PersistedNamesSpec extends FunSuite {
     assertEquals(json("$type").str, "SlideshowGrader")
     assertEquals(read[Grader](json), SlideshowGrader(Seq(WorkbookElementReference(ElementId("slide"), None)), true): Grader)
     intercept[Exception](read[Grader](ujson.Obj("$type" -> "RenamedGrader", "isRequired" -> true)))
+  }
+
+  test("scaffolder types are identified under distinct declared names") {
+    assertEquals(WorkbookInteractionScaffolder.registry.names, Set("ProgrammingHintScaffolder", "DemoTutorScaffolder", "TextInputLlmScaffolder"))
   }
 
   test("events are saved under their declared tags") {

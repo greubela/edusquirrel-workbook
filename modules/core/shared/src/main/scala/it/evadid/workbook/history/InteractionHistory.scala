@@ -1,7 +1,7 @@
 package it.evadid.workbook.history
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.workbook.abstractions.{GraderReference, InteractionFormat, StateReference}
+import it.evadid.workbook.abstractions.{GraderReference, InteractionFormat, ScaffolderReference, StateReference}
 import it.evadid.workbook.abstractions.scaffolding.{Hint, HintRequest}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.abstractions.feedback.{FeedbackRecord, FeedbackSelection, FeedbackSource, FeedbackState}
@@ -219,28 +219,35 @@ case class InteractionHistory[F <: InteractionFormat](
     }
   }
 
-  /** Hints of this history's format, whoever gives them: their source reads the format's hint data
+  /** Hints of this history's format, of every scaffolder: their source reads the format's hint data
     * ([[InteractionFormat.hintSource]]).
     */
   def hints: FeedbackSelection[Hint[InteractionFormat.Scaffolding[F]]] = FeedbackSelection(
     _.isInstanceOf[FeedbackSource.Hint[?]],
     record => record.source match {
-      case hint: FeedbackSource.Hint[?] => record.as(InteractionFormat.hintSource(format, hint.entity))
+      case hint: FeedbackSource.Hint[?] => record.as(InteractionFormat.hintSource(format, hint.scaffolder))
       case _ => None
     })
 
-  /** The hint on `state` that stands for it ([[HintRequest.OfAnswer]]), if one ended ([[recordedFeedback]]). */
-  def recordedHint(state: InteractionFormat.State[F]): Option[FeedbackRecord[Hint[InteractionFormat.Scaffolding[F]]]] =
-    recordedFeedback(hints, state, Some(InteractionHistory.onAnswer))
+  /** The hints of the scaffolder `scaffolder` refers to. */
+  def hintsOf(scaffolder: ScaffolderReference): FeedbackSelection[Hint[InteractionFormat.Scaffolding[F]]] =
+    FeedbackSelection.of(InteractionFormat.hintSource(format, scaffolder))
 
-  /** The latest hint on `state` ([[HintRequest.OfAnswer]], [[feedbackState]]); pending while any hint request of
-    * `state` is, since a request event names no request.
+  /** The hint of `scaffolder` on `state` that stands for it ([[HintRequest.OfAnswer]]), if one ended
+    * ([[recordedFeedback]]).
     */
-  def hintForState(state: InteractionFormat.State[F]): FeedbackState[Hint[InteractionFormat.Scaffolding[F]]] =
-    feedbackState(hints, state, Some(InteractionHistory.onAnswer), withRequests = true)
+  def recordedHint(scaffolder: ScaffolderReference, state: InteractionFormat.State[F]): Option[FeedbackRecord[Hint[InteractionFormat.Scaffolding[F]]]] =
+    recordedFeedback(hintsOf(scaffolder), state, Some(InteractionHistory.onAnswer))
+
+  /** The latest hint of `scaffolder` on `state` ([[HintRequest.OfAnswer]], [[feedbackState]]); pending while any of its
+    * hint requests of `state` is, since a request event names no request.
+    */
+  def hintForState(scaffolder: ScaffolderReference, state: InteractionFormat.State[F]): FeedbackState[Hint[InteractionFormat.Scaffolding[F]]] =
+    feedbackState(hintsOf(scaffolder), state, Some(InteractionHistory.onAnswer), withRequests = true)
 
   /** The task's ended hints, oldest first: hints belong to the task, each record naming the answer that was current when
-    * it was written. Hints on an answer and answers to questions alike ([[HintRequest]]).
+    * it was written. Hints of every scaffolder ([[FeedbackSource.Hint.scaffolder]]), on an answer and answers to
+    * questions alike ([[HintRequest]]).
     */
   def taskHints: Seq[FeedbackRecord[Hint[InteractionFormat.Scaffolding[F]]]] =
     endedRecords.flatMap((_, record) => hints.typed(record)).toSeq.sortBy(_.time)

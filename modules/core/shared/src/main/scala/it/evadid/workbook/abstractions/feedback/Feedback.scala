@@ -2,7 +2,7 @@ package it.evadid.workbook.abstractions.feedback
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
-import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference, StateReference}
+import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference, ScaffolderReference, StateReference}
 import it.evadid.workbook.abstractions.grading.Assessment
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.workbook.abstractions.scaffolding.{HintRequest, Hint as HintValue}
@@ -107,11 +107,11 @@ object FeedbackSource {
     override def sameRequest(first: A, second: A): Boolean = format.sameRequest(first, second)
   }
 
-  /** The hints of the interaction's scaffolder, which `entity` names; `SA` is its format's data
+  /** The hints of the scaffolder `scaffolder` refers to; `SA` is its format's data
     * ([[it.evadid.workbook.abstractions.InteractionFormat.Scaffolding]]), whose codec the format gives when reading.
     * A newer hint takes the languages it lacks from an older one.
     */
-  final case class Hint[SA](entity: FeedbackEntity)(using data: ReadWriter[SA]) extends FeedbackSource[HintValue[SA]] {
+  final case class Hint[SA](scaffolder: ScaffolderReference)(using data: ReadWriter[SA]) extends FeedbackSource[HintValue[SA]] {
     def valueCodec: ReadWriter[HintValue[SA]] = summon
 
     /** Hints on the same answer answer the same request; every question is a request of its own. */
@@ -136,11 +136,11 @@ object FeedbackSource {
     */
   def codec[SA, GA](hintData: ReadWriter[SA], gradingData: ReadWriter[GA]): ReadWriter[FeedbackSource[?]] = readwriter[ujson.Value].bimap[FeedbackSource[?]]({
     case Annotation(format) => ujson.Obj("$type" -> "annotation", "format" -> format.persistedName)
-    case hint: Hint[?] => ujson.Obj("$type" -> "hint", "entity" -> writeJs(hint.entity))
+    case hint: Hint[?] => ujson.Obj("$type" -> "hint", "scaffolder" -> writeJs(hint.scaffolder))
     case grading: Grading[?] => ujson.Obj("$type" -> "grading", "grader" -> writeJs(grading.grader))
   }, json => json("$type").str match {
     case "annotation" => Annotation(AnnotationFormat.registry.read(json("format").str))
-    case "hint" => Hint(JsonText.read[FeedbackEntity](json("entity")))(using hintData)
+    case "hint" => Hint(JsonText.read[ScaffolderReference](json("scaffolder")))(using hintData)
     case "grading" => Grading(JsonText.read[GraderReference](json("grader")))(using gradingData)
     case other => throw IllegalArgumentException(s"Unknown feedback source $other")
   })

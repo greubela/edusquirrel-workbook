@@ -186,7 +186,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       contentGrading = Nil, contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
     inOpenWorkbook(exercise) {
       fullInfo.interactions.updateHistory(exercise)(
-        HintHistories.shown(_, "", LanguageMap.universalMap[HumanLanguage]("PUBLIC-HINT"), FeedbackEntity.TestEntity, date))
+        HintHistories.shown(_, "", LanguageMap.universalMap[HumanLanguage]("PUBLIC-HINT"), exercise.scaffoldingElements.head.reference, FeedbackEntity.TestEntity, date))
       val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)).getDomElement()
       val close = mount(sidebar)
       try {

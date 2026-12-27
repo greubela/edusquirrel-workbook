@@ -66,7 +66,7 @@ class DemoTutorScaffolderSpec extends FunSuite {
     val controller = OfflineController.of(context, exercise)
     controller.setStateFromUserInteraction(exercise, exercise.initProgram, UpdateImportance.MAJOR)
     val control = controller.feedback(exercise)
-    control.getOrCalculateGrading(forceGrading = true).flatMap(_ => control.getOrCalculateScaffolding()).map { record =>
+    control.getOrCalculateGrading(forceGrading = true).flatMap(_ => control.getOrCalculateScaffolding(exercise.scaffoldingElements.head.reference)).map { record =>
       val hint = record.outcome.arrived.getOrElse(fail(s"no hint: $record"))
       val prompt = llm.prompts.now().head
       assert(prompt.contains("max_in_list"), prompt)

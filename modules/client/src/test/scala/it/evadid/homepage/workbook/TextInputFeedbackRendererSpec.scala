@@ -39,7 +39,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
     val exercise = hintExercise("renderer-saved-hint")
     inOpenWorkbook(exercise) {
       val content = LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "English hint\nSecond line", German -> "Deutscher Hinweis"))
-      fullInfo.interactions.updateHistory(exercise)(HintHistories.shown(_, "", content, FeedbackEntity.LlmEntity, Instant.now()))
+      fullInfo.interactions.updateHistory(exercise)(HintHistories.shown(_, "", content, exercise.scaffoldingElements.head.reference, FeedbackEntity.LlmEntity, Instant.now()))
       val element = TextInputWithScaffoldingAndGradingRenderer.renderAppElement(fullInfo, exercise).getDomElement()
       val close = mount(element)
       try {
@@ -72,17 +72,17 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
       def save(record: (InteractionHistory[TextInputWithLlmGradingAndScaffoldingFormat.type], Instant) => InteractionHistory[TextInputWithLlmGradingAndScaffoldingFormat.type],
           offset: Long): Unit = fullInfo.interactions.updateHistory(exercise)(record(_, time.plusSeconds(offset)))
 
-      def shown(text: String) = HintHistories.shown[TextInputWithLlmGradingAndScaffoldingFormat.type](_, "", LanguageMap.universalMap[HumanLanguage](text), FeedbackEntity.TestEntity, _)
+      def shown(text: String) = HintHistories.shown[TextInputWithLlmGradingAndScaffoldingFormat.type](_, "", LanguageMap.universalMap[HumanLanguage](text), exercise.scaffoldingElements.head.reference, FeedbackEntity.TestEntity, _)
 
       try {
         val panel = element.ref.querySelector(".interaction-hint-panel")
         val button = element.ref.querySelector("button.scaffolding-info").asInstanceOf[HTMLButtonElement]
         assert(panel.hasAttribute("hidden"))
-        save(HintHistories.requested(_, "", FeedbackEntity.TestEntity, _), 1)
+        save(HintHistories.requested(_, "", exercise.scaffoldingElements.head.reference, FeedbackEntity.TestEntity, _), 1)
         assert(button.disabled)
         assertEquals(button.getAttribute("aria-busy"), "true")
         assert(panel.hasAttribute("hidden"))
-        save(HintHistories.failed(_, "", "PRIVATE ERROR", FeedbackEntity.TestEntity, _), 2)
+        save(HintHistories.failed(_, "", "PRIVATE ERROR", exercise.scaffoldingElements.head.reference, FeedbackEntity.TestEntity, _), 2)
         assert(!button.disabled)
         assert(panel.hasAttribute("hidden"))
         assert(!element.ref.textContent.contains("PRIVATE ERROR"))
