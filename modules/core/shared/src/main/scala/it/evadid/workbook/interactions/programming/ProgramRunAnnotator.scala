@@ -9,6 +9,8 @@ import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFor
 import it.evadid.workbook.abstractions.grading.GradingEvidence
 import it.evadid.vm.state.ProgrammingState
 
+import it.evadid.core.datastructures.state.State
+
 import java.util.concurrent.atomic.AtomicBoolean
 import scala.concurrent.Future
 import scala.concurrent.duration.DurationInt
@@ -42,21 +44,39 @@ final case class ProgramRunAnnotator(override val runningBehavior: FeedbackRunni
   def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
       partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = ProgramRunFormat.run(state, request) match {
     case None => FeedbackRun(Future.failed(SerializedException("A program run needs its request")), () => ())
-    case Some(run) => run.engine match {
-      case ProgramEngine.Static => ProgramRunAnnotator.static(state, run, execution)
-      case ProgramEngine.Pyodide => ProgramTraceAnnotator.unsupported(state, run) match {
-        case Some(reason) => FeedbackRun.ended(ProgramRunAnnotator.unrunnable(run, reason))
-        case None => execution.isolatedExecution(run.limits.maxSeconds.seconds)
-          .fold(ProgramTraceAnnotator.noWorker)(ProgramTraceAnnotator.runInPyodide(state, run, execution, _, partial))
-      }
-      case ProgramEngine.PyodideOrStatic =>
-        val worker = if ProgramTraceAnnotator.unsupported(state, run).isEmpty then execution.isolatedExecution(run.limits.maxSeconds.seconds) else None
-        worker.fold(ProgramRunAnnotator.static(state, run, execution))(ProgramTraceAnnotator.runInPyodide(state, run, execution, _, partial))
-    }
+    case Some(run) => ProgramRunAnnotator.start(state, run, execution, partial)
   }
 }
 
 object ProgramRunAnnotator {
+  /** Runs `run` of `state` by the engine it names: the one place that hands a run to its engine, for the answer's runs
+    * ([[ProgramRunAnnotator.annotate]]) and any other program's ([[result]]). Parts arrive as `partial`; a run that
+    * ends as the answer's result fails with [[FeedbackRun.Ended]].
+    */
+  def start(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation,
+      partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = run.engine match {
+    case ProgramEngine.Static => static(state, run, execution)
+    case ProgramEngine.Pyodide => ProgramTraceAnnotator.unsupported(state, run) match {
+      case Some(reason) => FeedbackRun.ended(unrunnable(run, reason))
+      case None => execution.isolatedExecution(run.limits.maxSeconds.seconds)
+        .fold(ProgramTraceAnnotator.noWorker)(ProgramTraceAnnotator.runInPyodide(state, run, execution, _, partial))
+    }
+    case ProgramEngine.PyodideOrStatic =>
+      val worker = if ProgramTraceAnnotator.unsupported(state, run).isEmpty then execution.isolatedExecution(run.limits.maxSeconds.seconds) else None
+      worker.fold(static(state, run, execution))(ProgramTraceAnnotator.runInPyodide(state, run, execution, _, partial))
+  }
+
+  /** The whole record of `run` of `state`, a program that is no answer (a sample solution, the program of a find-the-line
+    * exercise): its parts joined as an answer's annotation joins them, ended with what it logged; it fails only where the
+    * execution itself fails. Callers read it through [[ExecutionContextInformation.run]], which may share it.
+    */
+  def result(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation): Future[ProgramRunRecord] = {
+    val request = AnnotationRequest.Run(run)
+    val parts = State(ProgramRunFormat.empty(state, request))
+    start(state, ProgramRunFormat.run(state, request).getOrElse(run), execution, part => parts.update(ProgramRunFormat.append(_, part)))
+      .result.recover { case FeedbackRun.Ended(part: ProgramRunRecord) => ProgramRunFormat.append(parts.now(), part) }(using execution.futureExecutionContext)
+  }
+
   /** The run `run` of the graded answer, as a grader reads it from `evidence`: the recorded one, else a new one. */
   def read(evidence: GradingEvidence[ProgrammingState], run: ProgramRunRequest): Future[ProgramRunRecord] =
     evidence.annotations.fold(Future.failed[ProgramRunRecord](SerializedException("The program run cannot be read here"))) {
@@ -64,7 +84,7 @@ object ProgramRunAnnotator {
     }
 
   /** `run` of `state` on the interpreter; the startup run with default limits is the analysis's, recorded for `run`. */
-  private[programming] def static(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation): FeedbackRun[ProgramRunRecord] =
+  private def static(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation): FeedbackRun[ProgramRunRecord] =
     if run.copy(engine = ProgramEngine.Static, recordCalls = false, observe = false) == ProgramRunRequest().resolved(state) && !run.recordSteps then
       FeedbackRun(execution.analysis(state).map(_.run match {
         case console: ProgramRunRecord.Console => console.copy(request = run)
@@ -76,7 +96,7 @@ object ProgramRunAnnotator {
     }
 
   /** The record of `run`, which Pyodide cannot run for `reason`. */
-  private[programming] def unrunnable(run: ProgramRunRequest, reason: String): ProgramRunRecord = ProgramRunRecord.empty(run) match {
+  private def unrunnable(run: ProgramRunRequest, reason: String): ProgramRunRecord = ProgramRunRecord.empty(run) match {
     case stepped: ProgramRunRecord.Stepped => stepped.copy(outcome = ExecutionOutcome.Unrunnable(reason), ranOn = ProgramEngine.Pyodide)
     case console: ProgramRunRecord.Console => console.copy(outcome = ExecutionOutcome.Unrunnable(reason), ranOn = ProgramEngine.Pyodide)
   }

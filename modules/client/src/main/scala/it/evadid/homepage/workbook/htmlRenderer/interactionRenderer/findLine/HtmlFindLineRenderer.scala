@@ -2,7 +2,6 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.findLine
 
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.workbook.elements.{ContentView, DrawingSource, WorkbookContent}
-import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, SnapLanguage}
@@ -82,10 +81,13 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
         }),
       Option.unless(inEditor)(AtomarLineRendering.editorActions(fullInfo, e, () => editor())))
 
-    // The drawing is a view; choosing the statement in the program is the interaction.
-    def drawingCard(): ElementCard = ElementCard.derived(DerivedContentView.Sources(fullInfo),
-      DerivedContent(WorkbookContent(InteractionEditorLabel.FindLineEditor("Drawing")),
-        ContentView.Drawing(DrawingSource.Fixed(e.drawing), Some(e.lineIndex))))
+    // The drawing is a view, shown once the program's run is known; choosing the statement in the program is the interaction.
+    def drawingCard(): ElementCard = {
+      val heading = InteractionEditorLabel.FindLineEditor("Drawing")
+      val view = e.drawing(fullInfo.workbookContextInformation).map(graphic => ContentView.Drawing(DrawingSource.Fixed(graphic), Some(e.lineIndex)))
+      ElementCard.preview(fullInfo, WorkbookContent(heading), div(child.maybe <-- EventStream.fromFuture(view)
+        .map(shown => Some(DerivedContentView(DerivedContentView.Sources(fullInfo), shown, label(heading)))).toSignal(None)))
+    }
 
     /** The program over the whole screen beside the side panel: the drawing, hints and checks. */
     def editor(): EditorShell = TaskEditorShell(FindLineEditor(answer, () => program(inEditor = true)),

@@ -2,11 +2,13 @@ package it.evadid.workbook.interactions.programming.findLine
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.workbook.abstractions.InteractionFormat.FindLineInteractionFormat
-import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementSerializable
+
+import scala.concurrent.Future
 
 /** A comprehension task: `program`'s drawing is shown with its line `lineIndex` (0-based, in drawing order,
   * [[TurtleGraphic.renderLines]]) highlighted, and the student clicks the statement of the read-only program that draws
@@ -26,8 +28,9 @@ final case class FindLineProgrammingExercise(override val elementId: ElementId, 
   override val defaultValue: FindLineAnswer = FindLineAnswer.empty
   override val gradingElements: Seq[FindLineGrader] = Seq(FindLineGrader(program, lineIndex))
 
-  /** The drawing shown, whose line `lineIndex` is highlighted. */
-  lazy val drawing: TurtleGraphic = TurtleGraphic.drawnBy(program.toBeExpression)
+  /** The drawing shown, whose line `lineIndex` is highlighted: what a run of `program` draws. */
+  def drawing(execution: ExecutionContextInformation): Future[TurtleGraphic] =
+    execution.run(program, WrittenStatements.run).map(run => TurtleGraphic(run.completedTurtleCommands))(using execution.futureExecutionContext)
 
   override def validateState(state: FindLineAnswer): Unit =
     require(state.chosen.forall(chosen => languages.contains(chosen.language) && chosen.place >= 1),
