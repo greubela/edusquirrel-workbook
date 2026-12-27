@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.codemirror
 
+import it.evadid.vm.conversion.FlowKind
+
 
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.core.datastructures.language.AppLanguage.Python
@@ -22,7 +24,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 class CodeMirrorEditorConfigSpec extends FunSuite {
   private def chart(label: String) = FlowchartGutter.Chart(
-    List(FlowchartGutter.Node(1, "process", 0, label)), Nil, List(1))
+    List(FlowchartGutter.Node(1, FlowKind.Process, 0, label)), Nil, List(1))
 
   private class FakeWorker {
     val sent = ListBuffer.empty[String]

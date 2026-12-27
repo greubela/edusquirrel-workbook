@@ -5,13 +5,12 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
-import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.findLine.{ChosenStatement, FindLineAnswer, FindLineProgrammingExercise, WrittenStatements}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.elements.WorkbookContent
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
@@ -26,12 +25,10 @@ class EmbroideryWorkbookSpec extends FunSuite {
 
   private def grades(task: ProgrammingExercise, code: String) = {
     val state = ProgrammingState.fromRaw(code, Python, task.defaultValue.availableDependencies)
-    Future.traverse(task.gradingElements)(_.gradeStateSafe(state, true, UpdateImportance.MAJOR,
-      ExecutionContextInformation.default)).map(_.map(_.gradingStatus))
+    Future.traverse(task.gradingElements)(_.resultFor(state, ExecutionContextInformation.default)).map(_.map(_.verdict))
   }
 
-  private def initialGrades(task: ProgrammingExercise) = Future.traverse(task.gradingElements)(_.gradeStateSafe(
-    task.defaultValue, true, UpdateImportance.MAJOR, ExecutionContextInformation.default)).map(_.map(_.gradingStatus))
+  private def initialGrades(task: ProgrammingExercise) = Future.traverse(task.gradingElements)(_.resultFor(task.defaultValue, ExecutionContextInformation.default)).map(_.map(_.verdict))
 
   test("the find-line task accepts the written line that draws its highlighted line, and no other") {
     val task = workbook.allChildrenFullSubtree.collectFirst {
@@ -53,10 +50,10 @@ class EmbroideryWorkbookSpec extends FunSuite {
       right <- grades(task, "forward(100)\nright(270)\n" * 4)
       incomplete <- grades(task, "forward(100)\nleft(90)\nforward(100)\n")
     } yield {
-      assert(correct.forall(_.isCorrect), clues(correct))
-      assert(loop.exists(_ == GradingStatus.Incorrect), clues(loop))
-      assert(right.exists(_ == GradingStatus.Incorrect), clues(right))
-      assertEquals(incomplete.head, GradingStatus.PartiallyCorrect)
+      assert(correct.forall(_.contains(Verdict.Correct)), clues(correct))
+      assert(loop.exists(_.contains(Verdict.Incorrect)), clues(loop))
+      assert(right.exists(_.contains(Verdict.Incorrect)), clues(right))
+      assertEquals(incomplete.head, Some(Verdict.PartiallyCorrect))
     }
   }
 
@@ -66,13 +63,13 @@ class EmbroideryWorkbookSpec extends FunSuite {
     val states = Seq(program, program.toSnapStructured, program.toJavaState)
     for {
       correct <- Future.traverse(states)(state => Future.traverse(task.gradingElements)(
-        _.gradeStateSafe(state, true, UpdateImportance.MAJOR, ExecutionContextInformation.default)))
+        _.resultFor(state, ExecutionContextInformation.default)))
       unrolled <- grades(task, square)
       incomplete <- grades(task, "for _ in range(3):\n    forward(100)\n    left(90)\n")
     } yield {
-      correct.foreach(results => assert(results.forall(_.gradingStatus.isCorrect), clues(results.map(_.gradingStatus))))
-      assert(unrolled.exists(_ == GradingStatus.Incorrect), clues(unrolled))
-      assertEquals(incomplete.head, GradingStatus.PartiallyCorrect)
+      correct.foreach(results => assert(results.forall(_.isCorrect), clues(results.map(_.verdict))))
+      assert(unrolled.exists(_.contains(Verdict.Incorrect)), clues(unrolled))
+      assertEquals(incomplete.head, Some(Verdict.PartiallyCorrect))
     }
   }
 
@@ -106,13 +103,12 @@ class EmbroideryWorkbookSpec extends FunSuite {
       "    penup()\n    forward(25)\n    left(90)\n    forward(25)\n    right(90)\n    pendown()\n"
     for {
       correct <- grades(task, solution)
-      initial <- Future.traverse(task.gradingElements)(_.gradeStateSafe(task.defaultValue, true,
-        UpdateImportance.MAJOR, ExecutionContextInformation.default))
+      initial <- Future.traverse(task.gradingElements)(_.resultFor(task.defaultValue, ExecutionContextInformation.default))
       wrong <- grades(task, solution.replace("    forward(25)\n    left(90)", "    forward(50)\n    left(90)"))
     } yield {
-      assert(correct.forall(_.isCorrect), clues(correct))
-      assert(initial.exists(!_.gradingStatus.isCorrect))
-      assert(wrong.exists(!_.isCorrect), clues(wrong))
+      assert(correct.forall(_.contains(Verdict.Correct)), clues(correct))
+      assert(initial.exists(!_.isCorrect))
+      assert(wrong.exists(!_.contains(Verdict.Correct)), clues(wrong))
     }
   }
 
@@ -122,15 +118,13 @@ class EmbroideryWorkbookSpec extends FunSuite {
     val source = ProgrammingState.fromRaw(solution, Python, task.defaultValue.availableDependencies)
     for {
       correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
-        Future.traverse(task.gradingElements)(_.gradeStateSafe(state, true, UpdateImportance.MAJOR,
-          ExecutionContextInformation.default)))
+        Future.traverse(task.gradingElements)(_.resultFor(state, ExecutionContextInformation.default)))
       noStem <- grades(task, solution.replace("forward(250)", "forward(0)"))
-      initial <- Future.traverse(task.gradingElements)(_.gradeStateSafe(task.defaultValue, true,
-        UpdateImportance.MAJOR, ExecutionContextInformation.default))
+      initial <- Future.traverse(task.gradingElements)(_.resultFor(task.defaultValue, ExecutionContextInformation.default))
     } yield {
-      correct.foreach(results => assert(results.forall(_.gradingStatus.isCorrect), clues(results.map(_.gradingStatus))))
-      assert(noStem.exists(!_.isCorrect))
-      assert(initial.exists(!_.gradingStatus.isCorrect))
+      correct.foreach(results => assert(results.forall(_.isCorrect), clues(results.map(_.verdict))))
+      assert(noStem.exists(!_.contains(Verdict.Correct)))
+      assert(initial.exists(!_.isCorrect))
     }
   }
 
@@ -182,13 +176,11 @@ class EmbroideryWorkbookSpec extends FunSuite {
       assert(TurtleGraphic(drawing(source)).renderLines.nonEmpty)
       for {
         correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
-          Future.traverse(exercise.gradingElements)(_.gradeStateSafe(state, true, UpdateImportance.MAJOR,
-            ExecutionContextInformation.default)))
-        initial <- Future.traverse(exercise.gradingElements)(_.gradeStateSafe(exercise.defaultValue, true,
-          UpdateImportance.MAJOR, ExecutionContextInformation.default))
+          Future.traverse(exercise.gradingElements)(_.resultFor(state, ExecutionContextInformation.default)))
+        initial <- Future.traverse(exercise.gradingElements)(_.resultFor(exercise.defaultValue, ExecutionContextInformation.default))
       } yield {
-        correct.foreach(results => assert(results.forall(_.gradingStatus.isCorrect), clues(results.map(_.gradingStatus))))
-        assert(initial.exists(!_.gradingStatus.isCorrect))
+        correct.foreach(results => assert(results.forall(_.isCorrect), clues(results.map(_.verdict))))
+        assert(initial.exists(!_.isCorrect))
       }
     }
   }
@@ -225,12 +217,11 @@ class EmbroideryWorkbookSpec extends FunSuite {
       val source = ProgrammingState.fromRaw(solution, Python, exercise.defaultValue.availableDependencies)
       for {
         correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
-          Future.traverse(exercise.gradingElements)(_.gradeStateSafe(state, true, UpdateImportance.MAJOR,
-            ExecutionContextInformation.default)))
+          Future.traverse(exercise.gradingElements)(_.resultFor(state, ExecutionContextInformation.default)))
         initial <- initialGrades(exercise)
       } yield {
-        correct.foreach(results => assert(results.forall(_.gradingStatus.isCorrect), clues(results.map(_.gradingStatus))))
-        assert(initial.exists(!_.isCorrect), clues(initial))
+        correct.foreach(results => assert(results.forall(_.isCorrect), clues(results.map(_.verdict))))
+        assert(initial.exists(!_.contains(Verdict.Correct)), clues(initial))
       }
     }
   }
@@ -248,9 +239,9 @@ class EmbroideryWorkbookSpec extends FunSuite {
       initial <- initialGrades(outline)
       withInnerLines <- grades(outline, diagonalSolution)
     } yield {
-      assert(correct.forall(_.isCorrect), clues(correct))
-      assert(initial.exists(!_.isCorrect), clues(initial))
-      assert(withInnerLines.exists(!_.isCorrect), clues(withInnerLines))
+      assert(correct.forall(_.contains(Verdict.Correct)), clues(correct))
+      assert(initial.exists(!_.contains(Verdict.Correct)), clues(initial))
+      assert(withInnerLines.exists(!_.contains(Verdict.Correct)), clues(withInnerLines))
     }
   }
 

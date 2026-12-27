@@ -27,7 +27,7 @@ class InteractionReportSpec extends FunSuite {
 
   private val answered = InteractionHistory.empty(AssignmentInteractionFormat)
     .addState(InteractionState(correct, UpdateImportance.MAJOR, at(1)))
-    .addGrading(GradingResult(grader, correct, GradingStatus.Correct, None, Some(0), at(2)))
+    .addGrading(GradingResult(grader, correct, GradingFixtures.assessed(Verdict.Correct, at(2), data = Some(0))))
 
   test("a default answer recorded after a given one does not replace it: page, review and summary report the given one") {
     // A device that opened the exercise fresh records its default at its own time, later than the answers it loads.
@@ -40,7 +40,7 @@ class InteractionReportSpec extends FunSuite {
     assertEquals(report.progress, InteractionProgress.Correct)
     val submitted = SubmittedInteraction(matching, Some(InteractionHistoryJson.fromHistory(AssignmentInteractionFormat, withLaterDefault)))
     assertEquals(submitted.report.answer, correct)
-    assertEquals(submitted.report.grading.status, GradingStatus.Correct)
+    assertEquals(submitted.report.grading.status, GradingSummary.Status.Assessed(Verdict.Correct))
   }
 
   test("only a default answer reports as not interacted; an unreadable history as the default with its failure") {

@@ -7,7 +7,8 @@ import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapConten
 import it.evadid.workbook.session.user.User
 import it.evadid.core.util.io.zip.ZipArchive
 import it.evadid.workbook.abstractions.InteractionFormat.AssignmentInteractionFormat
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{Assessment, GradingFixtures, GradingResult, Verdict}
+import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
@@ -47,11 +48,11 @@ class SubmissionReviewSpec extends FunSuite {
   private val info = AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty)
   private val user = User("Alex Muster", "alex", "alex@example.invalid")
 
-  private def checked(answers: (Seq[Int], GradingStatus, Int)*): InteractionHistory[AssignmentInteractionFormat.type] =
+  private def checked(answers: (Seq[Int], Verdict, Int)*): InteractionHistory[AssignmentInteractionFormat.type] =
     answers.foldLeft(InteractionHistory.empty(AssignmentInteractionFormat)) { case (history, (rights, status, minute)) =>
       val state = AssignmentState(rights.map(Some(_)))
       history.addState(InteractionState(state, UpdateImportance.MAJOR, at(minute)))
-        .addGrading(GradingResult(matching.gradingElements.head, state, status, None, Some(0), at(minute)))
+        .addGrading(GradingResult(matching.gradingElements.head, state, GradingFixtures.assessed(status, at(minute), data = Some(0))))
     }
 
   private def session(history: InteractionHistory[AssignmentInteractionFormat.type]): SessionData =
@@ -66,7 +67,7 @@ class SubmissionReviewSpec extends FunSuite {
       .map(index => ReviewValue.Number(index + 1)))), Map.empty)
 
   test("a submission's answers tell what is finished, how often a check failed, and its points with the reviewer's marks") {
-    val history = checked((Seq(1, 1), GradingStatus.PartiallyCorrect, 1), (Seq(1, 0), GradingStatus.Incorrect, 2), (Seq(0, 1), GradingStatus.Correct, 3))
+    val history = checked((Seq(1, 1), Verdict.PartiallyCorrect, 1), (Seq(1, 0), Verdict.Incorrect, 2), (Seq(0, 1), Verdict.Correct, 3))
     val text = upickle.default.write(session(history))
     val submission = Submission("alex.eva", SessionData.readFile(text, _ => None).get)
     val answer = submission.interaction(matching.elementId).get
@@ -102,13 +103,13 @@ class SubmissionReviewSpec extends FunSuite {
 
     val grader = matching.gradingElements.head
 
-    def regraded(statuses: GradingStatus*) = ReviewFacts(submission, Map(matching.elementId -> GradingSummary(
-      statuses.zipWithIndex.map((status, index) => GradingSummary.Entry(index, grader,
-        Some(GradingResult(grader, AssignmentState(Seq(None, None)), status, None, Some(0), at(4))))))))
+    def regraded(states: FeedbackState[Assessment[Int]]*) = ReviewFacts(submission, Map(matching.elementId -> GradingSummary(
+      states.zipWithIndex.map((state, index) => GradingSummary.Entry(index, grader,
+        Some(GradingResult(grader, AssignmentState(Seq(None, None)), state)))))))
       .passedAgain(matching.elementId, _ => true)
 
-    assertEquals(regraded(GradingStatus.Correct, GradingStatus.PartiallyCorrect), Some(false))
-    assertEquals(regraded(GradingStatus.Correct, GradingStatus.TestError("Unit-test execution failed")), None,
+    assertEquals(regraded(GradingFixtures.assessed(Verdict.Correct, at(4)), GradingFixtures.assessed(Verdict.PartiallyCorrect, at(4))), Some(false))
+    assertEquals(regraded(GradingFixtures.assessed(Verdict.Correct, at(4)), GradingFixtures.failed("Unit-test execution failed", at(4))), None,
       "a check that could not judge the answer leaves the decision to the reviewer")
 
     val labels = Map("story" -> "Mönche", "done" -> "Erledigt", "tries" -> "Versuche", "style" -> "Stil", "first" -> "Erste")
@@ -132,7 +133,7 @@ class SubmissionReviewSpec extends FunSuite {
   test("a review saved to continue it later reads back as its files, the reviewer's decisions and its gradings") {
     import it.evadid.workbook.abstractions.ExecutionContextInformation
     import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
-    val bytes = upickle.default.write(session(checked((Seq(0, 1), GradingStatus.Correct, 1)))).getBytes(UTF_8)
+    val bytes = upickle.default.write(session(checked((Seq(0, 1), Verdict.Correct, 1)))).getBytes(UTF_8)
     val submission = Submission("alex.eva", SessionData.readFile(new String(bytes, UTF_8), _ => None).get)
     val regrade = ReviewRegrade(TurtleRecreateShapeInteractionFormat, _ => true)
     val answer = submission.interaction(program.elementId).get

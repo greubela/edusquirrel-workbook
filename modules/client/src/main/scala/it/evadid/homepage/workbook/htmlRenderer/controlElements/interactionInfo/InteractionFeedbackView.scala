@@ -13,7 +13,7 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ProgramStructureGrader
 import it.evadid.workbook.interactions.programming.{ProgrammingPermissionsGrader, ProgrammingTestGrader, ProtectedFunctionsGrader}
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgramDataTestGrader, ProgrammingUnitTestGrader}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, RecreateShapeGrader, TurtleCommandUsageGrader}
 import it.evadid.homepage.control.info.interaction.GradingReporter
@@ -97,13 +97,13 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
             if unchecked == 0 then InteractionEditorLabel.MailEditor("LinkCheckGraderPassed") else InteractionEditorLabel.MailEditor("LinkCheckGraderFailed"))
           .map(_.filledIn(Seq(unchecked.toString))))
       // The elements the graded program uses but may not, listed by their labels or as written in code.
-      case (grader: ProgrammingPermissionsGrader, _) if entry.result.exists(_.gradingStatus == GradingStatus.Incorrect) =>
+      case (grader: ProgrammingPermissionsGrader, _) if entry.result.exists(_.verdict.contains(Verdict.Incorrect)) =>
         val found = entry.result.map(_.gradedState).collect { case state: ProgrammingState =>
           Try(grader.violations(state)).getOrElse(Nil)
         }.getOrElse(Nil)
         Some(InteractionFeedbackView.notPermitted(found, label))
       // The locked functions and dependencies the graded program changed and the given functions it lost, as written in code.
-      case (grader: ProtectedFunctionsGrader, _) if entry.result.exists(_.gradingStatus == GradingStatus.Incorrect) =>
+      case (grader: ProtectedFunctionsGrader, _) if entry.result.exists(_.verdict.contains(Verdict.Incorrect)) =>
         val state = entry.result.map(_.gradedState).collect { case state: ProgrammingState => state }
 
         def listed(found: ProgrammingState => Seq[String], text: LanguageMapContentId) =

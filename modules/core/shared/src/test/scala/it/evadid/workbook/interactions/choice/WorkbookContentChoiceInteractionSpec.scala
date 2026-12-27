@@ -22,13 +22,13 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
   private def id(s: String) = LanguageMapContentId(s"test/$s")
 
   private val options = (0 to 2).map(i => ChoiceOptionWorkbookContent(WorkbookContent(id(s"option$i")),
-    Some(GradingForChoice(if i < 2 then GradingStatus.Correct else GradingStatus.Incorrect, id(s"feedback$i")))))
+    Some(GradingForChoice(if i < 2 then Verdict.Correct else Verdict.Incorrect, id(s"feedback$i")))))
   private val single = WorkbookContentChoiceInteraction(ElementId("single"), ChoiceConfig(id("prompt"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS), options)
   private val multiple = single.copy(elementId = ElementId("multi"), config = single.config.copy(allowMultipleSelected = Some(true)))
 
   private def selected(e: WorkbookContentChoiceInteraction, indices: Int*) = indices.foldLeft(e.defaultValue)((s, i) => e.select(s, i, true))
 
-  private def grade(e: WorkbookContentChoiceInteraction, state: ChoiceState) = e.gradingElements.head.gradeStateSafe(state, false, UpdateImportance.MAJOR, TestExecutionContext())
+  private def grade(e: WorkbookContentChoiceInteraction, state: ChoiceState) = e.gradingElements.head.resultFor(state, TestExecutionContext())
 
   test("single selection replaces the previous choice; stale unchecking is ignored") {
     val state = selected(single, 0, 1)
@@ -51,13 +51,13 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
       complete <- grade(multiple, selected(multiple, 1, 0))
       extra <- grade(multiple, selected(multiple, 1, 0, 2))
     } yield {
-      assertEquals(right.gradingStatus, GradingStatus.Correct)
+      assertEquals(right.verdict, Some(Verdict.Correct))
       assertEquals(right.feedbackInformation, Some(WorkbookContent(id("feedback0"))))
-      assertEquals(wrong.gradingStatus, GradingStatus.Incorrect)
-      assertEquals(empty.gradingStatus, GradingStatus.Incorrect)
-      assertEquals(partial.gradingStatus, GradingStatus.PartiallyCorrect)
-      assertEquals(complete.gradingStatus, GradingStatus.Correct)
-      assertEquals(extra.gradingStatus, GradingStatus.Incorrect)
+      assertEquals(wrong.verdict, Some(Verdict.Incorrect))
+      assertEquals(empty.verdict, Some(Verdict.Incorrect))
+      assertEquals(partial.verdict, Some(Verdict.PartiallyCorrect))
+      assertEquals(complete.verdict, Some(Verdict.Correct))
+      assertEquals(extra.verdict, Some(Verdict.Incorrect))
     }
   }
   test("reflection choices record answers without inventing a grader") {
@@ -87,7 +87,7 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
       val history = answers.currentHistory(multiple)
       val restored = format.historySerializer.deserialize(format.historySerializer.serialize(history))
       assertEquals(restored, history)
-      assertEquals(restored.gradingForState(multiple.gradingElements, state).testsWithResults.head.gradingStatus, GradingStatus.Correct)
+      assertEquals(restored.gradingForState(multiple.gradingElements, state).testsWithResults.head.verdict, Some(Verdict.Correct))
     }
   }
 

@@ -16,7 +16,7 @@ class ReorderInteractionSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   private def correct(exercise: ReorderInteraction, state: ReorderInteractionState): Future[Boolean] =
-    exercise.gradingElements.head.gradeStateSafe(state, true, UpdateImportance.MAJOR, TestExecutionContext()).map(_.gradingStatus.isCorrect)
+    exercise.gradingElements.head.resultFor(state, TestExecutionContext()).map(_.isCorrect)
 
   private val lines = List("a = 1", "b = a + 1", "print(b)")
 
@@ -87,7 +87,7 @@ class ReorderInteractionSpec extends FunSuite {
     answers.feedback(exercise).getOrCalculateGrading().flatMap { _ =>
       answers.feedback(exercise).getOrCalculateGrading(true)
     }.map { result =>
-      assert(result.testsWithResults.forall(_.gradingStatus.isCorrect))
+      assert(result.testsWithResults.forall(_.isCorrect))
       val history = answers.currentHistory(exercise)
       val serializer = exercise.interactionFormat.historySerializer
       assertEquals(serializer.deserialize(serializer.serialize(history)), history)

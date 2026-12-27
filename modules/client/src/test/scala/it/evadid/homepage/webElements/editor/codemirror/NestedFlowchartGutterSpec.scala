@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.codemirror
 
+import it.evadid.vm.analysis.FlowchartGutter.RowKind
+
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
 import it.evadid.core.datastructures.language.AppLanguage
@@ -40,7 +42,7 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     val source = "def f(x):\n    if x > 3:\n        return 1\n    return 2\n\nf(3)"
     val chart = FlowchartGutter.of(AppLanguage.Python, source)
     assertEquals(chart.flow.head.map(row => row.line -> row.kind),
-      List(1 -> "start", 2 -> "if", 3 -> "return", 3 -> "endif", 4 -> "return", 4 -> "stop"))
+      List(1 -> RowKind.Start, 2 -> RowKind.If, 3 -> RowKind.Return, 3 -> RowKind.EndIf, 4 -> RowKind.Return, 4 -> RowKind.Stop))
     val rendered = python(source)
     val drawn = rendered.rows.values.flatMap(_.slices).map(_.image).toSet.toList.flatMap { image =>
       val nodes = svg(image).querySelectorAll("path")
@@ -85,9 +87,9 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     val rendered = CodeMirrorFlowchartGutter.render(chart, lines(source))
     // Only decisions with an else cross; the first else if crosses and splits on its own line, the next splits again,
     // and the chain ends in one union. Ends lie on their closing braces, even after an empty body.
-    assertEquals(chart.flow.head.filter(row => Set("if", "elseif", "nextelseif", "else", "endif", "endelseif")(row.kind))
+    assertEquals(chart.flow.head.filter(row => Set(RowKind.If, RowKind.ElseIf, RowKind.NextElseIf, RowKind.Else, RowKind.EndIf, RowKind.EndElseIf)(row.kind))
       .map(row => row.line -> row.kind),
-      List(4 -> "if", 6 -> "endif", 7 -> "if", 9 -> "elseif", 11 -> "nextelseif", 13 -> "else", 15 -> "endelseif"))
+      List(4 -> RowKind.If, 6 -> RowKind.EndIf, 7 -> RowKind.If, 9 -> RowKind.ElseIf, 11 -> RowKind.NextElseIf, 13 -> RowKind.Else, 15 -> RowKind.EndElseIf))
     assertEquals(rendered.rows.keySet, (1 to 17).toSet)
     // Lines are as high as their rows in 6 px segments: start (3), calls (2), loop split (8), decision splits (6), the
     // else ifs' splits (6), the cross on the else line (4); the ends move onto the closing braces: if (7), the else if

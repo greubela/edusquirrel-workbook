@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.workbook.interactions.gpt.LLMCommands.FeedbackLlmRequest
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingEvidence, ScaffoldingResult, ScaffoldingStatus, WorkbookInteractionScaffolder}
+import it.evadid.workbook.abstractions.scaffolding.{Hint, ScaffoldingEvidence, WorkbookInteractionScaffolder}
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import upickle.default.*
@@ -24,7 +24,7 @@ case class TextInputLlmScaffolder(
 
   override def scaffoldingEntity: FeedbackEntity = LlmEntity
 
-  override def handleFeedbackGeneration(state: String, evidence: ScaffoldingEvidence.Reader[String, MessengerModel], contextInformation: ExecutionContextInformation): Future[ScaffoldingResult[String, MessengerModel]] = {
+  override def handleFeedbackGeneration(state: String, evidence: ScaffoldingEvidence.Reader[String, MessengerModel], contextInformation: ExecutionContextInformation): Future[Hint[MessengerModel]] = {
     given ExecutionContext = contextInformation.futureExecutionContext
 
     val ids = exerciseText :: scaffData.instructionForLlm ::
@@ -43,9 +43,7 @@ case class TextInputLlmScaffolder(
           .getOrElse(throw IllegalArgumentException("LLM returned an empty hint."))
         val conversation = MessengerModel(List(Message(system, MessengerModel.pWorkbook),
           Message(prompt, MessengerModel.pFallbackStudent), Message(text, MessengerModel.pAgent)))
-        ScaffoldingResult[String, chat.MessengerModel](state,
-          ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(language -> text))),
-          scaffoldingEntity, Some(conversation))
+        Hint[chat.MessengerModel](LanguageMap.mapBasedLanguageMap(Map(language -> text)), scaffoldingEntity, Some(conversation))
       }
     }
   }

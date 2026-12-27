@@ -7,7 +7,6 @@ import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference}
-import it.evadid.workbook.abstractions.grading.GradingStatus.*
 import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgramDataTestGrader, ProgrammingUnitTestGrader}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleCommandUsageGrader, ProgramStructureGrader}
@@ -51,41 +50,39 @@ trait WorkbookInteractionGrader[T, GA] {
 
   given ec: ExecutionContext = ExecutionContext.global
 
-  private def failWith(state: T, err: Either[String, Throwable]): Future[GradingResult[T, GA]] = err.match {
-    case Left(str) => Future.successful(GradingResult[T, GA](this, state, TestError(SerializedException(str))))
-    case Right(err) => Future.successful(GradingResult[T, GA](this, state, TestError(SerializedException(err))))
-  }
-
   /** Two independent reasons to run: the caller requested grading (`forceGrading`, e.g. the user's check button),
     * or, unrequested, this grader's `runningBehavior` runs it automatically for an answer of `importance`. */
   def shouldRunGrader(forceGrading: Boolean, importance: UpdateImportance): Boolean =
     forceGrading || runningBehavior.runsAutomatically(importance)
 
-  /** `importance` is the update importance the answer was recorded with; `evidence` what the grader reads besides the
-    * answer ([[GradingEvidence]]). Without a reader of recorded annotations, the grader generates those it reads itself
-    * ([[annotators]]), unrecorded.
+  /** Assesses `state`; the future fails where the grader cannot ([[it.evadid.workbook.abstractions.feedback.FeedbackFailure.of]]
+    * states why), also where it throws. `evidence` is what the grader reads besides the answer ([[GradingEvidence]]).
+    * Without a reader of recorded annotations, the grader generates those it reads itself ([[annotators]]), unrecorded.
+    * Whether it runs at all is the caller's ([[shouldRunGrader]]).
     */
-  def gradeStateSafe(state: T, forceGrading: Boolean, importance: UpdateImportance, contextInformation: ExecutionContextInformation,
-      evidence: GradingEvidence[T] = GradingEvidence.none[T]): Future[GradingResult[T, GA]] =
+  def gradeStateSafe(state: T, contextInformation: ExecutionContextInformation,
+      evidence: GradingEvidence[T] = GradingEvidence.none[T]): Future[Assessment[GA]] =
     try {
       val readable = if evidence.annotations.nonEmpty || annotators.isEmpty then evidence
       else evidence.copy(annotations = Some(AnnotationReader.unrecorded(state, annotators, contextInformation)))
-      if (shouldRunGrader(forceGrading, importance)) handleGrading(state, readable, contextInformation).recoverWith {
-        case err: Throwable => failWith(state, Right(err))
-      }
-      else Future.successful(GradingResult[T, GA](this, state, NotRequested))
+      handleGrading(state, readable, contextInformation)
     } catch {
       // A stack overflow from the student's program fails this answer, not the session; other fatal errors propagate.
-      case err@(NonFatal(_) | _: StackOverflowError) => failWith(state, Right(err))
+      case err@(NonFatal(_) | _: StackOverflowError) => Future.failed(err)
     }
 
-  protected def handleGrading(state: T, contextInformation: ExecutionContextInformation): Future[GradingResult[T, GA]]
+  /** [[gradeStateSafe]] as this grader's result for `state`, which never fails: its assessment, or why it gave none. */
+  def resultFor(state: T, contextInformation: ExecutionContextInformation, evidence: GradingEvidence[T] = GradingEvidence.none[T]): Future[GradingResult[T, GA]] =
+    gradeStateSafe(state, contextInformation, evidence).transform(outcome => scala.util.Success(GradingResult.of(this, state, outcome)))(using
+      ExecutionContext.parasitic)
+
+  protected def handleGrading(state: T, contextInformation: ExecutionContextInformation): Future[Assessment[GA]]
 
   /** Grades `state` with what `evidence` holds besides it: the answers its history recorded, which only graders that
     * read the history use ([[AnswersInHistoryGrader]]), and its annotations, which graders that read them ask for
     * ([[annotators]]).
     */
-  protected def handleGrading(state: T, evidence: GradingEvidence[T], contextInformation: ExecutionContextInformation): Future[GradingResult[T, GA]] =
+  protected def handleGrading(state: T, evidence: GradingEvidence[T], contextInformation: ExecutionContextInformation): Future[Assessment[GA]] =
     handleGrading(state, contextInformation)
 
   /** Whether the result depends on the answers recorded besides the graded one ([[AnswersInHistoryGrader]]): such a

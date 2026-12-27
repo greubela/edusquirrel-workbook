@@ -4,7 +4,6 @@ import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEnt
 import it.evadid.workbook.abstractions.grading.*
 import upickle.default.ReadWriter
 
-import java.time.Instant
 import scala.concurrent.Future
 
 /** Grades an assignment: on request, or with `immediate` on every change (as immediate verdicts,
@@ -20,9 +19,9 @@ case class AssignmentGrader(expected: Seq[Int], categoryCount: Int, immediate: B
     if immediate then FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR else FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
 
-  override protected def handleGrading(state: AssignmentState, context: ExecutionContextInformation): Future[GradingResult[AssignmentState, Int]] = Future {
+  override protected def handleGrading(state: AssignmentState, context: ExecutionContextInformation): Future[Assessment[Int]] = Future {
     val correct = AssignmentGrader.correctCount(expected, categoryCount, state)
-    GradingResult(this, state, AssignmentGrader.status(correct, expected.size), None, Some(correct), Instant.now())
+    Assessment(AssignmentGrader.status(correct, expected.size), None, Some(correct))
   }(using context.futureExecutionContext)
 }
 
@@ -42,8 +41,8 @@ object AssignmentGrader {
   def wrongAssignments(expected: Seq[Int], categoryCount: Int, state: AssignmentState): Set[Int] =
     verdicts(expected, categoryCount, state).zipWithIndex.collect { case (Some(false), index) => index }.toSet
 
-  def status(correct: Int, total: Int): GradingStatus =
-    if correct == total then GradingStatus.Correct
-    else if correct == 0 then GradingStatus.Incorrect
-    else GradingStatus.PartiallyCorrect
+  def status(correct: Int, total: Int): Verdict =
+    if correct == total then Verdict.Correct
+    else if correct == 0 then Verdict.Incorrect
+    else Verdict.PartiallyCorrect
 }

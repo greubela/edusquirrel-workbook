@@ -3,10 +3,9 @@ package it.evadid.workbook.interactions.assignment
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.abstractions.ElementId
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{GradingResult, Verdict}
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource, WorkbookContent}
 import it.evadid.workbook.support.TestExecutionContext
-import it.evadid.workbook.sync.UpdateImportance
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -26,7 +25,7 @@ class AssignmentInteractionSpec extends FunSuite {
     List((id("i0"), 1, key("w0"), key("p0")), (id("i1"), 0, key("w1"), key("p1"))))
 
   private def grade(state: AssignmentState): Future[GradingResult[AssignmentState, Int]] =
-    matching.gradingElements.head.gradeStateSafe(state, true, UpdateImportance.MAJOR, TestExecutionContext())
+    matching.gradingElements.head.resultFor(state, TestExecutionContext())
 
   private def answered(selection: Option[Int]*): AssignmentState = AssignmentState(selection)
 
@@ -56,8 +55,8 @@ class AssignmentInteractionSpec extends FunSuite {
     assertEquals(states.map(matching.wrongParts), List(Set.empty, Set(1), Set.empty, Set(0, 1, 2)))
     Future.traverse(states)(grade).map { results =>
       assertEquals(results.map(_.additionalData), List(Some(3), Some(1), Some(0), Some(0)))
-      assertEquals(results.map(_.gradingStatus),
-        List(GradingStatus.Correct, GradingStatus.PartiallyCorrect, GradingStatus.Incorrect, GradingStatus.Incorrect))
+      assertEquals(results.flatMap(_.verdict),
+        List(Verdict.Correct, Verdict.PartiallyCorrect, Verdict.Incorrect, Verdict.Incorrect))
     }
   }
 

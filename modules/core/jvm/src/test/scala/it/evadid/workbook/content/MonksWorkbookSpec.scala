@@ -350,14 +350,14 @@ class MonksWorkbookSpec extends FunSuite {
   private def grade(id: String, source: String) = {
     val state = ProgrammingStateTextBased.fromRaw(source, Java, drawingTask(id).defaultValue.availableDependencies)
     val context = TestExecutionContext(CPythonRuntime.client)
-    Future.traverse(drawingTask(id).gradingElements ++ reviewChecks(id))(_.gradeStateSafe(state, true, UpdateImportance.MAJOR, context))
+    Future.traverse(drawingTask(id).gradingElements ++ reviewChecks(id))(_.resultFor(state, context))
   }
 
   test("independently authored solutions of every drawing task pass all of its graders and the grading scheme's checks") {
     assume(CPythonRuntime.available, "needs CPython")
     Future.traverse(editorIds)(id => grade(id, Solutions.byTask(id)).map(id -> _)).map(_.foreach { (id, results) =>
       assert(results.nonEmpty, id)
-      results.foreach(result => assert(result.gradingStatus.isCorrect, clues(id, result.grader, result.gradingStatus)))
+      results.foreach(result => assert(result.isCorrect, clues(id, result.grader, result.state)))
     })
   }
 

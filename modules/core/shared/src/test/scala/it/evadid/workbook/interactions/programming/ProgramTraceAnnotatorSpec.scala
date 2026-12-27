@@ -14,7 +14,8 @@ import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, Struct
 import it.evadid.vm.execution.python.{PythonProgramErrorSpec, PythonTurtleCalls}
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution}
-import it.evadid.workbook.abstractions.annotation.{AnnotationRun, AnnotationFormat, AnnotationRequest}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
+import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.vm.execution.{ExecutionLimits, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.support.TestExecutionContext
@@ -100,8 +101,8 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
   }
 
   /** How a run that ends as the answer's result ends: the last part it completes its annotation with. */
-  private def ended(run: AnnotationRun[ProgramRunRecord]): Future[ProgramRunRecord] = run.result.failed.map {
-    case AnnotationRun.Ended(part: ProgramRunRecord) => part
+  private def ended(run: FeedbackRun[ProgramRunRecord]): Future[ProgramRunRecord] = run.result.failed.map {
+    case FeedbackRun.Ended(part: ProgramRunRecord) => part
     case other => fail(s"the run ended as the answer's result, not with $other")
   }
 

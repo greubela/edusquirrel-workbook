@@ -3,7 +3,8 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.execution.{ProgramRun, ProgramRunRecord, ProgramRunRequest}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, WorkbookInteractionAnnotator}
+import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat
 import it.evadid.workbook.abstractions.grading.GradingEvidence
 import it.evadid.vm.state.ProgrammingState
@@ -25,13 +26,13 @@ final case class ProgramRunAnnotator(override val runningBehavior: FeedbackRunni
   val format: AnnotationFormat[ProgrammingState, ProgramRunRecord] = ProgramRunFormat
 
   def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
-      partial: ProgramRunRecord => Unit): AnnotationRun[ProgramRunRecord] = AnnotationRequest.programRun(state, request) match {
-    case None => AnnotationRun(Future.failed(SerializedException("A static program run needs its request")), () => ())
+      partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = AnnotationRequest.programRun(state, request) match {
+    case None => FeedbackRun(Future.failed(SerializedException("A static program run needs its request")), () => ())
     // The startup run is the one the analysis holds, so it runs once.
-    case Some(run) if run == ProgramRunRequest().resolved(state) => AnnotationRun(execution.analysis(state).map(_.run)(using execution.futureExecutionContext), () => ())
+    case Some(run) if run == ProgramRunRequest().resolved(state) => FeedbackRun(execution.analysis(state).map(_.run)(using execution.futureExecutionContext), () => ())
     case Some(run) =>
       val cancelled = AtomicBoolean(false)
-      AnnotationRun(Future(ProgramRun.of(state, run, () => cancelled.get()))(using execution.futureExecutionContext), () => cancelled.set(true))
+      FeedbackRun(Future(ProgramRun.of(state, run, () => cancelled.get()))(using execution.futureExecutionContext), () => cancelled.set(true))
   }
 }
 

@@ -4,6 +4,7 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.state.Loadable
 import org.scalajs.dom
 
 import scala.concurrent.duration.*
@@ -31,7 +32,10 @@ final class DeferredRendering[S, R](source: Signal[S], prepare: S => Future[R], 
       .toWeakSignal
 
   /** Only a new result updates the view; an equal result of a newer state keeps the existing drawing. */
-  val result: Signal[Option[Try[R]]] = prepared.map(_.map(_.result)).distinct
+  private val outcomes: Signal[Option[Try[R]]] = prepared.map(_.map(_.result)).distinct
+
+  /** The latest prepared result: pending only until the first one arrives; afterwards each result stays until the next. */
+  val result: Signal[Loadable[R]] = outcomes.map(_.fold(Loadable.Pending)(Loadable.of))
 
   val phase: Signal[Phase] = source.combineWith(settled, prepared).map { (current, started, done) =>
     if done.exists(_.state == current) then Phase.Ready
@@ -52,7 +56,7 @@ final class DeferredRendering[S, R](source: Signal[S], prepare: S => Future[R], 
     div(cls := "deferred-rendering",
       cls("deferred-rendering--outdated") <-- phase.map(_ != Phase.Ready),
       status(text),
-      child.maybe <-- result.map(_.isDefined).distinct.map(ready => Option.when(ready)(view(result.map(_.get)))))
+      child.maybe <-- outcomes.map(_.isDefined).distinct.map(ready => Option.when(ready)(view(outcomes.map(_.get)))))
 }
 
 object DeferredRendering {

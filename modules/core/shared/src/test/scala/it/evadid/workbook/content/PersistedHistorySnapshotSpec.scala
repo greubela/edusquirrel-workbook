@@ -7,8 +7,8 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.content.test.CreateTestWorkbook
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.workbook.abstractions.grading.{Assessment, Verdict}
+import it.evadid.workbook.abstractions.scaffolding.Hint
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord, FeedbackSource}
 import it.evadid.core.util.error.FailureCause
@@ -64,15 +64,17 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     val base = InteractionHistory.empty(format).addEvent(AnswerChangedEvent[F](answer, time, UpdateImportance.MAJOR, id(1)))
     val reference = base.referenceOf(answer)
     val graded = interaction.gradingElements.headOption.fold(base) { grader =>
-      base.addEvent(GradingStartedEvent[F](reference, time.plusNanos(1), grader.reference, eventId = id(2)))
-        .addEvent(GradingCompletedEvent[F](GradingResult(grader, answer, GradingStatus.Incorrect,
-          Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "Feedback")))), None, time.plusNanos(2)).record(reference),
+      val source = InteractionFormat.gradingSource(format, grader.reference)
+      base.addEvent(FeedbackRequestedEvent[F](source, reference, time.plusNanos(1), eventId = id(2)))
+        .addEvent(FeedbackEndedEvent[F](FeedbackRecord(source, reference, FeedbackOutcome.Completed(Assessment[InteractionFormat.Grading[F]](Verdict.Incorrect,
+          Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "Feedback")))), None)), time.plusNanos(2)),
           eventId = id(3)))
     }
     val hinted = interaction.scaffoldingElement.fold(graded) { scaffolder =>
-      graded.addEvent(ScaffoldingCompletedEvent[F](ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]](answer,
-        ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(English -> "Hint"))), scaffolder.scaffoldingEntity, None,
-        time.plusNanos(3)).record(reference), eventId = id(4)))
+      val source = InteractionFormat.hintSource(format, scaffolder.scaffoldingEntity)
+      graded.addEvent(FeedbackEndedEvent[F](FeedbackRecord(source, reference, FeedbackOutcome.Completed(
+        Hint[InteractionFormat.Scaffolding[F]](LanguageMap.mapBasedLanguageMap(Map(English -> "Hint")), scaffolder.scaffoldingEntity, None)),
+        time.plusNanos(3)), eventId = id(4)))
     }
     val annotated = interaction.annotators.zipWithIndex.foldLeft(hinted) { case (history, (annotator, index)) =>
       history.addEvent(FeedbackRequestedEvent[F](FeedbackSource.Annotation(annotator.format), reference, time.plusNanos(4), eventId = id(5 + 2 * index)))

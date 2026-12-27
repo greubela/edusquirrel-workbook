@@ -8,8 +8,8 @@ import scala.concurrent.Future
 
 private[reorderExercise] object ReorderGrading {
   /** Correct when nothing is [[misplaced]], so the grade and the marked items always agree. */
-  def status(order: Seq[Int], constraints: Seq[(Int, Int)]): GradingStatus =
-    if misplaced(order, constraints).isEmpty then GradingStatus.Correct else GradingStatus.Incorrect
+  def status(order: Seq[Int], constraints: Seq[(Int, Int)]): Verdict =
+    if misplaced(order, constraints).isEmpty then Verdict.Correct else Verdict.Incorrect
 
   /** Items to move for a correct order. With constraints, the items of every violated constraint; otherwise the items
     * outside a longest run that is already in correct relative order, so a single misplaced item does not mark all
@@ -41,7 +41,7 @@ case class ReorderGrader(itemCount: Int, orderConstraints: Seq[(Int, Int)])
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ReorderInteractionState, context: ExecutionContextInformation) = Future {
-    GradingResult(this, state, ReorderGrading.status(state.sanitized(itemCount), orderConstraints))
+    Assessment(ReorderGrading.status(state.sanitized(itemCount), orderConstraints))
   }(using context.futureExecutionContext)
 }
 

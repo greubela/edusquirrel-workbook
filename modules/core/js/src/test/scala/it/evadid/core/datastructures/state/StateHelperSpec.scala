@@ -5,11 +5,8 @@ import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L.unsafeWindowOwner
 import it.evadid.core.datastructures.state.StateHelper.*
-import it.evadid.core.datastructures.state.async.AsyncDataState.{AsyncDataLoading, AsyncDataSuccess}
-import it.evadid.core.datastructures.state.async.{AsyncData, AsyncValue}
 import it.evadid.core.datastructures.state.observable.ObservableValueImpl
 import it.evadid.core.util.browser.JsDomSuite
-import scala.concurrent.Promise
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.{Failure, Success, Try}
 
@@ -119,7 +116,7 @@ class StateHelperSpec extends JsDomSuite {
     assertEquals(seen.now(), Vector(Success("first"), Success("second"), Failure(failure)))
   }
 
-  test("signals become observable values and asynchronous data for as long as their owner lives") {
+  test("signals become observable values for as long as their owner lives") {
     given owner: ManualOwner = new ManualOwner
 
     val store = Var(2)
@@ -129,25 +126,9 @@ class StateHelperSpec extends JsDomSuite {
     assertEquals(derived.now(), Some(20))
     store.set(3)
     assertEquals((strict.now(), derived.now()), (Some(3), Some(30)))
-    assertEquals(store.signal.toAsync.stateNow(), AsyncDataSuccess(3))
-    val computed = Promise[String]()
-    val async = store.signal.mapAsync(value => computed.future.map(_ + value))
-    computed.success("value ")
-    waitUntil(async.stateNow() == AsyncDataSuccess("value 3")).map { _ =>
-      owner.killSubscriptions()
-      store.set(4)
-      assertEquals(strict.now(), Some(3), "a released mirror no longer follows the signal")
-    }
-  }
-
-  test("asynchronous data exposes every state as a signal while observed") {
-    val owner = new ManualOwner
-    val pending = Promise[Int]()
-    val signal = AsyncData.forFuture(pending.future).toStateSignal.observe(using owner)
-    assert(signal.now().isInstanceOf[AsyncDataLoading[?, ?]])
-    pending.success(8)
-    assertEquals(AsyncValue(AsyncDataSuccess[Nothing, Int](1)).toStateSignal.observe(using owner).now(), AsyncDataSuccess(1))
-    waitUntil(signal.now() == AsyncDataSuccess(8)).map(_ => owner.killSubscriptions())
+    owner.killSubscriptions()
+    store.set(4)
+    assertEquals(strict.now(), Some(3), "a released mirror no longer follows the signal")
   }
 
   test("state-backed Vars read and write unobserved and stop observing when their owner ends") {

@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion
 
 import it.evadid.vm.diagnostics.DiagnosticPlaces.*
-import it.evadid.vm.state.ProgramFixtures.converted
+import it.evadid.vm.state.ProgramFixtures.{converted, drawing}
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
@@ -31,7 +31,7 @@ class OverloadedMethodsSpec extends FunSuite {
       definition.universalName -> definition.inputs.size
   }
 
-  private val drawing =
+  private val drawingSource =
     """class Main {
       |    static void draw(int size) {
       |        Turtle.forward(size);
@@ -83,14 +83,14 @@ class OverloadedMethodsSpec extends FunSuite {
       |""".stripMargin
 
   test("overloads of different numbers of parameters are distinct functions and methods; each call binds to its number of arguments") {
-    val functions = state(drawing)
+    val functions = state(drawingSource)
     assertEquals(defined(functions).filter((name, _) => name == "draw" || name == "area").sorted, Vector("area" -> 1, "area" -> 2, "draw" -> 0, "draw" -> 1))
     val calls = functions.toBeExpression.expression.subtree.collect { case call: BeFunctionCall if call.funcDef.functionTypeInfo.displayName
       .universalInterpretation() == "area" => call.arguments.size -> call.funcDef.inputs.size
     }
     assert(calls.nonEmpty && calls.forall(_ == _), calls)
     assertEquals(functions.toBeExpression.programExecution.stdout, "12\n")
-    assertEquals(functions.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args), List(Seq(5.0), Seq(4.0)))
+    assertEquals(drawing(functions).map(_.args), List(Seq(5.0), Seq(4.0)))
     val methods = state(shapes).toBeExpression.expression.subtree.collect { case owner: BeDefineClass if owner.name.universalInterpretation() == "shape" =>
       owner.methods.map(method => method.functionTypeInfo.isNamed.map(_.universalInterpretation()) -> method.inputs.size)
     }
@@ -99,7 +99,7 @@ class OverloadedMethodsSpec extends FunSuite {
   }
 
   test("Java → BeExpression → Python → BeExpression → Java: Python names the overloads apart, and they stay apart") {
-    for text <- Seq(drawing, shapes) do {
+    for text <- Seq(drawingSource, shapes) do {
       val java = converted(state(text).toBeExpression, Java)
       val python = converted(java.toBeExpression, Python).asInstanceOf[ProgrammingStateTextBased]
       val back = converted(python.toBeExpression, Java)
@@ -111,7 +111,7 @@ class OverloadedMethodsSpec extends FunSuite {
       assertEquals(again.toString, back.toString)
       assertEquals(python.toBeExpression.programExecution.stdout, java.toBeExpression.programExecution.stdout)
     }
-    val python = converted(state(drawing).toBeExpression, Python).asInstanceOf[ProgrammingStateTextBased]
+    val python = converted(state(drawingSource).toBeExpression, Python).asInstanceOf[ProgrammingStateTextBased]
     assert(python.moduleTexts.head.contains("def draw_1(size: int):\n    turtle.forward(size)\ndef draw():\n    draw_1(5)\ndef area_2(a: int, b: int) -> int:"), python.moduleTexts.head)
     assertEquals(defined(python).filter((name, _) => name.startsWith("draw") || name.startsWith("area")).sorted,
       Vector("area" -> 1, "area_2" -> 2, "draw" -> 0, "draw_1" -> 1))
@@ -123,7 +123,7 @@ class OverloadedMethodsSpec extends FunSuite {
   }
 
   test("converting to Python notes each overload it names apart, in each language") {
-    ProgrammingStateConverter.conversionAnalysis(state(drawing).toJavaState, Seq(Python)).targets(Python) match {
+    ProgrammingStateConverter.conversionAnalysis(state(drawingSource).toJavaState, Seq(Python)).targets(Python) match {
       case Consequence.Changes(changes) =>
         val renamed = changes.filter(change => change.layer == PipelineLayer.Writing && change.message.getInLanguage(English).startsWith("Python defines"))
         assertEquals(renamed.map(_.message.getInLanguage(English)), Vector(
@@ -138,7 +138,7 @@ class OverloadedMethodsSpec extends FunSuite {
   }
 
   test("Java → BeExpression → Snap → BeExpression → Java: each overload is a block of its own inputs, its types kept by name and inputs") {
-    val java = converted(state(drawing).toBeExpression, Java)
+    val java = converted(state(drawingSource).toBeExpression, Java)
     val snap = converted(java.toBeExpression, SnapLanguage).asInstanceOf[ProgrammingStateSnapStructured]
     val xml = snap.toSnapXml
     assert(Seq("<block-definition s=\"draw %size\"", "<block-definition s=\"draw\"", "<block-definition s=\"area %a %b\"",
@@ -149,11 +149,11 @@ class OverloadedMethodsSpec extends FunSuite {
   }
 
   test("the program behaves alike in each language's form") {
-    val java = state(drawing)
+    val java = state(drawingSource)
     val forms = Seq(Java, Python, SnapLanguage).map(language => converted(java.toBeExpression, language).toBeExpression)
     forms.foreach { form =>
       assertEquals(form.programExecution.stdout, "12\n")
-      assertEquals(form.turtleCommandExecutionInfo.completedCommands, java.toBeExpression.turtleCommandExecutionInfo.completedCommands)
+      assertEquals(form.turtleCommandExecutionInfo.completedCommands, drawing(java))
     }
   }
 

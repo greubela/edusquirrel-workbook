@@ -16,7 +16,7 @@ class AnswerTableInteractionSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   private def correctCells(answer: TableAnswer): Future[Int] = Future.traverse(table.gradingElements)(
-    _.gradeStateSafe(answer, true, UpdateImportance.MAJOR, TestExecutionContext())).map(_.count(_.gradingStatus.isCorrect))
+    _.resultFor(answer, TestExecutionContext())).map(_.count(_.isCorrect))
 
   private def id(s: String) = LanguageMapContentId(s"test/$s")
 
@@ -97,7 +97,7 @@ class AnswerTableInteractionSpec extends FunSuite {
     // Saving starts an automatic grading, which skips the cells; the check runs them once it finished.
     control.getOrCalculateGrading().flatMap(_ => control.getOrCalculateGrading(forceGrading = true)).map { result =>
       assertEquals(result.testsWithResults.size, 2)
-      assert(result.testsWithResults.forall(_.gradingStatus.isCorrect))
+      assert(result.testsWithResults.forall(_.isCorrect))
       val history = answers.currentHistory(table)
       val serializer = table.interactionFormat.historySerializer
       assertEquals(serializer.deserialize(serializer.serialize(history)), history)

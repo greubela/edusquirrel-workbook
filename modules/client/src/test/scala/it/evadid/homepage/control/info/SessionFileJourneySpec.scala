@@ -19,7 +19,7 @@ import it.evadid.homepage.control.model.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.core.util.browser.DownloadToDisc
 import it.evadid.core.util.logging.BasicLogger
-import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
@@ -110,7 +110,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
         assertEquals(second.interactions.currentValue(interaction(second, "note").asInstanceOf[TextInteraction]), "my reasoning")
         second.interactions.feedback(restored).getOrCalculateGrading()
           .flatMap(_ => second.interactions.feedback(restored).getOrCalculateGrading(forceGrading = true)).map { graded =>
-            assertEquals(graded.testsWithResults.head.gradingStatus, GradingStatus.Correct, "the restored reporter answer still draws the square")
+            assertEquals(graded.testsWithResults.head.verdict, Some(Verdict.Correct), "the restored reporter answer still draws the square")
             List(Python, Java).foreach { language =>
               val converted = ProgrammingStateConverter.convertToLanguage(second.interactions.currentValue(restored), language).toOption.get
               assertEquals(converted.toBeExpression.turtleCommandExecutionInfo.completedCommands, square.toTurtleProgram.toList, language.toString)
