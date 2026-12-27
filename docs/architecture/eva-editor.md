@@ -51,7 +51,7 @@ dismissible notice (`EvaConversionController.dismiss`). Newer requests and unmou
 
 | Component | Responsibility |
 | --- | --- |
-| `EvaEditorTab`, `EvaEditorConfig` | Language tabs and factories (only the selected editor is created); languages, Snap config |
+| `EvaEditorTab`, `EvaEditorConfig` | Language tabs and factories (only the selected editor is created); languages, Snap config and transfers, built from the exercise's `ProgrammingEditorConfig` in one place (`EvaEditorConfig.forExercise`); the user's preferences stay in the user configuration |
 | `EvaConversionController` | Conversion analysis, each tab's target, switches (committing first) and outcomes; no DOM |
 | `HtmlTabbedElement` | Accessible tab list and panel; selection follows the answer |
 | `EvaToolbarControls` | The selected editor's mode tabs (right of the language tabs) and commit button (right end of the second toolbar row, which starts with the history and holds the notices between them); its settings are on the user's settings page (`SettingsPage`) |

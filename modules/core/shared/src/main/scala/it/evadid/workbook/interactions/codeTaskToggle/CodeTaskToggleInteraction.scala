@@ -9,6 +9,10 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
 
+/** A reorder task for beginners that learners can switch to writing the code themselves (Arduino C in the plant workbook).
+  * To do (docs/project/interaction-consolidation.md): stays as it is until Arduino C is planned as a language of
+  * `ProgrammingExercise`; its code check runs in the editor (`AdvancedCodeCheckResult`) instead of a grader.
+  */
 case class CodeTaskToggleInteraction(
     override val elementId: ElementId,
     reorder: ReorderInteraction.ReorderCodeInteraction,

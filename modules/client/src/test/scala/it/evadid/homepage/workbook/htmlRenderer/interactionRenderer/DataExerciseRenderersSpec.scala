@@ -25,13 +25,11 @@ import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.workbook.control.InteractionSignals.*
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.HtmlSortListExerciseRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.ProgrammingExerciseLine
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorConfig
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{SortListExercise}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import org.scalajs.dom
@@ -134,31 +132,32 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     } finally close()
   }
 
-  private val sortExercise = SortListExercise(ElementId("sort-renderer"), ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    merke = liste[0]\n    liste[0] = liste[1]\n    liste[1] = merke\n", Python),
+  private val sortExercise = ProgrammingExercise.sortList(ElementId("sort-renderer"), ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    merke = liste[0]\n    liste[0] = liste[1]\n    liste[1] = merke\n", Python),
     "sortiere", exampleList = Seq(2, 1, 3), testLists = Seq(Seq(2, 1), Seq(3, 1, 2)))
 
   test("the sort exercise overview shows the replay of the example list and one result row per test list") {
     load(sortExercise)
-    val element = HtmlSortListExerciseRenderer.renderAppElement(fullInfo, sortExercise).getDomElement()
+    val element = HtmlProgrammingExerciseRenderer.renderAppElement(fullInfo, sortExercise).getDomElement()
     val close = mount(element)
     eventually(all(element.ref, ".step-navigator__position") == Seq("0 / 1"), element.ref.textContent).map { _ =>
       assert(element.ref.querySelector(".program-card__bar .feedback-bar-control") != null, "the line's bar offers the check")
-      val side = ProgrammingExerciseLine.editor(fullInfo, GradedPart.whole(sortExercise), Var(sortExercise.initProgram),
-        EvaEditorConfig(enabledLanguages = sortExercise.allowedLanguages), sortExercise.instructionText, Nil).sidePanel.getDomElement()
+      val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, sortExercise, Var(sortExercise.initProgram)).sidePanel.getDomElement()
       val closeSide = mount(side)
-      try assertEquals(side.ref.querySelectorAll(".feedback-panel .feedback-entry").length, 2, "one result row per test list")
+      try assertEquals(side.ref.querySelectorAll(".feedback-panel .feedback-entry").length, sortExercise.gradingElements.size,
+        "one result row per test list and the permissions check")
       finally closeSide()
       assertEquals(all(element.ref, ".sort-bar__value"), Seq("2", "1", "3"), "the replay starts with the example list")
       val answer = fullInfo.interactions.answerSignal(sortExercise).now()
       assert(fullInfo.interactions.feedback(sortExercise).getCurrentStateOfAnnotation(AnnotationFormat.ProgramRunFormat, answer,
-        AnnotationRequest.Run(sortExercise.exampleRun)).isInstanceOf[FeedbackState.Ended[?]],
+        AnnotationRequest.Run(sortExercise.dataView.get.run)).isInstanceOf[FeedbackState.Ended[?]],
         "the replay is the answer's recorded run of the example call")
     }.andThen(_ => close())
   }
 
   test("the editor side modules replay sorting and turtle drawings") {
     load(sortExercise)
-    val sortCard = HtmlSortListExerciseRenderer.sortStepsCard(fullInfo, sortExercise, Var(sortExercise.initProgram)).getDomElement()
+    val sortCard = ElementCard.derived(DerivedContentView.Sources(fullInfo, Some(sortExercise -> Val(sortExercise.initProgram))),
+      sortExercise.sidePreviews.head).getDomElement()
     val turtleCard = ElementCard.derived(DerivedContentView.Sources(fullInfo, analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer()),
       DerivedContent(WorkbookContent(InteractionEditorLabel.TurtleSteps("Title")), ContentView.Steps(ProgramSource.Fixed(
         ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python, ProgrammingExercise.defaultDependencies))))).getDomElement()
