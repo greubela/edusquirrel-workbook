@@ -11,7 +11,8 @@ import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.vm.code.defining.{BeCallableReference, BeDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
+import it.evadid.workbook.abstractions.grading.GradingImportance
 import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{SortListTests, SortingMethod}
@@ -35,7 +36,7 @@ final case class ProgrammingExercise(
     dataView: Option[ExerciseDataView] = None,
     providedProject: Option[String] = None,
     previews: ExercisePreviews = ExercisePreviews.FromGraders
-) extends WorkbookInteractionElement[TurtleRecreateShapeInteractionFormat.type] {
+) extends WorkbookInteractionElement[ProgrammingExerciseFormat.type] {
   require(providedProject.isEmpty || editorConfig.readOnly, "A provided project must be opened read-only.")
   editorConfig.allowedChanges.named.foreach(function => require(
     AllowedChanges.definitions(initProgram.toBeExpression.expression).exists(BeCallableReference.of(_) == function),
@@ -44,7 +45,8 @@ final case class ProgrammingExercise(
   override val gradingElements: Seq[ProgrammingTestGrader] =
     if editorConfig.readOnly then graders.availableGraders
     else graders.availableGraders ++ CommandUsageGrader.forLimits(elementId, editorConfig.maxCommandUsage) :+
-      ProgrammingPermissionsGrader(editorConfig, elementId.text + "-permissions") :++
+      // Restricted language constructs guide the learner; a program using others still solves the task.
+      ProgrammingPermissionsGrader(editorConfig, elementId.text + "-permissions", GradingImportance.OPTIONAL_TEST) :++
       Option.when(editorConfig.allowedChanges.restricts || editorConfig.keepGivenFunctions &&
         editorConfig.allowedChanges.givenIn(initProgram.toBeExpression.expression).nonEmpty)(
         ProtectedFunctionsGrader(editorConfig.allowedChanges, initProgram, elementId.text + "-protected",
