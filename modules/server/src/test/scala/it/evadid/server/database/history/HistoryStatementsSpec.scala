@@ -11,7 +11,7 @@ import it.evadid.workbook.sync.destination.BackendDatabase
 import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.workbook.sync.destination.DatabaseHistoryFormat.{BlobFormat, RelationalFormat}
 import it.evadid.core.util.logging.BasicLogger
-import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
+import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat, ScaffolderReference}
 import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat}
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackSource}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
@@ -58,7 +58,7 @@ class HistoryStatementsSpec extends FunSuite {
       GradingResult.completed(grader(index), value, Assessment(Verdict.Correct, LanguageMap.universalMap[HumanLanguage]("feedback"),
         Some(transcript)), at.plusSeconds(1))
     }
-    val scaffolding = FeedbackRecord(InteractionFormat.hintSource(format, FeedbackEntity.LlmEntity), InteractionFormat.referenceOf(format, value),
+    val scaffolding = FeedbackRecord(InteractionFormat.hintSource(format, ScaffolderReference("tutor")), InteractionFormat.referenceOf(format, value),
       FeedbackOutcome.Completed(Hint(LanguageMap.universalMap[HumanLanguage]("scaffolding"), FeedbackEntity.LlmEntity, Some(transcript))), at.plusSeconds(2))
     val result = InteractionHistory.empty(format).addState(InteractionState(value, UpdateImportance.MAJOR, at))
       .addGradings(grades).addFeedback(scaffolding)

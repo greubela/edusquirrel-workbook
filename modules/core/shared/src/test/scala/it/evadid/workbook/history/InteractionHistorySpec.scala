@@ -2,7 +2,7 @@ package it.evadid.workbook.history
 
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
-import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
+import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat, ScaffolderReference}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat
 import it.evadid.workbook.abstractions.grading.{Assessment, GradedState, GradingResult, Verdict, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.Hint
@@ -55,7 +55,8 @@ class InteractionHistorySpec extends FunSuite {
   /** The graders whose assessments `history` records. */
   private def gradedBy(history: InteractionHistory[F]) = history.sourcedEvents.toSeq.map(_.source).collect { case grading: FeedbackSource.Grading[?] => grading.grader }
 
-  private val hints = InteractionFormat.hintSource(format, tutor)
+  private val scaffolder = ScaffolderReference("tutor")
+  private val hints = InteractionFormat.hintSource(format, scaffolder)
 
   private def hint(value: String, second: Int) = FeedbackRecord(hints, ref(value),
     FeedbackOutcome.Completed(Hint[MessengerModel](LanguageMap.universalMap(s"hint for $value"), tutor, None)), t(second))
@@ -120,12 +121,12 @@ class InteractionHistorySpec extends FunSuite {
   }
 
   test("scaffolding projects the latest hint lifecycle for the state") {
-    assertEquals(history(answer("a", 0)).hintForState("a"), FeedbackState.NotRequested)
-    assertEquals(history(hintStarted("a", 1)).hintForState("a"), FeedbackState.Requested(t(1)))
-    assertEquals(history(hintStarted("a", 1), hintDone("a", 2)).hintForState("a"), FeedbackState.Ended(hint("a", 2).outcome, t(2)))
-    assertEquals(history(hintDone("a", 2), hintStarted("a", 3)).hintForState("a"), FeedbackState.Requested(t(3)),
+    assertEquals(history(answer("a", 0)).hintForState(scaffolder, "a"), FeedbackState.NotRequested)
+    assertEquals(history(hintStarted("a", 1)).hintForState(scaffolder, "a"), FeedbackState.Requested(t(1)))
+    assertEquals(history(hintStarted("a", 1), hintDone("a", 2)).hintForState(scaffolder, "a"), FeedbackState.Ended(hint("a", 2).outcome, t(2)))
+    assertEquals(history(hintDone("a", 2), hintStarted("a", 3)).hintForState(scaffolder, "a"), FeedbackState.Requested(t(3)),
       "a requested follow-up hint is pending again")
-    assertEquals(history(hintDone("b", 2)).hintForState("a"), FeedbackState.NotRequested)
+    assertEquals(history(hintDone("b", 2)).hintForState(scaffolder, "a"), FeedbackState.NotRequested)
   }
 
   test("adding results ignores unfinished gradings and never duplicates a published result") {
@@ -139,7 +140,7 @@ class InteractionHistorySpec extends FunSuite {
     assertEquals(gradedBy(both).toSet, Set(spelling.reference, content.reference))
     val finished = empty.addFeedback(hint("a", 2))
     assertEquals(finished.addFeedback(hint("a", 2)), finished)
-    assertEquals(finished.recordedHint("a"), Some(hint("a", 2)))
+    assertEquals(finished.recordedHint(scaffolder, "a"), Some(hint("a", 2)))
   }
 
   test("histories built from results project the same answers and gradings") {

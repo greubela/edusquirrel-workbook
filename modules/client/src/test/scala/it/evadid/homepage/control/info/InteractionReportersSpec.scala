@@ -158,20 +158,20 @@ class InteractionReportersSpec extends EditorDomSuite {
     val reporter = full.reporters.reportersFor(element).grading
     val owner = new ManualOwner
     try {
-      val report = reporter.report.observe(using owner)
+      val report = reporter.scaffolding.observe(using owner)
 
       def hint(text: String, offset: Long): Unit = full.interactions.updateHistory(element)(
-        HintHistories.shown(_, "", LanguageMap.universalMap[HumanLanguage](text), FeedbackEntity.TestEntity, at.plusSeconds(offset)))
+        HintHistories.shown(_, "", LanguageMap.universalMap[HumanLanguage](text), element.scaffoldingElements.head.reference, FeedbackEntity.TestEntity, at.plusSeconds(offset)))
 
-      full.interactions.updateHistory(element)(HintHistories.requested(_, "", FeedbackEntity.TestEntity, at.plusSeconds(1)))
-      assertEquals(report.now().scaffolding.status, ScaffoldingReport.Status.Pending)
-      assert(report.now().scaffolding.feedback.isEmpty)
+      full.interactions.updateHistory(element)(HintHistories.requested(_, "", element.scaffoldingElements.head.reference, FeedbackEntity.TestEntity, at.plusSeconds(1)))
+      assertEquals(report.now().status, ScaffoldingReport.Status.Pending)
+      assert(report.now().feedback.isEmpty)
       hint("hint", 2)
-      assertEquals(report.now().scaffolding.status, ScaffoldingReport.Status.Ready)
+      assertEquals(report.now().status, ScaffoldingReport.Status.Ready)
       full.interactions.updateHistory(element)(_.addState(InteractionState("new", UpdateImportance.MAJOR, at.plusSeconds(3))))
       hint("late", 4)
-      assertEquals(report.now().scaffolding.status, ScaffoldingReport.Status.NotRequested)
-      assert(report.now().scaffolding.feedback.isEmpty)
+      assertEquals(report.now().status, ScaffoldingReport.Status.NotRequested)
+      assert(report.now().feedback.isEmpty)
     } finally owner.killSubscriptions()
   }
 

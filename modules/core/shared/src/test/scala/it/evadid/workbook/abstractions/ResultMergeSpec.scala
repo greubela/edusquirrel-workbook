@@ -55,7 +55,7 @@ class ResultMergeSpec extends FunSuite {
   }
 
   test("of a hint's records, a completed one beats failed ones and the newer one others, taking the languages it lacks") {
-    val source = FeedbackSource.Hint[String](FeedbackEntity.LlmEntity)
+    val source = FeedbackSource.Hint[String](ScaffolderReference("tutor"))
     val reference = StateReference("a")
 
     def hint(texts: Map[HumanLanguage, String], time: Instant) =

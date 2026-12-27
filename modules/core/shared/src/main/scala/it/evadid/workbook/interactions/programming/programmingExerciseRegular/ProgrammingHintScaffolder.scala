@@ -30,6 +30,14 @@ import it.evadid.vm.execution.{ProgramEntry, ProgramRun, ProgramValue}
 final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exercise, publicTaskId: LanguageMapContentId)
   extends WorkbookInteractionScaffolder[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding] {
 
+  def persistedName: String = ProgrammingHintScaffolder.kind.persistedName
+
+  // Programs hold runtime definitions: identified by their saved JSON, graders by their keys.
+  override protected def identityContent: ujson.Value = ujson.Obj("type" -> persistedName,
+    "defaultValue" -> upickle.default.writeJs(exercise.defaultValue), "graders" -> ujson.Arr.from(exercise.graders.map(_.key)),
+    "sampleSolution" -> exercise.sampleSolution.fold(ujson.Null)(upickle.default.writeJs(_)),
+    "task" -> upickle.default.writeJs(publicTaskId))
+
   override def scaffoldingEntity: FeedbackEntity = LlmEntity
 
   override def handleFeedbackGeneration(currentState: ProgrammingState, request: HintRequest,
@@ -171,6 +179,8 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
 }
 
 object ProgrammingHintScaffolder {
+  val kind: WorkbookInteractionScaffolder.Kind = WorkbookInteractionScaffolder.kind[ProgrammingHintScaffolder]("ProgrammingHintScaffolder")
+
   /** What a hint needs from its exercise, independently of the exercise's saved format: the default answer, the
     * exercise's graders and its sample solution, if it has one. The latest answer and recorded results arrive as
     * [[ScaffoldingEvidence]].

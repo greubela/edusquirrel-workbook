@@ -58,9 +58,8 @@ case class IconGradingAndScaffolding[F <: InteractionFormat](
         summary.map(report => report.entries.exists(_.executed) && !report.pending).distinct))
   }
 
-  def onScaffoldingRequested(): Unit = {
-    fullInfo.interactions.feedback(workbookInteractionElement).getOrCalculateScaffolding(retryErrors = true)
-  }
+  def onScaffoldingRequested(): Unit = gradingReporter.scaffolder.foreach(scaffolder =>
+    fullInfo.interactions.feedback(workbookInteractionElement).getOrCalculateScaffolding(scaffolder, retryErrors = true))
 
   /** Grades what the student sees: edits an editor shows but has not committed are committed first. */
   def onGradingRequested(): Unit = gradingReporter.requestGrading()

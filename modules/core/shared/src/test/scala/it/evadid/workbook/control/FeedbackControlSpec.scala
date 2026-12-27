@@ -61,14 +61,20 @@ class FeedbackControlSpec extends FunSuite {
   /** A hint of the test scaffolder with `text` in every language. */
   private def hintOf(text: String) = Hint[MessengerModel](LanguageMap.universalMap[HumanLanguage](text), FeedbackEntity.TestEntity, None)
 
-  private val hintSource = InteractionFormat.hintSource(TextInputWithLlmGradingAndScaffoldingFormat, FeedbackEntity.TestEntity)
+  /** Every counting scaffolder is the same scaffolder: their hints are recorded under one reference. */
+  private lazy val tutor = CountingScaffolder(_ => Future.never).reference
 
-  private class CountingScaffolder(reply: String => Future[Hint[MessengerModel]], override val answersQuestions: Boolean = false)
+  private lazy val hintSource = InteractionFormat.hintSource(TextInputWithLlmGradingAndScaffoldingFormat, tutor)
+
+  private class CountingScaffolder(reply: String => Future[Hint[MessengerModel]], override val answersQuestions: Boolean = false,
+      identity: String = "tutor")
     extends WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel] {
     val calls = State(0)
     /** The request and the task's earlier hints of each call. */
     val asked = State(Vector.empty[(HintRequest, Seq[HintRequest])])
     override val scaffoldingEntity = FeedbackEntity.TestEntity
+    override val persistedName = "CountingScaffolder"
+    override protected def identityContent: ujson.Value = ujson.Obj("type" -> persistedName, "identity" -> identity)
 
     override def handleFeedbackGeneration(state: String, request: HintRequest, evidence: ScaffoldingEvidence.Reader[String, MessengerModel, MessengerModel],
         context: ExecutionContextInformation): Future[Hint[MessengerModel]] = {
@@ -79,14 +85,14 @@ class FeedbackControlSpec extends FunSuite {
   }
 
   private def element(id: String, graders: List[WorkbookInteractionGrader[String, MessengerModel]],
-      scaffolder: Option[WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel]]) =
+      scaffolders: List[WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel]]) =
     Exercise(new WorkbookInteractionElement[TextInputWithLlmGradingAndScaffoldingFormat.type] {
       override val elementId = ElementId(id)
       override val defaultValue = "answer"
       override lazy val childrenOfThisElement = List.empty[WorkbookElement]
       override val associatedFactory = TextInteraction.factory
       override val gradingElements = graders
-      override val scaffoldingElement = scaffolder
+      override val scaffoldingElements = scaffolders
     })
 
   /** An exercise with its answers in an offline controller of its own that executes feedback with `context`. */
@@ -96,10 +102,10 @@ class FeedbackControlSpec extends FunSuite {
     def control: FeedbackControl[TextInputWithLlmGradingAndScaffoldingFormat.type] = controller.feedback(interaction)
   }
 
-  private def variable(graders: List[WorkbookInteractionGrader[String, MessengerModel]]) = element("retry-tests", graders, None)
+  private def variable(graders: List[WorkbookInteractionGrader[String, MessengerModel]]) = element("retry-tests", graders, Nil)
 
   private def hintVariable(scaffolder: WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel]) =
-    element("hint-cache-tests", Nil, Some(scaffolder))
+    element("hint-cache-tests", Nil, List(scaffolder))
 
   private def feedbackIn(result: GradingResult[String, MessengerModel], language: HumanLanguage): Option[String] =
     result.feedbackInformation.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.flatMap(_.contentIn(language).map(_.asString))
@@ -259,17 +265,17 @@ class FeedbackControlSpec extends FunSuite {
     val pending = Promise[Hint[MessengerModel]]()
     val scaffolder = CountingScaffolder(_ => pending.future)
     val value = hintVariable(scaffolder)
-    val first = value.control.getOrCalculateScaffolding()
+    val first = value.control.getOrCalculateScaffolding(tutor)
     language.set(English)
-    val second = value.control.getOrCalculateScaffolding()
+    val second = value.control.getOrCalculateScaffolding(tutor)
     assertEquals(scaffolder.calls.now(), 1)
     val original = Hint[MessengerModel](LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> "Ein Hinweis")), FeedbackEntity.TestEntity, None)
     pending.success(original)
     first.zip(second).flatMap { (a, b) =>
       assertEquals(a.outcome, FeedbackOutcome.Completed(original))
       assertEquals(b, a)
-      assertEquals(value.controller.currentHistory(value.interaction).recordedHint("answer"), Some(a))
-      value.control.getOrCalculateScaffolding().map { cached =>
+      assertEquals(value.controller.currentHistory(value.interaction).recordedHint(tutor, "answer"), Some(a))
+      value.control.getOrCalculateScaffolding(tutor).map { cached =>
         assertEquals(cached, a)
         assertEquals(scaffolder.calls.now(), 1)
       }
@@ -283,7 +289,7 @@ class FeedbackControlSpec extends FunSuite {
 
     val history = InteractionHistory.empty(TextInputWithLlmGradingAndScaffoldingFormat)
       .addFeedback(hint(Map(German -> "Hinweis"), time)).addFeedback(hint(Map(English -> "Hint"), time.plusSeconds(1)))
-    val text = history.recordedHint("answer").flatMap(_.outcome.arrived).get.text
+    val text = history.recordedHint(tutor, "answer").flatMap(_.outcome.arrived).get.text
     assertEquals(text.contentIn(German).map(_.asString), Some("Hinweis"))
     assertEquals(text.contentIn(English).map(_.asString), Some("Hint"))
   }
@@ -293,23 +299,23 @@ class FeedbackControlSpec extends FunSuite {
     val retryReply = Promise[Hint[MessengerModel]]()
     val scaffolder = CountingScaffolder(_ => if firstReply.isCompleted then retryReply.future else firstReply.future)
     val value = hintVariable(scaffolder)
-    val initial = value.control.getOrCalculateScaffolding()
+    val initial = value.control.getOrCalculateScaffolding(tutor)
     val hint = hintOf("A hint")
     firstReply.failure(SerializedException("outage"))
     for {
       failed <- initial
-      cached <- value.control.getOrCalculateScaffolding()
+      cached <- value.control.getOrCalculateScaffolding(tutor)
       (first, second) <- {
         assert(failed.outcome.shouldRetry, failed.toString)
         assertEquals(cached, failed)
         assertEquals(scaffolder.calls.now(), 1)
-        val retry = value.control.getOrCalculateScaffolding(retryErrors = true)
-        val joined = value.control.getOrCalculateScaffolding(retryErrors = true)
+        val retry = value.control.getOrCalculateScaffolding(tutor, retryErrors = true)
+        val joined = value.control.getOrCalculateScaffolding(tutor, retryErrors = true)
         assertEquals(scaffolder.calls.now(), 2)
         retryReply.success(hint)
         retry.zip(joined)
       }
-      saved <- value.control.getOrCalculateScaffolding(retryErrors = true)
+      saved <- value.control.getOrCalculateScaffolding(tutor, retryErrors = true)
     } yield {
       assertEquals(first.outcome, FeedbackOutcome.Completed(hint))
       assertEquals(List(second, saved), List(first, first))
@@ -329,10 +335,10 @@ class FeedbackControlSpec extends FunSuite {
     val reply = Promise[Hint[MessengerModel]]()
     val scaffolder = CountingScaffolder(_ => reply.future)
     val hinted = hintVariable(scaffolder)
-    assertEquals(hinted.control.getCurrentStateOfScaffolding("answer"), FeedbackState.NotRequested)
+    assertEquals(hinted.control.getCurrentStateOfScaffolding(tutor, "answer"), FeedbackState.NotRequested)
     assertEquals(scaffolder.calls.now(), 0)
-    val hint = hinted.control.getOrCalculateScaffolding()
-    assert(hinted.control.getCurrentStateOfScaffolding("answer").isInstanceOf[FeedbackState.Requested[?]])
+    val hint = hinted.control.getOrCalculateScaffolding(tutor)
+    assert(hinted.control.getCurrentStateOfScaffolding(tutor, "answer").isInstanceOf[FeedbackState.Requested[?]])
     reply.success(hintOf("A hint"))
     grading.zip(hint).map { _ =>
       assertEquals(grader.calls.now(), 1)
@@ -345,18 +351,18 @@ class FeedbackControlSpec extends FunSuite {
     val value = variable(List(grader))
     val scaffolder = CountingScaffolder(_ => Future.successful(hintOf("Cached hint")))
     val hinted = hintVariable(scaffolder)
-    value.control.getOrCalculateGrading(forceGrading = true).zip(hinted.control.getOrCalculateScaffolding()).flatMap { expected =>
+    value.control.getOrCalculateGrading(forceGrading = true).zip(hinted.control.getOrCalculateScaffolding(tutor)).flatMap { expected =>
       value.controller.updateHistory(value.interaction)(history => InteractionHistory.empty(history.format))
       hinted.controller.updateHistory(hinted.interaction)(history => InteractionHistory.empty(history.format))
       assert(value.control.getCurrentStateOfGrading("answer").testsWithResults.forall(_.state == FeedbackState.NotRequested),
         "the status is the recorded one")
-      assertEquals(hinted.control.getCurrentStateOfScaffolding("answer"), FeedbackState.NotRequested)
-      value.control.getOrCalculateGrading(forceGrading = true).zip(hinted.control.getOrCalculateScaffolding()).map { reused =>
+      assertEquals(hinted.control.getCurrentStateOfScaffolding(tutor, "answer"), FeedbackState.NotRequested)
+      value.control.getOrCalculateGrading(forceGrading = true).zip(hinted.control.getOrCalculateScaffolding(tutor)).map { reused =>
         assertEquals(reused, expected)
         assertEquals(grader.calls.now(), 1)
         assertEquals(scaffolder.calls.now(), 1)
         assertEquals(value.control.getCurrentStateOfGrading("answer"), expected._1)
-        assertEquals(hinted.control.getCurrentStateOfScaffolding("answer"), FeedbackState.Ended(expected._2.outcome, expected._2.time))
+        assertEquals(hinted.control.getCurrentStateOfScaffolding(tutor, "answer"), FeedbackState.Ended(expected._2.outcome, expected._2.time))
       }
     }
   }
@@ -366,10 +372,10 @@ class FeedbackControlSpec extends FunSuite {
     val value = hintVariable(scaffolder)
     val why = HintRequest.Question("Warum?")
     for {
-      hint <- value.control.getOrCalculateScaffolding()
-      first <- value.control.getOrCalculateScaffolding(request = why)
-      again <- value.control.getOrCalculateScaffolding(request = why)
-      reused <- value.control.getOrCalculateScaffolding()
+      hint <- value.control.getOrCalculateScaffolding(tutor)
+      first <- value.control.getOrCalculateScaffolding(tutor, request = why)
+      again <- value.control.getOrCalculateScaffolding(tutor, request = why)
+      reused <- value.control.getOrCalculateScaffolding(tutor)
     } yield {
       assertEquals(Seq(hint, first, again).flatMap(_.outcome.arrived).map(_.request), Seq(HintRequest.OfAnswer, why, why))
       assertEquals(reused, hint)
@@ -377,13 +383,13 @@ class FeedbackControlSpec extends FunSuite {
         HintRequest.OfAnswer -> Nil, why -> Seq(HintRequest.OfAnswer), why -> Seq(HintRequest.OfAnswer, why)))
       val history = value.controller.currentHistory(value.interaction)
       assertEquals(history.taskHints.size, 3)
-      assertEquals(history.recordedHint("answer"), Some(hint), "questions are no hint on the answer")
+      assertEquals(history.recordedHint(tutor, "answer"), Some(hint), "questions are no hint on the answer")
     }
   }
 
   test("a scaffolder that answers no questions is asked only for hints on the answer") {
     val scaffolder = CountingScaffolder(_ => Future.successful(hintOf("hint")))
-    hintVariable(scaffolder).control.getOrCalculateScaffolding(request = HintRequest.Question("Warum?")).failed.map { _ =>
+    hintVariable(scaffolder).control.getOrCalculateScaffolding(tutor, request = HintRequest.Question("Warum?")).failed.map { _ =>
       assertEquals(scaffolder.calls.now(), 0)
     }
   }
@@ -392,7 +398,7 @@ class FeedbackControlSpec extends FunSuite {
     val scaffolder = CountingScaffolder(_ => Future.successful(hintOf("hint")))
     val value = hintVariable(scaffolder)
     value.controller.setStateFromUserInteraction(value.interaction, "typed", UpdateImportance.TEMPORARY)
-    value.control.getOrCalculateScaffolding().map { hint =>
+    value.control.getOrCalculateScaffolding(tutor).map { hint =>
       value.controller.setStateFromUserInteraction(value.interaction, "typed more", UpdateImportance.TEMPORARY)
       value.controller.setStateFromUserInteraction(value.interaction, "finished", UpdateImportance.MAJOR)
       val history = value.controller.currentHistory(value.interaction)
@@ -406,22 +412,42 @@ class FeedbackControlSpec extends FunSuite {
     variable(Nil).control.getOrCalculateGrading(forceGrading = true).map(result => assertEquals(result.testsWithResults, Set.empty))
   }
 
+  test("scaffolders of one task write their hints side by side, each reading the other's") {
+    val cards = CountingScaffolder(_ => Future.successful(hintOf("card")), identity = "cards")
+    val llm = CountingScaffolder(_ => Future.successful(hintOf("llm")))
+    val value = element("two-scaffolders", Nil, List(cards, llm))
+    for {
+      card <- value.control.getOrCalculateScaffolding(cards.reference)
+      written <- value.control.getOrCalculateScaffolding(llm.reference)
+      again <- value.control.getOrCalculateScaffolding(cards.reference)
+    } yield {
+      val history = value.controller.currentHistory(value.interaction)
+      assertEquals(again, card, "each scaffolder reuses its own hint on the answer")
+      assertEquals((cards.calls.now(), llm.calls.now()), (1, 1))
+      assertEquals(history.recordedHint(cards.reference, "answer").flatMap(_.outcome.arrived).flatMap(_.text.contentIn(German))
+        .map(_.asString), Some("card"))
+      assertEquals(history.recordedHint(llm.reference, "answer"), Some(written))
+      assertEquals(history.taskHints, Seq(card, written))
+      assertEquals(llm.asked.now(), Vector((HintRequest.OfAnswer, Seq(HintRequest.OfAnswer))), "the task's hints include the other scaffolder's")
+    }
+  }
+
   test("received scaffolding lifecycle events expose pending and completed states without executing feedback") {
     type F = TextInputWithLlmGradingAndScaffoldingFormat.type
     val value = variable(Nil)
     val timestamp = LocalDateTime.of(2026, 11, 17, 12, 0).toInstant(ZoneOffset.UTC)
     val entity = FeedbackEntity.LlmEntity
 
-    val source = InteractionFormat.hintSource(TextInputWithLlmGradingAndScaffoldingFormat, entity)
+    val source = hintSource
 
     value.controller.updateHistory(value.interaction)(_.addFeedbackRequest(source, "answer", timestamp))
-    assertEquals(value.control.getCurrentStateOfScaffolding("answer"), FeedbackState.Requested(timestamp))
+    assertEquals(value.control.getCurrentStateOfScaffolding(tutor, "answer"), FeedbackState.Requested(timestamp))
     val completed = FeedbackOutcome.Completed(Hint[MessengerModel](LanguageMap.universalMap("Hint"), entity, None))
     value.controller.updateHistory(value.interaction)(_.addFeedback(FeedbackRecord(source,
       InteractionFormat.referenceOf(TextInputWithLlmGradingAndScaffoldingFormat, "answer"), completed, timestamp)))
-    assertEquals(value.control.getCurrentStateOfScaffolding("answer"), FeedbackState.Ended(completed, timestamp))
+    assertEquals(value.control.getCurrentStateOfScaffolding(tutor, "answer"), FeedbackState.Ended(completed, timestamp))
     value.controller.updateHistory(value.interaction)(_.addFeedbackRequest(source, "answer", timestamp.plusNanos(1)))
-    assertEquals(value.control.getCurrentStateOfScaffolding("answer"), FeedbackState.Requested(timestamp.plusNanos(1)))
+    assertEquals(value.control.getCurrentStateOfScaffolding(tutor, "answer"), FeedbackState.Requested(timestamp.plusNanos(1)))
   }
   private val nextUser = UsageContext("program", "workbook", "next user")
 
@@ -433,15 +459,15 @@ class FeedbackControlSpec extends FunSuite {
     val gate = Promise[Unit]()
     val scaffolder = CountingScaffolder(_ => gate.future.map(_ => hintOf("private hint")))
     val value = hintVariable(scaffolder)
-    val pending = value.control.getOrCalculateScaffolding()
+    val pending = value.control.getOrCalculateScaffolding(tutor)
     val retired = value.controller.bind(InteractionScope(nextUser, value.controller.info.interactions, SyncConnection.offline))
     value.controller.setStateFromUserInteraction(value.interaction, "answer", UpdateImportance.MAJOR)
     gate.success(())
     pending.flatMap { _ =>
       assert(value.controller.currentHistory(value.interaction).sourcedEvents.isEmpty)
       assert(retired.historyOf(value.interaction).sourcedEvents.forall(_.isInstanceOf[FeedbackRequestedEvent[?]]), "dropped, not recorded late")
-      assertEquals(value.control.getCurrentStateOfScaffolding("answer"), FeedbackState.NotRequested)
-      value.control.getOrCalculateScaffolding()
+      assertEquals(value.control.getCurrentStateOfScaffolding(tutor, "answer"), FeedbackState.NotRequested)
+      value.control.getOrCalculateScaffolding(tutor)
     }.map(_ => assertEquals(scaffolder.calls.now(), 2))
   }
 

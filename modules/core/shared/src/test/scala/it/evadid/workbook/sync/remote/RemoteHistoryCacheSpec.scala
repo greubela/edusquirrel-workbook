@@ -1,6 +1,6 @@
 package it.evadid.workbook.sync.remote
 
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, InteractionFormat}
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, InteractionFormat, ScaffolderReference}
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.sync.remote.RemoteHistoryCache.EventSyncStatus
 import it.evadid.core.util.logging.{BasicLogger, Logger}
@@ -530,7 +530,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
     }
     val grading: Event = FeedbackEndedEvent(FeedbackRecord(InteractionFormat.gradingSource(TextInteractionFormat, grader.reference), ref("1"),
       FeedbackOutcome.Completed(Assessment[Unit](Verdict.Correct)), time.plusSeconds(5)))
-    val hints = InteractionFormat.hintSource(TextInteractionFormat, FeedbackEntity.LlmEntity)
+    val hints = InteractionFormat.hintSource(TextInteractionFormat, ScaffolderReference("tutor"))
     val scaffolding: Event = FeedbackEndedEvent(FeedbackRecord(hints, ref("1"),
       FeedbackOutcome.Completed(Hint[Unit](LanguageMap.universalMap("Hint"), FeedbackEntity.LlmEntity, None)), time.plusSeconds(6)))
     val destination = new Destination
@@ -599,12 +599,12 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val control = cache(destination -> EventSyncStrategy.SYNC_MAJOR)
     val old = event(1, 1, UpdateImportance.MINOR)
     val current = event(2, 2, UpdateImportance.MINOR)
-    val pending: Event = FeedbackRequestedEvent[TextInteractionFormat.type](InteractionFormat.hintSource(TextInteractionFormat, LlmEntity), ref("2"), time.plusSeconds(3))
+    val pending: Event = FeedbackRequestedEvent[TextInteractionFormat.type](InteractionFormat.hintSource(TextInteractionFormat, ScaffolderReference("tutor")), ref("2"), time.plusSeconds(3))
     val initial = history(old, current, pending)
     control.requestStoreToAll(Map(key -> initial)).flatMap(_ => readNew(control, key)).flatMap { _ =>
       assertEquals(destination.persisted.now()(key).events.values, Set(current, pending))
       assertEquals(reportOf(control).syncedDestinations, Set(destination))
-      val newPending: Event = FeedbackRequestedEvent[TextInteractionFormat.type](InteractionFormat.hintSource(TextInteractionFormat, LlmEntity), ref("2"), time.plusSeconds(4))
+      val newPending: Event = FeedbackRequestedEvent[TextInteractionFormat.type](InteractionFormat.hintSource(TextInteractionFormat, ScaffolderReference("tutor")), ref("2"), time.plusSeconds(4))
       control.mergeLocal(Map(key -> history(newPending)))
       assertEquals(reportOf(control).syncedDestinations, Set.empty)
       control.storeAll()

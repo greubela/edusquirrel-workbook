@@ -6,7 +6,14 @@ import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 
+import it.evadid.core.util.crypto.ContentIdentity
+import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
+import it.evadid.workbook.interactions.gpt.TextInputLlmScaffolder
+import it.evadid.workbook.interactions.programming.feedbackdemo.DemoTutorScaffolder
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingHintScaffolder
+
 import scala.concurrent.Future
+import scala.reflect.ClassTag
 import scala.util.control.NonFatal
 
 import it.evadid.workbook.abstractions.*
@@ -26,9 +33,25 @@ object ScaffoldingEvidence {
 
 /** Writes the hints of a task, each for what its request asks ([[HintRequest]]) with the answer current when it is asked;
   * a hint that cannot be written fails its future, its cause stated where it arose
-  * ([[it.evadid.core.util.error.SerializedException.failed]]).
+  * ([[it.evadid.core.util.error.SerializedException.failed]]). A task may have several scaffolders; its hints are
+  * recorded under the scaffolder that wrote them ([[reference]]), as results are under their grader.
   */
 trait WorkbookInteractionScaffolder[T, GA, SA] {
+  /** The stable name this scaffolder type is identified under, independent of its class name
+    * ([[WorkbookInteractionScaffolder.registry]]).
+    */
+  def persistedName: String
+
+  /** The scaffolder's type and parameters; two scaffolders of one type differ by their parameters. */
+  protected def identityContent: ujson.Value = this match {
+    case product: Product => ContentIdentity.typed(persistedName, product)
+    case _ => throw IllegalArgumentException(s"$persistedName scaffolders need an explicit identityContent")
+  }
+
+  private lazy val contentKey: String = ContentIdentity.key(identityContent)
+
+  /** How saved hints refer to this scaffolder: changed parameters make a new scaffolder, whose hints are its own. */
+  final def reference: ScaffolderReference = ScaffolderReference(contentKey)
 
   /** [[handleFeedbackGeneration]], which fails its future instead of throwing. */
   def generateFeedbackSafe(state: T, request: HintRequest, evidence: ScaffoldingEvidence.Reader[T, GA, SA],
@@ -39,7 +62,7 @@ trait WorkbookInteractionScaffolder[T, GA, SA] {
       case err@(NonFatal(_) | _: StackOverflowError) => Future.failed(err)
     }
 
-  /** Who the scaffolder is; its hints are recorded under it ([[it.evadid.workbook.abstractions.feedback.FeedbackSource.Hint]]). */
+  /** Who writes the scaffolder's hints, their author ([[Hint.author]]). */
   def scaffoldingEntity: FeedbackEntity
 
   /** Whether it answers the learner's questions ([[HintRequest.Question]]); otherwise it is asked only for hints on the
@@ -49,4 +72,16 @@ trait WorkbookInteractionScaffolder[T, GA, SA] {
 
   def handleFeedbackGeneration(currentState: T, request: HintRequest, evidence: ScaffoldingEvidence.Reader[T, GA, SA],
       contextInformation: ExecutionContextInformation): Future[Hint[SA]]
+}
+
+object WorkbookInteractionScaffolder {
+  /** One scaffolder type under its persisted name. */
+  final class Kind(val persistedName: String, val runtimeClass: Class[?]) extends Persisted
+
+  def kind[S <: WorkbookInteractionScaffolder[?, ?, ?]](persistedName: String)(using tag: ClassTag[S]): Kind =
+    Kind(persistedName, tag.runtimeClass)
+
+  /** Every scaffolder type. */
+  lazy val registry: PersistedNames[Kind] =
+    PersistedNames(List(ProgrammingHintScaffolder.kind, DemoTutorScaffolder.kind, TextInputLlmScaffolder.kind))
 }

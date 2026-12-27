@@ -53,7 +53,7 @@
           "record": {
             "source": {
               "$type": "hint",
-              "entity": "LlmEntity"
+              "scaffolder": "ScaffolderReference(sha256:b8a767cff38639740c0602ef7ef4a13c1162689875c7e1fb6873302a52f0315e)"
             },
             "state": "StateReference(sha256:12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126)",
             "outcome": {

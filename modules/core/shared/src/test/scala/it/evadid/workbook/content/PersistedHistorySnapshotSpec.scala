@@ -70,8 +70,8 @@ class PersistedHistorySnapshotSpec extends FunSuite {
           Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "Feedback")))), None)), time.plusNanos(2)),
           eventId = id(3)))
     }
-    val hinted = interaction.scaffoldingElement.fold(graded) { scaffolder =>
-      val source = InteractionFormat.hintSource(format, scaffolder.scaffoldingEntity)
+    val hinted = interaction.scaffoldingElements.headOption.fold(graded) { scaffolder =>
+      val source = InteractionFormat.hintSource(format, scaffolder.reference)
       graded.addEvent(FeedbackEndedEvent[F](FeedbackRecord(source, reference, FeedbackOutcome.Completed(
         Hint[InteractionFormat.Scaffolding[F]](LanguageMap.mapBasedLanguageMap(Map(English -> "Hint")), scaffolder.scaffoldingEntity, None)),
         time.plusNanos(3)), eventId = id(4)))
