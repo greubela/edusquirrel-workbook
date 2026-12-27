@@ -824,6 +824,7 @@
   "Message-Step-python-normalize": "Pythons Kurzformen von Zuweisungen, Vergleichsketten und f-Strings werden ihre einfachen Formen.",
   "Message-Step-python-parse-module": "Python-Modul lesen",
   "Message-Step-python-syntax": "Python lesen",
+  "Message-Step-arduino-uml-classes": "Arduino-C-Structs zeichnen",
   "Message-Step-python-uml-classes": "Python-Klassen zeichnen",
   "Message-Step-scope": {"template": "Die _-Variablen im Gültigkeitsbereich finden"},
   "Message-Step-snap-adjust-unsupported": "Snap-Unterstützung prüfen",

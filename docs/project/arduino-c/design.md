@@ -48,6 +48,21 @@ workshop rebuilt on stages (`docs/project/plant-workshop-stages/`, written when 
 - **S-A5 Own writer.** Arduino C has its own writer (`BeToArduino`, `ArduinoWriter`) beside Java's, not a mode of
   `BeToJava` and not a shared C-family core: Arduino C lacks Java's collections and classes with methods, so the
   overlap is small. Rules both writers apply (operator precedence, literals, true division) live in one place both call.
+- **S-A1 Library as a module.** The Arduino library is a third `BeModule` beside `Turtle` and `SystemFunctionality`:
+  `BeModules.Arduino` with its operation table (`ArduinoOperations`), its recorded command (`ModuleCommand.Arduino`)
+  and its dependency in `KnownDependencies`. Its calls are recorded like the turtle's, through `ProgramRunRequest` and
+  `ProgramRunRecord`.
+- **S-A2 Start calls at joining.** Joining a sketch's parts appends `setup()`, then `loop()`, as statements of the
+  program, when the sketch defines them without parameters (`ArduinoToNeutral.joined`). The writer removes trailing
+  calls of the program's own `setup()`/`loop()` and writes a program's start statements into a generated `setup()`. A
+  Python program written as Arduino C and read back therefore defines `setup()`.
+- **S-A3 Pin values in tests.** A test gives each pin a sequence of values (`A0: 300, 700`). Each `analogRead` or
+  `digitalRead` of the pin answers the next value, then the last one stays; a fixed value is a sequence of one. The
+  sequences are part of the run request, beside its limits.
+- **S-A4 Module code as a property.** Whether a language's programs hold module code (statements, functions and
+  variables outside any class) is one property, `SourceKind.holdsModuleCode`, read for a language through the kind of
+  its whole-program text. Checks that mean module code read it instead of comparing with `Python`; checks of Python's
+  own syntax stay.
 
 ## Architecture
 

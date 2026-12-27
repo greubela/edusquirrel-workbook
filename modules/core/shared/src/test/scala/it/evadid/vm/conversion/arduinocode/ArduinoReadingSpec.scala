@@ -1,7 +1,9 @@
 package it.evadid.vm.conversion.arduinocode
 
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, English}
-import it.evadid.vm.conversion.Pipelines
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, English, Python}
+import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter}
+import it.evadid.vm.conversion.views.ModuleCodeUmlDiagram
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.conversion.binding.ParsedProgramBuilder
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.Pipeline
@@ -17,8 +19,7 @@ class ArduinoReadingSpec extends FunSuite {
     ParsedProgramBuilder(ArduinoC).build(shared, KnownDependencies.libraries)
   }
 
-  test("a sketch with a struct, an array, C's division and remainder and console output reads as the shared tree") {
-    val sketch =
+  private val sketch =
       """struct Pflanze {
         |    int pin;
         |    int grenze;
@@ -46,6 +47,8 @@ class ArduinoReadingSpec extends FunSuite {
         |    }
         |}
         |""".stripMargin
+
+  test("a sketch with a struct, an array, C's division and remainder and console output reads as the shared tree") {
     val built = read(sketch)
     assertEquals(BeToPython.script(built.bound.program, English),
       """import math
@@ -117,5 +120,16 @@ class ArduinoReadingSpec extends FunSuite {
         |    Serial.print(String(zahl) + " Punkte");
         |}""".stripMargin)
     assertEquals(BeToArduino.program(read(sketch).bound.program, English).text, sketch)
+  }
+
+  test("a sketch is a state of its own: converted to Python and back, and drawn with its structs") {
+    val state = ProgrammingStateConverter.readState(sketch, ArduinoC).orThrow
+    val python = ProgrammingStateConverter.convertToLanguage(state, Python).orThrow
+    assert(python.asInstanceOf[ProgrammingStateTextBased].modules.head.text.contains("def ist_trocken(p: Pflanze, feuchte: int) -> bool:"))
+    val back = ProgrammingStateConverter.convertToLanguage(python, ArduinoC).orThrow.asInstanceOf[ProgrammingStateTextBased]
+    assert(back.modules.head.text.startsWith("struct Pflanze {"), back.modules.head.text)
+    val diagram = ModuleCodeUmlDiagram(state.asInstanceOf[ProgrammingStateTextBased])
+    assertEquals(diagram.classes.map(_.name), Seq("__main__", "Pflanze"))
+    assertEquals(diagram.classes.head.functions.map(_.name), Seq("istTrocken", "setup", "loop"))
   }
 }

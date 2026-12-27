@@ -44,7 +44,7 @@ private[conversion] object ControlFlow {
     val view = ProgrammingStateConverter.source(text, AppLanguage.Java)
     val statements = view.parsed match {
       case ParsedProgram.Java(read) => javaStatements(text, view.declarations, read.program.classDefinitions.head)
-      case ParsedProgram.Python(_) => throw Unsupported()
+      case ParsedProgram.Python(_) | ParsedProgram.Arduino(_) => throw Unsupported()
     }
     Some(if wrapped then statements.flatMap(_.body).map(unwrapped) else statements)
   } catch {

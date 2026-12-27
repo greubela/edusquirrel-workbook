@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.Messages
+import it.evadid.vm.conversion.layer.PipelineSteps
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralFunctionKind, NeutralProgram, NeutralTree}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
@@ -16,7 +17,7 @@ import it.evadid.vm.conversion.layer.SameTypePattern
   * through its class or instance (a class `math`'s method `pow` leaves Python's `pow(a, b)` the built-in).
   */
 private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLanguage) extends SameTypePattern[NeutralProgram] {
-  override val id = s"intrinsics-read-${language.name.toLowerCase}"
+  override val id = s"intrinsics-read-${PipelineSteps.languagePrefix(language)}"
 
   /** Relevant: a meaning is written back in the language's one spelling, which may differ from the one read (Python's
     * `pow(a, b)` as `a ** b`, Java's `java.util.Map.of` as `Map.of`).

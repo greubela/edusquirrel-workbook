@@ -61,11 +61,11 @@ object StructurePath {
 
   /** Every definition `declarations` (one module of `language`) hold, with its path: classes (nested ones within their
     * outer definition), functions (nested ones within theirs) and attributes; in a module that `holdsModuleCode` (always
-    * Python's), its functions and variables outside classes lie within [[moduleCode]].
+    * where the language's texts do: [[SourceKind.holdsModuleCode]]), its functions and variables outside classes lie within [[moduleCode]].
     */
   def definitions(declarations: ProgramDeclarations, language: ProgrammingLanguage,
       holdsModuleCode: Boolean = false): Vector[Defined] = {
-    val inModuleCode = holdsModuleCode || language == AppLanguage.Python
+    val inModuleCode = holdsModuleCode || SourceKind.holdsModuleCode(language)
     final case class Node(definition: StructureDefinition, span: SourceSpan, container: Boolean)
 
     def function(value: FunctionDeclaration): Vector[Node] =

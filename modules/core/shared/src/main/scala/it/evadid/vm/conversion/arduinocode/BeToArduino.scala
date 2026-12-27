@@ -81,22 +81,41 @@ private[vm] object BeToArduino {
       val layout = ModuleLayout.of(program)
       val ownFunctions = layout.module.collect { case definition: BeDefineFunction => functionName(definition) }.toSet
 
-      // The calls of the program's own `setup` and `loop` that end it are its start.
+      // The calls of the program's own `setup` and `loop` that end it (its module code or its entry function's body)
+      // are its start.
       def isStart(statement: BeExpression, name: String) = statement match {
         case call: BeFunctionCall => call.target.isInstanceOf[BeCallTarget.Function] && call.arguments.isEmpty && functionName(call.funcDef) == name &&
           ownFunctions(name)
         case _ => false
       }
 
-      val main = layout.main.toVector match {
+      val startStatements = ((layout.main.toVector ++ entryBody).filterNot {
+        case empty: BeSequence => empty.body.isEmpty
+        case _ => false
+      }) match {
         case rest :+ setup :+ loop if isStart(setup, ArduinoToNeutral.setupName) && isStart(loop, ArduinoToNeutral.loopName) => rest
         case rest :+ last if isStart(last, ArduinoToNeutral.setupName) || isStart(last, ArduinoToNeutral.loopName) => rest
         case all => all
       }
-      val startBody = (main ++ entryBody).filterNot {
-        case empty: BeSequence => empty.body.isEmpty
-        case _ => false
+      // The start's leading assignments of a global declared without a value, of a value that reads no variable and
+      // calls only constructors and built-ins, become the global's initializer: Python and Java assign such values at
+      // the start, Arduino C declares them with the global.
+      val unset = layout.module.collect { case variable: BeDefineVariable if variable.initValue.isEmpty => variableName(variable) }.toSet
+
+      def pure(value: BeExpression) = value.subtree.forall {
+        case BeUseValue(BeUseValueReference(_), _) => false
+        case call: BeFunctionCall => call.target match {
+          case BeCallTarget.Constructor(_) => true
+          case _ => call.isOperator || call.funcDef.intrinsic.nonEmpty
+        }
+        case _ => true
       }
+
+      val initialized = startStatements.takeWhile {
+        case BeAssignVariable(target, value) => unset(variableName(target)) && pure(value)
+        case _ => false
+      }.collect { case BeAssignVariable(target, value) => variableName(target) -> value }.toMap
+      val startBody = startStatements.drop(initialized.size)
       if startBody.exists(!_.isInstanceOf[BeSingleLineComment]) && ownFunctions(ArduinoToNeutral.setupName) then
         noForm("statements beside setup()")
       val scope = Scope(layout.module.collect {
@@ -106,7 +125,7 @@ private[vm] object BeToArduino {
       // Each member and whether it is a global; consecutive globals form one group, other members stand apart.
       val members = layout.module.map {
         case BeAssignVariable(target, value) => true -> s"${declaration(target, Some(value), scope)};"
-        case variable: BeDefineVariable => true -> s"${declaration(variable, variable.initValue, scope)};"
+        case variable: BeDefineVariable => true -> s"${declaration(variable, variable.initValue.orElse(initialized.get(variableName(variable))), scope)};"
         case comment: BeSingleLineComment => true -> statement(comment, scope)
         case other => false -> statement(other, scope)
       }

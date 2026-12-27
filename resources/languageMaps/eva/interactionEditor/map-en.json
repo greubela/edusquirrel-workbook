@@ -824,6 +824,7 @@
   "Message-Step-python-normalize": "Python's shorthand assignments, comparison chains and f-strings become their plain forms.",
   "Message-Step-python-parse-module": "Read a Python module",
   "Message-Step-python-syntax": "Read Python",
+  "Message-Step-arduino-uml-classes": "Draw the Arduino C structs",
   "Message-Step-python-uml-classes": "Draw the Python classes",
   "Message-Step-scope": {"template": "Find the _ locals in scope"},
   "Message-Step-snap-adjust-unsupported": "Check Snap support",

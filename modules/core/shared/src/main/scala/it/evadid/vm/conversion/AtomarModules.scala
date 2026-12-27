@@ -101,7 +101,7 @@ private[vm] object AtomarModules {
   /** `text` with runs of blank lines as one blank line. */
   private def collapsed(text: String): String = text.replaceAll("\n[ \t]*\n(?:[ \t]*\n)+", "\n\n")
 
-  /** A Java or Python module's Parsed layer alone and its top-level statements. */
+  /** A Java, Python or Arduino C module's Parsed layer alone and its top-level statements. */
   private def read(module: TextBasedProgramModule): Option[(ParsedProgram, Vector[Statement])] = module.format.kind.language match {
     case AppLanguage.Java =>
       JavaProgramParser.parseModuleStep((module.id, module.text)).toOption.map { unit =>
@@ -117,6 +117,14 @@ private[vm] object AtomarModules {
         ParsedProgram.Python(SourceProgram(Map(module.id -> module.text), Program(globalCode = Vector(parsed)))) -> parsed.statements.map {
           case value: (PythonImport[?] | PythonImportFrom[?]) => Statement.Header(value.span, isPackage = false)
           case value: PythonComment[?] => Statement.Comment(value.span)
+          case other => Statement.Other(other.span)
+        }
+      }
+    case AppLanguage.ArduinoC =>
+      arduinocode.ArduinoProgramParser.parseModuleStep((module.id, module.text)).toOption.map { parsed =>
+        ParsedProgram.Arduino(SourceProgram(Map(module.id -> module.text), Program(globalCode = Vector(parsed)))) -> parsed.statements.map {
+          case value: (arduinocode.ArduinoInclude[?] | arduinocode.ArduinoDirective[?]) => Statement.Header(value.span, isPackage = false)
+          case value: arduinocode.ArduinoComment[?] => Statement.Comment(value.span)
           case other => Statement.Other(other.span)
         }
       }

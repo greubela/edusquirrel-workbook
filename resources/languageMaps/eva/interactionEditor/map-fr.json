@@ -813,6 +813,7 @@
   "Message-Step-python-normalize": "Les affectations abrégées, les chaînes de comparaisons et les f-strings de Python prennent leur forme simple.",
   "Message-Step-python-parse-module": "Lire un module Python",
   "Message-Step-python-syntax": "Lire le Python",
+  "Message-Step-arduino-uml-classes": "Dessiner les structs Arduino C",
   "Message-Step-python-uml-classes": "Dessiner les classes Python",
   "Message-Step-scope": {"template": "Trouver les variables locales _ visibles"},
   "Message-Step-snap-adjust-unsupported": "Vérifier la prise en charge de Snap",

@@ -97,7 +97,7 @@ class UmlClassDiagramSpec extends FunSuite {
     assertEquals(box(unknown, "turtle").functions.map(member => member.label -> member.implied), Seq("+spin(arg0)" -> true))
     assertEquals(box(unknown, "foo").functions.map(member => member.label -> member.implied), Seq("+bar(arg0)" -> true))
 
-    val diagram = PythonUmlDiagram(program.toPythonState).including(libraries)
+    val diagram = ModuleCodeUmlDiagram(program.toPythonState).including(libraries)
     assertEquals(diagram.editable.classes.map(_.name), Seq("__main__"))
   }
 }

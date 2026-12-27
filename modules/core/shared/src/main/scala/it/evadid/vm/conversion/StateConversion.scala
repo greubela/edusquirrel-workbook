@@ -71,12 +71,12 @@ private[conversion] object StateConversion {
     }
   }
 
-  /** The steps writing a state of `language`: Java's and Python's module, its writer's patterns first
+  /** The steps writing a state of `language`: Java's, Python's and Arduino C's module, its writer's patterns first
     * ([[WritingSteps.module]], as [[ProgrammingStateTextBased.of]] writes), Snap's
     * patterns and document ([[snapcode.SnapWriter.document]]; a Snap state holds it, not its XML), the shared tree itself.
     */
   private def written(language: ProgrammingLanguage): SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] = language match {
-    case AppLanguage.Python | AppLanguage.Java => new SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] {
+    case AppLanguage.Python | AppLanguage.Java | AppLanguage.ArduinoC => new SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] {
       private val module = WritingSteps.module(language)
       override val steps: Vector[PipelineStepInfo] = module.steps
 

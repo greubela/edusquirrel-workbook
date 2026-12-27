@@ -71,6 +71,9 @@ private[conversion] trait TextFrontend extends LanguageFrontend {
   /** The kind a single text is read as. */
   def kind: SourceKind
 
+  /** What the ids of the language's steps start with (`java-syntax`, `arduino-syntax`). */
+  final def stepPrefix: String = PipelineSteps.languagePrefix(language)
+
   /** The module a single text is read as. */
   final def module: ModuleId = ModuleId.forKind(kind)
 

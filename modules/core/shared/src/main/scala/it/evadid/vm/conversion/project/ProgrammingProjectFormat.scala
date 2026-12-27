@@ -31,6 +31,11 @@ object SourceKind {
     * project or an Eva expression.
     */
   def ofText(language: ProgrammingLanguage): Option[SourceKind] = values.find(_.language == language)
+
+  /** Whether the whole-program texts of `language` hold module code ([[SourceKind.holdsModuleCode]] of [[ofText]]):
+    * Python's and Arduino C's, not Java's, whose loose statements are a kind of their own.
+    */
+  def holdsModuleCode(language: ProgrammingLanguage): Boolean = ofText(language).exists(_.holdsModuleCode)
 }
 
 enum ModuleEncoding derives ReadWriter {

@@ -449,8 +449,8 @@ object ProgrammingStateSnapStructured {
   */
 final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversion.project.TextBasedProgramModule],
     availableDependencies: Set[BeDependency]) extends ProgrammingState {
-  require(modules.nonEmpty && modules.forall(module => Set(Java, Python)(module.format.kind.language) &&
-    module.format.encoding == it.evadid.vm.conversion.project.ModuleEncoding.Source), "A text-based state is Java or Python source modules.")
+  require(modules.nonEmpty && modules.forall(module => ProgrammingStateTextBased.languages(module.format.kind.language) &&
+    module.format.encoding == it.evadid.vm.conversion.project.ModuleEncoding.Source), "A text-based state is Java, Python or Arduino C source modules.")
 
   import ProgrammingStateTextBased.SingleModule
 
@@ -690,9 +690,12 @@ object ProgrammingStateTextBased {
         it.evadid.vm.conversion.project.ModuleFormat(kind(language), it.evadid.vm.conversion.project.ModuleEncoding.Source), text), dependencies)
   }
 
+  /** The languages whose source modules a text-based state holds. */
+  val languages: Set[ProgrammingLanguage] = Set(Java, Python, AppLanguage.ArduinoC)
+
   /** The kind a text of `language` is read as. */
   def kind(language: ProgrammingLanguage): SourceKind =
-    SourceKind.ofText(language).filter(_ => language == Java || language == Python)
+    SourceKind.ofText(language).filter(_ => languages(language))
       .getOrElse(throw IllegalArgumentException(s"$language source has no text-based state."))
 
   /** `text` in `language` as its program's only module, with `dependencies`; nothing is read. */

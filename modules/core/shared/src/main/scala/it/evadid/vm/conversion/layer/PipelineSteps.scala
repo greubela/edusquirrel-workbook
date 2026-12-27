@@ -10,6 +10,12 @@ import it.evadid.vm.conversion.layer.{AppliedPattern, SameTypePattern}
   * with them. A pattern's step has the pattern's id.
   */
 private[conversion] object PipelineSteps {
+  /** What the ids of a language's steps and patterns start with: its name's first word, lower case (`java`, `snap`,
+    * `arduino` for Arduino C).
+    */
+  def languagePrefix(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): String =
+    language.name.toLowerCase.split(' ').head
+
   /** A function of `layer` that always succeeds, as a step. */
   def step[I, O](id: String, layer: PipelineLayer, description: Option[MessageText] = None)(function: I => O): SyncPipeline[I, O] =
     Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(id), layer, description.getOrElse(Messages.step(id))))(input => StepResult.Succeeded(function(input)))

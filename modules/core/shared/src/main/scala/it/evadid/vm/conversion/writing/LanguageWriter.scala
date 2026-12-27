@@ -105,11 +105,11 @@ trait LanguageWriter {
 
 object LanguageWriter {
   val all: Vector[LanguageWriter] = Vector(JavaWriter, JavaStatementsWriter,
-    PythonWriter, SnapWriter)
+    PythonWriter, SnapWriter, it.evadid.vm.conversion.arduinocode.ArduinoWriter)
 
   def forKind(kind: SourceKind): Option[LanguageWriter] = all.find(_.kind == kind)
 
-  /** The writer of a whole program in `language`: Java's compilation units, Python's modules, Snap's projects. */
+  /** The writer of a whole program in `language`: Java's compilation units, Python's modules, Snap's projects, Arduino C's sketches. */
   def forLanguage(language: AppLanguage.ProgrammingLanguage): Option[LanguageWriter] =
     all.find(_.kind.language == language)
 }

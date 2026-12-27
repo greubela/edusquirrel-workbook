@@ -824,6 +824,7 @@
   "Message-Step-python-normalize": "Pythons korte tildelinger, sammenligningskæder og f-strenge bliver til deres almindelige former.",
   "Message-Step-python-parse-module": "Læs et Python-modul",
   "Message-Step-python-syntax": "Læs Python",
+  "Message-Step-arduino-uml-classes": "Tegn Arduino C-structs",
   "Message-Step-python-uml-classes": "Tegn Python-klasserne",
   "Message-Step-scope": {"template": "Find de lokale _-variabler i virkefeltet"},
   "Message-Step-snap-adjust-unsupported": "Tjek Snap-understøttelse",
