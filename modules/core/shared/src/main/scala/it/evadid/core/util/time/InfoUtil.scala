@@ -22,7 +22,7 @@ object InfoUtil {
   private val otherDayFormat = DateTimeFormatter.ofPattern("HH:mm (dd.MM)")
   private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
   private val logFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-  private val fullFormat = DateTimeFormatter.ofPattern("dd.MM.yy HH:mm")
+  private val fullFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
 
   def datetimeFormattedForLog(dateTime: Option[Instant]): String = dateTime.map(datetimeFormattedForLog).getOrElse("[no time]")
 
@@ -58,7 +58,7 @@ object InfoUtil {
   /** Logs keep UTC. */
   def datetimeFormattedForLog(dateTime: Instant = Instant.now()): String = localDateTime(dateTime, ZoneOffset.UTC).format(logFormat)
 
-  /** Date and time in full, in the viewer's local time (for example `27.12.26 10:05`): mails, real and simulated (like
+  /** Date and time in full, in the viewer's local time (for example `27.12.2026 10:05`): mails, real and simulated (like
     * the scenario's own mails), lists and tooltips.
     */
   def datetimeFormattedInFull(dateTime: Instant = Instant.now()): String = localDateTime(dateTime).format(fullFormat)
