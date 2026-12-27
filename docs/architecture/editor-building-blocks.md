@@ -16,7 +16,7 @@ side panel, history buttons for every editor); every block takes plain signals a
 (`parse(text) == Some(new)`, so `0.50` stays for `0.5`), else replaced by `show(new)`: an invalid draft is replaced by
 a reset, a history step or another device's change, and the editor's own writes never reformat what is being typed.
 Typed text ([TextDraft](#textdraft)) merges instead: the lines typed since the draft last followed its place and the
-lines changed outside are both kept, and where both changed the same or adjoining lines, typed text wins
+lines changed outside are both kept, and where both changed the same lines or inserted at the same place, typed text wins
 (`SourceDiff.merged`, a three-way merge of the lines). The rule is `DraftText` in core (`following`, and
 `followingText` for text). The QR
 editor keeps its own state (whether a text fits depends on the other options) but follows the answer through
