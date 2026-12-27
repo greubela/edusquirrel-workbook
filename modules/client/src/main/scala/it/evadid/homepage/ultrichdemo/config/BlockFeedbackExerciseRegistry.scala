@@ -46,9 +46,9 @@ object BlockFeedbackExerciseRegistry {
 
   /** The configuration all registered exercises share: static checks, unit tests and the AI summary. */
   private def tested(visibleTests: Seq[BlockFeedbackPythonTest], hiddenTests: Seq[BlockFeedbackPythonTest],
-      timeoutMs: Int = 4000, isScriptExercise: Boolean = false): BlockFeedbackConfig =
+      isScriptExercise: Boolean = false): BlockFeedbackConfig =
     BlockFeedbackConfig(enableUnitTests = true, enableAiSummary = true, visibleTests = visibleTests,
-      hiddenTests = hiddenTests, timeoutMs = timeoutMs, isScriptExercise = isScriptExercise)
+      hiddenTests = hiddenTests, isScriptExercise = isScriptExercise)
 
   // @exercise val=addTwoNumbers id=block:add-two-numbers
   // ──────────────────────────────────────────────────────────────────────
@@ -83,7 +83,6 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "add_negative",
               code = "assert add(-3, 7) == 4",
-              weight = 2.0,
               hint = Some("Also handle negative numbers."),
               hintDE = Some("Achte auch auf negative Zahlen.")
             )
@@ -123,7 +122,6 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "with_negative",
               code = "assert max_in_list([-5, -1, -9]) == -1",
-              weight = 2.0,
               hint = Some("Your function must also work when all values are negative."),
               hintDE = Some("Deine Funktion muss auch funktionieren, wenn alle Werte negativ sind.")
             )
@@ -177,21 +175,18 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "text_ignored",
               code = "assert balanced_brackets(\"a(b[c]{d}e)f\") == True",
-              weight = 2.0,
               hint = Some("Non-bracket characters must be completely ignored."),
               hintDE = Some("Nicht-Klammer-Zeichen müssen vollständig ignoriert werden.")
             ),
             BlockFeedbackPythonTest(
               name = "closing_first",
               code = "assert balanced_brackets(\")(\") == False",
-              weight = 2.0,
               hint = Some("A closing bracket that appears before any matching opener is unbalanced."),
               hintDE = Some("Eine schließende Klammer ohne vorherige passende öffnende Klammer ist nicht ausgeglichen.")
             ),
             BlockFeedbackPythonTest(
               name = "deep_nesting",
               code = "assert balanced_brackets(\"(((())))[]{}\") == True",
-              weight = 2.0,
               hint = Some("Deeply nested and consecutive balanced groups must all be handled correctly."),
               hintDE = Some("Tief verschachtelte und aufeinanderfolgende Klammergruppen müssen alle korrekt behandelt werden.")
             )
@@ -237,14 +232,12 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "unordered_solution",
               code = "assert two_sum_indices([1, 2, 4, 8], 6) == (1, 2)",
-              weight = 2.0,
               hint = Some("The solution pair is not always at the start of the list."),
               hintDE = Some("Das gesuchte Paar steht nicht immer am Anfang der Liste.")
             ),
             BlockFeedbackPythonTest(
               name = "larger",
-              code = "res = two_sum_indices([10, 22, 5, 7, 19, 3], 29)\nassert res in [(0, 4), (1, 3)]",
-              weight = 2.0,
+              code = "assert two_sum_indices([10, 22, 5, 7, 19, 3], 29) in [(0, 4), (1, 3)]",
               hint = Some("Your function must correctly search through a longer list to find the matching pair."),
               hintDE = Some("Deine Funktion muss auch in einer längeren Liste das passende Paar finden.")
             )
@@ -290,14 +283,12 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "ignore_punct",
               code = "assert is_palindrome('A man, a plan, a canal: Panama!') == True",
-              weight = 2.0,
               hint = Some("Ignore non-alphanumeric characters."),
               hintDE = Some("Ignoriere Nicht-Buchstaben/Ziffern.")
             ),
             BlockFeedbackPythonTest(
               name = "digits_mix",
               code = "assert is_palindrome('12-21') == True",
-              weight = 2.0,
               hint = Some("Digits count as alphanumeric; non-alphanumeric characters like hyphens must be stripped."),
               hintDE = Some("Ziffern zählen als alphanumerisch; Nicht-Buchstaben/Ziffern wie Bindestriche müssen entfernt werden.")
             )
@@ -343,14 +334,12 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "negative_inputs",
               code = "assert gcd(-12, 18) == 6",
-              weight = 2.0,
               hint = Some("Handle negative inputs correctly."),
               hintDE = Some("Achte auf negatives Vorzeichen.")
             ),
             BlockFeedbackPythonTest(
               name = "both_zero",
               code = "assert gcd(0, 0) == 0",
-              weight = 2.0,
               hint = Some("gcd(0, 0) should return 0 by convention."),
               hintDE = Some("gcd(0, 0) soll per Konvention 0 zurückgeben.")
             )
@@ -396,14 +385,12 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "spaces_and_punct",
               code = "assert count_vowels('A, E! I? O. U') == 5",
-              weight = 2.0,
               hint = Some("Punctuation and spaces are not vowels and must not be counted."),
               hintDE = Some("Satzzeichen und Leerzeichen sind keine Vokale und dürfen nicht gezählt werden.")
             ),
             BlockFeedbackPythonTest(
               name = "no_vowels",
               code = "assert count_vowels('rhythms') == 0",
-              weight = 2.0,
               hint = Some("A string with no vowels at all should return 0."),
               hintDE = Some("Ein String ohne Vokale muss 0 zurückgeben.")
             )
@@ -449,19 +436,16 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "with_spaces",
               code = "assert rle_encode('  !!') == [(' ', 2), ('!', 2)]",
-              weight = 2.0,
               hint = Some("Spaces and special characters must be encoded just like letters."),
               hintDE = Some("Leerzeichen und Sonderzeichen müssen genauso kodiert werden wie Buchstaben.")
             ),
             BlockFeedbackPythonTest(
               name = "long_run",
               code = "assert rle_encode('zzzzzzzzzz') == [('z', 10)]",
-              weight = 2.0,
               hint = Some("A run of the same character must be counted correctly regardless of its length."),
               hintDE = Some("Eine Folge gleicher Zeichen muss unabhängig von ihrer Länge korrekt gezählt werden.")
             )
-          ),
-          timeoutMs = 5000
+          )
         )
     )
   // @end runLengthEncode
@@ -503,19 +487,16 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "one_empty",
               code = "assert merge_sorted([], [1, 2, 3]) == [1, 2, 3]",
-              weight = 2.0,
               hint = Some("When one list is empty the result should equal the other list."),
               hintDE = Some("Wenn eine Liste leer ist, soll das Ergebnis gleich der anderen Liste sein.")
             ),
             BlockFeedbackPythonTest(
               name = "negatives",
               code = "assert merge_sorted([-5, -1, 0], [-6, -2, 3]) == [-6, -5, -2, -1, 0, 3]",
-              weight = 2.0,
               hint = Some("Your merge must preserve correct order even when negative numbers are involved."),
               hintDE = Some("Dein Merge muss die korrekte Reihenfolge auch bei negativen Zahlen erhalten.")
             )
-          ),
-          timeoutMs = 5000
+          )
         )
     )
   // @end mergeSorted
@@ -557,19 +538,16 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "already_unique",
               code = "assert unique([5, 4, 3]) == [5, 4, 3]",
-              weight = 2.0,
               hint = Some("A list that is already duplicate-free must be returned unchanged."),
               hintDE = Some("Eine Liste ohne Duplikate muss unverändert zurückgegeben werden.")
             ),
             BlockFeedbackPythonTest(
               name = "with_zero",
               code = "assert unique([0, 0, 0, 1, 0]) == [0, 1]",
-              weight = 2.0,
               hint = Some("Zero counts as a value and duplicates of it must be removed too."),
               hintDE = Some("Null ist ein gültiger Wert und Duplikate davon müssen ebenfalls entfernt werden.")
             )
-          ),
-          timeoutMs = 5000
+          )
         )
     )
   // @end uniquePreserveOrder
@@ -611,19 +589,16 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "max",
               code = "assert roman_to_int('MMMCMXCIX') == 3999",
-              weight = 2.0,
               hint = Some("Your function must handle the maximum valid Roman numeral (MMMCMXCIX = 3999) correctly."),
               hintDE = Some("Deine Funktion muss auch die größte gültige römische Zahl (MMMCMXCIX = 3999) korrekt umwandeln.")
             ),
             BlockFeedbackPythonTest(
               name = "many",
               code = "assert roman_to_int('CDXLIV') == 444",
-              weight = 2.0,
               hint = Some("Multiple subtractive pairs in one number (CD, XL, IV) must all be handled."),
               hintDE = Some("Mehrere Subtraktionspaare in einer Zahl (CD, XL, IV) müssen alle korrekt behandelt werden.")
             )
-          ),
-          timeoutMs = 5000
+          )
         )
     )
   // @end romanToInt
@@ -665,19 +640,16 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "max",
               code = "assert int_to_roman(3999) == 'MMMCMXCIX'",
-              weight = 2.0,
               hint = Some("Your function must produce the correct Roman numeral for the maximum value 3999."),
               hintDE = Some("Deine Funktion muss für den Maximalwert 3999 die korrekte römische Zahl erzeugen.")
             ),
             BlockFeedbackPythonTest(
               name = "444",
               code = "assert int_to_roman(444) == 'CDXLIV'",
-              weight = 2.0,
               hint = Some("Numbers with multiple subtractive steps (CD=400, XL=40, IV=4) must all be converted correctly."),
               hintDE = Some("Zahlen mit mehreren Subtraktionsschritten (CD=400, XL=40, IV=4) müssen alle korrekt umgewandelt werden.")
             )
-          ),
-          timeoutMs = 5000
+          )
         )
     )
   // @end intToRoman
@@ -719,14 +691,12 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "only_space",
               code = "assert normalize_whitespace('    ') == ''",
-              weight = 2.0,
               hint = Some("A string containing only whitespace should become an empty string."),
               hintDE = Some("Ein String, der nur aus Whitespace besteht, soll zu einem leeren String werden.")
             ),
             BlockFeedbackPythonTest(
               name = "mixed_unicode_space",
               code = "assert normalize_whitespace('x\\n\\n\\ty') == 'x y'",
-              weight = 2.0,
               hint = Some("Multiple consecutive whitespace characters of any kind (spaces, tabs, newlines) must collapse to a single space."),
               hintDE = Some("Mehrere aufeinanderfolgende Whitespace-Zeichen jeder Art (Leerzeichen, Tabs, Zeilenumbrüche) müssen zu einem einzigen Leerzeichen zusammengefasst werden.")
             )
@@ -772,19 +742,16 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "empty",
               code = "assert rotate([], 3) == []",
-              weight = 2.0,
               hint = Some("Empty list is a special case."),
               hintDE = Some("Leere Liste ist Spezialfall.")
             ),
             BlockFeedbackPythonTest(
               name = "single",
               code = "assert rotate([42], 999) == [42]",
-              weight = 2.0,
               hint = Some("Rotating a single-element list by any amount must return that same list."),
               hintDE = Some("Eine Liste mit einem einzigen Element muss bei jeder Rotation unverändert bleiben.")
             )
-          ),
-          timeoutMs = 5000
+          )
         )
     )
   // @end rotateList
@@ -827,28 +794,24 @@ object BlockFeedbackExerciseRegistry {
           BlockFeedbackPythonTest(
             name = "fizzbuzz",
             code = """assert ergebnisse[14] == "FizzBuzz" """,
-            weight = 2.0,
             hint = Some("Index 14 = number 15 – multiple of both 3 and 5 → \"FizzBuzz\"."),
             hintDE = Some("Index 14 = Zahl 15 – Vielfaches von 3 und 5 → \"FizzBuzz\".")
           ),
           BlockFeedbackPythonTest(
             name = "length",
             code = "assert len(ergebnisse) == 20",
-            weight = 1.0,
             hint = Some("ergebnisse should have exactly 20 entries."),
             hintDE = Some("ergebnisse soll genau 20 Einträge haben.")
           ),
           BlockFeedbackPythonTest(
             name = "number",
             code = "assert ergebnisse[0] == 1",
-            weight = 1.0,
             hint = Some("Numbers not divisible by 3 or 5 go directly into the list."),
             hintDE = Some("Zahlen die weder durch 3 noch 5 teilbar sind, kommen direkt in die Liste.")
           ),
           BlockFeedbackPythonTest(
             name = "full",
             code = """assert ergebnisse == [1, 2, "Fizz", 4, "Buzz", "Fizz", 7, 8, "Fizz", "Buzz", 11, "Fizz", 13, 14, "FizzBuzz", 16, 17, "Fizz", 19, "Buzz"]""",
-            weight = 2.0,
             hint = Some("The complete list is wrong. Check all entries for correct Fizz/Buzz rules."),
             hintDE = Some("Die vollständige Liste stimmt nicht. Prüfe alle Einträge auf die richtigen Fizz/Buzz-Regeln.")
           ),
@@ -866,7 +829,6 @@ object BlockFeedbackExerciseRegistry {
                 |]
                 |assert not _hardcoded
                 |""".stripMargin,
-            weight = 1.0,
             hint = Some("Build the list with a loop over 1\u201320, do not hard-code the list literal."),
             hintDE = Some("Baue die Liste mit einer Schleife \u00fcber 1\u201320 auf, nicht durch direktes Eintippen.")
           )
@@ -908,14 +870,12 @@ object BlockFeedbackExerciseRegistry {
           BlockFeedbackPythonTest(
             name = "is_list",
             code = "assert isinstance(ergebnisse, list)",
-            weight = 1.0,
             hint = Some("ergebnisse must be of type list."),
             hintDE = Some("ergebnisse muss vom Typ list sein.")
           ),
           BlockFeedbackPythonTest(
             name = "length",
             code = "assert len(ergebnisse) == 10",
-            weight = 1.0,
             hint = Some("There are exactly 10 even numbers between 1 and 20."),
             hintDE = Some("Es gibt genau 10 gerade Zahlen zwischen 1 und 20.")
           ),
@@ -933,7 +893,6 @@ object BlockFeedbackExerciseRegistry {
                 |]
                 |assert not _hardcoded
                 |""".stripMargin,
-            weight = 1.0,
             hint = Some("Compute the squares with a loop or list comprehension, do not hard-code the list literal."),
             hintDE = Some("Berechne die Quadrate mit einer Schleife oder List Comprehension, nicht durch direktes Eintippen der Liste.")
           )
@@ -981,14 +940,12 @@ object BlockFeedbackExerciseRegistry {
           BlockFeedbackPythonTest(
             name = "full",
             code = "assert fibonacci == [1, 1, 2, 3, 5, 8, 13, 21, 34, 55]",
-            weight = 2.0,
             hint = Some("Complete sequence: [1, 1, 2, 3, 5, 8, 13, 21, 34, 55]."),
             hintDE = Some("Vollständige Folge: [1, 1, 2, 3, 5, 8, 13, 21, 34, 55].")
           ),
           BlockFeedbackPythonTest(
             name = "length",
             code = "assert len(fibonacci) == 10",
-            weight = 1.0,
             hint = Some("fibonacci should have exactly 10 elements."),
             hintDE = Some("fibonacci soll genau 10 Elemente haben.")
           ),
@@ -1005,7 +962,6 @@ object BlockFeedbackExerciseRegistry {
                 |]
                 |assert not _hardcoded
                 |""".stripMargin,
-            weight = 1.0,
             hint = Some("Compute the Fibonacci numbers with a loop, do not hard-code the list literal."),
             hintDE = Some("Berechne die Fibonacci-Zahlen mit einer Schleife, nicht durch direktes Eintippen der Liste.")
           )
@@ -1059,14 +1015,12 @@ object BlockFeedbackExerciseRegistry {
           BlockFeedbackPythonTest(
             name = "count",
             code = "assert len(primzahlen) == 15",
-            weight = 2.0,
             hint = Some("There are exactly 15 prime numbers \u2264 50."),
             hintDE = Some("Es gibt genau 15 Primzahlen \u2264 50.")
           ),
           BlockFeedbackPythonTest(
             name = "last",
             code = "assert primzahlen[-1] == 47",
-            weight = 1.0,
             hint = Some("The largest prime \u2264 50 is 47."),
             hintDE = Some("Die gr\u00f6\u00dfte Primzahl \u2264 50 ist 47.")
           ),
@@ -1082,7 +1036,6 @@ object BlockFeedbackExerciseRegistry {
                 |assert all(_is_prime(p) for p in primzahlen)
                 |assert all(2 <= p <= 50 for p in primzahlen)
                 |""".stripMargin,
-            weight = 2.0,
             hint = Some("Every element in primzahlen must be a prime between 2 and 50."),
             hintDE = Some("Jedes Element in primzahlen muss eine Primzahl zwischen 2 und 50 sein.")
           ),
@@ -1097,7 +1050,6 @@ object BlockFeedbackExerciseRegistry {
                 |_expected = [n for n in range(2, 51) if _is_prime_c(n)]
                 |assert sorted(primzahlen) == _expected
                 |""".stripMargin,
-            weight = 2.0,
             hint = Some("Some primes are missing or extra elements are present."),
             hintDE = Some("Einige Primzahlen fehlen oder es sind unerw\u00fcnschte Elemente enthalten.")
           ),
@@ -1115,12 +1067,10 @@ object BlockFeedbackExerciseRegistry {
                 |]
                 |assert not _hardcoded
                 |""".stripMargin,
-            weight = 1.0,
             hint = Some("Compute the primes with a loop, do not hard-code the list literal."),
             hintDE = Some("Berechne die Primzahlen mit einer Schleife, nicht durch direktes Eintippen der Liste.")
           )
         ),
-        timeoutMs = 5000,
         isScriptExercise = true
       )
     )
@@ -1166,28 +1116,24 @@ object BlockFeedbackExerciseRegistry {
           BlockFeedbackPythonTest(
             name = "unique_words",
             code = "assert len(wortanzahl) == 6",
-            weight = 1.0,
             hint = Some("There are exactly 6 unique words in the text."),
             hintDE = Some("Es gibt genau 6 eindeutige W\u00f6rter im Text.")
           ),
           BlockFeedbackPythonTest(
             name = "total_count",
             code = "assert sum(wortanzahl.values()) == 9",
-            weight = 2.0,
             hint = Some("The sum of all counts must equal the total number of words (9)."),
             hintDE = Some("Die Summe aller Z\u00e4hlwerte muss der Gesamtanzahl der W\u00f6rter (9) entsprechen.")
           ),
           BlockFeedbackPythonTest(
             name = "all_words_present",
             code = """assert all(w in wortanzahl for w in ["die", "Katze", "sa\u00df", "auf", "der", "Matte"])""",
-            weight = 2.0,
             hint = Some("All words from the text must appear as keys in wortanzahl."),
             hintDE = Some("Alle W\u00f6rter aus dem Text m\u00fcssen als Schl\u00fcssel in wortanzahl vorkommen.")
           ),
           BlockFeedbackPythonTest(
             name = "single_counts",
             code = """assert wortanzahl["auf"] == 1 and wortanzahl["der"] == 1 and wortanzahl["Matte"] == 1""",
-            weight = 1.0,
             hint = Some("\"auf\", \"der\", and \"Matte\" each appear exactly once."),
             hintDE = Some("\"auf\", \"der\" und \"Matte\" kommen jeweils genau einmal vor.")
           ),
@@ -1205,7 +1151,6 @@ object BlockFeedbackExerciseRegistry {
                 |]
                 |assert not _hardcoded
                 |""".stripMargin,
-            weight = 1.0,
             hint = Some("Count the words with a loop, do not hard-code the dictionary literal."),
             hintDE = Some("Z\u00e4hle die W\u00f6rter mit einer Schleife, nicht durch direktes Eintippen des Dictionarys.")
           )
@@ -1268,7 +1213,6 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "mixed_depth",
               code = "assert flatten([[1, 2], 3, [4, [5, 6]], 7]) == [1, 2, 3, 4, 5, 6, 7]",
-              weight = 2.0,
               hint = Some("Elements at different nesting depths must all appear in left-to-right order."),
               hintDE = Some("Elemente auf unterschiedlichen Verschachtelungsebenen müssen alle in Links-nach-rechts-Reihenfolge erscheinen.")
             ),
@@ -1281,7 +1225,6 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "single_element",
               code = "assert flatten([[[[42]]]]) == [42]",
-              weight = 1.5,
               hint = Some("A single number wrapped in multiple layers should still be unwrapped completely."),
               hintDE = Some("Eine einzelne Zahl in mehreren Schichten soll vollständig entschachtelt werden.")
             ),
@@ -1343,7 +1286,6 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "mixed_case_preserved",
               code = "assert caesar('AbCdEf', 13) == 'NoPqRs'",
-              weight = 2.0,
               hint = Some("The case of each letter must be preserved after shifting."),
               hintDE = Some("Die Groß-/Kleinschreibung jedes Buchstabens muss nach der Verschiebung erhalten bleiben.")
             ),
@@ -1374,7 +1316,6 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "negative_shift_decode",
               code = "assert caesar('Khoor', -3) == 'Hello'",
-              weight = 2.0,
               hint = Some("A negative shift decodes a previously encoded message."),
               hintDE = Some("Eine negative Verschiebung dekodiert eine zuvor kodierte Nachricht.")
             ),
@@ -1387,7 +1328,6 @@ object BlockFeedbackExerciseRegistry {
             BlockFeedbackPythonTest(
               name = "roundtrip",
               code = "assert caesar(caesar('Secret message 42!', 17), -17) == 'Secret message 42!'",
-              weight = 2.0,
               hint = Some("Encoding and then decoding with the opposite shift must restore the original text."),
               hintDE = Some("Kodieren und anschließendes Dekodieren mit der entgegengesetzten Verschiebung muss den Originaltext wiederherstellen.")
             )

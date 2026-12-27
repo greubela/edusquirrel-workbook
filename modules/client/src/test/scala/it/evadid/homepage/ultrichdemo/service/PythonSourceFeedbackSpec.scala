@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.homepage.ultrichdemo.ai.LlmClient
 import it.evadid.homepage.ultrichdemo.config.BlockFeedbackConfig
 import it.evadid.homepage.ultrichdemo.model.BlockFeedbackRequest
+import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.code.others.BeStartProgram
 import munit.FunSuite
 
@@ -38,7 +39,7 @@ final class PythonSourceFeedbackSpec extends FunSuite:
         submissionNr = 1,
         config = config
       )
-      BlockFeedbackService.generateFeedback(request, noLlm).map { feedback =>
+      BlockFeedbackService.generateFeedback(request, noLlm, ExecutionClient(Nil)).map { feedback =>
         assertEquals(feedback.debug.get.ruleHintsCount, 0)
         assert(!feedback.displayHints.mkString("\n").contains("quick checks"))
         assertEquals(feedback.rawPython, source)
@@ -53,7 +54,7 @@ final class PythonSourceFeedbackSpec extends FunSuite:
       submissionNr = 1,
       config = config
     )
-    BlockFeedbackService.generateFeedback(request, noLlm).map { feedback =>
+    BlockFeedbackService.generateFeedback(request, noLlm, ExecutionClient(Nil)).map { feedback =>
       assert(feedback.debug.get.ruleHintsCount > 0)
     }
   }

@@ -17,7 +17,6 @@ import it.evadid.homepage.ultrichdemo.config.BlockFeedbackExerciseRegistry
 import it.evadid.homepage.ultrichdemo.diagnosis.PythonCodeMirrorDiagnostics
 import it.evadid.homepage.ultrichdemo.ml.MlRouter
 import it.evadid.homepage.ultrichdemo.model.{FeedbackTestDisplay, BlockFeedbackResult}
-import it.evadid.homepage.ultrichdemo.runtime.PythonRuntimeService
 import it.evadid.homepage.ultrichdemo.service.BlockFeedbackService
 import it.evadid.homepage.ultrichdemo.model.FeedbackStatus
 import it.evadid.vm.code.others.BeStartProgram
@@ -304,10 +303,6 @@ object FeedbackDemoElement:
       if result.isEmpty then Seq(span(text)) else result
 
   def element(fullInfo: FullInfo): HtmlElement =
-    // Start loading Pyodide in the background immediately so it is ready
-    // by the time the user submits their first code (execution timeout is ~4s).
-    PythonRuntimeService.warmup()
-
     val exercises = BlockFeedbackExerciseRegistry.listExercises
     val defaultExerciseId = exercises.headOption.map(_.id).getOrElse("")
 
@@ -561,7 +556,7 @@ object FeedbackDemoElement:
           .copy(pythonSourceOverride = Some(pythonCodeVar.now()))
 
       BlockFeedbackService
-        .generateFeedback(req, demoLlmClient(fullInfo))
+        .generateFeedback(req, demoLlmClient(fullInfo), fullInfo.workers.execution)
         .onComplete { result =>
           submissions.finish(submission).foreach { isCurrent =>
             isRunningVar.set(false)

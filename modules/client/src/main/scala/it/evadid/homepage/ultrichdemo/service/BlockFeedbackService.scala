@@ -6,10 +6,10 @@ import it.evadid.homepage.ultrichdemo.ai.{LlmClient, PromptTemplates, QualityGat
 import it.evadid.homepage.ultrichdemo.config.{BlockFeedbackConfig, BlockFeedbackConfigProvider, BlockFeedbackExerciseRegistry}
 import it.evadid.homepage.ultrichdemo.diagnosis.{DiagnosisAdapters, DiagnosisEngine}
 import it.evadid.homepage.ultrichdemo.ml.{BlockFeedbackSignals, DecisionLayer, FeatureExtractor, MlRouter, MlTrainingLogger, RouterMode}
-import it.evadid.homepage.ultrichdemo.model.{BlockFeedbackMeta, BlockFeedbackRequest, BlockFeedbackResult, FeedbackDebug, PythonRuntimeOutcome}
+import it.evadid.homepage.ultrichdemo.model.{BlockFeedbackMeta, BlockFeedbackRequest, BlockFeedbackResult, FeedbackDebug, PythonRunStatus, PythonRuntimeOutcome}
 import it.evadid.vm.analysis.PythonSourceFacts
 import it.evadid.homepage.ultrichdemo.rules.{PythonStaticRules, VmStaticRules}
-import it.evadid.homepage.ultrichdemo.runtime.PythonRunStatus
+import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.code.abstractions.BeExpression
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -96,7 +96,8 @@ object BlockFeedbackService:
 
   def generateFeedback(
       request: BlockFeedbackRequest,
-      llmClient: LlmClient
+      llmClient: LlmClient,
+      executor: ExecutionClient
   )(using ExecutionContext): Future[BlockFeedbackResult] =
     val effectiveConfig =
       BlockFeedbackConfigProvider.resolveConfig(request.meta.exerciseId, request.config)
@@ -121,7 +122,7 @@ object BlockFeedbackService:
       if rawPython.trim.isEmpty then
         Future.successful(PythonRuntimeOutcome.empty)
       else if effectiveRequest.config.enableUnitTests then
-        BlockFeedbackTestRunner.execute(effectiveRequest, testPlan)
+        BlockFeedbackTestRunner.execute(effectiveRequest, testPlan, executor)
       else
         Future.successful(PythonRuntimeOutcome.empty)
 

@@ -5,9 +5,8 @@ import it.evadid.vm.state.ProgramFixtures.pythonProgram
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.homepage.ultrichdemo.config.BlockFeedbackConfig
-import it.evadid.homepage.ultrichdemo.model.{BlockFeedbackRequest, PythonRuntimeOutcome, PythonTestResult}
+import it.evadid.homepage.ultrichdemo.model.{BlockFeedbackRequest, PythonRunStatus, PythonRuntimeOutcome, PythonTestResult}
 import it.evadid.homepage.ultrichdemo.rules.{RuleResult, RuleSeverity}
-import it.evadid.homepage.ultrichdemo.runtime.PythonRunStatus
 import it.evadid.homepage.ultrichdemo.service.{BlockFeedbackFeedbackBuilder, BlockFeedbackTestPlan}
 import it.evadid.homepage.ultrichdemo.model.FeedbackStatus
 import munit.FunSuite
@@ -35,7 +34,7 @@ final class FeedbackPresentationSpec extends FunSuite:
       humanLanguage = language
     )
 
-  private val plan = BlockFeedbackTestPlan(Nil, Nil, Nil, Nil, 5000, Nil)
+  private val plan = BlockFeedbackTestPlan(Nil, Nil, Nil)
   private val passedTest = PythonTestResult("maximum", true, "3", "3", None)
   private val success = PythonRuntimeOutcome(Seq(passedTest), Some(PythonRunStatus.Success), Some(1.0), None, None, None)
   private val vmWarnings = Seq(

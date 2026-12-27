@@ -1,18 +1,15 @@
 package it.evadid.homepage.ultrichdemo.service
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.homepage.ultrichdemo.model.{BlockFeedbackPythonFixture, BlockFeedbackPythonTest, BlockFeedbackRequest}
+import it.evadid.homepage.ultrichdemo.model.{BlockFeedbackPythonTest, BlockFeedbackRequest}
 
 /**
-  * Encapsulates the collection of tests, fixtures, packages and hints that
+  * Encapsulates the collection of tests and hints that
   * should run for a specific submission.
   */
 final case class BlockFeedbackTestPlan(
     visibleTests: Seq[BlockFeedbackPythonTest],
     hiddenTests: Seq[BlockFeedbackPythonTest],
-    fixtures: Seq[BlockFeedbackPythonFixture],
-    packages: Seq[String],
-    timeoutMs: Int,
     derivedHints: Seq[String]
 )
 
@@ -30,9 +27,6 @@ object BlockFeedbackTestFactory:
     BlockFeedbackTestPlan(
       visibleTests = config.visibleTests,
       hiddenTests = config.hiddenTests,
-      fixtures = config.fixtures,
-      packages = config.packages,
-      timeoutMs = config.timeoutMs,
       derivedHints = hints
     )
 

@@ -2,114 +2,84 @@ package it.evadid.homepage.ultrichdemo.service
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.homepage.ultrichdemo.model.{BlockFeedbackPythonFixture, BlockFeedbackPythonTest, BlockFeedbackRequest, PythonRuntimeOutcome, PythonTestResult}
-import it.evadid.homepage.ultrichdemo.runtime
-import it.evadid.homepage.ultrichdemo.runtime.{PythonFeedbackRuntime, PythonFixture, PythonRunScore, PythonRunRequest, PythonRunResult, PythonRunStatus, PythonTestStatus, PythonUnitTest, PythonTestResult as RuntimeTestResult}
+import it.evadid.distribution.clients.ExecutionClient
+import it.evadid.homepage.ultrichdemo.model.{BlockFeedbackPythonTest, BlockFeedbackRequest, PythonRunStatus, PythonRuntimeOutcome, PythonTestResult}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramLogKind, ProgramRunRecord}
+import it.evadid.vm.execution.unittest.{BeTestResult, ProgramTest, ProgrammingTestRunner, TestFailure}
+import it.evadid.vm.state.ProgrammingStateTextBased
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
 
-/**
-  * Executes the Python unit tests that belong to a derived test plan.
+/** Runs the Python unit tests of a derived test plan, each as a core [[ProgramTest]] on the page's execution worker;
+  * hidden tests run only where the configuration allows them.
   */
 object BlockFeedbackTestRunner:
 
-  def execute(
-      request: BlockFeedbackRequest,
-      plan: BlockFeedbackTestPlan
-  )(using ExecutionContext): Future[PythonRuntimeOutcome] =
-    executeWithRuntime(
-      request,
-      plan,
-      (req, isolatePerTest) => PythonFeedbackRuntime.run(req, isolatePerTest = isolatePerTest)
-    )
+  /** One test's run ([[ProgramTest.run]]). */
+  private[ultrichdemo] type Runner = BlockFeedbackPythonTest => Future[ProgrammingTestRunner.Result]
 
-  /**
-    * Test hook: same behavior as [[execute]], but with an injected runtime function.
-    * This makes it possible to assert whether hidden tests are skipped and whether
-    * the isolatePerTest flag is forwarded.
-    */
-  private[ultrichdemo] def executeWithRuntime(
-      request: BlockFeedbackRequest,
-      plan: BlockFeedbackTestPlan,
-      runPython: (PythonRunRequest, Boolean) => Future[PythonRunResult]
-  )(using ExecutionContext): Future[PythonRuntimeOutcome] =
-    val rawPython = request.pythonSource
-    val runtimeFixtures = plan.fixtures.map(toRuntimeFixture)
+  def execute(request: BlockFeedbackRequest, plan: BlockFeedbackTestPlan, executor: ExecutionClient)
+      (using ExecutionContext): Future[PythonRuntimeOutcome] =
+    val state = ProgrammingStateTextBased.readModule(request.pythonSource, AppLanguage.Python).state
+    executeWith(request, plan, test => ProgramTest(test.code).run(state, executor))
 
-    def mkRequest(
-        visible: Seq[BlockFeedbackPythonTest],
-        hidden: Seq[BlockFeedbackPythonTest]
-    ): PythonRunRequest =
-      PythonRunRequest(
-        code = rawPython,
-        visibleTests = visible.map(t => toRuntimeTest(t, request.humanLanguage)),
-        hiddenTests = hidden.map(t => toRuntimeTest(t, request.humanLanguage)),
-        fixtures = runtimeFixtures,
-        packages = plan.packages,
-        timeoutMs = plan.timeoutMs
-      )
-
-    def allPassed(expected: Seq[BlockFeedbackPythonTest], results: Seq[RuntimeTestResult], hidden: Boolean): Boolean =
-      expected.forall { t =>
-        results
-          .find(r => r.name == t.name && r.isHidden == hidden)
-          .exists(_.status == PythonTestStatus.Passed)
+  /** Test hook: [[execute]] with `run` in place of the core run. */
+  private[ultrichdemo] def executeWith(request: BlockFeedbackRequest, plan: BlockFeedbackTestPlan, run: Runner)
+      (using ExecutionContext): Future[PythonRuntimeOutcome] =
+    def runAll(tests: Seq[BlockFeedbackPythonTest]): Future[Seq[(BlockFeedbackPythonTest, ProgrammingTestRunner.Result)]] =
+      tests.foldLeft(Future.successful(Seq.empty[(BlockFeedbackPythonTest, ProgrammingTestRunner.Result)])) { (done, test) =>
+        done.flatMap(results => run(test).map(result => results :+ (test -> result)))
       }
 
-    def combineScore(
-        visibleResults: Seq[RuntimeTestResult],
-        hiddenResults: Seq[RuntimeTestResult],
-        hiddenExecuted: Boolean
-    ): Double =
-      val weights: Map[(String, Boolean), Double] =
-        (plan.visibleTests.map(t => (t.name, false) -> t.weight) ++
-          (if hiddenExecuted then plan.hiddenTests.map(t => (t.name, true) -> t.weight) else Nil)).toMap
+    runAll(plan.visibleTests).flatMap { visible =>
+      val visiblePassed = visible.forall(_._2.result == BeTestResult.Passed)
+      val runHidden = request.config.runHiddenTests && plan.hiddenTests.nonEmpty &&
+        (!request.config.runHiddenOnlyIfVisiblePass || visiblePassed)
+      (if runHidden then runAll(plan.hiddenTests) else Future.successful(Nil)).map(hidden => outcome(visible ++ hidden, request.humanLanguage))
+    }.recover { case NonFatal(error) => runtimeFailureOutcome(error) }
 
-      val allResults =
-        visibleResults ++ (if hiddenExecuted then hiddenResults else Nil)
-
-      val passedKeys = allResults.collect { case r if r.status == PythonTestStatus.Passed => (r.name, r.isHidden) }.toSet
-      val earned = weights.collect { case (k, w) if passedKeys.contains(k) => w }.sum
-      PythonRunScore.of(earned, weights.values.sum)
-
-    val isolatePerTest = request.config.isolatePerTest
-    val visibleReq = mkRequest(visible = plan.visibleTests, hidden = Nil)
-    val hiddenReq = mkRequest(visible = Nil, hidden = plan.hiddenTests)
-
-    val visibleRunF = runPython(visibleReq, isolatePerTest)
-
-    visibleRunF.flatMap { visibleRun =>
-      val visibleAllPassed = allPassed(plan.visibleTests, visibleRun.tests, hidden = false)
-      val shouldRunHidden =
-        request.config.runHiddenTests &&
-          (!request.config.runHiddenOnlyIfVisiblePass || visibleAllPassed)
-
-      val runHidden = shouldRunHidden && plan.hiddenTests.nonEmpty
-      val hiddenRunF: Future[Option[PythonRunResult]] =
-        if runHidden then runPython(hiddenReq, isolatePerTest).map(Some(_))
-        else Future.successful(None)
-
-      hiddenRunF.map { hiddenRun =>
-        val runs = visibleRun +: hiddenRun.toSeq
-        val tests = runs.flatMap(_.tests)
-        val status =
-          if runs.exists(_.status == PythonRunStatus.RuntimeError) then PythonRunStatus.RuntimeError
-          else if tests.exists(_.status != PythonTestStatus.Passed) then PythonRunStatus.Failed
-          else PythonRunStatus.Success
-
-        PythonRuntimeOutcome(
-          tests = tests.map(mapRuntimeTestResult),
-          runStatus = Some(status),
-          normalizedScore = Some(combineScore(visibleRun.tests, hiddenRun.toSeq.flatMap(_.tests), hiddenExecuted = hiddenRun.nonEmpty)),
-          runtimeError = runs.flatMap(_.error).headOption,
-          stdout = Some(runs.map(_.stdout).filter(_.nonEmpty).mkString("\n")).filter(_.nonEmpty),
-          stderr = Some(runs.map(_.stderr).filter(_.nonEmpty).mkString("\n")).filter(_.nonEmpty)
-        )
-      }
-    }.recover { case NonFatal(error) =>
-      runtimeFailureOutcome(error)
+  private def outcome(results: Seq[(BlockFeedbackPythonTest, ProgrammingTestRunner.Result)], language: HumanLanguage): PythonRuntimeOutcome =
+    val programErrors = results.flatMap(_._2.result match
+      case BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Failed(_))) => Some(())
+      case _ => None)
+    val runs = results.flatMap(_._2.run).collect { case run: ProgramRunRecord.Console => run }
+    def written(kind: ProgramLogKind) =
+      Some(runs.flatMap(_.log.entries.filter(_.kind == kind).map(_.message)).mkString).filter(_.nonEmpty)
+    val tests = results.map((test, result) => testResult(test, result, language))
+    val firstError = results.iterator.map(_._2).collectFirst {
+      case found @ ProgrammingTestRunner.Result(BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Failed(message))), _, _, _, _, _, _) =>
+        programError(found).getOrElse(message)
     }
+    PythonRuntimeOutcome(
+      tests = tests,
+      runStatus = Some(
+        if programErrors.nonEmpty then PythonRunStatus.RuntimeError
+        else if tests.exists(!_.passed) then PythonRunStatus.Failed
+        else PythonRunStatus.Success),
+      normalizedScore = Some(if tests.isEmpty then 1.0 else tests.count(_.passed).toDouble / tests.size),
+      runtimeError = firstError,
+      stdout = written(ProgramLogKind.Output),
+      stderr = written(ProgramLogKind.Error))
+
+  /** The program's error as the test's run recorded it, with the frames of the learner's code. */
+  private def programError(result: ProgrammingTestRunner.Result): Option[String] =
+    result.run.collect { case ProgramRunRecord.Console(_, ExecutionOutcome.Failed(message), _, _) => message }
+
+  private def testResult(test: BlockFeedbackPythonTest, result: ProgrammingTestRunner.Result, language: HumanLanguage): PythonTestResult =
+    val actual = result.result match
+      case BeTestResult.Passed => "OK"
+      case BeTestResult.Failed(TestFailure.Assertion) => "Assertion failed"
+      case BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Failed(message))) => s"Runtime error: ${programError(result).getOrElse(message)}"
+      case BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.LimitExceeded)) => "Runtime error: execution limit exceeded"
+      case BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(reason))) => s"Runtime error: $reason"
+      case BeTestResult.Failed(TestFailure.Program(other)) => s"Runtime error: $other"
+    PythonTestResult(
+      name = test.name,
+      passed = result.result == BeTestResult.Passed,
+      expected = "Test should pass",
+      actual = actual,
+      message = Some(hint(test, language)))
 
   private def runtimeFailureOutcome(error: Throwable): PythonRuntimeOutcome =
     val fallbackMessage = Option(error.getMessage).getOrElse("Python runtime failure")
@@ -130,54 +100,10 @@ object BlockFeedbackTestRunner:
       stderr = None
     )
 
-  private def mapRuntimeTestResult(entry: RuntimeTestResult): PythonTestResult =
-    val passed = entry.status == PythonTestStatus.Passed
-
-    def parseExpectedActual(msg: String): Option[(String, String)] = {
-      val Pattern = "(?s)expected=\\s*(.+?)\\s+actual=\\s*(.+)".r
-      msg match
-        case Pattern(exp, act) => Some(exp.trim -> act.trim)
-        case _ => None
-    }
-
-    val parsed = entry.message.flatMap(parseExpectedActual)
-    val expected = parsed.map(_._1).getOrElse("Test should pass")
-    val actual = parsed.map(_._2).getOrElse(
-      entry.status match
-        case PythonTestStatus.Passed => "OK"
-        case PythonTestStatus.Failed => entry.message.getOrElse("Assertion failed")
-        case PythonTestStatus.Errored => entry.message.getOrElse("Runtime error")
-    )
-
-    val message =
-      if parsed.isDefined then entry.hint
-      else entry.hint.orElse(entry.message)
-
-    PythonTestResult(
-      name = entry.name,
-      passed = passed,
-      expected = expected,
-      actual = actual,
-      message = message
-    )
-
-  private def toRuntimeTest(
-      test: BlockFeedbackPythonTest,
-      humanLanguage: HumanLanguage
-  ): PythonUnitTest =
-    runtime.PythonUnitTest(
-      name = test.name,
-      code = test.code,
-      weight = test.weight,
-      hint = Some(buildHint(test, humanLanguage))
-    )
-
-  private def buildHint(
-      test: BlockFeedbackPythonTest,
-      humanLanguage: HumanLanguage
-  ): String =
+  /** What the test checks, from its assert line, with the test's own hint in `language` where it has one. */
+  private def hint(test: BlockFeedbackPythonTest, language: HumanLanguage): String =
     val code = Option(test.code).getOrElse("").trim
-    val isGerman = humanLanguage == AppLanguage.German
+    val isGerman = language == AppLanguage.German
 
     val hintOpt = (if isGerman then test.hintDE.orElse(test.hint) else test.hint)
       .map(_.trim).filter(_.nonEmpty)
@@ -207,12 +133,3 @@ object BlockFeedbackTestRunner:
         else if isGerman then s"$base Hinweis: $h"
         else s"$base Hint: $h"
       case _ => base
-
-  private def toRuntimeFixture(
-      fixture: BlockFeedbackPythonFixture
-  ): PythonFixture =
-    runtime.PythonFixture(
-      path = fixture.path,
-      content = fixture.content,
-      isBinary = fixture.isBinary
-    )

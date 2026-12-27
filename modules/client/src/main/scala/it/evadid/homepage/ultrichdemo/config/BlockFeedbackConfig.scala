@@ -1,7 +1,7 @@
 package it.evadid.homepage.ultrichdemo.config
 
 import it.evadid.homepage.ultrichdemo.ml.RouterMode
-import it.evadid.homepage.ultrichdemo.model.{BlockFeedbackPythonFixture, BlockFeedbackPythonTest}
+import it.evadid.homepage.ultrichdemo.model.BlockFeedbackPythonTest
 
 /**
   * Configuration of the feedback pipeline for a specific exercise/submission.
@@ -14,13 +14,6 @@ final case class BlockFeedbackConfig(
     enableAiSummary: Boolean = false,
     visibleTests: Seq[BlockFeedbackPythonTest] = Nil,
     hiddenTests: Seq[BlockFeedbackPythonTest] = Nil,
-    fixtures: Seq[BlockFeedbackPythonFixture] = Nil,
-    packages: Seq[String] = Nil,
-    timeoutMs: Int = 5000,
-
-    /** If true, executes tests in separate runs to avoid shared state. */
-    isolatePerTest: Boolean = false,
-
     /** If false, hidden tests are never executed. */
     runHiddenTests: Boolean = true,
 

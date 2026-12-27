@@ -1,7 +1,5 @@
 package it.evadid.homepage.ultrichdemo.model
 
-import it.evadid.homepage.ultrichdemo.runtime.PythonRunStatus
-
 /**
   * Intermediate structure that groups the information returned from the Python runtime.
   */
@@ -16,3 +14,8 @@ final case class PythonRuntimeOutcome(
 
 object PythonRuntimeOutcome:
   val empty: PythonRuntimeOutcome = PythonRuntimeOutcome(Seq.empty, None, None, None, None, None)
+
+/** How the tests of a submission ended as a whole. */
+enum PythonRunStatus {
+  case Success, Failed, RuntimeError
+}
