@@ -159,9 +159,9 @@ path; the kinds differ only in their source and value ([Gradings](#gradings), [H
 An annotation describes an answer rather than judging it (e.g. a program run's console log).
 
 - An [`AnnotationFormat`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/AnnotationFormat.scala)`[S, A]`
-  is a sealed singleton with a stable name (`ProgramRun`, `ProgramTrace`, `ProgramTestRun`), the codec of its value `A` and how parts build it
+  is a sealed singleton with a stable name (`ProgramRun`, `ProgramTestRun`, …), the codec of its value `A` and how parts build it
   (`empty`, `append`). It is typed by the annotated state; each interaction format lists the annotation formats its
-  histories may hold (`annotationFormats`, e.g. both program runs, the static `ProgramRun` (also the runs graders judge) and `ProgramTrace` in Pyodide (also the runs line by line), and unit-test runs, `ProgramTestRun`, for the program formats), others are rejected.
+  histories may hold (`annotationFormats`, e.g. program runs, `ProgramRun`, by any engine, and unit-test runs, `ProgramTestRun`, for the program formats), others are rejected. A format the history does not record (`persisted = false`: program runs, which are derived and cheap to repeat) stays in the session's `FeedbackControl`, where equal requests share it; after a reload it is generated anew.
 - An interaction has at most one
   [`WorkbookInteractionAnnotator`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/Annotation.scala)
   per format (`annotators`): its own `annotationElements` and those its graders read (`WorkbookInteractionGrader.annotators`). Like a grader it has a `FeedbackRunningBehavior`: the controller annotates a
@@ -170,8 +170,9 @@ An annotation describes an answer rather than judging it (e.g. a program run's c
 - Annotations use the [common feedback model](#feedback-on-an-answer) with the source `Annotation(format)`; an
   annotator starts a `FeedbackRun` and sends parts as they arrive. `FeedbackControl.getOrCalculateAnnotation(format,
   force, request)` requests one; `getCurrentStateOfAnnotation` and `InteractionSignals.annotationSignal` give its
-  `FeedbackState`: the parts while it runs in this session, otherwise the history; `stopAnnotation` stops a run. The
-  server stores these events in `annotation_event` with their `annotation_format`.
+  `FeedbackState`: the parts while it runs in this session, otherwise the history (the session for a format the history
+  does not record); `stopAnnotation` stops a run. The server stores recorded annotation events in `annotation_event`
+  with their `annotation_format`.
 - An `AnnotationRequest` is `OfAnswer` (default, automatic runs), `Run(run: ProgramRunRequest)`, `RunTest(test)` or `SimulateFlow(strategy)`. Requests are not saved;
   `AnnotationFormat.answers` decides whether a record answers one (a program run records its resolved request, whose entry is `Startup(None)`
   only for programs without a main method: Python module code, Snap, blocks; a `ProgramTestRun` the key of its test), and

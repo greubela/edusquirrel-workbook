@@ -37,7 +37,6 @@ import it.evadid.core.util.error.FailureCause
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.control.InteractionSignals.*
-import it.evadid.workbook.history.events.FeedbackRequestedEvent
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.{ProgramRunAnnotator, ProgramTraceAnnotator}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
@@ -110,9 +109,13 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
     def history = interactions.currentHistory(interaction)
 
-    /** The recorded console run of `state` by `engine`. */
-    def recorded(state: ProgrammingState, engine: ProgramEngine = ProgramEngine.Pyodide) =
-      history.recordedAnnotation(ProgramRunFormat, state, Some(ProgramTraceSource.engineOf(engine)(AnnotationRequest.OfAnswer)))
+    /** How the console run of `state` by `engine` that `request` asks for ended, as the session keeps it. */
+    def recorded(state: ProgrammingState, engine: ProgramEngine = ProgramEngine.Pyodide,
+        request: AnnotationRequest = AnnotationRequest.OfAnswer): Option[FeedbackOutcome[ProgramRunRecord]] =
+      interactions.feedback(interaction).getCurrentStateOfAnnotation(ProgramRunFormat, state, ProgramTraceSource.engineOf(engine)(request)) match {
+        case FeedbackState.Ended(outcome, _) => Some(outcome)
+        case _ => None
+      }
 
     /** The panel running the answer, as Eva derives its run state ([[ProgramRunState.of]]) from what committing the
       * drafts would write (here the answer), the drafts it leaves and what running changes (`running`).
@@ -155,7 +158,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }", Java, KnownDependencies.libraries),
     ProgrammingState.fromRaw("print(\"hello\")\nprint()\nforward(10)\n", Python, KnownDependencies.libraries)
   ).foreach { program =>
-    test(s"${program.associatedLanguage} runs as a recorded trace annotation with exact console newlines; Run on the unchanged program says it shows that run again") {
+    test(s"${program.associatedLanguage} runs as a trace annotation with exact console newlines; Run on the unchanged program says it shows that run again") {
       val fixture = Fixture(program)
       val panel = fixture.panel()
       val close = mount(panel)
@@ -168,9 +171,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
           case python: ProgrammingStateTextBased if python.associatedLanguage == Python => assertEquals(fixture.requests.now().head.code, python.toString, "Python runs as written");
           case _ => ()
         }
-        val events = fixture.history.sourcedEvents
-        assertEquals(events.count(_.isInstanceOf[FeedbackRequestedEvent[?]]), 1)
-        assertEquals(fixture.recorded(program).map(_.outcome.completed), Some(true))
+        assert(fixture.history.sourcedEvents.isEmpty, "runs stay in the session")
+        assertEquals(fixture.recorded(program).map(_.completed), Some(true))
         assertEquals(state(panel.ref), "finished")
         eventually(fixture.runWorkers.created.forall(_.terminated), "the run's worker is released")
       }.flatMap { _ =>
@@ -178,8 +180,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         eventually(state(panel.ref) == "unchanged: finished", panel.ref.textContent)
       }.map { _ =>
         assertEquals(log(panel.ref), "hello\n\n")
-        assertEquals((fixture.requests.now().size, fixture.history.sourcedEvents.count(_.isInstanceOf[FeedbackRequestedEvent[?]])), (1, 1),
-          "the unchanged program's recorded run answers")
+        assertEquals(fixture.requests.now().size, 1, "the unchanged program's kept run answers")
       }.andThen(_ => close())
     }
   }
@@ -195,7 +196,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       eventually(log(panel.ref) == "hello\nTurtle -> forward(10)\n", panel.ref.textContent)
     }.flatMap { _ =>
       assert(fixture.requests.now().isEmpty, "a static run does not run Pyodide")
-      assertEquals(fixture.recorded(program, ProgramEngine.Static).map(_.outcome.completed), Some(true))
+      assertEquals(fixture.recorded(program, ProgramEngine.Static).map(_.completed), Some(true))
       assertEquals(fixture.recorded(program), None)
       fixture.runner.set(ProgramEngine.Pyodide)
       run(panel.ref).click()
@@ -210,7 +211,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       fixture.runner.set(ProgramEngine.Static)
       eventually(log(panel.ref) == "hello\nTurtle -> forward(10)\n", "the static run's trace is shown again: " + panel.ref.textContent)
     }.map { _ =>
-      assertEquals(fixture.recorded(program, ProgramEngine.Static).map(_.outcome.completed), Some(true),
+      assertEquals(fixture.recorded(program, ProgramEngine.Static).map(_.completed), Some(true),
         "both kinds keep their traces of the answer")
     }.andThen(_ => close())
   }
@@ -235,7 +236,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       assertEquals(log(panel.ref), "tick\nTurtle -> forward(5)\n", "Stop keeps what the run logged")
       assert(fixture.runWorkers.created.head.terminated, "the endless loop's worker is terminated")
       assert(!run(panel.ref).hasAttribute("hidden") && !run(panel.ref).disabled, "the program can run again")
-      assertEquals(fixture.recorded(fixture.interactions.currentValue(fixture.interaction)).map(_.outcome.isInstanceOf[FeedbackOutcome.Stopped[?]]),
+      assertEquals(fixture.recorded(fixture.interactions.currentValue(fixture.interaction)).map(_.isInstanceOf[FeedbackOutcome.Stopped[?]]),
         Some(true))
     }.andThen(_ => close())
   }
@@ -301,7 +302,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       eventually(log(panel.ref) == "2\n", "the next answer runs too: " + panel.ref.textContent)
     }.flatMap { _ =>
       earlier.success(RunPythonResult(completed, Seq(entry(ProgramLogKind.Output, "old\n"), entry(ProgramLogKind.Output, "end\n"))))
-      eventually(fixture.recorded(looping).exists(_.outcome.completed),
+      eventually(fixture.recorded(looping).exists(_.completed),
         "the earlier run is recorded for its answer")
     }.flatMap { _ =>
       assertEquals(log(panel.ref), "2\n", "the console shows the current answer's trace")
@@ -334,7 +335,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     eventually(log(panel.ref).endsWith("second\n"), panel.ref.textContent).map { _ =>
       assert(!log(panel.ref).contains("first\n"), log(panel.ref))
       assertEquals(fixture.requests.now().size, 1)
-      assertEquals(fixture.history.recordedAnnotation(ProgramRunFormat, program).flatMap(_.outcome.arrived).map(_.main), Some(Some(second)))
+      assertEquals(fixture.recorded(program, request = AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(second)))))
+        .flatMap(_.arrived).map(_.main), Some(Some(second)))
       val main = panel.ref.querySelector(".programming-execution__main")
       assertEquals(main.textContent, "executed: Second.main()")
       // Its class and method are links selecting them in the editor.

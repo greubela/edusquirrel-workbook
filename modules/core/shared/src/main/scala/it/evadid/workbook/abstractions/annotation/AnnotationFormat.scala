@@ -44,6 +44,12 @@ sealed trait AnnotationFormat[-S, A] extends Persisted {
     * default; a program run's is the learner's own run by the engine they prefer.
     */
   def ownRequest(execution: ExecutionContextInformation): AnnotationRequest = AnnotationRequest.OfAnswer
+
+  /** Whether the history records annotations of this format; otherwise they stay in the session's
+    * [[it.evadid.workbook.control.FeedbackControl]], where equal requests share them, and are generated anew after a
+    * reload.
+    */
+  def persisted: Boolean = true
 }
 
 object AnnotationFormat {
@@ -80,6 +86,9 @@ object AnnotationFormat {
       run(state, request).contains(value.request)
 
     override def sameRequest(first: ProgramRunRecord, second: ProgramRunRecord): Boolean = first.request == second.request
+
+    /** Runs are derived and cheap to repeat; every reader is in the session (console, debugger, previews, graders). */
+    override def persisted: Boolean = false
 
     override def concurrentRequests: Boolean = true
 

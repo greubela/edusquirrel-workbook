@@ -66,6 +66,8 @@ import math
 import sys
 import traceback
 import types
+# Bound here, so a program replacing sys._getframe does not change where its calls are recorded.
+from sys import _getframe
 
 
 class LimitExceeded(BaseException):
@@ -277,7 +279,7 @@ class Run:
 
     def site(self):
         # The line of the program's code that made the call: the innermost frame of the program's file.
-        frame = sys._getframe(2)
+        frame = _getframe(2)
         while frame is not None and frame.f_code.co_filename != PROGRAM:
             frame = frame.f_back
         return None if frame is None else frame.f_lineno

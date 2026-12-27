@@ -89,6 +89,12 @@ class FeedbackAnnotationSpec extends FunSuite {
 
     def state(of: ProgrammingState = first) = control.getCurrentStateOfAnnotation(ProgramRunFormat, of)
 
+    /** The ended run of `of` as the session keeps it: runs are not recorded in the history ([[AnnotationFormat.persisted]]). */
+    def kept(of: ProgrammingState = first): Option[FeedbackRecord[ProgramRunRecord]] = state(of) match {
+      case FeedbackState.Ended(outcome, time) => Some(FeedbackRecord(FeedbackSource.Annotation(ProgramRunFormat), history.referenceOf(of), outcome, time))
+      case _ => None
+    }
+
     /** Each answer is a millisecond after the previous one: Scala.js clocks tick in milliseconds, and answers with
       * equal timestamps leave the latest one undetermined.
       */
@@ -106,14 +112,11 @@ class FeedbackAnnotationSpec extends FunSuite {
     created
   }
 
-  test("a request is recorded, its parts are shown while it runs, and its result is recorded once it completes") {
+  test("a run's parts are shown while it runs and its result once it completes; the session keeps it, not the history") {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     assertEquals(value.state(), FeedbackState.NotRequested)
     val pending = value.control.getOrCalculateAnnotation(ProgramRunFormat)
-    val requested = value.history.sourcedEvents.collect { case event: FeedbackRequestedEvent[F] => event }
-    assertEquals(requested.map(_.updateImportance), Set(UpdateImportance.MAJOR), "requests are kept like results")
-    assertEquals(requested.map(_.state), Set(value.history.referenceOf(first)))
     assert(value.state().isInstanceOf[FeedbackState.Running[?]])
     annotator.last.partial(trace("a"))
     annotator.last.partial(trace("b"))
@@ -121,7 +124,7 @@ class FeedbackAnnotationSpec extends FunSuite {
       case FeedbackState.Running(partial, _) => assertEquals(partial, Some(trace("a", "b")))
       case other => fail(s"expected the running parts, got $other")
     }
-    assert(value.history.sourcedEvents.forall(_.isInstanceOf[FeedbackRequestedEvent[?]]), "parts never enter the history")
+    assert(value.history.sourcedEvents.isEmpty, "runs never enter the history")
     annotator.last.result.success(trace("a", "b", "c"))
     pending.map { record =>
       assertEquals(record.ended, Ended.Completed)
@@ -130,14 +133,12 @@ class FeedbackAnnotationSpec extends FunSuite {
         case FeedbackState.Ended(FeedbackOutcome.Completed(result), _) => assertEquals(result, trace("a", "b", "c"))
         case other => fail(s"expected the recorded result, got $other")
       }
-      val generated = value.history.sourcedEvents.collect { case event: FeedbackEndedEvent[F] => event }
-      assertEquals(generated.map(_.record), Set[FeedbackRecord[?]](record))
-      assertEquals(generated.map(_.updateImportance), Set(UpdateImportance.MAJOR))
-      assertEquals(value.history.recordedAnnotation(ProgramRunFormat, first), Some(record))
+      assert(value.history.sourcedEvents.isEmpty, "runs never enter the history")
+      assertEquals(value.kept(first), Some(record))
     }
   }
 
-  test("requests join a running one and reuse a completed result, which supersedes a later stopped one") {
+  test("requests join a running one and reuse a completed result") {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val one = value.control.getOrCalculateAnnotation(ProgramRunFormat)
@@ -151,21 +152,14 @@ class FeedbackAnnotationSpec extends FunSuite {
       assertEquals(annotator.runs.now().size, 1, "the recorded result is reused")
       assertEquals(reused.value, trace("1"))
       value.control.getOrCalculateAnnotation(ProgramRunFormat, force = true)
-    }.flatMap { again =>
+    }.map { again =>
       assertEquals(annotator.runs.now().size, 1, "a forced request keeps the unchanged answer's completed result")
       assertEquals(again.value, trace("1"))
-      // A stopped result of the same answer, also one recorded later, is superseded by the completed one.
-      value.controller.updateHistory(value.interaction)(_.addFeedback(FeedbackRecord(FeedbackSource.Annotation(ProgramRunFormat),
-        value.history.referenceOf(first), FeedbackOutcome.Stopped(Some(trace("half"))), Instant.now())))
-      assertEquals(value.history.recordedAnnotation(ProgramRunFormat, first).map(_.ended), Some(Ended.Completed))
-      value.control.getOrCalculateAnnotation(ProgramRunFormat, force = true)
-    }.map { kept =>
-      assertEquals(annotator.runs.now().size, 1, "the completed result is kept")
-      assertEquals(kept.value, trace("1"))
+      assertEquals(value.kept(first).map(_.ended), Some(Ended.Completed))
     }
   }
 
-  test("runs of different main methods run side by side; a recorded run answers requests of the main it ran") {
+  test("runs of different main methods run side by side; a kept run answers requests of the main it ran") {
     import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
     def main(owner: String) = StructurePath(Vector(StructureDefinition(StructureType.Class, owner),
       StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))
@@ -188,20 +182,19 @@ class FeedbackAnnotationSpec extends FunSuite {
     pending.zip(chosen).flatMap { (firstRun, completed) =>
       assertEquals((firstRun.ended, firstRun.value.main), (Ended.Completed, Some(main("First"))))
       assertEquals((completed.ended, completed.value.main), (Ended.Completed, Some(main("Second"))))
-      assertEquals(value.history.sourcedEvents.count(_.isInstanceOf[FeedbackEndedEvent[?]]), 2,
-        "each main's run is recorded")
+      assert(value.history.sourcedEvents.isEmpty, "runs stay in the session")
       value.control.getOrCalculateAnnotation(ProgramRunFormat, force = true, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main("Second"))))))
     }.flatMap { reused =>
-      assertEquals(annotator.runs.now().size, 2, "the recorded run of the requested main is reused")
+      assertEquals(annotator.runs.now().size, 2, "the kept run of the requested main is reused")
       assertEquals(reused.value, ran(main("Second"), "2"))
       value.control.getOrCalculateAnnotation(ProgramRunFormat)
     }.map { record =>
-      assertEquals(annotator.runs.now().size, 2, "the answer's own run is the recorded run of its first main")
+      assertEquals(annotator.runs.now().size, 2, "the answer's own run is the kept run of its first main")
       assertEquals(record.value.main, Some(main("First")))
     }
   }
 
-  test("a plain Run records the main method it starts at from its start; its record is found by that main once saved") {
+  test("a plain Run records the main method it starts at from its start; its record is found by that main") {
     import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
     def main(owner: String) = StructurePath(Vector(StructureDefinition(StructureType.Class, owner),
       StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))
@@ -220,15 +213,12 @@ class FeedbackAnnotationSpec extends FunSuite {
     value.control.stopAnnotation(ProgramRunFormat)
     plain.flatMap { stopped =>
       assertEquals((stopped.ended, stopped.value.main), (Ended.Stopped, Some(main("First"))))
-      val saved = InteractionHistoryJson.deserialize(InteractionHistoryJson.fromHistory(ProgrammingExerciseFormat, value.history).serialized)
-        .typedAs(ProgrammingExerciseFormat)
-      assertEquals(saved.recordedAnnotation(ProgramRunFormat, program).map(_.value.main), Some(Some(main("First"))), "saved with its main")
       value.control.getOrCalculateAnnotation(ProgramRunFormat, request = AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main("First"))))))
         .zip(value.control.getOrCalculateAnnotation(ProgramRunFormat))
     }.flatMap { (chosen, again) =>
-      assertEquals(annotator.runs.now().size, 1, "a Run of the main it ran, and a plain Run, find the recorded run")
-      assertEquals((chosen, again), (value.history.recordedAnnotation(ProgramRunFormat, program).get,
-        value.history.recordedAnnotation(ProgramRunFormat, program).get))
+      assertEquals(annotator.runs.now().size, 1, "a Run of the main it ran, and a plain Run, find the kept run")
+      assertEquals((chosen, again), (value.kept(program).get,
+        value.kept(program).get))
       val other = value.control.getOrCalculateAnnotation(ProgramRunFormat, request = AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main("Second"))))))
       assertEquals(annotator.runs.now().size, 2, "another main method runs")
       // Failed before its first part.
@@ -257,12 +247,11 @@ class FeedbackAnnotationSpec extends FunSuite {
       forced
     }.map { latest =>
       assertEquals(latest.value, trace("2"))
-      assertEquals(value.history.sourcedEvents.collect { case event: FeedbackEndedEvent[?] => event.record.ended },
-        Set[Ended](Ended.Completed), "the completed run supersedes the stopped one")
+      assertEquals(value.kept().map(_.ended), Some(Ended.Completed), "the completed run replaces the stopped one")
     }
   }
 
-  test("stopping records what arrived as stopped, cancels the run and ignores its late parts and result") {
+  test("stopping keeps what arrived as stopped, cancels the run and ignores its late parts and result") {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val pending = value.control.getOrCalculateAnnotation(ProgramRunFormat)
@@ -275,12 +264,11 @@ class FeedbackAnnotationSpec extends FunSuite {
     pending.map { record =>
       assertEquals(record.ended, Ended.Stopped)
       assertEquals(record.value, trace("tick"))
-      assertEquals(value.history.sourcedEvents.count(_.isInstanceOf[FeedbackEndedEvent[?]]), 1)
       assertEquals(value.state(), FeedbackState.Ended(FeedbackOutcome.Stopped(Some(trace("tick"))), record.time))
     }
   }
 
-  test("a failed run records its reason with what arrived before; a throwing annotator fails the same way") {
+  test("a failed run keeps its reason with what arrived before; a throwing annotator fails the same way") {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val pending = value.control.getOrCalculateAnnotation(ProgramRunFormat)
@@ -296,7 +284,7 @@ class FeedbackAnnotationSpec extends FunSuite {
     }
   }
 
-  test("changing the answer leaves the earlier answer's run going; its result is recorded for that answer") {
+  test("changing the answer leaves the earlier answer's run going; its result is kept for that answer") {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val pending = value.control.getOrCalculateAnnotation(ProgramRunFormat)
@@ -307,13 +295,13 @@ class FeedbackAnnotationSpec extends FunSuite {
     annotator.last.result.success(trace("old", "done"))
     pending.map { record =>
       assertEquals(record.ended, Ended.Completed)
-      assertEquals(value.history.recordedAnnotation(ProgramRunFormat, first).map(_.value), Some(trace("old", "done")))
+      assertEquals(value.kept(first).map(_.value), Some(trace("old", "done")))
       value.answer(first)
       assert(value.state(first).isInstanceOf[FeedbackState.Ended[?]], "it returns with its answer")
     }
   }
 
-  test("a new session leaves the previous session's runs going; they record nothing into it") {
+  test("a new session leaves the previous session's runs going; they keep nothing in it") {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val pending = value.control.getOrCalculateAnnotation(ProgramRunFormat)
@@ -338,16 +326,12 @@ class FeedbackAnnotationSpec extends FunSuite {
     }
   }
 
-  test("a request recorded elsewhere names no run, so its result shows once it arrives; equal results are recorded once") {
+  test("a run recorded in a history is not read: runs belong to the session that ran them") {
     val value = exercise(DrivenTrace())
     val at = Instant.parse("2026-11-29T12:00:00Z")
-    value.controller.updateHistory(value.interaction)(_.addFeedbackRequest(FeedbackSource.Annotation(ProgramRunFormat), first, at))
-    assertEquals(value.state(), FeedbackState.NotRequested, "runs of different requests run side by side; a request does not say which run it asked for")
     val record = FeedbackRecord(FeedbackSource.Annotation(ProgramRunFormat), value.history.referenceOf(first), FeedbackOutcome.Completed(trace("x")), at)
-    value.controller.updateHistory(value.interaction)(_.addFeedback(record).addFeedback(record))
-    assertEquals(value.history.sourcedEvents.size, 2, "an equal record is recorded once")
-    assertEquals(value.state(), FeedbackState.Ended(FeedbackOutcome.Completed(trace("x")), at))
-    assertEquals(value.state(second), FeedbackState.NotRequested, "annotations belong to their answer")
+    value.controller.updateHistory(value.interaction)(_.addFeedback(record))
+    assertEquals(value.state(), FeedbackState.NotRequested)
   }
 
   test("the running annotations are observable for views") {
@@ -361,7 +345,7 @@ class FeedbackAnnotationSpec extends FunSuite {
     pending.map(_ => assertEquals(observed.now().lastOption, Some(0), s"a running annotation appears and ends: ${observed.now()}"))
   }
 
-  test("an annotator that runs automatically annotates answers of at least MINOR importance, reusing recorded results") {
+  test("an annotator that runs automatically annotates answers of at least MINOR importance, reusing kept results") {
     val third = ProgrammingState.fromRaw("print(3)\n", Python)
     val annotator = DrivenTrace(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR)
     val value = exercise(annotator)
@@ -378,11 +362,11 @@ class FeedbackAnnotationSpec extends FunSuite {
     value.answer(third, UpdateImportance.MAJOR)
     assertEquals(annotator.runs.now().size, 3, "a running annotation of the answer is joined")
     value.answer(first)
-    assertEquals(annotator.runs.now().size, 3, "the recorded annotation of an answer is reused")
+    assertEquals(annotator.runs.now().size, 3, "the kept annotation of an answer is reused")
     assert(value.state(first).isInstanceOf[FeedbackState.Ended[?]])
     earlier.result.success(trace("2"))
-    assertEquals(value.history.recordedAnnotation(ProgramRunFormat, second).map(_.value), Some(trace("2")),
-      "the earlier answer's run is recorded for it")
+    assertEquals(value.kept(second).map(_.value), Some(trace("2")),
+      "the earlier answer's run is kept for it")
   }
 
   test("an annotator that runs only on request is not started by answer changes") {
@@ -393,7 +377,7 @@ class FeedbackAnnotationSpec extends FunSuite {
     assertEquals(value.state(second), FeedbackState.NotRequested)
   }
 
-  test("starting a run beyond the annotator's limit stops the oldest one, which is recorded as stopped") {
+  test("starting a run beyond the annotator's limit stops the oldest one, which is kept as stopped") {
     val third = ProgrammingState.fromRaw("print(3)\n", Python)
     val annotator = DrivenTrace(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR, maxConcurrentRuns = 2)
     val value = exercise(annotator)
@@ -403,30 +387,30 @@ class FeedbackAnnotationSpec extends FunSuite {
     value.answer(third)
     assertEquals(annotator.runs.now().map(_.state), Vector(first, second, third))
     assertEquals(annotator.runs.now().map(_.cancelled.now()), Vector(true, false, false), "the oldest run made room")
-    assertEquals(value.history.recordedAnnotation(ProgramRunFormat, first).map(r => (r.ended, r.value)),
+    assertEquals(value.kept(first).map(r => (r.ended, r.value)),
       Some((Ended.Stopped, trace("first"))))
     annotator.runs.now()(1).result.success(trace("2"))
     value.answer(first)
     assertEquals(annotator.runs.now().size, 3, "the stopped run's record is reused for its answer")
-    assertEquals(value.history.recordedAnnotation(ProgramRunFormat, second).map(_.ended), Some(Ended.Completed))
+    assertEquals(value.kept(second).map(_.ended), Some(Ended.Completed))
   }
 
   // MALFORMED RESULTS
 
-  test("a run that completes without a result is recorded as failed and reported") {
+  test("a run that completes without a result is kept as failed and reported") {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val pending = value.control.getOrCalculateAnnotation(ProgramRunFormat)
     annotator.last.result.success(null)
     pending.map { record =>
       assertEquals(record.ended, Ended.Failed("The ProgramRun annotation completed without a valid result"))
-      assertEquals(value.history.recordedAnnotation(ProgramRunFormat, first).map(_.ended), Some(record.ended))
+      assertEquals(value.kept(first).map(_.ended), Some(record.ended))
       assert(value.logger.getOut().contains("Recovered from exception by: Recorded the missing or malformed result of the ProgramRun annotation of program_history as failed"),
         value.logger.getOut())
     }
   }
 
-  test("a part that cannot be added is reported and ignored; the run goes on and its result is recorded") {
+  test("a part that cannot be added is reported and ignored; the run goes on and its result is kept") {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val pending = value.control.getOrCalculateAnnotation(ProgramRunFormat)

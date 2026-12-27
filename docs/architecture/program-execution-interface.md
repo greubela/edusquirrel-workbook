@@ -152,6 +152,10 @@ find-the-line exercise) runs through `ExecutionContextInformation.run(state, req
 `ProgramRunAnnotator.result`, the same dispatch as the annotator with its parts joined; the page caches it per state
 and request (`FullInfo`, an `EvaDataCache` of 64 runs), so a preview, a grader and a hint share one run.
 
+- **Runs are not saved.** Run annotations stay in the session's `FeedbackControl`, where equal requests share them
+  (`AnnotationFormat.persisted = false`); the history, IndexedDB and the server's `annotation_event` hold none. Every
+  reader is in the client (console, debugger, previews, graders through `GradingEvidence`), and gradings save their own
+  result. After a reload the console is empty until the program runs again.
 - **Target drawings are runs of the sample solution.** A recreate-shape exercise's `ShapeTarget` is a written drawing
   or a sample solution, whose drawing graders, hints and previews request with `PyodideOrStatic`
   ([programming exercises](programming-exercises.md)). Workbooks run no program when they are built.
@@ -218,8 +222,8 @@ them in workbook exercises needs a technical and a UI design first.
 
 ## Planned: one API, the engine as a flag of the request
 
-Status: designed and decided, partly implemented: the engine flag, `observe`, the fallback, the stops and the run
-service are described above. Until the rest is, the sections above describe the code.
+Status: designed and decided, partly implemented: the engine flag, `observe`, the fallback, the stops, the run
+service and unsaved runs are described above. Until the rest is, the sections above describe the code.
 
 Goal: a flag chooses how a program runs; the API is otherwise identical. Not everything can run in Pyodide (the server
 on the JVM need not have it), and the static interpreter cannot run anything dynamic (e.g. `fetch_text` reading a URL;
@@ -232,11 +236,6 @@ it has no case for `BeIntrinsic.FetchText`).
   Pyodide. `Call` entries run in Pyodide too (the console Python without the startup call, the function called with
   its `ProgramValue`s as literals). Observations collected by tracing in Python and static steps are later work, each
   with its own design.
-- **Runs are not saved.** Run annotations stay in the session's `FeedbackControl`, where equal requests share them
-  (`AnnotationFormat.persisted = false`); they are no longer written to IndexedDB or the server's `annotation_event`.
-  Every reader is in the client (console, debugger, previews, graders through `GradingEvidence`); no server code reads
-  a `ProgramRunRecord`, and gradings save their own result. After a reload the console is empty until the program
-  runs again.
 - **Inputs of modules are part of the request.** `inputs: ModuleInputs` holds values per module, e.g. a sequence of
   values per Arduino pin for `analogRead`/`digitalRead`: each call gives the next value, then the last one stays; a pin
   without values reads 0, in both engines. The interpreter reads them at the intrinsic, Pyodide passes them to the

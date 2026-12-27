@@ -20,10 +20,8 @@ import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.ExecutionContext.Implicits.global
 import it.evadid.workbook.support.TestExecutionContext
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
-import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, ProgramRunRequest}
+import it.evadid.vm.execution.{ProgramEngine, ProgramRunRequest}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
-import it.evadid.workbook.history.events.FeedbackEndedEvent
-import it.evadid.workbook.abstractions.feedback.FeedbackSource
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, TurtleCommandUsageGrader}
 import munit.FunSuite
 
@@ -88,27 +86,29 @@ class RecreateShapeGraderSpec extends FunSuite {
     }
   }
 
-  test("an edit grades the shape, reading the run the exercise recorded for it") {
+  test("an edit grades the shape; its graders share one run") {
     val target = TurtleGraphic.TurtleGraphicSvgString("M0 0 L10 0")
     val limit = TurtleCommandUsageGrader(TurtleIntrinsics.named("forward").get.name, 1, CommandUsageMeasure.CallsDuringExecution, "limit")
     val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("automatic-shape"), ProgrammingState.fromRaw("forward(5)", Python,
       KnownDependencies.libraries), ShapeTarget.Drawing(target), graders = ProgrammingGraders(Seq(limit), None))
     val answers = OfflineController.of(interaction)
+    // The graders' runs that start, by Pyodide or else statically; the learner's own run after the edit is another one.
+    val started = it.evadid.core.datastructures.state.State(Vector.empty[AnnotationRequest])
+    answers.feedback(interaction).runningAnnotations(AnnotationFormat.ProgramRunFormat).get.addObserver(running =>
+      started.update(seen => seen ++ running.keys.map(_._2).filter {
+        case AnnotationRequest.Run(run) => run.engine == ProgramEngine.PyodideOrStatic
+        case _ => false
+      }.filterNot(seen.contains)))
+    def runs = started.now().size
+
     val answered = ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries)
     answers.setStateFromUserInteraction(interaction, answered, MAJOR)
-
-    // The graders' runs, by Pyodide or else statically; the learner's own run after the edit is another one.
-    def runs = answers.currentHistory(interaction).sourcedEvents.count {
-      case event: FeedbackEndedEvent[?] => event.source == FeedbackSource.Annotation(AnnotationFormat.ProgramRunFormat) &&
-        event.record.outcome.arrived.exists { case run: ProgramRunRecord => run.request.engine == ProgramEngine.PyodideOrStatic; case _ => false }
-      case _ => false
-    }
 
     answers.feedback(interaction).getOrCalculateGrading().map { automatic =>
       val shape = interaction.gradingElements.head
       assertEquals(automatic.graderResultMap(shape).verdict, Some(Verdict.Correct))
       assertEquals(automatic.graderResultMap(limit).verdict, Some(Verdict.Correct))
-      assertEquals(runs, 1, "the shape grader and the limit share one recorded run")
+      assertEquals(runs, 1, "the shape grader and the limit share one run")
     }
   }
 }
