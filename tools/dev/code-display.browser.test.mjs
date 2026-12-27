@@ -54,10 +54,17 @@ test("switching a preview further down to blocks, and focusing Morphic's keyboar
       const box = view.getBoundingClientRect();
       return [Math.round(box.top + window.scrollY), Math.round(box.height)];
     })]));
-  const idle = () => page.evaluate(() => new Promise(resolve => requestIdleCallback(() => setTimeout(resolve, 400))));
+  // An idle period, or 5 s of a page that never idles; then the 400 ms the layout must hold.
+  const idle = () => page.evaluate(() => new Promise(resolve => requestIdleCallback(() => setTimeout(resolve, 400), {timeout:5000})));
+  // Bounded, so that a page that never settles fails here with its last two layouts instead of hanging the suite
+  // until its process is killed.
   const settled = async () => {
+    const deadline = Date.now() + 40000;
     for (let previous = '', current; (current = await layout()) !== previous || JSON.parse(current)[1] > 0;
-      previous = current) await idle();
+      previous = current) {
+      assert(Date.now() < deadline, `the code views settle within 40 s; last layouts (height, fallbacks shown, views):\n${previous}\n${current}`);
+      await idle();
+    }
   };
   await (await humanLanguageFlag(page, 'English')).evaluate(flag => flag.click());
   await chooseSection(page, sections => sections.first());
