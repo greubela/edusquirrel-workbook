@@ -181,9 +181,9 @@ class JavaMethodEditingSpec extends FunSuite {
         "java.lang.String[] arguments"
       ),
       (
-        "class Program { static final public void main(String [ ] $arguments) {} }",
-        "static final public void main(String [ ] $arguments) {}",
-        "String[] $arguments"
+        "class Program { static final public void main(String [ ] argumente) {} }",
+        "static final public void main(String [ ] argumente) {}",
+        "String[] argumente"
       ),
       (
         "class Program { static public void main(java.lang.String [ ] _args) {} }",

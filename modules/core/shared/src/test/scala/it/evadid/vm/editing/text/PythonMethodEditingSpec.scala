@@ -1,7 +1,7 @@
 package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.conversion.views.PythonUmlDiagram
 import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
@@ -29,9 +29,9 @@ class PythonMethodEditingSpec extends FunSuite {
   }
 
   test("dialog declarations reject keywords and incomplete syntax but accept Unicode names") {
-    assert(PythonStructureWriter.validName("Größe"))
-    assert(!PythonStructureWriter.validName("class"))
-    assert(!PythonStructureWriter.validName("1step"))
+    assert(SourceNames.validName("Größe", Python))
+    assert(!SourceNames.validName("class", Python))
+    assert(!SourceNames.validName("1step", Python))
     assert(!PythonStructureWriter.readable("def f():\n    x ="))
     assert(!PythonStructureWriter.readable("def f(class):\n    pass"))
   }
@@ -55,8 +55,8 @@ class PythonMethodEditingSpec extends FunSuite {
 
   test("empty classes and invalid names cannot produce phantom methods") {
     assertEquals(PythonMethodEditing.functions("class Empty:\n    pass\n", false), Vector.empty)
-    assert(!PythonStructureWriter.validName(""))
-    assert(!PythonStructureWriter.validName("has-dash"))
+    assert(!SourceNames.validName("", Python))
+    assert(!SourceNames.validName("has-dash", Python))
     assert(!PythonStructureWriter.readable("def f(:\n"))
     val inserted = PythonStructureWriter.insert("x = 1\n", "def helper():\n    pass", true)
     assert(inserted.startsWith("x = 1\n"))

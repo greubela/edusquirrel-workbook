@@ -31,6 +31,10 @@ class BeProgramStructureSpec extends FunSuite {
     assertEquals(created.value, BeProgramStructure.defaultValue(BeDataType.Boolean))
     assert(BeProgramStructure.newVariable(program, BeFocus.Main, "x", BeDataType.Int).isLeft)
     assert(BeProgramStructure.newVariable(program, BeFocus.Main, "2bad", BeDataType.Int).isLeft)
+    // The text editors' rule: letters beyond ASCII, no `$`; reserved words are kept apart when written.
+    assert(BeProgramStructure.newVariable(program, BeFocus.Main, "größe", BeDataType.Int).isRight)
+    assert(BeProgramStructure.newVariable(program, BeFocus.Main, "a$b", BeDataType.Int).isLeft)
+    assert(BeProgramStructure.newVariable(program, BeFocus.Main, "class", BeDataType.Int).isRight)
   }
 
   test("an assignment set to another variable keeps its value where the variable can take it") {
