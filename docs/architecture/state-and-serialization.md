@@ -103,8 +103,14 @@ in iteration order, so types holding one put a canonical codec beside their deri
 private given ReadWriter[Set[Int]] = DefaultSerializer.canonicalSet(readwriter[Int])
 ```
 
-Shared `AsyncData` mappings and recoveries run sequentially in source order, also across failures; a late result never
-overwrites a newer one, and the first-result future keeps its first finished state.
+A value that is loaded or computed asynchronously is a
+[`Loadable`](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/Loadable.scala) (`Pending`,
+`Ready`, `Failed` with a `SerializedException` that keeps its `FailureCause`), held in a `Var`/`Signal` or `State` like
+any other value; there is no separate container for asynchronous data.
+[`LoadableSignals`](../../modules/core/js/src/main/scala/it/evadid/core/datastructures/state/LoadableSignals.scala)
+builds it from a future (`fromFuture`), follows the latest of changing requests so that a superseded result is never
+shown (`latestOf`), and keeps the last ready view while the next is pending (`lastReady`). Feedback on answers has its
+own recorded lifecycle (`FeedbackState`); it shares only the failure cause.
 
 ## Answer state and sessions
 
