@@ -1,0 +1,70 @@
+package it.evadid.workbook.interactions.gpt
+
+import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.interactions.gpt.LLMCommands.FeedbackLlmRequest
+import it.evadid.workbook.interactions.gpt.chat.MessengerModel
+
+import scala.concurrent.{ExecutionContext, Future}
+
+/** The one way an LLM writes a hint: ask ([[LLMCommands.requestFeedback]]), check the answer, and while the check
+  * rejects it, ask again with its reasons, up to a limit. What a hint says and how its answer is checked is each kind's
+  * own ([[Ask]]); the loop decides neither. A failed request fails the loop's future, so that the scaffolder states the
+  * cause ([[it.evadid.workbook.abstractions.scaffolding.WorkbookInteractionScaffolder]]).
+  */
+object LlmHintLoop {
+
+  /** What a check says of an answer: `Accepted` with what the hint keeps of it, or `Rejected` for `reasons`. */
+  enum Check[+A] {
+    case Accepted(value: A)
+    case Rejected(reasons: Seq[String])
+  }
+
+  /** One hint to ask for: `system` and `prompt` as the LLM reads them, after `conversation` (what was said before, which
+    * the kind writes into `prompt` as it needs, e.g. a learner's chat); `check` judges each answer, and `retry` writes
+    * the next prompt from the last prompt, its rejected answer and the reasons, at most `maxRetries` times.
+    */
+  final case class Ask[A](system: String, prompt: String, check: String => Check[A], maxRetries: Int = 0,
+      retry: (String, String, Seq[String]) => String = retryPrompt, conversation: MessengerModel = MessengerModel.empty) {
+    require(maxRetries >= 0, "A hint cannot be asked a negative number of times again.")
+  }
+
+  /** How the loop ended: the `accepted` value, or none with the last check's `reasons`; `conversation` holds the
+    * conversation before, then the system prompt, each prompt and each answer in order; `retries` counts the prompts
+    * after the first.
+    */
+  final case class Outcome[A](accepted: Option[A], reasons: Seq[String], conversation: MessengerModel, retries: Int)
+
+  /** Asks `ask` with the session's LLM, executor and user of `context`. */
+  def run[A](ask: Ask[A], context: ExecutionContextInformation): Future[Outcome[A]] = {
+    given ExecutionContext = context.futureExecutionContext
+
+    def attempt(prompt: String, retries: Int, conversation: MessengerModel): Future[Outcome[A]] = {
+      val asked = conversation.addMessage(prompt, MessengerModel.pFallbackStudent)
+      LLMCommands.requestFeedback(FeedbackLlmRequest(prompt, ask.system, context.llmConfiguration, context.user), context.executor)
+        .flatMap { answer =>
+          val answered = asked.addMessage(answer, MessengerModel.pAgent)
+          ask.check(answer) match {
+            case Check.Accepted(value) => Future.successful(Outcome(Some(value), Nil, answered, retries))
+            case Check.Rejected(reasons) if retries < ask.maxRetries => attempt(ask.retry(prompt, answer, reasons), retries + 1, answered)
+            case Check.Rejected(reasons) => Future.successful(Outcome(None, reasons, answered, retries))
+          }
+        }
+    }
+
+    attempt(ask.prompt, 0, ask.conversation.addMessage(ask.system, MessengerModel.pWorkbook))
+  }
+
+  /** The next prompt after `answer` to `prompt` was rejected for `reasons`: the prompt again, with the rejected answer
+    * and what to change.
+    */
+  def retryPrompt(prompt: String, answer: String, reasons: Seq[String]): String =
+    s"""$prompt
+       |
+       |Your previous answer was rejected:
+       |${reasons.map("- " + _).mkString("\n")}
+       |
+       |Previous answer (do not repeat its mistakes):
+       |$answer
+       |
+       |Write the hint again, following every rule.""".stripMargin
+}
