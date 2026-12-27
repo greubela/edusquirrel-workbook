@@ -2,10 +2,10 @@ package it.evadid.workbook.content
 
 import it.evadid.vm.state.GdpDeployedProgram
 
-import it.evadid.workbook.abstractions.{ElementId, InteractionFormat}
+import it.evadid.workbook.abstractions.ElementId
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.GdpDeployedData
-import it.evadid.workbook.history.events.{AnswerEvent, FeedbackEvent}
+import it.evadid.workbook.history.events.AnswerEvent
 import it.evadid.workbook.review.{ReviewDecisions, ReviewFacts, ReviewedSubmission, Submission}
 import it.evadid.workbook.session.SessionData
 import munit.FunSuite
@@ -20,7 +20,7 @@ class GdpDeployedSessionSpec extends FunSuite {
   private val json = TestFiles.read("modules/core/shared/src/test/resources/gdp-deployed/samples/SessionData-MonksWorkbook.json")
   private val monks = CreateMonksWorkbook()
 
-  test("a deployed Monks session continues in the current Monks workbook with all its events but its runs and hints") {
+  test("a deployed Monks session continues in the current Monks workbook with all its events but its runs, hints and gradings") {
     val session = GdpDeployedData.session(json, id => Option.when(id == monks.workbookId)(monks.createEverything))
       .getOrElse(fail("the deployed session file was not read"))
     assertEquals(session.workbookInfo.loadedWorkbook.workbookId, monks.workbookId)
@@ -34,16 +34,15 @@ class GdpDeployedSessionSpec extends FunSuite {
       val history = stored.toTyped
       val answers = history.answerEvents.map(history.stateOf)
       assert(history.events.values.forall(event => answers(history.stateOf(event))), s"$context: feedback finds its answer")
-      assert(history.events.values.exists(_.isInstanceOf[FeedbackEvent[?]]) || stored.format == InteractionFormat.LabeledCheckboxInteractionFormat,
-        context.toString)
       // Programs are held unconverted under that version's reference.
       history.answerEvents.foreach((event: AnswerEvent[?]) => event.newState match {
         case program: ProgrammingState => assert(GdpDeployedProgram.isDeployed(program), context.toString)
         case _ => ()
       })
     }
-    // Every event is read but that version's runs and hints.
-    val withdrawn = Set("AnnotationRequestedEvent", "AnnotationGeneratedEvent", "ScaffoldingStartedEvent", "ScaffoldingCompletedEvent")
+    // Every event is read but that version's runs, hints and gradings.
+    val withdrawn = Set("AnnotationRequestedEvent", "AnnotationGeneratedEvent", "ScaffoldingStartedEvent", "ScaffoldingCompletedEvent",
+      "GradingStartedEvent", "GradingCompletedEvent")
     assertEquals(session.knownUsageData.values.map(_.toTyped.size).sum,
       saved.map(_(1)("historyJson")("events")("values").arr.count(event => !withdrawn(event("$type").str))).sum)
   }
