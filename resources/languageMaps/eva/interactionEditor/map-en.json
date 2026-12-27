@@ -862,8 +862,6 @@
   "Message-NameKeptApartKeyword": {"template": "_ is renamed to _, also where it is used, because _ is a keyword in _."},
   "Message-NameKeptApartLibraryName": {"template": "_ is renamed to _, also where it is used, because it could otherwise hide the name _ of _ itself."},
   "Message-CodeSmell-EmptyCode": "No Python code found. Add a solution first before further analysis makes sense.",
-  "Message-CodeSmell-NoStart": "The program has no start block or no executable statements.",
-  "Message-CodeSmell-EmptyStart": "The program start sequence is empty.",
   "Message-CodeSmell-LongLine": {"template": "The line is longer than _ characters. Shorter lines improve readability."},
   "Message-CodeSmell-TrailingWhitespace": "The line ends in whitespace. You can usually remove it.",
   "Message-CodeSmell-BlankLines": {"template": "There are more than _ consecutive blank lines here. Try to use blank lines more sparingly."},
@@ -874,9 +872,6 @@
   "Message-CodeSmell-RandomUse": "Randomness (random) can make tests non-deterministic. If needed, set a fixed seed or avoid randomness.",
   "Message-CodeSmell-UnusedImport": {"template": "“_” is imported but not used."},
   "Message-CodeSmell-MissingReturn": {"template": "The function “_” appears to have no 'return'."},
-  "Message-CodeSmell-DeepNesting": {"template": "The nesting depth (_) exceeds the recommended limit of _ levels."},
-  "Message-CodeSmell-UnusedVariable": {"template": "The variable “_” is never used."},
-  "Message-CodeSmell-UnreachableCode": {"template": "_ statement(s) after a 'return' will never run."},
   "Message-FeedbackLine": {"template": "line _"},
   "Message-FeedbackLines": {"template": "lines _"}
 }

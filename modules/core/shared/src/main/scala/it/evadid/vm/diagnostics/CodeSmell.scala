@@ -4,7 +4,7 @@ import upickle.default.ReadWriter
 import upickle.implicits.key
 
 /** A rule of style or risk a program's code breaks ([[DiagnosticKind.CodeSmell]]): it runs, but reads worse or may
-  * behave unexpectedly in tests. The feedback demo's static checks report them, each place on its own.
+  * behave unexpectedly in tests. The feedback demo's static checks report them, each place on its own, and mark them in its editor as the code changes.
   */
 enum CodeSmell derives ReadWriter {
   /** There is no code, or no statement to run. */
@@ -29,10 +29,4 @@ enum CodeSmell derives ReadWriter {
   @key("unused-import") case UnusedImport
   /** A function whose body never returns a value. */
   @key("missing-return") case MissingReturn
-  /** Control structures nested deeper than recommended. */
-  @key("deep-nesting") case DeepNesting
-  /** A variable defined but never used. */
-  @key("unused-variable") case UnusedVariable
-  /** Statements after a `return` in the same block, which never run. */
-  @key("unreachable-code") case UnreachableCode
 }

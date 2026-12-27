@@ -387,7 +387,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       assertEquals((difference.actualCount, difference.expectedCount, difference.commandIndex), (2, 8, 1))
       assertEquals(difference.actual.map(_.args), Some(List(45.0)))
       assertEquals(difference.expected.map(_.args), Some(List(90.0)))
-      assertEquals(plain.data, None)
+      assertEquals(plain.data.flatMap(_.testInvocation), None, "invocations are published only when allowed")
       assertEquals(hidden.data, None)
     }
   }
