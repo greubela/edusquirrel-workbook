@@ -1,6 +1,6 @@
 # Arduino-C as a language of programming exercises
 
-Status: **design**. Decisions E1, C1 to C4 are made; open points are listed at the end.
+Status: **design**. Decisions E1, C1 to C5 are made; open points are listed at the end.
 
 Goal: the plant workshop's code tasks become stages of one programming exercise
 ([stages](../../architecture/programming-exercise-stages.md)) checked by unit tests. That needs an Arduino sketch to be
@@ -32,6 +32,8 @@ workshop rebuilt on stages (`docs/project/plant-workshop-stages/`, written when 
   `Serial.print*` writes to the console. Python and Java spell the operations the same.
 - **C4 Running.** A run of a sketch calls `setup()` once, then `loop()` once. `delay` is recorded, not waited for.
   Unit tests call single functions directly.
+- **C5 Integer width.** `int` is 32 bits, as in Java, so converting between C and Java keeps every type. On an
+  Arduino Uno `int` is 16 bits: a value above 32767 overflows on the board but not in the browser.
 
 ## Architecture
 
@@ -63,6 +65,5 @@ pipeline and testable on its own (as in `JavaFrontend`, `PythonFrontend`).
 
 ## Open points
 
-- Integer width: Arduino's `int` is 16 bits; whether conversions keep C's overflow or treat `int` like Java's.
 - `String` (Arduino's class) versus `char[]` for texts.
 - Block (Snap) view of C programs: none until an exercise needs it.
