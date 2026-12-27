@@ -3,8 +3,8 @@ package it.evadid.vm.conversion.layer
 import it.evadid.core.datastructures.language.{MessageArg, MessageText}
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
-import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import upickle.default.{ReadWriter, readwriter}
+import upickle.implicits.key
 
 /** A step's stable identity: a literal, never a class name, as it also names the step to workers. */
 final case class PipelineStepId(value: String)
@@ -17,20 +17,14 @@ object PipelineStepId {
   * results group their steps' diagnostics by it ([[PipelineResult.byLayer]]). A view of a layer (declarations,
   * the layout-free comparison) belongs to the layer it reads; writing a BeExpression in a language is [[Writing]].
   */
-enum PipelineLayer(val persistedName: String) extends Persisted {
-  case Raw extends PipelineLayer("raw")
-  case Parsed extends PipelineLayer("parsed")
-  case Normalized extends PipelineLayer("normalized")
-  case Adjusted extends PipelineLayer("adjusted")
-  case LanguageIndependent extends PipelineLayer("language-independent")
-  case BeExpression extends PipelineLayer("be-expression")
-  case Writing extends PipelineLayer("writing")
-}
-
-object PipelineLayer {
-  lazy val registry: PersistedNames[PipelineLayer] = PersistedNames(values.toSeq)
-
-  given ReadWriter[PipelineLayer] = registry.readWriter
+enum PipelineLayer derives ReadWriter {
+  @key("raw") case Raw
+  @key("parsed") case Parsed
+  @key("normalized") case Normalized
+  @key("adjusted") case Adjusted
+  @key("language-independent") case LanguageIndependent
+  @key("be-expression") case BeExpression
+  @key("writing") case Writing
 }
 
 /** An atomic step's identity, the layer it produces and its description for the UI. */

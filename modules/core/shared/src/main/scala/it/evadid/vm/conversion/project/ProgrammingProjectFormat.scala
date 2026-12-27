@@ -3,19 +3,18 @@ package it.evadid.vm.conversion.project
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.naming.BeEntityName
 import java.util.Locale
-import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import upickle.default.*
 import upickle.implicits.key
 
 /** A grammar entry point, independent of how its text is packaged; Eva's text is the shared tree's state as JSON
   * ([[it.evadid.vm.state.ProgrammingState.serializer]]).
   */
-enum SourceKind(val language: ProgrammingLanguage, val extension: String, val persistedName: String) extends Persisted {
-  case JavaCompilationUnit extends SourceKind(Java, "java", "java-compilation-unit")
-  case JavaStatements extends SourceKind(Java, "jsh", "java-statements")
-  case PythonModule extends SourceKind(Python, "py", "python-module")
-  case SnapProject extends SourceKind(SnapLanguage, "xml", "snap-project")
-  case EvaExpression extends SourceKind(EvaLanguage, "evacode", "eva-expression")
+enum SourceKind(val language: ProgrammingLanguage, val extension: String) derives ReadWriter {
+  @key("java-compilation-unit") case JavaCompilationUnit extends SourceKind(Java, "java")
+  @key("java-statements") case JavaStatements extends SourceKind(Java, "jsh")
+  @key("python-module") case PythonModule extends SourceKind(Python, "py")
+  @key("snap-project") case SnapProject extends SourceKind(SnapLanguage, "xml")
+  @key("eva-expression") case EvaExpression extends SourceKind(EvaLanguage, "evacode")
 
   /** Whether a module of this kind holds module code beside its classes (statements, functions and variables outside
     * any class), which the structure editors edit as an owner of its own
@@ -29,21 +28,11 @@ object SourceKind {
     * project or an Eva expression.
     */
   def ofText(language: ProgrammingLanguage): Option[SourceKind] = values.find(_.language == language)
-
-  lazy val registry: PersistedNames[SourceKind] = PersistedNames(values.toSeq)
-
-  given ReadWriter[SourceKind] = registry.readWriter
 }
 
-enum ModuleEncoding(val persistedName: String) extends Persisted {
-  case Source extends ModuleEncoding("source")
-  case Annotated extends ModuleEncoding("annotated")
-}
-
-object ModuleEncoding {
-  lazy val registry: PersistedNames[ModuleEncoding] = PersistedNames(values.toSeq)
-
-  given ReadWriter[ModuleEncoding] = registry.readWriter
+enum ModuleEncoding derives ReadWriter {
+  @key("source") case Source
+  @key("annotated") case Annotated
 }
 
 final case class ModuleFormat(kind: SourceKind, encoding: ModuleEncoding) derives ReadWriter {
@@ -66,15 +55,9 @@ object ModuleFormat {
   }.headOption
 }
 
-enum ModuleSplitting(val persistedName: String) extends Persisted {
-  case OneModulePerClass extends ModuleSplitting("one-module-per-class")
-  case OneModulePerPart extends ModuleSplitting("one-module-per-part")
-}
-
-object ModuleSplitting {
-  lazy val registry: PersistedNames[ModuleSplitting] = PersistedNames(values.toSeq)
-
-  given ReadWriter[ModuleSplitting] = registry.readWriter
+enum ModuleSplitting derives ReadWriter {
+  @key("one-module-per-class") case OneModulePerClass
+  @key("one-module-per-part") case OneModulePerPart
 }
 
 /** Layout is an instruction to a language writer; the storage codec never rearranges or converts modules.

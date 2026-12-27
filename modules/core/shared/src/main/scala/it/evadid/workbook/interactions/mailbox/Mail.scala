@@ -2,8 +2,8 @@ package it.evadid.workbook.interactions.mailbox
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import upickle.default.*
+import upickle.implicits.key
 
 /** An immutable message. Where it lies and whether it was read follow from the [[MailboxEvent]]s of a
   * [[MailboxState]]; `initialFolder` is its placement before any event and `expectedFolder` the exercise answer.
@@ -16,19 +16,15 @@ case class Mail(id: String, sender: String, senderName: String, subject: String,
     recipients: Seq[String] = Nil) derives ReadWriter
 
 /** Folders are exclusive. MARKED holds genuine messages requiring action, as in the original phishing simulator. */
-enum MailFolder(val persistedName: String, val label: LanguageMapContentId) extends Persisted {
-  case INBOX extends MailFolder("inbox", InteractionEditorLabel.MailEditor("FolderInbox"))
-  case SENT extends MailFolder("sent", InteractionEditorLabel.MailEditor("FolderSent"))
-  case MARKED extends MailFolder("marked", InteractionEditorLabel.MailEditor("FolderMarked"))
-  case ARCHIVE extends MailFolder("archive", InteractionEditorLabel.MailEditor("FolderArchive"))
-  case TRASH extends MailFolder("trash", InteractionEditorLabel.MailEditor("FolderTrash"))
+enum MailFolder(val label: LanguageMapContentId) derives ReadWriter {
+  @key("inbox") case INBOX extends MailFolder(InteractionEditorLabel.MailEditor("FolderInbox"))
+  @key("sent") case SENT extends MailFolder(InteractionEditorLabel.MailEditor("FolderSent"))
+  @key("marked") case MARKED extends MailFolder(InteractionEditorLabel.MailEditor("FolderMarked"))
+  @key("archive") case ARCHIVE extends MailFolder(InteractionEditorLabel.MailEditor("FolderArchive"))
+  @key("trash") case TRASH extends MailFolder(InteractionEditorLabel.MailEditor("FolderTrash"))
 }
 
 object MailFolder {
   /** Folders a learner sorts exercise messages into, and hence the only valid expected folders. */
   val sortingTargets: Seq[MailFolder] = values.toSeq.filterNot(Set(INBOX, SENT))
-
-  lazy val registry: PersistedNames[MailFolder] = PersistedNames(values.toSeq)
-
-  given ReadWriter[MailFolder] = registry.readWriter
 }

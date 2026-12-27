@@ -103,7 +103,7 @@ class PipelineOverviewSpec extends munit.FunSuite {
 
   test("each step is listed at its layer") {
     val layers = listed.map(step => step("id").str -> step("layer").str).toMap
-    reported.foreach(step => assertEquals(layers.get(step.id.value), Some(step.layer.persistedName), step.id.value))
+    reported.foreach(step => assertEquals(layers.get(step.id.value), Some(upickle.default.writeJs(step.layer).str), step.id.value))
   }
 
   test("the overview lists the reading and writing patterns with their relevance") {
