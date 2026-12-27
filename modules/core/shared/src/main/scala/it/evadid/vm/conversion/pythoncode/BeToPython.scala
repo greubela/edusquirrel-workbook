@@ -13,7 +13,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.LayoutStyle
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
 import it.evadid.vm.conversion.writing.{PartRole, WrittenPart}
-import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeUseValueReference}
 
 
@@ -167,9 +167,12 @@ object BeToPython {
       * module, use) and helpers.
       */
     def withPreamble(body: String, program: String): String = {
-      val variableAnnotation = """^\s*[A-Za-z_][A-Za-z0-9_]*\s*:\s*.*$""".r
+      def variableAnnotation(line: String) = {
+        val name = line.trim.takeWhile(SourceNames.namePart)
+        SourceNames.isName(name) && line.trim.drop(name.length).trim.startsWith(":")
+      }
       val annotations = program.linesIterator
-        .filter(line => line.trim.startsWith("def ") || variableAnnotation.matches(line))
+        .filter(line => line.trim.startsWith("def ") || variableAnnotation(line))
         .map(_.takeWhile(_ != '='))
         .mkString("\n")
       // Single-line dependency definitions are imports and lead the module; helpers follow them.

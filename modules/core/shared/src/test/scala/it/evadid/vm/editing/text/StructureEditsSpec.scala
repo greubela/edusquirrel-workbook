@@ -83,13 +83,17 @@ class StructureEditsSpec extends FunSuite {
     assertEquals(emptied.definedClasses(BeEntityName.fromCodeString("Box")), "class Box:\n    pass")
   }
 
-  test("a new class needs a free, valid name; placing it is the editor's") {
+  test("a new class needs a free, valid name, by the one rule every language reads; placing it is the editor's") {
     val java = ProgrammingStateTextBased.readModule("class Main {\n}\n", Java)
     assertEquals(StructureEdits.newClass(java, " Shape "), Right(("class Shape {\n}\n", owner("Shape"))))
     assertEquals(StructureEdits.newClass(java, "Main"), Left(Refusal.Exists))
     assertEquals(StructureEdits.newClass(java, "a-b"), Left(Refusal.InvalidName))
+    assertEquals(StructureEdits.newClass(java, "Größe"), Right(("class Größe {\n}\n", owner("Größe"))))
+    assertEquals(StructureEdits.newClass(java, "a$b"), Left(Refusal.InvalidName))
+    assertEquals(StructureEdits.newClass(java, "int"), Left(Refusal.InvalidName))
     val python = ProgrammingStateTextBased.readModule("x = 1\n", Python)
     assertEquals(StructureEdits.newClass(python, "Box"), Right(("class Box:\n    pass", owner("Box"))))
+    assertEquals(StructureEdits.newClass(python, "Größe"), Right(("class Größe:\n    pass", owner("Größe"))))
     assertEquals(StructureEdits.newClass(python, "def"), Left(Refusal.InvalidName))
   }
 }

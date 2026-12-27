@@ -8,8 +8,6 @@ import it.evadid.vm.conversion.layer.{AttributeDeclaration, ClassDeclaration, Pa
 object JavaStructureWriter extends StructureWriter {
   override def language: ProgrammingLanguage = Java
 
-  override def validName(name: String): Boolean = name.matches("[A-Za-z_$][A-Za-z0-9_$]*")
-
   override def typesRequired: Boolean = true
 
   override def readable(code: String): Boolean = JavaMethodEditing.parses(code)

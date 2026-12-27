@@ -12,6 +12,8 @@ import it.evadid.vm.conversion.layer.SourceLayout.{Lines, Tokens, capped, kept}
   */
 private[conversion] object PythonLayout {
   private val style = LayoutStyle.python
+  // The words after which a space stands, soft keywords included: a layout rule, not the reserved words of
+  // SourceNames.reservedWords that decide what is a name.
   private val keywords = Set("and", "as", "assert", "async", "await", "case", "del", "elif", "else", "except", "for", "from", "global", "if",
     "import", "in", "is", "lambda", "match", "nonlocal", "not", "or", "raise", "return", "while", "with", "yield")
 
