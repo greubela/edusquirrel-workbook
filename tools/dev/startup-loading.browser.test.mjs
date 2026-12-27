@@ -5,11 +5,10 @@ import path from 'node:path';
 import test, {after, before, describe} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseProgrammingLanguage, chooseSection} from './workbook-navigation.mjs';
-import {siteFile} from './site-files.mjs';
+import {serveFile, siteFile} from './site-files.mjs';
 
 const root=path.resolve(import.meta.dirname,'../..');
 const origin='http://localhost:9000';
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 
 // What loading needs a real browser for: requests, workers, script execution and drawing. Ordered and shared script
 // loading, low priorities, retries and resource locations are tested in sbt: FetchFromRemoteSpec, ExternalDependencySpec.
@@ -57,7 +56,7 @@ describe('startup loading', {concurrency:true}, () => {
         if(relative.startsWith('resources/languageMaps/') || relative.includes('/20260212TurtleStitch/adjusted/lang-'))await languages;
         if(relative.endsWith('/adjusted/adjustedMorphic.js') || relative.endsWith('/jsxgraphcore.js'))await libraries;
         let file=siteFile(root,relative) ?? path.join(root,'missing');
-        try {await route.fulfill({body:await fs.readFile(file),contentType:mime[path.extname(file)]||'application/octet-stream'});}
+        try {await serveFile(route, file);}
         catch {await route.fulfill({status:404,body:'Not found'});}
       });
       workerRequest=page.waitForRequest(request=>request.url()===origin+prefix+'artifacts/newest/worker.js');
@@ -77,7 +76,8 @@ describe('startup loading', {concurrency:true}, () => {
       assert.equal(requests.filter(url=>url.includes('/algebrite@')).length,1,'Algebrite preheats without opening an editor');
       assert.equal(await page.evaluate(()=>typeof window.Algebrite),'undefined','Algebrite loading cannot block initial rendering');
       await page.waitForFunction(()=>window.startedWorkers.some(url=>url.endsWith('/artifacts/newest/worker.js')));
-      assert.equal((await workerRequest).url(),origin+prefix+'artifacts/newest/worker.js','configuration timeout cannot stall worker preheating');
+      // The request that the browser read from serveFile's server reports that server's address; its predicate checks ours.
+      assert(await workerRequest.then(()=>true,()=>false),'configuration timeout cannot stall worker preheating');
       assert(!requests.some(url=>url.includes('/homepage/deployment/')),'configuration uses one known location');
     });
 

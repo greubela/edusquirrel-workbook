@@ -6,14 +6,12 @@ import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
-import {siteFile} from './site-files.mjs';
+import {serveFile, siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const germanEditorLabels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/interactionEditor/map-de.json'), 'utf8'));
 const origin = 'http://localhost:9000';
 const prefix = '/edusquirrel-workbook/';
-const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
-  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png'};
 
 // What Java hints need a real browser for: the page flow from a draft typed in the native editor to a hint requested
 // after closing it, and a pending hint outliving the editor. Their logic is tested in sbt: ProgrammingHintScaffolderSpec
@@ -72,7 +70,7 @@ before(async () => {
     const relative = decodeURIComponent(url.pathname.slice(prefix.length));
     if (relative.split('/').includes('..')) return route.abort();
     const file = siteFile(root, relative) ?? path.join(root, 'missing');
-    try { await route.fulfill({body: await readFile(file), contentType: mime[path.extname(file)] || 'application/octet-stream'}); }
+    try { await serveFile(route, file); }
     catch { await route.fulfill({status: 404, body: 'Not found'}); }
   });
   await routeCodeMirrorBundle(page);

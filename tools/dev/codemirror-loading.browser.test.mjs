@@ -5,7 +5,7 @@ import path from 'node:path';
 import {after, before, describe, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseSection} from './workbook-navigation.mjs';
-import {siteFile} from './site-files.mjs';
+import {serveFile, siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -43,6 +43,8 @@ async function fixture(browser, {forceTimer = false, snapWorlds = false} = {}) {
     let file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
     if (!file.startsWith(root + path.sep)) return route.abort();
     try {
+      // Only the patched file goes through Playwright's pipe (serveFile).
+      if (!(snapWorlds && url.pathname.endsWith('/adjusted/adjustedMorphic.js'))) return await serveFile(route, file);
       let body = await fs.readFile(file);
       if (snapWorlds && url.pathname.endsWith('/adjusted/adjustedMorphic.js')) body = Buffer.from(body.toString() + `
         (() => {
