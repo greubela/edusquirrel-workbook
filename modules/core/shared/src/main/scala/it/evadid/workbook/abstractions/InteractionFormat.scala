@@ -16,8 +16,6 @@ import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteractionState
 import it.evadid.workbook.interactions.slideshow.SlideshowState
-import it.evadid.workbook.interactions.sorting.sortingExercise.SortingInteractionState
-import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteractionState
 import it.evadid.workbook.interactions.table.TableAnswer
 import it.evadid.workbook.interactions.text.UnicodeComparisonAnswer
 import it.evadid.workbook.history.InteractionHistory
@@ -34,7 +32,7 @@ import it.evadid.workbook.interactions.pixel.BinaryPixelImage
 import it.evadid.workbook.interactions.plot.PlotAnswer
 import it.evadid.workbook.interactions.qr.QrCode
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceState
-import it.evadid.workbook.interactions.matching.MatchingInteractionState
+import it.evadid.workbook.interactions.assignment.AssignmentState
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
 import it.evadid.core.util.logging.derived.ConsoleLogger
@@ -271,13 +269,7 @@ object InteractionFormat {
 
   case object ReorderInteractionFormat extends Typed[ReorderInteractionState, Unit, Unit]("ReorderInteractionFormat")
 
-  case object MatchingInteractionFormat extends Typed[MatchingInteractionState, Int, Unit]("MatchingInteractionFormat")
-
-  case object LikertScaleInteractionFormat extends Typed[MatchingInteractionState, Unit, Unit]("LikertScaleInteractionFormat")
-
-  case object SortingInteractionFormat extends Typed[SortingInteractionState, Unit, Unit]("SortingInteractionFormat")
-
-  case object SortingReasonInteractionFormat extends Typed[SortingReasonInteractionState, Unit, Unit]("SortingReasonInteractionFormat")
+  case object AssignmentInteractionFormat extends Typed[AssignmentState, Int, Unit]("AssignmentInteractionFormat")
 
   case object SlideshowFormat extends Typed[SlideshowState, Unit, Unit]("SlideshowFormat")
 
@@ -323,10 +315,7 @@ object InteractionFormat {
     Sha256InteractionFormat,
     SquareMiddleHashInteractionFormat,
     ReorderInteractionFormat,
-    MatchingInteractionFormat,
-    LikertScaleInteractionFormat,
-    SortingInteractionFormat,
-    SortingReasonInteractionFormat,
+    AssignmentInteractionFormat,
     SlideshowFormat,
     EvacuationConstructFloorInteractionFormat,
     ThresholdNeuronInteractionFormat,

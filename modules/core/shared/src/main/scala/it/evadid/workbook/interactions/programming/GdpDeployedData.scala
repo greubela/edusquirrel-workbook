@@ -5,6 +5,7 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.interactions.gpt.chat.ChatParticipant
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, StateReference}
+import it.evadid.workbook.interactions.assignment.AssignmentState
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteractionState
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.workbook.interactions.slideshow.SlideshowState
@@ -31,7 +32,8 @@ import scala.util.Try
   * ([[writtenReference]], [[it.evadid.workbook.history.events.AnswerChangedEvent.gdpDeployedReference]]); a slideshow's
   * answer is the slide it showed ([[slideshowState]]). A message
   * names its author by JSON text inside a string ([[chatParticipant]]). Its reorder histories name the formats merged
-  * since ([[format]]), their answers list items beside the order ([[reorderState]]). A session file is continued in the current
+  * since ([[format]]), their answers list items beside the order ([[reorderState]]); its matching, scale and sorting histories name the
+  * formats merged into assignments, their answers keep attempt counts ([[assignmentState]]). A session file is continued in the current
   * definition of its workbook ([[session]]).
   */
 object GdpDeployedData {
@@ -63,10 +65,13 @@ object GdpDeployedData {
     derives ReadWriter
 
   /** The current format of a format name the deployed version wrote for a format merged since: both reorder formats
-    * are [[InteractionFormat.ReorderInteractionFormat]], whose answers it wrote as [[reorderState]].
+    * are [[InteractionFormat.ReorderInteractionFormat]] (answers read by [[reorderState]]), matching, scale and both
+    * sorting formats [[InteractionFormat.AssignmentInteractionFormat]] (answers read by [[assignmentState]]).
     */
   def format(name: String): Option[InteractionFormat] = name match {
     case "ReorderCodeInteractionFormat" | "ReorderMapIdInteractionFormat" => Some(InteractionFormat.ReorderInteractionFormat)
+    case "MatchingInteractionFormat" | "LikertScaleInteractionFormat" | "SortingInteractionFormat" | "SortingReasonInteractionFormat" =>
+      Some(InteractionFormat.AssignmentInteractionFormat)
     case _ => None
   }
 
@@ -75,6 +80,16 @@ object GdpDeployedData {
     */
   def reorderState(json: ujson.Value): Option[ReorderInteractionState] =
     json.objOpt.flatMap(_.get("currentOrder")).flatMap(order => Try(JsonText.read[Seq[Int]](order)).toOption).map(ReorderInteractionState(_))
+
+  /** An assignment answer `json` the deployed version wrote: a matching or scale answer (`selectedRightIndicesByLeftIndex`)
+    * or a sorting answer (`placedFieldIndexByItem`, with `reasonsByItem` where it asked for reasons) beside its attempt
+    * counts, which are not read. `None` for any other JSON.
+    */
+  def assignmentState(json: ujson.Value): Option[AssignmentState] = json.objOpt.flatMap { fields =>
+    fields.get("selectedRightIndicesByLeftIndex").orElse(fields.get("placedFieldIndexByItem"))
+      .flatMap(categories => Try(JsonText.read[Seq[Option[Int]]](categories)).toOption)
+      .map(AssignmentState(_, fields.get("reasonsByItem").flatMap(reasons => Try(JsonText.read[Seq[String]](reasons)).toOption).getOrElse(Nil)))
+  }
 
   /** A deployed message author `json` (in chats and in the transcripts of LLM feedback): that version wrote its
     * [[ChatParticipant.BasicPerson]] as JSON text inside a string; `None` for any other JSON.

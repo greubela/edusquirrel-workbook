@@ -17,7 +17,7 @@ import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBased
 import it.evadid.workbook.elements.display.WorkbookSubmissionElement
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
-import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
@@ -40,7 +40,7 @@ import it.evadid.workbook.review.ReviewScheme
   * instruction inside the editor (see [[editorTask]]). Element IDs are stable per task (`monks-a2`,
   * `monks-e5`, ...) and independent of the displayed text.
   *
-  * Assignment tasks use [[MatchingInteraction]] (connection lines), the survey uses [[LikertScaleInteraction]].
+  * Assignment tasks use [[AssignmentInteraction.matching]] (connection lines), the survey [[AssignmentInteraction.likert]].
   * The language maps list their keys in order of first use (checked by `MonksWorkbookSpec`).
   */
 case class CreateMonksWorkbook() extends WorkbookFactory {
@@ -105,9 +105,9 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
     * the right; `answers` name the correct category for each statement. Categories may be used several times or
     * not at all, so unused categories act as distractors.
     */
-  private def matching(id: String, categories: List[String], answers: List[String]): MatchingInteraction = {
+  private def matching(id: String, categories: List[String], answers: List[String]): AssignmentInteraction = {
     require(answers.forall(categories.contains), s"Unknown category in $id")
-    MatchingInteraction(ElementId(s"monks-$id-match"), None, answers.indices.map(i => WorkbookContent(lm(s"${stem(id)}Row$i"))).toList,
+    AssignmentInteraction.matching(ElementId(s"monks-$id-match"), None, answers.indices.map(i => WorkbookContent(lm(s"${stem(id)}Row$i"))).toList,
       categories.map(c => WorkbookContent(lm("recursionRole" + c.capitalize))), Some(answers.map(categories.indexOf)))
   }
 
@@ -230,10 +230,10 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
         container(key("surveyTitle"), List(
           text("surveyIntro"),
           checklist(key("surveyConsent"), ElementId("monks-survey-consent")),
-          LikertScaleInteraction(ElementId("monks-survey"), None, List.tabulate(11)(i => lm(s"surveyItem$i")),
+          AssignmentInteraction.likert(ElementId("monks-survey"), None, List.tabulate(11)(i => lm(s"surveyItem$i")),
             List.tabulate(5)(i => lm(s"surveyScale$i"))),
           // Added while the workbook was live: a separate interaction keeps the saved answers of the survey above.
-          LikertScaleInteraction(ElementId("monks-survey-flowchart"), None, List(lm("surveyFlowchartItem")),
+          AssignmentInteraction.likert(ElementId("monks-survey-flowchart"), None, List(lm("surveyFlowchartItem")),
             List.tabulate(5)(i => lm(s"surveyScale$i"))),
           text("surveyAdditional"),
           TextInteraction(ElementId("free-feedback")))),

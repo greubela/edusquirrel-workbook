@@ -16,8 +16,6 @@
   "CodeTaskToggle-ResetConfirmNo": "Annullér",
   "SortingEditor-Start": "Start sorteringsøvelsen",
   "SortingEditor-CurrentTerm": "Aktuelt begreb",
-  "SortingEditor-LastErrorCount": {"template": "Fejl i sidste forsøg: _"},
-  "SortingEditor-SessionErrorCount": {"template": "Fejl i dette forsøg: _"},
   "SortingEditor-FeedbackSuccess": "✅ Flot! Alle begreber er placeret korrekt.",
   "SortingEditor-ErrorPopupOk": "Forstået",
   "SortingEditor-ResetExercise": "Nulstil øvelsen",

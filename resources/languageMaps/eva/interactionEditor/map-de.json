@@ -16,8 +16,6 @@
   "CodeTaskToggle-ResetConfirmNo": "Abbrechen",
   "SortingEditor-Start": "Zuordnungsübung starten",
   "SortingEditor-CurrentTerm": "Aktueller Begriff",
-  "SortingEditor-LastErrorCount": {"template": "Fehler beim letzten Versuch: _"},
-  "SortingEditor-SessionErrorCount": {"template": "Fehler in diesem Versuch: _"},
   "SortingEditor-FeedbackSuccess": "✅ Sehr gut! Alle Begriffe sind richtig zugeordnet.",
   "SortingEditor-ErrorPopupOk": "Verstanden",
   "SortingEditor-ResetExercise": "Übung zurücksetzen",

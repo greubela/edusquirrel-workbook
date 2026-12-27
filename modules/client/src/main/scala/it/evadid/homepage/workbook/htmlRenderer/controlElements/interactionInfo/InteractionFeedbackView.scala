@@ -17,7 +17,7 @@ import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgramDataTestGrader, ProgrammingUnitTestGrader}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, RecreateShapeGrader, TurtleCommandUsageGrader}
 import it.evadid.homepage.control.info.interaction.GradingReporter
-import it.evadid.workbook.interactions.matching.MatchingGrader
+import it.evadid.workbook.interactions.assignment.AssignmentGrader
 import it.evadid.workbook.interactions.programming.findLine.FindLineGrader
 import it.evadid.workbook.interactions.blockchain.{HashCollisionGrader, HashPreimageGrader, Sha256PrefixGrader}
 import it.evadid.workbook.interactions.pixel.PixelTargetGrader
@@ -55,7 +55,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
     case grader: ProgrammingUnitTestGrader => grader.publicDescription
       .map(fullInfo.signals.textSignal).getOrElse(Val(grader.testId))
     case _: RecreateShapeGrader => fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("ShapeGraderDescription"))
-    case _: MatchingGrader => fullInfo.signals.textSignal(InteractionEditorLabel.MatchingEditor("GraderDescription"))
+    case _: AssignmentGrader => fullInfo.signals.textSignal(InteractionEditorLabel.MatchingEditor("GraderDescription"))
     case _: FindLineGrader => fullInfo.signals.textSignal(InteractionEditorLabel.FindLineEditor("GraderDescription"))
     case grader: Sha256PrefixGrader => label(LanguageMapContentId("blockchainWorkbook/shaPrefixGrader")).map(_.filledIn(Seq(grader.zeros.toString)))
     case _: HashCollisionGrader => label(LanguageMapContentId("blockchainWorkbook/collisionGrader"))
@@ -86,7 +86,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
     if entry.hidden then None
     else (entry.grader, entry.result.flatMap(_.additionalData)) match {
       // The text names the number of correct connections; the matching renderer marks the wrong ones.
-      case (grader: MatchingGrader, Some(correct: Int)) => Some(fullInfo.signals.textSignal(InteractionEditorLabel.MatchingEditor("GraderCount"))
+      case (grader: AssignmentGrader, Some(correct: Int)) => Some(fullInfo.signals.textSignal(InteractionEditorLabel.MatchingEditor("GraderCount"))
         .map(_.filledIn(Seq(correct.toString, grader.expected.size.toString))))
       case (_: MailSortingGrader, Some(MailboxGradingInfo(sorting, _))) =>
         Some(if sorting.completed then fullInfo.signals.textSignal(InteractionEditorLabel.MailEditor("SortingGraderCount"),

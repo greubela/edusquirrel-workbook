@@ -10,7 +10,7 @@ import {siteFile} from './site-files.mjs';
 // monks-workbook-solution.browser.test.mjs solves every task; these tests cover what solving does not and needs a real
 // browser for: navigation and scrolling, mouse connections, image decoding, native editors and Snap!. Session files are tested in sbt
 // (SessionFileJourneySpec) and their download in account-session.browser.test.mjs.
-// Grading and the marks of wrong answers are tested in sbt (MonksWorkbookSpec, CheckReportSpec, MatchingInteractionSpec,
+// Grading and the marks of wrong answers are tested in sbt (MonksWorkbookSpec, CheckReportSpec, AssignmentInteractionSpec,
 // AnswerTableInteractionSpec).
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';

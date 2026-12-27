@@ -157,33 +157,8 @@ textarea.workbook-interaction {
     overflow: visible;
 }
 
-.reorder-item--code pre {
-    margin: 0;
-    background: var(--color-code-background);
-    color: var(--color-code-text);
-    font-family: var(--font-code-family);
-    font-size: var(--font-code-size);
-    padding: 14px 18px;
-    cursor: grab;
-    user-select: none;
-}
-
-.reorder-item--code pre:active {
-    cursor: grabbing;
-}
-
-.reorder-item--code pre code {
-    background: transparent;
-    color: inherit;
-    padding: 0;
-    border-radius: 0;
-    font-size: inherit;
-    font-family: inherit;
-}
-
-.reorder-item--code:hover pre {
-    background: var(--color-gray-13);
-}
+/* A reorder item is one line of a program: its own gutter would number every line 1. */
+.reorder-item--code .cm-editor .cm-gutters { display: none; }
 
 .reorder-item-content {
     position: relative;
@@ -218,9 +193,9 @@ textarea.workbook-interaction {
     visibility: visible;
 }
 
-.reorder-item--dragging {
-    opacity: 0.65;
-}
+/* Where a dragged item would be inserted: a line above the item, or below the last one. */
+.reorder-item--insert-before { box-shadow: 0 calc(-1 * var(--space-xs)) 0 0 var(--color-accent-primary); }
+.reorder-list--insert-end > .reorder-item:last-child { box-shadow: 0 var(--space-xs) 0 0 var(--color-accent-primary); }
 
 .reorder-feedback {
     margin-top: var(--space-md);
@@ -269,13 +244,6 @@ textarea.workbook-interaction {
 .btn-check:hover {
     background: var(--color-button-hover);
     border-color: var(--color-accent-primary);
-}
-
-.drop-placeholder {
-    height: 2.5rem;
-    border: 2px dashed var(--color-accent-primary);
-    border-radius: var(--radius-sm);
-    background: var(--color-interaction-background);
 }
 
 /* Task box — refactored to use design tokens */
@@ -826,6 +794,7 @@ textarea.workbook-interaction {
 }
 
 .sorting-field-card--full-width { grid-column: 1 / -1; }
+.sorting-field-card--target { border-color: var(--color-accent-active); box-shadow: var(--shadow-medium); }
 
 .sorting-field-card__title {
     padding: var(--space-md) var(--space-lg);
@@ -854,8 +823,6 @@ textarea.workbook-interaction {
         );
     border-top: 2px dashed var(--color-border-soft);
 }
-
-.sorting-field-card__drop .sorting-item { pointer-events: none; }
 
 .sorting-source {
     border: 1px solid var(--color-border-soft);
@@ -897,7 +864,6 @@ textarea.workbook-interaction {
 }
 
 .sorting-item--active {
-    cursor: grab;
     font-size: 1.35rem;
     padding: var(--space-md) var(--space-xl);
     border-width: 2px;
@@ -909,10 +875,6 @@ textarea.workbook-interaction {
 .sorting-item--active:hover {
     border-color: var(--color-accent-strong);
     background: var(--color-button-hover);
-}
-
-.sorting-item--active:active {
-    cursor: grabbing;
 }
 
 .sorting-item--upcoming {

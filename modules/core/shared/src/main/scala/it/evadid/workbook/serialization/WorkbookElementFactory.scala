@@ -21,7 +21,7 @@ import it.evadid.workbook.interactions.gpt.GptInteractionElement
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.sql.SqlCommandExercise
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
-import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.slideshow.*
 import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection, Workbook, WorkbookSection}
@@ -40,8 +40,6 @@ import it.evadid.workbook.interactions.blockchain.Sha256Interaction
 import it.evadid.workbook.interactions.blockchain.BlockchainInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
-import it.evadid.workbook.interactions.sorting.sortingExercise.SortingInteraction
-import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteraction
 import it.evadid.workbook.interactions.text.UnicodeComparisonInteraction
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
@@ -155,10 +153,7 @@ object WorkbookElementFactory {
     "SketchDownloadInteraction" -> SketchDownloadInteraction.factory,
     "CodeTaskToggleInteraction" -> CodeTaskToggleInteraction.factory,
     "ReorderInteraction" -> ReorderInteraction.factory,
-    "MatchingInteraction" -> MatchingInteraction.factory,
-    "LikertScaleInteraction" -> LikertScaleInteraction.factory,
-    "SortingInteraction" -> SortingInteraction.factory,
-    "SortingReasonInteraction" -> SortingReasonInteraction.factory,
+    "AssignmentInteraction" -> AssignmentInteraction.factory,
     "GptInteractionElement" -> GptInteractionElement.factory,
     "TextInputWithScaffoldingAndGrading" -> TextInputWithScaffoldingAndGrading.factory,
     "WorkbookSection" -> WorkbookSection.factory,

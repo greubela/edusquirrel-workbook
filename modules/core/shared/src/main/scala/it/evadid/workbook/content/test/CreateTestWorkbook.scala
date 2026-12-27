@@ -33,7 +33,7 @@ import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, Workb
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.vm.execution.turtle.TurtleGraphic
-import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.content.wip.CreateEvacuationWorkbook
 import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationExperiment, EvacuationFlowInteraction,
   EvacuationSimulationInteraction}
@@ -84,11 +84,11 @@ case class CreateTestWorkbook() extends WorkbookFactory {
       ContentDisplay(ElementId("sorting-content-example"), WorkbookContent.DerivedContent(WorkbookContent(key("sortingExampleDrawing")), ContentView.Drawing(DrawingSource.Fixed(polygon(6))))),
       ContentDisplay(ElementId("derived-comparison-example"), WorkbookContent.DerivedContent(WorkbookContent(key("derivedComparison")),
         ContentView.Comparison(ProgramSource.AnswerOf(ElementId("turtle-recreate-1")), DrawingSource.TargetOf(ElementId("turtle-recreate-1"))))),
-      SortingInteraction(ElementId("sorting-content"), Seq(WorkbookContent(key("sortingFieldSquare")), WorkbookContent(key("sortingFieldTriangle"))), Seq(
-        SortingItem(WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemProgram")), ContentView.Program(ProgramSource.Fixed(squareProgram))), 0, key("sortingWrongSquare")),
-        SortingItem(WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemDrawingA")), ContentView.Drawing(DrawingSource.Fixed(polygon(3)))), 1, key("sortingWrongTriangle")),
-        SortingItem(WorkbookContent(key("sortingItemText")), 1, key("sortingWrongTriangle")),
-        SortingItem(WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemDrawingB")), ContentView.Drawing(DrawingSource.Fixed(polygon(4)))), 0, key("sortingWrongSquare"))))))
+      AssignmentInteraction.sortingImmediateFeedback(ElementId("sorting-content"), Seq(WorkbookContent(key("sortingFieldSquare")), WorkbookContent(key("sortingFieldTriangle"))), Seq(
+        (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemProgram")), ContentView.Program(ProgramSource.Fixed(squareProgram))), 0, key("sortingWrongSquare")),
+        (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemDrawingA")), ContentView.Drawing(DrawingSource.Fixed(polygon(3)))), 1, key("sortingWrongTriangle")),
+        (WorkbookContent(key("sortingItemText")), 1, key("sortingWrongTriangle")),
+        (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemDrawingB")), ContentView.Drawing(DrawingSource.Fixed(polygon(4)))), 0, key("sortingWrongSquare"))))))
   }
 
   /** Language-map code in the selected programming language. */

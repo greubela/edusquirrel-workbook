@@ -18,8 +18,7 @@ import it.evadid.workbook.interactions.basic.*
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
 import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeRequirement, CodeTaskToggleInteraction, SketchDownloadInteraction}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
-import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
-import it.evadid.workbook.interactions.sorting.sortingReasonExercise.{SortingReasonInteraction, SortingReasonItem}
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.structure.*
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
@@ -204,34 +203,19 @@ trait WorkbookFactory {
       id: ElementId,
       fieldKeys: Seq[String],
       items: Seq[(String, Int, String)]
-  ): SortingInteraction = {
-    SortingInteraction(
-      elementId = id,
-      fields = fieldKeys.map(key => WorkbookContent(LanguageMapContentId(key))),
-      items = items.map { case (labelKey, correctFieldIndex, errorKey) =>
-        SortingItem(WorkbookContent(LanguageMapContentId(labelKey)), correctFieldIndex, LanguageMapContentId(errorKey))
-      }
-    )
-  }
+  ): AssignmentInteraction =
+    AssignmentInteraction.sortingImmediateFeedback(id, fieldKeys.map(key => WorkbookContent(LanguageMapContentId(key))),
+      items.map((labelKey, correctFieldIndex, errorKey) =>
+        (WorkbookContent(LanguageMapContentId(labelKey)), correctFieldIndex, LanguageMapContentId(errorKey))))
 
   protected def sortingReasonExercise(
       id: ElementId,
       fieldKeys: Seq[String],
       items: Seq[(String, Int, String, String)]
-  ): SortingReasonInteraction = {
-    SortingReasonInteraction(
-      elementId = id,
-      fields = fieldKeys.map(key => WorkbookContent(LanguageMapContentId(key))),
-      items = items.map { case (labelKey, correctFieldIndex, errorKey, reasonPromptKey) =>
-        SortingReasonItem(
-          WorkbookContent(LanguageMapContentId(labelKey)),
-          correctFieldIndex,
-          LanguageMapContentId(errorKey),
-          LanguageMapContentId(reasonPromptKey)
-        )
-      }
-    )
-  }
+  ): AssignmentInteraction =
+    AssignmentInteraction.sortingWithReason(id, fieldKeys.map(key => WorkbookContent(LanguageMapContentId(key))),
+      items.map((labelKey, correctFieldIndex, errorKey, reasonPromptKey) => (WorkbookContent(LanguageMapContentId(labelKey)),
+        correctFieldIndex, LanguageMapContentId(errorKey), LanguageMapContentId(reasonPromptKey))))
 
 
 }

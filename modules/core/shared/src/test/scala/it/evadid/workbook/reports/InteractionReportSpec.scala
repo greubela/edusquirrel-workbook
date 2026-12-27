@@ -4,10 +4,10 @@ import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.abstractions.InteractionFormat.MatchingInteractionFormat
+import it.evadid.workbook.abstractions.InteractionFormat.AssignmentInteractionFormat
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
-import it.evadid.workbook.interactions.matching.{MatchingGrader, MatchingInteraction, MatchingInteractionState}
+import it.evadid.workbook.interactions.assignment.{AssignmentGrader, AssignmentInteraction, AssignmentState}
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import munit.FunSuite
@@ -18,14 +18,14 @@ import scala.util.Failure
 class InteractionReportSpec extends FunSuite {
   private def id(s: String) = LanguageMapContentId(s"test/$s")
 
-  private val matching = MatchingInteraction(ElementId("report-matching"), None, Seq(id("a"), id("b")).map(WorkbookContent.IdBasedContent.apply),
+  private val matching = AssignmentInteraction.matching(ElementId("report-matching"), None, Seq(id("a"), id("b")).map(WorkbookContent.IdBasedContent.apply),
     Seq(id("x"), id("y")).map(WorkbookContent.IdBasedContent.apply), Some(Seq(0, 1)))
-  private val grader = matching.gradingElements.head.asInstanceOf[MatchingGrader]
-  private val correct = MatchingInteractionState(Seq(Some(0), Some(1)))
+  private val grader = matching.gradingElements.head.asInstanceOf[AssignmentGrader]
+  private val correct = AssignmentState(Seq(Some(0), Some(1)))
 
   private def at(minute: Int) = LocalDateTime.of(2026, 1, 1, 10, minute).toInstant(ZoneOffset.UTC)
 
-  private val answered = InteractionHistory.empty(MatchingInteractionFormat)
+  private val answered = InteractionHistory.empty(AssignmentInteractionFormat)
     .addState(InteractionState(correct, UpdateImportance.MAJOR, at(1)))
     .addGrading(GradingResult(grader, correct, GradingStatus.Correct, None, Some(0), at(2)))
 
@@ -38,13 +38,13 @@ class InteractionReportSpec extends FunSuite {
     assert(report.interacted)
     assert(report.finished)
     assertEquals(report.progress, InteractionProgress.Correct)
-    val submitted = SubmittedInteraction(matching, Some(InteractionHistoryJson.fromHistory(MatchingInteractionFormat, withLaterDefault)))
+    val submitted = SubmittedInteraction(matching, Some(InteractionHistoryJson.fromHistory(AssignmentInteractionFormat, withLaterDefault)))
     assertEquals(submitted.report.answer, correct)
     assertEquals(submitted.report.grading.status, GradingStatus.Correct)
   }
 
   test("only a default answer reports as not interacted; an unreadable history as the default with its failure") {
-    val onlyDefault = InteractionHistory.empty(MatchingInteractionFormat)
+    val onlyDefault = InteractionHistory.empty(AssignmentInteractionFormat)
       .addState(InteractionState(matching.defaultValue, UpdateImportance.DEFAULT, at(1)))
     val report = InteractionReport.of(matching, onlyDefault)
     assertEquals(report.answer, matching.defaultValue)
