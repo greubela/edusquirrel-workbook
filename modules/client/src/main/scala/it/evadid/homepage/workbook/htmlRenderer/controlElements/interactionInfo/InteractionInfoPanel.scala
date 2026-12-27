@@ -38,7 +38,7 @@ case class InteractionInfoPanel[F <: InteractionFormat](
         div(cls := "scaffolding-report-icon", iconGradingScaffolding.scaffoldingIcon(gradingReporter.scaffolding)),
         div(cls := "sync-report-icon", iconSync.element),
         child.maybe <-- gradingReporter.report.map(report =>
-          Option.when(report.checks.tracked && report.grading.status.isCorrect)(attemptsTracker(report.checks.failedChecks + 1))),
+          Option.when(report.checks.tracked && report.grading.status.passed)(attemptsTracker(report.checks.failedChecks + 1))),
       )
     )
   }

@@ -63,11 +63,11 @@ object HtmlExerciseSelectionRenderer extends HtmlRenderFactory[ExerciseSelection
         title <-- label(fullInfo, WorkbookLabel.ExerciseSelection("Open")),
         span(cls := "exercise-selection__title", child.text <-- name),
         child.maybe <-- progress.map {
-          case InteractionProgress.Correct | InteractionProgress.CorrectByAi =>
+          case solved if solved.correct =>
             Some(span(cls := "exercise-selection__status", aria.label <-- label(fullInfo, WorkbookLabel.ExerciseSelection("SolvedOne")), UiIcon.GradingCorrect.element))
-          case InteractionProgress.Interacted =>
-            Some(span(cls := "exercise-selection__status exercise-selection__status--tried", child.text <-- label(fullInfo, WorkbookLabel.ExerciseSelection("Tried"))))
           case InteractionProgress.NotInteracted => None
+          case _ =>
+            Some(span(cls := "exercise-selection__status exercise-selection__status--tried", child.text <-- label(fullInfo, WorkbookLabel.ExerciseSelection("Tried"))))
         }),
       onClick --> (_ => open()))
   }

@@ -117,14 +117,14 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
       assert(!marked(1))
       check()
     }.flatMap { failed =>
-      assertEquals(failed.totalEvaluation(), GradingSummary.Status.Assessed(Verdict.Incorrect))
+      assertEquals(failed.totalEvaluation(), GradingSummary.Status.Assessed(GradingSummary.Level.Incorrect))
       assert(marked(1))
       assert(tracker.isEmpty)
       select(0)
       assert(!marked(1), "the mark ends with the next interaction")
       check()
     }.map { solved =>
-      assertEquals(solved.totalEvaluation(), GradingSummary.Status.Assessed(Verdict.Correct))
+      assertEquals(solved.totalEvaluation(), GradingSummary.Status.Assessed(GradingSummary.Level.Correct))
       assert(!marked(0) && !marked(1))
       assertEquals(tracker.map(_.querySelector(".interaction-info__attempts-count").textContent), Some("2"))
     }.andThen { case _ => close() }

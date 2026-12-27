@@ -23,7 +23,7 @@ import it.evadid.workbook.interactions.blockchain.{HashCollisionGrader, HashPrei
 import it.evadid.workbook.interactions.pixel.PixelTargetGrader
 import it.evadid.workbook.interactions.mailbox.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo}
 import it.evadid.workbook.abstractions.FeedbackEntity
-import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
+import it.evadid.workbook.reports.{GradingAction, GradingSummary, ScaffoldingReport}
 import it.evadid.homepage.webElements.basic.LabelSelection
 import FeedbackPresentation.*
 import scala.concurrent.{ExecutionContext, Future}
@@ -44,7 +44,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
 
   val grading = reporter.summary
   val scaffolding = reporter.scaffolding
-  val gradingRequestable: Signal[Boolean] = reporter.report.map(_.gradingRequestable).distinct
+  val gradingAction: Signal[GradingAction] = reporter.report.map(_.gradingAction).distinct
 
   def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 

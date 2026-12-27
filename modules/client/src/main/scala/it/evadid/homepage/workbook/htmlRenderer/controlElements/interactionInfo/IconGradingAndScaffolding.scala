@@ -35,7 +35,7 @@ case class IconGradingAndScaffolding[F <: InteractionFormat](
 
   /** The grading icon, one stable element following `summary` (see [[InteractionInfoPanel.statusIcon]]). */
   def gradingIcon(summary: Signal[GradingSummary]): Element = {
-    import it.evadid.workbook.abstractions.grading.Verdict.*
+    import GradingSummary.Level.*
     import GradingSummary.Status.{Assessed, Error, NotRequested, Pending}
     if !gradingReporter.isGradingSupported then div()
     else InteractionInfoPanel.statusIcon(fullInfo, "grading-info", summary, (report: GradingSummary) => report.status match {
@@ -43,7 +43,7 @@ case class IconGradingAndScaffolding[F <: InteractionFormat](
       case Pending => UiIcon.GradingPending
       case Error => UiIcon.GradingError
       case Assessed(Incorrect) => UiIcon.GradingIncorrect
-      case Assessed(Correct) => UiIcon.GradingCorrect
+      case Assessed(Correct | RequiredCorrect) => UiIcon.GradingCorrect
       case Assessed(PartiallyCorrect) => UiIcon.GradingPartial
     }, report => {
       val (key, arguments) = report.status match {
@@ -53,7 +53,7 @@ case class IconGradingAndScaffolding[F <: InteractionFormat](
         case _ => (WorkbookLabel.GradingIcon("TooltipNrCorrect"), Seq(report.correct.toString, report.total.toString))
       }
       fullInfo.signals.textSignal(key, arguments)
-    }, WorkbookLabel.GradingIcon("Label"), report => report.status != Pending && !report.status.isCorrect,
+    }, WorkbookLabel.GradingIcon("Label"), report => report.status != Pending && !report.status.passed,
       () => onGradingRequested(), Some(InteractionFeedbackPanel.railSummary(fullInfo, workbookInteractionElement, gradingReporter) ->
         summary.map(report => report.entries.exists(_.executed) && !report.pending).distinct))
   }

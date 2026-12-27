@@ -30,11 +30,11 @@ class FeedbackPresentationSpec extends EditorDomSuite {
     assertEquals(result.toneCounts, Tone.values.toSeq.map(_ -> 1))
   }
 
-  test("the overall tone shows partial credit instead of a plain failure") {
+  test("the overall tone follows the strip: red until every required test passed") {
     val exercise = criteria(2)
     assertEquals(summary(exercise, assessed(Verdict.Correct), assessed(Verdict.Correct)).tone, Tone.Correct)
-    assertEquals(summary(exercise, assessed(Verdict.Correct), assessed(Verdict.Incorrect)).tone, Tone.Partial)
-    assertEquals(summary(exercise, assessed(Verdict.PartiallyCorrect), assessed(Verdict.Incorrect)).tone, Tone.Partial)
+    assertEquals(summary(exercise, assessed(Verdict.Correct), assessed(Verdict.Incorrect)).tone, Tone.Incorrect)
+    assertEquals(summary(exercise, assessed(Verdict.PartiallyCorrect), assessed(Verdict.Incorrect)).tone, Tone.Incorrect)
     assertEquals(summary(exercise, assessed(Verdict.Incorrect), assessed(Verdict.Incorrect)).tone, Tone.Incorrect)
     assertEquals(summary(exercise, pending(), assessed(Verdict.Correct)).tone, Tone.Pending)
     assertEquals(summary(exercise).tone, Tone.Neutral)

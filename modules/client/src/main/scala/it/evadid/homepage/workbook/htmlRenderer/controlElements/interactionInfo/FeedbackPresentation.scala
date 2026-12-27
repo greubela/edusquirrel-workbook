@@ -56,11 +56,10 @@ private[interactionInfo] object FeedbackPresentation {
       Tone.values.toSeq.flatMap(tone => counts.get(tone).map(tone -> _))
     }
     def tone: Tone = summary.status match {
-      case GradingSummary.Status.Assessed(Verdict.Correct) => Tone.Correct
-      case GradingSummary.Status.Assessed(Verdict.PartiallyCorrect) => Tone.Partial
-      // No fully correct result, but partial credit: not shown as a plain failure.
-      case GradingSummary.Status.Assessed(Verdict.Incorrect) if summary.entries.exists(_.tone == Tone.Partial) => Tone.Partial
-      case GradingSummary.Status.Assessed(Verdict.Incorrect) => Tone.Incorrect
+      // As the strip's colour: yellow once every required test passed but an optional one did not, red before.
+      case GradingSummary.Status.Assessed(GradingSummary.Level.Correct) => Tone.Correct
+      case GradingSummary.Status.Assessed(GradingSummary.Level.RequiredCorrect) => Tone.Partial
+      case GradingSummary.Status.Assessed(GradingSummary.Level.PartiallyCorrect | GradingSummary.Level.Incorrect) => Tone.Incorrect
       case GradingSummary.Status.Pending => Tone.Pending
       case GradingSummary.Status.Error => Tone.Error
       case GradingSummary.Status.NotRequested => Tone.Neutral

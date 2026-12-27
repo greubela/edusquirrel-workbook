@@ -14,7 +14,7 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.workbook.session.user.{AllUserInfo, UserConfig}
 import it.evadid.homepage.control.info.interaction.{GradingReporter, SyncReporter}
-import it.evadid.workbook.reports.{GradingSummary, InteractionReport}
+import it.evadid.workbook.reports.{GradingAction, GradingSummary, InteractionReport}
 import it.evadid.homepage.control.model.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.workbook.abstractions.{ElementId, FeedbackEntity, InteractionFormat, WorkbookInteractionElement}
@@ -90,16 +90,16 @@ class InteractionReportersSpec extends EditorDomSuite {
     complete(full, element, GradingFixtures.assessed(Verdict.Correct, _), 1)
     assert(first.now().get eq second.now().get)
     assertEquals(first.now().get.grading.correct, 1)
-    assert(first.now().get.grading.status.isCorrect)
+    assert(first.now().get.grading.status.passed)
     firstOwner.killSubscriptions()
     secondOwner.killSubscriptions()
     complete(full, element, GradingFixtures.assessed(Verdict.Incorrect, _), 2)
-    assert(first.now().get.grading.status.isCorrect)
+    assert(first.now().get.grading.status.passed)
     val remounted = new ManualOwner
     try {
       val latest = reporter.report.observe(using remounted)
       assertEquals(latest.now().grading.correct, 0)
-      assertEquals(latest.now().grading.status, GradingSummary.Status.Assessed(Verdict.Incorrect))
+      assertEquals(latest.now().grading.status, GradingSummary.Status.Assessed(GradingSummary.Level.Incorrect))
     } finally remounted.killSubscriptions()
   }
 
@@ -120,7 +120,7 @@ class InteractionReportersSpec extends EditorDomSuite {
       complete(full, oldElement, GradingFixtures.assessed(Verdict.Correct, _), 1)
       assertEquals(active.now().get.grading.correct, 0, "a closed workbook's interaction has no answers on the page")
       complete(full, newElement, GradingFixtures.assessed(Verdict.Incorrect, _), 2)
-      assertEquals(active.now().get.grading.status, GradingSummary.Status.Assessed(Verdict.Incorrect))
+      assertEquals(active.now().get.grading.status, GradingSummary.Status.Assessed(GradingSummary.Level.Incorrect))
       full.state.switchWorkbook(Some(oldWorkbook))
       assertEquals(active.now().get.grading.correct, 0, "reopening starts from the stored answers")
       assert(!(full.reporters.reportersFor(oldElement) eq oldReporter))
@@ -173,7 +173,7 @@ class InteractionReportersSpec extends EditorDomSuite {
     } finally owner.killSubscriptions()
   }
 
-  test("check is requestable only for a changed answer without a result, and again after a failed run") {
+  test("check is offered only for a changed answer without a result, and a retry after a failed run") {
     val element = exercise("requestable")
     val full = info(workbook(Seq(element)))
     val owner = new ManualOwner
@@ -182,15 +182,15 @@ class InteractionReportersSpec extends EditorDomSuite {
 
       def answer(text: String, offset: Long): Unit = full.interactions.updateHistory(element)(_.addState(InteractionState(text, UpdateImportance.MAJOR, at.plusSeconds(offset))))
 
-      assert(!report.now().gradingRequestable, "the starting answer")
+      assertEquals(report.now().gradingAction, GradingAction.Unavailable, "the starting answer")
       answer("first", 1)
-      assert(report.now().gradingRequestable)
+      assertEquals(report.now().gradingAction, GradingAction.Check)
       complete(full, element, GradingFixtures.assessed(Verdict.Incorrect, _), 3)
-      assert(!report.now().gradingRequestable, "a result for the current answer")
+      assert(report.now().gradingAction.isInstanceOf[GradingAction.Checked], "a result for the current answer")
       answer("second", 4)
-      assert(report.now().gradingRequestable)
+      assertEquals(report.now().gradingAction, GradingAction.Check)
       complete(full, element, GradingFixtures.failed("failure", _), 5)
-      assert(report.now().gradingRequestable, "a failed run may be retried")
+      assertEquals(report.now().gradingAction, GradingAction.RetryErrors, "a failed run may be retried")
     } finally owner.killSubscriptions()
   }
 

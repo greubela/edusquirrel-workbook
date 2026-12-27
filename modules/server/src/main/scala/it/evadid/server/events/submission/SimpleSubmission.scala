@@ -31,7 +31,7 @@ case class SimpleSubmission(submittedAt: Instant, workbook: WorkbookElementRefer
     submittedInteractions: Seq[SubmittedInteractionState]) derives ReadWriter {
   def missingCount: Int = interactionCount - submittedInteractions.size
 
-  def correctCount: Int = submittedInteractions.count(_.gradingStatus.exists(_.isCorrect))
+  def correctCount: Int = submittedInteractions.count(_.gradingStatus.exists(_.passed))
 }
 
 object SimpleSubmission {

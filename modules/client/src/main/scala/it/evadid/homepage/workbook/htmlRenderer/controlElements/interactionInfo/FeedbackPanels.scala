@@ -11,7 +11,7 @@ import com.raquo.laminar.codecs.{BooleanAsIsCodec, StringAsIsCodec}
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
+import it.evadid.workbook.reports.{GradingAction, GradingSummary, ScaffoldingReport}
 import it.evadid.core.util.time.InfoUtil
 import java.time.Instant
 import java.util.UUID
@@ -162,8 +162,8 @@ object FeedbackPanels {
 
   /** While grading runs, the button shows the pending spinner in place of its icon, so a click is answered at once. */
   private def gradingButton[F <: InteractionFormat](view: InteractionFeedbackView[F], onGrading: () => Unit = () => ()): Element = {
-    val state = view.grading.map(_.pending).combineWith(view.gradingRequestable).map((pending, requestable) =>
-      ButtonState(Some(UiIcon.FeedbackCheck), enabled = requestable, loading = pending))
+    val state = view.gradingAction.map(action =>
+      ButtonState(Some(UiIcon.FeedbackCheck), enabled = action.requestable, loading = action == GradingAction.Running))
     HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(UiIcon.FeedbackPending)), _ => {
       onGrading();
       view.requestGrading()

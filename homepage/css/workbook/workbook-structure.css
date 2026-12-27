@@ -168,6 +168,18 @@ dialog {
     --progress-color: var(--color-background-colored-accented);
 }
 
+.status-incorrect {
+    --progress-color: var(--color-background-colored-incorrect);
+}
+
+.status-partially-correct {
+    --progress-color: var(--color-background-colored-partially-correct);
+}
+
+.status-required-correct {
+    --progress-color: var(--color-background-colored-required-correct);
+}
+
 .status-correct,
 .status-correct-ai {
     --progress-color: var(--color-background-colored-correct);

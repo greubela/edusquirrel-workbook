@@ -23,19 +23,29 @@ final case class InteractionReport[F <: InteractionFormat] private(interaction: 
   /** Whether the learner answered. */
   def interacted: Boolean = latestGiven.nonEmpty
 
-  /** Answered, and every authored test of the answer passed ([[GradingSummary.finished]]). */
+  /** Answered, and every required test of the answer passed ([[GradingSummary.finished]]). */
   def finished: Boolean = grading.finished(interacted)
 
-  /** Correct once every authored test passed, else interacted once answered. */
-  def progress: InteractionProgress =
-    if grading.status.isCorrect then (if grading.reliesOnLlm then InteractionProgress.CorrectByAi else InteractionProgress.Correct)
-    else if interacted then InteractionProgress.Interacted
-    else InteractionProgress.NotInteracted
-
-  /** Check is offered for a changed answer that has no result yet: not for the starting answer, not while grading
-    * runs and not once every test has a result for it (until the answer changes). Failed runs may be retried.
+  /** The tests' level ([[GradingSummary.Level]]) once they assessed the answer, solved ones also if not answered (the
+    * default answer may pass); else interacted once answered. Correct by an AI where an AI took part.
     */
-  def gradingRequestable: Boolean = interacted && !grading.pending && (grading.notRequested > 0 || grading.errors > 0)
+  def progress: InteractionProgress = grading.status match {
+    case GradingSummary.Status.Assessed(level) if interacted || level.passed => level match {
+      case GradingSummary.Level.Incorrect => InteractionProgress.Incorrect
+      case GradingSummary.Level.PartiallyCorrect => InteractionProgress.PartiallyCorrect
+      case GradingSummary.Level.RequiredCorrect => InteractionProgress.RequiredCorrect
+      case GradingSummary.Level.Correct => if grading.reliesOnLlm then InteractionProgress.CorrectByAi else InteractionProgress.Correct
+    }
+    case _ => if interacted then InteractionProgress.Interacted else InteractionProgress.NotInteracted
+  }
+
+  /** What checking the answer offers ([[GradingAction]]). */
+  def gradingAction: GradingAction =
+    if !interacted || grading.total == 0 then GradingAction.Unavailable
+    else if grading.pending then GradingAction.Running
+    else if grading.errors > 0 then GradingAction.RetryErrors
+    else if grading.notRequested > 0 then GradingAction.Check
+    else grading.lastResultAt.fold(GradingAction.Check)(GradingAction.Checked(_))
 }
 
 object InteractionReport {
