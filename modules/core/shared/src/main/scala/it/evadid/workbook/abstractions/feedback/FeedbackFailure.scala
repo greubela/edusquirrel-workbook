@@ -13,9 +13,11 @@ final case class FeedbackFailure(cause: FailureCause, detail: String) derives Re
 }
 
 object FeedbackFailure {
-  /** The failure `error` describes: the cause its chain states ([[SerializedException.failureCauseOf]]), else
-    * [[FailureCause.Internal]].
+  /** The failure `error` describes: the cause its chain states and the message from where it arose
+    * ([[SerializedException.statedFailureOf]]), else [[FailureCause.Internal]] and the whole chain's message.
     */
-  def of(error: Throwable): FeedbackFailure =
-    FeedbackFailure(SerializedException.failureCauseOf(error).getOrElse(FailureCause.Internal), SerializedException.messageOf(error))
+  def of(error: Throwable): FeedbackFailure = SerializedException.statedFailureOf(error) match {
+    case Some((cause, stating)) => FeedbackFailure(cause, SerializedException.messageOf(stating))
+    case None => FeedbackFailure(FailureCause.Internal, SerializedException.messageOf(error))
+  }
 }

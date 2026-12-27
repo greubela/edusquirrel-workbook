@@ -7,7 +7,7 @@ import it.evadid.core.util.io.serializer.DefaultSerializer
 import it.evadid.core.util.error.SerializedException.SimpleStackTraceElement
 
 /** An exception that can be saved and sent; `failureCause` is set where the failure arises and says whether trying again
-  * helps ([[SerializedException.failureCauseOf]]).
+  * helps ([[SerializedException.statedFailureOf]]).
   */
 case class SerializedException(msg: String, stackTrace: Seq[SimpleStackTraceElement], cause: Option[SerializedException],
     failureCause: Option[FailureCause] = None) extends Throwable(msg) derives ReadWriter {
@@ -52,9 +52,11 @@ object SerializedException {
     */
   def rootCauseOf(error: Throwable): Throwable = chainOf(error).take(32).foldLeft(error)((_, cause) => cause)
 
-  /** The cause the first failure of `error`'s chain that states one gives ([[SerializedException.failed]]). */
-  def failureCauseOf(error: Throwable): Option[FailureCause] =
-    chainOf(error).take(32).collectFirst { case SerializedException(_, _, _, Some(stated)) => stated }
+  /** The first failure of `error`'s chain that states its cause ([[SerializedException.failed]]): where it arose,
+    * beneath the clients and wrappers that passed it on.
+    */
+  def statedFailureOf(error: Throwable): Option[(FailureCause, SerializedException)] =
+    chainOf(error).take(32).collectFirst { case stating @ SerializedException(_, _, _, Some(stated)) => stated -> stating }
 
   /** A failure with the cause `failureCause`, raised where it arises. */
   def failed(failureCause: FailureCause, msg: String, cause: Option[Throwable] = None): SerializedException =
