@@ -1,5 +1,8 @@
 package it.evadid.vm.analysis
 
+import it.evadid.vm.analysis.FlowchartGutter.{EdgeKind, RowKind}
+import it.evadid.vm.conversion.FlowKind
+
 import it.evadid.core.datastructures.language.AppLanguage
 import munit.FunSuite
 
@@ -10,7 +13,7 @@ class PythonFlowchartGutterSpec extends FunSuite {
     val result = chart("# heading\nx = 1 # value\n\npass\nx += 2\nprint(x)\n")
     assertEquals(result.nodes.map(_.line), List(2, 5, 6))
     // A print is output, unlike other statements.
-    assertEquals(result.nodes.map(_.kind), List("process", "process", "output"))
+    assertEquals(result.nodes.map(_.kind), List(FlowKind.Process, FlowKind.Process, FlowKind.Output))
     assertEquals(result.edges.map(e => e.from -> e.to).toSet, Set(2 -> 5, 5 -> 6))
     assertEquals(result.entries, List(2))
   }
@@ -18,25 +21,25 @@ class PythonFlowchartGutterSpec extends FunSuite {
   test("if branches join after the else body rather than falling through it") {
     val result = chart("x = 3\nif x < 5:\n    print(x)\nelse:\n    print(5)\nprint(9)")
     assertEquals(result.nodes.map(_.line), List(1, 2, 3, 5, 6))
-    assert(result.edges.exists(e => e.from == 2 && e.to == 3 && e.kind == "yes"))
-    assert(result.edges.exists(e => e.from == 2 && e.to == 5 && e.kind == "no"))
+    assert(result.edges.exists(e => e.from == 2 && e.to == 3 && e.kind == EdgeKind.Yes))
+    assert(result.edges.exists(e => e.from == 2 && e.to == 5 && e.kind == EdgeKind.No))
     assert(result.edges.exists(e => e.from == 3 && e.to == 6))
     assert(!result.edges.exists(e => e.from == 3 && e.to == 5))
   }
 
   test("elif decisions keep their original rows after normalization") {
     val result = chart("x = 2\nif x == 1:\n    print(1)\nelif x == 2:\n    print(2)\nelse:\n    print(3)\nprint(4)")
-    assertEquals(result.nodes.filter(_.kind == "decision").map(_.line), List(2, 4))
-    assert(result.edges.exists(e => e.from == 2 && e.to == 4 && e.kind == "no"))
-    assert(result.edges.exists(e => e.from == 4 && e.to == 7 && e.kind == "no"))
+    assertEquals(result.nodes.filter(_.kind == FlowKind.Decision).map(_.line), List(2, 4))
+    assert(result.edges.exists(e => e.from == 2 && e.to == 4 && e.kind == EdgeKind.No))
+    assert(result.edges.exists(e => e.from == 4 && e.to == 7 && e.kind == EdgeKind.No))
   }
 
   test("nested loops have back edges and a false exit to the next statement") {
     val result = chart("x = 0\nwhile x < 3:\n    for _ in range(2):\n        print(x)\n    x += 1\nprint(x)")
-    assertEquals(result.nodes.filter(_.kind == "loop").map(_.line), List(2, 3))
+    assertEquals(result.nodes.filter(_.kind == FlowKind.Loop).map(_.line), List(2, 3))
     assert(result.edges.exists(e => e.from == 4 && e.to == 3))
     assert(result.edges.exists(e => e.from == 5 && e.to == 2))
-    assert(result.edges.exists(e => e.from == 2 && e.to == 6 && e.kind == "no"))
+    assert(result.edges.exists(e => e.from == 2 && e.to == 6 && e.kind == EdgeKind.No))
   }
 
   test("function bodies are separate and return has no fall-through") {
@@ -50,14 +53,14 @@ class PythonFlowchartGutterSpec extends FunSuite {
 
   test("a conditional at the end has an explicit false termination") {
     val result = chart("if True:\n    print(1)")
-    assert(result.edges.exists(e => e.from == 1 && e.to == 1 && e.kind == "no-end"))
-    assert(result.edges.exists(e => e.from == 1 && e.to == 2 && e.kind == "yes"))
+    assert(result.edges.exists(e => e.from == 1 && e.to == 1 && e.kind == EdgeKind.NoEnd))
+    assert(result.edges.exists(e => e.from == 1 && e.to == 2 && e.kind == EdgeKind.Yes))
   }
 
   test("class attributes and methods retain their physical rows") {
     val result = chart("class Example:\n    value: int = 1\n    def get(self):\n        return 42\nx = 2")
     assertEquals(result.nodes.map(_.line), List(1, 2, 3, 4, 5))
-    assertEquals(result.nodes.filter(_.kind == "function").map(_.line), List(3))
+    assertEquals(result.nodes.filter(_.kind == FlowKind.Function).map(_.line), List(3))
     assert(!result.edges.exists(e => e.from == 3 && e.to == 4))
   }
 
@@ -103,13 +106,13 @@ class PythonFlowchartGutterSpec extends FunSuite {
   test("nested overlay rows retain else locations and close blocks on existing source lines") {
     val result = chart("while True:\n    if True:\n        print(1)\n    else:\n        print(2)\nprint(3)")
     assertEquals(result.flow.head.map(row => row.line -> row.kind), List(
-      1 -> "start", 1 -> "loop", 2 -> "if", 3 -> "output", 4 -> "else",
-      5 -> "output", 5 -> "endif", 5 -> "endloop", 6 -> "output", 6 -> "stop"
+      1 -> RowKind.Start, 1 -> RowKind.Loop, 2 -> RowKind.If, 3 -> RowKind.Output, 4 -> RowKind.Else,
+      5 -> RowKind.Output, 5 -> RowKind.EndIf, 5 -> RowKind.EndLoop, 6 -> RowKind.Output, 6 -> RowKind.Stop
     ))
     // Blocks close on their last statement, even a pass without a row, not on the blank line after it.
     val passing = chart("def main():\n    if a < 3:\n        print(1)\n    else:\n        pass\n\nmain()")
     assertEquals(passing.flow.head.map(row => row.line -> row.kind), List(
-      1 -> "start", 2 -> "if", 3 -> "output", 4 -> "else", 5 -> "endif", 5 -> "stop"
+      1 -> RowKind.Start, 2 -> RowKind.If, 3 -> RowKind.Output, 4 -> RowKind.Else, 5 -> RowKind.EndIf, 5 -> RowKind.Stop
     ))
   }
 
@@ -117,13 +120,13 @@ class PythonFlowchartGutterSpec extends FunSuite {
     val result = chart("def answer():\n    return 42\n    print(0)\nprint(answer())")
     // The stop lies on the body's last line, as Java's lies on its closing brace.
     assertEquals(result.flow.map(_.map(_.line).distinct), List(List(1, 2, 3)))
-    assert(result.flow.forall(rows => rows.head.kind == "start" && rows.last.kind == "stop"))
+    assert(result.flow.forall(rows => rows.head.kind == RowKind.Start && rows.last.kind == RowKind.Stop))
   }
 
   test("function graphs start at each definition and never cross another function") {
     val result = chart("import turtle\n\ndef do_stuff():\n    pass\ndef main():\n    turtle.forward(100)\n    print(1)\nmain()")
     assertEquals(result.flow.map(rows => (rows.head.line, rows.head.kind, rows.last.line, rows.last.kind)),
-      List((3, "start", 4, "stop"), (5, "start", 7, "stop")))
+      List((3, RowKind.Start, 4, RowKind.Stop), (5, RowKind.Start, 7, RowKind.Stop)))
   }
 
   test("nested functions without shared scope do not advertise runnable graphs") {
