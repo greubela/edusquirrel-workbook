@@ -42,8 +42,10 @@ class TextDraftEditorSpec extends UiDomSuite {
         typeInto(area, "Entwurf")
         answers.setStateFromUserInteraction(essay, "von außen", MAJOR)
         assertEquals(area.value, "Entwurf", "typed text wins over an outside change of the same line")
+      }.flatMap(_ => nextMillisecond()).map { _ =>
         dispatch(area, "blur")
         assertEquals(answer.value, "Entwurf")
+      }.flatMap(_ => nextMillisecond()).map { _ =>
         answers.setStateFromUserInteraction(essay, "noch einmal", MAJOR)
         assertEquals(area.value, "noch einmal", "without a draft the field follows the answer")
       }.flatMap(_ => nextMillisecond()).map { _ =>
