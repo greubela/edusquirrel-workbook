@@ -63,6 +63,9 @@ workshop rebuilt on stages (`docs/project/plant-workshop-stages/`, written when 
   variables outside any class) is one property, `SourceKind.holdsModuleCode`, read for a language through the kind of
   its whole-program text. Checks that mean module code read it instead of comparing with `Python`; checks of Python's
   own syntax stay.
+- **S-A6 Qualified library calls.** Python and Java spell the library's calls and constants with the module name, as
+  every module but the turtle (`BeModules.qualifiedName`): `Arduino.pinMode(13, Arduino.OUTPUT)`, the same names in all
+  languages; Arduino C writes them bare (`pinMode(13, OUTPUT)`).
 
 ## Architecture
 
