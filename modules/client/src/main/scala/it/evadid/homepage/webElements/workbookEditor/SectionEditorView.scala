@@ -7,7 +7,7 @@ import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.workbookEditor.WorkbookEditorState.Labels
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory
 import it.evadid.homepage.workbook.htmlRenderer.structureRenderer.HtmlExerciseContainerRenderer
-import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.authoring.{AuthoringField, InsertionSlot, WorkbookEdits, WorkbookStructure}
 import it.evadid.workbook.elements.structure.{ExerciseContainer, WorkbookSection}
 import it.evadid.workbook.serialization.WorkbookElementFactory
@@ -43,14 +43,14 @@ final class SectionEditorView(fullInfo: FullInfo, state: WorkbookEditorState, fi
       button(typ := "button", cls := "workbook-editor__button workbook-editor__button--danger", child.text <-- textOf("Remove"),
         onClick --> (_ => state.remove(element.elementId))))),
     Option.when(!isSection)(htmlTag("details")(cls := "workbook-editor__id",
-      htmlTag("summary")(span(child.text <-- textOf("ElementId")), " ", code(element.elementId)),
+      htmlTag("summary")(span(child.text <-- textOf("ElementId")), " ", code(element.elementId.text)),
       idField(element))),
     Option.when(!isSection)(p(cls := "workbook-editor__note", child.text <-- textOf("SelectionHint")))
   )
 
   private def idField(element: WorkbookElement): Element = div(cls := "workbook-editor__field",
     span(cls := "workbook-editor__field-label", child.text <-- textOf("ElementId")),
-    fields.committedInput(Val(element.elementId), state.rename(element.elementId, _), cls := "workbook-editor__input--code"))
+    fields.committedInput(Val(element.elementId.text), state.rename(element.elementId, _), cls := "workbook-editor__input--code"))
 
   /** The selected element, else the section, with whether it is the section. */
   private val inspected: Signal[Option[(WorkbookElement, Boolean)]] =
@@ -87,7 +87,7 @@ final class SectionEditorView(fullInfo: FullInfo, state: WorkbookEditorState, fi
     if boxSelected then withAddFields(box, framed, small = true) else framed
   }
 
-  private def render(element: WorkbookElement, selected: Option[String]): Element = element match {
+  private def render(element: WorkbookElement, selected: Option[ElementId]): Element = element match {
     case box: ExerciseContainer =>
       val inBox = selected.exists(id => id == box.elementId || box.allChildrenFullSubtree.exists(_.elementId == id))
       HtmlExerciseContainerRenderer.renderFramed(fullInfo, box, boxFrame(box, inBox))
@@ -102,7 +102,7 @@ final class SectionEditorView(fullInfo: FullInfo, state: WorkbookEditorState, fi
       loaded.flatMap(info => chosen.flatMap(id => info.loadedWorkbook.sections.find(_.elementId == id))))
 
   /** Whether the selection lies in a box, which then shows its "add" fields; changes only then re-render the section. */
-  private val selectedBox: Signal[Option[String]] = previewed.combineWith(state.selection.signal).map((section, selected) =>
+  private val selectedBox: Signal[Option[ElementId]] = previewed.combineWith(state.selection.signal).map((section, selected) =>
     section.flatMap(s => selected.flatMap(id => s.sectionContent.collectFirst {
       case box: ExerciseContainer if box.elementId == id || box.allChildrenFullSubtree.exists(_.elementId == id) => box.elementId
     }))).distinct

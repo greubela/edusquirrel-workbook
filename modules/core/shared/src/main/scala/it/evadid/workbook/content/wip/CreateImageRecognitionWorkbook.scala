@@ -1,5 +1,7 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.WorkbookFactory
@@ -10,41 +12,41 @@ import it.evadid.workbook.elements.structure.Workbook
 
 /** Partial adaptation including robustness/generalization and the school-chatbot advisory activity. */
 case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
-  override val workbookId = "workbookImageRecognition"
+  override val workbookId = ElementId("workbookImageRecognition")
 
   private def id(key: String) = LanguageMapContentId(s"digitalWorkbooks/$key")
 
   private def reflections(keys: String*) = reflectionPrompts("digitalWorkbooks", "image", keys)
 
   override def createWorkbook: Workbook = workbook("digitalWorkbooks/workbookTitle", List(
-    section("image-introduction", "digitalWorkbooks/introTitle", List(container("digitalWorkbooks/introTitle", List(
+    section(ElementId("image-introduction"), "digitalWorkbooks/introTitle", List(container("digitalWorkbooks/introTitle", List(
       contentDisplay("digitalWorkbooks/introText"),
-      contentChoice("image-prior-opinion", id("opinionPrompt"), List(id("opinionYes"), id("opinionNo"), id("opinionUnsure"))),
-      createTextInput("image-opinion-reason")
+      contentChoice(ElementId("image-prior-opinion"), id("opinionPrompt"), List(id("opinionYes"), id("opinionNo"), id("opinionUnsure"))),
+      createTextInput(ElementId("image-opinion-reason"))
     )))),
-    section("image-threshold-neuron", "digitalWorkbooks/neuronTitle", List(container("digitalWorkbooks/neuronTitle", List(
+    section(ElementId("image-threshold-neuron"), "digitalWorkbooks/neuronTitle", List(container("digitalWorkbooks/neuronTitle", List(
       contentDisplay("digitalWorkbooks/binaryTableTask"),
       CreateImageRecognitionWorkbook.binaryTable,
       contentDisplay("digitalWorkbooks/neuronTask"),
       CreateImageRecognitionWorkbook.poolExercise,
-      contentChoice("image-threshold-boundary", id("boundaryPrompt"), List(id("active"), id("inactive")), expected = Some(List(0))),
-      contentChoice("image-weight-effects", id("weightPrompt"), List(id("effectWeighted"), id("effectThreshold"), id("effectAlwaysRight")),
+      contentChoice(ElementId("image-threshold-boundary"), id("boundaryPrompt"), List(id("active"), id("inactive")), expected = Some(List(0))),
+      contentChoice(ElementId("image-weight-effects"), id("weightPrompt"), List(id("effectWeighted"), id("effectThreshold"), id("effectAlwaysRight")),
         allowMultiple = true, expected = Some(List(0, 1))),
-      contentDisplay("digitalWorkbooks/reflection"), createTextInput("image-neuron-reflection")
+      contentDisplay("digitalWorkbooks/reflection"), createTextInput(ElementId("image-neuron-reflection"))
     )))),
-    section("image-binary-pixels", "digitalWorkbooks/pixelChapter", List(container("digitalWorkbooks/pixelChapter", List(
+    section(ElementId("image-binary-pixels"), "digitalWorkbooks/pixelChapter", List(container("digitalWorkbooks/pixelChapter", List(
       contentDisplay("digitalWorkbooks/pixelRecreateTask"),
       CreateImageRecognitionWorkbook.pixelRecreation,
       contentDisplay("digitalWorkbooks/pixelProbeTask"),
       CreateImageRecognitionWorkbook.pixelExperiment,
-      contentChoice("image-pixel-uniqueness", id("pixelUniqueness"), List(id("opinionYes"), id("opinionNo")), expected = Some(List(1))),
-      contentDisplay("digitalWorkbooks/pixelReflection"), createTextInput("image-pixel-reflection")
+      contentChoice(ElementId("image-pixel-uniqueness"), id("pixelUniqueness"), List(id("opinionYes"), id("opinionNo")), expected = Some(List(1))),
+      contentDisplay("digitalWorkbooks/pixelReflection"), createTextInput(ElementId("image-pixel-reflection"))
     )))),
-    section("image-generalization", "digitalWorkbooks/generalizationTitle", List(container("digitalWorkbooks/generalizationTitle", List(
+    section(ElementId("image-generalization"), "digitalWorkbooks/generalizationTitle", List(container("digitalWorkbooks/generalizationTitle", List(
       contentDisplay("digitalWorkbooks/robustnessTask"), CreateImageRecognitionWorkbook.pixelRobustness,
       contentDisplay("digitalWorkbooks/robustnessObservationTask"), CreateImageRecognitionWorkbook.robustnessObservations
     ) ++ reflections("adversarialReflection", "generalizationReflection", "mnistReflection", "recognitionReassessment", "roadSignReflection")))),
-    section("image-school-chatbots", "digitalWorkbooks/schoolChatbotTitle", List(container("digitalWorkbooks/schoolChatbotTitle", List(
+    section(ElementId("image-school-chatbots"), "digitalWorkbooks/schoolChatbotTitle", List(container("digitalWorkbooks/schoolChatbotTitle", List(
       contentDisplay("digitalWorkbooks/schoolChatbotScenario"), CreateImageRecognitionWorkbook.chatbotResearch,
       contentDisplay("digitalWorkbooks/schoolChatbotAssessmentTask"), CreateImageRecognitionWorkbook.chatbotAssessment
     ) ++ reflections("schoolChatbotJudgment"))))
@@ -56,7 +58,7 @@ object CreateImageRecognitionWorkbook {
 
   // Binary encoding of the source's week: Lina available, a friend available,
   // homework finished, sunny/warm. Desired visits: Wednesday and Friday.
-  lazy val binaryTable: AnswerTableInteraction = AnswerTableInteraction("image-binary-week", id("binaryTableTitle"),
+  lazy val binaryTable: AnswerTableInteraction = AnswerTableInteraction(ElementId("image-binary-week"), id("binaryTableTitle"),
     poolExercise.inputLabels, poolExercise.examples.map(_.label),
     poolExercise.inputLabels.indices.toList.map(input => poolExercise.examples.zipWithIndex.map { (example, day) =>
       val bit = example.inputs(input).toInt.toString
@@ -64,7 +66,7 @@ object CreateImageRecognitionWorkbook {
       if day == 0 then FixedTableCell(id(if bit == "1" then "one" else "zero"))
       else EditableTableCell(Some(List(bit)), List("0", "1"))
     }))
-  val poolExercise = ThresholdNeuronInteraction("image-pool-neuron",
+  val poolExercise = ThresholdNeuronInteraction(ElementId("image-pool-neuron"),
     List(id("lina"), id("friends"), id("school"), id("weather")),
     List(
       NeuronExample(id("monday"), List(1, 0, 1, 1), false),
@@ -87,9 +89,9 @@ object CreateImageRecognitionWorkbook {
     List("111", "101", "111", "101", "111"),
     List("111", "101", "111", "001", "001")
   ).map(BinaryPixelImage.fromRows)
-  val pixelRecreation = BinaryPixelInteraction("image-pixel-recreation", id("pixelRecreateTitle"),
+  val pixelRecreation = BinaryPixelInteraction(ElementId("image-pixel-recreation"), id("pixelRecreateTitle"),
     BinaryPixelImage.blank(5, 3), expected = Some(digitImages(7)))
-  val pixelExperiment = BinaryPixelInteraction("image-pixel-experiment", id("pixelExperimentTitle"), digitImages(7),
+  val pixelExperiment = BinaryPixelInteraction(ElementId("image-pixel-experiment"), id("pixelExperimentTitle"), digitImages(7),
     probes = List(
       PixelThresholdProbe(id("pixelTopProbe"), (0 until 3).map(c => PixelPosition(0, c)).toList, 3),
       PixelThresholdProbe(id("pixelMiddleProbe"), (0 until 3).map(c => PixelPosition(2, c)).toList, 3)),
@@ -98,17 +100,17 @@ object CreateImageRecognitionWorkbook {
   // Variants are explicitly digital counterfactuals, not transcriptions of every PDF illustration.
   val oneWithoutFeature = digitImages(1).toggle(PixelPosition(1, 1))
   val invertedOne = digitImages(1).copy(pixels = digitImages(1).pixels.map(!_))
-  val pixelRobustness = BinaryPixelInteraction("image-pixel-robustness", id("robustnessTitle"), digitImages(1),
+  val pixelRobustness = BinaryPixelInteraction(ElementId("image-pixel-robustness"), id("robustnessTitle"), digitImages(1),
     probes = List(PixelThresholdProbe(id("onePixelProbe"), List(PixelPosition(1, 1)), 1)),
     presets = List(PixelPreset(id("originalOne"), digitImages(1)), PixelPreset(id("missingPixelOne"), oneWithoutFeature),
       PixelPreset(id("invertedOne"), invertedOne)) ++ digitImages.zipWithIndex.map((image, digit) => PixelPreset(id(s"pixelDigit$digit"), image)))
 
-  val robustnessObservations = AnswerTableInteraction.editable("image-robustness-observations", "digitalWorkbooks", "robustnessTable",
+  val robustnessObservations = AnswerTableInteraction.editable(ElementId("image-robustness-observations"), "digitalWorkbooks", "robustnessTable",
     List("originalOne", "missingPixelOne", "invertedOne"), List("humanInterpretation", "detectorOutput", "robustnessReason"))
-  val chatbotResearch = AnswerTableInteraction.editable("image-chatbot-research", "digitalWorkbooks", "chatbotResearchTitle",
+  val chatbotResearch = AnswerTableInteraction.editable(ElementId("image-chatbot-research"), "digitalWorkbooks", "chatbotResearchTitle",
     List("transformerDefinition", "transformerStructure", "transformerInputOutput", "transformerGeneration", "transformerProblems"),
     List("researchFinding", "researchSource"))
-  val chatbotAssessment = AnswerTableInteraction.editable("image-chatbot-assessment", "digitalWorkbooks", "chatbotAssessmentTitle",
+  val chatbotAssessment = AnswerTableInteraction.editable(ElementId("image-chatbot-assessment"), "digitalWorkbooks", "chatbotAssessmentTitle",
     List("schoolHomework", "schoolExamPreparation", "schoolLessonPlanning", "schoolAssessment"),
     List("schoolBenefit", "schoolRisk", "schoolCondition"))
 }

@@ -12,7 +12,7 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig}
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, MessagingInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
@@ -71,84 +71,84 @@ object WorkbookElementSamples {
     */
   val elements: List[WorkbookElement] = {
     val reorder = ReorderInteraction.ReorderCodeInteraction(
-      "reorder-1", List("move(10)", "turn(90)"), Python, seed = 7,
+      ElementId("reorder-1"), List("move(10)", "turn(90)"), Python, seed = 7,
       hints = List(content("hint/one")), orderConstraints = List(0 -> 1)
     )
-    val image = WorkbookImageElement.LanguageMapBasedWorkbookImageElement("image", content("image/source"),
+    val image = WorkbookImageElement.LanguageMapBasedWorkbookImageElement(ElementId("image"), content("image/source"),
       ResourceLocation.WorkbookResources, Some(content("image/description")),
       Some(CopyrightInfo.fromAi))
-    val input = TextInteraction("gpt-input")
-    val section = WorkbookSection("section", WorkbookSection.WorkbookSectionMetadata(content("section/title")), List(input))
-    val workbook = Workbook("workbook", Workbook.WorkbookMetadata(Set.empty, Set.empty, content("workbook/title"), LanguageConfig(List(AppLanguage.English))), List(section))
+    val input = TextInteraction(ElementId("gpt-input"))
+    val section = WorkbookSection(ElementId("section"), WorkbookSection.WorkbookSectionMetadata(content("section/title")), List(input))
+    val workbook = Workbook(ElementId("workbook"), Workbook.WorkbookMetadata(Set.empty, Set.empty, content("workbook/title"), LanguageConfig(List(AppLanguage.English))), List(section))
     val special = " Quotes: \"hello\"; backslash: \\; newline:\nGrüße )({} "
     val inbox = Seq(Mail("mail", "sender@example.test", special, special, special, Some(special), "2026-10-08", expectedFolder = Some(MailFolder.ARCHIVE)))
     List(
-      CompressionExperimentInteraction("compression", content("compression/title"),
+      CompressionExperimentInteraction(ElementId("compression"), content("compression/title"),
         RunLengthText(special)),
-      SqlCommandExercise("sql", SqlDatabaseConfig("school_exercises"), s"SELECT '$special';"),
-      CoordinatePlotInteraction("plot", content("plot/title"),
+      SqlCommandExercise(ElementId("sql"), SqlDatabaseConfig("school_exercises"), s"SELECT '$special';"),
+      CoordinatePlotInteraction(ElementId("plot"), content("plot/title"),
         content("plot/x"), content("plot/y"), PlotAxis(0, 3, 0.5), PlotAxis(0, 30, 10)),
-      WorkbookContentChoiceInteraction("choice", ChoiceConfig(content("choice/prompt"), Some(true), FeedbackRunningBehavior.RUN_ALWAYS), Seq("choice/a", "choice/b").map(key => ChoiceOptionWorkbookContent(WorkbookContent(content(key)), None))),
-      ThresholdNeuronInteraction("neuron", List(content("neuron/input")),
+      WorkbookContentChoiceInteraction(ElementId("choice"), ChoiceConfig(content("choice/prompt"), Some(true), FeedbackRunningBehavior.RUN_ALWAYS), Seq("choice/a", "choice/b").map(key => ChoiceOptionWorkbookContent(WorkbookContent(content(key)), None))),
+      ThresholdNeuronInteraction(ElementId("neuron"), List(content("neuron/input")),
         List(NeuronExample(content("neuron/row"), List(1), true)), NeuronParameters(List(1), 1)),
-      AnswerTableInteraction("table", content("table/title"), List(content("table/row")),
+      AnswerTableInteraction(ElementId("table"), content("table/title"), List(content("table/row")),
         List(content("table/a"), content("table/b")), List(List(
           FixedTableCell(content("table/given")), EditableTableCell(Some(List("0", "1")), List("0", "1"))))),
-      BinaryPixelInteraction("pixels", content("pixels/title"), BinaryPixelImage.blank(1, 2),
+      BinaryPixelInteraction(ElementId("pixels"), content("pixels/title"), BinaryPixelImage.blank(1, 2),
         Some(BinaryPixelImage.fromRows(List("01"))),
         List(PixelThresholdProbe(content("pixels/probe"), List(PixelPosition(0, 1)), 1)),
         List(PixelPreset(content("pixels/preset"), BinaryPixelImage.fromRows(List("10"))))),
-      SquareMiddleHashInteraction("hash", content("hash/title"), FindHashPreimage("22"), SquareMiddleHashAnswer("65")),
-      Sha256Interaction("sha256", content("hash/sha256"), FindSha256Prefix(2), Sha256Answer("286")),
-      EvacuationSimulationInteraction("evacuation-simulation"),
-      EvacuationConstructFloorInteraction("evacuation"),
-      EvacuationFlowInteraction("evacuation-flow"),
-      UnicodeComparisonInteraction("unicode", content("text/unicode"), UnicodeComparisonAnswer("paypal.com", "payраl.com")),
-      BlockchainInteraction("chain", content("hash/chain"), TeachingChain(
+      SquareMiddleHashInteraction(ElementId("hash"), content("hash/title"), FindHashPreimage("22"), SquareMiddleHashAnswer("65")),
+      Sha256Interaction(ElementId("sha256"), content("hash/sha256"), FindSha256Prefix(2), Sha256Answer("286")),
+      EvacuationSimulationInteraction(ElementId("evacuation-simulation")),
+      EvacuationConstructFloorInteraction(ElementId("evacuation")),
+      EvacuationFlowInteraction(ElementId("evacuation-flow")),
+      UnicodeComparisonInteraction(ElementId("unicode"), content("text/unicode"), UnicodeComparisonAnswer("paypal.com", "payраl.com")),
+      BlockchainInteraction(ElementId("chain"), content("hash/chain"), TeachingChain(
         List(TeachingBlock("Anna → Lukas: 4 HP")))),
       workbook, section,
-      ExerciseContainer("container", content("container/title"), List(input)),
-      ExerciseSelection("selection", content("selection/title"), 1, List(
-        ExerciseSelection.Choice(content("selection/square"), ProgrammingExercise.recreateTurtleShape("selection-square", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic)),
-        ExerciseSelection.Choice(content("selection/free"), ProgrammingExercise.free("selection-free")))),
-      LabeledWorkbookElement("labeled", input, WorkbookLabel(content("label/hint"), HintLabel)),
-      TwoColumnPanel("columns", image, input),
-      ExerciseGroup("group", List(image, input)),
-      image, Slideshow("slideshow", List(image)),
-      GptInteractionElement("gpt", input, content("exercise/text"), List(content("hint/text")), List(content("criterion/text"))),
-      ProgrammingExercise.exploreProject("turtle-explore", special),
-      TurtleStitchRecreateShapeInteractionLegacy("turtle-legacy"),
-      ProgrammingExercise.recreateTurtleShape("turtle-shape", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic, editorConfig = ProgrammingEditorConfig.embroidery.copy(maxCommandUsage = twoForwards).copy(allowedDependencies = Set(KnownDependencies.turtle).toSeq)),
-      ProgrammingExercise.free("programming", editorConfig = ProgrammingEditorConfig.embroidery.copy(allowedDependencies = Set(KnownDependencies.turtle, KnownDependencies.fetchText).toSeq), graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert True")))),
-      FindLineProgrammingExercise("find-line",
+      ExerciseContainer(ElementId("container"), content("container/title"), List(input)),
+      ExerciseSelection(ElementId("selection"), content("selection/title"), 1, List(
+        ExerciseSelection.Choice(content("selection/square"), ProgrammingExercise.recreateTurtleShape(ElementId("selection-square"), ProgrammingState.fromRaw("forward(10)", Python), lineGraphic)),
+        ExerciseSelection.Choice(content("selection/free"), ProgrammingExercise.free(ElementId("selection-free"))))),
+      LabeledWorkbookElement(ElementId("labeled"), input, WorkbookLabel(content("label/hint"), HintLabel)),
+      TwoColumnPanel(ElementId("columns"), image, input),
+      ExerciseGroup(ElementId("group"), List(image, input)),
+      image, Slideshow(ElementId("slideshow"), List(image)),
+      GptInteractionElement(ElementId("gpt"), input, content("exercise/text"), List(content("hint/text")), List(content("criterion/text"))),
+      ProgrammingExercise.exploreProject(ElementId("turtle-explore"), special),
+      TurtleStitchRecreateShapeInteractionLegacy(ElementId("turtle-legacy")),
+      ProgrammingExercise.recreateTurtleShape(ElementId("turtle-shape"), ProgrammingState.fromRaw("forward(10)", Python), lineGraphic, editorConfig = ProgrammingEditorConfig.embroidery.copy(maxCommandUsage = twoForwards).copy(allowedDependencies = Set(KnownDependencies.turtle).toSeq)),
+      ProgrammingExercise.free(ElementId("programming"), editorConfig = ProgrammingEditorConfig.embroidery.copy(allowedDependencies = Set(KnownDependencies.turtle, KnownDependencies.fetchText).toSeq), graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert True")))),
+      FindLineProgrammingExercise(ElementId("find-line"),
         ProgrammingState.fromRaw("forward(10)", Python, Set(KnownDependencies.turtle)), 0, Seq(SnapLanguage, Java, Python)),
-      ProgrammingExercise.java("java", graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert False")), None), editorConfig = ProgrammingEditorConfig.java.copy(allowedDependencies = Set(KnownDependencies.fetchText).toSeq)),
-      ProgrammingExerciseStage("java-stage", ProgrammingExercise.java("staged", graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert False")), None)), content("exercise/stage"), Seq(ProgrammingUnitTestGrader.SampleTestId)),
-      SortListExercise("sort", ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    pass", Python), "sortiere", Seq(3, 1, 2), Seq(Seq(2, 1), Seq()),
+      ProgrammingExercise.java(ElementId("java"), graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert False")), None), editorConfig = ProgrammingEditorConfig.java.copy(allowedDependencies = Set(KnownDependencies.fetchText).toSeq)),
+      ProgrammingExerciseStage(ElementId("java-stage"), ProgrammingExercise.java(ElementId("staged"), graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert False")), None)), content("exercise/stage"), Seq(ProgrammingUnitTestGrader.SampleTestId)),
+      SortListExercise(ElementId("sort"), ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    pass", Python), "sortiere", Seq(3, 1, 2), Seq(Seq(2, 1), Seq()),
         SortingMethod.BubbleSort, Seq(Python), Seq(ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, "sort-loop", content("test/loop"))),
         Some(content("exercise/sort")), Set(KnownDependencies.fetchText)),
-      MailboxInteraction("mailbox", inbox, special, allowCompose = true, imageDirectory = Some(special)),
-      CreateQrCodeInteraction("qr", QrCodeRequirements(minBytes = 2, maxBytes = Some(200), requiredMask = Some(3)), QrCode.fromText(special)),
-      TextInteraction("text-1"),
-      TextInputWithScaffoldingAndGrading("text-feedback",
+      MailboxInteraction(ElementId("mailbox"), inbox, special, allowCompose = true, imageDirectory = Some(special)),
+      CreateQrCodeInteraction(ElementId("qr"), QrCodeRequirements(minBytes = 2, maxBytes = Some(200), requiredMask = Some(3)), QrCode.fromText(special)),
+      TextInteraction(ElementId("text-1")),
+      TextInputWithScaffoldingAndGrading(ElementId("text-feedback"),
         content("text/task"), Some(content("text/solution")), Some(TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(content("text/hint"), Map.empty)), List(TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(content("text/criterion"), Map.empty))),
-      MessagingInteraction("messaging-1"),
-      LabeledCheckboxInteraction("checkbox-1", content("label/checkbox")),
-      LabeledNumberInteraction("number-1", content("label/number"), NumberType.FractionLike, "1.5", BigDecimal("0.125")),
-      SketchDownloadInteraction("download-1", content("label/download"), special, special, "reorder-1"),
-      ContentDisplay("display-1", WorkbookContent(content("instruction/body"))),
-      CollapsibleInstructionElement("collapsible-1", content("hint/title"), content("hint/body"), initiallyCollapsed = false),
-      WorkbookSubmissionElement("submission-1"),
+      MessagingInteraction(ElementId("messaging-1")),
+      LabeledCheckboxInteraction(ElementId("checkbox-1"), content("label/checkbox")),
+      LabeledNumberInteraction(ElementId("number-1"), content("label/number"), NumberType.FractionLike, "1.5", BigDecimal("0.125")),
+      SketchDownloadInteraction(ElementId("download-1"), content("label/download"), special, special, ElementId("reorder-1")),
+      ContentDisplay(ElementId("display-1"), WorkbookContent(content("instruction/body"))),
+      CollapsibleInstructionElement(ElementId("collapsible-1"), content("hint/title"), content("hint/body"), initiallyCollapsed = false),
+      WorkbookSubmissionElement(ElementId("submission-1")),
       reorder,
-      ReorderInteraction.ReorderMapIdInteraction("reorder-map-1", List(content("line/one"), content("line/two")), 9),
-      MatchingInteraction("matching-1", Some(content("matching/task")), List(content("left/one"), content("left/two")).map(WorkbookContent.IdBasedContent.apply),
+      ReorderInteraction.ReorderMapIdInteraction(ElementId("reorder-map-1"), List(content("line/one"), content("line/two")), 9),
+      MatchingInteraction(ElementId("matching-1"), Some(content("matching/task")), List(content("left/one"), content("left/two")).map(WorkbookContent.IdBasedContent.apply),
         List(content("right/one"), content("right/two"), content("right/three")).map(WorkbookContent.IdBasedContent.apply), Some(List(2, 0))),
-      MatchingInteraction("matching-ungraded", None, List(WorkbookContent(content("left/one"))), List(WorkbookContent(content("right/one"))), None),
-      LikertScaleInteraction("likert-1", Some(content("survey/intro")), List(content("survey/one"), content("survey/two")),
+      MatchingInteraction(ElementId("matching-ungraded"), None, List(WorkbookContent(content("left/one"))), List(WorkbookContent(content("right/one"))), None),
+      LikertScaleInteraction(ElementId("likert-1"), Some(content("survey/intro")), List(content("survey/one"), content("survey/two")),
         List(content("scale/no"), content("scale/neutral"), content("scale/yes"))),
-      CodeTaskToggleInteraction("toggle-1", reorder, content("title/editor"), "print('hello')", List(AdvancedCodeRequirement("print", content("hint/print"))), content("success/message")),
-      SortingInteraction("sorting-1", List(WorkbookContent(content("field/one"))), List(SortingItem(WorkbookContent.DerivedContent(WorkbookContent(content("item/one")), ContentView.Drawing(DrawingSource.Fixed(lineGraphic))), 0, content("feedback/wrong"))), content("button/open")),
-      SortingReasonInteraction("sorting-reason-1", List(WorkbookContent(content("field/one"))), List(SortingReasonItem(WorkbookContent(content("item/one")), 0, content("feedback/wrong"), content("reason/prompt"))), content("button/open"))
+      CodeTaskToggleInteraction(ElementId("toggle-1"), reorder, content("title/editor"), "print('hello')", List(AdvancedCodeRequirement("print", content("hint/print"))), content("success/message")),
+      SortingInteraction(ElementId("sorting-1"), List(WorkbookContent(content("field/one"))), List(SortingItem(WorkbookContent.DerivedContent(WorkbookContent(content("item/one")), ContentView.Drawing(DrawingSource.Fixed(lineGraphic))), 0, content("feedback/wrong"))), content("button/open")),
+      SortingReasonInteraction(ElementId("sorting-reason-1"), List(WorkbookContent(content("field/one"))), List(SortingReasonItem(WorkbookContent(content("item/one")), 0, content("feedback/wrong"), content("reason/prompt"))), content("button/open"))
     )
   }
 }

@@ -1,5 +1,7 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
@@ -12,13 +14,13 @@ import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, Pro
   * exactly as in a workbook (answer, history, annotations and the profile's destinations).
   */
 object CreateEvaEditorWorkbook extends WorkbookFactory {
-  override val workbookId: String = "EvaEditor"
+  override val workbookId: ElementId = ElementId("EvaEditor")
 
   /** The program the page edits; its id names the saved answer. */
-  val program: ProgrammingExercise = ProgrammingExercise.free("eva-editor-program",
+  val program: ProgrammingExercise = ProgrammingExercise.free(ElementId("eva-editor-program"),
     ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(SnapLanguage, Python, Java, EvaLanguage)))
 
   override def createWorkbook: Workbook = Workbook(workbookId,
     WorkbookMetadata(Set(User.AndreGreubel), Set(), LanguageMapContentId("editorPage/evaTitle"), languages),
-    List(section("eva-editor", "editorPage/evaTitle", List(program))))
+    List(section(ElementId("eva-editor"), "editorPage/evaTitle", List(program))))
 }

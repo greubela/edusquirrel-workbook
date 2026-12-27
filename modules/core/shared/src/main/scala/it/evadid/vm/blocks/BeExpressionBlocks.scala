@@ -121,7 +121,7 @@ object BeExpressionBlocks {
   }
 
   /** Draws the `focus` body (the main program by default) and the program's free scripts beside it. */
-  def program(program: BeProgram, view: BlockView, rendering: BlockRenderingConfig = BlockRenderingConfig(),
+  def program(program: BeProgram, view: BlockView, rendering: BlockRenderingConfig,
       highlight: BlockHighlight = BlockHighlight(), focus: BeFocus = BeFocus.Main): AppShapeElement[Double] = {
     val context = Context(rendering, view.in(rendering.look), highlight, highlight.dragging && !highlight.detaching)
     val focused = focus match {
@@ -187,11 +187,11 @@ object BeExpressionBlocks {
   }
 
   /** A library template as it will be inserted: commands as blocks, control structures as Snap!-like C-blocks. */
-  def template(statement: BeExpression, rendering: BlockRenderingConfig = BlockRenderingConfig()): AppShapeElement[Double] =
+  def template(statement: BeExpression, rendering: BlockRenderingConfig): AppShapeElement[Double] =
     program(BeProgram(statement), BlockView.library, rendering)
 
   /** A command-shaped library block showing `label`, for blocks a dialog completes after the drop. */
-  def labelled(label: String, rendering: BlockRenderingConfig = BlockRenderingConfig()): AppShapeElement[Double] = {
+  def labelled(label: String, rendering: BlockRenderingConfig): AppShapeElement[Double] = {
     val context = Context(rendering, BlockView.library, BlockHighlight(), false)
     val paint = if context.snap then context.paints.snap(BlockCategory.Variables) else context.paints.function
     around(context.outline(BeDataType.Unit), context.text(label, context.label), paint, None, context)

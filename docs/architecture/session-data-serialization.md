@@ -82,8 +82,8 @@ which accepts each mail address once per minute ([backend contracts](backend-ser
 3. mails the summary to the session's address, only if it is one plain address. The response
    reports the number of summarized interactions and whether this confirmation was sent.
 
-Each attachment is its own ZIP named after date and submitter
-(`2026_11_28_WorkbookSubmitted_Erika_Musterfrau.eva.zip`; histories shrink about tenfold). Logging a session larger
+Each attachment is its own ZIP named like every download (`InfoUtil.downloadName`: time of receipt, then submitter;
+`2026-11-28_10-05-09_WorkbookSubmitted_Erika_Musterfrau.eva.zip`; histories shrink about tenfold). Logging a session larger
 than the database's `max_allowed_packet` only warns; the mails are still sent.
 
 Coverage: `HtmlSubmissionFormSpec`, `SessionSubmissionSpec`, `BackendCommandHttpSpec` and `UserAccountMysqlSpec`.

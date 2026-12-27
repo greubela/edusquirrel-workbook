@@ -16,7 +16,6 @@ import java.io.ByteArrayOutputStream
 import java.net.InetAddress
 import java.nio.charset.StandardCharsets
 import java.time.Instant
-import java.time.format.DateTimeFormatter
 import java.util.zip.{Deflater, ZipEntry, ZipOutputStream}
 import java.time.{Clock, Duration}
 import scala.concurrent.Future
@@ -69,17 +68,13 @@ object SessionSubmission {
     case Sender.Address(_) => 40
   }, clock)
 
-  private val mailTimeFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
-
   /** One plain address only: the recipient is client-supplied on an endpoint that needs no account. */
   private[server] def singleRecipient(mail: String): Option[String] =
     Try(InternetAddress(mail.trim, true)).toOption.filter(_.getAddress == mail.trim).map(_.getAddress)
 
-  private val fileDateFormat = DateTimeFormatter.ofPattern("yyyy_MM_dd")
-
-  /** Name shared by a submission's files, e.g. `2026_11_28_WorkbookSubmitted_Erika_Musterfrau`. */
+  /** Name shared by a submission's files, e.g. `2026-11-28_10-05-09_WorkbookSubmitted_Erika_Musterfrau`. */
   private[server] def attachmentBaseName(summary: SimpleSubmission, receivedAt: Instant): String =
-    s"${InfoUtil.localDateTime(receivedAt).format(fileDateFormat)}_WorkbookSubmitted_${InfoUtil.fileNameSafe(summary.submittingUser.userName)}"
+    InfoUtil.downloadName(s"WorkbookSubmitted_${InfoUtil.fileNameSafe(summary.submittingUser.userName)}", receivedAt)
 
   /** `fileName` deflated into `<fileName>.zip`: sessions are mostly JSON and shrink to a fraction, keeping mails small. */
   private[server] def zipped(fileName: String, content: String): LoadedFile = {
@@ -128,7 +123,7 @@ object SessionSubmission {
 
   private[server] def confirmationMail(recipient: String, summary: SimpleSubmission, receivedAt: Instant): SendMailRequest = {
     val workbook = summary.workbook.referencedId
-    val received = InfoUtil.localDateTime(summary.submittedAt).format(mailTimeFormat)
+    val received = InfoUtil.datetimeFormattedInFull(summary.submittedAt)
     SendMailRequest(recipient, s"EduSquirrel: Abgabe „$workbook“ eingegangen / submission received",
       s"""Guten Tag ${summary.submittingUser.userName},
          |
@@ -146,7 +141,7 @@ object SessionSubmission {
     val user = summary.submittingUser
     val baseName = attachmentBaseName(summary, receivedAt)
     SendMailRequest(archiveRecipient, s"EduSquirrel-Abgabe: ${summary.workbook.referencedId} – ${user.userName}",
-      s"""Abgabe zum Arbeitsheft „${summary.workbook.referencedId}“, eingegangen ${InfoUtil.localDateTime(receivedAt).format(mailTimeFormat)}.
+      s"""Abgabe zum Arbeitsheft „${summary.workbook.referencedId}“, eingegangen ${InfoUtil.datetimeFormattedInFull(receivedAt)}.
          |Angegeben: ${user.userName} <${user.userMail}> (Konto ${session.userInfo.id}), IP ${user.userIp.getHostAddress}.
          |${overviewArchive(summary)}
          |

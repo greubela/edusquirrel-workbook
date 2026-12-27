@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.plot
 
+import it.evadid.workbook.abstractions.ElementId
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.UiDomSuite
@@ -8,7 +10,7 @@ import it.evadid.workbook.interactions.plot.{PlotAnswer, PlotAxis, PlotPoint}
 import org.scalajs.dom
 
 class CoordinatePlotEditorSpec extends UiDomSuite {
-  private val config = CoordinatePlotInteraction("plot", LanguageMapContentId("plot/title"), LanguageMapContentId("plot/time"),
+  private val config = CoordinatePlotInteraction(ElementId("plot"), LanguageMapContentId("plot/title"), LanguageMapContentId("plot/time"),
     LanguageMapContentId("plot/distance"), PlotAxis(0, 10, 2), PlotAxis(0, 100, 25))
 
   private def fields(root: dom.Element) = all(root, "input[type=text]")

@@ -7,6 +7,7 @@ import it.evadid.vm.blocks.*
 import it.evadid.core.datastructures.vectorShapes.renderer.SvgLaminarRenderer
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPathParser
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.homepage.webElements.basic.CssColors
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorFlowchartGutter
 import it.evadid.core.datastructures.language.{AppLanguage}
 import it.evadid.vm.analysis.FlowchartGutter
@@ -28,7 +29,14 @@ class BlockShapeFixtureSpec extends EditorDomSuite {
     val context = js.Dynamic.literal(font = "", measureText = ((text: String) => js.Dynamic.literal(
       width = text.length * 7.0, actualBoundingBoxAscent = 10.0, actualBoundingBoxDescent = 2.0)): js.Function1[String, js.Dynamic])
     js.Dynamic.global.window.HTMLCanvasElement.prototype.getContext = ((_: js.Any) => context): js.Function1[js.Any, js.Dynamic]
+    // The page's colours: the legacy drawings' colours are those of colors.css.
+    val colors = dom.document.createElement("style")
+    colors.textContent = js.Dynamic.global.selectDynamic("require")("fs").readFileSync("homepage/css/generic/colors.css", "utf8")
+      .asInstanceOf[String]
+    dom.document.head.appendChild(colors)
   }
+
+  private def rendering = BlockRenderingConfig(CssColors.blockPalette)
 
   private lazy val legacy: Map[String, List[String]] = upickle.default.read[Map[String, List[String]]](
     js.Dynamic.global.selectDynamic("require")("fs").readFileSync("modules/client/src/test/resources/blocks/legacy-block-drawings.json", "utf8")
@@ -69,14 +77,14 @@ class BlockShapeFixtureSpec extends EditorDomSuite {
   test("commands draw the legacy outlines, text and colours") {
     val forward = pythonProgram("forward(100)\n")
     val call = BeProgramEditing.find(forward, BeNodePath.root / BodySequence(0) / ExpressionInSequence(0)).get.asInstanceOf[BeFunctionCall]
-    assertEquals(drawing(BeExpressionBlocks.program(BeProgram(call), BlockView.library)), legacy("forward-command"))
+    assertEquals(drawing(BeExpressionBlocks.program(BeProgram(call), BlockView.library, rendering)), legacy("forward-command"))
   }
 
   test("sequences, loops, branches and placeholders nest like the legacy blocks") {
-    val actual = drawing(BeExpressionBlocks.program(nested, BlockView(SlotDisplay.Hidden, ControlFlowDisplay.Backgrounds)))
+    val actual = drawing(BeExpressionBlocks.program(nested, BlockView(SlotDisplay.Hidden, ControlFlowDisplay.Backgrounds), rendering))
     assertEquals(actual, legacy("nested-program"))
     assert(actual.size > 20, actual)
-    assertEquals(drawing(BeExpressionBlocks.program(BeProgram.empty, BlockView(SlotDisplay.Always, ControlFlowDisplay.Backgrounds))),
+    assertEquals(drawing(BeExpressionBlocks.program(BeProgram.empty, BlockView(SlotDisplay.Always, ControlFlowDisplay.Backgrounds), rendering)),
       legacy("placeholder-program"))
   }
 
@@ -88,7 +96,7 @@ class BlockShapeFixtureSpec extends EditorDomSuite {
       FlowLine.Plain(FlowShape.Directed(true, false)), FlowLine.Decrease(FlowShape.IfElseUnion), FlowLine.Plain(FlowShape.ProgramStopper))
     List("overlay-uniform-rows" -> List.fill(lines.size)(16.0),
       "overlay-mixed-rows" -> List(30.0, 25.0, 80.0, 41.0, 50.0, 95.0, 20.0, 50.0, 33.0, 70.0, 30.0)).foreach { (name, heights) =>
-      assertEquals(drawing(FlowLayout(lines).overlay(BlockRenderingConfig(), heights).toShape(BlockRenderingConfig())), legacy(name))
+      assertEquals(drawing(FlowLayout(lines).overlay(rendering, heights).toShape(rendering)), legacy(name))
     }
   }
 

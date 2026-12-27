@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.text
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import munit.FunSuite
@@ -43,14 +45,14 @@ class UnicodeComparisonSpec extends FunSuite {
   }
   test("both exercise and answer serializers preserve raw text") {
     val initial = UnicodeComparisonAnswer(" Nein heißt Нет 🌍 ", "e\u0301\n")
-    val e = UnicodeComparisonInteraction("unicode-test", LanguageMapContentId("test/title"), initial)
+    val e = UnicodeComparisonInteraction(ElementId("unicode-test"), LanguageMapContentId("test/title"), initial)
     assertEquals(e.defaultValue, initial)
     assertEquals(e.interactionFormat.stateSerializer.deserialize(e.interactionFormat.stateSerializer.serialize(initial)), initial)
     for serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike) do
       assertEquals(serializer.deserialize(serializer.serialize(e)), e)
   }
   test("boundaries apply on construction and loading saved answers") {
-    val e = UnicodeComparisonInteraction("bounded", LanguageMapContentId("test/title"))
+    val e = UnicodeComparisonInteraction(ElementId("bounded"), LanguageMapContentId("test/title"))
     assertEquals(UnicodeComparisonAnswer("x" * 256).first.length, 256)
     intercept[IllegalArgumentException](UnicodeComparisonAnswer("x" * 257))
     intercept[IllegalArgumentException](UnicodeComparisonAnswer(second = "x" * 257))

@@ -6,6 +6,7 @@ import it.evadid.workbook.session.SubmissionCommands.{SubmitSessionEvent, Submit
 import it.evadid.server.commands.CommandLogWriter
 import it.evadid.server.events.mail.MailSender
 import it.evadid.core.util.logging.BasicLogger
+import it.evadid.core.util.time.InfoUtil
 import it.evadid.workbook.abstractions.InteractionFormat.{ChoiceInteractionFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.session.SessionData
@@ -41,7 +42,8 @@ class SessionSubmissionSpec extends FunSuite {
 
   private def attachmentText(request: SendMailRequest, index: Int): String = unzipped(request, index)._2
 
-  private val baseName = "2026_11_27_WorkbookSubmitted_Aenne_Student"
+  private val receivedName = InfoUtil.datetimeFormattedForFilenames(receivedAt)
+  private val baseName = s"${receivedName}_WorkbookSubmitted_Aenne_Student"
   private val archiveRecipient = "archive@example.invalid"
 
   private def unlimited = RateLimit[SessionSubmission.Sender](Duration.ofMinutes(1), _ => Int.MaxValue)
@@ -97,7 +99,7 @@ class SessionSubmissionSpec extends FunSuite {
     assertEquals(confirmation.recipientMail, student.mail)
     assertEquals(confirmation.attachments.map(_.description.filenameWithExtension), Seq(s"$baseName-summary.json.zip"))
     assertEquals(read[SimpleSubmission](attachmentText(confirmation, 0)), SimpleSubmission.from(session(), address, BasicLogger()))
-    assert(confirmation.content.contains(student.name) && confirmation.content.contains(workbook.workbookId))
+    assert(confirmation.content.contains(student.name) && confirmation.content.contains(workbook.workbookId.text))
     assert(confirmation.content.contains("(1 fehlt)") && confirmation.content.contains("(1 missing)"), confirmation.content)
     assert(archive.content.contains("2 von 3"), archive.content)
     mails.foreach { mail =>
@@ -106,13 +108,13 @@ class SessionSubmissionSpec extends FunSuite {
     }
   }
 
-  test("attachment names carry the date and a file-name-safe submitter name") {
+  test("attachment names carry the time of receipt and a file-name-safe submitter name") {
     def named(name: String) = SessionSubmission.attachmentBaseName(
       SimpleSubmission.from(session().copy(userInfo = student.copy(name = name)), address, BasicLogger()), receivedAt)
 
     assertEquals(named("Änne Student"), baseName)
-    assertEquals(named("../../etc/passwd\nX"), "2026_11_27_WorkbookSubmitted_etc_passwd_X")
-    assertEquals(named("  "), "2026_11_27_WorkbookSubmitted_project")
+    assertEquals(named("../../etc/passwd\nX"), s"${receivedName}_WorkbookSubmitted_etc_passwd_X")
+    assertEquals(named("  "), s"${receivedName}_WorkbookSubmitted_project")
   }
 
   test("both mails compose as UTF-8 MIME messages with ZIP attachments") {

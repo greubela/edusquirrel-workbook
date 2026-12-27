@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.evacuation
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMaps, SpriteMapResourceIdentifier}
 import it.evadid.evacuation.evacuationGrid.io.FloorMapIO
 import it.evadid.workbook.serialization.WorkbookElementFactory
@@ -44,7 +46,7 @@ class EvacuationFloorPlanSpec extends FunSuite {
   }
   test("saved answers round-trip and malformed persisted data is rejected") {
     val floor = EvacuationFloorPlan.sketched("P#", "S.")
-    val interaction = EvacuationConstructFloorInteraction("floor", floor)
+    val interaction = EvacuationConstructFloorInteraction(ElementId("floor"), floor)
     assertEquals(interaction.interactionFormat.stateSerializer.deserialize(interaction.interactionFormat.stateSerializer.serialize(floor)), floor)
     assert(interaction.isPassed(floor))
     val bad = writeJs(floor)

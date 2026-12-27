@@ -2,13 +2,12 @@ package it.evadid.workbook.interactions.gpt
 
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
-
 import it.evadid.workbook.interactions.gpt.chat.SenderRole.USER
 import it.evadid.workbook.interactions.gpt.chat.{ChatParticipant, MessengerModel}
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.{LanguageMapContentId, LanguageTexts}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
-import it.evadid.workbook.abstractions.{WorkbookDisplayElement, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.basic.MessagingInteraction
 import it.evadid.workbook.interactions.basic.MessagingInteraction.MessengerModelScaffolding
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
@@ -31,7 +30,7 @@ object GptInteractionElement {
         .withElementsAddedAs[LanguageMapContentId]("gradingCriteria", e.gradingCriteria)
     }
 
-    override def fromSerializedElement(f: WorkbookElementSerializable, parsed: Map[String, WorkbookElement]) = {
+    override def fromSerializedElement(f: WorkbookElementSerializable, parsed: Map[ElementId, WorkbookElement]) = {
       GptInteractionElement(f.elementId,
         f.getAndResolveWorkbookElement[WorkbookInteractionElement[TextInteractionFormat.type]]("underlyingTextInteraction", parsed),
         f.getElementAs[LanguageMapContentId]("exerciseText"),
@@ -43,7 +42,7 @@ object GptInteractionElement {
 }
 
 case class GptInteractionElement(
-    override val elementId: String,
+    override val elementId: ElementId,
     underlyingTextInteraction: WorkbookInteractionElement[TextInteractionFormat.type],
     exerciseText: LanguageMapContentId,
     scaffoldingHints: Seq[LanguageMapContentId],
@@ -52,12 +51,11 @@ case class GptInteractionElement(
   override val associatedFactory = GptInteractionElement.factory
 
   private val allContentIds: Set[LanguageMapContentId] = scaffoldingHints.toSet ++ gradingCriteria.toSet ++ List(exerciseText)
-  private val scaffoldingInteraction: MessagingInteraction = MessagingInteraction(elementId + "_scaffoldingMessenger")
+  private val scaffoldingInteraction: MessagingInteraction = MessagingInteraction(ElementId(elementId.text + "_scaffoldingMessenger"))
   lazy val scaffoldingInteractionOp: Option[MessagingInteraction] = if (scaffoldingHints.nonEmpty) Some(scaffoldingInteraction) else None
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = scaffoldingInteractionOp.toList
 
   //  lazy val serialized: SerializedGptInteractionElement = SerializedGptInteractionElement.fromElement(this)
-
 
   /** Starts the hint chat from the task and current answer in `texts`, unless it already has messages; whether the
     * assistant should answer the chat now ([[ScaffoldingChat.awaitsReply]]).

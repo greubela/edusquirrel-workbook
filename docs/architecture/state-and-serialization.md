@@ -10,7 +10,13 @@ invalid drafts); they are not a second answer store. Layers: [interaction archit
 - Persisted names (formats, element types, `$type` tags and enum values, grader types) are explicit literals, not class names. `PersistedHistorySnapshotSpec` and `PersistedRecordSnapshotSpec` pin the saved formats.
 - Points in time are `Instant`s, written only as `DefaultSerializer.instantText` (nine-digit ISO 8601 UTC, also in
   database columns); convert to `LocalDateTime` only for display (`InfoUtil.localDateTime`) or zone-less boundaries
-  such as ZIP entries. Browser code names no time zones, so no time zone database is bundled.
+  such as ZIP entries. Shown and file-name forms come only from `InfoUtil` (`datetimeFormattedForHumans`,
+  `datetimeFormattedInFull`, `downloadName`); no other code defines a date pattern. Browser code names no time zones, so
+  no time zone database is bundled.
+- Element IDs (of workbooks, sections and elements, and every reference to one) have one type,
+  [`ElementId`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/ElementId.scala), an opaque
+  type over the ID text that is written exactly like a string, also as a JSON object key. IDs in code are written
+  `ElementId("…")`; `id.text` gives the text where a string is needed (keys, DOM attributes, file names).
 - Catch malformed or unsupported data at storage boundaries and discard the affected record without crashing or clearing
   unrelated data.
 - History APIs carry `[F <: InteractionFormat]`; formats are sealed singletons serialized by a stable name, independent

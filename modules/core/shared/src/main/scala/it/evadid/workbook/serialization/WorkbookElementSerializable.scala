@@ -5,7 +5,7 @@ import it.evadid.core.util.io.serializer.ConstructorLikeSerializer
 import it.evadid.core.util.io.ParsingContext
 import scala.util.control.NonFatal
 import it.evadid.core.util.error.SerializedException
-import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import upickle.ReadWriter
 import upickle.default.*
 import upickle.implicits.key
@@ -16,7 +16,7 @@ object WorkbookElementSerializable {
     val read = ConstructorLikeSerializer.deserialize(str)
     val factory = WorkbookElementFactory.factoryFor(read.elementType)
     val fields = read.valuesWithOrder(factory.elementMapAndOrderForConstructorLike)
-    val elementId = fields.getOrElse("elementId", throw new IllegalArgumentException("Missing elementId")).str
+    val elementId = ElementId(fields.getOrElse("elementId", throw new IllegalArgumentException("Missing elementId")).str)
     WorkbookElementSerializable(elementId, read.elementType, fields - "elementId")
   }
 }
@@ -24,7 +24,7 @@ object WorkbookElementSerializable {
 
 /** A saved element; `elementType` is its persisted type name, under the `$type` key every saved type uses. */
 case class WorkbookElementSerializable(
-    elementId: String,
+    elementId: ElementId,
     @key("$type") elementType: String,
     allConstructorFields: Map[String, ujson.Value]
 ) derives ReadWriter {
@@ -88,25 +88,24 @@ case class WorkbookElementSerializable(
     JsonText.read[Seq[T]](allConstructorFields(elementKey))
   }
 
-
   // Other
 
   def getElementsAsSerializableElement(elementKey: String): Seq[WorkbookElementSerializable] = {
     getElementsAs[WorkbookElementSerializable](elementKey)
   }
 
-  private def resolveReference[T <: WorkbookElement](ref: WorkbookElementReference, parsedElements: Map[String, WorkbookElement]): T = {
+  private def resolveReference[T <: WorkbookElement](ref: WorkbookElementReference, parsedElements: Map[ElementId, WorkbookElement]): T = {
     val resolved: Option[WorkbookElement] = parsedElements.get(ref.referencedId)
     if (resolved.isEmpty) throw SerializedException(s"Cannot resolve required reference ${ref.referencedId} during construction!")
     else try resolved.get.asInstanceOf[T]
     catch case _ => throw SerializedException(s"Expected Type of WorkbookElement ${ref.referencedId} did not match (was ${resolved.get.getClass.getSimpleName})!")
   }
 
-  def getAndResolveWorkbookElement[T <: WorkbookElement](elementKey: String, parsedElements: Map[String, WorkbookElement]): T = {
+  def getAndResolveWorkbookElement[T <: WorkbookElement](elementKey: String, parsedElements: Map[ElementId, WorkbookElement]): T = {
     resolveReference(getElementAs[WorkbookElementReference](elementKey), parsedElements)
   }
 
-  def getAndResolveWorkbookElements[T <: WorkbookElement](elementKey: String, parsedElements: Map[String, WorkbookElement]): Seq[T] = {
+  def getAndResolveWorkbookElements[T <: WorkbookElement](elementKey: String, parsedElements: Map[ElementId, WorkbookElement]): Seq[T] = {
     val refs: Seq[WorkbookElementReference] = getElementsAs[WorkbookElementReference](elementKey)
     refs.map(curRef => resolveReference[T](curRef, parsedElements))
   }

@@ -22,7 +22,7 @@ import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.modules.BeModules
 import java.time.Instant
-import it.evadid.workbook.abstractions.WorkbookInteractionElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookInteractionElement}
 import it.evadid.vm.execution.ExecutionOutcome
 import it.evadid.vm.execution.ProgramExecution
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
@@ -55,9 +55,9 @@ class MonksWorkbookSpec extends FunSuite {
       case task: WorkbookInteractionElement[?]
         if task.defaultValue.isInstanceOf[ProgrammingState] => task
     }
-    val ids = Seq("monks-e1", "monks-e3", "monks-e4", "monks-e5", "monks-e6b", "monks-k4")
+    val ids = Seq("monks-e1", "monks-e3", "monks-e4", "monks-e5", "monks-e6b", "monks-k4").map(ElementId(_))
     assertEquals(programming.map(_.elementId), ids)
-    assertEquals(programming.map(_.keyForSerialization), ids.map(_ + "_history"))
+    assertEquals(programming.map(_.keyForSerialization), ids.map(_.text + "_history"))
     assertEquals(programming.map(_.interactionFormat.persistedName), Seq.fill(ids.size)("TurtleRecreateShapeInteractionFormat"))
   }
 
@@ -111,22 +111,22 @@ class MonksWorkbookSpec extends FunSuite {
     import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
     val elements = workbook.allChildrenFullSubtree
     val matchings = elements.collect { case matching: MatchingInteraction => matching }
-    assertEquals(matchings.map(_.elementId).toSet, Set("monks-a4-match", "monks-c1-match"))
+    assertEquals(matchings.map(_.elementId).toSet, Set(ElementId("monks-a4-match"), ElementId("monks-c1-match")))
     matchings.foreach { matching =>
       assertEquals(matching.expected.map(_.size), Some(matching.left.size), matching.elementId)
       assertEquals(matching.gradingElements.size, 1, matching.elementId)
     }
     val survey = elements.collect { case scale: LikertScaleInteraction => scale }
-    assertEquals(survey.map(scale => (scale.elementId, scale.statements.size, scale.scale.size)), Seq(("monks-survey", 11, 5), ("monks-survey-flowchart", 1, 5)))
+    assertEquals(survey.map(scale => (scale.elementId, scale.statements.size, scale.scale.size)), Seq((ElementId("monks-survey"), 11, 5), (ElementId("monks-survey-flowchart"), 1, 5)))
     survey.foreach(scale => assert(scale.gradingElements.isEmpty, scale.elementId))
-    val consent = elements.collect { case box: LabeledCheckboxInteraction if box.elementId == "monks-survey-consent" => box }
+    val consent = elements.collect { case box: LabeledCheckboxInteraction if box.elementId == ElementId("monks-survey-consent") => box }
     assertEquals(consent.map(_.defaultValue), Seq(false))
   }
 
   test("the workbook ends with the submission form") {
     import it.evadid.workbook.elements.display.WorkbookSubmissionElement
-    assertEquals(workbook.allChildrenFullSubtree.collect { case form: WorkbookSubmissionElement => form.elementId }, Seq("monks-submission"))
-    assertEquals(workbook.sections.last.groupElements.last.childrenOfThisElement.last, WorkbookSubmissionElement("monks-submission"))
+    assertEquals(workbook.allChildrenFullSubtree.collect { case form: WorkbookSubmissionElement => form.elementId }, Seq(ElementId("monks-submission")))
+    assertEquals(workbook.sections.last.groupElements.last.childrenOfThisElement.last, WorkbookSubmissionElement(ElementId("monks-submission")))
   }
 
   private val editorIds = List("e1", "e3", "e4", "e5", "e6b", "k4")
@@ -142,7 +142,7 @@ class MonksWorkbookSpec extends FunSuite {
     val tasks = workbook.allChildrenFullSubtree.collect {
       case task: ProgrammingExercise => task
     }
-    assertEquals(tasks.map(_.elementId).toList, editorIds.map("monks-" + _))
+    assertEquals(tasks.map(_.elementId).toList, editorIds.map(id => ElementId("monks-" + id)))
     tasks.foreach { task =>
       assertEquals(task.editorConfig.allowedLanguages, Seq(SnapLanguage, Python, Java), task.elementId)
       assert(shapeGrader(task).desiredResult.renderLines.nonEmpty, task.elementId)
@@ -153,7 +153,7 @@ class MonksWorkbookSpec extends FunSuite {
   test("the snowflake adds public method checks and a private drawing at a different depth") {
     import ProgrammingUnitTestGrader.DrawingTest
     val tasks = workbook.allChildrenFullSubtree.collect { case task: ProgrammingExercise => task }
-    val snowflake = tasks.find(_.elementId == "monks-k4").get
+    val snowflake = tasks.find(_.elementId == ElementId("monks-k4")).get
     val checks = snowflake.gradingElements.collect { case test: ProgrammingUnitTestGrader => test }
     val (hidden, visible) = checks.partition(_.importance == HIDDEN_TEST)
     assertEquals(shapeGrader(snowflake).comparisonPolicy, TurtleDrawingPolicy.Coverage)
@@ -337,12 +337,12 @@ class MonksWorkbookSpec extends FunSuite {
   }
 
   private def drawingTask(id: String) = workbook.allChildrenFullSubtree.collectFirst {
-    case task: ProgrammingExercise if task.elementId == s"monks-$id" => task
+    case task: ProgrammingExercise if task.elementId == ElementId(s"monks-$id") => task
   }.get
 
   /** The checks the Monks grading scheme adds for drawing task `id`. */
   private def reviewChecks(id: String): Seq[ProgrammingUnitTestGrader] =
-    MonksReviewScheme.scheme.regrade.get(s"monks-$id").toSeq.flatMap(_.checks).collect { case check: ProgrammingUnitTestGrader => check }
+    MonksReviewScheme.scheme.regrade.get(ElementId(s"monks-$id")).toSeq.flatMap(_.checks).collect { case check: ProgrammingUnitTestGrader => check }
 
   /** Requests every grader of a drawing task for the Java `source`, as the check button does, and the grading scheme's
     * checks; unit tests run on CPython.
@@ -377,10 +377,10 @@ class MonksWorkbookSpec extends FunSuite {
     val user = User("Alex Muster", "alex", "alex@example.invalid")
     val time = Instant.parse("2026-12-01T10:00:00Z")
     val histories = MonksReviewScheme.editorTasks.map { id =>
-      val task = drawingTask(id.stripPrefix("monks-"))
-      val answer = ProgrammingStateTextBased.fromRaw(answers(id.stripPrefix("monks-")), Java, task.defaultValue.availableDependencies)
+      val task = drawingTask(id.text.stripPrefix("monks-"))
+      val answer = ProgrammingStateTextBased.fromRaw(answers(id.text.stripPrefix("monks-")), Java, task.defaultValue.availableDependencies)
       val history = InteractionHistory.empty(TurtleRecreateShapeInteractionFormat).addState(InteractionState(answer, UpdateImportance.MAJOR, time))
-      SyncContext("edusquirrel", monks.workbookId, user.id, task.keyForSerialization) -> InteractionHistoryJson.fromHistory(TurtleRecreateShapeInteractionFormat, history)
+      SyncContext("edusquirrel", monks.workbookId.text, user.id, task.keyForSerialization) -> InteractionHistoryJson.fromHistory(TurtleRecreateShapeInteractionFormat, history)
     }.toMap
     val submission = Submission("alex.eva", SessionData(time, histories, user, None, monks.createEverything))
     val scheme = MonksReviewScheme.scheme

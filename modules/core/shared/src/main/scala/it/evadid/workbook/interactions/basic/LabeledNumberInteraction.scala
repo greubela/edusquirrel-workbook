@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.basic
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementSerializable
@@ -11,7 +11,6 @@ import upickle.default.*
 import upickle.implicits.key
 
 object LabeledNumberInteraction {
-
 
   /**
     * Describes the kind of numeric value a [[LabeledNumberInteraction]] edits.
@@ -104,7 +103,7 @@ object LabeledNumberInteraction {
 }
 
 case class LabeledNumberInteraction(
-    override val elementId: String,
+    override val elementId: ElementId,
     numberLabel: LanguageMapContentId,
     numberType: NumberType,
     override val defaultValue: String = "0",

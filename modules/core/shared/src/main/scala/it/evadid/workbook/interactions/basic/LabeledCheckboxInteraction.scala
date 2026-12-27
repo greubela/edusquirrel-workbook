@@ -1,23 +1,21 @@
 package it.evadid.workbook.interactions.basic
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementFactory.SingleContentElementFactory
 import it.evadid.workbook.abstractions.InteractionFormat.LabeledCheckboxInteractionFormat
 
 case class LabeledCheckboxInteraction(
-    override val elementId: String,
+    override val elementId: ElementId,
     checkboxLabel: LanguageMapContentId
 ) extends WorkbookInteractionElement[LabeledCheckboxInteractionFormat.type] {
-
 
   override val associatedFactory: WorkbookElementFactory[LabeledCheckboxInteraction] = LabeledCheckboxInteraction.factory
 
   lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
 
   override val defaultValue: Boolean = false
-
 
 }
 
@@ -27,6 +25,6 @@ object LabeledCheckboxInteraction {
 
     override def readContent(infoElement: LabeledCheckboxInteraction): LanguageMapContentId = infoElement.checkboxLabel
 
-    override def finishDeserialization(elementId: String, content: LanguageMapContentId): LabeledCheckboxInteraction = LabeledCheckboxInteraction(elementId, content)
+    override def finishDeserialization(elementId: ElementId, content: LanguageMapContentId): LabeledCheckboxInteraction = LabeledCheckboxInteraction(elementId, content)
   }
 }

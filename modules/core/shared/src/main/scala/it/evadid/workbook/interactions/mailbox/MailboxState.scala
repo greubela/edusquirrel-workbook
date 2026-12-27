@@ -87,7 +87,7 @@ case class MailboxState(mails: Seq[Mail], mailEvents: Seq[MailboxEvent] = Nil) d
   /** Sending validates the draft and records it as a plain-text message from `account`. */
   def send(draft: MailDraft, id: String, account: String, timestamp: Instant): Either[MailDraftError, MailboxState] =
     draft.validationError.map(Left(_)).getOrElse {
-      val event = SendMailEvent(draft.toMail(id, account, InfoUtil.datetimeFormattedForMail(timestamp)), timestamp)
+      val event = SendMailEvent(draft.toMail(id, account, InfoUtil.datetimeFormattedInFull(timestamp)), timestamp)
       Either.cond(accepts(event), withEvent(event), MailDraftError.DuplicateId)
     }
 

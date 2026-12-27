@@ -1,7 +1,6 @@
 package it.evadid.workbook.control
 
-
-import it.evadid.workbook.abstractions.{FeedbackRunningBehavior, InteractionFormat}
+import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior, InteractionFormat}
 import it.evadid.workbook.model.*
 
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
@@ -58,7 +57,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   }
 
   private def textExercise(grader: GatedGrader) = new WorkbookInteractionElement[Text] {
-    override val elementId = "gated-text"
+    override val elementId = ElementId("gated-text")
     override val defaultValue = ""
     override lazy val childrenOfThisElement = List.empty[WorkbookElement]
     override val associatedFactory = TextInteraction.factory
@@ -78,7 +77,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   // A choice exercise graded only on request; its histories cross a destination.
   private def id(name: String) = LanguageMapContentId(s"test/$name")
 
-  private val choice = WorkbookContentChoiceInteraction("choice", ChoiceConfig(id("prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY),
+  private val choice = WorkbookContentChoiceInteraction(ElementId("choice"), ChoiceConfig(id("prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY),
     (0 to 1).map(i => ChoiceOptionWorkbookContent(WorkbookContent(id(s"option$i")),
       Some(GradingForChoice(if i == 0 then GradingStatus.Correct else GradingStatus.Incorrect, id(s"feedback$i"))))))
   private val right = choice.select(choice.defaultValue, 0, true)

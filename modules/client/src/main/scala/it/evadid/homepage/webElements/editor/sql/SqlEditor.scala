@@ -155,7 +155,6 @@ final case class SqlEditor(answer: Var[String], databaseConfig: SqlDatabaseConfi
 
   override def getDomElement(): Element = div(
     cls := "sql-editor",
-    styleTag(SqlEditor.styles),
     onMountCallback { ctx =>
       blockState.update(_.withTexts(SqlBlocks.split(answer.now())))
       // The text changed elsewhere (the text editor, the answer): the blocks follow it. Blocks published with their text
@@ -213,25 +212,4 @@ object SqlEditor {
   private object Blocks {
     val empty: Blocks = Blocks(Nil, 0)
   }
-
-  private val styles =
-    """
-    .sql-editor {padding:20px; color:#17243a; background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px;}
-    .sql-editor button {padding:6px 12px; margin:3px; border:1px solid #94a3b8; border-radius:6px; background:white; color:#17243a; cursor:pointer;}
-    .sql-editor button:disabled {opacity:.5; cursor:default;}
-    .sql-editor button[aria-selected=true] {background:#dbeafe; border-color:#2563eb;}
-    .sql-editor__toolbar, .sql-editor__block-heading {display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
-    .sql-editor__connection {padding:8px; border-left:4px solid #64748b;}
-    .sql-editor__connection--connected {border-color:#15803d; background:#dcfce7;}
-    .sql-editor__connection--unreachable, .sql-editor__connection--configuration-error, .sql-editor__connection--service-error {border-color:#b91c1c; background:#fee2e2;}
-    .sql-editor__palette {padding:8px; background:#e2e8f0; border-radius:8px;}
-    .sql-editor__block {margin:8px 0; padding:10px; border:2px solid #3b82f6; border-radius:10px 10px 10px 3px; background:#dbeafe;}
-    .sql-editor__block strong {flex:1;}
-    .sql-editor__block textarea {width:100%; min-height:55px; box-sizing:border-box; font-family:monospace;}
-    .sql-editor__result-table, .sql-editor__diagram {overflow:auto; max-width:100%;}
-    .sql-editor table {border-collapse:collapse; background:white;}
-    .sql-editor td, .sql-editor th {border:1px solid #cbd5e1; padding:6px 12px; white-space:pre-wrap;}
-    .sql-editor section {margin-top:20px; border-top:1px solid #cbd5e1;}
-    .sql-editor__diagram svg {font:13px monospace;}
-  """
 }

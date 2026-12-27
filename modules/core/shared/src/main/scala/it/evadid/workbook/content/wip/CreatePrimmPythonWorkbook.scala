@@ -6,7 +6,7 @@ import it.evadid.workbook.elements.{ContentView, ProgramSource, WorkbookContent}
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.WorkbookFactory
-import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.TodoLabel
 import it.evadid.workbook.elements.display.ResourceLocation
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
@@ -30,7 +30,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
 
   import CreatePrimmPythonWorkbook.*
 
-  override val workbookId: String = "PrimmPythonWorkbook"
+  override val workbookId: ElementId = ElementId("PrimmPythonWorkbook")
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German), EditorConfig.allowedLanguages, Some(Python))
 
@@ -45,19 +45,19 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
   private def todo(body: String): WorkbookElement = labeledInstruction(key("todoTitle"), key(body), TodoLabel)
 
   override def createWorkbook: Workbook = workbook(key("workbookTitle"),
-    section("primm-overview", key("overviewSection"), List(text("overviewText"), text("credits"))) +:
+    section(ElementId("primm-overview"), key("overviewSection"), List(text("overviewText"), text("credits"))) +:
       PrimmPythonCourse.sheets.map(sheetSection), User.Anonymous)
 
   private def sheetSection(sheet: PrimmSheet): WorkbookSection = {
     val stem = sheet.stem
     val introduction = List(text(s"${stem}Description"),
-      LanguageMapBasedWorkbookImageElement(s"primm-$stem-image", lm(s"${stem}Image"), ResourceLocation.WorkbookResources,
+      LanguageMapBasedWorkbookImageElement(ElementId(s"primm-$stem-image"), lm(s"${stem}Image"), ResourceLocation.WorkbookResources,
         Some(lm(s"${stem}ImageCaption"))),
       text(s"${stem}ImageCaption"))
     val program = container(key("programTitle"), text(s"${stem}Program") :: sheet.notes.map(text).toList :::
       List.tabulate(sheet.helpers)(index => collapsible(s"${stem}Helper${index}Title", s"${stem}Helper${index}Text")))
     val tasks = sheet.tasks.zipWithIndex.map((task, index) => taskContainer(sheet, task, index))
-    section(s"primm-$stem", key(s"${stem}Title"), introduction ++ (program +: tasks) :+ todo("todoSurvey"))
+    section(ElementId(s"primm-$stem"), key(s"${stem}Title"), introduction ++ (program +: tasks) :+ todo("todoSurvey"))
   }
 
   private def taskContainer(sheet: PrimmSheet, task: PrimmTask, taskIndex: Int): WorkbookElement = {
@@ -72,11 +72,11 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
     val task = lm(s"${s}Task")
     val answer: List[WorkbookElement] = subtask.answer match {
       case PrimmAnswer.Instruction(runsProgram) => text(s"${s}Task") :: Option.when(runsProgram)(editor(sheet, id, sheet.program, None)).toList
-      case PrimmAnswer.Text => List(text(s"${s}Task"), TextInteraction(id))
+      case PrimmAnswer.Text => List(text(s"${s}Task"), TextInteraction(ElementId(id)))
       case PrimmAnswer.Checked(accepted, explained) =>
-        List(text(s"${s}Task"), TextInteraction(id, Some(TextCheck(accepted, Option.when(explained)(lm(s"${s}Explanation"))))))
+        List(text(s"${s}Task"), TextInteraction(ElementId(id), Some(TextCheck(accepted, Option.when(explained)(lm(s"${s}Explanation"))))))
       case PrimmAnswer.Choice(options, correct, explained) =>
-        List(contentChoice(id, task, List.tabulate(options)(index => lm(s"${s}Option$index")), expected = Some(correct),
+        List(contentChoice(ElementId(id), task, List.tabulate(options)(index => lm(s"${s}Option$index")), expected = Some(correct),
           explanations = explained.map(index => index -> lm(s"${s}Explanation$index")).toMap))
       case PrimmAnswer.Code(start) => List(text(s"${s}Task"), editor(sheet, id, start, Some(task)))
     }
@@ -86,7 +86,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
 
   /** The embedded editor, starting from `start`; a task with an instruction offers the editor's AI hints for it. */
   private def editor(sheet: PrimmSheet, id: String, start: String, task: Option[LanguageMapContentId]): ProgrammingExercise =
-    ProgrammingExercise(id, ProgrammingState.fromRaw(start, Python).updateDependencies(_ ++ EditorConfig.allowedDependencies.toSet),
+    ProgrammingExercise(ElementId(id), ProgrammingState.fromRaw(start, Python).updateDependencies(_ ++ EditorConfig.allowedDependencies.toSet),
       EditorConfig, ProgrammingGraders(hintTask = task), task, previews = sheet.preview)
 }
 

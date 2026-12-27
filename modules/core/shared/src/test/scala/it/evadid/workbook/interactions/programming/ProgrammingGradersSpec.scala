@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.vm.execution.turtle.TurtleGraphic
 
 import it.evadid.vm.code.defining.BeCallableReference
@@ -32,9 +34,9 @@ class ProgrammingGradersSpec extends FunSuite {
     val limits = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 2))
     val structure = ProgramStructureGrader(ProgramStructureRequirement.NoLoops, "no-loops", task)
     val tests = List(RecreateShapeGrader(target, REQUIRED_TEST, "extra"))
-    val exercise = ProgrammingExercise.recreateTurtleShape("live-shape", state, target, editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = limits), graders = ProgrammingGraders(Seq(structure) ++ tests), instructionText = Some(task))
+    val exercise = ProgrammingExercise.recreateTurtleShape(ElementId("live-shape"), state, target, editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = limits), graders = ProgrammingGraders(Seq(structure) ++ tests), instructionText = Some(task))
     val expected = Seq(RecreateShapeGrader(target, REQUIRED_TEST, "live-shape-grader")) ++
-      Seq(structure) ++ tests ++ CommandUsageGrader.forLimits("live-shape", limits) :+ ProgrammingPermissionsGrader(exercise.editorConfig, "live-shape-permissions")
+      Seq(structure) ++ tests ++ CommandUsageGrader.forLimits(ElementId("live-shape"), limits) :+ ProgrammingPermissionsGrader(exercise.editorConfig, "live-shape-permissions")
     assertEquals(exercise.gradingElements, expected)
     assertEquals(exercise.gradingElements.map(_.key), expected.map(_.key))
     assertEquals(exercise.graders.hintTask, Some(task))
@@ -51,8 +53,8 @@ class ProgrammingGradersSpec extends FunSuite {
 
   test("free and Java exercises use the same check configuration without changing hint availability") {
     val tests = List(RecreateShapeGrader(target, REQUIRED_TEST, "same"))
-    val free = ProgrammingExercise.free("free", graders = ProgrammingGraders(tests))
-    val java = ProgrammingExercise.java("java", graders = ProgrammingGraders(tests, Some(task)))
+    val free = ProgrammingExercise.free(ElementId("free"), graders = ProgrammingGraders(tests))
+    val java = ProgrammingExercise.java(ElementId("java"), graders = ProgrammingGraders(tests, Some(task)))
     assertEquals(free.graders.availableGraders, java.graders.availableGraders)
     assertEquals(free.graders.availableGraders, tests)
     assertEquals(java.graders.availableGraders, tests)
@@ -62,7 +64,7 @@ class ProgrammingGradersSpec extends FunSuite {
   }
   test("the primary model preserves the self-contained initial state and serializes only configuration") {
     val rules = ProgrammingEditorConfig(allowedDependencies = Nil)
-    val exercise = ProgrammingExercise("typed-state", state, rules)
+    val exercise = ProgrammingExercise(ElementId("typed-state"), state, rules)
     assertEquals(exercise.initProgram, state)
     assertEquals(exercise.defaultValue, state)
     assertEquals(read[ProgrammingExercise](write(exercise)), exercise)
@@ -73,7 +75,7 @@ class ProgrammingGradersSpec extends FunSuite {
   }
 
   test("provided projects are read-only and ungraded, retaining the original resource for download") {
-    val project = ProgrammingExercise.exploreProject("explore", "workbookresources/project.xml")
+    val project = ProgrammingExercise.exploreProject(ElementId("explore"), "workbookresources/project.xml")
     assert(project.editorConfig.readOnly)
     assertEquals(project.providedProject, Some("workbookresources/project.xml"))
     assertEquals(project.gradingElements, Nil)

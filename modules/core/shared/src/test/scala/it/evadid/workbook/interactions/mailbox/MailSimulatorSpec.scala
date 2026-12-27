@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.mailbox
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.abstractions.InteractionFormat.MailboxFormat
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus, WorkbookInteractionGrader}
@@ -99,7 +101,7 @@ class MailSimulatorSpec extends FunSuite {
     intercept[IllegalArgumentException](MailboxState.initial(Seq(mail.copy(expectedFolder = Some(MailFolder.INBOX)))))
     intercept[IllegalArgumentException](MailboxState.initial(Seq(mail.copy(expectedFolder = Some(MailFolder.SENT)))))
     intercept[IllegalArgumentException](start.copy(mailEvents = Seq(MoveMailEvent("missing", MailFolder.TRASH, at))).validate())
-    intercept[IllegalArgumentException](MailboxInteraction("mailbox", Seq(mail), "me@x.org").validateState(
+    intercept[IllegalArgumentException](MailboxInteraction(ElementId("mailbox"), Seq(mail), "me@x.org").validateState(
       MailboxState(Seq(mail), Seq(MarkMailUnreadEvent("1", at)))))
     replay(OpenMailEvent("1", at), MoveMailEvent("1", MailFolder.ARCHIVE, at)).validate()
   }
@@ -156,23 +158,23 @@ class MailSimulatorSpec extends FunSuite {
   }
 
   test("registered workbook JSON serialization retains the mails and configuration") {
-    val elements = List(MailboxInteraction("sorting", Seq(mail, other), "a@b.com"),
-      MailboxInteraction("practice", Nil, "c@d.com", allowCompose = true, imageDirectory = Some("phishing/pics/")))
+    val elements = List(MailboxInteraction(ElementId("sorting"), Seq(mail, other), "a@b.com"),
+      MailboxInteraction(ElementId("practice"), Nil, "c@d.com", allowCompose = true, imageDirectory = Some("phishing/pics/")))
     for (element <- elements)
       assertEquals(WorkbookElementFactory.serializerRefBasedJson.deserialize(WorkbookElementFactory.serializerRefBasedJson.serialize(element)), element)
-    intercept[SerializedException](WorkbookElementFactory.parse(WorkbookElementSerializable("mail", "MailboxInteraction", Map.empty)))
+    intercept[SerializedException](WorkbookElementFactory.parse(WorkbookElementSerializable(ElementId("mail"), "MailboxInteraction", Map.empty)))
   }
 
   test("only a mailbox with exercise messages is graded: sorting is required, checking links is optional") {
-    val exercise = MailboxInteraction("sorting", Seq(mail, other), "me@x.org")
+    val exercise = MailboxInteraction(ElementId("sorting"), Seq(mail, other), "me@x.org")
     assertEquals(exercise.gradingElements.map(_.importance), Seq(GradingImportance.REQUIRED_TEST, GradingImportance.OPTIONAL_TEST))
-    assertEquals(MailboxInteraction("practice", Seq(mail.copy(expectedFolder = None)), "me@x.org", allowCompose = true).gradingElements, Nil)
+    assertEquals(MailboxInteraction(ElementId("practice"), Seq(mail.copy(expectedFolder = None)), "me@x.org", allowCompose = true).gradingElements, Nil)
     val codecs = WorkbookInteractionGrader.registry.all.map(_.persistedName)
     assert(codecs.contains("MailSortingGrader") && codecs.contains("MailLinkCheckGrader"), codecs.toString)
   }
 
   test("graders report the sorting and unchecked link clicks; wrong parts are the misplaced exercise messages") {
-    val exercise = MailboxInteraction("sorting", Seq(mail, other), "me@x.org")
+    val exercise = MailboxInteraction(ElementId("sorting"), Seq(mail, other), "me@x.org")
     val List(sorting, links) = exercise.gradingElements.toList: @unchecked
 
     def grade(state: MailboxState) = Future.sequence(exercise.gradingElements.map(

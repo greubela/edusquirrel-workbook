@@ -9,7 +9,7 @@ least 32 payload bytes.
 import it.evadid.workbook.interactions.qr.*
 
 CreateQrCodeInteraction(
-  elementId = "summary-create-qr",
+  elementId = ElementId("summary-create-qr"),
   requirements = QrCodeRequirements(minBytes = 32),
   initialCode = QrCode.fromText("")
 )

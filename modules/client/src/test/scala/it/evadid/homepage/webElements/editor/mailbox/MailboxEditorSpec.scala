@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.mailbox
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.mailbox.MailboxEditor.Label
 
@@ -28,7 +30,7 @@ class MailboxEditorSpec extends UiDomSuite {
   private def inbox = mailbox(phishing, invoice, note)
 
   private def interaction(account: String = "opa.jürgen@gmail.com", allowCompose: Boolean = true) =
-    MailboxInteraction("mailbox", Seq(phishing, invoice, note), account, allowCompose, Some("phishing/E-Mail-Simulation/"))
+    MailboxInteraction(ElementId("mailbox"), Seq(phishing, invoice, note), account, allowCompose, Some("phishing/E-Mail-Simulation/"))
 
   private def editor(state: Var[MailboxState], account: String = "opa.jürgen@gmail.com", allowCompose: Boolean = true,
       misplaced: Signal[Set[String]] = Val(Set.empty)) =

@@ -2,14 +2,14 @@ package it.evadid.workbook.interactions.mailbox
 
 import it.evadid.workbook.abstractions.InteractionFormat.MailboxFormat
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
-import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 
 /** A simulated mailbox of `account`. Messages with an expected folder make it a sorting exercise, graded by
   * [[MailSortingGrader]] and, optionally, [[MailLinkCheckGrader]]; `allowCompose` enables local writing practice.
   * `imageDirectory` is where the messages' local images lie, relative to the workbook resources.
   */
-case class MailboxInteraction(elementId: String, mails: Seq[Mail], account: String, allowCompose: Boolean = false,
+case class MailboxInteraction(elementId: ElementId, mails: Seq[Mail], account: String, allowCompose: Boolean = false,
     imageDirectory: Option[String] = None) extends WorkbookInteractionElement[MailboxFormat.type] {
   override val associatedFactory = MailboxInteraction.factory
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil

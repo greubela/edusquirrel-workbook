@@ -12,7 +12,7 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig}
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, MessagingInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
@@ -100,14 +100,14 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   }
 
   test("old number elements without diff retain the default step") {
-    val element = LabeledNumberInteraction("number", content("number/label"), NumberType.IntegerLike)
+    val element = LabeledNumberInteraction(ElementId("number"), content("number/label"), NumberType.IntegerLike)
     val serialized = element.toSerialized
     assertEquals(WorkbookElementFactory.parse(serialized.copy(allConstructorFields = serialized.allConstructorFields - "diff")), element)
   }
 
   test("turtle definitions default to stroke grading without changing their saved source") {
     val source = ProgrammingState.fromRaw(" \r\nforward(10)\n\t ", Python)
-    val original = ProgrammingExercise.recreateTurtleShape("turtle-default-policy", source, lineGraphic, editorConfig = turtleConfig)
+    val original = ProgrammingExercise.recreateTurtleShape(ElementId("turtle-default-policy"), source, lineGraphic, editorConfig = turtleConfig)
     val serialized = original.toSerialized
     val legacy = serialized.copy(allConstructorFields = serialized.allConstructorFields - "comparisonPolicy")
     assert(!legacy.allConstructorFields.contains("comparisonPolicy"))
@@ -134,7 +134,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       policy <- TurtleDrawingPolicy.values
       source <- sources
     } do {
-      val original = ProgrammingExercise.recreateTurtleShape(s"turtle-policy-$policy", source, lineGraphic, comparisonPolicy = policy, editorConfig = turtleConfig)
+      val original = ProgrammingExercise.recreateTurtleShape(ElementId(s"turtle-policy-$policy"), source, lineGraphic, comparisonPolicy = policy, editorConfig = turtleConfig)
       val explicit = original.toSerialized
       val restoredDefinitions = List(
         WorkbookElementFactory.parse(explicit),
@@ -162,7 +162,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
         |    static void linie(double length) { Turtle.forward(length); }
         |    public static void main(String[] args) { linie(10); }
         |}""".stripMargin, Java)
-    val stock = ProgrammingExercise.recreateTurtleShape("turtle-suite", source, lineGraphic)
+    val stock = ProgrammingExercise.recreateTurtleShape(ElementId("turtle-suite"), source, lineGraphic)
     val grader = ProgrammingUnitTestGrader("draw-line", """assert run_function("linie", [10])["commands"] == [["forward", 10]]""",
       importance = OPTIONAL_TEST, publicDescription = Some(content("turtle/draw-line")),
       publishProgramObservation = true, publishInvocationArguments = true, publishCommandComparison = true,
@@ -185,7 +185,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   }
 
   test("invalid turtle definition comparison policies do not fall back to stroke grading") {
-    val original = ProgrammingExercise.recreateTurtleShape("turtle-invalid-policy", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic)
+    val original = ProgrammingExercise.recreateTurtleShape(ElementId("turtle-invalid-policy"), ProgrammingState.fromRaw("forward(10)", Python), lineGraphic)
     List[ujson.Value](ujson.Str("Other"), ujson.Null, ujson.Num(1), ujson.Bool(true), ujson.Obj()).foreach { policy =>
       val group = upickle.default.writeJs(original.graders)
       val checks = group("availableGraders").arr.toVector
@@ -201,14 +201,14 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   }
 
   test("old image elements without description or copyright retain absent metadata") {
-    val image = WorkbookImageElement("old-image", content("image/source"), ResourceLocation.WorkbookResources)
+    val image = WorkbookImageElement(ElementId("old-image"), content("image/source"), ResourceLocation.WorkbookResources)
     val serialized = image.toSerialized
     assertEquals(WorkbookElementFactory.parse(serialized.copy(allConstructorFields = serialized.allConstructorFields -- List("description", "copyright"))), image)
   }
 
   test("constructor format preserves element ids without unquoting or trimming") {
     for (id <- List("", " id ", "\"quoted\"", "line\nwith\ttabs", "Grüße )({} \\")) {
-      val element = TextInteraction(id)
+      val element = TextInteraction(ElementId(id))
       assertEquals(WorkbookElementFactory.serializerConstructorLike.deserialize(element.toStringConstructorLike), element)
       assertEquals(WorkbookElementFactory.serializerRefBasedJson.deserialize(WorkbookElementFactory.serializerRefBasedJson.serialize(element)), element)
     }
@@ -222,8 +222,8 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
 
   test("parsing fails when references form a cycle") {
     val cyclicElements = List("first", "second").map { id =>
-      WorkbookElementSerializable(id, "CodeTaskToggleInteraction", Map())
-        .withElementAddedAs("reorder", it.evadid.workbook.serialization.WorkbookElementReference(if (id == "first") "second" else "first", Some("ReorderCodeInteraction")))
+      WorkbookElementSerializable(ElementId(id), "CodeTaskToggleInteraction", Map())
+        .withElementAddedAs("reorder", it.evadid.workbook.serialization.WorkbookElementReference(ElementId(if (id == "first") "second" else "first"), Some("ReorderCodeInteraction")))
     }
 
     val error = intercept[SerializedException](WorkbookElementFactory.parseAll(cyclicElements))

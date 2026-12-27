@@ -1,5 +1,7 @@
 package it.evadid.workbook.registry
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.registry.Commands
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.workbook.sync.SQLCommands
@@ -93,7 +95,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
   private val pythonProgram = ProgrammingState.fromRaw("helper(1)\nforward(10)\n", AppLanguage.Python,
     Set(KnownDependencies.turtle))
   private val session = SessionData(at, Map(key -> history), user.user, Some(user.config), AllWorkbookInfo(
-    Workbook("workbook", WorkbookMetadata(Set(user.user), Set.empty, LanguageMapContentId("workbook/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty),
+    Workbook(ElementId("workbook"), WorkbookMetadata(Set(user.user), Set.empty, LanguageMapContentId("workbook/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty),
     WorkbookConfig(None), Map("section" -> 1.5)))
 
   private val samples: List[Sample[?, ?]] = List(

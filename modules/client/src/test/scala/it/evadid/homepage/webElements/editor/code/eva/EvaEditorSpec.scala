@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -35,7 +37,7 @@ class EvaEditorSpec extends EditorDomSuite {
     import it.evadid.workbook.interactions.programming.ProgrammingExercise
     import it.evadid.workbook.sync.UpdateImportance
 
-    val exercise = ProgrammingExercise.free("reset-program")
+    val exercise = ProgrammingExercise.free(ElementId("reset-program"))
     inOpenWorkbook(exercise) {
       val start = Instant.now().minusSeconds(60)
       val written = Seq("print(1)", "print(2)").map(ProgrammingStateTextBased.fromRaw(_, Python))

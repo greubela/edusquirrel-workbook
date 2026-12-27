@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.{Bounds, Dimension, Point}
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Python}
-import it.evadid.vm.blocks.{BeExpressionBlocks, BlockElements, BlockRole, BlockView}
+import it.evadid.vm.blocks.{BeExpressionBlocks, BlockElements, BlockFixtures, BlockRole, BlockView}
 import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, eva}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.BeRepeatNr
@@ -35,7 +35,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   private val main = BeNodePath.root / BodySequence(0)
   private val program = pythonProgram("forward(100)\nfor _ in range(4):\n    right(90)\n")
 
-  private def roles(of: BeProgram) = BlockElements.roles(BlockElements.layout(BeExpressionBlocks.program(of, BlockView())))
+  private def roles(of: BeProgram) = BlockElements.roles(BlockElements.layout(BeExpressionBlocks.program(of, BlockView(), BlockFixtures.rendering)))
 
   private def centerOf(role: BlockRole) = roles(program).collectFirst { case (`role`, bounds) => bounds.centerPoint }.get
 

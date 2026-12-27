@@ -5,16 +5,15 @@ import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.WorkbookStructuringType.SECTION
-import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement, WorkbookStructureElement, WorkbookStructuringType}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookInteractionElement, WorkbookStructureElement, WorkbookStructuringType}
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
 import it.evadid.workbook.interactions.programming.ProgrammingExerciseStage
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 import upickle.default.*
 
-
 case class WorkbookSection
 (
-    elementId: String,
+    elementId: ElementId,
     metadata: WorkbookSectionMetadata,
     sectionContent: Seq[WorkbookElement],
 ) extends WorkbookStructureElement[WorkbookElement] {
@@ -25,7 +24,7 @@ case class WorkbookSection
 
   override lazy val structureType: WorkbookStructuringType = SECTION
 
-  val sectionId: String = elementId
+  val sectionId: ElementId = elementId
 
   /** The section's exercise containers in reading order, nested ones after their parent. */
   lazy val exerciseContainers: Seq[ExerciseContainer] = WorkbookSection.containersIn(sectionContent)
@@ -69,7 +68,6 @@ object WorkbookSection {
 
   given ReadWriter[WorkbookSection] = WorkbookElement.subtypeCodec
 
-
   val factory: WorkbookElementFactory[WorkbookSection] = new WorkbookElementFactory[WorkbookSection] {
     override lazy val elementMapAndOrderForConstructorLike =
       constructorLayout("elementId", "metadata", "requiredBefore", "recommendedBefore", "content")
@@ -77,11 +75,11 @@ object WorkbookSection {
     private def references(element: WorkbookElementSerializable, key: String) =
       element.getElementsAs[WorkbookElementReference](key)
 
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[String] =
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] =
       (references(element, "content") ++ references(element, "requiredBefore") ++ references(element, "recommendedBefore"))
         .map(_.referencedId).toSet
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[String, WorkbookElement]): WorkbookSection =
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): WorkbookSection =
       WorkbookSection(
         element.elementId,
         WorkbookSectionMetadata(

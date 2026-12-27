@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.matching
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -19,7 +21,7 @@ class MatchingInteractionSpec extends FunSuite {
   private def id(s: String) = WorkbookContent(key(s))
 
   // Three statements, four categories; category 3 is a distractor and category 0 is used twice.
-  private val matching = MatchingInteraction("matching", None, List(id("l0"), id("l1"), id("l2")),
+  private val matching = MatchingInteraction(ElementId("matching"), None, List(id("l0"), id("l1"), id("l2")),
     List(id("r0"), id("r1"), id("r2"), id("r3")), Some(List(0, 2, 0)))
 
   private def grade(state: MatchingInteractionState): Future[GradingResult[MatchingInteractionState, Int]] =
@@ -51,13 +53,13 @@ class MatchingInteractionSpec extends FunSuite {
   }
 
   test("a task without expected answers has no grader and invalid answers are rejected") {
-    assert(MatchingInteraction("free", None, List(id("l0")), List(id("r0")), None).gradingElements.isEmpty)
-    intercept[IllegalArgumentException](MatchingInteraction("short", None, List(id("l0"), id("l1")), List(id("r0")), Some(List(0))))
-    intercept[IllegalArgumentException](MatchingInteraction("range", None, List(id("l0")), List(id("r0")), Some(List(1))))
+    assert(MatchingInteraction(ElementId("free"), None, List(id("l0")), List(id("r0")), None).gradingElements.isEmpty)
+    intercept[IllegalArgumentException](MatchingInteraction(ElementId("short"), None, List(id("l0"), id("l1")), List(id("r0")), Some(List(0))))
+    intercept[IllegalArgumentException](MatchingInteraction(ElementId("range"), None, List(id("l0")), List(id("r0")), Some(List(1))))
   }
 
   test("likert ratings reuse the matching state and allow clearing a row") {
-    val likert = LikertScaleInteraction("likert", None, List("s0", "s1").map(key), List("p0", "p1", "p2").map(key))
+    val likert = LikertScaleInteraction(ElementId("likert"), None, List("s0", "s1").map(key), List("p0", "p1", "p2").map(key))
     val rated = likert.rate(likert.rate(likert.defaultValue, 1, Some(2)), 0, Some(0))
     assertEquals(rated, answered(Some(0), Some(2)))
     assertEquals(likert.rate(rated, 1, None), answered(Some(0), None))
@@ -74,7 +76,7 @@ class MatchingInteractionSpec extends FunSuite {
     import upickle.default.*
     val program = ProgrammingState.fromRaw("forward(25)\n", Python, Set(KnownDependencies.turtle))
     val graphic = TurtleGraphic(Seq(TurtleCommand.Forward(25.0)))
-    val rich = MatchingInteraction("rich", None,
+    val rich = MatchingInteraction(ElementId("rich"), None,
       Seq(WorkbookContent.DerivedContent(id("program"), ContentView.Program(ProgramSource.Fixed(program))), id("text")),
       Seq(WorkbookContent.DerivedContent(id("drawing"), ContentView.Drawing(DrawingSource.Fixed(graphic)))), Some(Seq(0, 0)))
     val json = WorkbookElementFactory.serializerRefBasedJson

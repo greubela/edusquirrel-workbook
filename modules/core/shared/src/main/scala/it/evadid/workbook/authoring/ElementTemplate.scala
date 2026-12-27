@@ -57,18 +57,18 @@ object ElementTemplate {
     }),
     ElementTemplate("Text", TemplateCategory.Display, draft => {
       val id = draft.newId("text")
-      val content = draft.textId(id)
+      val content = draft.textId(id.text)
       (ContentDisplay(id, WorkbookContent(content)), text(draft, content, Placeholders.Text))
     }),
     ElementTemplate("Image", TemplateCategory.Display, draft => {
       val id = draft.newId("image")
-      val content = draft.textId(id)
+      val content = draft.textId(id.text)
       (ContentDisplay(id, WorkbookContent(content)),
         Set(LanguageMapEntry(content, LanguageScope.AllLanguages, LanguageMapContent.Image(Placeholders.ImageAddress))))
     }),
     ElementTemplate("Code", TemplateCategory.Display, draft => {
       val id = draft.newId("code")
-      val content = draft.textId(id)
+      val content = draft.textId(id.text)
       (ContentDisplay(id, WorkbookContent(content)), exerciseLanguages(draft).map(language =>
         LanguageMapEntry(content, LanguageScope.AllLanguages, LanguageMapContent.Code(language, AuthoringField.startProgram(language)))).toSet)
     }),

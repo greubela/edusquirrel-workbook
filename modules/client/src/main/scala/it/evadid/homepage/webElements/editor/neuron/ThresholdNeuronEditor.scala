@@ -7,15 +7,17 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
-import it.evadid.homepage.webElements.basic.{LabelSelection, ParsedDraft}
+import it.evadid.homepage.webElements.basic.LabelSelection
+import it.evadid.homepage.webElements.editor.commits.TextDraft
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 case class ThresholdNeuronEditor(fullInfo: FullInfo, answer: Var[NeuronParameters], labels: Seq[LanguageMapContentId], examples: Seq[NeuronExample], reset: AnswerReset)
   extends Editor[NeuronParameters] {
   /** A draft per weight and the threshold; a number enters the answer only where it is safe for every example. */
-  private def field(get: NeuronParameters => Double, set: (NeuronParameters, Double) => NeuronParameters): ParsedDraft[Double] =
-    ParsedDraft[Double](answer.signal.map(get), v => answer.update(set(_, v)), _.toString,
+  private def field(get: NeuronParameters => Double, set: (NeuronParameters, Double) => NeuronParameters): TextDraft[Unit] =
+    TextDraft.ofValue[NeuronParameters, Double](answer, get, set, _.toString,
       _.toDoubleOption.filter(v => v.isFinite && set(answer.now(), v).safeFor(examples)))
 
   private val weights = labels.indices.map(i => field(_.weights(i), (p, v) => p.copy(weights = p.weights.updated(i, v))))
@@ -31,9 +33,9 @@ case class ThresholdNeuronEditor(fullInfo: FullInfo, answer: Var[NeuronParameter
       labels.zipWithIndex.map { (labelId, i) =>
         label(
           span(text <-- fullInfo.signals.textSignal(labelId)),
-          input(typ := "number", stepAttr := "any", weights(i).binders))
+          weights(i).withUncommittedMark(input(typ := "number", stepAttr := "any", weights(i).binders), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted"))))
       },
-      label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("threshold"))), input(typ := "number", stepAttr := "any", threshold.binders)),
+      label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("threshold"))), threshold.withUncommittedMark(input(typ := "number", stepAttr := "any", threshold.binders), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted")))),
       reset.button(fullInfo.signals.textSignal(DigitalWorkbooks("reset")))
     ),
     p(cls := "neuron-error", role := "alert", text <-- LabelSelection(invalid, Seq("invalidNumbers"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))(Option.when(_)("invalidNumbers"))),

@@ -1,12 +1,14 @@
 package it.evadid.workbook.interactions.sql
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.interactions.sql.SqlEditorCommands.*
 import upickle.default.*
 
 class SqlCommandExerciseSpec extends munit.FunSuite {
   test("exercise factory registration preserves configuration and initial SQL") {
-    val exercise = SqlCommandExercise("sql-example", SqlDatabaseConfig("school"), "SELECT name FROM students;")
+    val exercise = SqlCommandExercise(ElementId("sql-example"), SqlDatabaseConfig("school"), "SELECT name FROM students;")
     assertEquals(WorkbookElementFactory.parse(exercise.toSerialized), exercise)
     assertEquals(exercise.interactionFormat.stateSerializer.deserialize(exercise.interactionFormat.stateSerializer.serialize("SELECT 2;")), "SELECT 2;")
     assertEquals(exercise.defaultValue, "SELECT name FROM students;")

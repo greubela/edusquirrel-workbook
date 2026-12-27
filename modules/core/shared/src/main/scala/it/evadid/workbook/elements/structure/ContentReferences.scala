@@ -2,7 +2,7 @@ package it.evadid.workbook.elements.structure
 
 import it.evadid.workbook.elements.{DrawingSource, ProgramSource, WorkbookContent}
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
-import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
 
@@ -13,14 +13,14 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Rec
   */
 final case class ContentReferences(elements: Seq[WorkbookElement]) {
 
-  private lazy val exercises: Map[String, ProgrammingExercise] =
+  private lazy val exercises: Map[ElementId, ProgrammingExercise] =
     elements.collect { case exercise: ProgrammingExercise => exercise.elementId -> exercise }.toMap
 
   /** The programming exercise `elementId`, whose answer [[ProgramSource.AnswerOf]] shows. */
-  def exercise(elementId: String): Option[ProgrammingExercise] = exercises.get(elementId)
+  def exercise(elementId: ElementId): Option[ProgrammingExercise] = exercises.get(elementId)
 
   /** The grader whose target and policy [[DrawingSource.TargetOf]] `elementId` shows. */
-  def target(elementId: String): Option[RecreateShapeGrader] = exercise(elementId).flatMap(_.shapeGrader)
+  def target(elementId: ElementId): Option[RecreateShapeGrader] = exercise(elementId).flatMap(_.shapeGrader)
 
   /** Why the content of `elements` cannot be shown, each naming the element that shows it. */
   lazy val problems: Seq[String] = elements.flatMap { element =>

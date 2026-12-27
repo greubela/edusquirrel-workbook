@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming.findLine
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.workbook.abstractions.InteractionFormat.FindLineInteractionFormat
-import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
@@ -14,7 +14,7 @@ import it.evadid.workbook.serialization.WorkbookElementSerializable
   * answer is the chosen statement ([[FindLineAnswer]]); [[FindLineGrader]] checks it on request. The task text stands
   * before it in the workbook.
   */
-final case class FindLineProgrammingExercise(override val elementId: String, program: ProgrammingState, lineIndex: Int,
+final case class FindLineProgrammingExercise(override val elementId: ElementId, program: ProgrammingState, lineIndex: Int,
     languages: Seq[ProgrammingLanguage] = FindLineProgrammingExercise.supportedLanguages)
   extends WorkbookInteractionElement[FindLineInteractionFormat.type] {
   require(languages.nonEmpty && languages.forall(FindLineProgrammingExercise.supportedLanguages.contains),

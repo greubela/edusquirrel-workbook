@@ -1,5 +1,7 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.{
   LabeledCheckboxInteractionFormat, LikertScaleInteractionFormat, TextInteractionFormat,
@@ -27,13 +29,13 @@ import it.evadid.workbook.review.*
 object MonksReviewScheme {
   private def label(key: String): LanguageMapContentId = LanguageMapContentId("submissionReview/monks" + key.capitalize)
 
-  private def ids(names: String*): Seq[String] = names.map("monks-" + _)
+  private def ids(names: String*): Seq[ElementId] = names.map(name => ElementId("monks-" + name))
 
-  val storyQuestions: Seq[String] = ids("a1", "a3", "a4-match", "a2", "an", "a8b", "a8c", "a7", "a6")
-  val towerQuestions: Seq[String] = ids("c1-match", "c2", "c2b", "towerCode", "strichliste")
-  val editorTasks: Seq[String] = ids("e1", "e3", "e4", "e5", "e6b")
-  val kochTable: String = "monks-k1"
-  val snowflake: String = "monks-k4"
+  val storyQuestions: Seq[ElementId] = ids("a1", "a3", "a4-match", "a2", "an", "a8b", "a8c", "a7", "a6")
+  val towerQuestions: Seq[ElementId] = ids("c1-match", "c2", "c2b", "towerCode", "strichliste")
+  val editorTasks: Seq[ElementId] = ids("e1", "e3", "e4", "e5", "e6b")
+  val kochTable: ElementId = ElementId("monks-k1")
+  val snowflake: ElementId = ElementId("monks-k4")
 
   private def isShape(grader: WorkbookInteractionGrader[?, ?]): Boolean = grader.isInstanceOf[RecreateShapeGrader]
 
@@ -53,15 +55,15 @@ object MonksReviewScheme {
     ReviewRegrade(TurtleRecreateShapeInteractionFormat, select, checks)
 
   /** How each editor task and the snowflake are graded again: the shape grader and the task's checks, or all graders. */
-  private val regrade: Map[String, ReviewRegrade[?]] = Map(
-    "monks-e1" -> drawing(isShape),
-    "monks-e3" -> drawing(isShape, jumpDrawsNothing),
-    "monks-e4" -> drawing(isShape, towerRecursive),
-    "monks-e5" -> drawing(isShape, pyramidRecursive, pyramidMain),
-    "monks-e6b" -> drawing(isShape, stairsRecursive),
+  private val regrade: Map[ElementId, ReviewRegrade[?]] = Map(
+    ElementId("monks-e1") -> drawing(isShape),
+    ElementId("monks-e3") -> drawing(isShape, jumpDrawsNothing),
+    ElementId("monks-e4") -> drawing(isShape, towerRecursive),
+    ElementId("monks-e5") -> drawing(isShape, pyramidRecursive, pyramidMain),
+    ElementId("monks-e6b") -> drawing(isShape, stairsRecursive),
     snowflake -> drawing(_ => true))
 
-  private def criterion(id: String, points: Int = 1, shows: Seq[String] = Nil)(decide: ReviewFacts => Option[Boolean]): ReviewCriterion =
+  private def criterion(id: String, points: Int = 1, shows: Seq[ElementId] = Nil)(decide: ReviewFacts => Option[Boolean]): ReviewCriterion =
     ReviewCriterion(id, label(id), points, shows, decide)
 
   /** At least `needed` of the editor tasks drew the right shape; undecided while a task could not be drawn again and
@@ -74,12 +76,12 @@ object MonksReviewScheme {
   }
 
   /** The task `id` is solved as asked: its drawing (with `shape`) and all its checks passed; otherwise the reviewer's. */
-  private def asAsked(id: String, shape: Boolean = true)(facts: ReviewFacts): Option[Boolean] = {
+  private def asAsked(id: ElementId, shape: Boolean = true)(facts: ReviewFacts): Option[Boolean] = {
     val checks = regrade(id).checks
     facts.passedAgain(id, grader => shape && isShape(grader) || checks.contains(grader)).filter(identity)
   }
 
-  private def survey(item: Int): ReviewDetail = ReviewDetail(label(s"survey$item"), _.answer(LikertScaleInteractionFormat, "monks-survey")
+  private def survey(item: Int): ReviewDetail = ReviewDetail(label(s"survey$item"), _.answer(LikertScaleInteractionFormat, ElementId("monks-survey"))
     .flatMap(_.selectedRightIndicesByLeftIndex.lift(item).flatten).map(index => ReviewValue.Number(index + 1)))
 
   val scheme: ReviewScheme = ReviewScheme(
@@ -93,21 +95,21 @@ object MonksReviewScheme {
       ReviewSection(label("editorSection"), Seq(
         criterion("editorMost", shows = editorTasks)(greenAtLeast(3)),
         criterion("editorAll", shows = editorTasks)(greenAtLeast(editorTasks.size)),
-        criterion("editorJump", shows = ids("e3"))(asAsked("monks-e3", shape = false)),
-        criterion("editorTower", shows = ids("e4"))(asAsked("monks-e4")),
-        criterion("editorPyramid", shows = ids("e5"))(asAsked("monks-e5")),
-        criterion("editorStairs", shows = ids("e6b"))(asAsked("monks-e6b")))),
+        criterion("editorJump", shows = ids("e3"))(asAsked(ElementId("monks-e3"), shape = false)),
+        criterion("editorTower", shows = ids("e4"))(asAsked(ElementId("monks-e4"))),
+        criterion("editorPyramid", shows = ids("e5"))(asAsked(ElementId("monks-e5"))),
+        criterion("editorStairs", shows = ids("e6b"))(asAsked(ElementId("monks-e6b"))))),
       ReviewSection(label("kochSection"), Seq(
         criterion("kochTable", shows = Seq(kochTable))(facts => Some(facts.finished(Seq(kochTable)) == 1)),
         criterion("kochTries", shows = Seq(kochTable))(facts => Some(facts.failedChecks(Seq(kochTable)) <= 1)),
         criterion("kochDrawing", points = 2, shows = Seq(snowflake))(_.passedAgain(snowflake, isShape)),
         criterion("kochRecursive", points = 2, shows = Seq(snowflake))(_ => None),
         criterion("kochGeneral", points = 2, shows = Seq(snowflake))(_.passedAgain(snowflake, isHidden))))),
-    ReviewDetail(label("consent"), _.answer(LabeledCheckboxInteractionFormat, "monks-survey-consent")
+    ReviewDetail(label("consent"), _.answer(LabeledCheckboxInteractionFormat, ElementId("monks-survey-consent"))
       .map(consent => ReviewValue.Text(if consent then "True" else "False"))) +:
       ((0 until 11).map(survey) ++ Seq(
-        ReviewDetail(label("surveyFlowchart"), _.answer(LikertScaleInteractionFormat, "monks-survey-flowchart")
+        ReviewDetail(label("surveyFlowchart"), _.answer(LikertScaleInteractionFormat, ElementId("monks-survey-flowchart"))
           .flatMap(_.selectedRightIndicesByLeftIndex.headOption.flatten).map(index => ReviewValue.Number(index + 1))),
-        ReviewDetail(label("feedback"), _.answer(TextInteractionFormat, "free-feedback").filter(_.trim.nonEmpty).map(ReviewValue.Text(_))))),
+        ReviewDetail(label("feedback"), _.answer(TextInteractionFormat, ElementId("free-feedback")).filter(_.trim.nonEmpty).map(ReviewValue.Text(_))))),
     regrade)
 }

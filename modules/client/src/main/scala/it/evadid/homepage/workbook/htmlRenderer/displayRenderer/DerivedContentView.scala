@@ -17,7 +17,7 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
-import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel}
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
@@ -49,7 +49,7 @@ object DerivedContentView {
     */
   final case class Sources(fullInfo: FullInfo, own: Option[(ProgrammingExercise, Signal[ProgrammingState])] = None,
       analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) {
-    private def exercise(elementId: String): Option[ProgrammingExercise] =
+    private def exercise(elementId: ElementId): Option[ProgrammingExercise] =
       fullInfo.current.workbookInfo.flatMap(_.loadedWorkbook.contentReferences.exercise(elementId))
 
     def program(source: ProgramSource): Option[ResolvedProgram] = source match {

@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.review
 
+import it.evadid.workbook.abstractions.ElementId
+
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
@@ -98,9 +100,9 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
 
   private def decision(met: Option[Boolean]): LanguageMapContentId = met.fold(Labels.Undecided)(if _ then Labels.Met else Labels.NotMet)
 
-  private def interaction(reviewed: Signal[Option[ReviewedSubmission]], key: String, id: String): Div = div(
+  private def interaction(reviewed: Signal[Option[ReviewedSubmission]], key: String, id: ElementId): Div = div(
     cls := "submission-review-interaction",
-    h3(id),
+    h3(id.text),
     child <-- Signal.combine(reviewed, state.regrading.signal.map(_.contains(key -> id))).map { (reviewed, regrading) =>
       reviewed.flatMap(current => current.submission.interaction(id).map(current -> _)).fold(emptyNode) { (current, answer) =>
         div(

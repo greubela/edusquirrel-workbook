@@ -6,7 +6,7 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.code.defining.{BeCallableReference, BeIntrinsic}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior}
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, TurtleCommandUsageGrader}
 import it.evadid.vm.state.ProgrammingState
@@ -78,7 +78,7 @@ final case class CommandUsageGrader(
 object CommandUsageGrader {
   lazy val codec: WorkbookInteractionGrader.Codec[CommandUsageGrader] = WorkbookInteractionGrader.codec("CommandUsageGrader")
 
-  def forLimits(elementId: String, limits: MaxCommandUsage): Seq[ProgrammingTestGrader] =
+  def forLimits(elementId: ElementId, limits: MaxCommandUsage): Seq[ProgrammingTestGrader] =
     Seq(CommandUsageMeasure.OccurrencesInCode -> limits.occurrencesInCode,
       CommandUsageMeasure.CallsDuringExecution -> limits.callsDuringExecution).flatMap { (measure, entries) =>
       entries.toSeq.sortBy((reference, _) => ContentIdentity.text(writeJs(reference))).map { (reference, maximum) =>

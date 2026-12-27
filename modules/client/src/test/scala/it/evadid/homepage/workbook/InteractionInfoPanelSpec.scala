@@ -1,8 +1,7 @@
 package it.evadid.homepage.workbook
 
-import it.evadid.workbook.abstractions.WorkbookLabel
+import it.evadid.workbook.abstractions.{ElementId, WorkbookLabel}
 import java.time.Instant
-
 
 import it.evadid.workbook.elements.WorkbookContent
 
@@ -27,7 +26,7 @@ import it.evadid.homepage.control.info.interaction.GradingReporter
 import it.evadid.workbook.reports.GradedPart
 
 class InteractionInfoPanelSpec extends EditorDomSuite {
-  private def exercise = TextInputWithScaffoldingAndGrading("info-icons", LanguageMapContentId("test/task"),
+  private def exercise = TextInputWithScaffoldingAndGrading(ElementId("info-icons"), LanguageMapContentId("test/task"),
     contentGrading = List("first", "second").map(id => ContentForLlmInteraction(LanguageMapContentId(s"test/$id"), Map.empty)),
     contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
 

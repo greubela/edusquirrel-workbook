@@ -3,13 +3,13 @@ package it.evadid.workbook.elements.display
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{WorkbookDisplayElement, WorkbookElement}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, WorkbookElement}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.WorkbookLabel
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 import upickle.default.*
 import upickle.implicits.key
 
-case class LabeledWorkbookElement[T <: WorkbookElement](override val elementId: String, baseElement: T, label: WorkbookLabel) extends WorkbookDisplayElement {
+case class LabeledWorkbookElement[T <: WorkbookElement](override val elementId: ElementId, baseElement: T, label: WorkbookLabel) extends WorkbookDisplayElement {
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List(baseElement)
 
   override val associatedFactory: WorkbookElementFactory[? <: WorkbookElement] = LabeledWorkbookElement.factory
@@ -20,7 +20,7 @@ object LabeledWorkbookElement {
   lazy val factory: WorkbookElementFactory[LabeledWorkbookElement[WorkbookElement]] = new WorkbookElementFactory[LabeledWorkbookElement[WorkbookElement]]() {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "baseElement", "label")
 
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[String] =
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] =
       Set(element.getElementAs[WorkbookElementReference]("baseElement").referencedId)
 
     override def toSerializableElement(element: LabeledWorkbookElement[WorkbookElement]): WorkbookElementSerializable = {
@@ -29,7 +29,7 @@ object LabeledWorkbookElement {
         .withElementAddedAs[WorkbookLabel]("label", element.label)
     }
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[String, WorkbookElement]): LabeledWorkbookElement[WorkbookElement] = {
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): LabeledWorkbookElement[WorkbookElement] = {
 
       LabeledWorkbookElement(
         element.elementId,
@@ -38,7 +38,6 @@ object LabeledWorkbookElement {
       )
     }
   }
-
 
   @key("WorkbookLabel")
   case class WorkbookLabel(contentId: LanguageMapContentId, labelType: LabelType) derives ReadWriter

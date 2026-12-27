@@ -1,5 +1,7 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId, LanguageSelection}
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
@@ -12,8 +14,8 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
 class LanguageSelectionControlSpec extends EditorDomSuite {
   private def workbook(languages: LanguageConfig) = {
-    val section = WorkbookSection("section", WorkbookSectionMetadata(LanguageMapContentId("fixture/section")), Nil)
-    AllWorkbookInfo(Workbook("workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("fixture/title"), languages), Seq(section)),
+    val section = WorkbookSection(ElementId("section"), WorkbookSectionMetadata(LanguageMapContentId("fixture/section")), Nil)
+    AllWorkbookInfo(Workbook(ElementId("workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("fixture/title"), languages), Seq(section)),
       WorkbookConfig(Some(section)), Map.empty)
   }
 

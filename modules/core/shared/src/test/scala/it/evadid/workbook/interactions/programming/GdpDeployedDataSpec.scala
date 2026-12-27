@@ -12,7 +12,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
-import it.evadid.workbook.abstractions.{InteractionFormat, StateReference}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, StateReference}
 import it.evadid.core.datastructures.state.State
 import it.evadid.vm.execution.ProgramRunRecord
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, WorkbookElement, WorkbookInteractionElement}
@@ -181,7 +181,7 @@ class GdpDeployedDataSpec extends FunSuite {
       }
     }
     val interaction: WorkbookInteractionElement[Program] = new WorkbookInteractionElement[Program] {
-      override val elementId = "program"
+      override val elementId = ElementId("program")
       override val defaultValue = java
       override lazy val childrenOfThisElement = List.empty[WorkbookElement]
       override val associatedFactory = TextInteraction.factory
@@ -248,7 +248,7 @@ class GdpDeployedDataSpec extends FunSuite {
           "additionalData" -> ujson.Null, "gradingTime" -> "2026-11-28T12:00:20.000000000Z"), "eventId" -> "00000000-0000-4000-8000-000000000009")))))
     val read = InteractionHistoryJson.deserialize(history.render()).typedAs(format)
     val shown = read.answerEvents.toSeq.sortBy(_.timestamp).map(_.newState.shownPanel.referencedId)
-    assertEquals(shown, Seq("panel-1", "panel-1", "panel-2", "panel-3"))
+    assertEquals(shown, Seq("panel-1", "panel-1", "panel-2", "panel-3").map(ElementId(_)))
     val second = read.answerEvents.toSeq.sortBy(_.timestamp).apply(2)
     assertEquals(read.stateOf(read.gradingEvents.head), read.stateOf(second))
     // Written again in the current format, the answers keep the references their feedback uses.
@@ -323,9 +323,9 @@ class GdpDeployedDataSpec extends FunSuite {
     // client's GdpDeployedSessionSpec, which also checks its histories' events), and only there.
     val reference = GdpDeployedFixtures.read("persisted-records/SessionData.json")
     intercept[Exception](upickle.default.read[SessionData](reference))
-    val current = AllWorkbookInfo(Workbook("snapshot-workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("snapshot/title"),
+    val current = AllWorkbookInfo(Workbook(ElementId("snapshot-workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("snapshot/title"),
       LanguageConfig(Seq(AppLanguage.English))), Seq.empty), WorkbookConfig(None), Map.empty)
-    assertEquals(GdpDeployedData.session(reference, id => Option.when(id == "snapshot-workbook")(current)).map(_.knownUsageData.size), Some(1))
+    assertEquals(GdpDeployedData.session(reference, id => Option.when(id == ElementId("snapshot-workbook"))(current)).map(_.knownUsageData.size), Some(1))
     val monks = GdpDeployedFixtures.read("samples/SessionData-MonksWorkbook.json")
     intercept[Exception](upickle.default.read[SessionData](monks))
     assertEquals(GdpDeployedData.session(monks, _ => None), None)
