@@ -36,7 +36,7 @@ name lives depends on the kind:
 | Feedback reference | `GraderReference(<key>)` and `StateReference(<fingerprint>)` |
 | Workbook element type, `ElementRef(<type>/<id>)` | its `ElementType` in `WorkbookElementFactory.registry` (`$type`) |
 | Enum cases and sealed singletons (`SourceKind`, `PipelineLayer`, `MailFolder`, `AppLanguage`, …) | `@upickle.implicits.key` on each case, written as that string |
-| Other sealed cases (`$type`), e.g. `ReorderType.CODELINES` | `@upickle.implicits.key` on each case class |
+| Other sealed cases (`$type`) | `@upickle.implicits.key` on each case class |
 | Atomic data type, library (`KnownDependencies`) | their `PersistedNames` registry; `BeExpression` and the rest of `BeDataType` have hand-written codecs |
 
 Unknown names are rejected (no dynamic class loading or element-ID lookup). Pinned by
