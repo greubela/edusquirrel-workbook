@@ -141,7 +141,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     }.andThen(_ => close())
   }
 
-  test("the upload beside a programming exercise's preview imports into the exercise's answer, unless the exercise bans it") {
+  test("the upload in a programming exercise's Code row imports into the exercise's answer, unless the exercise bans it") {
     val config = ProgrammingEditorConfig.allLibraries
     val exercise = ProgrammingExercise(ElementId("preview-upload"), ProgrammingState.fromRaw("print(1)\n", Python, config.allowedDependencies.toSet),
       config, ProgrammingGraders())
@@ -151,7 +151,10 @@ class ProjectImportDialogSpec extends EditorDomSuite {
       LanguageConfig(Seq(English))), Seq(section))
     // Open while the import's Future runs: the answer belongs to the open workbook.
     pageInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
-    val close = mount(HtmlProgrammingExerciseRenderer.renderAppElement(pageInfo, exercise).getDomElement())
+    def openCode(line: dom.Element): Unit = line.querySelector(".interaction-rail__entry[data-row='code']").asInstanceOf[dom.html.Button].click()
+    val shown = HtmlProgrammingExerciseRenderer.renderAppElement(pageInfo, exercise).getDomElement()
+    val close = mount(shown)
+    openCode(shown.ref)
     val upload = s"${"interactionEditor/ProjectImport-Button".toLowerCase}]"
     query[dom.html.Button](s"button[title$$='$upload']").click()
     paste("forward(100)\n")
@@ -161,6 +164,8 @@ class ProjectImportDialogSpec extends EditorDomSuite {
       assert(imported.moduleTexts.head.contains("forward(100)"), imported.moduleTexts.head)
       val line = HtmlProgrammingExerciseRenderer.renderAppElement(pageInfo, banned).getDomElement()
       val closeBanned = mount(line)
+      openCode(line.ref)
+      assertEquals(line.ref.querySelectorAll(".interaction-drawer .code-transfers").length, 1)
       try assertEquals(line.ref.querySelector(s"button[title$$='$upload']"), null, "a banned upload is not offered")
       finally closeBanned()
     }.andThen { _ =>
