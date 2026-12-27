@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.sql
 
-import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
+import it.evadid.workbook.abstractions.InteractionFormat.SqlCommandExerciseFormat
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import upickle.default.*
@@ -10,11 +10,15 @@ import upickle.default.*
   */
 final case class SqlDatabaseConfig(databaseName: String) derives ReadWriter
 
+/** An SQL query against an exercise database, saved as its text under a format of its own: a query is no
+  * `ProgrammingState`. To do (docs/project/interaction-consolidation.md): it is shown only in the design workbook and has no
+  * grader yet.
+  */
 final case class SqlCommandExercise(
     override val elementId: String,
     databaseConfig: SqlDatabaseConfig,
     initialSql: String = "SELECT * FROM table_name;"
-) extends WorkbookInteractionElement[TextInteractionFormat.type] {
+) extends WorkbookInteractionElement[SqlCommandExerciseFormat.type] {
 
   override val associatedFactory = SqlCommandExercise.factory
   override val defaultValue: String = initialSql
