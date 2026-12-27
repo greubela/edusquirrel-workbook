@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.execution.{ExecutionOutcome, FunctionReference, ProgramEntry, ProgramValue, RunnableProgram}
-import it.evadid.vm.execution.unittest.{BeTestResult, CPythonRuntime, ProgrammingTestRunner, TestFailure}
+import it.evadid.vm.execution.unittest.{AssertionComparison, BeTestResult, ComparisonOperator, CPythonRuntime, ProgrammingTestRunner, TestFailure}
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.vm.state.*
@@ -417,8 +417,8 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       } yield (plain, published)
     }.map { results =>
       results.zip(cases).foreach { case ((plain, published), (_, tests, grade, invocation)) =>
-        assertEquals(plain.copy(run = None), ProgrammingTestRunner.Result(grade), tests)
-        assertEquals(published.copy(run = None), ProgrammingTestRunner.Result(grade, testInvocation = invocation), tests)
+        assertEquals(plain.copy(run = None, comparison = None), ProgrammingTestRunner.Result(grade), tests)
+        assertEquals(published.copy(run = None, comparison = None), ProgrammingTestRunner.Result(grade, testInvocation = invocation), tests)
         assertEquals(plain.run.isDefined, grade != BeTestResult.Passed, s"a failed test holds the run it called: $tests")
       }
       // The record of the run the failed assertion called: where it started, how it ended and what it drew.
@@ -462,5 +462,29 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       assertEquals(compared.copy(testInvocation = compared.testInvocation.map(_.copy(commandComparison = None))), plain,
         s"comparing changes neither the grade nor other observations: $tests")
     })
+  }
+
+  test("a failed assertion of one comparison reports both values, each evaluated once") {
+    val counter = RunnableProgram.of(ProgrammingState.fromRaw(
+      "calls = []\ndef add(a, b):\n    calls.append(1)\n    return a + b + len(calls) - 1\n", Python, KnownDependencies.libraries))
+      .testModule(shared = false).fold(error => fail(error), identity)
+    def run(test: String) = ProgrammingTestRunner.execute(counter, test, python).map(_.comparison)
+    for {
+      equal <- run("assert add(1, 2) == 4")
+      literalLeft <- run("assert 4 < add(1, 2)")
+      contained <- run("assert add(1, 1) in [3, 4]")
+      later <- run("assert add(1, 2) == 3\nassert len(calls) > 1")
+      plain <- run("assert add(1, 2) == 3\nassert not calls")
+      chained <- run("assert 0 < add(1, 2) < 2")
+      passed <- run("assert add(1, 2) == 3")
+    } yield {
+      assertEquals(equal, Some(AssertionComparison(ComparisonOperator.Eq, "4", "3", expectedLeft = false)))
+      assertEquals(literalLeft, Some(AssertionComparison(ComparisonOperator.Lt, "4", "3", expectedLeft = true)))
+      assertEquals(contained, Some(AssertionComparison(ComparisonOperator.In, "[3, 4]", "2", expectedLeft = false)))
+      assertEquals(later, Some(AssertionComparison(ComparisonOperator.Gt, "1", "1", expectedLeft = false)))
+      assertEquals(plain, None)
+      assertEquals(chained, None)
+      assertEquals(passed, None)
+    }
   }
 }

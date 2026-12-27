@@ -24,6 +24,8 @@ Farbschema schon erledigt.
 
 ## Entscheidung 1: Wie weit umstellen?
 
+Entschieden: A; B folgt später nach Experimenten.
+
 **A. Bausteine tauschen, Pipeline behalten (Empfehlung).** Die Demo behält ihren eigenen Ablauf (Regeln, Entscheidung,
 Prompt, Qualitätsprüfung), bezieht aber alles Darunterliegende aus core:
 
@@ -51,6 +53,8 @@ anderes mehr als eine Workbook-Aufgabe.
 
 ## Entscheidung 2: Erwartet/Tatsächlich bei fehlgeschlagenen Tests
 
+Entschieden: core-Runner erweitern (Details als eigene Einzelentscheidungen offen).
+
 Das Demo-Skript wertet `assert a == b` selbst aus und zeigt „Erwartet 3, Tatsächlich 4“. Der core-Runner meldet nur
 „Assertion fehlgeschlagen“ bzw. den Programmfehler mit Log.
 
@@ -61,13 +65,15 @@ Das Demo-Skript wertet `assert a == b` selbst aus und zeigt „Erwartet 3, Tats�
 
 ## Entscheidung 3: ML-Routing und Trainings-Logging
 
+Entschieden: entfernen.
+
 - **Entfernen (Empfehlung):** `MlRouter`, `SoftmaxModel`, `MlTrainingLogger`, `FeatureExtractor`, `RouterMode`
   (rund 500 Zeilen). Die Entscheidung bleibt heuristisch, wie heute auf der echten Seite.
 - Behalten, aber per Voreinstellung aus, mit Modell als statischer Datei statt localhost.
 
 ## Kleinere Folgen
 
-- Testgewichte (`weight`) entfallen; die Punktzahl ist der Anteil bestandener Tests. Keine Aufgabe nutzt Gewichte für
+- Entschieden: Testgewichte (`weight`), Timeout, Fixtures und Pakete entfallen; die Punktzahl ist der Anteil bestandener Tests. Keine Aufgabe nutzt Gewichte für
   mehr als die Anzeige.
 - Ein Test (`two_sum_indices`) wird zu einer reinen Assert-Zeile umgeschrieben, weil der core-Runner nur Asserts annimmt.
 - Fixtures und Pakete entfallen ungenutzt.
@@ -80,3 +86,8 @@ Mehrere PRs, jeder für sich grün:
 2. Regeln auf `Diagnostic`, Severity-Typen entfernen; ML entfernen (falls Entscheidung 3 so fällt).
 3. Ergebnis über `FeedbackControl` und die Berichte; Hinweis-Pipeline als Scaffolder.
 4. Nicht-DOM-Teile nach core verschieben.
+
+## To-do: Erwartet/Tatsächlich in Workbook-Aufgaben
+
+Der core-Runner liefert die Werte; zunächst zeigt nur die Demo sie an. Für Workbook-Aufgaben (nur sichtbare Tests) sind
+ein technisches Design und vor allem ein UI-Design nötig, das abgenommen werden muss.

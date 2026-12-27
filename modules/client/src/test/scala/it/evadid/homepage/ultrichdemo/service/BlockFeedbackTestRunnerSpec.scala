@@ -5,7 +5,7 @@ import it.evadid.homepage.ultrichdemo.config.BlockFeedbackConfig
 import it.evadid.homepage.ultrichdemo.model.{BlockFeedbackPythonTest, BlockFeedbackRequest, PythonRunStatus, PythonRuntimeOutcome}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEntry, ProgramLog, ProgramLogEvent, ProgramLogKind, ProgramRunRecord, ProgramRunRequest}
-import it.evadid.vm.execution.unittest.{BeTestResult, ProgrammingTestRunner, TestFailure}
+import it.evadid.vm.execution.unittest.{AssertionComparison, BeTestResult, ComparisonOperator, ProgrammingTestRunner, TestFailure}
 import munit.FunSuite
 
 import java.time.Instant
@@ -19,7 +19,8 @@ final class BlockFeedbackTestRunnerSpec extends FunSuite:
   private val hidden = Seq(BlockFeedbackPythonTest("h1", "assert f() == 3"))
 
   private val passed = ProgrammingTestRunner.Result(BeTestResult.Passed)
-  private val assertionFailed = ProgrammingTestRunner.Result(BeTestResult.Failed(TestFailure.Assertion))
+  private val assertionFailed = ProgrammingTestRunner.Result(BeTestResult.Failed(TestFailure.Assertion),
+    comparison = Some(AssertionComparison(ComparisonOperator.Lt, "2", "1", expectedLeft = true)))
 
   /** A run the program ended with `error`, after printing `printed`. */
   private def crashed(error: String, printed: String) = ProgrammingTestRunner.Result(
@@ -32,9 +33,10 @@ final class BlockFeedbackTestRunnerSpec extends FunSuite:
       submissionNr = 1, config = config)
     BlockFeedbackTestRunner.executeWith(request, BlockFeedbackTestFactory.deriveTestPlan(request), test => Future.successful(result(test.name)))
 
-  test("visible failures skip the hidden tests; the score is the share of passed tests") {
+  test("visible failures skip the hidden tests; a failed comparison shows its values; the score is the share passed") {
     run(BlockFeedbackConfig(visibleTests = visible, hiddenTests = hidden), name => if name == "v1" then passed else assertionFailed).map { outcome =>
-      assertEquals(outcome.tests.map(t => (t.name, t.passed)), Seq(("v1", true), ("v2", false)))
+      assertEquals(outcome.tests.map(t => (t.name, t.passed, t.expected, t.actual)),
+        Seq(("v1", true, "Test should pass", "OK"), ("v2", false, "> 2", "1")))
       assertEquals(outcome.runStatus, Some(PythonRunStatus.Failed))
       assertEquals(outcome.normalizedScore, Some(0.5))
       assertEquals(outcome.runtimeError, None)
