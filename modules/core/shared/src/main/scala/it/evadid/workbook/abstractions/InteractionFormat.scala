@@ -25,6 +25,7 @@ import it.evadid.workbook.history.events.*
 import it.evadid.workbook.sync.UpdateImportance
 import java.time.Instant
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
+import it.evadid.workbook.abstractions.feedback.FeedbackSource
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import it.evadid.workbook.interactions.blockchain.TeachingChain
@@ -133,13 +134,13 @@ object InteractionFormat {
 
     private given scaffoldingCompletedRW: ReadWriter[ScaffoldingCompletedEvent[F]] = macroRW
 
-    private given annotationRequestedRW: ReadWriter[AnnotationRequestedEvent[F]] = macroRW
+    private given feedbackRequestedRW: ReadWriter[FeedbackRequestedEvent[F]] = macroRW
 
-    private given annotationGeneratedRW: ReadWriter[AnnotationGeneratedEvent[F]] = macroRW
+    private given feedbackEndedRW: ReadWriter[FeedbackEndedEvent[F]] = macroRW
 
     private val taggedEventRW: ReadWriter[InteractionEvent[F]] = ReadWriter.merge(
       answerRW, restoredRW, gradingStartedRW, gradingCompletedRW, scaffoldingStartedRW, scaffoldingCompletedRW,
-      annotationRequestedRW, annotationGeneratedRW)
+      feedbackRequestedRW, feedbackEndedRW)
 
     // Never create a new identity while decoding a saved event with a missing ID; EventId validates the format. A
     // field read as null leaves the event incomplete, which fails here, before a set of events compares it
@@ -204,8 +205,10 @@ object InteractionFormat {
 
   /** Rejects an annotation event of a format that `format` does not list. */
   def requireSupported[F <: InteractionFormat](format: F, event: InteractionEvent[F]): Unit = event match {
-    case annotation: AnnotationEvent[F] => require(format.annotationFormats.contains(annotation.format),
-      s"${format.persistedName} holds no ${annotation.format.persistedName} annotations")
+    case sourced: SourcedFeedbackEvent[F] => sourced.source match {
+      case FeedbackSource.Annotation(annotation) => require(format.annotationFormats.contains(annotation),
+        s"${format.persistedName} holds no ${annotation.persistedName} annotations")
+    }
     case _ => ()
   }
 

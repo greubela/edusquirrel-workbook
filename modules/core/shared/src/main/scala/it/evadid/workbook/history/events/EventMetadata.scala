@@ -2,6 +2,7 @@ package it.evadid.workbook.history.events
 
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.StateReference
+import it.evadid.workbook.abstractions.feedback.FeedbackSource
 import it.evadid.workbook.sync.UpdateImportance
 import upickle.default.ReadWriter
 
@@ -25,20 +26,28 @@ enum EventKind derives ReadWriter {
   case Answer, Grading, Scaffolding, Annotation
 }
 
+object EventKind {
+  def of(event: InteractionEvent[?]): EventKind = event match {
+    case _: AnswerEvent[?] => Answer
+    case _: GradingEvent[?] => Grading
+    case _: ScaffoldingEvent[?] => Scaffolding
+    case sourced: SourcedFeedbackEvent[?] => of(sourced.source)
+  }
+
+  /** The kind of the events of feedback from `source`. */
+  def of(source: FeedbackSource[?]): EventKind = source match {
+    case FeedbackSource.Annotation(_) => Annotation
+  }
+}
+
 object EventMetadata {
   /** The metadata of `event`, which belongs to the answer `reference` names ([[it.evadid.workbook.history.InteractionHistory.stateOf]]). */
   def of(event: InteractionEvent[?], reference: StateReference): EventMetadata =
-    EventMetadata(event.eventId, event.timestamp, kindOf(event), event.updateImportance, Some(reference), event match {
+    EventMetadata(event.eventId, event.timestamp, EventKind.of(event), event.updateImportance, Some(reference), event match {
       case restored: AnswerRestoredEvent[?] => Some(Restoration(restored.restoredFrom))
       case _ => None
     })
 
-  private def kindOf(event: InteractionEvent[?]): EventKind = event match {
-    case _: AnswerEvent[?] => EventKind.Answer
-    case _: GradingEvent[?] => EventKind.Grading
-    case _: ScaffoldingEvent[?] => EventKind.Scaffolding
-    case _: AnnotationEvent[?] => EventKind.Annotation
-  }
 
   /** Answers in time order. Answers may share a time (a coarse clock, as Scala.js's, gives a draft and the answer
     * recorded right after it, or an answer and its commit, the same one): the more important one is then the later,

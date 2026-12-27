@@ -825,31 +825,40 @@
           "eventId": "00000000-0000-4000-8000-000000000001"
         },
         {
-          "$type": "AnnotationRequestedEvent",
+          "$type": "FeedbackRequestedEvent",
+          "source": {
+            "$type": "annotation",
+            "format": "EvacuationFlowResult"
+          },
           "state": "StateReference(sha256:6c4635d997c710881106ef98f1e4f0cc39cde4167988488a92ecf14430f0e067)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
-          "format": "EvacuationFlowResult",
           "eventId": "00000000-0000-4000-8000-000000000005"
         },
         {
-          "$type": "AnnotationGeneratedEvent",
+          "$type": "FeedbackEndedEvent",
           "record": {
-            "state": "StateReference(sha256:6c4635d997c710881106ef98f1e4f0cc39cde4167988488a92ecf14430f0e067)",
-            "format": "EvacuationFlowResult",
-            "status": {
-              "$type": "Failed",
-              "message": "Error"
+            "source": {
+              "$type": "annotation",
+              "format": "EvacuationFlowResult"
             },
-            "value": {
-              "strategy": "MultipleGoal30",
-              "durationInMs": 2400,
-              "people": 3,
-              "movementEvents": 7,
-              "arrivalsInMs": [
-                900,
-                1800,
-                2400
-              ]
+            "state": "StateReference(sha256:6c4635d997c710881106ef98f1e4f0cc39cde4167988488a92ecf14430f0e067)",
+            "outcome": {
+              "$type": "Failed",
+              "failure": {
+                "cause": "Unreachable",
+                "detail": "Error"
+              },
+              "partial": {
+                "strategy": "MultipleGoal30",
+                "durationInMs": 2400,
+                "people": 3,
+                "movementEvents": 7,
+                "arrivalsInMs": [
+                  900,
+                  1800,
+                  2400
+                ]
+              }
             },
             "time": "2026-11-28T12:00:00.123456794Z"
           },

@@ -9,6 +9,8 @@ import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseForm
 import it.evadid.workbook.abstractions.annotation.*
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
 import it.evadid.workbook.history.events.*
+import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackSource, FeedbackState}
+import it.evadid.workbook.abstractions.feedback.FeedbackRecordSyntax.*
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
 import munit.FunSuite
@@ -29,54 +31,57 @@ class AnnotationHistorySpec extends FunSuite {
 
   private val log = Vector(ProgramLogEvent(at, ProgramLogKind.Output, "学校\n"), ProgramLogEvent(at, ProgramLogKind.Call, "Turtle -> forward(100)"))
 
-  private def record(status: AnnotationStatus = AnnotationStatus.Completed, time: Instant = at) =
-    AnnotationRecord(ref(program), PyodideTraceFormat, status, ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.start), log = ProgramLog(log, 3)), time)
+  private val source = FeedbackSource.Annotation(PyodideTraceFormat)
+
+  private def record(status: Ended = Ended.Completed, time: Instant = at) =
+    FeedbackRecord(source, ref(program), outcomeOf(status, ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.start), log = ProgramLog(log, 3))), time)
 
   test("annotation events round-trip with their format's name, typed value and fixed tags") {
-    val requested = AnnotationRequestedEvent[F](ref(program), at, PyodideTraceFormat)
-    val generated = AnnotationGeneratedEvent[F](record(AnnotationStatus.Failed("boom")))
+    val requested = FeedbackRequestedEvent[F](source, ref(program), at)
+    val generated = FeedbackEndedEvent[F](record(Ended.Failed("boom")))
     Seq[InteractionEvent[F]](requested, generated).foreach { event =>
       val text = codecs.eventSerializer.serialize(event)
       assertEquals(codecs.eventSerializer.deserialize(text), event)
     }
     val json = ujson.read(codecs.eventSerializer.serialize(generated))
-    assertEquals(json("$type").str, "AnnotationGeneratedEvent")
-    assertEquals(json("record")("format").str, "ProgramTrace")
-    assertEquals(json("record")("value")("log")("omitted").num, 3.0)
+    assertEquals(json("$type").str, "FeedbackEndedEvent")
+    assertEquals(json("record")("source")("format").str, "ProgramTrace")
+    assertEquals(json("record")("outcome")("failure")("cause").str, "Internal")
+    assertEquals(json("record")("outcome")("partial")("log")("omitted").num, 3.0)
     assertEquals(json("record")("time").str, "2026-11-29T12:00:00.123456789Z")
-    assertEquals(ujson.read(codecs.eventSerializer.serialize(requested))("format").str, "ProgramTrace")
+    assertEquals(ujson.read(codecs.eventSerializer.serialize(requested))("source")("format").str, "ProgramTrace")
     val history = InteractionHistory[F](format, InteractionEvents(Set(AnswerChangedEvent[F](program, at, UpdateImportance.MAJOR), requested, generated)))
     assertEquals(codecs.historySerializer.deserialize(codecs.historySerializer.serialize(history)), history)
   }
 
   test("a record of an unknown annotation format cannot be read") {
-    val json = ujson.read(write[AnnotationRecord[?]](record()))
-    json("format") = "Unknown"
-    intercept[Exception](read[AnnotationRecord[?]](json))
+    val json = ujson.read(write[FeedbackRecord[?]](record()))
+    json("source")("format") = "Unknown"
+    intercept[Exception](read[FeedbackRecord[?]](json))
     assertEquals(read[AnnotationFormat[?, ?]](ujson.Str("ProgramTrace")), PyodideTraceFormat)
   }
 
   test("requests of every kind are kept as MAJOR events") {
     assertEquals(GradingStartedEvent[F](ref(program), at, GraderReference("g")).updateImportance, UpdateImportance.MAJOR)
     assertEquals(ScaffoldingStartedEvent[F](ref(program), at, FeedbackEntity.LlmEntity).updateImportance, UpdateImportance.MAJOR)
-    assertEquals(AnnotationRequestedEvent[F](ref(program), at, PyodideTraceFormat).updateImportance, UpdateImportance.MAJOR)
-    assertEquals(AnnotationGeneratedEvent[F](record()).updateImportance, UpdateImportance.MAJOR)
+    assertEquals(FeedbackRequestedEvent[F](source, ref(program), at).updateImportance, UpdateImportance.MAJOR)
+    assertEquals(FeedbackEndedEvent[F](record()).updateImportance, UpdateImportance.MAJOR)
   }
 
   test("annotations belong to their answer: cleanups drop them with it, and confirmations include them") {
     val typed = ProgrammingState.fromRaw("print(2)\n", Python)
     val history = InteractionHistory.empty(format)
       .addState(InteractionState(program, UpdateImportance.MAJOR, at))
-      .addAnnotationRequest(program, PyodideTraceFormat, at.plusSeconds(1))
-      .addAnnotation(record(time = at.plusSeconds(2)))
+      .addFeedbackRequest(source, program, at.plusSeconds(1))
+      .addFeedback(record(time = at.plusSeconds(2)))
       .addState(InteractionState(typed, UpdateImportance.TEMPORARY, at.plusSeconds(3)))
-      .addAnnotationRequest(typed, PyodideTraceFormat, at.plusSeconds(4))
+      .addFeedbackRequest(source, typed, at.plusSeconds(4))
       .addState(InteractionState(program, UpdateImportance.MAJOR, at.plusSeconds(5)))
     val cleaned = history.cleanedHistory()
-    assertEquals(cleaned.annotationEvents.map(_.state), Set(ref(program)), "the superseded TEMPORARY answer's request goes")
-    assertEquals(cleaned.latestAnswerEvents.collect { case event: AnnotationEvent[F] => event }, cleaned.annotationEvents)
-    assert(history.annotationEvents.exists(event => event.state == ref(typed) && event.isInstanceOf[AnnotationRequestedEvent[?]]))
-    assertEquals(history.completedAnnotation(PyodideTraceFormat, typed), None)
+    assertEquals(cleaned.sourcedEvents.map(_.state), Set(ref(program)), "the superseded TEMPORARY answer's request goes")
+    assertEquals(cleaned.latestAnswerEvents.collect { case event: SourcedFeedbackEvent[F] => event }, cleaned.sourcedEvents)
+    assert(history.sourcedEvents.exists(event => event.state == ref(typed) && event.isInstanceOf[FeedbackRequestedEvent[?]]))
+    assertEquals(history.recordedAnnotation(PyodideTraceFormat, typed), None)
   }
 
   test("cleaning drops stopped and failed annotations that a completed one of the same answer and format supersedes") {
@@ -84,21 +89,21 @@ class AnnotationHistorySpec extends FunSuite {
     val answered = InteractionHistory.empty(format).addState(InteractionState(program, UpdateImportance.MAJOR, at))
       .addState(InteractionState(typed, UpdateImportance.MAJOR, at.plusSeconds(1)))
 
-    def statuses(history: InteractionHistory[F], state: ProgrammingState) = history.annotationEvents.collect {
-      case event: AnnotationGeneratedEvent[F] if event.record.state == ref(state) => event.record.status
+    def statuses(history: InteractionHistory[F], state: ProgrammingState) = history.sourcedEvents.collect {
+      case event: FeedbackEndedEvent[F] if event.record.state == ref(state) => event.record.ended
     }
 
     // The same time, as Scala.js's millisecond clock gives a completed result and a stop right after it.
-    val cleaned = answered.addAnnotation(record(time = at.plusSeconds(2)))
-      .addAnnotation(record(AnnotationStatus.Stopped, at.plusSeconds(2)))
-      .addAnnotation(record(AnnotationStatus.Failed("late"), at.plusSeconds(3)))
-      .addAnnotationRequest(program, PyodideTraceFormat, at.plusSeconds(4))
-      .addAnnotation(AnnotationRecord(ref(typed), PyodideTraceFormat, AnnotationStatus.Stopped, ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.start), log = ProgramLog(log, 3)), at.plusSeconds(5)))
+    val cleaned = answered.addFeedback(record(time = at.plusSeconds(2)))
+      .addFeedback(record(Ended.Stopped, at.plusSeconds(2)))
+      .addFeedback(record(Ended.Failed("late"), at.plusSeconds(3)))
+      .addFeedbackRequest(source, program, at.plusSeconds(4))
+      .addFeedback(FeedbackRecord(source, ref(typed), outcomeOf(Ended.Stopped, ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.start), log = ProgramLog(log, 3))), at.plusSeconds(5)))
       .cleanedHistory()
-    assertEquals(statuses(cleaned, program), Set[AnnotationStatus](AnnotationStatus.Completed))
-    assertEquals(cleaned.completedAnnotation(PyodideTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
-    assertEquals(statuses(cleaned, typed), Set[AnnotationStatus](AnnotationStatus.Stopped), "without a completed result a stop stays")
-    assertEquals(cleaned.annotationEvents.count(_.isInstanceOf[AnnotationRequestedEvent[?]]), 1, "requests stay")
+    assertEquals(statuses(cleaned, program), Set[Ended](Ended.Completed))
+    assertEquals(cleaned.recordedAnnotation(PyodideTraceFormat, program).map(_.ended), Some(Ended.Completed))
+    assertEquals(statuses(cleaned, typed), Set[Ended](Ended.Stopped), "without a completed result a stop stays")
+    assertEquals(cleaned.sourcedEvents.count(_.isInstanceOf[FeedbackRequestedEvent[?]]), 1, "requests stay")
   }
 
   test("a completed run supersedes only stopped and failed runs of the same main method; completion wins a time tie") {
@@ -106,27 +111,27 @@ class AnnotationHistorySpec extends FunSuite {
     def main(owner: String) = Some(StructurePath(Vector(StructureDefinition(StructureType.Class, owner),
       StructureDefinition(StructureType.Function, "main", Some(Vector("String[]"))))))
 
-    def run(status: AnnotationStatus, main: Option[StructurePath], seconds: Int) =
-      AnnotationRecord(ref(program), PyodideTraceFormat, status, ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.Startup(main)), log = ProgramLog(log, 0)), at.plusSeconds(seconds))
+    def run(status: Ended, main: Option[StructurePath], seconds: Int) =
+      FeedbackRecord(source, ref(program), outcomeOf(status, ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.Startup(main)), log = ProgramLog(log, 0))), at.plusSeconds(seconds))
 
-    def runs(history: InteractionHistory[F]) = history.annotationEvents.collect {
-      case event: AnnotationGeneratedEvent[F] => event.record.status -> event.record.value.asInstanceOf[ProgramRunRecord].main
+    def runs(history: InteractionHistory[F]) = history.sourcedEvents.collect {
+      case event: FeedbackEndedEvent[F] => event.record.ended -> event.record.outcome.arrived.collect { case run: ProgramRunRecord => run }.flatMap(_.main)
     }
 
     val answered = InteractionHistory.empty(format).addState(InteractionState(program, UpdateImportance.MAJOR, at))
     // First's run stopped for Second's, at the same time on a coarse clock; Second's earlier failure is superseded.
-    val cleaned = answered.addAnnotation(run(AnnotationStatus.Failed("boom"), main("Second"), 1))
-      .addAnnotation(run(AnnotationStatus.Stopped, main("First"), 2))
-      .addAnnotation(run(AnnotationStatus.Completed, main("Second"), 2))
+    val cleaned = answered.addFeedback(run(Ended.Failed("boom"), main("Second"), 1))
+      .addFeedback(run(Ended.Stopped, main("First"), 2))
+      .addFeedback(run(Ended.Completed, main("Second"), 2))
       .cleanedHistory()
-    assertEquals(runs(cleaned), Set[(AnnotationStatus, Option[StructurePath])](AnnotationStatus.Stopped -> main("First"),
-      AnnotationStatus.Completed -> main("Second")), "another main's stopped run stays")
-    assertEquals(cleaned.completedAnnotation(PyodideTraceFormat, program).map(_.value.main), Some(main("Second")))
-    assertEquals(cleaned.annotationForState(PyodideTraceFormat, program, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(main("Second"))))), Some(AnnotationState.Generated(AnnotationStatus.Completed,
-      ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.Startup(main("Second"))), log = ProgramLog(log, 0)), at.plusSeconds(2))))
-    val completedFirst = cleaned.addAnnotation(run(AnnotationStatus.Completed, main("First"), 3)).cleanedHistory()
-    assertEquals(runs(completedFirst), Set[(AnnotationStatus, Option[StructurePath])](AnnotationStatus.Completed -> main("First"),
-      AnnotationStatus.Completed -> main("Second")), "First's completed run supersedes its stop")
+    assertEquals(runs(cleaned), Set[(Ended, Option[StructurePath])](Ended.Stopped -> main("First"),
+      Ended.Completed -> main("Second")), "another main's stopped run stays")
+    assertEquals(cleaned.recordedAnnotation(PyodideTraceFormat, program).map(_.value.main), Some(main("Second")))
+    assertEquals(cleaned.annotationForState(PyodideTraceFormat, program, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(main("Second"))))), FeedbackState.Ended(FeedbackOutcome.Completed(
+      ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.Startup(main("Second"))), log = ProgramLog(log, 0))), at.plusSeconds(2)))
+    val completedFirst = cleaned.addFeedback(run(Ended.Completed, main("First"), 3)).cleanedHistory()
+    assertEquals(runs(completedFirst), Set[(Ended, Option[StructurePath])](Ended.Completed -> main("First"),
+      Ended.Completed -> main("Second")), "First's completed run supersedes its stop")
   }
 
   test("a console run keeps its latest entries and counts the omitted ones; parts append") {
@@ -150,10 +155,10 @@ class AnnotationHistorySpec extends FunSuite {
     assertEquals(format.annotationFormats, AnnotationFormat.programRuns :+ AnnotationFormat.ProgramTestRunFormat)
     type T = InteractionFormat.TextInteractionFormat.type
     val text = InteractionFormat.TextInteractionFormat
-    val foreign = AnnotationRequestedEvent[T](InteractionFormat.referenceOf(text, "answer"), at, PyodideTraceFormat)
+    val foreign = FeedbackRequestedEvent[T](source, InteractionFormat.referenceOf(text, "answer"), at)
     intercept[IllegalArgumentException](InteractionHistory.empty(text).addEvent(foreign))
     // A saved event of an unlisted annotation cannot be read into the history.
-    val saved = ujson.read(codecs.eventSerializer.serialize(AnnotationRequestedEvent[F](ref(program), at, PyodideTraceFormat))).render()
+    val saved = ujson.read(codecs.eventSerializer.serialize(FeedbackRequestedEvent[F](source, ref(program), at))).render()
     intercept[IllegalArgumentException](InteractionFormat.codecsFor(text).eventSerializer.deserialize(saved))
   }
 }

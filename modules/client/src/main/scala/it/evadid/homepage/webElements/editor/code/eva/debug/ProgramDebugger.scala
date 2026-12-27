@@ -13,8 +13,8 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{StepN
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer
 import it.evadid.vm.execution.python.StepScopes
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramLog, ProgramRunRecord}
-import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
-import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
+import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
 
 import java.time.Instant
 
@@ -33,11 +33,12 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
 
   override lazy val toolbarControls: Element = toolbar
 
-  /** The recorded run, none while it is recorded. */
-  private val recorded: Signal[Option[(AnnotationStatus, ProgramRunRecord.Stepped)]] =
-    steps.annotation.annotation.map(_.map(ProgramTraceAnnotator.shown).collect {
-      case AnnotationState.Generated(status, value: ProgramRunRecord.Stepped, _) => status -> value
-    }).distinct
+  /** The recorded run with how it ended, none while it is recorded. */
+  private val recorded: Signal[Option[(FeedbackOutcome[ProgramRunRecord], ProgramRunRecord.Stepped)]] =
+    steps.annotation.annotation.map {
+      case FeedbackState.Ended(outcome, _) => outcome.arrived.collect { case value: ProgramRunRecord.Stepped => outcome -> value }
+      case _ => None
+    }.distinct
   private val run: Signal[ProgramRunRecord.Stepped] = recorded.map(_.fold(ProgramRunRecord.Stepped(steps.request))(_._2))
   /** The last position is the run's end: its final state ([[it.evadid.vm.execution.python.ProgramStep.ended]]), else,
     * for a run stopped before it ended, the position after its last step.
@@ -59,18 +60,20 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
 
   /** What the line that runs next and the end of the run say. */
   private val status: Signal[String] = steps.annotation.annotation.combineWith(navigator.step).flatMapSwitch {
-    case (Some(AnnotationState.Generated(_, value: ProgramRunRecord.Stepped, _)), step) if !ends(value, step) =>
-      labels.next.map(_.filledIn(Seq(value.steps(step).line.toString)))
-    case (Some(AnnotationState.Generated(AnnotationStatus.Stopped, _, _)), _) => execution.stopped
-    case (Some(AnnotationState.Generated(_, _, _)), _) => labels.end
+    case (FeedbackState.Ended(outcome, _), step) => (outcome, outcome.arrived) match {
+      case (_, Some(value: ProgramRunRecord.Stepped)) if !ends(value, step) => labels.next.map(_.filledIn(Seq(value.steps(step).line.toString)))
+      case (FeedbackOutcome.Stopped(_), _) => execution.stopped
+      case _ => labels.end
+    }
     case _ => labels.recording
   }
 
   /** The output so far, and at the end what a failed run gives as its reason. */
-  private val output: Signal[Option[AnnotationState[ProgramRunRecord]]] = recorded.combineWith(navigator.step).map((found, step) => found.map { (status, value) =>
+  private val output: Signal[FeedbackState[ProgramRunRecord]] = recorded.combineWith(navigator.step).map((found, step) => found.fold(FeedbackState.NotRequested) { (outcome, value) =>
     val end = ends(value, step)
-    AnnotationState.Generated(if end then status else AnnotationStatus.Completed,
-      ProgramRunRecord.Console(value.request, if end then value.outcome else ExecutionOutcome.Completed, ProgramLog(value.logBefore(if end then value.steps.size else step))), Instant.EPOCH)
+    val shown = ProgramRunRecord.Console(value.request, if end then value.outcome else ExecutionOutcome.Completed,
+      ProgramLog(value.logBefore(if end then value.steps.size else step)))
+    FeedbackState.Ended(if end then outcome.map(_ => shown) else FeedbackOutcome.Completed(shown), Instant.EPOCH)
   })
 
   /** The drawing commands of the whole run and how many of them ran so far; none for a run that does not draw. */

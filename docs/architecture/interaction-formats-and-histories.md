@@ -82,7 +82,7 @@ with its default and a warning, so the rest of the page renders
 ## Event contract
 
 `InteractionHistory[F]` stores one `InteractionEvents[F]` set of answer changes, grading and scaffolding
-starts/completions and annotation requests/results. State and feedback views are derived projections, not separate
+starts/completions and annotation requests/results (`FeedbackRequestedEvent`, `FeedbackEndedEvent`). State and feedback views are derived projections, not separate
 stores.
 
 - Every event has a client-generated [`EventId`](../../modules/core/shared/src/main/scala/it/evadid/workbook/history/events/EventId.scala)
@@ -124,13 +124,26 @@ An annotation describes an answer rather than judging it (e.g. a program run's c
   per format (`annotators`): its own `annotationElements` and those its graders read (`WorkbookInteractionGrader.annotators`). Like a grader it has a `FeedbackRunningBehavior`: the controller annotates a
   changed answer (or changed importance) when allowed, reusing a recorded or running annotation; `maxConcurrentRuns`
   stops the oldest run (recorded as stopped).
+- Annotations use the common feedback model of
+  [`Feedback.scala`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/feedback/Feedback.scala)
+  ([design](../project/answer-feedback/answer-feedback.md)): a `FeedbackSource` (`Annotation(format)`) names what gives
+  the feedback, a `FeedbackRecord` holds its source, the answer's reference, a `FeedbackOutcome` and the time.
+  `Completed(value)` means the producer delivered its result (a program that raised an error included: that is part
+  of the run); `Stopped(partial)` and `Failed(failure, partial)` mean it gave none, keeping the parts so far. A
+  [`FeedbackFailure`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/feedback/FeedbackFailure.scala)
+  is a typed [`FailureCause`](../../modules/core/shared/src/main/scala/it/evadid/core/util/error/FailureCause.scala)
+  (`Unreachable`, `TimedOut`, `Unreadable`, `Unavailable`, `Internal`; the page shows it by its language-map entry
+  `FeedbackFailure-<cause>`, and `retryHelps` says whether running again may help) and a technical English detail.
+  Where an error arises, `SerializedException.failed` states its cause; it survives serialization between clients,
+  workers and the server, and an error without one is `Internal`.
 - `FeedbackControl.getOrCalculateAnnotation(format, force, request)` joins a running request or reuses the record
-  unless forced, records `AnnotationRequestedEvent`, buffers parts in
+  unless forced, records a `FeedbackRequestedEvent`, buffers parts in
   [`StreamedResults`](../../modules/core/shared/src/main/scala/it/evadid/workbook/control/StreamedResults.scala) and
-  records `AnnotationGeneratedEvent` with an `AnnotationRecord` (`Completed`, `Stopped` with parts so far, `Failed`).
-  Parts never enter the history. `getCurrentStateOfAnnotation` and `InteractionSignals.annotationSignal` show the
-  buffer while running in this session, otherwise the history; `stopAnnotation` stops a run. Runs of an earlier answer
-  are recorded for that answer; runs of a previous session record nothing into the new one.
+  records a `FeedbackEndedEvent` with the `FeedbackRecord`. Parts never enter the history.
+  `getCurrentStateOfAnnotation` and `InteractionSignals.annotationSignal` give a `FeedbackState` (`NotRequested`,
+  `Requested`, `Running(partial)`, `Ended(outcome)`): the buffer while running in this session, otherwise the history;
+  `stopAnnotation` stops a run. Runs of an earlier answer are recorded for that answer; runs of a previous session
+  record nothing into the new one. The server stores these events in `annotation_event` with their `annotation_format`.
 - An `AnnotationRequest` is `OfAnswer` (default, automatic runs), `Run(run: ProgramRunRequest)`, `RunTest(test)` or `SimulateFlow(strategy)`. Requests are not saved;
   `AnnotationFormat.answers` decides whether a record answers one (a program run records its resolved request, whose entry is `Startup(None)`
   only for programs without a main method: Python module code, Snap, blocks; a `ProgramTestRun` the key of its test), and

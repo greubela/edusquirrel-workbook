@@ -5,7 +5,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.state.StateHelper.RichObservableValue
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationState}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
+import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.workbook.sync.{SyncInformationWithContext, UpdateImportance}
 import it.evadid.workbook.model.InteractionInfo
 import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory}
@@ -60,15 +61,15 @@ object InteractionSignals {
     }
 
     /** The annotation of `format` for the current answer that `request` asks for ([[FeedbackControl.getCurrentStateOfAnnotation]]): its parts while it runs in this session, else as the
-      * history records it; `None` when none was requested. It follows the session's [[FeedbackControl]].
+      * history records it; not requested without a current answer. It follows the session's [[FeedbackControl]].
       */
     def annotationSignal[F <: InteractionFormat, A](interaction: WorkbookInteractionElement[F],
         format: AnnotationFormat[InteractionFormat.State[F], A],
-        request: AnnotationRequest = AnnotationRequest.OfAnswer): Signal[Option[AnnotationState[A]]] =
+        request: AnnotationRequest = AnnotationRequest.OfAnswer): Signal[FeedbackState[A]] =
       projection(_.session).map(_ => controller.feedback(interaction)).flatMapSwitch { control =>
         val running = control.runningAnnotations(format).fold(Signal.fromValue(Map.empty))(_.toSignal(Map.empty))
         historySignal(interaction).combineWith(running).map((history, _) =>
-          history.latestAnswer.flatMap(answer => control.getCurrentStateOfAnnotation(format, answer.value, request)))
+          history.latestAnswer.fold(FeedbackState.NotRequested)(answer => control.getCurrentStateOfAnnotation(format, answer.value, request)))
       }.distinct
 
     /** The sync report of `interaction`. */

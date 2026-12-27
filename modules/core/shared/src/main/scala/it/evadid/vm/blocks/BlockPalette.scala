@@ -1,19 +1,19 @@
 package it.evadid.vm.blocks
 
-import it.evadid.core.datastructures.color.AppColor
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 
 /** The colours block and control-flow drawings use ([[BlockPaints]] gives them their roles): five shades each of gray,
   * red, green, blue and yellow, darkest first, and Snap's category colours. The values live in `colors.css`, like every
   * colour; the client reads them where it draws ([[fromTokens]]).
   */
-final case class BlockPalette(grayscale: Seq[AppColor], reds: Seq[AppColor], greens: Seq[AppColor], blues: Seq[AppColor],
-    yellows: Seq[AppColor], snapColors: Map[BlockCategory, AppColor]) {
+final case class BlockPalette(grayscale: Seq[RGBColor], reds: Seq[RGBColor], greens: Seq[RGBColor], blues: Seq[RGBColor],
+    yellows: Seq[RGBColor], snapColors: Map[BlockCategory, RGBColor]) {
 
   /** Snap's colour of `category`. A custom category's colour is saved in its project, so without the project it is
     * Other's.
     */
-  def snap(category: BlockCategory): AppColor = category match {
+  def snap(category: BlockCategory): RGBColor = category match {
     case BlockCategory.Custom(_) => snapColors(BlockCategory.Other)
     case builtIn => snapColors(builtIn)
   }
@@ -32,7 +32,7 @@ object BlockPalette {
   }
 
   /** The palette whose colour named `token` ([[shadeToken]], [[snapToken]]) is `color(token)`. */
-  def fromTokens(color: String => AppColor): BlockPalette = {
+  def fromTokens(color: String => RGBColor): BlockPalette = {
     def hue(name: String) = (0 until shades).map(shade => color(shadeToken(name, shade)))
 
     BlockPalette(hue("gray"), hue("red"), hue("green"), hue("blue"), hue("yellow"),

@@ -6,7 +6,7 @@ class SiteRouteSpec extends FunSuite {
   private val workbookIds = DigitalWorkbookCatalog.entries.filter(_.native.nonEmpty).map(_.id) :+ SiteRoute.DesignWorkbook
   private val workbookPages = workbookIds.map(SiteRoute.Workbook(_))
   private val routes = Seq(SiteRoute.Catalogue) ++ workbookPages ++ SiteEditor.values.map(SiteRoute.Editor(_)) ++
-    SiteTool.values.map(SiteRoute.Tool(_))
+    SiteTool.values.map(SiteRoute.Tool(_)) :+ SiteRoute.ShapeOfTheDay
 
   test("every page is found at its own path, with or without the final slash, and opens its workbook") {
     assertEquals(routes.map(_.path).distinct.size, routes.size)

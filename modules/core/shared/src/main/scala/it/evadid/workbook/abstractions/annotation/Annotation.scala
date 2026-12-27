@@ -1,62 +1,12 @@
 package it.evadid.workbook.abstractions.annotation
 
-import it.evadid.core.util.io.JsonText
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, StateReference}
-import upickle.default.*
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
 
-import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.execution.ProgramRunRequest
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.unittest.ProgramTest
-import upickle.implicits.key
 import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
-
-/** How the generation of an annotation ended. */
-enum AnnotationStatus derives ReadWriter {
-  @key("Completed")
-  case Completed
-  /** Stopped on request, or because its answer changed; the value holds what arrived until then. */
-  @key("Stopped")
-  case Stopped
-  /** The value holds what arrived before the failure. */
-  @key("Failed")
-  case Failed(message: String)
-
-  /** Whether a forced request generates the annotation again: a completed one is the answer's result and is kept,
-    * as a completed grading is; a stopped or failed one is generated anew.
-    */
-  def shouldRetry: Boolean = this != Completed
-}
-
-/** A generated annotation as saved in a history. It refers to its answer instead of copying it. */
-final case class AnnotationRecord[A](state: StateReference, format: AnnotationFormat[?, A], status: AnnotationStatus,
-    value: A, time: Instant)
-
-object AnnotationRecord {
-  /** The value is saved with its format's codec; the format's name selects that codec when reading. */
-  given ReadWriter[AnnotationRecord[?]] = readwriter[ujson.Value].bimap[AnnotationRecord[?]](record => encode(record), decode)
-
-  private def encode[A](record: AnnotationRecord[A]): ujson.Value = ujson.Obj(
-    "state" -> writeJs(record.state), "format" -> record.format.persistedName, "status" -> writeJs(record.status),
-    "value" -> writeJs(record.value)(using record.format.codec), "time" -> writeJs(record.time))
-
-  private def decode(json: ujson.Value): AnnotationRecord[?] = typed(AnnotationFormat.registry.read(json("format").str), json)
-
-  private def typed[A](format: AnnotationFormat[?, A], json: ujson.Value): AnnotationRecord[A] = AnnotationRecord(
-    JsonText.read[StateReference](json("state")), format, JsonText.read[AnnotationStatus](json("status")),
-    JsonText.read[A](json("value"))(using format.codec), JsonText.read[Instant](json("time")))
-}
-
-/** What is known about one annotation of one answer. */
-enum AnnotationState[+A] {
-  /** Recorded as requested without a result here: it runs in another session, or its session ended first. */
-  case Requested(since: Instant)
-  /** Running in this session; `partial` holds the parts that arrived so far. */
-  case Running(partial: A, since: Instant)
-  case Generated(status: AnnotationStatus, value: A, at: Instant)
-}
 
 /** What a request asks of an annotation besides its answer. Requests are not saved: a recorded annotation tells what it
   * answers ([[AnnotationFormat.answers]]).
@@ -121,8 +71,9 @@ object AnnotationRun {
 /** How a grader reads an annotation of the answer it grades ([[it.evadid.workbook.abstractions.grading.GradingEvidence]]). */
 trait AnnotationReader[S] {
   /** The value of the completed annotation of `format` that answers `request`: recorded, joined while it runs, or
-    * generated now; `force` generates anew one whose status asks for it ([[AnnotationStatus.shouldRetry]]). Fails with
-    * the reason of an annotation that did not complete.
+    * generated now; `force` generates anew one whose outcome asks for it
+    * ([[it.evadid.workbook.abstractions.feedback.FeedbackOutcome.shouldRetry]]). Fails with the failure of an annotation
+    * that did not complete.
     */
   def annotation[A](format: AnnotationFormat[S, A], request: AnnotationRequest, force: Boolean): Future[A]
 }

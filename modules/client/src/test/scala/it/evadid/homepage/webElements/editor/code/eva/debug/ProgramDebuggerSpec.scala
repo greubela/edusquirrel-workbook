@@ -17,7 +17,8 @@ import it.evadid.vm.execution.python.{ProgramStep, StepFrame, StepVariable}
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
+import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
 import org.scalajs.dom
 
 import java.time.Instant
@@ -31,19 +32,20 @@ class ProgramDebuggerSpec extends EditorDomSuite {
   private val program = ProgrammingState.fromRaw("def twice(x):\n    return 2 * x\n\ny = twice(3)\nprint(y)\nmissing()\n", Python)
 
   /** The recorded run of `program`: lines 1, 4, 2 (in `twice`), 5 and 6, which fails, then its final state. */
-  private val steps = ProgramRunRecord.Stepped(ProgramRunRequest(recordSteps = true), ExecutionOutcome.Completed, Vector.empty, Vector(
-    ProgramStep(1, Vector(StepFrame(None, 1, Vector.empty))),
-    ProgramStep(4, Vector(StepFrame(None, 4, Vector.empty))),
-    ProgramStep(2, Vector(StepFrame(None, 4, Vector.empty), StepFrame(Some("twice"), 2, Vector(StepVariable("x", "3", parameter = true))))),
-    ProgramStep(5, Vector(StepFrame(None, 5, Vector(StepVariable("y", "6")))), Vector(ProgramLogEvent(at, ProgramLogKind.Output, "6\n"))),
-    ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6"))))),
-    ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6")))), ended = true)))
+  private val steps = ProgramRunRecord.Stepped(ProgramRunRequest(recordSteps = true),
+    ExecutionOutcome.Failed("NameError: name 'missing' is not defined"), Vector.empty, Vector(
+      ProgramStep(1, Vector(StepFrame(None, 1, Vector.empty))),
+      ProgramStep(4, Vector(StepFrame(None, 4, Vector.empty))),
+      ProgramStep(2, Vector(StepFrame(None, 4, Vector.empty), StepFrame(Some("twice"), 2, Vector(StepVariable("x", "3", parameter = true))))),
+      ProgramStep(5, Vector(StepFrame(None, 5, Vector(StepVariable("y", "6")))), Vector(ProgramLogEvent(at, ProgramLogKind.Output, "6\n"))),
+      ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6"))))),
+      ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6")))), ended = true)))
 
   /** The recorded steps as Eva receives them, and the requests for them. */
   private final class Recorded {
     val requests: Var[Vector[AnnotationRequest]] = Var(Vector.empty)
     val annotation: SteppedRuns = SteppedRuns(RequestedAnnotation(
-      Val(Some(AnnotationState.Generated(AnnotationStatus.Failed("NameError: name 'missing' is not defined"), steps, at))),
+      Val(FeedbackState.Ended(FeedbackOutcome.Completed(steps), at)),
       Val(Some(program)), request => requests.update(_ :+ request), () => (), Val(None)))
   }
 

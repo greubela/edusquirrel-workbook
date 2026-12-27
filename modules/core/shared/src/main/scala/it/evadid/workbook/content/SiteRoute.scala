@@ -8,13 +8,15 @@ import it.evadid.workbook.content.test.CreateTestWorkbook
   * route from its address and starts the page.
   *
   * Addresses: `workbook/` (the catalogue), `workbook/<catalogue id>/` (a workbook, [[DigitalWorkbookCatalog]], and the
-  * developer's design workbook `workbook/design/`), `editor/<editor>/` and `tool/<tool>/`.
+  * developer's design workbook `workbook/design/`), `editor/<editor>/`, `tool/<tool>/` and `shapeOfTheDay/`
+  * ([[ShapeOfTheDay]]).
   */
 enum SiteRoute {
   case Catalogue
   case Workbook(id: String)
   case Editor(editor: SiteEditor)
   case Tool(tool: SiteTool)
+  case ShapeOfTheDay
 
   /** The path below `homepage/`, ending in `/`. */
   def path: String = this match {
@@ -22,6 +24,7 @@ enum SiteRoute {
     case Workbook(id) => s"${SiteRoute.WorkbookSection}/$id/"
     case Editor(editor) => s"${SiteRoute.EditorSection}/${editor.name}/"
     case Tool(tool) => s"${SiteRoute.ToolSection}/${tool.name}/"
+    case ShapeOfTheDay => s"${SiteRoute.ShapeOfTheDaySection}/"
   }
 
   /** The address relative to the site's root (the folder holding `homepage/`). */
@@ -48,6 +51,7 @@ object SiteRoute {
   private val WorkbookSection = "workbook"
   private val EditorSection = "editor"
   private val ToolSection = "tool"
+  private val ShapeOfTheDaySection = "shapeOfTheDay"
 
   /** The workbook for developers, which the catalogue does not list. */
   val DesignWorkbook = "design"
@@ -66,6 +70,7 @@ object SiteRoute {
     case List(WorkbookSection, id) => Option.when(workbookFactory(id).nonEmpty)(Workbook(id))
     case List(EditorSection, name) => SiteEditor.values.find(_.name == name).map(Editor(_))
     case List(ToolSection, name) => SiteTool.values.find(_.name == name).map(Tool(_))
+    case List(ShapeOfTheDaySection) => Some(ShapeOfTheDay)
     case _ => None
   }
 

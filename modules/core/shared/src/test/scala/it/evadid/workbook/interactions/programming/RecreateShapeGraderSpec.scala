@@ -20,7 +20,8 @@ import it.evadid.workbook.support.TestExecutionContext
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.vm.execution.ProgramRunRequest
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
-import it.evadid.workbook.history.events.AnnotationGeneratedEvent
+import it.evadid.workbook.history.events.FeedbackEndedEvent
+import it.evadid.workbook.abstractions.feedback.FeedbackSource
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, TurtleCommandUsageGrader}
 import munit.FunSuite
 
@@ -94,8 +95,8 @@ class RecreateShapeGraderSpec extends FunSuite {
     val answered = ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries)
     answers.setStateFromUserInteraction(interaction, answered, MAJOR)
 
-    def runs = answers.currentHistory(interaction).annotationEvents.count {
-      case event: AnnotationGeneratedEvent[?] => event.format == AnnotationFormat.ProgramRunFormat
+    def runs = answers.currentHistory(interaction).sourcedEvents.count {
+      case event: FeedbackEndedEvent[?] => event.source == FeedbackSource.Annotation(AnnotationFormat.ProgramRunFormat)
       case _ => false
     }
 

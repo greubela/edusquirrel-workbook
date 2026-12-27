@@ -9,7 +9,9 @@ import it.evadid.workbook.content.test.CreateTestWorkbook
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationStatus}
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat
+import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord, FeedbackSource}
+import it.evadid.core.util.error.FailureCause
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.execution.python.{ProgramStep, StepFrame, StepVariable}
 import it.evadid.vm.execution.{ExecutionLimits, ProgramLog, ProgramLogEntry, ProgramLogEvent, ProgramLogKind, ProgramRunRecord, RunObservations}
@@ -73,9 +75,10 @@ class PersistedHistorySnapshotSpec extends FunSuite {
         time.plusNanos(3)).record(reference), eventId = id(4)))
     }
     val annotated = interaction.annotators.zipWithIndex.foldLeft(hinted) { case (history, (annotator, index)) =>
-      history.addEvent(AnnotationRequestedEvent[F](reference, time.plusNanos(4), annotator.format, eventId = id(5 + 2 * index)))
-        .addEvent(AnnotationGeneratedEvent[F](AnnotationRecord(reference, annotator.format, AnnotationStatus.Failed("Error"),
-          sampleAnnotation(annotator.format), time.plusNanos(5)), eventId = id(6 + 2 * index)))
+      history.addEvent(FeedbackRequestedEvent[F](FeedbackSource.Annotation(annotator.format), reference, time.plusNanos(4), eventId = id(5 + 2 * index)))
+        .addEvent(FeedbackEndedEvent[F](FeedbackRecord(FeedbackSource.Annotation(annotator.format), reference,
+          FeedbackOutcome.Failed(FeedbackFailure(FailureCause.Unreachable, "Error"), Some(sampleAnnotation(annotator.format))), time.plusNanos(5)),
+          eventId = id(6 + 2 * index)))
     }
     annotated
   }
