@@ -164,13 +164,10 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
     converted.flatMap(state => Try(sourceOf(state)).toOption).getOrElse(sourceOf(solution))
   }
 
-  /** The source language's name and the code it is discussed in: a text-based program's module texts, separated by a
-    * blank line.
-    */
-  private def sourceOf(state: ProgrammingState): (String, String) = it.evadid.vm.state.ProgrammingState.readable(state) match {
-    case value: ProgrammingStateTextBased => value.associatedLanguage.name -> value.moduleTexts.mkString("\n\n")
-    // Blocks and Snap projects are discussed as the Python they correspond to.
-    case other => Python.name -> other.toPythonCode
+  /** The source language's name and the code it is discussed in ([[ProgrammingState.discussedSource]]). */
+  private def sourceOf(state: ProgrammingState): (String, String) = {
+    val (language, code) = ProgrammingState.discussedSource(state)
+    language.name -> code
   }
 
   private def latestResults(state: ProgrammingState, grader: WorkbookInteractionGrader[ProgrammingState, AdditionalProgrammingTestInfo],

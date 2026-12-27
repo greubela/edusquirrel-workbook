@@ -14,6 +14,7 @@ import it.evadid.core.util.error.FailureCause
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.history.InteractionHistory
+import it.evadid.workbook.interactions.gpt.chat.TaskChat
 
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.core.util.logging.Logger
@@ -192,10 +193,11 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   }
 
   /** What a hint with `forState` reads from the history when the scaffolder asks for it: the latest answer, the grader
-    * results recorded for `forState` and the task's hints of every scaffolder.
+    * results recorded for `forState`, the task's hints of every scaffolder and its chat ending with `forState`.
     */
   def evidenceFor(forState: InteractionStateType): ScaffoldingEvidence.Reader[InteractionStateType, GradingInfoType, ScaffoldingInfoType] = () =>
-    ScaffoldingEvidence(history.latestAnswer, history.recordedGradings(graders, forState).toList, history.taskHints)
+    ScaffoldingEvidence(history.latestAnswer, history.recordedGradings(graders, forState).toList, history.taskHints,
+      language => TaskChat.of(target.interaction, history, forState, language, Instant.now()))
 
   // ANNOTATIONS
 

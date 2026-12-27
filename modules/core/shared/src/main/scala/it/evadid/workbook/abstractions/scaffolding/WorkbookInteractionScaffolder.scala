@@ -8,7 +8,9 @@ import it.evadid.workbook.abstractions.ExecutionContextInformation
 
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
-import it.evadid.workbook.interactions.gpt.TextChatScaffolder
+import it.evadid.workbook.interactions.gpt.LlmChatScaffolder
+import it.evadid.workbook.interactions.gpt.chat.{ChatEntry, TaskChat}
+import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.workbook.interactions.programming.feedbackdemo.DemoTutorScaffolder
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingHintScaffolder
 
@@ -19,10 +21,11 @@ import scala.util.control.NonFatal
 import it.evadid.workbook.abstractions.*
 
 /** What the history recorded that a hint reads: the latest answer, the results graded for the answer the hint is about,
-  * and the task's earlier hints, oldest first ([[it.evadid.workbook.history.InteractionHistory.taskHints]]).
+  * the task's earlier hints, oldest first ([[it.evadid.workbook.history.InteractionHistory.taskHints]]), and the task's
+  * chat ending with the answer the hint is about, in the learner's language ([[TaskChat.of]]).
   */
 final case class ScaffoldingEvidence[T, GA, SA](latestAnswer: Option[InteractionState[T]], gradings: Seq[GradingResult[T, GA]],
-    hints: Seq[FeedbackRecord[Hint[SA]]])
+    hints: Seq[FeedbackRecord[Hint[SA]]], chat: HumanLanguage => TaskChat = (_: HumanLanguage) => TaskChat(Nil))
 
 object ScaffoldingEvidence {
   /** Reads the evidence of the current history; scaffolders read it again to notice changes during preparation. */
@@ -75,6 +78,11 @@ trait WorkbookInteractionScaffolder[T, GA, SA] {
     */
   def hintSteps: Option[Int] = None
 
+  /** What the task says for the LLM of a chat this scaffolder writes in ([[TaskChat.preface]]); none for a scaffolder
+    * that is not an LLM's.
+    */
+  def chatPreface: Seq[ChatEntry] = Nil
+
   def handleFeedbackGeneration(currentState: T, request: HintRequest, evidence: ScaffoldingEvidence.Reader[T, GA, SA],
       contextInformation: ExecutionContextInformation): Future[Hint[SA]]
 }
@@ -88,5 +96,5 @@ object WorkbookInteractionScaffolder {
 
   /** Every scaffolder type. */
   lazy val registry: PersistedNames[Kind] =
-    PersistedNames(List(ProgrammingHintScaffolder.kind, DemoTutorScaffolder.kind, TextChatScaffolder.kind, HintCardScaffolder.kind))
+    PersistedNames(List(ProgrammingHintScaffolder.kind, DemoTutorScaffolder.kind, LlmChatScaffolder.kind, HintCardScaffolder.kind))
 }

@@ -60,6 +60,19 @@ sealed trait InteractionFormat extends Persisted {
   def annotationFormats: Seq[AnnotationFormat[?, ?]]
 }
 
+/** An answer as plain text, as an LLM reads it in a chat, and the programming language the learner works in, if any
+  * (a Snap program is discussed as the Python it corresponds to, its language stays Snap).
+  */
+final case class PlainAnswer(text: String, language: Option[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage])
+
+object PlainAnswer {
+  def ofProgram(program: it.evadid.vm.state.ProgrammingState): PlainAnswer = {
+    val (language, code) = it.evadid.vm.state.ProgrammingState.discussedSource(program)
+    val text = if language == program.associatedLanguage then code else s"(${program.associatedLanguage.name} program, shown as ${language.name})\n$code"
+    PlainAnswer(text, Some(program.associatedLanguage))
+  }
+}
+
 object InteractionFormat {
   type State[F <: InteractionFormat] = F match {case Typed[s, g, a] => s}
   type Grading[F <: InteractionFormat] = F match {case Typed[s, g, a] => g}
@@ -81,7 +94,8 @@ object InteractionFormat {
   sealed abstract class Typed[S: ReadWriter, G: ReadWriter, A: ReadWriter](val persistedName: String,
       annotations: => Seq[AnnotationFormat[S, ?]] = Nil,
       gdpDeployedReference: (ujson.Value, => ujson.Value) => Option[StateReference] = GdpDeployedData.writtenReference,
-      ownReference: S => Option[StateReference] = (_: S) => None) extends InteractionFormat {
+      ownReference: S => Option[StateReference] = (_: S) => None,
+      plain: S => Option[PlainAnswer] = (_: S) => None) extends InteractionFormat {
     final lazy val annotationFormats: Seq[AnnotationFormat[?, ?]] = annotations
     final type InteractionStateType = S
     final type GradingInfoType = G
@@ -92,7 +106,7 @@ object InteractionFormat {
     final lazy val codecs: Codecs[this.type] =
       new Codecs[this.type](this, summon[ReadWriter[S]], summon[ReadWriter[G]], summon[ReadWriter[A]],
         EvaDataCache[S, StateReference](ConsoleLogger(s"$persistedName fingerprints"), SyncCacheFunction(reference), capacity = Some(4096)),
-        (json, state) => if ownReference(state).isDefined then None else gdpDeployedReference(json, writeJs(state)))
+        (json, state) => if ownReference(state).isDefined then None else gdpDeployedReference(json, writeJs(state)), plain)
   }
 
   /** The singleton value determines F. Scala does not preserve that equality when widening
@@ -111,12 +125,16 @@ object InteractionFormat {
   def gradingSource[F <: InteractionFormat](format: F, grader: GraderReference): FeedbackSource.Grading[Grading[F]] =
     FeedbackSource.Grading(grader)(using codecsFor(format).gradingCodec)
 
+  /** `state` of `format` as plain text for an LLM's chat about it; `None` for formats without one, which have no chat. */
+  def plainText[F <: InteractionFormat](format: F, state: State[F]): Option[PlainAnswer] = codecsFor(format).plainText(state)
+
   /** The reference saved feedback uses for `state` of `format`. */
   def referenceOf[F <: InteractionFormat](format: F, state: State[F]): StateReference = codecsFor(format).fingerprint(state)
 
   final class Codecs[F <: InteractionFormat](format: F,
       givenState: ReadWriter[State[F]], givenGrading: ReadWriter[Grading[F]], givenScaffolding: ReadWriter[Scaffolding[F]],
-      fingerprints: EvaDataCache[State[F], StateReference], gdpDeployedReference: (ujson.Value, State[F]) => Option[StateReference]) {
+      fingerprints: EvaDataCache[State[F], StateReference], gdpDeployedReference: (ujson.Value, State[F]) => Option[StateReference],
+      val plainText: State[F] => Option[PlainAnswer]) {
     /** The answer's fingerprint ([[referenceOf]]). */
     def fingerprint(state: State[F]): StateReference = fingerprints.tryLoadingSync(state)(using ExecutionContext.global).get
 
@@ -232,7 +250,8 @@ object InteractionFormat {
     case _ => None
   }
 
-  case object TextInteractionFormat extends Typed[String, MessengerModel, AdditionalInfoLlmScaffolding]("TextInteractionFormat")
+  case object TextInteractionFormat extends Typed[String, MessengerModel, AdditionalInfoLlmScaffolding]("TextInteractionFormat",
+    plain = text => Some(PlainAnswer(text, None)))
 
   case object LabeledCheckboxInteractionFormat extends Typed[Boolean, Unit, Unit]("LabeledCheckboxInteractionFormat")
 
@@ -275,7 +294,8 @@ object InteractionFormat {
   case object CompressionExperimentInteractionFormat extends Typed[CompressionExperiment, Unit, Unit]("CompressionExperimentInteractionFormat")
 
 
-  case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("ProgrammingExerciseFormat", programAnnotations, ownReference = programReference)
+  case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("ProgrammingExerciseFormat", programAnnotations, ownReference = programReference,
+    plain = program => Some(PlainAnswer.ofProgram(program)))
 
   case object EvacuationExperimentFormat extends Typed[EvacuationExperiment, Unit, Unit]("EvacuationExperimentFormat")
 
