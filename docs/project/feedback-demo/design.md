@@ -88,13 +88,11 @@ Laufzeitfehlern im Editor.
 
 Entschieden: Die Regeln melden `Diagnostic` mit der neuen Art `DiagnosticKind.CodeSmell(rule)`; `CodeSmell` zählt die
 Regeln auf (leeres Programm, lange Zeile, Leerzeichen am Zeilenende, zu viele Leerzeilen, viele `print`, `input()`,
-`while True`, `time.sleep`, `random`, ungenutzter Import, fehlendes `return`, tiefe Verschachtelung, ungenutzte Variable,
-unerreichbarer Code).
+`while True`, `time.sleep`, `random`, ungenutzter Import, fehlendes `return`).
 
-- Je Fundstelle ein `Diagnostic` mit Ort (Python-Regeln) bzw. Name als `subject` (VM-Regeln, das Modell kennt keine
-  Orte). Die Demo fasst die Fundstellen einer Regel zu einem Hinweis mit Zeilenangabe zusammen (`RuleFindings`).
-- Texte stehen als `Message-CodeSmell-…` in den `interactionEditor`-Sprachdateien. Die Demo übergibt der Pipeline die
-  Übersetzung (`MessageText => String`) in ihrer eigenen Sprache.
+- Je Fundstelle ein `Diagnostic` mit Ort. Die Demo beschreibt die Fundstellen einer Regel mit Zeilenangabe
+  (`RuleFindings`) und markiert jede im Editor.
+- Texte stehen als `Message-CodeSmell-…` in den `interactionEditor`-Sprachdateien.
 - Was das Lesen findet (`ReadingDiagnostics`), geht unverändert durch.
 - Regeln, die nur „bestanden“ melden, entfallen.
 - Testergebnisse, Diagnose/Evidenz und `DecisionLayer.Severity` bleiben eigene Typen: Sie sagen nichts über eine Stelle
@@ -109,13 +107,47 @@ Entschieden: Ein Laufzeitfehler mit Zeile wird ein `Diagnostic` der neuen Art `D
 Die Editoren könnten `RuntimeError` im Code markieren wie die Demo. Dafür ist ein UI-Design nötig, das abgenommen
 werden muss.
 
-## Umsetzung
+## Ergebnisse über `FeedbackControl`
 
-Ein PR mit mehreren Commits, jeder für sich grün: LLM-Aufruf teilen und Tests über `ProgramTest`; Vergleichswerte im
-core-Runner; ML entfernen; Pipeline nach core; Regeln auf `Diagnostic`. Das Ergebnis über `FeedbackControl` und die
-Berichte (Hinweis-Pipeline als Scaffolder) folgt als eigener PR, sobald der Status-Thread seine Typen festgelegt hat.
+Entschieden, jede einzeln:
+
+6. Speicher: Die Demo hält ihre Antworten in einem eigenen `InteractionController`, gesichert nur im Browser
+   (`SyncConnection` auf `LocalIndexedDbSyncDefinition`); nichts geht an den Server, kein Login. Ein eigenes
+   Sitzungsformat gibt es nicht.
+7. Aufgaben: Jede Demo-Aufgabe ist ein `ProgrammingExercise` (`FeedbackDemoExercises`), ihre Texte stehen in der
+   Sprachdatei `feedbackDemo`. Jeder Test ist ein `ProgrammingUnitTestGrader`, sichtbare als `REQUIRED_TEST`,
+   verborgene als `HIDDEN_TEST`. Die verborgenen laufen erst, wenn die sichtbaren bestehen
+   (`getOrCalculateGradingOf`).
+8. Testbewertung: `AdditionalProgrammingTestInfo` führt für sichtbare Tests den Vergleich des fehlgeschlagenen Asserts
+   und den Laufzeitfehler; verborgene Tests veröffentlichen beides nicht. Der Hinweisgeber liest die Ergebnisse aus
+   `ScaffoldingEvidence`; jeder Test läuft einmal.
+9. LLM-Schleife: `LlmHintLoop` (`interactions/gpt`) fragt, prüft die Antwort mit der Prüfung der Aufgabenart und
+   bessert mit den Gründen nach. Der Demo-Tutor prüft mit `QualityGate`, `ProgrammingHintScaffolder` mit seinem
+   Format (ohne Nachbessern).
+10. Hinweisgeber wählbar: `ProgrammingGraders.hints` wählt `HintScaffolding.Standard` (Voreinstellung) oder
+    `DemoTutor` (`DemoTutorScaffolder`). Der Hinweis speichert als `AdditionalInfoLlmScaffolding` nur die gezeigte
+    LLM-Antwort, nicht den Prompt, weil er Musterlösung und verborgene Tests enthalten kann.
+11. Regeln: Die statischen Regeln laufen live auf dem Code und markieren jede Fundstelle im Editor, wie die
+    Lese-Diagnosen; der Hinweis wiederholt sie nicht.
+12. Anzeige: Die Demo behält ihr Aussehen und liest den Verlauf (`FeedbackState`, `Assessment`, `Hint`).
+
+Offen: Die Demo kennt die Programmausgabe der Tests nicht mehr (`stdout`/`stderr` der Signale bleiben leer), weil die
+Bewertung sie nicht führt.
+
+### Anforderungen der TextInteraction an `LlmHintLoop`
+
+Aus „Interaktionen gruppieren“ (Gruppe B): gesprächsweiser Verlauf (bisherige Nachrichten plus aktuelle Antwort;
+Ergebnis ist der fortgeschriebene Verlauf), Beispielpaare aus Antwort und guter Rückmeldung, optionale Musterlösung,
+die das LLM nicht verraten darf, Anweisung je Aufgabe, Antwortsprache aus den Sprachdateien, Antwort und Fragen des
+Lernenden als nicht vertrauenswürdige Daten, Hinweis „Antwort geändert seit der letzten Nachricht“. Diese Inhalte
+schreibt die Aufgabenart in ihren Prompt; `TextInputLlmScaffolder` zieht danach auf die Schleife um.
+
+## To-do: Hinweisgeber vereinheitlichen
+
+Standard-Hinweise und Demo-Tutor sind zwei Hinweisgeber für Programmieraufgaben. Sie müssen in einem eigenen Design
+zu einem zusammengeführt werden; bis dahin wählt `ProgrammingGraders.hints`.
 
 ## To-do: Erwartet/Tatsächlich in Workbook-Aufgaben
 
-Der core-Runner liefert die Werte; zunächst zeigt nur die Demo sie an. Für Workbook-Aufgaben (nur sichtbare Tests) sind
-ein technisches Design und vor allem ein UI-Design nötig, das abgenommen werden muss.
+Die Bewertung sichtbarer Tests führt die Werte; zunächst zeigt nur die Demo sie an. Für Workbook-Aufgaben ist vor allem
+ein UI-Design nötig, das abgenommen werden muss.

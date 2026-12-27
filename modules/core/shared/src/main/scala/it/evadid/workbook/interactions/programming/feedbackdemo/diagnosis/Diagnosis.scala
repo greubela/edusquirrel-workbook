@@ -54,7 +54,6 @@ enum EvidenceKind:
   case Stdout
   case Stderr
   case StaticRule
-  case VmRule
   case Signal
   case Heuristic
   case Meta
