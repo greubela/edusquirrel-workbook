@@ -33,10 +33,9 @@ import upickle.implicits.key
   * Commands of one execution in order, plus the lists a called function received, as they are afterwards. As for
   * drawings, check `status` before treating the commands as complete; a failure keeps the commands recorded until then.
   * `returnValue` is the numeric result of a called function (booleans are 1 and 0). `listCommands` are the reads,
-  * changes and counts on the first list it received, in order. `turtleCalls` are the calls of the run expression that
-  * issued the turtle commands, one per command of `moduleCommands(BeModules.Turtle)`: the nodes themselves, to be told
-  * apart by identity (e.g. with [[it.evadid.vm.conversion.layer.SourceIdentity]]); a call in a loop or function issues
-  * several.
+  * changes and counts on the first list it received, in order. `origins` are the calls of the run expression that
+  * issued the recorded commands, one per command of `recorded`: the nodes themselves, to be told apart by identity
+  * (e.g. with [[it.evadid.vm.conversion.layer.SourceIdentity]]); a call in a loop or function issues several.
   */
 final case class ProgramExecution(
     recorded: List[ModuleCommand],
@@ -45,7 +44,7 @@ final case class ProgramExecution(
     returnValue: Option[Double],
     status: ExecutionOutcome,
     executedCalls: Map[BeCallableReference, Int] = Map.empty,
-    turtleCalls: List[BeExpression] = Nil) {
+    origins: List[BeExpression] = Nil) {
   def stdout: String = moduleCommands(BeModules.System).collect { case SystemCommand.PrintToOut(text) => text }.mkString
 
   def stderr: String = moduleCommands(BeModules.System).collect { case SystemCommand.PrintToErr(text) => text }.mkString
@@ -94,7 +93,7 @@ object BeProgramInterpreter {
       case _ => Vector.empty
     })
     ProgramExecution(finished.recorded.toList, argumentLists, finished.listCommands.toList,
-      finished.returned.collect { case Value.Num(number) => number }, finished.status, finished.executedCalls, finished.turtleCalls.toList)
+      finished.returned.collect { case Value.Num(number) => number }, finished.status, finished.executedCalls, finished.origins.toList)
   }
 
   private val booleanOperators = Set("<", ">", "==", "<=", ">=", "!=", "and", "or", "not")
@@ -179,8 +178,8 @@ object BeProgramInterpreter {
       listCommands: Vector[ListCommand] = Vector.empty,
       executedCalls: Map[BeCallableReference, Int] = Map.empty,
 
-      /** The call of the run expression that issued each turtle command of [[recorded]], in order. */
-      turtleCalls: Vector[BeExpression] = Vector.empty) {
+      /** The call of the run expression that issued each command of [[recorded]], in order. */
+      origins: Vector[BeExpression] = Vector.empty) {
     def observeCall(definition: BeDefineFunction): State = {
       val reference = BeCallableReference.of(definition)
       if !running then this else copy(executedCalls = executedCalls.updated(reference, executedCalls.getOrElse(reference, 0) + 1))
@@ -536,7 +535,7 @@ object BeProgramInterpreter {
       else {
         val (call, evaluated) = resolveArguments(unresolved, before)
         val state = evaluated.observeCall(call.funcDef)
-        if BeModules.System.owns(call.funcDef) then recordPrint(call, state)
+        if BeModules.System.owns(call.funcDef) then recordPrint(call, unresolved, state)
         else userDefinition(call, state) match {
           case Some(definition) => invoke(definition, call.arguments.map(eval(_, state)), state)._2
           case None if TurtleOperations.queryOf(call.funcDef).nonEmpty => state
@@ -555,7 +554,7 @@ object BeProgramInterpreter {
       if !command.args.forall(_.isFinite) then state.copy(status = ExecutionOutcome.Failed("A drawing command needs finite numbers."))
       else if state.turtleCount >= limits.maxCommands then state.copy(status = ExecutionOutcome.LimitExceeded)
       else state.copy(recorded = state.recorded :+ ModuleCommand.Turtle(command), turtleCount = state.turtleCount + 1,
-        turtleCalls = state.turtleCalls :+ origin)
+        origins = state.origins :+ origin)
     }
 
     /** Where the turtle is after the drawing commands recorded so far, as a query reports it. */
@@ -633,13 +632,15 @@ object BeProgramInterpreter {
   private def cannotRun(placeholder: BeSourcePlaceholder): Nothing =
     throw IllegalArgumentException(s"$stoppedAt${placeholder.originalSource.trim.linesIterator.nextOption().getOrElse("")}")
 
-  /** Records a print: its arguments' text, separated by spaces and, unless it prints inline, ending the line. */
-  private def recordPrint(call: BeFunctionCall, state: State): State = {
+  /** Records a print: its arguments' text, separated by spaces and, unless it prints inline, ending the line; `origin`
+    * is the call as the program holds it.
+    */
+  private def recordPrint(call: BeFunctionCall, origin: BeFunctionCall, state: State): State = {
     val intrinsic = call.funcDef.intrinsic.get
     val message = call.arguments.map(shownText(_, state)).mkString(" ") + (if SystemFunctionality.inline(intrinsic) then "" else "\n")
     val command = if SystemFunctionality.toErrorStream(intrinsic) then SystemCommand.PrintToErr(message)
     else SystemCommand.PrintToOut(message)
-    state.copy(recorded = state.recorded :+ ModuleCommand.System(command))
+    state.copy(recorded = state.recorded :+ ModuleCommand.System(command), origins = state.origins :+ origin)
   }
 
   private def userDefinition(call: BeFunctionCall, state: State): Option[BeDefineFunction] = call.target match {

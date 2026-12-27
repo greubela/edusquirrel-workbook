@@ -1,5 +1,7 @@
 package it.evadid.vm.execution
 
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.conversion.layer.SourceIdentity
 import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.modules.{ModuleCommand, SystemCommand}
@@ -33,7 +35,8 @@ object ProgramRun {
       case Right(program) =>
         try {
           val execution = BeProgramInterpreter.run(program.expression, run.entry, run.limits, isCancelled)
-          ProgramRunRecord.Console(run, execution.status, ProgramLog(runnable.startNotes(Instant.EPOCH) ++ log(execution.recorded)),
+          ProgramRunRecord.Console(run, execution.status, ProgramLog(runnable.startNotes(Instant.EPOCH) ++
+            log(execution, origin => runnable.sites.get(SourceIdentity(origin)))),
             RunObservations(execution.argumentLists, execution.listCommands, execution.returnValue, execution.executedCalls))
         } catch {
           case NonFatal(error) => unrunnable(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
@@ -41,11 +44,14 @@ object ProgramRun {
     }
   }
 
-  /** The log of the module calls a run `recorded`, without empty text. */
-  private def log(recorded: List[ModuleCommand]): Vector[ProgramLogEvent] = recorded.collect {
-    case command@ModuleCommand.System(text) if text.text.nonEmpty => ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command))
-    case command: ModuleCommand.Turtle => ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command))
-  }.toVector
+  /** The log of the module calls `execution` recorded, without empty text, each at the site `siteOf` gives its call. */
+  private def log(execution: ProgramExecution, siteOf: BeExpression => Option[Int]): Vector[ProgramLogEvent] =
+    execution.recorded.zipWithIndex.collect {
+      case (command@ModuleCommand.System(text), at) if text.text.nonEmpty =>
+        ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command, execution.origins.lift(at).flatMap(siteOf)))
+      case (command: ModuleCommand.Turtle, at) =>
+        ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command, execution.origins.lift(at).flatMap(siteOf)))
+    }.toVector
 
   private val stepsUnsupported = "The static run records no steps."
 

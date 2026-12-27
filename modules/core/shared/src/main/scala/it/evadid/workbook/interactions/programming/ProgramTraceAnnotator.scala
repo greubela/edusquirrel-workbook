@@ -9,7 +9,7 @@ import it.evadid.vm.execution.python.PythonConsoleProgram
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, IsolatedExecution}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramLogEvent, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramLogEntry, ProgramLogEvent, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -53,7 +53,15 @@ object ProgramTraceAnnotator {
       isolated: IsolatedExecution, partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = {
         given ExecutionContext = execution.futureExecutionContext
 
-        def of(log: Seq[ProgramLogEvent], outcome: ExecutionOutcome) = ProgramRunRecord.of(run, log, outcome, ProgramEngine.Pyodide)
+        val asWritten = runsAsWritten(state)
+
+        // A call's line is the learner's only in Python as written; other programs run as printed Python.
+        def sited(event: ProgramLogEvent) = event.entry match {
+          case ProgramLogEntry.Module(command, Some(_)) if !asWritten => event.copy(entry = ProgramLogEntry.Module(command))
+          case _ => event
+        }
+
+        def of(log: Seq[ProgramLogEvent], outcome: ExecutionOutcome) = ProgramRunRecord.of(run, log.map(sited), outcome, ProgramEngine.Pyodide)
 
         val notes = RunnableProgram.of(state, run.entry).startNotes(Instant.now())
         val running = ExecutionOutcome.Cancelled

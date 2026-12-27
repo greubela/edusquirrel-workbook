@@ -19,7 +19,8 @@ import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{GradingSidePanel, TaskEditorShell}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.control.InteractionSignals.*
-import it.evadid.workbook.interactions.programming.findLine.{ChosenStatement, FindLineAnswer, FindLineProgrammingExercise, SnapBlockMarks, WrittenStatements}
+import it.evadid.workbook.interactions.programming.findLine.{ChosenStatement, FindLineAnswer, FindLineProgrammingExercise, WrittenStatements}
+import it.evadid.vm.state.snap.SnapBlockMarks
 import it.evadid.workbook.sync.UpdateImportance
 
 import scala.concurrent.Future

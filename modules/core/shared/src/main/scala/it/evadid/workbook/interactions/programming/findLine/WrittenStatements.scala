@@ -1,17 +1,18 @@
 package it.evadid.workbook.interactions.programming.findLine
 
+import it.evadid.vm.state.snap.SnapBlockMarks
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
-import it.evadid.vm.modules.BeModules
+import it.evadid.vm.modules.ModuleCommand
 import it.evadid.vm.execution.ProgramExecution
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured, ProgrammingStateTextBased}
 
 /** A program as written in one language, as the code view shows it, with the place of the statement that drew each line
   * the program draws ([[TurtleGraphic.renderLines]]): the innermost statement around the call that issued its command,
-  * run from the tree read from what is shown ([[it.evadid.vm.execution.ProgramExecution.turtleCalls]]). It is the one
+  * run from the tree read from what is shown ([[it.evadid.vm.execution.ProgramExecution.origins]]). It is the one
   * place mapping a pointer to a statement and a drawn line to its statement, for the view and for [[FindLineGrader]]
   * alike. A statement's place is the line it starts on in a text and its block's number in Snap ([[SnapBlockMarks]]).
   */
@@ -70,6 +71,8 @@ object WrittenStatements {
   }
 
   /** For each line `execution` draws, the place `placeOf` gives the call that issued its command. */
-  private def drawnBy(execution: ProgramExecution, placeOf: BeExpression => Option[Int]): Vector[Option[Int]] =
-    TurtleGraphic.lineCommands(execution.moduleCommands(BeModules.Turtle)).map(command => execution.turtleCalls.lift(command).flatMap(placeOf))
+  private def drawnBy(execution: ProgramExecution, placeOf: BeExpression => Option[Int]): Vector[Option[Int]] = {
+    val drawn = execution.recorded.zip(execution.origins).collect { case (ModuleCommand.Turtle(command), origin) => command -> origin }
+    TurtleGraphic.lineCommands(drawn.map(_._1)).map(command => drawn.lift(command).flatMap((_, origin) => placeOf(origin)))
+  }
 }

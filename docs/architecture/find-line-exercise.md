@@ -34,7 +34,7 @@ is the one place mapping places to statements, used by the view and the grader a
 
 1. The program is written in the language (`convertToLanguage`: one Java or Python module, or a Snap project) and read
    again: a text by `ProgrammingStateConverter.read`, whose `ReadProgram.sourceOrigins` gives each statement's span in
-   that text; a Snap project by `readSnap` after [`SnapBlockMarks`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/findLine/SnapBlockMarks.scala)
+   that text; a Snap project by `readSnap` after [`SnapBlockMarks`](../../modules/core/shared/src/main/scala/it/evadid/vm/state/snap/SnapBlockMarks.scala)
    numbered its command blocks.
 2. The tree read is run (`BeProgramInterpreter`). `ProgramExecution.turtleCalls` names, per turtle command, the call node
    that issued it; `TurtleGraphic.lineCommands` names, per drawn line, the command that drew it. Together with the

@@ -31,9 +31,11 @@ enum ProgramLogKind derives ReadWriter {
 /** What a run of a program reported, whatever engine ran it. */
 enum ProgramLogEntry {
   /** A call of a predefined module ([[it.evadid.vm.modules.BeModule]]): what the program printed, wrote to its error
-    * stream or drew.
+    * stream or drew. `site` is the place in the learner's code of the call that issued it, where the engine knows it:
+    * the line it starts on in a text, the block's number in a marked Snap project
+    * ([[it.evadid.vm.state.snap.SnapBlockMarks]]).
     */
-  case Module(command: ModuleCommand)
+  case Module(command: ModuleCommand, site: Option[Int] = None)
   /** A call of the program's own code as a console shows it, e.g. `square(100)`, `Box -> grow(3)`, `Box(2)`. */
   case Call(text: String)
   /** A note about the run itself, e.g. which of several main methods ran. */
@@ -44,17 +46,17 @@ enum ProgramLogEntry {
   case Step(step: ProgramStep)
 
   def kind: ProgramLogKind = this match {
-    case Module(ModuleCommand.System(SystemCommand.PrintToOut(_))) => ProgramLogKind.Output
-    case Module(ModuleCommand.System(SystemCommand.PrintToErr(_))) => ProgramLogKind.Error
-    case Module(ModuleCommand.Turtle(_)) | Call(_) => ProgramLogKind.Call
+    case Module(ModuleCommand.System(SystemCommand.PrintToOut(_)), _) => ProgramLogKind.Output
+    case Module(ModuleCommand.System(SystemCommand.PrintToErr(_)), _) => ProgramLogKind.Error
+    case Module(ModuleCommand.Turtle(_), _) | Call(_) => ProgramLogKind.Call
     case Warning(_) => ProgramLogKind.Warning
     case Step(_) => ProgramLogKind.Step
   }
 
   /** The entry as a console shows it: text as written, a call on one line, e.g. `Turtle -> forward(100)`. */
   def message: String = this match {
-    case Module(ModuleCommand.System(command)) => command.text
-    case Module(ModuleCommand.Turtle(command)) => ProgramLogEntry.callMessage("Turtle", ProgramRun.call(command))
+    case Module(ModuleCommand.System(command), _) => command.text
+    case Module(ModuleCommand.Turtle(command), _) => ProgramLogEntry.callMessage("Turtle", ProgramRun.call(command))
     case Call(text) => text
     case Warning(text) => text
     case Step(step) => JsonText.write(step)
@@ -77,15 +79,21 @@ object ProgramLogEntry {
   }
 
   /** A module call is saved as its command's compact form ([[ModuleCommand]]'s codec, e.g. `["Forward", 100]`), as a
-    * static run records up to thousands of them; the others as an object naming their kind.
+    * static run records up to thousands of them, followed by its site where it has one (`["Forward", 100, {"site": 3}]`);
+    * the others as an object naming their kind.
     */
   given ReadWriter[ProgramLogEntry] = readwriter[ujson.Value].bimap({
-    case Module(command) => writeJs(command)
+    case Module(command, None) => writeJs(command)
+    case Module(command, Some(site)) => ujson.Arr.from(writeJs(command).arr :+ ujson.Obj("site" -> site))
     case Call(text) => ujson.Obj("call" -> text)
     case Warning(text) => ujson.Obj("warning" -> text)
     case Step(step) => ujson.Obj("step" -> writeJs(step))
   }, json => json match {
-    case _: ujson.Arr => Module(JsonText.read[ModuleCommand](json))
+    case values: ujson.Arr => values.value.lastOption match {
+      case Some(fields: ujson.Obj) if fields.value.contains("site") =>
+        Module(JsonText.read[ModuleCommand](ujson.Arr.from(values.value.dropRight(1))), Some(fields("site").num.toInt))
+      case _ => Module(JsonText.read[ModuleCommand](json))
+    }
     case fields: ujson.Obj if fields.value.contains("call") => Call(fields("call").str)
     case fields: ujson.Obj if fields.value.contains("warning") => Warning(fields("warning").str)
     case fields: ujson.Obj if fields.value.contains("step") => Step(JsonText.read[ProgramStep](fields("step")))
@@ -138,7 +146,7 @@ final case class ProgramLog(entries: Vector[ProgramLogEvent] = Vector.empty) der
   def followedBy(part: ProgramLog): ProgramLog = appended(part.entries)
 
   /** The module commands the log holds, in order. */
-  def moduleCommands: Vector[ModuleCommand] = entries.collect { case ProgramLogEvent(_, ProgramLogEntry.Module(command)) => command }
+  def moduleCommands: Vector[ModuleCommand] = entries.collect { case ProgramLogEvent(_, ProgramLogEntry.Module(command, _)) => command }
 }
 
 object ProgramLog {

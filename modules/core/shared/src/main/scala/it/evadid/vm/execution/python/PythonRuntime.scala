@@ -92,11 +92,15 @@ def shown(value):
         return "?"
 
 
-def recorded(name, args):
-    # The JSON of a recorded call (PythonModuleStubs.Recorded): its finite numbers (not booleans) and its texts.
+def recorded(name, args, line):
+    # The JSON of a recorded call (PythonModuleStubs.Recorded): its finite numbers (not booleans), its texts and the
+    # program's line that made it.
     numbers = [float(value) for value in args if type(value) in (int, float) and math.isfinite(value)]
     texts = [value for value in args if type(value) is str]
-    return json.dumps({"call": name, "numbers": numbers, "texts": texts})
+    call = {"call": name, "numbers": numbers, "texts": texts}
+    if line is not None:
+        call["line"] = line
+    return json.dumps(call)
 
 
 class Streamed:
@@ -110,8 +114,8 @@ class Streamed:
     def call(self, owner, text):
         self.console.call(owner, text)
 
-    def module(self, name, args, kwargs):
-        self.console.module(recorded(name, args))
+    def module(self, name, args, kwargs, line):
+        self.console.module(recorded(name, args, line))
 
     def step(self, state):
         self.console.step(json.dumps(state))
@@ -126,7 +130,7 @@ class Printed:
     def call(self, owner, text):
         pass
 
-    def module(self, name, args, kwargs):
+    def module(self, name, args, kwargs, line):
         values = [builtins.repr(value) for value in args]
         values.extend(key + "=" + builtins.repr(value) for key, value in kwargs.items())
         builtins.print(name + "(" + ", ".join(values) + ")")
@@ -153,8 +157,8 @@ class Collected:
     def call(self, owner, text):
         pass
 
-    def module(self, name, args, kwargs):
-        self.add(["Module", recorded(name, args)])
+    def module(self, name, args, kwargs, line):
+        self.add(["Module", recorded(name, args, line)])
 
     def step(self, state):
         pass
@@ -269,7 +273,14 @@ class Run:
             recorder(name, args, kwargs)
         self.budget.spend(2, 1)
         self.flush()
-        self.report.module(name, args, kwargs)
+        self.report.module(name, args, kwargs, self.site())
+
+    def site(self):
+        # The line of the program's code that made the call: the innermost frame of the program's file.
+        frame = sys._getframe(2)
+        while frame is not None and frame.f_code.co_filename != PROGRAM:
+            frame = frame.f_back
+        return None if frame is None else frame.f_lineno
 
     def trace(self, frame, event, argument):
         code = frame.f_code
