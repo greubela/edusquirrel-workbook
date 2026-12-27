@@ -24,7 +24,7 @@ import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.slideshow.*
-import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection, Workbook, WorkbookSection}
+import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection, LevelVariants, Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.mailbox.MailboxInteraction
 import upickle.default
 import upickle.default.*
@@ -161,6 +161,7 @@ object WorkbookElementFactory {
     ElementType("WorkbookSection", WorkbookSection.factory),
     ElementType("ExerciseContainer", ExerciseContainer.factory),
     ElementType("ExerciseSelection", ExerciseSelection.factory),
+    ElementType("LevelVariants", LevelVariants.factory),
     ElementType("Slideshow", Slideshow.factory),
     ElementType("SqlCommandExercise", SqlCommandExercise.factory),
     ElementType("ProgrammingExercise", ProgrammingExercise.factory),

@@ -1,5 +1,6 @@
 package it.evadid.workbook.reports
 
+import it.evadid.workbook.elements.structure.{LevelVariants, WorkbookLevel}
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.history.InteractionHistory
@@ -23,10 +24,11 @@ object GradedPart {
   def whole[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): GradedPart[F] =
     GradedPart(interaction, interaction, interaction.gradingElements)
 
-  /** The graded parts of `element` in reading order. */
-  def in(element: WorkbookElement): Seq[GradedPart[? <: InteractionFormat]] = element match {
+  /** The graded parts of `element` in reading order, of a task per level only those of `level`'s variant. */
+  def in(element: WorkbookElement, level: WorkbookLevel): Seq[GradedPart[? <: InteractionFormat]] = element match {
     case stage: ProgrammingExerciseStage => Seq(stage.part)
     case interaction: WorkbookInteractionElement[?] => interaction.allInteractionsInThisInstance.map(whole(_))
-    case other => other.childrenOfThisElement.flatMap(in)
+    case variants: LevelVariants => in(variants.variant(level), level)
+    case other => other.childrenOfThisElement.flatMap(in(_, level))
   }
 }

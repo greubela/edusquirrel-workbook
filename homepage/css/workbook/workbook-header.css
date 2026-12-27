@@ -324,7 +324,7 @@
 .settings-page__row { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) 0; border-top: 1px solid var(--color-surface-subtle); }
 .settings-page__section h3 + .settings-page__row { border-top: none; }
 .settings-page__text { flex: 1; display: grid; }
-.settings-page__row > :is(.select-language-line, .select-programming-language-line) { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); }
+.settings-page__row > :is(.select-language-line, .select-programming-language-line, .select-level-line) { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); }
 label.settings-page__row { cursor: pointer; }
 .settings-page__warning {
     margin: var(--space-sm) 0;
@@ -389,7 +389,7 @@ label.settings-page__row { cursor: pointer; }
 }
 
 .workbook-rail-menu__flyout .select-language-line,
-.workbook-rail-menu__flyout .select-programming-language-line {
+.workbook-rail-menu__flyout :is(.select-programming-language-line, .select-level-line) {
     gap: var(--space-xs);
 }
 
@@ -404,7 +404,7 @@ label.settings-page__row { cursor: pointer; }
 }
 
 /* A programming language: logo and name. Logos keep their colours on a light plate (below). */
-.select-programming-language-line__choice.framed-choice:is(*, :hover, :focus) {
+:is(.select-programming-language-line__choice, .select-level-line__choice).framed-choice:is(*, :hover, :focus) {
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
@@ -412,8 +412,14 @@ label.settings-page__row { cursor: pointer; }
     font: inherit;
 }
 
-.select-programming-language-line__choice.framed-choice[aria-pressed="true"] {
+:is(.select-programming-language-line__choice, .select-level-line__choice).framed-choice[aria-pressed="true"] {
     font-weight: 600;
+}
+
+/* The level menu's face shows the chosen level's number, as the rail is too narrow for its name. */
+.workbook-rail-menu__level {
+    font-size: 1.1rem;
+    font-weight: 700;
 }
 
 .workbook-rail-menu--programming-languages .ui-icon--logo {

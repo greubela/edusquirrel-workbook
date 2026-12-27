@@ -1,7 +1,7 @@
 package it.evadid.workbook.elements
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
-
+import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.AppLanguage.English
@@ -38,17 +38,17 @@ class ExerciseSelectionSpec extends FunSuite {
     assertEquals(workbook.taskNumbers, Map(ElementId("box") -> "0.1", ElementId("shapes") -> "0.2", ElementId("more") -> "0.3"))
     assertEquals(section.selectionOf(shapes.choices(1).exercise).map(_.elementId), Some(ElementId("shapes")))
     assertEquals(section.selectionOf(box.containerContent.head), None)
-    assertEquals(workbook.partsInReadingOrder.map(_._2.element.elementId), Seq(ElementId("text"), ElementId("a"), ElementId("b"), ElementId("c"), ElementId("d"), ElementId("free")))
+    assertEquals(workbook.partsInReadingOrder(WorkbookLevel.default).map(_._2.element.elementId), Seq(ElementId("text"), ElementId("a"), ElementId("b"), ElementId("c"), ElementId("d"), ElementId("free")))
   }
 
   test("a selection is correct once `required` of its exercises are, an optional one once any is") {
-    assertEquals(InteractionProgress.of(shapes, Seq(NotInteracted, NotInteracted, NotInteracted)), NotInteracted)
-    assertEquals(InteractionProgress.of(shapes, Seq(Correct, Interacted, NotInteracted)), Interacted)
-    assertEquals(InteractionProgress.of(shapes, Seq(Correct, CorrectByAi, NotInteracted)), CorrectByAi)
-    assertEquals(InteractionProgress.of(shapes, Seq(Correct, CorrectByAi, Correct)), Correct)
-    assertEquals(InteractionProgress.of(deepening, Seq(NotInteracted, NotInteracted)), NotInteracted)
-    assertEquals(InteractionProgress.of(deepening, Seq(Interacted, Correct)), Correct)
-    assertEquals(InteractionProgress.of(box, Seq(Correct)), Correct)
+    assertEquals(InteractionProgress.of(shapes, WorkbookLevel.default, Seq(NotInteracted, NotInteracted, NotInteracted)), NotInteracted)
+    assertEquals(InteractionProgress.of(shapes, WorkbookLevel.default, Seq(Correct, Interacted, NotInteracted)), Interacted)
+    assertEquals(InteractionProgress.of(shapes, WorkbookLevel.default, Seq(Correct, CorrectByAi, NotInteracted)), CorrectByAi)
+    assertEquals(InteractionProgress.of(shapes, WorkbookLevel.default, Seq(Correct, CorrectByAi, Correct)), Correct)
+    assertEquals(InteractionProgress.of(deepening, WorkbookLevel.default, Seq(NotInteracted, NotInteracted)), NotInteracted)
+    assertEquals(InteractionProgress.of(deepening, WorkbookLevel.default, Seq(Interacted, Correct)), Correct)
+    assertEquals(InteractionProgress.of(box, WorkbookLevel.default, Seq(Correct)), Correct)
   }
 
   test("a selection needs more until `required` exercises are correct; an optional one never") {

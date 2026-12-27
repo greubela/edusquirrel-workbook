@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.elements.structure.LevelConfig
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.language.LanguageConfig
 
@@ -55,6 +56,9 @@ trait WorkbookFactory {
 
   def workbookId: ElementId
 
+  /** The levels the workbook offers; none by default. */
+  def levels: LevelConfig = LevelConfig.none
+
   /** How submissions of this workbook are graded on the review page (the client's `SubmissionReviewPage`). */
   def reviewScheme: Option[ReviewScheme] = None
 
@@ -75,7 +79,8 @@ trait WorkbookFactory {
         Set(user),
         Set(),
         LanguageMapContentId(langIdWorkbookTitle),
-        languages),
+        languages,
+        levels),
       sections)
   }
 

@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.workbook.elements.structure.{LevelVariants, WorkbookLevel}
 import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
 import it.evadid.workbook.reports.InteractionProgress
 import it.evadid.homepage.control.model.FullInfo
@@ -82,11 +83,11 @@ object SectionMenu {
     * an exercise selection's goal line read it.
     */
   private[htmlRenderer] def progress(fullInfo: FullInfo, task: WorkbookElement): Signal[InteractionProgress] =
-    partProgresses(fullInfo, task).map(InteractionProgress.of(task, _)).distinct
+    fullInfo.signals.level.flatMapSwitch(level => partProgresses(fullInfo, task, level).map(InteractionProgress.of(task, level, _))).distinct
 
-  /** The progress of each of `task`'s graded parts ([[GradedPart.in]]: its interactions and stages), in order. */
-  private[htmlRenderer] def partProgresses(fullInfo: FullInfo, task: WorkbookElement): Signal[Seq[InteractionProgress]] =
-    Signal.combineSeq(GradedPart.in(task).map(part => fullInfo.reporters.gradingFor(part).report.map(_.progress)))
+  /** The progress of each of `task`'s graded parts at `level` ([[GradedPart.in]]: its interactions and stages), in order. */
+  private[htmlRenderer] def partProgresses(fullInfo: FullInfo, task: WorkbookElement, level: WorkbookLevel): Signal[Seq[InteractionProgress]] =
+    Signal.combineSeq(GradedPart.in(task, level).map(part => fullInfo.reporters.gradingFor(part).report.map(_.progress)))
 
   /** A section's task points, each coloured by its [[progress]] and jumping to its task ([[WorkbookJumpRail.show]]); the
     * menu's rows and the header's section path ([[SectionPath]]) show them.
@@ -105,15 +106,18 @@ object SectionMenu {
   /** A task's point, named by its container's number and title, or by its section's title and place without one. */
   private def taskPoint(fullInfo: FullInfo, workbook: Workbook, section: WorkbookSection, sectionTitle: Signal[String],
       task: WorkbookElement, index: Int): Element = {
-    val name = task match {
+    def named(element: WorkbookElement): Signal[String] = element match {
       case container: ExerciseContainer =>
         val number = workbook.taskNumbers.get(container.elementId)
         fullInfo.signals.textSignal(container.containerTitle).map(text => (number.toSeq :+ text).mkString(" "))
       case selection: ExerciseSelection =>
         val number = workbook.taskNumbers.get(selection.elementId)
         fullInfo.signals.textSignal(selection.title).map(text => (number.toSeq :+ text).mkString(" "))
+      // A task per level is named as the chosen level's variant.
+      case variants: LevelVariants => fullInfo.signals.level.flatMapSwitch(level => named(variants.variant(level)))
       case _ => sectionTitle.map(text => s"$text ${index + 1}")
     }
+    val name = named(task)
     button(
       typ := "button",
       cls := "section-task",

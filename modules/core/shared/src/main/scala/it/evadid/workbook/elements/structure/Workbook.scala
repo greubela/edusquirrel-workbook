@@ -33,25 +33,46 @@ case class Workbook(
   /** Every graded part (an interaction, or a stage of a shared exercise) with its section, in reading order across all
     * sections.
     */
-  lazy val partsInReadingOrder: Seq[(WorkbookSection, GradedPart[? <: InteractionFormat])] =
-    sections.flatMap(section => GradedPart.in(section).map(section -> _))
+  /** The graded parts of every level's variants, each once, in reading order: those that exist whatever is chosen. */
+  lazy val partsOfAllLevels: Seq[(WorkbookSection, GradedPart[? <: InteractionFormat])] =
+    (metadata.levels.available :+ WorkbookLevel.default).distinct.flatMap(partsInReadingOrder).distinctBy(_._2.element.elementId)
+
+  def partsInReadingOrder(level: WorkbookLevel): Seq[(WorkbookSection, GradedPart[? <: InteractionFormat])] =
+    sections.flatMap(section => GradedPart.in(section, level).map(section -> _))
 
   /** The number the section menu and the page show for each section, by section id: its place in reading order,
     * counted from 0.
     */
   lazy val sectionNumbers: Map[ElementId, Int] = sections.zipWithIndex.map((section, index) => section.sectionId -> index).toMap
 
-  /** The number of each numbered task, by its container's or selection's element id: "N.M", N its section's number, M
-    * counting the containers and selections among its section's [[WorkbookSection.tasks]] from 1. Containers without
+  /** The number of each numbered task, by its container's, selection's or level variants' element id: "N.M", N its
+    * section's number, M counting the containers, selections and level variants among its section's [[WorkbookSection.tasks]] from 1. Containers without
     * interactions and interactions outside containers have none, so each number names exactly one task point of the
-    * section menu.
+    * section menu. Each variant of a task per level has its task's number.
     */
   lazy val taskNumbers: Map[ElementId, String] = sections.flatMap { section =>
-    section.tasks.filter(task => task.isInstanceOf[ExerciseContainer] || task.isInstanceOf[ExerciseSelection]).zipWithIndex
-      .map((container, index) => container.elementId -> s"${sectionNumbers(section.sectionId)}.${index + 1}")
+    section.tasks.filter {
+      case _: ExerciseContainer | _: ExerciseSelection | _: LevelVariants => true
+      case _ => false
+    }.zipWithIndex.flatMap { (task, index) =>
+      val number = s"${sectionNumbers(section.sectionId)}.${index + 1}"
+      // Each level's variant carries its task's number, as it shows it.
+      val variants = task match {
+        case levels: LevelVariants => levels.variants.map(_.element.elementId)
+        case _ => Nil
+      }
+      (task.elementId +: variants).map(_ -> number)
+    }
   }.toMap
 
   override val associatedFactory: WorkbookElementFactory[? <: WorkbookElement] = Workbook.factory
+
+  /** Every task offered per level has one variant for each level the workbook offers, and only such a workbook has any. */
+  private lazy val levelProblems: Seq[String] = allChildrenFullSubtree.collect { case variants: LevelVariants
+    if variants.levels.toSet != metadata.levels.available.toSet =>
+    s"${variants.elementId} offers the levels ${variants.levels.mkString(", ")}, the workbook ${metadata.levels.available.mkString(", ")}"
+  }
+  require(levelProblems.isEmpty, s"Workbook $elementId has level variants that do not match its levels: ${levelProblems.mkString("; ")}")
 
   /** What the workbook's derived content refers to; every reference holds. */
   lazy val contentReferences: ContentReferences = ContentReferences(allChildrenFullSubtree)
@@ -69,7 +90,8 @@ object Workbook {
       author: Set[User],
       contributors: Set[User],
       workbookTitle: LanguageMapContentId,
-      languages: LanguageConfig
+      languages: LanguageConfig,
+      levels: LevelConfig = LevelConfig.none
   ) derives ReadWriter
 
 

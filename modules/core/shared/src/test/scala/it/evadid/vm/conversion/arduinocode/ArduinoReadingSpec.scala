@@ -20,16 +20,11 @@ class ArduinoReadingSpec extends FunSuite {
   }
 
   private val sketch =
-      """struct Pflanze {
-        |    int pin;
-        |    int grenze;
-        |};
-        |
-        |Pflanze basilikum = {2, 300};
+      """int grenze = 300;
         |int werte[3];
         |
-        |bool istTrocken(Pflanze p, int feuchte) {
-        |    return feuchte < p.grenze;
+        |bool istTrocken(int feuchte) {
+        |    return feuchte < grenze;
         |}
         |
         |void setup() {
@@ -40,7 +35,7 @@ class ArduinoReadingSpec extends FunSuite {
         |
         |void loop() {
         |    int feuchte = werte[2] % 4;
-        |    if (istTrocken(basilikum, feuchte)) {
+        |    if (istTrocken(feuchte)) {
         |        Serial.println("trocken");
         |    } else {
         |        Serial.print(feuchte);
@@ -48,28 +43,21 @@ class ArduinoReadingSpec extends FunSuite {
         |}
         |""".stripMargin
 
-  test("a sketch with a struct, an array, C's division and remainder and console output reads as the shared tree") {
+  test("a sketch with an array, C's division and remainder and console output reads as the shared tree") {
     val built = read(sketch)
     assertEquals(BeToPython.script(built.bound.program, English),
       """import math
         |
-        |class Pflanze:
-        |    grenze: int
-        |    pin: int
-        |
-        |    def __init__(self, pin: int, grenze: int):
-        |        self.pin = pin
-        |        self.grenze = grenze
-        |basilikum: Pflanze = Pflanze(2, 300)
+        |grenze: int = 300
         |werte: list[int] = [0] * 3
-        |def ist_trocken(p: Pflanze, feuchte: int) -> bool:
-        |    return feuchte < p.grenze
+        |def ist_trocken(feuchte: int) -> bool:
+        |    return feuchte < grenze
         |def setup():
         |    for i in range(3):
         |        werte[i] = int(i * 7 / 2)
         |def loop():
         |    feuchte: int = int(math.fmod(werte[2], 4))
-        |    if ist_trocken(basilikum, feuchte):
+        |    if ist_trocken(feuchte):
         |        print("trocken")
         |    else:
         |        print(feuchte, end="")
@@ -122,15 +110,26 @@ class ArduinoReadingSpec extends FunSuite {
     assertEquals(BeToArduino.program(read(sketch).bound.program, English).text, sketch)
   }
 
-  test("a sketch is a state of its own: converted to Python and back, and drawn with its structs") {
+  test("a sketch is a state of its own: converted to Python and back, and drawn with its functions") {
     val state = ProgrammingStateConverter.readState(sketch, ArduinoC).orThrow
     val python = ProgrammingStateConverter.convertToLanguage(state, Python).orThrow
-    assert(python.asInstanceOf[ProgrammingStateTextBased].modules.head.text.contains("def ist_trocken(p: Pflanze, feuchte: int) -> bool:"))
+    assert(python.asInstanceOf[ProgrammingStateTextBased].modules.head.text.contains("def ist_trocken(feuchte: int) -> bool:"))
     val back = ProgrammingStateConverter.convertToLanguage(python, ArduinoC).orThrow.asInstanceOf[ProgrammingStateTextBased]
-    assert(back.modules.head.text.startsWith("struct Pflanze {"), back.modules.head.text)
+    assert(back.modules.head.text.contains("int grenze = 300;\nint werte[3];") || back.modules.head.text.contains("int werte[3];\nint grenze = 300;"), back.modules.head.text)
     val diagram = ModuleCodeUmlDiagram(state.asInstanceOf[ProgrammingStateTextBased])
-    assertEquals(diagram.classes.map(_.name), Seq("__main__", "Pflanze"))
+    assertEquals(diagram.classes.map(_.name), Seq("__main__"))
     assertEquals(diagram.classes.head.functions.map(_.name), Seq("istTrocken", "setup", "loop"))
+  }
+
+  test("structs are not supported for now: a sketch keeps them as text, and a Python class has no Arduino C form") {
+    val withStruct = "struct Pflanze {\n    int pin;\n};\n\nPflanze basilikum = {2};\n\nvoid setup() {\n    Serial.println(basilikum.pin);\n}\n"
+    val state = ProgrammingStateConverter.readState(withStruct, ArduinoC).orThrow.asInstanceOf[ProgrammingStateTextBased]
+    assertEquals(state.modules.head.text, withStruct.trim)
+    val reasons = ProgrammingStateConverter.unsupported(state).map(_.text)
+    assertEquals(reasons.size, 3, reasons)
+    assert(reasons.forall(_.contains("reasonarduinostructs")), reasons)
+    val python = ProgrammingStateConverter.readState("class Pflanze:\n    pin: int = 2\n", Python).orThrow
+    assert(ProgrammingStateConverter.convertToLanguage(python, ArduinoC).toOption.isEmpty)
   }
 
   test("a blank sketch reads as the empty program, its setup()") {

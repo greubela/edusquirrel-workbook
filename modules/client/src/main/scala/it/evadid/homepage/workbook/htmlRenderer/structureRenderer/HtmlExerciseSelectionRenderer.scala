@@ -73,7 +73,7 @@ object HtmlExerciseSelectionRenderer extends HtmlRenderFactory[ExerciseSelection
   }
 
   private def createDomElement(fullInfo: FullInfo, selection: ExerciseSelection): Element = {
-    val progresses = SectionMenu.partProgresses(fullInfo, selection)
+    val progresses = fullInfo.signals.level.flatMapSwitch(SectionMenu.partProgresses(fullInfo, selection, _))
     div(cls := "container-exercise style-vbox container-level-1 exercise-selection",
       cls("exercise-selection--optional") := selection.optional,
       dataAttr("element-id") := selection.elementId.text,
