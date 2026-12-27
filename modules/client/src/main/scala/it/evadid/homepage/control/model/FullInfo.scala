@@ -27,6 +27,10 @@ import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, ProgramRunRequest}
+import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
+import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache}
+import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import it.evadid.homepage.webElements.basic.IdleTask
 import scala.concurrent.duration.FiniteDuration
@@ -119,6 +123,12 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
   /** Feedback execution for the current user. */
   def workbookContextInformation: ExecutionContextInformation = executionContextFor(homepageInfoNow())
 
+  /** The page's runs of programs that are no answer (sample solutions, find-the-line programs), shared by all who read
+    * them ([[ExecutionContextInformation.run]]); run in the current user's context. Bounded, as drafts are unbounded.
+    */
+  private lazy val programRuns = EvaDataCache[(ProgrammingState, ProgramRunRequest), ProgramRunRecord](ConsoleLogger("ProgramRuns"),
+    AsyncCacheFunction((state, request) => ProgramRunAnnotator.result(state, request, workbookContextInformation)), capacity = Some(64))
+
   /** Feedback execution with `info`'s credentials; the language selection is read when feedback runs. */
   def executionContextFor(info: HomepageInfo): ExecutionContextInformation = {
     val token = info.userInfo.flatMap(_.credentials.signedBackendToken)
@@ -133,8 +143,14 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
       override def futureExecutionContext: ExecutionContext = ExecutionContext.global
 
-      /** A new workbook worker whose requests may take `timeout`. */
-      override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = Some(workers.isolated(timeout))
+      /** The engine the user's setting prefers for their own runs, read when a run is requested. */
+      override def preferredEngine: ProgramEngine = homepage.structureEditorConfig.now().runner
+
+      override def run(state: ProgrammingState, request: ProgramRunRequest): Future[ProgramRunRecord] =
+        programRuns.loadAsFuture((state, request))(using futureExecutionContext)
+
+      /** A new workbook worker whose requests may take `timeout`, where the environment has workers. */
+      override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = workers.isolated(timeout)
 
       /** The analysis the page's analysis worker shares with the editors and previews; computed here where no worker
         * answers (no `Worker` in the environment, a failed worker), as the result is the same.

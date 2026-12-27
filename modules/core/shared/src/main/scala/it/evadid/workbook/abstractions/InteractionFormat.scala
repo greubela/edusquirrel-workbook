@@ -220,11 +220,11 @@ object InteractionFormat {
     case _ => ()
   }
 
-  /** Programs can be run, statically and in Pyodide, each run an annotation (the static ones also those graders judge),
-    * run line by line, and tested, each test run an annotation that unit-test graders read.
+  /** Programs can be run, statically or in Pyodide, each run an annotation (also those graders judge and the debugger's
+    * run line by line), and tested, each test run an annotation that unit-test graders read.
     */
   private def programAnnotations: Seq[AnnotationFormat[ProgrammingState, ?]] =
-    AnnotationFormat.programRuns :+ AnnotationFormat.ProgramTestRunFormat
+    List(AnnotationFormat.ProgramRunFormat, AnnotationFormat.ProgramTestRunFormat)
 
   /** The reference feedback uses for a program answer that names it itself: a pseudo state's hash; `None` for states
     * whose fingerprint is the content key of their JSON.

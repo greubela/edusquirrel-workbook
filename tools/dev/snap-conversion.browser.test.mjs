@@ -161,9 +161,11 @@ for (const fixture of cases) test(`native Snap! and its Python conversion draw t
     return;
   }
   assert.equal(snap.run.outcome,'Completed', JSON.stringify(snap));
-  // The startup run's turtle calls: module calls are logged as their command's codec, e.g. ["Forward", 100].
+  // The startup run's turtle calls: module calls are logged as their command's codec, e.g. ["Forward", 100], followed by
+  // their call site ({site}) where it is known, which differs between the two programs.
   const system = new Set(['Out', 'Err']);
-  const commands = analysis => analysis.run.log.entries.filter(entry => Array.isArray(entry) && !system.has(entry[0]));
+  const commands = analysis => analysis.run.log.entries.filter(entry => Array.isArray(entry) && !system.has(entry[0]))
+    .map(entry => entry.filter(part => !(part && typeof part === 'object' && 'site' in part)));
   assert.deepEqual(commands(snap),native.trace,fixture.name);
   assert.equal(snap.python[0],1, JSON.stringify(snap));
   const python = result(await page.evaluate(({id,code}) => corpusRequest(id,pythonState(code)), {id:fixture.name+'-python',code:snap.python[1]}));

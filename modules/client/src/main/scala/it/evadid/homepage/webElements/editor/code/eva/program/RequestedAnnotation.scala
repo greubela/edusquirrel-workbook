@@ -17,21 +17,25 @@ import scala.concurrent.ExecutionContext
   * [[it.evadid.vm.editing.commits.CommitSize]]) and requests a new annotation for the current answer, which reuses a
   * completed one of an unchanged answer ([[it.evadid.workbook.control.FeedbackControl.getOrCalculateAnnotation]]);
   * `stop` stops it. `annotation` is that answer's annotation for the latest request, running or recorded, `program` the
-  * answer, and `requested` when `run` was last called.
+  * answer, and `requested` when `run` was last called. Each request is completed (`completed` of
+  * [[RequestedAnnotation.of]], a run's engine), the first one too.
   */
 final case class RequestedAnnotation[A](annotation: Signal[FeedbackState[A]], program: Signal[Option[ProgrammingState]],
     run: AnnotationRequest => Unit, stop: () => Unit, requested: Signal[Option[Instant]])
 
 object RequestedAnnotation {
-  /** The annotation of `format` of `exercise`'s answer, in the feedback control of `interactions`' current session. */
+  /** The annotation of `format` of `exercise`'s answer, in the feedback control of `interactions`' current session, for
+    * each request as `completed` completes it.
+    */
   def of[F <: InteractionFormat, A](interactions: InteractionController, exercise: WorkbookInteractionElement[F],
-      format: AnnotationFormat[ProgrammingState, A], logger: Logger)
+      format: AnnotationFormat[ProgrammingState, A], logger: Logger, completed: AnnotationRequest => AnnotationRequest = identity)
     (using programs: InteractionFormat.State[F] =:= ProgrammingState): RequestedAnnotation[A] = {
     val typed = programs.substituteContra[[S] =>> AnnotationFormat[S, A]](format)
     val requested = Var(Option.empty[Instant])
-    val request = Var[AnnotationRequest](AnnotationRequest.OfAnswer)
+    val request = Var[AnnotationRequest](completed(AnnotationRequest.OfAnswer))
 
-    def run(asked: AnnotationRequest): Unit = {
+    def run(requestedOne: AnnotationRequest): Unit = {
+      val asked = completed(requestedOne)
       requested.set(Some(Instant.now()))
       request.set(asked)
       interactions.requestCommit(exercise)

@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.vm.state.ProgrammingState
@@ -30,7 +32,7 @@ class BitwiseExecutionSpec extends FunSuite {
   private def printing = source.toPythonCode + names.map(name => s"print($name)").mkString("\n", "\n", "\n")
 
   test("the shared runtime computes the results") {
-    assertEquals(ProgrammingState.fromRaw(printing, Python).toBeExpression.programExecution.stdout, expected.mkString("", "\n", "\n"))
+    assertEquals(ProgrammingState.fromRaw(printing, Python).toBeExpression.startupRun.stdout, expected.mkString("", "\n", "\n"))
   }
 
   test("printed Java compiles and computes the same results") {

@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements
 
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
+
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource, WorkbookContent}
@@ -19,7 +21,7 @@ class ContentReferencesSpec extends FunSuite {
   private def label(name: String) = WorkbookContent(LanguageMapContentId(s"test/$name"))
 
   private val square = TurtleGraphic(Seq.fill(4)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(90.0))).flatten)
-  private val shape = ProgrammingExercise.recreateTurtleShape(ElementId("shape"), ProgrammingStateSnapStructured.mini, square)
+  private val shape = ProgrammingExercise.recreateTurtleShape(ElementId("shape"), ProgrammingStateSnapStructured.mini, ShapeTarget.Drawing(square))
   private val free = ProgrammingExercise.free(ElementId("free"))
 
   private def display(id: String, view: ContentView) = ContentDisplay(ElementId(id), DerivedContent(label(id), view))

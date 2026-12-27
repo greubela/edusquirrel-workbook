@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.diagnostics.{CodeLocation, DiagnosticKind, UnsupportedReason}
 import it.evadid.vm.conversion.project.ModuleIdPathBased
 import it.evadid.core.datastructures.language.AppLanguage
@@ -22,7 +24,7 @@ class PipelinesSpec extends FunSuite {
     assert(steps.startsWith(Vector("java-syntax", "java-normalize")) && steps.last == "neutral-while-to-counting-for", steps)
     val read = Pipelines.rawToBe(it.evadid.vm.conversion.project.RawProgram.fromModules(
       JavaFrontend.single(java), KnownDependencies.libraries).get).orThrow
-    assertEquals(read.program.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(1.0, 2.0))
+    assertEquals(read.program.startupTurtleRun.completedCommands.flatMap(_.args), List(1.0, 2.0))
   }
 
   test("Python's frontend supplies its layers in the assembled order, built-in spellings read before the neutral layer") {
@@ -67,7 +69,7 @@ class PipelinesSpec extends FunSuite {
     assert(localsBefore.head eq localsDeclared.head, "module-local layers do not depend on other modules")
     assert(!(before.head eq declared.head), "a changed declaration reruns the whole-program stage for every module")
     assertEquals(Pipelines.rawToBe(RawProgram.of(main, Vector(module("Helper.java", "class Helper {\n    static int twice(int x) { return 2 * x; }\n}\n"))))
-      .orThrow.program.programExecution.stdout, "2\n", "Main's division knows Helper.twice's whole-number result")
+      .orThrow.program.startupRun.stdout, "2\n", "Main's division knows Helper.twice's whole-number result")
   }
 
   test("a step's conversion failure keeps its kind, position and step") {
@@ -134,7 +136,7 @@ class PipelinesSpec extends FunSuite {
     assertEquals(functions(read(module(SourceKind.PythonModule, python))), Nil, "Python alone leaves its empty entry function out")
     assertEquals(functions(mixed), functions(alone), "the Python part leaves it out as well, and the Java part keeps its order")
     assertEquals(mixed.sourceFunctions.size, alone.sourceFunctions.size)
-    assertEquals(mixed.program.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(25.0))
+    assertEquals(mixed.program.startupTurtleRun.completedCommands.map(_.args.head), List(25.0))
   }
 
   test("a program of one text language reaches its reading by one dispatch, whose routes list both languages' steps") {

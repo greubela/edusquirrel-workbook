@@ -1,5 +1,9 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
+import it.evadid.vm.execution.StaticRuns.*
+
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
+
 import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -47,8 +51,8 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       val source = ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)
       val target = TurtleGraphic.TurtleGraphicSvgString(path)
       Future.traverse(TurtleDrawingPolicy.values.toList) { policy =>
-        val visual = assessed(source.toBeExpression.turtleCommandExecutionInfo.completedCommands, target, policy)
-        RecreateShapeGrader(target, GradingImportance.REQUIRED_TEST, comparisonPolicy = policy)
+        val visual = assessed(source.toBeExpression.startupTurtleRun.completedCommands, target, policy)
+        RecreateShapeGrader(ShapeTarget.Drawing(target), GradingImportance.REQUIRED_TEST, comparisonPolicy = policy)
           .resultFor(source, ExecutionContextInformation.default).map { saved =>
             assertEquals(visual.matches, saved.isCorrect, clues(code, policy))
             assertEquals(visual.scene.lines.forall(_.result == LineResult.Correct), saved.isCorrect)
@@ -67,7 +71,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     val commands = ProgramAnalysis.of(state).completedCommands.toOption.get
     TurtleDrawingPolicy.values.toList.foreach { policy =>
       val preview = assessed(commands, target, policy)
-      val graded = TurtleGradingLogic.verdict(TurtleGraphic.drawnBy(state.toBeExpression), target, policy)
+      val graded = TurtleGradingLogic.verdict(state.toBeExpression.startupDrawing, target, policy)
       assertEquals(preview.matches, graded.isCorrect, clues(policy))
     }
   }

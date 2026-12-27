@@ -7,6 +7,8 @@ import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.distribution.clients.ExecutionClient
 
 import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, ProgramRunRequest}
+import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
 import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -42,6 +44,18 @@ trait ExecutionContextInformation {
     * client answers from the analyses it shares, so the startup run runs once; computed here by default.
     */
   def analysis(state: ProgrammingState): Future[ProgramAnalysis] = Future(ProgramAnalysis.of(state))(using futureExecutionContext)
+
+  /** The engine the user prefers for their own runs (Run, the green flags, the run after a change): their setting
+    * ([[it.evadid.workbook.session.user.FractionalCodeEditorConfig.runner]]); statically where none is known.
+    */
+  def preferredEngine: ProgramEngine = ProgramEngine.Static
+
+  /** The record of `request`'s run of `state`, a program that is no answer, such as a sample solution or the program of
+    * a find-the-line exercise ([[it.evadid.workbook.interactions.programming.ProgramRunAnnotator.result]]): an answer's
+    * runs are its annotations instead. A client shares equal runs of a page; run here by default.
+    */
+  def run(state: ProgrammingState, request: ProgramRunRequest): Future[ProgramRunRecord] =
+    ProgramRunAnnotator.result(state, request, this)
 
 }
 

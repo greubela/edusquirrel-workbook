@@ -104,14 +104,16 @@ object ProgrammingExercise {
   val defaultStartingProgram: ProgrammingState = ProgrammingState.fromRaw(
     "public class Main {\n  public static void main(String[] args) {\n  }\n}\n", Java)
 
-  def recreateTurtleShape(elementId: ElementId, initProgram: ProgrammingState, desiredResult: TurtleGraphic,
+  /** An exercise to recreate `target`; a target drawn by a sample solution is also the solution hints compare with. */
+  def recreateTurtleShape(elementId: ElementId, initProgram: ProgrammingState, target: ShapeTarget,
       comparisonPolicy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes,
       editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.beginnerTurtle,
       graders: ProgrammingGraders = ProgrammingGraders(),
       instructionText: Option[LanguageMapContentId] = None): ProgrammingExercise = {
-    val checks = Seq(RecreateShapeGrader(desiredResult, REQUIRED_TEST, elementId.text + "-grader", comparisonPolicy)) ++ graders.availableGraders
+    val checks = Seq(RecreateShapeGrader(target, REQUIRED_TEST, elementId.text + "-grader", comparisonPolicy)) ++ graders.availableGraders
     ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet), editorConfig,
-      graders.copy(availableGraders = checks, hintTask = graders.hintTask.orElse(instructionText)), instructionText)
+      graders.copy(availableGraders = checks, hintTask = graders.hintTask.orElse(instructionText),
+        sampleSolution = graders.sampleSolution.orElse(target.sampleSolution)), instructionText)
   }
 
   def free(elementId: ElementId, editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries,
@@ -133,7 +135,7 @@ object ProgrammingExercise {
   def freeDrawing(elementId: ElementId, editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries,
       instructionText: Option[LanguageMapContentId] = None): ProgrammingExercise =
     ProgrammingExercise(elementId, ProgrammingStateSnapStructured.empty.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet),
-      editorConfig, ProgrammingGraders(Seq(RecreateShapeGrader(TurtleGraphic(Seq.empty[TurtleCommand[Double]]), REQUIRED_TEST,
+      editorConfig, ProgrammingGraders(Seq(RecreateShapeGrader(ShapeTarget.Drawing(TurtleGraphic(Seq.empty[TurtleCommand[Double]])), REQUIRED_TEST,
         elementId.text + "-grader", TurtleDrawingPolicy.AnyDrawing))), instructionText)
 
   /** A sorting exercise: the program defines `sortFunction`, which sorts the list it receives ascending ([[SortListTests]]

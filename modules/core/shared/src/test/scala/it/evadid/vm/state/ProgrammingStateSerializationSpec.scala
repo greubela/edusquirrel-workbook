@@ -1,5 +1,7 @@
 package it.evadid.vm.state
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.vm.state.ProgramFixtures.drawing
@@ -69,7 +71,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
         assertEquals(interaction.deserialize(interaction.serialize(state)), state)
       }
     }
-    assertEquals(serializer.deserialize(serializer.serialize(java.toBeExpression)).toBeExpression.turtleCommandExecutionInfo.completedCommands,
+    assertEquals(serializer.deserialize(serializer.serialize(java.toBeExpression)).toBeExpression.startupTurtleRun.completedCommands,
       drawing(java))
   }
 

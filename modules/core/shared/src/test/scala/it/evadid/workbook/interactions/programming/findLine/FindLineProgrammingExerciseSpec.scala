@@ -7,12 +7,18 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.InteractionFormat.FindLineInteractionFormat
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.execution.ProgramRun
+import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
+
+import scala.concurrent.{ExecutionContext, Future}
 
 /** The statement that draws a highlighted line, found by clicking a line of the program written in Python or Java, or a
   * block of it in Snap.
   */
 class FindLineProgrammingExerciseSpec extends FunSuite {
+  private given ExecutionContext = ExecutionContext.global
+
   private val house = ProgrammingState.fromRaw(
     """from turtle import *
       |
@@ -37,6 +43,15 @@ class FindLineProgrammingExerciseSpec extends FunSuite {
   private def chosen(language: AppLanguage.ProgrammingLanguage, place: Int) =
     FindLineAnswer(Some(ChosenStatement(language, place)))
 
+  private val execution = TestExecutionContext()
+
+  /** The statements that drew `written`'s lines, from its run. */
+  private def drawing(written: WrittenStatements): Vector[Option[Int]] = WrittenStatements.drawnBy(ProgramRun.of(written.state, WrittenStatements.run))
+
+  /** Whether `grader` judges each of `answers` correct, in order. */
+  private def judged(grader: FindLineGrader, answers: FindLineAnswer*): Future[Seq[Boolean]] =
+    Future.traverse(answers)(grader.isCorrect(_, execution))
+
   private def source(language: AppLanguage.ProgrammingLanguage) =
     WrittenStatements.of(house, language).toOption.collect { case written: WrittenStatements.Source => written }.get
 
@@ -44,12 +59,8 @@ class FindLineProgrammingExerciseSpec extends FunSuite {
     // The square's four sides come from one call in a loop, the roof's two sides from two calls.
     val firstRoofSide = FindLineProgrammingExercise(ElementId("find-roof"), house, lineIndex = 4)
     val python = source(Python)
-    assertEquals((0 until 6).map(python.drawing), (Seq.fill(4)(5) ++ Seq(10, 12)).map(Option(_)))
-    assertEquals(python.drawing(6), None)
+    assertEquals(drawing(python), (Seq.fill(4)(5) ++ Seq(10, 12)).map(Option(_)).toVector)
     val grader = firstRoofSide.gradingElements.head
-    assert(grader.isCorrect(chosen(Python, 10)))
-    // The other roof side, the turn before it, the call of `roof` and no choice at all are wrong.
-    Seq(chosen(Python, 12), chosen(Python, 9), chosen(Python, 18), FindLineAnswer.empty).foreach(answer => assert(!grader.isCorrect(answer), answer))
 
     // A click on a line chooses the innermost statement covering it; the loop's header line chooses the loop.
     assertEquals(python.statementOn(5).map(span => (span.startLine, span.endLine)), Some((5, 5)))
@@ -60,26 +71,27 @@ class FindLineProgrammingExerciseSpec extends FunSuite {
     val lines = java.text.linesIterator.toVector
     val roofSides = lines.indices.filter(lines(_).contains("forward(side * 0.7)")).map(_ + 1)
     assertEquals(roofSides.size, 2, java.text)
-    assert(grader.isCorrect(chosen(Java, roofSides.head)))
-    assert(!grader.isCorrect(chosen(Java, roofSides(1))))
     val squareSide = FindLineProgrammingExercise(ElementId("find-square"), house, lineIndex = 2).gradingElements.head
-    assert(squareSide.isCorrect(chosen(Java, lines.indexWhere(_.contains("forward(side);")) + 1)), java.text)
-    assert(squareSide.isCorrect(chosen(Python, 5)))
 
     // In Snap a block is named by its number in document order: the custom blocks' definitions come first (1 the
     // square's repeat, 2 and 3 inside it, 4 to 7 the roof's turns and sides), then the green flag script (8 the call of
     // `square` … 12 the call of `roof`).
     val snap = WrittenStatements.of(house, SnapLanguage).toOption.collect { case written: WrittenStatements.Blocks => written }.get
     assertEquals(snap.blocks, 12)
-    assertEquals((0 until 6).map(snap.drawing), (Seq.fill(4)(2) ++ Seq(5, 7)).map(Option(_)))
-    assert(grader.isCorrect(chosen(SnapLanguage, 5)))
-    Seq(7, 4, 12).foreach(block => assert(!grader.isCorrect(chosen(SnapLanguage, block)), block))
-    assert(squareSide.isCorrect(chosen(SnapLanguage, 2)))
-    assert(!squareSide.isCorrect(chosen(SnapLanguage, 1)))
+    assertEquals(drawing(snap), (Seq.fill(4)(2) ++ Seq(5, 7)).map(Option(_)).toVector)
 
     // A choice is saved by its language and place.
     val serializer = FindLineInteractionFormat.stateSerializer
     assertEquals(ujson.read(serializer.serialize(chosen(Java, 7))), ujson.read("""{"chosen":{"language":"Java","place":7}}"""))
     assertEquals(serializer.deserialize(serializer.serialize(chosen(Java, 7))), chosen(Java, 7))
+
+    // The other roof side, the turn before it, the call of `roof` and no choice at all are wrong.
+    judged(grader, chosen(Python, 10), chosen(Python, 12), chosen(Python, 9), chosen(Python, 18), FindLineAnswer.empty,
+      chosen(Java, roofSides.head), chosen(Java, roofSides(1)), chosen(SnapLanguage, 5), chosen(SnapLanguage, 7),
+      chosen(SnapLanguage, 4), chosen(SnapLanguage, 12)).zip(judged(squareSide, chosen(Java, lines.indexWhere(_.contains("forward(side);")) + 1),
+      chosen(Python, 5), chosen(SnapLanguage, 2), chosen(SnapLanguage, 1))).map { (roof, square) =>
+      assertEquals(roof, Seq(true, false, false, false, false, true, false, true, false, false, false))
+      assertEquals(square, Seq(true, true, true, false), java.text)
+    }
   }
 }

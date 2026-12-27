@@ -253,7 +253,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("def main():\n    pass\nmain()", Python,
       ProgrammingExercise.defaultDependencies))
     val requests = Var(Vector.empty[AnnotationRequest])
-    val trace = ProgramTraceSource(Seq(ProgramTraceSource.Run(AnnotationFormat.PyodideTraceFormat,
+    val trace = ProgramTraceSource(Seq(ProgramTraceSource.Run(it.evadid.vm.execution.ProgramEngine.Pyodide,
       Val(FeedbackState.NotRequested), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Python))), EvaTestContext.environment(labels).copy(trace = Some(trace)),
       Some(List(PythonComponentLanguage.forEvaTab)), analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer())

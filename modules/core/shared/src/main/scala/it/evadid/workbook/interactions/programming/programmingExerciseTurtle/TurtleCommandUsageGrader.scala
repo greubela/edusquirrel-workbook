@@ -14,7 +14,7 @@ import it.evadid.workbook.abstractions.grading.*
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 
-import it.evadid.vm.execution.ProgramRunRequest
+import it.evadid.vm.execution.{ProgramEngine, ProgramRunRequest}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.execution.turtle.{TurtleCommandExecutionInfo, TurtleProgramAnalysis}
 import it.evadid.vm.execution.ExecutionOutcome
@@ -71,7 +71,7 @@ case class TurtleCommandUsageGrader(
         require(!malformed, "Command usage cannot be determined for an unsupported or unfinished program.")
         TurtleProgramAnalysis.usedCommandSites(program.expression).count(_.name == canonicalCommand)
       }
-      case CommandUsageMeasure.CallsDuringExecution => ProgramRunAnnotator.read(evidence, ProgramRunRequest()).map { run =>
+      case CommandUsageMeasure.CallsDuringExecution => ProgramRunAnnotator.read(evidence, ProgramRunRequest(engine = ProgramEngine.PyodideOrStatic)).map { run =>
         // A partial trace must never satisfy an execution limit.
         TurtleCommandExecutionInfo(run.completedTurtleCommands, Nil, ExecutionOutcome.Completed)
           .nrOfCommandExecutedIgnoreParameter(canonicalCommand)

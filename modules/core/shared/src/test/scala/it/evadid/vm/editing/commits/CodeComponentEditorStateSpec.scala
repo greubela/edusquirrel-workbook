@@ -1,5 +1,7 @@
 package it.evadid.vm.editing.commits
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.uml.UmlEntityKey
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -195,7 +197,7 @@ class CodeComponentEditorStateSpec extends FunSuite {
     assertEquals(drafted.uncommittedChanges.keySet, Set(twice))
     val committed = drafted.committed(drafted.forcedCommit)
     assertEquals(committed.fullProgram.modules(1), module(path("draw.jsh"), statements, edited), "no class wraps the statements")
-    assertEquals(committed.fullProgram.toBeExpression.programExecution.stdout, "18\n")
+    assertEquals(committed.fullProgram.toBeExpression.startupRun.stdout, "18\n")
     // A class typed there stays in the module; a class added in the diagram gets a compilation unit of its own.
     val withClass = committed.withOwners(Vector(BeEntityName.fromCodeString("Box") -> "class Box {\n}", PythonMethodEditing.module -> edited))
     assertEquals(withClass.committed(withClass.forcedCommit).fullProgram.modules.map(_.id.name), Vector("Helper.java", "draw.jsh"))

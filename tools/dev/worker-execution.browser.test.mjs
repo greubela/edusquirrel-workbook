@@ -14,10 +14,11 @@ import {serveFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 /** A log event as sent (`{at, entry}`; an entry is a module call as its command's codec, e.g. `["Out", "a"]` or
-  * `["Forward", 100]`, or `{call}`, `{warning}`, `{step}`) as the kind and message a console shows. */
+  * `["Forward", 100]`, followed by `{site}` where the call's line is known, or `{call}`, `{warning}`, `{step}`) as the
+  * kind and message a console shows. */
 function logEvent({at, entry}) {
   if (Array.isArray(entry)) {
-    const [name, ...args] = entry;
+    const [name, ...args] = entry.filter(part => !(part && typeof part === 'object' && 'site' in part));
     if (name === 'Out') return {at, kind: 'Output', message: args[0]};
     if (name === 'Err') return {at, kind: 'Error', message: args[0]};
     return {at, kind: 'Call', message: `Turtle -> ${name[0].toLowerCase()}${name.slice(1)}(${args.join(', ')})`};
@@ -147,7 +148,8 @@ test('Python receives its context, returns its final value and streams its outpu
 
 test('traced turtle calls and steps enter the log in order with their time, streamed to their own request', async () => {
   const traced = await python('traced', {
-    code: 'import turtle\ndef side(length):\n    turtle.forward(length)\nprint("a", end="")\nside(100)\nturtle.left(90)\nprint("b")\n', turtleCalls: 'Traced', prelude: stubs
+    code: 'import turtle\ndef side(length):\n    turtle.forward(length)\nprint("a", end="")\nside(100)\nturtle.left(90)\nprint("b")\n', turtleCalls: 'Traced', prelude: stubs,
+    recordCalls: true
   });
   assert.deepEqual(traced.log.map(entry => [entry.kind, entry.message]),
     [['Output', 'a'], ['Call', 'side(100)'], ['Call', 'Turtle -> forward(100)'], ['Call', 'Turtle -> left(90)'], ['Output', 'b\n']]);
@@ -259,8 +261,8 @@ test('the unit-test runner script runs in Pyodide and publishes the failed invoc
   assert.deepEqual({status: report.value.status, reason: report.value.reason}, {status: 'failed', reason: 'assertion'});
   assert.deepEqual(report.value.testInvocation, {target: 'draw', arguments: [{kind: 'int', value: '8'}],
     commandComparison: {actualCount: 1, expectedCount: 1, commandIndex: 0, actual: ['forward', 8], expected: ['forward', 10]}});
-  assert.deepEqual(report.value.run.log.entries.map(entry => entry[0]), ['Call', 'Module'],
-    'the failed test holds the log of the run it called: the call of draw, then its turtle command');
+  assert.deepEqual(report.value.run.log.entries.map(entry => entry[0]), ['Module'],
+    'the failed test holds the log of the run it called: its turtle command, without the calls of its functions');
 });
 
 test('Python also runs on the main thread, with globals independent of the worker interpreter', async () => {

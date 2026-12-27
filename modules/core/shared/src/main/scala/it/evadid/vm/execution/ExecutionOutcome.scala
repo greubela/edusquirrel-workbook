@@ -25,7 +25,8 @@ enum ExecutionOutcome derives ReadWriter {
   * its steps, turtle commands, call depth, loop iterations and list operations, and measures no time. Pyodide
   * ([[it.evadid.vm.execution.python.PythonRuntime]]) counts the characters a run writes and the turtle commands it
   * records, and stops it after `maxSeconds`; a run that traces each line anyway (the debugger's, a unit test's) also
-  * counts its lines against `maxSteps`, and the debugger's records at most `maxRecordedSteps` steps. A unit test runs on
+  * counts its lines against `maxSteps`, and the debugger's records at most `maxRecordedSteps` steps; a run that traces
+  * the program's own calls ([[ProgramRunRequest.recordCalls]], the console's) stops after `maxCalls` of them. A unit test runs on
   * the shared worker, which no time limit may stop, so its lines bound it ([[ExecutionLimits.unitTest]]). Exceeding a
   * count is [[ExecutionOutcome.LimitExceeded]], the time [[ExecutionOutcome.TimedOut]].
   */
@@ -37,9 +38,10 @@ final case class ExecutionLimits(
     maxDataCommands: Int = 200000,
     maxRecordedSteps: Int = ExecutionLimits.defaultRecordedSteps,
     maxSeconds: Int = 120,
-    maxOutput: Int = 65536) derives ReadWriter {
+    maxOutput: Int = 65536,
+    maxCalls: Int = 100000) derives ReadWriter {
   require(maxSteps > 0 && maxOutput > 0 && maxCommands >= 0 && maxCallDepth > 0 && maxLoopIterations > 0 && maxDataCommands >= 0
-    && maxRecordedSteps > 0 && maxSeconds > 0, "Execution limits must be positive (the command limits may be zero).")
+    && maxRecordedSteps > 0 && maxSeconds > 0 && maxCalls > 0, "Execution limits must be positive (the command limits may be zero).")
 }
 
 object ExecutionLimits {

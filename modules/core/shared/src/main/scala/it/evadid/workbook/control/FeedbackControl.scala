@@ -209,7 +209,8 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   private val annotationRuns: Map[AnnotationFormat[?, ?], Runs[RunKey, ?]] =
     interaction.annotators.map(annotator => annotator.format -> runsOf(annotator)).toMap
 
-  private def runsOf[A](annotator: Annotator[A]): Runs[RunKey, A] = Runs[RunKey, A](annotator.format.append, annotator.maxConcurrentRuns)
+  private def runsOf[A](annotator: Annotator[A]): Runs[RunKey, A] =
+    Runs[RunKey, A](annotator.format.append, annotator.maxConcurrentRuns, key => annotator.limited(key._2))
 
   /** What a running annotation of `format` runs for: the answer, and the request where requests run side by side
     * ([[AnnotationFormat.concurrentRequests]]); otherwise one runs per answer, and a request stops another one's run.
@@ -233,10 +234,17 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     */
   def getCurrentStateOfAnnotation[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
       request: AnnotationRequest = AnnotationRequest.OfAnswer): FeedbackState[A] = {
-    val asked = format.canonical(forState, request)
+    val asked = canonicalOf(format, forState, request)
     annotatorOf(format).flatMap(_._2.parts.running(runKey(format, forState, asked)))
-      .fold(history.annotationForState(format, forState, asked))(running => FeedbackState.Running(running.value, running.since))
+      .fold(if format.persisted then history.annotationForState(format, forState, asked) else sessionAnnotation(format, forState, asked))(
+        running => FeedbackState.Running(running.value, running.since))
   }
+
+  /** The annotation of a format the history does not record ([[AnnotationFormat.persisted]]) as this session generated it. */
+  private def sessionAnnotation[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
+      request: AnnotationRequest): FeedbackState[A] =
+    annotations.cacheCopy().get((forState, format, request)).flatMap(_.as(FeedbackSource.Annotation(format)))
+      .fold(FeedbackState.NotRequested)(record => FeedbackState.Ended(record.outcome, record.time))
 
   /** Joins a running annotation of `format` for the current answer and `request`, returns its recorded one when that
     * answers `request` ([[AnnotationFormat.answers]]: e.g. a run of the requested main method), or generates it: the
@@ -248,10 +256,17 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
       request: AnnotationRequest = AnnotationRequest.OfAnswer): Future[FeedbackRecord[A]] =
     currentAnswer.fold(noAnswer)(forState => annotationOf(format, forState, request, force))
 
+  /** The one form of `request` for the annotation of `format` for `forState` ([[AnnotationFormat.canonical]]), the
+    * answer's own annotation ([[AnnotationRequest.OfAnswer]]) as this session asks for it ([[AnnotationFormat.ownRequest]]).
+    */
+  private def canonicalOf[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
+      request: AnnotationRequest): AnnotationRequest =
+    format.canonical(forState, if request == AnnotationRequest.OfAnswer then format.ownRequest(target.execution) else request)
+
   /** The shared request for the annotation of `format` for `forState`; the key's format is the record's source. */
   private def annotationOf[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
       request: AnnotationRequest, force: Boolean): Future[FeedbackRecord[A]] =
-    shared(annotations, (forState, format, format.canonical(forState, request)))(FeedbackControl.Request(force, _))
+    shared(annotations, (forState, format, canonicalOf(format, forState, request)))(FeedbackControl.Request(force, _))
       .map(record => record.as(FeedbackSource.Annotation(format)).get)(using ExecutionContext.parasitic)
 
   /** How graders and previews of `forState` read its annotations ([[GradingEvidence.annotations]]): as
@@ -275,7 +290,9 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     reuseOrRun(forState, history.recordedAnnotation(format, forState, Some(request)), context.computed, context.force)(annotatorOf(format) match {
       case None => Future.failed(SerializedException.failed(FailureCause.Unavailable, s"The interaction has no annotator of ${format.persistedName}"))
       case Some((annotator, runs)) =>
-        run(FeedbackSource.Annotation(format), s"${format.persistedName} annotation", forState, runs, runKey(format, forState, request), Some(format.empty(forState, request)))(
+        // An annotation the history does not record is the session's before its run ends, so views show it at once.
+        run(FeedbackSource.Annotation(format), s"${format.persistedName} annotation", forState, runs, runKey(format, forState, request),
+          Some(format.empty(forState, request)), kept = record => annotations.informAboutResult((forState, format, request), record))(
           annotator.annotate(forState, request, target.execution, _))
     })
 
@@ -304,14 +321,14 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     * run side by side; otherwise the answer's one), recording what it buffered as stopped.
     */
   def stopAnnotation[A](format: AnnotationFormat[InteractionStateType, A], request: AnnotationRequest = AnnotationRequest.OfAnswer): Unit =
-    currentAnswer.foreach(forState => annotatorOf(format).foreach((_, runs) => stop(runs, runKey(format, forState, format.canonical(forState, request)))))
+    currentAnswer.foreach(forState => annotatorOf(format).foreach((_, runs) => stop(runs, runKey(format, forState, canonicalOf(format, forState, request)))))
 
   // THE REQUEST PATH
 
   /** The runs of one kind of feedback while they go, by what each runs for: the parts that arrived and at most `limit`
-    * at once (a producer's [[WorkbookInteractionAnnotator.maxConcurrentRuns]]).
+    * at once of those that are `limited` (a producer's [[WorkbookInteractionAnnotator.maxConcurrentRuns]]).
     */
-  private final class Runs[K, V](val append: (V, V) => V, val limit: Int) {
+  private final class Runs[K, V](val append: (V, V) => V, val limit: Int, val limited: K => Boolean = (_: K) => true) {
     val parts: StreamedResults[K, Option[V]] = StreamedResults((sofar, part) => (sofar ++ part).reduceOption(append))
   }
 
@@ -331,24 +348,34 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   /** `recorded`, else `computed`, which is recorded again. */
   private def reused[V](forState: InteractionStateType, recorded: Option[FeedbackRecord[V]], computed: Option[FeedbackRecord[V]]): Option[FeedbackRecord[V]] =
     recorded.orElse(computed.map { record =>
-      publishFor(forState)(_.addFeedback(record))
+      if recordedInHistory(record.source) then publishFor(forState)(_.addFeedback(record))
       record
     })
 
+  /** Whether the history records feedback of `source`: all but annotations of formats that stay in the session
+    * ([[AnnotationFormat.persisted]]).
+    */
+  private def recordedInHistory(source: FeedbackSource[?]): Boolean = source match {
+    case FeedbackSource.Annotation(format) => format.persisted
+    case _ => true
+  }
+
   /** Runs feedback from `source` (`what`, in messages) for `forState`: stops a running request for the same `key` (another request that
     * the key does not tell apart) and the oldest ones beyond the producer's limit, records the request, buffers the parts
-    * that `start`'s run sends, and records its end once: completed, failed with the parts so far, or stopped ([[stop]]).
+    * that `start`'s run sends, and records its end once: completed, failed with the parts so far, or stopped ([[stop]]);
+    * feedback the history does not record goes to `kept` instead.
     * A result that `valid` rejects or a part that is missing is reported; such a result is recorded as failed.
     */
   private def run[K, V](source: FeedbackSource[V], what: String, forState: InteractionStateType, runs: Runs[K, V], key: K, initial: Option[V],
-      valid: V => Boolean = (value: V) => !InteractionEntry.isMissing(value))(start: (V => Unit) => FeedbackRun[V]): Future[FeedbackRecord[V]] = {
+      valid: V => Boolean = (value: V) => !InteractionEntry.isMissing(value), kept: FeedbackRecord[V] => Unit = (_: FeedbackRecord[V]) => ())(
+      start: (V => Unit) => FeedbackRun[V]): Future[FeedbackRecord[V]] = {
     val buffer = runs.parts
     stop(runs, key)
     // Making room: the oldest runs beyond the limit stop and are recorded as such.
-    buffer.keys.toSeq.flatMap(buffer.running(_)).sortBy(_.order).dropRight(runs.limit - 1)
+    if runs.limited(key) then buffer.keys.toSeq.filter(runs.limited).flatMap(buffer.running(_)).sortBy(_.order).dropRight(runs.limit - 1)
       .flatMap(running => stops.now().get(running.request)).foreach(_())
     val requested = Instant.now()
-    publishFor(forState)(_.addFeedbackRequest(source, forState, requested))
+    if recordedInHistory(source) then publishFor(forState)(_.addFeedbackRequest(source, forState, requested))
     val running = buffer.start(key, initial, requested)
     val result = Promise[FeedbackRecord[V]]()
     /** Claimed by the first of completion, failure and stop. */
@@ -361,7 +388,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
       if buffer.isRunning(key, running) && outcome.trySuccess(()) then {
         val record = FeedbackRecord(source, history.referenceOf(forState), ended(buffer.running(key).flatMap(_.value)), Instant.now())
         // Recorded before the buffer ends, so views never show the request without its parts.
-        publishFor(forState)(_.addFeedback(record))
+        if recordedInHistory(source) then publishFor(forState)(_.addFeedback(record)) else kept(record)
         buffer.end(key, running)
         stops.update(_ - running.request)
         result.trySuccess(record)

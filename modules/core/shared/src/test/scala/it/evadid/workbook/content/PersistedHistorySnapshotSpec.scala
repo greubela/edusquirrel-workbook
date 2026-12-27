@@ -12,9 +12,7 @@ import it.evadid.workbook.abstractions.scaffolding.Hint
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord, FeedbackSource}
 import it.evadid.core.util.error.FailureCause
-import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
-import it.evadid.vm.execution.python.{ProgramStep, StepFrame, StepVariable}
-import it.evadid.vm.execution.{ExecutionLimits, ProgramLog, ProgramLogEntry, ProgramLogEvent, ProgramLogKind, ProgramRunRecord, RunObservations}
+import it.evadid.vm.execution.{ProgramLog, ProgramLogEntry, ProgramLogEvent, ProgramRunRecord, RunObservations}
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 import it.evadid.vm.execution.data.ListCommand
 import it.evadid.vm.execution.ExecutionOutcome
@@ -103,19 +101,11 @@ class PersistedHistorySnapshotSpec extends FunSuite {
 
   /** A value of every annotation format with each of its parts. */
   private def sampleAnnotation[A](format: AnnotationFormat[?, A]): A = format match {
-    case AnnotationFormat.PyodideTraceFormat => ProgramRunRecord.Stepped(ProgramRunRequest(ProgramEntry.Startup(Some(StructurePath(Vector(
-      StructureDefinition(StructureType.Class, "Main"), StructureDefinition(StructureType.Function, "main", Some(Vector("String[]"))))))),
-      ExecutionLimits(maxRecordedSteps = 50), recordSteps = true), ExecutionOutcome.Failed("Error"),
-      Vector(ProgramLogEvent(time, ProgramLogKind.Warning, "Note\n")),
-      Vector(ProgramStep(2, Vector(StepFrame(None, 5, Vector(StepVariable("total", "0"))), StepFrame(Some("square"), 2,
-        Vector(StepVariable("size", "'10'")))), Vector(ProgramLogEvent(time, ProgramLogKind.Output, "Output\n"),
-        ProgramLogEvent(time, ProgramLogEntry.Module(ModuleCommand.Turtle(TurtleCommand.Forward(10)))), ProgramLogEvent(time, ProgramLogKind.Call, "square(10)"),
-        ProgramLogEvent(time, ProgramLogKind.Error, "Error\n")))))
     case AnnotationFormat.ProgramRunFormat => ProgramRunRecord.Console(
       ProgramRunRequest(ProgramEntry.Call(FunctionReference("sort"), Seq(ProgramValue.NumberList(Seq(2, 1))))),
       ExecutionOutcome.Completed, ProgramLog((List(ModuleCommand.System(SystemCommand.PrintToOut("Output\n")),
         ModuleCommand.System(SystemCommand.PrintToErr("Error\n"))) ++ everyTurtleCommand.map(ModuleCommand.Turtle(_)))
-        .map(command => ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command))).toVector, 1),
+        .map(command => ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command))).toVector),
       RunObservations(Vector(Vector(1, 2)), List(ListCommand.Get(0, 2), ListCommand.Set(0, 1)), Some(1),
         Map(BeCallableReference.turtle("forward") -> 1)))
     case AnnotationFormat.EvacuationFlowResultFormat => EvacuationFlowResult(EvacuationFlowStrategy.MultipleGoal30, 2400, 3, 7,

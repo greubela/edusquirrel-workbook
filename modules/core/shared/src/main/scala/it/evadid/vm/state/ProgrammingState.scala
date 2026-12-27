@@ -4,8 +4,7 @@ import it.evadid.core.util.io.{JsonText, Serializer}
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, ProgrammingLanguage}
-import it.evadid.vm.execution.turtle.{TurtleProgramAnalysis, TurtleCommandExecutionInfo}
-import it.evadid.vm.execution.ExecutionLimits
+import it.evadid.vm.execution.turtle.TurtleProgramAnalysis
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.snapcode.SnapModelToXml.*
 import upickle.default.*
@@ -23,8 +22,6 @@ import upickle.implicits.key
 import scala.util.hashing.MurmurHash3
 import scala.util.Try
 import scala.collection.immutable.VectorMap
-import it.evadid.vm.execution.{BeProgramInterpreter, ProgramEntry, ProgramExecution}
-import it.evadid.vm.modules.{BeModule, BeModules}
 import it.evadid.vm.editing.text.{JavaMethodEditing, ProgramEntryPoint, ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 import it.evadid.vm.conversion.snapcode.{SnapMetaHeader, SnapNameConflicts}
@@ -318,19 +315,6 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
     }
   }
   lazy val turtleCommandSites = TurtleProgramAnalysis.commandSites(expression)
-  lazy val turtleCommandExecutionInfo: TurtleCommandExecutionInfo[Double] = TurtleCommandExecutionInfo(
-    programExecution.moduleCommands(BeModules.Turtle), turtleCommandSites, programExecution.status)
-
-  /** The startup run. */
-  lazy val programExecution: ProgramExecution = execute()
-
-  /** The commands `module`'s functions executed in the startup run, e.g. `moduleCommands(BeModules.Turtle)`. */
-  def moduleCommands[C](module: BeModule[C]): List[C] = programExecution.moduleCommands(module)
-
-  def execute(entry: ProgramEntry = ProgramEntry.start,
-      limits: ExecutionLimits = ExecutionLimits()
-  ): ProgramExecution =
-    BeProgramInterpreter.run(expression, entry, limits)
 
   override val toString: String = s"ProgrammingStateBeExpression(${expression.toString.take(300)})"
   /** Hashed once: conversions are cached per state ([[it.evadid.vm.conversion.ProgrammingStateConverter.convertToLanguage]]),

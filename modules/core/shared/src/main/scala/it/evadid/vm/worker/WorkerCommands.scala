@@ -50,11 +50,11 @@ object WorkerCommands {
   case class RunPythonRequest(code: String, context: Map[String, ujson.Value] = Map.empty, packages: Seq[String] = Nil,
       captureStdout: Boolean = true, captureStderr: Boolean = true,
       turtleCalls: PythonTurtleCalls = PythonTurtleCalls.Native, steps: Option[Int] = None, prelude: String = "",
-      limits: ExecutionLimits = ExecutionLimits()) derives ReadWriter {
+      limits: ExecutionLimits = ExecutionLimits(), recordCalls: Boolean = false) derives ReadWriter {
     /** The Python that runs: `code` as written for native turtle calls, else wrapped ([[PythonConsoleProgram.wrap]]). */
     def program: String = turtleCalls match {
       case PythonTurtleCalls.Native => code
-      case calls => PythonConsoleProgram.wrap(code, prelude, calls, limits, steps)
+      case calls => PythonConsoleProgram.wrap(code, prelude, calls, limits, steps, recordCalls)
     }
   }
 
@@ -67,7 +67,7 @@ object WorkerCommands {
       */
     def python: Either[String, RunPythonRequest] = RunnableProgram.of(state, run.entry).execution
       .map(module => RunPythonRequest(module.source, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced,
-        steps = Option.when(run.recordSteps)(run.limits.maxRecordedSteps), limits = run.limits))
+        steps = Option.when(run.recordSteps)(run.limits.maxRecordedSteps), limits = run.limits, recordCalls = run.recordCalls))
   }
 
   /** How a [[RunProgramRequest]] ran: it could not start, or it ran with `log` and ended with `outcome`, a program's

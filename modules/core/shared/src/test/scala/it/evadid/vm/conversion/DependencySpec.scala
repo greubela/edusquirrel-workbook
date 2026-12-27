@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeIntrinsic}
@@ -82,7 +84,7 @@ class DependencySpec extends FunSuite {
   test("the Java parser treats the generated Turtle class as its library, keeping program offsets") {
     val python = ProgrammingState.fromRaw("for _ in range(4):\n    forward(25)\n    right(90)\n", Python, KnownDependencies.libraries)
     val java = python.toJavaCode + "\n\n" + KnownDependencies.turtle.definition(Java).get
-    val execution = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toBeExpression.programExecution
+    val execution = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toBeExpression.startupRun
     assert(execution.completed, execution.status)
     assertEquals(execution.moduleCommands(BeModules.Turtle).map(command => command.name.universalInterpretation() -> command.args),
       List.fill(4)(List("forward" -> List(25.0), "right" -> List(90.0))).flatten)
@@ -96,7 +98,7 @@ class DependencySpec extends FunSuite {
     val state = ProgrammingState.fromRaw(java, Java)
     assert(state.availableDependencies.contains(KnownDependencies.turtle), state.availableDependencies)
     assertEquals(userDefinitions(state).filter(_.toLowerCase.contains("turtle")), Set.empty[String])
-    assert(state.toBeExpression.programExecution.completed)
+    assert(state.toBeExpression.startupRun.completed)
   }
 
   test("text behind a URL needs a helper in Python and Java and the url reporter in Snap") {

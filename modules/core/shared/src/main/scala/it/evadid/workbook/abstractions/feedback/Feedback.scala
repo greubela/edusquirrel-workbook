@@ -131,7 +131,7 @@ object FeedbackSource {
     override def completedWith(preferred: Assessment[GA], other: Assessment[GA]): Assessment[GA] = preferred.withTranslationsOf(other)
   }
 
-  /** Sources as saved, e.g. `{"$type":"annotation","format":"ProgramTrace"}`; hints and gradings carry `hintData` and
+  /** Sources as saved, e.g. `{"$type":"annotation","format":"ProgramRun"}`; hints and gradings carry `hintData` and
     * `gradingData`, the data codecs of the format whose histories are read.
     */
   def codec[SA, GA](hintData: ReadWriter[SA], gradingData: ReadWriter[GA]): ReadWriter[FeedbackSource[?]] = readwriter[ujson.Value].bimap[FeedbackSource[?]]({

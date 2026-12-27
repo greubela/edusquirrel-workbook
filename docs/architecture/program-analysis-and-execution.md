@@ -12,13 +12,12 @@ Programs are handled in two ways, independently of the editor language:
 - **Drawings are always static:** previews, step panels, graders, the run card and `StaticTurtleDrawing` read
   the analysis's startup run, `ProgramAnalysis.run` (`completedCommands`, as graders compare them); no client
   component executes a program to draw.
-- **Console runs come in two kinds**, each an annotation format of its own (`AnnotationFormat.programRuns`,
-  [runs](#runs)): the static run (`ProgramRunFormat`, the interpreter on the BeExpression) and the dynamic run
-  (`PyodideTraceFormat`, persisted as `ProgramTrace`); both record a `ProgramRunRecord` with a typed log, whose module
-  calls are stored compactly as `["Forward", 100]` (`ModuleCommand`'s codec), since a drawing may hold thousands. The
-  static run is also the run graders judge: Run, a green flag and graders asking for the startup run request one
-  `ProgramRunRequest` (`ProgramRunFormat.canonical`, [execution interface](program-execution-interface.md)) and share
-  its record, which is the analysis's own startup run. In the
+- **Console runs are one annotation format** (`ProgramRunFormat`, [runs](#runs)), whose request names the engine
+  (`ProgramRunRequest.engine`: the interpreter on the BeExpression, Pyodide, or Pyodide else static); every run records
+  a `ProgramRunRecord` with a typed log, whose module calls are stored compactly as `["Forward", 100]`
+  (`ModuleCommand`'s codec), since a drawing may hold thousands. Equal requests share one record
+  (`ProgramRunFormat.canonical`, [execution interface](program-execution-interface.md#requests)); the static startup
+  run is the analysis's own. In the
   dynamic run Python runs as written, other languages as the Python their BeExpression prints; without a Python form
   `ProgramAnalysis.python` is a `Left` with the reason, which disables Run ([run state](#run-state)).
 - **One analysis worker per page** ([`PageWorkers.analysis`](../../modules/client/src/main/scala/it/evadid/homepage/control/singletons/PageWorkers.scala)),
@@ -28,12 +27,12 @@ Programs are handled in two ways, independently of the editor language:
 
 ## Runs
 
-A run may not end, so it is an [annotation](interaction-formats-and-histories.md#annotations) of the answer, one format per kind of
-run (programming exercises have both, `ProgramTraceAnnotator.all`):
+A run may not end, so it is an [annotation](interaction-formats-and-histories.md#annotations) of the answer
+(`ProgramTraceAnnotator.all`):
 [`ProgramRunAnnotator`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramRunAnnotator.scala)
-runs it statically on the page, where the interpreter's limits end it, and
-[`PyodideTraceAnnotator`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala)
-runs it on an isolated worker (`ExecutionContextInformation.isolatedExecution`), which
+runs a static request on the page, where the interpreter's limits end it, and a Pyodide request
+([`ProgramTraceAnnotator.runInPyodide`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala))
+on an isolated worker (`ExecutionContextInformation.isolatedExecution`), which
 Stop or the request's `ExecutionLimits.maxSeconds` (default two minutes, recorded as `ExecutionOutcome.TimedOut`)
 terminates; Pyodide blocks its worker, so nothing else can stop it.
 
@@ -41,7 +40,7 @@ terminates; Pyodide blocks its worker, so nothing else can stop it.
   are recorded for them. A completed run is recorded once per answer and main; Run reruns only after a stop or a failure of the execution itself; a program error, a time-out or an unrunnable
   program is the answer's result and completes the run ([failures](program-execution-interface.md#failures)).
   Runs of different requests (another main, steps) run side by side; at most `maxConcurrentRuns` (3) Pyodide runs run
-  at once, and another stops the oldest. A static run that cannot run, fails or exceeds the interpreter's limits is
+  at once (static runs need no worker and are not counted), and another stops the oldest. A static run that cannot run, fails or exceeds the interpreter's limits is
   recorded as completed with that outcome, which the console shows as a failure.
 - A run starts at a [main method](programming-conversions.md#main-methods): the requested one
   (`AnnotationRequest.Run` with `ProgramEntry.Startup(main)`), else the first, as `RunnableProgram` resolves it; the
@@ -51,18 +50,18 @@ terminates; Pyodide blocks its worker, so nothing else can stop it.
   [`ProgrammingExecutionPanel`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/program/ProgrammingExecutionPanel.scala)
   only requests, stops and shows it through
   [`ProgramTraceSource`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/program/ProgramTraceSource.scala).
-  One Run runs the kind the user's setting chooses (`FractionalCodeEditorConfig.runner`, its format `ProgramRunner.format`: statically or in Pyodide,
-  on the user's settings page; it applies where the exercise offers both); the console shows that kind's trace, and a green flag runs
-  that kind. Once both kinds have a result for the answer, each is a tab (`HtmlTabbedElement`): another tab shows
-  its result until the next run (`ProgramTraceSource.view`). A failed run of a program that can run links to the setting. Stop replaces a kind's Run while its run is requested or running. The status answers every request (running, stopped,
+  One Run runs by the engine the user's setting chooses (`FractionalCodeEditorConfig.runner`, a `ProgramEngine`:
+  statically, in Pyodide, or in Pyodide else statically, on the user's settings page); the console shows that engine's
+  trace, and a green flag and the run after a change use it. A failed run of a program that can run links to the setting. Stop replaces a kind's Run while its run is requested or running. The status answers every request (running, stopped,
   finished, or the unchanged answer's recorded run shown again) and names the executed main method, linked to its
   definition in the editor:
 
 ```scala
 val feedback = fullInfo.interactions.feedback(exercise)
-feedback.getOrCalculateAnnotation(PyodideTraceFormat, force = true) // Run in Pyodide: reuses a completed run of the same answer
+val inPyodide = AnnotationRequest.Run(ProgramRunRequest(recordCalls = true, engine = ProgramEngine.Pyodide))
+feedback.getOrCalculateAnnotation(ProgramRunFormat, force = true, inPyodide) // Run in Pyodide: reuses a completed run of the same answer
 feedback.getOrCalculateAnnotation(ProgramRunFormat, force = true, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(entry.path))))) // a chosen main, statically
-feedback.stopAnnotation(PyodideTraceFormat)                         // Stop
+feedback.stopAnnotation(ProgramRunFormat, inPyodide)                         // Stop
 val run = fullInfo.interactions.annotationSignal(exercise, ProgramRunFormat, request) // the run of that request, running or recorded
 ```
 
@@ -70,7 +69,7 @@ val run = fullInfo.interactions.annotationSignal(exercise, ProgramRunFormat, req
 
 A Python program also runs line by line, on request only: the debugger's request records steps
 (`ProgramRunRequest.recordSteps`, [`SteppedRuns`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/debug/SteppedRuns.scala)),
-which the Pyodide format runs as any request and records as `ProgramRunRecord.Stepped`. Only Python as written runs so
+which Pyodide runs as any request and records as `ProgramRunRecord.Stepped`. Only Python as written runs so
 (`ProgramTraceAnnotator.runsAsWritten`): other languages run as printed Python, whose lines are not the student's. Run
 never records steps, and stepping (about four times slower than a traced run) happens only when the debugger asks.
 
@@ -85,7 +84,7 @@ never records steps, and stepping (about four times slower than a traced run) ha
   annotation's parts) and records the program's error as for the console.
 
 ```scala
-feedback.getOrCalculateAnnotation(PyodideTraceFormat, force = true, AnnotationRequest.Run(steppedRuns.request)) // run line by line
+feedback.getOrCalculateAnnotation(ProgramRunFormat, force = true, AnnotationRequest.Run(steppedRuns.request)) // run line by line, in Pyodide
 stepped.steps(i).frames.last.variables                               // the variables of the call running step i
 stepped.turtleCommandsBefore(i)                                      // e.g. Vector(Forward(100.0), Left(90.0))
 ```
@@ -125,10 +124,10 @@ of the answer as a forced commit writes it (`CommitPreview.written`), analysed b
 - A Pyodide run's result carries one ordered log of `ProgramLogEvent`s; `RunPythonResult.stdout`/`stderr` derive from
   it. The worker's `PyodideCommandRuntime` is its one writer: stream text as it arrives, the recording stubs' module
   calls ([execution interface](program-execution-interface.md#engines)), and calls of the program's own functions
-  (`square(100)`, `Box -> grow(3)`, `Box(2)`), together up to `JobOutput.maxCalls`.
+  (`square(100)`, `Box -> grow(3)`, `Box(2)`) when the request traces them (`ProgramRunRequest.recordCalls`), every
+  one: the run's limits stop the run instead (`ExecutionLimits.maxCommands`, `maxCalls`).
 - Entries stream while running as `ExecutionProgress`, sent as recorded (Python blocks the event loop) up to
-  `JobOutput.reportsPerWindow` per window; the record's `ProgramLog` keeps the latest `ProgramLog.maxEntries` and
-  counts the rest.
+  `JobOutput.reportsPerWindow` per window; the record's `ProgramLog` keeps every entry.
 - A failed run's reason is the program's error (`ProgramTraceAnnotator.failed`): the innermost cause
   (`SerializedException.rootCauseOf`), of a Python traceback only the program's frames and the error
   (`PythonConsoleProgram.programError`); converted languages show the error alone. The full failure is logged by the

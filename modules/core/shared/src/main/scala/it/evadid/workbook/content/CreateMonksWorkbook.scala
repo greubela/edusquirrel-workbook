@@ -20,7 +20,7 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ShapeTarget, TurtleDrawingPolicy}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
@@ -131,7 +131,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
   private def editorTask(id: String, lead: String, tests: List[ProgrammingTestGrader] = Nil,
       policy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes): List[WorkbookElement] =
     List(text(lead), ProgrammingExercise.recreateTurtleShape(
-      ElementId("monks-" + id), ProgrammingStateTextBased.fromRaw(EditorCode(id), Java), editorTarget(id),
+      ElementId("monks-" + id), ProgrammingStateTextBased.fromRaw(EditorCode(id), Java), ShapeTarget.Drawing(editorTarget(id)),
       comparisonPolicy = policy, editorConfig = EditorConfig,
       graders = ProgrammingGraders(tests), instructionText = Some(lm(lead))))
 

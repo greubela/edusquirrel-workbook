@@ -3,11 +3,12 @@ package it.evadid.vm.execution
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.analysis.ReadingDiagnostics
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.conversion.layer.{SourceIdentity, StructurePath}
 import it.evadid.vm.conversion.{ExecutionModule, ExecutionRecording, MainEntry, ProgrammingStateConverter, UnitTestModule}
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured, ProgrammingStateTextBased}
+import it.evadid.vm.state.snap.SnapBlockMarks
 
 import java.time.Instant
 import scala.util.control.NonFatal
@@ -56,6 +57,17 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
       case value: ProgrammingStateTextBased => ProgrammingStateConverter.withEntry(value, path).toEither.left.map(RunnableProgram.reason)
       case _ => Left(s"The program has no main method ${path.label}.")
     }))
+  }
+
+  /** The place in the learner's code of each call of [[expression]] that has one ([[ProgramLogEntry.Module]]'s site):
+    * the line a call starts on in a Java or Python text (its reading's source origins, the same tree, as readings are
+    * kept per program), the number of its block in a marked Snap project ([[SnapBlockMarks]]); none for a tree.
+    */
+  lazy val sites: Map[SourceIdentity[BeExpression], Int] = state match {
+    case text: ProgrammingStateTextBased => ProgrammingStateConverter.read(text).toOption
+      .fold(Map.empty)(_.sourceOrigins.view.mapValues(_.span.startLine).toMap)
+    case _: ProgrammingStateSnapStructured => expression.fold(_ => Map.empty, program => SnapBlockMarks.numbered(program.expression))
+    case _ => Map.empty
   }
 
   lazy val python: Either[String, String] = entry match {

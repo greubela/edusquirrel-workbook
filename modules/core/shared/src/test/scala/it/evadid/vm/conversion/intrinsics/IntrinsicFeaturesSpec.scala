@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -20,7 +22,7 @@ class IntrinsicFeaturesSpec extends FunSuite {
       converted.toOption.getOrElse(fail(s"No $language state")).toBeExpression
     }).foreach { state =>
       assert(!state.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), state.toString)
-      val execution = state.programExecution
+      val execution = state.startupRun
       assert(execution.completed, execution.status.toString)
       assertEquals(execution.stdout, expected)
     }
@@ -72,7 +74,7 @@ class IntrinsicFeaturesSpec extends FunSuite {
         |  java.util.List<Integer> items = Collections.nCopies(1000000, 0);
         |  java.util.List<String> parts = WorkbookText.split("a,b,c", ",");
         |} }""".stripMargin, Java, KnownDependencies.libraries).toBeExpression
-    val result = program.programExecution
+    val result = program.startupRun
     assertEquals(result.status, ExecutionOutcome.LimitExceeded)
   }
 

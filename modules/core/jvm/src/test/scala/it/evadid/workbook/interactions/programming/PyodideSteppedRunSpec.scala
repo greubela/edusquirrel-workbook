@@ -5,11 +5,11 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.execution.python.{StepFrame, StepVariable}
-import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramLogEvent, ProgramLogKind, ProgramRunRecord, ProgramRunRequest}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramLogEvent, ProgramLogKind, ProgramEngine, ProgramRunRecord, ProgramRunRequest}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.workbook.abstractions.IsolatedExecution
-import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.workbook.support.TestExecutionContext
@@ -35,13 +35,14 @@ class PyodideSteppedRunSpec extends FunSuite {
     * answer's result, [[FeedbackRun.Ended]]), and the reason it did not complete.
     */
   private def steps(program: ProgrammingState, maxSteps: Int = ExecutionLimits.defaultRecordedSteps): Future[(ProgramRunRecord.Stepped, Option[String])] = {
-    val request = AnnotationRequest.Run(ProgramRunRequest(limits = ExecutionLimits(maxRecordedSteps = maxSteps), recordSteps = true))
-    val parts = State(PyodideTraceFormat.empty(program, request))
-    PyodideTraceAnnotator().annotate(program, request, execution, part => parts.update(PyodideTraceFormat.append(_, part)))
+    val request = AnnotationRequest.Run(ProgramRunRequest(limits = ExecutionLimits(maxRecordedSteps = maxSteps), recordSteps = true,
+      engine = ProgramEngine.Pyodide))
+    val parts = State(ProgramRunFormat.empty(program, request))
+    ProgramRunAnnotator().annotate(program, request, execution, part => parts.update(ProgramRunFormat.append(_, part)))
       .result.transform(outcome => scala.util.Success(outcome match {
         case scala.util.Success(run) => (run, run.failure)
         case scala.util.Failure(FeedbackRun.Ended(part: ProgramRunRecord)) =>
-          val joined = PyodideTraceFormat.append(parts.now(), part)
+          val joined = ProgramRunFormat.append(parts.now(), part)
           (joined, joined.failure)
         case scala.util.Failure(failure) => (parts.now(), Some(failure.getMessage))
       }).map((run, failure) => (run.asInstanceOf[ProgramRunRecord.Stepped], failure)))

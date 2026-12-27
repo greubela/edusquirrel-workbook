@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
 import it.evadid.vm.state.ProgramFixtures.{drawing, javaMain, python}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -63,12 +65,12 @@ class SetDictConversionSpec extends FunSuite {
     assertEquals(unsupported(pythonSets), Vector.empty)
     assert(Set(BeIntrinsic.SetOf, BeIntrinsic.SetAdd, BeIntrinsic.SetRemove, BeIntrinsic.SetContains, BeIntrinsic.SetSize)
       .subsetOf(intrinsics(pythonSets)), intrinsics(pythonSets).toString)
-    assertEquals(pythonSets.toBeExpression.programExecution.stdout, setOutput)
+    assertEquals(pythonSets.toBeExpression.startupRun.stdout, setOutput)
   }
 
   test("Python dictionaries read into the shared dictionary operations and run like Python") {
     assertEquals(unsupported(pythonDicts), Vector.empty)
-    assertEquals(pythonDicts.toBeExpression.programExecution.stdout, dictOutput)
+    assertEquals(pythonDicts.toBeExpression.startupRun.stdout, dictOutput)
   }
 
   test("Python prints sets and dictionaries canonically") {
@@ -98,11 +100,11 @@ class SetDictConversionSpec extends FunSuite {
     Seq(pythonSets -> setOutput, pythonDicts -> dictOutput).foreach { (source, output) =>
       val viaJava = ProgrammingState.fromRaw(source.toJavaCode, Java, KnownDependencies.libraries)
       assertEquals(unsupported(viaJava), Vector.empty, source.toJavaCode)
-      assertEquals(viaJava.toBeExpression.programExecution.stdout, output)
+      assertEquals(viaJava.toBeExpression.startupRun.stdout, output)
       val back = python(viaJava.toPythonCode)
       assertEquals(back.toBeExpression.toPythonCode, source.toBeExpression.toPythonCode)
       assertEquals(back.toBeExpression.toJavaCode, viaJava.toBeExpression.toJavaCode)
-      assertEquals(back.toBeExpression.programExecution.stdout, output)
+      assertEquals(back.toBeExpression.startupRun.stdout, output)
     }
   }
 
@@ -123,7 +125,7 @@ class SetDictConversionSpec extends FunSuite {
 
   test("Java sets and maps read into the shared operations, run, and survive Java -> Python -> Java") {
     assertEquals(unsupported(javaCollections), Vector.empty)
-    assertEquals(javaCollections.toBeExpression.programExecution.stdout, "6\n[1, 2]\n{1: 0.5, 2: 1.0}\n")
+    assertEquals(javaCollections.toBeExpression.startupRun.stdout, "6\n[1, 2]\n{1: 0.5, 2: 1.0}\n")
     val printed = javaCollections.toBeExpression.toPythonCode
     Seq("primes: set[int] = {2, 3, 5}", "names: set[str] = {\"a\"}", "scores: dict[str, int] = {}", "scores[\"a\"] = 1",
       "halves: dict[int, float] = {1: 0.5, 2: 1.0}", "if ((7 in primes) and (not (\"b\" in names))) and (\"a\" in scores):",
@@ -131,12 +133,12 @@ class SetDictConversionSpec extends FunSuite {
     val viaPython = python(printed)
     val back = ProgrammingState.fromRaw(viaPython.toJavaCode, Java, KnownDependencies.libraries)
     assertEquals(back.toBeExpression.toJavaCode, javaCollections.toBeExpression.toJavaCode)
-    assertEquals(viaPython.toBeExpression.programExecution.stdout, "6\n[1, 2]\n{1: 0.5, 2: 1.0}\n")
+    assertEquals(viaPython.toBeExpression.startupRun.stdout, "6\n[1, 2]\n{1: 0.5, 2: 1.0}\n")
   }
 
   test("membership and size work on lists too") {
     val state = python("items = [1, 2]\nprint(2 in items)\nprint(5 not in items)\n")
-    assertEquals(state.toBeExpression.programExecution.stdout, "True\nTrue\n")
+    assertEquals(state.toBeExpression.startupRun.stdout, "True\nTrue\n")
     assert(state.toBeExpression.toJavaCode.contains("items.contains(2)"), state.toBeExpression.toJavaCode)
     assertEquals(ProgrammingState.fromRaw(state.toJavaCode, Java, KnownDependencies.libraries).toBeExpression.toPythonCode, state.toBeExpression.toPythonCode)
   }
@@ -147,14 +149,14 @@ class SetDictConversionSpec extends FunSuite {
     val printed = state.toBeExpression.toJavaCode
     assert(printed.contains("new LinkedHashMap<>(Map.ofEntries(Map.entry(1, 1), Map.entry(2, 4)"), printed)
     assertEquals(ProgrammingState.fromRaw(printed, Java, KnownDependencies.libraries).toBeExpression.toPythonCode, state.toBeExpression.toPythonCode)
-    assertEquals(state.toBeExpression.programExecution.stdout, "121\n")
+    assertEquals(state.toBeExpression.startupRun.stdout, "121\n")
   }
 
   test("a missing key stops the run; only numbers and text can be keys") {
-    val missing = python("d = {\"a\": 1}\nprint(\"before\")\nprint(d[\"b\"])\n").toBeExpression.programExecution
+    val missing = python("d = {\"a\": 1}\nprint(\"before\")\nprint(d[\"b\"])\n").toBeExpression.startupRun
     assert(!missing.completed)
     assertEquals(missing.stdout, "before\n")
-    assert(!python("s = {1}\nx = [1]\ns.add(x)\n").toBeExpression.programExecution.completed)
+    assert(!python("s = {1}\nx = [1]\ns.add(x)\n").toBeExpression.startupRun.completed)
   }
 
   test("membership and methods on values not known to be collections stay unsupported") {
@@ -190,7 +192,7 @@ class SetDictConversionSpec extends FunSuite {
   test("loops over lists, sets and dictionaries (their keys) read into one shared loop and run like Python") {
     assertEquals(unsupported(pythonLoops), Vector.empty)
     assertEquals(pythonLoops.toBeExpression.expression.subtree.count(_.isInstanceOf[BeForEach]), 4)
-    assertEquals(pythonLoops.toBeExpression.programExecution.stdout, loopOutput)
+    assertEquals(pythonLoops.toBeExpression.startupRun.stdout, loopOutput)
     val python = pythonLoops.toBeExpression.toPythonCode
     Seq("for item in items:", "for name in seen:", "for key in ages:\n").foreach(line => assert(python.contains(line), python))
     assert(!python.contains("keys()"), python)
@@ -203,7 +205,7 @@ class SetDictConversionSpec extends FunSuite {
   test("loops survive Python -> Java -> Python and Java -> Python -> Java, and run alike") {
     val viaJava = ProgrammingState.fromRaw(pythonLoops.toJavaCode, Java, KnownDependencies.libraries)
     assertEquals(unsupported(viaJava), Vector.empty, pythonLoops.toJavaCode)
-    assertEquals(viaJava.toBeExpression.programExecution.stdout, loopOutput)
+    assertEquals(viaJava.toBeExpression.startupRun.stdout, loopOutput)
     val back = python(viaJava.toPythonCode)
     assertEquals(back.toBeExpression.toPythonCode, pythonLoops.toBeExpression.toPythonCode)
     assertEquals(back.toBeExpression.toJavaCode, viaJava.toBeExpression.toJavaCode)
@@ -231,7 +233,7 @@ class SetDictConversionSpec extends FunSuite {
   test("Java for-each loops and copies of computed collections read, run and survive Java -> Python -> Java") {
     assertEquals(unsupported(javaLoops), Vector.empty)
     assert(Set(BeIntrinsic.ListFrom, BeIntrinsic.SetFrom, BeIntrinsic.DictFrom).subsetOf(intrinsics(javaLoops)), intrinsics(javaLoops).toString)
-    assertEquals(javaLoops.toBeExpression.programExecution.stdout, "tea 1.5\n12 3 1 2\n")
+    assertEquals(javaLoops.toBeExpression.startupRun.stdout, "tea 1.5\n12 3 1 2\n")
     val printed = javaLoops.toBeExpression.toPythonCode
     Seq("for x in xs:", "for product in prices:", "unique: set[int] = set(xs)", "for u in unique:", "ordered: list[int] = list(unique)",
       "copy: dict[str, float] = dict(prices)").foreach(line => assert(printed.contains(line), printed))
@@ -240,7 +242,7 @@ class SetDictConversionSpec extends FunSuite {
       "List<Integer> ordered = new ArrayList<>(unique);", "Map<String, Double> copy = new LinkedHashMap<>(prices);")
       .foreach(line => assert(java.contains(line), java))
     val viaPython = python(printed)
-    assertEquals(viaPython.toBeExpression.programExecution.stdout, "tea 1.5\n12 3 1 2\n")
+    assertEquals(viaPython.toBeExpression.startupRun.stdout, "tea 1.5\n12 3 1 2\n")
     assertEquals(ProgrammingState.fromRaw(viaPython.toJavaCode, Java, KnownDependencies.libraries).toBeExpression.toJavaCode, java)
   }
 
@@ -263,7 +265,7 @@ class SetDictConversionSpec extends FunSuite {
         |print(key_set)
         |""".stripMargin)
     assertEquals(unsupported(state), Vector.empty)
-    assertEquals(state.toBeExpression.programExecution.stdout, "[2, 1, 2, 5]\n[2, 1]\n{'a': 1, 'b': 2}\n['a']\n{'a'}\n")
+    assertEquals(state.toBeExpression.startupRun.stdout, "[2, 1, 2, 5]\n[2, 1]\n{'a': 1, 'b': 2}\n['a']\n{'a'}\n")
     val printed = state.toBeExpression.toPythonCode
     Seq("ys = list(xs)", "s = set(xs)", "again = list(s)", "e = dict(d)", "keys = list(d.keys())", "key_set = set(list(d.keys()))")
       .foreach(line => assert(printed.contains(line), printed))
@@ -277,7 +279,7 @@ class SetDictConversionSpec extends FunSuite {
     val state = python("d = {1: 2, 3: 4}\ndel d[1]\ndel d[7]\nprint(d)\n")
     assertEquals(unsupported(state), Vector.empty)
     assert(intrinsics(state).contains(BeIntrinsic.DictRemove))
-    assertEquals(state.toBeExpression.programExecution.stdout, "{3: 4}\n")
+    assertEquals(state.toBeExpression.startupRun.stdout, "{3: 4}\n")
     assert(state.toBeExpression.toPythonCode.contains("d.pop(1, None)"), state.toBeExpression.toPythonCode)
     assert(state.toBeExpression.toJavaCode.contains("d.remove(1);"), state.toBeExpression.toJavaCode)
   }
@@ -292,7 +294,7 @@ class SetDictConversionSpec extends FunSuite {
         |print(d)
         |""".stripMargin)
     assertEquals(unsupported(state), Vector.empty)
-    assertEquals(state.toBeExpression.programExecution.stdout, "2 7 minus one\n{-1: 'changed', 2: 'two'}\n")
+    assertEquals(state.toBeExpression.startupRun.stdout, "2 7 minus one\n{-1: 'changed', 2: 'two'}\n")
     val printed = state.toBeExpression.toPythonCode
     Seq("xs[len(xs) - 1] = 7", "xs[len(xs) - 2]", "d[-1]", "d[-1] = \"changed\"").foreach(line => assert(printed.contains(line), printed))
     val java = state.toBeExpression.toJavaCode
@@ -303,10 +305,10 @@ class SetDictConversionSpec extends FunSuite {
   }
 
   test("changing a collection's size while a loop iterates it stops the run") {
-    val run = python("xs = [1, 2]\nfor x in xs:\n    print(x)\n    xs.append(x)\n").toBeExpression.programExecution
+    val run = python("xs = [1, 2]\nfor x in xs:\n    print(x)\n    xs.append(x)\n").toBeExpression.startupRun
     assert(!run.completed)
     assertEquals(run.stdout, "1\n")
-    assert(python("d = {1: 2}\nfor k in d:\n    d[k] = 3\nprint(d)\n").toBeExpression.programExecution.completed)
+    assert(python("d = {1: 2}\nfor k in d:\n    d[k] = 3\nprint(d)\n").toBeExpression.startupRun.completed)
   }
 
   test("Snap writes and reads a loop over a list as for each; sets and dictionaries stay without a Snap form") {

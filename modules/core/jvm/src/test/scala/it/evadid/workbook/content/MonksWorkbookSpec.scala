@@ -1,5 +1,9 @@
 package it.evadid.workbook.content
 
+import it.evadid.vm.execution.StaticRuns.*
+
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
+
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 
@@ -136,7 +140,7 @@ class MonksWorkbookSpec extends FunSuite {
     ProgrammingStateTextBased.fromRaw(code, Java, ProgrammingExercise.defaultDependencies)
 
   /** The run of `code` through the one Java pipeline: its structured state's BeExpression. */
-  private def checked(code: String): ProgramExecution = read(code).toBeExpression.programExecution
+  private def checked(code: String): ProgramExecution = read(code).toBeExpression.startupRun
 
   test("all drawing tasks retain the workbook's Snap, Python and Java editor choices") {
     val tasks = workbook.allChildrenFullSubtree.collect {
@@ -145,7 +149,7 @@ class MonksWorkbookSpec extends FunSuite {
     assertEquals(tasks.map(_.elementId).toList, editorIds.map(id => ElementId("monks-" + id)))
     tasks.foreach { task =>
       assertEquals(task.editorConfig.allowedLanguages, Seq(SnapLanguage, Python, Java), task.elementId)
-      assert(shapeGrader(task).desiredResult.renderLines.nonEmpty, task.elementId)
+      assert(shapeGrader(task).target match { case ShapeTarget.Drawing(graphic) => graphic.renderLines.nonEmpty; case _ => false }, task.elementId)
       assert(task.initProgram.isInstanceOf[ProgrammingStateTextBased], task.elementId)
     }
   }
@@ -169,7 +173,7 @@ class MonksWorkbookSpec extends FunSuite {
   test("the snowflake starts with a koch method drawing one straight line, called by main with 270 and depth 3") {
     val code = CreateMonksWorkbook.EditorCode("k4")
     assert(code.contains("koch(270, 3);") && code.contains("Turtle.forward(laenge);"), code)
-    assertEquals(read(code).toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 1)
+    assertEquals(read(code).toBeExpression.startupTurtleRun.completedCommands.size, 1)
   }
 
   /** Functions of Python's standard turtle module that the shared turtle commands print. */
@@ -189,7 +193,7 @@ class MonksWorkbookSpec extends FunSuite {
     test(s"$id starting code runs, converts to Snap and to standard Python, and the Python back to Java and Snap") {
       val code = CreateMonksWorkbook.EditorCode(id)
       val source = read(code)
-      assert(source.toBeExpression.programExecution.completed, id)
+      assert(source.toBeExpression.startupRun.completed, id)
       val snap = ProgrammingStateConverter.convertToLanguage(source, SnapLanguage).toOption.getOrElse(fail("No Snap form for " + id))
       assert(snap.isInstanceOf[ProgrammingStateSnapStructured])
       // Parsing the exported blocks must also work; producing XML alone is insufficient.
@@ -236,15 +240,15 @@ class MonksWorkbookSpec extends FunSuite {
     val expected = CreateMonksWorkbook.editorTarget("e5").toTurtleProgram
     assertEquals(execution.moduleCommands(BeModules.Turtle).toSeq, expected)
     val snap = ProgrammingStateConverter.convertToLanguage(source, SnapLanguage).toOption.getOrElse(fail("No Snap form for the pyramid"))
-    val fromSnap = snap.toBeExpression.turtleCommandExecutionInfo.completedCommands
+    val fromSnap = snap.toBeExpression.startupTurtleRun.completedCommands
     assertEquals(fromSnap.toSeq, expected)
     assert(fromSnap.contains(TurtleCommand.PenUp))
     assert(fromSnap.contains(TurtleCommand.PenDown))
     val viaPython = python(source)
-    assertEquals(viaPython.toBeExpression.turtleCommandExecutionInfo.completedCommands.toSeq, expected, "Python draws the pyramid")
+    assertEquals(viaPython.toBeExpression.startupTurtleRun.completedCommands.toSeq, expected, "Python draws the pyramid")
     Seq(Java, SnapLanguage).foreach { target =>
       val back = ProgrammingStateConverter.convertToLanguage(viaPython, target).toOption.getOrElse(fail(s"No $target form of the Python pyramid"))
-      assertEquals(back.toBeExpression.turtleCommandExecutionInfo.completedCommands.toSeq, expected, s"Python -> $target")
+      assertEquals(back.toBeExpression.startupTurtleRun.completedCommands.toSeq, expected, s"Python -> $target")
     }
   }
 
@@ -282,12 +286,12 @@ class MonksWorkbookSpec extends FunSuite {
       assertEquals(execution.moduleCommands(BeModules.Turtle).toSeq, expected)
       val snap = ProgrammingStateConverter.convertToLanguage(read(code), SnapLanguage).toOption
         .getOrElse(fail("No Snap form for the Koch curve"))
-      assertEquals(snap.toBeExpression.turtleCommandExecutionInfo.completedCommands.toSeq, expected)
+      assertEquals(snap.toBeExpression.startupTurtleRun.completedCommands.toSeq, expected)
       val viaPython = python(read(code))
-      assertEquals(viaPython.toBeExpression.turtleCommandExecutionInfo.completedCommands.toSeq, expected, "Python draws the Koch curve")
+      assertEquals(viaPython.toBeExpression.startupTurtleRun.completedCommands.toSeq, expected, "Python draws the Koch curve")
       Seq(Java, SnapLanguage).foreach { target =>
         val back = ProgrammingStateConverter.convertToLanguage(viaPython, target).toOption.getOrElse(fail(s"No $target form of the Python Koch curve"))
-        assertEquals(back.toBeExpression.turtleCommandExecutionInfo.completedCommands.toSeq, expected, s"Python -> $target")
+        assertEquals(back.toBeExpression.startupTurtleRun.completedCommands.toSeq, expected, s"Python -> $target")
       }
     }
   }

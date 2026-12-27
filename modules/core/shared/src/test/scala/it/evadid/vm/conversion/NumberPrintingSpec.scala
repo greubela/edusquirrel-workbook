@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
@@ -12,15 +14,15 @@ class NumberPrintingSpec extends FunSuite {
   import NumberPrintingSpec.*
 
   test("Python: the shared runtime prints what CPython prints") {
-    assertEquals(ProgrammingState.fromRaw(pythonText, Python).toBeExpression.programExecution.stdout, pythonOutput)
+    assertEquals(ProgrammingState.fromRaw(pythonText, Python).toBeExpression.startupRun.stdout, pythonOutput)
   }
 
   test("booleans print as True and False") {
-    assertEquals(ProgrammingState.fromRaw(booleanText, Python).toBeExpression.programExecution.stdout, booleanOutput)
+    assertEquals(ProgrammingState.fromRaw(booleanText, Python).toBeExpression.startupRun.stdout, booleanOutput)
   }
 
   test("Java: the shared runtime prints what Java prints") {
-    assertEquals(ProgrammingState.fromRaw(javaText, Java).toBeExpression.programExecution.stdout, javaOutput)
+    assertEquals(ProgrammingState.fromRaw(javaText, Java).toBeExpression.startupRun.stdout, javaOutput)
   }
 }
 

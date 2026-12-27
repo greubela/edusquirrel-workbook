@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.conversion.ReadText
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -23,7 +25,7 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
     }.toSeq
 
   private def drawn(java: String): List[Double] =
-    ReadText.javaProgram(java, KnownDependencies.libraries).turtleCommandExecutionInfo.completedCommands.map(_.args.head)
+    ReadText.javaProgram(java, KnownDependencies.libraries).startupTurtleRun.completedCommands.map(_.args.head)
 
   test("statements and expressions without a shared form stay visible placeholders") {
     val cases = Seq(

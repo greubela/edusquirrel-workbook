@@ -129,6 +129,7 @@
   "ProgramExecution-Runner": "Exécution",
   "ProgramExecution-RunnerStatic": "Statique",
   "ProgramExecution-RunnerPyodide": "Dans Pyodide",
+  "ProgramExecution-RunnerPyodideOrStatic": "Dans Pyodide, sinon statique",
   "ProgramExecution-ChooseRunner": "Changer d’exécution dans les paramètres",
   "ProgramExecution-DownloadProject": "Télécharger le projet",
   "ProgramExecution-DownloadAs": {"template": "Télécharger en _"},

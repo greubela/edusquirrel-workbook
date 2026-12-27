@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
 import it.evadid.workbook.abstractions.scaffolding.HintRequest
 
 import it.evadid.workbook.abstractions.grading.Assessment
@@ -429,7 +430,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   test("a turtle exercise with a public task offers hints; one without a task does not") {
     val backend = new LlmBackend(reply.replace("source-3", "source-1"))
     val target = it.evadid.vm.execution.turtle.TurtleGraphic(Seq.empty[TurtleCommand[Double]])
-    val shape = it.evadid.workbook.interactions.programming.ProgrammingExercise.recreateTurtleShape(ElementId(s"turtle-${UUID.randomUUID()}"), ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries), target, instructionText = Some(task))
+    val shape = it.evadid.workbook.interactions.programming.ProgrammingExercise.recreateTurtleShape(ElementId(s"turtle-${UUID.randomUUID()}"), ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries), ShapeTarget.Drawing(target), instructionText = Some(task))
     assertEquals(shape.copy(elementId = ElementId("no-task"), instructionText = None, graders = shape.graders.copy(hintTask = None)).scaffoldingElements, Nil)
     OfflineController.of(context(backend), shape).feedback(shape).getOrCalculateScaffolding(shape.scaffoldingElements.head.reference).map { _ =>
       assertEquals(backend.prompts.map(_("task")("text").str), Vector("Gib die Summe zweier positiver Zahlen zurück."))
@@ -442,7 +443,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
     import it.evadid.vm.execution.turtle.TurtleGraphic
     val answer = ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries)
-    val shape = ProgrammingExercise.recreateTurtleShape(ElementId("hint-same-drawing"), answer, TurtleGraphic(List(TurtleCommand.Forward(10.0))), instructionText = Some(task))
+    val shape = ProgrammingExercise.recreateTurtleShape(ElementId("hint-same-drawing"), answer, ShapeTarget.Drawing(TurtleGraphic(List(TurtleCommand.Forward(10.0)))), instructionText = Some(task))
     val backend = new LlmBackend("""{"hints":[{"text":"Compare where the drawing happens with the requested method.","evidenceIds":["source-1","task"]}]}""")
     val ctx = context(backend, language = English, texts = Map(English -> "Use a helper method to draw a line."))
     val grader = shape.gradingElements.head
@@ -465,7 +466,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     import it.evadid.vm.execution.turtle.TurtleGraphic
     val side = List(TurtleCommand.Forward(50.0), TurtleCommand.Left(90.0))
     ProgrammingExercise.recreateTurtleShape(ElementId(s"square-${UUID.randomUUID()}"), ProgrammingState.fromRaw(answer, Python,
-      KnownDependencies.libraries), TurtleGraphic(List.fill(4)(side).flatten), instructionText = Some(task))
+      KnownDependencies.libraries), ShapeTarget.Drawing(TurtleGraphic(List.fill(4)(side).flatten)), instructionText = Some(task))
   }
 
   test("a drawing that retraces lines gets the comparison, also unchecked, and a message about it when the model has no hint") {

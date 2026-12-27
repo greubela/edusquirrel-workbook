@@ -91,7 +91,7 @@
   "Settings-FlowchartHint": "Also in code previews.",
   "Settings-SilentWarningsHint": "Also report rare differences from the language's behavior.",
   "Settings-Runner": "Run programs",
-  "Settings-RunnerHint": "Where an exercise allows both.",
+  "Settings-RunnerHint": "For Run, the green flags and the run after a change.",
   "Settings-BrowserHistory": "Browser (IndexedDB)",
   "Settings-BrowserHistoryHint": "Whole history, only in this browser.",
   "Settings-BrowserLatest": "Browser (localStorage)",

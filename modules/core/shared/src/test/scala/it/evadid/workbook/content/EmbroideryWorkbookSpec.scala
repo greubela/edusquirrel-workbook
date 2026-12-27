@@ -8,7 +8,8 @@ import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
 import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
-import it.evadid.workbook.interactions.programming.findLine.{ChosenStatement, FindLineAnswer, FindLineProgrammingExercise, WrittenStatements}
+import it.evadid.workbook.interactions.programming.findLine.{FindLineProgrammingExercise, WrittenStatements}
+import it.evadid.vm.execution.ProgramRun
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.elements.WorkbookContent
@@ -37,9 +38,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     val python = WrittenStatements.of(task.program, Python).toOption.collect { case written: WrittenStatements.Source => written }.get
     val forwards = python.text.linesIterator.zipWithIndex.collect { case (line, index) if line.trim == "forward(100)" => index + 1 }.toSeq
     assertEquals(forwards.size, 4)
-    assertEquals(python.drawing(task.lineIndex), Some(forwards(1)))
-    assert(task.gradingElements.head.isCorrect(FindLineAnswer(Some(ChosenStatement(Python, forwards(1))))))
-    assert(!task.gradingElements.head.isCorrect(FindLineAnswer(Some(ChosenStatement(Python, forwards(0))))))
+    assertEquals(WrittenStatements.drawnBy(ProgramRun.of(python.state, WrittenStatements.run)).lift(task.lineIndex).flatten, Some(forwards(1)))
   }
 
   test("the commands-only task accepts a complete square and rejects loops, right turns and incomplete figures") {
@@ -81,7 +80,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     matching.items.map(_.content).collect { case WorkbookContent.DerivedContent(_, ContentView.Program(ProgramSource.Fixed(state))) => state }
 
   private def shownDrawings(matching: AssignmentInteraction) =
-    matching.categories.collect { case WorkbookContent.DerivedContent(_, ContentView.Drawing(DrawingSource.Fixed(graphic), _)) => graphic }
+    matching.categories.collect { case WorkbookContent.DerivedContent(_, ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.Fixed(state)), _)) => drawingOf(state) }
 
   private def drawingOf(state: ProgrammingState) = TurtleGraphic(drawing(state))
 
@@ -254,8 +253,8 @@ class EmbroideryWorkbookSpec extends FunSuite {
 
     def line(statement: String) = lines.indexWhere(_.trim == statement) + 1
 
-    assertEquals(python.drawing(task.lineIndex), Some(line("forward(side * 0.7)")))
-    assert(task.gradingElements.head.isCorrect(FindLineAnswer(Some(ChosenStatement(Python, line("forward(side * 0.7)"))))))
+    assertEquals(WrittenStatements.drawnBy(ProgramRun.of(python.state, WrittenStatements.run)).lift(task.lineIndex).flatten,
+      Some(line("forward(side * 0.7)")))
   }
 
 }

@@ -31,7 +31,7 @@ class ArduinoLibrarySpec extends FunSuite {
     val state = ProgrammingStateConverter.readState(sketch, ArduinoC).orThrow
     val inputs = ModuleInputs.none.withValues("Arduino", "A0", Vector(300, 700))
     val run = ProgramRun.of(state, ProgramRunRequest(inputs = inputs))
-    assertEquals(run.log.entries.map(_.entry).collect { case it.evadid.vm.execution.ProgramLogEntry.Module(it.evadid.vm.modules.ModuleCommand.Arduino(command)) => command }, Vector(
+    assertEquals(run.log.entries.map(_.entry).collect { case it.evadid.vm.execution.ProgramLogEntry.Module(it.evadid.vm.modules.ModuleCommand.Arduino(command), _) => command }, Vector(
       ArduinoCommand("serialBegin", Seq(9600)), ArduinoCommand("pinMode", Seq(13, 1)), ArduinoCommand("analogRead", Seq(14), Some(300)),
       ArduinoCommand("digitalWrite", Seq(13, 1)), ArduinoCommand("delay", Seq(1000)), ArduinoCommand("analogRead", Seq(14), Some(700))))
     assertEquals(run.log.entries.map(_.entry.message).last, "1700\n")

@@ -33,7 +33,7 @@ class PersistedNamesSpec extends FunSuite {
       "CompressionExperimentInteractionFormat", "ProgrammingExerciseFormat",
       "EvacuationExperimentFormat", "EvacuationFlowInteractionFormat",
       "FindLineInteractionFormat"))
-    assertEquals(AnnotationFormat.registry.names, Set("ProgramTrace", "ProgramRun", "EvacuationFlowResult", "ProgramTestRun"))
+    assertEquals(AnnotationFormat.registry.names, Set("ProgramRun", "EvacuationFlowResult", "ProgramTestRun"))
     InteractionFormat.registry.all.foreach(format => assert(InteractionFormat.registry.read(format.persistedName) eq format))
   }
 

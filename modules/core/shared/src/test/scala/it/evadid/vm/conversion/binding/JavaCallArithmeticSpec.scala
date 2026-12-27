@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSourcePlaceholder}
 import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
@@ -22,7 +24,7 @@ class JavaCallArithmeticSpec extends FunSuite {
       val original = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
       assert(!original.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), source)
       Seq(original, original.toPythonState.toBeExpression).foreach { state =>
-        val result = state.programExecution
+        val result = state.startupRun
         assert(result.completed, s"$source\n${result.status}")
         assertEquals(result.stdout, expected, source)
       }
@@ -37,7 +39,7 @@ class JavaCallArithmeticSpec extends FunSuite {
     cases.foreach { (call, expected) =>
       val source = program(s"System.out.println($call / 2);")
       val state = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
-      val result = state.programExecution
+      val result = state.startupRun
       assert(result.completed, s"$call: ${result.status}")
       assertEquals(result.stdout, expected, call)
     }
@@ -54,7 +56,7 @@ class JavaCallArithmeticSpec extends FunSuite {
       val state = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
       val unsupported = state.expression.subtree.collect { case node: BeExpressionUnsupported => node }
       assert(unsupported.nonEmpty, source)
-      assert(!state.programExecution.completed, source)
+      assert(!state.startupRun.completed, source)
     }
   }
 
@@ -100,7 +102,7 @@ class JavaCallArithmeticSpec extends FunSuite {
     val source = program("long amount = -7; amount /= 2; System.out.println(amount);")
     val parsed = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
     assert(!parsed.expression.subtree.exists(_.isInstanceOf[BeExpressionUnsupported]), source)
-    assertEquals(parsed.programExecution.stdout, "-3\n")
+    assertEquals(parsed.startupRun.stdout, "-3\n")
   }
 
   test("a Java Python Java round trip reparses located expressions and preserves execution") {
@@ -121,8 +123,8 @@ class JavaCallArithmeticSpec extends FunSuite {
     parsed.declarations.allFunctions.foreach(method => assert(method.span.text(java).contains(method.name), java))
     Seq(original, returned.toBeExpression).foreach { state =>
       assert(!state.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), java)
-      assert(state.programExecution.completed, java)
-      assertEquals(state.programExecution.stdout, "-4\n", java)
+      assert(state.startupRun.completed, java)
+      assertEquals(state.startupRun.stdout, "-4\n", java)
     }
   }
 }

@@ -37,7 +37,7 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
   private val target = TurtleGraphic(List.fill(4)(TurtleCommand.Forward(10.0)))
 
   private def exercise(limits: MaxCommandUsage): ProgrammingExercise =
-    ProgrammingExercise.recreateTurtleShape(ElementId("limited-shape"), loop, target, editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = limits))
+    ProgrammingExercise.recreateTurtleShape(ElementId("limited-shape"), loop, ShapeTarget.Drawing(target), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = limits))
 
   test("each map entry gets its own required grader, independently of the shape and other limits") {
     val limits = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 1, BeCallableReference.turtle("right") -> 0),

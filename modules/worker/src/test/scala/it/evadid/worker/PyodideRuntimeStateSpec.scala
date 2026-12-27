@@ -38,12 +38,12 @@ class PyodideRuntimeStateSpec extends FunSuite {
       ProgramLogEvent(at, ProgramLogKind.Call, "Turtle -> forward(100)"), ProgramLogEvent(at, ProgramLogKind.Output, "b")))
   }
 
-  test("traced calls stop entering the log after the limit, marked once; printed output continues") {
+  test("every traced call enters the log; the run's limits, not the log, bound them") {
     val at = Instant.EPOCH
-    val output = (0 to JobOutput.maxCalls + 5).foldLeft(JobOutput.empty)((current, i) => current.withCall(at, "Turtle", s"forward($i)"))
+    val output = (0 until 20005).foldLeft(JobOutput.empty)((current, i) => current.withCall(at, "Turtle", s"forward($i)"))
       .withStdout(at, "done\n")
-    assertEquals(output.log.count(_.kind == ProgramLogKind.Call), JobOutput.maxCalls + 1)
-    assertEquals(output.log.takeRight(2).map(_.message), Vector(JobOutput.callsOmitted, "done\n"))
+    assertEquals(output.log.count(_.kind == ProgramLogKind.Call), 20005)
+    assertEquals(output.log.takeRight(2).map(_.message), Vector("Turtle -> forward(20004)", "done\n"))
   }
 
   test("progress sends a few entries at once, batches a printing loop per window, and sends the rest when forced") {

@@ -13,7 +13,9 @@ import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStra
   * answers ([[AnnotationFormat.answers]]).
   */
 enum AnnotationRequest {
-  /** The annotation of the answer as it is: a program runs from its own start, its first main method. */
+  /** The annotation of the answer as it is: a program runs from its own start, its first main method, as the console
+    * shows it, with the calls of the program's own functions ([[ProgramRunRequest.recordCalls]]).
+    */
   case OfAnswer
   /** A run of the program as `run` asks ([[it.evadid.vm.execution.ProgramRunRequest]]): from a main method (a green
     * flag), or a call that graders judge. The format is the engine that runs it.
@@ -31,7 +33,7 @@ object AnnotationRequest {
     * program-run format reads its request from.
     */
   def programRun(state: ProgrammingState, request: AnnotationRequest): Option[ProgramRunRequest] = (request match {
-    case OfAnswer => Some(ProgramRunRequest())
+    case OfAnswer => Some(ProgramRunRequest(recordCalls = true))
     case Run(run) => Some(run)
     case _ => None
   }).map(_.resolved(state))
@@ -46,8 +48,13 @@ trait WorkbookInteractionAnnotator[S, A] {
   /** Whether a changed answer is annotated without a request, as graders can grade it; by default only on request. */
   def runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
 
-  /** How many of its annotations may run at once in a session; starting another stops the oldest. */
+  /** How many of its annotations that count against the limit ([[limited]]) may run at once in a session; starting
+    * another such one stops the oldest.
+    */
   def maxConcurrentRuns: Int = Int.MaxValue
+
+  /** Whether a run for `request` (its canonical form) counts against [[maxConcurrentRuns]]; by default every run does. */
+  def limited(request: AnnotationRequest): Boolean = true
 
   /** Starts generating the annotation of `state` that `request` asks for; parts go to `partial` as they arrive. */
   def annotate(state: S, request: AnnotationRequest, execution: ExecutionContextInformation, partial: A => Unit): FeedbackRun[A]

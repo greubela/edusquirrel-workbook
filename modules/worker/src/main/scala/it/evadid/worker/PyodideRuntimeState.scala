@@ -23,27 +23,21 @@ private[worker] final case class PyodideRuntimeState(runtime: Option[PyodideRunt
 private[worker] object PyodideRuntimeState {
   val initial: PyodideRuntimeState = PyodideRuntimeState(None, Future.successful(()))
 
-  /** The console log recorded by one Python job, in arrival order. Traced calls, the program's own and those of module
-    * stubs, stop entering the log after [[JobOutput.maxCalls]], marked by one final call entry, so an endless loop cannot exhaust the page.
-    * `reported` entries of the log were already sent as progress, `sentInWindow` of these reports in the
+  /** The console log recorded by one Python job, in arrival order, every entry: the run's limits bound it, as they stop
+    * the run ([[it.evadid.vm.execution.ExecutionLimits]]: what it writes, the module calls it records, the program's
+    * calls it traces). `reported` entries of the log were already sent as progress, `sentInWindow` of these reports in the
     * [[JobOutput.reportWindow]] starting at `window`.
     */
-  final case class JobOutput(log: Vector[ProgramLogEvent], calls: Int, reported: Int, window: Instant, sentInWindow: Int) {
+  final case class JobOutput(log: Vector[ProgramLogEvent], reported: Int, window: Instant, sentInWindow: Int) {
     def withStdout(at: Instant, text: String): JobOutput = withText(at, ProgramLogKind.Output, text)
 
     def withStderr(at: Instant, text: String): JobOutput = withText(at, ProgramLogKind.Error, text)
 
     def withCall(at: Instant, receiver: String, call: String): JobOutput =
-      withCalled(at, ProgramLogEvent(at, ProgramLogEntry.Call(ProgramLogEntry.callMessage(receiver, call))))
+      copy(log = log :+ ProgramLogEvent(at, ProgramLogEntry.Call(ProgramLogEntry.callMessage(receiver, call))))
 
     /** A call of a module's recording stub, reported as its JSON ([[PythonModuleStubs.Recorded]]). */
-    def withModule(at: Instant, json: String): JobOutput = withCalled(at, ProgramLogEvent(at, PythonModuleStubs.entry(json)))
-
-    private def withCalled(at: Instant, event: => ProgramLogEvent): JobOutput =
-      if calls < JobOutput.maxCalls then copy(log = log :+ event, calls = calls + 1)
-      else if calls == JobOutput.maxCalls then
-        copy(log = log :+ ProgramLogEvent(at, ProgramLogKind.Call, JobOutput.callsOmitted), calls = calls + 1)
-      else this
+    def withModule(at: Instant, json: String): JobOutput = copy(log = log :+ ProgramLogEvent(at, PythonModuleStubs.entry(json)))
 
     /** A step of a stepped run; the program bounds their number itself (at most `RunPythonRequest.steps`). */
     def withStep(at: Instant, state: String): JobOutput = copy(log = log :+ ProgramLogEvent(at, ProgramLogKind.Step, state))
@@ -66,10 +60,8 @@ private[worker] object PyodideRuntimeState {
   }
 
   object JobOutput {
-    val empty: JobOutput = JobOutput(Vector.empty, 0, 0, Instant.EPOCH, 0)
+    val empty: JobOutput = JobOutput(Vector.empty, 0, Instant.EPOCH, 0)
     val reportWindow: Duration = Duration.ofMillis(50)
     val reportsPerWindow = 20
-    val maxCalls = 10000
-    val callsOmitted = s"… further calls are not shown (limit: $maxCalls)"
   }
 }

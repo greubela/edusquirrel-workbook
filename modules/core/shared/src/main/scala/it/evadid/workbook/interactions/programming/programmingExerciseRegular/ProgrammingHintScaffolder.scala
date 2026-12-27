@@ -13,7 +13,7 @@ import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint, HintRequest, ScaffoldingEvidence, WorkbookInteractionScaffolder}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingHintScaffolder.*
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGradingLogic}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, ShapeTarget, TurtleGradingLogic}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.*
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
@@ -25,7 +25,7 @@ import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.execution.{ProgramEntry, ProgramRun, ProgramValue}
+import it.evadid.vm.execution.{ProgramEntry, ProgramValue}
 
 final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exercise, publicTaskId: LanguageMapContentId)
   extends WorkbookInteractionScaffolder[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding] {
@@ -45,10 +45,8 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
     contextInformation.languageTexts match {
       case None => Future.failed(SerializedException.failed(FailureCause.Unavailable, "Llm Scaffolding needs the language-map texts!"))
       case Some(languageTexts) =>
-        Try {
-          given ExecutionContext = contextInformation.futureExecutionContext
-
-          val drawings = drawingComparisons(currentState)
+        given ExecutionContext = contextInformation.futureExecutionContext
+        drawingComparisons(currentState, contextInformation).flatMap(drawings => Try {
           val context = prepare(currentState, evidence, drawings)
           languageTexts.currentValueOrWaitForUpdate.flatMap { texts =>
             val locale = texts.human
@@ -83,7 +81,7 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
               }
             }
           }
-        }.fold(Future.failed, identity)
+        }.fold(Future.failed, identity))
     }
 
   private def publicTask(texts: LanguageTexts, id: LanguageMapContentId): String =
@@ -106,17 +104,21 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
   }
 
   /** The public drawing checks' comparisons of `state`'s drawing with their targets, as their graders compare them
-    * ([[RecreateShapeGrader]]); a hint describes the drawing also when the learner has not run the check yet.
+    * ([[RecreateShapeGrader]]); a hint describes the drawing also when the learner has not run the check yet. A
+    * drawing that cannot be compared (a run that did not complete) is left out.
     */
-  private def drawingComparisons(state: ProgrammingState): Map[RecreateShapeGrader, DrawingComparison] =
-    exercise.graders.collect {
+  private def drawingComparisons(state: ProgrammingState, execution: ExecutionContextInformation): Future[Map[RecreateShapeGrader, DrawingComparison]] = {
+    given ExecutionContext = execution.futureExecutionContext
+    val graders = exercise.graders.collect {
       case grader: RecreateShapeGrader if grader.importance != GradingImportance.HIDDEN_TEST => grader
-    }.distinct.flatMap { grader =>
-      Try(ProgramRun.of(state)).toOption.flatMap { run =>
-        TurtleGradingLogic.assess(TurtleGraphic(run.completedTurtleCommands), grader.desiredResult, grader.comparisonPolicy)
-          .toOption.map(comparison => grader -> DrawingComparison.of(comparison))
-      }
-    }.toMap
+    }.distinct
+    if graders.isEmpty then Future.successful(Map.empty)
+    else execution.run(state, ShapeTarget.run).flatMap { run =>
+      Future.traverse(graders)(grader => grader.target.drawing(execution).map(desired => Try(TurtleGraphic(run.completedTurtleCommands))
+        .toOption.flatMap(drawn => TurtleGradingLogic.assess(drawn, desired, grader.comparisonPolicy).toOption)
+        .map(comparison => grader -> DrawingComparison.of(comparison))).recover { case _ => None })
+    }.map(_.flatten.toMap).recover { case _ => Map.empty }
+  }
 
   private def prepare(state: ProgrammingState, evidence: ScaffoldingEvidence.Reader[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding],
       drawings: Map[RecreateShapeGrader, DrawingComparison]): Context = {

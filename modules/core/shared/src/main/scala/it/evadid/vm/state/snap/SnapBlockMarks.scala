@@ -1,4 +1,4 @@
-package it.evadid.workbook.interactions.programming.findLine
+package it.evadid.vm.state.snap
 
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.code.abstractions.BeExpression
@@ -6,10 +6,10 @@ import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.conversion.layer.SourceIdentity
 import it.evadid.core.util.text.Markup.escape
-import it.evadid.vm.state.snap.SnapScalaModel.{Attribute, Document, Element, Node, SnapElement, Text, classify}
+import SnapScalaModel.{Attribute, Document, Element, Node, SnapElement, Text, classify}
 
 /** Snap's command blocks numbered in document order (1-based, a block before the blocks in its slots), which is how a
-  * [[ChosenStatement]] names a block, as a line names a statement of a text.
+  * [[it.evadid.workbook.interactions.programming.findLine.ChosenStatement]] names a block, as a line names a statement of a text.
   *
   * Snap's reading records no place of a block (its blocks have none in a text), so the numbers travel as comments: each
   * command block of a copy of the document gets a last comment line naming its number ([[marked]]). Reading keeps a

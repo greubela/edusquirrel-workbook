@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -15,7 +17,7 @@ class LiftNestedMethodsSpec extends FunSuite {
   private def java(source: String): String =
     ProgrammingStateConverter.writtenModule(ProgrammingStateConverter.toBeExpression(state(source)).orThrow, Java).orThrow
 
-  private def printed(source: String): String = state(source).toBeExpression.programExecution.stdout
+  private def printed(source: String): String = state(source).toBeExpression.startupRun.stdout
 
   /** The lines of `source` that apply the pattern. */
   private def lifted(source: String): Vector[Int] =

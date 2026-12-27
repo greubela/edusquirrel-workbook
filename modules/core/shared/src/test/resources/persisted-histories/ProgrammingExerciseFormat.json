@@ -481,7 +481,7 @@
           "$type": "FeedbackRequestedEvent",
           "source": {
             "$type": "grading",
-            "grader": "GraderReference(sha256:c4867b90d487dc5a25f0a40b40e0fda6e0eef767ce4f060676025fd099784bb0)"
+            "grader": "GraderReference(sha256:608027aedcb415b225609fd1b2b898b4eddaa281f2787889d379d68fe0d40e66)"
           },
           "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
@@ -492,7 +492,7 @@
           "record": {
             "source": {
               "$type": "grading",
-              "grader": "GraderReference(sha256:c4867b90d487dc5a25f0a40b40e0fda6e0eef767ce4f060676025fd099784bb0)"
+              "grader": "GraderReference(sha256:608027aedcb415b225609fd1b2b898b4eddaa281f2787889d379d68fe0d40e66)"
             },
             "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
             "outcome": {
@@ -703,8 +703,7 @@
                         "b"
                       ]
                     ]
-                  ],
-                  "omitted": 1
+                  ]
                 },
                 "observations": {
                   "argumentLists": [
@@ -761,129 +760,6 @@
             "time": "2026-11-28T12:00:00.123456794Z"
           },
           "eventId": "00000000-0000-4000-8000-000000000006"
-        },
-        {
-          "$type": "FeedbackRequestedEvent",
-          "source": {
-            "$type": "annotation",
-            "format": "ProgramTrace"
-          },
-          "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
-          "timestamp": "2026-11-28T12:00:00.123456793Z",
-          "eventId": "00000000-0000-4000-8000-000000000007"
-        },
-        {
-          "$type": "FeedbackEndedEvent",
-          "record": {
-            "source": {
-              "$type": "annotation",
-              "format": "ProgramTrace"
-            },
-            "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
-            "outcome": {
-              "$type": "Failed",
-              "failure": {
-                "cause": "Unreachable",
-                "detail": "Error"
-              },
-              "partial": {
-                "$type": "Stepped",
-                "request": {
-                  "entry": {
-                    "$type": "Startup",
-                    "main": {
-                      "definitions": [
-                        {
-                          "typeToDefine": "class",
-                          "identifierGiven": "Main"
-                        },
-                        {
-                          "typeToDefine": "function",
-                          "identifierGiven": "main",
-                          "parameterTypes": [
-                            "String[]"
-                          ]
-                        }
-                      ]
-                    }
-                  },
-                  "limits": {
-                    "maxRecordedSteps": 50
-                  },
-                  "recordSteps": true
-                },
-                "outcome": {
-                  "$type": "Failed",
-                  "message": "Error"
-                },
-                "start": [
-                  {
-                    "at": "2026-11-28T12:00:00.123456789Z",
-                    "entry": {
-                      "warning": "Note\n"
-                    }
-                  }
-                ],
-                "steps": [
-                  {
-                    "line": 2,
-                    "frames": [
-                      {
-                        "line": 5,
-                        "variables": [
-                          {
-                            "name": "total",
-                            "value": "0"
-                          }
-                        ]
-                      },
-                      {
-                        "function": "square",
-                        "line": 2,
-                        "variables": [
-                          {
-                            "name": "size",
-                            "value": "'10'"
-                          }
-                        ]
-                      }
-                    ],
-                    "log": [
-                      {
-                        "at": "2026-11-28T12:00:00.123456789Z",
-                        "entry": [
-                          "Out",
-                          "Output\n"
-                        ]
-                      },
-                      {
-                        "at": "2026-11-28T12:00:00.123456789Z",
-                        "entry": [
-                          "Forward",
-                          10
-                        ]
-                      },
-                      {
-                        "at": "2026-11-28T12:00:00.123456789Z",
-                        "entry": {
-                          "call": "square(10)"
-                        }
-                      },
-                      {
-                        "at": "2026-11-28T12:00:00.123456789Z",
-                        "entry": [
-                          "Err",
-                          "Error\n"
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            },
-            "time": "2026-11-28T12:00:00.123456794Z"
-          },
-          "eventId": "00000000-0000-4000-8000-000000000008"
         }
       ]
     }

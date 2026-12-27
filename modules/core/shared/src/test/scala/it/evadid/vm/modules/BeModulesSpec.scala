@@ -1,5 +1,7 @@
 package it.evadid.vm.modules
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -36,7 +38,7 @@ class BeModulesSpec extends FunSuite {
   }
 
   test("a run yields each module's executed calls as that module's typed commands, keeping their order") {
-    val run = mixed.execute()
+    val run = mixed.startupRun
     assertEquals(run.status, ExecutionOutcome.Completed)
     assertEquals(run.moduleCommands(BeModules.Turtle).map(_.name.universalInterpretation()), List("forward", "right"))
     assertEquals(run.recorded, List(ModuleCommand.Turtle(TurtleCommand.Forward(10.0)), ModuleCommand.System(SystemCommand.PrintToOut("1\n")),
@@ -44,7 +46,7 @@ class BeModulesSpec extends FunSuite {
   }
 
   test("completed module commands refuse partial runs") {
-    val failing = ProgrammingState.fromRaw("forward(10)\nvalues = [1]\nprint(values[5])\n", Python, KnownDependencies.libraries).toBeExpression.execute()
+    val failing = ProgrammingState.fromRaw("forward(10)\nvalues = [1]\nprint(values[5])\n", Python, KnownDependencies.libraries).toBeExpression.startupRun
     assertEquals(failing.moduleCommands(BeModules.Turtle).size, 1, "commands before the failure are kept")
     intercept[IllegalArgumentException](failing.completedModuleCommands(BeModules.Turtle))
   }

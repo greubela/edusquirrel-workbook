@@ -9,6 +9,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.code.eva.{EvaEditor, EvaEditorConfig, EvaEditorEnvironment, EvaEditorLabels, WorkbookLanguage}
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgramTraceSource, RequestedAnnotation}
+import it.evadid.vm.execution.ProgramEngine
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.control.InteractionSignals.*
@@ -36,8 +37,9 @@ object WorkbookEvaEditor {
       EditorMode.InExercise(exercise),
       ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger,
         fullInfo.homepage.structureEditorConfig.runnerVar),
-      Option.when(exercise.annotators.exists(_.format == AnnotationFormat.PyodideTraceFormat))(SteppedRuns(
-        RequestedAnnotation.of(fullInfo.interactions, exercise, AnnotationFormat.PyodideTraceFormat, fullInfo.loggerSystemInfo.uiAndDomLogger),
+      Option.when(exercise.annotators.exists(_.format == AnnotationFormat.ProgramRunFormat))(SteppedRuns(
+        RequestedAnnotation.of(fullInfo.interactions, exercise, AnnotationFormat.ProgramRunFormat, fullInfo.loggerSystemInfo.uiAndDomLogger,
+          ProgramTraceSource.engineOf(ProgramEngine.Pyodide)),
         exercise match {
           case programming: ProgrammingExercise => programming.editorConfig.debugSteps
           case _ => ExecutionLimits.defaultRecordedSteps

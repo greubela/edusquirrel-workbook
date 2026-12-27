@@ -5,13 +5,12 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 import it.evadid.workbook.interactions.programming.{ProgramStructure, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.execution.ProgramRun
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, ShapeTarget}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -56,7 +55,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   /** The pattern `shape` ([[EmbroideryPreviewTargets.shape]]) to program with own blocks and counting loops. */
   private def countingPattern(id: String, shape: String): ProgrammingExercise =
-    ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle("").toSnapStructured, EmbroideryPreviewTargets.shape(shape),
+    ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle("").toSnapStructured, ShapeTarget.Drawing(EmbroideryPreviewTargets.shape(shape)),
       editorConfig = EmbroideryExplorations.editorConfig, graders = ProgrammingGraders(Seq(ProgramStructureGrader(
         ProgramStructureRequirement.UsesLoop, id + "-loop", key("repeatRequired")))),
       instructionText = Some(key("recreateShapeWithCountingTask")))
@@ -70,7 +69,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     val start = ProgrammingState.fromRaw(
       "public class Main { public static void main(String[] args) { Turtle.forward(100); Turtle.turnLeft(90); Turtle.forward(100); } }",
       Java, Set(KnownDependencies.turtle)).toSnapStructured
-    val target = TurtleGraphic(Seq.fill(4)(Seq(TurtleCommand.Forward(100.0), TurtleCommand.Left(90.0))).flatten)
+    val target = ShapeTarget.Drawing(TurtleGraphic(Seq.fill(4)(Seq(TurtleCommand.Forward(100.0), TurtleCommand.Left(90.0))).flatten))
     val instructionId = LanguageMapContentId("embroideryWorkbook/" + instruction)
     val checks = Option.when(withRepeat)(ProgramStructureGrader(
       ProgramStructureRequirement.UsesLoop, id + "-repeat", LanguageMapContentId("embroideryWorkbook/repeatRequired"))).toSeq
@@ -90,7 +89,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     }
     val shownDrawings = drawings.zip(Seq("A", "B", "C")).map { (code, letter) =>
       WorkbookContent.DerivedContent(WorkbookContent(key("matchingDrawing" + letter)), ContentView.Drawing(
-        DrawingSource.Fixed(TurtleGraphic(ProgramRun.of(state(code)).completedTurtleCommands))))
+        DrawingSource.DrawnBy(ProgramSource.Fixed(state(code)))))
     }
     AssignmentInteraction.matching(ElementId(id), Some(key("matchingInstruction")), shownPrograms, shownDrawings, Some(expected))
   }
@@ -145,7 +144,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     // Half a side along each axis puts the next origin at the previous square's centre (45 degrees).
     val toCentre = Seq(TurtleCommand.PenUp, TurtleCommand.Forward(25.0), TurtleCommand.Left(90.0),
       TurtleCommand.Forward(25.0), TurtleCommand.Right(90.0), TurtleCommand.PenDown)
-    val target = TurtleGraphic(Seq.fill(5)(square ++ toCentre).flatten)
+    val target = ShapeTarget.Drawing(TurtleGraphic(Seq.fill(5)(square ++ toCentre).flatten))
     ProgrammingExercise.recreateTurtleShape(ElementId("embroidery-diagonal-tower"), start, target,
       editorConfig = diagonalTowerRules(Set("right", "penup", "pendown")),
       instructionText = Some(key("diagonalTowerInstruction")))
@@ -155,10 +154,9 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   private def outlineExercise: ProgrammingExercise = {
     val stairs = "    for _ in range(5):\n        forward(25)\n        left(90)\n        forward(25)\n        right(90)\n"
     val solution = "for _ in range(2):\n    forward(25)\n" + stairs + "    left(90)\n    forward(25)\n    left(90)\n"
-    val target = TurtleGraphic(ProgramRun.of(pythonTurtle(solution)).completedTurtleCommands)
     ProgrammingExercise.recreateTurtleShape(ElementId("embroidery-tower-outline"),
-      pythonTurtle("forward(50)\nleft(90)\nforward(25)\n").toSnapStructured, target,
-      editorConfig = diagonalTowerRules(Set.empty), graders = ProgrammingGraders(sampleSolution = Some(pythonTurtle(solution))),
+      pythonTurtle("forward(50)\nleft(90)\nforward(25)\n").toSnapStructured, ShapeTarget.SampleSolution(pythonTurtle(solution)),
+      editorConfig = diagonalTowerRules(Set.empty),
       instructionText = Some(key("outlineInstruction")))
   }
 
@@ -176,8 +174,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     val square = Seq.fill(4)(Seq(TurtleCommand.Forward(100.0), TurtleCommand.Right(90.0))).flatten
     // Snap's directions 135 and 180 mean -45 and -90 in the shared mathematical heading convention.
     val petals = Seq.fill(6)(square :+ TurtleCommand.Right(60.0)).flatten
-    val target = TurtleGraphic(Seq(TurtleCommand.SetHeading(-45.0)) ++ petals ++
-      Seq(TurtleCommand.SetHeading(-90.0), TurtleCommand.Forward(250.0)))
+    val target = ShapeTarget.Drawing(TurtleGraphic(Seq(TurtleCommand.SetHeading(-45.0)) ++ petals ++
+      Seq(TurtleCommand.SetHeading(-90.0), TurtleCommand.Forward(250.0))))
     ProgrammingExercise.recreateTurtleShape(ElementId("embroidery-square-flower"), start, target,
       editorConfig = rules, instructionText = Some(LanguageMapContentId("embroideryWorkbook/squareFlowerInstruction")))
   }
@@ -272,9 +270,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       allowedCommands = Some(commands.map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
       newCommands = newCommands.map(BeCallableReference.turtle),
       newStructures = newStructures)
-    val target = TurtleGraphic(ProgramRun.of(pythonTurtle(solution)).completedTurtleCommands)
-    ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle(start).toSnapStructured, target,
-      editorConfig = rules, graders = ProgrammingGraders(sampleSolution = Some(pythonTurtle(solution))),
+    ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle(start).toSnapStructured,
+      ShapeTarget.SampleSolution(pythonTurtle(solution)), editorConfig = rules,
       instructionText = Some(key(task)))
   }
 

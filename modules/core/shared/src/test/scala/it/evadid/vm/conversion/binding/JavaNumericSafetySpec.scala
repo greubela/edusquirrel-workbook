@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.state.ProgrammingStateTextBased
@@ -29,7 +31,7 @@ class JavaNumericSafetySpec extends FunSuite {
       "int n = 5; int x = (-n) / 2; System.out.println(x);" -> "-2\n",
       "int x = (1 + 2) / 2; System.out.println(x);" -> "1\n")
     cases.foreach { (source, expected) =>
-      val run = program(source).programExecution
+      val run = program(source).startupRun
       assert(run.completed, s"$source: ${run.status}")
       assertEquals(run.stdout, expected)
     }

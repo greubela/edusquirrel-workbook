@@ -1,5 +1,7 @@
 package it.evadid.workbook.review
 
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
+
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
@@ -42,7 +44,7 @@ class SubmissionReviewSpec extends FunSuite {
 
   private val matching = AssignmentInteraction.matching(ElementId("monks-a4-match"), None, Seq(id("a"), id("b")).map(WorkbookContent.IdBasedContent.apply),
     Seq(id("x"), id("y")).map(WorkbookContent.IdBasedContent.apply), Some(Seq(0, 1)))
-  private val program = ProgrammingExercise.recreateTurtleShape(ElementId("monks-e1"), ProgrammingState.fromRaw("class Zeichnung {}", Java), TurtleGraphic(List.empty[TurtleCommand[Double]]))
+  private val program = ProgrammingExercise.recreateTurtleShape(ElementId("monks-e1"), ProgrammingState.fromRaw("class Zeichnung {}", Java), ShapeTarget.Drawing(TurtleGraphic(List.empty[TurtleCommand[Double]])))
   private val workbook = Workbook(ElementId("MonksWorkbook"), WorkbookMetadata(Set.empty, Set.empty, id("workbook"), LanguageConfig(List(English))),
     List(WorkbookSection(ElementId("section"), WorkbookSectionMetadata(id("section")), List(matching, program))))
   private val info = AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty)

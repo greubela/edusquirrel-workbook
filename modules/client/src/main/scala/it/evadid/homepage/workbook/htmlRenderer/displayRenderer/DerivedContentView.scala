@@ -23,7 +23,9 @@ import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
 import it.evadid.vm.execution.turtle.TurtleGraphic
 
-import scala.util.Try
+import scala.concurrent.Future
+import scala.util.Success
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** The one rendering of a [[ContentView]], wherever derived content stands: in a content display, an item or an option
   * ([[WorkbookContentView]], [[WorkbookContentPreview]]), in a programming exercise's line or in Eva's side panel. Only
@@ -33,11 +35,12 @@ object DerivedContentView {
   /** A program source as signals: the program and, for an exercise's answer, the exercise (whose runs a console shows). */
   final case class ResolvedProgram(state: Signal[ProgrammingState], exercise: Option[ProgrammingExercise])
 
-  /** A drawing source: a turtle graphic known without running anything (compared as `policy` says), an image, or what
-    * a program draws.
+  /** A drawing source: a turtle graphic (compared as `policy` says), known once a sample solution ran where it is a
+    * recreate-shape target
+    * ([[it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget]]), an image, or what a program draws.
     */
   enum ResolvedDrawing {
-    case Graphic(graphic: TurtleGraphic, policy: TurtleDrawingPolicy)
+    case Graphic(graphic: Future[TurtleGraphic], policy: TurtleDrawingPolicy)
     case Image(image: Signal[LanguageMapContent.Image])
     case Drawn(program: Signal[ProgrammingState])
   }
@@ -69,13 +72,13 @@ object DerivedContentView {
       .fold(PreviewRuns.unrecorded(fullInfo.workbookContextInformation))(PreviewRuns.of(fullInfo.interactions, _))
 
     def drawing(source: DrawingSource): Option[ResolvedDrawing] = source match {
-      case DrawingSource.Fixed(graphic) => Some(ResolvedDrawing.Graphic(graphic, TurtleDrawingPolicy.Strokes))
+      case DrawingSource.Fixed(graphic) => Some(ResolvedDrawing.Graphic(Future.successful(graphic), TurtleDrawingPolicy.Strokes))
       case DrawingSource.Localized(id) => Some(ResolvedDrawing.Image(fullInfo.signals.contentSignal(id).map {
         case image: LanguageMapContent.Image => image
         case other => LanguageMapContent.Image(other.asString)
       }))
       case DrawingSource.TargetOf(elementId) => exercise(elementId).flatMap(_.shapeGrader)
-        .map(grader => ResolvedDrawing.Graphic(grader.desiredResult, grader.comparisonPolicy))
+        .map(grader => ResolvedDrawing.Graphic(grader.target.drawing(fullInfo.workbookContextInformation), grader.comparisonPolicy))
       case DrawingSource.DrawnBy(program) => this.program(program).map(resolved => ResolvedDrawing.Drawn(resolved.state))
     }
 
@@ -100,17 +103,19 @@ object DerivedContentView {
     val shown: Option[Element] = view match {
       case ContentView.Program(source) => sources.program(source).map(resolved => program(fullInfo, resolved.state))
       case ContentView.Drawing(source, markedLine) => sources.drawing(source).map {
-        case ResolvedDrawing.Graphic(graphic, _) => board(graphic, markedLine, name, fullInfo.signals.textSignal(TurtleJsxGraphRenderer.ResetViewLabel))
+        case ResolvedDrawing.Graphic(graphic, _) => drawn(graphic)(board(_, markedLine, name, fullInfo.signals.textSignal(TurtleJsxGraphRenderer.ResetViewLabel)))
         case ResolvedDrawing.Image(image) => HtmlImageElement.content(fullInfo, image).getDomElement()
         case ResolvedDrawing.Drawn(program) => StaticTurtleDrawing(program, fullInfo.signals.messages, sources.analyzer).getDomElement()
       }
       case ContentView.Comparison(actual, target) => for {
         program <- sources.program(actual)
         target <- sources.graphic(target)
-      } yield CompareShapePreview(fullInfo, program.state, target.graphic, target.policy, analyzer = sources.analyzer).getDomElement()
-      case ContentView.Steps(program, frame) => sources.program(program).map(resolved =>
-        new TurtleStepPanel(resolved.state, id => fullInfo.signals.textSignal(id), analyzer = sources.analyzer,
-          target = frame.flatMap(sources.graphic).map(_.graphic)).getDomElement())
+      } yield drawn(target.graphic)(CompareShapePreview(fullInfo, program.state, _, target.policy, analyzer = sources.analyzer).getDomElement())
+      case ContentView.Steps(program, frame) => sources.program(program).map { resolved =>
+        def panel(target: Option[TurtleGraphic]) = new TurtleStepPanel(resolved.state, id => fullInfo.signals.textSignal(id),
+          analyzer = sources.analyzer, target = target).getDomElement()
+        frame.flatMap(sources.graphic).fold(panel(None))(target => drawn(target.graphic)(graphic => panel(Some(graphic))))
+      }
       case ContentView.Console(program) => sources.program(program).flatMap(resolved =>
         resolved.exercise.map(exercise => console(fullInfo, exercise, resolved.state, sources.analyzer)))
       case ContentView.Data(program, dataView) => sources.program(program).map(resolved =>
@@ -121,6 +126,12 @@ object DerivedContentView {
       } yield new SortStepPanel(resolved.state, dataView.run, list, sources.runs(resolved), id => fullInfo.signals.textSignal(id)).getDomElement()
     }
     shown.getOrElse(div(cls := "derived-content--unresolved"))
+  }
+
+  /** `view` of `graphic` once it is known: at once for a written drawing, after its sample solution ran for a target. */
+  private def drawn(graphic: Future[TurtleGraphic])(view: TurtleGraphic => Element): Element = graphic.value match {
+    case Some(Success(known)) => view(known)
+    case _ => div(child.maybe <-- EventStream.fromFuture(graphic).map(known => Some(view(known))).toSignal(None))
   }
 
   /** A read-only program in the selected programming language. */

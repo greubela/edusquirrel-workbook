@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
+
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -30,7 +32,7 @@ class ReporterExerciseSpec extends FunSuite {
   private val answer = ProgrammingState.fromRaw(reporters, Python, KnownDependencies.libraries)
 
   private def grade(source: ProgrammingState): Future[Verdict] =
-    RecreateShapeGrader(square, GradingImportance.REQUIRED_TEST).resultFor(source, TestExecutionContext()).map(_.verdict.get)
+    RecreateShapeGrader(ShapeTarget.Drawing(square), GradingImportance.REQUIRED_TEST).resultFor(source, TestExecutionContext()).map(_.verdict.get)
 
   test("an answer built from reporters and predicates grades correct in Python, Java and Snap") {
     val sources = List[ProgrammingState](answer, answer.toJavaState, answer.toSnapStructured,
@@ -48,7 +50,7 @@ class ReporterExerciseSpec extends FunSuite {
   }
 
   test("the exercise interaction grades a student's reporter answer from its history") {
-    val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("reporter-square"), ProgrammingState.fromRaw("pass\n", Python, KnownDependencies.libraries), square)
+    val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("reporter-square"), ProgrammingState.fromRaw("pass\n", Python, KnownDependencies.libraries), ShapeTarget.Drawing(square))
     val answers = OfflineController.of(interaction)
     answers.setStateFromUserInteraction(interaction, answer.toSnapStructured, MAJOR)
     // The edit's automatic grading skips the shape grader; the requested one after it runs it.
