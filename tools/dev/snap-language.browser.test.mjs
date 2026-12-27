@@ -176,7 +176,7 @@ test('a committed edit in the editor shows feedback, keeps the editor and saves 
   await page.evaluate(() => { window.germanIde = snapLanguageEditor; window.germanWorld = snapLanguageWorld; });
   await editForward(30);
   await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] .feedback-date')]
-    .some(time => /\d{4}-\d{2}-\d{2}/.test(time.getAttribute('title') ?? '')));
+    .some(time => /\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}/.test(time.getAttribute('title') ?? '')));
   await page.waitForFunction(() => snapSavedForward(30));
   assert(await page.evaluate(() => snapLanguageEditor === germanIde && snapLanguageWorld === germanWorld), 'checking keeps the editor');
   // The saved answers before the language changes below: only committed edits may follow them.

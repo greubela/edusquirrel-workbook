@@ -1,5 +1,7 @@
 package it.evadid.workbook.abstractions.grading
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithScaffoldingAndGrading}
@@ -9,16 +11,16 @@ import scala.collection.immutable.ListMap
 import upickle.default.*
 
 class GraderKeySpec extends munit.FunSuite {
-  private val slide = WorkbookElementReference("slide", Some("ContentDisplay"))
+  private val slide = WorkbookElementReference(ElementId("slide"), Some("ContentDisplay"))
 
   test("identical content has the same key regardless of instance, variable or list position") {
     val first = TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(LanguageMapContentId("test/first"), Map.empty)
     val second = first.copy(instructionForLlm = LanguageMapContentId("test/second"))
-    val exercise = TextInputWithScaffoldingAndGrading("answer", LanguageMapContentId("test/task"), contentGrading = List(first, second, first))
+    val exercise = TextInputWithScaffoldingAndGrading(ElementId("answer"), LanguageMapContentId("test/task"), contentGrading = List(first, second, first))
     val keys = exercise.gradingElements.map(_.key)
     assertEquals(keys.head, keys.last)
     assert(keys.head != keys(1))
-    assertEquals(exercise.copy(elementId = "other").gradingElements.map(_.key), keys)
+    assertEquals(exercise.copy(elementId = ElementId("other")).gradingElements.map(_.key), keys)
     assertEquals(exercise.copy(contentGrading = List(second, first)).gradingElements.map(_.key), List(keys(1), keys.head))
     val grader = exercise.gradingElements.head
     assertEquals(read[TextInputLlmGrader](write(grader)).key, grader.key)

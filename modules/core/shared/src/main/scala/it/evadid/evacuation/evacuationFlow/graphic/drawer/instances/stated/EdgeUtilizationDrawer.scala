@@ -18,7 +18,7 @@ case class EdgeUtilizationDrawer(canvas: EvaCanvas[?]) extends StatedEdgeDrawer 
 
       val percent: Double = edgeInformation(edge).onPosition.size * 1.0 / edgeInformation(edge).maxCapacity
 
-      val utilizationColor = RGBColor.getColorGradientRGB(RGBColor(0, 128, 0), RGBColor(255, 0, 0), percent, false)
+      val utilizationColor = RGBColor.getColorGradientRGB(canvas.palette.emptyEdge, canvas.palette.fullEdge, percent, false)
 
       canvas.setStrokeColor(utilizationColor)
       canvas.drawLine(edge.start.pos.x, edge.start.pos.y, edge.dest.pos.x, edge.dest.pos.y, width(edge))

@@ -2,14 +2,14 @@ package it.evadid.workbook.interactions.matching
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.LikertScaleInteractionFormat
-import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementSerializable
 
 /** Ungraded survey matrix: every statement is rated on the same scale (for example a five point agreement scale).
   * The state stores the chosen scale index per statement; `None` means no answer.
   */
-case class LikertScaleInteraction(override val elementId: String, instruction: Option[LanguageMapContentId],
+case class LikertScaleInteraction(override val elementId: ElementId, instruction: Option[LanguageMapContentId],
     statements: Seq[LanguageMapContentId], scale: Seq[LanguageMapContentId])
   extends WorkbookInteractionElement[LikertScaleInteractionFormat.type] {
 

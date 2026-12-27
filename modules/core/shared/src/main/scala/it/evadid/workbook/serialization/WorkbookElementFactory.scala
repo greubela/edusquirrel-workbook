@@ -11,7 +11,7 @@ import it.evadid.core.util.io.Serializer
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
 import it.evadid.core.util.error.SerializedException
-import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, LabeledWorkbookElement, TwoColumnPanel, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.qr.CreateQrCodeInteraction
@@ -59,7 +59,7 @@ object WorkbookElementFactory {
 
     override def toSerializableElement(element: T): WorkbookElementSerializable = finishSerialization(toFactoryBase(element), element)
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[String, WorkbookElement]): T =
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): T =
       finishDeserialization(element)
 
     def finishSerialization(baseElement: WorkbookElementSerializable, infoElement: T): WorkbookElementSerializable
@@ -74,7 +74,7 @@ object WorkbookElementFactory {
 
     override def finishDeserialization(element: WorkbookElementSerializable): T = callConstructor(element.elementId)
 
-    def callConstructor(elementId: String): T
+    def callConstructor(elementId: ElementId): T
   }
 
   trait SingleContentElementFactory[T <: WorkbookElement] extends SimpleWorkbookElementFactory[T] {
@@ -88,7 +88,7 @@ object WorkbookElementFactory {
     override def finishDeserialization(element: WorkbookElementSerializable): T =
       finishDeserialization(element.elementId, element.getElementAs("content"))
 
-    def finishDeserialization(elementId: String, content: LanguageMapContentId): T
+    def finishDeserialization(elementId: ElementId, content: LanguageMapContentId): T
   }
 
   val serializerRefBasedJson: Serializer[WorkbookElement] = new Serializer[WorkbookElement]() {
@@ -117,7 +117,7 @@ object WorkbookElementFactory {
   }
 
   trait NoRefsElementFactory[T <: WorkbookElement] extends WorkbookElementFactory[T] {
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[String] = Set()
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] = Set()
 
     override def serializedElementKeysThatContainOtherSerializations(element: WorkbookElementSerializable): Set[String] = Set()
 
@@ -187,34 +187,34 @@ object WorkbookElementFactory {
   private[workbook] def factoryFor(elementType: String): WorkbookElementFactory[? <: WorkbookElement] =
     knownFactoriesMap.getOrElse(elementType, throw SerializedException(s"No factory known for WorkbookElement with type $elementType"))
 
-  def parse(element: WorkbookElementSerializable, knownElements: Map[String, WorkbookElement] = Map()): WorkbookElement = {
+  def parse(element: WorkbookElementSerializable, knownElements: Map[ElementId, WorkbookElement] = Map()): WorkbookElement = {
     parseAll(List(element), knownElements).head
   }
 
-  def parseAll(elementsInOrder: Seq[WorkbookElementSerializable], knownElements: Map[String, WorkbookElement] = Map()): Seq[WorkbookElement] = {
-    parseAll(elementsInOrder, elementsInOrder, knownElements, knownFactoriesMap, Set.empty[String])._1
+  def parseAll(elementsInOrder: Seq[WorkbookElementSerializable], knownElements: Map[ElementId, WorkbookElement] = Map()): Seq[WorkbookElement] = {
+    parseAll(elementsInOrder, elementsInOrder, knownElements, knownFactoriesMap, Set.empty[ElementId])._1
   }
 
-  def parseAllAsMap(elementsInOrder: Seq[WorkbookElementSerializable], knownElements: Map[String, WorkbookElement] = Map()): Map[String, WorkbookElement] = {
-    parseAll(elementsInOrder, elementsInOrder, knownElements, knownFactoriesMap, Set.empty[String])._2
+  def parseAllAsMap(elementsInOrder: Seq[WorkbookElementSerializable], knownElements: Map[ElementId, WorkbookElement] = Map()): Map[ElementId, WorkbookElement] = {
+    parseAll(elementsInOrder, elementsInOrder, knownElements, knownFactoriesMap, Set.empty[ElementId])._2
   }
 
   /** The outcome of one pass over the open elements. */
   private final case class ParsePass(
-      finished: Map[String, WorkbookElement] = Map.empty,
+      finished: Map[ElementId, WorkbookElement] = Map.empty,
       stillOpen: Vector[WorkbookElementSerializable] = Vector.empty,
       provided: Vector[WorkbookElementSerializable] = Vector.empty,
-      expandedIds: Set[String]
+      expandedIds: Set[ElementId]
   )
 
   @tailrec
   private def parseAll(
       elementsInOrder: Seq[WorkbookElementSerializable],
       open: Seq[WorkbookElementSerializable],
-      alreadyParsed: Map[String, WorkbookElement],
+      alreadyParsed: Map[ElementId, WorkbookElement],
       knownFactories: Map[String, WorkbookElementFactory[? <: WorkbookElement]],
-      expandedRegistryIds: Set[String]
-  ): (Seq[WorkbookElement], Map[String, WorkbookElement]) = {
+      expandedRegistryIds: Set[ElementId]
+  ): (Seq[WorkbookElement], Map[ElementId, WorkbookElement]) = {
     if (open.isEmpty) {
       val notYetParsed = elementsInOrder.filter(el => !alreadyParsed.contains(el.elementId))
       if (notYetParsed.nonEmpty) throw SerializedException(s"Open is empty but ${notYetParsed} elements were not parsed yet (${notYetParsed.map(_.elementId)}")
@@ -234,7 +234,7 @@ object WorkbookElementFactory {
   }
 
   /** Provides an element's nested serializations the first time its ID is seen, then parses it if all its references are resolved. */
-  private def parseStep(knownFactories: Map[String, WorkbookElementFactory[? <: WorkbookElement]], alreadyParsed: Map[String, WorkbookElement])
+  private def parseStep(knownFactories: Map[String, WorkbookElementFactory[? <: WorkbookElement]], alreadyParsed: Map[ElementId, WorkbookElement])
     (pass: ParsePass, element: WorkbookElementSerializable): ParsePass = {
     val factory = knownFactories.getOrElse(element.elementType,
       throw SerializedException(s"No factory known for WorkbookElement with type ${element.elementType}"))
@@ -279,11 +279,11 @@ trait WorkbookElementFactory[T <: WorkbookElement] {
     )
   }
 
-  def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[String]
+  def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId]
 
   def serializedElementKeysThatContainOtherSerializations(element: WorkbookElementSerializable): Set[String] = Set.empty
 
-  def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[String, WorkbookElement]): T
+  def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): T
 
   def toSerializableElementUnsafe(element: WorkbookElement): WorkbookElementSerializable = {
     toSerializableElement(element.asInstanceOf[T])

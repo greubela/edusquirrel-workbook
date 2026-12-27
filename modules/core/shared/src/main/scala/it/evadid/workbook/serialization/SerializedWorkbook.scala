@@ -1,11 +1,11 @@
 package it.evadid.workbook.serialization
 
-import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.structure.WorkbookSection
 import upickle.default.*
 
 /** A root reference plus the serialized definitions needed to reconstruct its workbook graph. */
-case class SerializedWorkbook(rootId: String, elements: Seq[WorkbookElementSerializable]) derives ReadWriter {
+case class SerializedWorkbook(rootId: ElementId, elements: Seq[WorkbookElementSerializable]) derives ReadWriter {
   def toElement: WorkbookElement = WorkbookElementFactory.parseAllAsMap(elements).getOrElse(rootId,
     throw new IllegalArgumentException(s"Missing workbook root: $rootId"))
 }
@@ -14,7 +14,7 @@ object SerializedWorkbook {
   def fromElement(element: WorkbookElement): SerializedWorkbook =
     SerializedWorkbook(element.elementId, collect(List(element), Map.empty).valuesIterator.map(_.toSerialized).toSeq)
 
-  private def collect(pending: Seq[WorkbookElement], known: Map[String, WorkbookElement]): Map[String, WorkbookElement] = pending match {
+  private def collect(pending: Seq[WorkbookElement], known: Map[ElementId, WorkbookElement]): Map[ElementId, WorkbookElement] = pending match {
     case Seq() => known
     case element +: remaining => known.get(element.elementId) match {
       case Some(previous) =>

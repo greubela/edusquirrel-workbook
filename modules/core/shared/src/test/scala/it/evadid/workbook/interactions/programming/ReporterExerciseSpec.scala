@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -46,7 +48,7 @@ class ReporterExerciseSpec extends FunSuite {
   }
 
   test("the exercise interaction grades a student's reporter answer from its history") {
-    val interaction = ProgrammingExercise.recreateTurtleShape("reporter-square", ProgrammingState.fromRaw("pass\n", Python, KnownDependencies.libraries), square)
+    val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("reporter-square"), ProgrammingState.fromRaw("pass\n", Python, KnownDependencies.libraries), square)
     val answers = OfflineController.of(interaction)
     answers.setStateFromUserInteraction(interaction, answer.toSnapStructured, MAJOR)
     // The edit's automatic grading skips the shape grader; the requested one after it runs it.

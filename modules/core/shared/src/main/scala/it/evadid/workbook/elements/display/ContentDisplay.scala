@@ -9,7 +9,7 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 /** Any [[WorkbookContent]] on its own line: a language-map entry as it declares (text in its format, code in the selected
   * programming language, an image), or content derived from programs and drawings with its name.
   */
-case class ContentDisplay(override val elementId: String, content: WorkbookContent) extends WorkbookDisplayElement {
+case class ContentDisplay(override val elementId: ElementId, content: WorkbookContent) extends WorkbookDisplayElement {
   override def shownContents: Seq[WorkbookContent] = Seq(content)
 
   override val associatedFactory: WorkbookElementFactory[ContentDisplay] = ContentDisplay.factory
@@ -25,7 +25,7 @@ object ContentDisplay {
     override def toSerializableElement(element: ContentDisplay): WorkbookElementSerializable =
       toFactoryBase(element).withElementAddedAs("content", element.content)
 
-    override def fromSerializedElement(f: WorkbookElementSerializable, parsedElements: Map[String, WorkbookElement]): ContentDisplay =
+    override def fromSerializedElement(f: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): ContentDisplay =
       ContentDisplay(f.elementId, f.getElementAs[WorkbookContent]("content"))
   }
 }

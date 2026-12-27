@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.elements.DrawingSource.TargetOf
@@ -20,21 +22,21 @@ class ExerciseSelectionSpec extends FunSuite {
   private def title(id: String) = LanguageMapContentId(s"test/$id")
 
   private def shape(id: String) = Choice(title(id),
-    ProgrammingExercise.recreateTurtleShape(id, ProgrammingState.fromRaw("forward(10)", Python), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")))
+    ProgrammingExercise.recreateTurtleShape(ElementId(id), ProgrammingState.fromRaw("forward(10)", Python), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")))
 
-  private val shapes = ExerciseSelection("shapes", title("shapes"), 2, Seq(shape("a"), shape("b"), shape("c")))
-  private val deepening = ExerciseSelection("more", title("more"), 0, Seq(shape("d"), Choice(title("free"), ProgrammingExercise.free("free"))))
-  private val box = ExerciseContainer("box", title("box"), Seq(TextInteraction("text")))
-  private val section = WorkbookSection("main", WorkbookSectionMetadata(title("main")), Seq(box, shapes, deepening))
-  private val workbook = Workbook("selection", WorkbookMetadata(Set.empty, Set.empty, title("workbook"), LanguageConfig(List(English))), List(section))
+  private val shapes = ExerciseSelection(ElementId("shapes"), title("shapes"), 2, Seq(shape("a"), shape("b"), shape("c")))
+  private val deepening = ExerciseSelection(ElementId("more"), title("more"), 0, Seq(shape("d"), Choice(title("free"), ProgrammingExercise.free(ElementId("free")))))
+  private val box = ExerciseContainer(ElementId("box"), title("box"), Seq(TextInteraction(ElementId("text"))))
+  private val section = WorkbookSection(ElementId("main"), WorkbookSectionMetadata(title("main")), Seq(box, shapes, deepening))
+  private val workbook = Workbook(ElementId("selection"), WorkbookMetadata(Set.empty, Set.empty, title("workbook"), LanguageConfig(List(English))), List(section))
 
   test("a selection is one numbered task of its section; an optional one is not required for the section") {
-    assertEquals(section.tasks.map(_.elementId), Seq("box", "shapes", "more"))
-    assertEquals(section.requiredTasks.map(_.elementId), Seq("box", "shapes"))
-    assertEquals(workbook.taskNumbers, Map("box" -> "0.1", "shapes" -> "0.2", "more" -> "0.3"))
-    assertEquals(section.selectionOf(shapes.choices(1).exercise).map(_.elementId), Some("shapes"))
+    assertEquals(section.tasks.map(_.elementId), Seq(ElementId("box"), ElementId("shapes"), ElementId("more")))
+    assertEquals(section.requiredTasks.map(_.elementId), Seq(ElementId("box"), ElementId("shapes")))
+    assertEquals(workbook.taskNumbers, Map(ElementId("box") -> "0.1", ElementId("shapes") -> "0.2", ElementId("more") -> "0.3"))
+    assertEquals(section.selectionOf(shapes.choices(1).exercise).map(_.elementId), Some(ElementId("shapes")))
     assertEquals(section.selectionOf(box.containerContent.head), None)
-    assertEquals(workbook.partsInReadingOrder.map(_._2.element.elementId), Seq("text", "a", "b", "c", "d", "free"))
+    assertEquals(workbook.partsInReadingOrder.map(_._2.element.elementId), Seq(ElementId("text"), ElementId("a"), ElementId("b"), ElementId("c"), ElementId("d"), ElementId("free")))
   }
 
   test("a selection is correct once `required` of its exercises are, an optional one once any is") {
@@ -54,9 +56,9 @@ class ExerciseSelectionSpec extends FunSuite {
   }
 
   test("a selection offers editable exercises and requires no more of them than it offers") {
-    intercept[IllegalArgumentException](ExerciseSelection("none", title("none"), 0, Seq.empty))
-    intercept[IllegalArgumentException](ExerciseSelection("too-many", title("x"), 2, Seq(shape("e"))))
-    intercept[IllegalArgumentException](ExerciseSelection("read-only", title("x"), 1,
-      Seq(Choice(title("explore"), ProgrammingExercise.exploreProject("explore", "x.xml")))))
+    intercept[IllegalArgumentException](ExerciseSelection(ElementId("none"), title("none"), 0, Seq.empty))
+    intercept[IllegalArgumentException](ExerciseSelection(ElementId("too-many"), title("x"), 2, Seq(shape("e"))))
+    intercept[IllegalArgumentException](ExerciseSelection(ElementId("read-only"), title("x"), 1,
+      Seq(Choice(title("explore"), ProgrammingExercise.exploreProject(ElementId("explore"), "x.xml")))))
   }
 }

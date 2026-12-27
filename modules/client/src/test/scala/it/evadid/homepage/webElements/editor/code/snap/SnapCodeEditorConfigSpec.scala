@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.state.snap.{PaletteLayout, ProgrammingEditorPalette, SnapPaletteCatalog}
 import munit.FunSuite
@@ -116,7 +118,7 @@ class SnapCodeEditorConfigSpec extends FunSuite {
   test("the Embroidery workbook's introductory tasks offer only the intended native blocks") {
     import it.evadid.workbook.content.CreateEmbroideryWorkbook
     import it.evadid.workbook.interactions.programming.ProgrammingExercise
-    val ids = Seq("embroidery-square-commands", "embroidery-square-repeat")
+    val ids = Seq("embroidery-square-commands", "embroidery-square-repeat").map(ElementId(_))
     val tasks = CreateEmbroideryWorkbook().createWorkbook.allChildrenFullSubtree.collect {
       case task: ProgrammingExercise if ids.contains(task.elementId) => task
     }

@@ -19,7 +19,7 @@ import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
-import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
 import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
 import it.evadid.workbook.content.wip.EmbroideryPreviewTargets
@@ -31,7 +31,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     availableProgrammingLanguages = Seq(SnapLanguage, Python, Java),
     defaultProgrammingLanguage = Some(SnapLanguage))
 
-  override val workbookId: String = "EmbroideryWorkbook" // todo: Lang map should automatically prefix this
+  override val workbookId: ElementId = ElementId("EmbroideryWorkbook") // todo: Lang map should automatically prefix this
 
   override lazy val createWorkbook: Workbook = {
     workbook(
@@ -57,7 +57,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   /** The pattern `shape` ([[EmbroideryPreviewTargets.shape]]) to program with own blocks and counting loops. */
   private def countingPattern(id: String, shape: String): ProgrammingExercise =
-    ProgrammingExercise.recreateTurtleShape(id, pythonTurtle("").toSnapStructured, EmbroideryPreviewTargets.shape(shape),
+    ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle("").toSnapStructured, EmbroideryPreviewTargets.shape(shape),
       editorConfig = EmbroideryExplorations.editorConfig, graders = ProgrammingGraders(Seq(ProgramStructureGrader(
         ProgramStructureRequirement.UsesLoop, id + "-loop", key("repeatRequired")))),
       instructionText = Some(key("recreateShapeWithCountingTask")))
@@ -75,7 +75,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     val instructionId = LanguageMapContentId("embroideryWorkbook/" + instruction)
     val checks = Option.when(withRepeat)(ProgramStructureGrader(
       ProgramStructureRequirement.UsesLoop, id + "-repeat", LanguageMapContentId("embroideryWorkbook/repeatRequired"))).toSeq
-    ProgrammingExercise.recreateTurtleShape(id, start, target, editorConfig = rules,
+    ProgrammingExercise.recreateTurtleShape(ElementId(id), start, target, editorConfig = rules,
       graders = ProgrammingGraders(checks), instructionText = Some(instructionId))
   }
 
@@ -93,7 +93,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       WorkbookContent.DerivedContent(WorkbookContent(key("matchingDrawing" + letter)), ContentView.Drawing(
         DrawingSource.Fixed(TurtleGraphic(ProgramRun.of(state(code)).completedTurtleCommands))))
     }
-    MatchingInteraction(id, Some(key("matchingInstruction")), shownPrograms, shownDrawings, Some(expected))
+    MatchingInteraction(ElementId(id), Some(key("matchingInstruction")), shownPrograms, shownDrawings, Some(expected))
   }
 
   private def manualPolygon(corners: Int): String = s"forward(80)\nleft(${360 / corners})\n" * corners
@@ -128,7 +128,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   /** An M of four 100-step lines, standing on its left foot; its second line is the first that goes down. */
   private def mFindLineExercise: FindLineProgrammingExercise =
-    FindLineProgrammingExercise("embroidery-find-line-m", pythonTurtle(
+    FindLineProgrammingExercise(ElementId("embroidery-find-line-m"), pythonTurtle(
       "left(90)\nforward(100)\nright(150)\nforward(100)\nleft(120)\nforward(100)\nright(150)\nforward(100)\n"), lineIndex = 1)
 
   private def diagonalTowerRules(newCommands: Set[String]) = ProgrammingEditorConfig(
@@ -147,7 +147,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     val toCentre = Seq(TurtleCommand.PenUp, TurtleCommand.Forward(25.0), TurtleCommand.Left(90.0),
       TurtleCommand.Forward(25.0), TurtleCommand.Right(90.0), TurtleCommand.PenDown)
     val target = TurtleGraphic(Seq.fill(5)(square ++ toCentre).flatten)
-    ProgrammingExercise.recreateTurtleShape("embroidery-diagonal-tower", start, target,
+    ProgrammingExercise.recreateTurtleShape(ElementId("embroidery-diagonal-tower"), start, target,
       editorConfig = diagonalTowerRules(Set("right", "penup", "pendown")),
       instructionText = Some(key("diagonalTowerInstruction")))
   }
@@ -157,7 +157,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     val stairs = "    for _ in range(5):\n        forward(25)\n        left(90)\n        forward(25)\n        right(90)\n"
     val solution = "for _ in range(2):\n    forward(25)\n" + stairs + "    left(90)\n    forward(25)\n    left(90)\n"
     val target = TurtleGraphic(ProgramRun.of(pythonTurtle(solution)).completedTurtleCommands)
-    ProgrammingExercise.recreateTurtleShape("embroidery-tower-outline",
+    ProgrammingExercise.recreateTurtleShape(ElementId("embroidery-tower-outline"),
       pythonTurtle("forward(50)\nleft(90)\nforward(25)\n").toSnapStructured, target,
       editorConfig = diagonalTowerRules(Set.empty), graders = ProgrammingGraders(sampleSolution = Some(pythonTurtle(solution))),
       instructionText = Some(key("outlineInstruction")))
@@ -179,7 +179,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     val petals = Seq.fill(6)(square :+ TurtleCommand.Right(60.0)).flatten
     val target = TurtleGraphic(Seq(TurtleCommand.SetHeading(-45.0)) ++ petals ++
       Seq(TurtleCommand.SetHeading(-90.0), TurtleCommand.Forward(250.0)))
-    ProgrammingExercise.recreateTurtleShape("embroidery-square-flower", start, target,
+    ProgrammingExercise.recreateTurtleShape(ElementId("embroidery-square-flower"), start, target,
       editorConfig = rules, instructionText = Some(LanguageMapContentId("embroideryWorkbook/squareFlowerInstruction")))
   }
 
@@ -211,7 +211,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       recreateFromSolution("embroidery-deepening-" + name, name + "Task", start, solution, Set(ProgramStructure.Repeat),
         moves ++ Set("goto", "setheading")))
 
-    ExerciseSelection("embroidery-flower-deepening", key("flowerDeepeningTitle"), 0, List(
+    ExerciseSelection(ElementId("embroidery-flower-deepening"), key("flowerDeepeningTitle"), 0, List(
       shape("pentagram", "forward(200)\n", star(5, 144)),
       shape("octagram", "forward(200)\n", star(8, 135)),
       shape("triangleRosette", polygon(3, 150), repeat(9, polygon(3, 150) + "left(40)\n")),
@@ -227,7 +227,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private lazy val firstSection: WorkbookSection = {
     section(
-      "Section1",
+      ElementId("Section1"),
       "embroideryWorkbook/sec1Title",
       List(
         container("embroideryWorkbook/firstShapesTitle", List(
@@ -240,7 +240,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           contentDisplay("embroideryWorkbook/introRepeatInstruction"),
           squareExercise("embroidery-square-repeat", "introRepeatInstruction", withRepeat = true),
           polygonMatching,
-          contentChoice("embroidery-repeat-benefits", key("repeatBenefitsQuestion"),
+          contentChoice(ElementId("embroidery-repeat-benefits"), key("repeatBenefitsQuestion"),
             Seq("repeatBenefitTyping", "repeatBenefitChanges", "repeatBenefitReadable", "repeatBenefitSpeed",
               "repeatBenefitCount").map(key), allowMultiple = true, expected = Some(Seq(0, 1, 2, 4)))
         )),
@@ -274,7 +274,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       newCommands = newCommands.map(BeCallableReference.turtle),
       newStructures = newStructures)
     val target = TurtleGraphic(ProgramRun.of(pythonTurtle(solution)).completedTurtleCommands)
-    ProgrammingExercise.recreateTurtleShape(id, pythonTurtle(start).toSnapStructured, target,
+    ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle(start).toSnapStructured, target,
       editorConfig = rules, graders = ProgrammingGraders(sampleSolution = Some(pythonTurtle(solution))),
       instructionText = Some(key(task)))
   }
@@ -321,7 +321,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     // The triangle to the hexagon on one shared base side, each inside the next.
     val fourPolygons = (3 to 6).map(corners => s"    polygon($corners, 50)\n").mkString
     section(
-      "Section2",
+      ElementId("Section2"),
       "embroideryWorkbook/sec2Title",
       List(
         taskContainer("squareFunctionTitle", "functionsIntro", "squareFunctionTask", recreateFromSolution(
@@ -335,7 +335,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           program(squareWithLength, fourSquares(25, 50, 75, 100))(heart), functionStructures, moves + "goto", newCommands = Set("goto"))),
         container("embroideryWorkbook/findLineTitle", List(
           contentDisplay("embroideryWorkbook/findLineInstruction"),
-          FindLineProgrammingExercise("find-line-roof", pythonTurtle(
+          FindLineProgrammingExercise(ElementId("find-line-roof"), pythonTurtle(
             """from turtle import *
               |
               |def square(side: float):
@@ -385,7 +385,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
         s"        magic = $step\n" + skip(130)
 
     section(
-      "Section3",
+      ElementId("Section3"),
       "embroideryWorkbook/sec3Title",
       List(
         taskContainer("countedPolygonsTitle", "patternsIntro", "countedPolygonsTask", recreateFromSolution(
@@ -413,7 +413,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private lazy val fourthSection: WorkbookSection =
     section(
-      "Section4",
+      ElementId("Section4"),
       "embroideryWorkbook/sec4Title",
       List(
         container("embroideryWorkbook/sec4Ex1Title", List(
@@ -448,7 +448,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private lazy val introSection: WorkbookSection =
     section(
-      "SectionIntro",
+      ElementId("SectionIntro"),
       "embroideryWorkbook/sec0Title",
       List(
         container("embroideryWorkbook/sec0Ex1Title", List(
@@ -460,7 +460,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private lazy val fifthSection: WorkbookSection =
     section(
-      "Section5",
+      ElementId("Section5"),
       "embroideryWorkbook/sec5Title",
       List(
         container("embroideryWorkbook/sec5Ex1Title", List(
@@ -471,7 +471,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   /** Stitching needs TurtleStitch: the program keeps its stitch blocks and is downloaded and run there. */
   private lazy val stitchSection: WorkbookSection =
     section(
-      "SectionStitches",
+      ElementId("SectionStitches"),
       "embroideryWorkbook/stitchSectionTitle",
       List(
         container("embroideryWorkbook/stitchTatamiTitle", List(
@@ -485,7 +485,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private lazy val finalSection: WorkbookSection =
     section(
-      "Section7",
+      ElementId("Section7"),
       "embroideryWorkbook/sec7Title",
       List(
         container("embroideryWorkbook/sec7Ex1Title",

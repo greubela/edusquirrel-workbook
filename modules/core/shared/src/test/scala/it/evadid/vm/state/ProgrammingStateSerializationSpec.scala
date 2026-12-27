@@ -1,5 +1,7 @@
 package it.evadid.vm.state
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
@@ -57,8 +59,8 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     val drafts: List[ProgrammingState] = List(ProgrammingState.fromRaw("\tdef unfinished(\r\n  ", Python, KnownDependencies.libraries),
       ProgrammingState.fromRaw("\r\npublic class Drawing {\t", Java, KnownDependencies.libraries), xml, xml.toSnapStructured,
       ProgrammingStateBeExpression.of(BeExpression.pass), java.toBeExpression)
-    val interactions = List(ProgrammingExercise.free("regular").interactionFormat.stateSerializer,
-      ProgrammingExercise.java("java").interactionFormat.stateSerializer)
+    val interactions = List(ProgrammingExercise.free(ElementId("regular")).interactionFormat.stateSerializer,
+      ProgrammingExercise.java(ElementId("java")).interactionFormat.stateSerializer)
     drafts.foreach { state =>
       assertEquals(readBinary[ProgrammingState](writeBinary(state)), state)
       assertEquals(serializer.deserialize(serializer.serialize(state)), state)

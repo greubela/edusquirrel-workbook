@@ -8,7 +8,7 @@ import it.evadid.workbook.support.OfflineController
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
-import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.elements.display.TwoColumnPanel
 import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook, WorkbookSection}
@@ -22,7 +22,7 @@ import it.evadid.core.util.error.SerializedException
 
 class WorkbookSerializerSpec extends FunSuite {
   private val workbook = Workbook(
-    elementId = "serializer-test",
+    elementId = ElementId("serializer-test"),
     metadata = WorkbookMetadata(
       author = Set(User("Test Author", "test-author", "author@example.test")),
       contributors = Set.empty,
@@ -33,11 +33,11 @@ class WorkbookSerializerSpec extends FunSuite {
   )
 
   private def populatedDefinition: Workbook = {
-    val prerequisite = WorkbookSection("intro", WorkbookSectionMetadata(LanguageMapContentId("section/intro")),
-      Seq(TextInteraction("intro-answer")))
-    val panel = TwoColumnPanel("panel", TextInteraction(" left/\"quoted\"\n学校 "), TextInteraction("right"))
-    val exercise = ExerciseContainer("exercise", LanguageMapContentId("exercise/title"), Seq(panel))
-    val section = WorkbookSection("main", WorkbookSectionMetadata(LanguageMapContentId("section/main"),
+    val prerequisite = WorkbookSection(ElementId("intro"), WorkbookSectionMetadata(LanguageMapContentId("section/intro")),
+      Seq(TextInteraction(ElementId("intro-answer"))))
+    val panel = TwoColumnPanel(ElementId("panel"), TextInteraction(ElementId(" left/\"quoted\"\n学校 ")), TextInteraction(ElementId("right")))
+    val exercise = ExerciseContainer(ElementId("exercise"), LanguageMapContentId("exercise/title"), Seq(panel))
+    val section = WorkbookSection(ElementId("main"), WorkbookSectionMetadata(LanguageMapContentId("section/main"),
       Seq(prerequisite), Seq(prerequisite)), Seq(exercise))
     // The prerequisite is not a root child: the self-contained graph must include it separately.
     workbook.copy(sections = Seq(section))
@@ -61,7 +61,7 @@ class WorkbookSerializerSpec extends FunSuite {
   test("a saved workbook lists every element exactly once") {
     val original = populatedDefinition
     val json = ujson.read(write[Workbook](original))
-    val ids = json("elements").arr.map(_("elementId").str).toList
+    val ids = json("elements").arr.map(element => ElementId(element("elementId").str)).toList
     assertEquals(ids.sorted, (original +: original.allChildrenFullSubtree :+ original.sections.head.metadata.sectionsRequiredBefore.head
       :++ original.sections.head.metadata.sectionsRequiredBefore.head.allChildrenFullSubtree).map(_.elementId).distinct.sorted)
     assert(!json.render().contains("serializedElements"), "no element embeds another's serialization")
@@ -75,8 +75,8 @@ class WorkbookSerializerSpec extends FunSuite {
   }
 
   test("Workbook definition round trips omit live learner history") {
-    val text = TextInteraction("live-answer")
-    val section = WorkbookSection("live-section", WorkbookSectionMetadata(LanguageMapContentId("section/live")), Seq(text))
+    val text = TextInteraction(ElementId("live-answer"))
+    val section = WorkbookSection(ElementId("live-section"), WorkbookSectionMetadata(LanguageMapContentId("section/live")), Seq(text))
     val original = workbook.copy(sections = Seq(section))
     val answers = OfflineController.of(text)
     answers.setStateFromUserInteraction(text, "learner answer", UpdateImportance.MAJOR)
@@ -96,9 +96,9 @@ class WorkbookSerializerSpec extends FunSuite {
 
   test("populated workbooks round-trip repeatedly with native metadata and registry JSON") {
     import it.evadid.workbook.interactions.programming.ProgrammingExercise
-    val first = WorkbookSection("first", WorkbookSectionMetadata(LanguageMapContentId("section/first")), List(TextInteraction("text")))
-    val second = WorkbookSection("second", WorkbookSectionMetadata(LanguageMapContentId("section/second"), List(first), List(first)),
-      List(ProgrammingExercise.free("programming", editorConfig = ProgrammingEditorConfig.embroidery)))
+    val first = WorkbookSection(ElementId("first"), WorkbookSectionMetadata(LanguageMapContentId("section/first")), List(TextInteraction(ElementId("text"))))
+    val second = WorkbookSection(ElementId("second"), WorkbookSectionMetadata(LanguageMapContentId("section/second"), List(first), List(first)),
+      List(ProgrammingExercise.free(ElementId("programming"), editorConfig = ProgrammingEditorConfig.embroidery)))
     val populated = workbook.copy(sections = List(second, first))
     val json = ujson.read(WorkbookElementFactory.serializerRegularJsonWorkbook.serialize(populated))
     val registry = json("allConstructorFields")("serializedElements").arr
@@ -115,8 +115,8 @@ class WorkbookSerializerSpec extends FunSuite {
   }
 
   test("reference ids preserve slashes, quotes, newlines and significant whitespace") {
-    val text = TextInteraction(" text/\"quoted\"\n ")
-    val section = WorkbookSection(" section/one ", WorkbookSectionMetadata(LanguageMapContentId("section/title")), List(text))
+    val text = TextInteraction(ElementId(" text/\"quoted\"\n "))
+    val section = WorkbookSection(ElementId(" section/one "), WorkbookSectionMetadata(LanguageMapContentId("section/title")), List(text))
     val populated = workbook.copy(sections = List(section))
     for (serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike)) {
       assertEquals(serializer.deserialize(serializer.serialize(populated)), populated)
@@ -124,8 +124,8 @@ class WorkbookSerializerSpec extends FunSuite {
   }
 
   test("registry round trip resolves nonempty sections and prerequisites regardless of input order") {
-    val first = WorkbookSection("first", WorkbookSectionMetadata(LanguageMapContentId("section/first")), List(TextInteraction("text")))
-    val second = WorkbookSection("second", WorkbookSectionMetadata(LanguageMapContentId("section/second"), List(first), List(first)), Nil)
+    val first = WorkbookSection(ElementId("first"), WorkbookSectionMetadata(LanguageMapContentId("section/first")), List(TextInteraction(ElementId("text"))))
+    val second = WorkbookSection(ElementId("second"), WorkbookSectionMetadata(LanguageMapContentId("section/second"), List(first), List(first)), Nil)
     val populated = workbook.copy(sections = List(second, first))
     val serialized = WorkbookElementFactory.serializerRegularJsonWorkbook.serialize(populated)
     val restored = WorkbookElementFactory.serializerRegularJsonWorkbook.deserialize(serialized)
@@ -137,8 +137,8 @@ class WorkbookSerializerSpec extends FunSuite {
   test("embedded registries reject unresolved references instead of re-expanding forever") {
     import it.evadid.workbook.serialization.{WorkbookElementSerializable, WorkbookElementReference}
     val root = workbook.toSerialized
-      .withElementsAddedAs("sections", List(WorkbookElementReference("missing", Some("WorkbookSection"))))
-      .withElementsAddedAs("serializedElements", List(TextInteraction("unrelated").toSerialized))
+      .withElementsAddedAs("sections", List(WorkbookElementReference(ElementId("missing"), Some("WorkbookSection"))))
+      .withElementsAddedAs("serializedElements", List(TextInteraction(ElementId("unrelated")).toSerialized))
     val error = intercept[SerializedException](WorkbookElementFactory.parse(root))
     assert(error.getMessage.contains("no progress"))
   }
@@ -146,10 +146,10 @@ class WorkbookSerializerSpec extends FunSuite {
   test("workbooks discover interactions inside sections, exercise containers and display wrappers") {
     import it.evadid.workbook.elements.display.LabeledWorkbookElement
     import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, WorkbookLabel}
-    val answer = TextInteraction("saved-answer")
-    val wrapped = LabeledWorkbookElement("label", answer, WorkbookLabel(LanguageMapContentId("serializer/goal"), GoalLabel))
-    val container = ExerciseContainer("exercise", LanguageMapContentId("serializer/exercise"), List(wrapped))
-    val section = WorkbookSection("section", WorkbookSectionMetadata(LanguageMapContentId("serializer/section")), List(container))
+    val answer = TextInteraction(ElementId("saved-answer"))
+    val wrapped = LabeledWorkbookElement(ElementId("label"), answer, WorkbookLabel(LanguageMapContentId("serializer/goal"), GoalLabel))
+    val container = ExerciseContainer(ElementId("exercise"), LanguageMapContentId("serializer/exercise"), List(wrapped))
+    val section = WorkbookSection(ElementId("section"), WorkbookSectionMetadata(LanguageMapContentId("serializer/section")), List(container))
     val populated = workbook.copy(sections = List(section))
     assertEquals(populated.allInteractionsInThisInstance.map(_.elementId), List(answer.elementId))
     assertEquals(populated.allContainedInteractionsById.keySet, Set(answer.elementId))

@@ -1,0 +1,48 @@
+/* SQL editor: blocks of SQL text, the connection state, results and the database diagram. */
+.sql-editor {
+    padding: 20px;
+    color: var(--color-text-primary);
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border-soft);
+    border-radius: 12px;
+}
+/* The root is named with its element, so that the button and text-field rules outrank the page's general ones
+   (colors.css), which come later in the cascade. */
+div.sql-editor button {
+    padding: 6px 12px;
+    margin: 3px;
+    border: 1px solid var(--color-border-soft);
+    border-radius: 6px;
+    background: var(--color-surface-base);
+    color: var(--color-text-primary);
+    cursor: pointer;
+}
+div.sql-editor button:disabled { opacity: .5; cursor: default; }
+div.sql-editor button[aria-selected=true] { background: var(--color-surface-subtle); border-color: var(--color-accent-primary); }
+.sql-editor__toolbar, .sql-editor__block-heading { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sql-editor__connection { padding: 8px; border-left: 4px solid var(--color-text-secondary); }
+.sql-editor__connection--connected { border-color: var(--feedback-correct); background: var(--feedback-correct-surface); }
+.sql-editor__connection--unreachable, .sql-editor__connection--configuration-error, .sql-editor__connection--service-error {
+    border-color: var(--feedback-incorrect);
+    background: var(--feedback-incorrect-surface);
+}
+.sql-editor__palette { padding: 8px; background: var(--color-surface-subtle); border-radius: 8px; }
+.sql-editor__block {
+    margin: 8px 0;
+    padding: 10px;
+    border: 2px solid var(--color-accent-primary);
+    border-radius: 10px 10px 10px 3px;
+    background: color-mix(in srgb, var(--color-accent-primary) 12%, var(--color-surface-base));
+}
+.sql-editor__block strong { flex: 1; }
+div.sql-editor .sql-editor__block textarea { width: 100%; min-height: 55px; box-sizing: border-box; font-family: monospace; }
+.sql-editor__result-table, .sql-editor__diagram { overflow: auto; max-width: 100%; }
+.sql-editor table { border-collapse: collapse; background: var(--color-surface-base); }
+.sql-editor td, .sql-editor th { border: 1px solid var(--color-border-soft); padding: 6px 12px; white-space: pre-wrap; }
+.sql-editor section { margin-top: 20px; border-top: 1px solid var(--color-border-soft); }
+.sql-editor__diagram svg { font: 13px monospace; }
+.sql-diagram__link { fill: none; stroke: var(--color-text-secondary); stroke-width: 2; }
+.sql-diagram__table { fill: var(--color-surface-base); stroke: var(--color-text-secondary); }
+.sql-diagram__rule { stroke: var(--color-text-secondary); }
+.sql-diagram__name { fill: var(--color-text-primary); }
+.sql-diagram__column { fill: var(--color-text-secondary); }

@@ -1,6 +1,6 @@
 package it.evadid.workbook.reports
 
-import it.evadid.workbook.abstractions.FeedbackRunningBehavior
+import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.InteractionFormat.MatchingInteractionFormat
@@ -19,7 +19,7 @@ import java.time.{LocalDateTime, ZoneOffset}
 class CheckReportSpec extends FunSuite {
   private def id(s: String) = LanguageMapContentId(s"test/$s")
 
-  private val matching = MatchingInteraction("check-matching", None, Seq(id("a"), id("b"), id("c")).map(WorkbookContent.IdBasedContent.apply), Seq(id("x"), id("y")).map(WorkbookContent.IdBasedContent.apply), Some(Seq(0, 1, 0)))
+  private val matching = MatchingInteraction(ElementId("check-matching"), None, Seq(id("a"), id("b"), id("c")).map(WorkbookContent.IdBasedContent.apply), Seq(id("x"), id("y")).map(WorkbookContent.IdBasedContent.apply), Some(Seq(0, 1, 0)))
   private val grader = matching.gradingElements.head.asInstanceOf[MatchingGrader]
 
   private def answer(rights: Option[Int]*) = MatchingInteractionState(rights)
@@ -53,28 +53,28 @@ class CheckReportSpec extends FunSuite {
     assertEquals(errored, CheckReport(tracked = true, 0, Set.empty))
     val options = Seq(true, false).map(correct => ChoiceOptionWorkbookContent(WorkbookContent(id(correct.toString)),
       Some(GradingForChoice(if correct then GradingStatus.Correct else GradingStatus.Incorrect, id("feedback")))))
-    val automatic = WorkbookContentChoiceInteraction("auto-choice", ChoiceConfig(id("q"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS), options)
+    val automatic = WorkbookContentChoiceInteraction(ElementId("auto-choice"), ChoiceConfig(id("q"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS), options)
     assertEquals(CheckReport(automatic, InteractionHistory.empty(automatic.interactionFormat)), CheckReport.untracked)
   }
 
   test("wrong parts name wrong options, filled wrong cells and misplaced items only") {
     val options = Seq(true, false, false).zipWithIndex.map((correct, index) => ChoiceOptionWorkbookContent(WorkbookContent(id(s"o$index")),
       Some(GradingForChoice(if correct then GradingStatus.Correct else GradingStatus.Incorrect, id("feedback")))))
-    val choice = WorkbookContentChoiceInteraction("choice", ChoiceConfig(id("q"), Some(true), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
+    val choice = WorkbookContentChoiceInteraction(ElementId("choice"), ChoiceConfig(id("q"), Some(true), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
     val selected = (0 until 3).foldLeft(choice.defaultValue)((state, index) => choice.select(state, index, index != 1))
     assertEquals(choice.wrongParts(selected), Set(2))
 
-    val table = AnswerTableInteraction("table", id("caption"), Seq(id("r1"), id("r2"), id("r3")), Seq(id("c")),
+    val table = AnswerTableInteraction(ElementId("table"), id("caption"), Seq(id("r1"), id("r2"), id("r3")), Seq(id("c")),
       Seq(Seq(EditableTableCell(Some(Seq("1")))), Seq(EditableTableCell(Some(Seq("2")))), Seq(EditableTableCell(Some(Seq("3"))))))
     assertEquals(table.wrongParts(TableAnswer(Seq(" 1 ", "", "4"))), Set(2))
 
-    val reorder = ReorderMapIdInteraction("reorder", Seq("a", "b", "c", "d", "e").map(id))
+    val reorder = ReorderMapIdInteraction(ElementId("reorder"), Seq("a", "b", "c", "d", "e").map(id))
     // Moving item 4 to the front shifts all others, but only item 4 is misplaced.
     assertEquals(reorder.wrongParts(reorder.defaultValue.copy(currentOrder = Seq(4, 0, 1, 2, 3))), Set(4))
   }
 
   private val secondGrader = MatchingGrader(Seq(1, 0, 1), 2)
-  private val multiple = new MatchingInteraction("multiple-checks", None, matching.left, matching.right, matching.expected) {
+  private val multiple = new MatchingInteraction(ElementId("multiple-checks"), None, matching.left, matching.right, matching.expected) {
     override val gradingElements = Seq(grader, secondGrader)
   }
 

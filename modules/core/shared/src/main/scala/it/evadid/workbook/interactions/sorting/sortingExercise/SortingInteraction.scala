@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.sorting.sortingExercise
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.SortingInteractionFormat
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement, *}
@@ -10,7 +12,7 @@ import upickle.default.*
 
 /** Sorts items into fields one at a time. Fields and items hold any matching content (text, program or drawing). */
 case class SortingInteraction(
-    override val elementId: String, fields: Seq[WorkbookContent], items: Seq[SortingItem],
+    override val elementId: ElementId, fields: Seq[WorkbookContent], items: Seq[SortingItem],
     openButtonLabel: LanguageMapContentId = InteractionEditorLabel.SortingEditor("Start")
 ) extends WorkbookInteractionElement[SortingInteractionFormat.type] {
 

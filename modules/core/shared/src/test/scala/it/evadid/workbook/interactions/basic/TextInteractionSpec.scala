@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.basic
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.grading.GradingStatus
@@ -15,12 +17,12 @@ class TextInteractionSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   private val explanation = LanguageMapContentId("test/why")
-  private val checked = TextInteraction("checked", Some(TextCheck(Seq("String", "Zeichenkette"), Some(explanation))))
+  private val checked = TextInteraction(ElementId("checked"), Some(TextCheck(Seq("String", "Zeichenkette"), Some(explanation))))
 
   private def check(answer: String) = checked.gradingElements.head.gradeStateSafe(answer, true, UpdateImportance.MAJOR, TestExecutionContext())
 
   test("a free text has no grader") {
-    assert(TextInteraction("free").gradingElements.isEmpty)
+    assert(TextInteraction(ElementId("free")).gradingElements.isEmpty)
   }
   test("a checked text accepts its listed spellings, ignoring surrounding spaces but not letter case") {
     for {
@@ -46,8 +48,8 @@ class TextInteractionSpec extends FunSuite {
   }
   test("definitions round-trip, and a free text is written as before checks existed") {
     for (serializer <- Seq(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike);
-         element <- Seq(checked, TextInteraction("free")))
+         element <- Seq(checked, TextInteraction(ElementId("free"))))
       assertEquals(serializer.deserialize(serializer.serialize(element)), element)
-    assert(!WorkbookElementFactory.serializerRefBasedJson.serialize(TextInteraction("free")).contains("check"))
+    assert(!WorkbookElementFactory.serializerRefBasedJson.serialize(TextInteraction(ElementId("free"))).contains("check"))
   }
 }

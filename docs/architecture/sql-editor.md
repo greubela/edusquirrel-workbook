@@ -8,7 +8,7 @@ in definitions or answers.
 import it.evadid.workbook.interactions.sql.*
 
 SqlCommandExercise(
-  elementId = "sql-students",
+  elementId = ElementId("sql-students"),
   databaseConfig = SqlDatabaseConfig("school_exercises"),
   initialSql = "SELECT id, name FROM students;"
 )

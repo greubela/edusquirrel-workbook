@@ -10,7 +10,7 @@ import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.workbook.abstractions.InteractionFormat.{ChoiceInteractionFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
-import it.evadid.workbook.abstractions.FeedbackRunningBehavior
+import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
@@ -31,16 +31,16 @@ object SubmissionFixtures {
 
   private val savedAt = LocalDateTime.of(2026, 11, 27, 10, 15, 30).toInstant(ZoneOffset.UTC)
 
-  val essay: TextInteraction = TextInteraction("essay")
-  val quiz: WorkbookContentChoiceInteraction = WorkbookContentChoiceInteraction("quiz",
+  val essay: TextInteraction = TextInteraction(ElementId("essay"))
+  val quiz: WorkbookContentChoiceInteraction = WorkbookContentChoiceInteraction(ElementId("quiz"),
     ChoiceConfig(id("prompt"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS),
     Seq(ChoiceOptionWorkbookContent(WorkbookContent(id("right")), Some(GradingForChoice(GradingStatus.Correct, id("yes")))),
       ChoiceOptionWorkbookContent(WorkbookContent(id("wrong")), Some(GradingForChoice(GradingStatus.Incorrect, id("no"))))))
-  val untouched: TextInteraction = TextInteraction("untouched")
+  val untouched: TextInteraction = TextInteraction(ElementId("untouched"))
 
-  val workbook: Workbook = Workbook("courses/submission-test",
+  val workbook: Workbook = Workbook(ElementId("courses/submission-test"),
     WorkbookMetadata(Set(User("Author", "author", "author@example.invalid")), Set.empty, id("title"), LanguageConfig(List(English))),
-    Seq(WorkbookSection("main", WorkbookSectionMetadata(id("section")), Seq(essay, quiz, untouched))))
+    Seq(WorkbookSection(ElementId("main"), WorkbookSectionMetadata(id("section")), Seq(essay, quiz, untouched))))
 
   val student: User = User("Änne Student", "student-1", "student@example.org")
 
@@ -64,9 +64,9 @@ object SubmissionFixtures {
     DatabaseConfigWithCredentials("mysql", "db.example.invalid", "3306", "school", "private-user", "private-password")
 
   def session(mail: String = student.mail): SessionData = SessionData(savedAt, Map(
-    context(workbook.workbookId, essay.keyForSerialization) -> essayHistory,
-    context(workbook.workbookId, quiz.keyForSerialization) -> quizHistory,
-    context(workbook.workbookId, untouched.keyForSerialization) -> untouchedHistory,
+    context(workbook.workbookId.text, essay.keyForSerialization) -> essayHistory,
+    context(workbook.workbookId.text, quiz.keyForSerialization) -> quizHistory,
+    context(workbook.workbookId.text, untouched.keyForSerialization) -> untouchedHistory,
     context("another-workbook", essay.keyForSerialization) -> quizHistory),
     student.copy(mail = mail),
     Some(UserConfig(Seq(SyncInformation(SyncDestinationBasedOnHistoryDatabase(credentials, DatabaseHistoryFormat.BlobFormat, buffered = false))), isOnlineAccount = true)),
@@ -76,6 +76,6 @@ object SubmissionFixtures {
   def sessionWithUnreadableEssay: SessionData = {
     val stored = session()
     stored.copy(knownUsageData = stored.knownUsageData.updated(
-      context(workbook.workbookId, essay.keyForSerialization), InteractionHistoryJson(TextInteractionFormat, "{\"not\": \"a history\"}")))
+      context(workbook.workbookId.text, essay.keyForSerialization), InteractionHistoryJson(TextInteractionFormat, "{\"not\": \"a history\"}")))
   }
 }

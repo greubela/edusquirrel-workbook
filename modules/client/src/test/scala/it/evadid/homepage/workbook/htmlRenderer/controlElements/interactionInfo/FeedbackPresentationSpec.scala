@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.error.SerializedException
@@ -13,7 +15,7 @@ import it.evadid.workbook.reports.GradingSummary
 import it.evadid.workbook.reports.GradedPart
 
 class FeedbackPresentationSpec extends EditorDomSuite {
-  private def criteria(count: Int) = TextInputWithScaffoldingAndGrading(s"criteria-$count", LanguageMapContentId("test/task"),
+  private def criteria(count: Int) = TextInputWithScaffoldingAndGrading(ElementId(s"criteria-$count"), LanguageMapContentId("test/task"),
     contentGrading = (1 to count).map(index => ContentForLlmInteraction(LanguageMapContentId(s"test/criterion$index"), Map.empty)).toList)
 
   private def summary(exercise: TextInputWithScaffoldingAndGrading, statuses: GradingStatus*) =
@@ -41,7 +43,7 @@ class FeedbackPresentationSpec extends EditorDomSuite {
 
   test("the action bar offers checking for graded exercises and hints only where a hint task exists") {
     val graded = criteria(1)
-    val hinted = TextInputWithScaffoldingAndGrading("hinted", LanguageMapContentId("test/task"), contentGrading = Nil,
+    val hinted = TextInputWithScaffoldingAndGrading(ElementId("hinted"), LanguageMapContentId("test/task"), contentGrading = Nil,
       contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
 
     def buttons(exercise: TextInputWithScaffoldingAndGrading): (Int, Int, Int) = {

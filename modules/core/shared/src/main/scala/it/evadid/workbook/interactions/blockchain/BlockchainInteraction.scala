@@ -1,13 +1,13 @@
 package it.evadid.workbook.interactions.blockchain
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import upickle.default.*
 
 import it.evadid.workbook.abstractions.InteractionFormat.*
 
-case class BlockchainInteraction(elementId: String, title: LanguageMapContentId, initial: TeachingChain, difficultyZeros: Int = 1)
+case class BlockchainInteraction(elementId: ElementId, title: LanguageMapContentId, initial: TeachingChain, difficultyZeros: Int = 1)
   extends WorkbookInteractionElement[BlockchainInteractionFormat.type] {
 
   TeachingChain.validateDifficulty(difficultyZeros)

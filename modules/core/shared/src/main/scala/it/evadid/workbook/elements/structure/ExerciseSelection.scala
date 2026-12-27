@@ -1,7 +1,7 @@
 package it.evadid.workbook.elements.structure
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookStructureElement, WorkbookStructuringType}
+import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookStructureElement, WorkbookStructuringType}
 import it.evadid.workbook.abstractions.WorkbookStructuringType.EXERCISE_SELECTION
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.{ContentView, WorkbookContent}
@@ -18,7 +18,7 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
   *
   * The exercises are programming exercises that open in Eva (not read-only), each shown as a card under its own title.
   */
-final case class ExerciseSelection(override val elementId: String, title: LanguageMapContentId, required: Int,
+final case class ExerciseSelection(override val elementId: ElementId, title: LanguageMapContentId, required: Int,
     choices: Seq[ExerciseSelection.Choice]) extends WorkbookStructureElement[ProgrammingExercise] {
   require(choices.nonEmpty, s"Exercise selection $elementId offers no exercises.")
   require(required >= 0 && required <= choices.size,
@@ -54,10 +54,10 @@ object ExerciseSelection {
   val factory: WorkbookElementFactory[ExerciseSelection] = new WorkbookElementFactory[ExerciseSelection] {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "title", "required", "titles", "exercises")
 
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[String] =
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] =
       element.getElementsAs[WorkbookElementReference]("exercises").map(_.referencedId).toSet
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[String, WorkbookElement]): ExerciseSelection = {
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): ExerciseSelection = {
       val titles = element.getElementsAs[LanguageMapContentId]("titles")
       val exercises = element.getAndResolveWorkbookElements[ProgrammingExercise]("exercises", parsedElements)
       require(titles.size == exercises.size, s"Exercise selection ${element.elementId} has ${titles.size} titles for ${exercises.size} exercises.")

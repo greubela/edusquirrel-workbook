@@ -11,7 +11,7 @@ import upickle.default.*
 /** A free text answer. With a `check`, the learner can check it as often as they like against the accepted spellings
   * ([[TextAnswerGrader]]); without one it is ungraded.
   */
-case class TextInteraction(override val elementId: String, check: Option[TextInteraction.TextCheck] = None)
+case class TextInteraction(override val elementId: ElementId, check: Option[TextInteraction.TextCheck] = None)
   extends WorkbookInteractionElement[TextInteractionFormat.type] {
   override val associatedFactory = TextInteraction.factory
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()

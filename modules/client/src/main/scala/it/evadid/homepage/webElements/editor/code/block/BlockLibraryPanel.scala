@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.block
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppElementRendered
-import it.evadid.vm.blocks.{BlockLook, BlockRenderingConfig}
+import it.evadid.vm.blocks.{BlockLook, BlockPalette, BlockRenderingConfig}
 import it.evadid.vm.state.snap.SnapPalette
 import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -65,7 +65,7 @@ final class BlockLibraryPanel(program: Var[BeProgram], library: BeBlockLibrary, 
     val shown = choice.filter(category => groups.exists(_._1 == category)).orElse(groups.headOption.map(_._1))
     val buttons = div(cls := "block-editor__categories", role := "group", aria.label <-- labels.categories,
       groups.map((category, _) => button(typ := "button", cls := "block-editor__category",
-        styleAttr := s"--block-category-color: ${SnapPalette.color(category).toHex()}",
+        styleAttr := s"--block-category-color: var(--color-${BlockPalette.snapToken(category)})",
         aria.pressed := shown.contains(category).toString, child.text <-- labels.category(category),
         onClick --> (_ => chosen.set(Some(category))))))
     Some(buttons) -> groups.find((category, _) => shown.contains(category)).toList.flatMap(_._2.map(_._2))

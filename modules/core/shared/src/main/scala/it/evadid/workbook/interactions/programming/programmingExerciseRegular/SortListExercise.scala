@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.SortListExerciseFormat
-import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel}
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
@@ -38,7 +38,7 @@ enum SortingMethod derives ReadWriter {
   * that list; the editor and overview replay its list operations step by step on `exampleList`.
   */
 case class SortListExercise(
-    override val elementId: String,
+    override val elementId: ElementId,
     initProgram: ProgrammingState,
     sortFunction: String,
     exampleList: Seq[Int] = SortListExercise.defaultExample,

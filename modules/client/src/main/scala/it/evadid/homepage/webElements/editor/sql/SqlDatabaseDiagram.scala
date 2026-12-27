@@ -26,7 +26,7 @@ object SqlDatabaseDiagram {
               val startY = top + 54 + math.max(0, table.columns.indexWhere(_.name == key.column)) * 24
               val endY = top + 54 + math.max(0, tables(target).columns.indexWhere(_.name == key.targetColumn)) * 24
               svg.path(svg.d := s"M $startX $startY H ${startX + 25} V ${canvasHeight - 25 - index * 4} H ${endX - 25} V $endY H $endX l -8 -5 m 8 5 l -8 5",
-                svg.fill := "none", svg.stroke := "#64748b", svg.strokeWidth := "2")
+                svg.cls := "sql-diagram__link")
             }
           }
         },
@@ -34,14 +34,14 @@ object SqlDatabaseDiagram {
           val x = index * (cardWidth + gap) + 10
           svg.g(
             svg.rect(svg.x := x.toString, svg.y := top.toString, svg.width := cardWidth.toString,
-              svg.height := heights(index).toString, svg.rx := "6", svg.fill := "#fff", svg.stroke := "#64748b"),
+              svg.height := heights(index).toString, svg.rx := "6", svg.cls := "sql-diagram__table"),
             svg.line(svg.x1 := x.toString, svg.x2 := (x + cardWidth).toString,
-              svg.y1 := (top + 34).toString, svg.y2 := (top + 34).toString, svg.stroke := "#64748b"),
-            svg.text(svg.x := (x + 12).toString, svg.y := (top + 23).toString, svg.fill := "#0f172a", table.name),
+              svg.y1 := (top + 34).toString, svg.y2 := (top + 34).toString, svg.cls := "sql-diagram__rule"),
+            svg.text(svg.x := (x + 12).toString, svg.y := (top + 23).toString, svg.cls := "sql-diagram__name", table.name),
             table.columns.zipWithIndex.map { case (column, row) =>
               val key = if column.primaryKey then "PK " else if table.foreignKeys.exists(_.column == column.name) then "FK " else ""
               svg.text(svg.x := (x + 12).toString, svg.y := (top + 54 + row * 24).toString,
-                svg.fill := "#334155", s"$key${column.name}: ${column.dataType}${if column.nullable then " ?" else ""}")
+                svg.cls := "sql-diagram__column", s"$key${column.name}: ${column.dataType}${if column.nullable then " ?" else ""}")
             }
           )
         }

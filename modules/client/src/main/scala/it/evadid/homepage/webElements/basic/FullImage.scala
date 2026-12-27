@@ -1,10 +1,8 @@
 package it.evadid.homepage.webElements.basic
 
-import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.canvas.AppImage
 import it.evadid.core.datastructures.file.*
-import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilder
 import it.evadid.core.util.browser.JsHelpers
 
 sealed trait FullImage extends AppImage {
@@ -13,37 +11,6 @@ sealed trait FullImage extends AppImage {
 
 
 object FullImage {
-
-  case class SvgBasedImage(builder: SvgPathBuilder[Double]) extends FullImage {
-
-    override def newDomImage: L.Element = {
-      getSvg
-    }
-
-    def getSvg: Element = {
-      val pad = 8.0
-      val b = builder.bounds
-      val x = b.startPoint.x.toDouble - pad
-      val y = b.startPoint.y.toDouble - pad
-      val width = math.max(50.0, b.dimension.width.toDouble + 2 * pad)
-      val height = math.max(50.0, b.dimension.height.toDouble + 2 * pad)
-      svg.svg(
-        svg.width := width.toString,
-        svg.height := height.toString,
-        svg.viewBox := s"$x $y $width $height",
-        svg.path(
-          svg.d := builder.toSvgPathD,
-          svg.fill := "none",
-          svg.stroke := "#111111",
-          svg.strokeWidth := "1"
-        )
-      )
-    }
-
-    override def imageSourceString: String = {
-      getSvg.ref.toString
-    }
-  }
 
   case class LoadedFileImage(loadedFile: LoadedFile) extends FullImage {
 
@@ -64,10 +31,5 @@ object FullImage {
   }
 
   def apply(loadedFile: LoadedFile): FullImage = LoadedFileImage(loadedFile)
-
-
-  def apply(path: SvgPathBuilder[Double]): FullImage = {
-    SvgBasedImage(path)
-  }
 
 }

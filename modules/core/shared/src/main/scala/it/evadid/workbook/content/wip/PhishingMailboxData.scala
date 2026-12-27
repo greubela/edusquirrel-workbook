@@ -1,5 +1,7 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.interactions.mailbox.{Mail, MailboxInteraction}
 
@@ -12,11 +14,11 @@ object PhishingMailboxData {
   lazy val mails: Seq[Mail] = JsonText.read[Seq[Mail]](data)
 
   /** The sorting exercise of the examples; `allowCompose` adds writing practice. */
-  def mailbox(elementId: String, allowCompose: Boolean = false): MailboxInteraction =
+  def mailbox(elementId: ElementId, allowCompose: Boolean = false): MailboxInteraction =
     MailboxInteraction(elementId, mails, account, allowCompose, Some(imageDirectory))
 
   /** An empty mailbox of the same account for local writing practice. */
-  def practiceMailbox(elementId: String): MailboxInteraction = MailboxInteraction(elementId, Nil, account, allowCompose = true)
+  def practiceMailbox(elementId: ElementId): MailboxInteraction = MailboxInteraction(elementId, Nil, account, allowCompose = true)
 
   private val data =
     """[
@@ -28,7 +30,7 @@ object PhishingMailboxData {
     "body": "\n        Ein echter Knaller! <br><br>\n        Noch bis 25.6.2026 ihr Tagesgeld mit bis zu 5,25% unter:<br><br>\n        <a href=\"http://check35.net/angebot\">\n        http://check35.net/angebot\n        </a><br>\n        sichern.,<br><br>\n        Hier check‘ ich alles\n        ",
     "expectedFolder": "trash",
     "attachment": null,
-    "timestamp": "23.06.26 13:12",
+    "timestamp": "23.06.2026 13:12",
     "bodyHtml": true,
     "recipients": [
       "opa.jürgen@gmail.com"
@@ -42,7 +44,7 @@ object PhishingMailboxData {
     "body": "\n        <p>Hallo ihr Lieben,</p>\n        <p>\n        dieses Jahr jährt sich unser Abschluss um 45 Jahre. Das wollen wir am 10.10 groß\n        feiern! Ihr habt mir immer noch nicht geschrieben, ob ihr teilnehmen wollt.\n        Bitte gebt mir <u>bis Freitag</u> Bescheid, ob ihr bei der Sause dabei seid, damit ich planen kann.\n        </p>\n        <p>\n        Liebe Grüße<br>\n        Eure Karin\n        </p>\n        ",
     "expectedFolder": "marked",
     "attachment": null,
-    "timestamp": "20.06.26 15:42",
+    "timestamp": "20.06.2026 15:42",
     "bodyHtml": true,
     "recipients": [
       "opa.jürgen@gmail.com"
@@ -56,7 +58,7 @@ object PhishingMailboxData {
     "body": "\n        <p>\n        Herzlichen Glückwunsch! Sie haben bei der letzte Lotto-Ziehung 200€ gewonnen. Holen Sie jetzt ihren Gewinn ab.\n        </p>\n        <a href=\"http://www.lotto-gewinne-gewinne.io/gewinne-abholen\">\n        www.lotto-gewinne-gewinne.io/gewinne-abholen\n        </a>\n        ",
     "expectedFolder": "trash",
     "attachment": null,
-    "timestamp": "17.06.26 14:32",
+    "timestamp": "17.06.2026 14:32",
     "bodyHtml": true,
     "recipients": [
       "opa.jürgen@gmail.com"
@@ -126,7 +128,7 @@ object PhishingMailboxData {
     "body": "\n        <p>Lieber Jürgen,</p>\n        <p>wir haben doch erst letztens darüber geredet, dass du nach einem neuen\n        Telefonvertrag für deine Enkelin suchst. Ich habe <a href=\"https://www.verivox.de/handyvertrag/\">hier</a> ein super Angebot gefunden.</p>\n        <p>Vielleicht ist das ja was für euch.</p>\n        <p>Ich hoffe, es geht die gut.</p>\n        <p>Liebe Grüße<br>\n        Deine Brunhilde</p>\n        ",
     "expectedFolder": "marked",
     "attachment": null,
-    "timestamp": "17.06.26 16:41",
+    "timestamp": "17.06.2026 16:41",
     "bodyHtml": true,
     "recipients": [
       "opa.jürgen@gmail.com"
@@ -140,7 +142,7 @@ object PhishingMailboxData {
     "body": "\n        <img src=\"pics/telekom.png\" alt=\"Button\" width=\"630\">\n        <p align=\"center\">Sehr geehrte Kunde,</p>\n        <p align=\"center\"> Sie sind seit bereits 20 Jahren Kunde bei uns. Dafür möchten wir Danke sagen!\n        Sie erhalten eine exklusiven 65% Rabatt-Code auf Telekom WLAN-Verstärker.</p>\n        <p align=\"center\">Ihr persönlicher Code: FIRST200</p>\n        <p align=\"center\">Füllen sie in nur 3 Minuten folgendes Formular aus:</p>\n        <div style=\"text-align:center\">\n        <a href=\"https://www.bityl.co/Z0i1\">\n            <img src=\"pics/button_telekom.png\" align=\"center\" alt=\"Button\" width=\"350\" >\n        </a>\n        </div>\n        <p align=\"center\">Achtung: Dieses Angebot gilt nur für die ersten 200 Kunden.</p>\n        <p align=\"center\">Mit freundlichen Grüßen <br>\n        Ihre Telekom-Service</p>\n        <div style=\"background-color:#f2f2f2; font-size:10pt; color:#aaaaaa; text-align:center; padding: 60px 30px; margin-top: 30px\">\n        <p align=\"center\">\n        <br>\n        Diese E-Mail wurde an Ihre registrierte Telekom-Adresse gesendet.<br>\n        Das Angebot ist personalisiert und nicht übertragbar. \n        <br>\n        <a href=\"https://www.bityl.co/Z0i1\" align=\"center\">\n            <u>Abmelden</u>\n        </a>\n        <br><br>\n        © 2026 Deutsche Telekom AG - Alle Rechte vorbehalten\n        <br>\n        </p>\n        </div>\n        ",
     "expectedFolder": "trash",
     "attachment": null,
-    "timestamp": "24.06.26 17:24",
+    "timestamp": "24.06.2026 17:24",
     "bodyHtml": true,
     "recipients": [
       "opa.jürgen@gmail.com"
@@ -154,7 +156,7 @@ object PhishingMailboxData {
     "body": "\n        <img src=\"pics/toogoodtogo.png\" alt=\"toogoodtogo\" width=\"600\">\n        <p>Hallo Jürgen, <br><br>\n        Wir haben festgestellt, dass du deinen Too Good To Go-Account seit einiger Zeit nicht genutzt hast. Accounts, die drei Jahre lang inaktiv sind, werden gemäß unserer Richtlinie zur Datenspeicherung gelöscht.<br><br>\n        <b>Dein Account wird am 26.06.26 gelöscht.</b> Nach diesem Datum werden dein Account und alle zugehörigen Daten dauerhaft aus unserem System gelöscht.<br><br>\n        Wenn du deinen Account behalten möchtest, melde dich einfach vor dem 26.05.26 in der App an. Wenn du ausgeloggt bist, musst du dich erneut anmelden, damit wir deine Aktivität erfassen können.</p>\n        <div style=\"text-align:center\">\n        <a href=\"https://toogoodtogo.com/\">\n            <img src=\"pics/button2g2g.png\" align=\"center\" alt=\"Button\" width=\"350\" >\n        </a>\n        </div>\n        <p>\n        Wenn du deinen Account nicht behalten möchtest, musst du nichts weiter tun.<br><br>\n        Wenn du Too Good To Go in Zukunft wieder nutzen möchtest, kannst du jederzeit mit derselben E-Mail-Adresse einen neuen Account erstellen.\n        </p>\n        <p>\n        Freundliche Grüße,<br>\n        Too Good To Go \n        </p>\n        <p style=\"font-size:10pt;\">Dies ist eine Service-E-Mail zu deinem Account in der Too Good To Go App. Da sie den Status deines Accounts betrifft, ist es nicht möglich, sich von dieser Art von essenziellen Service-Benachrichtigungen abzumelden.\n        <div style=\"font-size:10pt; color:grey; text-align:center\">\n        <a href=\"https://share.toogoodtogo.com/contactus/\">\n            <u>Kontaktiere uns</u></a>\n        |\n        <a href=\"https://www.toogoodtogo.com/de/legal/terms-and-conditions-using-the-app\">\n            <u>Allgemeine Geschäfftsbedingungen</u></a>\n        |\n        <a href=\"https://www.toogoodtogo.com/de/legal/privacy\">\n            <u>Datenschutzbestimmungen</u></a>\n        <br>\n        Too Good To Go - Köpenicker Straße 154 A - 10997 Berlin - DE\n        </div>\n        ",
     "expectedFolder": "marked",
     "attachment": null,
-    "timestamp": "15.06.26 08:12",
+    "timestamp": "15.06.2026 08:12",
     "bodyHtml": true,
     "recipients": [
       "opa.jürgen@gmail.com"
@@ -168,7 +170,7 @@ object PhishingMailboxData {
     "body": "\n        <p>Hallo <b>Jürgen</b>,</p>\n        <p>dein Team <b>PiranYards</b> hast dich noch immer nicht für unser Sommer-Tischtennis-Turnis am 15. Juli angemeldet.</p>\n        <p>Falls ihr doch daran teilnehmen wollt, fülle bitte das beigefügte Formular aus und sende es mir bis zum <u>30.06</u> per Mail zurück.</p>\n        <p>Danch ist eine Teilnahme nicht mehr möglich.</p>\n        <p>Viele Grüße <br>\n        Dein SG Tischtennis Berlin Team</p>\n        ",
     "expectedFolder": "trash",
     "attachment": "Anmeldefomular.pdf.exe",
-    "timestamp": "17.06.26 14:14",
+    "timestamp": "17.06.2026 14:14",
     "bodyHtml": true,
     "recipients": [
       "opa.jürgen@gmail.com"
@@ -182,7 +184,7 @@ object PhishingMailboxData {
     "body": "\n        <img src=\"pics/riverty.png\" alt=\"riverty\" width=\"200\">\n        <p>Guten Tag Jürgen,</p>\n        <p>die Rechnung für deine Bestellung bei Fressnapf steht noch immer zur Zahlung offen.</p>\n        <p> Der Gesamtbetrag der Forderung beträgt 135,32 €. </p>\n        <br>\n        <a href=\"https://url601.info.riverty.com/ls/click?upn=u001isbfubBUbf-lm73648nu3z47JHBgjH-Bbfj7637usnkhbw7r83489ibD\">\n            <img src=\"pics/Weiter.png\" alt=\"button\" >\n        </a>\n        <br>\n        <p>Bitte bezahle bis zum 06.07.2026 über den Zahlungslink oder die unten genannten Überweisungsdetails. Wenn deine Zahlung nicht rechtzeitig eingeht, können weitere Mahnkosten anfallen.</p>\n        <p>Je früher du deine Rechnung bezahlst, desto wahrscheinlicher kannst du auch in Zukunft mit Riverty zahlen. </p>\n        <br>\n        <p><b>Zahlungsinformationen</b></p>\n        <p>Empfänger:                       Riverty</p>\n        <p>IBAN:                            DE35478400807625148353 </p>\n        <p>Verwendungszweck:                2601056078719730 </p>\n        <p>Betrag:                          135,32 €</p>\n        <br>\n        <p><b>Zusammenfassung</b></p>\n        <p>Riverty Bestellreferenz:         HWT470OP</p>\n        <p>Bestelldatum:                    26. Mai 2026</p>\n        <p>Bezahlt:                         0,00€ </p>\n        <p>Ausstehend:                      135,32 €</p>\n        <br>\n        <p>Hast du die Rechnung bereits bezahlt? Es kann ein paar Tage dauern, bis deine Zahlung bei uns eingeht. Bitte überprüfe den Status deiner Rechnung nach 5 Werktagen in der Riverty App.</p>\n        <br>\n        <p><b>Hast du Fragen zur Zahlung?</b><br>\n        Erhalte schnell erste Antworten in unseren <a href=\"https://de.riverty.support/hc/de/categories/18537541506705-Zahlung?utm_campaign=website&utm_medium=email&utm_source=sendgrid.com\">\n            <u>FAQ</u></a></p>\n        <p>Alle Zahlungen, die über Riverty getätigt werden, unterliegen den allgemeinen Zahlungsbedingungen der Riverty GmbH, Gütersloher Straße 123, 33415 Verl, USt-IdNr. DE815539954, HRB 9923 – Amtsgericht Gütersloh, USt-IdNr. DE815539954.</p>\n        <p></p>\n        ",
     "expectedFolder": "marked",
     "attachment": null,
-    "timestamp": "25.06.26 11:14",
+    "timestamp": "25.06.2026 11:14",
     "bodyHtml": true,
     "recipients": [
       "opa.jürgen@gmail.com"
@@ -196,7 +198,7 @@ object PhishingMailboxData {
     "body": "\n        <p>Sehr geehrter Herr Radler, </p>\n        <p>vielen Dank für die Anmeldung in unserem Online-Shop.</p>\n        <p>Sie können sich mit Ihrer E-Mail-Adresse und Ihrem Kennwort jederzeit am Webshop anmelden und Ihre Kundendaten einsehen und ändern.</p>\n        <a href=\"https://ticket.deutschestheater.de/eventim.webshop/webticket/shop?page=customereditdetails.secure\">\n            Zu den Kundendaten\n        </a>\n        <p>Mit freundlichen Grüßen</p>\n        <p>Deutsches Theater Berlin</p>\n        <p>Schumannstr. 13a</p>\n        <p>10117 Berlin</p>\n        <p><b>DT Besucherservice</b></p>\n        <br>\n        <img src=\"pics/DT.png\" alt=\"DT\"></p>\n        <p><small>Kartentelefon: +49 30 284 41 225</small></p>\n        <p><small>täglich 15 bis 18.30 Uhr</small></p>\n        <p><small>service@deutschestheater.de</small></p>\n        <p><a href=\"https://www.deutschestheater.de/\">\n            <small>www.deutschestheater.de </small>\n        </a></p>\n        <p><small>Bitte beachten Sie unsere Hinweise zum Datenschutz: https://www.deutschestheater.de/datenschutz/</small></p>\n        <p><small></small></p>\n        ",
     "expectedFolder": "archive",
     "attachment": null,
-    "timestamp": "17.06.26 12:51",
+    "timestamp": "17.06.2026 12:51",
     "bodyHtml": true,
     "recipients": [
       "opa.jürgen@gmail.com"
@@ -210,7 +212,7 @@ object PhishingMailboxData {
     "body": "\n        <p>Liebe Teilnehmerinnen, liebe Teilnehmer für nächste Woche,</p>\n        <p>ich habe Sie in unserem automatischen Anmeldesystem auf die Warteliste gesetzt. \n        Da wir gerade unser Anmeldesystem umstellen und Sie die ersten in diesem Jahr sind, in dem wir alles automatische machen möchten, bitte ich Sie um eine Rückmeldung:</p>\n        <p>Haben Sie eine Mail bekommen</p>\n        <p>Wie lautet der Text der Antwortmail? Könnten Sie mir auch ihre Antwortmail, in der die Rechnung war, zurückschicken (dann kann ich den Text evtl. für die nächsten noch korrigieren)?</p>\n\n        <p>Vielen Dank für Ihre Unterstützung.\n        Falls Sie keine Mail von unserem System bekommen haben, bitte auch bei mir melden.</p>\n        <p>Mit der Bitte um Verständnis,<br>\n        Peter Sänger</p>\n        ",
     "expectedFolder": "marked",
     "attachment": null,
-    "timestamp": "13.06.26 11:36",
+    "timestamp": "13.06.2026 11:36",
     "bodyHtml": true,
     "recipients": [
       "opa.jürgen@gmail.com"
@@ -224,7 +226,7 @@ object PhishingMailboxData {
     "body": "\n        <img src=\"pics/netflix.png\" alt=\"button\" width=\"120\">\n        <h3>Ihr Netflix-Abo läuft ab.</h3>\n        <p>Sehr geehrter Kunde</p>\n        <p>Wir haben versucht, Ihr Abo am Ende eines Abrechnungszyklus zu verlängern, aber Ihre monatliche Zahlung ist fehlgeschlagen. \n        <b>Wir mussten daher Ihr Abo kündigen.</b> Selbstverständlich würden wir Sie gerne wieder bei uns begrüßen.\n        Wenn Sie Ihr Abo erneuern möchten, klicken Sie auf diesen Link.</p>\n        <p>Wie lautet der Text der Antwortmail? Könnten Sie mir auch ihre Antwortmail, in der die Rechnung war, zurückschicken (dann kann ich den Text evtl. für die nächsten noch korrigieren)?</p>\n        <br>\n        <a href=\"https://bityl.co/Jb756JBJGSvd6\">\n            <img src=\"pics/reaktivieren.png\" alt=\"button\">\n        </a>\n        <p><b>Achtung:</b> Bei Nichtbeachtung werden Ihre Dienste innerhalb von <b>24 Stunden</b> gemäß den in unseren Verträgen definierten Bedingungen <b>vollständig eingestellt.</b></p>\n        \n        ",
     "expectedFolder": "trash",
     "attachment": null,
-    "timestamp": "26.06.26 13:36",
+    "timestamp": "26.06.2026 13:36",
     "bodyHtml": true,
     "recipients": [
       "opa.jürgen@gmail.com"

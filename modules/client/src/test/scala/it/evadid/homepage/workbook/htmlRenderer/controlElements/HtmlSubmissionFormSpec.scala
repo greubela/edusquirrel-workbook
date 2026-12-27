@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import com.raquo.laminar.api.L.*
@@ -41,8 +43,8 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
 
   /** Keeps a one-section workbook with `interactions` open until `body`'s future completes. */
   private def inOpenWorkbookUntil[T](interactions: TextInteraction*)(body: => Future[T]): Future[T] = {
-    val section = WorkbookSection("submission-section", WorkbookSectionMetadata(LanguageMapContentId("ui/section")), interactions)
-    val workbook = Workbook("ui/submission", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
+    val section = WorkbookSection(ElementId("submission-section"), WorkbookSectionMetadata(LanguageMapContentId("ui/section")), interactions)
+    val workbook = Workbook(ElementId("ui/submission"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
       LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val control = fullInfo.workbookNavigationControl
     control.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
@@ -79,8 +81,8 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
   }
 
   test("a submission carries every current answer under a new, local-only submitter and leaves the bound user untouched") {
-    val answered = TextInteraction("submitted-answer")
-    val untouched = TextInteraction("submitted-untouched")
+    val answered = TextInteraction(ElementId("submitted-answer"))
+    val untouched = TextInteraction(ElementId("submitted-untouched"))
     inOpenWorkbookUntil(answered, untouched) {
       fullInfo.interactions.setStateFromUserInteraction(answered, "my solution", UpdateImportance.MAJOR)
       val boundBefore = fullInfo.homepageInfoNow().userInfo
@@ -109,7 +111,7 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
   }
 
   test("missing names and invalid addresses are rejected before anything is sent") {
-    inOpenWorkbook(TextInteraction("validated")) {
+    inOpenWorkbook(TextInteraction(ElementId("validated"))) {
       val fixture = Fixture(None)
       mounted(fixture.form.getDomElement()) { root =>
         typeInto(mailInput(root), "exam@example.org")
@@ -125,7 +127,7 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
   }
 
   test("the button waits for the backend; failures and missing confirmations are reported and can be retried") {
-    inOpenWorkbookUntil(TextInteraction("retried")) {
+    inOpenWorkbookUntil(TextInteraction(ElementId("retried"))) {
       val pending = Promise[SubmitSessionResponse]()
       val replies = Var(List(pending.future, Future.successful(SubmitSessionResponse(1, confirmationSent = false))))
       val fixture = Fixture(Some(online), _ => {
@@ -155,7 +157,7 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
   }
 
   test("workbooks render submission elements as the submission form") {
-    val rendering = HtmlRenderFactory.renderWorkbookElement(fullInfo, WorkbookSubmissionElement("rendered-submission"))
+    val rendering = HtmlRenderFactory.renderWorkbookElement(fullInfo, WorkbookSubmissionElement(ElementId("rendered-submission")))
     mounted(div(rendering.getDomElement())) { root =>
       assertEquals(all(root, "input.login-name-input").size, 1)
       assertEquals(all(root, "input.login-email-input").size, 1)

@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.interactions.programming.AllowedChanges.*
@@ -56,17 +58,17 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
   }
 
   test("an exercise adds the protection check only when changes are restricted, and only for functions it defines") {
-    val restricted = ProgrammingExercise("protected", template,
+    val restricted = ProgrammingExercise(ElementId("protected"), template,
       ProgrammingEditorConfig(allowedChanges = BlacklistedMethods(functionsNamed(template, "main"))))
     assertEquals(restricted.gradingElements.collect { case grader: ProtectedFunctionsGrader => grader.testId }, Seq("protected-protected"))
-    assert(ProgrammingExercise("free", template, ProgrammingEditorConfig(keepGivenFunctions = false)).gradingElements
+    assert(ProgrammingExercise(ElementId("free"), template, ProgrammingEditorConfig(keepGivenFunctions = false)).gradingElements
       .forall(!_.isInstanceOf[ProtectedFunctionsGrader]))
     val onlyMain = ProgrammingStateTextBased.fromRaw("def main():\n    forward(10)\n\nmain()", Python)
-    assert(ProgrammingExercise("main only", onlyMain).gradingElements.forall(!_.isInstanceOf[ProtectedFunctionsGrader]),
+    assert(ProgrammingExercise(ElementId("main only"), onlyMain).gradingElements.forall(!_.isInstanceOf[ProtectedFunctionsGrader]),
       "main alone is no given function: it only runs the program")
     intercept[IllegalArgumentException](functionsNamed(template, "fehlt"))
     val elsewhere = functionsNamed(ProgrammingStateTextBased.fromRaw("def fehlt():\n    forward(1)\n\nfehlt()", Python), "fehlt")
-    intercept[IllegalArgumentException](ProgrammingExercise("missing", template,
+    intercept[IllegalArgumentException](ProgrammingExercise(ElementId("missing"), template,
       ProgrammingEditorConfig(allowedChanges = WhitelistedMethods(elsewhere))))
     val config = upickle.default.read[ProgrammingEditorConfig](upickle.default.write(restricted.editorConfig))
     assertEquals(config.allowedChanges, restricted.editorConfig.allowedChanges)
@@ -74,7 +76,7 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
   }
 
   test("given functions stay by name and number of parameters in every language, unless the exercise frees them") {
-    val exercise = ProgrammingExercise("given", template)
+    val exercise = ProgrammingExercise(ElementId("given"), template)
     val grader = exercise.gradingElements.collectFirst { case grader: ProtectedFunctionsGrader => grader }.get
     val removed = ProgrammingStateTextBased.fromRaw("def main():\n    for i in range(4):\n        forward(100)\n        right(90)\n\nmain()", Python)
     val extraParameter = ProgrammingStateTextBased.fromRaw(

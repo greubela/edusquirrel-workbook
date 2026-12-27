@@ -1,5 +1,7 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.content.SingleExercise.Address
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import munit.FunSuite
@@ -12,9 +14,9 @@ class SingleExerciseSpec extends FunSuite {
       val exercises = workbook.allInteractionsInThisInstance.collect { case exercise: ProgrammingExercise if !exercise.editorConfig.readOnly => exercise }
       assert(exercises.nonEmpty, workbookId)
       exercises.foreach { exercise =>
-        val address = SingleExercise.addressOf(workbookId, exercise).getOrElse(fail(exercise.elementId))
+        val address = SingleExercise.addressOf(workbookId, exercise).getOrElse(fail(exercise.elementId.text))
         assertEquals(address, Address(page, exercise.elementId))
-        val found = SingleExercise.find(Address.fromQuery(Map("workbook" -> page, "exercise" -> exercise.elementId).get).get)
+        val found = SingleExercise.find(Address.fromQuery(Map("workbook" -> page, "exercise" -> exercise.elementId.text).get).get)
         assertEquals(found.map(_.exercise), Some(exercise))
         assertEquals(found.map(_.workbook.loadedWorkbook.workbookId), Some(workbookId))
         assert(found.exists(_.section.allInteractionsInThisInstance.contains(exercise)), address)
@@ -25,8 +27,8 @@ class SingleExerciseSpec extends FunSuite {
         assertEquals(SingleExercise.addressOf(workbookId, element), None, element.elementId)
       }
     }
-    assertEquals(SingleExercise.find(Address("monks", "unknown")), None)
-    assertEquals(SingleExercise.find(Address("plant", "anything")), None)
+    assertEquals(SingleExercise.find(Address("monks", ElementId("unknown"))), None)
+    assertEquals(SingleExercise.find(Address("plant", ElementId("anything"))), None)
     assertEquals(Address.fromQuery(Map("workbook" -> "monks").get), None)
   }
 }

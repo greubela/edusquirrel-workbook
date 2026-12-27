@@ -2,10 +2,10 @@ package it.evadid.workbook.interactions.compression
 
 import it.evadid.workbook.abstractions.InteractionFormat.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 
-case class CompressionExperimentInteraction(elementId: String, title: LanguageMapContentId, initial: CompressionExperiment)
+case class CompressionExperimentInteraction(elementId: ElementId, title: LanguageMapContentId, initial: CompressionExperiment)
   extends WorkbookInteractionElement[CompressionExperimentInteractionFormat.type] {
 
   override val defaultValue = initial

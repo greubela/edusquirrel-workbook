@@ -6,7 +6,7 @@ import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.UiIcon
-import it.evadid.workbook.abstractions.WorkbookLabel
+import it.evadid.workbook.abstractions.{ElementId, WorkbookLabel}
 import it.evadid.workbook.elements.structure.{SectionDependencies, Workbook, WorkbookSection}
 import it.evadid.workbook.reports.InteractionProgress
 
@@ -28,23 +28,23 @@ private[controlElements] case class SectionGraph(fullInfo: FullInfo, workbook: W
   private def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
   /** Each section's place: its column and row. */
-  private val places: Map[String, (Int, Int)] = dependencies.rows.zipWithIndex.flatMap((row, rowIndex) =>
+  private val places: Map[ElementId, (Int, Int)] = dependencies.rows.zipWithIndex.flatMap((row, rowIndex) =>
     row.zipWithIndex.map((section, column) => section.sectionId -> (column, rowIndex))).toMap
 
   private val columns: Int = dependencies.rows.map(_.size).maxOption.getOrElse(1)
   private val width: Int = padding * 2 + columns * nodeWidth + (columns - 1) * columnGap
   private val height: Int = dependencies.rows.size * nodeHeight + (dependencies.rows.size - 1) * rowGap
 
-  private def left(section: String): Int = padding + places(section)._1 * (nodeWidth + columnGap)
+  private def left(section: ElementId): Int = padding + places(section)._1 * (nodeWidth + columnGap)
 
-  private def top(section: String): Int = places(section)._2 * (nodeHeight + rowGap)
+  private def top(section: ElementId): Int = places(section)._2 * (nodeHeight + rowGap)
 
   /** Whether all of a section's required tasks are correct; a section without any never is. */
   private def finished(section: WorkbookSection): Signal[Boolean] =
     Signal.combineSeq(section.requiredTasks.map(SectionMenu.progress(fullInfo, _)))
       .map(progresses => progresses.nonEmpty && progresses.forall(_.correct)).distinct
 
-  private val finishedById: Map[String, Signal[Boolean]] = workbook.sections.map(section => section.sectionId -> finished(section)).toMap
+  private val finishedById: Map[ElementId, Signal[Boolean]] = workbook.sections.map(section => section.sectionId -> finished(section)).toMap
 
   private def arrow(edge: SectionDependencies.Edge): SvgElement = {
     import svg.*

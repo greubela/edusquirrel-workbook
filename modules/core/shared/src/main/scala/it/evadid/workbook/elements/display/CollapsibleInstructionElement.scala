@@ -2,12 +2,12 @@ package it.evadid.workbook.elements.display
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
-import it.evadid.workbook.abstractions.{WorkbookDisplayElement, WorkbookElement}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, WorkbookElement}
 import it.evadid.workbook.serialization.WorkbookElementFactory.NoRefsElementFactory
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import upickle.default.*
 
-case class CollapsibleInstructionElement(override val elementId: String, titleLabel: LanguageMapContentId, bodyContent: LanguageMapContentId, initiallyCollapsed: Boolean = true) extends WorkbookDisplayElement {
+case class CollapsibleInstructionElement(override val elementId: ElementId, titleLabel: LanguageMapContentId, bodyContent: LanguageMapContentId, initiallyCollapsed: Boolean = true) extends WorkbookDisplayElement {
   override val associatedFactory: WorkbookElementFactory[CollapsibleInstructionElement] = CollapsibleInstructionElement.factory
 
 }
@@ -29,7 +29,7 @@ object CollapsibleInstructionElement {
       toFactoryBase(element).withElementAddedAs("titleLabel", element.titleLabel).withElementAddedAs("bodyContent", element.bodyContent)
         .withElementAddedAs("initiallyCollapsed", element.initiallyCollapsed)
 
-    override def fromSerializedElement(f: WorkbookElementSerializable, parsedElements: Map[String, WorkbookElement]): CollapsibleInstructionElement = {
+    override def fromSerializedElement(f: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): CollapsibleInstructionElement = {
       CollapsibleInstructionElement(
         f.elementId,
         f.getElementAs[LanguageMapContentId]("titleLabel"),

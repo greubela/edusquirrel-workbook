@@ -1,6 +1,6 @@
 package it.evadid.workbook.control
 
-import it.evadid.workbook.abstractions.FeedbackRunningBehavior
+import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
 import it.evadid.workbook.history.InteractionHistory
 
 import it.evadid.workbook.model.InteractionScope
@@ -71,7 +71,7 @@ class FeedbackControlSpec extends FunSuite {
   private def element(id: String, graders: List[WorkbookInteractionGrader[String, MessengerModel]],
       scaffolder: Option[WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel]]) =
     Exercise(new WorkbookInteractionElement[TextInputWithLlmGradingAndScaffoldingFormat.type] {
-      override val elementId = id
+      override val elementId = ElementId(id)
       override val defaultValue = "answer"
       override lazy val childrenOfThisElement = List.empty[WorkbookElement]
       override val associatedFactory = TextInteraction.factory
