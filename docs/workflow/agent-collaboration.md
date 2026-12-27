@@ -6,6 +6,19 @@ Every agent may ask the user clarifying questions at any time, before or during 
 in ways that lead to different results, or when a step would go against a rule or an earlier design decision; start
 with the most likely reading where the work can continue meanwhile, and say which reading you chose.
 
+## Central decisions are discussed in the chat
+
+A design document in a pull request records decisions; it does not replace discussing them. Bring each central
+decision (structure, data model, behavior, look, anything hard to change later or against an earlier decision) into the
+chat with the user:
+
+- Describe it so that it can be judged without opening the pull request: the question, the options with their
+  trade-offs (sketches or screenshots where they help) and a recommendation.
+- Discuss it there and wait for the user's explicit final approval before implementing it; work that does not depend on
+  it may continue meanwhile.
+- Record the approved decision in the design document and point to it in the chat. Smaller decisions that follow from
+  an approved one need no separate approval; name them in the pull request.
+
 ## Claude projects mirror their files into `docs/project/`
 
 A Claude project keeps working files (design notes, decisions, sketches, analyses, to-do lists) in its shared project
