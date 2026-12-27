@@ -53,9 +53,9 @@ class PersistedNamesSpec extends FunSuite {
       "MailSortingGrader", "MailLinkCheckGrader", "TextAnswerGrader", "FindLineGrader", "Sha256PrefixGrader", "HashCollisionGrader",
       "HashPreimageGrader", "PixelTargetGrader"))
     val json = writeJs[Grader](SlideshowGrader(Seq(WorkbookElementReference("slide", None)), true))
-    assertEquals(json("serializedType").str, "SlideshowGrader")
+    assertEquals(json("$type").str, "SlideshowGrader")
     assertEquals(read[Grader](json), SlideshowGrader(Seq(WorkbookElementReference("slide", None)), true): Grader)
-    intercept[Exception](read[Grader](ujson.Obj("serializedType" -> "RenamedGrader", "isRequired" -> true)))
+    intercept[Exception](read[Grader](ujson.Obj("$type" -> "RenamedGrader", "isRequired" -> true)))
   }
 
   test("events are saved under their declared tags") {

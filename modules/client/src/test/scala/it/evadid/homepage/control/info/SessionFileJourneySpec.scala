@@ -185,7 +185,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
     val graph = info("loadedWorkbook")
     val definitions = graph("elements").arr.toVector.map { definition =>
       if definition("elementId").str != "monks-e1" then definition
-      else replacing(replacing(definition, "elementType", ujson.Str("TurtleRecreateShapeInteraction")),
+      else replacing(replacing(definition, "$type", ujson.Str("TurtleRecreateShapeInteraction")),
         "allConstructorFields", ujson.Obj("deployedDefinitionIsNotRead" -> true))
     }
     val obsoleteGraph = replacing(graph, "elements", ujson.Arr.from(definitions))

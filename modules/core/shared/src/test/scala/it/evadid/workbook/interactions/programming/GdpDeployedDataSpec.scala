@@ -26,7 +26,10 @@ import it.evadid.workbook.support.{OfflineController, TestExecutionContext}
 import it.evadid.workbook.sync.{UpdateImportance}
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 import it.evadid.workbook.history.events.*
-import it.evadid.workbook.session.SessionData
+import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
+import it.evadid.workbook.elements.structure.Workbook
+import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import munit.FunSuite
 import it.evadid.core.util.crypto.ContentIdentity
@@ -315,10 +318,14 @@ class GdpDeployedDataSpec extends FunSuite {
   test("deployed user configuration and session files are read") {
     val config = upickle.default.read[UserConfig](GdpDeployedFixtures.read("persisted-records/UserConfig.json"))
     assertEquals(upickle.default.read[UserConfig](upickle.default.write(config)), config)
+    // A deployed session holds the deployed definition of its workbook, whose elements that version tagged as
+    // `elementType`; it is not read: the session continues in the current definition of its workbook (for Monks the
+    // client's GdpDeployedSessionSpec, which also checks its histories' events), and only there.
     val reference = GdpDeployedFixtures.read("persisted-records/SessionData.json")
-    assertEquals(upickle.default.read[SessionData](reference).knownUsageData.size, 1)
-    // A deployed Monks session holds the deployed definition of its workbook, which is not read: it continues in the
-    // current one (the client's GdpDeployedSessionSpec, which also checks its histories' events), and only there.
+    intercept[Exception](upickle.default.read[SessionData](reference))
+    val current = AllWorkbookInfo(Workbook("snapshot-workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("snapshot/title"),
+      LanguageConfig(Seq(AppLanguage.English))), Seq.empty), WorkbookConfig(None), Map.empty)
+    assertEquals(GdpDeployedData.session(reference, id => Option.when(id == "snapshot-workbook")(current)).map(_.knownUsageData.size), Some(1))
     val monks = GdpDeployedFixtures.read("samples/SessionData-MonksWorkbook.json")
     intercept[Exception](upickle.default.read[SessionData](monks))
     assertEquals(GdpDeployedData.session(monks, _ => None), None)

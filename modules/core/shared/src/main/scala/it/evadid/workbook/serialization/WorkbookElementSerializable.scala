@@ -8,6 +8,7 @@ import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.WorkbookElement
 import upickle.ReadWriter
 import upickle.default.*
+import upickle.implicits.key
 
 object WorkbookElementSerializable {
 
@@ -21,9 +22,10 @@ object WorkbookElementSerializable {
 }
 
 
+/** A saved element; `elementType` is its persisted type name, under the `$type` key every saved type uses. */
 case class WorkbookElementSerializable(
     elementId: String,
-    elementType: String,
+    @key("$type") elementType: String,
     allConstructorFields: Map[String, ujson.Value]
 ) derives ReadWriter {
 

@@ -110,7 +110,7 @@ trait WorkbookInteractionGrader[T, GA] {
 
 object WorkbookInteractionGrader {
 
-  /** The codec of one grader type, stored under its persisted name in `serializedType`. */
+  /** The codec of one grader type, stored under its persisted name in `$type`. */
   final class Codec[G <: WorkbookInteractionGrader[?, ?]](val persistedName: String, val readWriter: ReadWriter[G], val runtimeClass: Class[?])
     extends Persisted
 
@@ -125,7 +125,7 @@ object WorkbookInteractionGrader {
     MailSortingGrader.codec, MailLinkCheckGrader.codec, TextAnswerGrader.codec, FindLineGrader.codec, Sha256PrefixGrader.codec,
     HashCollisionGrader.codec, HashPreimageGrader.codec, PixelTargetGrader.codec))
 
-  /** Graders tagged with their persisted type in `serializedType`; one codec for all `T` and `A`, which are erased. */
+  /** Graders tagged with their persisted type in `$type`; one codec for all `T` and `A`, which are erased. */
   private lazy val graderReadWriter: ReadWriter[WorkbookInteractionGrader[Any, Any]] = {
     def readWriterOf(name: String): ReadWriter[WorkbookInteractionGrader[Any, Any]] =
       registry.read(name).readWriter.asInstanceOf[ReadWriter[WorkbookInteractionGrader[Any, Any]]]
@@ -135,12 +135,12 @@ object WorkbookInteractionGrader {
         if !registry.read(grader.persistedName).runtimeClass.isInstance(grader) then
           throw SerializedException(s"Grader ${grader.persistedName} does not have the type registered under that name")
         val json = writeJs(grader)(using readWriterOf(grader.persistedName))
-        json.obj.update("serializedType", grader.persistedName)
+        json.obj.update("$type", grader.persistedName)
         json
       },
       json => {
-        val name = json.obj.get("serializedType").map(_.str)
-          .getOrElse(throw SerializedException("Missing 'serializedType' of a saved grader"))
+        val name = json.obj.get("$type").map(_.str)
+          .getOrElse(throw SerializedException("Missing '$type' of a saved grader"))
         JsonText.read[WorkbookInteractionGrader[Any, Any]](json)(using readWriterOf(name))
       })
   }

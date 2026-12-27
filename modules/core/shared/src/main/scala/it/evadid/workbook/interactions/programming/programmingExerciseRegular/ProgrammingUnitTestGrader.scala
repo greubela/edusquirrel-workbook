@@ -168,12 +168,12 @@ object ProgrammingUnitTestGrader {
       grader.drawingTest)),
     value => {
       val fields = value.obj.toMap
-      require(fields.get("serializedType").forall(_ == ujson.Str(codec.persistedName)),
+      require(fields.get("$type").forall(_ == ujson.Str(codec.persistedName)),
         "Unexpected programming grader type.")
       val payload = {
         require(fields.keySet.subsetOf(Set("testId", "pythonTestCode", "importance", "publicDescription",
           "publishProgramObservation", "publishInvocationArguments", "publishCommandComparison", "sharedProgram",
-          "drawingTest", "serializedType")),
+          "drawingTest", "$type")),
           "Unexpected programming test fields.")
         require(fields.get("publishProgramObservation").forall(_.boolOpt.isDefined),
           "Publishing a program observation requires a boolean setting.")
@@ -181,7 +181,7 @@ object ProgrammingUnitTestGrader {
           "Publishing invocation arguments requires a boolean setting.")
         require(fields.get("publishCommandComparison").forall(_.boolOpt.isDefined),
           "Publishing command comparisons requires a boolean setting.")
-        JsonText.read[Payload](ujson.Obj.from(fields - "serializedType"))
+        JsonText.read[Payload](ujson.Obj.from(fields - "$type"))
       }
       ProgrammingUnitTestGrader(payload.testId, payload.pythonTestCode, payload.importance, payload.publicDescription,
         payload.publishProgramObservation, payload.publishInvocationArguments, payload.publishCommandComparison, payload.sharedProgram,

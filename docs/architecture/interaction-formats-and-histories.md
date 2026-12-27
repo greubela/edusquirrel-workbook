@@ -27,9 +27,9 @@ their values once:
 | --- | --- |
 | Format | `Typed(persistedName, …)`, in `InteractionFormat.registry` (likewise `AnnotationFormat.registry`) |
 | Event | `@key` on each event case class (`$type`) |
-| Grader | its companion's `codec` (`serializedType`), listed in `WorkbookInteractionGrader.registry` |
+| Grader | its companion's `codec` (`$type`), listed in `WorkbookInteractionGrader.registry` |
 | Feedback reference | `GraderReference(<key>)` and `StateReference(<fingerprint>)` |
-| Workbook element type, `ElementRef(<type>/<id>)` | its `ElementType` in `WorkbookElementFactory.registry` (`elementType`) |
+| Workbook element type, `ElementRef(<type>/<id>)` | its `ElementType` in `WorkbookElementFactory.registry` (`$type`) |
 | Enum values written as a string (`SourceKind`, `PipelineLayer`, `MailFolder`, …) | the case's `persistedName`, in the enum's `registry` |
 | Other sealed cases (`$type`) | `@upickle.implicits.key`; hand-written codecs (`BeExpression`, `BeDataType`, `AppLanguage`, `ReorderType`) name theirs explicitly |
 
