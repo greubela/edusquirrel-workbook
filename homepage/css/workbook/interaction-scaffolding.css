@@ -181,6 +181,14 @@
     gap: 2px;
 }
 
+/* Links side by side (the History row's copy and paste). */
+.interaction-drawer__links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+}
+
 .interaction-drawer button.interaction-drawer__link,
 .interaction-drawer button.interaction-drawer__link:is(:hover, :focus) {
     display: inline-flex;

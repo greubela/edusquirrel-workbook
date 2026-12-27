@@ -13,7 +13,6 @@
   "SortingReasonEditor-Confirm": "Bekræft begrundelsen",
   "ProgrammingEditor-Canvas": "Dit program",
   "ProgrammingEditor-CopyLink": "Kopiér link",
-  "ProgrammingEditor-LinkCopied": "Kopieret",
   "ProgrammingEditor-LinkCopyFailed": {"template": "Kunne ikke kopiere. Link: _"},
   "ProgrammingEditor-LinkToCopy": "Link til denne opgave",
   "ProgrammingEditor-TurtleOutput": "Skildpadde-output",

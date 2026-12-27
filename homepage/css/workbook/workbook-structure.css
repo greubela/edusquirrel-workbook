@@ -443,9 +443,11 @@ dialog {
     border-radius: var(--space-md);
 }
 
-/* A copy confirmed on its button (CopyButton): the check in the correct colour, the warning in the error colour. */
+/* A copy or paste confirmed on its button (CopyButton, AnswerClipboard): the check in the success colour, the warning
+   in the error colour; a paste waiting for its second click in the accent colour. */
 .copy-button--copied > .ui-icon { color: var(--color-accent-success); }
 .copy-button--failed > .ui-icon { color: var(--color-accent-error); }
+.copy-button--confirm > .ui-icon { color: var(--color-accent-primary); }
 
 /* ProgrammingExerciseLine's program card: the preview, centred and framed at its own size, which opens the editor on a
    click. Hover only recolours. */

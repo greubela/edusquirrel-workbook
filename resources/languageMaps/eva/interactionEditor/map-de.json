@@ -13,7 +13,6 @@
   "SortingReasonEditor-Confirm": "Begründung bestätigen",
   "ProgrammingEditor-Canvas": "Dein Programm",
   "ProgrammingEditor-CopyLink": "Link kopieren",
-  "ProgrammingEditor-LinkCopied": "Kopiert",
   "ProgrammingEditor-LinkCopyFailed": {"template": "Kopieren nicht möglich. Link: _"},
   "ProgrammingEditor-LinkToCopy": "Link zu dieser Aufgabe",
   "ProgrammingEditor-TurtleOutput": "Turtle-Ausgabe",
