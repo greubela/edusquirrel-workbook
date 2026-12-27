@@ -100,14 +100,15 @@ The console and the tests use separate layouts on purpose, so that a trace shows
   It runs the program's execution Python
   ([`ExecutionRecording`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ExecutionRecording.scala),
   the pipeline step `ProgrammingStateConverter.executionModule` with the pattern `execution-recording`): each call of a
-  predefined module goes to a recording stub, generated from `TurtleOperations`, which reports it to the runtime's
-  `_eva_record`. A converted program's calls are written as calls of the stubs (`_eva_turtle.forward(100)`); Python
+  predefined module goes to a recording stub, generated from `TurtleOperations` and `ArduinoFunctionality.operations`,
+  which reports it to the runtime's `_eva_record`. The Arduino stubs are the class `Arduino` every prelude binds in
+  place of the class a converted program's Python defines; a read answers its pin's next value from the run's
+  `ModuleInputs` (`_eva_inputs`), as the interpreter does, and `millis` the delays so far. A converted program's calls are written as calls of the stubs (`_eva_turtle.forward(100)`); Python
   as written keeps its text, as rewriting call sites cannot follow aliases (`from turtle import *`), and its prelude
   binds the stubs as the module `turtle` and as globals. The prelude runs apart, so the program keeps its line
   numbers.
 - **What Pyodide cannot run** is decided in one place, `ProgramTraceAnnotator.unsupported`: steps of anything but
-  Python as written (other languages' lines are not the student's), observations (`observe`), a `Call` entry, and
-  programs with the Arduino library or module inputs (its recording stubs are open). Such
+  Python as written (other languages' lines are not the student's), observations (`observe`) and a `Call` entry. Such
   a request ends as `Unrunnable(reason)` without starting a worker.
 - **Fallback.** `PyodideOrStatic` runs statically when Pyodide cannot run the request or no worker is available (the
   server, the JVM); a program's error or exceeded limit stays the result. `Pyodide` never falls back: without a worker
@@ -178,12 +179,14 @@ it.
 ## Unit tests
 
 A unit test is a driver, not an entry. Its `run_program()`, `run_program(main="Game.main")` and
-`run_function(name, args)` make entries, and the harness reports the entry of a failed assertion as
+`run_function(name, args)` make entries; `pins={"A0": [300, 700]}` on either gives the run the Arduino library's inputs
+(`ModuleInputs`, a single number standing for a sequence of one). The harness reports the entry of a failed assertion as
 `ProgrammingTestInvocation(entry: ProgramEntry, …)`. A main method is named as code calls it (`MainEntry.name`) and
 resolved by `RunnableProgram` like any startup entry: the test module carries the program run from each main
 (`TestModule.mains`), and a name the program lacks is `Unrunnable`. The request to
 the harness is one typed `HarnessRequest` with the test's `ExecutionLimits` and the module's execution Python prelude
-(the harness records the recording stubs' calls as a drawing's rows), passed as the context entry `_eva_request`; the
+(the harness records the recording stubs' calls as rows: a turtle command's as a drawing's row, an Arduino call as its
+operation and arguments, `["digitalWrite", 8, 1]`, in the same `"commands"`), passed as the context entry `_eva_request`; the
 harness's report is read as a typed `HarnessReport` through `JsonText`. `ProgramTest.sharedProgram` chooses the
 converted program even for Python.
 
@@ -225,8 +228,6 @@ them in workbook exercises needs a technical and a UI design first.
 - **`Call` entries in Pyodide**: the console Python without the startup call, the function called with its
   `ProgramValue`s as literals. Every `Call` request today also observes (data graders, the data view), which Pyodide
   cannot, so it waits for observations in Python.
-- **Arduino in Pyodide**: recording stubs for the Arduino library that read `ModuleInputs` in their prelude; until then
-  `unsupported` refuses such programs.
 - **Static steps**: the interpreter could record steps for Java and Snap debuggers.
 - **Observations in Python**: the shared Python runtime could collect `RunObservations` by tracing, so that `observe`
   no longer needs the static engine.

@@ -9,8 +9,7 @@ import it.evadid.vm.execution.python.PythonConsoleProgram
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, IsolatedExecution}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
-import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.execution.{ExecutionOutcome, ModuleInputs, ProgramEngine, ProgramEntry, ProgramLogEntry, ProgramLogEvent, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramLogEntry, ProgramLogEvent, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -27,7 +26,6 @@ object ProgramTraceAnnotator {
   private[programming] val onlyPythonSteps = "Only Python programs run line by line."
   private[programming] val noObservations = "Pyodide observes no argument lists, list operations or calls."
   private[programming] val noCalls = "Pyodide runs a program from its start only, not a single function."
-  private[programming] val noArduino = "Pyodide has no Arduino library yet and gives modules no inputs."
 
   /** Why Pyodide cannot run `run` of `state`, none where it can: steps only of Python as written, whose lines are the
     * student's ([[runsAsWritten]]); no observations ([[ProgramRunRequest.observe]]); no call of a single function.
@@ -35,7 +33,6 @@ object ProgramTraceAnnotator {
   def unsupported(state: ProgrammingState, run: ProgramRunRequest): Option[String] =
     if run.recordSteps && !runsAsWritten(state) then Some(onlyPythonSteps)
     else if run.observe then Some(noObservations)
-    else if run.inputs != ModuleInputs.none || state.availableDependencies.contains(KnownDependencies.arduino) then Some(noArduino)
     else run.entry match {
       case _: ProgramEntry.Call => Some(noCalls)
       case _ => None

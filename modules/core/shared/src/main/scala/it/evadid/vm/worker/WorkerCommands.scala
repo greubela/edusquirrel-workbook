@@ -18,7 +18,7 @@ import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.ConversionAnalysis
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.execution.{ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ModuleInputs, ProgramRunRequest, RunnableProgram}
 
 /** DOM-independent program jobs supported by the workbook worker. */
 object WorkerCommands {
@@ -45,16 +45,17 @@ object WorkerCommands {
   /** `code` runs in fresh globals holding `context`; modules it imports stay loaded for later jobs. With logged or
     * traced turtle calls, it runs as a program within `limits` after `prelude`, the binding of its recording stubs
     * ([[it.evadid.vm.conversion.ExecutionModule]]), and the job's value is how it ended; a run with traced turtle calls
-    * and at most `steps` steps also logs each line it runs ([[it.evadid.vm.execution.python.PythonConsoleProgram.wrap]]).
+    * and at most `steps` steps also logs each line it runs ([[it.evadid.vm.execution.python.PythonConsoleProgram.wrap]]);
+    * its modules' reads answer from `inputs`.
     */
   case class RunPythonRequest(code: String, context: Map[String, ujson.Value] = Map.empty, packages: Seq[String] = Nil,
       captureStdout: Boolean = true, captureStderr: Boolean = true,
       turtleCalls: PythonTurtleCalls = PythonTurtleCalls.Native, steps: Option[Int] = None, prelude: String = "",
-      limits: ExecutionLimits = ExecutionLimits(), recordCalls: Boolean = false) derives ReadWriter {
+      limits: ExecutionLimits = ExecutionLimits(), recordCalls: Boolean = false, inputs: ModuleInputs = ModuleInputs.none) derives ReadWriter {
     /** The Python that runs: `code` as written for native turtle calls, else wrapped ([[PythonConsoleProgram.wrap]]). */
     def program: String = turtleCalls match {
       case PythonTurtleCalls.Native => code
-      case calls => PythonConsoleProgram.wrap(code, prelude, calls, limits, steps, recordCalls)
+      case calls => PythonConsoleProgram.wrap(code, prelude, calls, limits, steps, recordCalls, inputs)
     }
   }
 
@@ -67,7 +68,8 @@ object WorkerCommands {
       */
     def python: Either[String, RunPythonRequest] = RunnableProgram.of(state, run.entry).execution
       .map(module => RunPythonRequest(module.source, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced,
-        steps = Option.when(run.recordSteps)(run.limits.maxRecordedSteps), limits = run.limits, recordCalls = run.recordCalls))
+        steps = Option.when(run.recordSteps)(run.limits.maxRecordedSteps), limits = run.limits, recordCalls = run.recordCalls,
+        inputs = run.inputs))
   }
 
   /** How a [[RunProgramRequest]] ran: it could not start, or it ran with `log` and ended with `outcome`, a program's

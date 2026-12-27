@@ -1,6 +1,6 @@
 package it.evadid.vm.execution.python
 
-import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ModuleInputs}
 
 
 /** Runs a Python file with console-only turtle methods, restoring the interpreter's module afterward. */
@@ -23,10 +23,11 @@ object PythonConsoleProgram {
     * variables), counts the lines against `limits.maxSteps` and is stopped before a step beyond `steps`. When it ends,
     * also by an error, it logs its final state as a last step ([[ProgramStep.ended]]): at the line of the step before
     * it, with the calls the error left, or the module's variables. Any run counts what it writes and the calls it
-    * records against `limits`. The job's value is how the run ended ([[outcome]]).
+    * records against `limits`. Reads of a module answer from `inputs`. The job's value is how the run ended
+    * ([[outcome]]).
     */
   def wrap(source: String, prelude: String, calls: PythonTurtleCalls, limits: ExecutionLimits, steps: Option[Int] = None,
-      recordCalls: Boolean = false): String = {
+      recordCalls: Boolean = false, inputs: ModuleInputs = ModuleInputs.none): String = {
     require(calls != PythonTurtleCalls.Native, "Native turtle calls run the source as written")
     require(steps.isEmpty || calls == PythonTurtleCalls.Traced, "Steps enter the log of traced runs")
     require(steps.forall(_ > 0), "A stepped run runs at least one step")
@@ -34,7 +35,7 @@ object PythonConsoleProgram {
     s"""def __edusquirrel_run_program():
        |${PythonRuntime.bound("runtime", "    ")}
        |    run = runtime.Run(${ujson.Str(prelude).render()}, ${PythonRuntime.budget("runtime", limits)}, $report,
-       |                      steps=${steps.fold("None")(_.toString)}, lines=False)
+       |                      steps=${steps.fold("None")(_.toString)}, lines=False, inputs=${inputs.python})
        |    return run.main(${ujson.Str(source).render()})
        |__edusquirrel_run_program()
        |""".stripMargin

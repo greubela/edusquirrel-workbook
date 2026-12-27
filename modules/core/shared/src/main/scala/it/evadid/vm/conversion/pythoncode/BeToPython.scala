@@ -175,8 +175,11 @@ object BeToPython {
         .filter(line => line.trim.startsWith("def ") || variableAnnotation(line))
         .map(_.takeWhile(_ != '='))
         .mkString("\n")
-      // Single-line dependency definitions are imports and lead the module; helpers follow them.
-      val (dependencyImports, helpers) = KnownDependencies.definitionsFor(root, Python).partition(!_.contains('\n'))
+      // Single-line dependency definitions are imports and lead the module; helpers follow them. Execution Python's
+      // prelude binds the Arduino library's recording stubs (ExecutionRecording.arduino) in place of its class.
+      val written = KnownDependencies.definitionsFor(root, Python)
+      val (dependencyImports, helpers) = recorded.fold(written)(_ => written.filterNot(KnownDependencies.arduino.definition(Python).contains))
+        .partition(!_.contains('\n'))
       val imports = dependencyImports ++ List(
         "Any" -> "from typing import Any",
         "ClassVar" -> "from typing import ClassVar",
