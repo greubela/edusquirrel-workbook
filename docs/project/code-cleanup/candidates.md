@@ -34,10 +34,6 @@ here.
   (`workbook-interactions.css`, the run flags in CodeMirror) look and behave differently; the
   [controls guide](../../lookandfeel/controls-and-layout.md) names no way. Needs a look-and-feel decision first.
 
-- **Asynchronous values.** Core keeps a family of its own for values that load (`state/async`: `AsyncData`,
-  `AsyncDataState`, `AsyncValue`, `AsyncFuture`, `AsyncState`, `FailureInfo`), bridged by `ObservableValue.toAsync`
-  and `StateHelper`; its only consumer outside the bridge is `HtmlImageElement`. Everything else loads through `Future`s,
-  `EvaDataCache` and signals. Direction: move images to that way and remove the family.
 
 - **Custom caches.** Beside `EvaDataCache`, `FloorMatrix.reachableNeighbourCache` and the client's
   `ImageDrawer.cachedImages` keep results in a `mutable.Map`, and `FunctionalUtility.withCacheAndResolvedDependencies`
