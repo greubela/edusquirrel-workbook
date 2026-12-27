@@ -5,7 +5,7 @@ import it.evadid.workbook.abstractions.{GraderReference, InteractionFormat, Stat
 import it.evadid.workbook.abstractions.grading.GradingRecord
 import it.evadid.workbook.abstractions.scaffolding.Hint
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
-import it.evadid.workbook.abstractions.feedback.{FeedbackRecord, FeedbackSource, FeedbackState}
+import it.evadid.workbook.abstractions.feedback.{FeedbackRecord, FeedbackSelection, FeedbackSource, FeedbackState}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
 import it.evadid.workbook.history.events.*
@@ -210,63 +210,68 @@ case class InteractionHistory[F <: InteractionFormat](
     GradedState(state, results)
   }
 
-  /** The hint of `state` that stands for it ([[FeedbackRecord.preferred]]), if one ended. */
-  def recordedHint(state: InteractionFormat.State[F]): Option[FeedbackRecord[Hint[InteractionFormat.Scaffolding[F]]]] = {
-    val answer = referenceOf(state)
-    FeedbackRecord.preferred(endedRecords.flatMap((_, record) => Option.when(record.state == answer)(record).flatMap(hintRecord)))
-  }
-
-  /** The latest hint of `state`: ended, or only requested; an ended one wins a timestamp tie ([[recordedHint]]). */
-  def hintForState(state: InteractionFormat.State[F]): FeedbackState[Hint[InteractionFormat.Scaffolding[F]]] = {
-    val answer = referenceOf(state)
-    val latest = InteractionEvents.latestTies(sourcedEvents.filter(event => event.source.isInstanceOf[FeedbackSource.Hint[?]] && stateOf(event) == answer))
-    if latest.exists(_.isInstanceOf[FeedbackEndedEvent[F]]) then
-      recordedHint(state).fold(FeedbackState.NotRequested)(record => FeedbackState.Ended(record.outcome, record.time))
-    else latest.headOption.fold(FeedbackState.NotRequested)(event => FeedbackState.Requested(event.timestamp))
-  }
-
-  /** `record` as a hint of this history's format, whose hint data its source reads ([[InteractionFormat.hintSource]]). */
-  private def hintRecord(record: FeedbackRecord[?]): Option[FeedbackRecord[Hint[InteractionFormat.Scaffolding[F]]]] = record.source match {
-    case hint: FeedbackSource.Hint[?] => record.as(InteractionFormat.hintSource(format, hint.entity))
-    case _ => None
-  }
-
-  /** The recorded annotation of `format` for `state` ([[FeedbackRecord.preferred]]), of those that answer `request`
-    * where one is given ([[AnnotationFormat.answers]]: formats whose requests run side by side record one per request, a
-    * unit-test run per test).
+  /** The feedback of `state` that stands for it ([[FeedbackRecord.preferred]]), of the records `selection` takes and,
+    * where `answers` is given, of those whose value answers the request (a record without a value answers every one).
+    * The one projection of recorded feedback; each kind names only its selection.
     */
-  def recordedAnnotation[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F],
-      request: Option[AnnotationRequest] = None): Option[FeedbackRecord[A]] =
-    FeedbackRecord.preferred(annotationRecords(format, state, request))
-
-  private def annotationRecords[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F],
-                                      request: Option[AnnotationRequest]): Seq[FeedbackRecord[A]] = {
+  def recordedFeedback[V](selection: FeedbackSelection[V], state: InteractionFormat.State[F],
+      answers: Option[V => Boolean] = None): Option[FeedbackRecord[V]] = {
     val answer = referenceOf(state)
-    val source = FeedbackSource.Annotation(format)
-    endedRecords.flatMap((_, record) => Option.when(record.state == answer)(record).flatMap(_.as(source)))
-      .filter(record => request.forall(asked => record.outcome.arrived.forall(format.answers(state, _, asked))))
+    FeedbackRecord.preferred(endedRecords.flatMap((_, record) => Option.when(record.state == answer)(record).flatMap(selection.typed))
+      .filter(record => answers.forall(asked => record.outcome.arrived.forall(asked))))
   }
 
-  /** The latest annotation of `format` for `state`: ended, or only requested; an ended one wins a timestamp tie, a
-    * completed one over others ([[recordedAnnotation]]). Of a format whose requests run side by side, the latest one
-    * ended for `request` ([[AnnotationFormat.answers]]).
+  /** The latest feedback of `state` that `selection` takes: ended, or only requested; an ended one wins a timestamp tie,
+    * a completed one over others ([[FeedbackRecord.preferred]]). With `answers` (feedback whose requests run side by
+    * side), only ended records whose value answers the request count, since a request event names none.
     */
-  def annotationForState[A](format: AnnotationFormat[InteractionFormat.State[F], A],
-      state: InteractionFormat.State[F], request: AnnotationRequest = AnnotationRequest.OfAnswer): FeedbackState[A] = {
+  def feedbackState[V](selection: FeedbackSelection[V], state: InteractionFormat.State[F],
+      answers: Option[V => Boolean] = None): FeedbackState[V] = {
     val answer = referenceOf(state)
-    val source = FeedbackSource.Annotation(format)
-    // Requests that run side by side record one annotation each; a request names none, so only ended ones tell.
-    val answering = sourcedEvents.filter(event => event.source == source && stateOf(event) == answer).filter {
-      case event: FeedbackEndedEvent[F] => !format.concurrentRequests ||
-        event.record.as(source).flatMap(_.outcome.arrived).forall(format.answers(state, _, request))
-      case _ => !format.concurrentRequests
+    val counted = sourcedEvents.filter(event => selection.matches(event.source) && stateOf(event) == answer).filter {
+      case event: FeedbackEndedEvent[F] => answers.forall(asked => selection.typed(event.record).flatMap(_.outcome.arrived).forall(asked))
+      case _ => answers.isEmpty
     }
-    val latest = InteractionEvents.latestTies(answering)
-    FeedbackRecord.preferred(latest.toSeq.collect { case event: FeedbackEndedEvent[F] => event.record }.flatMap(_.as(source))) match {
+    val latest = InteractionEvents.latestTies(counted)
+    FeedbackRecord.preferred(latest.toSeq.collect { case event: FeedbackEndedEvent[F] => event.record }.flatMap(selection.typed)) match {
       case Some(record) => FeedbackState.Ended(record.outcome, record.time)
       case None => latest.headOption.fold(FeedbackState.NotRequested)(event => FeedbackState.Requested(event.timestamp))
     }
   }
+
+  /** Hints of this history's format, whoever gives them: their source reads the format's hint data
+    * ([[InteractionFormat.hintSource]]).
+    */
+  def hints: FeedbackSelection[Hint[InteractionFormat.Scaffolding[F]]] = FeedbackSelection(
+    _.isInstanceOf[FeedbackSource.Hint[?]],
+    record => record.source match {
+      case hint: FeedbackSource.Hint[?] => record.as(InteractionFormat.hintSource(format, hint.entity))
+      case _ => None
+    })
+
+  /** The hint of `state` that stands for it, if one ended ([[recordedFeedback]]). */
+  def recordedHint(state: InteractionFormat.State[F]): Option[FeedbackRecord[Hint[InteractionFormat.Scaffolding[F]]]] =
+    recordedFeedback(hints, state)
+
+  /** The latest hint of `state` ([[feedbackState]]). */
+  def hintForState(state: InteractionFormat.State[F]): FeedbackState[Hint[InteractionFormat.Scaffolding[F]]] =
+    feedbackState(hints, state)
+
+  /** The recorded annotation of `format` for `state` ([[recordedFeedback]]), of those that answer `request` where one is
+    * given ([[AnnotationFormat.answers]]: formats whose requests run side by side record one per request, a unit-test run
+    * per test).
+    */
+  def recordedAnnotation[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F],
+      request: Option[AnnotationRequest] = None): Option[FeedbackRecord[A]] =
+    recordedFeedback(FeedbackSelection.of(FeedbackSource.Annotation(format)), state, request.map(asked => format.answers(state, _, asked)))
+
+  /** The latest annotation of `format` for `state` ([[feedbackState]]); of a format whose requests run side by side, the
+    * latest one ended for `request` ([[AnnotationFormat.answers]]).
+    */
+  def annotationForState[A](format: AnnotationFormat[InteractionFormat.State[F], A],
+      state: InteractionFormat.State[F], request: AnnotationRequest = AnnotationRequest.OfAnswer): FeedbackState[A] =
+    feedbackState(FeedbackSelection.of(FeedbackSource.Annotation(format)), state,
+      Option.when(format.concurrentRequests)(format.answers(state, _, request)))
 
   /** The completed results for `state` of those `graders` that recorded one. */
   def completedGradings(graders: Seq[WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]]],

@@ -156,7 +156,8 @@ A hint helps with an answer without judging it. Hints use the same feedback mode
   asked, records a `FeedbackRequestedEvent` and then a `FeedbackEndedEvent` with `Completed(hint)` or
   `Failed(failure)`; a scaffolder that cannot give a hint fails its future with a stated cause (`Unavailable` when no
   text in the needed language came back). `getCurrentStateOfScaffolding` and `InteractionHistory.hintForState` give
-  its `FeedbackState`; [`ScaffoldingReport`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/ScaffoldingReport.scala)
+  its `FeedbackState` (like `annotationForState`, through the one projection `feedbackState` / `recordedFeedback`, to
+  which each kind passes only its `FeedbackSelection`); [`ScaffoldingReport`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/ScaffoldingReport.scala)
   reads it for the views. The server stores hint events in `scaffolding_event`.
 
 ## Verification

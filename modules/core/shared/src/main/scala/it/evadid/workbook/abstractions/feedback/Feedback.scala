@@ -154,3 +154,13 @@ object FeedbackRecord {
       JsonText.read[Instant](json("time")))
   }
 }
+
+/** Which recorded feedback a reader asks for: the sources it takes, and a record of one of them typed as its value
+  * (e.g. one source, or the hints of every scaffolder). History projections take one, so each kind names only this.
+  */
+final case class FeedbackSelection[V](matches: FeedbackSource[?] => Boolean, typed: FeedbackRecord[?] => Option[FeedbackRecord[V]])
+
+object FeedbackSelection {
+  /** The feedback of `source` alone. */
+  def of[V](source: FeedbackSource[V]): FeedbackSelection[V] = FeedbackSelection(_ == source, _.as(source))
+}
