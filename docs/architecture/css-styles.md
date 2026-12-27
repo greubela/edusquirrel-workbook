@@ -7,8 +7,9 @@ frame and navigation (`workbook-structure.css`, `workbook-header.css`, `workbook
 (`display-elements.css`, editors and interaction files); keep page-level and interaction-specific rules in separate
 files. Workbook-specific sheets such as `monks-workbook.css` follow it. Inline SVG uses classes or variables; drawings
 that cannot see the page's variables (canvas, an SVG drawn into an image) read the colours at the DOM boundary, like
-block drawings: `BlockPalette` in core names the `--color-block-*` and `--color-snap-*` tokens, `CssColors` in the client
-reads them. Only computed drawing geometry stays in code.
+block and evacuation drawings: `BlockPalette` and `EvacuationPalette` in core name the `--color-block-*`,
+`--color-snap-*` and `--color-evacuation-*` tokens and give them roles, `CssColors` in the client reads them. Only
+computed drawing geometry stays in code.
 
 How the shared controls look: [controls and layout](../lookandfeel/controls-and-layout.md).
 

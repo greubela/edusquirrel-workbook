@@ -156,6 +156,23 @@
     --color-snap-lists: #D94D11;
     --color-snap-other: #969696;
     --color-snap-embroidery: #007800;
+    /* Evacuation drawings on a canvas (EvacuationPalette), read by the client like the block colours. */
+    --color-evacuation-background: #FFFFFF;
+    --color-evacuation-ink: #000000;
+    --color-evacuation-edge: #808080;
+    --color-evacuation-exit: #008000;
+    --color-evacuation-exit-outline: #00FF00;
+    --color-evacuation-router: #000000;
+    --color-evacuation-occupied-router: #0000FF;
+    --color-evacuation-selection: #FF8C00;
+    --color-evacuation-persons-label: #FFC8C8;
+    --color-evacuation-persons-label-outline: #FF0000;
+    --color-evacuation-waiting-label: #EBEBEB;
+    --color-evacuation-safe-label: #008000;
+    --color-evacuation-label-text: #000000;
+    --color-evacuation-safe-label-text: #FFFFFF;
+    --color-evacuation-empty-edge: #008000;
+    --color-evacuation-full-edge: #FF0000;
 
     /* Choices for Specific Elements */
 
