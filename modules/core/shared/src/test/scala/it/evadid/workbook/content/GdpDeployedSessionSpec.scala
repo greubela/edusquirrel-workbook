@@ -20,7 +20,7 @@ class GdpDeployedSessionSpec extends FunSuite {
   private val json = TestFiles.read("modules/core/shared/src/test/resources/gdp-deployed/samples/SessionData-MonksWorkbook.json")
   private val monks = CreateMonksWorkbook()
 
-  test("a deployed Monks session continues in the current Monks workbook with all its events") {
+  test("a deployed Monks session continues in the current Monks workbook with all its events but its runs") {
     val session = GdpDeployedData.session(json, id => Option.when(id == monks.workbookId)(monks.createEverything))
       .getOrElse(fail("the deployed session file was not read"))
     assertEquals(session.workbookInfo.loadedWorkbook.workbookId, monks.workbookId)
@@ -42,8 +42,10 @@ class GdpDeployedSessionSpec extends FunSuite {
         case _ => ()
       })
     }
+    // Every event is read but that version's runs, saved as annotation events.
+    val runs = Set("AnnotationRequestedEvent", "AnnotationGeneratedEvent")
     assertEquals(session.knownUsageData.values.map(_.toTyped.size).sum,
-      saved.map(_(1)("historyJson")("events")("values").arr.size).sum)
+      saved.map(_(1)("historyJson")("events")("values").arr.count(event => !runs(event("$type").str))).sum)
   }
 
   test("the Monks grading scheme reviews a deployed session: written before the update, the reviewer's criteria open") {

@@ -4,6 +4,7 @@ import it.evadid.workbook.sync.SQLCommands.*
 import it.evadid.server.database.SqlStatements
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.InteractionFormat
+import it.evadid.workbook.abstractions.feedback.FeedbackSource
 import it.evadid.workbook.sync.remote.RemoteCursor
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess}
@@ -122,7 +123,9 @@ object RelationalHistoryStorage {
 
   /** The `annotation_format` column of an annotation event; other events have none. */
   private def annotationFormatOf(event: InteractionEvent[?]): Option[String] = event match {
-    case annotation: AnnotationEvent[?] => Some(annotation.format.name)
+    case sourced: SourcedFeedbackEvent[?] => sourced.source match {
+      case FeedbackSource.Annotation(format) => Some(format.name)
+    }
     case _ => None
   }
 
@@ -186,11 +189,11 @@ object RelationalHistoryStorage {
   }
 
   private object EventTable {
-    def of[F <: InteractionFormat](event: InteractionEvent[F]): EventTable = event match {
-      case _: AnswerEvent[F] => Answer
-      case _: GradingEvent[F] => Grading
-      case _: ScaffoldingEvent[F] => Scaffolding
-      case _: AnnotationEvent[F] => Annotation
+    def of[F <: InteractionFormat](event: InteractionEvent[F]): EventTable = EventKind.of(event) match {
+      case EventKind.Answer => Answer
+      case EventKind.Grading => Grading
+      case EventKind.Scaffolding => Scaffolding
+      case EventKind.Annotation => Annotation
     }
   }
 }

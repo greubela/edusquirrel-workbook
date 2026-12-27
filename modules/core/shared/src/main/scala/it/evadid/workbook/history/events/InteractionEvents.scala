@@ -51,25 +51,29 @@ object InteractionEvents {
   def empty[F <: InteractionFormat]: InteractionEvents[F] = InteractionEvents(Set.empty)
 
   /** The first field `event` misses, if any: the event itself, one of its fields, or a field of its answer or record
-    * (`null`, or `undefined` in the browser, as a decoder or a script can leave them). Fields are read only as values,
-    * never through a missing one: a development build of the browser code fails fatally on that, and an optimized one
-    * on the next comparison (e.g. when a set holds the event).
+    * down to the record's outcome and failure (`null`, or `undefined` in the browser, as a decoder or a script can leave
+    * them), named by its path. Fields are read only as values, never through a missing one: a development build of the
+    * browser code fails fatally on that, and an optimized one on the next comparison (e.g. when a set holds the event).
     */
   def missingField(event: InteractionEvent[?]): Option[String] =
     if InteractionEntry.isMissing(event) then Some("the event")
     else (event: Any) match {
-      case product: Product => product.productElementNames.zip(product.productIterator).flatMap { (name, value) =>
-        if InteractionEntry.isMissing(value) then Some(name)
-        else value match {
-          case Some(inner) => Option.when(InteractionEntry.isMissing(inner))(name)
-          case _: Option[?] | _: Iterable[?] => None
-          case nested: Product => nested.productElementNames.zip(nested.productIterator)
-            .collectFirst { case (field, inner) if InteractionEntry.isMissing(inner) => s"$name.$field" }
-          case _ => None
-        }
-      }.nextOption()
+      case product: Product => missingIn(product, "", levels = 3)
       case _ => Some("its type")
     }
+
+  /** The first missing field of `product` or of the products it holds, at most `levels` deep, as `prefix` and a path. */
+  private def missingIn(product: Product, prefix: String, levels: Int): Option[String] =
+    product.productElementNames.zip(product.productIterator).flatMap { (field, value) =>
+      val name = prefix + field
+      if InteractionEntry.isMissing(value) then Some(name)
+      else value match {
+        case Some(inner) => Option.when(InteractionEntry.isMissing(inner))(name)
+        case _: Option[?] | _: Iterable[?] => None
+        case nested: Product if levels > 1 => missingIn(nested, s"$name.", levels - 1)
+        case _ => None
+      }
+    }.nextOption()
 
   /** Rejects an incomplete event ([[missingField]]) before anything reads it. */
   def requireComplete(event: InteractionEvent[?]): Unit =

@@ -2,7 +2,7 @@ package it.evadid.distribution.clients
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, ExecutionTimedOut}
-import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.error.{FailureCause, SerializedException}
 import it.evadid.distribution.command.CommandRegistry
 import it.evadid.facades.Workers
 import it.evadid.distribution.formats.ExecutionClientResponse
@@ -41,7 +41,7 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
       progress: ExecutionProgress): Future[ExecutionClientResponse] =
     requests.now().stopped match {
       case Some(cause) => Future.failed(cause)
-      case None if !canExecuteCommand(command) => Future.failed(SerializedException(s"Unsupported worker command: ${command.name}"))
+      case None if !canExecuteCommand(command) => Future.failed(SerializedException.failed(FailureCause.Unavailable, s"Unsupported worker command: ${command.name}"))
       case None =>
         val id = (requests.now().nextId + 1).toString
         val promise = Promise[ExecutionClientResponse]()
@@ -60,7 +60,7 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
   private def receive(data: Any): Unit = {
     val text = data match {
       case text: String => Success(text)
-      case _ => Failure(SerializedException("Worker response must be a JSON string"))
+      case _ => Failure(SerializedException.failed(FailureCause.Unreadable, "Worker response must be a JSON string"))
     }
     text.flatMap(raw => Try(JsonText.read[Reply](raw))) match {
       // Updates of a request still pending go to its progress; a failing receiver does not end the request.
@@ -70,11 +70,11 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
           finish(reply.requestId,
             if reply.response.receivedExecutionCommand.exists(_ != request.command) ||
               (reply.response.result.isRight && !reply.response.receivedExecutionCommand.contains(request.command)) then
-              Failure(SerializedException("Worker response does not match the requested command"))
+              Failure(SerializedException.failed(FailureCause.Unreadable, "Worker response does not match the requested command"))
             else Success(reply.response))
         }
       case Failure(err) =>
-        val malformed = SerializedException("Malformed worker response", err)
+        val malformed = SerializedException.failed(FailureCause.Unreadable, "Malformed worker response", Some(err))
         text.flatMap(raw => Try(JsonText.parse(raw)("requestId").str)).toOption.filter(requests.now().pending.contains) match {
           case Some(requestId) => finish(requestId, Failure(malformed))
           case None => stop(malformed)
@@ -122,8 +122,8 @@ object WebWorkerExecutionClient {
 
   private class DomWorkerTransport(worker: dom.Worker, onMessage: Any => Unit, onFailure: Throwable => Unit) extends Transport {
     worker.onmessage = (event: dom.MessageEvent) => onMessage(event.data)
-    worker.onerror = (event: dom.ErrorEvent) => onFailure(SerializedException(s"Worker error: ${event.message} at ${event.filename}:${event.lineno}"))
-    worker.asInstanceOf[js.Dynamic].onmessageerror = ((_: dom.MessageEvent) => onFailure(SerializedException("Worker message could not be decoded"))): js.Function1[dom.MessageEvent, Unit]
+    worker.onerror = (event: dom.ErrorEvent) => onFailure(SerializedException.failed(FailureCause.Unreachable, s"Worker error: ${event.message} at ${event.filename}:${event.lineno}"))
+    worker.asInstanceOf[js.Dynamic].onmessageerror = ((_: dom.MessageEvent) => onFailure(SerializedException.failed(FailureCause.Unreadable, "Worker message could not be decoded"))): js.Function1[dom.MessageEvent, Unit]
 
     override def postMessage(message: String): Unit = worker.postMessage(message)
 

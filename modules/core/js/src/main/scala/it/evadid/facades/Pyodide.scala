@@ -2,6 +2,7 @@ package it.evadid.facades
 
 import it.evadid.core.util.browser.FetchFromRemote
 import it.evadid.core.util.browser.NativeResource
+import it.evadid.core.util.error.{FailureCause, SerializedException}
 import scala.concurrent.Future
 import scala.scalajs.js
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -32,7 +33,8 @@ import scala.util.Try
 
 /** Imports Pyodide's ES module through `fetch` ([[FetchFromRemote.getAsResource]], which shares the import and retries a
   * failed one). Each instance is a new interpreter that its consumer owns. Pyodide 314 and later run only on the page or
-  * in module workers.
+  * in module workers. A runtime that cannot be loaded (its files did not arrive) fails as
+  * [[FailureCause.Unreachable]].
   */
 class PyodideLoader(val indexUrl: String, fetch: () => FetchFromRemote = () => FetchFromRemote.singleton)
   extends EvaExternalDependency[PyodideRuntime] {
@@ -40,10 +42,14 @@ class PyodideLoader(val indexUrl: String, fetch: () => FetchFromRemote = () => F
     Future.fromTry(Try(fetch().getAsResource(NativeResource.Module(indexUrl + "pyodide.mjs")))).flatten
       .map(_.asInstanceOf[PyodideModule])
 
-  override def preload(): Future[Unit] = module().map(_ => ())
+  override def preload(): Future[Unit] = unreachable(module().map(_ => ()))
 
   override def createInstance(): Future[PyodideRuntime] =
-    module().flatMap(_.loadPyodide(js.Dynamic.literal(indexURL = indexUrl)).toFuture)
+    unreachable(module().flatMap(_.loadPyodide(js.Dynamic.literal(indexURL = indexUrl)).toFuture))
+
+  private def unreachable[A](loading: Future[A]): Future[A] = loading.recoverWith { case error =>
+    Future.failed(SerializedException.failed(FailureCause.Unreachable, s"Pyodide could not be loaded from $indexUrl", Some(error)))
+  }
 }
 
 object Pyodide extends PyodideLoader("https://cdn.jsdelivr.net/pyodide/v314.0.8/full/")

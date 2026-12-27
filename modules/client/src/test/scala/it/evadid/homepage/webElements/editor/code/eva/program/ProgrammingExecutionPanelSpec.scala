@@ -29,11 +29,13 @@ import it.evadid.vm.execution.python.PythonTurtleCalls
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, IsolatedExecution, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
-import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
+import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackSource, FeedbackState}
+import it.evadid.core.util.error.FailureCause
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.{ProgramRunFormat, PyodideTraceFormat}
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.control.InteractionSignals.*
-import it.evadid.workbook.history.events.AnnotationRequestedEvent
+import it.evadid.workbook.history.events.FeedbackRequestedEvent
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.{ProgramTraceAnnotator, PyodideTraceAnnotator}
 import it.evadid.workbook.session.user.ProgramRunner
@@ -56,7 +58,7 @@ import scala.concurrent.duration.FiniteDuration
 class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
   private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("runner"), Val("statically"), Val("in Pyodide"), Val("choose runner"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"), Val("download"),
-    Val("executed:"), Val("no main found"), Val("drafts left:"), Val("stops at:"), Val("not supported: _"))
+    Val("executed:"), Val("no main found"), Val("drafts left:"), Val("stops at:"), Val("not supported: _"), cause => Val(s"failed: $cause"))
   private val usage = UsageContext("program", "workbook", "student")
 
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
@@ -159,9 +161,9 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
           case python: ProgrammingStateTextBased if python.associatedLanguage == Python => assertEquals(fixture.requests.now().head.code, python.toString, "Python runs as written");
           case _ => ()
         }
-        val events = fixture.history.annotationEvents
-        assertEquals(events.count(_.isInstanceOf[AnnotationRequestedEvent[?]]), 1)
-        assertEquals(fixture.history.completedAnnotation(PyodideTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
+        val events = fixture.history.sourcedEvents
+        assertEquals(events.count(_.isInstanceOf[FeedbackRequestedEvent[?]]), 1)
+        assertEquals(fixture.history.recordedAnnotation(PyodideTraceFormat, program).map(_.outcome.completed), Some(true))
         assertEquals(state(panel.ref), "finished")
         eventually(fixture.runWorkers.created.forall(_.terminated), "the run's worker is released")
       }.flatMap { _ =>
@@ -169,7 +171,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         eventually(state(panel.ref) == "unchanged: finished", panel.ref.textContent)
       }.map { _ =>
         assertEquals(log(panel.ref), "hello\n\n")
-        assertEquals((fixture.requests.now().size, fixture.history.annotationEvents.count(_.isInstanceOf[AnnotationRequestedEvent[?]])), (1, 1),
+        assertEquals((fixture.requests.now().size, fixture.history.sourcedEvents.count(_.isInstanceOf[FeedbackRequestedEvent[?]])), (1, 1),
           "the unchanged program's recorded run answers")
       }.andThen(_ => close())
     }
@@ -185,11 +187,11 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       eventually(log(panel.ref) == "hello\nTurtle -> forward(10)\n", panel.ref.textContent)
     }.flatMap { _ =>
       assert(fixture.requests.now().isEmpty, "a static run does not run Pyodide")
-      assertEquals(fixture.history.completedAnnotation(ProgramRunFormat, program).map(_.status), Some(AnnotationStatus.Completed))
-      assertEquals(fixture.history.completedAnnotation(PyodideTraceFormat, program), None)
+      assertEquals(fixture.history.recordedAnnotation(ProgramRunFormat, program).map(_.outcome.completed), Some(true))
+      assertEquals(fixture.history.recordedAnnotation(PyodideTraceFormat, program), None)
       fixture.runner.set(ProgramRunner.Pyodide)
       run(panel.ref).click()
-      eventually(fixture.history.completedAnnotation(PyodideTraceFormat, program).nonEmpty && log(panel.ref) == "hello\n", panel.ref.textContent)
+      eventually(fixture.history.recordedAnnotation(PyodideTraceFormat, program).nonEmpty && log(panel.ref) == "hello\n", panel.ref.textContent)
     }.flatMap { _ =>
       assertEquals(fixture.requests.now().size, 1)
       assertEquals(panel.ref.querySelectorAll("[role=tab]").length, 0, "both kinds have a result, but the console offers no tabs")
@@ -200,7 +202,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       fixture.runner.set(ProgramRunner.Static)
       eventually(log(panel.ref) == "hello\nTurtle -> forward(10)\n", "the static run's trace is shown again: " + panel.ref.textContent)
     }.map { _ =>
-      assertEquals(fixture.history.completedAnnotation(ProgramRunFormat, program).map(_.status), Some(AnnotationStatus.Completed),
+      assertEquals(fixture.history.recordedAnnotation(ProgramRunFormat, program).map(_.outcome.completed), Some(true),
         "both kinds keep their traces of the answer")
     }.andThen(_ => close())
   }
@@ -225,8 +227,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       assertEquals(log(panel.ref), "tick\nTurtle -> forward(5)\n", "Stop keeps what the run logged")
       assert(fixture.runWorkers.created.head.terminated, "the endless loop's worker is terminated")
       assert(!run(panel.ref).hasAttribute("hidden") && !run(panel.ref).disabled, "the program can run again")
-      assertEquals(fixture.history.completedAnnotation(PyodideTraceFormat, fixture.interactions.currentValue(fixture.interaction)).map(_.status),
-        Some(AnnotationStatus.Stopped))
+      assertEquals(fixture.history.recordedAnnotation(PyodideTraceFormat, fixture.interactions.currentValue(fixture.interaction)).map(_.outcome.isInstanceOf[FeedbackOutcome.Stopped[?]]),
+        Some(true))
     }.andThen(_ => close())
   }
 
@@ -291,7 +293,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       eventually(log(panel.ref) == "2\n", "the next answer runs too: " + panel.ref.textContent)
     }.flatMap { _ =>
       earlier.success(RunPythonResult(completed, Seq(entry(ProgramLogKind.Output, "old\n"), entry(ProgramLogKind.Output, "end\n"))))
-      eventually(fixture.history.completedAnnotation(PyodideTraceFormat, looping).exists(_.status == AnnotationStatus.Completed),
+      eventually(fixture.history.recordedAnnotation(PyodideTraceFormat, looping).exists(_.outcome.completed),
         "the earlier run is recorded for its answer")
     }.flatMap { _ =>
       assertEquals(log(panel.ref), "2\n", "the console shows the current answer's trace")
@@ -324,7 +326,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     eventually(log(panel.ref).endsWith("second\n"), panel.ref.textContent).map { _ =>
       assert(!log(panel.ref).contains("first\n"), log(panel.ref))
       assertEquals(fixture.requests.now().size, 1)
-      assertEquals(fixture.history.completedAnnotation(PyodideTraceFormat, program).map(_.value.main), Some(Some(second)))
+      assertEquals(fixture.history.recordedAnnotation(PyodideTraceFormat, program).flatMap(_.outcome.arrived).map(_.main), Some(Some(second)))
       val main = panel.ref.querySelector(".programming-execution__main")
       assertEquals(main.textContent, "executed: Second.main()")
       // Its class and method are links selecting them in the editor.
@@ -436,27 +438,32 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val trace = ProgramRunRecord.Console(ProgramRunRequest(), ExecutionOutcome.Completed, ProgramLog(Vector(entry(ProgramLogKind.Output, "a"),
       entry(ProgramLogKind.Call, "Turtle -> left(90)"), entry(ProgramLogKind.Call, "Turtle -> forward(1)"), entry(ProgramLogKind.Error, "warning\n"),
       entry(ProgramLogKind.Output, "b")), 7))
-    assertEquals(lines(Some(AnnotationState.Generated(AnnotationStatus.Failed("boom"), trace, Instant.EPOCH))), Vector(
+    assertEquals(lines(FeedbackState.Ended(FeedbackOutcome.Completed(trace.copy(outcome = ExecutionOutcome.Failed("boom"))), Instant.EPOCH)), Vector(
       Line(-1, ProgramLogKind.Call, "…\n"), Line(7, ProgramLogKind.Output, "a"), Line(8, ProgramLogKind.Call, "\nTurtle -> left(90)\n"),
       Line(9, ProgramLogKind.Call, "Turtle -> forward(1)\n"), Line(10, ProgramLogKind.Error, "warning\n"),
       Line(11, ProgramLogKind.Output, "b"), Line(12, ProgramLogKind.Error, "\nboom")))
-    assertEquals(lines(Some(AnnotationState.Running(ProgramRunRecord.of(ProgramRunRequest(), Seq(entry(ProgramLogKind.Output, "x\n"))), Instant.EPOCH))),
+    assertEquals(lines(FeedbackState.Running(Some(ProgramRunRecord.of(ProgramRunRequest(), Seq(entry(ProgramLogKind.Output, "x\n")))), Instant.EPOCH)),
       Vector(Line(0, ProgramLogKind.Output, "x\n")))
-    assertEquals(lines(Some(AnnotationState.Requested(Instant.EPOCH))), Vector.empty)
-    assertEquals(lines(None), Vector.empty)
+    assertEquals(lines(FeedbackState.Requested(Instant.EPOCH)), Vector.empty)
+    assertEquals(lines(FeedbackState.NotRequested), Vector.empty)
+    // A run that could not take place shows the parts that arrived, then why in English.
+    assertEquals(lines(FeedbackState.Ended(FeedbackOutcome.Failed(FeedbackFailure(FailureCause.Unreachable, "Server unreachable"),
+      Some(ProgramRunRecord.of(ProgramRunRequest(), Seq(entry(ProgramLogKind.Output, "x\n"))))), Instant.EPOCH)),
+      Vector(Line(0, ProgramLogKind.Output, "x\n"), Line(1, ProgramLogKind.Error, "Server unreachable")))
   }
 
   test("a run stopped at code that cannot run says so in the page's words, without the written Python's frames (D7)") {
     import ProgrammingExecutionPanel.{Line, lines}
-    val failed = AnnotationStatus.Failed("  File \"<workbook>\", line 9, in main\n  File \"<workbook>\", line 5, in _eva_not_supported\n" +
-      "EvaNotSupported: int y = = ;")
-    assertEquals(lines(Some(AnnotationState.Generated(failed, ProgramRunRecord.of(ProgramRunRequest(), Seq(entry(ProgramLogKind.Output, "a\n"))), Instant.EPOCH)),
+    def failed(log: Seq[ProgramLogEvent], message: String) =
+      FeedbackState.Ended(FeedbackOutcome.Completed(ProgramRunRecord.of(ProgramRunRequest(), log, ExecutionOutcome.Failed(message))), Instant.EPOCH)
+
+    val raised = "  File \"<workbook>\", line 9, in main\n  File \"<workbook>\", line 5, in _eva_not_supported\n" +
+      "EvaNotSupported: int y = = ;"
+    assertEquals(lines(failed(Seq(entry(ProgramLogKind.Output, "a\n")), raised),
       "Stopped at: _"), Vector(Line(0, ProgramLogKind.Output, "a\n"), Line(1, ProgramLogKind.Error, "Stopped at: int y = = ;")))
     // The static run's stop reads the same.
-    assertEquals(lines(Some(AnnotationState.Generated(AnnotationStatus.Failed("This part of the program cannot run: int y = = ;"),
-      ProgramRunRecord.empty(ProgramRunRequest()), Instant.EPOCH)), "Stopped at: _"), Vector(Line(0, ProgramLogKind.Error, "Stopped at: int y = = ;")))
+    assertEquals(lines(failed(Nil, "This part of the program cannot run: int y = = ;"), "Stopped at: _"), Vector(Line(0, ProgramLogKind.Error, "Stopped at: int y = = ;")))
     // Other errors stay as written.
-    assertEquals(lines(Some(AnnotationState.Generated(AnnotationStatus.Failed("NameError: x"), ProgramRunRecord.empty(ProgramRunRequest()), Instant.EPOCH)),
-      "Stopped at: _"), Vector(Line(0, ProgramLogKind.Error, "NameError: x")))
+    assertEquals(lines(failed(Nil, "NameError: x"), "Stopped at: _"), Vector(Line(0, ProgramLogKind.Error, "NameError: x")))
   }
 }

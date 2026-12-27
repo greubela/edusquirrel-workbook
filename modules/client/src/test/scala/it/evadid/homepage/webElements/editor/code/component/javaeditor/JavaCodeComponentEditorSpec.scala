@@ -3,6 +3,7 @@ package it.evadid.homepage.webElements.editor.code.component.javaeditor
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.vm.diagnostics.Severity
+import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.vm.execution.ExecutionOutcome
 
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
@@ -615,7 +616,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("the Eva Java tab projects raw transport and publishes structured method edits") {
     val state = Var[ProgrammingState](read(mainClass))
     val trace = it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource.Run(
-      AnnotationFormat.PyodideTraceFormat, Val(None), _ => (), () => ())))
+      AnnotationFormat.PyodideTraceFormat, Val(FeedbackState.NotRequested), _ => (), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels).copy(trace = Some(trace)))
     assertEquals(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels)).sideTabs.size, 0,
       "without a way to run the answer, Eva has no program output tab")
@@ -679,7 +680,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("Eva's language tabs warn of what converting a draft changes; a language switch commits the drafts first") {
     val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw(mainClass, Java))
     val trace = it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource.Run(
-      AnnotationFormat.PyodideTraceFormat, Val(None), _ => (), () => ())))
+      AnnotationFormat.PyodideTraceFormat, Val(FeedbackState.NotRequested), _ => (), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
@@ -703,7 +704,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val state = Var[ProgrammingState](read(broken))
     val requests = Var(Vector.empty[AnnotationRequest])
     val trace = it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource.Run(
-      AnnotationFormat.PyodideTraceFormat, Val(None), request => requests.update(_ :+ request), () => ())))
+      AnnotationFormat.PyodideTraceFormat, Val(FeedbackState.NotRequested), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
@@ -764,10 +765,11 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("a main's flag runs it and asks for the program output; the executed method's links open its class and its method") {
-    import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
+    import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+    import it.evadid.workbook.abstractions.feedback.FeedbackOutcome
     val state = Var[ProgrammingState](read(mainClass))
     val main = ProgrammingStateConverter.mainEntries(read(mainClass)).orThrow.head.path
-    val annotation = Var(Option.empty[AnnotationState[ProgramRunRecord]])
+    val annotation = Var[FeedbackState[ProgramRunRecord]](FeedbackState.NotRequested)
     val requests = Var(Vector.empty[AnnotationRequest])
     val trace = it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource.Run(
       AnnotationFormat.PyodideTraceFormat, annotation.signal, request => requests.update(_ :+ request), () => ())))
@@ -792,8 +794,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(requests.now(), Vector(AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main))))))
       assertEquals(sideTabs.now(), Vector(it.evadid.homepage.webElements.editor.code.eva.EditorProgramOutputSideTab.key),
         "running a main shows the program output")
-      annotation.set(Some(AnnotationState.Generated(AnnotationStatus.Completed,
-        ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.Startup(Some(main))), ExecutionOutcome.Completed), Instant.EPOCH)))
+      annotation.set(FeedbackState.Ended(FeedbackOutcome.Completed(
+        ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.Startup(Some(main))), ExecutionOutcome.Completed)), Instant.EPOCH))
       click(one(dom.document.body, "[role=tab][aria-label='Output']"))
       val Seq(classLink, methodLink) = all(dom.document.body, ".programming-execution__main button"): @unchecked
       click(classLink)

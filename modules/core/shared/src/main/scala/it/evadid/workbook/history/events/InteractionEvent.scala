@@ -3,7 +3,7 @@ package it.evadid.workbook.history.events
 import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference, InteractionFormat, StateReference}
 import it.evadid.workbook.abstractions.grading.{GradingRecord, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingRecord, ScaffoldingStatus}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord}
+import it.evadid.workbook.abstractions.feedback.{FeedbackRecord, FeedbackSource}
 import it.evadid.workbook.sync.UpdateImportance
 
 import java.time.Instant
@@ -26,7 +26,7 @@ sealed trait InteractionEvent[F <: InteractionFormat] {
   override final def hashCode: Int = eventId.hashCode
 }
 
-/** Grading, scaffolding and annotation events, which refer to their answer. */
+/** Feedback events, which refer to their answer. */
 sealed trait FeedbackEvent[F <: InteractionFormat] extends InteractionEvent[F] {
   def state: StateReference
 }
@@ -125,30 +125,31 @@ case class ScaffoldingCompletedEvent[F <: InteractionFormat](
   override def scaffoldingEntity: FeedbackEntity = record.scaffoldingEntity
 }
 
-/** Annotation events; one format names the annotation of an answer. Partial results are never events. */
-sealed trait AnnotationEvent[F <: InteractionFormat] extends FeedbackEvent[F] {
-  def format: AnnotationFormat[?, ?]
+/** Requests and ends of feedback named by its source ([[FeedbackSource]]). Partial results are never events. */
+sealed trait SourcedFeedbackEvent[F <: InteractionFormat] extends FeedbackEvent[F] {
+  def source: FeedbackSource[?]
 }
 
-@key("AnnotationRequestedEvent")
-case class AnnotationRequestedEvent[F <: InteractionFormat](
+/** Requests are kept like results: a history shows what was asked for, even when no result arrived. */
+@key("FeedbackRequestedEvent")
+case class FeedbackRequestedEvent[F <: InteractionFormat](
+    source: FeedbackSource[?],
     state: StateReference,
     timestamp: Instant,
-    format: AnnotationFormat[?, ?],
     updateImportance: UpdateImportance = UpdateImportance.MAJOR,
     eventId: EventId = EventId.random()
-) extends AnnotationEvent[F]
+) extends SourcedFeedbackEvent[F]
 
-/** The record is the single source of truth for the answer, format, outcome and time. */
-@key("AnnotationGeneratedEvent")
-case class AnnotationGeneratedEvent[F <: InteractionFormat](
-    record: AnnotationRecord[?],
+/** The record is the single source of truth for the source, answer, outcome and time. */
+@key("FeedbackEndedEvent")
+case class FeedbackEndedEvent[F <: InteractionFormat](
+    record: FeedbackRecord[?],
     updateImportance: UpdateImportance = UpdateImportance.MAJOR,
     eventId: EventId = EventId.random()
-) extends AnnotationEvent[F] {
+) extends SourcedFeedbackEvent[F] {
+  override def source: FeedbackSource[?] = record.source
+
   override def state: StateReference = record.state
 
   override def timestamp: Instant = record.time
-
-  override def format: AnnotationFormat[?, ?] = record.format
 }

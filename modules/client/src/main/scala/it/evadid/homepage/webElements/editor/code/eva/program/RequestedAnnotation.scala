@@ -3,7 +3,8 @@ package it.evadid.homepage.webElements.editor.code.eva.program
 import com.raquo.laminar.api.L.*
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationState}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
+import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.vm.state.ProgrammingState
@@ -18,7 +19,7 @@ import scala.concurrent.ExecutionContext
   * `stop` stops it. `annotation` is that answer's annotation for the latest request, running or recorded, `program` the
   * answer, and `requested` when `run` was last called.
   */
-final case class RequestedAnnotation[A](annotation: Signal[Option[AnnotationState[A]]], program: Signal[Option[ProgrammingState]],
+final case class RequestedAnnotation[A](annotation: Signal[FeedbackState[A]], program: Signal[Option[ProgrammingState]],
     run: AnnotationRequest => Unit, stop: () => Unit, requested: Signal[Option[Instant]])
 
 object RequestedAnnotation {

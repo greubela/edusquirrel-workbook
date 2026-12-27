@@ -15,7 +15,7 @@ import scala.concurrent.Future
 import scala.scalajs.js
 import scala.util.control.NonFatal
 import scala.util.Try
-import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.error.{FailureCause, SerializedException}
 
 private case class JsRemoteExecutionClient(hostname: String, port: Int, authorization: Option[Authorization])(using
     protected val registry: CommandRegistry) extends RemoteExecutionClient {
@@ -55,13 +55,13 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, authoriz
             Try(jsError.exception.asInstanceOf[js.Dynamic].selectDynamic("name").asInstanceOf[String]).getOrElse("")
           case _ => ""
         }
-        val reason = name match {
-          case "TimeoutError" => "The backend did not respond within 60 seconds; it may be stalled or unavailable."
-          case "AbortError" => "The browser canceled the request before it completed."
-          case _ => "The backend could not be reached; check network access, the backend URL and browser CORS errors."
+        val (cause, reason) = name match {
+          case "TimeoutError" => (FailureCause.TimedOut, "The backend did not respond within 60 seconds; it may be stalled or unavailable.")
+          case "AbortError" => (FailureCause.Unreachable, "The browser canceled the request before it completed.")
+          case _ => (FailureCause.Unreachable, "The backend could not be reached; check network access, the backend URL and browser CORS errors.")
         }
         // Fetch errors can contain URLs or request details; do not echo them.
-        Future.failed(SerializedException(s"Backend request for command ${executionCommand.name} failed: $reason"))
+        Future.failed(SerializedException.failed(cause, s"Backend request for command ${executionCommand.name} failed: $reason"))
       }
     }
   }
@@ -70,12 +70,15 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, authoriz
   def handleResponse(logger: Logger, response: Response): Future[ExecutionClientResponse] = {
     logger.logInfo(s"JsRemoteExecutionClient: received a response (code ${response.status})!")
     response.text().toFuture.recoverWith { case NonFatal(_) =>
-      Future.failed(SerializedException(s"Could not read backend response body (HTTP ${response.status}); the connection closed or the response was interrupted."))
+      Future.failed(SerializedException.failed(FailureCause.Unreachable,
+        s"Could not read backend response body (HTTP ${response.status}); the connection closed or the response was interrupted."))
     }.flatMap { text =>
       if (!response.ok) {
         val error = Try(handleText(logger, text)).toOption.flatMap(_.result.left.toOption)
         val detail = error.map(_.msg).getOrElse(Try(JsonText.parse(text)("error").str).getOrElse(response.statusText))
-        Future.failed(SerializedException(s"Server responded with status ${response.status}: $detail"))
+        // A server error or an unavailable server may answer later; other statuses reject the request itself.
+        val cause = if response.status >= 500 then FailureCause.Unreachable else FailureCause.Internal
+        Future.failed(SerializedException.failed(cause, s"Server responded with status ${response.status}: $detail"))
       } else Future.fromTry(Try(handleText(logger, text)))
     }
   }
@@ -84,16 +87,16 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, authoriz
     try JsonText.read(text)(using ExecutionClientResponse.derived$ReadWriter)
     catch case NonFatal(_) =>
       // Successful login responses can contain credentials; never echo the body or raw parser error.
-      throw SerializedException("Could not decode backend execution response: expected the current JSON response format. Check that client and server use the same version and that the proxy returns the backend response.")
+      throw SerializedException.failed(FailureCause.Unreadable, "Could not decode backend execution response: expected the current JSON response format. Check that client and server use the same version and that the proxy returns the backend response.")
 
   /** The backend refuses login-only commands without a valid token: fail them here, before serializing or sending. */
   override protected def sendTo(logger: Logger, ip: String, port: Int, executionCommand: ExecutionCommand): Future[ExecutionClientResponse] =
     if !executionCommand.requiresLogin then send(logger, executionCommand)
     else authorization match {
       case Some(granted) if granted.expiresAt.isAfter(Instant.now()) => send(logger, executionCommand)
-      case Some(granted) => Future.failed(SerializedException(
+      case Some(granted) => Future.failed(SerializedException.failed(FailureCause.Unavailable,
         s"Command ${executionCommand.name} requires a signed-in account, but the session expired at ${granted.expiresAt}; it was not sent."))
-      case None => Future.failed(SerializedException(
+      case None => Future.failed(SerializedException.failed(FailureCause.Unavailable,
         s"Command ${executionCommand.name} requires a signed-in account; it was not sent."))
     }
 

@@ -22,7 +22,8 @@ import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLine
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.workbook.abstractions.ExecutionContextInformation
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationState}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
+import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.HtmlSortListExerciseRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
@@ -150,7 +151,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
       assertEquals(all(element.ref, ".sort-bar__value"), Seq("2", "1", "3"), "the replay starts with the example list")
       val answer = fullInfo.interactions.answerSignal(sortExercise).now()
       assert(fullInfo.interactions.feedback(sortExercise).getCurrentStateOfAnnotation(AnnotationFormat.ProgramRunFormat, answer,
-        AnnotationRequest.Run(sortExercise.exampleRun)).exists(_.isInstanceOf[AnnotationState.Generated[?]]),
+        AnnotationRequest.Run(sortExercise.exampleRun)).isInstanceOf[FeedbackState.Ended[?]],
         "the replay is the answer's recorded run of the example call")
     }.andThen(_ => close())
   }
