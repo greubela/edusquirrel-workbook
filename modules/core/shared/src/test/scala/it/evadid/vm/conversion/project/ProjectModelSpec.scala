@@ -16,12 +16,13 @@ class ProjectModelSpec extends FunSuite {
 
   test("every grammar and encoding has one unambiguous extension") {
     val formats = for kind <- SourceKind.values.toVector; encoding <- ModuleEncoding.values.toVector yield ModuleFormat(kind, encoding)
-    assertEquals(formats.map(_.fileExtension).distinct.size, 10)
+    assertEquals(formats.map(_.fileExtension).distinct.size, 12)
     formats.foreach(format => assertEquals(ModuleFormat.forFileName("folder/test." + format.fileExtension.toUpperCase), Some(format)))
     assertEquals(ModuleFormat.forFileName("folder.py/py"), None)
     assertEquals(ModuleFormat.forFileName("unknown.txt"), None)
     assertEquals(ProgrammingProjectFormat.forFileName("x.zip"), Some(archive))
     assertEquals(ModuleFormat.forFileName("x.jsh").map(_.kind), Some(SourceKind.JavaStatements))
+    assertEquals(ModuleFormat.forFileName("blink.ino"), Some(ModuleFormat(SourceKind.ArduinoSketch, ModuleEncoding.Source)))
     assertEquals(ModuleFormat.forFileName("x.evasnap"), Some(ModuleFormat(SourceKind.SnapProject, ModuleEncoding.Annotated)))
     assertEquals(ModuleFormat.forFileName("x.evacode"), Some(ModuleFormat(SourceKind.EvaExpression, ModuleEncoding.Source)))
     assertEquals(Seq(ProgrammingProjectFormat.SingleFile(python), archive, ProgrammingProjectFormat.BlueJ("x")).map(_.fileExtension), Seq("py", "zip", "zip"))
