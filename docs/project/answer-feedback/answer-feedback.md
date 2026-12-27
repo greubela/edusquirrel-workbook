@@ -1,6 +1,6 @@
 # One lifecycle for feedback on an answer
 
-Status: **design**. D1 to D3 are decided, D4 is open. Nothing here is implemented.
+Status: **design**. D1 to D4 are decided; implementation waits for final approval.
 
 Grading, hints (scaffolding) and annotations (program runs, unit-test runs, flow simulations) are feedback on one
 answer. They share one lifecycle: requested, running, ended with a result or a failure, recorded in the history,
@@ -125,7 +125,7 @@ are migrated by hand. The version deployed for the GdP course writes no data tha
   shared lifecycle; a grader returns an `Assessment` or fails.
 - **D3 One request path** (decided). Running, stop, parts and the concurrency limit are part of the shared path in
   `FeedbackControl`; only annotators send parts for now.
-- **D4 Failure reason** (open). See below.
+- **D4 Failure reason: a typed cause plus a technical detail** (decided, option c below).
 
 ### D4: failure reason
 
@@ -140,7 +140,7 @@ Options:
 - (b) `MessageText` at each place that fails. `MessageText.Entry` holds only an entry ID and arguments, so the server
   can create it without a language map; the client translates. But every failure site needs its own entry, and
   "does a retry help" is still not machine-readable.
-- (c) A typed cause plus a technical detail (recommended):
+- (c) A typed cause plus a technical detail (chosen):
 
   ```scala
   enum FailureCause derives ReadWriter {
