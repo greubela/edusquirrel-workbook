@@ -85,5 +85,5 @@ object ProgrammingExecutionLabels {
     draftsLeft = text(InteractionEditorLabel.ProgramExecution("DraftsLeft")),
     stopsAt = text(InteractionEditorLabel.ProgramExecution("StopsAt")),
     stoppedAt = text(InteractionEditorLabel.ProgramExecution("StoppedAt")),
-    failure = cause => text(WorkbookLabel.FeedbackFailure(cause.toString)))
+    failure = cause => text(WorkbookLabel.failure(cause)))
 }

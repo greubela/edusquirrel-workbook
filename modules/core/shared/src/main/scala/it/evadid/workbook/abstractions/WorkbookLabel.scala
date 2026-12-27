@@ -1,6 +1,7 @@
 package it.evadid.workbook.abstractions
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.util.error.FailureCause
 
 /** The parts of the workbook chrome that have labels. Their labels are entries `<component>-<key>` of the `basic`
   * language map, e.g. `basic/JumpRail-ToNextOpen`; interaction editors have theirs in [[InteractionEditorLabel]].
@@ -24,4 +25,13 @@ enum WorkbookLabel {
 
 object WorkbookLabel {
   val languageMapId = "basic"
+
+  /** What the learner reads for a feedback that failed with `cause`, and whether trying again helps. */
+  def failure(cause: FailureCause): LanguageMapContentId = cause match {
+    case FailureCause.Unreachable => WorkbookLabel.FeedbackFailure("Unreachable")
+    case FailureCause.TimedOut => WorkbookLabel.FeedbackFailure("TimedOut")
+    case FailureCause.Unreadable => WorkbookLabel.FeedbackFailure("Unreadable")
+    case FailureCause.Unavailable => WorkbookLabel.FeedbackFailure("Unavailable")
+    case FailureCause.Internal => WorkbookLabel.FeedbackFailure("Internal")
+  }
 }
