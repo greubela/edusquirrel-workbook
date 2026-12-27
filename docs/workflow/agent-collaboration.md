@@ -6,6 +6,25 @@ Every agent may ask the user clarifying questions at any time, before or during 
 in ways that lead to different results, or when a step would go against a rule or an earlier design decision; start
 with the most likely reading where the work can continue meanwhile, and say which reading you chose.
 
+## Technical analysis comes first
+
+Before asking the first design question, analyse the change technically and show the result in the chat. It names
+code, not intentions:
+
+- **What exists already.** Search for structures that do the same or something similar: data types, registries and
+  maps (e.g. the language map), settings, UI patterns (e.g. "X of Y"), pipelines. Name each with its type and file,
+  and say how the change would use it. A new structure needs a reason why none of them fits.
+- **Where it sits in the model.** Which existing concepts the change maps to, and whether it is a variant of one or a
+  concept of its own (e.g. a separate language, not a flag on an existing one). Data says what it is through the
+  same mechanism as similar data, not through a new format or an outside convention.
+- **Same structure, not same behavior.** Where the change is meant to work "like X", show that it goes through X's
+  types and functions, not through a copy that only behaves alike. Name the shared type or function.
+- **What it touches.** Packages and modules, and whether the dependency direction holds.
+
+The structural decisions that come out of it are the first questions to the user; behavior and looks come after.
+The pull request repeats the analysis briefly in its Structure section: which existing structures it uses and which
+it adds, and why.
+
 ## Central decisions are discussed in the chat
 
 A design document in a pull request records decisions; it does not replace discussing them. Split every design into
