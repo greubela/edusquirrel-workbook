@@ -13,11 +13,11 @@ class ShapeOfTheDaySpec extends FunSuite {
   test("every day's exercise resolves, and its sample solution runs to completion and draws its target") {
     schedule.keys.foreach(day => assert(ShapeOfTheDay.exerciseOn(day).nonEmpty, day))
     ShapeOfTheDay.exercises.foreach { exercise =>
-      val solution = exercise.graders.sampleSolution.getOrElse(fail(exercise.elementId))
+      val solution = exercise.graders.sampleSolution.getOrElse(fail(exercise.elementId.text))
       val run = ProgramRun.of(solution)
-      assertEquals(run.outcome, ExecutionOutcome.Completed, exercise.elementId)
-      assert(run.completedTurtleCommands.nonEmpty, exercise.elementId)
-      assert(exercise.shapeGrader.nonEmpty, exercise.elementId)
+      assertEquals(run.outcome, ExecutionOutcome.Completed, exercise.elementId.text)
+      assert(run.completedTurtleCommands.nonEmpty, exercise.elementId.text)
+      assert(exercise.shapeGrader.nonEmpty, exercise.elementId.text)
     }
   }
 

@@ -25,7 +25,7 @@ val rules = ProgrammingEditorConfig(
 )
 
 val task = ProgrammingExercise.recreateTurtleShape(
-  elementId = "stable-exercise-id",
+  elementId = ElementId("stable-exercise-id"),
   initProgram = initialProgram,
   desiredResult = targetDrawing,
   editorConfig = rules,
@@ -45,7 +45,7 @@ than subtype-specific test-suite or structure-test constructor fields:
 
 ```scala
 val task = ProgrammingExercise(
-  elementId = "list-swap",
+  elementId = ElementId("list-swap"),
   initProgram = javaProgram,
   editorConfig = ProgrammingEditorConfig.java,
   graders = ProgrammingGraders(availableGraders = checks, hintTask = Some(taskText)),

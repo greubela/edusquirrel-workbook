@@ -1,7 +1,7 @@
 package it.evadid.workbook.review
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.InteractionFormat
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat}
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.reports.GradingSummary
 import it.evadid.workbook.sync.model.InteractionHistoryJson
@@ -11,7 +11,7 @@ import scala.util.Try
 /** How submissions of a workbook are graded (its factory names its scheme): sections of criteria worth points, further answers reported as columns
   * (such as a survey), and the interactions whose answers are graded again before deciding ([[regrade]]).
   */
-final case class ReviewScheme(sections: Seq[ReviewSection], details: Seq[ReviewDetail], regrade: Map[String, ReviewRegrade[?]]) {
+final case class ReviewScheme(sections: Seq[ReviewSection], details: Seq[ReviewDetail], regrade: Map[ElementId, ReviewRegrade[?]]) {
   lazy val criteria: Seq[ReviewCriterion] = sections.flatMap(_.criteria)
   lazy val points: Int = criteria.map(_.points).sum
   require(criteria.map(_.id).distinct.size == criteria.size, "Criteria need distinct ids")
@@ -29,7 +29,7 @@ final case class ReviewRegrade[F <: InteractionFormat](format: F, select: Workbo
   * the reviewer decides the others reading the answers of the interactions `shows` names, and every criterion that
   * shows an answer whose history could not be read ([[ReviewedSubmission.automatic]]).
   */
-final case class ReviewCriterion(id: String, label: LanguageMapContentId, points: Int, shows: Seq[String],
+final case class ReviewCriterion(id: String, label: LanguageMapContentId, points: Int, shows: Seq[ElementId],
     decide: ReviewFacts => Option[Boolean])
 
 /** A further column: a value read from a submission, `None` where it holds none. */
@@ -41,19 +41,19 @@ enum ReviewValue {
 }
 
 /** What criteria decide from: a submission and the summaries of its answers graded again ([[ReviewScheme.regrade]]). */
-final case class ReviewFacts(submission: Submission, regraded: Map[String, GradingSummary]) {
-  def interactions(ids: Seq[String]): Seq[InteractionReview[?]] = ids.flatMap(submission.interaction)
+final case class ReviewFacts(submission: Submission, regraded: Map[ElementId, GradingSummary]) {
+  def interactions(ids: Seq[ElementId]): Seq[InteractionReview[?]] = ids.flatMap(submission.interaction)
 
   /** How many of `ids` are finished ([[InteractionReview.finished]]). */
-  def finished(ids: Seq[String]): Int = interactions(ids).count(_.finished)
+  def finished(ids: Seq[ElementId]): Int = interactions(ids).count(_.finished)
 
   /** The failed checks of `ids` together ([[InteractionReview.failedChecks]]). */
-  def failedChecks(ids: Seq[String]): Int = interactions(ids).map(_.failedChecks).sum
+  def failedChecks(ids: Seq[ElementId]): Int = interactions(ids).map(_.failedChecks).sum
 
   /** Whether the graders `select` picks passed when `id` was graded again; `None` if it was not, none ran, or one could
     * not judge it (an error, such as a run past its time limit), which leaves the decision to the reviewer.
     */
-  def passedAgain(id: String, select: WorkbookInteractionGrader[?, ?] => Boolean): Option[Boolean] = {
+  def passedAgain(id: ElementId, select: WorkbookInteractionGrader[?, ?] => Boolean): Option[Boolean] = {
     import GradingSummary.Group.{Correct, Incorrect}
     regraded.get(id).map(_.entries.filter(entry => select(entry.grader)))
       .filter(entries => entries.nonEmpty && entries.forall(entry => entry.group == Correct || entry.group == Incorrect))
@@ -89,7 +89,7 @@ final case class ReviewedSubmission(facts: ReviewFacts, scheme: ReviewScheme) {
   def key: String = submission.fileName
 
   /** With `summary` as the answer of the interaction `id` graded again. */
-  def regraded(id: String, summary: GradingSummary): ReviewedSubmission =
+  def regraded(id: ElementId, summary: GradingSummary): ReviewedSubmission =
     copy(facts = facts.copy(regraded = facts.regraded.updated(id, summary)))
 
   /** What the scheme decides alone: nothing where a shown answer's history could not be read, as its facts are not
@@ -112,19 +112,19 @@ final case class ReviewedSubmission(facts: ReviewFacts, scheme: ReviewScheme) {
   /** The answers the scheme grades again ([[ReviewScheme.regrade]]) and that can be ([[InteractionReview.regradable]]),
     * by interaction id; an answer that cannot keeps its criteria open.
     */
-  lazy val toRegrade: Seq[(String, ReviewRegrade[?], InteractionReview[?])] =
+  lazy val toRegrade: Seq[(ElementId, ReviewRegrade[?], InteractionReview[?])] =
     scheme.regrade.toSeq.sortBy(_._1).flatMap((id, regrade) => submission.interaction(id).filter(_.regradable(regrade)).map((id, regrade, _)))
 
   /** With the gradings a saved review holds for it (`saved`, by interaction id; unreadable ones are left out), and the
     * answers still to grade again.
     */
-  def withSavedGradings(saved: Map[String, InteractionHistoryJson]): (ReviewedSubmission, Seq[(String, ReviewRegrade[?], InteractionReview[?])]) = {
+  def withSavedGradings(saved: Map[ElementId, InteractionHistoryJson]): (ReviewedSubmission, Seq[(ElementId, ReviewRegrade[?], InteractionReview[?])]) = {
     val restored = toRegrade.flatMap((id, regrade, answer) => saved.get(id).flatMap(history => Try(answer.regraded(regrade, history)).toOption).map(id -> _))
     (restored.foldLeft(this) { case (before, (id, summary)) => before.regraded(id, summary) },
       toRegrade.filterNot((id, _, _) => restored.exists(_._1 == id)))
   }
 
   /** The answers graded again, each as the history of its gradings, to save the review ([[ReviewArchive]]). */
-  def regradedHistories: Map[String, InteractionHistoryJson] =
+  def regradedHistories: Map[ElementId, InteractionHistoryJson] =
     facts.regraded.flatMap((id, summary) => submission.interaction(id).map(answer => id -> answer.regradedHistory(summary)))
 }

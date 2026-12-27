@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.workbookEditor
 
+import it.evadid.workbook.abstractions.ElementId
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
@@ -68,7 +70,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
   /** What the page bar ([[EditorPage]]) names after its title: the workbook, then the editor's actions. */
   private val barContent: Seq[Modifier[HtmlElement]] = Seq(
     span(cls := "workbook-editor__workbook", child.text <-- draft.map(_.workbook.metadata.workbookTitle).flatMapSwitch(textOf),
-      " · ", code(child.text <-- draft.map(_.workbook.elementId))),
+      " · ", code(child.text <-- draft.map(_.workbook.elementId.text))),
     iconButton(UiIcon.HistoryBack, "Undo", state.history.signal.map(_.canUndo), () => state.undo()),
     iconButton(UiIcon.HistoryForward, "Redo", state.history.signal.map(_.canRedo), () => state.redo()),
     file,
@@ -161,18 +163,18 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
       })))
   }
 
-  private def dependencyChoice(sectionId: String, required: Boolean): Signal[Seq[Element]] = draft.map { current =>
+  private def dependencyChoice(sectionId: ElementId, required: Boolean): Signal[Seq[Element]] = draft.map { current =>
     val section = current.workbook.sections.find(_.elementId == sectionId)
     val chosen = section.toSeq.flatMap(s => if required then s.metadata.sectionsRequiredBefore else s.metadata.sectionsRecommendedBefore).map(_.elementId)
     current.workbook.sections.zipWithIndex.filterNot(_._1.elementId == sectionId).map { (other, index) =>
       val on = chosen.contains(other.elementId)
       button(typ := "button", cls := "workbook-editor__chip workbook-editor__chip--small", cls("workbook-editor__chip--chosen") := on,
-        aria.pressed := on.toString, index.toString, title := other.elementId, onClick --> (_ => state.edit { d =>
+        aria.pressed := on.toString, index.toString, title := other.elementId.text, onClick --> (_ => state.edit { d =>
           d.workbook.sections.find(_.elementId == sectionId).fold(Right(d)) { s =>
             val req = s.metadata.sectionsRequiredBefore.map(_.elementId)
             val rec = s.metadata.sectionsRecommendedBefore.map(_.elementId)
 
-            def toggled(ids: Seq[String]) = if ids.contains(other.elementId) then ids.filterNot(_ == other.elementId) else ids :+ other.elementId
+            def toggled(ids: Seq[ElementId]) = if ids.contains(other.elementId) then ids.filterNot(_ == other.elementId) else ids :+ other.elementId
 
             WorkbookEdits.setDependencies(d, sectionId, if required then toggled(req) else req, if required then rec else toggled(rec))
           }
@@ -184,7 +186,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
     cls := "workbook-editor__settings",
     div(cls := "workbook-editor__card",
       h3(child.text <-- textOf("General")),
-      row("WorkbookId", fields.committedInput(draft.map(_.workbook.elementId), id => state.rename(state.history.now().present.workbook.elementId, id),
+      row("WorkbookId", fields.committedInput(draft.map(_.workbook.elementId.text), id => state.rename(state.history.now().present.workbook.elementId, id),
         cls := "workbook-editor__input--code")),
       row("TextGroup", code(child.text <-- draft.map(_.textGroup))),
       row("WorkbookTitle", child <-- draft.map(_.workbook.metadata.workbookTitle).distinct.map(fields.text(draft, _, Seq(TextKind.Plain)))),
@@ -206,7 +208,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
           val id = section.elementId
           tr(
             td(index.toString),
-            td(fields.committedInput(Val(id), state.rename(id, _), cls := "workbook-editor__input--code")),
+            td(fields.committedInput(Val(id.text), state.rename(id, _), cls := "workbook-editor__input--code")),
             td(child.text <-- textOf(section.metadata.sectionTitle)),
             td(div(cls := "workbook-editor__choices", children <-- dependencyChoice(id, required = true))),
             td(div(cls := "workbook-editor__choices", children <-- dependencyChoice(id, required = false))),

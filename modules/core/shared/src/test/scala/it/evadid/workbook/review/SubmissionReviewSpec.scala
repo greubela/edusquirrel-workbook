@@ -1,5 +1,7 @@
 package it.evadid.workbook.review
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.session.user.User
@@ -37,11 +39,11 @@ class SubmissionReviewSpec extends FunSuite {
 
   private def at(minute: Int) = LocalDateTime.of(2026, 11, 30, 10, minute).toInstant(ZoneOffset.UTC)
 
-  private val matching = MatchingInteraction("monks-a4-match", None, Seq(id("a"), id("b")).map(WorkbookContent.IdBasedContent.apply),
+  private val matching = MatchingInteraction(ElementId("monks-a4-match"), None, Seq(id("a"), id("b")).map(WorkbookContent.IdBasedContent.apply),
     Seq(id("x"), id("y")).map(WorkbookContent.IdBasedContent.apply), Some(Seq(0, 1)))
-  private val program = ProgrammingExercise.recreateTurtleShape("monks-e1", ProgrammingState.fromRaw("class Zeichnung {}", Java), TurtleGraphic(List.empty[TurtleCommand[Double]]))
-  private val workbook = Workbook("MonksWorkbook", WorkbookMetadata(Set.empty, Set.empty, id("workbook"), LanguageConfig(List(English))),
-    List(WorkbookSection("section", WorkbookSectionMetadata(id("section")), List(matching, program))))
+  private val program = ProgrammingExercise.recreateTurtleShape(ElementId("monks-e1"), ProgrammingState.fromRaw("class Zeichnung {}", Java), TurtleGraphic(List.empty[TurtleCommand[Double]]))
+  private val workbook = Workbook(ElementId("MonksWorkbook"), WorkbookMetadata(Set.empty, Set.empty, id("workbook"), LanguageConfig(List(English))),
+    List(WorkbookSection(ElementId("section"), WorkbookSectionMetadata(id("section")), List(matching, program))))
   private val info = AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty)
   private val user = User("Alex Muster", "alex", "alex@example.invalid")
 
@@ -116,7 +118,7 @@ class SubmissionReviewSpec extends FunSuite {
         "submissionreview/columntotal;Mönche;;;submissionreview/columndetails;submissionreview/columnnote;submissionreview/columnfile\r\n" +
         ";;;;;Erledigt;Versuche;Stil;Erste\r\n" +
         "submissionreview/rowpoints;;;;4;2;1;1\r\n" +
-        s"Alex Muster;alex@example.invalid;${InfoUtil.datetimeFormattedForMail(at(30))};submissionreview/afterupdate;" +
+        s"Alex Muster;alex@example.invalid;${InfoUtil.datetimeFormattedInFull(at(30))};submissionreview/afterupdate;" +
         "4;2;1;1;1;\"Rekursion; sauber\";alex.eva\r\n")
 
     ZipArchive.files(ReviewSheet.ods(rows, at(30)), ZipArchive.Limits.Projects).map { files =>

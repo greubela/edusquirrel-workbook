@@ -10,4 +10,3 @@ Current state: [shape of the day](../../architecture/workbooks/shape-of-the-day.
   come from different pattern families, as variants of one family look alike.
 - **Placeholders.** The polygons of 27–31 December 2026 only serve to try the page; remove them once the start set has
   begun. The earliest day then moves to 1 January 2027 without other changes.
-- **Element ids.** Switch the schedule's values to `ElementId` once that type is in `main`.

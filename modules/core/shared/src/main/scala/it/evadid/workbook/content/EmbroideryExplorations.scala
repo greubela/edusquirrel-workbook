@@ -1,5 +1,7 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
@@ -51,10 +53,10 @@ object EmbroideryExplorations {
 
   /** `code` to explore: which statement draws its line `lineIndex`. */
   def explore(id: String, code: String, lineIndex: Int): FindLineProgrammingExercise =
-    FindLineProgrammingExercise(id, program(code), lineIndex)
+    FindLineProgrammingExercise(ElementId(id), program(code), lineIndex)
 
   /** Changing `code` until it draws what `changed` does; `task` is what the editor shows as the task. */
   def change(id: String, code: String, changed: String, task: LanguageMapContentId): ProgrammingExercise =
-    ProgrammingExercise.recreateTurtleShape(id, program(code), drawing(changed), TurtleDrawingPolicy.Strokes, editorConfig,
+    ProgrammingExercise.recreateTurtleShape(ElementId(id), program(code), drawing(changed), TurtleDrawingPolicy.Strokes, editorConfig,
       ProgrammingGraders(sampleSolution = Some(program(changed))), Some(task))
 }

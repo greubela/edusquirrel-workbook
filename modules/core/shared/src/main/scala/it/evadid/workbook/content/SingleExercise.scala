@@ -1,6 +1,6 @@
 package it.evadid.workbook.content
 
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.elements.structure.WorkbookSection
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.reports.GradedPart
@@ -24,12 +24,12 @@ object SingleExercise {
     * workbook's page, or the catalogue for the shape of the day, whose own page would only come back to today's
     * exercise. The shape of the day's workbook holds only that exercise ([[ShapeOfTheDay.workbookWith]]).
     */
-  private def workbookNamed(name: String, exerciseId: String): Option[(WorkbookFactory, SiteRoute)] =
+  private def workbookNamed(name: String, exerciseId: ElementId): Option[(WorkbookFactory, SiteRoute)] =
     if name == ShapeOfTheDay.page then ShapeOfTheDay.workbookWith(exerciseId).map((_, SiteRoute.Catalogue))
     else SiteRoute.workbookFactory(name).map((_, SiteRoute.Workbook(name)))
 
   /** The name of the workbook whose own id is `workbookId`. */
-  private def nameOf(workbookId: String): Option[String] =
+  private def nameOf(workbookId: ElementId): Option[String] =
     if workbookId == ShapeOfTheDay.workbookId then Some(ShapeOfTheDay.page)
     else DigitalWorkbookCatalog.entryOf(workbookId).map(_.id)
 
@@ -41,9 +41,9 @@ object SingleExercise {
   val WorkbookParameter = "workbook"
   val ExerciseParameter = "exercise"
 
-  final case class Address(workbook: String, exerciseId: String) {
+  final case class Address(workbook: String, exerciseId: ElementId) {
     /** The Eva page's query for this exercise; ids consist of letters, digits and `-`, so they need no escaping. */
-    def query: String = s"?$WorkbookParameter=$workbook&$ExerciseParameter=$exerciseId"
+    def query: String = s"?$WorkbookParameter=$workbook&$ExerciseParameter=${exerciseId.text}"
 
     /** The Eva page with this exercise, relative to the site's root: the one place that builds the link to it. */
     def href: String = SiteRoute.Editor(SiteEditor.Eva).href + query
@@ -55,7 +55,7 @@ object SingleExercise {
       for {
         workbook <- parameter(WorkbookParameter).map(_.trim).filter(_.nonEmpty)
         exercise <- parameter(ExerciseParameter).map(_.trim).filter(_.nonEmpty)
-      } yield Address(workbook, exercise)
+      } yield Address(workbook, ElementId(exercise))
   }
 
   /** An exercise found for an address: its workbook, the page leading back from it (`page`), and the section holding it. */
@@ -65,7 +65,7 @@ object SingleExercise {
   private def opensOnItsOwn(exercise: ProgrammingExercise): Boolean = !exercise.editorConfig.readOnly
 
   /** The address of `exercise` in the workbook whose own id is `workbookId`, if it opens on its own by `today`. */
-  def addressOf(workbookId: String, exercise: WorkbookInteractionElement[? <: InteractionFormat], today: LocalDate): Option[Address] =
+  def addressOf(workbookId: ElementId, exercise: WorkbookInteractionElement[? <: InteractionFormat], today: LocalDate): Option[Address] =
     exercise match {
       case programming: ProgrammingExercise =>
         nameOf(workbookId).filter(workbooks).filter(isOpen(_, programming, today)).map(Address(_, programming.elementId))

@@ -1,5 +1,7 @@
 package it.evadid.workbook.authoring
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageScope}
 import it.evadid.core.util.io.JsonText
@@ -14,8 +16,8 @@ class WorkbookEditsSpec extends FunSuite {
   extension [T](edit: Either[String, T]) private def ok: T = edit.fold(problem => fail(problem), identity)
 
   /** A workbook with two sections; the second requires the first and holds a box with a text and a programming task. */
-  private def built: (WorkbookDraft, String, String, String) = {
-    val start = WorkbookDraft.create("loops-intro")
+  private def built: (WorkbookDraft, ElementId, ElementId, ElementId) = {
+    val start = WorkbookDraft.create(ElementId("loops-intro"))
     val first = start.workbook.sections.head.elementId
     val (withSecond, second) = WorkbookEdits.addSection(start, 1).ok
     val linked = WorkbookEdits.setDependencies(withSecond, second, Seq(first), Nil).ok
@@ -33,7 +35,7 @@ class WorkbookEditsSpec extends FunSuite {
     assertEquals(container.containerContent.map(_.getClass), Seq(classOf[ContentDisplay], classOf[ProgrammingExercise]))
     assertEquals(draft.workbook.sections(1).metadata.sectionsRequiredBefore.map(_.elementId), Seq(draft.workbook.sections.head.elementId))
     // Every new text has a placeholder in each workbook language.
-    val textId = draft.textId(text)
+    val textId = draft.textId(text.text)
     assertEquals(draft.content(textId, LanguageScope.Only(German)), Some(LanguageMapContent.plain("Neuer Text")))
     assertEquals(draft.content(textId, LanguageScope.Only(English)), Some(LanguageMapContent.plain("New text")))
 
@@ -52,22 +54,22 @@ class WorkbookEditsSpec extends FunSuite {
     assertEquals(moved.workbook.sections(1).sectionContent.head.childrenOfThisElement.last.elementId, text)
 
     val renamed = WorkbookEdits.rename(moved, box, "square-task").ok
-    assertEquals(renamed.workbook.sections(1).sectionContent.head.elementId, "square-task")
+    assertEquals(renamed.workbook.sections(1).sectionContent.head.elementId, ElementId("square-task"))
     val renamedSection = WorkbookEdits.rename(renamed, renamed.workbook.sections.head.elementId, "intro").ok
-    assertEquals(renamedSection.workbook.sections(1).metadata.sectionsRequiredBefore.map(_.elementId), Seq("intro"))
+    assertEquals(renamedSection.workbook.sections(1).metadata.sectionsRequiredBefore.map(_.elementId), Seq(ElementId("intro")))
 
-    assert(WorkbookEdits.rename(renamedSection, "square-task", "intro").isLeft, "ids stay unique")
-    assert(WorkbookEdits.insert(renamedSection, InsertionSlot("square-task", 0), template(ElementTemplate.BoxKey)).isLeft,
+    assert(WorkbookEdits.rename(renamedSection, ElementId("square-task"), "intro").isLeft, "ids stay unique")
+    assert(WorkbookEdits.insert(renamedSection, InsertionSlot(ElementId("square-task"), 0), template(ElementTemplate.BoxKey)).isLeft,
       "no box inside a box")
 
-    val withoutFirst = WorkbookEdits.remove(renamedSection, "intro").ok
+    val withoutFirst = WorkbookEdits.remove(renamedSection, ElementId("intro")).ok
     assertEquals(withoutFirst.workbook.sections.map(_.elementId), Seq(second))
     assertEquals(withoutFirst.workbook.sections.head.metadata.sectionsRequiredBefore, Nil)
   }
 
   test("settings change texts, their kind and a programming task") {
     val (draft, _, _, text) = built
-    val id = draft.textId(text)
+    val id = draft.textId(text.text)
     val markdown = WorkbookEdits.setTextKind(WorkbookEdits.setText(draft, id, LanguageScope.Only(German), Some(LanguageMapContent.plain("**fett**"))), id, TextKind.Markdown)
     assertEquals(markdown.textKind(id), TextKind.Markdown)
     assertEquals(markdown.content(id, LanguageScope.Only(German)).map(_.asString), Some("**fett**"))

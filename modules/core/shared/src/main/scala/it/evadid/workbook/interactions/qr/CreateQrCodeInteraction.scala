@@ -30,7 +30,7 @@ case class QrCodeRequirements(minBytes: Int = 1, maxBytes: Option[Int] = None,
 
 case class QrCodeRequirementResult(label: LanguageMapContentId, passed: Boolean, expected: String) derives ReadWriter
 
-case class CreateQrCodeInteraction(elementId: String, requirements: QrCodeRequirements = QrCodeRequirements(),
+case class CreateQrCodeInteraction(elementId: ElementId, requirements: QrCodeRequirements = QrCodeRequirements(),
     initialCode: QrCode = QrCode.fromText("")) extends WorkbookInteractionElement[QrCodeInteractionFormat.type] {
 
   override val defaultValue: QrCode = initialCode

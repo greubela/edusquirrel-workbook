@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.evacuation
 import it.evadid.evacuation.core.io.instances.eva.evacuationFlow.{EvaFlowGraphBase64Converter, EvaGraphFlowJsonConverter}
 import it.evadid.evacuation.evacuationFlow.model.evagraph.EvaGraphModel
 import it.evadid.workbook.abstractions.InteractionFormat.EvacuationFlowInteractionFormat
-import it.evadid.workbook.abstractions.WorkbookInteractionElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 
 import scala.util.Try
@@ -12,7 +12,7 @@ import scala.util.Try
   * them, drawn on an area of its own size, possibly over a background image. The answer is the scenario; each
   * simulation of it is an annotation per strategy ([[EvacuationFlowAnnotator]]).
   */
-case class EvacuationFlowInteraction(elementId: String, initial: EvacuationFlowScenario = EvacuationFlowInteraction.sportsHall)
+case class EvacuationFlowInteraction(elementId: ElementId, initial: EvacuationFlowScenario = EvacuationFlowInteraction.sportsHall)
   extends WorkbookInteractionElement[EvacuationFlowInteractionFormat.type] {
 
   EvacuationFlowInteraction.validate(initial)

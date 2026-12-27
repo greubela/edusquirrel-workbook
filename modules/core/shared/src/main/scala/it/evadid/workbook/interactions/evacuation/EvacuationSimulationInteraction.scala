@@ -12,7 +12,7 @@ import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
 
 /** Saves the editable scenario/settings and explicitly recorded runs, not transient playback. */
-case class EvacuationSimulationInteraction(elementId: String, initial: EvacuationExperiment = EvacuationExperiment.initial)
+case class EvacuationSimulationInteraction(elementId: ElementId, initial: EvacuationExperiment = EvacuationExperiment.initial)
   extends WorkbookInteractionElement[EvacuationExperimentFormat.type] {
 
   override val defaultValue = initial

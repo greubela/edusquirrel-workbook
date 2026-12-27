@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.neuron
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import munit.FunSuite
@@ -7,7 +9,7 @@ import upickle.default.*
 
 class ThresholdNeuronSpec extends FunSuite {
   private val id = LanguageMapContentId("test/input")
-  private val exercise = ThresholdNeuronInteraction("neuron", List(id, id), List(
+  private val exercise = ThresholdNeuronInteraction(ElementId("neuron"), List(id, id), List(
     NeuronExample(id, List(1, 0), true), NeuronExample(id, List(0, 1), false)), NeuronParameters(List(1, 1), 1))
   test("weighted sums use every input and signed/decimal weights") {
     assertEquals(NeuronParameters(List(2, -0.5, 0), 2).weightedSum(List(1, 2, 100)), 1.0)

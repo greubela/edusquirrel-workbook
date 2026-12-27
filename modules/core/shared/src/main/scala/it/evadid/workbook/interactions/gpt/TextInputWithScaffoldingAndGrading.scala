@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.gpt
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement, *}
@@ -10,7 +12,7 @@ import upickle.default.*
 
 /** One saved answer and its task, hint configuration and independent grading criteria. */
 case class TextInputWithScaffoldingAndGrading(
-    elementId: String,
+    elementId: ElementId,
     instructionText: LanguageMapContentId,
     sampleSolution: Option[LanguageMapContentId] = None,
     contentScaffolding: Option[ContentForLlmInteraction] = None,

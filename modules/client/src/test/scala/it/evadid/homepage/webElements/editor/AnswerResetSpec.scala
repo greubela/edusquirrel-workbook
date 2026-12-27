@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor
 
+import it.evadid.workbook.abstractions.ElementId
+
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.workbook.interactions.basic.TextInteraction
@@ -11,7 +13,7 @@ import java.time.Instant
 /** An editor's Reset returns the answer to the exercise's start through its history. */
 class AnswerResetSpec extends UiDomSuite {
   test("Reset restores the default as a step of the history, which «latest» undoes; it is disabled at the default") {
-    val essay = TextInteraction("reset-essay")
+    val essay = TextInteraction(ElementId("reset-essay"))
     inOpenWorkbook(essay) {
       val answers = pageInfo.interactions
       mounted(AnswerReset.of(answers, essay).button(Val("Reset"))) { root =>

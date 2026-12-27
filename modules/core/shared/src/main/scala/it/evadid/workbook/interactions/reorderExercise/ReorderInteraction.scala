@@ -2,17 +2,16 @@ package it.evadid.workbook.interactions.reorderExercise
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementSerializable
 import upickle.default.ReadWriter
 
 import it.evadid.workbook.abstractions.InteractionFormat.*
 
-
 object ReorderInteraction {
 
-  case class ReorderCodeInteraction(override val elementId: String, lines: Seq[String], programmingLanguage: ProgrammingLanguage, seed: Long = 0, hints: Seq[LanguageMapContentId] = List.empty, orderConstraints: Seq[(Int, Int)] = Nil)
+  case class ReorderCodeInteraction(override val elementId: ElementId, lines: Seq[String], programmingLanguage: ProgrammingLanguage, seed: Long = 0, hints: Seq[LanguageMapContentId] = List.empty, orderConstraints: Seq[(Int, Int)] = Nil)
     extends WorkbookInteractionElement[ReorderCodeInteractionFormat.type] {
 
     override val associatedFactory = ReorderCodeInteraction.factory
@@ -62,7 +61,7 @@ object ReorderInteraction {
     }
   }
 
-  case class ReorderMapIdInteraction(override val elementId: String, ids: Seq[LanguageMapContentId], seed: Long = 0) extends WorkbookInteractionElement[ReorderMapIdInteractionFormat.type] {
+  case class ReorderMapIdInteraction(override val elementId: ElementId, ids: Seq[LanguageMapContentId], seed: Long = 0) extends WorkbookInteractionElement[ReorderMapIdInteractionFormat.type] {
 
     override val associatedFactory = ReorderMapIdInteraction.factory
     override val gradingElements = Seq(ReorderMapIdGrader(ids))

@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.table
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.{UpdateImportance}
 
@@ -19,7 +21,7 @@ class AnswerTableInteractionSpec extends FunSuite {
   private def id(s: String) = LanguageMapContentId(s"test/$s")
 
   private val binary = EditableTableCell(Some(List("1")), List("0", "1"))
-  private val table = AnswerTableInteraction("table", id("caption"), List(id("row1"), id("row2")),
+  private val table = AnswerTableInteraction(ElementId("table"), id("caption"), List(id("row1"), id("row2")),
     List(id("col1"), id("col2")), List(
       List(FixedTableCell(id("given")), binary),
       List(EditableTableCell(Some(List("hello", "hi"))), EditableTableCell())))

@@ -1,5 +1,7 @@
 package it.evadid.homepage.control.info
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -42,16 +44,16 @@ class SessionFileJourneySpec extends EditorDomSuite {
     ProgrammingExercise.defaultDependencies)
 
   private def workbook(): AllWorkbookInfo = {
-    val interactions = List(ProgrammingExercise.recreateTurtleShape("square", ProgrammingState.fromRaw("pass\n", Python), square), TextInteraction("note"))
-    val section = WorkbookSection("section", WorkbookSectionMetadata(LanguageMapContentId("journey/section")), interactions)
-    AllWorkbookInfo(Workbook("journey/workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("journey/title"),
+    val interactions = List(ProgrammingExercise.recreateTurtleShape(ElementId("square"), ProgrammingState.fromRaw("pass\n", Python), square), TextInteraction(ElementId("note")))
+    val section = WorkbookSection(ElementId("section"), WorkbookSectionMetadata(LanguageMapContentId("journey/section")), interactions)
+    AllWorkbookInfo(Workbook(ElementId("journey/workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("journey/title"),
       LanguageConfig(Seq(AppLanguage.English))), Seq(section)), WorkbookConfig(Some(section)), Map.empty)
   }
 
   private def client(open: Option[AllWorkbookInfo], signedIn: Option[AllUserInfo]): FullInfo =
     FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), open, signedIn, AllDisplayInfo(false, None), LanguageMapStorage.empty))
 
-  private def interaction(info: FullInfo, id: String) = info.current.workbookInfo.get.loadedWorkbook.allContainedInteractionsById(id)
+  private def interaction(info: FullInfo, id: String) = info.current.workbookInfo.get.loadedWorkbook.allContainedInteractionsById(ElementId(id))
 
   /** Runs `download` and returns the file name and text the page would hand to the browser. */
   private def captureDownload(download: => Unit): Future[(String, String)] = {
@@ -102,7 +104,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
       val second = client(None, None)
       second.userSessionControl.tryContinueWithSessionFile(uploaded(content)).flatMap { _ =>
         assertEquals(second.current.userInfo.map(_.user.id), Some(user.user.id), "the session's user is registered locally")
-        assertEquals(second.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some("journey/workbook"))
+        assertEquals(second.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some(ElementId("journey/workbook")))
         val restored = interaction(second, "square").asInstanceOf[ProgrammingExercise]
         assertEquals(second.interactions.currentValue(restored), answer)
         assertEquals(second.interactions.currentValue(interaction(second, "note").asInstanceOf[TextInteraction]), "my reasoning")
@@ -122,7 +124,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
     val page = client(Some(workbook()), Some(user))
     page.userSessionControl.tryContinueWithSessionFile(uploaded("PK\u0003\u0004 not a session")).failed.map { _ =>
       assertEquals(page.current.userInfo.map(_.user.id), Some(user.user.id))
-      assertEquals(page.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some("journey/workbook"))
+      assertEquals(page.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some(ElementId("journey/workbook")))
     }
   }
   test("a monk programming history keeps its submitted answers through restore, edit and export") {

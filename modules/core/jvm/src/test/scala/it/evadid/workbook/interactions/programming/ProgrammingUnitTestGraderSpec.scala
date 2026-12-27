@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.vm.execution.unittest.{ProgrammingTestCommandComparison, ProgrammingTestInvocation}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -77,7 +79,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
         |}
         |""".stripMargin, Java)
     val tests = exercise.graders.availableGraders.collect { case test: ProgrammingUnitTestGrader => test }
-    assertEquals(stages.map(_.elementId), Seq("limits-minimum-maximum", "limits-clamp"))
+    assertEquals(stages.map(_.elementId), Seq(ElementId("limits-minimum-maximum"), ElementId("limits-clamp")))
     Future.traverse(tests)(test => test.gradeState(exercise.initProgram, python).map(_.gradingStatus)).flatMap { start =>
       assertEquals(start, List.fill(tests.size)(GradingStatus.Incorrect))
       Future.traverse(tests)(test => test.gradeState(solution, python).map(_.gradingStatus))

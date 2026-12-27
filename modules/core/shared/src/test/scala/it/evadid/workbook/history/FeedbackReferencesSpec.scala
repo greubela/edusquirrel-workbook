@@ -7,7 +7,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.types.BeDataType
-import it.evadid.workbook.abstractions.InteractionFormat
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.{
   EvacuationConstructFloorInteractionFormat, ProgrammingExerciseFormat, SlideshowFormat,
   TextInputWithLlmGradingAndScaffoldingFormat, ThresholdNeuronInteractionFormat
@@ -64,7 +64,7 @@ class FeedbackReferencesSpec extends FunSuite {
   // Pinned keys, alike on the JVM and in the browser: the SHA-256 of the state's JSON with sorted members, sets in one
   // order and numbers in ECMAScript notation. A floor's people are a set of more than four, in hash order.
   test("an answer's reference is the key of its canonical state JSON, alike on every platform and in every run") {
-    val panels = (1 to 6).map(index => WorkbookElementReference(s"panel-$index", Some("ExerciseGroup")))
+    val panels = (1 to 6).map(index => WorkbookElementReference(ElementId(s"panel-$index"), Some("ExerciseGroup")))
     val slides = SlideshowState(panels(4))
     val floor = EvacuationFloorPlan.sketched("PPP.", ".PPE")
     val neuron = NeuronParameters(Seq(1e-7, 0.1, 12345678.5, -2.5e21, 1.0 / 3), 0.3)

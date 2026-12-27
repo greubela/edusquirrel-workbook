@@ -12,7 +12,6 @@ import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 import it.evadid.core.util.time.InfoUtil
 import java.time.Instant
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 /**
@@ -28,8 +27,6 @@ object FeedbackPanels {
     case Sidebar extends Placement("sidebar")
   }
 
-  private val dateFormat = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss")
-  private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
   private val openProp = htmlProp("open", BooleanAsIsCodec)
 
   /** The sidebar's hint part: the request, the hint's state and the hint itself; `None` without a scaffolder. */
@@ -258,7 +255,7 @@ object FeedbackPanels {
           span(cls := "feedback-entry__meta",
             span(cls := "feedback-entry__status", child.text <-- view.label(entry.statusLabel)),
             time.map(at => timeTag(cls := "feedback-date", htmlAttr("datetime", StringAsIsCodec) := at.toString,
-              title := InfoUtil.localDateTime(at).format(dateFormat), InfoUtil.localDateTime(at).format(timeFormat))))),
+              title := InfoUtil.datetimeFormattedInFull(at), InfoUtil.datetimeFormattedForHumans(at))))),
         view.feedback(entry).map(text => p(cls := "feedback-text", child.text <-- text))))
   }
 

@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.neuron
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import upickle.default.*
 
@@ -30,7 +30,7 @@ case class NeuronExample(label: LanguageMapContentId, inputs: Seq[Double], expec
   require(inputs.nonEmpty && inputs.forall(x => x == 0 || x == 1), "Worksheet inputs must be binary")
 }
 
-case class ThresholdNeuronInteraction(elementId: String, inputLabels: Seq[LanguageMapContentId], examples: Seq[NeuronExample],
+case class ThresholdNeuronInteraction(elementId: ElementId, inputLabels: Seq[LanguageMapContentId], examples: Seq[NeuronExample],
     initial: NeuronParameters) extends WorkbookInteractionElement[ThresholdNeuronInteractionFormat.type] {
 
   require(inputLabels.nonEmpty && inputLabels.size == initial.weights.size, "Labels must match weights")

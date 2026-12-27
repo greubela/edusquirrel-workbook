@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.text
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.UnicodeComparisonInteractionFormat
-import it.evadid.workbook.abstractions.WorkbookInteractionElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import upickle.default.*
 
@@ -11,7 +11,7 @@ case class UnicodeComparisonAnswer(first: String = "", second: String = "") deri
 }
 
 /** Exploration, not a domain-trust verdict or an IDNA/URL parser. */
-case class UnicodeComparisonInteraction(elementId: String, title: LanguageMapContentId,
+case class UnicodeComparisonInteraction(elementId: ElementId, title: LanguageMapContentId,
     initial: UnicodeComparisonAnswer = UnicodeComparisonAnswer()) extends WorkbookInteractionElement[UnicodeComparisonInteractionFormat.type] {
 
   override lazy val childrenOfThisElement = Nil

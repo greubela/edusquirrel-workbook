@@ -7,7 +7,7 @@ import it.evadid.workbook.support.TestLanguageMaps
 import it.evadid.vm.execution.unittest.ProgrammingTestInvocation
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionEditorLabel}
+import it.evadid.workbook.abstractions.{ElementId, FeedbackEntity, InteractionEditorLabel}
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
 
 import it.evadid.workbook.support.OfflineController
@@ -115,7 +115,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   }
 
   private def exercise(answer: ProgrammingState, tests: Boolean = false): Answered = {
-    val element = ProgrammingExercise.java(s"java-${UUID.randomUUID()}", graders = ProgrammingGraders(Option.when(tests)(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert sum(1, 2) == 3")).toSeq, Some(task)))
+    val element = ProgrammingExercise.java(ElementId(s"java-${UUID.randomUUID()}"), graders = ProgrammingGraders(Option.when(tests)(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert sum(1, 2) == 3")).toSeq, Some(task)))
     val answers = OfflineController.of(element)
     answers.setStateFromUserInteraction(element, answer, UpdateImportance.MAJOR)
     Answered(element, answers)
@@ -160,7 +160,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   test("a sample solution goes to the model in the answer's language, with the instruction never to reveal it") {
     val backend = new LlmBackend(reply)
     val solution = ProgrammingState.fromRaw("def sum(a, b):\n    return a + b\n", Python, KnownDependencies.libraries)
-    val element = ProgrammingExercise.java(s"java-${UUID.randomUUID()}", graders = ProgrammingGraders(hintTask = Some(task),
+    val element = ProgrammingExercise.java(ElementId(s"java-${UUID.randomUUID()}"), graders = ProgrammingGraders(hintTask = Some(task),
       sampleSolution = Some(solution)))
     val answers = OfflineController.of(element)
     answers.setStateFromUserInteraction(element, ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), UpdateImportance.MAJOR)
@@ -241,7 +241,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     publishInvocationArguments = true)
 
   private def exerciseWithHidden(checks: List[ProgrammingUnitTestGrader] = List(publicCheck, hiddenCheck)): Answered = {
-    val element = ProgrammingExercise.java(s"hidden-${UUID.randomUUID()}", initProgram = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), graders = ProgrammingGraders(checks, Some(task)))
+    val element = ProgrammingExercise.java(ElementId(s"hidden-${UUID.randomUUID()}"), initProgram = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), graders = ProgrammingGraders(checks, Some(task)))
     val answers = OfflineController.of(element)
     answers.setStateFromUserInteraction(element, element.defaultValue, UpdateImportance.MAJOR)
     Answered(element, answers)
@@ -421,8 +421,8 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   test("a turtle exercise with a public task offers hints; one without a task does not") {
     val backend = new LlmBackend(reply.replace("source-3", "source-1"))
     val target = it.evadid.vm.execution.turtle.TurtleGraphic(Seq.empty[TurtleCommand[Double]])
-    val shape = it.evadid.workbook.interactions.programming.ProgrammingExercise.recreateTurtleShape(s"turtle-${UUID.randomUUID()}", ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries), target, instructionText = Some(task))
-    assertEquals(shape.copy(elementId = "no-task", instructionText = None, graders = shape.graders.copy(hintTask = None)).scaffoldingElement, None)
+    val shape = it.evadid.workbook.interactions.programming.ProgrammingExercise.recreateTurtleShape(ElementId(s"turtle-${UUID.randomUUID()}"), ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries), target, instructionText = Some(task))
+    assertEquals(shape.copy(elementId = ElementId("no-task"), instructionText = None, graders = shape.graders.copy(hintTask = None)).scaffoldingElement, None)
     OfflineController.of(context(backend), shape).feedback(shape).getOrCalculateScaffolding().map { _ =>
       assertEquals(backend.prompts.map(_("task")("text").str), Vector("Gib die Summe zweier positiver Zahlen zurück."))
       assertEquals(backend.prompts.head("source")("code").str, "forward(10)")
@@ -434,7 +434,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
     import it.evadid.vm.execution.turtle.TurtleGraphic
     val answer = ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries)
-    val shape = ProgrammingExercise.recreateTurtleShape("hint-same-drawing", answer, TurtleGraphic(List(TurtleCommand.Forward(10.0))), instructionText = Some(task))
+    val shape = ProgrammingExercise.recreateTurtleShape(ElementId("hint-same-drawing"), answer, TurtleGraphic(List(TurtleCommand.Forward(10.0))), instructionText = Some(task))
     val backend = new LlmBackend("""{"hints":[{"text":"Compare where the drawing happens with the requested method.","evidenceIds":["source-1","task"]}]}""")
     val ctx = context(backend, language = English, texts = Map(English -> "Use a helper method to draw a line."))
     val grader = shape.gradingElements.head
@@ -457,7 +457,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   private def square(answer: String) = {
     import it.evadid.vm.execution.turtle.TurtleGraphic
     val side = List(TurtleCommand.Forward(50.0), TurtleCommand.Left(90.0))
-    ProgrammingExercise.recreateTurtleShape(s"square-${UUID.randomUUID()}", ProgrammingState.fromRaw(answer, Python,
+    ProgrammingExercise.recreateTurtleShape(ElementId(s"square-${UUID.randomUUID()}"), ProgrammingState.fromRaw(answer, Python,
       KnownDependencies.libraries), TurtleGraphic(List.fill(4)(side).flatten), instructionText = Some(task))
   }
 
@@ -513,7 +513,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   }
 
   test("a hint is not accepted when the answer changed while the request was running") {
-    val element = ProgrammingExercise.java("java-changing", graders = ProgrammingGraders(Seq.empty, Some(task)))
+    val element = ProgrammingExercise.java(ElementId("java-changing"), graders = ProgrammingGraders(Seq.empty, Some(task)))
     val answers = OfflineController.of(element)
     answers.setStateFromUserInteraction(element, ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), UpdateImportance.MAJOR,
       timestamp = Instant.now().minusSeconds(1))

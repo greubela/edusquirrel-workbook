@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.sync.UpdateImportance.{DEFAULT, MAJOR, MINOR}
@@ -19,7 +21,7 @@ class TextDraftEditorSpec extends UiDomSuite {
   }
 
   test("typing stays a draft until a pause commits it as a step; leaving the field, a commit request and unmounting commit a MAJOR answer; typed text wins over an outside change of its line") {
-    val essay = TextInteraction("draft-essay")
+    val essay = TextInteraction(ElementId("draft-essay"))
     inOpenWorkbookAsync(essay) {
       val answers = pageInfo.interactions
 

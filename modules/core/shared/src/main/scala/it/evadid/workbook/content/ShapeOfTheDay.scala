@@ -6,6 +6,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.ProgramRun
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.workbook.abstractions.ElementId
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
@@ -27,7 +28,7 @@ import scala.util.Try
   */
 object ShapeOfTheDay {
   /** The own id of the workbook holding the exercises. */
-  val workbookId: String = "ShapeOfTheDay"
+  val workbookId: ElementId = ElementId("ShapeOfTheDay")
 
   /** The workbook's name in an exercise's address ([[SingleExercise.Address]]). */
   val page = "shape-of-the-day"
@@ -43,7 +44,7 @@ object ShapeOfTheDay {
     * which hints compare with, too. `name` makes its element id and, in camel case, its title's key.
     */
   private final case class Pattern(name: String, solution: String) {
-    val elementId: String = s"$page-$name"
+    val elementId: ElementId = ElementId(s"$page-$name")
 
     lazy val exercise: ProgrammingExercise = ProgrammingExercise.recreateTurtleShape(elementId, python("").toSnapStructured,
       TurtleGraphic(ProgramRun.of(python(solution)).completedTurtleCommands), editorConfig = ProgrammingEditorConfig(),
@@ -538,13 +539,13 @@ object ShapeOfTheDay {
 
   private val patterns: Seq[Pattern] = patternsByDay.values.toSeq.distinct
 
-  private val patternsById: Map[String, Pattern] = patterns.map(pattern => pattern.elementId -> pattern).toMap
+  private val patternsById: Map[ElementId, Pattern] = patterns.map(pattern => pattern.elementId -> pattern).toMap
 
   /** The exercises the schedule refers to; this runs every pattern's solution. */
   lazy val exercises: Set[ProgrammingExercise] = patterns.map(_.exercise).toSet
 
   /** The exercise of each day, by its element id. */
-  val schedule: SortedMap[LocalDate, String] = patternsByDay.map((day, pattern) => day -> pattern.elementId)
+  val schedule: SortedMap[LocalDate, ElementId] = patternsByDay.map((day, pattern) => day -> pattern.elementId)
 
   /** The exercise of `day`, if the schedule has one. */
   def exerciseOn(day: LocalDate): Option[ProgrammingExercise] =
@@ -553,7 +554,7 @@ object ShapeOfTheDay {
   /** Whether the exercise `elementId` is due by `today`: some day up to `today` has it. This keeps a mistyped day or
     * address from opening a future pattern; it protects nothing, as the ids are in the code.
     */
-  def isDue(elementId: String, today: LocalDate): Boolean =
+  def isDue(elementId: ElementId, today: LocalDate): Boolean =
     schedule.exists((day, id) => id == elementId && !day.isAfter(today))
 
   /** The day the page shows for `requested` (its [[DayParameter]], if any): that day unless it is missing, unreadable
@@ -570,12 +571,12 @@ object ShapeOfTheDay {
     dayShown(requested, today).flatMap(schedule.get).map(SingleExercise.Address(page, _))
 
   /** The workbook holding only the exercise `elementId`, if a pattern has it. */
-  def workbookWith(elementId: String): Option[WorkbookFactory] = patternsById.get(elementId).map(Edition(_))
+  def workbookWith(elementId: ElementId): Option[WorkbookFactory] = patternsById.get(elementId).map(Edition(_))
 
   private final case class Edition(pattern: Pattern) extends WorkbookFactory {
-    override val workbookId: String = ShapeOfTheDay.workbookId
+    override val workbookId: ElementId = ShapeOfTheDay.workbookId
 
     override def createWorkbook: Workbook = Workbook(workbookId, WorkbookMetadata(Set(User.AndreGreubel), Set(), key("title"), languages),
-      List(section(pattern.elementId + "-section", pattern.titleKey, List(pattern.exercise))))
+      List(section(ElementId(pattern.elementId.text + "-section"), pattern.titleKey, List(pattern.exercise))))
   }
 }

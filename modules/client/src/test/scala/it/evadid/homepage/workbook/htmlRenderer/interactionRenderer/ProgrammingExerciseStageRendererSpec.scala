@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer
 
+import it.evadid.workbook.abstractions.ElementId
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
@@ -31,14 +33,14 @@ class ProgrammingExerciseStageRendererSpec extends EditorDomSuite {
   private def text(id: String) = LanguageMapContentId(s"test/$id")
 
   private val tests = Seq("first", "second").map(id => ProgrammingUnitTestGrader(id, s"""assert run_function("$id", [])["value"] == 1""", sharedProgram = true))
-  private val exercise = ProgrammingExercise("staged-exercise", ProgrammingState.fromRaw("public class Staged {\n}\n", Java),
+  private val exercise = ProgrammingExercise(ElementId("staged-exercise"), ProgrammingState.fromRaw("public class Staged {\n}\n", Java),
     ProgrammingEditorConfig.java, ProgrammingGraders(tests))
-  private val stages = Seq(ProgrammingExerciseStage("stage-first", exercise, text("first"), Seq("first")),
-    ProgrammingExerciseStage("stage-both", exercise, text("both"), Seq("first", "second")))
+  private val stages = Seq(ProgrammingExerciseStage(ElementId("stage-first"), exercise, text("first"), Seq("first")),
+    ProgrammingExerciseStage(ElementId("stage-both"), exercise, text("both"), Seq("first", "second")))
 
   test("each stage's line shows the one shared answer, and its editor lists only the stage's checks") {
-    val section = WorkbookSection("staged", WorkbookSection.WorkbookSectionMetadata(text("section")), stages)
-    val workbook = Workbook("staged", Workbook.WorkbookMetadata(Set.empty, Set.empty, text("title"), LanguageConfig(Seq(English))), Seq(section))
+    val section = WorkbookSection(ElementId("staged"), WorkbookSection.WorkbookSectionMetadata(text("section")), stages)
+    val workbook = Workbook(ElementId("staged"), Workbook.WorkbookMetadata(Set.empty, Set.empty, text("title"), LanguageConfig(Seq(English))), Seq(section))
     fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
     val lines = stages.map(stage => HtmlRenderFactory.render(fullInfo, stage).getDomElement())
     val closeLines = lines.map(mount)

@@ -47,14 +47,14 @@ trait WorkbookFactory {
   /** A generated element ID, prefixed with [[workbookId]]: answers are stored by element ID, so two workbooks must never
     * generate the same ID for different exercises.
     */
-  protected def nextId(prefix: String = "auto-id"): String = {
-    require(workbookId != null, "workbookId must be initialized before elements are created")
-    s"$workbookId-$prefix-${generatedIds.update(_ + 1).now()}"
+  protected def nextId(prefix: String = "auto-id"): ElementId = {
+    require(workbookId.text != null, "workbookId must be initialized before elements are created")
+    ElementId(s"${workbookId.text}-$prefix-${generatedIds.update(_ + 1).now()}")
   }
 
   def createWorkbook: Workbook
 
-  def workbookId: String
+  def workbookId: ElementId
 
   /** How submissions of this workbook are graded on the review page (the client's `SubmissionReviewPage`). */
   def reviewScheme: Option[ReviewScheme] = None
@@ -62,7 +62,7 @@ trait WorkbookFactory {
   /*
   Control
    */
-  protected def createTextInput(id: String = nextId()): WorkbookInteractionElement[TextInteractionFormat.type] = {
+  protected def createTextInput(id: ElementId = nextId()): WorkbookInteractionElement[TextInteractionFormat.type] = {
     TextInteraction(id)
   }
 
@@ -80,7 +80,7 @@ trait WorkbookFactory {
       sections)
   }
 
-  protected def section(sectionId: String, langIdSectionTitle: String, sectionContent: Seq[WorkbookElement]): WorkbookSection = {
+  protected def section(sectionId: ElementId, langIdSectionTitle: String, sectionContent: Seq[WorkbookElement]): WorkbookSection = {
     WorkbookSection(sectionId, WorkbookSectionMetadata(LanguageMapContentId(langIdSectionTitle)), sectionContent)
   }
 
@@ -91,7 +91,7 @@ trait WorkbookFactory {
   /** Text-choice authoring convenience; definitions and saved answers use WorkbookContent. Choices are graded when
     * the learner checks them, not on every selection; `explanations` (by option index) say why an option is right or
     * wrong. */
-  protected def contentChoice(elementId: String, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
+  protected def contentChoice(elementId: ElementId, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
       allowMultiple: Boolean = false, expected: Option[Seq[Int]] = None,
       explanations: Map[Int, LanguageMapContentId] = Map.empty): WorkbookContentChoiceInteraction = {
     import it.evadid.workbook.elements.WorkbookContent
@@ -121,7 +121,7 @@ trait WorkbookFactory {
     * learner's answer.
     */
   protected def reflectionPrompts(languageMapId: String, idPrefix: String, keys: Seq[String]): List[WorkbookElement] =
-    keys.toList.flatMap(key => List(contentDisplay(s"$languageMapId/$key"), createTextInput(s"$idPrefix-$key")))
+    keys.toList.flatMap(key => List(contentDisplay(s"$languageMapId/$key"), createTextInput(ElementId(s"$idPrefix-$key"))))
 
   def imageResources(idWithImageLocation: LanguageMapContentId): WorkbookImageElement = {
     LanguageMapBasedWorkbookImageElement(nextId("img"), idWithImageLocation, ResourceLocation.WorkbookResources)
@@ -136,7 +136,7 @@ trait WorkbookFactory {
     CollapsibleInstructionElement(nextId(), LanguageMapContentId(titleMapId), LanguageMapContentId(bodyMapId), initiallyCollapsed)
 
 
-  protected def checklist(langIdCheckboxLabel: String, elementId: String = nextId()): WorkbookInteractionElement[LabeledCheckboxInteractionFormat.type] = {
+  protected def checklist(langIdCheckboxLabel: String, elementId: ElementId = nextId()): WorkbookInteractionElement[LabeledCheckboxInteractionFormat.type] = {
     LabeledCheckboxInteraction(elementId, LanguageMapContentId(langIdCheckboxLabel))
   }
 
@@ -145,7 +145,7 @@ trait WorkbookFactory {
       numberType: NumberType,
       defaultValue: String = "0",
       diff: BigDecimal = BigDecimal(1),
-      elementId: String = nextId()
+      elementId: ElementId = nextId()
   ): WorkbookInteractionElement[TextInteractionFormat.type] = {
     LabeledNumberInteraction(elementId, LanguageMapContentId(langIdNumberLabel), numberType, defaultValue, diff)
   }
@@ -155,7 +155,7 @@ trait WorkbookFactory {
    */
 
   protected def codeReorder(
-      baseId: String,
+      baseId: ElementId,
       snippets: Seq[String],
       programmingLanguage: ProgrammingLanguage,
       hints: Seq[LanguageMapContentId] = List.empty,
@@ -165,7 +165,7 @@ trait WorkbookFactory {
   }
 
   protected def codeTaskToggle(
-      reorderId: String,
+      reorderId: ElementId,
       snippets: Seq[String],
       codeEditorTitle: String,
       advancedCodeTemplate: String,
@@ -175,7 +175,7 @@ trait WorkbookFactory {
       advancedSuccessMessage: String = InteractionEditorLabel.CodeTaskToggle("AdvancedFeedbackSuccess").fullId
   ): CodeTaskToggleInteraction = {
     CodeTaskToggleInteraction(
-      nextId(reorderId + "-toggle"),
+      nextId(reorderId.text + "-toggle"),
       codeReorder(reorderId, snippets, AppLanguage.C, hints, orderConstraints),
       LanguageMapContentId(codeEditorTitle),
       advancedCodeTemplate,
@@ -189,7 +189,7 @@ trait WorkbookFactory {
       sketchContent: String,
       filename: String,
       id: String,
-      unlockWhenReorderCorrect: String
+      unlockWhenReorderCorrect: ElementId
   ): SketchDownloadInteraction = {
     SketchDownloadInteraction(
       nextId(id),
@@ -201,7 +201,7 @@ trait WorkbookFactory {
   }
 
   protected def sortingExercise(
-      id: String,
+      id: ElementId,
       fieldKeys: Seq[String],
       items: Seq[(String, Int, String)]
   ): SortingInteraction = {
@@ -215,7 +215,7 @@ trait WorkbookFactory {
   }
 
   protected def sortingReasonExercise(
-      id: String,
+      id: ElementId,
       fieldKeys: Seq[String],
       items: Seq[(String, Int, String, String)]
   ): SortingReasonInteraction = {

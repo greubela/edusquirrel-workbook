@@ -11,7 +11,7 @@ kept under the hidden workbook `ShapeOfTheDay` like a workbook answer.
 
 All in [`ShapeOfTheDay`](../../../modules/core/shared/src/main/scala/it/evadid/workbook/content/ShapeOfTheDay.scala):
 
-- **Schedule.** `schedule: SortedMap[LocalDate, element id]` gives each day its exercise; the ids resolve in
+- **Schedule.** `schedule: SortedMap[LocalDate, ElementId]` gives each day its exercise; the ids resolve in
   `exercises: Set[ProgrammingExercise]`. A day is a calendar date, not an `Instant`: today is the viewer's date
   (`LocalZone.today`, the browser's own zone, so no time zone database is bundled).
 - **Day shown.** `?day=2027-01-05` (ISO) asks for a day. A missing or unreadable day, or one after today, gives today;
