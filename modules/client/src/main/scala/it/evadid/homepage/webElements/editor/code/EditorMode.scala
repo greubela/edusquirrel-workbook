@@ -24,7 +24,7 @@ sealed trait EditorMode {
   }
 
   /** The name of projects downloaded from the editor: the exercise's id, or `program`. */
-  def projectName: String = configuredExercise.fold("program")(_.elementId)
+  def projectName: String = configuredExercise.fold("program")(_.elementId.text)
 }
 
 object EditorMode {

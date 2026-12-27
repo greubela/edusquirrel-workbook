@@ -1,13 +1,12 @@
 package it.evadid.workbook.control
 
-
 import it.evadid.workbook.model.{InteractionInfo, InteractionScope}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.util.logging.{BasicLogger, Logger}
 import it.evadid.core.util.logging.derived.{PrintToStdLogger, SyncLogger}
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.{BinaryPixelInteractionFormat, TextInteractionFormat}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.pixel.BinaryPixelInteraction
@@ -44,7 +43,7 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("a bound interaction derives its default answer without recording it, the same event every time, under a stable storage key") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val answers = controllerFor(essay)
     assertEquals(answers.currentValue(essay), "")
     assertEquals(answers.currentHistory(essay).answerEvents.map(_.updateImportance), Set(DEFAULT))
@@ -54,7 +53,7 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("user edits append states; repeating the same value and importance is ignored, a higher importance upgrades it") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val answers = controllerFor(essay)
     answers.setStateFromUserInteraction(essay, "draft", MINOR, at)
     answers.setStateFromUserInteraction(essay, "draft", MINOR, at.plusSeconds(1))
@@ -73,8 +72,8 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("resetting one answer restores its default as a MINOR reset and keeps the earlier answers") {
-    val essay = TextInteraction("essay")
-    val other = TextInteraction("other")
+    val essay = TextInteraction(ElementId("essay"))
+    val other = TextInteraction(ElementId("other"))
     val answers = controllerFor(essay, other)
     answers.setStateFromUserInteraction(essay, "draft", MAJOR, at)
     answers.setStateFromUserInteraction(other, "kept", MAJOR, at)
@@ -92,7 +91,7 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("back, forward and latest step through the written answers; restorations and resets are no steps") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val answers = controllerFor(essay)
     Seq("a", "b", "c").zipWithIndex.foreach((value, second) => answers.setStateFromUserInteraction(essay, value, MINOR, at.plusSeconds(second)))
 
@@ -116,7 +115,7 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("leaving an uncommitted draft records it first, so that latest returns to it") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val answers = controllerFor(essay)
     answers.setStateFromUserInteraction(essay, "a", MINOR, at)
     answers.setStateFromUserInteraction(essay, "typed", TEMPORARY, at.plusSeconds(1))
@@ -129,7 +128,7 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("a restoration names the answer it returns to and reads back after its event was cleaned or not loaded") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val answers = controllerFor(essay)
     answers.setStateFromUserInteraction(essay, "a", MINOR, at)
     answers.setStateFromUserInteraction(essay, "b", MINOR, at.plusSeconds(1))
@@ -144,7 +143,7 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("user changes select their importance and unchanged answers are ignored") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val answers = controllerFor(essay)
     val seen = State(Vector.empty[(String, String)])
     answers.applyUserChange(essay, "a", change => {
@@ -157,7 +156,7 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("answer states record edits with their importance and observe later changes") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val answers = controllerFor(essay)
     // This is an observation test; the starting answer must precede the edit even on millisecond clocks.
     answers.setStateFromUserInteraction(essay, "a", MAJOR, Instant.now().minusSeconds(60))
@@ -173,7 +172,7 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("restoring a stored record merges it; the newest answer becomes current") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val answers = controllerFor(essay)
     answers.setStateFromUserInteraction(essay, "local", MINOR, at.plusSeconds(1))
     answers.restoreHistory(logger, essay, InteractionHistoryJson.fromHistory(TextInteractionFormat, text("remote" -> 2, "older" -> 0)))
@@ -188,8 +187,8 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("an unreadable, foreign or rejected stored record is discarded without touching the current history") {
-    val essay = TextInteraction("essay")
-    val pixels = BinaryPixelInteraction("pixels", LanguageMapContentId("spec/pixels"), BinaryPixelImage.blank(2, 2))
+    val essay = TextInteraction(ElementId("essay"))
+    val pixels = BinaryPixelInteraction(ElementId("pixels"), LanguageMapContentId("spec/pixels"), BinaryPixelImage.blank(2, 2))
     val answers = controllerFor(essay, pixels)
     answers.setStateFromUserInteraction(essay, "kept", MINOR, at)
     val before = answers.info
@@ -204,7 +203,7 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("a new session starts from default answers; the retired state keeps its own") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val answers = controllerFor(essay)
     answers.setStateFromUserInteraction(essay, "draft", MAJOR, at)
     answers.resetAllToDefaults(at.plusSeconds(1))
@@ -217,8 +216,8 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("interactions outside the state read their default answer and ignore writes, also under a shared key") {
-    val bound = TextInteraction("essay")
-    val sameKey = TextInteraction("essay")
+    val bound = TextInteraction(ElementId("essay"))
+    val sameKey = TextInteraction(ElementId("essay"))
     val answers = controllerFor(bound)
     answers.setStateFromUserInteraction(sameKey, "elsewhere", MAJOR)
     assertEquals((answers.currentValue(bound), answers.currentValue(sameKey)), ("", ""))
@@ -239,8 +238,8 @@ class InteractionControllerSpec extends FunSuite {
     answers.report(interaction).destinationsWithSufficientWrites.size
 
   test("an observed change schedules one store; repeated requests join it and a new session's binding requests none") {
-    val essay = TextInteraction("essay")
-    val note = TextInteraction("note")
+    val essay = TextInteraction(ElementId("essay"))
+    val note = TextInteraction(ElementId("note"))
     val scheduled = State(Vector.empty[() => Unit])
     val answers = new InteractionController(State(InteractionInfo.empty(context)), run => scheduled.update(_ :+ run))
     answers.bind(InteractionScope(context, Seq(essay, note), SyncConnection.offline))
@@ -251,7 +250,7 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("a stored and read answer is confirmed; a new connection keeps the answers but not the confirmation") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val store = GatedHistoryStore(context)
     val answers = connected(store, essay)
     answers.setStateFromUserInteraction(essay, "answer", MAJOR)
@@ -266,7 +265,7 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("results of a replaced connection neither confirm nor change the answers") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val retired = GatedHistoryStore(context)
     val answers = connected(retired, essay)
     answers.setStateFromUserInteraction(essay, "answer", MAJOR)
@@ -284,7 +283,7 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("results of a replaced session reach only that session") {
-    val essay = TextInteraction("essay")
+    val essay = TextInteraction(ElementId("essay"))
     val store = GatedHistoryStore(context)
     val answers = connected(store, essay)
     val held = Promise[Unit]()
@@ -297,7 +296,7 @@ class InteractionControllerSpec extends FunSuite {
   }
 
   test("a read answer that the exercise rejects is discarded") {
-    val pixels = BinaryPixelInteraction("pixels", LanguageMapContentId("spec/pixels"), BinaryPixelImage.blank(2, 2))
+    val pixels = BinaryPixelInteraction(ElementId("pixels"), LanguageMapContentId("spec/pixels"), BinaryPixelImage.blank(2, 2))
     val store = GatedHistoryStore(context)
     val answers = connected(store, pixels)
     val resized = InteractionHistory[BinaryPixelInteractionFormat.type](BinaryPixelInteractionFormat, InteractionEvents(Set(

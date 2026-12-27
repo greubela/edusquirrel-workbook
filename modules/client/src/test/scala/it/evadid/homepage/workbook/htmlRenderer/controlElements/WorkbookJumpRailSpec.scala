@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.workbook.abstractions.ElementId
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig, LanguageMapContentId}
 import it.evadid.homepage.webElements.UiDomSuite
@@ -18,11 +20,11 @@ import scala.scalajs.js
 
 class WorkbookJumpRailSpec extends UiDomSuite {
   private def section(id: String, tasks: String*) =
-    WorkbookSection(id, WorkbookSectionMetadata(LanguageMapContentId(s"ui/$id")), tasks.map(TextInteraction(_)))
+    WorkbookSection(ElementId(id), WorkbookSectionMetadata(LanguageMapContentId(s"ui/$id")), tasks.map(task => TextInteraction(ElementId(task))))
 
   private val first = section("jump-first", "jump-a", "jump-b")
   private val second = section("jump-second", "jump-c", "jump-d")
-  private val workbook = Workbook("ui/jump-rail", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
+  private val workbook = Workbook(ElementId("ui/jump-rail"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
     LanguageConfig(Seq(AppLanguage.English))), Seq(first, second))
   private val tasks = workbook.partsInReadingOrder.map((section, part) => Target(section, part.element))
 
@@ -30,11 +32,11 @@ class WorkbookJumpRailSpec extends UiDomSuite {
     def ids(place: Place) =
       Direction.values.toSeq.map(direction => WorkbookJumpRail.neighbour(tasks, place, direction).map(_.element.elementId))
 
-    assertEquals(ids(Place(1, onTask = true)), Seq(Some("jump-a"), Some("jump-c")))
-    assertEquals(ids(Place(2, onTask = false)), Seq(Some("jump-b"), Some("jump-c")))
-    assertEquals(ids(Place(0, onTask = true)), Seq(None, Some("jump-b")))
-    assertEquals(ids(Place(3, onTask = true)), Seq(Some("jump-c"), None))
-    assertEquals(ids(Place(4, onTask = false)), Seq(Some("jump-d"), None))
+    assertEquals(ids(Place(1, onTask = true)), Seq(Some(ElementId("jump-a")), Some(ElementId("jump-c"))))
+    assertEquals(ids(Place(2, onTask = false)), Seq(Some(ElementId("jump-b")), Some(ElementId("jump-c"))))
+    assertEquals(ids(Place(0, onTask = true)), Seq(None, Some(ElementId("jump-b"))))
+    assertEquals(ids(Place(3, onTask = true)), Seq(Some(ElementId("jump-c")), None))
+    assertEquals(ids(Place(4, onTask = false)), Seq(Some(ElementId("jump-d")), None))
   }
 
   test("Alt+↑ goes to the previous task, here in the section before, unless the keys belong to a field or an editor") {

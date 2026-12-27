@@ -30,7 +30,7 @@ case class HtmlImageElement(fullInfo: FullInfo, images: Signal[AsyncDataState[?,
 
   /** The element ID lets workbook styles address a single figure. */
   override def getDomElement(): Element = div(cls := "workbook-image",
-    underlyingImage.map(image => dataAttr("element-id") := image.elementId), child <-- images.map(render))
+    underlyingImage.map(image => dataAttr("element-id") := image.elementId.text), child <-- images.map(render))
 }
 
 object HtmlImageElement {

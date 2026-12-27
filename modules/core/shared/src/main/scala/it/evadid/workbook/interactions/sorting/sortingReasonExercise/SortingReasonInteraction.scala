@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.sorting.sortingReasonExercise
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.SortingReasonInteractionFormat
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement, *}
@@ -10,7 +12,7 @@ import upickle.default.*
 
 /** Sorts items into fields after the student has given a reason for each. Fields and items hold any matching content. */
 case class SortingReasonInteraction(
-    override val elementId: String,
+    override val elementId: ElementId,
     fields: Seq[WorkbookContent],
     items: Seq[SortingReasonItem],
     openButtonLabel: LanguageMapContentId = InteractionEditorLabel.SortingReasonEditor("Start")

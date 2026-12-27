@@ -16,18 +16,18 @@ import upickle.default
 import upickle.default.*
 
 case class Workbook(
-    elementId: String,
+    elementId: ElementId,
     metadata: WorkbookMetadata,
     sections: Seq[WorkbookSection],
 ) extends WorkbookStructureElement[WorkbookSection] {
 
-  val workbookId: String = elementId
+  val workbookId: ElementId = elementId
 
   override val groupElements: Seq[WorkbookSection] = sections
 
   override lazy val structureType: WorkbookStructuringType = WORKBOOK
 
-  lazy val allContainedInteractionsById: Map[String, WorkbookInteractionElement[? <: InteractionFormat]] =
+  lazy val allContainedInteractionsById: Map[ElementId, WorkbookInteractionElement[? <: InteractionFormat]] =
     allInteractionsInThisInstance.map(interaction => interaction.elementId -> interaction).toMap
 
   /** Every graded part (an interaction, or a stage of a shared exercise) with its section, in reading order across all
@@ -39,14 +39,14 @@ case class Workbook(
   /** The number the section menu and the page show for each section, by section id: its place in reading order,
     * counted from 0.
     */
-  lazy val sectionNumbers: Map[String, Int] = sections.zipWithIndex.map((section, index) => section.sectionId -> index).toMap
+  lazy val sectionNumbers: Map[ElementId, Int] = sections.zipWithIndex.map((section, index) => section.sectionId -> index).toMap
 
   /** The number of each numbered task, by its container's or selection's element id: "N.M", N its section's number, M
     * counting the containers and selections among its section's [[WorkbookSection.tasks]] from 1. Containers without
     * interactions and interactions outside containers have none, so each number names exactly one task point of the
     * section menu.
     */
-  lazy val taskNumbers: Map[String, String] = sections.flatMap { section =>
+  lazy val taskNumbers: Map[ElementId, String] = sections.flatMap { section =>
     section.tasks.filter(task => task.isInstanceOf[ExerciseContainer] || task.isInstanceOf[ExerciseSelection]).zipWithIndex
       .map((container, index) => container.elementId -> s"${sectionNumbers(section.sectionId)}.${index + 1}")
   }.toMap
@@ -78,11 +78,11 @@ object Workbook {
     override def serializedElementKeysThatContainOtherSerializations(element: WorkbookElementSerializable): Set[String] =
       Set("serializedElements").filter(element.allConstructorFields.contains)
 
-    def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[String] = {
+    def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] = {
       element.getElementsAs[WorkbookElementReference]("sections").map(curRef => curRef.referencedId).toSet
     }
 
-    def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[String, WorkbookElement]): Workbook = {
+    def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Workbook = {
       val sections = element.getAndResolveWorkbookElements[WorkbookSection]("sections", parsedElements)
       Workbook(
         element.elementId,

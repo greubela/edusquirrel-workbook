@@ -7,7 +7,7 @@ import it.evadid.workbook.interactions.gpt.chat.ChatParticipant
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.vm.execution.ProgramEntry
 import it.evadid.vm.execution.ProgramRunRecord
-import it.evadid.workbook.abstractions.StateReference
+import it.evadid.workbook.abstractions.{ElementId, StateReference}
 import it.evadid.workbook.abstractions.annotation.AnnotationRecord
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.workbook.interactions.slideshow.SlideshowState
@@ -100,11 +100,11 @@ object GdpDeployedData {
     * durations. The deployed copy of the workbook's definition is not read: it defined exercises by the libraries and
     * test worlds of that version. `None` for any other file, or a workbook without a current definition.
     */
-  def session(json: String, workbook: String => Option[AllWorkbookInfo]): Option[SessionData] = Try {
+  def session(json: String, workbook: ElementId => Option[AllWorkbookInfo]): Option[SessionData] = Try {
     val saved = JsonText.parse(json)
     val info = saved("workbookInfo")
-    workbook(info("loadedWorkbook")("rootId").str).map { current =>
-      val section = info("config")("activeSection").objOpt.map(_("rootId").str)
+    workbook(ElementId(info("loadedWorkbook")("rootId").str)).map { current =>
+      val section = info("config")("activeSection").objOpt.map(config => ElementId(config("rootId").str))
       SessionData(JsonText.read[Instant](saved("timestampStorage")),
         JsonText.read[Map[SyncContext, InteractionHistoryJson]](saved("knownUsageData")),
         JsonText.read[User](saved("userInfo")),

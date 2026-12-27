@@ -2,6 +2,7 @@ package it.evadid.workbook.review
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.zip.ZipArchive
+import it.evadid.workbook.abstractions.ElementId
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import upickle.default.*
 
@@ -16,7 +17,7 @@ import scala.util.Success
   * whose saved gradings then need not run again.
   */
 final case class ReviewArchive(files: Seq[(String, Array[Byte])], decisions: ReviewDecisions,
-    regraded: Map[(String, String), InteractionHistoryJson]) {
+    regraded: Map[(String, ElementId), InteractionHistoryJson]) {
   /** The archive, written at `time`. */
   def write(time: Instant): Array[Byte] = {
     import ReviewArchive.*
@@ -39,7 +40,7 @@ object ReviewArchive {
 
   private final case class SavedNote(submission: String, note: String) derives ReadWriter
 
-  private final case class SavedRegrading(submission: String, interaction: String, history: InteractionHistoryJson) derives ReadWriter
+  private final case class SavedRegrading(submission: String, interaction: ElementId, history: InteractionHistoryJson) derives ReadWriter
 
   private final case class Saved(files: Seq[SavedFile], marks: Seq[SavedMark], notes: Seq[SavedNote],
       regraded: Seq[SavedRegrading]) derives ReadWriter

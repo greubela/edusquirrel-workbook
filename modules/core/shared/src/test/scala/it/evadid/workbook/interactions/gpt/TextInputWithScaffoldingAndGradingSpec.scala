@@ -23,7 +23,7 @@ import it.evadid.distribution.clients.LocalExecutionClient
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.workbook.interactions.gpt.LLMCommands
 import it.evadid.core.util.logging.Logger
-import it.evadid.workbook.abstractions.{FeedbackEntity, WorkbookElement}
+import it.evadid.workbook.abstractions.{ElementId, FeedbackEntity, WorkbookElement}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
@@ -85,7 +85,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     feedback.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }
 
   private def twoCriteriaEssay(id: String): TextInputWithScaffoldingAndGrading =
-    TextInputWithScaffoldingAndGrading(id, task, contentScaffolding = Some(ContentForLlmInteraction(hint, Map.empty)),
+    TextInputWithScaffoldingAndGrading(ElementId(id), task, contentScaffolding = Some(ContentForLlmInteraction(hint, Map.empty)),
       contentGrading = List(criterion, secondCriterion).map(ContentForLlmInteraction(_, Map.empty)))
 
   test("session configuration and account are carried by grading, classification retries and scaffolding requests") {
@@ -283,7 +283,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     assertEquals(read[WorkbookElement](write[WorkbookElement](element)), element)
     assertEquals(WorkbookElementFactory.parseAll(List(element.toSerialized)).head, element)
     assertEquals(WorkbookElementSerializable.fromStringConstructorLike(element.toStringConstructorLike), element.toSerialized)
-    val empty = TextInputWithScaffoldingAndGrading("plain", task)
+    val empty = TextInputWithScaffoldingAndGrading(ElementId("plain"), task)
     assertEquals(empty.scaffoldingElement, None)
     assertEquals(empty.gradingElements, Nil)
   }
@@ -322,7 +322,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
 
   test("scaffolding follows its abstraction and exposes only configured hints, never grading criteria") {
     val f = new Fixture(List(Right("Welche Ursache könntest du nennen?")))
-    val element = TextInputWithScaffoldingAndGrading("essay", task, contentScaffolding = Some(ContentForLlmInteraction(hint, Map.empty)), contentGrading = List(ContentForLlmInteraction(criterion, Map.empty)))
+    val element = TextInputWithScaffoldingAndGrading(ElementId("essay"), task, contentScaffolding = Some(ContentForLlmInteraction(hint, Map.empty)), contentGrading = List(ContentForLlmInteraction(criterion, Map.empty)))
     element.scaffoldingElement.get.handleFeedbackGeneration("current answer", ScaffoldingEvidence.none, f.context).map { result =>
       assertEquals(result.forState, "current answer")
       assertEquals(result.scaffoldingStatus.asInstanceOf[ScaffoldingStatus.ScaffoldingFeedback].feedback.getInLanguage(German), "Welche Ursache könntest du nennen?")
@@ -342,7 +342,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
 
   test("shared grading requests survive language changes without starting another operation") {
     val f = new Fixture
-    val element = TextInputWithScaffoldingAndGrading("shared-language", task,
+    val element = TextInputWithScaffoldingAndGrading(ElementId("shared-language"), task,
       contentGrading = List(ContentForLlmInteraction(criterion, Map.empty)))
     val reply = Promise[String]()
     val started = Promise[Unit]()

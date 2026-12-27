@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource, WorkbookContent}
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
-import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
@@ -19,30 +19,30 @@ class ContentReferencesSpec extends FunSuite {
   private def label(name: String) = WorkbookContent(LanguageMapContentId(s"test/$name"))
 
   private val square = TurtleGraphic(Seq.fill(4)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(90.0))).flatten)
-  private val shape = ProgrammingExercise.recreateTurtleShape("shape", ProgrammingStateSnapStructured.mini, square)
-  private val free = ProgrammingExercise.free("free")
+  private val shape = ProgrammingExercise.recreateTurtleShape(ElementId("shape"), ProgrammingStateSnapStructured.mini, square)
+  private val free = ProgrammingExercise.free(ElementId("free"))
 
-  private def display(id: String, view: ContentView) = ContentDisplay(id, DerivedContent(label(id), view))
+  private def display(id: String, view: ContentView) = ContentDisplay(ElementId(id), DerivedContent(label(id), view))
 
-  private def workbook(elements: WorkbookElement*) = Workbook("references", WorkbookMetadata(Set.empty, Set.empty,
+  private def workbook(elements: WorkbookElement*) = Workbook(ElementId("references"), WorkbookMetadata(Set.empty, Set.empty,
     LanguageMapContentId("test/title"), LanguageConfig(List(English))),
-    Seq(WorkbookSection("first", WorkbookSectionMetadata(LanguageMapContentId("test/first")), Seq(shape, free)),
-      WorkbookSection("second", WorkbookSectionMetadata(LanguageMapContentId("test/second")), elements)))
+    Seq(WorkbookSection(ElementId("first"), WorkbookSectionMetadata(LanguageMapContentId("test/first")), Seq(shape, free)),
+      WorkbookSection(ElementId("second"), WorkbookSectionMetadata(LanguageMapContentId("test/second")), elements)))
 
   test("derived content refers to the answers and targets of programming exercises of its own workbook") {
-    val loaded = workbook(display("comparison", ContentView.Comparison(ProgramSource.AnswerOf("free"), DrawingSource.TargetOf("shape"))),
-      display("steps", ContentView.Steps(ProgramSource.AnswerOf("shape"), Some(DrawingSource.Fixed(square)))))
-    assertEquals(loaded.contentReferences.exercise("free"), Some(free))
-    assertEquals(loaded.contentReferences.target("shape"), shape.shapeGrader)
-    assertEquals(loaded.contentReferences.target("free"), None)
+    val loaded = workbook(display("comparison", ContentView.Comparison(ProgramSource.AnswerOf(ElementId("free")), DrawingSource.TargetOf(ElementId("shape")))),
+      display("steps", ContentView.Steps(ProgramSource.AnswerOf(ElementId("shape")), Some(DrawingSource.Fixed(square)))))
+    assertEquals(loaded.contentReferences.exercise(ElementId("free")), Some(free))
+    assertEquals(loaded.contentReferences.target(ElementId("shape")), shape.shapeGrader)
+    assertEquals(loaded.contentReferences.target(ElementId("free")), None)
   }
 
   test("a workbook whose content refers to what it lacks, or shows what its view cannot, fails to load") {
     val failure = intercept[IllegalArgumentException](workbook(
-      display("missing", ContentView.Program(ProgramSource.AnswerOf("elsewhere"))),
-      display("no-target", ContentView.Drawing(DrawingSource.TargetOf("free"))),
+      display("missing", ContentView.Program(ProgramSource.AnswerOf(ElementId("elsewhere")))),
+      display("no-target", ContentView.Drawing(DrawingSource.TargetOf(ElementId("free")))),
       display("own", ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))),
-      display("compare-image", ContentView.Comparison(ProgramSource.AnswerOf("free"), DrawingSource.Localized(LanguageMapContentId("test/image")))),
+      display("compare-image", ContentView.Comparison(ProgramSource.AnswerOf(ElementId("free")), DrawingSource.Localized(LanguageMapContentId("test/image")))),
       display("console", ContentView.Console(ProgramSource.Fixed(ProgrammingStateSnapStructured.mini)))))
     Seq("missing: no programming exercise elsewhere", "no-target: no programming exercise free with a target shape",
       "own: only a programming exercise's previews show its own answer", "compare-image: only a turtle graphic can be compared with",
@@ -50,12 +50,12 @@ class ContentReferencesSpec extends FunSuite {
   }
 
   test("an exercise's previews derive from its graders unless listed, and show its own answer") {
-    assertEquals(shape.overviewPreviews.map(_.view), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, DrawingSource.TargetOf("shape"))))
-    assertEquals(shape.sidePreviews.map(_.view), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, DrawingSource.TargetOf("shape")),
-      ContentView.Steps(ProgramSource.OwnAnswer, Some(DrawingSource.TargetOf("shape")))))
+    assertEquals(shape.overviewPreviews.map(_.view), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, DrawingSource.TargetOf(ElementId("shape")))))
+    assertEquals(shape.sidePreviews.map(_.view), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, DrawingSource.TargetOf(ElementId("shape"))),
+      ContentView.Steps(ProgramSource.OwnAnswer, Some(DrawingSource.TargetOf(ElementId("shape"))))))
     assertEquals(free.overviewPreviews.map(_.view), Seq(ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))))
     val console = DerivedContent(label("console"), ContentView.Console(ProgramSource.OwnAnswer))
-    val listed = free.copy(elementId = "listed", previews = ExercisePreviews.Listed(Seq(console), Nil))
+    val listed = free.copy(elementId = ElementId("listed"), previews = ExercisePreviews.Listed(Seq(console), Nil))
     assertEquals((listed.overviewPreviews, listed.sidePreviews), (Seq(console), Nil))
     assertEquals(workbook(listed).contentReferences.problems, Nil)
   }

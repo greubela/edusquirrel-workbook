@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.compression
 
+import it.evadid.workbook.abstractions.ElementId
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.UiDomSuite
@@ -204,9 +206,9 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
   }
 
   test("a previous-answer comparison quotes the referenced written answer from the open workbook") {
-    val earlier = CompressionExperimentInteraction("earlier", LanguageMapContentId("compressionWorkbook/earlier"), WrittenAnswer())
+    val earlier = CompressionExperimentInteraction(ElementId("earlier"), LanguageMapContentId("compressionWorkbook/earlier"), WrittenAnswer())
     inOpenWorkbook(earlier) {
-      val (_, element) = activity(PreviousAnswer("earlier"))
+      val (_, element) = activity(PreviousAnswer(ElementId("earlier")))
       mounted(element) { root =>
         assert(one(root, "blockquote").textContent.contains(text("comparisonEmpty")))
         pageInfo.interactions.setStateFromUserInteraction(earlier, WrittenAnswer("Smaller files load faster"),
@@ -214,7 +216,7 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
         assertEquals(one(root, "blockquote").textContent, "Smaller files load faster")
       }
     }
-    val (_, unknown) = activity(PreviousAnswer("not-in-workbook"))
+    val (_, unknown) = activity(PreviousAnswer(ElementId("not-in-workbook")))
     mounted(unknown)(root => assert(one(root, "p").textContent.contains(text("comparisonEmpty"))))
   }
 }

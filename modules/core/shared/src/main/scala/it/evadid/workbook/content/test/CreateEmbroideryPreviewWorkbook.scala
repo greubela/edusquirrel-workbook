@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.{EmbroideryExplorations, WorkbookFactory}
 import it.evadid.workbook.content.wip.EmbroideryPreviewTargets
-import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.interactions.gpt.GptInteractionElement
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
@@ -26,7 +26,7 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
   override val languages: LanguageConfig = LanguageConfig(List(German, English),
     availableProgrammingLanguages = Seq(SnapLanguage, Python, Java), defaultProgrammingLanguage = Some(SnapLanguage))
 
-  override val workbookId: String = "EmbroideryPreviewWorkbook"
+  override val workbookId: ElementId = ElementId("EmbroideryPreviewWorkbook")
 
   override lazy val createWorkbook: Workbook = {
     workbook(
@@ -51,7 +51,7 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
     ProgrammingExercise.exploreProject(nextId("exploreProject"), fileRelToResources)
   }
 
-  private def recreate(id: String, target: TurtleGraphic,
+  private def recreate(id: ElementId, target: TurtleGraphic,
       initialCode: String = ""): ProgrammingExercise =
     ProgrammingExercise.recreateTurtleShape(id, ProgrammingState.fromRaw(initialCode, Python), target, comparisonPolicy = TurtleDrawingPolicy.Strokes, editorConfig = ProgrammingEditorConfig.embroidery)
 
@@ -73,14 +73,14 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
     val textInputGpt1 = createTextInput()
 
     section(
-      "Section1",
+      ElementId("Section1"),
       "embroideryPreviewWorkbook/sec1Title",
       List(
         container("embroideryPreviewWorkbook/sec1Ex1Title", List(
           contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr1"),
           contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr2"),
           textInputGpt1,
-          GptInteractionElement("preview-gpt-ex1instr2", textInputGpt1, LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1Scaffolding")), List()),
+          GptInteractionElement(ElementId("preview-gpt-ex1instr2"), textInputGpt1, LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1Scaffolding")), List()),
           contentDisplay("embroideryPreviewWorkbook/exploreFindLineTask"),
           EmbroideryExplorations.explore("embroidery-preview-explore-forward", EmbroideryExplorations.forwardOnly, 0),
           contentDisplay("embroideryPreviewWorkbook/sec1Ex1Compare"),
@@ -98,10 +98,10 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
 
   private lazy val secondSection: WorkbookSection = {
 
-    val gptText1 = createTextInput("preview-gpt-ex-1")
+    val gptText1 = createTextInput(ElementId("preview-gpt-ex-1"))
 
     section(
-      "Section2",
+      ElementId("Section2"),
       "embroideryPreviewWorkbook/sec2Title",
       List(
         container("embroideryPreviewWorkbook/sec2Ex1Title", List(
@@ -110,7 +110,7 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
 
           contentDisplay("embroideryPreviewWorkbook/sec2Ex1Instr0"),
           gptText1,
-          GptInteractionElement("preview-gpt-s2i1", gptText1, LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0Scaffolding")), List()),
+          GptInteractionElement(ElementId("preview-gpt-s2i1"), gptText1, LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0Scaffolding")), List()),
 
           contentDisplay("embroideryPreviewWorkbook/exploreFindLineTask"),
           EmbroideryExplorations.explore("embroidery-preview-explore-repeat", EmbroideryExplorations.repeatedTurn(), 1),
@@ -154,7 +154,7 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
   }
 
   private lazy val thirdSection: WorkbookSection = section(
-    "Section3",
+    ElementId("Section3"),
     "embroideryPreviewWorkbook/sec3Title",
     List(
       container("embroideryPreviewWorkbook/sec3Ex1Title", List(
@@ -199,7 +199,7 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
 
   private lazy val fourthSection: WorkbookSection =
     section(
-      "Section4",
+      ElementId("Section4"),
       "embroideryPreviewWorkbook/sec4Title",
       List(
         container("embroideryPreviewWorkbook/sec4Ex1Title", List(
@@ -235,7 +235,7 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
 
   private lazy val introSection: WorkbookSection =
     section(
-      "SectionIntro",
+      ElementId("SectionIntro"),
       "embroideryPreviewWorkbook/sec0Title",
       List(
         container("embroideryPreviewWorkbook/sec0Ex1Title", List(
@@ -247,53 +247,53 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
 
   private def prompt(name: String): WorkbookElement = contentDisplay("embroideryPreviewWorkbook/" + name)
 
-  private def answer(id: String): WorkbookElement = createTextInput("embroidery-preview-" + id)
+  private def answer(id: String): WorkbookElement = createTextInput(ElementId("embroidery-preview-" + id))
 
-  private lazy val fifthSection: WorkbookSection = section("Section5", "embroideryPreviewWorkbook/sec5Title", List(
+  private lazy val fifthSection: WorkbookSection = section(ElementId("Section5"), "embroideryPreviewWorkbook/sec5Title", List(
     container("embroideryPreviewWorkbook/sec5Ex1Title", List(prompt("sec5ModuloIntro")) ++
       (1 to 7).toList.map(i => numberInput("embroideryPreviewWorkbook/sec5Modulo" + i,
         LabeledNumberInteraction.NumberType.IntegerLike,
-        defaultValue = "", elementId = "embroidery-preview-modulo-" + i))),
+        defaultValue = "", elementId = ElementId("embroidery-preview-modulo-" + i)))),
     container("embroideryPreviewWorkbook/sec5Ex2Title", List(
       prompt("sec5Predict"), answer("condition-prediction"),
-      prompt("sec5Example"), recreate("embroidery-preview-condition-example", EmbroideryPreviewTargets.alternatingShapes,
+      prompt("sec5Example"), recreate(ElementId("embroidery-preview-condition-example"), EmbroideryPreviewTargets.alternatingShapes,
         EmbroideryPreviewTargets.conditionExample),
       prompt("sec5Explain"), answer("condition-explanation"))),
     container("embroideryPreviewWorkbook/sec5NestedTitle", List(
       prompt("sec5NestedPredict"), answer("nested-condition-prediction"),
-      prompt("sec5NestedRun"), recreate("embroidery-preview-nested-condition", EmbroideryPreviewTargets.nestedShapes,
+      prompt("sec5NestedRun"), recreate(ElementId("embroidery-preview-nested-condition"), EmbroideryPreviewTargets.nestedShapes,
         EmbroideryPreviewTargets.nestedExample),
       prompt("sec5NestedExplain"), answer("nested-condition-explanation"))),
     container("embroideryPreviewWorkbook/sec5Ex3Title", List(
-      prompt("sec5Alternate"), recreate("embroidery-preview-alternate", EmbroideryPreviewTargets.housePattern(2)),
-      prompt("sec5EveryFourth"), recreate("embroidery-preview-every-fourth", EmbroideryPreviewTargets.housePattern(4)),
+      prompt("sec5Alternate"), recreate(ElementId("embroidery-preview-alternate"), EmbroideryPreviewTargets.housePattern(2)),
+      prompt("sec5EveryFourth"), recreate(ElementId("embroidery-preview-every-fourth"), EmbroideryPreviewTargets.housePattern(4)),
       prompt("sec5Reflect"), answer("condition-reflection")))
   ))
 
-  private lazy val sixthSection: WorkbookSection = section("Section6", "embroideryPreviewWorkbook/sec6Title", List(
+  private lazy val sixthSection: WorkbookSection = section(ElementId("Section6"), "embroideryPreviewWorkbook/sec6Title", List(
     container("embroideryPreviewWorkbook/sec6Ex1Title", List(
       prompt("sec6Introduction"), prompt("sec6Run"),
-      recreate("embroidery-preview-koch-example", EmbroideryPreviewTargets.koch(0, 50), EmbroideryPreviewTargets.kochExample),
+      recreate(ElementId("embroidery-preview-koch-example"), EmbroideryPreviewTargets.koch(0, 50), EmbroideryPreviewTargets.kochExample),
       prompt("sec6Predict"), answer("koch-prediction"))),
     container("embroideryPreviewWorkbook/sec6Ex2Title", List(prompt("sec6Levels")) ++ (0 to 3).toList.flatMap { depth =>
-      List(prompt("kochLevel" + depth), recreate("embroidery-preview-koch-growing-" + depth,
+      List(prompt("kochLevel" + depth), recreate(ElementId("embroidery-preview-koch-growing-" + depth),
         EmbroideryPreviewTargets.koch(depth, 50 * math.pow(3, depth))))
     }),
     container("embroideryPreviewWorkbook/sec6Ex3Title", List(prompt("sec6Length")) ++ (1 to 3).toList.flatMap { depth =>
-      List(prompt("kochLevel" + depth), recreate("embroidery-preview-koch-fixed-" + depth, EmbroideryPreviewTargets.koch(depth, 270)))
+      List(prompt("kochLevel" + depth), recreate(ElementId("embroidery-preview-koch-fixed-" + depth), EmbroideryPreviewTargets.koch(depth, 270)))
     } ++ List(prompt("sec6LengthExplain"), answer("koch-length-explanation"))),
     container("embroideryPreviewWorkbook/sec6Ex4Title", List(prompt("sec6Snowflake")) ++ (0 to 3).toList.flatMap { depth =>
-      List(prompt("kochLevel" + depth), recreate("embroidery-preview-snowflake-" + depth, EmbroideryPreviewTargets.snowflake(depth)))
+      List(prompt("kochLevel" + depth), recreate(ElementId("embroidery-preview-snowflake-" + depth), EmbroideryPreviewTargets.snowflake(depth)))
     }),
     container("embroideryPreviewWorkbook/sec6Ex5Title", List(
-      prompt("sec6Branches"), recreate("embroidery-preview-branches", EmbroideryPreviewTargets.branches),
+      prompt("sec6Branches"), recreate(ElementId("embroidery-preview-branches"), EmbroideryPreviewTargets.branches),
       prompt("sec6Termination"), answer("recursion-termination")))
   ))
 
   /** Stitching needs TurtleStitch: its programs keep their stitch blocks and are downloaded and run there. */
   private lazy val stitchSection: WorkbookSection =
     section(
-      "SectionStitches",
+      ElementId("SectionStitches"),
       "embroideryPreviewWorkbook/stitchSectionTitle",
       List(
         container("embroideryPreviewWorkbook/stitchFirstTitle", List(
@@ -326,7 +326,7 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
 
   private lazy val finalSection: WorkbookSection =
     section(
-      "Section7",
+      ElementId("Section7"),
       "embroideryPreviewWorkbook/sec7Title",
       List(
         container("embroideryPreviewWorkbook/sec7Ex1Title",
@@ -335,9 +335,9 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
             contentDisplay("embroideryPreviewWorkbook/sec7Ex1Instr2"),
             contentDisplay("embroideryPreviewWorkbook/sec7Ex1Instr3"),
             contentDisplay("embroideryPreviewWorkbook/sec7Ex1Instr4"),
-            ProgrammingExercise.free("embroidery-preview-masterpiece", editorConfig = ProgrammingEditorConfig.embroidery),
+            ProgrammingExercise.free(ElementId("embroidery-preview-masterpiece"), editorConfig = ProgrammingEditorConfig.embroidery),
             prompt("sec7DesignReflection"), answer("masterpiece-reflection"),
-            checklist("embroideryPreviewWorkbook/sec7Ready", "embroidery-preview-ready-to-stitch"),
+            checklist("embroideryPreviewWorkbook/sec7Ready", ElementId("embroidery-preview-ready-to-stitch")),
           ))
       ))
 

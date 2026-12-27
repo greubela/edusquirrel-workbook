@@ -11,7 +11,7 @@ import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.choice.WorkbookContentChoiceInteractionRenderer
 import it.evadid.workbook.abstractions.grading.{GradingStatus}
-import it.evadid.workbook.abstractions.FeedbackRunningBehavior
+import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import WorkbookContentChoiceInteraction.*
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
@@ -35,8 +35,8 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
   }
 
   private def load(exercise: WorkbookContentChoiceInteraction): Unit = {
-    val section = WorkbookSection("choices", WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), Seq(exercise))
-    val workbook = Workbook("choices", Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(Seq(English, German))), Seq(section))
+    val section = WorkbookSection(ElementId("choices"), WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), Seq(exercise))
+    val workbook = Workbook(ElementId("choices"), Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(Seq(English, German))), Seq(section))
     fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
   }
 
@@ -45,7 +45,7 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
       ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> en, German -> de))),
         Some(GradingForChoice(GradingStatus.Correct, LanguageMapContentId("digitalWorkbooks/correct"))))
     }
-    val exercise = WorkbookContentChoiceInteraction("renderer-choice", ChoiceConfig(LanguageMapContentId("test/prompt"), Some(true), FeedbackRunningBehavior.RUN_ALWAYS), options)
+    val exercise = WorkbookContentChoiceInteraction(ElementId("renderer-choice"), ChoiceConfig(LanguageMapContentId("test/prompt"), Some(true), FeedbackRunningBehavior.RUN_ALWAYS), options)
     load(exercise)
     val element = WorkbookContentChoiceInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
     val close = mount(element)
@@ -72,7 +72,7 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
     val options = Seq(LanguageMapContent.plain("`plain`"), LanguageMapContent.Text(program, LanguageMapContent.TextFormat.Markdown),
       LanguageMapContent.Image("data:image/png;base64,iVBORw0KGgo=")).map(content =>
       ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.universal[HumanLanguage](content)), None))
-    val exercise = WorkbookContentChoiceInteraction("content-choice", ChoiceConfig(LanguageMapContentId("test/prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
+    val exercise = WorkbookContentChoiceInteraction(ElementId("content-choice"), ChoiceConfig(LanguageMapContentId("test/prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
     load(exercise)
     val element = WorkbookContentChoiceInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
     val close = mount(element)
@@ -90,7 +90,7 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
       ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.universalMap[HumanLanguage](s"Option $index")),
         Some(GradingForChoice(if correct then GradingStatus.Correct else GradingStatus.Incorrect, LanguageMapContentId("digitalWorkbooks/correct"))))
     }
-    val exercise = WorkbookContentChoiceInteraction("checked-choice", ChoiceConfig(LanguageMapContentId("test/prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
+    val exercise = WorkbookContentChoiceInteraction(ElementId("checked-choice"), ChoiceConfig(LanguageMapContentId("test/prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
     load(exercise)
     val element = WorkbookContentChoiceInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
     val close = mount(element)

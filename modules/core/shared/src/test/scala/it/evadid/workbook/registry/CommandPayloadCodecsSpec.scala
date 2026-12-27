@@ -1,5 +1,7 @@
 package it.evadid.workbook.registry
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.registry.Commands
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.workbook.sync.SQLCommands
@@ -339,7 +341,7 @@ import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
     val learner = User("private name", "private-id", "private@example.invalid")
     val history = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat)
       .addState(InteractionState("private answer", UpdateImportance.MAJOR, Instant.now())))
-    val workbook = Workbook("workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty)
+    val workbook = Workbook(ElementId("workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty)
     val session = SessionData(Instant.now(), Map(UsageContext("p", "workbook", learner.id).toSyncContext("a") -> history),
       learner, None, AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty))
     val logged = ExecutionCommand(SubmissionCommands.submitSessionCommand.name, writeJs(SubmissionCommands.SubmitSessionEvent(session)))

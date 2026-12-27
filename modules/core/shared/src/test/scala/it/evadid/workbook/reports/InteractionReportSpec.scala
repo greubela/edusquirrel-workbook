@@ -1,5 +1,7 @@
 package it.evadid.workbook.reports
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.InteractionFormat.MatchingInteractionFormat
@@ -16,7 +18,7 @@ import scala.util.Failure
 class InteractionReportSpec extends FunSuite {
   private def id(s: String) = LanguageMapContentId(s"test/$s")
 
-  private val matching = MatchingInteraction("report-matching", None, Seq(id("a"), id("b")).map(WorkbookContent.IdBasedContent.apply),
+  private val matching = MatchingInteraction(ElementId("report-matching"), None, Seq(id("a"), id("b")).map(WorkbookContent.IdBasedContent.apply),
     Seq(id("x"), id("y")).map(WorkbookContent.IdBasedContent.apply), Some(Seq(0, 1)))
   private val grader = matching.gradingElements.head.asInstanceOf[MatchingGrader]
   private val correct = MatchingInteractionState(Seq(Some(0), Some(1)))

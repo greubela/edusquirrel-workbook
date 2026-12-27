@@ -37,7 +37,7 @@ case class RenderingInteractionLine[F <: InteractionFormat](
   override lazy val render: Element = {
     div(
       cls := elementCssString + " " + interactionCssString,
-      dataAttr("element-id") := part.element.elementId,
+      dataAttr("element-id") := part.element.elementId.text,
       interactionInfoPanel.getDomElement(),
       createElementsWithoutContainer
     )

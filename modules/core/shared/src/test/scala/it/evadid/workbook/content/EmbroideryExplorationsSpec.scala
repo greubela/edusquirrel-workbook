@@ -19,7 +19,7 @@ class EmbroideryExplorationsSpec extends FunSuite {
   private val workbooks = Seq(CreateEmbroideryWorkbook(), CreateEmbroideryPreviewWorkbook()).map(_.createWorkbook)
 
   private def exercises(id: String => Boolean) = workbooks.flatMap(_.allInteractionsInThisInstance).collect {
-    case exercise: ProgrammingExercise if id(exercise.elementId) => exercise
+    case exercise: ProgrammingExercise if id(exercise.elementId.text) => exercise
   }
 
   /** The changes of explored programs and the fixed error. */
@@ -35,7 +35,7 @@ class EmbroideryExplorationsSpec extends FunSuite {
   test("each change accepts the changed program in Python and Snap and rejects the program it starts from") {
     assert(changes.nonEmpty)
     Future.traverse(changes) { exercise =>
-      val changed = exercise.graders.sampleSolution.getOrElse(fail(exercise.elementId))
+      val changed = exercise.graders.sampleSolution.getOrElse(fail(exercise.elementId.text))
 
       def grades(state: ProgrammingState) = Future.traverse(exercise.gradingElements)(_.gradeStateSafe(state, true,
         UpdateImportance.MAJOR, ExecutionContextInformation.default)).map(_.map(_.gradingStatus))

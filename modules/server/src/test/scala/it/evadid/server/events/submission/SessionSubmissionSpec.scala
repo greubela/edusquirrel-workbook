@@ -99,7 +99,7 @@ class SessionSubmissionSpec extends FunSuite {
     assertEquals(confirmation.recipientMail, student.mail)
     assertEquals(confirmation.attachments.map(_.description.filenameWithExtension), Seq(s"$baseName-summary.json.zip"))
     assertEquals(read[SimpleSubmission](attachmentText(confirmation, 0)), SimpleSubmission.from(session(), address, BasicLogger()))
-    assert(confirmation.content.contains(student.name) && confirmation.content.contains(workbook.workbookId))
+    assert(confirmation.content.contains(student.name) && confirmation.content.contains(workbook.workbookId.text))
     assert(confirmation.content.contains("(1 fehlt)") && confirmation.content.contains("(1 missing)"), confirmation.content)
     assert(archive.content.contains("2 von 3"), archive.content)
     mails.foreach { mail =>

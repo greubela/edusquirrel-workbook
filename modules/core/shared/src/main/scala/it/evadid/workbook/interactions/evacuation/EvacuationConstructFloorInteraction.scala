@@ -19,7 +19,7 @@ case class EvacuationFloorRequirements(minPeople: Int = 1, minExits: Int = 1) de
     floor.peopleCount >= minPeople && floor.exitCount >= minExits
 }
 
-case class EvacuationConstructFloorInteraction(elementId: String,
+case class EvacuationConstructFloorInteraction(elementId: ElementId,
     initial: EvacuationFloorPlan = EvacuationFloorPlan.empty(),
     requirements: EvacuationFloorRequirements = EvacuationFloorRequirements())
   extends WorkbookInteractionElement[EvacuationConstructFloorInteractionFormat.type] {

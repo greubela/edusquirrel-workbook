@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig, LanguageMapContentId}
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.UiDomSuite
@@ -10,10 +12,10 @@ import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 
 class SectionMenuSpec extends UiDomSuite {
-  private val task = ExerciseContainer("ui-tower-task", LanguageMapContentId("ui/tower-task"), Seq(TextInteraction("ui-tower-answer")))
+  private val task = ExerciseContainer(ElementId("ui-tower-task"), LanguageMapContentId("ui/tower-task"), Seq(TextInteraction(ElementId("ui-tower-answer"))))
   private val sections = Seq("intro" -> Seq.empty, "tower" -> Seq(task)).map((id, content) =>
-    WorkbookSection(id, WorkbookSectionMetadata(LanguageMapContentId(s"ui/$id")), content))
-  private val workbook = AllWorkbookInfo(Workbook("ui/sections", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
+    WorkbookSection(ElementId(id), WorkbookSectionMetadata(LanguageMapContentId(s"ui/$id")), content))
+  private val workbook = AllWorkbookInfo(Workbook(ElementId("ui/sections"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
     LanguageConfig(Seq(AppLanguage.English))), sections), WorkbookConfig(sections.headOption), Map.empty)
 
   test("the menu shows the current section's number; each section is a button named by its number and title, each task a button named by its title; both make their section current") {
@@ -35,7 +37,7 @@ class SectionMenuSpec extends UiDomSuite {
       assertEquals(current, List("step", "false"))
       assertEquals(face, "0")
       click(points.head)
-      assertEquals(fullInfo.homepageInfoNow().workbookInfo.flatMap(_.config.activeSection).map(_.sectionId), Some("tower"))
+      assertEquals(fullInfo.homepageInfoNow().workbookInfo.flatMap(_.config.activeSection).map(_.sectionId), Some(ElementId("tower")))
       assertEquals(current, List("false", "step"))
       assertEquals(face, "1")
       click(buttons.head)

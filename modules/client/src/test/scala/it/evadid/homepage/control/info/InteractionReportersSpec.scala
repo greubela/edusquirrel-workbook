@@ -15,7 +15,7 @@ import it.evadid.homepage.control.info.interaction.{GradingReporter, SyncReporte
 import it.evadid.workbook.reports.InteractionReport
 import it.evadid.homepage.control.model.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement, FeedbackEntity}
+import it.evadid.workbook.abstractions.{ElementId, FeedbackEntity, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
@@ -32,13 +32,13 @@ import java.time.{LocalDateTime, ZoneOffset}
 class InteractionReportersSpec extends EditorDomSuite {
   private val at = LocalDateTime.of(2026, 11, 19, 12, 0).toInstant(ZoneOffset.UTC)
 
-  private def exercise(id: String) = TextInputWithScaffoldingAndGrading(id, LanguageMapContentId("test/task"),
+  private def exercise(id: String) = TextInputWithScaffoldingAndGrading(ElementId(id), LanguageMapContentId("test/task"),
     contentGrading = Seq(ContentForLlmInteraction(LanguageMapContentId("test/check"), Map.empty)),
     contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
 
   private def workbook(elements: Seq[WorkbookInteractionElement[? <: InteractionFormat]]): AllWorkbookInfo = {
-    val section = WorkbookSection("section", WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), elements)
-    AllWorkbookInfo(Workbook("workbook", Workbook.WorkbookMetadata(Set.empty, Set.empty,
+    val section = WorkbookSection(ElementId("section"), WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), elements)
+    AllWorkbookInfo(Workbook(ElementId("workbook"), Workbook.WorkbookMetadata(Set.empty, Set.empty,
       LanguageMapContentId("test/title"), LanguageConfig(Seq(English, German))), Seq(section)), WorkbookConfig(Some(section)), Map.empty)
   }
 
@@ -52,7 +52,7 @@ class InteractionReportersSpec extends EditorDomSuite {
 
   test("registry covers all formats and reuses entries across UI and user changes") {
     val element = exercise("shared")
-    val other = TextInteraction("text")
+    val other = TextInteraction(ElementId("text"))
     val loaded = workbook(Seq(element, other))
     val full = info(loaded)
     val registry = full.reporters.all

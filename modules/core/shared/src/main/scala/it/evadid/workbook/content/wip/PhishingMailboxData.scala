@@ -1,5 +1,7 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.interactions.mailbox.{Mail, MailboxInteraction}
 
@@ -12,11 +14,11 @@ object PhishingMailboxData {
   lazy val mails: Seq[Mail] = JsonText.read[Seq[Mail]](data)
 
   /** The sorting exercise of the examples; `allowCompose` adds writing practice. */
-  def mailbox(elementId: String, allowCompose: Boolean = false): MailboxInteraction =
+  def mailbox(elementId: ElementId, allowCompose: Boolean = false): MailboxInteraction =
     MailboxInteraction(elementId, mails, account, allowCompose, Some(imageDirectory))
 
   /** An empty mailbox of the same account for local writing practice. */
-  def practiceMailbox(elementId: String): MailboxInteraction = MailboxInteraction(elementId, Nil, account, allowCompose = true)
+  def practiceMailbox(elementId: ElementId): MailboxInteraction = MailboxInteraction(elementId, Nil, account, allowCompose = true)
 
   private val data =
     """[

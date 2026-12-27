@@ -2,7 +2,7 @@ package it.evadid.homepage.control.info.interaction
 
 import com.raquo.laminar.api.L.*
 import it.evadid.workbook.control.InteractionController
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.programming.ProgrammingExerciseStage
 import it.evadid.workbook.reports.GradedPart
 import it.evadid.workbook.session.AllWorkbookInfo
@@ -44,5 +44,5 @@ final class InteractionReporterRegistry(workbook: Signal[Option[AllWorkbookInfo]
 object InteractionReporterRegistry {
   private final case class Loaded(
       interactions: Map[WorkbookInteractionElement[? <: InteractionFormat], InteractionReporters[? <: InteractionFormat]],
-      stages: Map[String, (ProgrammingExerciseStage, GradingReporter)])
+      stages: Map[ElementId, (ProgrammingExerciseStage, GradingReporter)])
 }

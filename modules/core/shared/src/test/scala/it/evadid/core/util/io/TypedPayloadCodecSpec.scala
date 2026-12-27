@@ -2,7 +2,7 @@ package it.evadid.core.util.io
 
 import it.evadid.workbook.support.OfflineController
 
-import it.evadid.workbook.abstractions.FeedbackEntity
+import it.evadid.workbook.abstractions.{ElementId, FeedbackEntity}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.history.InteractionHistory
@@ -34,7 +34,7 @@ class TypedPayloadCodecSpec extends FunSuite {
   }
 
   test("interactions without grading or scaffolding information use Unit payloads") {
-    val text = TextInteraction("typed-answer")
+    val text = TextInteraction(ElementId("typed-answer"))
     val history = OfflineController.of(text).currentHistory(text)
     assertEquals(read[InteractionHistory[TextInteractionFormat.type]](write(history)), history)
     assertEquals(readBinary[InteractionHistory[TextInteractionFormat.type]](writeBinary(history)), history)

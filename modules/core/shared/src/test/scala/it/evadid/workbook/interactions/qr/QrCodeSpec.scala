@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.qr
 
+import it.evadid.workbook.abstractions.ElementId
+
 import java.nio.charset.StandardCharsets
 import munit.FunSuite
 import upickle.default.*
@@ -144,9 +146,9 @@ class QrCodeSpec extends FunSuite {
   }
   test("the interaction passes exactly the codes that satisfy its requirements") {
     val initial = QrCode.fromText("ä🐿")
-    val element = CreateQrCodeInteraction("summary.qr", QrCodeRequirements(6, requiredMask = Some(initial.config.mask)), initial)
+    val element = CreateQrCodeInteraction(ElementId("summary.qr"), QrCodeRequirements(6, requiredMask = Some(initial.config.mask)), initial)
     assert(element.isPassed(element.defaultValue))
     assert(!element.isPassed(initial.withMask((initial.config.mask + 1) % 8)))
-    assert(!CreateQrCodeInteraction("empty").isPassed(CreateQrCodeInteraction("empty").defaultValue))
+    assert(!CreateQrCodeInteraction(ElementId("empty")).isPassed(CreateQrCodeInteraction(ElementId("empty")).defaultValue))
   }
 }

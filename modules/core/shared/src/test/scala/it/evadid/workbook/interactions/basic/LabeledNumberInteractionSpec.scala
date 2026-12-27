@@ -1,12 +1,14 @@
 package it.evadid.workbook.interactions.basic
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
 import munit.FunSuite
 
 class LabeledNumberInteractionSpec extends FunSuite {
   private def number(numberType: NumberType, diff: BigDecimal = BigDecimal(1)) =
-    LabeledNumberInteraction("n", LanguageMapContentId("test/n"), numberType, diff = diff)
+    LabeledNumberInteraction(ElementId("n"), LanguageMapContentId("test/n"), numberType, diff = diff)
 
   test("an integer steps by its rounded difference and crosses zero") {
     val integer = number(NumberType.IntegerLike, BigDecimal("1.6"))

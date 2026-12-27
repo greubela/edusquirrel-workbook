@@ -1,5 +1,7 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.sync.remote.HistoryQuery
 
 import it.evadid.core.datastructures.language.LanguageSelection
@@ -87,12 +89,12 @@ class HomepageStateSpec extends EditorDomSuite {
     val afterStore = Var[() => Unit](() => ())
     val beforeResponse = Var[ExecutionCommand => Future[Unit]](_ => Future.unit)
     val authorization = Var(Vector.empty[(ExecutionCommand, String)])
-    val elements = Seq(TextInteraction("first"), TextInteraction("second"))
+    val elements = Seq(TextInteraction(ElementId("first")), TextInteraction(ElementId("second")))
     val user = signedIn(AllUserInfo.createNewUser("Student", "fixture@example.invalid", UserConfig(Seq(
       SyncInformation(defaultDatabase),
       SyncInformation(defaultBlobDatabase)), true)))
-    val section = WorkbookSection("section", WorkbookSectionMetadata(LanguageMapContentId("fixture/section")), elements)
-    val workbook = Workbook("workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("fixture/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
+    val section = WorkbookSection(ElementId("section"), WorkbookSectionMetadata(LanguageMapContentId("fixture/section")), elements)
+    val workbook = Workbook(ElementId("workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("fixture/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python),
       Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)), Some(user),
       AllDisplayInfo(false, None), LanguageMapStorage.empty))
@@ -121,9 +123,9 @@ class HomepageStateSpec extends EditorDomSuite {
       }
     }
 
-    def anotherWorkbook(id: String): (AllWorkbookInfo, Seq[TextInteraction]) = {
+    def anotherWorkbook(id: ElementId): (AllWorkbookInfo, Seq[TextInteraction]) = {
       // Deliberately reuse interaction IDs so the test must isolate the whole usage context.
-      val interactions = Seq(TextInteraction("first"), TextInteraction("second"))
+      val interactions = Seq(TextInteraction(ElementId("first")), TextInteraction(ElementId("second")))
       val otherSection = section.copy(sectionContent = interactions)
       val other = workbook.copy(elementId = id, sections = Seq(otherSection))
       AllWorkbookInfo(other, WorkbookConfig(Some(otherSection)), Map.empty) -> interactions
@@ -532,9 +534,9 @@ class HomepageStateSpec extends EditorDomSuite {
     fixture.withHttp {
       val detached = fixture.info.interactions.sync.fetchAll(true).transform(result => Success(result))
       gate.arrived.flatMap { _ =>
-        val (other, interactions) = fixture.anotherWorkbook("other-workbook")
+        val (other, interactions) = fixture.anotherWorkbook(ElementId("other-workbook"))
         assertEquals(interactions.map(_.elementId), fixture.elements.map(_.elementId))
-        val context = original.copy(scenarioId = other.loadedWorkbook.workbookId)
+        val context = original.copy(scenarioId = other.loadedWorkbook.workbookId.text)
         fixture.seed(context, "current workbook", Instant.now().plus(Duration.ofDays(2)))
         fixture.info.state.switchWorkbook(Some(other))
         // An older edit in the new workbook: it must be written there, while the newer saved answer stays current.
@@ -576,7 +578,7 @@ class HomepageStateSpec extends EditorDomSuite {
           holding.set(false)
           fixture.failBlobReads.set(false)
           val original = fixture.info.homepageInfoNow().workbookInfo
-          val (other, _) = fixture.anotherWorkbook("intermediate-workbook")
+          val (other, _) = fixture.anotherWorkbook(ElementId("intermediate-workbook"))
           fixture.info.state.switchWorkbook(Some(other))
           // Another client has reset/replaced the remote history while the first response is in flight.
           fixture.seed(context, "replacement binding only", Instant.now().plus(Duration.ofDays(2)))
@@ -670,7 +672,7 @@ class HomepageStateSpec extends EditorDomSuite {
 
   test("a user and a workbook switch made in one Airstream transaction bind the answers of the final page") {
     val fixture = new Fixture
-    val (other, interactions) = fixture.anotherWorkbook("transaction-workbook")
+    val (other, interactions) = fixture.anotherWorkbook(ElementId("transaction-workbook"))
     val next = signedIn(AllUserInfo.createNewUser("Next user", "transaction@example.invalid", fixture.user.config))
     val trigger = Var(0)
     val owner = new ManualOwner
@@ -682,7 +684,7 @@ class HomepageStateSpec extends EditorDomSuite {
       trigger.set(1)
       val answers = fixture.info.interactions.info
       assertEquals(answers.usageContext, fixture.info.homepageInfoNow().toContext)
-      assertEquals((answers.usageContext.userId, answers.usageContext.scenarioId), (next.user.personId, other.loadedWorkbook.workbookId))
+      assertEquals((answers.usageContext.userId, answers.usageContext.scenarioId), (next.user.personId, other.loadedWorkbook.workbookId.text))
       assert(interactions.forall(answers.contains) && fixture.elements.forall(!answers.contains(_)))
       fixture.info.interactions.sync.ensureSynced().map { _ =>
         assert(fixture.fetchRequests.forall(usages(_).forall(_.userId == next.user.personId)) || fixture.fetchRequests.isEmpty)
@@ -696,8 +698,8 @@ class HomepageStateSpec extends EditorDomSuite {
     val owner = new ManualOwner
     fixture.withHttp {
       fixture.info.interactions.sync.ensureSynced().flatMap { _ =>
-        val (other, interactions) = fixture.anotherWorkbook("selected-workbook")
-        val context = fixture.info.homepageInfoNow().toContext.copy(scenarioId = other.loadedWorkbook.workbookId)
+        val (other, interactions) = fixture.anotherWorkbook(ElementId("selected-workbook"))
+        val context = fixture.info.homepageInfoNow().toContext.copy(scenarioId = other.loadedWorkbook.workbookId.text)
         fixture.seed(context, "selected workbook", Instant.now().plus(Duration.ofDays(1)))
         fixture.beforeResponse.set(command =>
           if command.name == fetchHistoryInformationCommand.name && usages(read[FetchHistoryInformationRequest](command.json)).contains(context) then gate.hold()

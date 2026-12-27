@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.matching
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.InteractionFormat.MatchingInteractionFormat
-import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementSerializable
 
@@ -12,7 +12,7 @@ import it.evadid.workbook.serialization.WorkbookElementSerializable
   *
   * @param expected the index of the correct category for every left item; `None` leaves the task ungraded
   */
-case class MatchingInteraction(override val elementId: String, instruction: Option[LanguageMapContentId],
+case class MatchingInteraction(override val elementId: ElementId, instruction: Option[LanguageMapContentId],
     left: Seq[WorkbookContent], right: Seq[WorkbookContent],
     expected: Option[Seq[Int]])
   extends WorkbookInteractionElement[MatchingInteractionFormat.type] {

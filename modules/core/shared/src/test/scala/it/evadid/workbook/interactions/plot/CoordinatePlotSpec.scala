@@ -1,10 +1,12 @@
 package it.evadid.workbook.interactions.plot
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import munit.FunSuite
 
 class CoordinatePlotSpec extends FunSuite {
-  private val plot = CoordinatePlotInteraction("test", LanguageMapContentId("plot/title"), LanguageMapContentId("plot/x"),
+  private val plot = CoordinatePlotInteraction(ElementId("test"), LanguageMapContentId("plot/title"), LanguageMapContentId("plot/x"),
     LanguageMapContentId("plot/y"), PlotAxis(0, 3, 0.5), PlotAxis(0, 30, 10))
   test("axis ticks and fractions preserve physical units and endpoint positions") {
     assertEquals(plot.xAxis.ticks, List(0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0))

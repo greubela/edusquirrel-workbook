@@ -1,7 +1,6 @@
 package it.evadid.workbook.interactions.choice
 
-
-import it.evadid.workbook.abstractions.FeedbackRunningBehavior
+import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.InteractionFormat.ChoiceInteractionFormat
@@ -14,7 +13,7 @@ import java.time.Instant
 import upickle.default.*
 
 /** `explanations` optionally say, by option index, why an option is right or wrong ([[ChoiceGrader]]). */
-case class WorkbookContentChoiceInteraction(elementId: String, config: ChoiceConfig, options: Seq[ChoiceOptionWorkbookContent],
+case class WorkbookContentChoiceInteraction(elementId: ElementId, config: ChoiceConfig, options: Seq[ChoiceOptionWorkbookContent],
     explanations: Map[Int, LanguageMapContentId] = Map.empty)
   extends WorkbookInteractionElement[ChoiceInteractionFormat.type] {
   require(options.nonEmpty && options.map(_.content).distinct.size == options.size, "Provide distinct nonempty choices")

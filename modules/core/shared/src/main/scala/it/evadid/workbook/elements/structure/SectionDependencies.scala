@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements.structure
 
+import it.evadid.workbook.abstractions.ElementId
+
 /** The dependencies between a workbook's sections, as its sections declare them (`requiredBefore`,
   * `recommendedBefore`), and their layout as a graph: the one place that decides whether a workbook needs its section
   * graph and where each section stands in it.
@@ -8,7 +10,7 @@ final case class SectionDependencies(sections: Seq[WorkbookSection]) {
 
   import SectionDependencies.*
 
-  private val ids: Set[String] = sections.map(_.sectionId).toSet
+  private val ids: Set[ElementId] = sections.map(_.sectionId).toSet
 
   /** Each declared dependency between two of `sections`, a required one where a section declares both. */
   val edges: Seq[Edge] = sections.flatMap { section =>
@@ -30,7 +32,7 @@ final case class SectionDependencies(sections: Seq[WorkbookSection]) {
     */
   val rows: Seq[Seq[WorkbookSection]] = {
     val dependenciesOf = edges.groupMap(_.to)(_.from)
-    val depths = sections.foldLeft(Map.empty[String, Int]) { (placed, _) =>
+    val depths = sections.foldLeft(Map.empty[ElementId, Int]) { (placed, _) =>
       sections.foldLeft(placed) { (known, section) =>
         val before = dependenciesOf.getOrElse(section.sectionId, Nil).flatMap(known.get)
         known.updated(section.sectionId, if before.isEmpty then 0 else math.min(before.max + 1, sections.size - 1))
@@ -42,5 +44,5 @@ final case class SectionDependencies(sections: Seq[WorkbookSection]) {
 
 object SectionDependencies {
   /** `to` depends on `from`: required, or only recommended. */
-  final case class Edge(from: String, to: String, required: Boolean)
+  final case class Edge(from: ElementId, to: ElementId, required: Boolean)
 }

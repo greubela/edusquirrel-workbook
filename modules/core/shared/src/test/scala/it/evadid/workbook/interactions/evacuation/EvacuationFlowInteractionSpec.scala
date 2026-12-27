@@ -9,7 +9,7 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationR
 import it.evadid.evacuation.core.io.instances.eva.evacuationFlow.{EvaFlowGraphBase64Converter, EvaGraphFlowJsonConverter}
 import munit.FunSuite
 
-import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
@@ -49,7 +49,7 @@ class EvacuationFlowInteractionSpec extends FunSuite {
 
   test("scenarios outside their area, with unknown routers or an unsupported background are rejected") {
     val inside = Router.at(100, 100)
-    val interaction = EvacuationFlowInteraction("graph")
+    val interaction = EvacuationFlowInteraction(ElementId("graph"))
 
     def scenario(graph: EvaGraphModel) = EvacuationFlowScenario(graph)
 
