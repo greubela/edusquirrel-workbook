@@ -108,7 +108,7 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
     */
   private def programFailure(result: ProgrammingTestRunner.Result): Option[String] = result.result match {
     case BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Failed(message))) =>
-      Some(result.run.collect { case ProgramRunRecord.Console(_, ExecutionOutcome.Failed(recorded), _, _) => recorded }.getOrElse(message))
+      Some(result.run.collect { case ProgramRunRecord.Console(_, ExecutionOutcome.Failed(recorded), _, _, _) => recorded }.getOrElse(message))
     case BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.LimitExceeded)) => Some("Execution limit exceeded")
     case BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(reason))) => Some(reason)
     case BeTestResult.Failed(TestFailure.Program(other)) => Some(other.toString)

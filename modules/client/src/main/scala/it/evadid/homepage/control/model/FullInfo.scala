@@ -27,6 +27,7 @@ import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.execution.ProgramEngine
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import it.evadid.homepage.webElements.basic.IdleTask
 import scala.concurrent.duration.FiniteDuration
@@ -132,6 +133,9 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
       override val languageTexts: Option[ObservableValue[LanguageTexts]] = Some(languageTextsObservable)
 
       override def futureExecutionContext: ExecutionContext = ExecutionContext.global
+
+      /** The engine the user's setting prefers for their own runs, read when a run is requested. */
+      override def preferredEngine: ProgramEngine = homepage.structureEditorConfig.now().runner
 
       /** A new workbook worker whose requests may take `timeout`. */
       override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = Some(workers.isolated(timeout))

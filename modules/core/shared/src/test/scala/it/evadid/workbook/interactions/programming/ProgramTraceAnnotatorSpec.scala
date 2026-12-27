@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.state.State
@@ -28,7 +28,14 @@ import scala.concurrent.duration.FiniteDuration
 class ProgramTraceAnnotatorSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private val annotator = PyodideTraceAnnotator()
+  private val annotator = ProgramRunAnnotator()
+
+  /** `request` in Pyodide, as the console asks for it. */
+  private def inPyodide(request: AnnotationRequest): AnnotationRequest = request match {
+    case AnnotationRequest.OfAnswer => AnnotationRequest.Run(ProgramRunRequest(recordCalls = true, engine = ProgramEngine.Pyodide))
+    case AnnotationRequest.Run(run) => AnnotationRequest.Run(run.copy(engine = ProgramEngine.Pyodide))
+    case other => other
+  }
 
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
 
@@ -63,11 +70,11 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     val parts = State(Vector.empty[ProgramRunRecord])
     val java = ProgrammingState.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); Turtle.forward(10); } }", Java)
     val main = Some(mainOf("Main"))
-    annotator.annotate(java, AnnotationRequest.OfAnswer, isolated.execution, part => parts.update(_ :+ part)).result.map { trace =>
-      val request = ProgramRunRequest(ProgramEntry.Startup(main), recordCalls = true)
-      assertEquals(trace, ProgramRunRecord.of(request, log), "the run records the main method it started at, tracing the program's calls")
-      assertEquals(parts.now(), Vector(ProgramRunRecord.of(request, log.take(1), ExecutionOutcome.Cancelled),
-        ProgramRunRecord.of(request, log.drop(1), ExecutionOutcome.Cancelled)), "parts of a running run have not ended")
+    annotator.annotate(java, inPyodide(AnnotationRequest.OfAnswer), isolated.execution, part => parts.update(_ :+ part)).result.map { trace =>
+      val request = ProgramRunRequest(ProgramEntry.Startup(main), recordCalls = true, engine = ProgramEngine.Pyodide)
+      assertEquals(trace, ProgramRunRecord.of(request, log, ranOn = ProgramEngine.Pyodide), "the run records the main method it started at, tracing the program's calls")
+      assertEquals(parts.now(), Vector(ProgramRunRecord.of(request, log.take(1), ExecutionOutcome.Cancelled, ProgramEngine.Pyodide),
+        ProgramRunRecord.of(request, log.drop(1), ExecutionOutcome.Cancelled, ProgramEngine.Pyodide)), "parts of a running run have not ended")
       val job = isolated.requests.now().head
       assertEquals(job.turtleCalls, PythonTurtleCalls.Traced)
       assert(job.recordCalls, "Run traces the program's calls for the console")
@@ -85,7 +92,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
   test("a run starts at the requested main method, else at the first one; a note names the one that ran") {
     val isolated = Isolated((_, _) => Future.successful(RunPythonResult(ujson.Obj("outcome" -> "Completed"), Nil)))
 
-    def run(request: AnnotationRequest) = annotator.annotate(twoMains, request, isolated.execution, _ => ()).result
+    def run(request: AnnotationRequest) = annotator.annotate(twoMains, inPyodide(request), isolated.execution, _ => ()).result
 
     assertEquals(AnnotationRequest.programRun(twoMains, AnnotationRequest.OfAnswer).map(_.entry), Some(ProgramEntry.Startup(Some(mainOf("First")))))
     assertEquals(AnnotationRequest.programRun(ProgrammingState.fromRaw("print(1)\n", Python), AnnotationRequest.OfAnswer).map(_.entry), Some(ProgramEntry.Startup(None)))
@@ -109,7 +116,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
 
   test("a requested main method the program does not have ends as unrunnable without running") {
     val isolated = Isolated((_, _) => Future.failed(AssertionError("must not run")))
-    ended(annotator.annotate(twoMains, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(mainOf("Third"))))), isolated.execution, _ => ())).map { trace =>
+    ended(annotator.annotate(twoMains, inPyodide(AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(mainOf("Third")))))), isolated.execution, _ => ())).map { trace =>
       assert(trace.outcome.isInstanceOf[ExecutionOutcome.Unrunnable], trace.outcome)
       assert(isolated.requests.now().isEmpty)
       assertEquals(isolated.closed.now(), 1)
@@ -118,7 +125,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
 
   test("a program without a Python form (Python that cannot be read) ends as unrunnable with the reason and never runs") {
     val isolated = Isolated((_, _) => Future.failed(AssertionError("must not run")))
-    ended(annotator.annotate(ProgrammingState.fromRaw("forward(1)\nx +\n", Python), AnnotationRequest.OfAnswer, isolated.execution, _ => ())).map { trace =>
+    ended(annotator.annotate(ProgrammingState.fromRaw("forward(1)\nx +\n", Python), inPyodide(AnnotationRequest.OfAnswer), isolated.execution, _ => ())).map { trace =>
       assert(trace.outcome.isInstanceOf[ExecutionOutcome.Unrunnable], trace.outcome)
       assert(isolated.requests.now().isEmpty)
       assertEquals(isolated.closed.now(), 1)
@@ -132,7 +139,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
         Seq(entry(ProgramLogKind.Call, "main()"))))
     })
 
-    def failure(state: ProgrammingState) = ended(annotator.annotate(state, AnnotationRequest.OfAnswer, isolated.execution, _ => ()))
+    def failure(state: ProgrammingState) = ended(annotator.annotate(state, inPyodide(AnnotationRequest.OfAnswer), isolated.execution, _ => ()))
       .map(trace => trace.failure.getOrElse(fail(s"the run failed: $trace")))
 
     val python = ProgrammingState.fromRaw("def main():\n    my_test()\n\nmain()\n", Python)
@@ -161,10 +168,10 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
   test("cancelling closes the worker; without a worker of its own nothing runs") {
     val never = Promise[RunPythonResult]()
     val isolated = Isolated((_, _) => never.future)
-    val run = annotator.annotate(ProgrammingState.fromRaw("while True:\n    pass\n", Python), AnnotationRequest.OfAnswer, isolated.execution, _ => ())
+    val run = annotator.annotate(ProgrammingState.fromRaw("while True:\n    pass\n", Python), inPyodide(AnnotationRequest.OfAnswer), isolated.execution, _ => ())
     run.cancel()
     assertEquals(isolated.closed.now(), 1)
-    annotator.annotate(ProgrammingState.fromRaw("print(1)\n", Python), AnnotationRequest.OfAnswer, TestExecutionContext(), _ => ()).result.failed
+    annotator.annotate(ProgrammingState.fromRaw("print(1)\n", Python), inPyodide(AnnotationRequest.OfAnswer), TestExecutionContext(), _ => ()).result.failed
       .map(error => assert(error.getMessage.contains("worker"), error.getMessage))
   }
 
@@ -180,10 +187,10 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       }
     }
     assertEquals(annotator.maxConcurrentRuns, 3)
-    intercept[IllegalArgumentException](PyodideTraceAnnotator(maxConcurrentRuns = 0))
+    intercept[IllegalArgumentException](ProgramRunAnnotator(maxConcurrentRuns = 0))
     intercept[IllegalArgumentException](ExecutionLimits(maxSeconds = 0))
     ended(annotator.annotate(ProgrammingState.fromRaw("while True:\n    print('tick')\n", Python),
-      AnnotationRequest.Run(ProgramRunRequest(limits = ExecutionLimits(maxSeconds = 3))), execution, _ => ())).map { trace =>
+      inPyodide(AnnotationRequest.Run(ProgramRunRequest(limits = ExecutionLimits(maxSeconds = 3)))), execution, _ => ())).map { trace =>
       assertEquals(timeouts.now(), Vector(3.seconds))
       assertEquals(trace.outcome, ExecutionOutcome.TimedOut(ProgramTraceAnnotator.timedOut(3.seconds)))
       assert(ProgramTraceAnnotator.timedOut(3.seconds).contains("3 seconds"))
@@ -217,8 +224,8 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
 
     def logged(run: ProgramRunRecord) = (run.failure, run.main, run.log.entries.map(event => event.kind -> event.message))
 
-    assertEquals(ProgramTraceAnnotator.all.map(_.format: AnnotationFormat[?, ?]), AnnotationFormat.programRuns.toList,
-      "exercises offer each kind of run")
+    assertEquals(ProgramTraceAnnotator.all.map(_.format: AnnotationFormat[?, ?]), List(AnnotationFormat.ProgramRunFormat),
+      "one annotator runs by every engine")
     assertEquals(AnnotationFormat.ProgramRunFormat.canonical(program, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(mainOf("First")))))),
       AnnotationFormat.ProgramRunFormat.canonical(program, AnnotationRequest.OfAnswer),
       "Run, the first main method's green flag and the startup run graders read are one run")
@@ -256,6 +263,24 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     }.map { second =>
       assertEquals(analysed.now().size, 1, "only the startup run is the analysis's")
       assertEquals(second.main, Some(mainOf("Second")))
+    }
+  }
+
+  test("an engine that cannot run a request ends it as unrunnable with the reason; Pyodide or static then runs statically, also without a worker") {
+    val isolated = Isolated((_, _) => Future.failed(AssertionError("Pyodide observes nothing")))
+    val program = ProgrammingState.fromRaw("print(1)\n", Python)
+    val observing = ProgramRunRequest(engine = ProgramEngine.Pyodide, observe = true)
+    ended(annotator.annotate(program, AnnotationRequest.Run(observing), isolated.execution, _ => ())).flatMap { refused =>
+      assertEquals(refused.outcome, ExecutionOutcome.Unrunnable(ProgramTraceAnnotator.noObservations))
+      assertEquals(refused.ranOn, ProgramEngine.Pyodide)
+      assertEquals(isolated.timeouts.now(), Vector.empty, "no worker starts for a request Pyodide cannot run")
+      val fallback = observing.copy(engine = ProgramEngine.PyodideOrStatic)
+      annotator.annotate(program, AnnotationRequest.Run(fallback), isolated.execution, _ => ()).result
+        .zip(annotator.annotate(program, AnnotationRequest.Run(ProgramRunRequest(engine = ProgramEngine.PyodideOrStatic)), TestExecutionContext(), _ => ()).result)
+    }.map { (observed, withoutWorker) =>
+      assertEquals((observed.ranOn, observed.outcome), (ProgramEngine.Static, ExecutionOutcome.Completed))
+      assertEquals((withoutWorker.ranOn, withoutWorker.outcome), (ProgramEngine.Static, ExecutionOutcome.Completed))
+      assertEquals(annotator.limited(AnnotationRequest.Run(ProgramRunRequest())), false, "a static run needs no worker, so it counts against no limit")
     }
   }
 }

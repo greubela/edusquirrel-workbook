@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 import it.evadid.vm.execution.turtle.TurtleGraphic
 
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgramRunAnnotator, ProgrammingTestGrader}
-import it.evadid.vm.execution.ProgramRunRequest
+import it.evadid.vm.execution.{ProgramEngine, ProgramRunRequest}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
@@ -38,7 +38,7 @@ case class RecreateShapeGrader(desiredResult: TurtleGraphic, override val import
 
   override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
       contextInformation: ExecutionContextInformation): Future[Assessment[AdditionalProgrammingTestInfo]] =
-    ProgramRunAnnotator.read(evidence, ProgramRunRequest()).map { run =>
+    ProgramRunAnnotator.read(evidence, ProgramRunRequest(engine = ProgramEngine.PyodideOrStatic)).map { run =>
       Assessment[AdditionalProgrammingTestInfo](TurtleGradingLogic.verdict(TurtleGraphic(run.completedTurtleCommands), desiredResult, comparisonPolicy))
     }(using contextInformation.futureExecutionContext)
 

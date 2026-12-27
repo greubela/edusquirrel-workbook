@@ -2,7 +2,8 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
-import it.evadid.workbook.session.user.{ProgramRunner, UserConfig}
+import it.evadid.vm.execution.ProgramEngine
+import it.evadid.workbook.session.user.UserConfig
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.code.eva.CodeView
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionLabels
@@ -81,7 +82,7 @@ final case class SettingsPage(fullInfo: FullInfo) {
     val runner = editors.runnerVar
     section(labels.runner, None,
       row(text(WorkbookLabel.Settings("Runner")), Some(text(WorkbookLabel.Settings("RunnerHint"))), div(cls := "select-programming-language-line",
-        ProgramRunner.values.toSeq.map(choice => LanguageSelectionLine.choice(labels.runnerOf(choice), runner.signal.map(_ == choice),
+        ProgramEngine.values.toSeq.map(choice => LanguageSelectionLine.choice(labels.runnerOf(choice), runner.signal.map(_ == choice),
           () => runner.set(choice), cls := "select-programming-language-line__choice", child.text <-- labels.runnerOf(choice))))))
   }
 

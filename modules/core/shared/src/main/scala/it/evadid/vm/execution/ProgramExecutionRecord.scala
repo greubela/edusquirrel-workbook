@@ -75,6 +75,11 @@ object RunObservations {
   * [[ExecutionOutcome.Cancelled]] until it ends.
   */
 sealed trait ProgramRunRecord extends ProgramExecutionRecord {
+  /** The engine that ran it ([[ProgramEngine.Static]] or [[ProgramEngine.Pyodide]]), which a request of
+    * [[ProgramEngine.PyodideOrStatic]] leaves open.
+    */
+  def ranOn: ProgramEngine
+
   /** This record followed by `part`, a later part of the same run; the part says what ran and how it ended so far. What
     * a stepped part logged before its first step belongs to this record's last step.
     */
@@ -90,7 +95,8 @@ sealed trait ProgramRunRecord extends ProgramExecutionRecord {
 
 object ProgramRunRecord {
   final case class Console(request: ProgramRunRequest, outcome: ExecutionOutcome = ExecutionOutcome.Cancelled,
-      log: ProgramLog = ProgramLog.empty, observations: RunObservations = RunObservations.none) extends ProgramRunRecord
+      log: ProgramLog = ProgramLog.empty, observations: RunObservations = RunObservations.none,
+      ranOn: ProgramEngine = ProgramEngine.Static) extends ProgramRunRecord
     derives ReadWriter
 
   /** `start` is what was logged before the first line ran; everything a run logged belongs to exactly one place, so the
@@ -98,7 +104,8 @@ object ProgramRunRecord {
     * run that ended, also by an error, is its final state ([[ProgramStep.ended]]).
     */
   final case class Stepped(request: ProgramRunRequest, outcome: ExecutionOutcome = ExecutionOutcome.Cancelled,
-      start: Vector[ProgramLogEvent] = Vector.empty, steps: Vector[ProgramStep] = Vector.empty) extends ProgramRunRecord
+      start: Vector[ProgramLogEvent] = Vector.empty, steps: Vector[ProgramStep] = Vector.empty,
+      ranOn: ProgramEngine = ProgramEngine.Static) extends ProgramRunRecord
     derives ReadWriter {
     def log: ProgramLog = ProgramLog(start ++ steps.flatMap(_.log))
 
@@ -119,14 +126,15 @@ object ProgramRunRecord {
   /** The record of a run of `request` that logged `log` and ended with `outcome`: a stepped run's [[ProgramLogEntry.Step]]
     * entries start its steps, which the entries after them belong to.
     */
-  def of(request: ProgramRunRequest, log: Seq[ProgramLogEvent], outcome: ExecutionOutcome = ExecutionOutcome.Completed): ProgramRunRecord =
-    if !request.recordSteps then Console(request, outcome, ProgramLog(log.toVector))
+  def of(request: ProgramRunRequest, log: Seq[ProgramLogEvent], outcome: ExecutionOutcome = ExecutionOutcome.Completed,
+      ranOn: ProgramEngine = ProgramEngine.Static): ProgramRunRecord =
+    if !request.recordSteps then Console(request, outcome, ProgramLog(log.toVector), ranOn = ranOn)
     else {
       val (start, steps) = log.foldLeft((Vector.empty[ProgramLogEvent], Vector.empty[ProgramStep])) {
         case ((start, steps), ProgramLogEvent(_, ProgramLogEntry.Step(step))) => (start, steps :+ step)
         case ((start, steps), event) => steps.lastOption.fold((start :+ event, steps))(last => (start, steps.init :+ last.copy(log = last.log :+ event)))
       }
-      Stepped(request, outcome, start, steps)
+      Stepped(request, outcome, start, steps, ranOn)
     }
 
   given ReadWriter[ProgramRunRecord] = macroRW

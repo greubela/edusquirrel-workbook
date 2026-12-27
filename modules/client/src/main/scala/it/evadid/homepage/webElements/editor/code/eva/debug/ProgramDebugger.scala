@@ -20,8 +20,8 @@ import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
 import java.time.Instant
 
 /** Steps through the answer as the workbook ran it line by line, its stepped run ([[ProgramRunRecord.Stepped]], the
-  * [[it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat]] annotation for the request of
-  * `steps`, [[SteppedRuns]]): step k shows the state after k
+  * [[it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat]] annotation for the request of
+  * `steps` in Pyodide, [[SteppedRuns]]): step k shows the state after k
   * lines ran, the code that ran (its [[it.evadid.vm.analysis.ProgramAnalysis.python]]) with the line that runs next
   * marked, the program's calls with their variables as a tree table ([[StepScopes]]; picking a call marks its line), what it printed so far and, for a drawing program,
   * its drawing so far, decoded from the traced turtle calls; the last step is the end of the run (its final state, with

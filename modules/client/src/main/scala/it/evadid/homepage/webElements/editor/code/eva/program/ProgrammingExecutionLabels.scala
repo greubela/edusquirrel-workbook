@@ -5,7 +5,7 @@ import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.session.user.ProgramRunner
+import it.evadid.vm.execution.ProgramEngine
 
 /** UI strings of [[ProgrammingExecutionPanel]]. */
 final case class ProgrammingExecutionLabels(
@@ -13,12 +13,13 @@ final case class ProgrammingExecutionLabels(
 
     run: Signal[String],
 
-    /** The setting choosing how Run runs ([[it.evadid.workbook.session.user.ProgramRunner]]): its caption, its
+    /** The setting choosing how Run runs ([[it.evadid.vm.execution.ProgramEngine]]): its caption, its
       * options, and the link to it beside a failed run.
       */
     runner: Signal[String],
     runnerStatic: Signal[String],
     runnerPyodide: Signal[String],
+    runnerPyodideOrStatic: Signal[String],
     chooseRunner: Signal[String],
     stop: Signal[String],
 
@@ -56,9 +57,10 @@ final case class ProgrammingExecutionLabels(
     failure: FailureCause => Signal[String]
 ) {
   /** The name of the setting's option `runner`, which also captions the tab of its result. */
-  def runnerOf(runner: ProgramRunner): Signal[String] = runner match {
-    case ProgramRunner.Static => runnerStatic
-    case ProgramRunner.Pyodide => runnerPyodide
+  def runnerOf(runner: ProgramEngine): Signal[String] = runner match {
+    case ProgramEngine.Static => runnerStatic
+    case ProgramEngine.Pyodide => runnerPyodide
+    case ProgramEngine.PyodideOrStatic => runnerPyodideOrStatic
   }
 }
 
@@ -69,6 +71,7 @@ object ProgrammingExecutionLabels {
     runner = text(InteractionEditorLabel.ProgramExecution("Runner")),
     runnerStatic = text(InteractionEditorLabel.ProgramExecution("RunnerStatic")),
     runnerPyodide = text(InteractionEditorLabel.ProgramExecution("RunnerPyodide")),
+    runnerPyodideOrStatic = text(InteractionEditorLabel.ProgramExecution("RunnerPyodideOrStatic")),
     chooseRunner = text(InteractionEditorLabel.ProgramExecution("ChooseRunner")),
     stop = text(InteractionEditorLabel.ProgramExecution("Stop")),
     debug = text(InteractionEditorLabel.ProgramExecution("Debug")),

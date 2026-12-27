@@ -50,7 +50,7 @@ class UndefinedEventFieldSpec extends FunSuite {
     val history = InteractionHistory(TextInteractionFormat, InteractionEvents(Set[InteractionEvent[Text]](AnswerChangedEvent[Text]("kept", at, MAJOR))))
     val incomplete = Seq[InteractionEvent[Text]](withoutAnswer(AnswerChangedEvent[Text]("answer", at, MAJOR)),
       restoredWithoutAnswer(AnswerRestoredEvent[Text]("answer", None, at, MINOR)),
-      FeedbackEndedEvent[Text](withoutValue(AnnotationFormat.PyodideTraceFormat)))
+      FeedbackEndedEvent[Text](withoutValue(AnnotationFormat.ProgramRunFormat)))
     assertEquals(incomplete.map(InteractionEvents.missingField), Seq(Some("newState"), Some("newState"), Some("record.outcome.value")))
     incomplete.foreach { event =>
       intercept[IllegalArgumentException](history.addEvent(event))

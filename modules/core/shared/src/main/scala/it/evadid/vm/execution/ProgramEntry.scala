@@ -78,12 +78,13 @@ object ProgramValue {
   * each line it runs with the program's calls and their variables (`recordSteps`, for the debugger; a console run does
   * not) and whether it traces the calls of the program's own functions (`recordCalls`, for the console, which shows
   * them; such a run stops after `limits.maxCalls` of them; the static interpreter traces none, so its runs ignore it).
-  * The engine is the annotation format that runs it
-  * ([[it.evadid.workbook.abstractions.annotation.AnnotationRequest.Run]]), so that all that ask for the same run share
-  * it.
+  * `engine` says how it runs ([[ProgramEngine]]), and `observe` that the run must give what only the interpreter
+  * observes ([[RunObservations]], for data and usage graders), which Pyodide cannot. All that ask for the same run share
+  * it ([[it.evadid.workbook.abstractions.annotation.AnnotationRequest.Run]]).
   */
 final case class ProgramRunRequest(entry: ProgramEntry = ProgramEntry.start, limits: ExecutionLimits = ExecutionLimits(),
-    recordSteps: Boolean = false, recordCalls: Boolean = false) derives ReadWriter {
+    recordSteps: Boolean = false, recordCalls: Boolean = false, engine: ProgramEngine = ProgramEngine.Static,
+    observe: Boolean = false) derives ReadWriter {
   /** This request as a run of `state` records it: its entry resolved ([[RunnableProgram.of]]), so that equal runs have
     * equal requests.
     */

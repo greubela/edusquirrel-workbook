@@ -14,7 +14,7 @@ import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat}
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackSource}
-import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat
 import it.evadid.workbook.abstractions.grading.{Assessment, GradingResult, Verdict}
 import it.evadid.workbook.abstractions.scaffolding.Hint
 import it.evadid.workbook.history.*
@@ -333,16 +333,16 @@ class HistoryStatementsSpec extends FunSuite {
   test("annotation requests and results are written with their annotation format") {
     val programs = InteractionFormat.ProgrammingExerciseFormat
     val program = ProgrammingState.fromRaw("print('学校')\n", Python)
-    val trace = ProgramRunRecord.Console(ProgramRunRequest(), log = ProgramLog(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "学校\n")), 1))
+    val trace = ProgramRunRecord.Console(ProgramRunRequest(), log = ProgramLog(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "学校\n"))))
     val stored = InteractionHistory.empty(programs).addState(InteractionState(program, UpdateImportance.MAJOR, time))
-      .addFeedbackRequest(FeedbackSource.Annotation(PyodideTraceFormat), program, time.plusSeconds(1))
-      .addFeedback(FeedbackRecord(FeedbackSource.Annotation(PyodideTraceFormat), InteractionFormat.referenceOf(programs, program),
+      .addFeedbackRequest(FeedbackSource.Annotation(ProgramRunFormat), program, time.plusSeconds(1))
+      .addFeedback(FeedbackRecord(FeedbackSource.Annotation(ProgramRunFormat), InteractionFormat.referenceOf(programs, program),
         FeedbackOutcome.Stopped(Some(trace)), time.plusSeconds(2)))
     val db = Scripted(relationalContext(programs.persistedName))
     storage(RelationalFormat, db).store(StoreToDbRequest(sync, InteractionHistoryJson.fromHistory(programs, stored), BackendDatabase, RelationalFormat))
     val annotations = db.matching("INSERT INTO annotation_event")
     assertEquals(annotations.size, 2)
-    assert(annotations.forall(_.values.last == PyodideTraceFormat.persistedName), annotations.toString)
+    assert(annotations.forall(_.values.last == ProgramRunFormat.persistedName), annotations.toString)
     // Read back, a row naming another format is discarded and the other events still load.
     val rows = eventRows(programs, stored)
     val tampered = rows.updated("annotation_event", rows("annotation_event").zipWithIndex.map((row, index) =>

@@ -6,54 +6,43 @@ import it.evadid.core.util.error.{FailureCause, SerializedException}
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{RunProgramRequest, RunProgramResult}
 import it.evadid.vm.execution.python.PythonConsoleProgram
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, WorkbookInteractionAnnotator}
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, IsolatedExecution}
+import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramExecutionRecord, ProgramLogEvent, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
-import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramLogEvent, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 
 import scala.concurrent.{ExecutionContext, Future}
-import scala.concurrent.duration.{DurationInt, FiniteDuration}
+import scala.concurrent.duration.FiniteDuration
 import java.time.Instant
 
-/** Runs a program in Pyodide and annotates it with its record ([[PyodideTraceFormat]]): the program prepared from the
-  * request's entry runs on a worker of its own with traced turtle calls ([[WorkerCommands.runProgram]]); its log arrives
-  * as parts while it runs. Stopping terminates the worker, so an endless loop never blocks the worker feedback shares,
-  * and the worker is released when the run ends; a run past the request's time limit is stopped and recorded as timed
-  * out. A request that records steps ([[ProgramRunRequest.recordSteps]], the debugger's) also records each line with the
-  * program's calls and their variables, up to its limit; only Python as written runs so, whose lines are the student's
-  * ([[ProgramTraceAnnotator.runsAsWritten]]). By default a program also runs after each change of at least MINOR
-  * importance (not while typing); runs of earlier answers continue and are recorded for them. At most
-  * `maxConcurrentRuns` programs run at once; another one stops the oldest.
-  */
-final case class PyodideTraceAnnotator(override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR,
-    override val maxConcurrentRuns: Int = 3) extends WorkbookInteractionAnnotator[ProgrammingState, ProgramRunRecord] {
-  require(maxConcurrentRuns > 0, "At least one program must be able to run")
-  val format: AnnotationFormat[ProgrammingState, ProgramRunRecord] = PyodideTraceFormat
-
-  def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
-      partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = PyodideTraceFormat.run(state, request) match {
-    case None => FeedbackRun(Future.failed(SerializedException("A Pyodide run needs a program run's request")), () => ())
-    case Some(run) if run.recordSteps && !ProgramTraceAnnotator.runsAsWritten(state) =>
-      FeedbackRun.ended(ProgramRunRecord.empty(run) match {
-        case stepped: ProgramRunRecord.Stepped => stepped.copy(outcome = ExecutionOutcome.Unrunnable(ProgramTraceAnnotator.onlyPythonSteps))
-        case other => other
-      })
-    case Some(run) => ProgramTraceAnnotator.runInPyodide(state, run, execution, partial)
-  }
-}
-
 object ProgramTraceAnnotator {
-  /** The runs a programming exercise offers ([[AnnotationFormat.programRuns]]): statically and in Pyodide, each also
-    * after each change of at least MINOR importance; a run in Pyodide records steps when its request asks.
+  /** The runs a programming exercise offers ([[ProgramRunAnnotator]]): by any engine, the learner's own run also after
+    * each change of at least MINOR importance; a run in Pyodide records steps when its request asks.
     */
   def all: List[WorkbookInteractionAnnotator[ProgrammingState, ?]] =
-    List(ProgramRunAnnotator(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR), PyodideTraceAnnotator())
+    List(ProgramRunAnnotator(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR))
 
   private[programming] val onlyPythonSteps = "Only Python programs run line by line."
+  private[programming] val noObservations = "Pyodide observes no argument lists, list operations or calls."
+  private[programming] val noCalls = "Pyodide runs a program from its start only, not a single function."
 
-  /** Runs `state` as `run` asks in Pyodide ([[RunProgramRequest.python]]) on a worker of its own
+  /** Why Pyodide cannot run `run` of `state`, none where it can: steps only of Python as written, whose lines are the
+    * student's ([[runsAsWritten]]); no observations ([[ProgramRunRequest.observe]]); no call of a single function.
+    */
+  def unsupported(state: ProgrammingState, run: ProgramRunRequest): Option[String] =
+    if run.recordSteps && !runsAsWritten(state) then Some(onlyPythonSteps)
+    else if run.observe then Some(noObservations)
+    else run.entry match {
+      case _: ProgramEntry.Call => Some(noCalls)
+      case _ => None
+    }
+
+  /** A Pyodide run where no worker of its own is available, a failure of the execution itself. */
+  private[programming] def noWorker: FeedbackRun[ProgramRunRecord] = FeedbackRun(Future.failed(SerializedException.failed(FailureCause.Unavailable,
+    "Programs run only where a worker of their own is available")), () => ())
+
+  /** Runs `state` as `run` asks in Pyodide ([[RunProgramRequest.python]]) on `isolated`, a worker of its own
     * ([[ExecutionContextInformation.isolatedExecution]]) within the request's time limit, which stopping terminates and
     * which is released before the result is known. The record holds the run's log after the notes on its start
     * ([[RunnableProgram.startNotes]]); parts go to `partial` as they arrive. A program that cannot start, raises an
@@ -61,14 +50,10 @@ object ProgramTraceAnnotator {
     * ([[FeedbackRun.Ended]]), its log as the parts it sent; only a failure of the execution itself fails it.
     */
   private[programming] def runInPyodide(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation,
-      partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] =
-    execution.isolatedExecution(run.limits.maxSeconds.seconds) match {
-      case None => FeedbackRun(Future.failed(SerializedException.failed(FailureCause.Unavailable,
-        "Programs run only where a worker of their own is available")), () => ())
-      case Some(isolated) =>
+      isolated: IsolatedExecution, partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = {
         given ExecutionContext = execution.futureExecutionContext
 
-        def of(log: Seq[ProgramLogEvent], outcome: ExecutionOutcome) = ProgramRunRecord.of(run, log, outcome)
+        def of(log: Seq[ProgramLogEvent], outcome: ExecutionOutcome) = ProgramRunRecord.of(run, log, outcome, ProgramEngine.Pyodide)
 
         val notes = RunnableProgram.of(state, run.entry).startNotes(Instant.now())
         val running = ExecutionOutcome.Cancelled
@@ -96,7 +81,7 @@ object ProgramTraceAnnotator {
           }
         }
         FeedbackRun(result, isolated.close)
-    }
+  }
 
   /** The reason recorded for a run stopped at its time limit. */
   def timedOut(limit: FiniteDuration): String = s"The program did not finish within ${limit.toCoarsest} and was stopped."

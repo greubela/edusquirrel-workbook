@@ -1,6 +1,7 @@
 package it.evadid.workbook.abstractions.annotation
 
-import it.evadid.vm.execution.{ProgramRunRecord, ProgramRunRequest}
+import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, ProgramRunRequest}
+import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.vm.execution.unittest.{ProgramTest, ProgramTestRun}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowAnnotator, EvacuationFlowResult, EvacuationFlowScenario}
@@ -38,6 +39,11 @@ sealed trait AnnotationFormat[-S, A] extends Persisted {
     * so they join one run; by default the request itself.
     */
   def canonical(state: S, request: AnnotationRequest): AnnotationRequest = request
+
+  /** What [[AnnotationRequest.OfAnswer]] asks of this format in a session run with `execution`: the request itself by
+    * default; a program run's is the learner's own run by the engine they prefer.
+    */
+  def ownRequest(execution: ExecutionContextInformation): AnnotationRequest = AnnotationRequest.OfAnswer
 }
 
 object AnnotationFormat {
@@ -45,21 +51,24 @@ object AnnotationFormat {
     final def codec: ReadWriter[A] = rw
   }
 
-  /** A run of the program, by the engine its format names ([[ProgramRunFormat]], [[PyodideTraceFormat]]), one
-    * annotation per run request ([[AnnotationRequest.programRun]]): Run and the green flags, the debugger's run that
-    * records steps, and the runs graders judge, which run side by side. Parts are what arrived since the previous part
-    * ([[ProgramRunRecord.followedBy]]).
+  /** A run of the program ([[it.evadid.workbook.interactions.programming.ProgramRunAnnotator]]), one annotation per run
+    * request ([[AnnotationRequest.programRun]]), whichever engine it names ([[ProgramRunRequest.engine]]): Run and the
+    * green flags, the debugger's run that records steps, and the runs graders judge, which run side by side. Parts are
+    * what arrived since the previous part ([[ProgramRunRecord.followedBy]]).
     */
-  sealed abstract class ProgramRuns(name: String) extends Typed[ProgrammingState, ProgramRunRecord](name) {
-    /** The run `request` asks of `state` as this engine records it ([[AnnotationRequest.programRun]]); an engine that
-      * traces no calls of the program's own functions drops [[ProgramRunRequest.recordCalls]], so a console's run and
-      * the runs graders read stay one. The one place a program-run annotation reads its request from.
+  case object ProgramRunFormat extends Typed[ProgrammingState, ProgramRunRecord]("ProgramRun") {
+    /** The run `request` asks of `state` as it is recorded ([[AnnotationRequest.programRun]]); a static run drops
+      * [[ProgramRunRequest.recordCalls]], as the interpreter traces no calls, so a console's static run and the runs
+      * graders read stay one. The one place a program-run annotation reads its request from.
       */
     def run(state: ProgrammingState, request: AnnotationRequest): Option[ProgramRunRequest] =
-      AnnotationRequest.programRun(state, request).map(recorded)
+      AnnotationRequest.programRun(state, request).map(run => if run.engine == ProgramEngine.Static then run.copy(recordCalls = false) else run)
 
-    /** `run` as this engine records it. */
-    protected def recorded(run: ProgramRunRequest): ProgramRunRequest = run
+    /** The learner's own run (Run, the automatic run after a change): from the program's start, with the program's calls
+      * traced for the console, by the engine the user prefers ([[ExecutionContextInformation.preferredEngine]]).
+      */
+    override def ownRequest(execution: ExecutionContextInformation): AnnotationRequest =
+      AnnotationRequest.Run(ProgramRunRequest(recordCalls = true, engine = execution.preferredEngine))
 
     /** A run names its request from its start, so that a run stopped or failed before its first part also answers it. */
     def empty(state: ProgrammingState, request: AnnotationRequest): ProgramRunRecord =
@@ -77,21 +86,6 @@ object AnnotationFormat {
     override def canonical(state: ProgrammingState, request: AnnotationRequest): AnnotationRequest =
       run(state, request).fold(request)(AnnotationRequest.Run(_))
   }
-
-  /** A run in Pyodide ([[it.evadid.workbook.interactions.programming.PyodideTraceAnnotator]]). Its persisted name stays
-    * `ProgramTrace`, which the version deployed for the GdP course wrote.
-    */
-  case object PyodideTraceFormat extends ProgramRuns("ProgramTrace")
-
-  /** A static run on the shared interpreter ([[it.evadid.workbook.interactions.programming.ProgramRunAnnotator]]): Eva's
-    * static Run and the runs graders judge, e.g. a call's result, the calls or the drawing. A run arrives at once.
-    */
-  case object ProgramRunFormat extends ProgramRuns("ProgramRun") {
-    override protected def recorded(run: ProgramRunRequest): ProgramRunRequest = run.copy(recordCalls = false)
-  }
-
-  /** The ways Eva runs a program with a console, in the order it offers them: statically and in Pyodide. */
-  lazy val programRuns: Seq[ProgramRuns] = List(ProgramRunFormat, PyodideTraceFormat)
 
   /** How a flow evacuation scenario evacuates with one strategy; each strategy's result is an annotation of its own,
     * which a request for that strategy reuses. The result arrives as one part.

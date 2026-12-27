@@ -1,16 +1,18 @@
 # One interface for program executions
 
-The workbook runs a student's program with two engines: the static interpreter on the program's BeExpression
-([`ProgramRunAnnotator`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramRunAnnotator.scala),
-the "simulator") and Pyodide on an isolated worker
-([`PyodideTraceAnnotator`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala)).
+The workbook runs a student's program with two engines: the static interpreter on the program's BeExpression (the
+"simulator") and Pyodide on an isolated worker
+([`ProgramTraceAnnotator.runInPyodide`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala)).
+One annotator,
+[`ProgramRunAnnotator`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramRunAnnotator.scala),
+hands each request to the engine it names.
 Unit tests drive the program through a Python harness
 ([`ProgrammingTestRunner`](../../modules/core/shared/src/main/scala/it/evadid/vm/execution/unittest/ProgrammingTestRunner.scala)).
 Every run differs from another only along three axes:
 
 | Axis | Values | Chosen by |
 | --- | --- | --- |
-| **Engine** | static, Pyodide | the annotation format, one per engine (`ProgramRunFormat`, `PyodideTraceFormat`) |
+| **Engine** | static, Pyodide, Pyodide or else static | the request (`ProgramRunRequest.engine`, `ProgramEngine`) |
 | **Steps** | without, or each line with the program's calls and variables | the request (`ProgramRunRequest.recordSteps`) |
 | **Driver** | the program's own entry, or a unit test calling entries | the request (`AnnotationRequest.Run` or `RunTest`) |
 
@@ -32,9 +34,13 @@ Every run also records what it called, as a `ProgramEntry`.
   unit test's) also counts executed lines (`maxSteps`), and the debugger's records at most `maxRecordedSteps` steps.
   A unit test runs on the shared worker, which no time limit may stop, so its lines bound it
   (`ExecutionLimits.unitTest`). A step is an executed line, when counted as when recorded.
-- **`ProgramRunRequest(entry, limits, recordSteps)`**: what a run asks for, whichever engine runs it.
-  `resolved(state)` names the main method the run starts at (`RunnableProgram.request`), so equal runs have equal
-  requests and share one annotation record.
+- **`ProgramRunRequest(entry, limits, recordSteps, recordCalls, engine, observe)`**: what a run asks for, the engine
+  included. `resolved(state)` names the main method the run starts at (`RunnableProgram.request`), so equal runs have
+  equal requests and share one annotation record. `observe` asks for `RunObservations`, which only the interpreter
+  collects.
+- **`ProgramEngine`**: `Static`, `Pyodide`, or `PyodideOrStatic` (Pyodide where it can run the request, else static,
+  [fallback](#engines)). It lives in `vm/execution`, as the user's setting (`FractionalCodeEditorConfig.runner`) and
+  the request both use it.
 - **`ExecutionOutcome`**: how a run ended, `Completed | Unrunnable(reason) | Failed(message) | LimitExceeded |
   TimedOut(reason) | Cancelled`. `ProgramExecution` stays the interpreter's internal result.
 
@@ -51,7 +57,8 @@ in one of two variants by whether the request asked for steps:
   The state before a step derives from the steps before it (`logBefore`, `turtleCommandsBefore`).
 
 Both share [`ProgramExecutionRecord`](../../modules/core/shared/src/main/scala/it/evadid/vm/execution/ProgramExecutionRecord.scala):
-`request`, `entry`, `outcome`, `log`, the `failure` text to show, and `commands(module)`, the typed calls the run made
+`request`, `entry`, `outcome`, `log`, `ranOn` (the engine that ran it, as a `PyodideOrStatic` request can be answered by
+either), the `failure` text to show, and `commands(module)`, the typed calls the run made
 of a predefined module (`turtleCommands`, and `completedTurtleCommands` for a completed run).
 
 The log ([`ProgramLog`](../../modules/core/shared/src/main/scala/it/evadid/vm/execution/ProgramLog.scala)) keeps
@@ -97,8 +104,13 @@ The console and the tests use separate layouts on purpose, so that a trace shows
   `_eva_record`. A converted program's calls are written as calls of the stubs (`_eva_turtle.forward(100)`); Python
   as written keeps its text, as rewriting call sites cannot follow aliases (`from turtle import *`), and its prelude
   binds the stubs as the module `turtle` and as globals. The prelude runs apart, so the program keeps its line
-  numbers. Only Python as written runs stepped, as other languages' lines are not the student's; another stepped
-  request is `Unrunnable`.
+  numbers.
+- **What Pyodide cannot run** is decided in one place, `ProgramTraceAnnotator.unsupported`: steps of anything but
+  Python as written (other languages' lines are not the student's), observations (`observe`) and a `Call` entry. Such
+  a request ends as `Unrunnable(reason)` without starting a worker.
+- **Fallback.** `PyodideOrStatic` runs statically when Pyodide cannot run the request or no worker is available (the
+  server, the JVM); a program's error or exceeded limit stays the result. `Pyodide` never falls back: without a worker
+  the run fails as a failure of the execution, and a forced request retries it.
 
 ## One Python runtime
 
@@ -118,12 +130,16 @@ depth ran out; also when the program catches the stop) or `Failed` with Python's
 
 ## Requests
 
-`AnnotationRequest.Run(ProgramRunRequest)` is the one run request, alongside `OfAnswer`, `RunTest` and
-`SimulateFlow`. The format chooses the engine and the request says what to run. Eva's Run is `OfAnswer`, a main
-method's green flag is `Run(ProgramRunRequest(Startup(Some(main))))`, and the debugger's request is
-`Run(ProgramRunRequest(recordSteps = true))` (`SteppedRuns`). The user's setting names its format in core
-(`ProgramRunner.format`). Both formats run requests of different entries side by side (`concurrentRequests`), Pyodide
-at most `maxConcurrentRuns` at once.
+`AnnotationRequest.Run(ProgramRunRequest)` is the one run request of the one format, `ProgramRunFormat`, alongside
+`OfAnswer`, `RunTest` and `SimulateFlow`. The request says what to run and by which engine; equal requests, engine
+included, share one run. The learner's own runs use the engine the user prefers
+(`ExecutionContextInformation.preferredEngine`, from the setting): `OfAnswer`, the run after a change, becomes
+`ProgramRunFormat.ownRequest`, the whole program traced for the console; Eva's Run and green flags complete their
+requests with the setting's engine (`ProgramTraceSource.engineOf`). The debugger asks for
+`Run(ProgramRunRequest(recordSteps = true, recordCalls = true, engine = Pyodide))` (`SteppedRuns`). Graders ask for
+`PyodideOrStatic`, with `observe` where they read observations (`CommandUsageGrader`, `ProgramDataTestGrader`), which
+Pyodide refuses, so they run statically. Requests run side by side (`concurrentRequests`); at most
+`maxConcurrentRuns` that may use a worker (`WorkbookInteractionAnnotator.limited`: any engine but `Static`) run at once.
 
 ## Failures
 
@@ -181,7 +197,8 @@ them in workbook exercises needs a technical and a UI design first.
 
 ## Planned: one API, the engine as a flag of the request
 
-Status: designed and decided, not implemented yet. Until it is, the sections above describe the code.
+Status: designed and decided, partly implemented: the engine flag, `observe`, the fallback and the stops are described
+above. Until the rest is, the sections above describe the code.
 
 Goal: a flag chooses how a program runs; the API is otherwise identical. Not everything can run in Pyodide (the server
 on the JVM need not have it), and the static interpreter cannot run anything dynamic (e.g. `fetch_text` reading a URL;
@@ -189,12 +206,6 @@ it has no case for `BeIntrinsic.FetchText`).
 
 ### Structure
 
-- **The engine is part of the request.** `ProgramRunRequest(entry, limits, recordSteps, engine, observe, recordCalls,
-  inputs)` with `enum ProgramEngine { Static, Pyodide, PyodideOrStatic }` in `vm/execution` (the setting
-  `ProgramRunner` in `workbook/session/user` becomes this enum, as `vm` may not depend on `workbook`). There is one
-  format, `ProgramRunFormat`, and one annotator that hands the request to the engine it names; `PyodideTraceFormat`
-  and its second annotator go. Equal requests, engine included, share one run. The record names the engine that
-  actually ran, as a `PyodideOrStatic` request can be answered by either.
 - **One way to run, asynchronous only.** Every run is a request to an engine; there is no public synchronous run. The
   interpreter runs synchronously only inside the static engine (on the worker or in a `Future`, as `ProgramAnalysis.of`
   already does). `ProgrammingStateBeExpression.programExecution`, `execute`, `turtleCommandExecutionInfo`,
@@ -216,32 +227,15 @@ it has no case for `BeIntrinsic.FetchText`).
   stored target drawing; graders and previews request its run (asynchronous, shared), with the same flag as any run.
   `ShapeOfTheDay`, `CreateEmbroideryWorkbook` and `EmbroideryExplorations.drawing` no longer run programs when the
   workbook is built.
-- **Graders that need observations ask for them.** `observe`, like `recordSteps`: data and usage graders
-  (`ProgramDataTestGrader`, `CommandUsageGrader`) set it, Pyodide answers it as `Unrunnable`, so empty observations are
-  never graded.
 - **Runs are not saved.** Run annotations stay in the session's `FeedbackControl`, where equal requests share them
   (`AnnotationFormat.persisted = false`); they are no longer written to IndexedDB or the server's `annotation_event`.
   Every reader is in the client (console, debugger, previews, graders through `GradingEvidence`); no server code reads
   a `ProgramRunRecord`, and gradings save their own result. After a reload the console is empty until the program
   runs again.
-- **No truncation, only stops** (done). The log is never shortened, only ended by a limit: output by `maxOutput`,
-  module commands by `maxCommands`, steps by `maxRecordedSteps`, the trace of the program's own calls by `maxCalls`
-  (100,000), written only when the request asks (`recordCalls`, the console's and the debugger's runs).
 - **Inputs of modules are part of the request.** `inputs: ModuleInputs` holds values per module, e.g. a sequence of
   values per Arduino pin for `analogRead`/`digitalRead`: each call gives the next value, then the last one stays; a pin
   without values reads 0, in both engines. The interpreter reads them at the intrinsic, Pyodide passes them to the
   recording stubs' prelude (designed with Arduino C, in progress).
-
-### Behavior
-
-- **Who chooses the engine.** The user's setting is the preference for the learner's own runs (Run, green flags).
-  Graders have their own preference, by default `PyodideOrStatic`. The debugger asks for Pyodide.
-- **Fallback.** `PyodideOrStatic` runs statically when Pyodide is not available (no worker: server, JVM) or cannot run
-  the request (`Unrunnable` for a missing capability, e.g. a `Call` with observations or a call site in Java); a
-  program's error or exceeded limit stays the result. `Pyodide` never falls back: without a worker the run fails as a
-  failure of the execution, and a forced request retries it.
-- **A gap in the console.** A run an engine cannot do shows its reason like any `Unrunnable`; the engine is switched
-  in the settings.
 
 Out of scope: unit tests. Their driver is the Python harness (`ProgrammingTestRunner`); there is no static one.
 

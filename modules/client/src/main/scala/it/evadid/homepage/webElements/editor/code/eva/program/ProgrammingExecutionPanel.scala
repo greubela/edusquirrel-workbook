@@ -13,10 +13,11 @@ import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcom
 /** Eva's console, shown in its program output side tab: a trace annotation of the current answer
   * ([[ProgramTraceSource]]) in one read-only console that is always shown: printed output, the error stream and
   * traced calls in the order they happened, each in its own colour, live while the program runs. One Run requests a
-  * new trace of the kind of run the user's setting chooses ([[ProgramTraceSource.shownRun]]: statically or in Pyodide)
+  * new trace by the engine the user's setting chooses ([[ProgramTraceSource.shownRun]]: statically, in Pyodide, or in Pyodide
+  * else statically)
   * and shows it; while one is requested or running, Stop takes its place and stops it (a run stops by itself only at
   * its time limit, [[it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.timeout]]); the trace stays with
-  * its answer. Where the exercise offers several kinds and `openSettings` is given, a failed run of a program that can
+  * its answer. Where several engines run and `openSettings` is given, a failed run of a program that can
   * run names the setting with a link to it. Run follows `run`, whether what a run executes can run
   * ([[ProgramRunState]], shared with the green flags): disabled while it is analysed, disabled with the reason (also
   * the status) while it cannot run, and with a warning icon beside its own while running changes code (converting it to
@@ -26,7 +27,7 @@ import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcom
   * links that select them in the editor. A run of a Java or Python program without one says that no main method was
   * found, so only the code outside functions and classes ran ([[ProgramTraceSource.Run.startsAtMain]]). The action bar
   * holds Run (or Stop) and Debug, which opens the `debug`ger while it is available (otherwise its tooltip says it is
-  * not). Only the result of the kind the setting chooses is shown; the other kind's result stays with its answer and
+  * not). Only the result of the engine the setting chooses is shown; another engine's result stays with its answer and
   * shows again once the setting chooses it.
   */
 final class ProgrammingExecutionPanel(

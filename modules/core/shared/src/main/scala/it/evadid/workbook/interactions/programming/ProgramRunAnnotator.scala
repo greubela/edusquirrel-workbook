@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.util.error.SerializedException
-import it.evadid.vm.execution.{ProgramRun, ProgramRunRecord, ProgramRunRequest}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramRun, ProgramRunRecord, ProgramRunRequest}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, WorkbookInteractionAnnotator}
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
@@ -11,28 +11,48 @@ import it.evadid.vm.state.ProgrammingState
 
 import java.util.concurrent.atomic.AtomicBoolean
 import scala.concurrent.Future
+import scala.concurrent.duration.DurationInt
 
-/** Runs a program statically on the shared interpreter as a request configures it ([[AnnotationRequest.programRun]],
-  * [[ProgramRun.of]]) and annotates it with the run ([[ProgramRunFormat]]), one annotation per request: Eva's
-  * static Run, which a programming exercise runs after each change ([[ProgramTraceAnnotator.all]]), and the runs graders
-  * judge ([[ProgramRunAnnotator.read]]), which they request only. A run executes here, without a worker: the
-  * interpreter's limits ([[it.evadid.vm.execution.ProgramRunRequest.limits]]) end every run, and stopping one ends it at
-  * its next step. A program that cannot run, fails or exceeds those limits completes the annotation with the reason, as
-  * that is the answer's result. The startup run with default limits is the analysis's
-  * ([[ExecutionContextInformation.analysis]]), so the program runs from its start once for the analysis and this annotation.
+/** Runs a program as a request configures it ([[AnnotationRequest.programRun]]) by the engine it names
+  * ([[ProgramRunRequest.engine]]) and annotates it with the run ([[ProgramRunFormat]]), one annotation per request:
+  * the learner's own runs (Run, the green flags, the run after a change, by the engine they prefer), the debugger's
+  * stepped run and the runs graders judge ([[ProgramRunAnnotator.read]]).
+  *
+  * A static run executes here, without a worker ([[ProgramRun.of]]): the interpreter's limits end it, and stopping ends
+  * it at its next step; the startup run with default limits is the analysis's ([[ExecutionContextInformation.analysis]]),
+  * so the program runs from its start once for the analysis and this annotation. A run in Pyodide runs on a worker of
+  * its own ([[ProgramTraceAnnotator.runInPyodide]]), its log arriving as parts; stopping terminates the worker. At most
+  * `maxConcurrentRuns` runs that may run in Pyodide go at once ([[limited]]); another one stops the oldest. A request an
+  * engine cannot run ends as [[ExecutionOutcome.Unrunnable]] with the reason ([[ProgramTraceAnnotator.unsupported]]);
+  * [[ProgramEngine.PyodideOrStatic]] then runs statically, and so it does where no worker is available. A program
+  * that cannot run, fails or exceeds its limits completes the annotation with the reason, as that is the answer's result.
   */
-final case class ProgramRunAnnotator(override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
+final case class ProgramRunAnnotator(override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY,
+    override val maxConcurrentRuns: Int = 3)
   extends WorkbookInteractionAnnotator[ProgrammingState, ProgramRunRecord] {
+  require(maxConcurrentRuns > 0, "At least one program must be able to run")
   val format: AnnotationFormat[ProgrammingState, ProgramRunRecord] = ProgramRunFormat
+
+  /** Only runs that may run in Pyodide count against the limit: a static run needs no worker. */
+  override def limited(request: AnnotationRequest): Boolean = request match {
+    case AnnotationRequest.Run(run) => run.engine != ProgramEngine.Static
+    case _ => true
+  }
 
   def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
       partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = ProgramRunFormat.run(state, request) match {
-    case None => FeedbackRun(Future.failed(SerializedException("A static program run needs its request")), () => ())
-    // The startup run is the one the analysis holds, so it runs once.
-    case Some(run) if run == ProgramRunRequest().resolved(state) => FeedbackRun(execution.analysis(state).map(_.run)(using execution.futureExecutionContext), () => ())
-    case Some(run) =>
-      val cancelled = AtomicBoolean(false)
-      FeedbackRun(Future(ProgramRun.of(state, run, () => cancelled.get()))(using execution.futureExecutionContext), () => cancelled.set(true))
+    case None => FeedbackRun(Future.failed(SerializedException("A program run needs its request")), () => ())
+    case Some(run) => run.engine match {
+      case ProgramEngine.Static => ProgramRunAnnotator.static(state, run, execution)
+      case ProgramEngine.Pyodide => ProgramTraceAnnotator.unsupported(state, run) match {
+        case Some(reason) => FeedbackRun.ended(ProgramRunAnnotator.unrunnable(run, reason))
+        case None => execution.isolatedExecution(run.limits.maxSeconds.seconds)
+          .fold(ProgramTraceAnnotator.noWorker)(ProgramTraceAnnotator.runInPyodide(state, run, execution, _, partial))
+      }
+      case ProgramEngine.PyodideOrStatic =>
+        val worker = if ProgramTraceAnnotator.unsupported(state, run).isEmpty then execution.isolatedExecution(run.limits.maxSeconds.seconds) else None
+        worker.fold(ProgramRunAnnotator.static(state, run, execution))(ProgramTraceAnnotator.runInPyodide(state, run, execution, _, partial))
+    }
   }
 }
 
@@ -42,4 +62,22 @@ object ProgramRunAnnotator {
     evidence.annotations.fold(Future.failed[ProgramRunRecord](SerializedException("The program run cannot be read here"))) {
       _.annotation(ProgramRunFormat, AnnotationRequest.Run(run), force = true)
     }
+
+  /** `run` of `state` on the interpreter; the startup run with default limits is the analysis's, recorded for `run`. */
+  private[programming] def static(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation): FeedbackRun[ProgramRunRecord] =
+    if run.copy(engine = ProgramEngine.Static, recordCalls = false, observe = false) == ProgramRunRequest().resolved(state) && !run.recordSteps then
+      FeedbackRun(execution.analysis(state).map(_.run match {
+        case console: ProgramRunRecord.Console => console.copy(request = run)
+        case other => other
+      })(using execution.futureExecutionContext), () => ())
+    else {
+      val cancelled = AtomicBoolean(false)
+      FeedbackRun(Future(ProgramRun.of(state, run, () => cancelled.get()))(using execution.futureExecutionContext), () => cancelled.set(true))
+    }
+
+  /** The record of `run`, which Pyodide cannot run for `reason`. */
+  private[programming] def unrunnable(run: ProgramRunRequest, reason: String): ProgramRunRecord = ProgramRunRecord.empty(run) match {
+    case stepped: ProgramRunRecord.Stepped => stepped.copy(outcome = ExecutionOutcome.Unrunnable(reason), ranOn = ProgramEngine.Pyodide)
+    case console: ProgramRunRecord.Console => console.copy(outcome = ExecutionOutcome.Unrunnable(reason), ranOn = ProgramEngine.Pyodide)
+  }
 }

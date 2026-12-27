@@ -18,7 +18,7 @@ import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.ExecutionContext.Implicits.global
 import it.evadid.workbook.support.TestExecutionContext
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
-import it.evadid.vm.execution.ProgramRunRequest
+import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, ProgramRunRequest}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.history.events.FeedbackEndedEvent
 import it.evadid.workbook.abstractions.feedback.FeedbackSource
@@ -95,8 +95,10 @@ class RecreateShapeGraderSpec extends FunSuite {
     val answered = ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries)
     answers.setStateFromUserInteraction(interaction, answered, MAJOR)
 
+    // The graders' runs, by Pyodide or else statically; the learner's own run after the edit is another one.
     def runs = answers.currentHistory(interaction).sourcedEvents.count {
-      case event: FeedbackEndedEvent[?] => event.source == FeedbackSource.Annotation(AnnotationFormat.ProgramRunFormat)
+      case event: FeedbackEndedEvent[?] => event.source == FeedbackSource.Annotation(AnnotationFormat.ProgramRunFormat) &&
+        event.record.outcome.arrived.exists { case run: ProgramRunRecord => run.request.engine == ProgramEngine.PyodideOrStatic; case _ => false }
       case _ => false
     }
 

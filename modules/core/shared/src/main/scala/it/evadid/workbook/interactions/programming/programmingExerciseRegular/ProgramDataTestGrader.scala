@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, French, Germ
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.vm.execution.data.{ListCommand, SudokuGrid}
-import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEntry, ProgramExecutionRecord, ProgramRun, ProgramRunRequest, ProgramValue, FunctionReference}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramExecutionRecord, ProgramRun, ProgramRunRequest, ProgramValue, FunctionReference}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.core.util.error.SerializedException
@@ -90,7 +90,8 @@ case class ProgramDataTestGrader(
   override val gradingEntity = FeedbackEntity.TestEntity
 
   /** The call this test makes, run statically as an annotation of the answer ([[ProgramRunAnnotator]]). */
-  lazy val run: ProgramRunRequest = ProgramRunRequest(ProgramEntry.Call(FunctionReference(function), arguments), limits)
+  lazy val run: ProgramRunRequest = ProgramRunRequest(ProgramEntry.Call(FunctionReference(function), arguments), limits,
+    engine = ProgramEngine.PyodideOrStatic, observe = true)
 
   override val annotators: Seq[WorkbookInteractionAnnotator[ProgrammingState, ?]] = List(ProgramRunAnnotator())
 

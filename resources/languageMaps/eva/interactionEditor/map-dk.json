@@ -140,6 +140,7 @@
   "ProgramExecution-Runner": "Kørsel",
   "ProgramExecution-RunnerStatic": "Statisk",
   "ProgramExecution-RunnerPyodide": "I Pyodide",
+  "ProgramExecution-RunnerPyodideOrStatic": "I Pyodide, ellers statisk",
   "ProgramExecution-ChooseRunner": "Skift kørsel i indstillingerne",
   "ProgramExecution-DownloadProject": "Download projekt",
   "ProgramExecution-DownloadAs": {"template": "Download som _"},
