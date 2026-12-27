@@ -8,32 +8,37 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
 import it.evadid.vm.conversion.Pipelines.Declared
 import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 
-/** A Python text in the language-independent UML model, read from its declarations ([[ProgramDeclarations]], the
+/** A text of a language whose texts hold module code ([[it.evadid.vm.conversion.project.SourceKind.holdsModuleCode]]:
+  * Python, Arduino C) in the language-independent UML model, read from its declarations ([[ProgramDeclarations]], the
   * structure editors' reading): a box for its module code (functions and module variables, all static) and one per
-  * class with its attributes (class attributes static, `self` attributes of `__init__` not) and methods in source
-  * order, overloads numbered by occurrence. Visibility follows Python's leading underscores; static and class methods
-  * are static, `@abstractmethod` ones abstract. Base classes are inheritance relations. The module box is unnamed and a
-  * class box keyed by its class name; callers that store them under other keys replace them.
+  * class with its attributes (Python's class attributes static, `self` attributes of `__init__` not; an Arduino
+  * `struct`'s fields) and methods in source order, overloads numbered by occurrence. Visibility follows the
+  * declarations; static and class methods are static, `@abstractmethod` ones abstract. Base classes are inheritance
+  * relations. The module box is unnamed and a class box keyed by its class name; callers that store them under other
+  * keys replace them.
   */
-private[conversion] object PythonUmlClasses {
+private[conversion] object ModuleCodeUmlClasses {
   /** A text's module box and its classes. */
-  final case class PythonUml(module: UmlClass, classes: UmlClassDiagram)
+  final case class ModuleCodeUml(module: UmlClass, classes: UmlClassDiagram)
 
-  /** Cached by the module's text: editors ask for the diagram of an unchanged class many times. */
-  val step: SyncPipeline[Declared, PythonUml] = Pipeline.syncFromFunction[Declared, PythonUml](
-      PipelineStepInfo("python-uml-classes", PipelineLayer.Parsed))(read => StepResult.Succeeded(apply(read)))
+  /** The step `info` for texts of `language`, cached by the module's text: editors ask for the diagram of an unchanged class
+    * many times.
+    */
+  def step(info: PipelineStepInfo, language: ProgrammingLanguage): SyncPipeline[Declared, ModuleCodeUml] = Pipeline.syncFromFunction[Declared, ModuleCodeUml](
+      info)(read => StepResult.Succeeded(apply(read, language)))
     .cachedBy(_.source, Some(256))
 
-  def apply(read: Declared): PythonUml = {
+  def apply(read: Declared, language: ProgrammingLanguage): ModuleCodeUml = {
     val declarations = read.declarations
     val classes = declarations.topLevelClasses
-    val paths = StructurePath.definitions(declarations, AppLanguage.Python)
+    val paths = StructurePath.definitions(declarations, language)
     val boxes = classes.map(owner => box(owner.name, owner.span.text(read.source).trim, owner.attributes, owner.functions, paths,
       StructurePath.find(paths, StructureType.Class, owner.name, owner.span)))
     val relations = classes.flatMap(owner => owner.baseTypes.filterNot(_ == "object")
       .map(base => UmlRelation(owner.name, base, UmlRelation.Kind.Inheritance)))
-    PythonUml(box("", read.source.trim, declarations.attributes, declarations.functions, paths, Some(StructurePath.moduleCode)),
+    ModuleCodeUml(box("", read.source.trim, declarations.attributes, declarations.functions, paths, Some(StructurePath.moduleCode)),
       UmlClassDiagram(boxes, relations))
   }
 

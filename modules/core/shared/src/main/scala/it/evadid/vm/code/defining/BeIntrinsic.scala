@@ -20,6 +20,8 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   /** A new list of the items from a start position up to an end position (exclusive), both within the list. */
   @key("ListSlice") case ListSlice
   @key("Turtle") case Turtle
+  /** The Arduino library ([[it.evadid.vm.modules.ArduinoFunctionality]]): its operations by method name. */
+  @key("Arduino") case Arduino
   /** Console output ([[it.evadid.vm.modules.SystemFunctionality]]): a line to the output or the error stream, and the
     * same text without ending the line (Java `System.out.print`, Python `print(…, end="")`).
     */

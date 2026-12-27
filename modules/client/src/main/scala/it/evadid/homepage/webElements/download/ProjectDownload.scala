@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.download
 
 
-import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.util.time.InfoUtil
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -28,6 +28,7 @@ object ProjectDownload {
       case Python => Some(file(SourceKind.PythonModule))
       case SnapLanguage => Some(file(SourceKind.SnapProject))
       case EvaLanguage => Some(file(SourceKind.EvaExpression))
+      case ArduinoC => Some(file(SourceKind.ArduinoSketch))
       case _ => None
     }
   }
@@ -35,7 +36,7 @@ object ProjectDownload {
   def supports(language: ProgrammingLanguage): Boolean = format(language, "").isDefined
 
   private val mimeTypes = Map("zip" -> "application/zip", Python.fileEnding -> "text/x-python", SnapLanguage.fileEnding -> "application/xml",
-    EvaLanguage.fileEnding -> "application/json")
+    EvaLanguage.fileEnding -> "application/json", ArduinoC.fileEnding -> "text/x-arduino")
 
   /** Writes `state` in the format of `language` and saves it as `title` with the format's extension, an archive's
     * entries modified `now`. Right is the saved file's name; Left why nothing was saved: the failed step's message

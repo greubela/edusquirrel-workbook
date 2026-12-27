@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.conversion.layer.{CodeLexer, ParsedAstElement, ProgramDeclarations, StructurePath, UnparsableAstElement}
 import it.evadid.vm.conversion.layer.SourceSpan
 
-/** A Java or Python text as written, as editors read it ([[ProgrammingStateConverter.source]]): the Parsed layer of the
+/** A Java, Python or Arduino C text as written, as editors read it ([[ProgrammingStateConverter.source]]): the Parsed layer of the
   * text as a program's only module (the frontend's parse step), its declarations (read when asked, by the reading's
   * cached step) and definitions and what the grammar cannot read; the lexer ([[CodeLexer]]) tells whether brackets,
   * strings and comments close. Views are kept per text ([[Pipelines.TextReading.sourceView]]); no syntax tree is
@@ -14,6 +14,7 @@ final class SourceView private[conversion](private[conversion] val parsed: Parse
   private val (text, root) = (parsed match {
     case ParsedProgram.Java(read) => read.texts.values.head -> read.program.classDefinitions.head
     case ParsedProgram.Python(read) => read.texts.values.head -> read.program.globalCode.head
+    case ParsedProgram.Arduino(read) => read.texts.values.head -> read.program.globalCode.head
   }): (String, ParsedAstElement)
 
   /** The classes, functions and attributes the text declares as written. */
@@ -30,7 +31,7 @@ final class SourceView private[conversion](private[conversion] val parsed: Parse
   lazy val moduleCodeDefinitions: Vector[StructurePath.Defined] = StructurePath.definitions(declarations, parsed.language, holdsModuleCode = true)
 
   /** The text's top-level statements besides comments and imports (Java's package declaration among them), in source
-    * order: Python's module code, Java's classes and loose code.
+    * order: Python's and Arduino C's module code, Java's classes and loose code.
     */
   lazy val statements: Vector[SourceSpan] = parsed match {
     case ParsedProgram.Java(read) => read.program.classDefinitions.head.statements.filterNot {
@@ -41,6 +42,10 @@ final class SourceView private[conversion](private[conversion] val parsed: Parse
       case _: pythoncode.PythonComment[?] | _: pythoncode.PythonImport[?] | _: pythoncode.PythonImportFrom[?] => true
       case _ => false
     }.map(_.span)
+    case ParsedProgram.Arduino(read) => read.program.globalCode.head.statements.filterNot {
+      case _: arduinocode.ArduinoComment[?] | _: arduinocode.ArduinoInclude[?] | _: arduinocode.ArduinoDirective[?] => true
+      case _ => false
+    }.map(_.span)
   }
 
   /** The statements of the block at `block` (a function's body, [[it.evadid.vm.conversion.layer.FunctionDeclaration.body]]),
@@ -49,6 +54,7 @@ final class SourceView private[conversion](private[conversion] val parsed: Parse
   def blockStatements(block: SourceSpan): Vector[SourceSpan] = root.subtree.collectFirst {
     case found: javacode.JavaBlock[?] if found.span == block => found.statements.map(_.span)
     case found: pythoncode.PythonBlock[?] if found.span == block => found.statements.map(_.span)
+    case found: arduinocode.ArduinoBlock[?] if found.span == block => found.statements.map(_.span)
   }.getOrElse(Vector.empty)
 
   /** Where the grammar cannot read the text, in source order. */

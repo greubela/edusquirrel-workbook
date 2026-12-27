@@ -3,12 +3,13 @@ package it.evadid.vm.conversion.dependencies
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import it.evadid.vm.execution.turtle.TurtleOperations
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
+import it.evadid.vm.modules.{ArduinoFunctionality, ListFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.javacode.JavaProgramParser
 import it.evadid.core.util.io.serializer.DefaultSerializer
 import upickle.default.ReadWriter
@@ -49,6 +50,12 @@ object KnownDependencies {
   /** Console output, to the output and the error stream (`System.out`, `System.err`, `print`). */
   val system: BeDependency = BeDependency(BeEntityName.fromLiteral("SystemFunctionality"), Map.empty,
     definedClasses = List(SystemFunctionality.library))
+
+  /** The Arduino library ([[it.evadid.vm.modules.ArduinoFunctionality]]): Arduino C has it built in, Python and Java add
+    * the class `Arduino` ([[ArduinoLibrary]]).
+    */
+  val arduino: BeDependency = BeDependency(BeEntityName.fromLiteral(ArduinoFunctionality.moduleName),
+    Map(Python -> ArduinoLibrary.python, Java -> ArduinoLibrary.java), definedClasses = List(ArduinoFunctionality.library))
 
   /** Python prints to the error stream with `print(..., file=sys.stderr)`: a detail of printing, not a module. */
   private val pythonErrorStreamImport = "import sys"
@@ -109,6 +116,7 @@ object KnownDependencies {
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaSystem)), Python -> Seq(LibraryStub(LibraryStubs.pythonBuiltins, Some("builtins"))))),
     Entry("SquareRoot", squareRoot, Seq(BeIntrinsic.SquareRoot), Seq("math"),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
+    Entry("Arduino", arduino, Seq(BeIntrinsic.Arduino), optional = true),
     Entry("Random", random, Seq(BeIntrinsic.Random), Seq("random"),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
   ))
@@ -116,6 +124,9 @@ object KnownDependencies {
   private def entries: Seq[Entry] = registry.all
 
   private def entry(dependency: BeDependency): Option[Entry] = entries.find(_.dependency eq dependency).orElse(entries.find(_.dependency == dependency))
+
+  /** The libraries every program of `language` has, whatever its state names: Arduino C's own library. */
+  def builtIn(language: ProgrammingLanguage): Set[BeDependency] = if language == AppLanguage.ArduinoC then Set(arduino) else Set.empty
 
   def providedByPythonModule(module: String): Option[BeDependency] = entries.find(_.pythonModules.contains(module)).map(_.dependency)
 

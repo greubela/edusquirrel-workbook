@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.layer.PipelineStepId
 import munit.FunSuite
 
-class PythonUmlClassesSpec extends FunSuite {
+class ModuleCodeUmlClassesSpec extends FunSuite {
   private def read(code: String) = Pipelines.python.umlDiagram(code).toOption.getOrElse(fail("not read"))
 
   test("classes: attributes from the class body and __init__, static methods, underscores, base classes, forward references") {

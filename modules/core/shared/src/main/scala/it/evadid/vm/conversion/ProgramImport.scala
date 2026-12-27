@@ -1,7 +1,9 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.MessageText
 
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.defining.BeDependency
@@ -40,7 +42,7 @@ object ProgramImport {
   }
 
   /** The languages pasted text can be read in, in the order the import offers them. */
-  val textLanguages: Vector[ProgrammingLanguage] = Vector(Java, Python, SnapLanguage)
+  val textLanguages: Vector[ProgrammingLanguage] = Vector(Java, Python, SnapLanguage, AppLanguage.ArduinoC)
 
   private def kind(language: ProgrammingLanguage): SourceKind = SourceKind.ofText(language).filter(_ => textLanguages.contains(language))
     .getOrElse(throw IllegalArgumentException(s"Text in $language cannot be imported."))
@@ -91,14 +93,17 @@ object ProgramImport {
         })
     }
 
-  /** What importing `raw` into an answer in `target` depending on `allowed` does: `raw` converted in its first module's
+  /** What importing `raw` into an answer in `target` depending on `answerLibraries` does: `raw` converted in its first module's
     * language with the answer's libraries ([[ProgrammingStateConverter.convert]]: a module is read by converter 1, Java
     * classes a library holds verbatim, a downloaded project's `Turtle`, are that library, a Java and a Python module
     * stay text, several classes and `.jsh` are read to the shared tree), then made to depend on `allowed` only and
-    * written in `target` ([[ProgrammingStateConverter.convertToLanguage]]). Libraries the program holds or calls beyond
-    * `allowed` are `notAllowed`.
+    * written in `target` ([[ProgrammingStateConverter.convertToLanguage]]). `allowed` also holds the libraries of the
+    * program's languages ([[KnownDependencies.builtIn]]). Libraries the program holds or calls beyond `allowed` are
+    * `notAllowed`.
     */
-  def plan(raw: RawProgram, allowed: Set[BeDependency], target: ProgrammingLanguage): Plan = {
+  def plan(raw: RawProgram, answerLibraries: Set[BeDependency], target: ProgrammingLanguage): Plan = {
+    // A language's own library (Arduino C's) comes with its programs.
+    val allowed = answerLibraries ++ raw.modules.map(_.format.kind.language).distinct.flatMap(KnownDependencies.builtIn)
     val read = ProgrammingStateConverter.convert(raw, raw.associatedLanguage, allowed)
     val conversion = Pipeline.continue(read)(found => ProgrammingStateConverter.convertToLanguage(found.state.updateDependencies(_ => allowed), target)
       .map(ConvertibleReading.yielded(_, allowed)))

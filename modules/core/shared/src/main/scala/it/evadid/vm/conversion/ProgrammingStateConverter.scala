@@ -82,7 +82,7 @@ object ProgrammingStateConverter {
     */
   def readState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty)
   : PipelineResult[ProgrammingState] = language match {
-    case AppLanguage.Java | AppLanguage.Python =>
+    case AppLanguage.Java | AppLanguage.Python | AppLanguage.ArduinoC =>
       val text = if typed.trim.isEmpty then ProgrammingStateTextBased.emptyProgramText(language)
       else if language == AppLanguage.Python then pythoncode.PythonEmptyBodies.filled(typed).trim else typed.trim
 
@@ -94,7 +94,7 @@ object ProgrammingStateConverter {
         case ParsedProgram.Java(parsed) =>
           val (program, libraries) = javacode.JavaLibraryClasses.removed(parsed)
           PipelineResult.Succeeded(state(program, libraries))
-        case ParsedProgram.Python(_) => PipelineResult.Succeeded(state(text, Set.empty))
+        case ParsedProgram.Python(_) | ParsedProgram.Arduino(_) => PipelineResult.Succeeded(state(text, Set.empty))
       }
     case AppLanguage.SnapLanguage => SnapFrontend.readXml(dependencies)(typed)
     case other => PipelineResult.Failed(stateInfo, Diagnostic.failure(DiagnosticKind.Notice, Messages("NoProgrammingState", Messages.code(other.toString))))
@@ -346,7 +346,7 @@ object ProgrammingStateConverter {
     */
   def redeclaredLocals(state: ProgrammingStateTextBased): Vector[(String, SourceSpan)] = parse(state).toOption.fold(Vector.empty) {
     case ParsedProgram.Java(read) => read.program.classDefinitions.toVector.flatMap(javacode.JavaLocals.redeclared)
-    case ParsedProgram.Python(_) => Vector.empty
+    case ParsedProgram.Python(_) | ParsedProgram.Arduino(_) => Vector.empty
   }
 
   /** Where the text of `state` (one Java or Python module) defines a function or method again at a path an earlier one

@@ -5,6 +5,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.homepage.webElements.editor.code.component.javaeditor.JavaEditorLabels
+import it.evadid.homepage.webElements.editor.code.component.CodeComponentLabels
 import it.evadid.homepage.webElements.editor.code.component.pythoneditor.PythonEditorLabels
 import it.evadid.homepage.webElements.editor.code.eva.debug.ProgramDebuggerLabels
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionLabels
@@ -35,6 +36,7 @@ final case class EvaEditorLabels(
     blocks: BlockEditorLabels,
     python: PythonEditorLabels,
     java: JavaEditorLabels,
+    arduino: CodeComponentLabels,
 
     /** Core's texts in words ([[MessageText.in]]). */
     messages: Signal[MessageText => String]
@@ -63,6 +65,8 @@ object EvaEditorLabels {
       blocks = BlockEditorLabels.fromContent(text),
       python = PythonEditorLabels(text, messages),
       java = JavaEditorLabels(text, messages),
+      arduino = CodeComponentLabels(text, messages, CodeComponentLabels.LanguageLabels(
+        InteractionEditorLabel.ArduinoEditor("Navigation"), InteractionEditorLabel.ArduinoEditor("Modes"))),
       messages = messages
     )
   }

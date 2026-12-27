@@ -74,14 +74,14 @@ object ProgramValue {
   }
 }
 
-/** What a run of a program asks for, whatever engine runs it: where it starts, within which limits and whether it records
+/** What a run of a program asks for, whatever engine runs it: where it starts, within which limits, whether it records
   * each line it runs with the program's calls and their variables (`recordSteps`, for the debugger; a console run does
-  * not). The engine is the annotation format that runs it
+  * not) and what the reads of predefined modules answer (`inputs`, an Arduino pin's values in a unit test). The engine is the annotation format that runs it
   * ([[it.evadid.workbook.abstractions.annotation.AnnotationRequest.Run]]), so that all that ask for the same run share
   * it.
   */
 final case class ProgramRunRequest(entry: ProgramEntry = ProgramEntry.start, limits: ExecutionLimits = ExecutionLimits(),
-    recordSteps: Boolean = false) derives ReadWriter {
+    recordSteps: Boolean = false, inputs: ModuleInputs = ModuleInputs.none) derives ReadWriter {
   /** This request as a run of `state` records it: its entry resolved ([[RunnableProgram.of]]), so that equal runs have
     * equal requests.
     */

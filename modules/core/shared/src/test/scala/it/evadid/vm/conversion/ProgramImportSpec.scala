@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion
 
 import it.evadid.vm.state.ProgramFixtures.drawing
-import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, English, EvaLanguage, Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
 import it.evadid.vm.state.{
@@ -70,6 +70,13 @@ class ProgramImportSpec extends FunSuite {
     assertEquals(plan.notAllowed, Set(KnownDependencies.turtle))
     assertEquals(plan.answer.map(_.availableDependencies), Some(Set.empty))
     assertEquals(plan.conversion.orThrow.missing, Set(KnownDependencies.turtle), "the report lists them as called without a dependency")
+  }
+
+  test("an Arduino sketch brings its library, also into a Python answer") {
+    val sketch = "void setup() {\n  pinMode(LED_BUILTIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_BUILTIN, HIGH);\n}\n"
+    val plan = ProgramImport.plan(ProgramImport.text(sketch, ArduinoC), Set.empty, Python)
+    assertEquals((plan.languages, plan.notAllowed), (Vector(ArduinoC), Set.empty))
+    assertEquals(plan.answer.map(_.availableDependencies), Some(Set(KnownDependencies.arduino)))
   }
 
   test("a program that does not convert to the answer's language is not imported") {

@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.code.eva
 
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.webElements.editor.code.component.javaeditor.JavaComponentLanguage
+import it.evadid.homepage.webElements.editor.code.component.arduinoeditor.ArduinoComponentLanguage
 import it.evadid.homepage.webElements.editor.code.component.pythoneditor.PythonComponentLanguage
 import it.evadid.homepage.webElements.editor.code.block.BlockProgramEditor
 import it.evadid.homepage.webElements.editor.abstractions.WebEditorConfig
@@ -44,6 +45,7 @@ object EvaEditorConfig {
       case SnapLanguage => Some(SnapCodeEditor.forEvaTab(snapConfig))
       case Java => Some(JavaComponentLanguage.forEvaTab)
       case EvaLanguage => Some(BlockProgramEditor.forEvaTab())
+      case ArduinoC => Some(ArduinoComponentLanguage.forEvaTab)
       case _ => None
     }
 }

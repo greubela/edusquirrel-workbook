@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.layer
 
+import it.evadid.vm.conversion.arduinocode.{ArduinoAstElement, ArduinoScopes}
 import it.evadid.vm.conversion.javacode.{JavaAstElement, JavaScopes}
 import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.conversion.neutral.NeutralType
@@ -36,4 +37,6 @@ private[conversion] object Scopes {
   given Scopes[JavaAstElement[Phase.Parsed]] = JavaScopes
 
   given Scopes[PythonAstElement[Phase.Parsed]] = PythonScopes
+
+  given Scopes[ArduinoAstElement[Phase.Parsed]] = ArduinoScopes
 }

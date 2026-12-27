@@ -20,8 +20,9 @@ import it.evadid.vm.conversion.layer.{LanguageFrontend, SourceProgram, TextFront
 import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.conversion.neutral.{NeutralPatterns, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.pythoncode.PythonFrontend
+import it.evadid.vm.conversion.arduinocode.ArduinoFrontend
 import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapProgram}
-import it.evadid.vm.conversion.views.{CodeCompletion, JavaUmlClasses, JavaUmlDiagram, LayoutFreeProgram, MemberAccess, MemberCompletion, PythonUmlClasses, PythonUmlDiagram}
+import it.evadid.vm.conversion.views.{CodeCompletion, JavaUmlClasses, JavaUmlDiagram, LayoutFreeProgram, MemberAccess, MemberCompletion, ModuleCodeUmlClasses, ModuleCodeUmlDiagram}
 import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 
@@ -62,7 +63,7 @@ private[conversion] object Pipelines {
       libraryBoxes: (U, LibraryStub) => Vector[UmlClass], val stateDiagram: ProgrammingStateTextBased => UmlClassDiagram)(
       asParsed: SourceProgram[frontend.Node[Parsed]] => ParsedProgram)(using Declarations[frontend.Node[Parsed]], Scopes[frontend.Node[Parsed]]) {
     private val name = frontend.language.name
-    private val id = name.toLowerCase
+    private val id = frontend.stepPrefix
 
     /** The Normalized layer of a read program, kept per text. */
     val normalize: SyncPipeline[SourceProgram[frontend.Node[Parsed]], SourceProgram[frontend.Node[Normalized]]] =
@@ -197,12 +198,23 @@ private[conversion] object Pipelines {
   val java: TextReading[JavaFrontend.type, UmlClassDiagram] =
     TextReading(JavaFrontend, JavaUmlClasses.step, (diagram, _) => diagram.classes.toVector, JavaUmlDiagram(_))(ParsedProgram.Java(_))
   /** A Python stub is one module, drawn as the box of its module name. */
-  val python: TextReading[PythonFrontend.type, PythonUmlClasses.PythonUml] =
-    TextReading(PythonFrontend, PythonUmlClasses.step, (read, stub) => stub.module.toVector.map(module =>
-      PythonUmlClasses.named(read.module, BeEntityName.fromCodeString(module), "")), PythonUmlDiagram(_))(ParsedProgram.Python(_))
+  val python: TextReading[PythonFrontend.type, ModuleCodeUmlClasses.ModuleCodeUml] = moduleCodeReading(PythonFrontend, PipelineStepInfo("python-uml-classes", PipelineLayer.Parsed))(ParsedProgram.Python(_))
+  /** A sketch is module code like a Python module, drawn as Python's are; its structs are classes with fields. */
+  val arduino: TextReading[ArduinoFrontend.type, ModuleCodeUmlClasses.ModuleCodeUml] = moduleCodeReading(ArduinoFrontend, PipelineStepInfo("arduino-uml-classes", PipelineLayer.Parsed))(ParsedProgram.Arduino(_))
+
+  /** The reading of a language whose texts hold module code ([[SourceKind.holdsModuleCode]]), drawing its classes in the
+    * step `umlStep`: a library stub is one module, drawn as the box of its module name.
+    */
+  private def moduleCodeReading[F <: TextFrontend & Singleton](frontend: F, umlStep: PipelineStepInfo)(asParsed: SourceProgram[frontend.Node[Parsed]] => ParsedProgram)(
+      using Declarations[frontend.Node[Parsed]], Scopes[frontend.Node[Parsed]]): TextReading[F, ModuleCodeUmlClasses.ModuleCodeUml] = {
+    lazy val reading: TextReading[F, ModuleCodeUmlClasses.ModuleCodeUml] =
+      TextReading(frontend, ModuleCodeUmlClasses.step(umlStep, frontend.language), (read, stub) => stub.module.toVector.map(module =>
+        ModuleCodeUmlClasses.named(read.module, BeEntityName.fromCodeString(module), "")), ModuleCodeUmlDiagram(_, reading))(asParsed)
+    reading
+  }
 
   /** The readings of the text frontends, one each: the one table texts and programs of a text language are read by. */
-  val textReadings: Vector[TextReading[?, ?]] = Vector(java, python)
+  val textReadings: Vector[TextReading[?, ?]] = Vector(java, python, arduino)
 
   /** The languages of the text frontends, in [[textReadings]]' order: those a text-based state's modules are written in. */
   val textLanguages: Vector[ProgrammingLanguage] = textReadings.map(_.frontend.language)
@@ -279,15 +291,16 @@ private[conversion] object Pipelines {
   private val bind: SyncPipeline[NeutralRead, ReadProgram] = Pipeline.syncFromFunction(bindInfo)((read: NeutralRead) => read.parts match {
     case Vector() => StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, Messages("NoModules")))
     case parts =>
+      val dependencies = read.dependencies ++ parts.flatMap((language, _) => KnownDependencies.builtIn(language))
       val program = ParsedProgramBuilder.bindParts(parts.map((language, program) => ParsedProgramBuilder(language) -> program),
-        read.dependencies, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage)).bound
+        dependencies, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage)).bound
       // A call that nothing defines is kept as written; converting keeps it, but no language can run it. Unsupported or
       // unreadable code, which converting refuses with its own reason, may be what defines it.
       val incomplete = program.program.subtree.exists {
         case _: BeExpressionUnsupported | _: BeExpressionUnparsable => true
         case _ => false
       }
-      StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(program.program, read.dependencies), Vector.empty,
+      StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(program.program, dependencies), Vector.empty,
         program.sourceOrigins, program.sourceFunctions, KnownDependencies.calledIn(program.program).toSet ++ program.missingLibraries),
         program.patternReports ++ program.differenceReports ++ program.undefinedFunctions.filterNot(_ => incomplete).map(name => Diagnostic.notice(Messages("UndefinedCall", Messages.code(name)))))
   })

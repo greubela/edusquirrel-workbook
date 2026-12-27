@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText
 enum InteractionEditorLabel {
   /** Shared by all editors: opening one and its side panel. */
   case Editor
-  case EvaEditor, BlockEditor, CodeComponentEditor, JavaEditor, PythonEditor, ClassDiagram, ProgramExecution, ProjectImport
+  case EvaEditor, BlockEditor, CodeComponentEditor, JavaEditor, PythonEditor, ArduinoEditor, ClassDiagram, ProgramExecution, ProjectImport
   case ProgrammingEditor, ProgramData, ProgramDebugger, StepNavigator, SortSteps, TurtleSteps, TurtleStitch
   case QrEditor, SortingEditor, SortingReasonEditor, MatchingEditor, LikertScale, CodeTaskToggle, ChatEditor, TextEditor
   case FindLineEditor

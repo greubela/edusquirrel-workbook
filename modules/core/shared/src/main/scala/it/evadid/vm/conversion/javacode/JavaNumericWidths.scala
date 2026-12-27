@@ -4,7 +4,7 @@ package it.evadid.vm.conversion.javacode
   * the shared tree (whole-number division truncates) and which difference of Python's number model, which never
   * overflows, applies ([[JavaNumberModel]]).
   */
-private[javacode] enum NumericWidth {
+private[conversion] enum NumericWidth {
   /** An `int` (`short`, `byte`) as declared or written, in its range. */
   case Int32
   /** `int` arithmetic that Java may overflow (`a + b`, `-n`, a cast to a whole number other than `long`). */
@@ -12,6 +12,15 @@ private[javacode] enum NumericWidth {
   /** A `long`, as declared, cast or written. */
   case Int64
   case Floating, Unknown
+}
+
+private[conversion] object NumericWidth {
+  /** The overflow a whole division or remainder of operands of `widths` (none decimal or unknown) computes without in
+    * the shared tree, beyond that of two `int`s: that of a `long` (`Int64`), else that of `int` arithmetic
+    * (`Int32Overflowing`), else none.
+    */
+  def overflowLeftOut(widths: Seq[NumericWidth]): Option[NumericWidth] =
+    if widths.contains(Int64) then Some(Int64) else Option.when(widths.contains(Int32Overflowing))(Int32Overflowing)
 }
 
 /** The widths of Java operands in `facts`' program. `locals` are the variables visible at the operand, `owner` the

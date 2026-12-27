@@ -7,20 +7,24 @@ import it.evadid.vm.conversion.project.{ModuleId, ModuleIdPathBased}
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.conversion.layer.StructurePath
 
-/** Python declarations in the same UML model as Java, from the syntax tree ([[Pipelines.python.umlDiagram]]);
-  * unfinished source still exposes its declarations.
+/** The declarations of a language whose texts hold module code (Python, Arduino C) in the same UML model as Java, from
+  * the syntax tree (the language's [[Pipelines.TextReading.umlDiagram]]); unfinished source still exposes its
+  * declarations.
   */
-private[vm] object PythonUmlDiagram {
-  /** The module code's boxes, then each class's of all modules (a class several modules define, by the first), keyed by
+private[vm] object ModuleCodeUmlDiagram {
+  /** The module code's boxes, then each class's of all modules, then the classes module code keeps (a class several modules define, by the first), keyed by
     * the entry that stores it, holding its text and naming its module. Each module holding module code has a box of it:
     * the [[ProgrammingStateTextBased.scriptModule]]'s named `__main__` (also when no module holds any, so module code can
     * be written), the others after their module ([[moduleBoxName]]).
     */
-  def apply(state: ProgrammingStateTextBased): UmlClassDiagram = {
+  def apply(state: ProgrammingStateTextBased): UmlClassDiagram =
+    Pipelines.textReading(state.associatedLanguage).fold(UmlClassDiagram(Nil))(_.stateDiagram(state))
+
+  private[conversion] def apply(state: ProgrammingStateTextBased, reading: Pipelines.TextReading[?, ModuleCodeUmlClasses.ModuleCodeUml]): UmlClassDiagram = {
     val classes = state.singleModules.flatMap(single => single.definedClasses.toVector.map((key, code) => (key, code, single.module.id)))
       .distinctBy(_._1).map { (key, code, id) =>
-        val read = Pipelines.python.umlDiagram(code).toOption.map(_.classes).getOrElse(UmlClassDiagram(Nil))
-        PythonUmlClasses.named(read.classes.headOption.getOrElse(UmlClass(key, "", code, isAbstract = false, Nil, Nil, UmlClassOrigin.Program)), key, code)
+        val read = reading.umlDiagram(code).toOption.map(_.classes).getOrElse(UmlClassDiagram(Nil))
+        ModuleCodeUmlClasses.named(read.classes.headOption.getOrElse(UmlClass(key, "", code, isAbstract = false, Nil, Nil, UmlClassOrigin.Program)), key, code)
           .copy(module = Some(id)) -> read.relations
       }
     val taken = classes.map(_._1.name).toSet
@@ -28,13 +32,17 @@ private[vm] object PythonUmlDiagram {
       .map { single =>
         val id = single.module.id
         val script = single.mainScript
-        val module = Pipelines.python.umlDiagram(script).toOption.map(_.module)
+        val read = reading.umlDiagram(script).toOption
+        val module = read.map(_.module)
           .getOrElse(UmlClass(PythonMethodEditing.module, "", "", isAbstract = false, Nil, Nil, UmlClassOrigin.Program,
             path = Some(StructurePath.moduleCode)))
         val name = Option.when(id != state.scriptModule)(moduleBoxName(id, taken))
-        PythonUmlClasses.named(module, PythonMethodEditing.module, script, name).copy(module = Some(id))
+        // Classes the module code keeps (an Arduino sketch's structs, which are not owners of their own).
+        val kept = read.fold(UmlClassDiagram(Nil))(_.classes)
+        (ModuleCodeUmlClasses.named(module, PythonMethodEditing.module, script, name).copy(module = Some(id)),
+          kept.classes.filterNot(box => taken(box.name)).map(_.copy(module = Some(id))), kept.relations)
       }
-    UmlClassDiagram(scripts ++ classes.map(_._1), classes.flatMap(_._2).distinct)
+    UmlClassDiagram(scripts.map(_._1) ++ classes.map(_._1) ++ scripts.flatMap(_._2), (classes.flatMap(_._2) ++ scripts.flatMap(_._3)).distinct)
   }
 
   /** The box name of the module code of a module besides the script module: its file's stem as Python imports it

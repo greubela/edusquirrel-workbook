@@ -83,6 +83,19 @@ private[conversion] object JavaCountingLoops {
     * otherwise to the last value (`i <= 10` from 1, `i <= n`, `i >= 0`). A decimal counter is always written to its
     * last value, as the two forms differ for it.
     */
+  /** The bound one `step` past the last value `end`, written by `write`, where a loop is written with it
+    * ([[writtenExclusive]]): after a whole number, or after a whole-number expression with a whole number added (`n - 1`
+    * past by 1 is `n`). Java's and Arduino C's writers write bounds so.
+    */
+  def boundPast(end: BeExpression, step: Int, write: BeExpression => String): String = endShape(end) match {
+    case EndShape.Whole(value) => (value + step).toString
+    case EndShape.Offset(base, amount) =>
+      val written = write(base).replaceAll("\n", "").trim
+      val past = amount + step
+      if past == 0 then written else if past > 0 then s"$written + $past" else s"$written - ${-past}"
+    case EndShape.Other => write(end)
+  }
+
   def writtenExclusive(loop: BeFor): Boolean = loop.variable.variableType == BeDataType.Int && (endShape(loop.end) match {
     case EndShape.Whole(_) => !down(loop) && BeUseValue.wholeNumber(loop.start).contains(0)
     case EndShape.Offset(_, amount) => if down(loop) then amount > 0 else amount < 0

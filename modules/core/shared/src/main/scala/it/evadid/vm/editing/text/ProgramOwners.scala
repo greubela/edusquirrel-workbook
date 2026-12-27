@@ -5,6 +5,7 @@ import it.evadid.vm.conversion.{DefinitionOrder, ParsedProgram, ProgrammingState
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{SourceSpan, SourceText, StructureDefinition, StructurePath, StructureType}
+import it.evadid.vm.conversion.project.SourceKind
 
 /** A program text as the owners the structure editors edit, read from its Parsed layer ([[ParsedProgram.classes]]):
   * a Java compilation unit's top-level classes, each with the text before it (imports, comments, loose code) and the
@@ -93,7 +94,7 @@ object ProgramOwners {
 
   /** The parts [[joinedWritten]] joins, in order: each owner's index, the part's offset in the owner's text and the part. */
   private def parts(language: ProgrammingLanguage, moduleCode: Boolean, text: String, current: Placed, owners: Owners): Vector[(Int, Int, String)] =
-    if !moduleCode && language != Python then
+    if !moduleCode && !SourceKind.holdsModuleCode(language) then
       owners.indices.map(index => (index, leading(owners(index)._2), owners(index)._2.trim)).filter(_._3.nonEmpty).toVector
     else {
       val module = owners.indexWhere(_._1 == PythonMethodEditing.module)

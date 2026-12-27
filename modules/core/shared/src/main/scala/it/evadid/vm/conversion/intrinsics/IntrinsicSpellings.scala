@@ -14,7 +14,7 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
   */
 private[vm] object IntrinsicSpellings {
   val themes: Seq[IntrinsicTheme] = Seq(OperatorIntrinsics, MathIntrinsics, TextIntrinsics, ConversionIntrinsics, ListIntrinsics, SetIntrinsics, DictIntrinsics,
-    LibraryIntrinsics, TurtleIntrinsics, SystemIntrinsics)
+    LibraryIntrinsics, TurtleIntrinsics, SystemIntrinsics, ArduinoIntrinsics)
 
   private val namedThemes: Seq[NamedIntrinsicTheme] = themes.collect { case theme: NamedIntrinsicTheme => theme }
 
