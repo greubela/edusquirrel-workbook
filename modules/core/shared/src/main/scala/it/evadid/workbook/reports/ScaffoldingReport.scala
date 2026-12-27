@@ -6,10 +6,13 @@ import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
 import it.evadid.workbook.abstractions.scaffolding.Hint
 
-/** Current-answer hint status, shared by every feedback view; of a scaffolder giving its hints step by step also the
-  * hints it gave the task ([[ScaffoldingReport.Steps]]).
+import java.time.Instant
+
+/** A scaffolder's hint status on the current answer, shared by every feedback view, and the hints it gave the task, on
+  * any answer, oldest first (`hints`; hints belong to the task and stay when the answer changes). A scaffolder giving its
+  * hints step by step has `total` steps.
   */
-final case class ScaffoldingReport(state: FeedbackState[Hint[?]], steps: Option[ScaffoldingReport.Steps] = None) {
+final case class ScaffoldingReport(state: FeedbackState[Hint[?]], hints: Seq[ScaffoldingReport.Given] = Nil, total: Option[Int] = None) {
 
   import ScaffoldingReport.Status
 
@@ -29,17 +32,17 @@ final case class ScaffoldingReport(state: FeedbackState[Hint[?]], steps: Option[
     * author wrote for the task ([[FeedbackEntity.AuthoredEntity]]).
     */
   val isFallbackHint: Boolean = hint.exists(hint => !hint.writtenByLlm && hint.author != FeedbackEntity.AuthoredEntity)
+  /** Whether the scaffolder gives its hints step by step ([[it.evadid.workbook.abstractions.scaffolding.WorkbookInteractionScaffolder.hintSteps]]). */
+  def stepwise: Boolean = total.nonEmpty
   /** Whether another hint can be asked for: always, except of a scaffolder that gave all its steps. */
-  def more: Boolean = steps.forall(_.more)
+  def more: Boolean = total.forall(hints.size < _)
+  /** The latest hint the scaffolder gave the task, on any answer. */
+  def latest: Option[ScaffoldingReport.Given] = hints.lastOption
 }
 
 object ScaffoldingReport {
-  /** The hints a scaffolder giving its hints step by step gave the task, oldest first, of its `total`
-    * ([[it.evadid.workbook.abstractions.scaffolding.WorkbookInteractionScaffolder.hintSteps]]).
-    */
-  final case class Steps(shown: Seq[LanguageMap[HumanLanguage]], total: Int) {
-    def more: Boolean = shown.size < total
-  }
+  /** A hint given to the task: its text, whether the LLM wrote it, and when. */
+  final case class Given(text: LanguageMap[HumanLanguage], writtenByLlm: Boolean, at: Instant)
 
   enum Status {
     case NotRequested, Pending, Error, Ready

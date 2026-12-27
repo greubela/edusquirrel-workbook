@@ -46,10 +46,10 @@ class HintCardScaffolderSpec extends FunSuite {
     } yield {
       assertEquals((text(first, German), text(first, English)), (Some("first de"), Some("first en")))
       assertEquals(first.outcome.arrived.map(_.author), Some(FeedbackEntity.AuthoredEntity))
-      assertEquals(afterFirst.steps.map(steps => (steps.shown.size, steps.more)), Some((1, true)))
+      assertEquals((afterFirst.hints.size, afterFirst.total, afterFirst.more), (1, Some(2), true))
       assert(!afterFirst.isFallbackHint, "an authored card is no fallback")
       assertEquals(text(second, German), Some("second de"))
-      assertEquals(report.steps.map(_.shown.map(_.getInLanguage(German))), Some(Seq("first de", "second de")))
+      assertEquals(report.hints.map(_.text.getInLanguage(German)), Seq("first de", "second de"))
       assert(!report.more)
       beyond.outcome match {
         case FeedbackOutcome.Failed(failure, _) => assertEquals(failure.cause, FailureCause.Unavailable)

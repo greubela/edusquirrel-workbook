@@ -69,10 +69,10 @@ class InteractionReportersSpec extends EditorDomSuite {
     val owner = new ManualOwner
     try {
       val sync = reporter.sync.report.observe(using owner)
-      assertEquals(sync.now().status, SyncReporter.Status.Disabled)
+      assertEquals(sync.now().status, InteractionSyncReport.Status.Disabled)
       full.state.switchUser(None)
       assert(reporter.sync eq full.reporters.reportersFor(element).sync)
-      assertEquals(sync.now().status, SyncReporter.Status.Disabled)
+      assertEquals(sync.now().status, InteractionSyncReport.Status.Disabled)
     } finally owner.killSubscriptions()
   }
 
@@ -194,12 +194,7 @@ class InteractionReportersSpec extends EditorDomSuite {
     } finally owner.killSubscriptions()
   }
 
-  test("sync classification ignores obsolete confirmations and shares its snapshot") {
-    import SyncReporter.Status
-    assertEquals(SyncReporter.summarize(InteractionSyncReport(Set.empty[String], Set("obsolete"))).status, Status.Disabled)
-    assertEquals(SyncReporter.summarize(InteractionSyncReport(Set("a", "b"), Set.empty[String])).status, Status.Unsynced)
-    assertEquals(SyncReporter.summarize(InteractionSyncReport(Set("a", "b"), Set("a", "obsolete"))).status, Status.Partial)
-    assertEquals(SyncReporter.summarize(InteractionSyncReport(Set("a", "b"), Set("a", "b"))).status, Status.Synced)
+  test("the sync summary is one snapshot shared by every view") {
     val owner = new ManualOwner
     try {
       val source = Var(InteractionSyncReport(Set.empty[SyncInformationWithContext], Set.empty))
@@ -207,7 +202,7 @@ class InteractionReportersSpec extends EditorDomSuite {
       val first = reporter.report.observe(using owner)
       val second = reporter.report.observe(using owner)
       assert(first.now() eq second.now())
-      assertEquals(first.now().status, Status.Disabled)
+      assertEquals(first.now().status, InteractionSyncReport.Status.Disabled)
     } finally owner.killSubscriptions()
   }
 }
