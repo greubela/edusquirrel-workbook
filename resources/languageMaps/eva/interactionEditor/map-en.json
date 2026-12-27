@@ -15,7 +15,6 @@
   "Editor-ClickToEdit": "Click to edit",
   "ProgrammingEditor-Canvas": "Your program",
   "ProgrammingEditor-CopyLink": "Copy link",
-  "ProgrammingEditor-LinkCopied": "Copied",
   "ProgrammingEditor-LinkCopyFailed": {"template": "Could not copy. Link: _"},
   "ProgrammingEditor-LinkToCopy": "Link to this exercise",
   "ProgrammingEditor-TurtleOutput": "Turtle output",

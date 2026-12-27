@@ -130,6 +130,24 @@ object InteractionFormat {
 
     private given restoredRW: ReadWriter[AnswerRestoredEvent[F]] = macroRW
 
+    /** `state` as text to copy, in an envelope naming the format and the `task` (its interaction's element id):
+      * `{"format", "task", "answer"}`. [[readAnswer]] reads it back.
+      */
+    def answerText(state: State[F], task: ElementId): String =
+      JsonText.render(ujson.Obj("format" -> format.persistedName, "task" -> task.text, "answer" -> writeJs(state)))
+
+    /** What `text` ([[answerText]]) holds for `task`: an answer of this task, an answer of another task in this format,
+      * or none (other text, another format, or an answer this format cannot read).
+      */
+    def readAnswer(text: String, task: ElementId): CopiedAnswer[State[F]] =
+      Try {
+        val json = JsonText.parse(text)
+        (json("format").str, json("task").str, json("answer"))
+      }.toOption.filter(_._1 == format.persistedName).flatMap { (_, from, answer) =>
+        Try(JsonText.read[State[F]](answer)).toOption.map(state =>
+          if from == task.text then CopiedAnswer.ThisTask(state) else CopiedAnswer.OtherTask(state))
+      }.getOrElse(CopiedAnswer.Unreadable)
+
     /** The codec of the format's hint data, which its hint sources carry ([[FeedbackSource.Hint]]). */
     val scaffoldingCodec: ReadWriter[Scaffolding[F]] = givenScaffolding
 
@@ -203,6 +221,13 @@ object InteractionFormat {
     val scaffoldingInfoSerializer: Serializer[Scaffolding[F]] = Serializer.fromUpickleJson
     val eventSerializer: Serializer[InteractionEvent[F]] = Serializer.fromUpickleJson
     val historySerializer: Serializer[InteractionHistory[F]] = Serializer.fromUpickleJson
+  }
+
+  /** A copied answer as [[Codecs.readAnswer]] reads it for a task. */
+  enum CopiedAnswer[+S] {
+    case ThisTask(state: S)
+    case OtherTask(state: S)
+    case Unreadable
   }
 
   /** A history read by [[Codecs.readHistory]], with the errors of the events it left out. */

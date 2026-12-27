@@ -19,7 +19,6 @@
   "Editor-CloseEnlarged": "Fermer",
   "ProgrammingEditor-Canvas": "Ton programme",
   "ProgrammingEditor-CopyLink": "Copier le lien",
-  "ProgrammingEditor-LinkCopied": "Copié",
   "ProgrammingEditor-LinkCopyFailed": {"template": "Copie impossible. Lien : _"},
   "ProgrammingEditor-LinkToCopy": "Lien vers cet exercice",
   "ProgrammingEditor-TurtleOutput": "Sortie tortue",
