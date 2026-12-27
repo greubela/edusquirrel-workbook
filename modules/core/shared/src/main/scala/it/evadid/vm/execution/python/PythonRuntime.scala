@@ -6,9 +6,10 @@ import it.evadid.vm.execution.ExecutionLimits
 /** The Python runtime every Pyodide run of a program uses, a console's ([[PythonConsoleProgram]]) as a unit test's
   * ([[it.evadid.vm.execution.unittest.ProgrammingTestRunner]]): the module `_eva_runtime` ([[bound]]) with
   *
-  *  - `Run(prelude, budget, report, steps)`, a run of a program's execution Python: `namespace()` gives the fresh
-  *    namespace a run of the program starts in, its recording stubs bound by `prelude` (their calls reach
-  *    `_eva_record`, [[ExecutionRecording.record]], which counts them against the budget and reports them); while the
+  *  - `Run(prelude, budget, report, steps, inputs)`, a run of a program's execution Python: `namespace()` gives the
+  *    fresh namespace a run of the program starts in, its recording stubs bound by `prelude` (their calls reach
+  *    `_eva_record`, [[ExecutionRecording.record]], which counts them against the budget and reports them; their reads
+  *    answer from the run's `inputs`, `_eva_inputs`, [[ExecutionRecording.inputs]]); while the
   *    run is entered (`with run:`), what it writes is counted against the budget and reported, and each call of a
   *    function the program defines is reported. A run that traces `lines` (a unit test's) or records `steps` (the
   *    debugger's) does so with one trace function, which also counts each executed line of the program
@@ -43,7 +44,7 @@ object PythonRuntime {
   /** Python statements that bind `name` to the runtime module, each line indented by `indent`. */
   def bound(name: String, indent: String = ""): String = {
     val names = ujson.Obj("PROGRAM" -> programFile, "TESTS" -> testsFile, "PRELUDE" -> preludeFile,
-      "RECORD" -> ExecutionRecording.record, "MAX_ITEMS" -> ProgramStep.maxItems,
+      "RECORD" -> ExecutionRecording.record, "INPUTS" -> ExecutionRecording.inputs, "MAX_ITEMS" -> ProgramStep.maxItems,
       "MAX_ITEM_DEPTH" -> ProgramStep.maxItemDepth, "MAX_VALUE_LENGTH" -> ProgramStep.maxValueLength)
     s"""$name = __import__("types").ModuleType("_eva_runtime")
        |$name.__dict__.update(${names.render()})
@@ -56,7 +57,7 @@ object PythonRuntime {
     s"$runtime.Budget(${limits.maxSteps * runs}, ${limits.maxOutput * runs}, ${limits.maxCommands}, ${limits.maxCalls})"
 
   /** The runtime's Python; [[bound]] defines the names it reads: the file names `PROGRAM`, `TESTS` and `PRELUDE`, the
-    * name of the recording function `RECORD` and the bounds `MAX_ITEMS`, `MAX_ITEM_DEPTH` and
+    * name of the recording function `RECORD`, the name of the inputs `INPUTS` and the bounds `MAX_ITEMS`, `MAX_ITEM_DEPTH` and
     * `MAX_VALUE_LENGTH`.
     */
   private val source: String =
@@ -94,12 +95,15 @@ def shown(value):
         return "?"
 
 
-def recorded(name, args, line):
-    # The JSON of a recorded call (PythonModuleStubs.Recorded): its finite numbers (not booleans), its texts and the
-    # program's line that made it.
+def recorded(name, args, kwargs, line):
+    # The JSON of a recorded call (PythonModuleStubs.Recorded): its finite numbers (not booleans), its texts, what a
+    # read answered and the program's line that made it.
     numbers = [float(value) for value in args if type(value) in (int, float) and math.isfinite(value)]
     texts = [value for value in args if type(value) is str]
     call = {"call": name, "numbers": numbers, "texts": texts}
+    answered = kwargs.get("answered")
+    if type(answered) in (int, float) and math.isfinite(answered):
+        call["answered"] = float(answered)
     if line is not None:
         call["line"] = line
     return json.dumps(call)
@@ -117,7 +121,7 @@ class Streamed:
         self.console.call(owner, text)
 
     def module(self, name, args, kwargs, line):
-        self.console.module(recorded(name, args, line))
+        self.console.module(recorded(name, args, kwargs, line))
 
     def step(self, state):
         self.console.step(json.dumps(state))
@@ -160,7 +164,7 @@ class Collected:
         pass
 
     def module(self, name, args, kwargs, line):
-        self.add(["Module", recorded(name, args, line)])
+        self.add(["Module", recorded(name, args, kwargs, line)])
 
     def step(self, state):
         pass
@@ -220,9 +224,9 @@ def described(name, value, parameter, depth, seen):
 
 
 def variables(local, module, parameters):
-    # At module level the program's data, not its definitions, the turtle functions or modules.
+    # At module level the program's data, not its definitions, the turtle functions, modules or the run's inputs.
     return [described(name, value, name in parameters, 0, builtins.frozenset()) for name, value in builtins.list(local.items())
-            if not name.startswith("__") and not (module and (builtins.callable(value) or builtins.isinstance(value, types.ModuleType)))]
+            if not name.startswith("__") and not (module and (name == INPUTS or builtins.callable(value) or builtins.isinstance(value, types.ModuleType)))]
 
 
 def parameters_of(code):
@@ -248,8 +252,9 @@ def frames_of(frame):
 
 
 class Run:
-    def __init__(self, prelude, budget, report, steps=None, lines=True):
+    def __init__(self, prelude, budget, report, steps=None, lines=True, inputs=None):
         self.prelude = compile(prelude, PRELUDE, "exec")
+        self.inputs = {} if inputs is None else inputs
         self.lines = lines or steps is not None
         self.budget = budget
         self.report = report
@@ -261,7 +266,7 @@ class Run:
         self.previous = None
 
     def namespace(self):
-        namespace = {"__name__": "__main__", "println": builtins.print, RECORD: self.record}
+        namespace = {"__name__": "__main__", "println": builtins.print, RECORD: self.record, INPUTS: self.inputs}
         exec(self.prelude, namespace, namespace)
         return namespace
 

@@ -6,7 +6,6 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.io.Serializer
 import it.evadid.workbook.abstractions.scaffolding.AdditionalInfoLlmScaffolding
 import it.evadid.workbook.interactions.blockchain.{Sha256Answer, SquareMiddleHashAnswer}
-import it.evadid.workbook.interactions.codeTaskToggle.CodeTaskToggleState
 import it.evadid.workbook.interactions.mailbox.{MailboxGradingInfo, MailboxState}
 import it.evadid.workbook.interactions.neuron.NeuronParameters
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
@@ -248,10 +247,6 @@ object InteractionFormat {
 
 
   case object CoordinatePlotInteractionFormat extends Typed[PlotAnswer, Unit, Unit]("CoordinatePlotInteractionFormat")
-
-  case object CodeTaskToggleInteractionFormat extends Typed[CodeTaskToggleState, Unit, Unit]("CodeTaskToggleInteractionFormat")
-
-  case object SketchDownloadInteractionFormat extends Typed[String, Unit, Unit]("SketchDownloadInteractionFormat")
 
   case object MailboxFormat extends Typed[MailboxState, MailboxGradingInfo, Unit]("MailboxFormat")
 

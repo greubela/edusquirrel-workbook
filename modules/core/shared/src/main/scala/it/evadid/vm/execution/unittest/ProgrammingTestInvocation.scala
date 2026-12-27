@@ -1,18 +1,19 @@
 package it.evadid.vm.execution.unittest
 
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.vm.execution.{FunctionReference, ProgramEntry, ProgramValue}
+import it.evadid.vm.execution.{FunctionReference, ModuleInputs, ProgramEntry, ProgramValue}
+import it.evadid.vm.modules.ArduinoFunctionality
 
 import scala.util.Try
 import upickle.default.ReadWriter
 
 /** Where a unit test entered the program when its assertion failed (or its drawing passed): `run_program()` as the
   * program's start, `run_function(name, arguments)` as a call of the function the test named (by its Python name in
-  * the module the test runs against) with at most eight values; with a published comparison, how its commands compare
-  * with the expected ones.
+  * the module the test runs against) with at most eight values; the values the Arduino library's reads answered in it
+  * (`pins=`, [[ModuleInputs]]); with a published comparison, how its commands compare with the expected ones.
   */
-case class ProgrammingTestInvocation(entry: ProgramEntry, commandComparison: Option[ProgrammingTestCommandComparison] = None)
-  derives ReadWriter {
+case class ProgrammingTestInvocation(entry: ProgramEntry, commandComparison: Option[ProgrammingTestCommandComparison] = None,
+    inputs: ModuleInputs = ModuleInputs.none) derives ReadWriter {
   require(entry match {
     case ProgramEntry.Startup(_) => true
     case ProgramEntry.Call(_, arguments) => arguments != null && arguments.size <= 8 && arguments.forall(ProgrammingTestInvocation.validValue)
@@ -44,14 +45,28 @@ object ProgrammingTestInvocation {
     valid <- Option.when(validValue(parsed))(parsed)
   } yield valid
 
+  /** The values of `{"A0": [300.0], ...}`, the pins a test gave the Arduino library: none where malformed. */
+  private def pins(report: ujson.Value): Option[ModuleInputs] = for {
+    fields <- Option(report).flatMap(_.objOpt).filter(fields => fields != null && fields.size <= 32)
+    inputs <- fields.foldLeft(Option(ModuleInputs.none)) { case (previous, (pin, values)) =>
+      for {
+        accumulated <- previous
+        numbers <- Option(values).flatMap(_.arrOpt).filter(numbers => numbers != null && numbers.size <= 256 && pin.nonEmpty && pin.length <= 16)
+        parsed <- numbers.foldLeft(Option(Vector.empty[Double]))((done, number) =>
+          for {found <- done; value <- number.numOpt.filter(_.isFinite)} yield found :+ value)
+      } yield accumulated.withValues(ArduinoFunctionality.moduleName, pin, parsed)
+    }
+  } yield inputs
+
   /** The invocation the harness reported, `{"target": name | null, "arguments": [...]}`, with `"main": name` for a run
-    * from a main method the test chose (resolved by `mains`): none for a malformed report.
+    * from a main method the test chose (resolved by `mains`) and `"pins": {...}` for the inputs it gave: none for a
+    * malformed report.
     */
   private[evadid] def fromReport(report: ujson.Value, includeCommandComparison: Boolean = false,
       mains: String => Option[StructurePath] = _ => None): Option[ProgrammingTestInvocation] = Try {
     for {
       fields <- Option(report).flatMap(_.objOpt).filter(fields => fields != null &&
-        fields.keySet.toSet -- Set("commandComparison", "main") == Set("target", "arguments"))
+        fields.keySet.toSet -- Set("commandComparison", "main", "pins") == Set("target", "arguments"))
       target <- fields("target") match {
         case ujson.Null => Some(None)
         case ujson.Str(name) if Try(FunctionReference(name)).isSuccess => Some(Some(FunctionReference(name)))
@@ -71,7 +86,8 @@ object ProgrammingTestInvocation {
       }
       comparison = Option.when(includeCommandComparison)(fields.get("commandComparison")
         .flatMap(ProgrammingTestCommandComparison.fromReport)).flatten
-      invocation <- Try(ProgrammingTestInvocation(entry, comparison)).toOption
+      inputs <- fields.get("pins").fold(Option(ModuleInputs.none))(pins)
+      invocation <- Try(ProgrammingTestInvocation(entry, comparison, inputs)).toOption
       bounded <- Option.when(report.render().length <= 4096)(invocation)
     } yield bounded
   }.toOption.flatten

@@ -54,7 +54,7 @@ object EvaEditorLabels {
       dismissNotice = text(InteractionEditorLabel.EvaEditor("DismissNotice")),
       loading = text(InteractionEditorLabel.EvaEditor("Loading")),
       outputTab = text(InteractionEditorLabel.EvaEditor("OutputTab")),
-      reset = text(InteractionEditorLabel.CodeTaskToggle("Reset")),
+      reset = text(InteractionEditorLabel.Editor("Reset")),
       newBlock = text(InteractionEditorLabel.EvaEditor("NewBlock")),
       history = AnswerHistory.Labels.fromContent(text),
       conversion = EvaConversionTexts.fromContent(text, messages),

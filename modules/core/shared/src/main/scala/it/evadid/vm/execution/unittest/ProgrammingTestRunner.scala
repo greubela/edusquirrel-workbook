@@ -8,6 +8,7 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.ExecutionRecording
 import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEntry, ProgramLog, ProgramLogEntry, ProgramLogEvent, ProgramLogKind, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.execution.python.{PythonConsoleProgram, PythonModuleStubs, PythonRuntime}
+import it.evadid.vm.modules.ArduinoFunctionality
 import java.time.Instant
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import upickle.default.*
@@ -222,7 +223,7 @@ private[evadid] object ProgrammingTestRunner {
     val run = Option(report.run).filter(_ != ujson.Null).flatMap { found =>
       require(result != BeTestResult.Passed && found.obj.keySet.toSet == Set("entry", "log", "outcome"))
       ProgrammingTestInvocation.fromReport(found("entry"), mains = name => program.mains.get(name).map(_.path)).map(invocation =>
-        ProgramRunRecord.Console(ProgramRunRequest(invocation.entry, limits), runOutcome(found("outcome"), program.asWritten), runLog(found("log"))))
+        ProgramRunRecord.Console(ProgramRunRequest(invocation.entry, limits, inputs = invocation.inputs), runOutcome(found("outcome"), program.asWritten), runLog(found("log"))))
     }
     val comparison = Option(report.comparison).filter(_ != ujson.Null).map { found =>
       require(result == BeTestResult.Failed(TestFailure.Assertion))
@@ -242,6 +243,8 @@ private[evadid] object ProgrammingTestRunner {
     import sys
 
     COMPARED = "_eva_compared"
+    ARDUINO = ARDUINO_PREFIX
+    MODULE = ARDUINO_MODULE
 
 RUNTIME
     runs = 2 if check_drawing_recursion else 1
@@ -505,7 +508,11 @@ RUNTIME
     function_type = type(result)
 
     def record(name, arguments, keywords):
-        # A call of a recording stub of the program's execution Python (ExecutionRecording), as a drawing's row.
+        # A call of a recording stub of the program's execution Python (ExecutionRecording): an Arduino call as its
+        # operation and arguments, a turtle call as a drawing's row.
+        if name.startswith(ARDUINO):
+            commands.append([name[len(ARDUINO):], *arguments])
+            return
         specification = turtle_primitives.get(name)
         if specification is None:
             raise NameError(name)
@@ -524,6 +531,24 @@ RUNTIME
 
     run.recorders.append(record)
 
+    def use_pins(pins):
+        # The values the Arduino library's reads answer in the next run (ModuleInputs): a pin's name and its values in
+        # order, a single number standing for a sequence of one.
+        run.inputs.clear()
+        if pins is None:
+            return None
+        if type(pins) is not dict or len(pins) > 32:
+            raise ProgramExecutionError()
+        inputs = {}
+        for pin, values in pins.items():
+            values = [values] if type(values) in (int, float) else values
+            if (type(pin) is not str or not 0 < len(pin) <= 16 or type(values) not in (list, tuple) or len(values) > 256 or
+                    any(type(value) not in (int, float) or not math.isfinite(value) for value in values)):
+                raise ProgramExecutionError()
+            inputs[pin] = [float(value) for value in values]
+        run.inputs[MODULE] = inputs
+        return inputs
+
     def fresh_module(entry):
         # The namespace a run of the program starts in, from `entry` (a test invocation's packet): the recording stubs
         # bound by its prelude. The collected log is this run's.
@@ -531,11 +556,13 @@ RUNTIME
         last_run.update(started=True, entry=entry, error=None)
         return run.namespace()
 
-    def entry_of(target, arguments, main=None):
+    def entry_of(target, arguments, main=None, pins=None):
         try:
             packet = {"target": target, "arguments": [invocation_scalar(value) for value in arguments]}
             if main is not None:
                 packet["main"] = main
+            if pins:
+                packet["pins"] = pins
             return packet
         except Exception:
             return None
@@ -642,15 +669,18 @@ RUNTIME
             finally:
                 run.watchers.remove(watch_call)
 
-        def shared_call(name, arguments, captured, trace_calls):
+        def shared_call(name, arguments, captured, trace_calls, pins):
             nonlocal recursion_probe, owner_ranges
             if type(arguments) not in (list, tuple) or type(trace_calls) is not bool:
                 raise ProgramExecutionError()
+            pins = use_pins(pins)
+            if captured is not None and pins:
+                captured["packet"]["pins"] = pins
             if name is not None and name not in shared_module["functions"]:
                 raise AssertionError()
             if name is not None:
                 suppress_observation()
-            namespace = initialized_module(entry_of(name, arguments))
+            namespace = initialized_module(entry_of(name, arguments, pins=pins))
             if name is not None:
                 commands.clear()
                 if check_drawing_recursion and all(type(v) in (int, float, bool, str) for v in arguments):
@@ -681,18 +711,21 @@ RUNTIME
                 outcome["recursiveCallCount"] = recursive_count
             return outcome
 
-        def run_function(name, arguments=(), *, trace_calls=False):
+        def run_function(name, arguments=(), *, trace_calls=False, pins=None):
             captured = invocation_begin(name, arguments) if publish_invocation is True else None
             if type(name) is not str:
                 raise ProgramExecutionError()
-            return shared_call(name, arguments, captured, trace_calls)
+            return shared_call(name, arguments, captured, trace_calls, pins)
 
-        def started_main(name, captured):
+        def started_main(name, captured, pins):
             if type(name) is not str or name not in mains:
                 raise ProgramExecutionError()
             main = mains[name]
             code = compile(main["source"], runtime.PROGRAM, "exec", optimize=0)
-            namespace = fresh_module(entry_of(None, (), name))
+            pins = use_pins(pins)
+            if captured is not None and pins:
+                captured["packet"]["pins"] = pins
+            namespace = fresh_module(entry_of(None, (), name, pins))
             commands.clear()
             invocations[0] += 1
             exec(code, namespace, namespace)
@@ -702,15 +735,16 @@ RUNTIME
             invocation_complete(captured, commands)
             return {"status": "Completed", "commands": [list(command) for command in commands]}
 
-        def run_program(main=None, *, trace_calls=False):
+        def run_program(main=None, *, trace_calls=False, pins=None):
             captured_call = invocation_begin(None, (), main) if publish_invocation is True else None
             if main is not None:
                 if trace_calls is not False:
                     raise ProgramExecutionError()
-                return started_main(main, captured_call)
+                return started_main(main, captured_call, pins)
             if shared:
-                return shared_call(None, (), captured_call, trace_calls)
-            if trace_calls is not False:
+                return shared_call(None, (), captured_call, trace_calls, pins)
+            # The program ran before the tests, without inputs.
+            if trace_calls is not False or pins is not None:
                 raise ProgramExecutionError()
             recorded = snapshot
             observe(recorded)
@@ -768,4 +802,6 @@ RUNTIME
 
 _eva_evaluate(**_eva_request)
 """.replace("RUNTIME\n", PythonRuntime.bound("runtime", "    ") + "\n")
+    .replace("ARDUINO_PREFIX", ujson.Str(ExecutionRecording.arduinoCall("")).render())
+    .replace("ARDUINO_MODULE", ujson.Str(ArduinoFunctionality.moduleName).render())
 }

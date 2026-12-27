@@ -8,6 +8,8 @@ import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.layer.{AppliedPattern, Pipeline, PipelineLayer, PipelineStepInfo, PatternInfo, StepResult, SyncPipeline}
 import it.evadid.vm.conversion.pythoncode.PythonModuleWriter
 import it.evadid.vm.execution.turtle.TurtleOperations
+import it.evadid.vm.modules.ArduinoFunctionality
+import it.evadid.vm.modules.ArduinoFunctionality.{Kind, Operation}
 import it.evadid.vm.state.ProgrammingStateBeExpression
 import upickle.default.ReadWriter
 
@@ -25,6 +27,11 @@ final case class ExecutionModule(prelude: String, source: String) derives ReadWr
   *     `_eva_turtle.forward(100)` ([[converted]]).
   *   - Python as written keeps its text, as rewriting its call sites could not follow aliases (`from turtle import *`,
   *     `t = turtle`); its prelude also binds the stubs as the module `turtle` and as the program's globals ([[written]]).
+  *
+  * Every prelude also binds the Arduino library as the class `Arduino` ([[arduino]]), which a converted program calls
+  * instead of the class its Python form defines: its commands and reads report to `_eva_record` as `Arduino.<name>`, a
+  * read answering its pin's next value from `_eva_inputs` ([[inputs]], as [[it.evadid.vm.execution.ModuleInputs]]
+  * answers) with the value as the keyword `answered`; `millis` answers the delays so far.
   */
 object ExecutionRecording {
   val id = "execution-recording"
@@ -37,6 +44,12 @@ object ExecutionRecording {
 
   private val info = PatternInfo(id, relevant = false)
   private val stepInfo = PipelineStepInfo(id, PipelineLayer.Writing)
+
+  /** The values a run's reads answer, `{module: {input: [values]}}`, bound by the runtime that runs the program. */
+  val inputs = "_eva_inputs"
+
+  /** What the Arduino stubs report a call as: `Arduino.pinMode`. */
+  def arduinoCall(operation: String): String = s"${ArduinoFunctionality.moduleName}.$operation"
 
   /** The stubs' functions: every Python spelling of each turtle operation. */
   val turtleNames: Seq[String] = TurtleOperations.operations.flatMap(operation => operation.name +: (operation.aliases ++ operation.pythonName))
@@ -68,7 +81,58 @@ object ExecutionRecording {
        |    return stubs
        |$module = _eva_stubs()
        |del _eva_stubs
-       |""".stripMargin + bound
+       |""".stripMargin + bound + arduino
+  }
+
+  /** Python that binds the class `Arduino`, the stubs of the Arduino library, generated from its table
+    * ([[ArduinoFunctionality.operations]]): constants as fields, commands and reads as static methods that report each
+    * call, `millis` the delays so far. A read counts the reads of its operation and pin since the namespace was made,
+    * as the interpreter does.
+    */
+  private[vm] lazy val arduino: String = {
+    val name = ArduinoFunctionality.moduleName
+    val constants = ArduinoFunctionality.operations.collect { case Operation(constant, _, _, Kind.Constant(value)) => s"    $constant = $value" }
+    val pins = ujson.Obj.from(ArduinoFunctionality.operations.collect {
+      case Operation(pin, _, _, Kind.Constant(value)) if pin.matches("A[0-9]") => value.toString -> ujson.Str(pin)
+    }).render()
+    val methods = ArduinoFunctionality.operations.filterNot(_.isConstant).map { operation =>
+      val parameters = operation.parameters.mkString(", ")
+      val arguments = operation.parameters.map(_ + ", ").mkString
+      val body = operation.kind match {
+        case Kind.Command if operation.name == "delay" =>
+          s"""$record("${arduinoCall(operation.name)}", ($arguments), {})
+             |        state["clock"] += milliseconds""".stripMargin
+        case Kind.Command => s"""$record("${arduinoCall(operation.name)}", ($arguments), {})"""
+        case Kind.Clock => "return state[\"clock\"]"
+        case _ =>
+          s"""value = read("${operation.name}", ${operation.parameters.head})
+             |        $record("${arduinoCall(operation.name)}", ($arguments), {"answered": value})
+             |        return value""".stripMargin
+      }
+      s"""    @staticmethod
+         |    def ${operation.name}($parameters):
+         |        $body""".stripMargin
+    }
+    s"""def _eva_arduino():
+       |    state = {"clock": 0, "reads": {}}
+       |    pins = $pins
+       |
+       |    def read(operation, pin):
+       |        whole = type(pin) is int or type(pin) is float and pin == int(pin)
+       |        key = pins.get(str(int(pin)), str(int(pin))) if whole else str(pin)
+       |        values = $inputs.get("$name", {}).get(key, [])
+       |        count = state["reads"].get((operation, key), 0)
+       |        state["reads"][(operation, key)] = count + 1
+       |        value = values[min(count, len(values) - 1)] if values else 0
+       |        return int(value) if value == int(value) else value
+       |
+       |    class $name:
+       |${(constants ++ methods.flatMap(Seq("", _))).mkString("\n").linesIterator.map(line => if line.isEmpty then line else "    " + line).mkString("\n")}
+       |
+       |    return $name
+       |$name = _eva_arduino()
+       |del _eva_arduino
+       |""".stripMargin
   }
 
   /** Python as written as execution Python: its text, after the prelude that binds the stubs as `turtle` and globals. */

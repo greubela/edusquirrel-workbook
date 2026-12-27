@@ -17,6 +17,12 @@ final case class ModuleInputs(byModule: Map[String, Map[String, Vector[Double]]]
     known.lift(read).orElse(known.lastOption).getOrElse(0.0)
   }
 
+  /** These inputs as the Python runtime takes them ([[it.evadid.vm.execution.python.PythonRuntime]]'s `inputs`): a
+    * dictionary `{module: {input: [values]}}`, written as JSON, which Python reads as the same literal.
+    */
+  def python: String = ujson.Obj.from(byModule.map((module, inputs) =>
+    module -> ujson.Obj.from(inputs.map((input, values) => input -> ujson.Arr.from(values.map(ujson.Num(_))))))).render()
+
   /** These inputs with `values` for `input` of `module`. */
   def withValues(module: String, input: String, values: Vector[Double]): ModuleInputs =
     ModuleInputs(byModule.updated(module, byModule.getOrElse(module, Map.empty).updated(input, values)))

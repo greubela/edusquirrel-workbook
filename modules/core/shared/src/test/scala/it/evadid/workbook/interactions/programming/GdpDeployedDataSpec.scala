@@ -46,7 +46,7 @@ class GdpDeployedDataSpec extends FunSuite {
   private val programFormats = Seq("ProgrammingExerciseFormat", "ProgrammingExerciseWithLlmScaffoldingAndGrading",
     "TurtleRecreateShapeInteractionFormat")
   private val references = Seq("AnswerTableInteractionFormat", "BinaryPixelInteractionFormat", "BlockchainInteractionFormat",
-    "ChoiceInteractionFormat", "CodeTaskToggleInteractionFormat", "CompressionExperimentInteractionFormat", "CoordinatePlotInteractionFormat",
+    "ChoiceInteractionFormat", "CompressionExperimentInteractionFormat", "CoordinatePlotInteractionFormat",
     "LabeledCheckboxInteractionFormat",
     "LikertScaleInteractionFormat", "MailboxFormat", "MatchingInteractionFormat", "ProgrammingExerciseFormat",
     "ProgrammingExerciseWithLlmScaffoldingAndGrading", "QrCodeInteractionFormat", "ReorderCodeInteractionFormat", "ReorderMapIdInteractionFormat",
@@ -89,6 +89,13 @@ class GdpDeployedDataSpec extends FunSuite {
         .getOrElse(fail(s"$format has no answer ${answer.name}")),
         saved(id)("newState"))
     }.toMap
+  }
+
+  /** The plant workshop's toggles between ordering and free code are withdrawn (decision P5): their free code was a
+    * fragment of one section, not the shared sketch of the stages; the orderings are their own interactions and stay.
+    */
+  test("deployed code task toggles are records of a withdrawn format, so that storage leaves them out") {
+    intercept[Exception](InteractionHistoryJson.deserialize(GdpDeployedFixtures.read("persisted-histories/CodeTaskToggleInteractionFormat.json")))
   }
 
   test("deployed evacuation floors are unreadable answers, so that storage leaves them out") {

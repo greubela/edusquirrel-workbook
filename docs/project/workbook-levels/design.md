@@ -31,7 +31,8 @@ task shows the variant of that level.
 - `LevelVariants(elementId, variants)`: a structure element (like `ExerciseSelection`) holding one element per level
   as children. It has no answer of its own; each variant keeps its own interactions, answers and histories (no new
   persisted answer data).
-- It is one task (`WorkbookSection.tasks`) with one number. Its progress is the chosen variant's
+- It is one task (`WorkbookSection.tasks`) with one number, if its variants hold interactions; variants of content alone
+  (a download button per level) are no task. Its progress is the chosen variant's
   (`InteractionProgress.of`), so the functions that list tasks, parts and progress take the chosen level as a
   parameter; without levels nothing changes.
 - Validation at load: one variant per offered level, no level twice, no level the workbook does not offer.

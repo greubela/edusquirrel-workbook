@@ -24,7 +24,7 @@ class PersistedNamesSpec extends FunSuite {
       "TextInteractionFormat", "LabeledCheckboxInteractionFormat", "ChoiceInteractionFormat",
       "SqlCommandExerciseFormat", "QrCodeInteractionFormat",
       "BinaryPixelInteractionFormat", "CoordinatePlotInteractionFormat",
-      "CodeTaskToggleInteractionFormat", "SketchDownloadInteractionFormat", "MailboxFormat",
+      "MailboxFormat",
       "AnswerTableInteractionFormat", "UnicodeComparisonInteractionFormat", "BlockchainInteractionFormat",
       "Sha256InteractionFormat", "SquareMiddleHashInteractionFormat", "ReorderInteractionFormat",
       "AssignmentInteractionFormat", "SlideshowFormat",

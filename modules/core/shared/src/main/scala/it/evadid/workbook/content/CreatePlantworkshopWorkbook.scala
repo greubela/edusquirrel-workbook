@@ -9,7 +9,17 @@ import it.evadid.workbook.elements.display.{WorkbookImageElement, TwoColumnPanel
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, HintLabel, SafetyLabel, TaskLabel}
 import it.evadid.workbook.interactions.basic.LabeledCheckboxInteraction
-import it.evadid.workbook.interactions.codeTaskToggle.AdvancedCodeRequirement
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.state.ProgrammingState
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.elements.{ContentView, ProgramSource, WorkbookContent}
+import it.evadid.workbook.elements.WorkbookContent.DerivedContent
+import it.evadid.workbook.elements.display.SketchDownload
+import it.evadid.workbook.elements.structure.{LevelConfig, LevelVariants, WorkbookLevel}
+import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
+import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.slideshow.*
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection, ExerciseGroup}
@@ -17,6 +27,9 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection, Exercis
 case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
 
   override val workbookId: ElementId = ElementId("PlantWorkshop") // todo: Lang map should automatically prefix this
+
+  /** Beginners order a section's lines, advanced learners write its function of the shared sketch (decision E4). */
+  override val levels: LevelConfig = LevelConfig(Seq(WorkbookLevel.Entry, WorkbookLevel.Advanced), Some(WorkbookLevel.Entry))
 
   private def checklist(keys: Seq[String], prefix: String): Seq[WorkbookElement] =
     keys.map { key =>
@@ -43,7 +56,8 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         Set(User.YanneckDimitrov),
         Set(),
         LanguageMapContentId("plantWorkshop/workbookTitle"),
-        languages
+        languages,
+        levels
       ),
       sections
     )
@@ -125,69 +139,95 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     section(ElementId("section1"), "plantWorkshop/section1Title", List(container1, container2))
   }
 
-  private val sensorReadAdvancedCodeTemplate: String =
-    """// Sensor kurz aktivieren, messen, wieder ausschalten
-      |digitalWrite(SENSOR_POWER_PIN, TODO_HIGH_LOW);
-      |delay(TODO_DELAY_MS);
-      |int messwert = analogRead(SENSOR_PIN);
-      |digitalWrite(SENSOR_POWER_PIN, TODO_HIGH_LOW);
-      |
-      |// Messwert im Serial Monitor ausgeben
-      |Serial.print(TODO_TEXT);
-      |Serial.println(TODO_WERT_AUSGABE);""".stripMargin
+  private def key(name: String) = LanguageMapContentId(s"plantWorkshop/$name")
 
-  private val moistureAdvancedCodeTemplate: String =
-    """// Lege den Grenzwert fest, ab dem der Boden als trocken gilt
-      |int feuchtigkeitsGrenze = TODO_WERT;
+  /** The one sketch advanced learners write in stages (docs/project/plant-workshop-stages/design.md, E2): each code
+    * section fills in one function; `loop()` puts them together at the end.
+    */
+  private val startingSketch: String =
+    """const int SENSOR_PIN = A0;
+      |const int SENSOR_POWER_PIN = 2;
+      |const int PUMP_PIN = 8;
+      |int feuchtigkeitsGrenze = 400;
       |
-      |// Sensor nur kurz aktivieren, messen, wieder ausschalten
-      |digitalWrite(SENSOR_POWER_PIN, TODO_HIGH_LOW);
-      |delay(TODO_DELAY_MS);
-      |int messwert = analogRead(SENSOR_PIN);
-      |digitalWrite(SENSOR_POWER_PIN, TODO_HIGH_LOW);
+      |void setup() {
+      |    Serial.begin(9600);
+      |    pinMode(SENSOR_POWER_PIN, OUTPUT);
+      |    pinMode(PUMP_PIN, OUTPUT);
+      |    digitalWrite(SENSOR_POWER_PIN, LOW);
+      |    digitalWrite(PUMP_PIN, LOW);
+      |}
       |
-      |// Entscheide anhand des Grenzwerts zwischen trocken und feucht
-      |if (TODO_BEDINGUNG) {
-      |  Serial.println(TODO_TEXT_TROCKEN);
-      |} else {
-      |  Serial.println(TODO_TEXT_FEUCHT);
-      |}""".stripMargin
-
-  private val pumpAdvancedCodeTemplate: String =
-    """void loop() {
-      |  // Schalte die Pumpe ein (Relais-Logik beachten)
-      |  digitalWrite(PUMP_PIN, TODO_HIGH_LOW);
+      |int messen() {
+      |    return 0;
+      |}
       |
-      |  // Lass sie für die gewünschte Zeit laufen
-      |  delay(TODO_GIESS_DAUER_MS);
+      |bool istTrocken(int messwert) {
+      |    return false;
+      |}
       |
-      |  // Schalte die Pumpe wieder aus
-      |  digitalWrite(PUMP_PIN, TODO_HIGH_LOW);
-      |}""".stripMargin
-
-  private val combinedAdvancedCodeTemplate: String =
-    """// Definiere den Grenzwert einmal außerhalb von loop()
-      |int feuchtigkeitsGrenze = TODO_WERT;
+      |void giessen() {
+      |}
       |
       |void loop() {
-      |  // 1) Messen
-      |  digitalWrite(SENSOR_POWER_PIN, TODO_HIGH_LOW);
-      |  delay(TODO_STABILISIERUNG_MS);
-      |  int messwert = analogRead(SENSOR_PIN);
-      |  digitalWrite(SENSOR_POWER_PIN, TODO_HIGH_LOW);
-      |
-      |  // 2) Entscheiden und handeln
-      |  if (TODO_BEDINGUNG) {
-      |    digitalWrite(PUMP_PIN, TODO_HIGH_LOW);
-      |    delay(TODO_GIESS_DAUER_MS);
-      |    digitalWrite(PUMP_PIN, TODO_HIGH_LOW);
-      |  } else {
-      |    Serial.println(TODO_FEUCHT_TEXT);
-      |  }
-      |
-      |  // 3) Wartezeit bis zur nächsten Messung
-      |  delay(TODO_WARTEZEIT_MS);
       |}""".stripMargin
+
+  // Tests call the sketch's functions by their names in its Python form (`istTrocken` as `ist_trocken`).
+  private def test(id: String, code: String) =
+    ProgrammingUnitTestGrader(s"plant-$id", code, publicDescription = Some(key(s"test${id.capitalize}")), sharedProgram = true)
+
+  // The recorded Arduino calls of a measurement: sensor on, wait, read A0 (pin 14), sensor off.
+  private val measured = """["digitalWrite", 2, 1], ["delay", 10], ["analogRead", 14], ["digitalWrite", 2, 0]"""
+  private val watered = """["digitalWrite", 8, 1], ["delay", 2000], ["digitalWrite", 8, 0]"""
+
+  private val messenTests = Seq(
+    test("messenValue", """assert run_function("messen", pins={"A0": 312})["value"] == 312"""),
+    test("messenCalls", s"""assert run_function("messen", pins={"A0": 312})["commands"] == [$measured]"""))
+  private val istTrockenTests = Seq(
+    test("istTrockenDry", """assert run_function("ist_trocken", [300])["value"] == True"""),
+    test("istTrockenWet", """assert run_function("ist_trocken", [500])["value"] == False"""))
+  private val giessenTests = Seq(
+    test("giessenCalls", s"""assert run_function("giessen")["commands"] == [$watered]"""))
+  private val loopTests = Seq(
+    test("loopDry", s"""assert run_function("loop", pins={"A0": 300})["commands"] == [$measured, $watered, ["delay", 10000]]"""),
+    test("loopWet", s"""assert run_function("loop", pins={"A0": 700})["commands"] == [$measured, ["delay", 10000]]"""))
+
+  private lazy val plantSketch: ProgrammingExercise = {
+    val console = Seq(DerivedContent(WorkbookContent(InteractionEditorLabel.ProgramExecution("Console")), ContentView.Console(ProgramSource.OwnAnswer)))
+    ProgrammingExercise(ElementId("plant-sketch"),
+      ProgrammingState.fromRaw(startingSketch, AppLanguage.ArduinoC, Set(KnownDependencies.arduino, KnownDependencies.system)),
+      ProgrammingEditorConfig(allowedLanguages = Seq(AppLanguage.ArduinoC), allowedDependencies = Seq(KnownDependencies.arduino, KnownDependencies.system)),
+      ProgrammingGraders(messenTests ++ istTrockenTests ++ giessenTests ++ loopTests), previews = ExercisePreviews.Listed(console, console))
+  }
+
+  /** The stage of section `section`, writing `function`: it checks its own tests and those of the stages before. */
+  private def stage(id: String, taskKey: String, tests: Seq[ProgrammingUnitTestGrader]): ProgrammingExerciseStage =
+    ProgrammingExerciseStage(ElementId(id), plantSketch, key(taskKey), tests.map(_.testId))
+
+  /** A section's code task per level: beginners order its lines (with the instruction and the hint how), advanced
+    * learners write its function (with the stage's task, which the editor shows too).
+    */
+  private def codeTask(id: String, orderTitle: String, instruction: String, orderHint: String, reorder: ReorderInteraction,
+      written: ProgrammingExerciseStage): LevelVariants =
+    LevelVariants(ElementId(id), Seq(
+      LevelVariants.Variant(WorkbookLevel.Entry, container(orderTitle, List(
+        labeledInstruction("plantWorkshop/instructionTitle", instruction, TaskLabel),
+        instructionCollapsibleHint("plantWorkshop/reorderHintTitle", orderHint),
+        reorder))),
+      LevelVariants.Variant(WorkbookLevel.Advanced, container("plantWorkshop/codeWriteTitle", List(
+        labeledInstruction("plantWorkshop/instructionTitle", written.instructionText.fullId, TaskLabel),
+        written)))))
+
+  /** The section's download per level (P3, P4): the reference sketch once the ordering is solved, else the own sketch
+    * once the stage is.
+    */
+  private def download(id: String, labelKey: String, name: String, reference: String, reorder: ReorderInteraction,
+      written: ProgrammingExerciseStage): LevelVariants =
+    LevelVariants(ElementId(id), Seq(
+      LevelVariants.Variant(WorkbookLevel.Entry, SketchDownload(ElementId(s"$id-reference"), LanguageMapContentId(labelKey), name,
+        SketchDownload.Source.Reference(reference, reorder.elementId))),
+      LevelVariants.Variant(WorkbookLevel.Advanced, SketchDownload(ElementId(s"$id-own"), LanguageMapContentId(labelKey), name,
+        SketchDownload.Source.OwnProgram(written.elementId)))))
 
   private val sensorExploreSketch: String =
     """|/*
@@ -320,7 +360,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       "plant-sensor-explore-check"
     )
 
-    val codeTask = codeTaskToggle(
+    val reorder = codeReorder(
       ElementId("plant-section2-sensor-read-reorder"),
       List(
         "digitalWrite(SENSOR_POWER_PIN, HIGH);",
@@ -330,8 +370,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         "Serial.print(\"Analoger Wert: \");",
         "Serial.println(messwert);"
       ),
-      "plantWorkshop/sensorReadCodeEditorTodo",
-      sensorReadAdvancedCodeTemplate,
+      AppLanguage.ArduinoC,
       List(
         LanguageMapContentId("plantWorkshop/reorderHintSensorPowerHigh"),
         LanguageMapContentId("plantWorkshop/reorderHintDelay10"),
@@ -346,34 +385,16 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         2 -> 3,
         3 -> 4,
         4 -> 5
-      ),
-      advancedRequirements = List(
-        AdvancedCodeRequirement(
-          List("digitalWrite(SENSOR_POWER_PIN, HIGH)", "digitalWrite(SENSOR_POWER_PIN, LOW)"),
-          LanguageMapContentId("plantWorkshop/advHintSensorPower")
-        ),
-        AdvancedCodeRequirement("delay(", LanguageMapContentId("plantWorkshop/advHintDelay")),
-        AdvancedCodeRequirement("analogRead", LanguageMapContentId("plantWorkshop/advHintAnalogRead")),
-        AdvancedCodeRequirement(
-          List("Serial.print", "Serial.println"),
-          LanguageMapContentId("plantWorkshop/advHintSerial")
-        )
-      ),
-      advancedSuccessMessage = "plantWorkshop/advSuccessSensorRead"
+      )
     )
+    val written = stage("plant-stage-messen", "stageMessenTask", messenTests)
 
     val downloadContainer = container(
       "plantWorkshop/section2Subtitle3",
       List(
         labeledInstruction("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
         contentDisplay("plantWorkshop/section2DownloadSteps"),
-        sketchDownload(
-          "plantWorkshop/section2DownloadButton",
-          sensorExploreSketch,
-          "sensor-auslesen.ino",
-          "download-sensor",
-          codeTask.reorder.elementId
-        )
+        download("plant-section2-download", "plantWorkshop/section2DownloadButton", "sensor-auslesen", sensorExploreSketch, reorder, written)
       )
     )
 
@@ -394,14 +415,11 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
           "plantWorkshop/section2Subtitle1",
           List(
             labeledInstruction("plantWorkshop/goalTitle", "plantWorkshop/section2GoalText", GoalLabel),
-            labeledInstruction("plantWorkshop/instructionTitle", "plantWorkshop/section2InstructionText", TaskLabel),
             labeledInstruction("plantWorkshop/hintTitle", "plantWorkshop/section2HintText", HintLabel)
           )
         ),
-        container("plantWorkshop/section2Subtitle2", List(
-          instructionCollapsibleHint("plantWorkshop/reorderHintTitle", "plantWorkshop/section2ReorderHintBody"),
-          codeTask
-        )),
+        codeTask("plant-section2-task", "plantWorkshop/section2Subtitle2", "plantWorkshop/section2InstructionText",
+          "plantWorkshop/section2ReorderHintBody", reorder, written),
         downloadContainer,
         measurementContainer,
         selfCheckContainer2
@@ -415,27 +433,21 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       "plant-pump-done"
     )
 
-    val codeTask = codeTaskToggle(
+    val reorder = codeReorder(
       ElementId("plant-section4-pump-reorder"),
       List(
         "digitalWrite(PUMP_PIN, HIGH);",
         "delay(2000);",
         "digitalWrite(PUMP_PIN, LOW);"
       ),
-      "plantWorkshop/pumpCodeEditorTodo",
-      pumpAdvancedCodeTemplate,
+      AppLanguage.ArduinoC,
       List(
         LanguageMapContentId("plantWorkshop/reorderHintPumpHigh"),
         LanguageMapContentId("plantWorkshop/reorderHintDelay2000"),
         LanguageMapContentId("plantWorkshop/reorderHintPumpLow")
-      ),
-      advancedRequirements = List(
-        AdvancedCodeRequirement("digitalWrite(PUMP_PIN, HIGH)", LanguageMapContentId("plantWorkshop/advHintPumpOn")),
-        AdvancedCodeRequirement("delay(2000)", LanguageMapContentId("plantWorkshop/advHintPumpDelay")),
-        AdvancedCodeRequirement("digitalWrite(PUMP_PIN, LOW)", LanguageMapContentId("plantWorkshop/advHintPumpOff"))
-      ),
-      advancedSuccessMessage = "plantWorkshop/advSuccessPump"
+      )
     )
+    val written = stage("plant-stage-giessen", "stageGiessenTask", messenTests ++ istTrockenTests ++ giessenTests)
 
     val wiringPhaseBContainer = container(
       "plantWorkshop/section4WiringPhaseBTitle",
@@ -450,13 +462,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       List(
         labeledInstruction("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
         contentDisplay("plantWorkshop/section4DownloadSteps"),
-        sketchDownload(
-          "plantWorkshop/section4DownloadButton",
-          pumpTestSketch,
-          "pumpe-test.ino",
-          "download-pump",
-          codeTask.reorder.elementId
-        )
+        download("plant-section4-download", "plantWorkshop/section4DownloadButton", "pumpe-test", pumpTestSketch, reorder, written)
       )
     )
 
@@ -469,14 +475,11 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
           "plantWorkshop/section4Subtitle1",
           List(
             labeledInstruction("plantWorkshop/goalTitle", "plantWorkshop/section4GoalText", GoalLabel),
-            labeledInstruction("plantWorkshop/instructionTitle", "plantWorkshop/section4InstructionText", TaskLabel),
             labeledInstruction("plantWorkshop/hintTitle", "plantWorkshop/section4HintText", HintLabel)
           )
         ),
-        container("plantWorkshop/section4Subtitle2", List(
-          instructionCollapsibleHint("plantWorkshop/reorderHintTitle", "plantWorkshop/section4ReorderHintBody"),
-          codeTask
-        )),
+        codeTask("plant-section4-task", "plantWorkshop/section4Subtitle2", "plantWorkshop/section4InstructionText",
+          "plantWorkshop/section4ReorderHintBody", reorder, written),
         downloadContainer,
         container("plantWorkshop/section4Subtitle3", checklistItems)
       )
@@ -489,7 +492,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       "plant-moisture-done"
     )
 
-    val codeTask = codeTaskToggle(
+    val reorder = codeReorder(
       ElementId("plant-section3-sensor-reorder"),
       List(
         "int feuchtigkeitsGrenze = 400;",
@@ -503,8 +506,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         "  Serial.println(\"Boden ist FEUCHT\");",
         "}"
       ),
-      "plantWorkshop/moistureCodeEditorTodo",
-      moistureAdvancedCodeTemplate,
+      AppLanguage.ArduinoC,
       List(
         LanguageMapContentId("plantWorkshop/reorderHintFeuchtigkeitsGrenze"),
         LanguageMapContentId("plantWorkshop/reorderHintSensorPowerHigh"),
@@ -527,33 +529,16 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         6 -> 7,
         7 -> 8,
         8 -> 9
-      ),
-      advancedRequirements = List(
-        AdvancedCodeRequirement("feuchtigkeitsGrenze", LanguageMapContentId("plantWorkshop/advHintThreshold")),
-        AdvancedCodeRequirement("delay(", LanguageMapContentId("plantWorkshop/advHintDelay")),
-        AdvancedCodeRequirement("analogRead", LanguageMapContentId("plantWorkshop/advHintAnalogRead")),
-        AdvancedCodeRequirement(
-          List("digitalWrite(SENSOR_POWER_PIN, HIGH)", "digitalWrite(SENSOR_POWER_PIN, LOW)"),
-          LanguageMapContentId("plantWorkshop/advHintSensorPower")
-        ),
-        AdvancedCodeRequirement("if", LanguageMapContentId("plantWorkshop/advHintIf")),
-        AdvancedCodeRequirement("Serial.println", LanguageMapContentId("plantWorkshop/advHintSerial"))
-      ),
-      advancedSuccessMessage = "plantWorkshop/advSuccessMoisture"
+      )
     )
+    val written = stage("plant-stage-ist-trocken", "stageIstTrockenTask", messenTests ++ istTrockenTests)
 
     val moistureDownloadContainer = container(
       "plantWorkshop/section3Subtitle4",
       List(
         labeledInstruction("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
         contentDisplay("plantWorkshop/section3DownloadSteps"),
-        sketchDownload(
-          "plantWorkshop/section3DownloadButton",
-          moistureTestSketch,
-          "feuchtigkeit-messen.ino",
-          "download-moisture",
-          codeTask.reorder.elementId
-        )
+        download("plant-section3-download", "plantWorkshop/section3DownloadButton", "feuchtigkeit-messen", moistureTestSketch, reorder, written)
       )
     )
 
@@ -565,14 +550,11 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
           "plantWorkshop/section3Subtitle1",
           List(
             labeledInstruction("plantWorkshop/goalTitle", "plantWorkshop/section3GoalText", GoalLabel),
-            labeledInstruction("plantWorkshop/instructionTitle", "plantWorkshop/section3InstructionText", TaskLabel),
             labeledInstruction("plantWorkshop/hintTitle", "plantWorkshop/section3HintText", HintLabel)
           )
         ),
-        container("plantWorkshop/section3Subtitle2", List(
-          instructionCollapsibleHint("plantWorkshop/reorderHintTitle", "plantWorkshop/section3ReorderHintBody"),
-          codeTask
-        )),
+        codeTask("plant-section3-task", "plantWorkshop/section3Subtitle2", "plantWorkshop/section3InstructionText",
+          "plantWorkshop/section3ReorderHintBody", reorder, written),
         moistureDownloadContainer,
         container("plantWorkshop/section3Subtitle3", checklistItems)
       )
@@ -585,7 +567,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       "plant-combined-done"
     )
 
-    val codeTask = codeTaskToggle(
+    val reorder = codeReorder(
       ElementId("plant-combined-reorder"),
       List(
         "int feuchtigkeitsGrenze = 400;",
@@ -602,8 +584,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         "}",
         "delay(10000);"
       ),
-      "plantWorkshop/combinedCodeEditorTodo",
-      combinedAdvancedCodeTemplate,
+      AppLanguage.ArduinoC,
       List(
         LanguageMapContentId("plantWorkshop/reorderHintFeuchtigkeitsGrenze"),
         LanguageMapContentId("plantWorkshop/reorderHintSensorPowerHigh"),
@@ -632,40 +613,16 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         9 -> 10,
         10 -> 11,
         11 -> 12
-      ),
-      advancedRequirements = List(
-        AdvancedCodeRequirement("feuchtigkeitsGrenze", LanguageMapContentId("plantWorkshop/advHintThreshold")),
-        AdvancedCodeRequirement("analogRead", LanguageMapContentId("plantWorkshop/advHintAnalogRead")),
-        AdvancedCodeRequirement(
-          List("digitalWrite(SENSOR_POWER_PIN, HIGH)", "digitalWrite(SENSOR_POWER_PIN, LOW)"),
-          LanguageMapContentId("plantWorkshop/advHintSensorPower")
-        ),
-        AdvancedCodeRequirement(
-          List("if", "messwert < feuchtigkeitsGrenze"),
-          LanguageMapContentId("plantWorkshop/advHintCondition")
-        ),
-        AdvancedCodeRequirement(
-          List("digitalWrite(PUMP_PIN, HIGH)", "digitalWrite(PUMP_PIN, LOW)"),
-          LanguageMapContentId("plantWorkshop/advHintPumpControl")
-        ),
-        AdvancedCodeRequirement("Serial.", LanguageMapContentId("plantWorkshop/advHintSerial")),
-        AdvancedCodeRequirement("delay(10000)", LanguageMapContentId("plantWorkshop/advHintLoopDelay"))
-      ),
-      advancedSuccessMessage = "plantWorkshop/advSuccessCombined"
+      )
     )
+    val written = stage("plant-stage-loop", "stageLoopTask", messenTests ++ istTrockenTests ++ giessenTests ++ loopTests)
 
     val combinedDownloadContainer = container(
       "plantWorkshop/section5Subtitle4",
       List(
         labeledInstruction("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
         contentDisplay("plantWorkshop/section6DownloadSteps"),
-        sketchDownload(
-          "plantWorkshop/section6DownloadButton",
-          combinedSketch,
-          "plantworkshop.ino",
-          "download-combined",
-          codeTask.reorder.elementId
-        )
+        download("plant-section5-download", "plantWorkshop/section6DownloadButton", "plantworkshop", combinedSketch, reorder, written)
       )
     )
 
@@ -677,14 +634,11 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
           "plantWorkshop/section5Subtitle1",
           List(
             labeledInstruction("plantWorkshop/goalTitle", "plantWorkshop/section5GoalText", GoalLabel),
-            labeledInstruction("plantWorkshop/instructionTitle", "plantWorkshop/section5InstructionText", TaskLabel),
             labeledInstruction("plantWorkshop/hintTitle", "plantWorkshop/section5HintText", HintLabel)
           )
         ),
-        container("plantWorkshop/section5Subtitle2", List(
-          instructionCollapsibleHint("plantWorkshop/reorderHintTitle", "plantWorkshop/section5ReorderHintBody"),
-          codeTask
-        )),
+        codeTask("plant-section5-task", "plantWorkshop/section5Subtitle2", "plantWorkshop/section5InstructionText",
+          "plantWorkshop/section5ReorderHintBody", reorder, written),
         combinedDownloadContainer,
         container("plantWorkshop/section5Subtitle3", checklistItems)
       )

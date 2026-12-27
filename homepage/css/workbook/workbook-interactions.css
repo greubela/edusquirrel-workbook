@@ -4,7 +4,7 @@
 @import url("interaction-feedback.css");
 @import url("code-view.css");
 
-/* SIMPLE EDITORS (text, selector, checkbox, number), REORDER, CODE TASK TOGGLE */
+/* SIMPLE EDITORS (text, selector, checkbox, number), REORDER */
 
 /* --- Editors --- */
 
@@ -253,45 +253,6 @@ textarea.workbook-interaction {
     border-left: var(--space-sm) solid var(--color-taskbox-border);
     border-radius: var(--radius-sm);
     margin-bottom: var(--space-xl);
-}
-
-.task-box .mode-toggle {
-    display: flex;
-    gap: var(--space-sm);
-    margin-bottom: var(--space-md);
-}
-
-.task-box .mode-toggle .mode-toggle__btn {
-    flex: 1;
-    padding: var(--space-sm) var(--space-md);
-    border: 2px solid var(--color-taskbox-border) !important;
-    border-radius: var(--radius-sm);
-    font-weight: 600;
-    font-size: 0.95em;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    min-width: auto !important;
-    background: var(--color-taskbox-btn-bg) !important;
-    color: var(--color-taskbox-btn-text) !important;
-    box-shadow: none !important;
-}
-
-.task-box .mode-toggle .mode-toggle__btn:hover {
-    background: var(--color-taskbox-background) !important;
-}
-
-.task-box .mode-toggle .mode-toggle__btn--active {
-    background: var(--color-taskbox-btn-active) !important;
-    color: var(--color-text-inverse) !important;
-    border-color: var(--color-taskbox-btn-active-hover) !important;
-}
-
-.task-box .mode-toggle .mode-toggle__btn--active:hover {
-    background: var(--color-taskbox-btn-active-hover) !important;
-}
-
-.mode-hidden {
-    display: none !important;
 }
 
 .simple-number-editor {
@@ -1003,62 +964,6 @@ textarea.workbook-interaction {
     margin-top: var(--space-md);
     border-radius: var(--radius-sm);
     font-weight: 600;
-}
-
-/* Fill-in code editor (advanced CodeTaskToggle mode) */
-
-.fill-in-code-editor {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-md);
-}
-
-.fill-in-code-editor__todo-legend {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-}
-
-.fill-in-code-editor__todo-badge {
-    color: var(--color-accent-error);
-    font-weight: 700;
-}
-
-.fill-in-code-editor__toolbar {
-    display: flex;
-    justify-content: flex-end;
-}
-
-.fill-in-code-editor__reset-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-sm);
-    padding: var(--space-sm) var(--space-md);
-    font-size: 0.9rem;
-}
-
-.fill-in-code-editor__confirm-actions {
-    display: flex;
-    justify-content: center;
-    gap: var(--space-md);
-    margin-top: var(--space-md);
-}
-
-.fill-in-code-editor__confirm-reset {
-    background: var(--color-background-colored-incorrect);
-}
-
-.fill-in-code-editor__mirror {
-    min-height: 16rem;
-    border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-}
-
-.fill-in-code-editor__mirror .cm-editor,
-.fill-in-code-editor__mirror .cm-scroller {
-    min-height: 16rem;
 }
 
 @media (max-width: 640px) {
