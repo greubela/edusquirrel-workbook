@@ -3,6 +3,7 @@ package it.evadid.vm.state
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.BeProgram
+import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import munit.{Assertions, Location}
@@ -42,12 +43,14 @@ object ProgramFixtures extends Assertions {
     ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language).toOption
       .getOrElse(fail(s"no $language state for\n$state"))
 
-  /** The turtle commands a run of `state` completes, in order. */
-  def drawing(state: ProgrammingState): List[TurtleCommand[Double]] =
-    state.toBeExpression.turtleCommandExecutionInfo.completedCommands
+  /** The turtle commands of `state`'s startup run, in order, as graders compare them ([[ProgramAnalysis.completedCommands]]);
+    * fails the test when the run does not complete.
+    */
+  def drawing(state: ProgrammingState)(using Location): List[TurtleCommand[Double]] =
+    ProgramAnalysis.of(state).completedCommands.fold(reason => fail(s"no drawing: $reason\n$state"), _.toList)
 
   /** The arguments of the turtle commands a run of `state` completes, in order. */
-  def distances(state: ProgrammingState): List[Double] = drawing(state).flatMap(_.args)
+  def distances(state: ProgrammingState)(using Location): List[Double] = drawing(state).flatMap(_.args)
 
   /** Snap's XML for the Python `source`, or why it has none. */
   def snapOf(source: String): Either[String, String] = Try(python(source).toSnapXml).toEither.left.map(_.toString)
