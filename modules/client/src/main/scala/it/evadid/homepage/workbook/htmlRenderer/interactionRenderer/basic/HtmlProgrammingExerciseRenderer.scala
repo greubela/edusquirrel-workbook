@@ -1,6 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
 import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
@@ -23,7 +24,6 @@ import it.evadid.workbook.sync.UpdateImportance
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import scala.util.control.NonFatal
 import it.evadid.workbook.reports.GradedPart
 import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -67,15 +67,14 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
             element.editorConfig.allowedDependencies.toSet).orThrow)
       case None => Future.successful(element.initProgram)
     }
-    val loaded = EventStream.fromFuture(loading.map(value => Right(value): Either[Throwable, ProgrammingState])
-      .recover { case NonFatal(error) => Left(error) }).map(value => Option(value)).toSignal(None)
+    val loaded = LoadableSignals.fromFuture(loading)
 
     def program(fullProject: Boolean): Element = div(
       child <-- loaded.map {
-        case None => p(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("ProjectLoading")))
-        case Some(Left(error)) => p(role := "alert", title := Option(error.getMessage).getOrElse(""),
+        case Loadable.Pending => p(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("ProjectLoading")))
+        case failed: Loadable.Failed => p(role := "alert", title := failed.message,
           child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("ProjectLoadError")))
-        case Some(Right(state)) => CodeView.selectedProgram(Val(state), fullInfo.homepage.programmingLanguage.signal,
+        case Loadable.Ready(state) => CodeView.selectedProgram(Val(state), fullInfo.homepage.programmingLanguage.signal,
           Val(element.editorConfig.allowedLanguages), fullInfo.signals.currentLanguage, fullInfo.signals.flowchartShown,
           config(element).snapConfig,
           fullProject = fullProject)
@@ -86,7 +85,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
         div(cls := "fullscreen-editor", program(fullProject = true)),
         div(cls := "editor-side-panel editor-appearance", dataAttr("editor-theme") := "light",
           h3(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"))),
-          child.maybe <-- loaded.map(_.flatMap(_.toOption).map(state => StaticTurtleDrawing(Val(state), fullInfo.signals.messages).getDomElement()))))
+          child.maybe <-- loaded.map(_.toOption.map(state => StaticTurtleDrawing(Val(state), fullInfo.signals.messages).getDomElement()))))
     }
 
     val projectCard = AtomarLineRendering.editorCard(fullInfo, element, InteractionEditorLabel.TurtleStitch("ProvidedProject"),

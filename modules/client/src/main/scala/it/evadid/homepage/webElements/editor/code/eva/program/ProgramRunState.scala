@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.eva.{EvaConversionTexts, EvaEditorLabels}
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
-import it.evadid.homepage.control.analysis.ProgramAnalyzer.Status
+import it.evadid.core.datastructures.state.Loadable
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.{Consequence, ConversionChange}
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
@@ -96,9 +96,9 @@ object ProgramRunState {
     analyzer.statusOf(answer).combineWith(left, running).map {
       case (_, None, _) => Pending
       case (_, Some(paths), _) if paths.nonEmpty => Blocked(Why.DraftsLeft(paths.map(where).filter(_.nonEmpty).distinct))
-      case (Status.Pending, _, _) => Pending
-      case (Status.Failed(reason), _, _) => Blocked(Why.Unavailable(reason))
-      case (Status.Ready(analysis), _, changes) => analysis.python.fold(
+      case (Loadable.Pending, _, _) => Pending
+      case (failed: Loadable.Failed, _, _) => Blocked(Why.Unavailable(failed.message))
+      case (Loadable.Ready(analysis), _, changes) => analysis.python.fold(
         reason => {
           val errors = of(analysis, kind => kind == DiagnosticKind.Unreadable || kind.isUnsupported)
           Blocked(if errors.isEmpty then Why.Unavailable(reason) else Why.Errors(errors))

@@ -1,8 +1,6 @@
 package it.evadid.core.datastructures.state.observable
 
 import it.evadid.core.datastructures.state.*
-import it.evadid.core.datastructures.state.async.AsyncDataState.AsyncDataSuccess
-import it.evadid.core.datastructures.state.async.{AsyncData, AsyncState}
 
 import scala.concurrent.Future
 import scala.util.*
@@ -21,7 +19,6 @@ trait ObservableValue[T] {
 
   def now(): Option[T]
 
-  def toAsync: AsyncData[Nothing, T] = AsyncState(this.deriveValue(AsyncDataSuccess(_)))
 
   def addNextChangeObserver(observer: Observer[T]): Unit
 
