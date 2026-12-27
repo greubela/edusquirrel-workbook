@@ -62,7 +62,7 @@ class MonksWorkbookSpec extends FunSuite {
     val ids = Seq("monks-e1", "monks-e3", "monks-e4", "monks-e5", "monks-e6b", "monks-k4").map(ElementId(_))
     assertEquals(programming.map(_.elementId), ids)
     assertEquals(programming.map(_.keyForSerialization), ids.map(_.text + "_history"))
-    assertEquals(programming.map(_.interactionFormat.persistedName), Seq.fill(ids.size)("TurtleRecreateShapeInteractionFormat"))
+    assertEquals(programming.map(_.interactionFormat.persistedName), Seq.fill(ids.size)("ProgrammingExerciseFormat"))
   }
 
   test("each language map holds exactly the keys the workbook uses, in order of first use") {
@@ -100,28 +100,28 @@ class MonksWorkbookSpec extends FunSuite {
     import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
     import it.evadid.workbook.interactions.table.AnswerTableInteraction
     import it.evadid.workbook.interactions.slideshow.Slideshow
-    import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
+    import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
     val exercises = workbook.allChildrenFullSubtree.collect {
       case exercise: WorkbookContentChoiceInteraction => exercise
       case exercise: AnswerTableInteraction => exercise
       case exercise: Slideshow => exercise
-      case exercise: ReorderMapIdInteraction => exercise
+      case exercise: ReorderInteraction => exercise
     }
     assert(exercises.nonEmpty)
     exercises.foreach(exercise => assert(exercise.gradingElements.nonEmpty, exercise.elementId))
   }
   test("the assignment tasks are graded matchings and the survey is an ungraded scale with opt-in consent") {
     import it.evadid.workbook.interactions.basic.LabeledCheckboxInteraction
-    import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
+    import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentLayout}
     val elements = workbook.allChildrenFullSubtree
-    val matchings = elements.collect { case matching: MatchingInteraction => matching }
+    val matchings = elements.collect { case matching: AssignmentInteraction if matching.layout == AssignmentLayout.Lines => matching }
     assertEquals(matchings.map(_.elementId).toSet, Set(ElementId("monks-a4-match"), ElementId("monks-c1-match")))
     matchings.foreach { matching =>
-      assertEquals(matching.expected.map(_.size), Some(matching.left.size), matching.elementId)
+      assertEquals(matching.expected.map(_.size), Some(matching.items.size), matching.elementId)
       assertEquals(matching.gradingElements.size, 1, matching.elementId)
     }
-    val survey = elements.collect { case scale: LikertScaleInteraction => scale }
-    assertEquals(survey.map(scale => (scale.elementId, scale.statements.size, scale.scale.size)), Seq((ElementId("monks-survey"), 11, 5), (ElementId("monks-survey-flowchart"), 1, 5)))
+    val survey = elements.collect { case scale: AssignmentInteraction if scale.layout == AssignmentLayout.Scale => scale }
+    assertEquals(survey.map(scale => (scale.elementId, scale.items.size, scale.categories.size)), Seq((ElementId("monks-survey"), 11, 5), (ElementId("monks-survey-flowchart"), 1, 5)))
     survey.foreach(scale => assert(scale.gradingElements.isEmpty, scale.elementId))
     val consent = elements.collect { case box: LabeledCheckboxInteraction if box.elementId == ElementId("monks-survey-consent") => box }
     assertEquals(consent.map(_.defaultValue), Seq(false))
@@ -367,7 +367,7 @@ class MonksWorkbookSpec extends FunSuite {
 
   test("the grading scheme counts an editor task green by its drawing alone; its checks decide only whether it is solved as asked") {
     import it.evadid.workbook.session.user.User
-    import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+    import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
     import it.evadid.workbook.history.{InteractionHistory, InteractionState}
     import it.evadid.workbook.review.{ReviewFacts, ReviewedSubmission, Submission}
     import it.evadid.workbook.session.SessionData
@@ -383,8 +383,8 @@ class MonksWorkbookSpec extends FunSuite {
     val histories = MonksReviewScheme.editorTasks.map { id =>
       val task = drawingTask(id.text.stripPrefix("monks-"))
       val answer = ProgrammingStateTextBased.fromRaw(answers(id.text.stripPrefix("monks-")), Java, task.defaultValue.availableDependencies)
-      val history = InteractionHistory.empty(TurtleRecreateShapeInteractionFormat).addState(InteractionState(answer, UpdateImportance.MAJOR, time))
-      SyncContext("edusquirrel", monks.workbookId.text, user.id, task.keyForSerialization) -> InteractionHistoryJson.fromHistory(TurtleRecreateShapeInteractionFormat, history)
+      val history = InteractionHistory.empty(ProgrammingExerciseFormat).addState(InteractionState(answer, UpdateImportance.MAJOR, time))
+      SyncContext("edusquirrel", monks.workbookId.text, user.id, task.keyForSerialization) -> InteractionHistoryJson.fromHistory(ProgrammingExerciseFormat, history)
     }.toMap
     val submission = Submission("alex.eva", SessionData(time, histories, user, None, monks.createEverything))
     val scheme = MonksReviewScheme.scheme

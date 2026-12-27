@@ -16,8 +16,6 @@ import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteractionState
 import it.evadid.workbook.interactions.slideshow.SlideshowState
-import it.evadid.workbook.interactions.sorting.sortingExercise.SortingInteractionState
-import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteractionState
 import it.evadid.workbook.interactions.table.TableAnswer
 import it.evadid.workbook.interactions.text.UnicodeComparisonAnswer
 import it.evadid.workbook.history.InteractionHistory
@@ -35,7 +33,7 @@ import it.evadid.workbook.interactions.pixel.BinaryPixelImage
 import it.evadid.workbook.interactions.plot.PlotAnswer
 import it.evadid.workbook.interactions.qr.QrCode
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceState
-import it.evadid.workbook.interactions.matching.MatchingInteractionState
+import it.evadid.workbook.interactions.assignment.AssignmentState
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
 import it.evadid.core.util.logging.derived.ConsoleLogger
@@ -246,7 +244,6 @@ object InteractionFormat {
 
   case object ChoiceInteractionFormat extends Typed[ChoiceState, Unit, Unit]("ChoiceInteractionFormat")
 
-  case object ProgrammingExerciseWithLlmScaffoldingAndGrading extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("ProgrammingExerciseWithLlmScaffoldingAndGrading", programAnnotations, ownReference = programReference)
 
   case object SqlCommandExerciseFormat extends Typed[String, Unit, Unit]("SqlCommandExerciseFormat")
 
@@ -254,8 +251,6 @@ object InteractionFormat {
 
   case object BinaryPixelInteractionFormat extends Typed[BinaryPixelImage, Unit, Unit]("BinaryPixelInteractionFormat")
 
-  /** An uploaded TurtleStitch project: a Snap state read by the convert pipeline. */
-  case object TurtleProjectFormat extends Typed[ProgrammingState, Unit, Unit]("TurtleProjectFormat", ownReference = programReference)
 
   case object CoordinatePlotInteractionFormat extends Typed[PlotAnswer, Unit, Unit]("CoordinatePlotInteractionFormat")
 
@@ -277,17 +272,9 @@ object InteractionFormat {
 
   case object SquareMiddleHashInteractionFormat extends Typed[SquareMiddleHashAnswer, Unit, Unit]("SquareMiddleHashInteractionFormat")
 
-  case object ReorderCodeInteractionFormat extends Typed[ReorderInteractionState[String], Unit, Unit]("ReorderCodeInteractionFormat")
+  case object ReorderInteractionFormat extends Typed[ReorderInteractionState, Unit, Unit]("ReorderInteractionFormat")
 
-  case object ReorderMapIdInteractionFormat extends Typed[ReorderInteractionState[LanguageMapContentId], Unit, Unit]("ReorderMapIdInteractionFormat")
-
-  case object MatchingInteractionFormat extends Typed[MatchingInteractionState, Int, Unit]("MatchingInteractionFormat")
-
-  case object LikertScaleInteractionFormat extends Typed[MatchingInteractionState, Unit, Unit]("LikertScaleInteractionFormat")
-
-  case object SortingInteractionFormat extends Typed[SortingInteractionState, Unit, Unit]("SortingInteractionFormat")
-
-  case object SortingReasonInteractionFormat extends Typed[SortingReasonInteractionState, Unit, Unit]("SortingReasonInteractionFormat")
+  case object AssignmentInteractionFormat extends Typed[AssignmentState, Int, Unit]("AssignmentInteractionFormat")
 
   case object SlideshowFormat extends Typed[SlideshowState, Unit, Unit]("SlideshowFormat")
 
@@ -297,11 +284,8 @@ object InteractionFormat {
 
   case object CompressionExperimentInteractionFormat extends Typed[CompressionExperiment, Unit, Unit]("CompressionExperimentInteractionFormat")
 
-  case object TurtleRecreateShapeInteractionFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("TurtleRecreateShapeInteractionFormat", programAnnotations, ownReference = programReference)
 
-  case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("ProgrammingExerciseFormat", programAnnotations, ownReference = programReference)
-
-  case object SortListExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("SortListExerciseFormat", programAnnotations, ownReference = programReference)
+  case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("ProgrammingExerciseFormat", programAnnotations, ownReference = programReference)
 
   case object EvacuationExperimentFormat extends Typed[EvacuationExperiment, Unit, Unit]("EvacuationExperimentFormat")
 
@@ -315,5 +299,11 @@ object InteractionFormat {
   /** Every format, as the compiler finds them. */
   lazy val registry: PersistedNames[InteractionFormat] = PersistedNames.ofSealed[InteractionFormat]
 
-  given ReadWriter[InteractionFormat] = registry.readWriter
+  /** The format named `name`; a name the version deployed for the GdP course wrote for a format merged since is read
+    * as the current one ([[GdpDeployedData.format]]).
+    */
+  def fromName(name: String): InteractionFormat =
+    registry.find(name).orElse(GdpDeployedData.format(name)).getOrElse(registry.read(name))
+
+  given ReadWriter[InteractionFormat] = readwriter[String].bimap(_.persistedName, fromName)
 }

@@ -7,7 +7,6 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.commits.TextDraft
-import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeCheckResult, AdvancedCodeRequirement}
 
 /** Fill-in-the-blank style code editor with TODO legend and requirement checking. */
@@ -38,7 +37,7 @@ object FillInCodeEditor {
       successMessageId: LanguageMapContentId,
       requirements: Seq[AdvancedCodeRequirement],
       resolveText: LanguageMapContentId => Signal[String],
-      editorConfig: Var[CodeMirrorEditorConfig],
+      flowchart: Signal[Boolean],
       language: ProgrammingLanguage = AppLanguage.C
   ): HtmlElement = {
     val feedbackVar: Var[FeedbackState] = Var(FeedbackState.Hidden)
@@ -69,7 +68,7 @@ object FillInCodeEditor {
       ),
       div(
         cls := "fill-in-code-editor__mirror",
-        CodeMirrorEditor(CodeMirrorEditor.Content.Edited(TextDraft.into(codeState), loadingLabel, editorConfig), language).getDomElement()
+        CodeMirrorEditor(CodeMirrorEditor.Content.Edited(TextDraft.into(codeState), loadingLabel, flowchart), language).getDomElement()
       ),
       button(
         cls := "btn-check",

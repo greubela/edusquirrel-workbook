@@ -27,20 +27,7 @@ import scala.collection.SeqMap
 object GdpDeployedProgram {
   /** A deployed answer `json` held as a pseudo state; `None` for any other JSON. */
   def programmingState(json: ujson.Value): Option[ProgrammingState] =
-    deployed(json).orElse(turtleStitchProject(json)).map(answer => PseudoProgrammingState.of(answer))
-
-  /** A TurtleStitch upload (`TurtleProjectFormat`) the deployed version saved as its project's XML (`programXml`, none
-    * before an upload): the XML as a Snap answer, read with every library an upload is read with, under the key of its
-    * JSON, which that version's references hash. `None` for any other JSON.
-    */
-  private def turtleStitchProject(json: ujson.Value): Option[DeployedAnswer] =
-    json.objOpt.filter(_.keySet.subsetOf(Set("programXml"))).flatMap(fields => fields.get("programXml") match {
-      case None | Some(ujson.Null) => Some("")
-      case Some(ujson.Str(xml)) => Some(xml)
-      case _ => None
-    }).map(xml => DeployedAnswer(ConvertibleToProgrammingState.LegacySource.Text(xml, SnapLanguage),
-      KnownDependencies.libraries, // the libraries every upload is read with (TurtleStitchRecreateShapeInteractionLegacy)
-      ContentIdentity.key(json)))
+    deployed(json).map(answer => PseudoProgrammingState.of(answer))
 
   /** The fingerprint the deployed version derived from the answer `json`, which its feedback references hash; `None`
     * for any other JSON.

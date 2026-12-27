@@ -6,7 +6,6 @@ import it.evadid.vm.conversion.layer.{StructurePath, StructureType}
 
 import com.raquo.laminar.api.L.*
 import it.evadid.vm.uml.{UmlClass, UmlEntityKey}
-import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.ProgrammingStateTextBased
@@ -58,7 +57,8 @@ object CodeComponentLanguage {
     /** The open dialog, if any. */
     def dialog: Modifier[HtmlElement]
 
-    def addClass: Action
+    /** The button adding a class; none where classes are added as text (Arduino C's structs). */
+    def addClass: Option[Action]
 
     /** The buttons adding members to the program's class `umlClass`. */
     def addMembers(umlClass: UmlClass): Seq[Action]

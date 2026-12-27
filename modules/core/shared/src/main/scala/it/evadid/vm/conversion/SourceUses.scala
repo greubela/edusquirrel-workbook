@@ -3,6 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.conversion.javacode.*
 import it.evadid.vm.conversion.layer.{GenericAstElement, SourceSpan}
 import it.evadid.vm.conversion.layer.Phase.Parsed
+import it.evadid.vm.conversion.arduinocode.{ArduinoAssignment, ArduinoCall, ArduinoExpression, ArduinoMember, ArduinoName}
 import it.evadid.vm.conversion.pythoncode.{PythonAssignment, PythonAstElement, PythonAttribute, PythonCall, PythonExpression, PythonName}
 
 /** Where a text uses dotted paths ([[ProgrammingStateConverter.uses]]), read from its Parsed tree: a call's callee, an
@@ -14,6 +15,26 @@ private[conversion] object SourceUses {
   def of(parsed: ParsedProgram, paths: Set[Seq[String]]): Vector[(Seq[String], SourceSpan)] = parsed match {
     case ParsedProgram.Java(read) => read.program.classDefinitions.toVector.flatMap(java(paths))
     case ParsedProgram.Python(read) => read.program.globalCode.toVector.flatMap(python(paths))
+    case ParsedProgram.Arduino(read) => read.program.globalCode.toVector.flatMap(arduino(paths))
+  }
+
+  private def arduino(paths: Set[Seq[String]])(node: GenericAstElement): Vector[(Seq[String], SourceSpan)] = arduinoUse(node) match {
+    case Some((path, span, rest)) if paths(path) => (path -> span) +: rest.toVector.flatMap(arduino(paths))
+    case _ => node.children.toVector.flatMap(arduino(paths))
+  }
+
+  private def arduinoUse(node: GenericAstElement): Option[(Seq[String], SourceSpan, Seq[GenericAstElement])] = node match {
+    case ArduinoCall(_, receiver, name, arguments, callee) =>
+      receiver.fold(Some(Seq.empty[String]))(arduinoPath).map(path => (path :+ name, callee, arguments))
+    case ArduinoAssignment(_, target, value) => arduinoPath(target).map(path => (path, target.span, Seq(value)))
+    case member: ArduinoMember[?] => arduinoPath(member).map(path => (path, member.span, Nil))
+    case _ => None
+  }
+
+  private def arduinoPath(expression: ArduinoExpression[?]): Option[Seq[String]] = expression match {
+    case ArduinoName(_, name) => Some(Seq(name))
+    case ArduinoMember(_, receiver, name, _) => arduinoPath(receiver).map(_ :+ name)
+    case _ => None
   }
 
   private def java(paths: Set[Seq[String]])(node: GenericAstElement): Vector[(Seq[String], SourceSpan)] = javaUse(node) match {

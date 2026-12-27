@@ -21,7 +21,7 @@ import it.evadid.vm.modules.{ModuleCommand, SystemCommand}
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleStitchMode}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.interactions.matching.LikertScaleInteraction
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
 import it.evadid.workbook.sync.UpdateImportance
@@ -48,7 +48,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(native => entry.id -> native.factory))
   // Schema samples must not change when an authored questionnaire gains or loses statements.
   private val fixedSamples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] = Seq(
-    LikertScaleInteraction(ElementId("snapshot-survey"), None,
+    AssignmentInteraction.likert(ElementId("snapshot-survey"), None,
       Seq.tabulate(8)(i => LanguageMapContentId(s"snapshot/statement-$i")),
       Seq.tabulate(5)(i => LanguageMapContentId(s"snapshot/scale-$i"))))
   private lazy val samples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =

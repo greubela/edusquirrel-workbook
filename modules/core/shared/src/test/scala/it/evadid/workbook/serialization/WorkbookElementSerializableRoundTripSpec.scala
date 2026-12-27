@@ -19,9 +19,7 @@ import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
 import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeRequirement, CodeTaskToggleInteraction, SketchDownloadInteraction}
 import it.evadid.workbook.interactions.gpt.{GptInteractionElement, TextInputWithScaffoldingAndGrading}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
-import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
-import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
-import it.evadid.workbook.interactions.sorting.sortingReasonExercise.{SortingReasonInteraction, SortingReasonItem}
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import upickle.default.*
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import WorkbookContentChoiceInteraction.*
@@ -32,7 +30,7 @@ import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.blockchain.*
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader, SortListExercise, SortingMethod}
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader, SortingMethod}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
@@ -121,7 +119,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   }
 
   test("turtle comparison policies are saved by their persisted names") {
-    assertEquals(TurtleDrawingPolicy.values.toList.map(write(_)), List("\"Segments\"", "\"Strokes\"", "\"Coverage\""))
+    assertEquals(TurtleDrawingPolicy.values.toList.map(write(_)), List("\"Segments\"", "\"Strokes\"", "\"Coverage\"", "\"AnyDrawing\""))
     TurtleDrawingPolicy.values.foreach(policy => assertEquals(read[TurtleDrawingPolicy](write(policy)), policy))
   }
 
@@ -223,7 +221,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   test("parsing fails when references form a cycle") {
     val cyclicElements = List("first", "second").map { id =>
       WorkbookElementSerializable(ElementId(id), "CodeTaskToggleInteraction", Map())
-        .withElementAddedAs("reorder", it.evadid.workbook.serialization.WorkbookElementReference(ElementId(if (id == "first") "second" else "first"), Some("ReorderCodeInteraction")))
+        .withElementAddedAs("reorder", it.evadid.workbook.serialization.WorkbookElementReference(ElementId(if (id == "first") "second" else "first"), Some("ReorderInteraction")))
     }
 
     val error = intercept[SerializedException](WorkbookElementFactory.parseAll(cyclicElements))

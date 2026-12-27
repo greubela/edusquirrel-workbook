@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory
-import it.evadid.workbook.interactions.matching.MatchingInteraction
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.WorkbookContent
 import org.scalajs.dom
 import scala.scalajs.js
@@ -17,7 +17,7 @@ import scala.scalajs.js
 class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
   private def ids(prefix: String, count: Int) = (1 to count).map(index => WorkbookContent(LanguageMapContentId(s"ui/$prefix$index")))
 
-  private def task = MatchingInteraction(ElementId("matching"), None, ids("left", 2), ids("right", 2), Some(Seq(0, 1)))
+  private def task = AssignmentInteraction.matching(ElementId("matching"), None, ids("left", 2), ids("right", 2), Some(Seq(0, 1)))
 
   private def pointer(target: dom.EventTarget, kind: String, x: Double): Unit =
     target.dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.MouseEvent)(kind,
@@ -83,10 +83,10 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
       assert(isSelected(right))
       click(left(root, 0))
       assert(!isSelected(right))
-      assertEquals(pageInfo.interactions.currentValue(interaction).selectedRightIndicesByLeftIndex, Seq(Some(1), None))
+      assertEquals(pageInfo.interactions.currentValue(interaction).categoryByItem, Seq(Some(1), None))
       click(left(root, 1))
       click(one(root, ".matching-item--right[data-index='0']"))
-      assertEquals(pageInfo.interactions.currentValue(interaction).selectedRightIndicesByLeftIndex, Seq(Some(1), Some(0)))
+      assertEquals(pageInfo.interactions.currentValue(interaction).categoryByItem, Seq(Some(1), Some(0)))
     })
   }
 
@@ -105,7 +105,7 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
     import it.evadid.vm.execution.turtle.TurtleGraphic
     val graphic = TurtleGraphic(Seq(TurtleCommand.Forward(25.0), TurtleCommand.Left(90.0), TurtleCommand.Forward(25.0)))
     val drawing = WorkbookContent.DerivedContent(WorkbookContent(LanguageMapContentId("ui/drawing")), ContentView.Drawing(DrawingSource.Fixed(graphic)))
-    val interaction = MatchingInteraction(ElementId("drawing-match"), None, ids("program", 2), Seq(drawing), Some(Seq(0, 0)))
+    val interaction = AssignmentInteraction.matching(ElementId("drawing-match"), None, ids("program", 2), Seq(drawing), Some(Seq(0, 0)))
     inOpenWorkbook(interaction)(mounted(HtmlRenderFactory.render(pageInfo, interaction).getDomElement()) { root =>
       val preview = one(root, ".content-preview__drawing")
       assertEquals(all(preview, ".turtle-gradig-panel").size, 1)
@@ -113,7 +113,7 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
       click(one(preview, ".turtle-gradig-panel"))
       click(left(root, 1))
       click(one(root, ".matching-item--right"))
-      assertEquals(pageInfo.interactions.currentValue(interaction).selectedRightIndicesByLeftIndex, Seq(Some(0), Some(0)))
+      assertEquals(pageInfo.interactions.currentValue(interaction).categoryByItem, Seq(Some(0), Some(0)))
       assertEquals(all(root, ".matching-line").size, 2)
 
       // Enlarging a drawing lifts its own frame, with the same board, and changes no selection or connection; a click
@@ -126,7 +126,7 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
       assertEquals(all(root, ".matching-item--selected").size, 0)
       click(one(frame, "button"))
       assertEquals(all(root, ".content-frame[popover]").size, 0, "closing returns the drawing")
-      assertEquals(pageInfo.interactions.currentValue(interaction).selectedRightIndicesByLeftIndex, Seq(Some(0), Some(0)))
+      assertEquals(pageInfo.interactions.currentValue(interaction).categoryByItem, Seq(Some(0), Some(0)))
     })
   }
 

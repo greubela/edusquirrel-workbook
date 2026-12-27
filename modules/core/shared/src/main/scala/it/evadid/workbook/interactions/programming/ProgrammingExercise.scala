@@ -1,8 +1,8 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.execution.turtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
 
-import it.evadid.core.datastructures.language.AppLanguage.Java
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.{ContentView, WorkbookContent}
 import it.evadid.workbook.elements.DrawingSource.{DrawnBy, TargetOf}
@@ -11,9 +11,12 @@ import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.vm.code.defining.{BeCallableReference, BeDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
+import it.evadid.workbook.abstractions.grading.GradingImportance
 import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{SortListTests, SortingMethod}
+import it.evadid.vm.execution.ProgramValue
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import upickle.default.*
@@ -33,7 +36,7 @@ final case class ProgrammingExercise(
     dataView: Option[ExerciseDataView] = None,
     providedProject: Option[String] = None,
     previews: ExercisePreviews = ExercisePreviews.FromGraders
-) extends WorkbookInteractionElement[TurtleRecreateShapeInteractionFormat.type] {
+) extends WorkbookInteractionElement[ProgrammingExerciseFormat.type] {
   require(providedProject.isEmpty || editorConfig.readOnly, "A provided project must be opened read-only.")
   editorConfig.allowedChanges.named.foreach(function => require(
     AllowedChanges.definitions(initProgram.toBeExpression.expression).exists(BeCallableReference.of(_) == function),
@@ -42,7 +45,8 @@ final case class ProgrammingExercise(
   override val gradingElements: Seq[ProgrammingTestGrader] =
     if editorConfig.readOnly then graders.availableGraders
     else graders.availableGraders ++ CommandUsageGrader.forLimits(elementId, editorConfig.maxCommandUsage) :+
-      ProgrammingPermissionsGrader(editorConfig, elementId.text + "-permissions") :++
+      // Restricted language constructs guide the learner; a program using others still solves the task.
+      ProgrammingPermissionsGrader(editorConfig, elementId.text + "-permissions", GradingImportance.OPTIONAL_TEST) :++
       Option.when(editorConfig.allowedChanges.restricts || editorConfig.keepGivenFunctions &&
         editorConfig.allowedChanges.givenIn(initProgram.toBeExpression.expression).nonEmpty)(
         ProtectedFunctionsGrader(editorConfig.allowedChanges, initProgram, elementId.text + "-protected",
@@ -56,8 +60,12 @@ final case class ProgrammingExercise(
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
   override val associatedFactory = ProgrammingExercise.factory
 
-  /** The grader whose target the exercise's answer recreates, if any: [[DrawingSource.TargetOf]] refers to it. */
-  lazy val shapeGrader: Option[RecreateShapeGrader] = gradingElements.collectFirst { case grader: RecreateShapeGrader => grader }
+  /** The grader whose target the exercise's answer recreates, if any: [[DrawingSource.TargetOf]] refers to it. A free
+    * drawing ([[TurtleDrawingPolicy.AnyDrawing]]) has no target.
+    */
+  lazy val shapeGrader: Option[RecreateShapeGrader] = gradingElements.collectFirst {
+    case grader: RecreateShapeGrader if grader.comparisonPolicy != TurtleDrawingPolicy.AnyDrawing => grader
+  }
 
   /** The previews derived from the exercise: in the line its answer against the target (else its drawing); beside Eva its
     * data, and with a target the comparison and how the answer draws, step by step, framed to also show the target.
@@ -120,6 +128,34 @@ object ProgrammingExercise {
       previews: ExercisePreviews = ExercisePreviews.FromGraders): ProgrammingExercise =
     ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet), editorConfig,
       graders, instructionText, dataView, previews = previews)
+
+  /** A free drawing, such as a design made in TurtleStitch and uploaded: it passes once the turtle draws anything
+    * ([[TurtleDrawingPolicy.AnyDrawing]]), and its line shows only the answer's drawing, as there is no target.
+    */
+  def freeDrawing(elementId: ElementId, editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries,
+      instructionText: Option[LanguageMapContentId] = None): ProgrammingExercise =
+    ProgrammingExercise(elementId, ProgrammingStateSnapStructured.empty.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet),
+      editorConfig, ProgrammingGraders(Seq(RecreateShapeGrader(ShapeTarget.Drawing(TurtleGraphic(Seq.empty[TurtleCommand[Double]])), REQUIRED_TEST,
+        elementId.text + "-grader", TurtleDrawingPolicy.AnyDrawing))), instructionText)
+
+  /** A sorting exercise: the program defines `sortFunction`, which sorts the list it receives ascending ([[SortListTests]]
+    * holds one test per entry of `testLists`); the line and Eva's side panel replay its list operations on `exampleList`
+    * step by step.
+    */
+  def sortList(elementId: ElementId, initProgram: ProgrammingState, sortFunction: String,
+      exampleList: Seq[Int] = SortListTests.defaultExample, testLists: Seq[Seq[Int]] = SortListTests.defaultTestLists,
+      method: SortingMethod = SortingMethod.AnyMethod, allowedLanguages: Seq[ProgrammingLanguage] = SortListTests.defaultLanguages,
+      structureTests: Seq[ProgramStructureGrader] = Seq.empty, instructionText: Option[LanguageMapContentId] = None,
+      dependencies: Seq[BeDependency] = SortListTests.defaultDependencies): ProgrammingExercise = {
+    require(sortFunction.nonEmpty && sortFunction == sortFunction.trim, "A sorting exercise needs the name of its sort function.")
+    require(testLists.nonEmpty, "A sorting exercise needs at least one test list.")
+    val view = ExerciseDataView.NumberList(sortFunction, Seq(ProgramValue.NumberList(exampleList)))
+    val steps = DerivedContent(WorkbookContent(InteractionEditorLabel.SortSteps("Title")), ContentView.DataSteps(OwnAnswer, view))
+    ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ dependencies.toSet),
+      ProgrammingEditorConfig(allowedLanguages = allowedLanguages, allowedDependencies = dependencies),
+      ProgrammingGraders(SortListTests.graders(elementId, sortFunction, testLists, method) ++ structureTests),
+      instructionText, Some(view), previews = ExercisePreviews.Listed(Seq(steps), Seq(steps)))
+  }
 
   /** A provided project opens read-only, with its output and original XML download. */
   def exploreProject(elementId: ElementId, projectPathRelToResources: String): ProgrammingExercise =

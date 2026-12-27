@@ -5,7 +5,7 @@ import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference, StateReference}
 import it.evadid.workbook.abstractions.grading.Assessment
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
-import it.evadid.workbook.abstractions.scaffolding.Hint as HintValue
+import it.evadid.workbook.abstractions.scaffolding.{HintRequest, Hint as HintValue}
 import upickle.default.*
 
 import java.time.Instant
@@ -113,6 +113,10 @@ object FeedbackSource {
     */
   final case class Hint[SA](entity: FeedbackEntity)(using data: ReadWriter[SA]) extends FeedbackSource[HintValue[SA]] {
     def valueCodec: ReadWriter[HintValue[SA]] = summon
+
+    /** Hints on the same answer answer the same request; every question is a request of its own. */
+    override def sameRequest(first: HintValue[SA], second: HintValue[SA]): Boolean =
+      first.request == HintRequest.OfAnswer && second.request == HintRequest.OfAnswer
 
     override def completedWith(preferred: HintValue[SA], other: HintValue[SA]): HintValue[SA] = preferred.withTranslationsOf(other)
   }

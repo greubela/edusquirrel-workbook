@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, HumanLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.snap.{BlockPicking, SnapBlockPicker, SnapCodeEditorConfig, SnapMorphicSession, SnapPreviewEditor}
@@ -35,7 +35,7 @@ object CodeView {
   }
 
   /** The languages a program preview shows: blocks or converted source. */
-  val previewLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java)
+  val previewLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java, ArduinoC)
 
   /** Where `state` starts ([[ProgramEntryPoint]]) in `language`: its `main` method or class, or its green-flag
     * scripts, never a whole larger program. A draft without that form is shown in its own language.
@@ -63,11 +63,13 @@ object CodeView {
 
   /** The entry point's source in `language`, if programs are converted to it and the conversion succeeds. */
   private def sourceIn(state: ProgrammingState, language: ProgrammingLanguage): Option[Shown] =
-    Option.when(language == Python || language == Java)(ProgrammingStateConverter.convertToLanguage(state, language).toOption).flatten.collect {
-      case converted: ProgrammingStateTextBased =>
-        Try(if language == Python then ProgramEntryPoint.pythonSource(converted) else ProgramEntryPoint.javaSource(converted))
-          .map(Shown.Source(language, _, converted.availableDependencies))
-    }.flatMap(_.toOption)
+    entrySource.get(language).flatMap(entry => ProgrammingStateConverter.convertToLanguage(state, language).toOption.collect {
+      case converted: ProgrammingStateTextBased => Try(Shown.Source(language, entry(converted), converted.availableDependencies))
+    }.flatMap(_.toOption))
+
+  /** The source a preview shows per text language that programs are converted to ([[ProgramEntryPoint]]). */
+  private val entrySource: Map[ProgrammingLanguage, ProgrammingStateTextBased => String] = Map(
+    Python -> ProgramEntryPoint.pythonSource, Java -> ProgramEntryPoint.javaSource, ArduinoC -> ProgramEntryPoint.arduinoSource)
 
   private def own(state: ProgrammingState): Shown =
     sourceIn(state, state.associatedLanguage).getOrElse(Shown.Blocks(greenFlag(state)))

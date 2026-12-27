@@ -23,7 +23,7 @@ object AppLanguage {
   def allLanguages: Seq[AppLanguage] = humanLanguages ++ programmingLanguages
 
   val humanLanguages: Seq[HumanLanguage] = Seq(English, German, French, Ukrainian, Russian, Turkish, Danish, Spanish)
-  val programmingLanguages: Seq[ProgrammingLanguage] = Seq(Python, Java, JavaScript, SnapLanguage, Cpp, C, SQL, Rust, Lisp, EvaLanguage)
+  val programmingLanguages: Seq[ProgrammingLanguage] = Seq(Python, Java, JavaScript, SnapLanguage, Cpp, C, ArduinoC, SQL, Rust, Lisp, EvaLanguage)
 
 
   @key("English") case object English extends HumanLanguage("English", "en")
@@ -58,6 +58,9 @@ object AppLanguage {
   @key("C++") case object Cpp extends ProgrammingLanguage("C++", "cpp", Some("cpp"))
 
   @key("C") case object C extends ProgrammingLanguage("C", "c", Some("c"))
+
+  /** The Arduino dialect: C++ with `String`, `setup`/`loop` and the Arduino library; a language of its own, not C. */
+  @key("Arduino C") case object ArduinoC extends ProgrammingLanguage("Arduino C", "ino", Some("cpp"))
 
   @key("SQL") case object SQL extends ProgrammingLanguage("SQL", "sql", Some("sql"))
 

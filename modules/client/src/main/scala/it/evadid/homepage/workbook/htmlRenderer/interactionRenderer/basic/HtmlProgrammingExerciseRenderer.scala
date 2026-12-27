@@ -25,18 +25,15 @@ import it.evadid.workbook.sync.UpdateImportance
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import it.evadid.workbook.reports.GradedPart
-import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 /** All programming exercises share the same answer-bound editor and feedback; their previews are derived content
   * ([[ProgrammingExercise.overviewPreviews]], [[ProgrammingExercise.sidePreviews]]) of the answer.
   */
 case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[ProgrammingExercise] {
-  /** Eva's configuration for `element`: its languages, Snap palette and project transfers. */
-  private[homepage] def config(element: ProgrammingExercise): EvaEditorConfig =
-    EvaEditorConfig(enabledLanguages = element.editorConfig.allowedLanguages,
-      snapConfig = SnapCodeEditorConfig.forProgramming(element.editorConfig), projectUpload = element.editorConfig.projectUpload,
-      projectDownload = element.editorConfig.projectDownload)
+  /** Eva's configuration for `element` ([[EvaEditorConfig.forExercise]]). */
+  private[homepage] def config(element: ProgrammingExercise): EvaEditorConfig = EvaEditorConfig.forExercise(element.editorConfig)
 
   /** The cards of `contents`, previews of `answer` to `element`. */
   private def previewCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState],
@@ -101,7 +98,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     else line(fullInfo, element, GradedPart.whole(element), task(element))
 
   /** The line of the editable `element` reporting on `part` (the whole exercise, or a stage of it), with `task` as its text. */
-  private def line(fullInfo: FullInfo, element: ProgrammingExercise, part: GradedPart[TurtleRecreateShapeInteractionFormat.type],
+  private def line(fullInfo: FullInfo, element: ProgrammingExercise, part: GradedPart[ProgrammingExerciseFormat.type],
       task: Option[LanguageMapContentId]): AtomarLineRendering = {
     val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
     ProgrammingExerciseLine(fullInfo, part, answer, config(element), task,

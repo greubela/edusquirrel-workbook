@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.code.component
 
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
@@ -62,6 +63,16 @@ object OwnerSources {
       val declarations = ProgrammingStateConverter.source(code, Java).declarations
       declarations.topLevelClasses.filterNot(_.library).take(1).map(_.span) ++ declarations.preamble
     }
+  }
+
+  /** An Arduino sketch: module code only, its structs included ([[it.evadid.vm.conversion.ParsedProgram.classes]]). */
+  val arduino: OwnerSources = new OwnerSources(AppLanguage.ArduinoC) {
+    def sources(state: CodeComponentEditorState): Seq[(BeEntityName, String)] = state.owners.filter(_._2.nonEmpty)
+
+    def source(state: CodeComponentEditorState, owner: BeEntityName): Option[String] =
+      Option.when(owner == PythonMethodEditing.module)(state.mainScript)
+
+    def declaration(owner: BeEntityName, code: String): Seq[SourceSpan] = Nil
   }
 
   /** Python's classes and module code. */

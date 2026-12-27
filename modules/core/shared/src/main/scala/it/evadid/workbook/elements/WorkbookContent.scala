@@ -1,14 +1,13 @@
 package it.evadid.workbook.elements
 
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContent, LanguageMapContentId, LanguageTexts}
 import it.evadid.workbook.elements.WorkbookContent.*
 import upickle.default.*
 
 import upickle.implicits.key
 
-/** Anything a workbook shows as content: language-map text, code or images (by id, as a map or hard-coded), several
-  * of those one after another, or content derived from programs and drawings under a name ([[WorkbookContent.DerivedContent]]). Content displays, choices,
+/** Anything a workbook shows as content: language-map text, code or images (by id, as a map or hard-coded), several of those one after another, or content derived from programs and drawings under a name ([[WorkbookContent.DerivedContent]]). Content displays, choices,
   * matching and sorting all hold it, and its texts come from [[content]]; the client shows it in one way (`WorkbookContentView`, framed as a preview
   * by `WorkbookContentPreview`).
   */
@@ -32,6 +31,17 @@ sealed trait WorkbookContent derives ReadWriter {
 
   /** The text this shows in `texts`; see [[content]]. */
   def text(texts: LanguageTexts): String = content(texts).asString
+
+  /** The programming language of content that is code in one language for every human language (see
+    * [[WorkbookContent.code]]); `None` for anything else.
+    */
+  def codeLanguage: Option[ProgrammingLanguage] = this match {
+    case LanguageMapBasedContent(map) => map.entries.map(_.content).distinct match {
+      case Seq(LanguageMapContent.Code(language, _)) => Some(language)
+      case _ => None
+    }
+    case _ => None
+  }
 }
 
 
@@ -45,6 +55,10 @@ object WorkbookContent {
   def apply(id: LanguageMapContentId): WorkbookContent = {
     IdBasedContent(id)
   }
+
+  /** `code` in `language`, the same in every human language: a language map whose one entry is code. */
+  def code(language: ProgrammingLanguage, code: String): WorkbookContent =
+    LanguageMapBasedContent(LanguageMap.universal[HumanLanguage](LanguageMapContent.Code(language, code)))
 
   @key("LanguageMapBasedContent")
   case class LanguageMapBasedContent(languageMap: LanguageMap[HumanLanguage]) extends WorkbookContent derives ReadWriter

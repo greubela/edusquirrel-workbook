@@ -31,6 +31,5 @@ private[conversion] object JavaNumberModel {
     * arithmetic that may overflow, else none.
     */
   private[javacode] def wholeNumbers(widths: Seq[NumericWidth]): Option[BehaviorDifference] =
-    if widths.contains(NumericWidth.Int64) then Some(longWithoutOverflow)
-    else Option.when(widths.contains(NumericWidth.Int32Overflowing))(intWithoutOverflow)
+    NumericWidth.overflowLeftOut(widths).map(width => if width == NumericWidth.Int64 then longWithoutOverflow else intWithoutOverflow)
 }

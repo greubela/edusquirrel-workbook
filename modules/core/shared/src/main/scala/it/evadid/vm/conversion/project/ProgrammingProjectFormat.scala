@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.project
 
-import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.naming.BeEntityName
 import java.util.Locale
 import upickle.default.*
@@ -16,15 +16,18 @@ enum SourceKind(val language: ProgrammingLanguage, ownExtension: Option[String] 
   @key("python-module") case PythonModule extends SourceKind(Python)
   @key("snap-project") case SnapProject extends SourceKind(SnapLanguage)
   @key("eva-expression") case EvaExpression extends SourceKind(EvaLanguage)
+  /** An Arduino sketch: global declarations, functions and `struct`s, started by `setup()` and `loop()`. */
+  @key("arduino-sketch") case ArduinoSketch extends SourceKind(ArduinoC)
 
   /** The file ending of a module of this kind, without the dot. */
   def extension: String = ownExtension.getOrElse(language.fileEnding)
 
   /** Whether a module of this kind holds module code beside its classes (statements, functions and variables outside
     * any class), which the structure editors edit as an owner of its own
-    * ([[it.evadid.vm.conversion.layer.StructurePath.moduleCode]]): a Python module and Java's loose statements (`.jsh`).
+    * ([[it.evadid.vm.conversion.layer.StructurePath.moduleCode]]): a Python module, Java's loose statements (`.jsh`) and an
+    * Arduino sketch.
     */
-  def holdsModuleCode: Boolean = this == PythonModule || this == JavaStatements
+  def holdsModuleCode: Boolean = this == PythonModule || this == JavaStatements || this == ArduinoSketch
 }
 
 object SourceKind {
@@ -32,6 +35,11 @@ object SourceKind {
     * project or an Eva expression.
     */
   def ofText(language: ProgrammingLanguage): Option[SourceKind] = values.find(_.language == language)
+
+  /** Whether the whole-program texts of `language` hold module code ([[SourceKind.holdsModuleCode]] of [[ofText]]):
+    * Python's and Arduino C's, not Java's, whose loose statements are a kind of their own.
+    */
+  def holdsModuleCode(language: ProgrammingLanguage): Boolean = ofText(language).exists(_.holdsModuleCode)
 }
 
 enum ModuleEncoding derives ReadWriter {

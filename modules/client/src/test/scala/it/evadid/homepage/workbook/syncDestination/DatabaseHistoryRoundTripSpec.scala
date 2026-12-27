@@ -7,7 +7,7 @@ import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.abstractions.InteractionFormat.{ProgrammingExerciseWithLlmScaffoldingAndGrading, TextInteractionFormat}
+import it.evadid.workbook.abstractions.InteractionFormat.{ProgrammingExerciseFormat, TextInteractionFormat}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.{SyncDestinationBasedOnHistoryDatabase, defaultBlobDatabase, defaultDatabase}
@@ -29,7 +29,7 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
   private val at = LocalDateTime.of(2026, 3, 1, 9, 0).toInstant(ZoneOffset.UTC)
   private val usage = UsageContext("program", "workbook", "student")
   private val text = TextInteractionFormat
-  private val programming = ProgrammingExerciseWithLlmScaffoldingAndGrading
+  private val programming = ProgrammingExerciseFormat
   private val layouts = Seq(defaultDatabase, defaultBlobDatabase)
 
   private def handler(database: InMemoryHistoryDatabase, definition: SyncDestinationBasedOnHistoryDatabase): SyncDestinationHistoryHandler =

@@ -105,7 +105,7 @@ stores.
   fields at their default.
 - `cleanedHistory()` is the one cleanup: it drops DEFAULT answers once another exists, TEMPORARY answers once a later
   one exists, and an answer the next one upgrades (same value, more important), with feedback tied only to them; the
-  current answer stays. Transmission: [storage](history-storage-and-synchronization.md#binding-and-event-flow).
+  current answer and every answer a hint names stay ([Hints](#hints)). Transmission: [storage](history-storage-and-synchronization.md#binding-and-event-flow).
 - Answer events (`AnswerEvent`) are changes (`AnswerChangedEvent`) or returns to an earlier answer
   (`AnswerRestoredEvent`, `restoredFrom` the written answer's `EventId`, empty for a reset to the default). A
   restoration holds the answer itself, so it reads without the event it names; its feedback is found by the
@@ -161,7 +161,7 @@ An annotation describes an answer rather than judging it (e.g. a program run's c
 - An [`AnnotationFormat`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/AnnotationFormat.scala)`[S, A]`
   is a sealed singleton with a stable name (`ProgramRun`, `ProgramTrace`, `ProgramTestRun`), the codec of its value `A` and how parts build it
   (`empty`, `append`). It is typed by the annotated state; each interaction format lists the annotation formats its
-  histories may hold (`annotationFormats`, e.g. both program runs, the static `ProgramRun` (also the runs graders judge) and `ProgramTrace` in Pyodide (also the runs line by line), and unit-test runs, `ProgramTestRun`, for the four program formats), others are rejected.
+  histories may hold (`annotationFormats`, e.g. both program runs, the static `ProgramRun` (also the runs graders judge) and `ProgramTrace` in Pyodide (also the runs line by line), and unit-test runs, `ProgramTestRun`, for the program formats), others are rejected.
 - An interaction has at most one
   [`WorkbookInteractionAnnotator`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/Annotation.scala)
   per format (`annotators`): its own `annotationElements` and those its graders read (`WorkbookInteractionGrader.annotators`). Like a grader it has a `FeedbackRunningBehavior`: the controller annotates a
@@ -183,17 +183,26 @@ An annotation describes an answer rather than judging it (e.g. a program run's c
 
 ## Hints
 
-A hint helps with an answer without judging it. Hints use the [common feedback model](#feedback-on-an-answer).
+A hint helps with the task without judging an answer. Hints use the [common feedback model](#feedback-on-an-answer),
+but belong to the task: a hint's record names the answer that was current when it was written, the hint stays the
+task's when the answer changes, and that answer stays in the history.
 
 - A [`Hint`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/scaffolding/Hint.scala)`[SA]`
   is the hint's text in the human languages, its author (`FeedbackEntity`: an LLM or the authored fallback) and the
   scaffolder's data `SA` (e.g. the LLM conversation). Its source is `FeedbackSource.Hint(entity)`, the entity of the
   interaction's `WorkbookInteractionScaffolder`, so a hint written by the fallback still answers the LLM scaffolder's
-  request. A completed hint takes the translations of another completed hint for the same answer (`completedWith`).
-- `FeedbackControl.getOrCalculateScaffolding` requests the hint of the current answer (`retryErrors` forces failed
-  ones again); a scaffolder that cannot give a hint fails its future with a stated cause (`Unavailable` when no
-  text in the needed language came back). `getCurrentStateOfScaffolding` and `InteractionHistory.hintForState` give
-  its `FeedbackState`; [`ScaffoldingReport`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/ScaffoldingReport.scala)
+  request. A hint also names the request it answers (`HintRequest`): `OfAnswer`, a hint on the current answer, or
+  `Question(text)`, the learner's question; a saved hint without `request` is `OfAnswer`. A completed hint on an
+  answer takes the translations of another completed hint on the same answer (`completedWith`); questions are each
+  a request of their own (`sameRequest`).
+- `FeedbackControl.getOrCalculateScaffolding(retryErrors, request)` asks the scaffolder with the current answer. A
+  hint on the answer joins a pending one or reuses the recorded one of an unchanged answer (`retryErrors` forces
+  failed ones again); a question joins the same pending question and is otherwise asked anew, and only of a
+  scaffolder that `answersQuestions`. A scaffolder that cannot give a hint fails its future with a stated cause
+  (`Unavailable` when no text in the needed language came back). The scaffolder reads `ScaffoldingEvidence`: the
+  latest answer, the gradings of the answer and the task's hints (`InteractionHistory.taskHints`, oldest first).
+  `getCurrentStateOfScaffolding` and `InteractionHistory.hintForState` give the `FeedbackState` of the hint on an
+  answer (pending while any hint request of that answer is); [`ScaffoldingReport`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/ScaffoldingReport.scala)
   reads it for the views. The server stores hint events in `scaffolding_event`.
 
 ## Gradings

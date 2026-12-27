@@ -6,7 +6,6 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.facades.CodeMirror
-import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.js
@@ -62,7 +61,7 @@ class CodeMirrorEditorMountSpec extends EditorDomSuite {
       }
     val mounts = List((Python, false), (Python, true), (Java, true)).map { (language, enabled) =>
       val editor = CodeMirrorEditor(CodeMirrorEditor.Content.Edited(TextDraft.into(Var(if language == Java then "int value = 1;\nvalue++;" else "print(1)")),
-        Val("loading"), Var(CodeMirrorEditorConfig(enabled))), language, createEditor = createEditor,
+        Val("loading"), Val(enabled)), language, createEditor = createEditor,
         diagnostics = Val(if language == Java then Seq(CodeMirrorEditor.Diagnostic(2, Some(2), Some(0), Some(5))) else Nil),
         firstLineNumber = if language == Java then firstLine.signal else Val(1))
       mount(if language == Python && !enabled then div(child <-- rebuild.signal.map(_ => editor.getDomElement()))

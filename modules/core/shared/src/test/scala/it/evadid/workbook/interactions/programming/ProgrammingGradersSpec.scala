@@ -8,7 +8,7 @@ import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
+import it.evadid.workbook.abstractions.grading.GradingImportance.{OPTIONAL_TEST, REQUIRED_TEST}
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
 import it.evadid.vm.state.ProgrammingState
@@ -36,13 +36,13 @@ class ProgrammingGradersSpec extends FunSuite {
     val tests = List(RecreateShapeGrader(ShapeTarget.Drawing(target), REQUIRED_TEST, "extra"))
     val exercise = ProgrammingExercise.recreateTurtleShape(ElementId("live-shape"), state, ShapeTarget.Drawing(target), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = limits), graders = ProgrammingGraders(Seq(structure) ++ tests), instructionText = Some(task))
     val expected = Seq(RecreateShapeGrader(ShapeTarget.Drawing(target), REQUIRED_TEST, "live-shape-grader")) ++
-      Seq(structure) ++ tests ++ CommandUsageGrader.forLimits(ElementId("live-shape"), limits) :+ ProgrammingPermissionsGrader(exercise.editorConfig, "live-shape-permissions")
+      Seq(structure) ++ tests ++ CommandUsageGrader.forLimits(ElementId("live-shape"), limits) :+ ProgrammingPermissionsGrader(exercise.editorConfig, "live-shape-permissions", OPTIONAL_TEST)
     assertEquals(exercise.gradingElements, expected)
     assertEquals(exercise.gradingElements.map(_.key), expected.map(_.key))
     assertEquals(exercise.graders.hintTask, Some(task))
     assert(exercise.scaffoldingElement.nonEmpty)
     assert(exercise.copy(graders = exercise.graders.copy(hintTask = None)).scaffoldingElement.isEmpty)
-    assertEquals(exercise.interactionFormat.persistedName, "TurtleRecreateShapeInteractionFormat")
+    assertEquals(exercise.interactionFormat.persistedName, "ProgrammingExerciseFormat")
     assertEquals(exercise.keyForSerialization, "live-shape_history")
     assertEquals(exercise.defaultValue, state.updateDependencies(_ ++ exercise.defaultValue.availableDependencies))
     // Definitions use the consolidated model; persisted answers retain their live format.

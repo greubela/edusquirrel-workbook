@@ -256,7 +256,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     val detour = List(command("forward", 10), command("penup"), command("goto", 10, 5), command("goto", 20, 0),
       command("pendown"), command("forward", 10))
     assertEquals(TurtleDrawingPolicy.values.toList.map(policy => assessed(detour, disconnected, policy).matches),
-      List(false, true, true))
+      List(false, true, true, true))
   }
 
   test("drawing policies use the shared bounded circle arc and dot geometry") {

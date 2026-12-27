@@ -3,6 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.core.datastructures.language.MapTexts
+import it.evadid.vm.conversion.arduinocode.{ArduinoFrontend, ArduinoWriter}
 import it.evadid.vm.conversion.javacode.{JavaFrontend, JavaWriter}
 import it.evadid.vm.conversion.layer.{PipelineStepInfo, SyncPipeline}
 import it.evadid.vm.conversion.project.{ArchiveLayout, ProgrammingProjectFormat}
@@ -52,11 +53,14 @@ class PipelineOverviewSpec extends munit.FunSuite {
       "JavaFrontend.local" -> JavaFrontend.local.steps, "JavaFrontend.inProgram" -> JavaFrontend.inProgram.steps, "JavaFrontend.resolving" -> JavaFrontend.resolving.steps,
       "PythonFrontend.parse" -> PythonFrontend.parse.steps, "PythonFrontend.normalize" -> PythonFrontend.normalize.steps,
       "PythonFrontend.local" -> PythonFrontend.local.steps, "PythonFrontend.inProgram" -> PythonFrontend.inProgram.steps, "PythonFrontend.resolving" -> PythonFrontend.resolving.steps,
+      "ArduinoFrontend.parse" -> ArduinoFrontend.parse.steps, "ArduinoFrontend.normalize" -> ArduinoFrontend.normalize.steps,
+      "ArduinoFrontend.local" -> ArduinoFrontend.local.steps, "ArduinoFrontend.resolving" -> ArduinoFrontend.resolving.steps,
       "SnapFrontend.parse" -> SnapFrontend.parse.steps, "SnapFrontend.readXml" -> SnapFrontend.readXml(Set.empty).steps,
       "SnapFrontend.fromModules" -> SnapFrontend.fromModules.steps, "SnapFrontend.normalize" -> SnapFrontend.normalize.steps,
       "SnapFrontend.adjust" -> SnapFrontend.adjust.steps, "SnapFrontend.lower" -> SnapFrontend.lower.steps,
       "Pipelines.neutralReading" -> Pipelines.neutralReading.steps,
       "JavaWriter" -> JavaWriter.written(English).steps, "PythonWriter" -> PythonWriter.written(English).steps, "SnapWriter" -> SnapWriter.written(English).steps,
+      "ArduinoWriter" -> ArduinoWriter.written(English).steps,
       "SnapWriter.document" -> SnapWriter.document(English).steps,
       "WritingSteps.javaFragment" -> WritingSteps.javaFragment(English).steps,
       "WritingSteps.pythonFragment" -> WritingSteps.pythonFragment(English).steps,
@@ -111,13 +115,13 @@ class PipelineOverviewSpec extends munit.FunSuite {
       step.obj.get("rel").map(relevant => step("id").str -> relevant.bool).toVector ++
         step.obj.get("pats").toVector.flatMap(_.arr.map(pattern => pattern(0).str -> pattern(1).bool))
     }.toSet
-    val patterns = Seq(AppLanguage.Java, AppLanguage.Python, AppLanguage.SnapLanguage)
+    val patterns = Seq(AppLanguage.Java, AppLanguage.Python, AppLanguage.ArduinoC, AppLanguage.SnapLanguage)
       .flatMap(language => Pipelines.readingPatterns(language) ++ ProgrammingStateConverter.writingPatterns(language)).flatMap(_.patterns).map(pattern => pattern.id.value -> pattern.relevant).toSet
     assertEquals(shown, patterns)
   }
 
   test("every step and every pattern the pipelines report has an English text") {
-    val patterns = Seq(AppLanguage.Java, AppLanguage.Python, AppLanguage.SnapLanguage)
+    val patterns = Seq(AppLanguage.Java, AppLanguage.Python, AppLanguage.ArduinoC, AppLanguage.SnapLanguage)
       .flatMap(language => Pipelines.readingPatterns(language) ++ ProgrammingStateConverter.writingPatterns(language)).flatMap(_.patterns)
     val missing = (reported.map(step => step.id.value -> step.description) ++ patterns.map(pattern => pattern.id.value -> pattern.description))
       .flatMap((id, description) => MapTexts.missing(description).map(entry => s"$id: ${entry.fullId}"))

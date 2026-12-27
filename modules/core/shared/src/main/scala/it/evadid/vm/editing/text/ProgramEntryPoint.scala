@@ -111,6 +111,11 @@ object ProgramEntryPoint {
     case Java.Whole => state.moduleTexts.mkString("\n\n")
   }
 
+  /** An Arduino sketch's preview is the whole sketch: its `setup()` and `loop()` run with the globals and functions
+    * beside them.
+    */
+  def arduinoSource(state: ProgrammingStateTextBased): String = state.mainScript
+
   def pythonSource(state: ProgrammingStateTextBased): String = python(state) match {
     case Python.Function(function) => function.code
     case Python.Method(_, function) => SourceText.dedent(function.code)

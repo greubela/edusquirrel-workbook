@@ -70,6 +70,11 @@ object MainEntry {
           case ParsedProgram.Java(read) =>
             PipelineResult.Succeeded(MoveMainMethodsToGlobalCode[Parsed]().starts(read.program).map(_._2 -> true))
           case ParsedProgram.Python(read) => Pipelines.python.normalize(read).map(normalized => pythonStart(normalized.program).toVector)
+          // A sketch starts at `setup()`, which joining its sketches calls ([[arduinocode.ArduinoToNeutral.joined]]), not its code.
+          case ParsedProgram.Arduino(read) => PipelineResult.Succeeded(read.program.globalCode.flatMap(_.statements).collect {
+            case function: arduinocode.ArduinoFunctionDef[?] if function.name == arduinocode.ArduinoToNeutral.setupName && function.parameters.isEmpty =>
+              function -> false
+          }.lastOption.toVector)
         }
         Pipeline.continue(starts)(found => Pipelines.definitionPaths(raw).map(definitions =>
           found.flatMap((function, called) => definitions.get(function.origin.module).map { (kind, defined) =>

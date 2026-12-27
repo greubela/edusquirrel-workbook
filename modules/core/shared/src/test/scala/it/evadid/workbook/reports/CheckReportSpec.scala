@@ -2,13 +2,13 @@ package it.evadid.workbook.reports
 
 import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.InteractionFormat.MatchingInteractionFormat
+import it.evadid.workbook.abstractions.InteractionFormat.AssignmentInteractionFormat
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
-import it.evadid.workbook.interactions.matching.{MatchingGrader, MatchingInteraction, MatchingInteractionState}
+import it.evadid.workbook.interactions.assignment.{AssignmentGrader, AssignmentInteraction, AssignmentState}
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
+import it.evadid.workbook.interactions.reorderExercise.{ReorderInteraction, ReorderInteractionState}
 import it.evadid.workbook.interactions.table.{AnswerTableInteraction, EditableTableCell, TableAnswer}
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
@@ -18,15 +18,15 @@ import java.time.{LocalDateTime, ZoneOffset}
 class CheckReportSpec extends FunSuite {
   private def id(s: String) = LanguageMapContentId(s"test/$s")
 
-  private val matching = MatchingInteraction(ElementId("check-matching"), None, Seq(id("a"), id("b"), id("c")).map(WorkbookContent.IdBasedContent.apply), Seq(id("x"), id("y")).map(WorkbookContent.IdBasedContent.apply), Some(Seq(0, 1, 0)))
-  private val grader = matching.gradingElements.head.asInstanceOf[MatchingGrader]
+  private val matching = AssignmentInteraction.matching(ElementId("check-matching"), None, Seq(id("a"), id("b"), id("c")).map(WorkbookContent.IdBasedContent.apply), Seq(id("x"), id("y")).map(WorkbookContent.IdBasedContent.apply), Some(Seq(0, 1, 0)))
+  private val grader = matching.gradingElements.head.asInstanceOf[AssignmentGrader]
 
-  private def answer(rights: Option[Int]*) = MatchingInteractionState(rights)
+  private def answer(rights: Option[Int]*) = AssignmentState(rights)
 
   private def at(minute: Int) = LocalDateTime.of(2026, 1, 1, 10, minute).toInstant(ZoneOffset.UTC)
 
-  private def history(checks: (MatchingInteractionState, Verdict, Int)*): InteractionHistory[MatchingInteractionFormat.type] =
-    checks.foldLeft(InteractionHistory.empty(MatchingInteractionFormat)) { case (current, (state, status, minute)) =>
+  private def history(checks: (AssignmentState, Verdict, Int)*): InteractionHistory[AssignmentInteractionFormat.type] =
+    checks.foldLeft(InteractionHistory.empty(AssignmentInteractionFormat)) { case (current, (state, status, minute)) =>
       current.addState(InteractionState(state, UpdateImportance.MAJOR, at(minute)))
         .addGrading(GradingResult(grader, state, GradingFixtures.assessed(status, at(minute), data = Some(0))))
     }
@@ -49,7 +49,7 @@ class CheckReportSpec extends FunSuite {
 
   test("execution errors are no checks and automatically graded interactions are not tracked") {
     val crashed = answer(Some(1), None, None)
-    val errored = CheckReport(matching, InteractionHistory.empty(MatchingInteractionFormat)
+    val errored = CheckReport(matching, InteractionHistory.empty(AssignmentInteractionFormat)
       .addState(InteractionState(crashed, UpdateImportance.MAJOR, at(1)))
       .addGrading(GradingResult(grader, crashed, GradingFixtures.failed("crash", at(1)))))
     assertEquals(errored, CheckReport(tracked = true, 0, Set.empty))
@@ -70,13 +70,13 @@ class CheckReportSpec extends FunSuite {
       Seq(Seq(EditableTableCell(Some(Seq("1")))), Seq(EditableTableCell(Some(Seq("2")))), Seq(EditableTableCell(Some(Seq("3"))))))
     assertEquals(table.wrongParts(TableAnswer(Seq(" 1 ", "", "4"))), Set(2))
 
-    val reorder = ReorderMapIdInteraction(ElementId("reorder"), Seq("a", "b", "c", "d", "e").map(id))
+    val reorder = ReorderInteraction.texts(ElementId("reorder"), Seq("a", "b", "c", "d", "e").map(id))
     // Moving item 4 to the front shifts all others, but only item 4 is misplaced.
-    assertEquals(reorder.wrongParts(reorder.defaultValue.copy(currentOrder = Seq(4, 0, 1, 2, 3))), Set(4))
+    assertEquals(reorder.wrongParts(ReorderInteractionState(Seq(4, 0, 1, 2, 3))), Set(4))
   }
 
-  private val secondGrader = MatchingGrader(Seq(1, 0, 1), 2)
-  private val multiple = new MatchingInteraction(ElementId("multiple-checks"), None, matching.left, matching.right, matching.expected) {
+  private val secondGrader = AssignmentGrader(Seq(1, 0, 1), 2)
+  private val multiple = new AssignmentInteraction(ElementId("multiple-checks"), None, matching.items, matching.categories, matching.expected) {
     override val gradingElements = Seq(grader, secondGrader)
   }
 
@@ -85,7 +85,7 @@ class CheckReportSpec extends FunSuite {
     val latePass = answer(Some(0), Some(1), None)
     val before = answer(Some(1), Some(0), None)
     val after = answer(Some(1), Some(0), Some(1))
-    val initial = Seq(earlyPass, latePass, before, after).zipWithIndex.foldLeft(InteractionHistory.empty(MatchingInteractionFormat)) {
+    val initial = Seq(earlyPass, latePass, before, after).zipWithIndex.foldLeft(InteractionHistory.empty(AssignmentInteractionFormat)) {
       case (current, (value, index)) => current.addState(InteractionState(value, UpdateImportance.MAJOR, at(index)))
     }
     // Either answer can pass first; either grader can finish last.
@@ -106,7 +106,7 @@ class CheckReportSpec extends FunSuite {
 
   test("a partial or unfinished assessment is not counted as a failed check") {
     val wrong = answer(Some(1), Some(0), Some(1))
-    val first = InteractionHistory.empty(MatchingInteractionFormat)
+    val first = InteractionHistory.empty(AssignmentInteractionFormat)
       .addState(InteractionState(wrong, UpdateImportance.MAJOR, at(0)))
       .addGrading(GradingResult(grader, wrong, GradingFixtures.assessed(Verdict.Incorrect, at(1), data = Some(0))))
     assertEquals(CheckReport(multiple, first), CheckReport(tracked = true, 0, Set.empty))
@@ -121,7 +121,7 @@ class CheckReportSpec extends FunSuite {
   test("a failed check finishing at the first pass time is not a failure before that pass") {
     val passed = answer(Some(0), Some(1), Some(0))
     val failed = answer(Some(1), Some(0), None)
-    val stored = InteractionHistory.empty(MatchingInteractionFormat)
+    val stored = InteractionHistory.empty(AssignmentInteractionFormat)
       .addState(InteractionState(passed, UpdateImportance.MAJOR, at(0)))
       .addState(InteractionState(failed, UpdateImportance.MAJOR, at(1)))
       .addGrading(GradingResult(grader, passed, GradingFixtures.assessed(Verdict.Correct, at(4), data = Some(0))))

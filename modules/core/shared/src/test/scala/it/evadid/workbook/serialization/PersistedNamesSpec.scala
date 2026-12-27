@@ -22,16 +22,15 @@ class PersistedNamesSpec extends FunSuite {
     assertEquals(InteractionFormat.registry.names, Set(
       "TextInteractionFormat", "LabeledCheckboxInteractionFormat", "MessagingInteractionFormat",
       "TextInputWithLlmGradingAndScaffoldingFormat", "ChoiceInteractionFormat",
-      "ProgrammingExerciseWithLlmScaffoldingAndGrading", "SqlCommandExerciseFormat", "QrCodeInteractionFormat",
-      "BinaryPixelInteractionFormat", "TurtleProjectFormat", "CoordinatePlotInteractionFormat",
+      "SqlCommandExerciseFormat", "QrCodeInteractionFormat",
+      "BinaryPixelInteractionFormat", "CoordinatePlotInteractionFormat",
       "CodeTaskToggleInteractionFormat", "SketchDownloadInteractionFormat", "MailboxFormat",
       "AnswerTableInteractionFormat", "UnicodeComparisonInteractionFormat", "BlockchainInteractionFormat",
-      "Sha256InteractionFormat", "SquareMiddleHashInteractionFormat", "ReorderCodeInteractionFormat",
-      "ReorderMapIdInteractionFormat", "MatchingInteractionFormat", "LikertScaleInteractionFormat",
-      "SortingInteractionFormat", "SortingReasonInteractionFormat", "SlideshowFormat",
+      "Sha256InteractionFormat", "SquareMiddleHashInteractionFormat", "ReorderInteractionFormat",
+      "AssignmentInteractionFormat", "SlideshowFormat",
       "EvacuationConstructFloorInteractionFormat", "ThresholdNeuronInteractionFormat",
-      "CompressionExperimentInteractionFormat", "TurtleRecreateShapeInteractionFormat", "ProgrammingExerciseFormat",
-      "SortListExerciseFormat", "EvacuationExperimentFormat", "EvacuationFlowInteractionFormat",
+      "CompressionExperimentInteractionFormat", "ProgrammingExerciseFormat",
+      "EvacuationExperimentFormat", "EvacuationFlowInteractionFormat",
       "FindLineInteractionFormat"))
     assertEquals(AnnotationFormat.registry.names, Set("ProgramRun", "EvacuationFlowResult", "ProgramTestRun"))
     InteractionFormat.registry.all.foreach(format => assert(InteractionFormat.registry.read(format.persistedName) eq format))
@@ -47,9 +46,9 @@ class PersistedNamesSpec extends FunSuite {
   }
 
   test("grader types are saved under distinct declared names") {
-    assertEquals(WorkbookInteractionGrader.registry.names, Set("CommandUsageGrader", "ProgrammingPermissionsGrader", "ProtectedFunctionsGrader", "ChoiceGrader", "ReorderCodeGrader",
-      "ReorderMapIdGrader", "TableCellGrader", "SlideshowGrader", "RecreateShapeGrader", "TurtleCommandUsageGrader",
-      "ProgramStructureGrader", "TextInputLlmGrader", "ProgrammingUnitTestGrader", "ProgramDataTestGrader", "MatchingGrader",
+    assertEquals(WorkbookInteractionGrader.registry.names, Set("CommandUsageGrader", "ProgrammingPermissionsGrader", "ProtectedFunctionsGrader", "ChoiceGrader", "ReorderGrader",
+      "TableCellGrader", "SlideshowGrader", "RecreateShapeGrader", "TurtleCommandUsageGrader",
+      "ProgramStructureGrader", "TextInputLlmGrader", "ProgrammingUnitTestGrader", "ProgramDataTestGrader", "AssignmentGrader",
       "MailSortingGrader", "MailLinkCheckGrader", "TextAnswerGrader", "FindLineGrader", "Sha256PrefixGrader", "HashCollisionGrader",
       "HashPreimageGrader", "PixelTargetGrader"))
     val json = writeJs[Grader](SlideshowGrader(Seq(WorkbookElementReference(ElementId("slide"), None)), true))

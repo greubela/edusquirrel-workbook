@@ -21,7 +21,7 @@ import it.evadid.workbook.interactions.gpt.GptInteractionElement
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.sql.SqlCommandExercise
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
-import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.slideshow.*
 import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection, Workbook, WorkbookSection}
@@ -39,9 +39,6 @@ import it.evadid.workbook.interactions.blockchain.SquareMiddleHashInteraction
 import it.evadid.workbook.interactions.blockchain.Sha256Interaction
 import it.evadid.workbook.interactions.blockchain.BlockchainInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
-import it.evadid.workbook.interactions.sorting.sortingExercise.SortingInteraction
-import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteraction
 import it.evadid.workbook.interactions.text.UnicodeComparisonInteraction
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
@@ -157,23 +154,17 @@ object WorkbookElementFactory {
     ElementType("LabeledNumberInteraction", LabeledNumberInteraction.factory),
     ElementType("SketchDownloadInteraction", SketchDownloadInteraction.factory),
     ElementType("CodeTaskToggleInteraction", CodeTaskToggleInteraction.factory),
-    ElementType("ReorderCodeInteraction", ReorderInteraction.ReorderCodeInteraction.factory),
-    ElementType("ReorderMapIdInteraction", ReorderInteraction.ReorderMapIdInteraction.factory),
-    ElementType("MatchingInteraction", MatchingInteraction.factory),
-    ElementType("LikertScaleInteraction", LikertScaleInteraction.factory),
-    ElementType("SortingInteraction", SortingInteraction.factory),
-    ElementType("SortingReasonInteraction", SortingReasonInteraction.factory),
+    ElementType("ReorderInteraction", ReorderInteraction.factory),
+    ElementType("AssignmentInteraction", AssignmentInteraction.factory),
     ElementType("GptInteractionElement", GptInteractionElement.factory),
     ElementType("TextInputWithScaffoldingAndGrading", TextInputWithScaffoldingAndGrading.factory),
     ElementType("WorkbookSection", WorkbookSection.factory),
     ElementType("ExerciseContainer", ExerciseContainer.factory),
     ElementType("ExerciseSelection", ExerciseSelection.factory),
     ElementType("Slideshow", Slideshow.factory),
-    ElementType("TurtleStitchRecreateShapeInteractionLegacy", TurtleStitchRecreateShapeInteractionLegacy.factory),
     ElementType("SqlCommandExercise", SqlCommandExercise.factory),
     ElementType("ProgrammingExercise", ProgrammingExercise.factory),
     ElementType("ProgrammingExerciseStage", ProgrammingExerciseStage.factory),
-    ElementType("SortListExercise", SortListExercise.factory),
     ElementType("FindLineProgrammingExercise", FindLineProgrammingExercise.factory),
     ElementType("LanguageMapBasedWorkbookImageElement", LanguageMapBasedWorkbookImageElement.factory)
   ))

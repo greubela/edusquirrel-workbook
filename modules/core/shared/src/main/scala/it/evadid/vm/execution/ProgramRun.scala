@@ -4,7 +4,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.layer.SourceIdentity
 import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.modules.{ModuleCommand, SystemCommand}
+import it.evadid.vm.modules.{ArduinoCommand, ModuleCommand, SystemCommand}
 import it.evadid.vm.state.ProgrammingState
 
 import java.time.Instant
@@ -34,7 +34,7 @@ object ProgramRun {
       case Left(reason) => unrunnable(reason)
       case Right(program) =>
         try {
-          val execution = BeProgramInterpreter.run(program.expression, run.entry, run.limits, isCancelled)
+          val execution = BeProgramInterpreter.run(program.expression, run.entry, run.limits, isCancelled, run.inputs)
           ProgramRunRecord.Console(run, execution.status, ProgramLog(runnable.startNotes(Instant.EPOCH) ++
             log(execution, origin => runnable.sites.get(SourceIdentity(origin)))),
             RunObservations(execution.argumentLists, execution.listCommands, execution.returnValue, execution.executedCalls))
@@ -49,7 +49,7 @@ object ProgramRun {
     execution.recorded.zipWithIndex.collect {
       case (command@ModuleCommand.System(text), at) if text.text.nonEmpty =>
         ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command, execution.origins.lift(at).flatMap(siteOf)))
-      case (command: ModuleCommand.Turtle, at) =>
+      case (command@(_: ModuleCommand.Turtle | _: ModuleCommand.Arduino), at) =>
         ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command, execution.origins.lift(at).flatMap(siteOf)))
     }.toVector
 
@@ -58,6 +58,10 @@ object ProgramRun {
   /** A turtle command as Python's console shows its call: `forward(100)`, `color('red')`. */
   private[vm] def call(command: TurtleCommand[Double]): String =
     s"${command.name.universalInterpretation()}(${(command.args.map(NumberText(_)) ++ command.stringArgs.map(text)).mkString(", ")})"
+
+  /** An Arduino command as a console shows it: `pinMode(13, 1)`, a read with what it answered, `analogRead(14) = 300`. */
+  private[vm] def call(command: ArduinoCommand): String =
+    s"${command.operation}(${command.arguments.map(NumberText(_)).mkString(", ")})" + command.answered.fold("")(value => s" = ${NumberText(value)}")
 
   private def text(value: String): String = "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
 }

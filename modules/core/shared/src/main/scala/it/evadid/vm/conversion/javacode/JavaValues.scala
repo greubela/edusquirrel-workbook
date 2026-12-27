@@ -10,7 +10,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
-import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
+import it.evadid.vm.modules.{ArduinoFunctionality, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -101,6 +101,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
   private def call(call: BeFunctionCall, scope: JavaScope): String = call.funcDef.intrinsic match {
     case Some(intrinsic) if TextIntrinsics.intrinsics(intrinsic) => textOperation(call, scope)
     case Some(BeIntrinsic.Pi) => "Math.PI"
+    case Some(BeIntrinsic.Arduino) if ArduinoFunctionality.operation(call.funcDef).exists(_.isConstant) => ArduinoFunctionality.qualified(call.funcDef).get
     case Some(BeIntrinsic.RoundHalfUp) => s"(int) Math.round(${value(call.arguments.head, scope)})"
     case Some(BeIntrinsic.RandomInteger) => s"WorkbookRandom.between(${call.arguments.map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
     case _ if ListFunctionality.isListOperation(call.funcDef) => listOperation(call, scope)
@@ -194,6 +195,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
         definition.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == own.universalInterpretation())) => name
       case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) => printer(call)
       case Some(BeIntrinsic.Turtle) => spelled(Seq("turtle", definition.universalName), call.arguments.size)
+      case Some(BeIntrinsic.Arduino) => ArduinoFunctionality.qualified(definition).get
       case Some(intrinsic) if KnownDependencies.javaCall(intrinsic).nonEmpty => KnownDependencies.javaCall(intrinsic).get
       case _ if call.target.isInstanceOf[BeCallTarget.Function] && !scope.insideMain &&
         moduleFunctions(definition.universalName) => "Main." + name

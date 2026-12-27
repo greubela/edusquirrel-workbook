@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
-import it.evadid.workbook.interactions.matching.MatchingInteraction
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, ShapeTarget}
 import it.evadid.vm.execution.turtle.TurtleGraphic
@@ -19,7 +19,6 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
 import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
 import it.evadid.workbook.content.wip.EmbroideryPreviewTargets
 
@@ -81,7 +80,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   /** A matching of Python `programs`, numbered 1, 2, 3 in display order, to the drawings of `drawings`, lettered A, B,
     * C; `expected` gives each program's drawing.
     */
-  private def matching(id: String, programs: Seq[String], drawings: Seq[String], expected: Seq[Int]): MatchingInteraction = {
+  private def matching(id: String, programs: Seq[String], drawings: Seq[String], expected: Seq[Int]): AssignmentInteraction = {
     def state(code: String) = ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))
 
     val shownPrograms = programs.zipWithIndex.map { (code, position) =>
@@ -92,13 +91,13 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       WorkbookContent.DerivedContent(WorkbookContent(key("matchingDrawing" + letter)), ContentView.Drawing(
         DrawingSource.DrawnBy(ProgramSource.Fixed(state(code)))))
     }
-    MatchingInteraction(ElementId(id), Some(key("matchingInstruction")), shownPrograms, shownDrawings, Some(expected))
+    AssignmentInteraction.matching(ElementId(id), Some(key("matchingInstruction")), shownPrograms, shownDrawings, Some(expected))
   }
 
   private def manualPolygon(corners: Int): String = s"forward(80)\nleft(${360 / corners})\n" * corners
 
   /** Two programs draw the pentagon, the one without a loop beside the one with it; the square tells them apart. */
-  private def polygonMatching: MatchingInteraction =
+  private def polygonMatching: AssignmentInteraction =
     matching("embroidery-polygon-loops",
       Seq(manualPolygon(5), "for _ in range(5):\n    forward(80)\n    left(72)\n", manualPolygon(4)),
       Seq(manualPolygon(4), manualPolygon(5)), Seq(1, 1, 0))
@@ -112,13 +111,13 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   private def moveUp(distance: Double) = s"left(90)\npenup()\nforward($distance)\npendown()\nright(90)\n"
 
   /** Two squares stacked by a loop or without one, twice as far apart, and a half-overlapping distractor. */
-  private def spacingMatching: MatchingInteraction =
+  private def spacingMatching: AssignmentInteraction =
     matching("embroidery-tower-spacing",
       Seq(tower(2, moveUp(25)), (towerSquare + moveUp(25)) * 2, tower(2, moveUp(50))),
       Seq(tower(2, moveUp(25)), tower(2, moveUp(50)), tower(2, moveUp(12.5))), Seq(0, 0, 1))
 
   /** Five squares turned by 9 degrees each: as a curved tower, as a fan around one corner and as a straight tower. */
-  private def rotationMatching: MatchingInteraction = {
+  private def rotationMatching: AssignmentInteraction = {
     val curved = tower(5, moveUp(25) + "left(9)\n")
     val fan = tower(5, "left(9)\n")
     val parallel = tower(5, "left(99)\npenup()\nforward(25)\npendown()\nright(9)\nright(90)\n")
@@ -491,7 +490,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
             contentDisplay("embroideryWorkbook/sec7Ex1Instr2"),
             contentDisplay("embroideryWorkbook/sec7Ex1Instr3"),
             contentDisplay("embroideryWorkbook/sec7Ex1Instr4"),
-            TurtleStitchRecreateShapeInteractionLegacy(nextId("recreateShape")),
+            // Projects come from TurtleStitch and go back to it, so they travel as Snap projects.
+            ProgrammingExercise.freeDrawing(nextId("recreateShape"), ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(SnapLanguage))),
           ))
       ))
 

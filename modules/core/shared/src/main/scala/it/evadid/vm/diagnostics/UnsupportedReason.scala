@@ -180,6 +180,7 @@ enum UnsupportedReason derives ReadWriter {
   case MainClassBesideModule
   case JavaValueCount(name: String)
   case NoJavaForm(call: String)
+  case NoArduinoForm(construct: String)
   case JavaTruthValue
   case NullStringItems
   case ArrayItemsNeeded

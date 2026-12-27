@@ -8,14 +8,14 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.session.user.User
 import it.evadid.core.util.io.zip.ZipArchive
-import it.evadid.workbook.abstractions.InteractionFormat.MatchingInteractionFormat
+import it.evadid.workbook.abstractions.InteractionFormat.AssignmentInteractionFormat
 import it.evadid.workbook.abstractions.grading.{Assessment, GradingFixtures, GradingResult, Verdict}
 import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
-import it.evadid.workbook.interactions.matching.{MatchingInteraction, MatchingInteractionState}
+import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentState}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.vm.execution.turtle.TurtleGraphic
@@ -42,7 +42,7 @@ class SubmissionReviewSpec extends FunSuite {
 
   private def at(minute: Int) = LocalDateTime.of(2026, 11, 30, 10, minute).toInstant(ZoneOffset.UTC)
 
-  private val matching = MatchingInteraction(ElementId("monks-a4-match"), None, Seq(id("a"), id("b")).map(WorkbookContent.IdBasedContent.apply),
+  private val matching = AssignmentInteraction.matching(ElementId("monks-a4-match"), None, Seq(id("a"), id("b")).map(WorkbookContent.IdBasedContent.apply),
     Seq(id("x"), id("y")).map(WorkbookContent.IdBasedContent.apply), Some(Seq(0, 1)))
   private val program = ProgrammingExercise.recreateTurtleShape(ElementId("monks-e1"), ProgrammingState.fromRaw("class Zeichnung {}", Java), ShapeTarget.Drawing(TurtleGraphic(List.empty[TurtleCommand[Double]])))
   private val workbook = Workbook(ElementId("MonksWorkbook"), WorkbookMetadata(Set.empty, Set.empty, id("workbook"), LanguageConfig(List(English))),
@@ -50,22 +50,22 @@ class SubmissionReviewSpec extends FunSuite {
   private val info = AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty)
   private val user = User("Alex Muster", "alex", "alex@example.invalid")
 
-  private def checked(answers: (Seq[Int], Verdict, Int)*): InteractionHistory[MatchingInteractionFormat.type] =
-    answers.foldLeft(InteractionHistory.empty(MatchingInteractionFormat)) { case (history, (rights, status, minute)) =>
-      val state = MatchingInteractionState(rights.map(Some(_)))
+  private def checked(answers: (Seq[Int], Verdict, Int)*): InteractionHistory[AssignmentInteractionFormat.type] =
+    answers.foldLeft(InteractionHistory.empty(AssignmentInteractionFormat)) { case (history, (rights, status, minute)) =>
+      val state = AssignmentState(rights.map(Some(_)))
       history.addState(InteractionState(state, UpdateImportance.MAJOR, at(minute)))
         .addGrading(GradingResult(matching.gradingElements.head, state, GradingFixtures.assessed(status, at(minute), data = Some(0))))
     }
 
-  private def session(history: InteractionHistory[MatchingInteractionFormat.type]): SessionData =
+  private def session(history: InteractionHistory[AssignmentInteractionFormat.type]): SessionData =
     SessionData(at(30), Map(SyncContext("edusquirrel", "MonksWorkbook", user.id, matching.keyForSerialization) ->
-      InteractionHistoryJson.fromHistory(MatchingInteractionFormat, history)), user, None, info)
+      InteractionHistoryJson.fromHistory(AssignmentInteractionFormat, history)), user, None, info)
 
   private val scheme = ReviewScheme(Seq(ReviewSection(id("story"), Seq(
     ReviewCriterion("done", id("done"), 2, Seq(matching.elementId), facts => Some(facts.finished(Seq(matching.elementId)) == 1)),
     ReviewCriterion("tries", id("tries"), 1, Seq(matching.elementId), facts => Some(facts.failedChecks(Seq(matching.elementId)) <= 1)),
     ReviewCriterion("style", id("style"), 1, Seq(program.elementId), _ => None)))),
-    Seq(ReviewDetail(id("first"), _.answer(MatchingInteractionFormat, matching.elementId).flatMap(_.selectedRightIndicesByLeftIndex.head)
+    Seq(ReviewDetail(id("first"), _.answer(AssignmentInteractionFormat, matching.elementId).flatMap(_.categoryByItem.head)
       .map(index => ReviewValue.Number(index + 1)))), Map.empty)
 
   test("a submission's answers tell what is finished, how often a check failed, and its points with the reviewer's marks") {
@@ -75,7 +75,7 @@ class SubmissionReviewSpec extends FunSuite {
     val answer = submission.interaction(matching.elementId).get
     assert(answer.finished)
     assertEquals(answer.failedChecks, 2)
-    assertEquals(answer.answerText, AnswerText("{\n  \"selectedRightIndicesByLeftIndex\": [\n    0,\n    1\n  ]\n}", None))
+    assertEquals(answer.answerText, AnswerText("{\n  \"categoryByItem\": [\n    0,\n    1\n  ]\n}", None))
     assert(!submission.writtenBeforeUpdate)
     assertEquals(submission.interaction(program.elementId).map(_.answerText.language), Some(Some(Java)), "the starting program")
 
@@ -91,7 +91,7 @@ class SubmissionReviewSpec extends FunSuite {
         "dependencies" -> ujson.Arr("Withdrawn")))),
       saved("2026-12-07T15:25:00.000000000Z", ujson.Obj("value" -> "earlier")))))
     val unreadable = Submission("unreadable.eva", SessionData(at(30), Map(SyncContext("edusquirrel", "MonksWorkbook", user.id,
-      matching.keyForSerialization) -> InteractionHistoryJson(MatchingInteractionFormat, withdrawn)), user, None, info))
+      matching.keyForSerialization) -> InteractionHistoryJson(AssignmentInteractionFormat, withdrawn)), user, None, info))
     val unread = unreadable.interaction(matching.elementId).get
     assert(unread.history.isFailure)
     assert(unread.shown && !unread.answered)
@@ -107,7 +107,7 @@ class SubmissionReviewSpec extends FunSuite {
 
     def regraded(states: FeedbackState[Assessment[Int]]*) = ReviewFacts(submission, Map(matching.elementId -> GradingSummary(
       states.zipWithIndex.map((state, index) => GradingSummary.Entry(index, grader,
-        Some(GradingResult(grader, MatchingInteractionState(Seq(None, None)), state)))))))
+        Some(GradingResult(grader, AssignmentState(Seq(None, None)), state)))))))
       .passedAgain(matching.elementId, _ => true)
 
     assertEquals(regraded(GradingFixtures.assessed(Verdict.Correct, at(4)), GradingFixtures.assessed(Verdict.PartiallyCorrect, at(4))), Some(false))
@@ -134,10 +134,10 @@ class SubmissionReviewSpec extends FunSuite {
 
   test("a review saved to continue it later reads back as its files, the reviewer's decisions and its gradings") {
     import it.evadid.workbook.abstractions.ExecutionContextInformation
-    import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+    import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
     val bytes = upickle.default.write(session(checked((Seq(0, 1), Verdict.Correct, 1)))).getBytes(UTF_8)
     val submission = Submission("alex.eva", SessionData.readFile(new String(bytes, UTF_8), _ => None).get)
-    val regrade = ReviewRegrade(TurtleRecreateShapeInteractionFormat, _ => true)
+    val regrade = ReviewRegrade(ProgrammingExerciseFormat, _ => true)
     val answer = submission.interaction(program.elementId).get
     val decisions = ReviewDecisions.empty.marked("alex.eva", "style", Some(false)).noted("alex.eva", "Rekursion fehlt")
     for {

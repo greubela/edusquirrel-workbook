@@ -76,15 +76,16 @@ object ProgramValue {
 
 /** What a run of a program asks for, whatever engine runs it: where it starts, within which limits, whether it records
   * each line it runs with the program's calls and their variables (`recordSteps`, for the debugger; a console run does
-  * not) and whether it traces the calls of the program's own functions (`recordCalls`, for the console, which shows
-  * them; such a run stops after `limits.maxCalls` of them; the static interpreter traces none, so its runs ignore it).
-  * `engine` says how it runs ([[ProgramEngine]]), and `observe` that the run must give what only the interpreter
-  * observes ([[RunObservations]], for data and usage graders), which Pyodide cannot. All that ask for the same run share
-  * it ([[it.evadid.workbook.abstractions.annotation.AnnotationRequest.Run]]).
+  * not), whether it traces the calls of the program's own functions (`recordCalls`, for the console, which shows
+  * them; such a run stops after `limits.maxCalls` of them; the static interpreter traces none, so its runs ignore it)
+  * and what the reads of predefined modules answer (`inputs`, an Arduino pin's values in a unit test). `engine` says how
+  * it runs ([[ProgramEngine]]), and `observe` that the run must give what only the interpreter observes
+  * ([[RunObservations]], for data and usage graders), which Pyodide cannot. All that ask for the same run share it
+  * ([[it.evadid.workbook.abstractions.annotation.AnnotationRequest.Run]]).
   */
 final case class ProgramRunRequest(entry: ProgramEntry = ProgramEntry.start, limits: ExecutionLimits = ExecutionLimits(),
     recordSteps: Boolean = false, recordCalls: Boolean = false, engine: ProgramEngine = ProgramEngine.Static,
-    observe: Boolean = false) derives ReadWriter {
+    observe: Boolean = false, inputs: ModuleInputs = ModuleInputs.none) derives ReadWriter {
   /** This request as a run of `state` records it: its entry resolved ([[RunnableProgram.of]]), so that equal runs have
     * equal requests.
     */

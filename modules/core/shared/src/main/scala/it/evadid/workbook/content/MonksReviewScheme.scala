@@ -4,8 +4,8 @@ import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.{
-  LabeledCheckboxInteractionFormat, LikertScaleInteractionFormat, TextInteractionFormat,
-  TurtleRecreateShapeInteractionFormat
+  LabeledCheckboxInteractionFormat, AssignmentInteractionFormat, TextInteractionFormat,
+  ProgrammingExerciseFormat
 }
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
@@ -52,7 +52,7 @@ object MonksReviewScheme {
     ReviewChecks.drawsRecursively("monks-e6b-recursive", "zeichne_treppe", 5, CreateMonksWorkbook.Sketch.treppe(5))
 
   private def drawing(select: WorkbookInteractionGrader[?, ?] => Boolean, checks: ProgrammingUnitTestGrader*) =
-    ReviewRegrade(TurtleRecreateShapeInteractionFormat, select, checks)
+    ReviewRegrade(ProgrammingExerciseFormat, select, checks)
 
   /** How each editor task and the snowflake are graded again: the shape grader and the task's checks, or all graders. */
   private val regrade: Map[ElementId, ReviewRegrade[?]] = Map(
@@ -81,8 +81,8 @@ object MonksReviewScheme {
     facts.passedAgain(id, grader => shape && isShape(grader) || checks.contains(grader)).filter(identity)
   }
 
-  private def survey(item: Int): ReviewDetail = ReviewDetail(label(s"survey$item"), _.answer(LikertScaleInteractionFormat, ElementId("monks-survey"))
-    .flatMap(_.selectedRightIndicesByLeftIndex.lift(item).flatten).map(index => ReviewValue.Number(index + 1)))
+  private def survey(item: Int): ReviewDetail = ReviewDetail(label(s"survey$item"), _.answer(AssignmentInteractionFormat, ElementId("monks-survey"))
+    .flatMap(_.categoryByItem.lift(item).flatten).map(index => ReviewValue.Number(index + 1)))
 
   val scheme: ReviewScheme = ReviewScheme(
     Seq(
@@ -108,8 +108,8 @@ object MonksReviewScheme {
     ReviewDetail(label("consent"), _.answer(LabeledCheckboxInteractionFormat, ElementId("monks-survey-consent"))
       .map(consent => ReviewValue.Text(if consent then "True" else "False"))) +:
       ((0 until 11).map(survey) ++ Seq(
-        ReviewDetail(label("surveyFlowchart"), _.answer(LikertScaleInteractionFormat, ElementId("monks-survey-flowchart"))
-          .flatMap(_.selectedRightIndicesByLeftIndex.headOption.flatten).map(index => ReviewValue.Number(index + 1))),
+        ReviewDetail(label("surveyFlowchart"), _.answer(AssignmentInteractionFormat, ElementId("monks-survey-flowchart"))
+          .flatMap(_.categoryByItem.headOption.flatten).map(index => ReviewValue.Number(index + 1))),
         ReviewDetail(label("feedback"), _.answer(TextInteractionFormat, ElementId("free-feedback")).filter(_.trim.nonEmpty).map(ReviewValue.Text(_))))),
     regrade)
 }

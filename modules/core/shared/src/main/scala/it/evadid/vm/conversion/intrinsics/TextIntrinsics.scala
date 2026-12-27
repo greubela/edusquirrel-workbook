@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
+import it.evadid.vm.types.StringLiteral
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, ProgrammingLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
@@ -37,7 +38,7 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     (Java, "length", 0) -> TextLength, (Java, "toUpperCase", 0) -> TextUpper,
     (Java, "toLowerCase", 0) -> TextLower, (Java, "trim", 0) -> TextTrim, (Java, "strip", 0) -> TextTrim, (Java, "contains", 1) -> TextContains,
     (Python, "upper", 0) -> TextUpper, (Python, "lower", 0) -> TextLower,
-    (Python, "strip", 0) -> TextTrim, (Python, "split", 1) -> TextSplit)
+    (Python, "strip", 0) -> TextTrim, (Python, "split", 1) -> TextSplit, (ArduinoC, "length", 0) -> TextLength)
 
   override val spellings: Seq[IntrinsicSpelling] = Seq(
     IntrinsicSpelling(Java, Seq("WorkbookText", "split"), Some(2), Some("WorkbookText"), IntrinsicTheme.shared("text_split")),
@@ -45,6 +46,12 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
       case Seq(E.MethodCall(receiver, "charAt", Seq(index))) => Some(E.Call(Seq("text_letter"), Seq(receiver, index)))
       case Seq(E.Call(path, Seq(index))) if path.size > 1 && path.last == "charAt" =>
         Some(E.Call(Seq("text_letter"), Seq(path.init.tail.foldLeft[E](E.Name(path.head))(E.Member(_, _)), index)))
+      case _ => None
+    }),
+    // Arduino C makes a text literal a `String` where C would add to its address; a letter is a `char` made a `String`.
+    IntrinsicSpelling(ArduinoC, Seq("String"), Some(1), Some("String"), {
+      case Seq(literal@E.Literal(raw)) if StringLiteral.isQuoted(raw) => Some(literal)
+      case Seq(E.MethodCall(receiver, "charAt", Seq(index))) => Some(E.Call(Seq("text_letter"), Seq(receiver, index)))
       case _ => None
     }))
 }

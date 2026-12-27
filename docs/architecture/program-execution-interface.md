@@ -106,7 +106,8 @@ The console and the tests use separate layouts on purpose, so that a trace shows
   binds the stubs as the module `turtle` and as globals. The prelude runs apart, so the program keeps its line
   numbers.
 - **What Pyodide cannot run** is decided in one place, `ProgramTraceAnnotator.unsupported`: steps of anything but
-  Python as written (other languages' lines are not the student's), observations (`observe`) and a `Call` entry. Such
+  Python as written (other languages' lines are not the student's), observations (`observe`), a `Call` entry, and
+  programs with the Arduino library or module inputs (its recording stubs are open). Such
   a request ends as `Unrunnable(reason)` without starting a worker.
 - **Fallback.** `PyodideOrStatic` runs statically when Pyodide cannot run the request or no worker is available (the
   server, the JVM); a program's error or exceeded limit stays the result. `Pyodide` never falls back: without a worker

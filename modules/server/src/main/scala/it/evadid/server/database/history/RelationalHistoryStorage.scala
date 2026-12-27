@@ -44,7 +44,7 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
     else EventTable.values.toSeq.flatMap(table => statements.query(table.selectAll, sync)(_.getString("serialized_data")))
     InteractionHistoryJson.storing(sent) {
       Option.when(stored.nonEmpty)(if storedFormat == format.persistedName then InteractionHistoryJson.ofEvents(format, stored)
-      else InteractionHistoryJson(InteractionFormat.registry.read(storedFormat), InteractionFormat.codecsFor(format).historyOf(stored.map(JsonText.parse))))
+      else InteractionHistoryJson(InteractionFormat.fromName(storedFormat), InteractionFormat.codecsFor(format).historyOf(stored.map(JsonText.parse))))
     }.fold(error => {
       logger.logExceptionWarn(s"Kept the stored history of $key: it conflicts with the events to store", error)
       SyncSuccess.emptyNow[EventId]()
@@ -68,7 +68,7 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
   protected def stored(keys: Set[SyncContext], strategy: EventSyncStrategy): Map[SyncContext, HistoryInformation.Stored] =
     contextRows(keys)(row => row.getLong("id") -> row.getString("format")).flatMap { case (key, (sync, name)) =>
       Try {
-        val format = InteractionFormat.registry.read(name)
+        val format = InteractionFormat.fromName(name)
         val rows = readEvents[format.type](sync, format)
         val history = InteractionHistoryJson.fromHistory(format, InteractionHistory(format, InteractionEvents(rows.map(_._2).toSet)))
           .selected(strategy)

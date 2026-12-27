@@ -78,7 +78,8 @@ object BeDataType {
 
     /** [[capitalized]], kept apart where a text language uses the name itself ([[SourceNames.identifier]]: `Math_` in Java). */
     def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](
-      Map(Java -> SourceNames.identifier(capitalized, Java), Python -> SourceNames.identifier(capitalized, Python)), capitalized)
+      Map(Java -> SourceNames.identifier(capitalized, Java), Python -> SourceNames.identifier(capitalized, Python),
+        ArduinoC -> SourceNames.identifier(capitalized, ArduinoC)), capitalized)
 
     def formatValueForDisplay(value: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(value)
 

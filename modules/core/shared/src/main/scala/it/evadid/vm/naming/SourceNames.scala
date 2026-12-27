@@ -1,6 +1,6 @@
 package it.evadid.vm.naming
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, English, HumanLanguage, Java, ProgrammingLanguage, Python}
 
 /** How writers spell a program's names in a target language: the one rule for a name the language cannot use as the
   * program has it. Such a name gets a trailing underscore (`new` → `new_`, a class `math` → `Math_` in Java), wherever
@@ -20,7 +20,11 @@ object SourceNames {
       "default", "do", "double", "else", "enum", "extends", "final", "finally", "float", "for", "goto", "if", "implements",
       "import", "instanceof", "int", "interface", "long", "native", "new", "package", "private", "protected", "public",
       "return", "short", "static", "strictfp", "super", "switch", "synchronized", "this", "throw", "throws", "transient",
-      "try", "void", "volatile", "while", "true", "false", "null", "_"))
+      "try", "void", "volatile", "while", "true", "false", "null", "_"),
+    ArduinoC -> Set("auto", "bool", "boolean", "break", "byte", "case", "char", "const", "continue", "default", "delete", "do",
+      "double", "else", "enum", "extern", "false", "float", "for", "goto", "if", "inline", "int", "long", "new", "nullptr",
+      "register", "return", "short", "signed", "sizeof", "static", "struct", "switch", "this", "true", "typedef", "union",
+      "unsigned", "void", "volatile", "while", "word"))
 
   /** Names of the language's own library that its writer writes unqualified (built-ins, imported functions and modules,
     * library classes and types), so a program's name spelled the same would hide them: a class `Math` would turn
@@ -32,7 +36,9 @@ object SourceNames {
     Python -> Set("Any", "ClassVar", "abs", "bool", "date", "dict", "float", "int", "len", "list", "math", "max", "min",
       "pow", "print", "randint", "random", "range", "set", "sqrt", "str", "sys", "turtle"),
     Java -> Set("ArrayList", "Arrays", "Boolean", "Collections", "Date", "Double", "HashMap", "HashSet", "Integer",
-      "LinkedHashMap", "LinkedHashSet", "List", "Map", "Math", "Object", "Set", "String", "System", "Void"))
+      "LinkedHashMap", "LinkedHashSet", "List", "Map", "Math", "Object", "Set", "String", "System", "Void"),
+    ArduinoC -> Set("HIGH", "INPUT", "LOW", "OUTPUT", "PI", "Serial", "String", "abs", "analogRead", "analogWrite", "delay",
+      "digitalRead", "digitalWrite", "max", "millis", "min", "pinMode", "random", "sqrt"))
 
   /** Whether `char` can start a name: a letter (also `ä`, `ß`) or `_`. One rule for every language, for the names
     * editors create and the names readers find in a text: Python and Java read such letters, and a name that only one

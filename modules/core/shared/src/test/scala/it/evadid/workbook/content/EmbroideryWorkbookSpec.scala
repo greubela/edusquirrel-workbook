@@ -6,7 +6,7 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
 import it.evadid.workbook.abstractions.grading.Verdict
-import it.evadid.workbook.interactions.matching.MatchingInteraction
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.findLine.{FindLineProgrammingExercise, WrittenStatements}
 import it.evadid.vm.execution.ProgramRun
@@ -73,14 +73,14 @@ class EmbroideryWorkbookSpec extends FunSuite {
   }
 
   private def matchingTask(id: String) = workbook.allChildrenFullSubtree.collectFirst {
-    case matching: MatchingInteraction if matching.elementId.text == id => matching
+    case matching: AssignmentInteraction if matching.elementId.text == id => matching
   }.get
 
-  private def shownPrograms(matching: MatchingInteraction) =
-    matching.left.collect { case WorkbookContent.DerivedContent(_, ContentView.Program(ProgramSource.Fixed(state))) => state }
+  private def shownPrograms(matching: AssignmentInteraction) =
+    matching.items.map(_.content).collect { case WorkbookContent.DerivedContent(_, ContentView.Program(ProgramSource.Fixed(state))) => state }
 
-  private def shownDrawings(matching: MatchingInteraction) =
-    matching.right.collect { case WorkbookContent.DerivedContent(_, ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.Fixed(state)), _)) => drawingOf(state) }
+  private def shownDrawings(matching: AssignmentInteraction) =
+    matching.categories.collect { case WorkbookContent.DerivedContent(_, ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.Fixed(state)), _)) => drawingOf(state) }
 
   private def drawingOf(state: ProgrammingState) = TurtleGraphic(drawing(state))
 
@@ -89,7 +89,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     matchings.foreach { task =>
       val programs = shownPrograms(task)
       val drawings = shownDrawings(task)
-      assertEquals(programs.size, task.left.size)
+      assertEquals(programs.size, task.items.size)
       task.expected.get.zipWithIndex.foreach { (target, index) =>
         assertEquals(drawingOf(programs(index)).toTurtleProgram.toList, drawings(target).toTurtleProgram.toList)
       }

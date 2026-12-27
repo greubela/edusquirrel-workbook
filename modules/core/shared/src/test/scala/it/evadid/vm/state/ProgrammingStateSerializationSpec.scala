@@ -118,7 +118,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
     import it.evadid.workbook.sync.UpdateImportance
     import it.evadid.workbook.sync.model.InteractionHistoryJson
-    val format = InteractionFormat.TurtleRecreateShapeInteractionFormat
+    val format = InteractionFormat.ProgrammingExerciseFormat
     val grader = ProgrammingUnitTestGrader("draws", "assert True")
     val time = Instant.parse("2026-12-07T12:00:00Z")
     val history = InteractionHistory.empty(format).addState(InteractionState(rawJava, UpdateImportance.MAJOR, time))

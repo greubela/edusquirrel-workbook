@@ -23,13 +23,10 @@ import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.*
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.*
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.codeTaskToggle.{HtmlCodeTaskToggleRenderer, HtmlSketchDownloadRenderer}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.reorderExercise.HtmlReorderInteractionRenderer
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching.{HtmlLikertScaleRenderer, HtmlMatchingInteractionRenderer}
-import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching.HtmlAssignmentRenderer
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.findLine.HtmlFindLineRenderer
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingExercise.HtmlSortingInteractionRenderer
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingReasonExercise.HtmlSortingReasonInteractionRenderer
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{HtmlTurtleStitchRecreateShapeRendererLegacy}
 import it.evadid.homepage.workbook.htmlRenderer.structureRenderer.*
 import it.evadid.workbook.interactions.mailbox.MailboxInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.mailbox.HtmlMailboxRenderer
@@ -65,11 +62,6 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.blockchain.B
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.slideshow.HtmlSlideshowEditor
 import it.evadid.workbook.interactions.text.UnicodeComparisonInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.text.UnicodeComparisonRenderer
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{SortListExercise}
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.HtmlSortListExerciseRenderer
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
-import it.evadid.workbook.interactions.sorting.sortingExercise.SortingInteraction
-import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteraction
 
 trait HtmlRenderFactory[T <: WorkbookElement] {
 
@@ -155,16 +147,11 @@ object HtmlRenderFactory {
       case i: TextInteraction => Some(fullInfo => HtmlSimpleTextInteractionRenderer.renderWorkbookElement(fullInfo, i))
       case i: LabeledCheckboxInteraction => Some(fullInfo => HtmlBasicCheckboxRenderer.renderWorkbookElement(fullInfo, i))
       case i: LabeledNumberInteraction => Some(fullInfo => HtmlBasicNumberRenderer.renderWorkbookElement(fullInfo, i))
-      case s: SortingInteraction => Some(fullInfo => HtmlSortingInteractionRenderer.renderWorkbookElement(fullInfo, s))
-      case s: SortingReasonInteraction => Some(fullInfo => HtmlSortingReasonInteractionRenderer.renderWorkbookElement(fullInfo, s))
-      case r: ReorderInteraction.ReorderCodeInteraction => Some(fullInfo => HtmlReorderInteractionRenderer.renderWorkbookElement(fullInfo, r))
-      case r: ReorderInteraction.ReorderMapIdInteraction => Some(fullInfo => HtmlReorderInteractionRenderer.renderWorkbookElement(fullInfo, r))
+      case r: ReorderInteraction => Some(fullInfo => HtmlReorderInteractionRenderer.renderWorkbookElement(fullInfo, r))
       case c: CodeTaskToggleInteraction => Some(fullInfo => HtmlCodeTaskToggleRenderer.renderWorkbookElement(fullInfo, c))
       case d: SketchDownloadInteraction => Some(fullInfo => HtmlSketchDownloadRenderer.renderWorkbookElement(fullInfo, d))
-      case i: MatchingInteraction => Some(fullInfo => HtmlMatchingInteractionRenderer.renderWorkbookElement(fullInfo, i))
-      case i: LikertScaleInteraction => Some(fullInfo => HtmlLikertScaleRenderer.renderWorkbookElement(fullInfo, i))
+      case i: AssignmentInteraction => Some(fullInfo => HtmlAssignmentRenderer.renderWorkbookElement(fullInfo, i))
       // plugins -- turtle
-      case t: TurtleStitchRecreateShapeInteractionLegacy => Some(fullInfo => HtmlTurtleStitchRecreateShapeRendererLegacy.renderWorkbookElement(fullInfo, t))
       // plugins -- gpt
       case g: GptInteractionElement => Some(fullInfo => HtmlGptTextfieldInteractionRenderer.renderWorkbookElement(fullInfo, g))
       case t: TextInputWithScaffoldingAndGrading => Some(fullInfo => TextInputWithScaffoldingAndGradingRenderer.renderWorkbookElement(fullInfo, t))
@@ -173,7 +160,6 @@ object HtmlRenderFactory {
       case s: SqlCommandExercise => Some(fullInfo => HtmlSqlCommandExerciseRenderer.renderWorkbookElement(fullInfo, s))
       case p: ProgrammingExercise => Some(fullInfo => HtmlProgrammingExerciseRenderer.renderWorkbookElement(fullInfo, p))
       case s: ProgrammingExerciseStage => Some(fullInfo => HtmlProgrammingExerciseRenderer.Stage.renderWorkbookElement(fullInfo, s))
-      case s: SortListExercise => Some(fullInfo => HtmlSortListExerciseRenderer.renderWorkbookElement(fullInfo, s))
       case f: FindLineProgrammingExercise => Some(fullInfo => HtmlFindLineRenderer.renderWorkbookElement(fullInfo, f))
       case _ => None
     }

@@ -17,6 +17,7 @@ import TurtleGradingLogic.{GradingLine, TurtleGraphicComparison, TurtleLineStatu
 import TurtleLineStatus.*
 import munit.FunSuite
 import it.evadid.workbook.abstractions.grading.Verdict
+import it.evadid.workbook.abstractions.ElementId
 
 class TurtleGradingLogicSpec extends FunSuite {
   private def cmd(name: String, args: Double*): TurtleCommand[Double] = TurtleCommand.fromText(name, args.toList)
@@ -134,6 +135,18 @@ class TurtleGradingLogicSpec extends FunSuite {
       .map(result => assertEquals(result.verdict, Some(strokes)))
   }
 
+  test("a free drawing passes once the turtle draws a line, has no target and shows only its own drawing") {
+    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy.AnyDrawing
+    import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
+    val nothing = graphic()
+    assertEquals(TurtleGradingLogic.verdict(nothing, nothing, AnyDrawing), Verdict.Incorrect)
+    assertEquals(TurtleGradingLogic.verdict(graphic(cmd("forward", 10)), nothing, AnyDrawing), Verdict.Correct)
+    assertEquals(TurtleGradingLogic.verdict(graphic(TurtleCommand.PenUp, cmd("forward", 10)), nothing, AnyDrawing), Verdict.Incorrect)
+    val exercise = ProgrammingExercise.freeDrawing(ElementId("design"))
+    assertEquals(exercise.shapeGrader, None)
+    assertEquals(exercise.overviewPreviews.map(_.view), Seq(ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))))
+  }
+
   test("drawings are compared only within the limits; beyond them the problem is the verdict's reason") {
     import TurtleGradingLogic.TurtleDrawingProblem.*
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
@@ -160,7 +173,7 @@ class TurtleGradingLogicSpec extends FunSuite {
     val dense = List.fill(2001)(cmd("forward", 1))
     assertEquals(TurtleDrawingPolicy.values.toList.map(policy =>
       TurtleGradingLogic.assess(TurtleGraphic.TurtleGraphicProgram(dense), TurtleGraphic.TurtleGraphicProgram(dense), policy)
-        .left.toOption), List(Some(TooLarge), Some(TooLarge), Some(TooLarge)))
+        .left.toOption), TurtleDrawingPolicy.values.toList.map(_ => Some(TooLarge)))
 
     // Coverage samples each line at half its tolerance.
     def coverage(drawn: Seq[TurtleCommand[Double]], expected: Seq[TurtleCommand[Double]]) =

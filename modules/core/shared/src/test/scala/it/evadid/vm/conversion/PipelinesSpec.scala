@@ -142,9 +142,9 @@ class PipelinesSpec extends FunSuite {
   test("a program of one text language reaches its reading by one dispatch, whose routes list both languages' steps") {
     def ids(pipeline: SyncPipeline[?, ?]) = pipeline.steps.map(_.id.value)
 
-    assertEquals(ids(Pipelines.rawComparable), "text-modules" +: (ids(Pipelines.java.comparable) ++ ids(Pipelines.python.comparable)))
+    assertEquals(ids(Pipelines.rawComparable), "text-modules" +: (ids(Pipelines.java.comparable) ++ ids(Pipelines.python.comparable) ++ ids(Pipelines.arduino.comparable)))
     assertEquals(ids(Pipelines.definitionPaths), Vector("text-modules", "java-syntax", "java-source-view", "java-declarations",
-      "python-library-code", "python-syntax", "python-source-view", "python-declarations"))
+      "python-library-code", "python-syntax", "python-source-view", "python-declarations", "arduino-syntax", "arduino-source-view", "arduino-declarations"))
     assert(Set("python-normalize", "java-declarations", "python-declarations").subsetOf(ids(MainEntry.step).toSet), ids(MainEntry.step))
     import it.evadid.vm.conversion.project.*
     val texts = Vector("First.java" -> "class First {\n  void run() {}\n}", "Second.java" -> "class Second {\n  int size;\n}")

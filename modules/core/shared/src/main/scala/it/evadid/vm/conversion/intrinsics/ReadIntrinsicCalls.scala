@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.Messages
+import it.evadid.vm.conversion.layer.PipelineSteps
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralFunctionKind, NeutralProgram, NeutralTree}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
@@ -16,7 +17,7 @@ import it.evadid.vm.conversion.layer.SameTypePattern
   * through its class or instance (a class `math`'s method `pow` leaves Python's `pow(a, b)` the built-in).
   */
 private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLanguage) extends SameTypePattern[NeutralProgram] {
-  override val id = s"intrinsics-read-${language.name.toLowerCase}"
+  override val id = s"intrinsics-read-${PipelineSteps.languagePrefix(language)}"
 
   /** Relevant: a meaning is written back in the language's one spelling, which may differ from the one read (Python's
     * `pow(a, b)` as `a ** b`, Java's `java.util.Map.of` as `Map.of`).
@@ -39,6 +40,9 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
       case E.Member(E.Name("Math"), "PI") if language == Java && !defined("Math") => E.Call(Seq("pi"), Nil)
       case E.Member(E.Name("math"), "pi") if language == Python && !defined("math") => E.Call(Seq("pi"), Nil)
       case E.Name("pi") if language == Python && !defined("pi") => E.Call(Seq("pi"), Nil)
+      // The Arduino library's constants are fields (`HIGH`, `Arduino.HIGH`); the shared tree calls them ([[ArduinoIntrinsics]]).
+      case E.Name(name) if ArduinoIntrinsics.isConstant(language, Seq(name)) && !defined(name) => E.Call(Seq(name), Nil)
+      case E.Member(E.Name(owner), name) if ArduinoIntrinsics.isConstant(language, Seq(owner, name)) && !defined(owner) => E.Call(Seq(owner, name), Nil)
       case call@E.Call(path, arguments) if IntrinsicSpellings.meaning(language, path, arguments, defined).nonEmpty =>
         IntrinsicSpellings.meaning(language, path, arguments, defined).get
     }

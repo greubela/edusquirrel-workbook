@@ -99,7 +99,7 @@ class JsonTextSpec extends FunSuite {
     same(Map("2" -> 2, "1" -> 1, "b" -> 3))
     same(Seq(Option.empty[String], Some("x"), Some("\uD83D")))
     same(Instant.parse("2026-01-01T08:00:00.123456789Z"))(using DefaultSerializer.instantReadWriter)
-    val format = InteractionFormat.TurtleRecreateShapeInteractionFormat
+    val format = InteractionFormat.ProgrammingExerciseFormat
     val history = InteractionHistory.empty(format).addEvent(AnswerChangedEvent[format.type](ProgrammingState.fromRaw(
       "from turtle import *\nforward(100) # Grüße → \"ok\"", Python, Set(KnownDependencies.turtle)),
       Instant.parse("2026-01-01T08:00:00Z"), UpdateImportance.MINOR))

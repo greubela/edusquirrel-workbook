@@ -8,7 +8,7 @@ import it.evadid.vm.execution.unittest.{AssertionComparison, ComparisonOperator}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity}
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult, Verdict}
-import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint, ScaffoldingEvidence, WorkbookInteractionScaffolder}
+import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint, HintRequest, ScaffoldingEvidence, WorkbookInteractionScaffolder}
 import it.evadid.workbook.interactions.gpt.LlmHintLoop
 import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
@@ -30,8 +30,8 @@ final class DemoTutorScaffolder(initProgram: ProgrammingState, graders: Seq[Prog
 
   override def scaffoldingEntity: FeedbackEntity = FeedbackEntity.LlmEntity
 
-  override def handleFeedbackGeneration(currentState: ProgrammingState,
-      evidence: ScaffoldingEvidence.Reader[ProgrammingState, AdditionalProgrammingTestInfo],
+  override def handleFeedbackGeneration(currentState: ProgrammingState, request: HintRequest,
+      evidence: ScaffoldingEvidence.Reader[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding],
       contextInformation: ExecutionContextInformation): Future[Hint[AdditionalInfoLlmScaffolding]] =
     contextInformation.languageTexts match {
       case None => Future.failed(SerializedException.failed(FailureCause.Unavailable, "The demo tutor needs the language-map texts."))

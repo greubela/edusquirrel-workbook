@@ -1,9 +1,12 @@
 # Programming exercises
 
 `ProgrammingExercise` is the shared model for free programming, Java tasks, turtle-shape
-recreation and provided projects. All use one answer-bound renderer and the same grading,
+recreation, sorting tasks and provided projects. All use one answer-bound renderer and the same grading,
 hint and annotation pipeline. Java is a language setting; shape recreation adds a grader;
-a number-list or sudoku preview adds an `ExerciseDataView`.
+a number-list or sudoku preview adds an `ExerciseDataView`. `ProgrammingExercise.sortList` builds a sorting task:
+one `ProgramDataTestGrader` per test list checks the sorted result and the `SortingMethod`
+([`SortListTests`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseRegular/SortListTests.scala)),
+and its previews replay the example list step by step (`ContentView.DataSteps`).
 
 The model contains `elementId`, a self-contained `initProgram: ProgrammingState`,
 `editorConfig: ProgrammingEditorConfig`, `graders: ProgrammingGraders`, optional task text,
@@ -90,10 +93,11 @@ editors only help avoid accidents, and the grader decides. A starting program's 
 
 ## Permissions and usage limits
 
-Every exercise adds the same required permission check and any configured usage limits, checked on the shared program
-tree, not by text filters or editors. `ProgrammingPermissionsGrader` checks the parsed program, uncalled function bodies
+Every exercise adds the same permission check and any configured usage limits, checked on the shared program
+tree, not by text filters or editors. The permission check is an optional test: the allowed constructs guide the
+learner, and a program using others still solves the task; the usage limits stay required. `ProgrammingPermissionsGrader` checks the parsed program, uncalled function bodies
 included: typing a forbidden element is allowed, disallowed code stays saved and fails the grade, an unsupported or
-unreadable program cannot pass, and no editor deletes or rewrites code to enforce the rules. Editors only offer what
+unreadable program cannot pass the check, and no editor deletes or rewrites code to enforce the rules. Editors only offer what
 is allowed (Snap's palette: [exercise palette](snap-editor.md#exercise-palette)). Hints use the task and usage checks
 as evidence, not permission diagnostics.
 
@@ -154,8 +158,9 @@ Reading a program rather than writing one is a separate interaction: [find the s
 
 ## Saved format
 
-All programming exercises save in the deployed `TurtleRecreateShapeInteractionFormat`; its name, state codecs and grader
-references stay as the GdP deployment wrote them, as do the Monks exercise IDs and `_history` keys
+All programming exercises save in `ProgrammingExerciseFormat`. Histories saved under the names the GdP deployment used for
+programs (`TurtleRecreateShapeInteractionFormat`, `ProgrammingExerciseWithLlmScaffoldingAndGrading`) are read as it
+(`GdpDeployedData.format`); state codecs and grader references stay as that deployment wrote them, as do the Monks exercise IDs and `_history` keys
 ([deployed GdP data](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)).
 `SessionFileJourneySpec` restores, edits and saves text, Snap and deployed-format histories of all six Monks programming
 exercises, keeping answers and feedback.

@@ -2,7 +2,7 @@ package it.evadid.workbook.history
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.abstractions.{GraderReference, InteractionFormat, StateReference}
-import it.evadid.workbook.abstractions.scaffolding.Hint
+import it.evadid.workbook.abstractions.scaffolding.{Hint, HintRequest}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.abstractions.feedback.{FeedbackRecord, FeedbackSelection, FeedbackSource, FeedbackState}
 import it.evadid.workbook.abstractions.grading.{Assessment, GradedState, GradingResult, WorkbookInteractionGrader}
@@ -166,7 +166,9 @@ case class InteractionHistory[F <: InteractionFormat](
   private lazy val cleaned: InteractionHistory[F] = cleanedKeeping(retainedAmong(Nil))
 
   private def cleanedKeeping(retainedIds: Set[EventId]): InteractionHistory[F] = {
-    val obsolete = answerEvents.filterNot(answer => retainedIds(answer.eventId))
+    // An answer a hint names stays: hints belong to the task and keep the answer they were written for.
+    val hinted = endedRecords.collect { case (_, record) if record.source.isInstanceOf[FeedbackSource.Hint[?]] => record.state }.toSet
+    val obsolete = answerEvents.filterNot(answer => retainedIds(answer.eventId)).filterNot(answer => hinted.nonEmpty && hinted(stateOf(answer)))
     val retained = answerEvents -- obsolete
     // Answers compare by value rather than by fingerprint, so that only the few obsolete ones are fingerprinted.
     val obsoleteAnswers = obsolete.filterNot(answer => retained.exists(_.newState == answer.newState)).map(stateOf)
@@ -200,14 +202,15 @@ case class InteractionHistory[F <: InteractionFormat](
 
   /** The latest feedback of `state` that `selection` takes: ended, or only requested; an ended one wins a timestamp tie,
     * a completed one over others ([[FeedbackRecord.preferred]]). With `answers` (feedback whose requests run side by
-    * side), only ended records whose value answers the request count, since a request event names none.
+    * side), only ended records whose value answers the request count, since a request event names none; requests count
+    * too where `withRequests` (a hint on the answer is pending while any hint of it is).
     */
   def feedbackState[V](selection: FeedbackSelection[V], state: InteractionFormat.State[F],
-      answers: Option[V => Boolean] = None): FeedbackState[V] = {
+      answers: Option[V => Boolean] = None, withRequests: Boolean = false): FeedbackState[V] = {
     val answer = referenceOf(state)
     val counted = sourcedEvents.filter(event => selection.matches(event.source) && stateOf(event) == answer).filter {
       case event: FeedbackEndedEvent[F] => answers.forall(asked => selection.typed(event.record).flatMap(_.outcome.arrived).forall(asked))
-      case _ => answers.isEmpty
+      case _ => answers.isEmpty || withRequests
     }
     val latest = InteractionEvents.latestTies(counted)
     FeedbackRecord.preferred(latest.toSeq.collect { case event: FeedbackEndedEvent[F] => event.record }.flatMap(selection.typed)) match {
@@ -226,13 +229,21 @@ case class InteractionHistory[F <: InteractionFormat](
       case _ => None
     })
 
-  /** The hint of `state` that stands for it, if one ended ([[recordedFeedback]]). */
+  /** The hint on `state` that stands for it ([[HintRequest.OfAnswer]]), if one ended ([[recordedFeedback]]). */
   def recordedHint(state: InteractionFormat.State[F]): Option[FeedbackRecord[Hint[InteractionFormat.Scaffolding[F]]]] =
-    recordedFeedback(hints, state)
+    recordedFeedback(hints, state, Some(InteractionHistory.onAnswer))
 
-  /** The latest hint of `state` ([[feedbackState]]). */
+  /** The latest hint on `state` ([[HintRequest.OfAnswer]], [[feedbackState]]); pending while any hint request of
+    * `state` is, since a request event names no request.
+    */
   def hintForState(state: InteractionFormat.State[F]): FeedbackState[Hint[InteractionFormat.Scaffolding[F]]] =
-    feedbackState(hints, state)
+    feedbackState(hints, state, Some(InteractionHistory.onAnswer), withRequests = true)
+
+  /** The task's ended hints, oldest first: hints belong to the task, each record naming the answer that was current when
+    * it was written. Hints on an answer and answers to questions alike ([[HintRequest]]).
+    */
+  def taskHints: Seq[FeedbackRecord[Hint[InteractionFormat.Scaffolding[F]]]] =
+    endedRecords.flatMap((_, record) => hints.typed(record)).toSeq.sortBy(_.time)
 
   /** The recorded annotation of `format` for `state` ([[recordedFeedback]]), of those that answer `request` where one is
     * given ([[AnnotationFormat.answers]]: formats whose requests run side by side record one per request, a unit-test run
@@ -277,6 +288,9 @@ case class InteractionHistory[F <: InteractionFormat](
 }
 
 object InteractionHistory {
+  /** Whether a hint answers the request for a hint on the answer. */
+  private def onAnswer(hint: Hint[?]): Boolean = hint.request == HintRequest.OfAnswer
+
   /** Whether `completed` and `other`, records of one answer and source, answer the same request
     * ([[FeedbackSource.sameRequest]]); a record without a value answers every one.
     */

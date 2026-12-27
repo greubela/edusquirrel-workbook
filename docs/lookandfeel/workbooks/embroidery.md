@@ -31,8 +31,9 @@ The programs come from `EmbroideryExplorations`; the TurtleStitch projects they 
 - Everything about stitches (stitch count and space, running, cross and zigzag stitch, tatami, "the green part") is a
   chapter of its own before the masterpiece. There the programs keep their stitch blocks and stay TurtleStitch
   downloads (`exploreProject`), since only TurtleStitch shows stitches.
-- The masterpiece stays a TurtleStitch upload, stitches included. It has no target, so its line shows the program card
-  and only the uploaded drawing (no "Output vs. Expected").
+- The masterpiece stays a TurtleStitch upload, stitches included, as a free drawing (`ProgrammingExercise.freeDrawing`):
+  it has no target, so its line shows the program card and only the drawing (no "Output vs. Expected"), and it is solved
+  as soon as the turtle draws anything.
 
 ## Preview edition
 

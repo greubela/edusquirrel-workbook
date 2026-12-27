@@ -1,21 +1,19 @@
 package it.evadid.workbook.interactions.reorderExercise
 
-import it.evadid.workbook.abstractions.FeedbackRunningBehavior
-import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.FeedbackEntity
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.grading.*
-import it.evadid.workbook.abstractions.ExecutionContextInformation
-import scala.concurrent.Future
 import upickle.default.ReadWriter
+
+import scala.concurrent.Future
 
 private[reorderExercise] object ReorderGrading {
   /** Correct when nothing is [[misplaced]], so the grade and the marked items always agree. */
   def status(order: Seq[Int], constraints: Seq[(Int, Int)]): Verdict =
     if misplaced(order, constraints).isEmpty then Verdict.Correct else Verdict.Incorrect
 
-  /** Elements to move for a correct order. With constraints, the elements of every violated constraint; otherwise
-    * the elements outside a longest run that is already in correct relative order, so a single misplaced element
-    * does not mark all elements it shifted. */
+  /** Items to move for a correct order. With constraints, the items of every violated constraint; otherwise the items
+    * outside a longest run that is already in correct relative order, so a single misplaced item does not mark all
+    * items it shifted. */
   def misplaced(order: Seq[Int], constraints: Seq[(Int, Int)]): Set[Int] =
     if constraints.nonEmpty then {
       val positions = order.zipWithIndex.toMap
@@ -31,38 +29,22 @@ private[reorderExercise] object ReorderGrading {
   }
 }
 
-case class ReorderCodeGrader(lines: Seq[String], orderConstraints: Seq[(Int, Int)])
-  extends WorkbookInteractionGrader[ReorderInteractionState[String], Unit] derives ReadWriter {
-  def persistedName: String = ReorderCodeGrader.codec.persistedName
+/** Whether the order of `itemCount` items is correct: the listed order, or with `orderConstraints` every order that
+  * keeps each constraint's first item before its second.
+  */
+case class ReorderGrader(itemCount: Int, orderConstraints: Seq[(Int, Int)])
+  extends WorkbookInteractionGrader[ReorderInteractionState, Unit] derives ReadWriter {
+  def persistedName: String = ReorderGrader.codec.persistedName
 
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
 
-  override protected def handleGrading(state: ReorderInteractionState[String], context: ExecutionContextInformation) = Future {
-    require(state.elements == lines && state.correctOrder == lines.indices, "Stored reorder content does not match the exercise")
-    Assessment(ReorderGrading.status(state.sanitizedCurrentOrder, orderConstraints))
+  override protected def handleGrading(state: ReorderInteractionState, context: ExecutionContextInformation) = Future {
+    Assessment(ReorderGrading.status(state.sanitized(itemCount), orderConstraints))
   }(using context.futureExecutionContext)
 }
 
-object ReorderCodeGrader {
-  lazy val codec: WorkbookInteractionGrader.Codec[ReorderCodeGrader] = WorkbookInteractionGrader.codec("ReorderCodeGrader")
-}
-
-case class ReorderMapIdGrader(ids: Seq[LanguageMapContentId])
-  extends WorkbookInteractionGrader[ReorderInteractionState[LanguageMapContentId], Unit] derives ReadWriter {
-  def persistedName: String = ReorderMapIdGrader.codec.persistedName
-
-  override val importance = GradingImportance.REQUIRED_TEST
-  override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
-  override val gradingEntity = FeedbackEntity.TestEntity
-
-  override protected def handleGrading(state: ReorderInteractionState[LanguageMapContentId], context: ExecutionContextInformation) = Future {
-    require(state.elements == ids && state.correctOrder == ids.indices, "Stored reorder content does not match the exercise")
-    Assessment(ReorderGrading.status(state.sanitizedCurrentOrder, Seq.empty))
-  }(using context.futureExecutionContext)
-}
-
-object ReorderMapIdGrader {
-  lazy val codec: WorkbookInteractionGrader.Codec[ReorderMapIdGrader] = WorkbookInteractionGrader.codec("ReorderMapIdGrader")
+object ReorderGrader {
+  lazy val codec: WorkbookInteractionGrader.Codec[ReorderGrader] = WorkbookInteractionGrader.codec("ReorderGrader")
 }

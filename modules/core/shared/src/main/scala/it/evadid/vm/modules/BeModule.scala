@@ -11,6 +11,7 @@ import upickle.default.ReadWriter
 enum ModuleCommand {
   case System(command: SystemCommand)
   case Turtle(command: TurtleCommand[Double])
+  case Arduino(command: ArduinoCommand)
 }
 
 object ModuleCommand {
@@ -19,7 +20,7 @@ object ModuleCommand {
 
   /** Saved compactly, as a run records up to thousands of them
     * ([[it.evadid.vm.execution.ProgramRun.recorded]]): an array of the command's persisted name and its arguments, e.g.
-    * `["Forward", 100]`, `["Circle", 50, null, null]` or `["Out", "hello\n"]`. A turtle operation's form is in its
+    * `["Forward", 100]`, `["Circle", 50, null, null]`, `["Out", "hello\n"]` or `["Arduino", "analogRead", [14], 300]`. A turtle operation's form is in its
     * record ([[TurtleOperation.Command.Drawing]]).
     */
   given ReadWriter[ModuleCommand] = upickle.default.readwriter[ujson.Value].bimap(written, read)
@@ -32,6 +33,8 @@ object ModuleCommand {
     command match {
       case System(SystemCommand.PrintToOut(text)) => array("Out", text)
       case System(SystemCommand.PrintToErr(text)) => array("Err", text)
+      case Arduino(ArduinoCommand(operation, arguments, answered)) =>
+        array("Arduino", operation, ujson.Arr.from(numbers(arguments)), answered.fold(ujson.Null)(ujson.Num(_)))
       case Turtle(Stitch(mode, numeric, text)) => array("Stitch", upickle.default.writeJs(mode), ujson.Arr.from(numbers(numeric)),
         ujson.Arr.from(text.map(ujson.Str(_))))
       case Turtle(Unsupported(name, numeric, text)) => array("Unsupported", upickle.default.writeJs(name), ujson.Arr.from(numbers(numeric)),
@@ -55,6 +58,7 @@ object ModuleCommand {
     values.head.str match {
       case "Out" => System(SystemCommand.PrintToOut(values(1).str))
       case "Err" => System(SystemCommand.PrintToErr(values(1).str))
+      case "Arduino" => Arduino(ArduinoCommand(values(1).str, doubles(2), values(3).numOpt))
       case "Stitch" => turtle(Stitch(JsonText.read[TurtleStitchMode](values(1)), doubles(2), texts(3)))
       case "Unsupported" => turtle(Unsupported(JsonText.read[BeEntityName](values(1)), doubles(2), texts(3)))
       case persisted => TurtleOperations.persisted(persisted).map(_.command).collect {
@@ -110,7 +114,18 @@ object BeModules {
     }
   }
 
-  val all: Seq[BeModule[?]] = Seq(Turtle, System)
+  object Arduino extends BeModule[ArduinoCommand](ArduinoFunctionality.moduleName, BeIntrinsic.Arduino) {
+    override def library: BeDefineClass = ArduinoFunctionality.library
+
+    override def dependency: Option[BeDependency] = Some(KnownDependencies.arduino)
+
+    override def command(recorded: ModuleCommand): Option[ArduinoCommand] = recorded match {
+      case ModuleCommand.Arduino(command) => Some(command)
+      case _ => None
+    }
+  }
+
+  val all: Seq[BeModule[?]] = Seq(Turtle, System, Arduino)
 
   /** The module a function belongs to, if any. */
   def of(definition: BeDefineFunction): Option[BeModule[?]] = all.find(_.owns(definition))

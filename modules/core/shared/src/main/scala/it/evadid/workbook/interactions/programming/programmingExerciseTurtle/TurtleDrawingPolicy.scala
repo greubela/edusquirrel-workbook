@@ -7,4 +7,6 @@ enum TurtleDrawingPolicy derives ReadWriter {
   @key("Segments") case Segments
   @key("Strokes") case Strokes
   @key("Coverage") case Coverage
+  /** Any drawing passes: a free design has no target to compare with, only something must be drawn. */
+  @key("AnyDrawing") case AnyDrawing
 }

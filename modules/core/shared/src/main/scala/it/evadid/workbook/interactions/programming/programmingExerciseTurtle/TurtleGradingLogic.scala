@@ -109,9 +109,13 @@ object TurtleGradingLogic {
       _ <- withinComparisonWork(drawn, target, policy)
     } yield compare(actual, expected, policy)
 
-  /** The verdict of [[assess]]: a drawing that cannot be compared is incorrect. */
+  /** The verdict of [[assess]]: a drawing that cannot be compared is incorrect. With [[TurtleDrawingPolicy.AnyDrawing]]
+    * there is no target: a drawing that can be shown and draws at least one line is correct.
+    */
   def verdict(actual: TurtleGraphic, expected: TurtleGraphic, policy: TurtleDrawingPolicy): Verdict =
-    assess(actual, expected, policy).fold(_ => Verdict.Incorrect, _.verdict)
+    if policy == TurtleDrawingPolicy.AnyDrawing then
+      if checked(actual).exists(_.graphic.renderLines.nonEmpty) then Verdict.Correct else Verdict.Incorrect
+    else assess(actual, expected, policy).fold(_ => Verdict.Incorrect, _.verdict)
 
   private def compare(actual: TurtleGraphic, expected: TurtleGraphic, policy: TurtleDrawingPolicy): TurtleGraphicComparison =
     TurtleGraphicComparison(actual, expected, tolerance = if policy == TurtleDrawingPolicy.Coverage then coverageTolerance else 1e-7,
