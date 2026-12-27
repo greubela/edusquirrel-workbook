@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.gpt
 
+import it.evadid.workbook.abstractions.feedback.FeedbackState
+
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.workbook.support.TestLanguageMaps
 
@@ -28,7 +30,6 @@ import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.abstractions.grading.GradingRecord
 import munit.FunSuite
 import upickle.default.*
 
@@ -72,8 +73,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
 
     def context = TestExecutionContext(client, languageTexts = Some(texts))
 
-    def grade(answer: String = "Meine Antwort", forced: Boolean = true) =
-      grader.gradeStateSafe(answer, forced, UpdateImportance.MAJOR, context)
+    def grade(answer: String = "Meine Antwort") = grader.resultFor(answer, context)
 
     def firstPrompt: ujson.Value = ujson.read(requests.now().head.prompt)
 
@@ -92,8 +92,8 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val configuration = Some(LlmConfiguration("https://own.example/chat", "own-model", Some("session-key")))
     val account = Some(User.createNewUser("Local Learner", "local@example.invalid"))
     val context = TestExecutionContext(f.client, languageTexts = Some(f.texts), llmConfiguration = configuration, user = account)
-    f.grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, context).flatMap { result =>
-      assertEquals(result.gradingStatus, GradingStatus.Correct)
+    f.grader.resultFor("answer", context).flatMap { result =>
+      assertEquals(result.verdict, Some(Verdict.Correct))
       TextInputLlmScaffolder(task, None, ContentForLlmInteraction(hint, Map.empty))
         .handleFeedbackGeneration("answer", ScaffoldingEvidence.none, context).map { _ =>
           assertEquals(f.requests.now().size, 3)
@@ -103,12 +103,12 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     }
   }
 
-  for ((marker, expected) <- List("CORRECT" -> GradingStatus.Correct, "INCORRECT" -> GradingStatus.Incorrect,
-    "PARTIALL_CORRECT" -> GradingStatus.PartiallyCorrect)) {
+  for ((marker, expected) <- List("CORRECT" -> Verdict.Correct, "INCORRECT" -> Verdict.Incorrect,
+    "PARTIALL_CORRECT" -> Verdict.PartiallyCorrect)) {
     test(s"$marker becomes a typed grade with marker-free localized plaintext feedback") {
       val f = new Fixture(List(Right(s"Ein Hinweis.\r\n$marker \n")))
       f.grade().map { result =>
-        assertEquals(result.gradingStatus, expected)
+        assertEquals(result.verdict, Some(expected))
         assertEquals(result.gradedState, "Meine Antwort")
         assertEquals(feedbackMap(result.feedbackInformation).get.contentIn(German).map(_.asString), Some("Ein Hinweis."))
         assertEquals(feedbackMap(result.feedbackInformation).get.contentIn(English).map(_.asString), None)
@@ -139,7 +139,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
   test("a malformed first response gets exactly one classification-only retry and keeps its original feedback") {
     val f = new Fixture(List(Right("Deine Erklärung ist teilweise richtig."), Right("PARTIALL_CORRECT\n")))
     f.grade().map { result =>
-      assertEquals(result.gradingStatus, GradingStatus.PartiallyCorrect)
+      assertEquals(result.verdict, Some(Verdict.PartiallyCorrect))
       assertEquals(feedbackMap(result.feedbackInformation).get.getInLanguage(German), "Deine Erklärung ist teilweise richtig.")
       assertEquals(f.requests.now().size, 2)
       assert(f.requests.now().last.systemPrompt.contains("ONLY one of CORRECT, INCORRECT, PARTIALL_CORRECT"))
@@ -155,7 +155,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     test(s"invalid final marker '$invalid' is not silently accepted") {
       val f = new Fixture(List(Right(invalid), Right("INCORRECT")))
       f.grade().map { result =>
-        assertEquals(result.gradingStatus, GradingStatus.Incorrect)
+        assertEquals(result.verdict, Some(Verdict.Incorrect))
         assertEquals(f.requests.now().size, 2)
       }
     }
@@ -165,7 +165,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     test(s"invalid retry '$invalidRetry' is a grading error, with no third request") {
       val f = new Fixture(List(Right("Feedback without a grade"), Right(invalidRetry), Right("CORRECT")))
       f.grade().map { result =>
-        assert(result.gradingStatus.isInstanceOf[GradingStatus.TestError])
+        assert(result.failure.nonEmpty)
         assertEquals(result.feedbackInformation, None)
         assertEquals(f.requests.now().size, 2)
       }
@@ -174,17 +174,15 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
 
   test("manual-only grading neither resolves content nor calls the LLM on ordinary edits") {
     val f = new Fixture
-    f.grade(forced = false).map { result =>
-      assertEquals(result.gradingStatus, GradingStatus.NotRequested)
-      assertEquals(f.requests.now(), Vector.empty)
-      assertEquals(f.resolutions.now(), Vector.empty)
-    }
+    assert(!f.grader.shouldRunGrader(forceGrading = false, UpdateImportance.MAJOR))
+    assertEquals(f.requests.now(), Vector.empty)
+    assertEquals(f.resolutions.now(), Vector.empty)
   }
 
   test("transport failures are errors and do not trigger the format retry") {
     val f = new Fixture(List(Left(IllegalStateException("offline"))))
     f.grade().map { result =>
-      assert(result.gradingStatus.isInstanceOf[GradingStatus.TestError])
+      assert(result.failure.nonEmpty)
       assertEquals(f.requests.now().size, 1)
     }
   }
@@ -192,17 +190,17 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
   test("retry transport failures are errors and never become an incorrect answer grade") {
     val f = new Fixture(List(Right("Feedback"), Left(IllegalStateException("offline"))))
     f.grade().map { result =>
-      assert(result.gradingStatus.isInstanceOf[GradingStatus.TestError])
+      assert(result.failure.nonEmpty)
       assertEquals(f.requests.now().size, 2)
     }
   }
 
   test("missing clients and missing localization context fail safely") {
     val f = new Fixture
-    f.grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, TestExecutionContext(languageTexts = Some(f.texts))).flatMap { missingClient =>
-      assert(missingClient.gradingStatus.isInstanceOf[GradingStatus.TestError])
-      f.grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, TestExecutionContext(f.client)).map { missingTexts =>
-        assert(missingTexts.gradingStatus.isInstanceOf[GradingStatus.TestError])
+    f.grader.resultFor("answer", TestExecutionContext(languageTexts = Some(f.texts))).flatMap { missingClient =>
+      assert(missingClient.failure.nonEmpty)
+      f.grader.resultFor("answer", TestExecutionContext(f.client)).map { missingTexts =>
+        assert(missingTexts.failure.nonEmpty)
         assertEquals(f.requests.now(), Vector.empty)
       }
     }
@@ -221,7 +219,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
   test("missing criterion content prevents the LLM request") {
     val f = new Fixture(content = Map(criterion -> LanguageMap.empty[HumanLanguage]))
     f.grade().map { result =>
-      assert(result.gradingStatus.isInstanceOf[GradingStatus.TestError])
+      assert(result.failure.nonEmpty)
       assertEquals(f.requests.now(), Vector.empty)
     }
   }
@@ -244,13 +242,13 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val example = LanguageMapContentId("test/example-answer")
     val reply = LanguageMapContentId("test/example-feedback")
     val grader = TextInputLlmGrader(task, Some(solution), ContentForLlmInteraction(criterion, Map(example -> reply)))
-    grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, TestExecutionContext(f.client, Some(f.texts))).map { result =>
+    grader.resultFor("answer", TestExecutionContext(f.client, Some(f.texts))).map { result =>
       val prompt = f.firstPrompt
       assertEquals(prompt("solution").str, "Deutsch: test/solution")
       assertEquals(prompt("examples")(0)("answer").str, "Deutsch: test/example-answer")
       assertEquals(prompt("examples")(0)("response").str, "Deutsch: test/example-feedback")
       assertEquals(f.resolutions.now().toSet, Set(task, criterion, solution, example, reply))
-      assertEquals(result.gradingStatus, GradingStatus.Correct)
+      assertEquals(result.verdict, Some(Verdict.Correct))
     }
   }
 
@@ -289,8 +287,8 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
   test("LLM result and typed history round trips preserve the marker-free feedback and transcript") {
     val f = new Fixture
     f.grade().map { result =>
-      val record = result.record(InteractionFormat.referenceOf(TextInputWithLlmGradingAndScaffoldingFormat, result.gradedState))
-      assertEquals(read[GradingRecord[MessengerModel]](write(record)), record)
+      val assessment = result.assessment.get
+      assertEquals(read[Assessment[MessengerModel]](write(assessment)), assessment)
       val history = InteractionHistory.empty(TextInputWithLlmGradingAndScaffoldingFormat).addGrading(result)
       assertEquals(read[InteractionHistory[TextInputWithLlmGradingAndScaffoldingFormat.type]](write(history)), history)
     }
@@ -305,10 +303,10 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
       answers.connect(SyncConnection.offline.copy(execution = f.context))
       answers.feedback(element).getOrCalculateGrading(forceGrading = true)
     }.map { _ =>
-      val results = answers.currentHistory(element).completedGradings(element.gradingElements, "answer").toSet
+      val results = answers.currentHistory(element).recordedGradings(element.gradingElements, "answer").toSet
       assertEquals(results.size, 2)
       assertEquals(results.map(_.grader), element.gradingElements.toSet[WorkbookInteractionGrader[String, MessengerModel]])
-      assert(results.forall(_.gradingStatus == GradingStatus.Correct))
+      assert(results.forall(_.verdict.contains(Verdict.Correct)))
       assertEquals(f.requests.now().size, 2)
       assertEquals(f.requests.now().map(request => ujson.read(request.prompt)("criterion").str).toSet,
         Set(s"Deutsch: ${criterion.fullId}", s"Deutsch: ${secondCriterion.fullId}"))
@@ -366,8 +364,8 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
       reply.success("Bestehendes Feedback.\nCORRECT")
       first.zip(second).flatMap { (a, b) =>
         assertEquals(a, b)
-        val result = answers.currentHistory(element).completedGradings(element.gradingElements, "answer").head
-        assertEquals(result.gradingStatus, GradingStatus.Correct)
+        val result = answers.currentHistory(element).recordedGradings(element.gradingElements, "answer").head
+        assertEquals(result.verdict, Some(Verdict.Correct))
         assertEquals(feedbackMap(result.feedbackInformation).flatMap(_.contentIn(German).map(_.asString)), Some("Bestehendes Feedback."))
         grade().map { cached =>
           assertEquals(cached, a)

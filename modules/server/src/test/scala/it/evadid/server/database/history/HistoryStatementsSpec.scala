@@ -3,7 +3,6 @@ package it.evadid.server.database.history
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
-import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.sync.SQLCommands.*
@@ -16,7 +15,7 @@ import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat}
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackSource}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{Assessment, GradingResult, Verdict}
 import it.evadid.workbook.abstractions.scaffolding.Hint
 import it.evadid.workbook.history.*
 import it.evadid.workbook.history.events.*
@@ -56,8 +55,8 @@ class HistoryStatementsSpec extends FunSuite {
   /** An answer with two gradings and a scaffolding, with IDs fixed by its value and time. */
   private def history(value: String = "first", at: Instant = time): History = {
     val grades = (0 to 1).map { index =>
-      GradingResult(grader(index), value, GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("feedback"))),
-        Some(transcript), at.plusSeconds(1))
+      GradingResult.completed(grader(index), value, Assessment(Verdict.Correct, LanguageMap.universalMap[HumanLanguage]("feedback"),
+        Some(transcript)), at.plusSeconds(1))
     }
     val scaffolding = FeedbackRecord(InteractionFormat.hintSource(format, FeedbackEntity.LlmEntity), InteractionFormat.referenceOf(format, value),
       FeedbackOutcome.Completed(Hint(LanguageMap.universalMap[HumanLanguage]("scaffolding"), FeedbackEntity.LlmEntity, Some(transcript))), at.plusSeconds(2))
@@ -65,8 +64,10 @@ class HistoryStatementsSpec extends FunSuite {
       .addGradings(grades).addFeedback(scaffolding)
     result.copy(events = InteractionEvents(result.events.values.map {
       case event: AnswerChangedEvent[format.type] => event.copy[format.type](eventId = fixtureId(s"answer/$value/$at"))
-      case event: GradingCompletedEvent[format.type] => event.copy[format.type](eventId = fixtureId(s"grading/$value/$at/${event.grader.key}"))
-      case event: FeedbackEndedEvent[format.type] => event.copy[format.type](eventId = fixtureId(s"scaffolding/$value/$at"))
+      case event: FeedbackEndedEvent[format.type] => event.copy[format.type](eventId = fixtureId(event.source match {
+        case grading: FeedbackSource.Grading[?] => s"grading/$value/$at/${grading.grader.key}"
+        case _ => s"scaffolding/$value/$at"
+      }))
       case event => event
     }))
   }
@@ -168,7 +169,7 @@ class HistoryStatementsSpec extends FunSuite {
         (event match {
           case sourced: SourcedFeedbackEvent[F] => sourced.source match {
             case FeedbackSource.Annotation(format) => Seq("annotation_format" -> format.name)
-            case _: FeedbackSource.Hint[?] => Nil
+            case _: (FeedbackSource.Hint[?] | FeedbackSource.Grading[?]) => Nil
           }
           case _ => Nil
         })
@@ -503,7 +504,7 @@ class HistoryStatementsSpec extends FunSuite {
           (event match {
             case sourced: SourcedFeedbackEvent[Program] => sourced.source match {
               case FeedbackSource.Annotation(format) => Seq("annotation_format" -> format.name)
-              case _: FeedbackSource.Hint[?] => Nil
+              case _: (FeedbackSource.Hint[?] | FeedbackSource.Grading[?]) => Nil
             }
             case _ => Nil
           })

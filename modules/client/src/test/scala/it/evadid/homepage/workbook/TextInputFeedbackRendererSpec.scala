@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook
 
+import it.evadid.workbook.abstractions.grading.GradingFixtures
+
 import it.evadid.workbook.elements.WorkbookContent
 
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
@@ -15,7 +17,7 @@ import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat
 import it.evadid.workbook.sync.UpdateImportance
 import java.time.Instant
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{GradingResult, Verdict}
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import org.scalajs.dom.HTMLButtonElement
@@ -104,7 +106,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
       contentGrading = List("first", "second").map(id => ContentForLlmInteraction(LanguageMapContentId(s"test/$id"), Map.empty)))
     inOpenWorkbook(exercise) {
       val results = exercise.gradingElements.zipWithIndex.map { (grader, index) =>
-        GradingResult[String, MessengerModel](grader, "", if index == 0 then GradingStatus.Correct else GradingStatus.PartiallyCorrect, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage](s"Feedback for criterion $index"))), None, Instant.now())
+        GradingResult(grader, "", GradingFixtures.assessed(if index == 0 then Verdict.Correct else Verdict.PartiallyCorrect, Instant.now(), feedback = Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage](s"Feedback for criterion $index")))))
       }
       fullInfo.interactions.updateHistory(exercise)(_.addGradings(results))
       val element = TextInputWithScaffoldingAndGradingRenderer.renderAppElement(fullInfo, exercise).getDomElement()
@@ -126,13 +128,13 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
     inOpenWorkbook(exercise) {
       val grader = exercise.gradingElements.head
       val otherLanguage = if fullInfo.signals.languageSelection.now().human == English then German else English
-      val wrongAnswer = GradingResult[String, MessengerModel](grader, "another answer", GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("Wrong answer feedback"))), None, Instant.now())
-      val wrongLanguage = wrongAnswer.copy(gradedState = "", feedbackInformation = Some(WorkbookContent(
-        LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(otherLanguage -> "Wrong language feedback")))))
+      val wrongAnswer = GradingResult(grader, "another answer", GradingFixtures.assessed(Verdict.Correct, Instant.now(), feedback = Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("Wrong answer feedback")))))
+      val wrongLanguage = GradingResult(grader, "", GradingFixtures.assessed(Verdict.Correct, Instant.now(), feedback = Some(WorkbookContent(
+        LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(otherLanguage -> "Wrong language feedback"))))))
       val element = TextInputWithScaffoldingAndGradingRenderer.renderAppElement(fullInfo, exercise).getDomElement()
       val close = mount(element)
       try {
-        // Use the correct event-based API - addGrading creates a GradingCompletedEvent
+        // Use the correct event-based API - addGrading records the ended grading
         fullInfo.interactions.updateHistory(exercise)(_.addGrading(wrongAnswer))
         assertEquals(shownEntries(element.ref).length, 1)
         assert(!element.ref.textContent.contains("Wrong answer feedback"))

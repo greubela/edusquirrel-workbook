@@ -1,6 +1,6 @@
 # One lifecycle for feedback on an answer
 
-Status: **in progress**. D1 to D4 are decided; steps 1 (annotations) and 2 (hints) are implemented, steps 3 and 4 follow.
+Status: **in progress**. D1 to D4 are decided; steps 1 (annotations), 2 (hints, with the one history projection) and 3 (gradings) are implemented, step 4 (one request path) follows.
 
 Grading, hints (scaffolding) and annotations (program runs, unit-test runs, flow simulations) are feedback on one
 answer. They share one lifecycle: requested, running, ended with a result or a failure, recorded in the history,

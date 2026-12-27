@@ -11,7 +11,7 @@ import it.evadid.core.util.error.{FailureCause, SerializedException}
 import it.evadid.workbook.interactions.gpt.LLMCommands
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
-import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult, GradingStatus, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult, Verdict, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint, ScaffoldingEvidence, WorkbookInteractionScaffolder}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingHintScaffolder.*
@@ -138,7 +138,7 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
     }
     val hiddenChecksPassed = exercise.graders.filter(_.importance == GradingImportance.HIDDEN_TEST).forall { grader =>
       val matching = latestResults(state, grader, results)
-      matching.nonEmpty && matching.forall(_.gradingStatus == GradingStatus.Correct)
+      matching.nonEmpty && matching.forall(_.isCorrect)
     }
     val (templateLanguage, template) = sourceOf(exercise.defaultValue)
     val editorLanguage = it.evadid.vm.state.ProgrammingState.readable(state).associatedLanguage.name
@@ -168,7 +168,7 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
   private def latestResults(state: ProgrammingState, grader: WorkbookInteractionGrader[ProgrammingState, AdditionalProgrammingTestInfo],
       results: Seq[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]]): Seq[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
     val matching = results.filter(result => result.gradedState == state && result.grader == grader)
-    matching.maxByOption(_.gradingTime).toList.flatMap(last => matching.filter(_.gradingTime == last.gradingTime))
+    matching.maxByOption(_.time).toList.flatMap(last => matching.filter(_.time == last.time))
   }
 }
 
@@ -243,7 +243,7 @@ object ProgrammingHintScaffolder {
 
       def count(status: TurtleGradingLogic.TurtleLineStatus) = lines.count(_.status == status)
 
-      DrawingComparison(statusName(comparison.gradingStatus), count(CORRECT), count(EXPECTED_BUT_MISSING),
+      DrawingComparison(verdictName(comparison.verdict), count(CORRECT), count(EXPECTED_BUT_MISSING),
         count(EXISTING_BUT_UNEXPECTED), count(DUPLICATE))
     }
   }
@@ -271,7 +271,7 @@ object ProgrammingHintScaffolder {
       }
 
       latest.map { result =>
-        val status = statusName(result.gradingStatus)
+        val status = statusName(result)
         if !evidenceStatuses.contains(status) then PublicCheck(id, required, status, None)
         else {
           val info = Option(result.additionalData).flatten.flatMap(Option(_))
@@ -282,7 +282,7 @@ object ProgrammingHintScaffolder {
             case _ => None
           }
           val invocation = grader match {
-            case test: ProgrammingUnitTestGrader if test.publishInvocationArguments && !result.gradingStatus.isCorrect =>
+            case test: ProgrammingUnitTestGrader if test.publishInvocationArguments && !result.isCorrect =>
               info.flatMap(_.testInvocation).map(call => if test.publishCommandComparison then call else call.copy(commandComparison = None))
             case _ => None
           }
@@ -382,13 +382,15 @@ object ProgrammingHintScaffolder {
       |from the supplied source lines, task or public results. Keep IDs out of the text shown to the learner.
       |""".stripMargin
 
-  private def statusName(status: GradingStatus): String = status match {
-    case GradingStatus.Correct => "correct"
-    case GradingStatus.Incorrect => "incorrect"
-    case GradingStatus.PartiallyCorrect => "partially-correct"
-    case GradingStatus.TestError(_) => "error"
-    case _ => "not-run"
+  private def verdictName(verdict: Verdict): String = verdict match {
+    case Verdict.Correct => "correct"
+    case Verdict.Incorrect => "incorrect"
+    case Verdict.PartiallyCorrect => "partially-correct"
   }
+
+  /** A result's verdict; "error" where its grader gave none, "not-run" where it has not ended. */
+  private def statusName(result: GradingResult[?, ?]): String =
+    result.verdict.map(verdictName).getOrElse(if result.ended then "error" else "not-run")
 
   /** Code the model quotes as Markdown inline code, such as `polygon(4, 30)` or `turtle.forward(50)`: the hint shows it
     * as plain text.

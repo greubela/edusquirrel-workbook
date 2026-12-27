@@ -8,7 +8,8 @@ import it.evadid.server.events.mail.MailSender
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.time.InfoUtil
 import it.evadid.workbook.abstractions.InteractionFormat.{ChoiceInteractionFormat, TextInteractionFormat}
-import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.workbook.abstractions.grading.Verdict
+import it.evadid.workbook.reports.GradingSummary
 import it.evadid.workbook.session.SessionData
 import jakarta.mail.Session
 import jakarta.mail.internet.MimeMultipart
@@ -74,7 +75,7 @@ class SessionSubmissionSpec extends FunSuite {
     assertEquals(text.gradingStatus, None, "a text interaction has no graders")
     assertEquals(choice.format, ChoiceInteractionFormat)
     assertEquals(ChoiceInteractionFormat.stateSerializer.deserialize(choice.lastStateSerialized), quizAnswer)
-    assertEquals(choice.gradingStatus, Some(GradingStatus.Correct))
+    assertEquals(choice.gradingStatus, Some(GradingSummary.Status.Assessed(Verdict.Correct)))
     assertEquals(read[SimpleSubmission](write(summary)), summary)
   }
 

@@ -11,7 +11,7 @@ import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.FeedbackEntity.TestEntity
-import it.evadid.workbook.abstractions.grading.{GradingResult, *}
+import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
@@ -33,14 +33,13 @@ case class RecreateShapeGrader(desiredResult: TurtleGraphic, override val import
   override protected def handleGrading(
       state: ProgrammingState,
       contextInformation: ExecutionContextInformation
-  ): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+  ): Future[Assessment[AdditionalProgrammingTestInfo]] =
     handleGrading(state, GradingEvidence.none[ProgrammingState], contextInformation)
 
   override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
-      contextInformation: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+      contextInformation: ExecutionContextInformation): Future[Assessment[AdditionalProgrammingTestInfo]] =
     ProgramRunAnnotator.read(evidence, ProgramRunRequest()).map { run =>
-      GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state,
-        TurtleGradingLogic.gradingStatus(TurtleGraphic(run.completedTurtleCommands), desiredResult, comparisonPolicy))
+      Assessment[AdditionalProgrammingTestInfo](TurtleGradingLogic.verdict(TurtleGraphic(run.completedTurtleCommands), desiredResult, comparisonPolicy))
     }(using contextInformation.futureExecutionContext)
 
   /** Grades after each change of at least MINOR importance, as the editor's comparison with the target is shown anyway:

@@ -13,8 +13,8 @@ import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.workbook.session.user.{User, UserConfig, UserTokenInfo}
 import it.evadid.workbook.abstractions.InteractionFormat.{TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
-import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord}
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackSource}
+import it.evadid.workbook.abstractions.grading.{Assessment, GradingResult, Verdict}
 import it.evadid.workbook.abstractions.scaffolding.Hint
 import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithScaffoldingAndGrading}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
@@ -65,15 +65,17 @@ class InteractionHistoryMysqlSpec extends FunSuite {
 
   /** An answer at `at` with two gradings one second and a scaffolding two seconds later, with IDs fixed by both. */
   private def history(value: String = "first", at: Instant = time): History = {
-    val grades = (0 to 1).map(index => GradingResult(grader(index), value, GradingStatus.Correct, None, Some(transcript), at.plusSeconds(1)))
+    val grades = (0 to 1).map(index => GradingResult.completed(grader(index), value, Assessment(Verdict.Correct, None, Some(transcript)), at.plusSeconds(1)))
     val scaffolding = FeedbackRecord(InteractionFormat.hintSource(format, FeedbackEntity.LlmEntity), InteractionFormat.referenceOf(format, value),
       FeedbackOutcome.Completed(Hint(LanguageMap.universalMap("scaffolding"), FeedbackEntity.LlmEntity, Some(transcript))), at.plusSeconds(2))
     val result = InteractionHistory.empty(format).addState(InteractionState(value, UpdateImportance.MAJOR, at))
       .addGradings(grades).addFeedback(scaffolding)
     result.copy(events = InteractionEvents(result.events.values.map {
       case event: AnswerChangedEvent[format.type] => event.copy[format.type](eventId = fixtureId(s"answer/$value/$at"))
-      case event: GradingCompletedEvent[format.type] => event.copy[format.type](eventId = fixtureId(s"grading/$value/$at/${event.grader.key}"))
-      case event: FeedbackEndedEvent[format.type] => event.copy[format.type](eventId = fixtureId(s"scaffolding/$value/$at"))
+      case event: FeedbackEndedEvent[format.type] => event.copy[format.type](eventId = fixtureId(event.source match {
+        case grading: FeedbackSource.Grading[?] => s"grading/$value/$at/${grading.grader.key}"
+        case _ => s"scaffolding/$value/$at"
+      }))
       case event => event
     }))
   }

@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.content.test.CreateTestWorkbook
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{Assessment, Verdict}
 import it.evadid.workbook.abstractions.scaffolding.Hint
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord, FeedbackSource}
@@ -64,9 +64,10 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     val base = InteractionHistory.empty(format).addEvent(AnswerChangedEvent[F](answer, time, UpdateImportance.MAJOR, id(1)))
     val reference = base.referenceOf(answer)
     val graded = interaction.gradingElements.headOption.fold(base) { grader =>
-      base.addEvent(GradingStartedEvent[F](reference, time.plusNanos(1), grader.reference, eventId = id(2)))
-        .addEvent(GradingCompletedEvent[F](GradingResult(grader, answer, GradingStatus.Incorrect,
-          Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "Feedback")))), None, time.plusNanos(2)).record(reference),
+      val source = InteractionFormat.gradingSource(format, grader.reference)
+      base.addEvent(FeedbackRequestedEvent[F](source, reference, time.plusNanos(1), eventId = id(2)))
+        .addEvent(FeedbackEndedEvent[F](FeedbackRecord(source, reference, FeedbackOutcome.Completed(Assessment[InteractionFormat.Grading[F]](Verdict.Incorrect,
+          Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "Feedback")))), None)), time.plusNanos(2)),
           eventId = id(3)))
     }
     val hinted = interaction.scaffoldingElement.fold(graded) { scaffolder =>

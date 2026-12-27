@@ -29,7 +29,6 @@ enum EventKind derives ReadWriter {
 object EventKind {
   def of(event: InteractionEvent[?]): EventKind = event match {
     case _: AnswerEvent[?] => Answer
-    case _: GradingEvent[?] => Grading
     case sourced: SourcedFeedbackEvent[?] => of(sourced.source)
   }
 
@@ -37,6 +36,7 @@ object EventKind {
   def of(source: FeedbackSource[?]): EventKind = source match {
     case FeedbackSource.Annotation(_) => Annotation
     case _: FeedbackSource.Hint[?] => Scaffolding
+    case _: FeedbackSource.Grading[?] => Grading
   }
 }
 

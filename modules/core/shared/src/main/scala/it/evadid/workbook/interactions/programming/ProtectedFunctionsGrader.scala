@@ -48,9 +48,9 @@ final case class ProtectedFunctionsGrader(
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
-  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
+  : Future[Assessment[AdditionalProgrammingTestInfo]] = Future {
     val kept = changed(state).isEmpty && missing(state).isEmpty
-    GradingResult(this, state, if kept then GradingStatus.Correct else GradingStatus.Incorrect,
+    Assessment(if kept then Verdict.Correct else Verdict.Incorrect,
       if kept then ProtectedFunctionsGrader.passed else ProtectedFunctionsGrader.failed, None)
   }(using context.futureExecutionContext)
 

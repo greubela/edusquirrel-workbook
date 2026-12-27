@@ -6,7 +6,7 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.UiIcon
-import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 
 /** Labels, tones and icons belong to the browser; status decisions belong to reporters. */
@@ -36,7 +36,7 @@ private[interactionInfo] object FeedbackPresentation {
   }
 
   extension (entry: GradingSummary.Entry) {
-    private def partial: Boolean = entry.result.exists(_.gradingStatus == GradingStatus.PartiallyCorrect)
+    private def partial: Boolean = entry.result.exists(_.verdict.contains(Verdict.PartiallyCorrect))
     /** Partial results stay in the incorrect group but keep their own label and icon. */
     def tone: Tone = if partial then Tone.Partial else entry.group.tone
     /** Student-facing status word of one result row. */
@@ -56,14 +56,14 @@ private[interactionInfo] object FeedbackPresentation {
       Tone.values.toSeq.flatMap(tone => counts.get(tone).map(tone -> _))
     }
     def tone: Tone = summary.status match {
-      case GradingStatus.Correct => Tone.Correct
-      case GradingStatus.PartiallyCorrect => Tone.Partial
+      case GradingSummary.Status.Assessed(Verdict.Correct) => Tone.Correct
+      case GradingSummary.Status.Assessed(Verdict.PartiallyCorrect) => Tone.Partial
       // No fully correct result, but partial credit: not shown as a plain failure.
-      case GradingStatus.Incorrect if summary.entries.exists(_.tone == Tone.Partial) => Tone.Partial
-      case GradingStatus.Incorrect => Tone.Incorrect
-      case GradingStatus.NotFinished => Tone.Pending
-      case GradingStatus.TestError(_) => Tone.Error
-      case GradingStatus.NotRequested => Tone.Neutral
+      case GradingSummary.Status.Assessed(Verdict.Incorrect) if summary.entries.exists(_.tone == Tone.Partial) => Tone.Partial
+      case GradingSummary.Status.Assessed(Verdict.Incorrect) => Tone.Incorrect
+      case GradingSummary.Status.Pending => Tone.Pending
+      case GradingSummary.Status.Error => Tone.Error
+      case GradingSummary.Status.NotRequested => Tone.Neutral
     }
   }
 

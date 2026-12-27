@@ -113,6 +113,10 @@ object InteractionFormat {
   def hintSource[F <: InteractionFormat](format: F, entity: FeedbackEntity): FeedbackSource.Hint[Scaffolding[F]] =
     FeedbackSource.Hint(entity)(using codecsFor(format).scaffoldingCodec)
 
+  /** The assessments of the grader `grader` refers to, of `format`. */
+  def gradingSource[F <: InteractionFormat](format: F, grader: GraderReference): FeedbackSource.Grading[Grading[F]] =
+    FeedbackSource.Grading(grader)(using codecsFor(format).gradingCodec)
+
   /** The reference saved feedback uses for `state` of `format`. */
   def referenceOf[F <: InteractionFormat](format: F, state: State[F]): StateReference = codecsFor(format).fingerprint(state)
 
@@ -132,14 +136,13 @@ object InteractionFormat {
 
     private given restoredRW: ReadWriter[AnswerRestoredEvent[F]] = macroRW
 
-    private given gradingStartedRW: ReadWriter[GradingStartedEvent[F]] = macroRW
-
-    private given gradingCompletedRW: ReadWriter[GradingCompletedEvent[F]] = macroRW
-
     /** The codec of the format's hint data, which its hint sources carry ([[FeedbackSource.Hint]]). */
     val scaffoldingCodec: ReadWriter[Scaffolding[F]] = givenScaffolding
 
-    private given sourceRW: ReadWriter[FeedbackSource[?]] = FeedbackSource.codec(givenScaffolding)
+    /** The codec of the format's grading data, which its grading sources carry ([[FeedbackSource.Grading]]). */
+    val gradingCodec: ReadWriter[Grading[F]] = givenGrading
+
+    private given sourceRW: ReadWriter[FeedbackSource[?]] = FeedbackSource.codec(givenScaffolding, givenGrading)
 
     private given recordRW: ReadWriter[FeedbackRecord[?]] = FeedbackRecord.codec(sourceRW)
 
@@ -148,7 +151,7 @@ object InteractionFormat {
     private given feedbackEndedRW: ReadWriter[FeedbackEndedEvent[F]] = macroRW
 
     private val taggedEventRW: ReadWriter[InteractionEvent[F]] = ReadWriter.merge(
-      answerRW, restoredRW, gradingStartedRW, gradingCompletedRW, feedbackRequestedRW, feedbackEndedRW)
+      answerRW, restoredRW, feedbackRequestedRW, feedbackEndedRW)
 
     // Never create a new identity while decoding a saved event with a missing ID; EventId validates the format. A
     // field read as null leaves the event incomplete, which fails here, before a set of events compares it
@@ -216,7 +219,7 @@ object InteractionFormat {
     case sourced: SourcedFeedbackEvent[F] => sourced.source match {
       case FeedbackSource.Annotation(annotation) => require(format.annotationFormats.contains(annotation),
         s"${format.name} holds no ${annotation.name} annotations")
-      case _: FeedbackSource.Hint[?] => ()
+      case _: FeedbackSource.Hint[?] | _: FeedbackSource.Grading[?] => ()
     }
     case _ => ()
   }

@@ -1,5 +1,8 @@
 package it.evadid.homepage.workbook
 
+import it.evadid.workbook.abstractions.grading.GradingFixtures
+import it.evadid.workbook.abstractions.grading.Assessment
+
 import it.evadid.workbook.abstractions.{ElementId, WorkbookLabel}
 import java.time.Instant
 
@@ -12,7 +15,7 @@ import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.{IconGradingAndScaffolding, InteractionInfoPanel}
 import it.evadid.homepage.webElements.basic.UiIcon
-import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, Verdict, WorkbookInteractionGrader}
 import it.evadid.workbook.interactions.gpt.chat.{MessengerModel}
 import it.evadid.workbook.abstractions.scaffolding.Hint
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
@@ -20,7 +23,6 @@ import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
-import it.evadid.core.util.error.SerializedException
 import scala.scalajs.js.Dynamic
 import org.scalajs.dom.Event
 import it.evadid.homepage.control.info.interaction.GradingReporter
@@ -40,12 +42,12 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
     val icons = IconGradingAndScaffolding(fullInfo, interaction,
       GradingReporter(GradedPart.whole(interaction), fullInfo.interactions))
     val cases = List(
-      (List(GradingStatus.Correct, GradingStatus.Correct), UiIcon.GradingCorrect),
-      (List(GradingStatus.Correct, GradingStatus.Incorrect), UiIcon.GradingPartial),
-      (List(GradingStatus.Incorrect, GradingStatus.Incorrect), UiIcon.GradingIncorrect))
+      (List(Verdict.Correct, Verdict.Correct), UiIcon.GradingCorrect),
+      (List(Verdict.Correct, Verdict.Incorrect), UiIcon.GradingPartial),
+      (List(Verdict.Incorrect, Verdict.Incorrect), UiIcon.GradingIncorrect))
     cases.foreach { (statuses, expected) =>
       val results: Map[WorkbookInteractionGrader[String, MessengerModel], GradingResult[String, MessengerModel]] = interaction.gradingElements.zip(statuses).map { (grader, status) =>
-        grader -> GradingResult(grader, "", status, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("PRIVATE_FEEDBACK"))), None, Instant.now())
+        grader -> GradingResult(grader, "", GradingFixtures.assessed(status, Instant.now(), feedback = Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("PRIVATE_FEEDBACK")))))
       }.toMap
       val element = icons.gradingIcon(Val(GradingSummary(interaction.gradingElements, GradedState("", results))))
       val close = mount(element)
@@ -61,15 +63,15 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
     val icons = IconGradingAndScaffolding(fullInfo, interaction,
       GradingReporter(GradedPart.whole(interaction), fullInfo.interactions))
     val current: Map[WorkbookInteractionGrader[String, MessengerModel], GradingResult[String, MessengerModel]] =
-      interaction.gradingElements.map(grader => grader -> GradingResult(grader, "", GradingStatus.Correct)).toMap
+      interaction.gradingElements.map(grader => grader -> GradingResult.completed(grader, "", Assessment(Verdict.Correct))).toMap
     val grader = interaction.gradingElements.head
-    val error = current(grader).copy(gradingStatus = GradingStatus.TestError(SerializedException("execution failure")))
+    val error = current(grader).copy(state = GradingFixtures.failed("execution failure"))
     val complete = icons.gradingIcon(Val(GradingSummary(interaction.gradingElements, GradedState("", current.updated(grader, error)))))
     val closeComplete = mount(complete)
     try {
       assert(shows(complete, UiIcon.GradingError))
     } finally closeComplete()
-    val unrequested = current(grader).copy(gradingStatus = GradingStatus.NotRequested)
+    val unrequested = current(grader).copy(state = GradingFixtures.NotRequested)
     val missing = icons.gradingIcon(Val(GradingSummary(interaction.gradingElements, GradedState("", current.updated(grader, unrequested)))))
     val closeMissing = mount(missing)
     try assert(shows(missing, UiIcon.GradingUnrequested))

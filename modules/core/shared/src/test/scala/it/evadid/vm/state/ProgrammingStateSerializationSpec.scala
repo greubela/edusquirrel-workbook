@@ -111,7 +111,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
   // the answer as written still finds it.
   test("a program naming a withdrawn library reads without it and keeps its recorded feedback") {
     import it.evadid.workbook.abstractions.InteractionFormat
-    import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+    import it.evadid.workbook.abstractions.grading.{Assessment, GradingResult, Verdict}
     import it.evadid.workbook.history.{InteractionHistory, InteractionState}
     import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
     import it.evadid.workbook.sync.UpdateImportance
@@ -120,7 +120,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     val grader = ProgrammingUnitTestGrader("draws", "assert True")
     val time = Instant.parse("2026-12-07T12:00:00Z")
     val history = InteractionHistory.empty(format).addState(InteractionState(rawJava, UpdateImportance.MAJOR, time))
-      .addGrading(GradingResult(grader, rawJava, GradingStatus.Correct, None, None, time))
+      .addGrading(GradingResult.completed(grader, rawJava, Assessment(Verdict.Correct), time))
     val written = ujson.read(InteractionHistoryJson.fromHistory(format, history).serialized)
     val answer = written("historyJson")("events")("values").arr.find(_.obj.contains("newState")).get("newState")
     val currentKey = InteractionFormat.referenceOf(format, rawJava).fingerprint
@@ -128,7 +128,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     val writtenKey = ContentIdentity.key(answer)
     val read = InteractionHistoryJson.deserialize(written.render().replace(currentKey, writtenKey)).typedAs(format)
     assertEquals(read.latestAnswer.map(_.value), Some(rawJava))
-    assertEquals(read.gradingForState(Seq(grader), rawJava).graderResultMap(grader).gradingStatus, GradingStatus.Correct)
+    assertEquals(read.gradingForState(Seq(grader), rawJava).graderResultMap(grader).verdict, Some(Verdict.Correct))
   }
 
   test("unreadable data still fails, in neither schema, instead of substituting another answer") {

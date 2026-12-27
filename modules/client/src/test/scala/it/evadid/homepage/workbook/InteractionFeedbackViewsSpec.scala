@@ -18,7 +18,9 @@ import it.evadid.workbook.reports.GradingSummary
 import it.evadid.workbook.reports.GradingSummary.Group
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.editorSidePanel.InteractionInfoSidebar
 import it.evadid.workbook.abstractions.grading.*
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader}
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
+import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
+import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
 import it.evadid.homepage.control.info.interaction.GradingReporter
@@ -29,7 +31,6 @@ import scala.scalajs.js.Dynamic
 import org.scalajs.dom.{Element, HTMLButtonElement}
 import it.evadid.workbook.history.InteractionState
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.{InteractionFeedbackPanel, InteractionFeedbackView}
-import it.evadid.core.util.error.SerializedException
 import it.evadid.core.util.time.{InfoUtil, LocalZone}
 import it.evadid.workbook.reports.GradedPart
 
@@ -45,14 +46,13 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
   test("summary counts public and hidden outcomes, groups partial results, and counts missing authored tests") {
     val graders = List(grader("ok"), grader("hidden-ok", true), grader("partial"), grader("hidden-bad", true),
       grader("pending"), grader("error", true), grader("unrequested"), grader("missing"))
-    val statuses = List(GradingStatus.Correct, GradingStatus.Correct, GradingStatus.PartiallyCorrect,
-      GradingStatus.Incorrect, GradingStatus.NotFinished,
-      GradingStatus.TestError(SerializedException("private execution error")), GradingStatus.NotRequested)
+    val statuses: List[FeedbackState[Assessment[AdditionalProgrammingTestInfo]]] = List(GradingFixtures.assessed(Verdict.Correct), GradingFixtures.assessed(Verdict.Correct),
+      GradingFixtures.assessed(Verdict.PartiallyCorrect), GradingFixtures.assessed(Verdict.Incorrect), GradingFixtures.pending(),
+      GradingFixtures.failed("private execution error"), GradingFixtures.NotRequested)
     val state: ProgrammingState = ProgrammingState.fromRaw("forward(10)", Python)
     val results = graders.zip(statuses).map((g, status) => GradingResult(g, state, status))
-    val obsolete = GradingResult(grader("removed-grader"), state, GradingStatus.Correct)
-    val stale = GradingResult(graders.last,
-      ProgrammingState.fromRaw("forward(999)", Python), GradingStatus.Correct)
+    val obsolete = GradingResult(grader("removed-grader"), state, GradingFixtures.assessed(Verdict.Correct))
+    val stale = GradingResult(graders.last, ProgrammingState.fromRaw("forward(999)", Python), GradingFixtures.assessed(Verdict.Correct))
     val summary = GradingSummary(graders, GradedState(state, (results ++ List(obsolete, stale)).map(result => result.grader -> result).toMap))
     assertEquals(summary.correct, 2)
     assertEquals(summary.total, 8)
@@ -69,8 +69,8 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     val exercise = ProgrammingExercise.free(ElementId("feedback-sidebar"), graders = ProgrammingGraders(List(public, hidden)))
     inOpenWorkbook(exercise) {
       val source = fullInfo.interactions.currentValue(exercise)
-      val publicResult = GradingResult(public, source, GradingStatus.Correct, Some(WorkbookContent(feedback)), None, date)
-      val hiddenResult = GradingResult(hidden, source, GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("SECRET-HIDDEN-FEEDBACK"))), None, Instant.parse("1999-01-01T01:02:03Z"))
+      val publicResult = GradingResult(public, source, GradingFixtures.assessed(Verdict.Correct, date, feedback = Some(WorkbookContent(feedback))))
+      val hiddenResult = GradingResult(hidden, source, GradingFixtures.assessed(Verdict.Correct, Instant.parse("1999-01-01T01:02:03Z"), feedback = Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("SECRET-HIDDEN-FEEDBACK")))))
       fullInfo.interactions.updateHistory(exercise)(_.addGradings(List(publicResult, hiddenResult)))
       val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)).getDomElement()
       val previous = fullInfo.signals.languageSelection.now().human
@@ -90,7 +90,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
         assertEquals(rows(1).querySelectorAll(".feedback-date, .feedback-text").length, 0)
         fullInfo.displayControl.changeHumanLanguage(English)
         assert(sidebar.ref.textContent.contains("Public feedback"))
-        val changed = publicResult.copy(gradingStatus = GradingStatus.Incorrect, gradingTime = date.plus(Duration.ofMinutes(1)))
+        val changed = publicResult.copy(state = GradingFixtures.assessed(Verdict.Incorrect, date.plus(Duration.ofMinutes(1)), feedback = publicResult.feedbackInformation))
         fullInfo.interactions.updateHistory(exercise)(_.addGrading(changed))
         assert(sidebar.ref.querySelector(".side-panel-grading .feedback-entries") eq entries, "a result update keeps the list")
         assertEquals(sidebar.ref.querySelectorAll(".feedback-entry.feedback-status--incorrect").length, 1)
@@ -108,7 +108,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     val program = ProgrammingState.fromRaw("left(90)\n", Python, config.allowedDependencies.toSet)
     val exercise = ProgrammingExercise(ElementId("feedback-permissions"), program, config, ProgrammingGraders())
     val permissions = exercise.gradingElements.collectFirst { case grader: ProgrammingPermissionsGrader => grader }.get
-    permissions.gradeStateSafe(program, true, UpdateImportance.MAJOR, ExecutionContextInformation.default).map { result =>
+    permissions.resultFor(program, ExecutionContextInformation.default).map { result =>
       inOpenWorkbook(exercise) {
         fullInfo.interactions.updateHistory(exercise)(_.addGrading(result))
         val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)).getDomElement()
@@ -149,9 +149,9 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       try {
         assertEquals(rows(overview.ref).size, exercise.gradingElements.size)
         assert(rows(overview.ref).forall(_._1.contains("feedback-status--neutral")))
-        val statuses = List(GradingStatus.Correct, GradingStatus.PartiallyCorrect, GradingStatus.Incorrect)
+        val statuses = List(Verdict.Correct, Verdict.PartiallyCorrect, Verdict.Incorrect)
         fullInfo.interactions.updateHistory(exercise)(_.addGradings(tests.zip(statuses).map((test, status) =>
-          GradingResult(test, fullInfo.interactions.currentValue(exercise), status, Some(WorkbookContent(feedback)), None, date))))
+          GradingResult(test, fullInfo.interactions.currentValue(exercise), GradingFixtures.assessed(status, date, feedback = Some(WorkbookContent(feedback)))))))
         assertEquals(rows(overview.ref), rows(sidebar.ref))
         assertEquals(rows(overview.ref).map(_._1.split(' ').last), Seq("feedback-status--correct", "feedback-status--partial", "feedback-status--incorrect", "feedback-status--neutral"))
         assertEquals(overview.ref.querySelector(".feedback-score-chip").textContent, sidebar.ref.querySelector(".feedback-score-chip").textContent)
@@ -164,7 +164,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     val test = grader("visible")
     val exercise = ProgrammingExercise.free(ElementId("feedback-current-answer"), graders = ProgrammingGraders(List(test)))
     inOpenWorkbook(exercise) {
-      fullInfo.interactions.updateHistory(exercise)(_.addGrading(GradingResult(test, fullInfo.interactions.currentValue(exercise), GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("FEEDBACK-FOR-OLD-ANSWER"))), None, Instant.now())))
+      fullInfo.interactions.updateHistory(exercise)(_.addGrading(GradingResult(test, fullInfo.interactions.currentValue(exercise), GradingFixtures.assessed(Verdict.Correct, Instant.now(), feedback = Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("FEEDBACK-FOR-OLD-ANSWER")))))))
       val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)).getDomElement()
       val close = mount(sidebar)
       try {

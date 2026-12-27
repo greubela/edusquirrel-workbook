@@ -2,7 +2,8 @@ package it.evadid.workbook.abstractions.feedback
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
-import it.evadid.workbook.abstractions.{FeedbackEntity, StateReference}
+import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference, StateReference}
+import it.evadid.workbook.abstractions.grading.Assessment
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.workbook.abstractions.scaffolding.Hint as HintValue
 import upickle.default.*
@@ -43,6 +44,21 @@ enum FeedbackOutcome[+V] {
 }
 
 object FeedbackOutcome {
+  /** Of `ended`, outcomes of one answer and source each with its time, the index of the one that stands for them and
+    * its outcome: a completed one beats a failed or stopped one, otherwise the later one wins; a completed one takes
+    * what the other completed ones add (`completedWith`, e.g. missing translations), the latest first. The one rule by
+    * which feedback of an answer is merged.
+    */
+  def preferred[V](ended: Seq[(FeedbackOutcome[V], Instant)], completedWith: (V, V) => V): Option[(Int, FeedbackOutcome[V])] =
+    ended.indices.maxByOption(index => (ended(index)._1.completed, ended(index)._2)).map { winner =>
+      ended(winner)._1 match {
+        case Completed(value) =>
+          val others = ended.indices.filterNot(_ == winner).map(ended).sortBy(_._2).reverse.collect { case (Completed(other), _) => other }
+          winner -> Completed(others.foldLeft(value)(completedWith))
+        case outcome => winner -> outcome
+      }
+    }
+
   given [V](using ReadWriter[V]): ReadWriter[FeedbackOutcome[V]] = readwriter[ujson.Value].bimap[FeedbackOutcome[V]]({
     case Completed(value) => ujson.Obj("$type" -> "Completed", "value" -> writeJs(value))
     case Failed(failure, partial) => ujson.Obj("$type" -> "Failed", "failure" -> writeJs(failure), "partial" -> writeJs(partial))
@@ -101,15 +117,27 @@ object FeedbackSource {
     override def completedWith(preferred: HintValue[SA], other: HintValue[SA]): HintValue[SA] = preferred.withTranslationsOf(other)
   }
 
-  /** Sources as saved, e.g. `{"$type":"annotation","format":"ProgramTrace"}`; hints carry `hintData`, the data codec of
-    * the format whose histories are read.
+  /** The assessments of the grader `grader` refers to; `GA` is its format's data
+    * ([[it.evadid.workbook.abstractions.InteractionFormat.Grading]]), whose codec the format gives when reading. A newer
+    * assessment takes the languages its feedback lacks from an older one.
     */
-  def codec[SA](hintData: ReadWriter[SA]): ReadWriter[FeedbackSource[?]] = readwriter[ujson.Value].bimap[FeedbackSource[?]]({
+  final case class Grading[GA](grader: GraderReference)(using data: ReadWriter[GA]) extends FeedbackSource[Assessment[GA]] {
+    def valueCodec: ReadWriter[Assessment[GA]] = summon
+
+    override def completedWith(preferred: Assessment[GA], other: Assessment[GA]): Assessment[GA] = preferred.withTranslationsOf(other)
+  }
+
+  /** Sources as saved, e.g. `{"$type":"annotation","format":"ProgramTrace"}`; hints and gradings carry `hintData` and
+    * `gradingData`, the data codecs of the format whose histories are read.
+    */
+  def codec[SA, GA](hintData: ReadWriter[SA], gradingData: ReadWriter[GA]): ReadWriter[FeedbackSource[?]] = readwriter[ujson.Value].bimap[FeedbackSource[?]]({
     case Annotation(format) => ujson.Obj("$type" -> "annotation", "format" -> format.name)
     case hint: Hint[?] => ujson.Obj("$type" -> "hint", "entity" -> writeJs(hint.entity))
+    case grading: Grading[?] => ujson.Obj("$type" -> "grading", "grader" -> writeJs(grading.grader))
   }, json => json("$type").str match {
     case "annotation" => Annotation(AnnotationFormat.fromName(json("format").str))
     case "hint" => Hint(JsonText.read[FeedbackEntity](json("entity")))(using hintData)
+    case "grading" => Grading(JsonText.read[GraderReference](json("grader")))(using gradingData)
     case other => throw IllegalArgumentException(s"Unknown feedback source $other")
   })
 }
@@ -126,13 +154,11 @@ object FeedbackRecord {
     * otherwise the later one wins. A completed one takes what the other completed ones add
     * ([[FeedbackSource.completedWith]], e.g. a hint's missing translations).
     */
-  def preferred[V](records: Iterable[FeedbackRecord[V]]): Option[FeedbackRecord[V]] =
-    records.maxByOption(record => (record.outcome.completed, record.time)).map {
-      case record@FeedbackRecord(source, _, FeedbackOutcome.Completed(value), _) =>
-        val others = records.toSeq.filterNot(_ eq record).sortBy(_.time).reverse.collect { case FeedbackRecord(_, _, FeedbackOutcome.Completed(other), _) => other }
-        record.copy(outcome = FeedbackOutcome.Completed(others.foldLeft(value)(source.completedWith)))
-      case record => record
-    }
+  def preferred[V](records: Iterable[FeedbackRecord[V]]): Option[FeedbackRecord[V]] = {
+    val all = records.toSeq
+    all.headOption.flatMap(first => FeedbackOutcome.preferred(all.map(record => record.outcome -> record.time), first.source.completedWith))
+      .map((winner, outcome) => all(winner).copy(outcome = outcome))
+  }
 
   /** Records as saved, the value with its source's codec, which selects it when reading; `sources` reads the sources
     * ([[FeedbackSource.codec]]).

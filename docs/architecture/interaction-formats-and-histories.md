@@ -57,8 +57,8 @@ charge reports it (`logExceptionWarn`: the connection's `SyncLogger` or `restore
 restored or read history per key (`InteractionEntry.validate` rejects answers the exercise does not accept), a read
 event that cannot be read ([reading histories](history-storage-and-synchronization.md#reading-histories)), is
 incomplete or whose ID names other content, one key of a write (a stored record conflicting with the sent
-events is kept and nothing counts as stored), a destination's flush, a grader's result (its `TestError`), an annotation
-part or result (`Failed`) and a reaction to a change.
+events is kept and nothing counts as stored), a destination's flush, a grader's, scaffolder's or annotator's result (`Failed`), an annotation
+part and a reaction to a change.
 
 `InteractionEvents` is the one guard of events: it holds only complete ones (`InteractionEvents.missingField`: no
 `null`/`undefined` in the event, its fields or its answer or record), so the decoder discards an incomplete event's
@@ -70,8 +70,8 @@ with its default and a warning, so the rest of the page renders
 
 ## Event contract
 
-`InteractionHistory[F]` stores one `InteractionEvents[F]` set of answer changes, grading and scaffolding
-starts/completions and annotation requests/results (`FeedbackRequestedEvent`, `FeedbackEndedEvent`). State and feedback views are derived projections, not separate
+`InteractionHistory[F]` stores one `InteractionEvents[F]` set of answer changes and the requests and results of
+gradings, hints and annotations (`FeedbackRequestedEvent`, `FeedbackEndedEvent`). State and feedback views are derived projections, not separate
 stores.
 
 - Every event has a client-generated [`EventId`](../../modules/core/shared/src/main/scala/it/evadid/workbook/history/events/EventId.scala)
@@ -83,12 +83,13 @@ stores.
 - Instants are written only as `DefaultSerializer.instantText`
   ([timestamp representation](history-storage-and-synchronization.md#timestamp-representation)); display converts with
   `InfoUtil.localDateTime`, whose `LocalZone` takes the browser's offset, so no zone database is bundled.
-- Saved grading errors (`TestError`) keep only the messages of the error and its causes; failed hints and annotations
-  keep a `FeedbackFailure` ([Hints](#hints)).
+- Failed gradings, hints and annotations keep a `FeedbackFailure`: a cause and only the messages of the error and its
+  causes, never a stack trace ([Gradings](#gradings)).
 - Feedback never copies its grader or answer: it refers to the grader by content key (hash of persisted type and
   parameters) and to the answer by its [fingerprint](state-and-serialization.md#fingerprints-and-canonical-codecs).
   Readers pass the current graders and the answer (`gradingForState`, `hintForState`), so results of removed
-  graders are not shown. A newer grading start is a retry in progress; completion wins a timestamp tie.
+  graders are not shown. A newer request is a retry in progress; a completed result beats failures and stops of the
+  same answer, otherwise the later result wins (`FeedbackOutcome.preferred`).
 - Requests and completions default to `MAJOR`, so a history keeps what was asked even without a result; codecs omit
   fields at their default.
 - `cleanedHistory()` is the one cleanup: it drops DEFAULT answers once another exists, TEMPORARY answers once a later
@@ -159,6 +160,24 @@ A hint helps with an answer without judging it. Hints use the same feedback mode
   its `FeedbackState` (like `annotationForState`, through the one projection `feedbackState` / `recordedFeedback`, to
   which each kind passes only its `FeedbackSelection`); [`ScaffoldingReport`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/ScaffoldingReport.scala)
   reads it for the views. The server stores hint events in `scaffolding_event`.
+
+## Gradings
+
+A grading judges an answer. Gradings use the same feedback model as hints and annotations.
+
+- An [`Assessment`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/grading/Assessment.scala)`[GA]`
+  is the grader's `Verdict` (`Correct`, `PartiallyCorrect`, `Incorrect`), the feedback it shows and the grader's data
+  `GA` (e.g. the LLM conversation or the test's call). A grader that cannot judge the answer gives no verdict: its
+  future fails (`gradeStateSafe`), and the grading ends `Failed` with a stated cause. Its source is
+  `FeedbackSource.Grading(grader)`, the grader's content key; a completed assessment takes the translations of another
+  completed one for the same answer (`completedWith`).
+- [`GradingResult`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/grading/GradingResult.scala)
+  is a grader's `FeedbackState` for one answer. `FeedbackControl.getOrCalculateGrading` runs the graders that
+  `shouldRunGrader` allows (`resultFor` never fails), records a request and then the ended result, and reuses completed
+  ones; `InteractionHistory.gradingForState` and `recordedGradings` read them through the same projection as hints and
+  annotations. [`GradingSummary`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/GradingSummary.scala)
+  derives the overall `Status` (`NotRequested`, `Pending`, `Error`, `Assessed(verdict)`) the views, reports and
+  submissions show. The server stores grading events in `grading_event`.
 
 ## Verification
 

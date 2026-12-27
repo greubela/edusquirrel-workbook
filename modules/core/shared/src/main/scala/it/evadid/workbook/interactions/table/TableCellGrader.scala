@@ -18,7 +18,7 @@ case class TableCellGrader(index: Int, expected: Seq[String]) extends WorkbookIn
 
   override protected def handleGrading(state: TableAnswer, context: ExecutionContextInformation) = Future {
     require(state.values.indices.contains(index), "Stored table dimensions do not match the exercise")
-    GradingResult(this, state, if AcceptedAnswers.accepts(expected, state.values(index)) then GradingStatus.Correct else GradingStatus.Incorrect)
+    Assessment(if AcceptedAnswers.accepts(expected, state.values(index)) then Verdict.Correct else Verdict.Incorrect)
   }(using context.futureExecutionContext)
 }
 

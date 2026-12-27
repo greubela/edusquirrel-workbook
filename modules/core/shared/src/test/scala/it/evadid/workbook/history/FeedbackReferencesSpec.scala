@@ -1,5 +1,8 @@
 package it.evadid.workbook.history
 
+import it.evadid.workbook.abstractions.feedback.FeedbackState
+import it.evadid.workbook.abstractions.grading.Assessment
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.crypto.ContentIdentity
@@ -12,7 +15,7 @@ import it.evadid.workbook.abstractions.InteractionFormat.{
   EvacuationConstructFloorInteractionFormat, ProgrammingExerciseFormat, SlideshowFormat,
   TextInputWithLlmGradingAndScaffoldingFormat, ThresholdNeuronInteractionFormat
 }
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{GradingResult, Verdict}
 import it.evadid.workbook.interactions.evacuation.EvacuationFloorPlan
 import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
@@ -39,14 +42,14 @@ class FeedbackReferencesSpec extends FunSuite {
   test("a saved grading holds the grader's and the answer's references, not their content") {
     val answer = "a long student answer that should be stored once"
     val history = InteractionHistory.empty(format).addState(InteractionState(answer, UpdateImportance.MAJOR, time))
-      .addGrading(GradingResult(grader, answer, GradingStatus.Correct, None, None, time))
+      .addGrading(GradingResult.completed(grader, answer, Assessment(Verdict.Correct), time))
     val saved = InteractionHistoryJson.fromHistory(format, history).serialized
     assertEquals(saved.split(Pattern.quote(answer), -1).length - 1, 1, "the answer is saved once, in its answer event")
     assert(saved.contains(s"\"GraderReference(${grader.key})\""), saved)
     assert(saved.contains(s"\"StateReference(${history.referenceOf(answer).fingerprint})\""), saved)
     assert(!saved.contains("spec/criterion"), "the grader's definition is not copied")
     val restored = InteractionHistoryJson.deserialize(saved).typedAs(format)
-    assertEquals(restored.gradingForState(Seq(grader), answer).graderResultMap(grader).gradingStatus, GradingStatus.Correct)
+    assertEquals(restored.gradingForState(Seq(grader), answer).graderResultMap(grader).verdict, Some(Verdict.Correct))
   }
 
   test("references are equal for equal answers and differ otherwise; an answer is referenced by its state's JSON") {
@@ -120,8 +123,8 @@ class FeedbackReferencesSpec extends FunSuite {
 
   test("a grading of a grader that is no longer configured is not resolved") {
     val other = grader.copy(exerciseText = LanguageMapContentId("spec/other"))
-    val history = InteractionHistory.empty(format).addGrading(GradingResult(other, "a", GradingStatus.Correct, None, None, time))
-    assertEquals(history.gradingForState(Seq(grader), "a").graderResultMap(grader).gradingStatus, GradingStatus.NotRequested)
-    assertEquals(history.completedGradings(Seq(grader), "a"), Nil)
+    val history = InteractionHistory.empty(format).addGrading(GradingResult.completed(other, "a", Assessment(Verdict.Correct), time))
+    assertEquals(history.gradingForState(Seq(grader), "a").graderResultMap(grader).state, FeedbackState.NotRequested)
+    assertEquals(history.recordedGradings(Seq(grader), "a"), Nil)
   }
 }

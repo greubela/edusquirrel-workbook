@@ -526,9 +526,10 @@ class RemoteHistoryCacheSpec extends FunSuite {
       override val gradingEntity = FeedbackEntity.TestEntity
 
       override protected def handleGrading(state: String, context: ExecutionContextInformation)
-      : Future[GradingResult[String, Unit]] = throw AssertionError("The cache must not execute graders")
+      : Future[Assessment[Unit]] = throw AssertionError("The cache must not execute graders")
     }
-    val grading: Event = GradingCompletedEvent(GradingResult(grader, "1", GradingStatus.Correct, None, None, time.plusSeconds(5)).record(ref("1")))
+    val grading: Event = FeedbackEndedEvent(FeedbackRecord(InteractionFormat.gradingSource(TextInteractionFormat, grader.reference), ref("1"),
+      FeedbackOutcome.Completed(Assessment[Unit](Verdict.Correct)), time.plusSeconds(5)))
     val hints = InteractionFormat.hintSource(TextInteractionFormat, FeedbackEntity.LlmEntity)
     val scaffolding: Event = FeedbackEndedEvent(FeedbackRecord(hints, ref("1"),
       FeedbackOutcome.Completed(Hint[Unit](LanguageMap.universalMap("Hint"), FeedbackEntity.LlmEntity, None)), time.plusSeconds(6)))

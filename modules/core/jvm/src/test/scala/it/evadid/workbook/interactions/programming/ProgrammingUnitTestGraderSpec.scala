@@ -9,12 +9,13 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.execution.{ExecutionOutcome, FunctionReference, ProgramEntry, ProgramValue, RunnableProgram}
 import it.evadid.vm.execution.unittest.{BeTestResult, CPythonRuntime, ProgrammingTestRunner, TestFailure}
-import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{GradingImportance, Verdict}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.vm.state.*
 import it.evadid.workbook.content.test.CreateTestWorkbook
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.{Failure, Success}
 
 /** Unit-test grading end to end: the grader prepares each answer, the runner sends its Python test harness
   * to a worker, here a real CPython, and the reply becomes a grading status and the published details.
@@ -35,18 +36,20 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     ProgrammingUnitTestGrader("square", tests, importance, publishProgramObservation = observe,
       publishInvocationArguments = invocation, publishCommandComparison = comparison)
 
-  private def status(tests: String, state: ProgrammingState): Future[GradingStatus] =
-    grader(tests).gradeState(state, python).map(_.gradingStatus)
+  private def status(tests: String, state: ProgrammingState): Future[Verdict] =
+    grader(tests).gradeState(state, python).map(_.verdict)
 
-  private def errorMessage(result: GradingStatus): String = result match {
-    case GradingStatus.TestError(message) => message
-    case other => fail(s"expected a test error, not $other")
-  }
+  /** Why grading `state` gave no verdict. */
+  private def errorMessage(tests: String, state: ProgrammingState): Future[String] =
+    status(tests, state).transform {
+      case Failure(error) => Success(error.getMessage)
+      case Success(verdict) => Failure(AssertionError(s"expected a failure, not $verdict"))
+    }
 
   test("the same answer passes its unit test in Python and Java") {
     val answers = List(square, square.toJavaState)
     Future.traverse(answers)(answer => status(squareTest, answer)).map { results =>
-      assertEquals(results, List.fill(answers.size)(GradingStatus.Correct), answers.map(_.associatedLanguage).toString)
+      assertEquals(results, List.fill(answers.size)(Verdict.Correct), answers.map(_.associatedLanguage).toString)
     }
   }
 
@@ -80,10 +83,10 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
         |""".stripMargin, Java)
     val tests = exercise.graders.availableGraders.collect { case test: ProgrammingUnitTestGrader => test }
     assertEquals(stages.map(_.elementId), Seq(ElementId("limits-minimum-maximum"), ElementId("limits-clamp")))
-    Future.traverse(tests)(test => test.gradeState(exercise.initProgram, python).map(_.gradingStatus)).flatMap { start =>
-      assertEquals(start, List.fill(tests.size)(GradingStatus.Incorrect))
-      Future.traverse(tests)(test => test.gradeState(solution, python).map(_.gradingStatus))
-    }.map(solved => assertEquals(solved, List.fill(tests.size)(GradingStatus.Correct)))
+    Future.traverse(tests)(test => test.gradeState(exercise.initProgram, python).map(_.verdict)).flatMap { start =>
+      assertEquals(start, List.fill(tests.size)(Verdict.Incorrect))
+      Future.traverse(tests)(test => test.gradeState(solution, python).map(_.verdict))
+    }.map(solved => assertEquals(solved, List.fill(tests.size)(Verdict.Correct)))
   }
 
   test("answers importing the turtle library run against the same recorded commands") {
@@ -91,22 +94,22 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     val answers = imports.map(header => ProgrammingState.fromRaw(header + square.toPythonCode, Python, KnownDependencies.libraries)) :+
       ProgrammingState.fromRaw("import turtle\n\nfor _ in range(4):\n    turtle.forward(20)\n    turtle.right(90)\n", Python, KnownDependencies.libraries)
     Future.traverse(answers)(answer => status(squareTest, answer)).map { results =>
-      assertEquals(results, List.fill(answers.size)(GradingStatus.Correct))
+      assertEquals(results, List.fill(answers.size)(Verdict.Correct))
     }
   }
 
   test("a student's syntax or runtime error fails the test, and so does a runaway program") {
-    val cases = List("forward(" -> GradingStatus.Incorrect, "forward(1)\nx = 1 / 0\n" -> GradingStatus.Incorrect,
-      "forward(1)\nundefined_name()\n" -> GradingStatus.Incorrect)
+    val cases = List("forward(" -> Verdict.Incorrect, "forward(1)\nx = 1 / 0\n" -> Verdict.Incorrect,
+      "forward(1)\nundefined_name()\n" -> Verdict.Incorrect)
     Future.traverse(cases)((source, _) => status(squareTest, ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries))).flatMap { results =>
       assertEquals(results, cases.map(_._2))
       status(squareTest, ProgrammingState.fromRaw("while True:\n    pass\n", Python, KnownDependencies.libraries))
-    }.map(result => assertEquals(result, GradingStatus.Incorrect))
+    }.map(result => assertEquals(result, Verdict.Incorrect))
   }
 
   test("tests that are not plain assertions are reported as an invalid definition") {
-    Future.traverse(List("x = 1", "assert (", "import os\nassert True"))(tests => status(tests, square)).map { results =>
-      results.foreach(result => assertEquals(errorMessage(result), "The unit-test definition is invalid."))
+    Future.traverse(List("x = 1", "assert (", "import os\nassert True"))(tests => errorMessage(tests, square)).map { results =>
+      results.foreach(result => assertEquals(result, "The unit-test definition is invalid."))
     }
   }
 
@@ -122,8 +125,8 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       wrongArgument <- status(sideTest.replace("[20]", "[10]"), java)
       unknown <- status("""assert run_function("missing", [])["commands"] == []""", java)
     } yield {
-      assertEquals((whole, side, wrongArgument), (GradingStatus.Correct, GradingStatus.Correct, GradingStatus.Incorrect))
-      assertEquals(unknown, GradingStatus.Incorrect, "an undefined function fails the assertion")
+      assertEquals((whole, side, wrongArgument), (Verdict.Correct, Verdict.Correct, Verdict.Incorrect))
+      assertEquals(unknown, Verdict.Incorrect, "an undefined function fails the assertion")
     }
   }
 
@@ -230,9 +233,9 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       passed <- grader.gradeState(java, python)
       failed <- grader.copy(pythonTestCode = grader.pythonTestCode.replace("== 4", "== 5")).gradeState(java, python)
     } yield {
-      assertEquals(passed.gradingStatus, GradingStatus.Correct)
-      assertEquals(failed.gradingStatus, GradingStatus.Incorrect)
-      assertEquals(failed.additionalData.flatMap(_.testInvocation), None)
+      assertEquals(passed.verdict, Verdict.Correct)
+      assertEquals(failed.verdict, Verdict.Incorrect)
+      assertEquals(failed.data.flatMap(_.testInvocation), None)
     }
   }
 
@@ -248,13 +251,13 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     for {
       correct <- testFor(12).gradeState(source, python)
       wrong <- testFor(40).gradeState(source, python)
-      twice <- testFor(12).copy(pythonTestCode = testCode + "\n" + testCode).gradeState(source, python)
+      twice <- testFor(12).copy(pythonTestCode = testCode + "\n" + testCode).gradeState(source, python).transform(Success(_))
     } yield {
-      assertEquals(correct.gradingStatus, GradingStatus.Correct)
-      assertEquals(correct.additionalData, None)
-      assert(!wrong.gradingStatus.isCorrect && !wrong.gradingStatus.isError)
-      assertEquals(wrong.additionalData.flatMap(_.testInvocation).map(_.entry).collect { case ProgramEntry.Call(function, _) => function.name }, Some("side"))
-      assert(twice.gradingStatus.isError)
+      assertEquals(correct.verdict, Verdict.Correct)
+      assertEquals(correct.data, None)
+      assert(!wrong.isCorrect)
+      assertEquals(wrong.data.flatMap(_.testInvocation).map(_.entry).collect { case ProgramEntry.Call(function, _) => function.name }, Some("side"))
+      assert(twice.isFailure)
     }
   }
 
@@ -279,7 +282,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
         |assert "calls" not in run_function("side", [12])
         |assert "calls" not in run_program()""".stripMargin
     val grader = ProgrammingUnitTestGrader("branches", testCode, sharedProgram = true)
-    grader.gradeState(java, python).map(passed => assertEquals(passed.gradingStatus, GradingStatus.Correct))
+    grader.gradeState(java, python).map(passed => assertEquals(passed.verdict, Verdict.Correct))
   }
 
   test("drawing checks distinguish an unused recursive result and ink outside the required method") {
@@ -303,10 +306,10 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       owned <- owner.gradeState(student, python)
       extra <- owner.gradeState(ProgrammingStateTextBased.fromRaw(source.replace("side(2);", "Turtle.forward(1); side(2);"), Java, KnownDependencies.libraries), python)
     } yield {
-      assertEquals(used.gradingStatus, GradingStatus.Correct)
-      assertEquals(ignored.gradingStatus, GradingStatus.Incorrect)
-      assertEquals(owned.gradingStatus, GradingStatus.Correct)
-      assertEquals(extra.gradingStatus, GradingStatus.Incorrect)
+      assertEquals(used.verdict, Verdict.Correct)
+      assertEquals(ignored.verdict, Verdict.Incorrect)
+      assertEquals(owned.verdict, Verdict.Correct)
+      assertEquals(extra.verdict, Verdict.Incorrect)
     }
   }
 
@@ -324,7 +327,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   test("Snap answers run as their reading to the shared tree, as every language, loops included") {
     val straight = ProgrammingState.fromRaw("forward(20)\nright(90)\n" * 4, Python, KnownDependencies.libraries)
     Future.traverse(List(straight.toSnapStructured, square.toSnapStructured))(answer => status(squareTest, answer))
-      .map(results => assertEquals(results, List.fill(2)(GradingStatus.Correct)))
+      .map(results => assertEquals(results, List.fill(2)(Verdict.Correct)))
   }
 
   test("Java pen controls appear in public evidence as the shared turtle commands") {
@@ -344,15 +347,15 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       distance <- grader(wrongDistance, invocation = true, comparison = true).gradeState(bothPenControls, python)
       invalid <- grader(invalidPenSlot, invocation = true, comparison = true).gradeState(bothPenControls, python)
     } yield {
-      assert(same.gradingStatus.isCorrect, same.gradingStatus)
-      val commands = same.additionalData.flatMap(_.programObservation).getOrElse(fail("no output")).commands
+      assert(same.verdict.isCorrect, same.verdict)
+      val commands = same.data.flatMap(_.programObservation).getOrElse(fail("no output")).commands
       assertEquals(commands.toList, List(TurtleCommand.PenUp, TurtleCommand.Forward(20.0), TurtleCommand.PenDown))
-      val differences = List(up, down, distance).map(_.additionalData.flatMap(_.testInvocation)
+      val differences = List(up, down, distance).map(_.data.flatMap(_.testInvocation)
         .flatMap(_.commandComparison).getOrElse(fail("no comparison")))
       assertEquals(differences.map(_.commandIndex), List(0, 1, 1))
       val expected: List[Option[TurtleCommand[Double]]] = List(Some(TurtleCommand.PenUp), Some(TurtleCommand.PenDown), Some(TurtleCommand.Forward(20.0)))
       assertEquals(differences.map(_.actual), expected)
-      assertEquals(invalid.additionalData.flatMap(_.testInvocation).flatMap(_.commandComparison), None)
+      assertEquals(invalid.data.flatMap(_.testInvocation).flatMap(_.commandComparison), None)
     }
   }
 
@@ -362,12 +365,12 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       visible <- grader(squareTest, observe = true).gradeState(wrong, python)
       hidden <- grader(squareTest, GradingImportance.HIDDEN_TEST, observe = true).gradeState(wrong, python)
     } yield {
-      assertEquals(visible.gradingStatus, GradingStatus.Incorrect)
-      val observation = visible.additionalData.flatMap(_.programObservation).getOrElse(fail("no observation"))
+      assertEquals(visible.verdict, Verdict.Incorrect)
+      val observation = visible.data.flatMap(_.programObservation).getOrElse(fail("no observation"))
       assertEquals(observation.commandCount, 2)
       assertEquals(observation.commands.map(_.name.universalInterpretation()), Seq("forward", "right"))
-      assertEquals(hidden.gradingStatus, GradingStatus.Incorrect)
-      assertEquals(hidden.additionalData, None, "a hidden test reveals nothing about the program")
+      assertEquals(hidden.verdict, Verdict.Incorrect)
+      assertEquals(hidden.data, None, "a hidden test reveals nothing about the program")
     }
   }
 
@@ -378,14 +381,14 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       plain <- grader(squareTest).gradeState(wrong, python)
       hidden <- grader(squareTest, GradingImportance.HIDDEN_TEST, invocation = true, comparison = true).gradeState(wrong, python)
     } yield {
-      val invocation = detailed.additionalData.flatMap(_.testInvocation).getOrElse(fail("no invocation"))
+      val invocation = detailed.data.flatMap(_.testInvocation).getOrElse(fail("no invocation"))
       assertEquals(invocation.entry, ProgramEntry.start, "the whole program ran")
       val difference = invocation.commandComparison.getOrElse(fail("no comparison"))
       assertEquals((difference.actualCount, difference.expectedCount, difference.commandIndex), (2, 8, 1))
       assertEquals(difference.actual.map(_.args), Some(List(45.0)))
       assertEquals(difference.expected.map(_.args), Some(List(90.0)))
-      assertEquals(plain.additionalData, None)
-      assertEquals(hidden.additionalData, None)
+      assertEquals(plain.data, None)
+      assertEquals(hidden.data, None)
     }
   }
 

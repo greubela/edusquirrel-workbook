@@ -3,7 +3,6 @@ package it.evadid.workbook.abstractions.grading
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 
-import java.time.Instant
 import scala.concurrent.Future
 
 /** Grades "was there an answer in the history that …": each of its `conditions` is met when the graded answer or an
@@ -23,14 +22,14 @@ trait AnswersInHistoryGrader[T] extends WorkbookInteractionGrader[T, Unit] {
 
   final override def readsHistory: Boolean = true
 
-  final override protected def handleGrading(state: T, contextInformation: ExecutionContextInformation): Future[GradingResult[T, Unit]] =
+  final override protected def handleGrading(state: T, contextInformation: ExecutionContextInformation): Future[Assessment[Unit]] =
     handleGrading(state, GradingEvidence.none[T], contextInformation)
 
   final override protected def handleGrading(state: T, evidence: GradingEvidence[T],
-      contextInformation: ExecutionContextInformation): Future[GradingResult[T, Unit]] = Future {
+      contextInformation: ExecutionContextInformation): Future[Assessment[Unit]] = Future {
     val total = conditions.size
     val met = conditions.count(evidence.exists(state, _))
-    val status = if met == total then GradingStatus.Correct else if met == 0 then GradingStatus.Incorrect else GradingStatus.PartiallyCorrect
-    GradingResult[T, Unit](this, state, status, feedback(met, total), None, Instant.now())
+    val verdict = if met == total then Verdict.Correct else if met == 0 then Verdict.Incorrect else Verdict.PartiallyCorrect
+    Assessment[Unit](verdict, feedback(met, total), None)
   }(using contextInformation.futureExecutionContext)
 }

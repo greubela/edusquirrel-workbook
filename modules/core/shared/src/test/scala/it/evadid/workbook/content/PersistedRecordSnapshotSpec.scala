@@ -57,14 +57,15 @@ class PersistedRecordSnapshotSpec extends munit.FunSuite {
   test("saved reviews keep their persisted schema") {
     import it.evadid.core.util.io.zip.ZipArchive
     import it.evadid.workbook.abstractions.{GraderReference, InteractionFormat}
-    import it.evadid.workbook.abstractions.grading.{GradingRecord, GradingStatus}
-    import it.evadid.workbook.history.events.GradingCompletedEvent
+    import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord}
+    import it.evadid.workbook.abstractions.grading.{Assessment, Verdict}
+    import it.evadid.workbook.history.events.FeedbackEndedEvent
     import it.evadid.workbook.review.{ReviewArchive, ReviewDecisions}
     import scala.concurrent.ExecutionContext.Implicits.global
     val answer = TextInteraction(ElementId("answer"))
     val format = answer.interactionFormat
-    val grading = InteractionHistory.empty(format).addEvent(GradingCompletedEvent[format.type](GradingRecord(GraderReference("check"),
-      InteractionFormat.referenceOf(format, answer.defaultValue), GradingStatus.Correct, None, None, time), UpdateImportance.MAJOR,
+    val grading = InteractionHistory.empty(format).addEvent(FeedbackEndedEvent[format.type](FeedbackRecord(InteractionFormat.gradingSource(format, GraderReference("check")),
+      InteractionFormat.referenceOf(format, answer.defaultValue), FeedbackOutcome.Completed(Assessment(Verdict.Correct)), time), UpdateImportance.MAJOR,
       EventId("00000000-0000-4000-8000-000000000002")))
     val review = ReviewArchive(Seq("Abgaben.zip" -> Array[Byte](1, 2)),
       ReviewDecisions(Map(("student.eva", "style") -> true), Map("student.eva" -> "Sauber")),

@@ -4,7 +4,7 @@ import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.ExecutionContextInformation
-import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -31,8 +31,8 @@ class ProgrammingPermissionsGraderSpec extends FunSuite {
     val source = state("forward(10)\nleft(90)\n")
     val before = ProgrammingState.serializer.serialize(source)
     val grader = ProgrammingPermissionsGrader(forwardOnly, "permissions")
-    grader.gradeStateSafe(source, true, UpdateImportance.MAJOR, ExecutionContextInformation.default).map { result =>
-      assertEquals(result.gradingStatus, GradingStatus.Incorrect)
+    grader.resultFor(source, ExecutionContextInformation.default).map { result =>
+      assertEquals(result.verdict, Some(Verdict.Incorrect))
       assertEquals(ProgrammingState.serializer.serialize(source), before)
       assert(grader.violations(source).contains(Violation.Command("left")))
     }
@@ -64,8 +64,8 @@ class ProgrammingPermissionsGraderSpec extends FunSuite {
   test("unknown or unsupported code cannot receive a successful permission grade") {
     val source = state("missing(3)\n")
     val grader = ProgrammingPermissionsGrader(ProgrammingEditorConfig(), "permissions")
-    grader.gradeStateSafe(source, true, UpdateImportance.MAJOR, ExecutionContextInformation.default).map { result =>
-      assert(result.gradingStatus != GradingStatus.Correct)
+    grader.resultFor(source, ExecutionContextInformation.default).map { result =>
+      assert(result.verdict != Some(Verdict.Correct))
     }
   }
   test("required entry wrappers are allowed while learner-defined functions still need permission") {

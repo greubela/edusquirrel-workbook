@@ -10,8 +10,8 @@ import upickle.default.ReadWriter
 
 private[reorderExercise] object ReorderGrading {
   /** Correct when nothing is [[misplaced]], so the grade and the marked items always agree. */
-  def status(order: Seq[Int], constraints: Seq[(Int, Int)]): GradingStatus =
-    if misplaced(order, constraints).isEmpty then GradingStatus.Correct else GradingStatus.Incorrect
+  def status(order: Seq[Int], constraints: Seq[(Int, Int)]): Verdict =
+    if misplaced(order, constraints).isEmpty then Verdict.Correct else Verdict.Incorrect
 
   /** Elements to move for a correct order. With constraints, the elements of every violated constraint; otherwise
     * the elements outside a longest run that is already in correct relative order, so a single misplaced element
@@ -41,7 +41,7 @@ case class ReorderCodeGrader(lines: Seq[String], orderConstraints: Seq[(Int, Int
 
   override protected def handleGrading(state: ReorderInteractionState[String], context: ExecutionContextInformation) = Future {
     require(state.elements == lines && state.correctOrder == lines.indices, "Stored reorder content does not match the exercise")
-    GradingResult(this, state, ReorderGrading.status(state.sanitizedCurrentOrder, orderConstraints))
+    Assessment(ReorderGrading.status(state.sanitizedCurrentOrder, orderConstraints))
   }(using context.futureExecutionContext)
 }
 
@@ -59,7 +59,7 @@ case class ReorderMapIdGrader(ids: Seq[LanguageMapContentId])
 
   override protected def handleGrading(state: ReorderInteractionState[LanguageMapContentId], context: ExecutionContextInformation) = Future {
     require(state.elements == ids && state.correctOrder == ids.indices, "Stored reorder content does not match the exercise")
-    GradingResult(this, state, ReorderGrading.status(state.sanitizedCurrentOrder, Seq.empty))
+    Assessment(ReorderGrading.status(state.sanitizedCurrentOrder, Seq.empty))
   }(using context.futureExecutionContext)
 }
 

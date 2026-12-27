@@ -8,13 +8,13 @@ import it.evadid.vm.execution.data.{ListCommand, SudokuGrid}
 import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEntry, ProgramExecutionRecord, ProgramRun, ProgramRunRequest, ProgramValue, FunctionReference}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.FeedbackEntity
+import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgramRunAnnotator, ProgrammingTestGrader}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import upickle.default.ReadWriter
 
-import java.time.Instant
 import scala.concurrent.Future
 import upickle.implicits.key
 
@@ -95,39 +95,41 @@ case class ProgramDataTestGrader(
   override val annotators: Seq[WorkbookInteractionAnnotator[ProgrammingState, ?]] = List(ProgramRunAnnotator())
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
-  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+  : Future[Assessment[AdditionalProgrammingTestInfo]] =
     handleGrading(state, GradingEvidence.none[ProgrammingState], context)
 
   override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
-      context: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+      context: ExecutionContextInformation): Future[Assessment[AdditionalProgrammingTestInfo]] =
     ProgramRunAnnotator.read(evidence, run).map { recorded =>
       val (status, message) = evaluate(recorded)
       val shown = message.filter(_ => importance != GradingImportance.HIDDEN_TEST).map(WorkbookContent(_))
-      GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, status, shown, None, Instant.now())
+      Assessment(status, shown, None)
     }(using context.futureExecutionContext)
 
-  /** Status plus an optional explanation of `state`'s run, generated here; exposed for authoring checks. */
-  def evaluate(state: ProgrammingState): (GradingStatus, Option[LanguageMap[HumanLanguage]]) = evaluate(ProgramRun.of(state, run))
+  /** Verdict plus an optional explanation of `state`'s run, generated here; exposed for authoring checks. */
+  def evaluate(state: ProgrammingState): (Verdict, Option[LanguageMap[HumanLanguage]]) = evaluate(ProgramRun.of(state, run))
 
-  /** Status plus an optional explanation of this test's run `recorded`. */
-  def evaluate(recorded: ProgramExecutionRecord): (GradingStatus, Option[LanguageMap[HumanLanguage]]) = {
+  /** Verdict plus an optional explanation of this test's run `recorded`; a run cancelled before it ended has none and
+    * fails.
+    */
+  def evaluate(recorded: ProgramExecutionRecord): (Verdict, Option[LanguageMap[HumanLanguage]]) = {
     import ProgramDataTestGrader.text
     recorded.outcome match {
       case ExecutionOutcome.Unrunnable(problem) =>
-        (GradingStatus.Incorrect, Some(text(s"Das Programm kann so noch nicht ausgeführt werden: $problem",
+        (Verdict.Incorrect, Some(text(s"Das Programm kann so noch nicht ausgeführt werden: $problem",
           s"The program cannot be run yet: $problem", s"Le programme ne peut pas encore être exécuté : $problem")))
       case ExecutionOutcome.Completed =>
         expectations.iterator.flatMap(check(recorded, _)).nextOption() match {
-          case Some(problem) => (GradingStatus.Incorrect, Some(problem))
-          case None => (GradingStatus.Correct, None)
+          case Some(problem) => (Verdict.Incorrect, Some(problem))
+          case None => (Verdict.Correct, None)
         }
       case ExecutionOutcome.Failed(problem) =>
-        (GradingStatus.Incorrect, Some(text(s"Beim Ausführen trat ein Fehler auf: $problem", s"Running the program failed: $problem", s"L’exécution du programme a échoué : $problem")))
+        (Verdict.Incorrect, Some(text(s"Beim Ausführen trat ein Fehler auf: $problem", s"Running the program failed: $problem", s"L’exécution du programme a échoué : $problem")))
       case ExecutionOutcome.LimitExceeded | ExecutionOutcome.TimedOut(_) =>
-        (GradingStatus.Incorrect, Some(text(
+        (Verdict.Incorrect, Some(text(
           "Das Programm wurde nach zu vielen Schritten angehalten. Gibt es eine Endlosschleife oder eine Rekursion ohne Abbruch?",
           "The program was stopped after too many steps. Is there an endless loop or a recursion without a base case?", "Le programme a été arrêté après trop d’étapes. Y a-t-il une boucle infinie ou une récursion sans cas de base ?")))
-      case ExecutionOutcome.Cancelled => (GradingStatus.NotFinished, None)
+      case ExecutionOutcome.Cancelled => throw SerializedException("The program run was cancelled before it ended.")
     }
   }
 

@@ -16,12 +16,12 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.workbook.abstractions.scaffolding.{Hint, ScaffoldingEvidence, WorkbookInteractionScaffolder}
-import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackState}
+import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord, FeedbackState}
 import it.evadid.workbook.abstractions.{FeedbackEntity, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.abstractions.ExecutionContextInformation
-import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.error.{FailureCause, SerializedException}
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
@@ -37,7 +37,7 @@ class FeedbackControlSpec extends FunSuite {
   private val context = TestExecutionContext()
   private val time = LocalDateTime.of(2026, 11, 7, 0, 0).toInstant(ZoneOffset.UTC)
 
-  private class CountingGrader(status: GradingStatus = GradingStatus.Correct, failFirst: Boolean = false,
+  private class CountingGrader(status: Verdict = Verdict.Correct, failFirst: Boolean = false,
       synchronous: Boolean = false, gate: Option[Promise[Unit]] = None, retryGate: Option[Promise[Unit]] = None,
       behavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ALWAYS) extends WorkbookInteractionGrader[String, MessengerModel] {
     override val key = UUID.randomUUID().toString
@@ -47,13 +47,13 @@ class FeedbackControlSpec extends FunSuite {
     override val runningBehavior = behavior
     override val gradingEntity = FeedbackEntity.TestEntity
 
-    override protected def handleGrading(state: String, context: ExecutionContextInformation): Future[GradingResult[String, MessengerModel]] = {
+    override protected def handleGrading(state: String, context: ExecutionContextInformation): Future[Assessment[MessengerModel]] = {
       calls.update(_ + 1)
       val first = calls.now() == 1
       if first && failFirst && synchronous then throw IllegalStateException("temporary outage")
       (if first then gate else retryGate).map(_.future).getOrElse(Future.unit).flatMap { _ =>
         if first && failFirst then Future.failed(IllegalStateException("temporary outage"))
-        else Future.successful(GradingResult(this, state, status))
+        else Future.successful(Assessment(status))
       }
     }
   }
@@ -104,15 +104,14 @@ class FeedbackControlSpec extends FunSuite {
     test(s"retry a cached execution error without repeating completed assessments (synchronous=$synchronous)") {
       val failed = new CountingGrader(failFirst = true, synchronous = synchronous)
       val correct = new CountingGrader()
-      val incorrect = new CountingGrader(GradingStatus.Incorrect)
+      val incorrect = new CountingGrader(Verdict.Incorrect)
       val value = variable(List(failed, correct, incorrect))
       value.control.getOrCalculateGrading(forceGrading = true).flatMap { first =>
-        assert(first.graderResultMap(failed).gradingStatus.isInstanceOf[GradingStatus.TestError])
-        assert(first.graderResultMap(failed).gradingStatus.isError)
+        assert(first.graderResultMap(failed).failure.nonEmpty)
         value.control.getOrCalculateGrading(forceGrading = true)
       }.flatMap { second =>
-        assertEquals(second.graderResultMap(failed).gradingStatus, GradingStatus.Correct)
-        assertEquals(second.graderResultMap(incorrect).gradingStatus, GradingStatus.Incorrect)
+        assertEquals(second.graderResultMap(failed).verdict, Some(Verdict.Correct))
+        assertEquals(second.graderResultMap(incorrect).verdict, Some(Verdict.Incorrect))
         value.control.getOrCalculateGrading(forceGrading = true)
       }.map { _ =>
         assertEquals(failed.calls.now(), 2)
@@ -126,11 +125,11 @@ class FeedbackControlSpec extends FunSuite {
     val later = new CountingGrader(behavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
     val value = variable(List(stage, later))
     value.control.getOrCalculateGradingOf(Seq(stage), forceGrading = true).flatMap { graded =>
-      assertEquals(graded.graderResultMap(stage).gradingStatus, GradingStatus.Correct)
-      assertEquals(graded.graderResultMap(later).gradingStatus, GradingStatus.NotRequested)
+      assertEquals(graded.graderResultMap(stage).verdict, Some(Verdict.Correct))
+      assertEquals(graded.graderResultMap(later).state, FeedbackState.NotRequested)
       value.control.getOrCalculateGrading(forceGrading = true)
     }.map { all =>
-      assertEquals(all.graderResultMap(later).gradingStatus, GradingStatus.Correct)
+      assertEquals(all.graderResultMap(later).verdict, Some(Verdict.Correct))
       assertEquals((stage.calls.now(), later.calls.now()), (1, 1))
     }
   }
@@ -142,7 +141,7 @@ class FeedbackControlSpec extends FunSuite {
     val value = variable(List(onEveryChange, onMinor, manual))
 
     def statuses(graded: GradedState[String, MessengerModel]) =
-      List(onEveryChange, onMinor, manual).map(grader => graded.graderResultMap(grader).gradingStatus.isCorrect)
+      List(onEveryChange, onMinor, manual).map(grader => graded.graderResultMap(grader).isCorrect)
 
     value.controller.setStateFromUserInteraction(value.interaction, "half-typed", UpdateImportance.TEMPORARY)
     value.control.getOrCalculateGrading().flatMap { temporary =>
@@ -177,12 +176,12 @@ class FeedbackControlSpec extends FunSuite {
   test("explicit retries execute errors and unrequested graders while retaining completed assessments") {
     val failed = new CountingGrader()
     val missing = new CountingGrader()
-    val incorrect = new CountingGrader(GradingStatus.Incorrect)
+    val incorrect = new CountingGrader(Verdict.Incorrect)
     val value = variable(List(failed, missing, incorrect))
     value.controller.updateHistory(value.interaction)(_.addGradings(List(
-      GradingResult(failed, "answer", GradingStatus.TestError(SerializedException("old failure"))),
-      GradingResult(missing, "answer", GradingStatus.NotRequested),
-      GradingResult(incorrect, "answer", GradingStatus.Incorrect))))
+      GradingResult.failed(failed, "answer", FeedbackFailure(FailureCause.Internal, "old failure")),
+      GradingResult.notRequested(missing, "answer"),
+      GradingResult.completed(incorrect, "answer", Assessment(Verdict.Incorrect)))))
     value.control.getOrCalculateGrading().flatMap(_ => value.control.getOrCalculateGrading(forceGrading = true)).map { result =>
       assertEquals(result.testsWithResults.size, 3)
       assertEquals(failed.calls.now(), 1)
@@ -196,12 +195,12 @@ class FeedbackControlSpec extends FunSuite {
     val manual = new CountingGrader(behavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
     val value = variable(List(failed, manual))
     value.control.getOrCalculateGrading().flatMap { automatic =>
-      assert(automatic.graderResultMap(failed).gradingStatus.isError)
-      assertEquals(automatic.graderResultMap(manual).gradingStatus, GradingStatus.NotRequested)
+      assert(automatic.graderResultMap(failed).failure.nonEmpty)
+      assertEquals(automatic.graderResultMap(manual).state, FeedbackState.NotRequested)
       value.control.getOrCalculateGrading(forceGrading = true)
     }.map { requested =>
-      assertEquals(requested.graderResultMap(failed).gradingStatus, GradingStatus.Correct)
-      assertEquals(requested.graderResultMap(manual).gradingStatus, GradingStatus.Correct)
+      assertEquals(requested.graderResultMap(failed).verdict, Some(Verdict.Correct))
+      assertEquals(requested.graderResultMap(manual).verdict, Some(Verdict.Correct))
       assertEquals((failed.calls.now(), manual.calls.now()), (2, 1))
     }
   }
@@ -218,11 +217,11 @@ class FeedbackControlSpec extends FunSuite {
     gate.success(())
     first.zip(joined).flatMap { (original, shared) =>
       assertEquals(shared, original)
-      assertEquals(shared.graderResultMap(manual).gradingStatus, GradingStatus.NotRequested)
+      assertEquals(shared.graderResultMap(manual).state, FeedbackState.NotRequested)
       assertEquals(automatic.calls.now(), 1)
       assertEquals(manual.calls.now(), 0)
       value.control.getOrCalculateGrading(forceGrading = true).map { explicit =>
-        assertEquals(explicit.graderResultMap(manual).gradingStatus, GradingStatus.Correct)
+        assertEquals(explicit.graderResultMap(manual).verdict, Some(Verdict.Correct))
         assertEquals(automatic.calls.now(), 1)
         assertEquals(manual.calls.now(), 1)
       }
@@ -231,33 +230,31 @@ class FeedbackControlSpec extends FunSuite {
 
   test("a successful retry replaces an error even when both attempts have the same clock timestamp") {
     val grader = new CountingGrader() {
-      override protected def handleGrading(state: String, context: ExecutionContextInformation): Future[GradingResult[String, MessengerModel]] = {
+      override protected def handleGrading(state: String, context: ExecutionContextInformation): Future[Assessment[MessengerModel]] = {
         calls.update(_ + 1)
-        val status = if calls.now() == 1 then
-          GradingStatus.TestError(SerializedException("outage")) else GradingStatus.Correct
-        Future.successful(GradingResult(this, state, status, feedbackInformation = None, additionalData = None, gradingTime = time))
+        if calls.now() == 1 then Future.failed(SerializedException("outage")) else Future.successful(Assessment(Verdict.Correct))
       }
     }
     val value = variable(List(grader))
     value.control.getOrCalculateGrading(forceGrading = true).flatMap(_ => value.control.getOrCalculateGrading(forceGrading = true)).map { result =>
-      assertEquals(result.graderResultMap(grader).gradingStatus, GradingStatus.Correct)
+      assertEquals(result.graderResultMap(grader).verdict, Some(Verdict.Correct))
       assertEquals(grader.calls.now(), 2)
     }
   }
 
   test("grading merges retain feedback in every available language") {
     val grader = new CountingGrader()
-    val previous = GradingResult[String, MessengerModel](grader, "answer", GradingStatus.PartiallyCorrect,
-      Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> "Teilweise richtig")))), Some(MessengerModel.empty), time)
-    val current = previous.copy(gradingStatus = GradingStatus.Correct,
-      feedbackInformation = Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "Correct")))),
-      additionalData = None, gradingTime = time.plusSeconds(1))
+    val partial = Assessment[MessengerModel](Verdict.PartiallyCorrect,
+      Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> "Teilweise richtig")))), Some(MessengerModel.empty))
+    val previous = GradingResult.completed[String, MessengerModel](grader, "answer", partial, time)
+    val current = GradingResult.completed[String, MessengerModel](grader, "answer", Assessment(Verdict.Correct,
+      Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "Correct")))), None), time.plusSeconds(1))
     List(previous.merge(current), current.merge(previous)).foreach { saved =>
-      assertEquals(saved.gradingStatus, current.gradingStatus)
+      assertEquals(saved.verdict, current.verdict)
       assertEquals(feedbackIn(saved, German), Some("Teilweise richtig"))
       assertEquals(feedbackIn(saved, English), Some("Correct"))
     }
-    val sameGrade = previous.copy(gradingStatus = GradingStatus.Correct)
+    val sameGrade = GradingResult.completed[String, MessengerModel](grader, "answer", partial.copy(verdict = Verdict.Correct), time)
     val combined = sameGrade.merge(current)
     assertEquals(feedbackIn(combined, German), Some("Teilweise richtig"))
     assertEquals(feedbackIn(combined, English), Some("Correct"))
@@ -267,9 +264,9 @@ class FeedbackControlSpec extends FunSuite {
   test("batch history insertion selects the newest result of each grader regardless of input order") {
     val first = new CountingGrader()
     val second = new CountingGrader()
-    val old = GradingResult[String, MessengerModel](first, "answer", GradingStatus.Incorrect, feedbackInformation = None, additionalData = None, gradingTime = time)
-    val current = old.copy(gradingStatus = GradingStatus.Correct, gradingTime = time.plusSeconds(1))
-    val other = GradingResult[String, MessengerModel](second, "answer", GradingStatus.Incorrect, feedbackInformation = None, additionalData = None, gradingTime = time)
+    val old = GradingResult.completed[String, MessengerModel](first, "answer", Assessment(Verdict.Incorrect), time)
+    val current = GradingResult.completed[String, MessengerModel](first, "answer", Assessment(Verdict.Correct), time.plusSeconds(1))
+    val other = GradingResult.completed[String, MessengerModel](second, "answer", Assessment(Verdict.Incorrect), time)
     List(old, current, other).permutations.foreach { results =>
       val saved = InteractionHistory.empty(TextInputWithLlmGradingAndScaffoldingFormat).addGradings(results)
         .gradingForState(List(first, second), "answer")
@@ -344,10 +341,10 @@ class FeedbackControlSpec extends FunSuite {
     val gate = Promise[Unit]()
     val grader = new CountingGrader(gate = Some(gate))
     val graded = variable(List(grader))
-    assertEquals(graded.control.getCurrentStateOfGrading("answer").graderResultMap(grader).gradingStatus, GradingStatus.NotRequested)
+    assertEquals(graded.control.getCurrentStateOfGrading("answer").graderResultMap(grader).state, FeedbackState.NotRequested)
     assertEquals(grader.calls.now(), 0)
     val grading = graded.control.getOrCalculateGrading(forceGrading = true)
-    assertEquals(graded.control.getCurrentStateOfGrading("answer").graderResultMap(grader).gradingStatus, GradingStatus.NotFinished)
+    assertEquals(graded.control.getCurrentStateOfGrading("answer").graderResultMap(grader).pending, true)
     gate.success(())
     val reply = Promise[Hint[MessengerModel]]()
     val scaffolder = CountingScaffolder(_ => reply.future)
@@ -371,7 +368,7 @@ class FeedbackControlSpec extends FunSuite {
     value.control.getOrCalculateGrading(forceGrading = true).zip(hinted.control.getOrCalculateScaffolding()).flatMap { expected =>
       value.controller.updateHistory(value.interaction)(history => InteractionHistory.empty(history.format))
       hinted.controller.updateHistory(hinted.interaction)(history => InteractionHistory.empty(history.format))
-      assert(value.control.getCurrentStateOfGrading("answer").testsWithResults.forall(_.gradingStatus == GradingStatus.NotRequested),
+      assert(value.control.getCurrentStateOfGrading("answer").testsWithResults.forall(_.state == FeedbackState.NotRequested),
         "the status is the recorded one")
       assertEquals(hinted.control.getCurrentStateOfScaffolding("answer"), FeedbackState.NotRequested)
       value.control.getOrCalculateGrading(forceGrading = true).zip(hinted.control.getOrCalculateScaffolding()).map { reused =>

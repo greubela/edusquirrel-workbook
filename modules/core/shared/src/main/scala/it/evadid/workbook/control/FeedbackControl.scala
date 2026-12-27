@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.storage.{AsyncCacheFunctionWithContext, Eva
 import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.grading.{GradedState, GradingEvidence, GradingResult, GradingStatus, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.grading.{Assessment, GradedState, GradingEvidence, GradingResult, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{Hint as HintValue, ScaffoldingEvidence}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationReader, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}
 import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord, FeedbackSource, FeedbackState}
@@ -23,6 +23,7 @@ import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import java.util.concurrent.CancellationException
 import scala.util.{Failure, Success, Try}
+import scala.util.chaining.scalaUtilChainingOps
 
 /** How feedback reads and records the history of its interaction in one session. */
 trait FeedbackTarget[F <: InteractionFormat] {
@@ -115,7 +116,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     val selected = graders.filter(grader => requested(grader.key)).filter(grader => completed.graderResultMap.get(grader) match {
       case None => grader.shouldRunGrader(forceGrading, importance)
       case Some(result) => grader.readsHistory && grader.shouldRunGrader(forceGrading, importance) ||
-        forceGrading && result.gradingStatus.shouldRetryExecution
+        forceGrading && result.shouldRetry
     })
     val grading = if selected.isEmpty then Future.successful(completed) else {
       recordGradingStart(selected, forState)
@@ -124,14 +125,13 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     }
     grading.map { graded =>
       publishFor(forState)(_.addGrading(graded))
-      graded.fillMapForUnavailable(graders, GradingStatus.NotRequested)
+      graded.withNotRequested(graders)
     }(using ExecutionContext.parasitic)
   }
 
   /** The completed results of `forState`: recorded in the history or, where it has none, `computed` in this session. */
   private def completedGrading(forState: InteractionStateType, computed: Option[Graded]): Graded = {
-    def finished(results: Map[Grader, GradingResult[InteractionStateType, GradingInfoType]]) =
-      results.filter((_, result) => result.gradingStatus != GradingStatus.NotRequested && result.gradingStatus != GradingStatus.NotFinished)
+    def finished(results: Map[Grader, GradingResult[InteractionStateType, GradingInfoType]]) = results.filter((_, result) => result.ended)
 
     val recorded = finished(history.gradingForState(graders, forState).graderResultMap)
     val reused = finished(computed.fold(Map.empty)(_.graderResultMap)
@@ -154,25 +154,23 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     given ExecutionContext = target.execution.futureExecutionContext
 
     val evidence = GradingEvidence.of(history, Some(annotationReader(state)))
-    Future.traverse(selected.distinctBy(_.key))(grader => Try(grader.gradeStateSafe(state, forceGrading, importance, target.execution, evidence))
+    Future.traverse(selected.distinctBy(_.key))(grader => Try(grader.gradeStateSafe(state, target.execution, evidence))
         .fold(Future.failed, identity).transform(outcome => Success(checked(grader, state, outcome))))
       .map(results => GradedState(state, results.map(result => result.grader -> result).toMap))
   }
 
-  /** `grader`'s result for `state`; one that failed, is missing or belongs to another grader is reported and recorded
-    * as the grader's error instead.
+  /** `grader`'s result for `state`: its assessment, or why it gave none ([[FeedbackFailure.of]]); a malformed assessment
+    * is reported and recorded as the grader's failure.
     */
   private def checked(grader: Grader, state: InteractionStateType,
-      outcome: Try[GradingResult[InteractionStateType, GradingInfoType]]): GradingResult[InteractionStateType, GradingInfoType] =
-    outcome.flatMap(result => Try {
-      require(!InteractionEntry.isMissing(result) && Seq(result.grader, result.gradingStatus).forall(!InteractionEntry.isMissing(_)),
-        "The grader returned no result")
-      require(result.grader.key == grader.key, s"The grader returned the result of another grader (${result.grader.key})")
-      result
-    }).fold(error => {
-      target.logger.logExceptionWarn(s"Recorded an error for the malformed result of grader ${grader.key} of ${interaction.keyForSerialization}", error)
-      GradingResult(grader, state, GradingStatus.TestError(error))
-    }, identity)
+      outcome: Try[Assessment[GradingInfoType]]): GradingResult[InteractionStateType, GradingInfoType] =
+    outcome.flatMap(assessment => Try {
+      require(!InteractionEntry.isMissing(assessment) && !InteractionEntry.isMissing(assessment.verdict), "The grader returned no assessment")
+      assessment
+    }.recoverWith { case error =>
+      target.logger.logExceptionWarn(s"Recorded a failure for the malformed assessment of grader ${grader.key} of ${interaction.keyForSerialization}", error)
+      Failure(error)
+    }).pipe(GradingResult.of(grader, state, _))
 
   private def recordGradingStart(selected: Seq[Grader], state: InteractionStateType): Unit = {
     val timestamp = Instant.now()
@@ -224,7 +222,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     * grader results recorded for `forState`.
     */
   def evidenceFor(forState: InteractionStateType): ScaffoldingEvidence.Reader[InteractionStateType, GradingInfoType] = () =>
-    ScaffoldingEvidence(history.latestAnswer, history.completedGradings(graders, forState).toList)
+    ScaffoldingEvidence(history.latestAnswer, history.recordedGradings(graders, forState).toList)
 
   // ANNOTATIONS
 
