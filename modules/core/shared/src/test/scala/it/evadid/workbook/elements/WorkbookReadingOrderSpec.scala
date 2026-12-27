@@ -1,5 +1,6 @@
 package it.evadid.workbook.elements
 
+import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.AppLanguage.English
@@ -38,7 +39,7 @@ class WorkbookReadingOrderSpec extends FunSuite {
   }
 
   test("graded parts follow the reading order across sections") {
-    assertEquals(workbook.partsInReadingOrder.map((section, part) => section.elementId -> part.element.elementId),
+    assertEquals(workbook.partsInReadingOrder(WorkbookLevel.default).map((section, part) => section.elementId -> part.element.elementId),
       Seq("main" -> "intro", "main" -> "left", "main" -> "right", "main" -> "nested-answer", "later" -> "later").map((section, part) => (ElementId(section), ElementId(part))))
   }
 

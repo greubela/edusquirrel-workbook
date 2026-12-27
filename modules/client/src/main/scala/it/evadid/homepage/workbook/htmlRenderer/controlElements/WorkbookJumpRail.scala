@@ -17,7 +17,7 @@ import org.scalajs.dom
 import scala.scalajs.js
 
 /** The rail beside the workbook (docs/lookandfeel/workbook-navigation.md). It starts with the menus for the human language
-  * and the programming language ([[RailMenu]]); after a gap follow the section menu ([[SectionMenu]]) and two buttons
+  * the programming language and the level ([[RailMenu]]); after a gap follow the section menu ([[SectionMenu]]) and two buttons
   * that step to the previous and the following interaction in reading order across all sections, also with Alt+↑ and Alt+↓
   * ([[WorkbookJumpRail.Direction.shortcutOf]]); the last jumps to the first interaction that is not
   * [[it.evadid.homepage.control.info.interaction.GradingReporter.Report.finished finished]]. Each switches section
@@ -27,12 +27,13 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
 
   import WorkbookJumpRail.*
 
-  private val tasks: Seq[Target] = workbook.partsInReadingOrder.map((section, part) => Target(section, part.element))
+  /** The graded parts at the chosen level, in reading order. */
+  private def tasks: Seq[Target] = workbook.partsInReadingOrder(fullInfo.homepage.level.now()).map((section, part) => Target(section, part.element))
 
   private def sectionIndex(section: WorkbookSection): Int = workbook.sections.indexWhere(_.elementId == section.elementId)
 
   /** The index of each task's section. */
-  private val taskSections: Seq[Int] = tasks.map(task => sectionIndex(task.section))
+  private def taskSections: Seq[Int] = tasks.map(task => sectionIndex(task.section))
 
   /** The last jump while the page has not left the way it scrolls along; its target is then the current task. */
   private val lastJump = Var(Option.empty[Jump])
@@ -42,10 +43,10 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
   /** The first graded part (an interaction or a stage) that is not finished and not in an exercise selection that needs no
     * more ([[it.evadid.workbook.elements.structure.ExerciseSelection.needsMore]]); derived from the shared grading reporters.
     */
-  private val firstOpen: Signal[Option[Target]] = fullInfo.reporters.all.flatMapSwitch { _ =>
-    Signal.combineSeq(workbook.partsInReadingOrder.map { (section, part) =>
+  private val firstOpen: Signal[Option[Target]] = fullInfo.reporters.all.combineWith(fullInfo.signals.level).flatMapSwitch { (_, level) =>
+    Signal.combineSeq(workbook.partsInReadingOrder(level).map { (section, part) =>
       val selectionNeedsMore = section.selectionOf(part.element).fold[Signal[Boolean]](Val(true))(selection =>
-        SectionMenu.partProgresses(fullInfo, selection).map(selection.needsMore))
+        SectionMenu.partProgresses(fullInfo, selection, level).map(selection.needsMore))
       fullInfo.reporters.gradingFor(part).report.combineWith(selectionNeedsMore).map((report, needsMore) =>
         Option.when(!report.finished && needsMore)(Target(section, part.element)))
     }).map(_.flatten.headOption)
@@ -104,11 +105,21 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
   )(close => ProgrammingLanguageSelectionLine(fullInfo, close).getDomElement())
     .amend(hidden <-- fullInfo.signals.availableProgrammingLanguages.map(_.isEmpty))
 
+  /** The level menu, beside the programming language's, only for a workbook offering levels. As the rail is narrow,
+    * its face shows the chosen level's place among the offered ones (1 for the first) and its tooltip names it.
+    */
+  private def levelMenu: Element = RailMenu(fullInfo.signals.level.flatMapSwitch(level => label(level.label)), "levels",
+    span(cls := "workbook-rail-menu__level",
+      child.text <-- fullInfo.signals.level.combineWith(fullInfo.signals.availableLevels).map((level, offered) => (offered.indexOf(level) + 1).toString))
+  )(close => LevelSelectionLine(fullInfo, close).getDomElement())
+    .amend(hidden <-- fullInfo.signals.availableLevels.map(_.isEmpty))
+
   private val domElement: Element = navTag(
     cls := "workbook-jump-rail",
     aria.label <-- label(WorkbookLabel.JumpRail("Navigation")),
     languageMenu,
     programmingLanguageMenu,
+    levelMenu,
     div(cls := "workbook-jump-rail__gap"),
     SectionMenu(fullInfo, workbook).element,
     stepButton(Direction.Previous),

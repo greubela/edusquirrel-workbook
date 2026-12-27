@@ -1,7 +1,7 @@
 package it.evadid.workbook.reports
 
 import it.evadid.workbook.abstractions.WorkbookElement
-import it.evadid.workbook.elements.structure.ExerciseSelection
+import it.evadid.workbook.elements.structure.{ExerciseSelection, LevelVariants, WorkbookLevel}
 
 /** How far a learner has got with an interaction ([[InteractionReport.progress]]), ordered from least to most; a task
   * shows [[InteractionProgress.ofTask]] of its interactions.
@@ -15,10 +15,12 @@ enum InteractionProgress {
 
 object InteractionProgress {
   /** The progress of `task`, a [[it.evadid.workbook.elements.structure.WorkbookSection.tasks section's task]], from
-    * its interactions' `progresses` in order: an exercise selection's by [[ofSelection]], any other's by [[ofTask]].
+    * its interactions' `progresses` at `level` in order (`GradedPart.in`): an exercise selection's by [[ofSelection]],
+    * a task per level's as its `level` variant's, any other's by [[ofTask]].
     */
-  def of(task: WorkbookElement, progresses: Seq[InteractionProgress]): InteractionProgress = task match {
+  def of(task: WorkbookElement, level: WorkbookLevel, progresses: Seq[InteractionProgress]): InteractionProgress = task match {
     case selection: ExerciseSelection => ofSelection(selection.required, progresses)
+    case variants: LevelVariants => of(variants.variant(level), level, progresses)
     case _ => ofTask(progresses)
   }
 

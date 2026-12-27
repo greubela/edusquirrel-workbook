@@ -12,6 +12,8 @@ all in the jump buttons' look (grey, white icon, rounded on the right; the hover
    translated languages stay grey and name their coverage in the tooltip.
 2. **Programming language** (only when the workbook offers some): the current language's logo. Opens a horizontal
    strip of the offered languages with logo and name (same as the flags).
+   **Level** (only when the workbook offers levels): the chosen level's number among the offered ones, its name in the
+   tooltip. Opens a horizontal strip of the offered levels by name (same as the languages).
 
    After a gap, the navigation:
 

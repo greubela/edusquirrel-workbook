@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.workbook.elements.structure.WorkbookLevel
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
 import it.evadid.workbook.session.user.{ProgramRunner, UserConfig}
@@ -56,13 +57,20 @@ final case class SettingsPage(fullInfo: FullInfo) {
 
     def preferProgramming(language: Option[AppLanguage.ProgrammingLanguage]): Unit = update(_.copy(preferredProgrammingLanguage = language))
 
+    val level = config.map(_.flatMap(_.preferredLevel))
+
+    def preferLevel(choice: Option[WorkbookLevel]): Unit = update(_.copy(preferredLevel = choice))
+
     section(text(WorkbookLabel.Settings("Language")), None,
       row(text(WorkbookLabel.Settings("PreferredLanguage")), Some(text(WorkbookLabel.Settings("PreferredHint"))), div(cls := "select-language-line",
         none(human, preferHuman) +: AppLanguage.humanLanguages.map(language =>
           LanguageSelectionLine.flagChoice(language, human.map(_.contains(language)), () => preferHuman(Some(language)))))),
       row(text(WorkbookLabel.Settings("PreferredProgrammingLanguage")), Some(text(WorkbookLabel.Settings("PreferredHint"))), div(cls := "select-programming-language-line",
         none(programming, preferProgramming) +: CodeView.previewLanguages.map(language =>
-          ProgrammingLanguageSelectionLine.choice(language, programming.map(_.contains(language)), () => preferProgramming(Some(language)))))))
+          ProgrammingLanguageSelectionLine.choice(language, programming.map(_.contains(language)), () => preferProgramming(Some(language)))))),
+      row(text(WorkbookLabel.Settings("PreferredLevel")), Some(text(WorkbookLabel.Settings("PreferredHint"))), div(cls := "select-level-line",
+        none(level, preferLevel) +: WorkbookLevel.values.toSeq.map(choice =>
+          LevelSelectionLine.choice(fullInfo, choice, level.map(_.contains(choice)), () => preferLevel(Some(choice)))))))
   }
 
   private val editorSettings: Element = {

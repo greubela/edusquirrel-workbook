@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.workbook.abstractions.ElementId
 
 import com.raquo.laminar.api.L.*
@@ -26,7 +27,7 @@ class WorkbookJumpRailSpec extends UiDomSuite {
   private val second = section("jump-second", "jump-c", "jump-d")
   private val workbook = Workbook(ElementId("ui/jump-rail"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
     LanguageConfig(Seq(AppLanguage.English))), Seq(first, second))
-  private val tasks = workbook.partsInReadingOrder.map((section, part) => Target(section, part.element))
+  private val tasks = workbook.partsInReadingOrder(WorkbookLevel.default).map((section, part) => Target(section, part.element))
 
   test("the previous and the next task follow reading order across sections, from a task or from before one") {
     def ids(place: Place) =

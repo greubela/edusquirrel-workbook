@@ -1,5 +1,6 @@
 package it.evadid.homepage.control.info
 
+import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.workbook.session.AllWorkbookInfo
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.*
@@ -42,6 +43,13 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
     baseSignal.mapLazy(_.workbookInfo.fold(Nil)(_.loadedWorkbook.metadata.languages.availableProgrammingLanguages))
 
   lazy val languageSelection: StrictSignal[LanguageSelection] = baseSignal.mapLazy(_.languageSelection)
+
+  /** The open workbook's chosen level, which tasks offered per level show; changes only when it does. */
+  lazy val level: Signal[WorkbookLevel] = baseSignal.map(_.level).distinct
+
+  /** Empty without an open workbook or for one offering none, so no level can be chosen there. */
+  lazy val availableLevels: StrictSignal[Seq[WorkbookLevel]] =
+    baseSignal.mapLazy(_.workbookInfo.fold(Nil)(_.loadedWorkbook.metadata.levels.available))
 
   /** Whether the reader shows the flowchart gutter ([[it.evadid.workbook.session.user.FractionalCodeEditorConfig.showFlowchartGutter]]):
     * the editors' setting, which code previews follow.

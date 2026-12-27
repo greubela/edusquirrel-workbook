@@ -50,7 +50,7 @@ object WorkbookElementSamples {
 
   import it.evadid.workbook.elements.display.{WorkbookImageElement, LabeledWorkbookElement}
   import LabeledWorkbookElement.{WorkbookLabel, HintLabel}
-  import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection, ExerciseContainer, ExerciseSelection}
+  import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection, ExerciseContainer, ExerciseSelection, LevelVariants, WorkbookLevel}
   import it.evadid.workbook.interactions.slideshow.Slideshow
   import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
   import it.evadid.workbook.interactions.mailbox.*
@@ -109,6 +109,8 @@ object WorkbookElementSamples {
       ExerciseSelection(ElementId("selection"), content("selection/title"), 1, List(
         ExerciseSelection.Choice(content("selection/square"), ProgrammingExercise.recreateTurtleShape(ElementId("selection-square"), ProgrammingState.fromRaw("forward(10)", Python), lineGraphic)),
         ExerciseSelection.Choice(content("selection/free"), ProgrammingExercise.free(ElementId("selection-free"))))),
+      LevelVariants(ElementId("levels"), List(LevelVariants.Variant(WorkbookLevel.Entry, image),
+        LevelVariants.Variant(WorkbookLevel.Advanced, ExerciseContainer(ElementId("levels-advanced"), content("container/title"), List(input))))),
       LabeledWorkbookElement(ElementId("labeled"), input, WorkbookLabel(content("label/hint"), HintLabel)),
       TwoColumnPanel(ElementId("columns"), image, input),
       ExerciseGroup(ElementId("group"), List(image, input)),

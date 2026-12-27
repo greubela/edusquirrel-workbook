@@ -22,7 +22,7 @@ final class InteractionReporterRegistry(workbook: Signal[Option[AllWorkbookInfo]
         loadedWorkbook.toSeq.flatMap(_.allContainedInteractionsById.values).map { interaction =>
           interaction -> new InteractionReporters(interaction, interactions)
         }.toMap,
-        loadedWorkbook.toSeq.flatMap(_.partsInReadingOrder).collect { case (_, GradedPart(stage: ProgrammingExerciseStage, _, _)) =>
+        loadedWorkbook.toSeq.flatMap(_.partsOfAllLevels).collect { case (_, GradedPart(stage: ProgrammingExerciseStage, _, _)) =>
           stage.elementId -> (stage, GradingReporter(stage.part, interactions))
         }.toMap)).observe(using owner)
 

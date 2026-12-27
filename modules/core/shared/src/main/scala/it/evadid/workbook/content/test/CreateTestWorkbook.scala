@@ -1,5 +1,7 @@
 package it.evadid.workbook.content.test
 
+import it.evadid.workbook.elements.structure.{ExerciseContainer, LevelConfig, LevelVariants, WorkbookLevel}
+import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
@@ -45,13 +47,26 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   override def createWorkbook: Workbook = {
     workbook(
       "testWorkbook/WorkbookTitle",
-      List(section1, section2, section3, section4, section5, section6, section7, section8, section9, section10, section11),
+      List(section1, section2, section3, section4, section5, section6, section7, section8, section9, section10, section11, section12),
       User.AndreGreubel
     )
   }
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English),
     availableProgrammingLanguages = Seq(SnapLanguage, Python, Java, JavaScript))
+
+  override val levels: LevelConfig = LevelConfig(Seq(WorkbookLevel.Entry, WorkbookLevel.Advanced), Some(WorkbookLevel.Entry))
+
+  /** A task offered per level: one text answer at entry level, two at advanced level. */
+  lazy val section12: WorkbookSection = {
+    def key(name: String) = LanguageMapContentId(s"testWorkbook/$name")
+
+    section(ElementId("level-demo"), "testWorkbook/levelSection", List(
+      LevelVariants(ElementId("level-task"), List(
+        LevelVariants.Variant(WorkbookLevel.Entry, ExerciseContainer(ElementId("level-entry"), key("levelEntry"), List(TextInteraction(ElementId("level-entry-text"))))),
+        LevelVariants.Variant(WorkbookLevel.Advanced, ExerciseContainer(ElementId("level-advanced"), key("levelAdvanced"),
+          List(TextInteraction(ElementId("level-advanced-text")), TextInteraction(ElementId("level-advanced-reason")))))))))
+  }
 
   /** An exercise selection: draw at least two of six shapes, then an optional deepening with three more. */
   lazy val section11: WorkbookSection = {

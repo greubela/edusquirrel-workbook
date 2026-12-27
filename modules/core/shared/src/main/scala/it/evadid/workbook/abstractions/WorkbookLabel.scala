@@ -18,6 +18,8 @@ enum WorkbookLabel {
   case ExerciseSelection
   /** The user's settings page. */
   case Settings
+  /** The levels a workbook offers ([[it.evadid.workbook.elements.structure.WorkbookLevel]]) and their choice. */
+  case Levels
 
   /** This component's label `key`. */
   def apply(key: String): LanguageMapContentId = LanguageMapContentId(WorkbookLabel.languageMapId, s"$this-$key")
