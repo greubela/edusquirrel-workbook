@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, LanguageTexts}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.util.error.{FailureCause, SerializedException}
-import it.evadid.workbook.interactions.gpt.LLMCommands
+import it.evadid.workbook.interactions.gpt.{LLMCommands, LlmHintLoop}
 import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult, Verdict, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint, ScaffoldingEvidence, WorkbookInteractionScaffolder}
@@ -59,10 +59,13 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
             if verified.hiddenChecksPassed && required.exists(check => !check.drawingOnly) && required.forall(_.status == "correct") then
               noHint(FeedbackEntity.TestEntity, None, AllChecksPassed)
             else {
-              val request = context.request(locale, task, currentState).copy(llmConfiguration = contextInformation.llmConfiguration, user = contextInformation.user)
-              LLMCommands.requestFeedback(request, contextInformation.executor).flatMap { response =>
+              val request = context.request(locale, task, currentState)
+              val allowedIds = context.evidenceIds(locale)
+              val ask = LlmHintLoop.Ask(request.systemPrompt, request.prompt, answer =>
+                Try(parse(answer, allowedIds)).fold(cause => LlmHintLoop.Check.Rejected(Seq(cause.getMessage)), LlmHintLoop.Check.Accepted(_)))
+              LlmHintLoop.run(ask, contextInformation).flatMap { outcome =>
                 verifyChecks(currentState, evidence, context, locale)
-                val hints = parse(response, context.evidenceIds(locale))
+                val hints = outcome.accepted.getOrElse(throw IllegalArgumentException(outcome.reasons.mkString(" ")))
                 val accepted = JsonText.render(ujson.Obj("hints" -> ujson.Arr.from(hints.map(_.toJson))))
                 val info = Some(AdditionalInfoLlmScaffolding(MessengerModel(List(Message(accepted, MessengerModel.pAgent)))))
                 hints.headOption match {

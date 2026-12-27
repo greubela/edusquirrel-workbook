@@ -73,7 +73,7 @@ object DiagnosisEngine:
       signals: BlockFeedbackSignals,
       decision: DecisionLayer.Decision
   ): TaskProfile =
-    val statement = request.exerciseText.getInLanguage(request.humanLanguage).replace("\r\n", "\n").toLowerCase
+    val statement = request.exerciseText.replace("\r\n", "\n").toLowerCase
     val allTestsCode = (plan.visibleTests.map(_.code) ++ plan.hiddenTests.map(_.code)).mkString("\n").toLowerCase
 
     def containsAny(hay: String, needles: Seq[String]): Boolean = needles.exists(hay.contains)
@@ -177,7 +177,7 @@ object DiagnosisEngine:
         )
       }
     val rulesEvidence =
-      ruleEvidence("py", EvidenceKind.StaticRule, signals.pythonRules) ++ ruleEvidence("vm", EvidenceKind.VmRule, signals.vmRules)
+      ruleEvidence("py", EvidenceKind.StaticRule, signals.pythonRules)
 
     val signalEvidence =
       Seq(

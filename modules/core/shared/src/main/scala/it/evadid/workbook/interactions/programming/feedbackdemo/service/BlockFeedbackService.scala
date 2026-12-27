@@ -1,29 +1,27 @@
 package it.evadid.workbook.interactions.programming.feedbackdemo.service
 
-import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageSelection, MessageText}
-import it.evadid.workbook.interactions.programming.feedbackdemo.ai.{LlmClient, PromptTemplates, QualityGate}
-import it.evadid.workbook.interactions.programming.feedbackdemo.config.{BlockFeedbackConfig, BlockFeedbackConfigProvider, BlockFeedbackExerciseRegistry}
+import it.evadid.workbook.interactions.gpt.LlmHintLoop
+import it.evadid.workbook.interactions.programming.feedbackdemo.ai.{PromptTemplates, QualityGate}
 import it.evadid.workbook.interactions.programming.feedbackdemo.diagnosis.{DiagnosisAdapters, DiagnosisEngine}
 import it.evadid.workbook.interactions.programming.feedbackdemo.decision.{BlockFeedbackSignals, DecisionLayer}
-import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackMeta, BlockFeedbackRequest, BlockFeedbackResult, FeedbackDebug, PythonRunStatus, PythonRuntimeOutcome}
+import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackRequest, BlockFeedbackResult, PythonRunStatus, PythonRuntimeOutcome}
 import it.evadid.vm.analysis.PythonSourceFacts
-import it.evadid.workbook.interactions.programming.feedbackdemo.rules.{PythonStaticRules, RuleFindings, VmStaticRules}
-import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.workbook.interactions.programming.feedbackdemo.rules.PythonStaticRules
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
 
-/**
-  * Central orchestration of the Python feedback pipeline.
-  *
-  * Responsibilities:
-  *  - normalize the submitted Python source
-  *  - derive a test plan from configuration and submission metadata
-  *  - delegate runtime execution and build the user-facing feedback
+/** The demo tutor's pipeline: from a submission and its test results, the static rules, a decision on the main issue
+  * and a diagnosis, then a hint, written by the LLM where the tests failed (checked by [[QualityGate]], rewritten up
+  * to [[QualityGate.maxRewriteAttempts]] times) and else, or where the LLM fails, a deterministic draft.
   */
 object BlockFeedbackService:
+
+  /** The tutor's feedback, the LLM's accepted (or passed-through) hint if it asked one, how often the LLM rewrote it
+    * and the quality gate's reasons against its last answer.
+    */
+  final case class TutorFeedback(feedback: BlockFeedbackResult, aiHint: Option[String], llmRewriteCount: Int = 0,
+      llmLastGateReasons: Seq[String] = Nil)
 
   private[feedbackdemo] def limitFeedbackWords(text: String, maxWords: Int): String =
     if maxWords <= 0 then ""
@@ -37,266 +35,165 @@ object BlockFeedbackService:
       // Keep the explanation and first step complete, even across the word limit.
       lines.take(math.max(minimumLines, withinBudget)).mkString("\n").trim
 
-  def requestForExerciseId(
-      exerciseId: String,
-      studentProgram: BeExpression,
-      submissionNr: Int,
-      humanLanguage: HumanLanguage = LanguageSelection.defaultHuman
-  ): BlockFeedbackRequest =
-    val definitionOpt = BlockFeedbackExerciseRegistry.byExerciseId.get(exerciseId)
-    val exerciseText = definitionOpt
-      .map(defn =>
-        LanguageMap.mapBasedLanguageMap(
-          defn.statementTranslations.collect { case (lang: HumanLanguage, text) => lang -> text }
-        )
-      )
-      .getOrElse(
-        LanguageMap.mapBasedLanguageMap(
-          Map[HumanLanguage, String](humanLanguage -> "")
-        )
-      )
-
-    BlockFeedbackRequest(
-      exerciseText = exerciseText,
-      studentCodePython = studentProgram,
-      submissionNr = submissionNr,
-      config = BlockFeedbackConfig.default,
-      meta = BlockFeedbackMeta(exerciseId = Some(exerciseId)),
-      humanLanguage = humanLanguage
-    )
-
-  /** The feedback on `request`, its tests run by `executor`; `messages` puts core's texts in words, such as the static
-    * rules' findings ([[RuleFindings]]).
+  /** The tutor's feedback on `request`, whose tests ended as `outcome`; `ask` asks the LLM for a hint through the hint
+    * loop ([[LlmHintLoop]]), with the session's LLM.
     */
   def generateFeedback(
       request: BlockFeedbackRequest,
-      llmClient: LlmClient,
-      executor: ExecutionClient,
-      messages: MessageText => String
-  )(using ExecutionContext): Future[BlockFeedbackResult] =
-    val effectiveConfig =
-      BlockFeedbackConfigProvider.resolveConfig(request.meta.exerciseId, request.config)
-    val effectiveRequest =
-      if effectiveConfig == request.config then request
-      else request.copy(config = effectiveConfig)
+      outcome: PythonRuntimeOutcome,
+      ask: LlmHintLoop.Ask[String] => Future[LlmHintLoop.Outcome[String]]
+  )(using ExecutionContext): Future[TutorFeedback] =
+    val testPlan = BlockFeedbackTestFactory.deriveTestPlan(request)
 
-    val testPlan = BlockFeedbackTestFactory.deriveTestPlan(effectiveRequest)
+    val rawPython = request.pythonSource
+    val pythonRules = PythonStaticRules.runAll(rawPython)
 
-    val rawPython = effectiveRequest.pythonSource
-    val pythonRules =
-      if effectiveRequest.config.enablePythonStaticChecks then
-        PythonStaticRules.runAll(rawPython)
-      else Nil
-    // Imported text Python is not a complete VM model.
-    val vmRules =
-      if effectiveRequest.config.enableVmStaticChecks && effectiveRequest.pythonSourceOverride.isEmpty then
-        VmStaticRules.runAll(effectiveRequest.studentCodePython, effectiveRequest.humanLanguage)
-      else Nil
+    val baseSignals = BlockFeedbackSignals.from(request, pythonRules, outcome)
+    val decision = DecisionLayer.route(baseSignals)
+    val templateId = DecisionLayer.templateIdFor(decision.primaryIssue)
+    val signals = baseSignals.copy(decision = Some(decision), templateId = Some(templateId))
 
-    val runtimeOutcomeFuture =
-      if rawPython.trim.isEmpty then
-        Future.successful(PythonRuntimeOutcome.empty)
-      else if effectiveRequest.config.enableUnitTests then
-        BlockFeedbackTestRunner.execute(effectiveRequest, testPlan, executor)
-      else
-        Future.successful(PythonRuntimeOutcome.empty)
-
-    runtimeOutcomeFuture.flatMap { outcome =>
-      val baseSignals = BlockFeedbackSignals.from(effectiveRequest, pythonRules, vmRules, outcome)
-      val decision = DecisionLayer.route(baseSignals)
-      val templateId = DecisionLayer.templateIdFor(decision.primaryIssue)
-      val signals = baseSignals.copy(decision = Some(decision), templateId = Some(templateId))
-
-      val diagnosis0 = DiagnosisEngine.build(effectiveRequest, testPlan, signals, decision)
-      val diagnosis = DiagnosisAdapters.applyAdapters(diagnosis0, effectiveRequest, testPlan, signals, decision)
+    val diagnosis0 = DiagnosisEngine.build(request, testPlan, signals, decision)
+    val diagnosis = DiagnosisAdapters.applyAdapters(diagnosis0, request, testPlan, signals, decision)
 
 
-      val hasRuntimeOrTestIssue =
-        outcome.runtimeError.exists(_.nonEmpty) ||
-          outcome.runStatus.exists(_ != PythonRunStatus.Success) ||
-          outcome.tests.exists(!_.passed)
+    val hasRuntimeOrTestIssue =
+      outcome.runtimeError.exists(_.nonEmpty) ||
+        outcome.runStatus.exists(_ != PythonRunStatus.Success) ||
+        outcome.tests.exists(!_.passed)
 
-      val allTestsPassed =
-        effectiveRequest.config.enableUnitTests &&
-          outcome.tests.nonEmpty &&
-          outcome.tests.forall(_.passed)
+    // A submission the decision judges correct gets no LLM failure review.
+    val judgedCorrect = decision.primaryIssue == DecisionLayer.IssueType.CORRECT
 
-      // A submission the decision judges correct gets no LLM failure review.
-      val judgedCorrect = decision.primaryIssue == DecisionLayer.IssueType.CORRECT
+    val llmEligible = hasRuntimeOrTestIssue && !judgedCorrect
+    val nameCheck = FunctionNameChecker.check(rawPython, testPlan, outcome.tests)
+    val testPlanEffective = nameCheck.hintOption(request.humanLanguage) match
+      case Some(hint) => testPlan.copy(derivedHints = Seq(hint) ++ testPlan.derivedHints)
+      case None => testPlan
+    val studentHasNoFunction =
+      !request.isScriptExercise && nameCheck.definedFunctions.isEmpty
+    val isTrivialScriptSubmission = request.isScriptExercise && PythonSourceFacts.of(rawPython).statementLines < 2
+    val llmEligibleEffective = llmEligible && !nameCheck.hasMismatch && !studentHasNoFunction && !isTrivialScriptSubmission
 
-      val llmFailureReviewEligible =
-        effectiveRequest.config.enableAiSummary && hasRuntimeOrTestIssue && !judgedCorrect
-      val llmPassReviewEligible = false
-      val llmEligible = llmFailureReviewEligible && !llmPassReviewEligible
-      val nameCheck = FunctionNameChecker.check(rawPython, testPlan, outcome.tests)
-      val testPlanEffective = nameCheck.hintOption(effectiveRequest.humanLanguage) match
-        case Some(hint) => testPlan.copy(derivedHints = Seq(hint) ++ testPlan.derivedHints)
-        case None => testPlan
-      val studentHasNoFunction =
-        !effectiveRequest.config.isScriptExercise && nameCheck.definedFunctions.isEmpty
-      val isTrivialScriptSubmission = effectiveRequest.config.isScriptExercise && PythonSourceFacts.of(rawPython).statementLines < 2
-      val llmEligibleEffective = llmEligible && !nameCheck.hasMismatch && !studentHasNoFunction && !isTrivialScriptSubmission
+    val visibleTestNames = testPlanEffective.visibleTests.map(_.name)
 
-      val visibleTestNames = testPlanEffective.visibleTests.map(_.name)
+    def normalizeStudentFacingText(text: String): String =
+      if text == null || text.isEmpty then ""
+      else {
+        val withoutTestNames =
+          visibleTestNames
+            .distinct
+            .filter(_.nonEmpty)
+            .foldLeft(text) { (acc, name) =>
+              acc
+                .replace(s"$name test", "the failing case")
+            }
 
-      def normalizeStudentFacingText(text: String): String =
-        if text == null || text.isEmpty then ""
-        else {
-          val withoutTestNames =
-            visibleTestNames
-              .distinct
-              .filter(_.nonEmpty)
-              .foldLeft(text) { (acc, name) =>
-                acc
-                  .replace(s"$name test", "the failing case")
-              }
+        // Reduce test-centric phrasing to student-centric phrasing.
+        val rewritten =
+          withoutTestNames
+            // Never leak internal rule IDs.
+            .replaceAll("\\b(?:PY|VM)_[A-Z0-9_]+\\s*:\\s*", "")
+            .replaceAll("(?i)\\bthe test expects\\b", "Expected behavior")
+            .replaceAll("(?i)\\brun (the )?([a-zA-Z0-9_\\-]+ )?test\\b", "run your code again on the failing case")
+            .replaceAll("(?i)^and here's what went wrong:\\s*", "")
 
-          // Reduce test-centric phrasing to student-centric phrasing.
-          val rewritten =
-            withoutTestNames
-              // Never leak internal rule IDs.
-              .replaceAll("\\b(?:PY|VM)_[A-Z0-9_]+\\s*:\\s*", "")
-              .replaceAll("(?i)\\bthe test expects\\b", "Expected behavior")
-              .replaceAll("(?i)\\brun (the )?([a-zA-Z0-9_\\-]+ )?test\\b", "run your code again on the failing case")
-              .replaceAll("(?i)^and here's what went wrong:\\s*", "")
-
-          rewritten.trim
-        }
-
-      val exerciseTextForLangRaw =
-        effectiveRequest.exerciseText.getInLanguage(effectiveRequest.humanLanguage)
-      val exerciseTextForLang =
-        if exerciseTextForLangRaw.startsWith("[no ") then "" else exerciseTextForLangRaw
-
-      val promptOpt =
-        if llmEligibleEffective then
-          val isGerman = effectiveRequest.humanLanguage == AppLanguage.German
-          val hiddenTestDefMap = testPlanEffective.hiddenTests.map(t => t.name -> t).toMap
-          val hiddenTestHintMap: Map[String, String] =
-            outcome.tests
-              .filterNot(_.passed)
-              .filterNot(t => visibleTestNames.contains(t.name))
-              .flatMap { t =>
-                hiddenTestDefMap.get(t.name)
-                  .flatMap(td => if isGerman then td.hintDE else td.hint)
-                  .map(hint => t.name -> hint)
-              }
-              .toMap
-          Some(
-            PromptTemplates.buildPrompt(
-              signals,
-              diagnosis,
-              decision,
-              effectiveRequest.humanLanguage,
-              visibleTestNames,
-              exerciseTextForLang,
-              rawPython,
-              effectiveRequest.config.isScriptExercise,
-              hiddenTestHintMap
-            )
-          )
-        else None
-
-      val fallbackCandidate = PromptTemplates.deterministicDraft(signals, decision, effectiveRequest.humanLanguage, effectiveRequest.config.isScriptExercise, visibleTestNames)
-
-      def planWithCandidateOrFallback(candidate: String): BlockFeedbackTestPlan =
-        promptOpt match
-          case Some(prompt) =>
-            val gated = QualityGate.enforce(candidate, prompt.constraints, prompt.testNames, rawPython)
-
-            if gated.passed then
-              testPlanEffective.copy(derivedHints = testPlanEffective.derivedHints ++ Seq(normalizeStudentFacingText(gated.finalText)))
-            else if QualityGate.allowImperfectPassthrough && !gated.reasons.exists(_.startsWith("too_few_steps")) then
-              val passthroughText = limitFeedbackWords(
-                normalizeStudentFacingText(gated.finalText),
-                prompt.constraints.maxWords
-              )
-              if passthroughText.nonEmpty then
-                testPlanEffective.copy(derivedHints = testPlanEffective.derivedHints ++ Seq(passthroughText))
-              else testPlanEffective
-            else
-              val fallbackGated = QualityGate.enforce(fallbackCandidate, prompt.constraints, prompt.testNames, rawPython)
-              val fallbackText = limitFeedbackWords(
-                normalizeStudentFacingText(fallbackGated.finalText),
-                prompt.constraints.maxWords
-              )
-              if fallbackText.nonEmpty then
-                testPlanEffective.copy(derivedHints = testPlanEffective.derivedHints ++ Seq(fallbackText))
-              else testPlanEffective
-          case None =>
-            testPlanEffective
-
-      val basePlanHintsCount = testPlanEffective.derivedHints.size
-
-      /** The plan with the AI hint, the number of LLM rewrites and the quality gate's last reasons. */
-      final case class PlanWithAi(plan: BlockFeedbackTestPlan, llmRewriteCount: Int = 0, llmLastGateReasons: Seq[String] = Seq.empty)
-
-      val planWithAiFuture: Future[PlanWithAi] =
-        if llmEligibleEffective then
-          val prompt = promptOpt.get
-
-          def llmWithRetries(currentPrompt: String, attempt: Int): Future[PlanWithAi] =
-            llmClient
-              .complete(currentPrompt)
-              .recover { case _ => fallbackCandidate }
-              .flatMap { candidate =>
-                val gated = QualityGate.enforce(candidate, prompt.constraints, prompt.testNames, rawPython)
-                if gated.passed || attempt >= QualityGate.maxRewriteAttempts then
-                  Future.successful(PlanWithAi(planWithCandidateOrFallback(candidate), attempt - 1, gated.reasons))
-                else
-                  val correctionPrompt = QualityGate.buildCorrectionPrompt(
-                    reasons = gated.reasons,
-                    originalPrompt = prompt.prompt,
-                    rejectedResponse = candidate,
-                    constraints = prompt.constraints,
-                    attemptNr = attempt + 1
-                  )
-                  llmWithRetries(correctionPrompt, attempt + 1)
-              }
-
-          llmWithRetries(prompt.prompt, attempt = 1)
-
-        else if hasRuntimeOrTestIssue && !nameCheck.hasMismatch then
-          // name mismatch: rename hint already present, skip unrelated fallback draft
-          Future.successful(PlanWithAi(testPlanEffective.copy(
-            derivedHints = testPlanEffective.derivedHints ++ Seq(fallbackCandidate)
-          )))
-        else
-          Future.successful(PlanWithAi(testPlanEffective))
-
-      planWithAiFuture.map { case PlanWithAi(planWithAi, llmRewriteCount, llmLastGateReasons) =>
-        val feedback = BlockFeedbackFeedbackBuilder.buildFeedback(
-          effectiveRequest,
-          planWithAi,
-          outcome,
-          pythonRules,
-          vmRules,
-          messages
-        )
-
-        val ruleHintsCount = RuleFindings.perRule(pythonRules ++ vmRules).size
-        val runtimeHintsCount =
-          outcome.runtimeError.toSeq.size + outcome.tests.count(t => !t.passed && t.message.exists(_.trim.nonEmpty))
-
-        val debug = FeedbackDebug(
-          llmEligible = llmEligible,
-          llmProxyAttempted = llmEligibleEffective,
-          aiHintAdded = planWithAi.derivedHints.size > basePlanHintsCount,
-          planHintsCount = planWithAi.derivedHints.size,
-          ruleHintsCount = ruleHintsCount,
-          runtimeHintsCount = runtimeHintsCount,
-          testsTotal = outcome.tests.size,
-          testsFailed = outcome.tests.count(!_.passed),
-          hasRuntimeError = outcome.runtimeError.exists(_.trim.nonEmpty),
-          hasEmptySource = rawPython.trim.isEmpty,
-          primaryIssue = decision.primaryIssue.toString,
-          templateId = Some(templateId),
-          llmRewriteCount = llmRewriteCount,
-          llmLastGateReasons = llmLastGateReasons,
-          functionNameMismatch = nameCheck.suggestions.toSeq.sorted.map { case (ex, ac) => s"$ex->$ac" },
-          rawRuntimeError = outcome.runtimeError.filter(_.trim.nonEmpty)
-        )
-
-        feedback.copy(debug = Some(debug))
+        rewritten.trim
       }
+
+    val promptOpt =
+      if llmEligibleEffective then
+        val hiddenTestDefMap = testPlanEffective.hiddenTests.map(t => t.name -> t).toMap
+        val hiddenTestHintMap: Map[String, String] =
+          outcome.tests
+            .filterNot(_.passed)
+            .filterNot(t => visibleTestNames.contains(t.name))
+            .flatMap { t =>
+              hiddenTestDefMap.get(t.name)
+                .flatMap(_.hint)
+                .map(hint => t.name -> hint)
+            }
+            .toMap
+        Some(
+          PromptTemplates.buildPrompt(
+            signals,
+            diagnosis,
+            decision,
+            request.humanLanguage,
+            visibleTestNames,
+            request.exerciseText,
+            rawPython,
+            request.isScriptExercise,
+            hiddenTestHintMap
+          )
+        )
+      else None
+
+    val fallbackCandidate = PromptTemplates.deterministicDraft(signals, decision, request.humanLanguage, request.isScriptExercise, visibleTestNames)
+
+    def planWithCandidateOrFallback(candidate: String): BlockFeedbackTestPlan =
+      promptOpt match
+        case Some(prompt) =>
+          val gated = QualityGate.enforce(candidate, prompt.constraints, prompt.testNames, rawPython)
+
+          if gated.passed then
+            testPlanEffective.copy(derivedHints = testPlanEffective.derivedHints ++ Seq(normalizeStudentFacingText(gated.finalText)))
+          else if QualityGate.allowImperfectPassthrough && !gated.reasons.exists(_.startsWith("too_few_steps")) then
+            val passthroughText = limitFeedbackWords(
+              normalizeStudentFacingText(gated.finalText),
+              prompt.constraints.maxWords
+            )
+            if passthroughText.nonEmpty then
+              testPlanEffective.copy(derivedHints = testPlanEffective.derivedHints ++ Seq(passthroughText))
+            else testPlanEffective
+          else
+            val fallbackGated = QualityGate.enforce(fallbackCandidate, prompt.constraints, prompt.testNames, rawPython)
+            val fallbackText = limitFeedbackWords(
+              normalizeStudentFacingText(fallbackGated.finalText),
+              prompt.constraints.maxWords
+            )
+            if fallbackText.nonEmpty then
+              testPlanEffective.copy(derivedHints = testPlanEffective.derivedHints ++ Seq(fallbackText))
+            else testPlanEffective
+        case None =>
+          testPlanEffective
+
+    val basePlanHintsCount = testPlanEffective.derivedHints.size
+
+    /** The plan with the AI hint, the number of LLM rewrites, the quality gate's last reasons and the LLM's answer. */
+    final case class PlanWithAi(plan: BlockFeedbackTestPlan, llmRewriteCount: Int = 0, llmLastGateReasons: Seq[String] = Seq.empty,
+        aiAnswer: Option[String] = None)
+
+    val planWithAiFuture: Future[PlanWithAi] =
+      if llmEligibleEffective then
+        val prompt = promptOpt.get
+
+        def gate(candidate: String) = QualityGate.enforce(candidate, prompt.constraints, prompt.testNames, rawPython)
+
+        val question = LlmHintLoop.Ask[String]("", prompt.prompt,
+          candidate => {
+            val gated = gate(candidate)
+            if gated.passed then LlmHintLoop.Check.Accepted(candidate) else LlmHintLoop.Check.Rejected(gated.reasons)
+          },
+          maxRetries = QualityGate.maxRewriteAttempts - 1,
+          retry = (_, rejected, reasons) => QualityGate.buildCorrectionPrompt(reasons, prompt.prompt, rejected, prompt.constraints))
+        ask(question).map { asked =>
+          // A rejected last answer may still pass through ([[QualityGate.allowImperfectPassthrough]]).
+          val candidate = asked.accepted.orElse(asked.conversation.messages.lastOption.map(_.text)).getOrElse(fallbackCandidate)
+          PlanWithAi(planWithCandidateOrFallback(candidate), asked.retries, if asked.accepted.isDefined then Nil else asked.reasons,
+            Some(candidate))
+        }.recover { case NonFatal(_) => PlanWithAi(planWithCandidateOrFallback(fallbackCandidate)) }
+
+      else if hasRuntimeOrTestIssue && !nameCheck.hasMismatch then
+        // name mismatch: rename hint already present, skip unrelated fallback draft
+        Future.successful(PlanWithAi(testPlanEffective.copy(
+          derivedHints = testPlanEffective.derivedHints ++ Seq(fallbackCandidate)
+        )))
+      else
+        Future.successful(PlanWithAi(testPlanEffective))
+
+    planWithAiFuture.map { found =>
+      val feedback = BlockFeedbackFeedbackBuilder.buildFeedback(request, found.plan, outcome)
+      val aiHint = found.aiAnswer.filter(_ => found.plan.derivedHints.size > basePlanHintsCount)
+      TutorFeedback(feedback, aiHint, found.llmRewriteCount, found.llmLastGateReasons)
     }

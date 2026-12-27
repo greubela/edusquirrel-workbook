@@ -51,14 +51,12 @@ object QualityGate {
     * @param originalPrompt   The complete original prompt that produced the bad response
     * @param rejectedResponse The raw LLM text that was rejected
     * @param constraints      The active OutputConstraints (used for step limits in messages)
-    * @param attemptNr        1-based index of this rewrite attempt (used for framing only)
     */
   def buildCorrectionPrompt(
       reasons: Seq[String],
       originalPrompt: String,
       rejectedResponse: String,
-      constraints: PromptTemplates.OutputConstraints,
-      attemptNr: Int
+      constraints: PromptTemplates.OutputConstraints
   ): String = {
 
     def humanReadable(reason: String): String = reason match {
@@ -133,17 +131,11 @@ object QualityGate {
         s"Rule violated: '$other'. Review all constraints and fix your response accordingly."
     }
 
-    val ordinal = attemptNr match
-      case 1 => "1st"
-      case 2 => "2nd"
-      case 3 => "3rd"
-      case n => s"${n}th"
-
     val problemList = reasons.zipWithIndex
       .map { case (r, i) => s"  ${i + 1}. ${humanReadable(r)}" }
       .mkString("\n")
 
-    s"""=== REWRITE REQUEST ($ordinal attempt, ${reasons.size} violation(s)) ===
+    s"""=== REWRITE REQUEST (${reasons.size} violation(s)) ===
 
 Your previous response was REJECTED because it violated the following rule(s):
 
