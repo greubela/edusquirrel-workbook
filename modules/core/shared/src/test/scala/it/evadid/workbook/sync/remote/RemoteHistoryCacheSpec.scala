@@ -515,7 +515,8 @@ class RemoteHistoryCacheSpec extends FunSuite {
   test("grading and scaffolding events advance the read cursor and synchronize as independent deltas") {
     import it.evadid.workbook.abstractions.FeedbackEntity
     import it.evadid.workbook.abstractions.grading.*
-    import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
+    import it.evadid.workbook.abstractions.scaffolding.Hint
+    import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord}
     import it.evadid.core.datastructures.language.LanguageMap
     val grader = new WorkbookInteractionGrader[String, Unit] {
       override val persistedType = "RemoteCacheTestGrader"
@@ -528,8 +529,9 @@ class RemoteHistoryCacheSpec extends FunSuite {
       : Future[GradingResult[String, Unit]] = throw AssertionError("The cache must not execute graders")
     }
     val grading: Event = GradingCompletedEvent(GradingResult(grader, "1", GradingStatus.Correct, None, None, time.plusSeconds(5)).record(ref("1")))
-    val scaffolding: Event = ScaffoldingCompletedEvent(ScaffoldingResult("1",
-      ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.universalMap("Hint")), FeedbackEntity.LlmEntity, None, time.plusSeconds(6)).record(ref("1")))
+    val hints = InteractionFormat.hintSource(TextInteractionFormat, FeedbackEntity.LlmEntity)
+    val scaffolding: Event = FeedbackEndedEvent(FeedbackRecord(hints, ref("1"),
+      FeedbackOutcome.Completed(Hint[Unit](LanguageMap.universalMap("Hint"), FeedbackEntity.LlmEntity, None)), time.plusSeconds(6)))
     val destination = new Destination
     destination.persisted.set(Map(key -> history(event(1, 1), grading, scaffolding)))
     val control = syncingEverything(destination)
@@ -537,11 +539,11 @@ class RemoteHistoryCacheSpec extends FunSuite {
       assertEquals(reportOf(control).lastKnownValues(destination).cursor.map(_.position),
         Some(DefaultSerializer.instantText(time.plusSeconds(6))))
       assertEquals(reportOf(control).lastKnownValues(destination).known(grading.eventId).kind, EventKind.Grading)
-      control.requestStoreToAll(Map(key -> history(ScaffoldingStartedEvent[TextInteractionFormat.type](ref("1"), time.plusSeconds(7), FeedbackEntity.LlmEntity))))
+      control.requestStoreToAll(Map(key -> history(FeedbackRequestedEvent[TextInteractionFormat.type](hints, ref("1"), time.plusSeconds(7)))))
     }.map { _ =>
       val written = destination.writes.now().last(key).events.values
       assertEquals(written.size, 1)
-      assert(written.head.isInstanceOf[ScaffoldingStartedEvent[?]])
+      assert(written.head.isInstanceOf[FeedbackRequestedEvent[?]])
       assertEquals(local(control).events.values.size, 4)
     }
   }
@@ -596,12 +598,12 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val control = cache(destination -> EventSyncStrategy.SYNC_MAJOR)
     val old = event(1, 1, UpdateImportance.MINOR)
     val current = event(2, 2, UpdateImportance.MINOR)
-    val pending: Event = ScaffoldingStartedEvent[TextInteractionFormat.type](ref("2"), time.plusSeconds(3), LlmEntity)
+    val pending: Event = FeedbackRequestedEvent[TextInteractionFormat.type](InteractionFormat.hintSource(TextInteractionFormat, LlmEntity), ref("2"), time.plusSeconds(3))
     val initial = history(old, current, pending)
     control.requestStoreToAll(Map(key -> initial)).flatMap(_ => readNew(control, key)).flatMap { _ =>
       assertEquals(destination.persisted.now()(key).events.values, Set(current, pending))
       assertEquals(reportOf(control).syncedDestinations, Set(destination))
-      val newPending: Event = ScaffoldingStartedEvent[TextInteractionFormat.type](ref("2"), time.plusSeconds(4), LlmEntity)
+      val newPending: Event = FeedbackRequestedEvent[TextInteractionFormat.type](InteractionFormat.hintSource(TextInteractionFormat, LlmEntity), ref("2"), time.plusSeconds(4))
       control.mergeLocal(Map(key -> history(newPending)))
       assertEquals(reportOf(control).syncedDestinations, Set.empty)
       control.storeAll()

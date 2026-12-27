@@ -83,10 +83,11 @@ stores.
 - Instants are written only as `DefaultSerializer.instantText`
   ([timestamp representation](history-storage-and-synchronization.md#timestamp-representation)); display converts with
   `InfoUtil.localDateTime`, whose `LocalZone` takes the browser's offset, so no zone database is bundled.
-- Saved error statuses (`TestError`, `ScaffoldingError`) keep only the messages of the error and its causes.
+- Saved grading errors (`TestError`) keep only the messages of the error and its causes; failed hints and annotations
+  keep a `FeedbackFailure` ([Hints](#hints)).
 - Feedback never copies its grader or answer: it refers to the grader by content key (hash of persisted type and
   parameters) and to the answer by its [fingerprint](state-and-serialization.md#fingerprints-and-canonical-codecs).
-  Readers pass the current graders and the answer (`gradingForState`, `completedScaffolding`), so results of removed
+  Readers pass the current graders and the answer (`gradingForState`, `hintForState`), so results of removed
   graders are not shown. A newer grading start is a retry in progress; completion wins a timestamp tie.
 - Requests and completions default to `MAJOR`, so a history keeps what was asked even without a result; codecs omit
   fields at their default.
@@ -141,6 +142,22 @@ An annotation describes an answer rather than judging it (e.g. a program run's c
   unit-test runs of different tests, static runs of different configurations; `AnnotationFormat.canonical` makes requests
   for the same run one, e.g. Run and the startup run graders read). Graders read annotations through `GradingEvidence.annotations`. `cleanedHistory` drops stopped/failed records
   superseded by a completed one for the same request (`AnnotationFormat.sameRequest`).
+
+## Hints
+
+A hint helps with an answer without judging it. Hints use the same feedback model as annotations.
+
+- A [`Hint`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/scaffolding/Hint.scala)`[SA]`
+  is the hint's text in the human languages, its author (`FeedbackEntity`: an LLM or the authored fallback) and the
+  scaffolder's data `SA` (e.g. the LLM conversation). Its source is `FeedbackSource.Hint(entity)`, the entity of the
+  interaction's `WorkbookInteractionScaffolder`, so a hint written by the fallback still answers the LLM scaffolder's
+  request. A completed hint takes the translations of another completed hint for the same answer (`completedWith`).
+- `FeedbackControl.getOrCalculateScaffolding` reuses a completed hint for the answer unless a retry of failed hints is
+  asked, records a `FeedbackRequestedEvent` and then a `FeedbackEndedEvent` with `Completed(hint)` or
+  `Failed(failure)`; a scaffolder that cannot give a hint fails its future with a stated cause (`Unavailable` when no
+  text in the needed language came back). `getCurrentStateOfScaffolding` and `InteractionHistory.hintForState` give
+  its `FeedbackState`; [`ScaffoldingReport`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/ScaffoldingReport.scala)
+  reads it for the views. The server stores hint events in `scaffolding_event`.
 
 ## Verification
 

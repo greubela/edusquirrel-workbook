@@ -38,21 +38,27 @@
           "eventId": "00000000-0000-4000-8000-000000000003"
         },
         {
-          "$type": "ScaffoldingCompletedEvent",
+          "$type": "FeedbackEndedEvent",
           "record": {
-            "state": "StateReference(sha256:12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126)",
-            "scaffoldingStatus": {
-              "$type": "ScaffoldingFeedback",
-              "feedback": [
-                [
-                  "English",
-                  "Hint"
-                ]
-              ]
+            "source": {
+              "$type": "hint",
+              "entity": "LlmEntity"
             },
-            "scaffoldingEntity": "LlmEntity",
-            "additionalInformation": null,
-            "scaffoldingTime": "2026-11-28T12:00:00.123456792Z"
+            "state": "StateReference(sha256:12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126)",
+            "outcome": {
+              "$type": "Completed",
+              "value": {
+                "text": [
+                  [
+                    "English",
+                    "Hint"
+                  ]
+                ],
+                "author": "LlmEntity",
+                "data": null
+              }
+            },
+            "time": "2026-11-28T12:00:00.123456792Z"
           },
           "eventId": "00000000-0000-4000-8000-000000000004"
         }

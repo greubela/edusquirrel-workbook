@@ -2,10 +2,10 @@ package it.evadid.workbook.abstractions.feedback
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
-import it.evadid.workbook.abstractions.StateReference
+import it.evadid.workbook.abstractions.{FeedbackEntity, StateReference}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
+import it.evadid.workbook.abstractions.scaffolding.Hint as HintValue
 import upickle.default.*
-import upickle.implicits.key
 
 import java.time.Instant
 
@@ -76,23 +76,40 @@ sealed trait FeedbackSource[V] {
     * default every value answers the one request there is.
     */
   def sameRequest(first: V, second: V): Boolean = true
+
+  /** `preferred`, the value that stands for an answer, completed with what `other` adds: by default nothing. */
+  def completedWith(preferred: V, other: V): V = preferred
 }
 
 object FeedbackSource {
   /** The annotations of `format` ([[AnnotationFormat]]); of a format whose requests run side by side, its records tell
     * which request each answers ([[AnnotationFormat.answers]]).
     */
-  @key("annotation")
   final case class Annotation[A](format: AnnotationFormat[?, A]) extends FeedbackSource[A] {
     def valueCodec: ReadWriter[A] = format.codec
 
     override def sameRequest(first: A, second: A): Boolean = format.sameRequest(first, second)
   }
 
-  given ReadWriter[FeedbackSource[?]] = readwriter[ujson.Value].bimap[FeedbackSource[?]]({
+  /** The hints of the interaction's scaffolder, which `entity` names; `SA` is its format's data
+    * ([[it.evadid.workbook.abstractions.InteractionFormat.Scaffolding]]), whose codec the format gives when reading.
+    * A newer hint takes the languages it lacks from an older one.
+    */
+  final case class Hint[SA](entity: FeedbackEntity)(using data: ReadWriter[SA]) extends FeedbackSource[HintValue[SA]] {
+    def valueCodec: ReadWriter[HintValue[SA]] = summon
+
+    override def completedWith(preferred: HintValue[SA], other: HintValue[SA]): HintValue[SA] = preferred.withTranslationsOf(other)
+  }
+
+  /** Sources as saved, e.g. `{"$type":"annotation","format":"ProgramTrace"}`; hints carry `hintData`, the data codec of
+    * the format whose histories are read.
+    */
+  def codec[SA](hintData: ReadWriter[SA]): ReadWriter[FeedbackSource[?]] = readwriter[ujson.Value].bimap[FeedbackSource[?]]({
     case Annotation(format) => ujson.Obj("$type" -> "annotation", "format" -> format.name)
+    case hint: Hint[?] => ujson.Obj("$type" -> "hint", "entity" -> writeJs(hint.entity))
   }, json => json("$type").str match {
     case "annotation" => Annotation(AnnotationFormat.fromName(json("format").str))
+    case "hint" => Hint(JsonText.read[FeedbackEntity](json("entity")))(using hintData)
     case other => throw IllegalArgumentException(s"Unknown feedback source $other")
   })
 }
@@ -106,22 +123,29 @@ final case class FeedbackRecord[V](source: FeedbackSource[V], state: StateRefere
 
 object FeedbackRecord {
   /** The record that stands for an answer and source among `records`: a completed one beats a failed or stopped one,
-    * otherwise the later one wins.
+    * otherwise the later one wins. A completed one takes what the other completed ones add
+    * ([[FeedbackSource.completedWith]], e.g. a hint's missing translations).
     */
   def preferred[V](records: Iterable[FeedbackRecord[V]]): Option[FeedbackRecord[V]] =
-    records.maxByOption(record => (record.outcome.completed, record.time))
+    records.maxByOption(record => (record.outcome.completed, record.time)).map {
+      case record@FeedbackRecord(source, _, FeedbackOutcome.Completed(value), _) =>
+        val others = records.toSeq.filterNot(_ eq record).sortBy(_.time).reverse.collect { case FeedbackRecord(_, _, FeedbackOutcome.Completed(other), _) => other }
+        record.copy(outcome = FeedbackOutcome.Completed(others.foldLeft(value)(source.completedWith)))
+      case record => record
+    }
 
-  /** The value is saved with its source's codec; the source selects that codec when reading. */
-  given ReadWriter[FeedbackRecord[?]] = readwriter[ujson.Value].bimap[FeedbackRecord[?]](record => encode(record), decode)
+  /** Records as saved, the value with its source's codec, which selects it when reading; `sources` reads the sources
+    * ([[FeedbackSource.codec]]).
+    */
+  def codec(sources: ReadWriter[FeedbackSource[?]]): ReadWriter[FeedbackRecord[?]] =
+    readwriter[ujson.Value].bimap[FeedbackRecord[?]](record => encode(record, sources), json => typed(JsonText.read[FeedbackSource[?]](json("source"))(using sources), json))
 
-  private def encode[V](record: FeedbackRecord[V]): ujson.Value = {
+  private def encode[V](record: FeedbackRecord[V], sources: ReadWriter[FeedbackSource[?]]): ujson.Value = {
     given ReadWriter[V] = record.source.valueCodec
 
-    ujson.Obj("source" -> writeJs[FeedbackSource[?]](record.source), "state" -> writeJs(record.state),
+    ujson.Obj("source" -> writeJs[FeedbackSource[?]](record.source)(using sources), "state" -> writeJs(record.state),
       "outcome" -> writeJs(record.outcome), "time" -> writeJs(record.time))
   }
-
-  private def decode(json: ujson.Value): FeedbackRecord[?] = typed(JsonText.read[FeedbackSource[?]](json("source")), json)
 
   private def typed[V](source: FeedbackSource[V], json: ujson.Value): FeedbackRecord[V] = {
     given ReadWriter[V] = source.valueCodec

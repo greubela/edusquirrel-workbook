@@ -1,6 +1,6 @@
 # One lifecycle for feedback on an answer
 
-Status: **in progress**. D1 to D4 are decided; step 1 (annotations) is implemented, steps 2 to 4 follow.
+Status: **in progress**. D1 to D4 are decided; steps 1 (annotations) and 2 (hints) are implemented, steps 3 and 4 follow.
 
 Grading, hints (scaffolding) and annotations (program runs, unit-test runs, flow simulations) are feedback on one
 answer. They share one lifecycle: requested, running, ended with a result or a failure, recorded in the history,
@@ -71,7 +71,7 @@ The three kinds differ only in source and value:
 | Kind | Source (`FeedbackSource[V]` case) | Value `V` |
 | --- | --- | --- |
 | Grading | `Grading(grader: GraderReference)` | `Assessment[GA](verdict: Verdict, feedback: Option[WorkbookContent], data: Option[GA])`, `Verdict = Correct \| PartiallyCorrect \| Incorrect` |
-| Hint | `Hint(entity: FeedbackEntity)` | `Hint[SA](text: LanguageMap[HumanLanguage], data: Option[SA])` |
+| Hint | `Hint(entity: FeedbackEntity)`, the scaffolder's entity | `Hint[SA](text: LanguageMap[HumanLanguage], author: FeedbackEntity, data: Option[SA])`; `author` says who wrote the text (an LLM or the authored fallback), so a fallback hint still answers the scaffolder's request |
 | Annotation | `Annotation(format: AnnotationFormat[?, A])` (+ request, `AnnotationFormat.answers`) | `A` (e.g. `ProgramRunRecord` with its `ExecutionOutcome`) |
 
 The sealed `FeedbackSource[V]` holds what differs: the value codec, which records are the same request (only

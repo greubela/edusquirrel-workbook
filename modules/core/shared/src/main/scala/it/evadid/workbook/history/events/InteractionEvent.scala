@@ -2,7 +2,6 @@ package it.evadid.workbook.history.events
 
 import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference, InteractionFormat, StateReference}
 import it.evadid.workbook.abstractions.grading.{GradingRecord, GradingStatus}
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingRecord, ScaffoldingStatus}
 import it.evadid.workbook.abstractions.feedback.{FeedbackRecord, FeedbackSource}
 import it.evadid.workbook.sync.UpdateImportance
 
@@ -94,35 +93,6 @@ case class GradingCompletedEvent[F <: InteractionFormat](
   override def timestamp: Instant = record.gradingTime
 
   override def grader: GraderReference = record.grader
-}
-
-sealed trait ScaffoldingEvent[F <: InteractionFormat] extends FeedbackEvent[F] {
-  def scaffoldingEntity: FeedbackEntity
-}
-
-@key("ScaffoldingStartedEvent")
-case class ScaffoldingStartedEvent[F <: InteractionFormat](
-    state: StateReference,
-    timestamp: Instant,
-    scaffoldingEntity: FeedbackEntity,
-    updateImportance: UpdateImportance = UpdateImportance.MAJOR,
-    eventId: EventId = EventId.random()
-) extends ScaffoldingEvent[F]
-
-@key("ScaffoldingCompletedEvent")
-case class ScaffoldingCompletedEvent[F <: InteractionFormat](
-    record: ScaffoldingRecord[InteractionFormat.Scaffolding[F]],
-    updateImportance: UpdateImportance = UpdateImportance.MAJOR,
-    eventId: EventId = EventId.random()
-) extends ScaffoldingEvent[F] {
-  require(record.scaffoldingStatus != ScaffoldingStatus.ScaffoldingRequestedButNotFinished(),
-    "A completed scaffolding event requires feedback or an execution error")
-
-  override def state: StateReference = record.state
-
-  override def timestamp: Instant = record.scaffoldingTime
-
-  override def scaffoldingEntity: FeedbackEntity = record.scaffoldingEntity
 }
 
 /** Requests and ends of feedback named by its source ([[FeedbackSource]]). Partial results are never events. */

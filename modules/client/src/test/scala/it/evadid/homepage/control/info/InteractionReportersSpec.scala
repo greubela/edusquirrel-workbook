@@ -17,7 +17,7 @@ import it.evadid.homepage.control.model.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.workbook.abstractions.{ElementId, FeedbackEntity, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.homepage.workbook.HintHistories
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction
@@ -25,7 +25,6 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.sync.{SyncInformationWithContext, UpdateImportance}
 import it.evadid.workbook.reports.{InteractionSyncReport, ScaffoldingReport}
-import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.core.util.error.SerializedException
 import java.time.{LocalDateTime, ZoneOffset}
 
@@ -159,15 +158,16 @@ class InteractionReportersSpec extends EditorDomSuite {
     try {
       val report = reporter.report.observe(using owner)
 
-      def hint(status: ScaffoldingStatus, offset: Long): Unit = full.interactions.updateHistory(element)(_.addScaffolding(ScaffoldingResult[String, MessengerModel]("", status, FeedbackEntity.TestEntity, None, at.plusSeconds(offset))))
+      def hint(text: String, offset: Long): Unit = full.interactions.updateHistory(element)(
+        HintHistories.shown(_, "", LanguageMap.universalMap[HumanLanguage](text), FeedbackEntity.TestEntity, at.plusSeconds(offset)))
 
-      hint(ScaffoldingStatus.ScaffoldingRequestedButNotFinished(), 1)
+      full.interactions.updateHistory(element)(HintHistories.requested(_, "", FeedbackEntity.TestEntity, at.plusSeconds(1)))
       assertEquals(report.now().scaffolding.status, ScaffoldingReport.Status.Pending)
       assert(report.now().scaffolding.feedback.isEmpty)
-      hint(ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.universalMap[HumanLanguage]("hint")), 2)
+      hint("hint", 2)
       assertEquals(report.now().scaffolding.status, ScaffoldingReport.Status.Ready)
       full.interactions.updateHistory(element)(_.addState(InteractionState("new", UpdateImportance.MAJOR, at.plusSeconds(3))))
-      hint(ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.universalMap[HumanLanguage]("late")), 4)
+      hint("late", 4)
       assertEquals(report.now().scaffolding.status, ScaffoldingReport.Status.NotRequested)
       assert(report.now().scaffolding.feedback.isEmpty)
     } finally owner.killSubscriptions()

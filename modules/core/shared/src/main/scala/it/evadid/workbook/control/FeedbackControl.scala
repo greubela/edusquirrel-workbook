@@ -7,7 +7,7 @@ import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingEvidence, GradingResult, GradingStatus, WorkbookInteractionGrader}
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingEvidence, ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.workbook.abstractions.scaffolding.{Hint as HintValue, ScaffoldingEvidence}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationReader, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}
 import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord, FeedbackSource, FeedbackState}
 import it.evadid.core.util.error.FailureCause
@@ -59,7 +59,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   type ScaffoldingInfoType = InteractionFormat.Scaffolding[F]
   private type Graded = GradedState[InteractionStateType, GradingInfoType]
   private type Grader = WorkbookInteractionGrader[InteractionStateType, GradingInfoType]
-  private type Hint = ScaffoldingResult[InteractionStateType, ScaffoldingInfoType]
+  private type Hint = HintValue[ScaffoldingInfoType]
 
   def interaction: WorkbookInteractionElement[F] = target.interaction
 
@@ -74,15 +74,15 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     grading(forState, requested.toSet, request)
   }
   /** Per answer: the running hint, which requests share, and the hint computed in this session. */
-  private val hints = feedbackCache[InteractionStateType, Hint]("hints")(hint)
+  private val hints = feedbackCache[InteractionStateType, FeedbackRecord[Hint]]("hints")(hint)
 
   // STATUS
 
   /** The recorded grading of `forState`: pending, completed or not requested per grader. */
   def getCurrentStateOfGrading(forState: InteractionStateType): Graded = history.gradingForState(graders, forState)
 
-  /** The recorded hint of `forState`, pending or completed; `None` when none was requested. */
-  def getCurrentStateOfScaffolding(forState: InteractionStateType): Option[Hint] = history.scaffoldingForState(forState)
+  /** The recorded hint of `forState`: requested, ended or not requested. */
+  def getCurrentStateOfScaffolding(forState: InteractionStateType): FeedbackState[Hint] = history.hintForState(forState)
 
   // GRADING
 
@@ -187,29 +187,37 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
 
   // SCAFFOLDING
 
-  /** Joins a pending hint of the current answer, returns its completed hint (an error only unless `retryErrors`), or
-    * asks the scaffolder.
+  /** Joins a pending hint of the current answer, returns its recorded one (a failed or stopped one only unless
+    * `retryErrors`, [[FeedbackOutcome.shouldRetry]]), or asks the scaffolder.
     */
-  def getOrCalculateScaffolding(retryErrors: Boolean = false): Future[Hint] =
+  def getOrCalculateScaffolding(retryErrors: Boolean = false): Future[FeedbackRecord[Hint]] =
     currentAnswer.fold(noAnswer)(forState => shared(hints, forState)(FeedbackControl.Request(retryErrors, _)))
 
-  /** The hint of `forState`, reusing a completed one unless `request` forces errors to be retried
+  /** The hint of `forState`, reusing a recorded one unless `request` forces failed ones to be retried
     * ([[getOrCalculateScaffolding]]).
     */
-  private def hint(forState: InteractionStateType, request: FeedbackControl.Request[Hint]): Future[Hint] = {
-    val completed = history.completedScaffolding(forState).orElse(request.computed)
-    val hint = completed.filterNot(result => request.force && result.scaffoldingStatus.isError).fold(requestHint(forState))(Future.successful)
-    hint.map { result =>
-      publishFor(forState)(_.addScaffolding(result))
-      result
+  private def hint(forState: InteractionStateType, request: FeedbackControl.Request[FeedbackRecord[Hint]]): Future[FeedbackRecord[Hint]] = {
+    val recorded = history.recordedHint(forState).orElse(request.computed)
+    val hint = recorded.filterNot(record => request.force && record.outcome.shouldRetry).fold(requestHint(forState))(Future.successful)
+    hint.map { record =>
+      publishFor(forState)(_.addFeedback(record))
+      record
     }(using ExecutionContext.parasitic)
   }
 
-  private def requestHint(forState: InteractionStateType): Future[Hint] = target.interaction.scaffoldingElement match {
-    case None => Future.failed(SerializedException("Cannot calculate scaffolding on an interaction without a scaffolder"))
+  /** Asks the scaffolder for a hint of `forState`, recording the request; a hint that cannot be written is recorded as
+    * failed ([[FeedbackFailure.of]]).
+    */
+  private def requestHint(forState: InteractionStateType): Future[FeedbackRecord[Hint]] = target.interaction.scaffoldingElement match {
+    case None => Future.failed(SerializedException.failed(FailureCause.Unavailable, "Cannot calculate scaffolding on an interaction without a scaffolder"))
     case Some(scaffolder) =>
-      target.publish(_.addScaffolding(ScaffoldingResult(forState, ScaffoldingStatus.ScaffoldingRequestedButNotFinished(), scaffolder.scaffoldingEntity, None)))
-      scaffolder.generateFeedbackSafe(forState, evidenceFor(forState), target.execution)
+      val source = InteractionFormat.hintSource(interaction.interactionFormat, scaffolder.scaffoldingEntity)
+      val reference = InteractionFormat.referenceOf(interaction.interactionFormat, forState)
+      target.publish(_.addFeedbackRequest(source, forState, Instant.now()))
+      scaffolder.generateFeedbackSafe(forState, evidenceFor(forState), target.execution).transform { ended =>
+        Success(FeedbackRecord(source, reference, ended.fold(error => FeedbackOutcome.Failed(FeedbackFailure.of(error), None),
+          FeedbackOutcome.Completed(_)), Instant.now()))
+      }(using ExecutionContext.parasitic)
   }
 
   /** What a hint about `forState` reads from the history when the scaffolder asks for it: the latest answer and the

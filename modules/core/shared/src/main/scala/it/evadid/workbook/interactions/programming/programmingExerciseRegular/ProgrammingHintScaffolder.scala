@@ -7,13 +7,12 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, LanguageTexts}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
-import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.error.{FailureCause, SerializedException}
 import it.evadid.workbook.interactions.gpt.LLMCommands
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult, GradingStatus, WorkbookInteractionGrader}
-import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus.*
-import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, ScaffoldingEvidence, ScaffoldingResult, WorkbookInteractionScaffolder}
+import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint, ScaffoldingEvidence, WorkbookInteractionScaffolder}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingHintScaffolder.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGradingLogic}
@@ -36,9 +35,9 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
   override def scaffoldingEntity: FeedbackEntity = LlmEntity
 
   override def handleFeedbackGeneration(currentState: ProgrammingState,
-      evidence: ScaffoldingEvidence.Reader[ProgrammingState, AdditionalProgrammingTestInfo], contextInformation: ExecutionContextInformation): Future[ScaffoldingResult[ProgrammingState, AdditionalInfoLlmScaffolding]] =
+      evidence: ScaffoldingEvidence.Reader[ProgrammingState, AdditionalProgrammingTestInfo], contextInformation: ExecutionContextInformation): Future[Hint[AdditionalInfoLlmScaffolding]] =
     contextInformation.languageTexts match {
-      case None => Future.failed(SerializedException("Llm Scaffolding needs the language-map texts!"))
+      case None => Future.failed(SerializedException.failed(FailureCause.Unavailable, "Llm Scaffolding needs the language-map texts!"))
       case Some(languageTexts) =>
         Try {
           given ExecutionContext = contextInformation.futureExecutionContext
@@ -87,8 +86,8 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
     LLMCommands.feedbackLlmCommandFactory.sendCommandTo(contextInformation.executor, request, Some(BasicLogger()))
 
   private def hintResult(state: ProgrammingState, locale: HumanLanguage, text: String, entity: FeedbackEntity,
-      info: Option[AdditionalInfoLlmScaffolding]): ScaffoldingResult[ProgrammingState, AdditionalInfoLlmScaffolding] =
-    ScaffoldingResult(state, ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(locale -> text))), entity, info)
+      info: Option[AdditionalInfoLlmScaffolding]): Hint[AdditionalInfoLlmScaffolding] =
+    Hint(LanguageMap.mapBasedLanguageMap(Map(locale -> text)), entity, info)
 
   private def verifyChecks(state: ProgrammingState, evidence: ScaffoldingEvidence.Reader[ProgrammingState, AdditionalProgrammingTestInfo],
       context: Context, locale: HumanLanguage, requireHiddenChecksPassed: Boolean = false): Context = {

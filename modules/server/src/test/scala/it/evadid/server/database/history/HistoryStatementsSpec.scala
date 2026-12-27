@@ -17,7 +17,7 @@ import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInterac
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackSource}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.workbook.abstractions.scaffolding.Hint
 import it.evadid.workbook.history.*
 import it.evadid.workbook.history.events.*
 import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithScaffoldingAndGrading}
@@ -59,14 +59,14 @@ class HistoryStatementsSpec extends FunSuite {
       GradingResult(grader(index), value, GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("feedback"))),
         Some(transcript), at.plusSeconds(1))
     }
-    val scaffolding = ScaffoldingResult(value, ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.universalMap("scaffolding")),
-      FeedbackEntity.LlmEntity, Some(transcript), at.plusSeconds(2))
+    val scaffolding = FeedbackRecord(InteractionFormat.hintSource(format, FeedbackEntity.LlmEntity), InteractionFormat.referenceOf(format, value),
+      FeedbackOutcome.Completed(Hint(LanguageMap.universalMap[HumanLanguage]("scaffolding"), FeedbackEntity.LlmEntity, Some(transcript))), at.plusSeconds(2))
     val result = InteractionHistory.empty(format).addState(InteractionState(value, UpdateImportance.MAJOR, at))
-      .addGradings(grades).addScaffolding(scaffolding)
+      .addGradings(grades).addFeedback(scaffolding)
     result.copy(events = InteractionEvents(result.events.values.map {
       case event: AnswerChangedEvent[format.type] => event.copy[format.type](eventId = fixtureId(s"answer/$value/$at"))
       case event: GradingCompletedEvent[format.type] => event.copy[format.type](eventId = fixtureId(s"grading/$value/$at/${event.grader.key}"))
-      case event: ScaffoldingCompletedEvent[format.type] => event.copy[format.type](eventId = fixtureId(s"scaffolding/$value/$at"))
+      case event: FeedbackEndedEvent[format.type] => event.copy[format.type](eventId = fixtureId(s"scaffolding/$value/$at"))
       case event => event
     }))
   }
@@ -152,19 +152,23 @@ class HistoryStatementsSpec extends FunSuite {
     case (sql, _) if sql.startsWith("SELECT id,format FROM sync_context_id") => Seq(Seq("id" -> 7L, "format" -> storedFormat))
   }
 
+  /** The table the relational layout stores `event` in. */
+  private def tableOf(event: InteractionEvent[?]): String = EventKind.of(event) match {
+    case EventKind.Answer => "answer_event"
+    case EventKind.Grading => "grading_event"
+    case EventKind.Scaffolding => "scaffolding_event"
+    case EventKind.Annotation => "annotation_event"
+  }
+
   /** The event rows of `history`, as the relational layout stores them, by table. */
   private def eventRows[F <: InteractionFormat](format: F, history: InteractionHistory[F]): Map[String, Seq[Row]] =
-    history.events.values.toSeq.groupBy {
-      case _: AnswerEvent[F] => "answer_event"
-      case _: GradingEvent[F] => "grading_event"
-      case _: ScaffoldingEvent[F] => "scaffolding_event"
-      case _: SourcedFeedbackEvent[F] => "annotation_event"
-    }.map((table, events) => table -> events.zipWithIndex.map { (event, index) =>
+    history.events.values.toSeq.groupBy(tableOf).map((table, events) => table -> events.zipWithIndex.map { (event, index) =>
       Seq("id" -> (index + 1).toLong, "event_id" -> event.eventId.value, "serialized_data" -> eventJson(format, event),
         "timestamp_nano" -> DefaultSerializer.instantText(event.timestamp)) ++
         (event match {
           case sourced: SourcedFeedbackEvent[F] => sourced.source match {
             case FeedbackSource.Annotation(format) => Seq("annotation_format" -> format.name)
+            case _: FeedbackSource.Hint[?] => Nil
           }
           case _ => Nil
         })
@@ -476,27 +480,22 @@ class HistoryStatementsSpec extends FunSuite {
 
   // --- Data the deployed GdP version wrote ------------------------------------------------------------------------
 
-  /** core's sample of every kind of program, as the version deployed for the GdP course stored it. Its runs, saved as
-    * annotation events, are not read.
+  /** core's sample of every kind of program, as the version deployed for the GdP course stored it. Its runs and hints
+    * are not read.
     */
   private object Deployed {
     type Program = InteractionFormat.ProgrammingExerciseFormat.type
     val format: Program = InteractionFormat.ProgrammingExerciseFormat
     val text: String = Using.resource(Source.fromResource("gdp-deployed/samples/ProgrammingExerciseFormat.json")(using Codec.UTF8))(_.mkString)
-    /** Its events but its runs, which are not read. */
+    /** Its events but its runs and hints, which are not read. */
     val events: Seq[(ujson.Value, InteractionEvent[Program])] = ujson.read(text)("historyJson")("events")("values").arr.toSeq
-      .filterNot(json => Set("AnnotationRequestedEvent", "AnnotationGeneratedEvent")(json("$type").str))
+      .filterNot(json => Set("AnnotationRequestedEvent", "AnnotationGeneratedEvent", "ScaffoldingStartedEvent", "ScaffoldingCompletedEvent")(json("$type").str))
       .map(json => json -> InteractionFormat.codecsFor(format).eventSerializer.deserialize(json.render()))
     val ids: Set[EventId] = events.map(_._2.eventId).toSet
 
     /** The rows as that version wrote them: each event's JSON as it was written. */
     def relational: PartialFunction[(String, Seq[Any]), Seq[Row]] = {
-      def table(event: InteractionEvent[Program]) = event match {
-        case _: AnswerEvent[Program] => "answer_event"
-        case _: GradingEvent[Program] => "grading_event"
-        case _: ScaffoldingEvent[Program] => "scaffolding_event"
-        case _: SourcedFeedbackEvent[Program] => "annotation_event"
-      }
+      def table(event: InteractionEvent[Program]) = tableOf(event)
 
       def row(json: ujson.Value, event: InteractionEvent[Program]): Row =
         Seq("id" -> (events.indexWhere(_._2 == event) + 1).toLong, "event_id" -> event.eventId.value, "serialized_data" -> json.render(),
@@ -504,6 +503,7 @@ class HistoryStatementsSpec extends FunSuite {
           (event match {
             case sourced: SourcedFeedbackEvent[Program] => sourced.source match {
               case FeedbackSource.Annotation(format) => Seq("annotation_format" -> format.name)
+              case _: FeedbackSource.Hint[?] => Nil
             }
             case _ => Nil
           })
@@ -522,7 +522,7 @@ class HistoryStatementsSpec extends FunSuite {
     Seq(Scripted(Deployed.relational) -> RelationalFormat,
       Scripted(blobStored(ujson.read(Deployed.text)("historyJson").render(), Deployed.format.name)) -> BlobFormat).foreach { (db, layout) =>
       val deployed = readAll(storage(layout, db), layout)(sync).typedAs(Deployed.format)
-      assertEquals(deployed.events.values, Deployed.events.map(_._2).toSet, s"$layout: every deployed event but the runs reads")
+      assertEquals(deployed.events.values, Deployed.events.map(_._2).toSet, s"$layout: every deployed event but the runs and hints reads")
       assert(deployed.answerEvents.exists(_.newState.isInstanceOf[PseudoProgrammingState]), "answers read as pseudo states")
       // The worst case: a client sends the deployed events back with a new answer.
       val changed = deployed.addState(InteractionState(ProgrammingState.fromRaw("print(1)", Python), UpdateImportance.MAJOR, time))

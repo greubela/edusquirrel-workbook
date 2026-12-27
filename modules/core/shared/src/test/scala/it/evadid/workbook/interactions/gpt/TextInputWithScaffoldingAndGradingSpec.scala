@@ -11,7 +11,7 @@ import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.workbook.elements.WorkbookContent
 
-import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus
+import it.evadid.workbook.abstractions.scaffolding.Hint
 
 import it.evadid.workbook.support.TestExecutionContext
 
@@ -29,7 +29,6 @@ import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.grading.GradingRecord
-import it.evadid.workbook.abstractions.scaffolding.ScaffoldingRecord
 import munit.FunSuite
 import upickle.default.*
 
@@ -268,8 +267,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
       assertEquals(prompt("examples")(0)("answer").str, "Deutsch: test/example-answer")
       assertEquals(prompt("examples")(0)("response").str, "Deutsch: test/example-hint")
       assertEquals(f.resolutions.now().toSet, Set(task, hint, solution, example, reply))
-      assertEquals(result.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(
-        LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> "Think about the empty tray."))))
+      assertEquals(result.text, LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> "Think about the empty tray.")))
     }
   }
 
@@ -324,13 +322,11 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val f = new Fixture(List(Right("Welche Ursache könntest du nennen?")))
     val element = TextInputWithScaffoldingAndGrading(ElementId("essay"), task, contentScaffolding = Some(ContentForLlmInteraction(hint, Map.empty)), contentGrading = List(ContentForLlmInteraction(criterion, Map.empty)))
     element.scaffoldingElement.get.handleFeedbackGeneration("current answer", ScaffoldingEvidence.none, f.context).map { result =>
-      assertEquals(result.forState, "current answer")
-      assertEquals(result.scaffoldingStatus.asInstanceOf[ScaffoldingStatus.ScaffoldingFeedback].feedback.getInLanguage(German), "Welche Ursache könntest du nennen?")
-      assert(result.scaffoldingEntity.isInstanceOf[FeedbackEntity.LlmEntity.type])
+      assertEquals(result.text.getInLanguage(German), "Welche Ursache könntest du nennen?")
+      assert(result.writtenByLlm)
       assertEquals(f.resolutions.now().toSet, Set(task, hint))
       assert(!f.requests.now().head.prompt.contains("test/criterion"))
-      val record = result.record(InteractionFormat.referenceOf(TextInputWithLlmGradingAndScaffoldingFormat, result.forState))
-      assertEquals(read[ScaffoldingRecord[MessengerModel]](write(record)), record)
+      assertEquals(read[Hint[MessengerModel]](write(result)), result)
     }
   }
 

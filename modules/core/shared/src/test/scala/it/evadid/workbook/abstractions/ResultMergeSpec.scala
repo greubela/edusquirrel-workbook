@@ -3,13 +3,14 @@ package it.evadid.workbook.abstractions
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
 import it.evadid.workbook.elements.WorkbookContent
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, German}
+import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
-import it.evadid.workbook.abstractions.scaffolding.ScaffoldingResult
-import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus.{ScaffoldingError, ScaffoldingFeedback}
+import it.evadid.workbook.abstractions.scaffolding.Hint
+import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord, FeedbackSource}
+import it.evadid.core.util.error.FailureCause
 import munit.FunSuite
 
 import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
@@ -63,18 +64,21 @@ class ResultMergeSpec extends FunSuite {
     assertEquals(latest.merge(empty).feedbackInformation, Some(content))
   }
 
-  test("scaffolding merges prefer feedback over errors and newer results otherwise") {
-    def hint(text: String, time: Instant) = ScaffoldingResult[String, String]("a", ScaffoldingFeedback(LanguageMap.universalMap(text)), FeedbackEntity.LlmEntity, None, time)
+  test("of a hint's records, a completed one beats failed ones and the newer one others, taking the languages it lacks") {
+    val source = FeedbackSource.Hint[String](FeedbackEntity.LlmEntity)
+    val reference = StateReference("a")
 
-    val error = ScaffoldingResult.forError[String, String]("a", Left("offline"), FeedbackEntity.LlmEntity).copy(scaffoldingTime = t0.plus(Duration.ofDays(1)))
-    assert(error.scaffoldingStatus.isInstanceOf[ScaffoldingError])
-    assertEquals(hint("first", t0).merge(error).scaffoldingStatus, ScaffoldingFeedback(LanguageMap.universalMap("first")))
-    assertEquals(error.merge(hint("first", t0)).scaffoldingStatus, ScaffoldingFeedback(LanguageMap.universalMap("first")))
-    assertEquals(hint("first", t0).merge(hint("second", t0.plusSeconds(1))).scaffoldingStatus, ScaffoldingFeedback(LanguageMap.universalMap("second")))
-    val older = ScaffoldingResult.forError[String, String]("a", Right(IllegalStateException("x")), FeedbackEntity.LlmEntity).copy(scaffoldingTime = t0)
-    assert(older.merge(error).scaffoldingStatus.isInstanceOf[ScaffoldingError])
-    assertEquals(error.merge(older).scaffoldingTime, error.scaffoldingTime)
-    intercept[IllegalArgumentException](error.merge(error.copy(forState = "b")))
+    def hint(texts: Map[HumanLanguage, String], time: Instant) =
+      FeedbackRecord(source, reference, FeedbackOutcome.Completed(Hint[String](LanguageMap.mapBasedLanguageMap(texts), FeedbackEntity.LlmEntity, None)), time)
+
+    val failed = FeedbackRecord(source, reference, FeedbackOutcome.Failed(FeedbackFailure(FailureCause.Unreachable, "offline"), None),
+      t0.plus(Duration.ofDays(1)))
+    val first = hint(Map(English -> "first", German -> "erster"), t0)
+    assertEquals(FeedbackRecord.preferred(Seq(first, failed)), Some(first))
+    assertEquals(FeedbackRecord.preferred(Seq(failed, failed.copy(time = t0))), Some(failed))
+    val second = hint(Map(English -> "second"), t0.plusSeconds(1))
+    assertEquals(FeedbackRecord.preferred(Seq(first, second, failed)).flatMap(_.outcome.arrived).map(_.text),
+      Some(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "second", German -> "erster"))))
   }
 
   test("content identities are canonical for maps, sets and numbers and reject unknown values") {

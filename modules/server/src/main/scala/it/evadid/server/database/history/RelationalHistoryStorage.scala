@@ -125,6 +125,7 @@ object RelationalHistoryStorage {
   private def annotationFormatOf(event: InteractionEvent[?]): Option[String] = event match {
     case sourced: SourcedFeedbackEvent[?] => sourced.source match {
       case FeedbackSource.Annotation(format) => Some(format.name)
+      case _: FeedbackSource.Hint[?] => None
     }
     case _ => None
   }

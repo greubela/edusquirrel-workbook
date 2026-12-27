@@ -12,7 +12,9 @@ import it.evadid.workbook.abstractions.InteractionFormat.{
   SqlCommandExerciseFormat, TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat
 }
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.workbook.abstractions.scaffolding.Hint
+import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord}
+import it.evadid.core.util.error.FailureCause
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
 import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithScaffoldingAndGrading}
 import it.evadid.workbook.sync.UpdateImportance
@@ -35,14 +37,15 @@ class InteractionHistoryJsonSpec extends FunSuite {
   private val feedback: LanguageMap[AppLanguage.HumanLanguage] = LanguageMap.mapBasedLanguageMap(Map(
     AppLanguage.English -> "Try again", AppLanguage.German -> "Noch einmal"))
   private val answerRef = InteractionFormat.referenceOf(feedbackFormat, answer)
+  private val hints = InteractionFormat.hintSource(feedbackFormat, FeedbackEntity.LlmEntity)
   private val feedbackHistory = InteractionHistory[FeedbackFormat](feedbackFormat, InteractionEvents(Set(
     AnswerChangedEvent[FeedbackFormat](answer, time, UpdateImportance.MINOR),
     GradingStartedEvent[FeedbackFormat](answerRef, time.plusNanos(1), grader.reference),
     GradingCompletedEvent[FeedbackFormat](GradingResult(grader, answer, GradingStatus.Correct,
       Some(WorkbookContent(feedback)), Some(transcript), time.plusNanos(2)).record(answerRef)),
-    ScaffoldingStartedEvent[FeedbackFormat](answerRef, time.plusNanos(3), FeedbackEntity.LlmEntity),
-    ScaffoldingCompletedEvent[FeedbackFormat](ScaffoldingResult(answer, ScaffoldingStatus.ScaffoldingFeedback(feedback),
-      FeedbackEntity.LlmEntity, Some(transcript), time.plusNanos(4)).record(answerRef))
+    FeedbackRequestedEvent[FeedbackFormat](hints, answerRef, time.plusNanos(3)),
+    FeedbackEndedEvent[FeedbackFormat](FeedbackRecord(hints, answerRef,
+      FeedbackOutcome.Completed(Hint(feedback, FeedbackEntity.LlmEntity, Some(transcript))), time.plusNanos(4)))
   )))
 
   private def copies(value: InteractionHistoryJson): Seq[InteractionHistoryJson] = Seq(
@@ -106,12 +109,12 @@ class InteractionHistoryJsonSpec extends FunSuite {
     val history = InteractionHistory[FeedbackFormat](feedbackFormat, InteractionEvents(Set(
       GradingCompletedEvent[FeedbackFormat](GradingResult(grader, answer, GradingStatus.TestError(error),
         Some(WorkbookContent(feedback)), Some(transcript), time).record(answerRef)),
-      ScaffoldingCompletedEvent[FeedbackFormat](ScaffoldingResult(answer, ScaffoldingStatus.ScaffoldingError(error),
-        FeedbackEntity.LlmEntity, Some(transcript), time.plusNanos(1)).record(answerRef))
+      FeedbackEndedEvent[FeedbackFormat](FeedbackRecord(hints, answerRef,
+        FeedbackOutcome.Failed(FeedbackFailure.of(error), Some(Hint(feedback, FeedbackEntity.LlmEntity, Some(transcript)))), time.plusNanos(1)))
     )))
     assertRoundTrips(TextInputWithLlmGradingAndScaffoldingFormat, history)
     assertEquals(GradingStatus.TestError(error), GradingStatus.TestError("execution failed: root cause"))
-    assertEquals(ScaffoldingStatus.ScaffoldingError(error), ScaffoldingStatus.ScaffoldingError("execution failed: root cause"))
+    assertEquals(FeedbackFailure.of(error), FeedbackFailure(FailureCause.Internal, "execution failed: root cause"))
     val saved = InteractionHistoryJson.fromHistory(TextInputWithLlmGradingAndScaffoldingFormat, history).serialized
     assert(!saved.contains("Grader.scala") && !saved.contains("stackTrace"), saved)
   }

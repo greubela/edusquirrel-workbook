@@ -4,7 +4,7 @@ import it.evadid.vm.execution.{ProgramEntry, ProgramLog, ProgramRunRequest}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
-import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference, InteractionFormat}
+import it.evadid.workbook.abstractions.{GraderReference, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.abstractions.annotation.*
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
@@ -55,6 +55,8 @@ class AnnotationHistorySpec extends FunSuite {
   }
 
   test("a record of an unknown annotation format cannot be read") {
+    given ReadWriter[FeedbackRecord[?]] = FeedbackRecord.codec(FeedbackSource.codec(summon[ReadWriter[Unit]]))
+
     val json = ujson.read(write[FeedbackRecord[?]](record()))
     json("source")("format") = "Unknown"
     intercept[Exception](read[FeedbackRecord[?]](json))
@@ -63,7 +65,6 @@ class AnnotationHistorySpec extends FunSuite {
 
   test("requests of every kind are kept as MAJOR events") {
     assertEquals(GradingStartedEvent[F](ref(program), at, GraderReference("g")).updateImportance, UpdateImportance.MAJOR)
-    assertEquals(ScaffoldingStartedEvent[F](ref(program), at, FeedbackEntity.LlmEntity).updateImportance, UpdateImportance.MAJOR)
     assertEquals(FeedbackRequestedEvent[F](source, ref(program), at).updateImportance, UpdateImportance.MAJOR)
     assertEquals(FeedbackEndedEvent[F](record()).updateImportance, UpdateImportance.MAJOR)
   }

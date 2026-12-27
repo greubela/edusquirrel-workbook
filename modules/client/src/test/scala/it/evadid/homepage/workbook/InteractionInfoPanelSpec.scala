@@ -14,7 +14,8 @@ import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.interactions.gpt.chat.{MessengerModel}
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.workbook.abstractions.scaffolding.Hint
+import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
@@ -80,8 +81,8 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
     val icons = IconGradingAndScaffolding(fullInfo, interaction,
       GradingReporter(GradedPart.whole(interaction), fullInfo.interactions))
     val feedback = LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> "Hinweis", English -> "Hint"))
-    val saved = ScaffoldingResult[String, MessengerModel]("", ScaffoldingStatus.ScaffoldingFeedback(feedback), FeedbackEntity.TestEntity, None)
-    val element = icons.scaffoldingIcon(Val(ScaffoldingReport(Some(saved))))
+    val saved = Hint[MessengerModel](feedback, FeedbackEntity.TestEntity, None)
+    val element = icons.scaffoldingIcon(Val(ScaffoldingReport(FeedbackState.Ended(FeedbackOutcome.Completed(saved), Instant.now()))))
     val originalLanguage = fullInfo.signals.languageSelection.now().human
     val close = mount(element)
     try {
@@ -89,7 +90,7 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
       assertEquals(element.ref.getAttribute("data-tooltip"), "Hinweis")
       fullInfo.displayControl.changeHumanLanguage(English)
       assertEquals(element.ref.getAttribute("data-tooltip"), "Hint")
-      assertEquals(saved.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(feedback))
+      assertEquals(saved.text, feedback)
     } finally {
       fullInfo.displayControl.changeHumanLanguage(originalLanguage);
       close()

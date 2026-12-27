@@ -25,7 +25,7 @@ import it.evadid.workbook.history.events.*
 import it.evadid.workbook.sync.UpdateImportance
 import java.time.Instant
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
-import it.evadid.workbook.abstractions.feedback.FeedbackSource
+import it.evadid.workbook.abstractions.feedback.{FeedbackRecord, FeedbackSource}
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.interactions.blockchain.TeachingChain
 import it.evadid.workbook.interactions.compression.CompressionExperiment
@@ -109,6 +109,10 @@ object InteractionFormat {
 
   inline def instance[F <: InteractionFormat](using value: ValueOf[F]): F = value.value
 
+  /** The hints of `format`'s scaffolder, which `entity` names. */
+  def hintSource[F <: InteractionFormat](format: F, entity: FeedbackEntity): FeedbackSource.Hint[Scaffolding[F]] =
+    FeedbackSource.Hint(entity)(using codecsFor(format).scaffoldingCodec)
+
   /** The reference saved feedback uses for `state` of `format`. */
   def referenceOf[F <: InteractionFormat](format: F, state: State[F]): StateReference = codecsFor(format).fingerprint(state)
 
@@ -132,17 +136,19 @@ object InteractionFormat {
 
     private given gradingCompletedRW: ReadWriter[GradingCompletedEvent[F]] = macroRW
 
-    private given scaffoldingStartedRW: ReadWriter[ScaffoldingStartedEvent[F]] = macroRW
+    /** The codec of the format's hint data, which its hint sources carry ([[FeedbackSource.Hint]]). */
+    val scaffoldingCodec: ReadWriter[Scaffolding[F]] = givenScaffolding
 
-    private given scaffoldingCompletedRW: ReadWriter[ScaffoldingCompletedEvent[F]] = macroRW
+    private given sourceRW: ReadWriter[FeedbackSource[?]] = FeedbackSource.codec(givenScaffolding)
+
+    private given recordRW: ReadWriter[FeedbackRecord[?]] = FeedbackRecord.codec(sourceRW)
 
     private given feedbackRequestedRW: ReadWriter[FeedbackRequestedEvent[F]] = macroRW
 
     private given feedbackEndedRW: ReadWriter[FeedbackEndedEvent[F]] = macroRW
 
     private val taggedEventRW: ReadWriter[InteractionEvent[F]] = ReadWriter.merge(
-      answerRW, restoredRW, gradingStartedRW, gradingCompletedRW, scaffoldingStartedRW, scaffoldingCompletedRW,
-      feedbackRequestedRW, feedbackEndedRW)
+      answerRW, restoredRW, gradingStartedRW, gradingCompletedRW, feedbackRequestedRW, feedbackEndedRW)
 
     // Never create a new identity while decoding a saved event with a missing ID; EventId validates the format. A
     // field read as null leaves the event incomplete, which fails here, before a set of events compares it
@@ -210,6 +216,7 @@ object InteractionFormat {
     case sourced: SourcedFeedbackEvent[F] => sourced.source match {
       case FeedbackSource.Annotation(annotation) => require(format.annotationFormats.contains(annotation),
         s"${format.name} holds no ${annotation.name} annotations")
+      case _: FeedbackSource.Hint[?] => ()
     }
     case _ => ()
   }

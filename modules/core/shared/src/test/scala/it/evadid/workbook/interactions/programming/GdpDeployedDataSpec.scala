@@ -35,8 +35,8 @@ import scala.concurrent.{ExecutionContext, Promise}
   * samples it wrote (`samples`): a history per programming format with Java, Python, Snap and block answers, each graded,
   * hinted and run, the references it derived for the answers (`answers.json`), and a session file of the Monks workbook,
   * the course it served.
-  * Everything but that version's runs is read, programs from their plain text, feedback finds its converted answer,
-  * and what is written again is the current format. Its runs, saved as annotation events, are left out like any event
+  * Everything but that version's runs and hints is read, programs from their plain text, feedback finds its converted
+  * answer, and what is written again is the current format. Its runs and hints are left out like any event
   * of a withdrawn schema.
   */
 class GdpDeployedDataSpec extends FunSuite {
@@ -95,16 +95,16 @@ class GdpDeployedDataSpec extends FunSuite {
     }
   }
 
-  /** The events of a deployed history's JSON but its runs, which are not read. */
-  private def readableEventsOf(json: String): Seq[ujson.Value] = eventsOf(json).filterNot(event => deployedRuns(event("$type").str))
+  /** The events of a deployed history's JSON but its runs and hints, which are not read. */
+  private def readableEventsOf(json: String): Seq[ujson.Value] = eventsOf(json).filterNot(event => withdrawn(event("$type").str))
 
-  private val deployedRuns = Set("AnnotationRequestedEvent", "AnnotationGeneratedEvent")
+  private val withdrawn = Set("AnnotationRequestedEvent", "AnnotationGeneratedEvent", "ScaffoldingStartedEvent", "ScaffoldingCompletedEvent")
 
-  test("every deployed history is read with all its events but its runs, and written again in the current format") {
+  test("every deployed history is read with all its events but its runs and hints, and written again in the current format") {
     histories.foreach { (name, json, read) =>
       val history = read.toTyped
       assertEquals(history.size, readableEventsOf(json).size, s"$name lost events")
-      assertEquals(read.unreadableEvents.size, eventsOf(json).size - readableEventsOf(json).size, s"$name: only its runs are left out")
+      assertEquals(read.unreadableEvents.size, eventsOf(json).size - readableEventsOf(json).size, s"$name: only its runs and hints are left out")
       // Each event also reads alone, as the server reads its rows.
       readableEventsOf(json).foreach(event => assert(history.events.values.contains(
         InteractionFormat.codecsFor(read.format).eventSerializer.deserialize(event.render())), s"$name: ${event.render().take(200)}"))
@@ -127,7 +127,6 @@ class GdpDeployedDataSpec extends FunSuite {
       saved.foreach { case (name, (event, _)) =>
         val reference = history.stateOf(event)
         assert(history.gradingRecords.contains(reference) == history.gradingEvents.nonEmpty, s"$format $name: grading")
-        assert(history.scaffoldingRecords.contains(reference) == history.scaffoldingEvents.nonEmpty, s"$format $name: hint")
       }
       // The latest answer's feedback is confirmed with it.
       val feedback = history.events.values.exists(_.isInstanceOf[FeedbackEvent[?]])
@@ -288,7 +287,6 @@ class GdpDeployedDataSpec extends FunSuite {
       Seq("additionalData", "additionalInformation").filter(record.obj.contains).foreach(key => record(key) = ujson.Obj("messages" -> messages))))
     val feedback = InteractionHistoryJson.deserialize(writtenAgain(text)).typedAs(InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat)
     assertEquals(feedback.gradingRecords.values.flatMap(_.values).map(_.additionalData).toList, List(Some(transcript)))
-    assertEquals(feedback.scaffoldingRecords.values.map(_.additionalInformation).toList, List(Some(transcript)))
 
     val chat = deployed("MessagingInteractionFormat")(_.obj.get("newState").foreach(state => state("messengerModel")("messages") = messages))
     val answer = InteractionHistoryJson.deserialize(chat).typedAs(InteractionFormat.MessagingInteractionFormat).answerEvents
