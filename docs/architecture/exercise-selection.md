@@ -14,9 +14,9 @@ programming exercise with the title its card shows.
 It has **no answer and no history of its own**. Its state is derived from its exercises' reports, exactly like a task's
 progress (`InteractionProgress.ofTask`):
 
-- `InteractionProgress.of(task, progresses)` decides every task's progress; for a selection `ofSelection(required, progresses)`: correct once at least `required` exercises
-  are correct (`CorrectByAi` if one of the counted ones is only that and fewer than `required` are `Correct`),
-  interacted once any is answered, else not interacted.
+- `InteractionProgress.of(task, progresses)` decides every task's progress; for a selection `ofSelection(required, progresses)`: the progress of its
+  `required`-th best exercise (its best for an optional one), so it is solved once at least `required` exercises are;
+  interacted rather than untouched once any is answered.
 - A selection is one task (`WorkbookSection.tasks`): one point in the section menu and path, one box number `N.M`
   (`Workbook.taskNumbers`). An optional one is not among `WorkbookSection.requiredTasks`, which decide whether the
   section graph shows a section as finished.

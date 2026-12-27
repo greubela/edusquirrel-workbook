@@ -141,8 +141,9 @@ limits during execution, shape comparisons) request it as `ProgramRunFormat` (`A
 and grading outside a session (a review) generates them unrecorded. A slideshow's answer is the shown slide; `SlideshowGrader` checks that each slide was shown
 by some answer. LLM grading and hints run only on explicit request; each LLM grader assesses
 one criterion. An LLM hint is asked through `LlmHintLoop` (`interactions/gpt`): the kind writes the prompt and checks the
-answer, and the loop asks again with the check's reasons up to the kind's limit. Programming exercises share `ProgrammingHintScaffolder`; `ProgrammingGraders.hints` can choose the feedback demo's tutor (`DemoTutorScaffolder`) instead, until the two are unified. A unit test's assessment carries, for a test that is not hidden, the values its failed assert compared and the program's error (`AdditionalProgrammingTestInfo`). The check button is offered only while
-`InteractionReport.gradingRequestable`: for a changed answer without a result (failed runs may be retried).
+answer, and the loop asks again with the check's reasons up to the kind's limit. Programming exercises share `ProgrammingHintScaffolder`; `ProgrammingGraders.hints` can choose the feedback demo's tutor (`DemoTutorScaffolder`) instead, until the two are unified. A unit test's assessment carries, for a test that is not hidden, the values its failed assert compared and the program's error (`AdditionalProgrammingTestInfo`). What checking offers is
+`InteractionReport.gradingAction` (`GradingAction`): nothing for the starting answer, a check for an answer some test has not
+judged, the running check, a retry of failed runs, or when every test judged it.
 Their `ProgrammingGraders` value holds the typed `ProgrammingTestGrader` sequence
 and optional public task ID for hints. The runtime scaffolder is derived from
 that value and the exercise's initial answer; it is not persisted in the
@@ -168,6 +169,10 @@ Feedback views derive everything from the history; nothing is stored separately:
   (`GradingReporter.report`, one shared report per history update), the review of submitted sessions
   (`InteractionReview`) and the server's submission summary (`SimpleSubmission`) all read it. The core `GradingSummary`
   and `ScaffoldingReport` own grouping, counts and status, while views own labels, icons and CSS (`ProgressStyle`).
+  `GradingSummary` splits required tests (hidden ones included) from optional ones; its `Level` is incorrect (no required
+  test passed), partially correct, required correct (an optional one failed) or correct. Only required tests decide
+  whether an answer is solved (`finished`, `InteractionProgress.correct`), and the progress mirrors the level between
+  interacted and correct, so strips and task points turn red, light red, yellow or green.
   [`CheckReport`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/CheckReport.scala)
   derives the learner's checks and the `wrongParts` that renderers mark.
 - `fullInfo.reporters.reportersFor(element)` returns the shared `grading` and `sync` reporters of
@@ -181,7 +186,7 @@ Feedback views derive everything from the history; nothing is stored separately:
 - [`WorkbookJumpRail`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/WorkbookJumpRail.scala),
   fixed at the page's left edge, jumps to the first graded part (an interaction or a
   [stage](programming-exercise-stages.md)) in `Workbook.partsInReadingOrder` whose report
-  is not `finished` (answered, and all authored tests passed) and not in an [exercise selection](exercise-selection.md)
+  is not `finished` (answered, and all required tests passed) and not in an [exercise selection](exercise-selection.md)
   that needs no more, switching section if needed. Its arrow buttons, and
   Alt+↑/Alt+↓ outside fields, editors and dialogs, step to the previous or following interaction in that order; the
   current one is the last jump's target while the page stays on that jump's way, else the last whose top has passed
@@ -191,7 +196,7 @@ Feedback views derive everything from the history; nothing is stored separately:
   the rail's section menu, lists every section with one point per task (`WorkbookSection.tasks`: outermost exercise
   containers with interactions, and interactions outside containers). A point is coloured like the info strips by its task's
   [`InteractionProgress.ofTask`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/InteractionProgress.scala)
-  (correct once all its interactions are, interacted once any is answered) and jumps to the task. Where the sections' dependencies are not linear
+  (the least of its interactions', but interacted once any is answered) and jumps to the task. Where the sections' dependencies are not linear
   ([`SectionDependencies`](../../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/SectionDependencies.scala)),
   `SectionGraph` draws them at the right edge. `SectionPath` repeats the sections with their points below the
   header's title, collapsible to a chevron. See [the navigation rail](../lookandfeel/workbook-navigation.md).
