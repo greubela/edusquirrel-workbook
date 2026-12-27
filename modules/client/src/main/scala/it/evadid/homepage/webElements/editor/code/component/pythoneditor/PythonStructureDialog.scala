@@ -32,7 +32,7 @@ final class PythonStructureDialog(
 
   override val dialog: Modifier[HtmlElement] = child.maybe <-- request.signal.map(_.map(render))
 
-  override def addClass: Action = action(Kind.AddClass, PythonMethodEditing.module)
+  override def addClass: Option[Action] = Some(action(Kind.AddClass, PythonMethodEditing.module))
 
   override def addMembers(umlClass: UmlClass): Seq[Action] =
     Seq(action(Kind.AddFunction, umlClass.sourceKey), action(Kind.AddAttribute, umlClass.sourceKey)) ++

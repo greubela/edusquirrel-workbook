@@ -28,7 +28,7 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUs
   *    set by index. Other list operations, sets, dictionaries and classes with methods have no Arduino C form.
   *  - Texts are `String`s (decision C6b); a text literal joined with `+` is made a `String` first, as C would add to
   *    its address.
-  *  - Startup's statements are the body of `setup()`, unless the program defines `setup` itself; the calls `setup()`
+  *  - Startup's statements, possibly none, are the body of `setup()`, unless the program defines `setup` itself; the calls `setup()`
   *    and `loop()` that end a program read from Arduino C are its start, not written (decision C4).
   *  - Whole and true division follow Java's rules ([[JavaWholeDivision]]), as Arduino C's `int` is Java's (decision C5).
   */
@@ -129,7 +129,8 @@ private[vm] object BeToArduino {
         case comment: BeSingleLineComment => true -> statement(comment, scope)
         case other => false -> statement(other, scope)
       }
-      val setup = Option.when(startBody.nonEmpty)(s"void ${ArduinoToNeutral.setupName}() {${indentBody(statements(startBody, scope.copy(declared = Set.empty)))}\n}")
+      // A sketch always has a setup(): the program's own, else its start, which may be empty.
+      val setup = Option.when(!ownFunctions(ArduinoToNeutral.setupName))(s"void ${ArduinoToNeutral.setupName}() {${indentBody(statements(startBody, scope.copy(declared = Set.empty)))}\n}")
       val grouped = members.foldLeft(Vector.empty[(Boolean, String)]) {
         case (done, (true, global)) if done.lastOption.exists(_._1) => done.init :+ (true -> (done.last._2 + "\n" + global))
         case (done, member) => done :+ member

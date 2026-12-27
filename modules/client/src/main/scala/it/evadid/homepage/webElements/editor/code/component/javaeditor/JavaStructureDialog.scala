@@ -34,7 +34,7 @@ final class JavaStructureDialog(
 
   private def reveal(path: StructurePath): Unit = CodeComponentLanguage.shownAfterEdit(state.now(), path).foreach(show.onNext)
 
-  override def addClass: Action = Action(labels(Key.AddClass), () => open(Request.AddClass(Var(""))))
+  override def addClass: Option[Action] = Some(Action(labels(Key.AddClass), () => open(Request.AddClass(Var("")))))
 
   /** A class's adding actions; a `.jsh` module's module code box has none (its members are written in Class Mode). */
   override def addMembers(umlClass: UmlClass): Seq[Action] =

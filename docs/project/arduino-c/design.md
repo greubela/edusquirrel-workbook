@@ -66,6 +66,9 @@ workshop rebuilt on stages (`docs/project/plant-workshop-stages/`, written when 
 - **S-A6 Qualified library calls.** Python and Java spell the library's calls and constants with the module name, as
   every module but the turtle (`BeModules.qualifiedName`): `Arduino.pinMode(13, Arduino.OUTPUT)`, the same names in all
   languages; Arduino C writes them bare (`pinMode(13, OUTPUT)`).
+- **S-E1 Editor without dialogs.** The Arduino C tab is the structure editor of module code, as Python's: the sketch as
+  text and its class diagram (structs, functions), starting at `setup()`. It has no structure dialogs: functions and
+  structs are added as text.
 
 ## Architecture
 

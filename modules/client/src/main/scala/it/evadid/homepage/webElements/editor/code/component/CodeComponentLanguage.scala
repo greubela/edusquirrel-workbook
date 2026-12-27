@@ -58,7 +58,8 @@ object CodeComponentLanguage {
     /** The open dialog, if any. */
     def dialog: Modifier[HtmlElement]
 
-    def addClass: Action
+    /** The button adding a class; none where classes are added as text (Arduino C's structs). */
+    def addClass: Option[Action]
 
     /** The buttons adding members to the program's class `umlClass`. */
     def addMembers(umlClass: UmlClass): Seq[Action]

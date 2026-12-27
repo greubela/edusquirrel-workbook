@@ -66,7 +66,7 @@ final class CodeComponentDiagram(
   private val selector = UmlStructureSelector(model.combineWith(libraryClasses).map(_.including(_)), highlighted, choose,
     classFooter = classFooter,
     trailing = child.maybe <-- structureButtonsShown.combineWith(noClasses).map((shown, empty) =>
-      Option.when(shown || empty)(structureButton(structure.addClass, cls := "uml-add-class"))),
+      structure.addClass.filter(_ => shown || empty).map(structureButton(_, cls := "uml-add-class"))),
     showPrivateMembers = umlConfig.map(_.shouldShowPrivateMembers),
     labels = labels.uml,
     notes = marking.diagramNotes,
