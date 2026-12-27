@@ -1,5 +1,7 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
@@ -33,9 +35,9 @@ class PersistedRecordSnapshotSpec extends munit.FunSuite {
     FractionalCodeEditorConfig(FractionalEditorMode.Uml, UmlDisplayConfig(shouldShowPrivateMembers = true), showFlowchartGutter = false),
     preferredHumanLanguage = Some(AppLanguage.German), preferredProgrammingLanguage = Some(AppLanguage.Java))
   private val session = {
-    val answer = TextInteraction("answer")
-    val section = WorkbookSection("section", WorkbookSectionMetadata(LanguageMapContentId("snapshot/section")), Seq(answer))
-    val workbook = Workbook("snapshot-workbook", WorkbookMetadata(Set(User("Author", "author", "author@example.invalid")), Set.empty,
+    val answer = TextInteraction(ElementId("answer"))
+    val section = WorkbookSection(ElementId("section"), WorkbookSectionMetadata(LanguageMapContentId("snapshot/section")), Seq(answer))
+    val workbook = Workbook(ElementId("snapshot-workbook"), WorkbookMetadata(Set(User("Author", "author", "author@example.invalid")), Set.empty,
       LanguageMapContentId("snapshot/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val format = answer.interactionFormat
     val history = InteractionHistory.empty(format).addEvent(AnswerChangedEvent(answer.defaultValue, time, UpdateImportance.MAJOR,
@@ -59,7 +61,7 @@ class PersistedRecordSnapshotSpec extends munit.FunSuite {
     import it.evadid.workbook.history.events.GradingCompletedEvent
     import it.evadid.workbook.review.{ReviewArchive, ReviewDecisions}
     import scala.concurrent.ExecutionContext.Implicits.global
-    val answer = TextInteraction("answer")
+    val answer = TextInteraction(ElementId("answer"))
     val format = answer.interactionFormat
     val grading = InteractionHistory.empty(format).addEvent(GradingCompletedEvent[format.type](GradingRecord(GraderReference("check"),
       InteractionFormat.referenceOf(format, answer.defaultValue), GradingStatus.Correct, None, None, time), UpdateImportance.MAJOR,

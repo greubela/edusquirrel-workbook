@@ -1,19 +1,19 @@
 package it.evadid.vm.blocks
 
-import it.evadid.core.datastructures.color.{AppColor, AppColorPalette, RGBColor, RGBYColorPalette}
+import it.evadid.core.datastructures.color.{AppColor, RGBColor}
 import it.evadid.core.datastructures.font.AppFont
 import it.evadid.core.datastructures.geometry.Dimension
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
-import it.evadid.vm.state.snap.{SnapPalette, SnapVocabulary}
+import it.evadid.vm.state.snap.SnapVocabulary
 
 /** Sizes, font, palette, display language and header texts ([[BlockKeywords]]) of block and control-flow drawings.
   * `segmentSize` is the unit of every control-flow width, height and stroke; flow lines are `flowStrokeFraction`
   * of a segment wide, the outlines of their symbols a sixth.
   */
 final case class BlockRenderingConfig(
+    palette: BlockPalette,
     font: AppFont = AppFont.defaultFont,
     paddingSmall: Dimension[Double] = Dimension(2.0, 2.0),
-    palette: RGBYColorPalette = AppColorPalette.defaultRGBYPalette25,
     language: HumanLanguage = English,
     keywords: BlockKeywords = BlockKeywords.empty,
     segmentSize: Double = 10,
@@ -38,7 +38,7 @@ final case class BlockPaint(fill: AppColor, stroke: AppColor, strokeWidth: Doubl
     fillEnabled: Boolean = true)
 
 /** The editor's colour roles. */
-final case class BlockPaints(palette: RGBYColorPalette, flowStroke: Double, symbolStroke: Double) {
+final case class BlockPaints(palette: BlockPalette, flowStroke: Double, symbolStroke: Double) {
   private def gray(index: Int) = palette.grayscale(index)
 
   val text: BlockPaint = BlockPaint(gray(0), gray(0))
@@ -68,7 +68,7 @@ final case class BlockPaints(palette: RGBYColorPalette, flowStroke: Double, symb
 
   /** Snap's block of `category`: its colour, outlined darker. */
   def snap(category: SnapVocabulary.BlockCategory): BlockPaint = {
-    val color = SnapPalette.color(category)
+    val color = palette.snap(category).toRGB
     BlockPaint(color, RGBColor((color.red * 0.8).toInt, (color.green * 0.8).toInt, (color.blue * 0.8).toInt))
   }
 

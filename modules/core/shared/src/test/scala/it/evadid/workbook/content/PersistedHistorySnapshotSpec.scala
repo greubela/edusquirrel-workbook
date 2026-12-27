@@ -6,10 +6,12 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.content.test.CreateTestWorkbook
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationStatus}
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat
+import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord, FeedbackSource}
+import it.evadid.core.util.error.FailureCause
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.execution.python.{ProgramStep, StepFrame, StepVariable}
 import it.evadid.vm.execution.{ExecutionLimits, ProgramLog, ProgramLogEntry, ProgramLogEvent, ProgramLogKind, ProgramRunRecord, RunObservations}
@@ -48,7 +50,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(native => entry.id -> native.factory))
   // Schema samples must not change when an authored questionnaire gains or loses statements.
   private val fixedSamples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] = Seq(
-    LikertScaleInteraction("snapshot-survey", None,
+    LikertScaleInteraction(ElementId("snapshot-survey"), None,
       Seq.tabulate(8)(i => LanguageMapContentId(s"snapshot/statement-$i")),
       Seq.tabulate(5)(i => LanguageMapContentId(s"snapshot/scale-$i"))))
   private lazy val samples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =
@@ -73,9 +75,10 @@ class PersistedHistorySnapshotSpec extends FunSuite {
         time.plusNanos(3)).record(reference), eventId = id(4)))
     }
     val annotated = interaction.annotators.zipWithIndex.foldLeft(hinted) { case (history, (annotator, index)) =>
-      history.addEvent(AnnotationRequestedEvent[F](reference, time.plusNanos(4), annotator.format, eventId = id(5 + 2 * index)))
-        .addEvent(AnnotationGeneratedEvent[F](AnnotationRecord(reference, annotator.format, AnnotationStatus.Failed("Error"),
-          sampleAnnotation(annotator.format), time.plusNanos(5)), eventId = id(6 + 2 * index)))
+      history.addEvent(FeedbackRequestedEvent[F](FeedbackSource.Annotation(annotator.format), reference, time.plusNanos(4), eventId = id(5 + 2 * index)))
+        .addEvent(FeedbackEndedEvent[F](FeedbackRecord(FeedbackSource.Annotation(annotator.format), reference,
+          FeedbackOutcome.Failed(FeedbackFailure(FailureCause.Unreachable, "Error"), Some(sampleAnnotation(annotator.format))), time.plusNanos(5)),
+          eventId = id(6 + 2 * index)))
     }
     annotated
   }
@@ -99,8 +102,8 @@ class PersistedHistorySnapshotSpec extends FunSuite {
   /** A value of every annotation format with each of its parts. */
   private def sampleAnnotation[A](format: AnnotationFormat[?, A]): A = format match {
     case AnnotationFormat.PyodideTraceFormat => ProgramRunRecord.Stepped(ProgramRunRequest(ProgramEntry.Startup(Some(StructurePath(Vector(
-        StructureDefinition(StructureType.Class, "Main"), StructureDefinition(StructureType.Function, "main", Some(Vector("String[]"))))))),
-        ExecutionLimits(maxRecordedSteps = 50), recordSteps = true), ExecutionOutcome.Failed("Error"),
+      StructureDefinition(StructureType.Class, "Main"), StructureDefinition(StructureType.Function, "main", Some(Vector("String[]"))))))),
+      ExecutionLimits(maxRecordedSteps = 50), recordSteps = true), ExecutionOutcome.Failed("Error"),
       Vector(ProgramLogEvent(time, ProgramLogKind.Warning, "Note\n")),
       Vector(ProgramStep(2, Vector(StepFrame(None, 5, Vector(StepVariable("total", "0"))), StepFrame(Some("square"), 2,
         Vector(StepVariable("size", "'10'")))), Vector(ProgramLogEvent(time, ProgramLogKind.Output, "Output\n"),
@@ -142,7 +145,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
   }
 
   test("saved restorations keep their persisted schema beside unchanged answer events") {
-    val interaction = TextInteraction("snapshot-text")
+    val interaction = TextInteraction(ElementId("snapshot-text"))
     val format = interaction.interactionFormat
     val history = InteractionHistory.empty(format)
       .addEvent(AnswerChangedEvent[format.type]("written", time, UpdateImportance.MAJOR, id(1)))

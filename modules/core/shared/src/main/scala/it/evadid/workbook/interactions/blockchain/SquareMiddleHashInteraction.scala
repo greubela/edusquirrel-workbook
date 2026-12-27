@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.blockchain
 import it.evadid.workbook.abstractions.InteractionFormat.SquareMiddleHashInteractionFormat
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.abstractions.grading.ImmediateVerdictGrader
@@ -28,7 +28,7 @@ case class SquareMiddleHashAnswer(first: String = "", second: String = "") deriv
     "Stored hash input is too long")
 }
 
-case class SquareMiddleHashInteraction(elementId: String, title: LanguageMapContentId,
+case class SquareMiddleHashInteraction(elementId: ElementId, title: LanguageMapContentId,
     task: SquareMiddleHashTask = ExploreSquareMiddleHash(), initial: SquareMiddleHashAnswer = SquareMiddleHashAnswer())
   extends WorkbookInteractionElement[SquareMiddleHashInteractionFormat.type] {
 
@@ -36,7 +36,6 @@ case class SquareMiddleHashInteraction(elementId: String, title: LanguageMapCont
   override val defaultValue = initial
 
   override val associatedFactory = SquareMiddleHashInteraction.factory
-
 
   def results(answer: SquareMiddleHashAnswer): Seq[Option[SquareMiddleHashResult]] = task match {
     case _: FindHashPreimage => List(SquareMiddleHash.parse(answer.first))

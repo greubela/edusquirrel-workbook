@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
-import it.evadid.workbook.abstractions.WorkbookLabel
+import it.evadid.workbook.abstractions.{ElementId, WorkbookLabel}
 
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
@@ -190,10 +190,10 @@ object WorkbookJumpRail {
     (target.element +: target.section.containerOf(target.element).toSeq).view.flatMap(element => renderedElement(element.elementId)).headOption
 
   /** The visible rendering of the element with `elementId`; renderers mark it with `data-element-id`. */
-  private def renderedElement(elementId: String): Option[dom.html.Element] = {
+  private def renderedElement(elementId: ElementId): Option[dom.html.Element] = {
     val marked = dom.document.querySelectorAll("[data-element-id]")
     (0 until marked.length).map(marked(_)).collectFirst {
-      case element: dom.html.Element if element.getAttribute("data-element-id") == elementId && element.getClientRects().length > 0 => element
+      case element: dom.html.Element if element.getAttribute("data-element-id") == elementId.text && element.getClientRects().length > 0 => element
     }
   }
 

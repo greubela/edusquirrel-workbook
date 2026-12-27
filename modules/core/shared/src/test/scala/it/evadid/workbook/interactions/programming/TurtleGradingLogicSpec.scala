@@ -13,6 +13,7 @@ import TurtleGradingLogic.{GradingLine, TurtleGraphicComparison, TurtleLineStatu
 import TurtleLineStatus.*
 import munit.FunSuite
 import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.workbook.abstractions.ElementId
 
 class TurtleGradingLogicSpec extends FunSuite {
   private def cmd(name: String, args: Double*): TurtleCommand[Double] = TurtleCommand.fromText(name, args.toList)
@@ -137,7 +138,7 @@ class TurtleGradingLogicSpec extends FunSuite {
     assertEquals(TurtleGradingLogic.gradingStatus(nothing, nothing, AnyDrawing), GradingStatus.Incorrect)
     assertEquals(TurtleGradingLogic.gradingStatus(graphic(cmd("forward", 10)), nothing, AnyDrawing), GradingStatus.Correct)
     assertEquals(TurtleGradingLogic.gradingStatus(graphic(TurtleCommand.PenUp, cmd("forward", 10)), nothing, AnyDrawing), GradingStatus.Incorrect)
-    val exercise = ProgrammingExercise.freeDrawing("design")
+    val exercise = ProgrammingExercise.freeDrawing(ElementId("design"))
     assertEquals(exercise.shapeGrader, None)
     assertEquals(exercise.overviewPreviews.map(_.view), Seq(ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))))
   }

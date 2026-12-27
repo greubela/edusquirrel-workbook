@@ -12,14 +12,10 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
-import it.evadid.workbook.abstractions.{InteractionFormat, StateReference}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, StateReference}
 import it.evadid.core.datastructures.state.State
 import it.evadid.vm.execution.ProgramRunRecord
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, WorkbookElement, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.annotation.{
-  AnnotationFormat, AnnotationRecord, AnnotationRequest, AnnotationRun, AnnotationState, AnnotationStatus,
-  WorkbookInteractionAnnotator
-}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.workbook.support.{OfflineController, TestExecutionContext}
@@ -39,8 +35,9 @@ import scala.concurrent.{ExecutionContext, Promise}
   * samples it wrote (`samples`): a history per programming format with Java, Python, Snap and block answers, each graded,
   * hinted and run, the references it derived for the answers (`answers.json`), and a session file of the Monks workbook,
   * the course it served.
-  * Everything is read, programs from their plain text, nothing is discarded, feedback finds its converted answer, and
-  * what is written again is the current format.
+  * Everything but that version's runs is read, programs from their plain text, feedback finds its converted answer,
+  * and what is written again is the current format. Its runs, saved as annotation events, are left out like any event
+  * of a withdrawn schema.
   */
 class GdpDeployedDataSpec extends FunSuite {
   private val programFormats = Seq("ProgrammingExerciseFormat", "ProgrammingExerciseWithLlmScaffoldingAndGrading",
@@ -98,12 +95,18 @@ class GdpDeployedDataSpec extends FunSuite {
     }
   }
 
-  test("every deployed history is read with all its events, and written again in the current format") {
+  /** The events of a deployed history's JSON but its runs, which are not read. */
+  private def readableEventsOf(json: String): Seq[ujson.Value] = eventsOf(json).filterNot(event => deployedRuns(event("$type").str))
+
+  private val deployedRuns = Set("AnnotationRequestedEvent", "AnnotationGeneratedEvent")
+
+  test("every deployed history is read with all its events but its runs, and written again in the current format") {
     histories.foreach { (name, json, read) =>
       val history = read.toTyped
-      assertEquals(history.size, eventsOf(json).size, s"$name lost events")
+      assertEquals(history.size, readableEventsOf(json).size, s"$name lost events")
+      assertEquals(read.unreadableEvents.size, eventsOf(json).size - readableEventsOf(json).size, s"$name: only its runs are left out")
       // Each event also reads alone, as the server reads its rows.
-      eventsOf(json).foreach(event => assert(history.events.values.contains(
+      readableEventsOf(json).foreach(event => assert(history.events.values.contains(
         InteractionFormat.codecsFor(read.format).eventSerializer.deserialize(event.render())), s"$name: ${event.render().take(200)}"))
       val written = InteractionHistoryJson.fromHistory(read.format, history).serialized
       assert(!written.contains("usesDependencies"), s"$name is written in the current format")
@@ -113,7 +116,7 @@ class GdpDeployedDataSpec extends FunSuite {
     }
   }
 
-  test("deployed feedback and runs find the answer converted from what they refer to") {
+  test("deployed feedback finds the answer converted from what it refers to") {
     histories.foreach { (name, _, read) =>
       val history = read.toTyped
       val answered = history.answerEvents.map(history.stateOf)
@@ -125,20 +128,10 @@ class GdpDeployedDataSpec extends FunSuite {
         val reference = history.stateOf(event)
         assert(history.gradingRecords.contains(reference) == history.gradingEvents.nonEmpty, s"$format $name: grading")
         assert(history.scaffoldingRecords.contains(reference) == history.scaffoldingEvents.nonEmpty, s"$format $name: hint")
-        history.annotationForState(AnnotationFormat.PyodideTraceFormat, event.newState) match {
-          case Some(AnnotationState.Generated(status, trace, _)) =>
-            // That version did not record the main method; its run started at the program's start.
-            assertEquals(trace.main, ProgramAnalysis.startMain(event.newState), s"$format $name: main")
-            // A block program's tree converts to Java as well.
-            assertEquals(trace.main.isDefined, name.startsWith("java") || name.startsWith("blocks"),
-              s"$format $name: a Java program has a main method")
-            assert(trace.log.entries.nonEmpty, s"$format $name: run log")
-            assert(status == AnnotationStatus.Completed || status.isInstanceOf[AnnotationStatus.Failed], status.toString)
-          case other => fail(s"$format $name: run $other")
-        }
       }
       // The latest answer's feedback is confirmed with it.
-      assert(history.latestAnswerEvents.exists(_.isInstanceOf[FeedbackEvent[?]]), format)
+      val feedback = history.events.values.exists(_.isInstanceOf[FeedbackEvent[?]])
+      assertEquals(history.latestAnswerEvents.exists(_.isInstanceOf[FeedbackEvent[?]]), feedback, format)
     }
   }
 
@@ -153,7 +146,7 @@ class GdpDeployedDataSpec extends FunSuite {
           s"$format ${answer.name}")
         assertEquals(event.gdpDeployedReference, None, s"$format ${answer.name}")
         val feedback = history.events.values.collect { case feedback: FeedbackEvent[Program] if feedback.state == answer.reference => feedback }
-        assert(feedback.nonEmpty && feedback.forall(history.stateOf(_) == history.stateOf(event)), s"$format ${answer.name} feedback")
+        assert(feedback.forall(history.stateOf(_) == history.stateOf(event)), s"$format ${answer.name} feedback")
       }
     }
     // Answers written by the current version have none.
@@ -161,63 +154,6 @@ class GdpDeployedDataSpec extends FunSuite {
     val current = AnswerChangedEvent[Program](ProgrammingState.fromRaw("forward(1)", Python, turtle), Instant.EPOCH,
       UpdateImportance.MAJOR)
     assertEquals(codec.deserialize(codec.serialize(current)), current)
-  }
-
-  test("a deployed run of a program with a main method answers a plain Run and a Run of that main without running again") {
-    val (history, saved) = sample("ProgrammingExerciseFormat")
-    val java = saved("java")._1.newState
-    val main = ProgramAnalysis.startMain(java).getOrElse(fail("the deployed Java answer has a main method"))
-    val runs = State(0)
-    val annotator = new WorkbookInteractionAnnotator[ProgrammingState, ProgramRunRecord] {
-      val format: AnnotationFormat[ProgrammingState, ProgramRunRecord] = AnnotationFormat.PyodideTraceFormat
-
-      def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
-          partial: ProgramRunRecord => Unit): AnnotationRun[ProgramRunRecord] = {
-        runs.update(_ + 1)
-        AnnotationRun(Promise[ProgramRunRecord]().future, () => ())
-      }
-    }
-    val interaction: WorkbookInteractionElement[Program] = new WorkbookInteractionElement[Program] {
-      override val elementId = "program"
-      override val defaultValue = java
-      override lazy val childrenOfThisElement = List.empty[WorkbookElement]
-      override val associatedFactory = TextInteraction.factory
-      override val annotationElements = List(annotator)
-    }
-    val controller = OfflineController.of(TestExecutionContext(), interaction)
-    controller.updateHistory(interaction)(_ => history)
-    controller.setStateFromUserInteraction(interaction, java, UpdateImportance.MAJOR, _root_.java.time.Instant.now())
-    val feedback = controller.feedback(interaction)
-
-    given ExecutionContext = ExecutionContext.global
-
-    feedback.getOrCalculateAnnotation(AnnotationFormat.PyodideTraceFormat).zip(
-      feedback.getOrCalculateAnnotation(AnnotationFormat.PyodideTraceFormat, force = true, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main)))))).map { (plain, chosen) =>
-      assertEquals(runs.now(), 0, "the deployed run is reused")
-      assertEquals(plain.value.main, Some(main))
-      assert(plain.value.log.entries.nonEmpty, "the deployed run's log")
-      assertEquals(chosen, plain)
-    }
-  }
-
-  test("a deployed completed run supersedes a stopped run of the main it started at, not one of another main") {
-    import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
-    val (history, saved) = sample("ProgrammingExerciseFormat")
-    val event = saved("java")._1
-    assertEquals(history.completedAnnotation(AnnotationFormat.PyodideTraceFormat, event.newState).map(_.status), Some(AnnotationStatus.Completed))
-    val time = history.events.values.map(_.timestamp).max.plusSeconds(1)
-
-    def stopped(main: Option[StructurePath]) = AnnotationRecord(history.stateOf(event), AnnotationFormat.PyodideTraceFormat,
-      AnnotationStatus.Stopped, ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.Startup(main))), time)
-
-    // That version did not record the main method; its run started at the program's start.
-    val started = stopped(ProgramAnalysis.startMain(event.newState))
-    val other = stopped(Some(StructurePath(Vector(StructureDefinition(StructureType.Class, "Other"),
-      StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))))
-    val records = history.addAnnotation(started).addAnnotation(other).cleanedHistory().annotationEvents.collect {
-      case generated: AnnotationGeneratedEvent[Program] => generated.record
-    }
-    assert(!records.contains(started) && records.contains(other), "the deployed main's stop goes, another main's stays")
   }
 
   // That version saved a slideshow's navigation in its answer, a set of events in the order it kept them; each
@@ -245,7 +181,7 @@ class GdpDeployedDataSpec extends FunSuite {
           "additionalData" -> ujson.Null, "gradingTime" -> "2026-11-28T12:00:20.000000000Z"), "eventId" -> "00000000-0000-4000-8000-000000000009")))))
     val read = InteractionHistoryJson.deserialize(history.render()).typedAs(format)
     val shown = read.answerEvents.toSeq.sortBy(_.timestamp).map(_.newState.shownPanel.referencedId)
-    assertEquals(shown, Seq("panel-1", "panel-1", "panel-2", "panel-3"))
+    assertEquals(shown, Seq("panel-1", "panel-1", "panel-2", "panel-3").map(ElementId(_)))
     val second = read.answerEvents.toSeq.sortBy(_.timestamp).apply(2)
     assertEquals(read.stateOf(read.gradingEvents.head), read.stateOf(second))
     // Written again in the current format, the answers keep the references their feedback uses.

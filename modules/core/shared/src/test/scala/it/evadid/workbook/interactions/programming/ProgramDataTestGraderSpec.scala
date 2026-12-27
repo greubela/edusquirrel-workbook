@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.vm.execution.{FunctionReference, ProgramValue}
 
-import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel}
 import it.evadid.workbook.elements.{ContentView, ProgramSource}
 import it.evadid.workbook.sync.UpdateImportance
 
@@ -136,13 +136,13 @@ class ProgramDataTestGraderSpec extends FunSuite {
   }
 
   test("sort exercises generate one test per list with the method's rules and readable descriptions") {
-    val tests = SortListTests.graders("sort", "sortiere", Seq(Seq(3, 1, 2), Nil), SortingMethod.BubbleSort)
+    val tests = SortListTests.graders(ElementId("sort"), "sortiere", Seq(Seq(3, 1, 2), Nil), SortingMethod.BubbleSort)
     assertEquals(tests.map(_.testId), Seq("sort-sort-0", "sort-sort-1"))
     assertEquals(tests.map(_.publicDescriptionArguments("list")), Seq("[3, 1, 2]", "[]"))
     assertEquals(tests.head.expectations, Seq(ListEquals(Seq(1, 2, 3)), OnlyAdjacentSwaps, SwapCount(2)))
     assertEquals(SortListTests.methodExpectations(SortingMethod.SwapsOnly, Seq(2, 1)), Seq(OnlySwapChanges))
     assertEquals(SortListTests.methodExpectations(SortingMethod.AnyMethod, Seq(2, 1)), Nil)
-    val exercise = ProgrammingExercise.sortList("sort", python("def sortiere(liste: list[int]):\n    pass\n"), "sortiere",
+    val exercise = ProgrammingExercise.sortList(ElementId("sort"), python("def sortiere(liste: list[int]):\n    pass\n"), "sortiere",
       testLists = Seq(Seq(3, 1, 2), Nil), method = SortingMethod.BubbleSort)
     assertEquals(exercise.gradingElements.collect { case test: ProgramDataTestGrader => test }, tests)
     assertEquals(exercise.dataView.map(_.call), Some[ProgramEntry.Call](ProgramEntry.Call(FunctionReference("sortiere"),
@@ -152,20 +152,20 @@ class ProgramDataTestGraderSpec extends FunSuite {
   }
 
   test("sort exercise tests pass for a correct solution in every allowed method and reject invalid configurations") {
-    val statuses = for method <- SortingMethod.values.toSeq; test <- SortListTests.graders("sort", "sortiere", SortListTests.defaultTestLists, method)
+    val statuses = for method <- SortingMethod.values.toSeq; test <- SortListTests.graders(ElementId("sort"), "sortiere", SortListTests.defaultTestLists, method)
       yield test.evaluate(bubble)._1
     assert(statuses.forall(_ == GradingStatus.Correct), statuses)
-    intercept[IllegalArgumentException](ProgrammingExercise.sortList("sort", bubble, "sortiere", testLists = Nil))
-    intercept[IllegalArgumentException](ProgrammingExercise.sortList("sort", bubble, " "))
-    intercept[IllegalArgumentException](ProgrammingExercise.sortList("sort", bubble, "sortiere", allowedLanguages = Nil))
+    intercept[IllegalArgumentException](ProgrammingExercise.sortList(ElementId("sort"), bubble, "sortiere", testLists = Nil))
+    intercept[IllegalArgumentException](ProgrammingExercise.sortList(ElementId("sort"), bubble, " "))
+    intercept[IllegalArgumentException](ProgrammingExercise.sortList(ElementId("sort"), bubble, "sortiere", allowedLanguages = Nil))
     // In Snap the sort block receives the list as its input, so a block solution passes the same tests.
     val blocks = ProgrammingState.fromRaw(bubble.toSnapXml, SnapLanguage)
-    val snapStatuses = SortListTests.graders("sort", "sortiere", SortListTests.defaultTestLists, SortingMethod.AnyMethod).map(_.evaluate(blocks)._1)
+    val snapStatuses = SortListTests.graders(ElementId("sort"), "sortiere", SortListTests.defaultTestLists, SortingMethod.AnyMethod).map(_.evaluate(blocks)._1)
     assert(snapStatuses.forall(_ == GradingStatus.Correct), snapStatuses)
   }
 
   test("full Java exercises keep their data view and instruction through serialization") {
-    val element = ProgrammingExercise.java("java-data", instructionText = Some(description), dataView = Some(ExerciseDataView.Sudoku("loese", Seq(puzzle))))
+    val element = ProgrammingExercise.java(ElementId("java-data"), instructionText = Some(description), dataView = Some(ExerciseDataView.Sudoku("loese", Seq(puzzle))))
     val restored = WorkbookElementFactory.serializerRefBasedJson.deserialize(
       WorkbookElementFactory.serializerRefBasedJson.serialize(element))
     assertEquals(restored, element)

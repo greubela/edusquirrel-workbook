@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.blockchain
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.core.util.crypto.Sha256
@@ -58,7 +60,7 @@ class Sha256Spec extends FunSuite {
     assertEquals(Sha256.hex(bytes), expected)
   }
   test("prefix tasks grade actual hexadecimal digits and accept every matching input") {
-    val task = Sha256Interaction("prefix", title, FindSha256Prefix(1))
+    val task = Sha256Interaction(ElementId("prefix"), title, FindSha256Prefix(1))
     assertEquals(verdict(task, Sha256Answer("39")), Some(true))
     assertEquals(verdict(task, Sha256Answer("286")), Some(true))
     assertEquals(verdict(task, Sha256Answer("abc")), Some(false))
@@ -72,7 +74,7 @@ class Sha256Spec extends FunSuite {
     assert(task.hashes(Sha256Answer("286")).head.startsWith("00"))
   }
   test("comparison remains ungraded, including identical and empty inputs") {
-    val task = Sha256Interaction("compare", title)
+    val task = Sha256Interaction(ElementId("compare"), title)
     assertEquals(verdict(task, Sha256Answer()), None)
     assertEquals(task.hashes(Sha256Answer()), List.fill(2)(Sha256.text("")))
     assertEquals(verdict(task, Sha256Answer("same", "same")), None)
@@ -88,7 +90,7 @@ class Sha256Spec extends FunSuite {
   test("all task definitions and raw learner values round-trip in both workbook formats") {
     for (task <- List(CompareSha256(), FindSha256Prefix(1), FindSha256Prefix(2), FindSha256Prefix(4));
          serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike)) {
-      val e = Sha256Interaction("sha", title, task, Sha256Answer("Grüße 🌍\n", ""))
+      val e = Sha256Interaction(ElementId("sha"), title, task, Sha256Answer("Grüße 🌍\n", ""))
       assertEquals(serializer.deserialize(serializer.serialize(e)), e)
       assertEquals(e.interactionFormat.stateSerializer.deserialize(e.interactionFormat.stateSerializer.serialize(e.initial)), e.initial)
     }

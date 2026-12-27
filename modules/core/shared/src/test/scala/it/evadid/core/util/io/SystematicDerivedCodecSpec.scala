@@ -3,7 +3,7 @@ package it.evadid.core.util.io
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 
 import it.evadid.workbook.session.MailCommands.SendMailRequest
-import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.TwoColumnPanel
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.core.util.io.CodecLaws.assertRoundTrips
@@ -15,12 +15,12 @@ class SystematicDerivedCodecSpec extends FunSuite {
     assertRoundTrips(SendMailRequest("a@example.com", "学校", "body\nline two", Nil))
   }
   test("workbook containers round-trip through the canonical element codec") {
-    val panel = TwoColumnPanel("panel", TextInteraction("left"), TextInteraction("right"))
+    val panel = TwoColumnPanel(ElementId("panel"), TextInteraction(ElementId("left")), TextInteraction(ElementId("right")))
     assertRoundTrips(panel)
     assertRoundTrips[WorkbookElement](panel)
   }
   test("workbook interface readers reject incompatible element kinds") {
-    val panel: WorkbookElement = TwoColumnPanel("panel", TextInteraction("left"), TextInteraction("right"))
+    val panel: WorkbookElement = TwoColumnPanel(ElementId("panel"), TextInteraction(ElementId("left")), TextInteraction(ElementId("right")))
     intercept[Exception](read[WorkbookInteractionElement[TextInteractionFormat.type]](write(panel)))
   }
 
@@ -28,16 +28,16 @@ class SystematicDerivedCodecSpec extends FunSuite {
     import it.evadid.core.datastructures.language.LanguageMapContentId
     import it.evadid.workbook.elements.structure.WorkbookSection
     import WorkbookSection.WorkbookSectionMetadata
-    val first = WorkbookSection("first", WorkbookSectionMetadata(LanguageMapContentId("first/title")), List(TextInteraction("one")))
-    val second = WorkbookSection("second", WorkbookSectionMetadata(LanguageMapContentId("second/title"), List(first), List(first)),
-      List(TwoColumnPanel("panel", TextInteraction("left"), TextInteraction("right"))))
+    val first = WorkbookSection(ElementId("first"), WorkbookSectionMetadata(LanguageMapContentId("first/title")), List(TextInteraction(ElementId("one"))))
+    val second = WorkbookSection(ElementId("second"), WorkbookSectionMetadata(LanguageMapContentId("second/title"), List(first), List(first)),
+      List(TwoColumnPanel(ElementId("panel"), TextInteraction(ElementId("left")), TextInteraction(ElementId("right")))))
     assertRoundTrips(second)
     assertRoundTrips[WorkbookElement](second)
   }
 
   test("workbook snapshots reject conflicting definitions with the same id") {
-    val value: WorkbookElement = TwoColumnPanel("root", TextInteraction("same"),
-      TwoColumnPanel("same", TextInteraction("left"), TextInteraction("right")))
+    val value: WorkbookElement = TwoColumnPanel(ElementId("root"), TextInteraction(ElementId("same")),
+      TwoColumnPanel(ElementId("same"), TextInteraction(ElementId("left")), TextInteraction(ElementId("right"))))
     intercept[IllegalArgumentException](write(value))
   }
 

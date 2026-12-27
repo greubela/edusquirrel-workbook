@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.elements.{ContentView, DrawingSource}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -15,7 +17,7 @@ import scala.scalajs.js
 class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
   private def ids(prefix: String, count: Int) = (1 to count).map(index => WorkbookContent(LanguageMapContentId(s"ui/$prefix$index")))
 
-  private def task = MatchingInteraction("matching", None, ids("left", 2), ids("right", 2), Some(Seq(0, 1)))
+  private def task = MatchingInteraction(ElementId("matching"), None, ids("left", 2), ids("right", 2), Some(Seq(0, 1)))
 
   private def pointer(target: dom.EventTarget, kind: String, x: Double): Unit =
     target.dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.MouseEvent)(kind,
@@ -103,7 +105,7 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
     import it.evadid.vm.execution.turtle.TurtleGraphic
     val graphic = TurtleGraphic(Seq(TurtleCommand.Forward(25.0), TurtleCommand.Left(90.0), TurtleCommand.Forward(25.0)))
     val drawing = WorkbookContent.DerivedContent(WorkbookContent(LanguageMapContentId("ui/drawing")), ContentView.Drawing(DrawingSource.Fixed(graphic)))
-    val interaction = MatchingInteraction("drawing-match", None, ids("program", 2), Seq(drawing), Some(Seq(0, 0)))
+    val interaction = MatchingInteraction(ElementId("drawing-match"), None, ids("program", 2), Seq(drawing), Some(Seq(0, 0)))
     inOpenWorkbook(interaction)(mounted(HtmlRenderFactory.render(pageInfo, interaction).getDomElement()) { root =>
       val preview = one(root, ".content-preview__drawing")
       assertEquals(all(preview, ".turtle-gradig-panel").size, 1)

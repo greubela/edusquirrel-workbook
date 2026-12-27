@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.interactions.programming.ExerciseDataView
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
@@ -16,10 +18,10 @@ enum ProgramSource derives ReadWriter {
   /** The answer of the programming exercise in whose line or editor the content stands. */
   @key("OwnAnswer") case OwnAnswer
   /** The answer of another programming exercise of the same workbook. */
-  @key("AnswerOf") case AnswerOf(elementId: String)
+  @key("AnswerOf") case AnswerOf(elementId: ElementId)
 
   /** The programming exercise whose answer this is, by ID; `None` for the own answer and for programs without one. */
-  def answeredBy: Option[String] = this match {
+  def answeredBy: Option[ElementId] = this match {
     case AnswerOf(elementId) => Some(elementId)
     case _ => None
   }
@@ -34,7 +36,7 @@ enum DrawingSource derives ReadWriter {
   /** The target of the recreate-shape grader of the programming exercise `elementId` of the same workbook, with the
     * grader's comparison policy.
     */
-  @key("TargetOf") case TargetOf(elementId: String)
+  @key("TargetOf") case TargetOf(elementId: ElementId)
   /** What `program` draws. */
   @key("DrawnBy") case DrawnBy(program: ProgramSource)
 

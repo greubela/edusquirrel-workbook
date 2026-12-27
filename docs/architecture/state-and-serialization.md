@@ -10,7 +10,13 @@ invalid drafts); they are not a second answer store. Layers: [interaction archit
 - Persisted names (formats, element types, `$type` tags and enum values, grader types) are explicit literals, not class names. `PersistedHistorySnapshotSpec` and `PersistedRecordSnapshotSpec` pin the saved formats.
 - Points in time are `Instant`s, written only as `DefaultSerializer.instantText` (nine-digit ISO 8601 UTC, also in
   database columns); convert to `LocalDateTime` only for display (`InfoUtil.localDateTime`) or zone-less boundaries
-  such as ZIP entries. Browser code names no time zones, so no time zone database is bundled.
+  such as ZIP entries. Shown and file-name forms come only from `InfoUtil` (`datetimeFormattedForHumans`,
+  `datetimeFormattedInFull`, `downloadName`); no other code defines a date pattern. Browser code names no time zones, so
+  no time zone database is bundled.
+- Element IDs (of workbooks, sections and elements, and every reference to one) have one type,
+  [`ElementId`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/ElementId.scala), an opaque
+  type over the ID text that is written exactly like a string, also as a JSON object key. IDs in code are written
+  `ElementId("…")`; `id.text` gives the text where a string is needed (keys, DOM attributes, file names).
 - Catch malformed or unsupported data at storage boundaries and discard the affected record without crashing or clearing
   unrelated data.
 - History APIs carry `[F <: InteractionFormat]`; formats are sealed singletons serialized by a stable name, independent
@@ -183,7 +189,7 @@ DEPLOYED_FOR_GDP_DO_NOT_CHANGE version.
 
 That version (branch `DEPLOYED_FOR_GDP_DO_NOT_CHANGE`, commit `9df5fe916`) served the Monks workbook
 (`CreateMonksWorkbook`; histories keyed by program `edusquirrel`, scenario `MonksWorkbook`, `<elementId>_history`;
-element IDs unchanged). [`GdpDeployedProgram`](../../modules/core/shared/src/main/scala/it/evadid/vm/state/GdpDeployedProgram.scala) (programs, runs)
+element IDs unchanged). [`GdpDeployedProgram`](../../modules/core/shared/src/main/scala/it/evadid/vm/state/GdpDeployedProgram.scala) (programs)
 and [`GdpDeployedData`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/GdpDeployedData.scala) (other records, sessions)
 have one reader per record kind whose schema changed; each runs only after the current reader fails, and only the
 current format is written. Current codecs read the rest unchanged.
@@ -193,7 +199,7 @@ current format is written. Current codecs read the rest unchanged.
 | Answers (`ProgrammingState`, saved with `usesDependencies`) | A `PseudoProgrammingState` of `GdpDeployedProgram.DeployedAnswer`: plain program text (Java classes, Python classes and module code joined as that version did; Snap project XML with type headers) or a block tree, libraries, and that version's fingerprint as hash. Rewritten as `{"$type":"Pseudo",…,"convertible":{"$type":"GdpDeployedAnswer",…}}`. Converted only when the student asks (Eva's dialog, save) by `ProgrammingStateConverter.convert` from the text: the text is kept, the current construction decides structure (owners, main); Snap type headers become meta information; a block tree converts to Java, which always has a main class. Eva sets the workbook's language to a converted answer's, so reopening does not convert it again. Graders and runs read the conversion (`ProgrammingState.readable`) without writing it. |
 | Withdrawn libraries (`IeeeDivide`, …) | Left out, as in every program's libraries (`KnownDependencies`). |
 | Slideshow answers (`{"allPanels":…,"events":…}`, the navigation up to the answer) | The slide the answer showed (`GdpDeployedData.slideshowState`): the latest navigation's target, else the first slide. Each navigation wrote an answer, so the history keeps every slide shown. Feedback finds the answer by the key of its JSON as written. |
-| Runs (traces without `main`) | A `ProgramTrace` run from the program's start, its turtle calls as `Call` text; the history names the plain Run's main (`GdpDeployedData.annotation`, `ProgramAnalysis.startMain`). |
+| Runs (`AnnotationRequestedEvent`, `AnnotationGeneratedEvent`) | Not read: left out like any event of a withdrawn schema; a run is recorded again when the program runs. |
 | Feedback | Refers to answers by that version's fingerprint (programs: printed text; others: key of their JSON as written, sets in that version's order). Programs' pseudo states carry it; other formats keep it as `AnswerChangedEvent.gdpDeployedReference` where it differs, resolved by `InteractionHistory.stateOf`. |
 | Message authors (chats, LLM feedback transcripts) | JSON text inside a string, read by `GdpDeployedData.chatParticipant`; written as an object. |
 | Browser histories (IndexedDB store `variableHistoryStore`, one record per context) | Imported into the current event store when it opens, then that store is deleted (`LocalIndexedDbEventStore.importPrevious`); an unreadable record is dropped with a warning. |

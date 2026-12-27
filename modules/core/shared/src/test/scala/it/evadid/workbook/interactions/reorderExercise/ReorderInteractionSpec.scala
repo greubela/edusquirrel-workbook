@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.reorderExercise
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.{UpdateImportance}
 
@@ -20,7 +22,7 @@ class ReorderInteractionSpec extends FunSuite {
 
   private def state(order: Int*) = ReorderInteractionState.forCode(lines, order, lines.indices, ReorderType.CODELINES(Python))
 
-  private val exercise = ReorderInteraction.ReorderCodeInteraction("order", lines, Python)
+  private val exercise = ReorderInteraction.ReorderCodeInteraction(ElementId("order"), lines, Python)
 
   test("dropping an element inserts it before the target position, as the drag gesture shows") {
     val start = state(0, 1, 2)

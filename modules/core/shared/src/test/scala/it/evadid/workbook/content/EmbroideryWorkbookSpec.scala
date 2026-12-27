@@ -4,7 +4,7 @@ import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.interactions.matching.MatchingInteraction
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
@@ -35,7 +35,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
 
   test("the find-line task accepts the written line that draws its highlighted line, and no other") {
     val task = workbook.allChildrenFullSubtree.collectFirst {
-      case task: FindLineProgrammingExercise if task.elementId == "embroidery-find-line-m" => task
+      case task: FindLineProgrammingExercise if task.elementId == ElementId("embroidery-find-line-m") => task
     }.get
     val python = WrittenStatements.of(task.program, Python).toOption.collect { case written: WrittenStatements.Source => written }.get
     val forwards = python.text.linesIterator.zipWithIndex.collect { case (line, index) if line.trim == "forward(100)" => index + 1 }.toSeq
@@ -77,7 +77,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
   }
 
   private def matchingTask(id: String) = workbook.allChildrenFullSubtree.collectFirst {
-    case matching: MatchingInteraction if matching.elementId == id => matching
+    case matching: MatchingInteraction if matching.elementId.text == id => matching
   }.get
 
   private def shownPrograms(matching: MatchingInteraction) =
@@ -135,7 +135,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
   }
 
   private def task(id: String) = workbook.allChildrenFullSubtree.collectFirst {
-    case task: ProgrammingExercise if task.elementId == id => task
+    case task: ProgrammingExercise if task.elementId.text == id => task
   }.get
 
   private val squareBlock = "def square(length: int) -> None:\n    for _ in range(4):\n        forward(length)\n        left(90)\n"
@@ -192,7 +192,6 @@ class EmbroideryWorkbookSpec extends FunSuite {
       }
     }
   }
-
 
   /** A solution for each shape of the optional deepening after the flower, written with repetitions only. */
   private val deepeningSolutions = {
@@ -257,7 +256,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
 
   test("the Haus des Nikolaus find-line task maps its highlighted line to the written statement that draws it") {
     val task = workbook.allChildrenFullSubtree.collectFirst {
-      case task: FindLineProgrammingExercise if task.elementId == "find-line-roof" => task
+      case task: FindLineProgrammingExercise if task.elementId == ElementId("find-line-roof") => task
     }.get
     val python = WrittenStatements.of(task.program, Python).toOption.collect { case written: WrittenStatements.Source => written }.get
     val lines = python.text.linesIterator.toVector

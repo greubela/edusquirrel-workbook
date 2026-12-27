@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.codeTaskToggle
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementSerializable
 import upickle.default.*
@@ -11,11 +11,11 @@ import it.evadid.workbook.abstractions.InteractionFormat.*
   * answer but saves an empty text as one; it stays until Arduino C is planned as a language of `ProgrammingExercise`.
   */
 case class SketchDownloadInteraction(
-    override val elementId: String,
+    override val elementId: ElementId,
     buttonLabel: LanguageMapContentId,
     filenameRelativeToWorkbookResources: String,
     sketchContent: String,
-    unlockWhenReorderCorrect: String
+    unlockWhenReorderCorrect: ElementId
 ) extends WorkbookInteractionElement[TextInteractionFormat.type] {
 
   override val associatedFactory = SketchDownloadInteraction.factory
@@ -36,7 +36,7 @@ object SketchDownloadInteraction {
         .withElementAddedAs("buttonLabel", e.buttonLabel)
         .withElementAdded("filename", e.filenameRelativeToWorkbookResources)
         .withElementAdded("sketchContent", e.sketchContent)
-        .withElementAdded("unlockWhenReorderCorrect", e.unlockWhenReorderCorrect)
+        .withElementAddedAs("unlockWhenReorderCorrect", e.unlockWhenReorderCorrect)
     }
 
     override def finishDeserialization(f: WorkbookElementSerializable): SketchDownloadInteraction = {

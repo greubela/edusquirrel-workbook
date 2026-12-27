@@ -55,7 +55,7 @@ object HtmlExerciseSelectionRenderer extends HtmlRenderFactory[ExerciseSelection
     val name = fullInfo.signals.textSignal(choice.title)
     val open = () => fullInfo.displayControl.setFullscreen(
       HtmlProgrammingExerciseRenderer.editor(fullInfo, exercise, fullInfo.interactions.boundVar(exercise, UpdateImportance.MAJOR)))
-    div(cls := "exercise-selection__card", cls <-- progress.map(_.cssClass.toSeq), dataAttr("element-id") := exercise.elementId,
+    div(cls := "exercise-selection__card", cls <-- progress.map(_.cssClass.toSeq), dataAttr("element-id") := exercise.elementId.text,
       div(cls := "exercise-selection__preview", aria.hidden := true,
         choice.preview.map(content => DerivedContentView(
           DerivedContentView.Sources(fullInfo, Some(exercise -> fullInfo.interactions.answerSignal(exercise))), content.view, name))),
@@ -76,7 +76,7 @@ object HtmlExerciseSelectionRenderer extends HtmlRenderFactory[ExerciseSelection
     val progresses = SectionMenu.partProgresses(fullInfo, selection)
     div(cls := "container-exercise style-vbox container-level-1 exercise-selection",
       cls("exercise-selection--optional") := selection.optional,
-      dataAttr("element-id") := selection.elementId,
+      dataAttr("element-id") := selection.elementId.text,
       AtomarLineRendering.taskTitleLine(fullInfo, selection, selection.title).render,
       goalLine(fullInfo, selection, progresses),
       div(cls := "exercise-selection__cards",

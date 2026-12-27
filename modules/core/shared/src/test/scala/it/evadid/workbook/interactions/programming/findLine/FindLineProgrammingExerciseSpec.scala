@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming.findLine
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -40,7 +42,7 @@ class FindLineProgrammingExerciseSpec extends FunSuite {
 
   test("the statement whose call drew the highlighted line is correct in every language, statements and blocks around it are not") {
     // The square's four sides come from one call in a loop, the roof's two sides from two calls.
-    val firstRoofSide = FindLineProgrammingExercise("find-roof", house, lineIndex = 4)
+    val firstRoofSide = FindLineProgrammingExercise(ElementId("find-roof"), house, lineIndex = 4)
     val python = source(Python)
     assertEquals((0 until 6).map(python.drawing), (Seq.fill(4)(5) ++ Seq(10, 12)).map(Option(_)))
     assertEquals(python.drawing(6), None)
@@ -60,7 +62,7 @@ class FindLineProgrammingExerciseSpec extends FunSuite {
     assertEquals(roofSides.size, 2, java.text)
     assert(grader.isCorrect(chosen(Java, roofSides.head)))
     assert(!grader.isCorrect(chosen(Java, roofSides(1))))
-    val squareSide = FindLineProgrammingExercise("find-square", house, lineIndex = 2).gradingElements.head
+    val squareSide = FindLineProgrammingExercise(ElementId("find-square"), house, lineIndex = 2).gradingElements.head
     assert(squareSide.isCorrect(chosen(Java, lines.indexWhere(_.contains("forward(side);")) + 1)), java.text)
     assert(squareSide.isCorrect(chosen(Python, 5)))
 

@@ -1,13 +1,12 @@
 package it.evadid.workbook.interactions.pixel
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.workbook.interactions.pixel.*
 import upickle.default.*
 
 import it.evadid.workbook.abstractions.InteractionFormat.*
-
 
 /** Unit-weight threshold detector over explicitly selected pixels; no training is implied. */
 case class PixelThresholdProbe(label: LanguageMapContentId, cells: Seq[PixelPosition], threshold: Int) derives ReadWriter {
@@ -21,7 +20,7 @@ case class PixelThresholdProbe(label: LanguageMapContentId, cells: Seq[PixelPosi
 
 case class PixelPreset(label: LanguageMapContentId, image: BinaryPixelImage) derives ReadWriter
 
-case class BinaryPixelInteraction(elementId: String, title: LanguageMapContentId, initial: BinaryPixelImage,
+case class BinaryPixelInteraction(elementId: ElementId, title: LanguageMapContentId, initial: BinaryPixelImage,
     expected: Option[BinaryPixelImage] = None, probes: Seq[PixelThresholdProbe] = Nil, presets: Seq[PixelPreset] = Nil)
   extends WorkbookInteractionElement[BinaryPixelInteractionFormat.type] {
 

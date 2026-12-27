@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.blockchain
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.core.util.crypto.Sha256
 import upickle.default.*
@@ -24,7 +24,7 @@ case class Sha256Answer(first: String = "", second: String = "") derives ReadWri
     "SHA-256 exercise input is too long")
 }
 
-case class Sha256Interaction(elementId: String, title: LanguageMapContentId,
+case class Sha256Interaction(elementId: ElementId, title: LanguageMapContentId,
     task: Sha256Task = CompareSha256(), initial: Sha256Answer = Sha256Answer())
   extends WorkbookInteractionElement[Sha256InteractionFormat.type] {
 
@@ -32,7 +32,6 @@ case class Sha256Interaction(elementId: String, title: LanguageMapContentId,
   override val defaultValue = initial
 
   override val associatedFactory = Sha256Interaction.factory
-
 
   def hashes(answer: Sha256Answer): Seq[String] = task match {
     case CompareSha256() => List(Sha256.text(answer.first), Sha256.text(answer.second))

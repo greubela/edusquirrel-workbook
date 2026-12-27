@@ -14,7 +14,7 @@ import it.evadid.workbook.abstractions.InteractionFormat.*
   * `ProgrammingExercise`; its code check runs in the editor (`AdvancedCodeCheckResult`) instead of a grader.
   */
 case class CodeTaskToggleInteraction(
-    override val elementId: String,
+    override val elementId: ElementId,
     reorder: ReorderInteraction.ReorderCodeInteraction,
     codeEditorTitle: LanguageMapContentId,
     advancedCodeTemplate: String,
@@ -38,7 +38,7 @@ object CodeTaskToggleInteraction {
   val factory: WorkbookElementFactory[CodeTaskToggleInteraction] = new WorkbookElementFactory[CodeTaskToggleInteraction] {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "reorder", "codeEditorTitle", "advancedCodeTemplate", "advancedRequirements", "advancedSuccessMessage")
 
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[String] = Set(element.getElementAs[WorkbookElementReference]("reorder").referencedId)
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] = Set(element.getElementAs[WorkbookElementReference]("reorder").referencedId)
 
     override def toSerializableElement(e: CodeTaskToggleInteraction) = {
       toFactoryBase(e)
@@ -49,7 +49,7 @@ object CodeTaskToggleInteraction {
         .withElementAddedAs("advancedSuccessMessage", e.advancedSuccessMessage)
     }
 
-    override def fromSerializedElement(f: WorkbookElementSerializable, parsed: Map[String, WorkbookElement]) = {
+    override def fromSerializedElement(f: WorkbookElementSerializable, parsed: Map[ElementId, WorkbookElement]) = {
       CodeTaskToggleInteraction(
         f.elementId,
         f.getAndResolveWorkbookElement[ReorderInteraction.ReorderCodeInteraction]("reorder", parsed),

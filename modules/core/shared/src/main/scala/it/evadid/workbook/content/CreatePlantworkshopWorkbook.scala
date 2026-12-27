@@ -4,7 +4,7 @@ import it.evadid.workbook.elements.display.ResourceLocation
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
-import it.evadid.workbook.abstractions.{WorkbookDisplayElement, WorkbookElement}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, WorkbookElement}
 import it.evadid.workbook.elements.display.{WorkbookImageElement, TwoColumnPanel}
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, HintLabel, SafetyLabel, TaskLabel}
@@ -16,7 +16,7 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection, Exercis
 
 case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
 
-  override val workbookId: String = "PlantWorkshop" // todo: Lang map should automatically prefix this
+  override val workbookId: ElementId = ElementId("PlantWorkshop") // todo: Lang map should automatically prefix this
 
   private def checklist(keys: Seq[String], prefix: String): Seq[WorkbookElement] =
     keys.map { key =>
@@ -25,7 +25,6 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         LanguageMapContentId(s"plantWorkshop/$key")
       )
     }
-
 
   private lazy val workbook: Workbook = {
     val sections = List(
@@ -74,11 +73,11 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
 
   // Phase A: Arduino, Sensor, Relais verdrahten (Slides 1–5)
   private lazy val wiringSlideshowPhaseA: Slideshow =
-    Slideshow("plant-wiring-slideshow-a", (1 to 5).toList.map(buildWiringPanel))
+    Slideshow(ElementId("plant-wiring-slideshow-a"), (1 to 5).toList.map(buildWiringPanel))
 
   // Phase B: Pumpe und Schläuche anschließen (Slides 6–11)
   private lazy val wiringSlideshowPhaseB: Slideshow =
-    Slideshow("plant-wiring-slideshow-b", (6 to 11).toList.map(buildWiringPanel))
+    Slideshow(ElementId("plant-wiring-slideshow-b"), (6 to 11).toList.map(buildWiringPanel))
 
   private lazy val motivationSection: WorkbookSection = {
     val intro = container(
@@ -89,7 +88,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       )
     )
 
-    section("section0", "plantWorkshop/section0Title", List(intro))
+    section(ElementId("section0"), "plantWorkshop/section0Title", List(intro))
   }
 
   private lazy val componentsSection: WorkbookSection = {
@@ -123,7 +122,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       )
     )
 
-    section("section1", "plantWorkshop/section1Title", List(container1, container2))
+    section(ElementId("section1"), "plantWorkshop/section1Title", List(container1, container2))
   }
 
   private val sensorReadAdvancedCodeTemplate: String =
@@ -322,7 +321,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     )
 
     val codeTask = codeTaskToggle(
-      "plant-section2-sensor-read-reorder",
+      ElementId("plant-section2-sensor-read-reorder"),
       List(
         "digitalWrite(SENSOR_POWER_PIN, HIGH);",
         "delay(10);",
@@ -388,7 +387,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     val selfCheckContainer2 = container("plantWorkshop/section2Subtitle5", exploreChecklistItems)
 
     section(
-      "section2",
+      ElementId("section2"),
       "plantWorkshop/section2Title",
       List(
         container(
@@ -417,7 +416,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     )
 
     val codeTask = codeTaskToggle(
-      "plant-section4-pump-reorder",
+      ElementId("plant-section4-pump-reorder"),
       List(
         "digitalWrite(PUMP_PIN, HIGH);",
         "delay(2000);",
@@ -462,7 +461,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     )
 
     section(
-      "section4",
+      ElementId("section4"),
       "plantWorkshop/section4Title",
       List(
         wiringPhaseBContainer,
@@ -491,7 +490,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     )
 
     val codeTask = codeTaskToggle(
-      "plant-section3-sensor-reorder",
+      ElementId("plant-section3-sensor-reorder"),
       List(
         "int feuchtigkeitsGrenze = 400;",
         "digitalWrite(SENSOR_POWER_PIN, HIGH);",
@@ -559,7 +558,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     )
 
     section(
-      "section3",
+      ElementId("section3"),
       "plantWorkshop/section3Title",
       List(
         container(
@@ -587,7 +586,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     )
 
     val codeTask = codeTaskToggle(
-      "plant-combined-reorder",
+      ElementId("plant-combined-reorder"),
       List(
         "int feuchtigkeitsGrenze = 400;",
         "digitalWrite(SENSOR_POWER_PIN, HIGH);",
@@ -671,7 +670,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     )
 
     section(
-      "section5",
+      ElementId("section5"),
       "plantWorkshop/section5Title",
       List(
         container(
@@ -728,7 +727,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       List.empty[WorkbookElement]
     )
 
-    section("section6", "plantWorkshop/section6Title", List(
+    section(ElementId("section6"), "plantWorkshop/section6Title", List(
       testChecklistContainer,
       troubleshootingContainer,
       bonusContainer,

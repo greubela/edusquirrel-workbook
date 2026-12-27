@@ -2,12 +2,12 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.distribution.command.{ExecutionProgress, ExecutionTimedOut}
-import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.error.{FailureCause, SerializedException}
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{RunProgramRequest, RunProgramResult}
 import it.evadid.vm.execution.python.PythonConsoleProgram
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, AnnotationState, AnnotationStatus, WorkbookInteractionAnnotator}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramExecutionRecord, ProgramLogEvent, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
@@ -62,7 +62,8 @@ object ProgramTraceAnnotator {
   private[programming] def runInPyodide(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation,
       partial: ProgramRunRecord => Unit): AnnotationRun[ProgramRunRecord] =
     execution.isolatedExecution(run.limits.maxSeconds.seconds) match {
-      case None => AnnotationRun(Future.failed(SerializedException("Programs run only where a worker of their own is available")), () => ())
+      case None => AnnotationRun(Future.failed(SerializedException.failed(FailureCause.Unavailable,
+        "Programs run only where a worker of their own is available")), () => ())
       case Some(isolated) =>
         given ExecutionContext = execution.futureExecutionContext
 
@@ -73,8 +74,8 @@ object ProgramTraceAnnotator {
         // The notes are the first part, so that each part holds only what arrived since the one before.
         if notes.nonEmpty then partial(of(notes, running))
         val ran = WorkerCommands.runProgram.sendCommandTo(isolated.client,
-            RunProgramRequest(state, run),
-            progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, running)))).map(_.result).flatMap {
+          RunProgramRequest(state, run),
+          progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, running)))).map(_.result).flatMap {
           case RunProgramResult.Unrunnable(reason) => Future.failed(AnnotationRun.Ended(of(Nil, ExecutionOutcome.Unrunnable(reason))))
           case RunProgramResult.Ran(log, ExecutionOutcome.Completed) => Future.successful(of(notes ++ log, ExecutionOutcome.Completed))
           case RunProgramResult.Ran(log, ExecutionOutcome.Failed(traceback)) =>
@@ -119,15 +120,6 @@ object ProgramTraceAnnotator {
   private def message(failure: Throwable): String = {
     val underlying = SerializedException.rootCauseOf(failure)
     Option(underlying.getMessage).filter(_.nonEmpty).getOrElse(underlying.getClass.getSimpleName)
-  }
-
-  /** `state`, a recorded run, as a console shows it: a run that completed its annotation but not the program (it failed,
-    * could not start, timed out or exceeded its limits) shows as failed with the reason.
-    */
-  def shown[R <: ProgramExecutionRecord](state: AnnotationState[R]): AnnotationState[R] = state match {
-    case AnnotationState.Generated(AnnotationStatus.Completed, value, at) =>
-      AnnotationState.Generated(value.failure.fold(AnnotationStatus.Completed)(AnnotationStatus.Failed(_)), value, at)
-    case other => other
   }
 
   /** Whether `state` runs as the text the student wrote: Python does; other languages run as the Python their

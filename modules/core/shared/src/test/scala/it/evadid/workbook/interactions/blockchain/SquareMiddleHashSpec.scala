@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.blockchain
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import munit.FunSuite
@@ -9,7 +11,7 @@ class SquareMiddleHashSpec extends FunSuite {
   private def verdict(e: SquareMiddleHashInteraction, answer: SquareMiddleHashAnswer): Option[Boolean] = e.gradingElements.headOption.map(_.isCorrect(answer))
 
   private val title = LanguageMapContentId("test/hash")
-  private val collision = SquareMiddleHashInteraction("collision", title, FindHashCollision())
+  private val collision = SquareMiddleHashInteraction(ElementId("collision"), title, FindHashCollision())
   test("even and odd square lengths follow the source's left-biased rule") {
     assertEquals(SquareMiddleHash.calculate(57).highlightedSquare, "3[24]9")
     assertEquals(SquareMiddleHash.calculate(23).highlightedSquare, "[52]9")

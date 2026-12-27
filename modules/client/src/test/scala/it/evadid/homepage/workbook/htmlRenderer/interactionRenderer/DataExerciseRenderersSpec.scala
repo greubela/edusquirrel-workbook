@@ -13,7 +13,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.{ContentView, ProgramSource, WorkbookContent}
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
-import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel}
 
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -22,7 +22,8 @@ import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLine
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.workbook.abstractions.ExecutionContextInformation
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationState}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
+import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.ProgrammingExerciseLine
@@ -47,8 +48,8 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   override def afterEach(context: AfterEach): Unit = fullInfo.workbookNavigationControl.changeWorkbook(previousWorkbook.now())
 
   private def load(elements: WorkbookElement*): Unit = {
-    val section = WorkbookSection("data-tests", WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), elements)
-    val workbook = Workbook("data-tests", Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(Seq(English))), Seq(section))
+    val section = WorkbookSection(ElementId("data-tests"), WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), elements)
+    val workbook = Workbook(ElementId("data-tests"), Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(Seq(English))), Seq(section))
     fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
   }
 
@@ -106,7 +107,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   }
 
   test("full Java data exercises show the data and the task beside the editor instead of the drawing") {
-    val element = ProgrammingExercise.java("java-data", instructionText = Some(LanguageMapContentId("test/task")), dataView = Some(swapView))
+    val element = ProgrammingExercise.java(ElementId("java-data"), instructionText = Some(LanguageMapContentId("test/task")), dataView = Some(swapView))
     load(element)
     val state: Var[ProgrammingState] = Var(java("", swapMethod))
     val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, state).sidePanel.getDomElement()
@@ -120,7 +121,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   }
 
   test("full Java exercises without a data view or shape grader do not invent a drawing panel") {
-    val element = ProgrammingExercise.java("java-drawing")
+    val element = ProgrammingExercise.java(ElementId("java-drawing"))
     load(element)
     val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, Var(java(""))).sidePanel.getDomElement()
     val close = mount(side)
@@ -131,7 +132,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     } finally close()
   }
 
-  private val sortExercise = ProgrammingExercise.sortList("sort-renderer", ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    merke = liste[0]\n    liste[0] = liste[1]\n    liste[1] = merke\n", Python),
+  private val sortExercise = ProgrammingExercise.sortList(ElementId("sort-renderer"), ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    merke = liste[0]\n    liste[0] = liste[1]\n    liste[1] = merke\n", Python),
     "sortiere", exampleList = Seq(2, 1, 3), testLists = Seq(Seq(2, 1), Seq(3, 1, 2)))
 
   test("the sort exercise overview shows the replay of the example list and one result row per test list") {
@@ -148,7 +149,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
       assertEquals(all(element.ref, ".sort-bar__value"), Seq("2", "1", "3"), "the replay starts with the example list")
       val answer = fullInfo.interactions.answerSignal(sortExercise).now()
       assert(fullInfo.interactions.feedback(sortExercise).getCurrentStateOfAnnotation(AnnotationFormat.ProgramRunFormat, answer,
-        AnnotationRequest.Run(sortExercise.dataView.get.run)).exists(_.isInstanceOf[AnnotationState.Generated[?]]),
+        AnnotationRequest.Run(sortExercise.dataView.get.run)).isInstanceOf[FeedbackState.Ended[?]],
         "the replay is the answer's recorded run of the example call")
     }.andThen(_ => close())
   }
@@ -170,7 +171,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   }
 
   test("the overview feedback panel appears only for interactions with grading or hints") {
-    val plain = TextInteraction("plain-text")
+    val plain = TextInteraction(ElementId("plain-text"))
     load(plain, sortExercise)
     val graded = AtomarLineRendering.basicLine(fullInfo, sortExercise, DomElementSingle(div("content"))).getDomElement()
     val ungraded = AtomarLineRendering.basicLine(fullInfo, plain, DomElementSingle(div("content"))).getDomElement()
@@ -182,7 +183,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   }
   test("read-only inline projects load even when their Future completes before mounting") {
     val source = java("System.out.println(7);")
-    val exercise = ProgrammingExercise("inline-read-only", source,
+    val exercise = ProgrammingExercise(ElementId("inline-read-only"), source,
       ProgrammingEditorConfig.java.copy(readOnly = true))
     load(exercise)
     val view = HtmlProgrammingExerciseRenderer.renderAppElement(fullInfo, exercise).getDomElement()

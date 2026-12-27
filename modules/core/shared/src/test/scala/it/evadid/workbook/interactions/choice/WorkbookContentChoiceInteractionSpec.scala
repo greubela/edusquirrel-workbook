@@ -1,8 +1,7 @@
 package it.evadid.workbook.interactions.choice
 
-import it.evadid.workbook.abstractions.FeedbackRunningBehavior
+import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
 import java.time.Instant
-
 
 import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.{UpdateImportance}
@@ -24,8 +23,8 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
 
   private val options = (0 to 2).map(i => ChoiceOptionWorkbookContent(WorkbookContent(id(s"option$i")),
     Some(GradingForChoice(if i < 2 then GradingStatus.Correct else GradingStatus.Incorrect, id(s"feedback$i")))))
-  private val single = WorkbookContentChoiceInteraction("single", ChoiceConfig(id("prompt"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS), options)
-  private val multiple = single.copy(elementId = "multi", config = single.config.copy(allowMultipleSelected = Some(true)))
+  private val single = WorkbookContentChoiceInteraction(ElementId("single"), ChoiceConfig(id("prompt"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS), options)
+  private val multiple = single.copy(elementId = ElementId("multi"), config = single.config.copy(allowMultipleSelected = Some(true)))
 
   private def selected(e: WorkbookContentChoiceInteraction, indices: Int*) = indices.foldLeft(e.defaultValue)((s, i) => e.select(s, i, true))
 

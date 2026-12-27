@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.compression
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.workbook.interactions.text.UnicodeText
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import upickle.default.*
@@ -362,4 +364,4 @@ object CompressionSimulation {
 
 /** A native live comparison resolves the referenced interaction in the loaded workbook. */
 @key("PreviousAnswer")
-case class PreviousAnswer(referenceId: String) extends CompressionExperiment derives ReadWriter
+case class PreviousAnswer(referenceId: ElementId) extends CompressionExperiment derives ReadWriter

@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Progra
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContent, LanguageMapContentId, LanguageScope}
 import it.evadid.workbook.session.user.User
-import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
 import it.evadid.workbook.serialization.{SerializedWorkbook, WorkbookElementFactory, WorkbookElementSerializable}
@@ -12,7 +12,7 @@ import it.evadid.workbook.serialization.{SerializedWorkbook, WorkbookElementFact
 import scala.util.Try
 
 /** Where the template dialog adds an element: at `index` among the children of `parentId` (a section or a box). */
-final case class InsertionSlot(parentId: String, index: Int)
+final case class InsertionSlot(parentId: ElementId, index: Int)
 
 /** The editor's changes of a [[WorkbookDraft]]: pure transitions to the changed draft, or why the change is refused.
   * A refused change leaves nothing half applied. Every change of the workbook goes through [[changed]], whose
@@ -81,24 +81,24 @@ object WorkbookEdits {
   // ---- sections
 
   /** A new section at `index`, with its id. */
-  def addSection(draft: WorkbookDraft, index: Int): Either[String, (WorkbookDraft, String)] = {
+  def addSection(draft: WorkbookDraft, index: Int): Either[String, (WorkbookDraft, ElementId)] = {
     val id = draft.newId("section")
-    val title = draft.textId(s"$id-title")
+    val title = draft.textId(s"${id.text}-title")
     val section = WorkbookSection(id, WorkbookSectionMetadata(title), Nil)
     val sections = draft.workbook.sections.patch(index.max(0).min(draft.workbook.sections.size), Seq(section), 0)
     changed(withTexts(draft, Placeholders.texts(title, draft.languages.availableHumanLanguages, Placeholders.SectionTitle)),
       draft.workbook.copy(sections = sections)).map(_ -> id)
   }
 
-  def moveSection(draft: WorkbookDraft, id: String, toIndex: Int): Edit =
+  def moveSection(draft: WorkbookDraft, id: ElementId, toIndex: Int): Edit =
     draft.workbook.sections.find(_.elementId == id).toRight(s"No section $id.").flatMap { section =>
       val rest = draft.workbook.sections.filterNot(_.elementId == id)
       changed(draft, draft.workbook.copy(sections = rest.patch(toIndex.max(0).min(rest.size), Seq(section), 0)))
     }
 
   /** The sections required and recommended before section `id`, by id. */
-  def setDependencies(draft: WorkbookDraft, id: String, required: Seq[String], recommended: Seq[String]): Edit = {
-    def sections(ids: Seq[String]) = draft.workbook.sections.filter(section => ids.contains(section.elementId) && section.elementId != id)
+  def setDependencies(draft: WorkbookDraft, id: ElementId, required: Seq[ElementId], recommended: Seq[ElementId]): Edit = {
+    def sections(ids: Seq[ElementId]) = draft.workbook.sections.filter(section => ids.contains(section.elementId) && section.elementId != id)
 
     replace(draft, id) {
       case section: WorkbookSection => section.copy(metadata = section.metadata.copy(
@@ -110,7 +110,7 @@ object WorkbookEdits {
   // ---- elements
 
   /** A new element from `template` at `slot`, with its id. */
-  def insert(draft: WorkbookDraft, slot: InsertionSlot, template: ElementTemplate): Either[String, (WorkbookDraft, String)] =
+  def insert(draft: WorkbookDraft, slot: InsertionSlot, template: ElementTemplate): Either[String, (WorkbookDraft, ElementId)] =
     WorkbookStructure.find(draft.workbook, slot.parentId).toRight(s"No element ${slot.parentId}.").flatMap { (parent, _) =>
       if !template.allowedIn(parent) then Left(s"${template.key} cannot be added to ${slot.parentId}.")
       else {
@@ -123,7 +123,7 @@ object WorkbookEdits {
   /** Removes the element or section `id` with everything in it; their texts stay until the download leaves out unused
     * ones ([[WorkbookArchive]]).
     */
-  def remove(draft: WorkbookDraft, id: String): Edit =
+  def remove(draft: WorkbookDraft, id: ElementId): Edit =
     if draft.workbook.sections.exists(_.elementId == id) then
       changed(draft, draft.workbook.copy(sections = draft.workbook.sections.filterNot(_.elementId == id)))
     else WorkbookStructure.find(draft.workbook, id).flatMap(_._2).toRight(s"No element $id.").flatMap { parent =>
@@ -131,7 +131,7 @@ object WorkbookEdits {
     }
 
   /** Moves the element `id` by `steps` among its siblings (negative: up). */
-  def move(draft: WorkbookDraft, id: String, steps: Int): Edit =
+  def move(draft: WorkbookDraft, id: ElementId, steps: Int): Edit =
     if draft.workbook.sections.exists(_.elementId == id) then
       moveSection(draft, id, draft.workbook.sections.indexWhere(_.elementId == id) + steps)
     else WorkbookStructure.find(draft.workbook, id).flatMap(_._2).toRight(s"No element $id.").flatMap { parent =>
@@ -146,26 +146,26 @@ object WorkbookEdits {
   def update(draft: WorkbookDraft, changedElement: WorkbookElement): Edit =
     replace(draft, changedElement.elementId)(_ => changedElement)
 
-  private def replace(draft: WorkbookDraft, id: String)(change: WorkbookElement => WorkbookElement): Edit =
+  private def replace(draft: WorkbookDraft, id: ElementId)(change: WorkbookElement => WorkbookElement): Edit =
     Try(WorkbookStructure.replace(draft.workbook, id)(change)).toEither.left.map(message).flatten.flatMap(changed(draft, _))
 
-  private def replaceWith(draft: WorkbookDraft, id: String, change: WorkbookElement => Option[WorkbookElement]): Edit =
+  private def replaceWith(draft: WorkbookDraft, id: ElementId, change: WorkbookElement => Option[WorkbookElement]): Edit =
     WorkbookStructure.find(draft.workbook, id).toRight(s"No element $id.").flatMap((element, _) =>
       change(element).toRight(s"Elements inside $id cannot be changed here.")).flatMap(changedElement => replace(draft, id)(_ => changedElement))
 
   /** The element, section or workbook `oldId` renamed to `newId`, with every reference to it. Learners' answers are
     * stored by element id: an element renamed after a workbook was used loses them.
     */
-  def rename(draft: WorkbookDraft, oldId: String, newId: String): Edit = {
-    val id = newId.trim
+  def rename(draft: WorkbookDraft, oldId: ElementId, newId: String): Edit = {
+    val id = ElementId(newId.trim)
     if id == oldId then Right(draft)
-    else if id.isEmpty || !id.matches("[A-Za-z0-9_.-]+") then Left("An id consists of letters, digits, '-', '_' and '.'.")
+    else if !id.text.matches("[A-Za-z0-9_.-]+") then Left("An id consists of letters, digits, '-', '_' and '.'.")
     else if draft.usedIds.contains(id) then Left(s"The id $id is already in use.")
     else Try {
       val saved = SerializedWorkbook.fromElement(draft.workbook)
-      val ref = saved.elements.find(_.elementId == oldId).map(element => s"(${element.elementType}/$oldId)")
+      val ref = saved.elements.find(_.elementId == oldId).map(element => s"(${element.elementType}/${oldId.text})")
         .getOrElse(throw IllegalArgumentException(s"No element $oldId."))
-      val newRef = ref.replace(s"/$oldId)", s"/$id)")
+      val newRef = ref.replace(s"/${oldId.text})", s"/${id.text})")
 
       def renamed(value: ujson.Value): ujson.Value = value match {
         case ujson.Str(text) if text.endsWith(ref) && text.startsWith("ElementRef") => ujson.Str(text.stripSuffix(ref) + newRef)

@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.geometry.{Dimension, Point}
 import munit.FunSuite
 
 class BlockArrangementSpec extends FunSuite {
-  private val rendering = BlockRenderingConfig()
+  private val rendering = BlockFixtures.rendering
   private val children = List(Dimension(20.0, 10.0), Dimension(10.0, 20.0))
 
   test("rows and columns honor edge alignment without padding") {

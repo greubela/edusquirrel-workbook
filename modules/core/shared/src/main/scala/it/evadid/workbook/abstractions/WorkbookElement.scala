@@ -28,7 +28,7 @@ object WorkbookElement {
 }
 
 sealed trait WorkbookElement {
-  val elementId: String
+  val elementId: ElementId
   lazy val asRef = WorkbookElementReference(elementId, Some(WorkbookElementFactory.persistedTypeOf(this)))
 
   lazy val childrenOfThisElement: Seq[WorkbookElement]
@@ -76,7 +76,7 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
     List(this) ++ childrenOfThisElement.collect { case x: WorkbookInteractionElement[? <: InteractionFormat] => x }.flatMap(_.allInteractionsInThisInstance)
 
   /** Names this interaction's history within its sync context. */
-  def keyForSerialization: String = elementId + "_history"
+  def keyForSerialization: String = elementId.text + "_history"
 
   // Type members that use the format's type members
   type InteractionStateType = InteractionFormat.State[F]

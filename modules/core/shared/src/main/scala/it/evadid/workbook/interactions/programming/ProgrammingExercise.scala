@@ -10,7 +10,7 @@ import it.evadid.workbook.elements.ProgramSource.OwnAnswer
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.vm.code.defining.{BeCallableReference, BeDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
 import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
@@ -27,7 +27,7 @@ import upickle.default.*
   * `previews` are what the workbook line and Eva's side panel show of the answer ([[ExercisePreviews]]).
   */
 final case class ProgrammingExercise(
-    override val elementId: String,
+    override val elementId: ElementId,
     initProgram: ProgrammingState,
     editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig(),
     graders: ProgrammingGraders = ProgrammingGraders(),
@@ -44,10 +44,10 @@ final case class ProgrammingExercise(
   override val gradingElements: Seq[ProgrammingTestGrader] =
     if editorConfig.readOnly then graders.availableGraders
     else graders.availableGraders ++ CommandUsageGrader.forLimits(elementId, editorConfig.maxCommandUsage) :+
-      ProgrammingPermissionsGrader(editorConfig, elementId + "-permissions") :++
+      ProgrammingPermissionsGrader(editorConfig, elementId.text + "-permissions") :++
       Option.when(editorConfig.allowedChanges.restricts || editorConfig.keepGivenFunctions &&
         editorConfig.allowedChanges.givenIn(initProgram.toBeExpression.expression).nonEmpty)(
-        ProtectedFunctionsGrader(editorConfig.allowedChanges, initProgram, elementId + "-protected",
+        ProtectedFunctionsGrader(editorConfig.allowedChanges, initProgram, elementId.text + "-protected",
           keepGivenFunctions = editorConfig.keepGivenFunctions))
   override val annotationElements = ProgramTraceAnnotator.all
   // Palette and protection diagnostics are not task-completion evidence: a valid program alone does not solve a task.
@@ -102,22 +102,22 @@ object ProgrammingExercise {
   val defaultStartingProgram: ProgrammingState = ProgrammingState.fromRaw(
     "public class Main {\n  public static void main(String[] args) {\n  }\n}\n", Java)
 
-  def recreateTurtleShape(elementId: String, initProgram: ProgrammingState, desiredResult: TurtleGraphic,
+  def recreateTurtleShape(elementId: ElementId, initProgram: ProgrammingState, desiredResult: TurtleGraphic,
       comparisonPolicy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes,
       editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.beginnerTurtle,
       graders: ProgrammingGraders = ProgrammingGraders(),
       instructionText: Option[LanguageMapContentId] = None): ProgrammingExercise = {
-    val checks = Seq(RecreateShapeGrader(desiredResult, REQUIRED_TEST, elementId + "-grader", comparisonPolicy)) ++ graders.availableGraders
+    val checks = Seq(RecreateShapeGrader(desiredResult, REQUIRED_TEST, elementId.text + "-grader", comparisonPolicy)) ++ graders.availableGraders
     ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet), editorConfig,
       graders.copy(availableGraders = checks, hintTask = graders.hintTask.orElse(instructionText)), instructionText)
   }
 
-  def free(elementId: String, editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries,
+  def free(elementId: ElementId, editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries,
       graders: ProgrammingGraders = ProgrammingGraders()): ProgrammingExercise =
     ProgrammingExercise(elementId, ProgrammingStateSnapStructured.mini.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet),
       editorConfig, graders)
 
-  def java(elementId: String, initProgram: ProgrammingState = defaultStartingProgram,
+  def java(elementId: ElementId, initProgram: ProgrammingState = defaultStartingProgram,
       graders: ProgrammingGraders = ProgrammingGraders(),
       instructionText: Option[LanguageMapContentId] = None, dataView: Option[ExerciseDataView] = None,
       editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.java,
@@ -128,17 +128,17 @@ object ProgrammingExercise {
   /** A free drawing, such as a design made in TurtleStitch and uploaded: it passes once the turtle draws anything
     * ([[TurtleDrawingPolicy.AnyDrawing]]), and its line shows only the answer's drawing, as there is no target.
     */
-  def freeDrawing(elementId: String, editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries,
+  def freeDrawing(elementId: ElementId, editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries,
       instructionText: Option[LanguageMapContentId] = None): ProgrammingExercise =
     ProgrammingExercise(elementId, ProgrammingStateSnapStructured.empty.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet),
       editorConfig, ProgrammingGraders(Seq(RecreateShapeGrader(TurtleGraphic(Seq.empty[TurtleCommand[Double]]), REQUIRED_TEST,
-        elementId + "-grader", TurtleDrawingPolicy.AnyDrawing))), instructionText)
+        elementId.text + "-grader", TurtleDrawingPolicy.AnyDrawing))), instructionText)
 
   /** A sorting exercise: the program defines `sortFunction`, which sorts the list it receives ascending ([[SortListTests]]
     * holds one test per entry of `testLists`); the line and Eva's side panel replay its list operations on `exampleList`
     * step by step.
     */
-  def sortList(elementId: String, initProgram: ProgrammingState, sortFunction: String,
+  def sortList(elementId: ElementId, initProgram: ProgrammingState, sortFunction: String,
       exampleList: Seq[Int] = SortListTests.defaultExample, testLists: Seq[Seq[Int]] = SortListTests.defaultTestLists,
       method: SortingMethod = SortingMethod.AnyMethod, allowedLanguages: Seq[ProgrammingLanguage] = SortListTests.defaultLanguages,
       structureTests: Seq[ProgramStructureGrader] = Seq.empty, instructionText: Option[LanguageMapContentId] = None,
@@ -154,7 +154,7 @@ object ProgrammingExercise {
   }
 
   /** A provided project opens read-only, with its output and original XML download. */
-  def exploreProject(elementId: String, projectPathRelToResources: String): ProgrammingExercise =
+  def exploreProject(elementId: ElementId, projectPathRelToResources: String): ProgrammingExercise =
     ProgrammingExercise(elementId, ProgrammingStateSnapStructured.empty.updateDependencies(_ ++ KnownDependencies.libraries),
       editorConfig = ProgrammingEditorConfig.allLibraries.copy(readOnly = true),
       providedProject = Some(projectPathRelToResources))

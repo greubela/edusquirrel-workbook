@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.blockchain
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.interactions.blockchain.*
@@ -75,7 +77,7 @@ class TeachingChainSpec extends FunSuite {
       intercept[IllegalArgumentException](mined.mine(index, zeros, start, attempts))
   }
   test("exercise grading and persistence enforce the configured block count") {
-    val e = BlockchainInteraction("chain", LanguageMapContentId("test/chain"), mined)
+    val e = BlockchainInteraction(ElementId("chain"), LanguageMapContentId("test/chain"), mined)
     assert(e.isCorrect(mined))
     assert(!e.isCorrect(TeachingChain(List(mined.blocks.head))))
     intercept[IllegalArgumentException](e.validateState(e.interactionFormat.stateSerializer.deserialize(write(TeachingChain(List(mined.blocks.head))))))

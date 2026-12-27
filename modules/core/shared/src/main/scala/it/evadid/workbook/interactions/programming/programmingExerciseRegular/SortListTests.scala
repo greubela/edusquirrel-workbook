@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
-import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel}
 import it.evadid.vm.execution.ProgramValue
 import upickle.default.*
 import upickle.implicits.key
@@ -41,9 +41,9 @@ object SortListTests {
   }
 
   /** One test per list of `testLists`, each calling `sortFunction` on it. */
-  def graders(elementId: String, sortFunction: String, testLists: Seq[Seq[Int]], method: SortingMethod): Seq[ProgramDataTestGrader] =
+  def graders(elementId: ElementId, sortFunction: String, testLists: Seq[Seq[Int]], method: SortingMethod): Seq[ProgramDataTestGrader] =
     testLists.zipWithIndex.map { (list, index) =>
-      ProgramDataTestGrader(s"$elementId-sort-$index", InteractionEditorLabel.SortSteps("TestList"), sortFunction,
+      ProgramDataTestGrader(s"${elementId.text}-sort-$index", InteractionEditorLabel.SortSteps("TestList"), sortFunction,
         Seq(ProgramValue.NumberList(list)), DataExpectation.ListEquals(list.sorted) +: methodExpectations(method, list),
         publicDescriptionArguments = Map("list" -> list.mkString("[", ", ", "]")))
     }

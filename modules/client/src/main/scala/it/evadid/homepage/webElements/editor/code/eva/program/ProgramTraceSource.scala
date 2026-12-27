@@ -6,8 +6,8 @@ import it.evadid.core.util.logging.Logger
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.execution.ProgramRunRecord
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationState}
-import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
+import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.workbook.control.InteractionController
 import it.evadid.vm.state.ProgrammingState
 
@@ -42,7 +42,7 @@ object ProgramTraceSource {
     * ([[it.evadid.vm.analysis.ProgramAnalysis.startsAtMain]]), so a run without one says none was found.
     * The feedback control owns the run; the console only shows it.
     */
-  final case class Run(format: AnnotationFormat[ProgrammingState, ?], annotation: Signal[Option[AnnotationState[ProgramRunRecord]]],
+  final case class Run(format: AnnotationFormat[ProgrammingState, ?], annotation: Signal[FeedbackState[ProgramRunRecord]],
       run: AnnotationRequest => Unit, stop: () => Unit, requested: Signal[Option[Instant]] = Val(None),
       startsAtMain: Signal[Boolean] = Val(false)) {
     /** The setting's option running this kind. */
@@ -61,12 +61,10 @@ object ProgramTraceSource {
     Option.when(kinds.nonEmpty)(ProgramTraceSource(kinds.map(runOf(interactions, exercise, _, logger)), runner))
   }
 
-  /** The run of `kind`, whose annotations the console shows as failed where the program did not complete
-    * ([[ProgramTraceAnnotator.shown]]).
-    */
+  /** The run of `kind`. */
   private def runOf[F <: InteractionFormat](interactions: InteractionController, exercise: WorkbookInteractionElement[F],
       kind: AnnotationFormat.ProgramRuns, logger: Logger)(using programs: InteractionFormat.State[F] =:= ProgrammingState): Run = {
     val requested = RequestedAnnotation.of(interactions, exercise, kind, logger)
-    Run(kind, requested.annotation.map(_.map(ProgramTraceAnnotator.shown)), requested.run, requested.stop, requested.requested, requested.program.map(_.exists(ProgramAnalysis.startsAtMain)).distinct)
+    Run(kind, requested.annotation, requested.run, requested.stop, requested.requested, requested.program.map(_.exists(ProgramAnalysis.startsAtMain)).distinct)
   }
 }

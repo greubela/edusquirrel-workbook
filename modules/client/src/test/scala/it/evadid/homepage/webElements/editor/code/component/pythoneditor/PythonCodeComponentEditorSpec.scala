@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.code.component.pythoneditor
 
 
 import it.evadid.homepage.webElements.InteractionEditorTexts
+import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
@@ -253,7 +254,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       ProgrammingExercise.defaultDependencies))
     val requests = Var(Vector.empty[AnnotationRequest])
     val trace = ProgramTraceSource(Seq(ProgramTraceSource.Run(AnnotationFormat.PyodideTraceFormat,
-      Val(None), request => requests.update(_ :+ request), () => ())))
+      Val(FeedbackState.NotRequested), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Python))), EvaTestContext.environment(labels).copy(trace = Some(trace)),
       Some(List(PythonComponentLanguage.forEvaTab)), analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer())
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))

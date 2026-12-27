@@ -14,7 +14,7 @@ import it.evadid.workbook.sync.destination.DatabaseHistoryFormat.{BlobFormat, Re
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat}
-import it.evadid.workbook.abstractions.annotation.{AnnotationRecord, AnnotationStatus}
+import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackSource}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
@@ -158,12 +158,14 @@ class HistoryStatementsSpec extends FunSuite {
       case _: AnswerEvent[F] => "answer_event"
       case _: GradingEvent[F] => "grading_event"
       case _: ScaffoldingEvent[F] => "scaffolding_event"
-      case _: AnnotationEvent[F] => "annotation_event"
+      case _: SourcedFeedbackEvent[F] => "annotation_event"
     }.map((table, events) => table -> events.zipWithIndex.map { (event, index) =>
       Seq("id" -> (index + 1).toLong, "event_id" -> event.eventId.value, "serialized_data" -> eventJson(format, event),
         "timestamp_nano" -> DefaultSerializer.instantText(event.timestamp)) ++
         (event match {
-          case annotation: AnnotationEvent[F] => Seq("annotation_format" -> annotation.format.name);
+          case sourced: SourcedFeedbackEvent[F] => sourced.source match {
+            case FeedbackSource.Annotation(format) => Seq("annotation_format" -> format.name)
+          }
           case _ => Nil
         })
     })
@@ -328,9 +330,9 @@ class HistoryStatementsSpec extends FunSuite {
     val program = ProgrammingState.fromRaw("print('学校')\n", Python)
     val trace = ProgramRunRecord.Console(ProgramRunRequest(), log = ProgramLog(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "学校\n")), 1))
     val stored = InteractionHistory.empty(programs).addState(InteractionState(program, UpdateImportance.MAJOR, time))
-      .addAnnotationRequest(program, PyodideTraceFormat, time.plusSeconds(1))
-      .addAnnotation(AnnotationRecord(InteractionFormat.referenceOf(programs, program), PyodideTraceFormat,
-        AnnotationStatus.Stopped, trace, time.plusSeconds(2)))
+      .addFeedbackRequest(FeedbackSource.Annotation(PyodideTraceFormat), program, time.plusSeconds(1))
+      .addFeedback(FeedbackRecord(FeedbackSource.Annotation(PyodideTraceFormat), InteractionFormat.referenceOf(programs, program),
+        FeedbackOutcome.Stopped(Some(trace)), time.plusSeconds(2)))
     val db = Scripted(relationalContext(programs.name))
     storage(RelationalFormat, db).store(StoreToDbRequest(sync, InteractionHistoryJson.fromHistory(programs, stored), BackendDatabase, RelationalFormat))
     val annotations = db.matching("INSERT INTO annotation_event")
@@ -345,7 +347,7 @@ class HistoryStatementsSpec extends FunSuite {
       case (sql, _) if sql.startsWith("SELECT id,event_id") => tampered.getOrElse(sql.split(" FROM ")(1).takeWhile(_ != ' '), Nil)
     }
     val read = readAll(storage(RelationalFormat, reading), RelationalFormat)(sync).typedAs(programs)
-    assertEquals(read.annotationEvents.size, 1)
+    assertEquals(read.sourcedEvents.size, 1)
     assertEquals(read.answerEvents, stored.answerEvents)
   }
 
@@ -474,12 +476,16 @@ class HistoryStatementsSpec extends FunSuite {
 
   // --- Data the deployed GdP version wrote ------------------------------------------------------------------------
 
-  /** core's sample of every kind of program, as the version deployed for the GdP course stored it. */
+  /** core's sample of every kind of program, as the version deployed for the GdP course stored it. Its runs, saved as
+    * annotation events, are not read.
+    */
   private object Deployed {
     type Program = InteractionFormat.ProgrammingExerciseFormat.type
     val format: Program = InteractionFormat.ProgrammingExerciseFormat
     val text: String = Using.resource(Source.fromResource("gdp-deployed/samples/ProgrammingExerciseFormat.json")(using Codec.UTF8))(_.mkString)
+    /** Its events but its runs, which are not read. */
     val events: Seq[(ujson.Value, InteractionEvent[Program])] = ujson.read(text)("historyJson")("events")("values").arr.toSeq
+      .filterNot(json => Set("AnnotationRequestedEvent", "AnnotationGeneratedEvent")(json("$type").str))
       .map(json => json -> InteractionFormat.codecsFor(format).eventSerializer.deserialize(json.render()))
     val ids: Set[EventId] = events.map(_._2.eventId).toSet
 
@@ -489,14 +495,16 @@ class HistoryStatementsSpec extends FunSuite {
         case _: AnswerEvent[Program] => "answer_event"
         case _: GradingEvent[Program] => "grading_event"
         case _: ScaffoldingEvent[Program] => "scaffolding_event"
-        case _: AnnotationEvent[Program] => "annotation_event"
+        case _: SourcedFeedbackEvent[Program] => "annotation_event"
       }
 
       def row(json: ujson.Value, event: InteractionEvent[Program]): Row =
         Seq("id" -> (events.indexWhere(_._2 == event) + 1).toLong, "event_id" -> event.eventId.value, "serialized_data" -> json.render(),
           "timestamp_nano" -> DefaultSerializer.instantText(event.timestamp)) ++
           (event match {
-            case annotation: AnnotationEvent[Program] => Seq("annotation_format" -> annotation.format.name);
+            case sourced: SourcedFeedbackEvent[Program] => sourced.source match {
+              case FeedbackSource.Annotation(format) => Seq("annotation_format" -> format.name)
+            }
             case _ => Nil
           })
       {
@@ -514,7 +522,7 @@ class HistoryStatementsSpec extends FunSuite {
     Seq(Scripted(Deployed.relational) -> RelationalFormat,
       Scripted(blobStored(ujson.read(Deployed.text)("historyJson").render(), Deployed.format.name)) -> BlobFormat).foreach { (db, layout) =>
       val deployed = readAll(storage(layout, db), layout)(sync).typedAs(Deployed.format)
-      assertEquals(deployed.events.values, Deployed.events.map(_._2).toSet, s"$layout: every deployed event reads")
+      assertEquals(deployed.events.values, Deployed.events.map(_._2).toSet, s"$layout: every deployed event but the runs reads")
       assert(deployed.answerEvents.exists(_.newState.isInstanceOf[PseudoProgrammingState]), "answers read as pseudo states")
       // The worst case: a client sends the deployed events back with a new answer.
       val changed = deployed.addState(InteractionState(ProgrammingState.fromRaw("print(1)", Python), UpdateImportance.MAJOR, time))

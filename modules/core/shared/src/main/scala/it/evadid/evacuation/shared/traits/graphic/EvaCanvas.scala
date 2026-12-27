@@ -5,6 +5,9 @@ import it.evadid.evacuation.core.graphic.model.{EvaFont, EvaImage}
 
 trait EvaCanvas[C] {
 
+  /** The colours drawings on this canvas use. */
+  def palette: EvacuationPalette
+
   def getCanvasElement: C
 
   def getDrawingWidth: Double
@@ -90,7 +93,7 @@ trait EvaCanvas[C] {
 
   def clear(): Unit = {
     val oldColor = getFillColor
-    setFillColor(RGBColor(255, 255, 255, 255))
+    setFillColor(palette.background)
     fillRect(0, 0, getDrawingWidth, getDrawingHeight)
     setFillColor(oldColor)
   }

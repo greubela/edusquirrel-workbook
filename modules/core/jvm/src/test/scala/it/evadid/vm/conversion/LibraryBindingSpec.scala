@@ -8,7 +8,7 @@ import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.*
 import munit.FunSuite
-import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
 import it.evadid.workbook.sync.UpdateImportance
 
 /** Library calls bind to the libraries the state itself depends on; nothing outside the state changes its meaning. */
@@ -52,11 +52,11 @@ class LibraryBindingSpec extends FunSuite {
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
     import it.evadid.vm.execution.turtle.TurtleGraphic
     import it.evadid.workbook.interactions.programming.programmingExerciseRegular.SortListTests
-    val shape = ProgrammingExercise.recreateTurtleShape("shape", ProgrammingState.fromRaw("forward(10)", Python), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"))
+    val shape = ProgrammingExercise.recreateTurtleShape(ElementId("shape"), ProgrammingState.fromRaw("forward(10)", Python), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"))
     assertEquals(shape.defaultValue.availableDependencies, ProgrammingExercise.defaultDependencies)
-    val sort = ProgrammingExercise.sortList("sort", ProgrammingState.fromRaw("def s():\n    pass", Python), "s")
+    val sort = ProgrammingExercise.sortList(ElementId("sort"), ProgrammingState.fromRaw("def s():\n    pass", Python), "s")
     assertEquals(sort.defaultValue.availableDependencies, SortListTests.defaultDependencies.toSet)
-    assertEquals(ProgrammingExercise.recreateTurtleShape("system-shape", ProgrammingState.fromRaw("forward(10)", Python), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedDependencies = Set(system).toSeq)).defaultValue.availableDependencies, Set(system))
+    assertEquals(ProgrammingExercise.recreateTurtleShape(ElementId("system-shape"), ProgrammingState.fromRaw("forward(10)", Python), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedDependencies = Set(system).toSeq)).defaultValue.availableDependencies, Set(system))
   }
 
   test("graders read the program with the state's own dependencies") {

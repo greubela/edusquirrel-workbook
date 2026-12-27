@@ -1,17 +1,15 @@
 package it.evadid.workbook.history
 
-import it.evadid.vm.state.GdpDeployedProgram
-
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.abstractions.{GraderReference, InteractionFormat, StateReference}
 import it.evadid.workbook.abstractions.grading.GradingRecord
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingRecord
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationRequest, AnnotationState, AnnotationStatus}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
+import it.evadid.workbook.abstractions.feedback.{FeedbackRecord, FeedbackSource, FeedbackState}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
 import it.evadid.workbook.history.events.*
-import it.evadid.workbook.interactions.programming.GdpDeployedData
 
 import java.time.Instant
 import upickle.default.*
@@ -39,16 +37,6 @@ case class InteractionHistory[F <: InteractionFormat](
   /** The answer `reference` names: a deployed answer's current reference, else itself. */
   private def answerOf(reference: StateReference): StateReference = gdpDeployedAnswers.get(reference).fold(reference)(stateOf)
 
-  /** A generated annotation as its answer's: deployed feedback with what that version did not record, such as the main
-    * method a run started at ([[GdpDeployedData.annotation]]).
-    */
-  private def annotationRecord(event: AnnotationGeneratedEvent[F]): AnnotationRecord[?] =
-    deployedPrograms.get(event.record.state).fold(event.record)(answer => GdpDeployedData.annotation(event.record, answer.newState))
-
-  /** Programs written by the version deployed for the GdP course, by their reference (their pseudo state's hash). */
-  private lazy val deployedPrograms: Map[StateReference, AnswerEvent[F]] =
-    answerEvents.filter(event => GdpDeployedProgram.isDeployed(event.newState)).map(event => stateOf(event) -> event).toMap
-
   /** The answer an event belongs to: an answer event's own, or the one a feedback event refers to. Only the answers
     * asked for are fingerprinted, never all of them: histories are derived anew on every change.
     */
@@ -70,11 +58,15 @@ case class InteractionHistory[F <: InteractionFormat](
   lazy val scaffoldingEvents: Set[ScaffoldingEvent[F]] = events.values.collect {
     case event: ScaffoldingEvent[F] => event
   }
-  lazy val annotationEvents: Set[AnnotationEvent[F]] = events.values.collect {
-    case event: AnnotationEvent[F] => event
+  /** Requests and ends of feedback named by its source. */
+  lazy val sourcedEvents: Set[SourcedFeedbackEvent[F]] = events.values.collect {
+    case event: SourcedFeedbackEvent[F] => event
   }
   // Annotations are only of the formats the history's format lists.
-  annotationEvents.foreach(InteractionFormat.requireSupported(format, _))
+  sourcedEvents.foreach(InteractionFormat.requireSupported(format, _))
+  /** The ended feedback, each record with the answer its event belongs to. */
+  private lazy val endedRecords: Seq[(FeedbackEndedEvent[F], FeedbackRecord[?])] =
+    sourcedEvents.toSeq.collect { case event: FeedbackEndedEvent[F] => event -> event.record.copy(state = stateOf(event)) }
 
   /** The recorded answers with their importance and time. */
   lazy val answerStates: Set[InteractionState[InteractionFormat.State[F]]] =
@@ -107,7 +99,7 @@ case class InteractionHistory[F <: InteractionFormat](
     val answers = InteractionHistory.latest(cleanedHistory().answerEvents).toSet
     val states = answers.map(stateOf)
     answers.map(event => event: InteractionEvent[F]) ++
-      (gradingEvents ++ scaffoldingEvents ++ annotationEvents).filter(event => states(stateOf(event)))
+      (gradingEvents ++ scaffoldingEvents ++ sourcedEvents).filter(event => states(stateOf(event)))
   }
 
   /** Whether the learner answered ([[latestGiven]]). */
@@ -166,24 +158,24 @@ case class InteractionHistory[F <: InteractionFormat](
     }
   }
 
-  /** Records that an annotation of `format` was requested for `state`. */
-  def addAnnotationRequest(state: InteractionFormat.State[F], format: AnnotationFormat[?, ?], timestamp: Instant): InteractionHistory[F] =
-    addEvent(AnnotationRequestedEvent(referenceOf(state), timestamp, format))
+  /** Records that feedback from `source` was requested for `state`. */
+  def addFeedbackRequest(source: FeedbackSource[?], state: InteractionFormat.State[F], timestamp: Instant): InteractionHistory[F] =
+    addEvent(FeedbackRequestedEvent(source, referenceOf(state), timestamp))
 
-  /** Records a generated annotation; an equal record is recorded once. */
-  def addAnnotation(record: AnnotationRecord[?]): InteractionHistory[F] =
-    if annotationEvents.exists {
-      case event: AnnotationGeneratedEvent[F] => event.record == record
+  /** Records ended feedback; an equal record is recorded once. */
+  def addFeedback(record: FeedbackRecord[?]): InteractionHistory[F] =
+    if sourcedEvents.exists {
+      case event: FeedbackEndedEvent[F] => event.record == record
       case _ => false
     } then this
-    else addEvent(AnnotationGeneratedEvent(record))
+    else addEvent(FeedbackEndedEvent(record))
 
   def addScaffoldings(results: Iterable[ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]]]): InteractionHistory[F] =
     results.foldLeft(this)(_.addScaffolding(_))
 
   /** Removes superseded DEFAULT and TEMPORARY answers and upgraded ones with the feedback of only those answers; see
-    * [[InteractionHistory.retained]]. Feedback of retained answers stays, except stopped and failed annotations that a
-    * completed annotation of the same answer, format and request supersedes ([[AnnotationFormat.sameRequest]]: a run
+    * [[InteractionHistory.retained]]. Feedback of retained answers stays, except stopped and failed feedback that
+    * completed feedback of the same answer, source and request supersedes ([[FeedbackSource.sameRequest]]: a run
     * of the same main method): the completed one is that request's result, whatever their times (a coarse clock, as
     * Scala.js's, can give them the same time). Derived once per history; a clean history is its own cleanup, so that
     * what it derived stays.
@@ -214,11 +206,9 @@ case class InteractionHistory[F <: InteractionFormat](
     val retained = answerEvents -- obsolete
     // Answers compare by value rather than by fingerprint, so that only the few obsolete ones are fingerprinted.
     val obsoleteAnswers = obsolete.filterNot(answer => retained.exists(_.newState == answer.newState)).map(stateOf)
-    val generated = annotationEvents.toSeq.collect { case event: AnnotationGeneratedEvent[F] => (event, stateOf(event), annotationRecord(event)) }
-    val completed = generated.collect { case (_, answer, record) if record.status == AnnotationStatus.Completed => (answer, record) }
-      .groupMap((answer, record) => (answer, record.format))(_._2)
-    val superseded = generated.collect { case (event, answer, record) if record.status != AnnotationStatus.Completed &&
-      completed.getOrElse((answer, record.format), Nil).exists(InteractionHistory.sameRequest(_, record)) => event: InteractionEvent[F]
+    val completed = endedRecords.collect { case (_, record) if record.outcome.completed => record }.groupBy(record => (record.state, record.source))
+    val superseded = endedRecords.collect { case (event, record) if !record.outcome.completed &&
+      completed.getOrElse((record.state, record.source), Nil).exists(InteractionHistory.sameRequest(_, record)) => event: InteractionEvent[F]
     }
     val removed = superseded.toSet
     val kept = if obsolete.isEmpty && removed.isEmpty then events else events.selecting {
@@ -258,38 +248,40 @@ case class InteractionHistory[F <: InteractionFormat](
     }
   }
 
-  /** The latest generated annotation of `format` for `state`, of those that answer `request` where one is given
-    * ([[AnnotationFormat.answers]]: formats whose requests run side by side record one per request, a unit-test run per
-    * test); completion wins a timestamp tie (a coarse clock, as Scala.js's, can give a run the time of the run of
-    * another main method stopped for it).
+  /** The recorded annotation of `format` for `state` ([[FeedbackRecord.preferred]]), of those that answer `request`
+    * where one is given ([[AnnotationFormat.answers]]: formats whose requests run side by side record one per request, a
+    * unit-test run per test).
     */
-  def completedAnnotation[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F],
-      request: Option[AnnotationRequest] = None): Option[AnnotationRecord[A]] = {
+  def recordedAnnotation[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F],
+      request: Option[AnnotationRequest] = None): Option[FeedbackRecord[A]] =
+    FeedbackRecord.preferred(annotationRecords(format, state, request))
+
+  private def annotationRecords[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F],
+                                      request: Option[AnnotationRequest]): Seq[FeedbackRecord[A]] = {
     val answer = referenceOf(state)
-    // The format determines the value's type.
-    annotationEvents.collect { case event: AnnotationGeneratedEvent[F] if stateOf(event) == answer && event.format == format => annotationRecord(event) }
-      .map(_.asInstanceOf[AnnotationRecord[A]]).filter(record => request.forall(format.answers(state, record.value, _)))
-      .maxByOption(InteractionHistory.recency)
+    val source = FeedbackSource.Annotation(format)
+    endedRecords.flatMap((_, record) => Option.when(record.state == answer)(record).flatMap(_.as(source)))
+      .filter(record => request.forall(asked => record.outcome.arrived.forall(format.answers(state, _, asked))))
   }
 
-  /** The latest annotation of `format` for `state`: generated, or only requested; a result wins a timestamp tie, a
-    * completed one over others ([[completedAnnotation]]). Of a format whose requests run side by side, the latest one
-    * generated for `request` ([[AnnotationFormat.answers]]).
+  /** The latest annotation of `format` for `state`: ended, or only requested; an ended one wins a timestamp tie, a
+    * completed one over others ([[recordedAnnotation]]). Of a format whose requests run side by side, the latest one
+    * ended for `request` ([[AnnotationFormat.answers]]).
     */
   def annotationForState[A](format: AnnotationFormat[InteractionFormat.State[F], A],
-      state: InteractionFormat.State[F], request: AnnotationRequest = AnnotationRequest.OfAnswer): Option[AnnotationState[A]] = {
+      state: InteractionFormat.State[F], request: AnnotationRequest = AnnotationRequest.OfAnswer): FeedbackState[A] = {
     val answer = referenceOf(state)
-    // Requests that run side by side record one annotation each; a request names none, so only generated ones tell.
-    val answering = annotationEvents.filter(event => stateOf(event) == answer && event.format == format).filter {
-      case event: AnnotationGeneratedEvent[F] => !format.concurrentRequests ||
-        format.answers(state, annotationRecord(event).value.asInstanceOf[A], request)
+    val source = FeedbackSource.Annotation(format)
+    // Requests that run side by side record one annotation each; a request names none, so only ended ones tell.
+    val answering = sourcedEvents.filter(event => event.source == source && stateOf(event) == answer).filter {
+      case event: FeedbackEndedEvent[F] => !format.concurrentRequests ||
+        event.record.as(source).flatMap(_.outcome.arrived).forall(format.answers(state, _, request))
       case _ => !format.concurrentRequests
     }
     val latest = InteractionEvents.latestTies(answering)
-    latest.collect { case event: AnnotationGeneratedEvent[F] => annotationRecord(event) }.maxByOption(InteractionHistory.recency) match {
-      // The format determines the value's type.
-      case Some(record) => Some(AnnotationState.Generated(record.status, record.value.asInstanceOf[A], record.time))
-      case None => latest.headOption.map(event => AnnotationState.Requested(event.timestamp))
+    FeedbackRecord.preferred(latest.toSeq.collect { case event: FeedbackEndedEvent[F] => event.record }.flatMap(_.as(source))) match {
+      case Some(record) => FeedbackState.Ended(record.outcome, record.time)
+      case None => latest.headOption.fold(FeedbackState.NotRequested)(event => FeedbackState.Requested(event.timestamp))
     }
   }
 
@@ -318,15 +310,12 @@ case class InteractionHistory[F <: InteractionFormat](
 }
 
 object InteractionHistory {
-  /** Whether `completed` and `other`, records of one answer and format, answer the same requests
-    * ([[AnnotationFormat.sameRequest]]).
+  /** Whether `completed` and `other`, records of one answer and source, answer the same request
+    * ([[FeedbackSource.sameRequest]]); a record without a value answers every one.
     */
-  private def sameRequest[A](completed: AnnotationRecord[A], other: AnnotationRecord[?]): Boolean =
-    // The format determines the value's type.
-    completed.format.sameRequest(completed.value, other.value.asInstanceOf[A])
-
-  /** Orders annotation records by time, a completed one after others of the same time. */
-  private def recency(record: AnnotationRecord[?]): (Instant, Boolean) = (record.time, record.status == AnnotationStatus.Completed)
+  private def sameRequest[V](completed: FeedbackRecord[V], other: FeedbackRecord[?]): Boolean =
+    other.as(completed.source).forall(typed => completed.outcome.arrived.zip(typed.outcome.arrived)
+      .forall((first, second) => completed.source.sameRequest(first, second)))
 
   /** An answer a cleanup weighs: held with its content, or known by its metadata alone. */
   private sealed trait Weighed[F <: InteractionFormat] {

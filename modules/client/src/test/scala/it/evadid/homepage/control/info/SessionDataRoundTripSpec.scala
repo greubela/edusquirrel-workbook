@@ -1,5 +1,7 @@
 package it.evadid.homepage.control.info
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageSelection
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -31,8 +33,8 @@ class SessionDataRoundTripSpec extends EditorDomSuite {
 
   /** A fresh instance of a workbook definition, as each page load creates. */
   private def workbook(id: String, interactions: String*): AllWorkbookInfo = {
-    val section = WorkbookSection("section", WorkbookSectionMetadata(LanguageMapContentId("spec/section")), interactions.map(TextInteraction(_)))
-    val book = Workbook(id, WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("spec/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
+    val section = WorkbookSection(ElementId("section"), WorkbookSectionMetadata(LanguageMapContentId("spec/section")), interactions.map(id => TextInteraction(ElementId(id))))
+    val book = Workbook(ElementId(id), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("spec/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     AllWorkbookInfo(book, WorkbookConfig(Some(section)), Map.empty)
   }
 
@@ -42,11 +44,11 @@ class SessionDataRoundTripSpec extends EditorDomSuite {
   /** The answers of the page's open workbook. */
   private def answers(page: FullInfo): Map[String, String] =
     page.current.workbookInfo.get.loadedWorkbook.allContainedInteractionsById.map((id, interaction) =>
-      id -> page.interactions.currentValue(interaction).toString)
+      id.text -> page.interactions.currentValue(interaction).toString)
 
   private def answer(page: FullInfo, id: String, value: String): Unit =
     page.interactions.setStateFromUserInteraction(
-      page.current.workbookInfo.get.loadedWorkbook.allContainedInteractionsById(id).asInstanceOf[TextInteraction], value, UpdateImportance.MAJOR)
+      page.current.workbookInfo.get.loadedWorkbook.allContainedInteractionsById(ElementId(id)).asInstanceOf[TextInteraction], value, UpdateImportance.MAJOR)
 
   /** The text a download writes: answers of `id`'s interactions `first` and `second`. */
   private def downloaded(id: String = "workbook/part-1"): String = {
@@ -67,7 +69,7 @@ class SessionDataRoundTripSpec extends EditorDomSuite {
       assert(restoredClient.current.workbookInfo.get.loadedWorkbook eq open.loadedWorkbook)
       assertEquals(answers(restoredClient)("first"), "my first answer")
       assertEquals(answers(restoredClient)("second"), "a newer local answer", "the newest answer stays current")
-      assertEquals(restoredClient.interactions.currentHistory(open.loadedWorkbook.allContainedInteractionsById("second")).answerEvents
+      assertEquals(restoredClient.interactions.currentHistory(open.loadedWorkbook.allContainedInteractionsById(ElementId("second"))).answerEvents
         .map(_.newState.toString), Set("my second answer", "a newer local answer"))
     }
   }
@@ -77,7 +79,7 @@ class SessionDataRoundTripSpec extends EditorDomSuite {
     val restoredClient = client(Some(other))
     val otherAnswers = restoredClient.interactions.info
     restoredClient.userSessionControl.continueWithSession(read[SessionData](downloaded())).map { _ =>
-      assertEquals(restoredClient.current.workbookInfo.get.loadedWorkbook.workbookId, "workbook/part-1")
+      assertEquals(restoredClient.current.workbookInfo.get.loadedWorkbook.workbookId, ElementId("workbook/part-1"))
       assertEquals(answers(restoredClient), Map("first" -> "my first answer", "second" -> "my second answer"))
       assert(other.loadedWorkbook.allContainedInteractionsById.values.forall(interaction =>
         !restoredClient.interactions.info.contains(interaction) && otherAnswers.historyOf(interaction).answerEvents.forall(_.newState.toString == "")))
@@ -138,7 +140,7 @@ class SessionDataRoundTripSpec extends EditorDomSuite {
         page.userSessionControl.tryContinueWithSessionFile(upload).failed.map { _ =>
           assert(recovered(loggers.content, "The selected file is not a readable session file"), s"$text: ${loggers.content.getOut()}")
           assertEquals(page.current.userInfo, Some(user), text)
-          assertEquals(page.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some("workbook/part-1"), text)
+          assertEquals(page.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some(ElementId("workbook/part-1")), text)
           assertEquals(page.interactions.info.session, session, s"$text: the answers are not replaced")
           assertEquals(answers(page), Map("first" -> "kept", "second" -> ""), text)
         }

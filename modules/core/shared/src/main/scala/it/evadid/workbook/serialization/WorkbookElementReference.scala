@@ -1,18 +1,20 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.util.io.Serializer
 import upickle.ReadWriter
 
 object WorkbookElementReference {
   val serializer: Serializer[WorkbookElementReference] = Serializer.wrapped("ElementRef", new Serializer[WorkbookElementReference]() {
     override def serialize(obj: WorkbookElementReference): String = {
-      obj.referencedType.map(value => value + "/").getOrElse("") + obj.referencedId
+      obj.referencedType.map(value => value + "/").getOrElse("") + obj.referencedId.text
     }
 
     override def deserialize(str: String): WorkbookElementReference = {
       val parts = str.split("/", 2)
-      if (parts.length == 1) WorkbookElementReference(parts(0), None)
-      else if (parts.length == 2) WorkbookElementReference(parts(1), Option(parts(0)))
+      if (parts.length == 1) WorkbookElementReference(ElementId(parts(0)), None)
+      else if (parts.length == 2) WorkbookElementReference(ElementId(parts(1)), Option(parts(0)))
       else throw new IllegalArgumentException(s"wrong format for WorkbookReference (parsing: ${str})!")
     }
   })
@@ -21,5 +23,5 @@ object WorkbookElementReference {
 
 }
 
-case class WorkbookElementReference(referencedId: String, referencedType: Option[String]) {
+case class WorkbookElementReference(referencedId: ElementId, referencedType: Option[String]) {
 }

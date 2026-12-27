@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.pixel
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.interactions.pixel.*
@@ -14,7 +16,7 @@ class BinaryPixelInteractionSpec extends FunSuite {
 
   private val seven = BinaryPixelImage.fromRows(List("111", "001", "001", "001", "001"))
   private val top = PixelThresholdProbe(id("top"), List(PixelPosition(0, 0), PixelPosition(0, 1), PixelPosition(0, 2)), 3)
-  private val exercise = BinaryPixelInteraction("pixels", id("title"), BinaryPixelImage.blank(5, 3),
+  private val exercise = BinaryPixelInteraction(ElementId("pixels"), id("title"), BinaryPixelImage.blank(5, 3),
     Some(seven), List(top), List(PixelPreset(id("seven"), seven)))
 
   test("row-major indexing and toggling affect only the selected pixel and are reversible") {

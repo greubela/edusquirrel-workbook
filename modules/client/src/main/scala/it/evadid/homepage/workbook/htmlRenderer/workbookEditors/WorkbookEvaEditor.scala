@@ -7,7 +7,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.code.eva.{EvaEditor, EvaEditorConfig, EvaEditorEnvironment, EvaEditorLabels, WorkbookLanguage}
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgramTraceSource, RequestedAnnotation}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.workbook.elements.display.ContentDisplay
@@ -55,5 +55,5 @@ object WorkbookEvaEditor {
     EvaEditor(answer, Var(config), environment(fullInfo, exercise), language = Some(WorkbookLanguage(fullInfo.homepage.programmingLanguage, fullInfo.signals.availableProgrammingLanguages)))
 
   /** The exercise text shown in the editor's side panel. */
-  def instruction(elementId: String, text: LanguageMapContentId): ContentDisplay = ContentDisplay(elementId + "-sidebar-instruction", WorkbookContent(text))
+  def instruction(elementId: ElementId, text: LanguageMapContentId): ContentDisplay = ContentDisplay(ElementId(elementId.text + "-sidebar-instruction"), WorkbookContent(text))
 }

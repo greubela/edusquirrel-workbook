@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
+import it.evadid.workbook.abstractions.ElementId
+
 import it.evadid.vm.execution.ProgramEntry
 
 import it.evadid.workbook.registry.Commands.given
@@ -22,7 +24,8 @@ import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationStatus}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
+import it.evadid.workbook.abstractions.feedback.FeedbackRecordSyntax.*
 import it.evadid.vm.execution.unittest.BeTestResult
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.turtle.TurtleGraphic
@@ -75,7 +78,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
   test("each test runs as an annotation of the graded answer, which its grader reads and later requests of that test reuse") {
     val area = ProgrammingUnitTestGrader("area", "assert area(2, 3) == 6")
     val other = ProgrammingUnitTestGrader("other", "assert area(1, 1) == 1")
-    val exercise = ProgrammingExercise.java("tested", initProgram = answer, graders = ProgrammingGraders(Seq(area, other), None))
+    val exercise = ProgrammingExercise.java(ElementId("tested"), initProgram = answer, graders = ProgrammingGraders(Seq(area, other), None))
     assert(exercise.annotators.exists(_.format == AnnotationFormat.ProgramTestRunFormat), "the graders' annotator is the exercise's")
     val worker = new Worker(report("passed", ""))
     val controller = OfflineController.of(TestExecutionContext(worker), exercise)
@@ -88,8 +91,8 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
       assertEquals(worker.requests.now().size, 2, "the two tests ran side by side")
       val history = controller.currentHistory(exercise)
       for grader <- List(area, other) do
-        assertEquals(history.completedAnnotation(AnnotationFormat.ProgramTestRunFormat, answered, Some(AnnotationRequest.RunTest(grader.test)))
-          .map(record => (record.status, record.value.test)), Some((AnnotationStatus.Completed, grader.test.key)))
+        assertEquals(history.recordedAnnotation(AnnotationFormat.ProgramTestRunFormat, answered, Some(AnnotationRequest.RunTest(grader.test)))
+          .map(record => (record.ended, record.value.test)), Some((Ended.Completed, grader.test.key)))
       control.getOrCalculateAnnotation(AnnotationFormat.ProgramTestRunFormat, force = true, AnnotationRequest.RunTest(area.test))
     }.map { record =>
       assertEquals(record.value.result.map(_.result), Some(BeTestResult.Passed))
@@ -163,7 +166,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
   test("hints include the latest public check results of the current answer") {
     val grader = ProgrammingUnitTestGrader("area", """assert run_java("area", [2, 3])["commands"] == [["forward", 6]]""", publicDescription = Some(description),
       publishInvocationArguments = true)
-    val exercise = ProgrammingExercise.java("graded-hint", initProgram = ProgrammingState.fromRaw(
+    val exercise = ProgrammingExercise.java(ElementId("graded-hint"), initProgram = ProgrammingState.fromRaw(
       """public class Main {
         |  public static void main(String[] args) {}
         |  static void area(int width, int height) { Turtle.forward(width + height); }

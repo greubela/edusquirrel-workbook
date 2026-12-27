@@ -1,6 +1,6 @@
 package it.evadid.workbook.content
 
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.elements.structure.WorkbookSection
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.reports.GradedPart
@@ -21,9 +21,9 @@ object SingleExercise {
   val WorkbookParameter = "workbook"
   val ExerciseParameter = "exercise"
 
-  final case class Address(workbook: String, exerciseId: String) {
+  final case class Address(workbook: String, exerciseId: ElementId) {
     /** The Eva page's query for this exercise; ids consist of letters, digits and `-`, so they need no escaping. */
-    def query: String = s"?$WorkbookParameter=$workbook&$ExerciseParameter=$exerciseId"
+    def query: String = s"?$WorkbookParameter=$workbook&$ExerciseParameter=${exerciseId.text}"
 
     /** The Eva page with this exercise, relative to the site's root: the one place that builds the link to it. */
     def href: String = SiteRoute.Editor(SiteEditor.Eva).href + query
@@ -35,7 +35,7 @@ object SingleExercise {
       for {
         workbook <- parameter(WorkbookParameter).map(_.trim).filter(_.nonEmpty)
         exercise <- parameter(ExerciseParameter).map(_.trim).filter(_.nonEmpty)
-      } yield Address(workbook, exercise)
+      } yield Address(workbook, ElementId(exercise))
   }
 
   /** An exercise found for an address: its workbook, opened as on its page (`page`), and the section holding it. */
@@ -45,7 +45,7 @@ object SingleExercise {
   private def opensOnItsOwn(exercise: ProgrammingExercise): Boolean = !exercise.editorConfig.readOnly
 
   /** The address of `exercise` in the workbook whose own id is `workbookId`, if it opens on its own. */
-  def addressOf(workbookId: String, exercise: WorkbookInteractionElement[? <: InteractionFormat]): Option[Address] =
+  def addressOf(workbookId: ElementId, exercise: WorkbookInteractionElement[? <: InteractionFormat]): Option[Address] =
     exercise match {
       case programming: ProgrammingExercise if opensOnItsOwn(programming) =>
         DigitalWorkbookCatalog.entryOf(workbookId).map(_.id).filter(workbooks).map(Address(_, programming.elementId))

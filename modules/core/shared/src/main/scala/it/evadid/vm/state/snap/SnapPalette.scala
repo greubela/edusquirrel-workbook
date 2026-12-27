@@ -1,6 +1,5 @@
 package it.evadid.vm.state.snap
 
-import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineVariable, BeIntrinsic}
@@ -9,7 +8,8 @@ import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.types.BeUseValueReference
 import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 
-/** Snap's palette: the categories it shows blocks in, in its order and colours. The one place for this, used by the
+/** Snap's palette: the categories it shows blocks in, in its order (their colours are in `colors.css`, see
+  * [[it.evadid.vm.blocks.BlockPalette]]). The one place for this, used by the
   * native Snap editor's grouped palette (with the category Snap stores for each selector) and by the block editor's
   * Snap look (with [[categoryOf]], as it draws without loading Snap).
   */
@@ -32,24 +32,6 @@ object SnapPalette {
     val present = shown.map(_._2).distinct ++ Option.when(withVariables)(BlockCategory.Variables)
     val ordered = BlockCategory.builtIn.filter(present.contains) ++ present.filterNot(_.isBuiltIn).distinct
     ordered.map(category => category -> shown.collect { case (item, `category`) => item })
-  }
-
-  /** Snap's colour of a category: `SpriteMorph.prototype.blockColor` of the bundled editor (adjustedObjects.js). The
-    * native editor reads Snap's own table; this copy is for drawing without Snap. A custom category's colour is saved in
-    * its project, so without the project it is Other's.
-    */
-  def color(category: BlockCategory): RGBColor = category match {
-    case BlockCategory.Motion => RGBColor(74, 108, 212)
-    case BlockCategory.Looks => RGBColor(143, 86, 227)
-    case BlockCategory.Sound => RGBColor(207, 74, 217)
-    case BlockCategory.Pen => RGBColor(0, 161, 120)
-    case BlockCategory.Control => RGBColor(230, 168, 34)
-    case BlockCategory.Sensing => RGBColor(4, 148, 220)
-    case BlockCategory.Operators => RGBColor(98, 194, 19)
-    case BlockCategory.Variables => RGBColor(243, 118, 29)
-    case BlockCategory.Lists => RGBColor(217, 77, 17)
-    case BlockCategory.Embroidery => RGBColor(0, 120, 0)
-    case BlockCategory.Other | BlockCategory.Custom(_) => RGBColor(150, 150, 150)
   }
 
   /** The category of the Snap block a program node converts to; a program's own functions are custom blocks, which

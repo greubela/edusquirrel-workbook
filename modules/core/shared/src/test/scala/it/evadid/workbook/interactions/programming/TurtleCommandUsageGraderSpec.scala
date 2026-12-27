@@ -23,7 +23,7 @@ import scala.concurrent.Future
 import scala.concurrent.ExecutionContext.Implicits.global
 import upickle.default.*
 import munit.FunSuite
-import it.evadid.workbook.abstractions.StateReference
+import it.evadid.workbook.abstractions.{ElementId, StateReference}
 import it.evadid.workbook.abstractions.grading.GradingRecord
 
 class TurtleCommandUsageGraderSpec extends FunSuite {
@@ -37,7 +37,7 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
   private val target = TurtleGraphic(List.fill(4)(TurtleCommand.Forward(10.0)))
 
   private def exercise(limits: MaxCommandUsage): ProgrammingExercise =
-    ProgrammingExercise.recreateTurtleShape("limited-shape", loop, target, editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = limits))
+    ProgrammingExercise.recreateTurtleShape(ElementId("limited-shape"), loop, target, editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = limits))
 
   test("each map entry gets its own required grader, independently of the shape and other limits") {
     val limits = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 1, BeCallableReference.turtle("right") -> 0),

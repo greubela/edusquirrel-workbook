@@ -5,7 +5,7 @@ import it.evadid.vm.execution.{FunctionReference, ProgramValue}
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
 import it.evadid.workbook.abstractions.grading.GradingStatus
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.CommandUsageMeasure
@@ -49,7 +49,7 @@ class CommandUsageGraderSpec extends FunSuite {
 
   test("typed limits are installed for every programming exercise and round-trip with the grader") {
     val limits = MaxCommandUsage(occurrencesInCode = Map(step -> 3), callsDuringExecution = Map(step -> 6))
-    val exercise = ProgrammingExercise("calls", state, ProgrammingEditorConfig(maxCommandUsage = limits))
+    val exercise = ProgrammingExercise(ElementId("calls"), state, ProgrammingEditorConfig(maxCommandUsage = limits))
     assertEquals(exercise.gradingElements.count(_.isInstanceOf[CommandUsageGrader]), 2)
     assertEquals(read[MaxCommandUsage](write(limits)), limits)
     exercise.gradingElements.foreach { grader =>

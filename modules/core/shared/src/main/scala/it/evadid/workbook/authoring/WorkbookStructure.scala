@@ -1,6 +1,6 @@
 package it.evadid.workbook.authoring
 
-import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.display.{LabeledWorkbookElement, TwoColumnPanel}
 import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, Workbook, WorkbookSection}
 
@@ -34,7 +34,7 @@ object WorkbookStructure {
   }
 
   /** The element with `id` in `workbook`'s sections, with its parent's id (`None` for a section). */
-  def find(workbook: Workbook, id: String): Option[(WorkbookElement, Option[WorkbookElement])] = {
+  def find(workbook: Workbook, id: ElementId): Option[(WorkbookElement, Option[WorkbookElement])] = {
     def search(parent: WorkbookElement): Option[(WorkbookElement, Option[WorkbookElement])] =
       parent.childrenOfThisElement.collectFirst { case child if child.elementId == id => (child, Some(parent)) }
         .orElse(parent.childrenOfThisElement.iterator.flatMap(search).nextOption())
@@ -43,7 +43,7 @@ object WorkbookStructure {
   }
 
   /** `workbook` with the element `id` replaced by `change` of it; `Left` names why it cannot be. */
-  def replace(workbook: Workbook, id: String)(change: WorkbookElement => WorkbookElement): Either[String, Workbook] = {
+  def replace(workbook: Workbook, id: ElementId)(change: WorkbookElement => WorkbookElement): Either[String, Workbook] = {
     def inside(element: WorkbookElement): Either[String, WorkbookElement] =
       if element.elementId == id then Right(change(element))
       else if !element.allChildrenFullSubtree.exists(_.elementId == id) then Right(element)
@@ -71,7 +71,7 @@ object WorkbookStructure {
   def relinked(workbook: Workbook): Workbook = {
     val byId = workbook.sections.map(section => section.elementId -> section).toMap
 
-    def link(section: WorkbookSection, visiting: Set[String]): WorkbookSection = {
+    def link(section: WorkbookSection, visiting: Set[ElementId]): WorkbookSection = {
       val current = byId.getOrElse(section.elementId, section)
 
       def linked(dependencies: Seq[WorkbookSection]) = dependencies.map(_.elementId).filter(id => byId.contains(id) && !visiting(id))
