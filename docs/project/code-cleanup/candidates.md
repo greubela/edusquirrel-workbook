@@ -51,13 +51,9 @@ here.
 
 - **Identifiers as strings.** Elements use `ElementId`; workbook, section and user ids are still `String`
   (`WorkbookDraft`, `SyncContext`, `UsageContext`, server `AccountRows`).
-- **Flowchart kinds.** `FlowStatement.kind`, `FlowchartGutter.Node.kind`, `Edge.kind` and `FlowLine.kind` are strings
-  ("process", "decision", "loop", …).
 - **CodeMirror language.** The facade takes the language as a string defaulting to "python";
   `CodeMirrorRuntime.isPython` treats every language not in its list as Python.
 - **File extension twice.** `AppLanguage.ProgrammingLanguage` and `SourceKind` both state "py", "java" and "xml".
-- **`println` beside the logger.** About 30 calls in main code, most in `CreatePlantworkshopWorkbook`, the evacuation
-  routing, `LibraryStubs`, `FlowchartGutter` and `WebWorkerBackendServer`.
 
 ## Styles
 
@@ -73,8 +69,8 @@ here.
 
 ## Tests
 
-- Specs that define a local `drawing` (`MonksWorkbookSpec`, `OverloadedMethodsSpec`) and those that read a
-  `BeProgram` or pipeline result directly still read `turtleCommandExecutionInfo.completedCommands` by hand; the shared
-  helper is `ProgramFixtures.drawing`.
-- About ten conversion specs wrap Java statements in their own `class Main` helper (`java(main, members)`,
-  `java(body)`), and four keep a local `converted`; `ProgramFixtures` holds the shared `python`, `java` and `converted`.
+- `MonksWorkbookSpec` (with a local `drawing`), `SessionFileJourneySpec`, `TurtleJsxGraphRendererSpec`,
+  `ProgrammingStateSerializationSpec` and the specs that read a `BeProgram` or pipeline result directly still read
+  `turtleCommandExecutionInfo.completedCommands` by hand; the shared helper is `ProgramFixtures.drawing`.
+- `TurtleCommandExecutionInfoSpec`, `SemanticConsistencySpec` and the client's `DataExerciseRenderersSpec` still wrap
+  Java statements in a class of their own; the shared form is `ProgramFixtures.javaMain`/`javaMainSource`.
