@@ -31,6 +31,7 @@ final class TextDraft[L](place: () => L, read: L => Option[String], changes: Sig
     write: (L, String, Commit) => Unit, commitRequests: EventStream[Unit], upgradable: () => Boolean = () => false,
     val same: (String, String) => Boolean = _ == _, pause: Int = DraftCommits.commitDelayMillis,
     committable: String => Boolean = _ => true) {
+
   import TextDraft.Typed
 
   private def opened: Typed[L] = {

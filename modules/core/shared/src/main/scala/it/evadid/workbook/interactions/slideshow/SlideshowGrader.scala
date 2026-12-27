@@ -14,7 +14,7 @@ import upickle.default.*
 /** Whether every slide of `panels` was shown: for each slide, an answer in the history shows it. */
 case class SlideshowGrader(panels: Seq[WorkbookElementReference], isRequired: Boolean) extends AnswersInHistoryGrader[SlideshowState]
   derives ReadWriter {
-  def persistedType: String = SlideshowGrader.codec.persistedType
+  def persistedName: String = SlideshowGrader.codec.persistedName
 
   override def runningBehavior: FeedbackRunningBehavior = RUN_ON_AT_LEAST_MINOR
 

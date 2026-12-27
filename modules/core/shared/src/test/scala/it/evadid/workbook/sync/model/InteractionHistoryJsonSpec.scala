@@ -53,7 +53,7 @@ class InteractionHistoryJsonSpec extends FunSuite {
   private def assertRoundTrips[F <: InteractionFormat](format: F, history: InteractionHistory[F]): Unit = {
     val original = InteractionHistoryJson.fromHistory(format, history)
     copies(original).foreach { decoded =>
-      assertEquals(decoded, original, format.name) // Includes the exact inner JSON string.
+      assertEquals(decoded, original, format.persistedName) // Includes the exact inner JSON string.
       assert(decoded.format eq format)
       assertEquals(decoded.typedAs(format), history)
       val selfTyped = decoded.toTyped
@@ -62,7 +62,7 @@ class InteractionHistoryJsonSpec extends FunSuite {
   }
 
   test("empty envelopes round-trip through JSON and MessagePack for every registered format") {
-    InteractionFormat.knownFormats.foreach { format =>
+    InteractionFormat.registry.all.foreach { format =>
       assertRoundTrips[format.type](format, InteractionHistory.empty(format))
     }
   }

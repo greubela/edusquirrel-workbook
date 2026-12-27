@@ -5,7 +5,7 @@ import upickle.default.ReadWriter
 
 /** The drawn image equals the `expected` target pixel for pixel. */
 final case class PixelTargetGrader(expected: BinaryPixelImage) extends ImmediateVerdictGrader[BinaryPixelImage] derives ReadWriter {
-  def persistedType: String = PixelTargetGrader.codec.persistedType
+  def persistedName: String = PixelTargetGrader.codec.persistedName
 
   def isCorrect(image: BinaryPixelImage): Boolean = image == expected
 }

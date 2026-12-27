@@ -79,7 +79,7 @@ object SingleExercise {
       val info = factory.createEverything
       info.loadedWorkbook.partsInReadingOrder.collectFirst {
         case (section, GradedPart(exercise: ProgrammingExercise, _, _))
-            if exercise.elementId == address.exerciseId && isOpen(address.workbook, exercise, today) =>
+          if exercise.elementId == address.exerciseId && isOpen(address.workbook, exercise, today) =>
           Found(info, page, section, exercise)
       }
     }

@@ -136,8 +136,8 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
   test("both explicit database configurations work in destinations and requests while logs exclude credentials") {
     import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
-import it.evadid.workbook.sync.destination.DatabaseConfiguration
-import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
+    import it.evadid.workbook.sync.destination.DatabaseConfiguration
+    import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
     import it.evadid.workbook.sync.UsageContext
     import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
     val context = UsageContext("program", "scenario", "user")
