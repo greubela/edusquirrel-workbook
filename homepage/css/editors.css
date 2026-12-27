@@ -416,6 +416,8 @@
     cursor: help;
 }
 .text-draft-field__uncommitted[hidden] { display: none; }
+/* Number fields keep the browser's spin buttons at their right edge clear. */
+.text-draft-field:has(> input[type="number"]) > .text-draft-field__uncommitted { right: 28px; }
 .text-draft-field__uncommitted > .ui-icon { width: 100%; height: 100%; }
 /* Lines grown for the flowchart gutter centre their text (CodeMirrorFlowchartRendering); every other gutter beside
    them centres its elements alike. */

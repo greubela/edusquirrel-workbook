@@ -8,15 +8,17 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
-import it.evadid.homepage.webElements.basic.{LabelSelection, ParsedDraft}
+import it.evadid.homepage.webElements.basic.LabelSelection
+import it.evadid.homepage.webElements.editor.commits.TextDraft
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.blockchain.*
 import org.scalajs.dom
 
 case class BlockchainEditor(fullInfo: FullInfo, answer: Var[TeachingChain], reset: AnswerReset, zeros: Int)
   extends Editor[TeachingChain] {
   /** Each block's nonce as typed; mining writes the answer, which the drafts follow. */
-  private val nonces = answer.now().blocks.indices.map(index => ParsedDraft[Int](answer.signal.map(_.blocks(index).nonce),
-    nonce => answer.update(chain => chain.update(index, chain.blocks(index).copy(nonce = nonce))), _.toString, TeachingChain.parseNonce))
+  private val nonces = answer.now().blocks.indices.map(index => TextDraft.ofValue[TeachingChain, Int](answer,
+    _.blocks(index).nonce, (chain, nonce) => chain.update(index, chain.blocks(index).copy(nonce = nonce)), _.toString, TeachingChain.parseNonce))
   private val mining = new BlockchainMiningController(answer, zeros, callback => {
     val timer = dom.window.setTimeout(() => callback(), 0)
     () => dom.window.clearTimeout(timer)
@@ -33,8 +35,8 @@ case class BlockchainEditor(fullInfo: FullInfo, answer: Var[TeachingChain], rese
           mining.cancel()
           answer.update(chain => chain.update(index, chain.blocks(index).copy(data = value)))
         })))),
-    label(span(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockNonce"))), input(typ := "text", maxLength := 10,
-      onInput --> (_ => mining.cancel()), nonces(index).binders)),
+    label(span(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockNonce"))), nonces(index).withUncommittedMark(input(typ := "text", maxLength := 10,
+      onInput --> (_ => mining.cancel()), nonces(index).binders), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted")))),
     p(cls := "blockchain-error", role := "alert",
       text <-- LabelSelection(nonces(index).invalid, Seq("blockNonceInvalid"), (key => fullInfo.signals.textSignal(BlockchainWorkbook(key))))(Option.when(_)("blockNonceInvalid"))),
     dl(dt(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockPrevious"))), dd(code(cls := "blockchain-previous", text <-- answer.signal.map(_.previousHash(index)))),

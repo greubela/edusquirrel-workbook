@@ -66,8 +66,9 @@ object SourceDiff {
     }
   }
 
-  /** `ours` and `theirs`, both changed from `base`, merged line by line: a change of only one side is taken; where both
-    * change the same or adjoining lines, `ours` is taken there and `theirs` is dropped. Equal changes count once.
+  /** `ours` and `theirs`, both changed from `base`, merged line by line: a change of only one side is taken, also next
+    * to a change of the other; where both change the same lines or insert at the same place, `ours` is taken there and
+    * `theirs` is dropped. Equal changes count once.
     */
   def merged(base: String, ours: String, theirs: String): String = {
     val (lines, own, other) = (Lines(base).lines, Lines(ours).lines, Lines(theirs).lines)
@@ -76,10 +77,13 @@ object SourceDiff {
     def edits(side: Vector[String], mine: Boolean) =
       hunks(lines, side).map { case ((from, to), (sideFrom, sideTo)) => Edit(from, to, side.slice(sideFrom, sideTo), mine) }
     val all = (edits(own, true) ++ edits(other, false)).sortBy(edit => (edit.from, edit.to))
-    // Changes touching the same or adjoining base lines form one cluster.
+    // Changes of the same base lines, or insertions at the same place (whose order is open), form one cluster; changes
+    // of adjoining lines apply one after the other.
+    def collides(last: Vector[Edit], edit: Edit) =
+      edit.from < last.map(_.to).max || (edit.from == edit.to && last.exists(other => other.from == edit.from && other.to == edit.from))
     val clusters = all.foldLeft(Vector.empty[Vector[Edit]]) { (found, edit) =>
       found.lastOption match {
-        case Some(last) if edit.from <= last.map(_.to).max => found.init :+ (last :+ edit)
+        case Some(last) if collides(last, edit) => found.init :+ (last :+ edit)
         case _ => found :+ Vector(edit)
       }
     }
