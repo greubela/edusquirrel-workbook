@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.vm.execution.unittest.{ProgrammingTestCommandComparison, ProgrammingTestInvocation}
@@ -54,7 +55,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a staged Java exercise's tests call its methods by name: the start fails them, a solution passes every stage") {
-    val stages = CreateTestWorkbook().createWorkbook.partsInReadingOrder.map(_._2.element).collect { case stage: ProgrammingExerciseStage => stage }
+    val stages = CreateTestWorkbook().createWorkbook.partsInReadingOrder(WorkbookLevel.default).map(_._2.element).collect { case stage: ProgrammingExerciseStage => stage }
     val exercise = stages.head.exercise
     val solution = ProgrammingState.fromRaw(
       """public class Limits {

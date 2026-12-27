@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.workbook.abstractions.grading.Assessment
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
@@ -42,8 +43,8 @@ class ProgrammingExerciseStageSpec extends FunSuite {
   test("stages are tasks and graded parts of their own over the one shared exercise") {
     assertEquals(section.tasks.map(_.elementId), Seq(ElementId("box-1"), ElementId("stage-2")))
     assertEquals(workbook.allInteractionsInThisInstance.map(_.elementId), Seq(ElementId("shared")))
-    assertEquals(workbook.partsInReadingOrder.map(_._2.element.elementId), Seq(ElementId("stage-1"), ElementId("stage-2")))
-    assert(workbook.partsInReadingOrder.forall(_._2.interaction eq exercise))
+    assertEquals(workbook.partsInReadingOrder(WorkbookLevel.default).map(_._2.element.elementId), Seq(ElementId("stage-1"), ElementId("stage-2")))
+    assert(workbook.partsInReadingOrder(WorkbookLevel.default).forall(_._2.interaction eq exercise))
   }
 
   test("a stage checks the tests it names and the exercise's checks that hold in every stage") {
@@ -69,7 +70,7 @@ class ProgrammingExerciseStageSpec extends FunSuite {
 
   test("a saved workbook restores the stages around one shared exercise") {
     val restored = SerializedWorkbook.fromElement(workbook).toElement.asInstanceOf[Workbook]
-    val stages = restored.partsInReadingOrder.map(_._2.element).collect { case stage: ProgrammingExerciseStage => stage }
+    val stages = restored.partsInReadingOrder(WorkbookLevel.default).map(_._2.element).collect { case stage: ProgrammingExerciseStage => stage }
     assertEquals(stages.map(stage => stage.elementId -> stage.checkedTests), Seq(ElementId("stage-1") -> Seq("first"), ElementId("stage-2") -> Seq("first", "second")))
     assert(stages.head.exercise eq stages(1).exercise)
   }

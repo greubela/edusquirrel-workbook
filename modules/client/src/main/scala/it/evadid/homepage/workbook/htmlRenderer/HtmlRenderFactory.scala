@@ -41,7 +41,7 @@ import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.TextInputWithScaffoldingAndGradingRenderer
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.slideshow.Slideshow
-import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection}
+import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection, LevelVariants}
 import org.scalajs.dom.HTMLDivElement
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.neuron.ThresholdNeuronInteraction
@@ -116,6 +116,7 @@ object HtmlRenderFactory {
   def renderingOf(element: WorkbookElement): Option[FullInfo => HtmlWorkbookElement[WorkbookElement, HtmlAppElement]] = element match {
     case c: ExerciseContainer => Some(fullInfo => HtmlExerciseContainerRenderer.render(fullInfo, c))
     case s: ExerciseSelection => Some(fullInfo => HtmlExerciseSelectionRenderer.render(fullInfo, s))
+    case v: LevelVariants => Some(fullInfo => HtmlLevelVariantsRenderer.render(fullInfo, v))
     case other => lineRenderingOf(other).map(_.andThen(_.asInstanceOf[HtmlWorkbookElement[WorkbookElement, HtmlAppElement]]))
   }
 

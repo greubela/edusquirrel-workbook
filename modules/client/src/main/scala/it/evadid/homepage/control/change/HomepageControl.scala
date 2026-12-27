@@ -1,5 +1,6 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.workbook.elements.structure.WorkbookLevel
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.LanguageSelection
@@ -50,6 +51,9 @@ final class HomepageControl(homepageInfoVar: Var[HomepageInfo], logger: Logger) 
   lazy val programmingLanguage: Var[ProgrammingLanguage] = homepageInfoVar.zoomLazy(_.languageSelection.programming)(
     (info, language) => info.copy(languageSelection = info.languageSelection.withProgramming(language)))
 
+  /** The open workbook's chosen level as a view of the page state; the navigation and the settings set it. */
+  lazy val level: Var[WorkbookLevel] = homepageInfoVar.zoomLazy(_.level)((info, level) => info.copy(level = level))
+
   def updateLanguageSelection(transition: LanguageSelection => LanguageSelection): Unit =
     change(info => info.copy(languageSelection = transition(info.languageSelection)))
 
@@ -65,7 +69,7 @@ object HomepageControl {
 
   def withWorkbook(workbook: Option[AllWorkbookInfo]): HomepageInfo => HomepageInfo = _.copy(workbookInfo = workbook)
 
-  /** The user's configuration changed by `transition`; a newly preferred language the open workbook offers is
+  /** The user's configuration changed by `transition`; a newly preferred language or level the open workbook offers is
     * selected at once, any other selection stays.
     */
   def withConfig(transition: UserConfig => UserConfig): HomepageInfo => HomepageInfo = info => info.userInfo.fold(info) { user =>
@@ -74,16 +78,23 @@ object HomepageControl {
     def changed[L](preference: UserConfig => Option[L]): Option[L] = preference(config).filter(_ => preference(config) != preference(user.config))
 
     val offered = info.workbookInfo.map(_.loadedWorkbook.metadata.languages)
+    val offeredLevels = info.workbookInfo.fold(Nil)(_.loadedWorkbook.metadata.levels.available)
     val selection = info.languageSelection
-    info.copy(userInfo = Some(user.copy(config = config)), languageSelection = LanguageSelection(
+    info.copy(userInfo = Some(user.copy(config = config)), level = changed(_.preferredLevel).filter(offeredLevels.contains).getOrElse(info.level),
+      languageSelection = LanguageSelection(
       changed(_.preferredHumanLanguage).filter(language => offered.exists(_.availableHumanLanguages.contains(language))).getOrElse(selection.human),
       changed(_.preferredProgrammingLanguage).filter(language => offered.exists(_.availableProgrammingLanguages.contains(language)))
         .getOrElse(selection.programming)))
   }
 
-  /** Another workbook opens in its languages, preferring the user's ([[LanguageConfig.selectionOpening]]). */
-  def openingWorkbook(workbook: Option[AllWorkbookInfo]): HomepageInfo => HomepageInfo = info =>
-    withWorkbook(workbook)(info).copy(languageSelection = workbook.fold(info.languageSelection)(_.loadedWorkbook.metadata.languages
-      .selectionOpening(info.languageSelection, info.userInfo.flatMap(_.config.preferredHumanLanguage),
-        info.userInfo.flatMap(_.config.preferredProgrammingLanguage))))
+  /** Another workbook opens in its languages and level, preferring the user's ([[LanguageConfig.selectionOpening]],
+    * [[it.evadid.workbook.elements.structure.LevelConfig.opening]]).
+    */
+  def openingWorkbook(workbook: Option[AllWorkbookInfo]): HomepageInfo => HomepageInfo = info => {
+    val config = info.userInfo.map(_.config)
+    withWorkbook(workbook)(info).copy(
+      languageSelection = workbook.fold(info.languageSelection)(_.loadedWorkbook.metadata.languages
+        .selectionOpening(info.languageSelection, config.flatMap(_.preferredHumanLanguage), config.flatMap(_.preferredProgrammingLanguage))),
+      level = workbook.fold(info.level)(_.loadedWorkbook.metadata.levels.opening(info.level, config.flatMap(_.preferredLevel))))
+  }
 }

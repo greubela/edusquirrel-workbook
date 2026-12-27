@@ -77,7 +77,8 @@ object SingleExercise {
     if !workbooks(address.workbook) then None
     else workbookNamed(address.workbook, address.exerciseId).flatMap { (factory, page) =>
       val info = factory.createEverything
-      info.loadedWorkbook.partsInReadingOrder.collectFirst {
+      // An exercise of any level's variant opens on its own.
+      info.loadedWorkbook.partsOfAllLevels.collectFirst {
         case (section, GradedPart(exercise: ProgrammingExercise, _, _))
           if exercise.elementId == address.exerciseId && isOpen(address.workbook, exercise, today) =>
           Found(info, page, section, exercise)

@@ -30,9 +30,9 @@ case class WorkbookSection
   lazy val exerciseContainers: Seq[ExerciseContainer] = WorkbookSection.containersIn(sectionContent)
 
   /** The section's tasks in reading order, as the section menu shows them: each outermost exercise container
-    * holding interactions, each exercise selection and each interaction or programming exercise stage outside any
-    * container. A task's progress is
-    * that of its interactions (`InteractionProgress.of`).
+    * holding interactions, each exercise selection, each task offered per level ([[LevelVariants]]) and each
+    * interaction or programming exercise stage outside any container. A task's progress is that of its interactions
+    * (`InteractionProgress.of`), of a task per level that of the chosen level's variant.
     */
   lazy val tasks: Seq[WorkbookElement] = WorkbookSection.tasksIn(sectionContent)
 
@@ -42,9 +42,9 @@ case class WorkbookSection
     case _ => true
   }
 
-  /** The exercise selection offering `interaction`, if any. */
+  /** The exercise selection offering `interaction`, if any, also as a level's variant. */
   def selectionOf(interaction: WorkbookElement): Option[ExerciseSelection] =
-    tasks.collectFirst { case selection: ExerciseSelection if selection.choices.exists(_.exercise eq interaction) => selection }
+    allChildrenFullSubtree.collectFirst { case selection: ExerciseSelection if selection.choices.exists(_.exercise eq interaction) => selection }
 
   /** The innermost exercise container holding `element`, if any. */
   def containerOf(element: WorkbookElement): Option[ExerciseContainer] =
@@ -56,6 +56,7 @@ object WorkbookSection {
   private def tasksIn(elements: Seq[WorkbookElement]): Seq[WorkbookElement] = elements.flatMap {
     case container: ExerciseContainer => Seq(container).filter(_.allInteractionsInThisInstance.nonEmpty)
     case selection: ExerciseSelection => Seq(selection)
+    case variants: LevelVariants => Seq(variants)
     case stage: ProgrammingExerciseStage => Seq(stage)
     case interaction: WorkbookInteractionElement[?] => Seq(interaction)
     case other => tasksIn(other.childrenOfThisElement)

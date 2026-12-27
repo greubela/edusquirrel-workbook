@@ -3,6 +3,7 @@ package it.evadid.homepage.control.model
 
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData}
 import it.evadid.core.datastructures.language.LanguageSelection
+import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.workbook.session.user.{AllUserInfo, User, UserConfig}
 import it.evadid.homepage.workbook.syncDestination.{DatabaseSyncViaBackendServerHandler, LocalIndexedDbEventStore, LocalStorageSyncHandler}
@@ -23,6 +24,10 @@ case class HomepageInfo(
     userInfo: Option[AllUserInfo],
     displayInfo: AllDisplayInfo,
     languageMapStore: LanguageMapStorage,
+    /** The open workbook's chosen level ([[it.evadid.workbook.elements.structure.LevelConfig.opening]]); the default
+      * for workbooks offering none.
+      */
+    level: WorkbookLevel = WorkbookLevel.default,
 ) {
 
 
