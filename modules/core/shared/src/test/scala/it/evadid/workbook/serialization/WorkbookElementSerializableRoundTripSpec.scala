@@ -14,10 +14,9 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, WorkbookSubmissionElement}
-import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, MessagingInteraction, TextInteraction}
+import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
 import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeRequirement, CodeTaskToggleInteraction, SketchDownloadInteraction}
-import it.evadid.workbook.interactions.gpt.{GptInteractionElement, TextInputWithScaffoldingAndGrading}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import upickle.default.*
@@ -75,11 +74,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
         assertEquals(restored.elementId, element.elementId)
         assertEquals(restored.allConstructorFields, original.allConstructorFields)
         assert(!original.allConstructorFields.contains("elementId"), "the ID is not repeated among the fields")
-        val references = element match {
-          case gpt: GptInteractionElement => List(gpt.underlyingTextInteraction)
-          case _ => Nil
-        }
-        val dependencies = (element.allChildrenFullSubtree ++ references).map(_.toSerialized)
+        val dependencies = element.allChildrenFullSubtree.map(_.toSerialized)
         val roundTripped = WorkbookElementFactory.parseAll(restored +: dependencies).head
         assertEquals(roundTripped, element)
       }

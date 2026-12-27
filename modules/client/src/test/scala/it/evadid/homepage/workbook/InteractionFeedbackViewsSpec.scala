@@ -179,11 +179,10 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     }
   }
   test("available hints open automatically and can be requested") {
-    import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
-    import TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
+    import it.evadid.workbook.interactions.basic.TextInteraction
+    import it.evadid.workbook.interactions.basic.TextInteraction.ContentForLlmInteraction
     import it.evadid.workbook.abstractions.FeedbackEntity
-    val exercise = TextInputWithScaffoldingAndGrading(ElementId("hint-sidebar"), LanguageMapContentId("test/task"),
-      contentGrading = Nil, contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
+    val exercise = TextInteraction(ElementId("hint-sidebar"), llm = Some(TextInteraction.LlmHelp(LanguageMapContentId("test/task"), hints = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))))
     inOpenWorkbook(exercise) {
       fullInfo.interactions.updateHistory(exercise)(
         HintHistories.shown(_, "", LanguageMap.universalMap[HumanLanguage]("PUBLIC-HINT"), exercise.scaffoldingElements.head.reference, FeedbackEntity.TestEntity, date))

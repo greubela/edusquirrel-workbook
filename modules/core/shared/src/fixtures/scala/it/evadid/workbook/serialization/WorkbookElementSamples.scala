@@ -14,10 +14,9 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, WorkbookSubmissionElement}
-import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, MessagingInteraction, TextInteraction}
+import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
 import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeRequirement, CodeTaskToggleInteraction, SketchDownloadInteraction}
-import it.evadid.workbook.interactions.gpt.{GptInteractionElement, TextInputWithScaffoldingAndGrading}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import upickle.default.*
@@ -115,7 +114,6 @@ object WorkbookElementSamples {
       TwoColumnPanel(ElementId("columns"), image, input),
       ExerciseGroup(ElementId("group"), List(image, input)),
       image, Slideshow(ElementId("slideshow"), List(image)),
-      GptInteractionElement(ElementId("gpt"), input, content("exercise/text"), List(content("hint/text")), List(content("criterion/text"))),
       ProgrammingExercise.exploreProject(ElementId("turtle-explore"), special),
       ProgrammingExercise.freeDrawing(ElementId("turtle-free")),
       ProgrammingExercise.recreateTurtleShape(ElementId("turtle-shape"), ProgrammingState.fromRaw("forward(10)", Python), ShapeTarget.Drawing(lineGraphic), editorConfig = ProgrammingEditorConfig.embroidery.copy(maxCommandUsage = twoForwards).copy(allowedDependencies = Set(KnownDependencies.turtle).toSeq)),
@@ -130,9 +128,8 @@ object WorkbookElementSamples {
       MailboxInteraction(ElementId("mailbox"), inbox, special, allowCompose = true, imageDirectory = Some(special)),
       CreateQrCodeInteraction(ElementId("qr"), QrCodeRequirements(minBytes = 2, maxBytes = Some(200), requiredMask = Some(3)), QrCode.fromText(special)),
       TextInteraction(ElementId("text-1")),
-      TextInputWithScaffoldingAndGrading(ElementId("text-feedback"),
-        content("text/task"), Some(content("text/solution")), Some(TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(content("text/hint"), Map.empty)), List(TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(content("text/criterion"), Map.empty))),
-      MessagingInteraction(ElementId("messaging-1")),
+      TextInteraction(ElementId("text-feedback"), llm = Some(TextInteraction.LlmHelp(content("text/task"), Some(content("text/solution")),
+        Some(TextInteraction.ContentForLlmInteraction(content("text/hint"), Map.empty)), List(TextInteraction.ContentForLlmInteraction(content("text/criterion"), Map.empty))))),
       LabeledCheckboxInteraction(ElementId("checkbox-1"), content("label/checkbox")),
       LabeledNumberInteraction(ElementId("number-1"), content("label/number"), NumberType.FractionLike, "1.5", BigDecimal("0.125")),
       SketchDownloadInteraction(ElementId("download-1"), content("label/download"), special, special, ElementId("reorder-1")),

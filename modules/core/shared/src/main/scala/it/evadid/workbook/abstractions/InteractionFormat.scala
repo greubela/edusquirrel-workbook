@@ -5,7 +5,6 @@ import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.io.Serializer
 import it.evadid.workbook.abstractions.scaffolding.AdditionalInfoLlmScaffolding
-import it.evadid.workbook.interactions.basic.MessagingInteraction.MessengerModelScaffolding
 import it.evadid.workbook.interactions.blockchain.{Sha256Answer, SquareMiddleHashAnswer}
 import it.evadid.workbook.interactions.codeTaskToggle.CodeTaskToggleState
 import it.evadid.workbook.interactions.mailbox.{MailboxGradingInfo, MailboxState}
@@ -234,13 +233,9 @@ object InteractionFormat {
     case _ => None
   }
 
-  case object TextInteractionFormat extends Typed[String, Unit, Unit]("TextInteractionFormat")
+  case object TextInteractionFormat extends Typed[String, MessengerModel, AdditionalInfoLlmScaffolding]("TextInteractionFormat")
 
   case object LabeledCheckboxInteractionFormat extends Typed[Boolean, Unit, Unit]("LabeledCheckboxInteractionFormat")
-
-  case object MessagingInteractionFormat extends Typed[MessengerModelScaffolding, Unit, Unit]("MessagingInteractionFormat")
-
-  case object TextInputWithLlmGradingAndScaffoldingFormat extends Typed[String, MessengerModel, MessengerModel]("TextInputWithLlmGradingAndScaffoldingFormat")
 
   case object ChoiceInteractionFormat extends Typed[ChoiceState, Unit, Unit]("ChoiceInteractionFormat")
 

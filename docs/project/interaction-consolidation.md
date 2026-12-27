@@ -24,9 +24,12 @@ design workbook, the other catalogue workbooks, embroidery "Stiche" and chapter 
 ## Text
 
 - `TextInteraction` (with `TextCheck`) is the text interaction.
-- To do: an optional LLM scaffolder on `TextInteraction`, shown as a button that opens a chat which continues; the chat
-  replaces `GptInteractionElement`, `MessagingInteraction` and `TextInputWithScaffoldingAndGrading`. Its design is
-  agreed in the chat first.
+- `TextInteraction.llm` (`LlmHelp`) adds LLM help to a text answer: criteria the LLM grades (`TextInputLlmGrader`)
+  and a chat with the LLM (`TextChatScaffolder`): a first hint on the answer, then an answer to each of the learner's
+  questions, recorded as the task's hints. It replaces `GptInteractionElement`, `MessagingInteraction` and
+  `TextInputWithScaffoldingAndGrading`.
+- To do: show the chat in the page (a button that opens the continuing chat). Until then the page shows the first
+  hint as other hints; the display is planned separately.
 - `LabeledNumberInteraction` stays its own element with a +/− spinner. To do: step 1 for integers and 0.1 for decimals
   by default; map the value to an Algebrite number (only the JS facade `Algebrite.scala` exists).
 

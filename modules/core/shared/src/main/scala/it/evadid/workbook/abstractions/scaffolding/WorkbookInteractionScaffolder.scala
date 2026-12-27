@@ -8,7 +8,7 @@ import it.evadid.workbook.abstractions.ExecutionContextInformation
 
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
-import it.evadid.workbook.interactions.gpt.TextInputLlmScaffolder
+import it.evadid.workbook.interactions.gpt.TextChatScaffolder
 import it.evadid.workbook.interactions.programming.feedbackdemo.DemoTutorScaffolder
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingHintScaffolder
 
@@ -83,5 +83,5 @@ object WorkbookInteractionScaffolder {
 
   /** Every scaffolder type. */
   lazy val registry: PersistedNames[Kind] =
-    PersistedNames(List(ProgrammingHintScaffolder.kind, DemoTutorScaffolder.kind, TextInputLlmScaffolder.kind))
+    PersistedNames(List(ProgrammingHintScaffolder.kind, DemoTutorScaffolder.kind, TextChatScaffolder.kind))
 }

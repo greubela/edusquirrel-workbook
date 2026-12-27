@@ -10,16 +10,15 @@ import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.
 import it.evadid.workbook.abstractions.grading.{Assessment, GradedState, GradingResult, Verdict}
 import it.evadid.workbook.abstractions.grading.GradingFixtures.*
 import it.evadid.workbook.abstractions.feedback.FeedbackState
-import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
-import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction.ContentForLlmInteraction
 import it.evadid.workbook.reports.GradingSummary
 import it.evadid.workbook.reports.GradedPart
 
 class FeedbackPresentationSpec extends EditorDomSuite {
-  private def criteria(count: Int) = TextInputWithScaffoldingAndGrading(ElementId(s"criteria-$count"), LanguageMapContentId("test/task"),
-    contentGrading = (1 to count).map(index => ContentForLlmInteraction(LanguageMapContentId(s"test/criterion$index"), Map.empty)).toList)
+  private def criteria(count: Int) = TextInteraction(ElementId(s"criteria-$count"), llm = Some(TextInteraction.LlmHelp(LanguageMapContentId("test/task"), criteria = (1 to count).map(index => ContentForLlmInteraction(LanguageMapContentId(s"test/criterion$index"), Map.empty)).toList)))
 
-  private def summary(exercise: TextInputWithScaffoldingAndGrading, statuses: FeedbackState[Assessment[MessengerModel]]*) =
+  private def summary(exercise: TextInteraction, statuses: FeedbackState[Assessment[MessengerModel]]*) =
     GradingSummary(exercise.gradingElements, GradedState("", exercise.gradingElements.zip(statuses).map((grader, status) =>
       grader -> GradingResult[String, MessengerModel](grader, "", status)).toMap))
 
@@ -44,10 +43,9 @@ class FeedbackPresentationSpec extends EditorDomSuite {
 
   test("the action bar offers checking for graded exercises and hints only where a hint task exists") {
     val graded = criteria(1)
-    val hinted = TextInputWithScaffoldingAndGrading(ElementId("hinted"), LanguageMapContentId("test/task"), contentGrading = Nil,
-      contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
+    val hinted = TextInteraction(ElementId("hinted"), llm = Some(TextInteraction.LlmHelp(LanguageMapContentId("test/task"), hints = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))))
 
-    def buttons(exercise: TextInputWithScaffoldingAndGrading): (Int, Int, Int) = {
+    def buttons(exercise: TextInteraction): (Int, Int, Int) = {
       val panel = InteractionFeedbackPanel(pageInfo, exercise, GradingReporter(GradedPart.whole(exercise), pageInfo.interactions)).getDomElement()
       val close = mount(panel)
       try (panel.ref.querySelectorAll("button.feedback-action--primary").length,

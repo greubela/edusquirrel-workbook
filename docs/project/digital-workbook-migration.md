@@ -53,7 +53,7 @@ investigate, modify, make, optional extra tasks), each split into subtasks with 
 | Answer type | Course / examples | Behaviour | Platform | Migration |
 | --- | --- | --- | --- | --- |
 | `none` | 25 / 4 | Instruction, mostly "run it in Thonny" | Display elements | Run in the embedded editor instead |
-| `textShort`, `text`, `textLong` | 62 / 28 | Free text, ungraded | `TextInteraction`; `TextInputWithScaffoldingAndGrading` where LLM feedback is wanted | Supported |
+| `textShort`, `text`, `textLong` | 62 / 28 | Free text, ungraded | `TextInteraction`, with `llm` where LLM feedback is wanted | Supported |
 | `textShortCheckable` | 34 / 7 | One check: trimmed exact match against accepted answers, then locked, shows the answer | `TextInteraction` with a `TextCheck` (`AcceptedAnswers`, shared with table cells) | Supported; checked as often as wanted |
 | `multipleChoice` | 9 / 2 | One correct option, feedback per option | `WorkbookContentChoiceInteraction` (`feedbackIfChosen`) | Supported |
 | `code` | 62 / 8 | Plain textarea; not run or checked | `ProgrammingExercise`: editor, unit tests, turtle graders, hints | Main gain: run and test modify/make tasks |

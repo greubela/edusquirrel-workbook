@@ -59,7 +59,6 @@
     --interaction-info-total-width: calc(var(--info-icons-dimension) + 2 * var(--space-element-left));
     --info-icons-dimension: calc(var(--space-element-left) * 2);
 
-    --messenger-avatar-dimension: calc(var(--info-icons-dimension) * 2);
 
     --shadow-soft: 0 4px 16px color-mix(in srgb, var(--color-shadow-ink) 10%, transparent);
     --shadow-button: 0 4px 12px -6px color-mix(in srgb, var(--color-shadow-ink) 35%, transparent);

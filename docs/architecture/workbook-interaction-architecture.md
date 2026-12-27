@@ -218,7 +218,7 @@ Content shown in cards (overview lines, the editor side panel and its tabs) lies
 | [Turtle recreation](workbooks/embroidery.md) | `ProgrammingExercise.recreateTurtleShape` supplies a shape grader to the shared programming model and renderer; see [programming exercises](programming-exercises.md) |
 | [Exercise selection](exercise-selection.md) | A structure element without answer: a gallery of programming exercises, solved once X of them are |
 | [Find the drawing statement](find-line-exercise.md) | Read-only `CodeView` with statement and Snap block picking beside a drawing; the click is the answer, graded through the shared interpreter's call origins |
-| Text feedback | Inline text editor and standard hint controls; see [the model](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputWithScaffoldingAndGrading.scala) and [renderer](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/TextInputWithScaffoldingAndGradingRenderer.scala) |
+| Text feedback | A text answer with LLM help (`TextInteraction.llm`): criteria graders and a chat scaffolder that answers questions; see [the model](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/TextInteraction.scala), [the chat](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextChatScaffolder.scala) and [renderer](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/HtmlSimpleTextInteractionRenderer.scala) |
 
 The text-feedback example is in the test workbook's “Text answers with hints and AI
 feedback” section.

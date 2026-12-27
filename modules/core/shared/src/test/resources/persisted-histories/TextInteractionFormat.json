@@ -9,6 +9,69 @@
           "timestamp": "2026-11-28T12:00:00.123456789Z",
           "updateImportance": "MAJOR",
           "eventId": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "$type": "FeedbackRequestedEvent",
+          "source": {
+            "$type": "grading",
+            "grader": "GraderReference(sha256:195e4b95d5396a552d9c4ab43293a5d618a7ebc2b2e64681c9a4ab650c8b707d)"
+          },
+          "state": "StateReference(sha256:12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126)",
+          "timestamp": "2026-11-28T12:00:00.123456790Z",
+          "eventId": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+          "$type": "FeedbackEndedEvent",
+          "record": {
+            "source": {
+              "$type": "grading",
+              "grader": "GraderReference(sha256:195e4b95d5396a552d9c4ab43293a5d618a7ebc2b2e64681c9a4ab650c8b707d)"
+            },
+            "state": "StateReference(sha256:12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126)",
+            "outcome": {
+              "$type": "Completed",
+              "value": {
+                "verdict": "Incorrect",
+                "feedback": {
+                  "$type": "LanguageMapBasedContent",
+                  "languageMap": [
+                    [
+                      "English",
+                      "Feedback"
+                    ]
+                  ]
+                },
+                "data": null
+              }
+            },
+            "time": "2026-11-28T12:00:00.123456791Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000003"
+        },
+        {
+          "$type": "FeedbackEndedEvent",
+          "record": {
+            "source": {
+              "$type": "hint",
+              "scaffolder": "ScaffolderReference(sha256:d3c36ac29254f90f8936fc4089b54b2d29fa98b955ab44a7151c79ba3dad7e7a)"
+            },
+            "state": "StateReference(sha256:12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126)",
+            "outcome": {
+              "$type": "Completed",
+              "value": {
+                "text": [
+                  [
+                    "English",
+                    "Hint"
+                  ]
+                ],
+                "author": "LlmEntity",
+                "data": null
+              }
+            },
+            "time": "2026-11-28T12:00:00.123456792Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000004"
         }
       ]
     }

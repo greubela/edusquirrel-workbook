@@ -9,8 +9,7 @@ Every text from a language map is resolved one way and filled with values in one
   with the one fallback (the loading text while a map loads, `[id]` when it has no entry). `LanguageTexts.content(workbookContent)`
   defines combined, named and map-based content once; the client's `contentSignal(content)` uses it.
 - Client: `HomepageSignalInfo.texts: StrictSignal[LanguageTexts]`; `contentSignal`, `textSignal`, `messageSignal` and
-  `messages` derive from it. Client views read the signal (`HtmlGptTextfieldInteractionRenderer` takes its current
-  value).
+  `messages` derive from it. Client views read the signal.
 - Core code that needs text outside a view (LLM prompts, a test's public description, programming hints) reads
   `ExecutionContextInformation.languageTexts: Option[ObservableValue[LanguageTexts]]`, which the client feeds from that
   signal (`FullInfo`). There is no second, `Future`-based resolver, and nothing throws for a missing map.
