@@ -169,7 +169,7 @@ feedback of existing histories is dropped (D1).
 
 ## Steps
 
-Each step is one pull request; each changes the saved events of its kind:
+The steps are commits of one pull request; each changes the saved events of its kind:
 
 1. Model, rules and `FeedbackSource` in core; annotations move to it (`AnnotationStatus`, `AnnotationState` go), with
    the execution panel, debugger and flow player.
