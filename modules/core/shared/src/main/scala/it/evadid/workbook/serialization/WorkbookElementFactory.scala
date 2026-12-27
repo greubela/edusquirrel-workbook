@@ -39,7 +39,6 @@ import it.evadid.workbook.interactions.blockchain.SquareMiddleHashInteraction
 import it.evadid.workbook.interactions.blockchain.Sha256Interaction
 import it.evadid.workbook.interactions.blockchain.BlockchainInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
 import it.evadid.workbook.interactions.sorting.sortingExercise.SortingInteraction
 import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteraction
 import it.evadid.workbook.interactions.text.UnicodeComparisonInteraction
@@ -166,7 +165,6 @@ object WorkbookElementFactory {
     "ExerciseContainer" -> ExerciseContainer.factory,
     "ExerciseSelection" -> ExerciseSelection.factory,
     "Slideshow" -> Slideshow.factory,
-    "TurtleStitchRecreateShapeInteractionLegacy" -> TurtleStitchRecreateShapeInteractionLegacy.factory,
     "SqlCommandExercise" -> SqlCommandExercise.factory,
     "ProgrammingExercise" -> ProgrammingExercise.factory,
     "ProgrammingExerciseStage" -> ProgrammingExerciseStage.factory,

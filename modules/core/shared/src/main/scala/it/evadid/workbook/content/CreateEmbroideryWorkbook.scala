@@ -20,7 +20,6 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.WorkbookElement
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
 import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
 import it.evadid.workbook.content.wip.EmbroideryPreviewTargets
 
@@ -494,7 +493,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
             contentDisplay("embroideryWorkbook/sec7Ex1Instr2"),
             contentDisplay("embroideryWorkbook/sec7Ex1Instr3"),
             contentDisplay("embroideryWorkbook/sec7Ex1Instr4"),
-            TurtleStitchRecreateShapeInteractionLegacy(nextId("recreateShape")),
+            // Projects come from TurtleStitch and go back to it, so they travel as Snap projects.
+            ProgrammingExercise.freeDrawing(nextId("recreateShape"), ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(SnapLanguage))),
           ))
       ))
 

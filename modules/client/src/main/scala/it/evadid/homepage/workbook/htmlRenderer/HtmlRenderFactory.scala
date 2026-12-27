@@ -29,7 +29,6 @@ import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingE
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.findLine.HtmlFindLineRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingExercise.HtmlSortingInteractionRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingReasonExercise.HtmlSortingReasonInteractionRenderer
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{HtmlTurtleStitchRecreateShapeRendererLegacy}
 import it.evadid.homepage.workbook.htmlRenderer.structureRenderer.*
 import it.evadid.workbook.interactions.mailbox.MailboxInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.mailbox.HtmlMailboxRenderer
@@ -65,7 +64,6 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.blockchain.B
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.slideshow.HtmlSlideshowEditor
 import it.evadid.workbook.interactions.text.UnicodeComparisonInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.text.UnicodeComparisonRenderer
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
 import it.evadid.workbook.interactions.sorting.sortingExercise.SortingInteraction
 import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteraction
 
@@ -151,7 +149,6 @@ object HtmlRenderFactory {
       case i: MatchingInteraction => HtmlMatchingInteractionRenderer.renderWorkbookElement(fullInfo, i)
       case i: LikertScaleInteraction => HtmlLikertScaleRenderer.renderWorkbookElement(fullInfo, i)
       // plugins -- turtle
-      case t: TurtleStitchRecreateShapeInteractionLegacy => HtmlTurtleStitchRecreateShapeRendererLegacy.renderWorkbookElement(fullInfo, t)
       // plugins -- gpt
       case g: GptInteractionElement => HtmlGptTextfieldInteractionRenderer.renderWorkbookElement(fullInfo, g)
       case t: TextInputWithScaffoldingAndGrading => TextInputWithScaffoldingAndGradingRenderer.renderWorkbookElement(fullInfo, t)

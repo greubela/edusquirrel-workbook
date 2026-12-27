@@ -243,8 +243,6 @@ object InteractionFormat {
 
   case object BinaryPixelInteractionFormat extends Typed[BinaryPixelImage, Unit, Unit]("BinaryPixelInteractionFormat")
 
-  /** An uploaded TurtleStitch project: a Snap state read by the convert pipeline. */
-  case object TurtleProjectFormat extends Typed[ProgrammingState, Unit, Unit]("TurtleProjectFormat", ownReference = programReference)
 
   case object CoordinatePlotInteractionFormat extends Typed[PlotAnswer, Unit, Unit]("CoordinatePlotInteractionFormat")
 
@@ -309,7 +307,6 @@ object InteractionFormat {
     SqlCommandExerciseFormat,
     QrCodeInteractionFormat,
     BinaryPixelInteractionFormat,
-    TurtleProjectFormat,
     CoordinatePlotInteractionFormat,
     CodeTaskToggleInteractionFormat,
     SketchDownloadInteractionFormat,

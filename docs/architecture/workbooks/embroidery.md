@@ -18,6 +18,8 @@ overlaps, so lines split or joined differently than in the target still match.
 Each target piece must be drawn once; drawing it again marks a duplicate, and
 missing or unexpected parts are reported per piece
 ([`TurtleGradingLogic.compareLines`](../../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/TurtleGradingLogic.scala)).
+`AnyDrawing` has no target: a free design passes once it draws a line, and its exercise shows only its own drawing
+(`ProgrammingExercise.freeDrawing`, the masterpiece).
 
 Previews reuse unchanged geometry, batch graph updates and release boards on
 unmount. Dense targets simplify angle annotations while retaining the drawing.

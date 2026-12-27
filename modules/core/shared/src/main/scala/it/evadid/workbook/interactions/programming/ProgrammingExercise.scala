@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.execution.turtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -58,8 +58,12 @@ final case class ProgrammingExercise(
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
   override val associatedFactory = ProgrammingExercise.factory
 
-  /** The grader whose target the exercise's answer recreates, if any: [[DrawingSource.TargetOf]] refers to it. */
-  lazy val shapeGrader: Option[RecreateShapeGrader] = gradingElements.collectFirst { case grader: RecreateShapeGrader => grader }
+  /** The grader whose target the exercise's answer recreates, if any: [[DrawingSource.TargetOf]] refers to it. A free
+    * drawing ([[TurtleDrawingPolicy.AnyDrawing]]) has no target.
+    */
+  lazy val shapeGrader: Option[RecreateShapeGrader] = gradingElements.collectFirst {
+    case grader: RecreateShapeGrader if grader.comparisonPolicy != TurtleDrawingPolicy.AnyDrawing => grader
+  }
 
   /** The previews derived from the exercise: in the line its answer against the target (else its drawing); beside Eva its
     * data, and with a target the comparison and how the answer draws, step by step, framed to also show the target.
@@ -120,6 +124,15 @@ object ProgrammingExercise {
       previews: ExercisePreviews = ExercisePreviews.FromGraders): ProgrammingExercise =
     ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet), editorConfig,
       graders, instructionText, dataView, previews = previews)
+
+  /** A free drawing, such as a design made in TurtleStitch and uploaded: it passes once the turtle draws anything
+    * ([[TurtleDrawingPolicy.AnyDrawing]]), and its line shows only the answer's drawing, as there is no target.
+    */
+  def freeDrawing(elementId: String, editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries,
+      instructionText: Option[LanguageMapContentId] = None): ProgrammingExercise =
+    ProgrammingExercise(elementId, ProgrammingStateSnapStructured.empty.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet),
+      editorConfig, ProgrammingGraders(Seq(RecreateShapeGrader(TurtleGraphic(Seq.empty[TurtleCommand[Double]]), REQUIRED_TEST,
+        elementId + "-grader", TurtleDrawingPolicy.AnyDrawing))), instructionText)
 
   /** A sorting exercise: the program defines `sortFunction`, which sorts the list it receives ascending ([[SortListTests]]
     * holds one test per entry of `testLists`); the line and Eva's side panel replay its list operations on `exampleList`

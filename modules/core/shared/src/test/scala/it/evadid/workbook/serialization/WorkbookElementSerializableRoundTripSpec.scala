@@ -119,7 +119,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       image, Slideshow("slideshow", List(image)),
       GptInteractionElement("gpt", input, content("exercise/text"), List(content("hint/text")), List(content("criterion/text"))),
       ProgrammingExercise.exploreProject("turtle-explore", special),
-      TurtleStitchRecreateShapeInteractionLegacy("turtle-legacy"),
+      ProgrammingExercise.freeDrawing("turtle-free"),
       ProgrammingExercise.recreateTurtleShape("turtle-shape", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic, editorConfig = ProgrammingEditorConfig.embroidery.copy(maxCommandUsage = twoForwards).copy(allowedDependencies = Set(KnownDependencies.turtle).toSeq)),
       ProgrammingExercise.free("programming", editorConfig = ProgrammingEditorConfig.embroidery.copy(allowedDependencies = Set(KnownDependencies.turtle, KnownDependencies.fetchText).toSeq), graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert True")))),
       FindLineProgrammingExercise("find-line",
@@ -210,7 +210,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   }
 
   test("turtle comparison policies are saved by their persisted names") {
-    assertEquals(TurtleDrawingPolicy.values.toList.map(write(_)), List("\"Segments\"", "\"Strokes\"", "\"Coverage\""))
+    assertEquals(TurtleDrawingPolicy.values.toList.map(write(_)), List("\"Segments\"", "\"Strokes\"", "\"Coverage\"", "\"AnyDrawing\""))
     TurtleDrawingPolicy.values.foreach(policy => assertEquals(read[TurtleDrawingPolicy](write(policy)), policy))
   }
 

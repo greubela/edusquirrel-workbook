@@ -130,6 +130,18 @@ class TurtleGradingLogicSpec extends FunSuite {
       .map(result => assertEquals(result.gradingStatus, strokes))
   }
 
+  test("a free drawing passes once the turtle draws a line, has no target and shows only its own drawing") {
+    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy.AnyDrawing
+    import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
+    val nothing = graphic()
+    assertEquals(TurtleGradingLogic.gradingStatus(nothing, nothing, AnyDrawing), GradingStatus.Incorrect)
+    assertEquals(TurtleGradingLogic.gradingStatus(graphic(cmd("forward", 10)), nothing, AnyDrawing), GradingStatus.Correct)
+    assertEquals(TurtleGradingLogic.gradingStatus(graphic(TurtleCommand.PenUp, cmd("forward", 10)), nothing, AnyDrawing), GradingStatus.Incorrect)
+    val exercise = ProgrammingExercise.freeDrawing("design")
+    assertEquals(exercise.shapeGrader, None)
+    assertEquals(exercise.overviewPreviews.map(_.view), Seq(ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))))
+  }
+
   test("drawings are compared only within the limits; beyond them the problem is the verdict's reason") {
     import TurtleGradingLogic.TurtleDrawingProblem.*
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
@@ -156,7 +168,7 @@ class TurtleGradingLogicSpec extends FunSuite {
     val dense = List.fill(2001)(cmd("forward", 1))
     assertEquals(TurtleDrawingPolicy.values.toList.map(policy =>
       TurtleGradingLogic.assess(TurtleGraphic.TurtleGraphicProgram(dense), TurtleGraphic.TurtleGraphicProgram(dense), policy)
-        .left.toOption), List(Some(TooLarge), Some(TooLarge), Some(TooLarge)))
+        .left.toOption), TurtleDrawingPolicy.values.toList.map(_ => Some(TooLarge)))
 
     // Coverage samples each line at half its tolerance.
     def coverage(drawn: Seq[TurtleCommand[Double]], expected: Seq[TurtleCommand[Double]]) =

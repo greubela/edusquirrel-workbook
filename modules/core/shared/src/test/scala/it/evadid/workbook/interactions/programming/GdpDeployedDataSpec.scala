@@ -51,7 +51,7 @@ class GdpDeployedDataSpec extends FunSuite {
     "LikertScaleInteractionFormat", "MailboxFormat", "MatchingInteractionFormat", "MessagingInteractionFormat", "ProgrammingExerciseFormat",
     "ProgrammingExerciseWithLlmScaffoldingAndGrading", "QrCodeInteractionFormat", "ReorderCodeInteractionFormat", "ReorderMapIdInteractionFormat",
     "Sha256InteractionFormat", "SlideshowFormat", "SortingReasonInteractionFormat", "SquareMiddleHashInteractionFormat",
-    "TextInputWithLlmGradingAndScaffoldingFormat", "TextInteractionFormat", "ThresholdNeuronInteractionFormat", "TurtleProjectFormat",
+    "TextInputWithLlmGradingAndScaffoldingFormat", "TextInteractionFormat", "ThresholdNeuronInteractionFormat",
     "TurtleRecreateShapeInteractionFormat", "UnicodeComparisonInteractionFormat")
   /** Evacuation floors are evacuationGrid scenarios now; their deployed tile grids are not among the data kept (persisted-data policy). */
   private val discarded = Seq("EvacuationConstructFloorInteractionFormat", "EvacuationExperimentFormat")
