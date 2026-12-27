@@ -6,7 +6,9 @@
     border: 1px solid var(--color-border-soft);
     border-radius: 12px;
 }
-.sql-editor button {
+/* The root is named with its element, so that the button and text-field rules outrank the page's general ones
+   (colors.css), which come later in the cascade. */
+div.sql-editor button {
     padding: 6px 12px;
     margin: 3px;
     border: 1px solid var(--color-border-soft);
@@ -15,8 +17,8 @@
     color: var(--color-text-primary);
     cursor: pointer;
 }
-.sql-editor button:disabled { opacity: .5; cursor: default; }
-.sql-editor button[aria-selected=true] { background: var(--color-surface-subtle); border-color: var(--color-accent-primary); }
+div.sql-editor button:disabled { opacity: .5; cursor: default; }
+div.sql-editor button[aria-selected=true] { background: var(--color-surface-subtle); border-color: var(--color-accent-primary); }
 .sql-editor__toolbar, .sql-editor__block-heading { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .sql-editor__connection { padding: 8px; border-left: 4px solid var(--color-text-secondary); }
 .sql-editor__connection--connected { border-color: var(--feedback-correct); background: var(--feedback-correct-surface); }
@@ -33,7 +35,7 @@
     background: color-mix(in srgb, var(--color-accent-primary) 12%, var(--color-surface-base));
 }
 .sql-editor__block strong { flex: 1; }
-.sql-editor__block textarea { width: 100%; min-height: 55px; box-sizing: border-box; font-family: monospace; }
+div.sql-editor .sql-editor__block textarea { width: 100%; min-height: 55px; box-sizing: border-box; font-family: monospace; }
 .sql-editor__result-table, .sql-editor__diagram { overflow: auto; max-width: 100%; }
 .sql-editor table { border-collapse: collapse; background: var(--color-surface-base); }
 .sql-editor td, .sql-editor th { border: 1px solid var(--color-border-soft); padding: 6px 12px; white-space: pre-wrap; }
