@@ -12,7 +12,7 @@ import it.evadid.workbook.abstractions.InteractionFormat.{
   SqlCommandExerciseFormat, TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat
 }
 import it.evadid.workbook.abstractions.grading.{Assessment, Verdict}
-import it.evadid.workbook.abstractions.scaffolding.Hint
+import it.evadid.workbook.abstractions.scaffolding.{Hint, HintRequest}
 import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord}
 import it.evadid.core.util.error.FailureCause
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
@@ -93,6 +93,16 @@ class InteractionHistoryJsonSpec extends FunSuite {
   test("all feedback lifecycle events retain multilingual feedback, transcripts and timestamps") {
     assertEquals(feedbackHistory.size, 5)
     assertRoundTrips(TextInputWithLlmGradingAndScaffoldingFormat, feedbackHistory)
+  }
+
+  test("a hint keeps the question it answers; a saved hint without a request is a hint on the answer") {
+    val question = HintRequest.Question("Warum \"so\"?")
+    val asked = feedbackHistory.addFeedback(FeedbackRecord(hints, answerRef,
+      FeedbackOutcome.Completed(Hint(feedback, FeedbackEntity.LlmEntity, Some(transcript), question)), time.plusNanos(5)))
+    assertRoundTrips(TextInputWithLlmGradingAndScaffoldingFormat, asked)
+    assertEquals(asked.taskHints.flatMap(_.outcome.arrived).map(_.request), Seq(HintRequest.OfAnswer, question))
+    val saved = InteractionHistoryJson.fromHistory(feedbackFormat, feedbackHistory).serialized
+    assert(!saved.contains("\"request\""), "a hint on the answer is saved as before")
   }
 
   test("feedback-only deltas round-trip without inventing an answer event") {
