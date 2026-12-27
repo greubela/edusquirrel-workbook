@@ -17,15 +17,17 @@ import scala.util.Try
 
 /** The shape of the day ([[SiteRoute.ShapeOfTheDay]]): a turtle pattern to recreate for each day of the [[schedule]].
   * The page only picks the day and goes on to the Eva page with that day's exercise ([[SingleExercise]]), which opens
-  * this workbook without showing it, so that every day's answer is kept like a workbook answer. Each pattern has a
-  * section of its own, whose title names the pattern in Eva's bar.
+  * the workbook [[workbookWith]] that exercise without showing it, so that every day's answer is kept like a workbook
+  * answer. The workbook holds only the opened exercise, in a section whose title names the pattern in Eva's bar: each
+  * pattern's target is the drawing of its solution, run when its exercise is first needed, and running them all would
+  * slow the page down with every pattern. Answers are kept by element id, so they do not depend on what else it holds.
   *
   * Patterns and schedule are code for now (`docs/project/shape-of-the-day/`): once workbooks come from the server, it
-  * keeps them and only this object changes. Each pattern's target is the drawing of its solution, run when the
-  * exercises are first needed, so that naming an address ([[page]], [[isDue]]) runs no program.
+  * keeps them and only this object changes.
   */
-object ShapeOfTheDay extends WorkbookFactory {
-  override val workbookId: String = "ShapeOfTheDay"
+object ShapeOfTheDay {
+  /** The own id of the workbook holding the exercises. */
+  val workbookId: String = "ShapeOfTheDay"
 
   /** The workbook's name in an exercise's address ([[SingleExercise.Address]]). */
   val page = "shape-of-the-day"
@@ -536,7 +538,9 @@ object ShapeOfTheDay extends WorkbookFactory {
 
   private val patterns: Seq[Pattern] = patternsByDay.values.toSeq.distinct
 
-  /** The exercises the schedule refers to. */
+  private val patternsById: Map[String, Pattern] = patterns.map(pattern => pattern.elementId -> pattern).toMap
+
+  /** The exercises the schedule refers to; this runs every pattern's solution. */
   lazy val exercises: Set[ProgrammingExercise] = patterns.map(_.exercise).toSet
 
   /** The exercise of each day, by its element id. */
@@ -544,7 +548,7 @@ object ShapeOfTheDay extends WorkbookFactory {
 
   /** The exercise of `day`, if the schedule has one. */
   def exerciseOn(day: LocalDate): Option[ProgrammingExercise] =
-    schedule.get(day).flatMap(id => exercises.find(_.elementId == id))
+    schedule.get(day).flatMap(patternsById.get).map(_.exercise)
 
   /** Whether the exercise `elementId` is due by `today`: some day up to `today` has it. This keeps a mistyped day or
     * address from opening a future pattern; it protects nothing, as the ids are in the code.
@@ -565,6 +569,13 @@ object ShapeOfTheDay extends WorkbookFactory {
   def addressFor(requested: Option[String], today: LocalDate): Option[SingleExercise.Address] =
     dayShown(requested, today).flatMap(schedule.get).map(SingleExercise.Address(page, _))
 
-  override def createWorkbook: Workbook = Workbook(workbookId, WorkbookMetadata(Set(User.AndreGreubel), Set(), key("title"), languages),
-    patterns.map(pattern => section(pattern.elementId + "-section", pattern.titleKey, List(pattern.exercise))).toList)
+  /** The workbook holding only the exercise `elementId`, if a pattern has it. */
+  def workbookWith(elementId: String): Option[WorkbookFactory] = patternsById.get(elementId).map(Edition(_))
+
+  private final case class Edition(pattern: Pattern) extends WorkbookFactory {
+    override val workbookId: String = ShapeOfTheDay.workbookId
+
+    override def createWorkbook: Workbook = Workbook(workbookId, WorkbookMetadata(Set(User.AndreGreubel), Set(), key("title"), languages),
+      List(section(pattern.elementId + "-section", pattern.titleKey, List(pattern.exercise))))
+  }
 }

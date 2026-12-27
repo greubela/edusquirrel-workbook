@@ -23,8 +23,10 @@ All in [`ShapeOfTheDay`](../../../modules/core/shared/src/main/scala/it/evadid/w
   to the catalogue, as the page itself would only lead back to today's exercise.
 - **Patterns.** Every pattern is recreated in any language with any turtle command; its target is the drawing of its
   Python sample solution, which hints compare with, too. All share one task text (`shapeOfTheDay/recreateTask`); titles
-  are `shapeOfTheDay/<pattern>Title` (`resources/languageMaps/eva/shapeOfTheDay/`). Targets are computed when the
-  exercises are first needed, so resolving an address runs no program.
+  are `shapeOfTheDay/<pattern>Title` (`resources/languageMaps/eva/shapeOfTheDay/`).
+- **One exercise per opening.** The Eva page opens the workbook `ShapeOfTheDay` holding only the linked exercise
+  (`workbookWith`): a target is the run of its solution, computed when its exercise is first built, and building all of
+  them would slow the page down with every pattern. Answers are kept by element id, independent of the other sections.
 
 Open work: [shape of the day](../../project/shape-of-the-day/open-work.md).
 

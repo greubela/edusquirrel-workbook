@@ -20,11 +20,12 @@ object SingleExercise {
   /** The names of the workbooks whose programming exercises open on their own. */
   val workbooks: Set[String] = Set("monks", "embroidery", ShapeOfTheDay.page)
 
-  /** The factory of the workbook named `name` and the page that leads back from its exercise: the workbook's page, or
-    * the catalogue for the shape of the day, whose own page would only come back to the exercise of today.
+  /** The factory of the workbook named `name` holding `exerciseId`, and the page that leads back from that exercise: the
+    * workbook's page, or the catalogue for the shape of the day, whose own page would only come back to today's
+    * exercise. The shape of the day's workbook holds only that exercise ([[ShapeOfTheDay.workbookWith]]).
     */
-  private def workbookNamed(name: String): Option[(WorkbookFactory, SiteRoute)] =
-    if name == ShapeOfTheDay.page then Some((ShapeOfTheDay, SiteRoute.Catalogue))
+  private def workbookNamed(name: String, exerciseId: String): Option[(WorkbookFactory, SiteRoute)] =
+    if name == ShapeOfTheDay.page then ShapeOfTheDay.workbookWith(exerciseId).map((_, SiteRoute.Catalogue))
     else SiteRoute.workbookFactory(name).map((_, SiteRoute.Workbook(name)))
 
   /** The name of the workbook whose own id is `workbookId`. */
@@ -74,7 +75,7 @@ object SingleExercise {
   /** The exercise `address` names, if its workbook offers it by `today`. */
   def find(address: Address, today: LocalDate): Option[Found] =
     if !workbooks(address.workbook) then None
-    else workbookNamed(address.workbook).flatMap { (factory, page) =>
+    else workbookNamed(address.workbook, address.exerciseId).flatMap { (factory, page) =>
       val info = factory.createEverything
       info.loadedWorkbook.partsInReadingOrder.collectFirst {
         case (section, GradedPart(exercise: ProgrammingExercise, _, _))

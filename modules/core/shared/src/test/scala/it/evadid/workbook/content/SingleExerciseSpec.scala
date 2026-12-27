@@ -10,13 +10,14 @@ class SingleExerciseSpec extends FunSuite {
   /** A day by which every exercise of the shape of the day is due. */
   private val later = LocalDate.of(2100, 1, 1)
 
-  private def factory(page: String): WorkbookFactory =
-    if page == ShapeOfTheDay.page then ShapeOfTheDay
-    else SiteRoute.workbookFactory(page).getOrElse(fail(s"$page is not in the catalogue"))
+  /** The workbooks of `page`: the shape of the day's holds one exercise each. */
+  private def workbooks(page: String): Seq[WorkbookFactory] =
+    if page == ShapeOfTheDay.page then ShapeOfTheDay.schedule.values.toSeq.distinct.flatMap(ShapeOfTheDay.workbookWith)
+    else Seq(SiteRoute.workbookFactory(page).getOrElse(fail(s"$page is not in the catalogue")))
 
   test("every edited programming exercise of a listed workbook opens on its own by its address, nothing else does") {
-    SingleExercise.workbooks.foreach { page =>
-      val workbook = factory(page).createWorkbook
+    SingleExercise.workbooks.foreach(page => workbooks(page).foreach { factory =>
+      val workbook = factory.createWorkbook
       val workbookId = workbook.workbookId
       val exercises = workbook.allInteractionsInThisInstance.collect { case exercise: ProgrammingExercise if !exercise.editorConfig.readOnly => exercise }
       assert(exercises.nonEmpty, workbookId)
@@ -33,7 +34,7 @@ class SingleExerciseSpec extends FunSuite {
         assertEquals(SingleExercise.find(Address(page, element.elementId), later), None, element.elementId)
         assertEquals(SingleExercise.addressOf(workbookId, element, later), None, element.elementId)
       }
-    }
+    })
     assertEquals(SingleExercise.find(Address("monks", "unknown"), later), None)
     assertEquals(SingleExercise.find(Address("plant", "anything"), later), None)
     assertEquals(Address.fromQuery(Map("workbook" -> "monks").get), None)
