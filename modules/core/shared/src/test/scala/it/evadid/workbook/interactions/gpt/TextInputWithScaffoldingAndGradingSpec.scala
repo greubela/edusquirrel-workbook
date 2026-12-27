@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.gpt
 
+import it.evadid.workbook.abstractions.scaffolding.HintRequest
+
 import it.evadid.workbook.abstractions.feedback.FeedbackState
 
 import it.evadid.workbook.registry.Commands.given
@@ -95,7 +97,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     f.grader.resultFor("answer", context).flatMap { result =>
       assertEquals(result.verdict, Some(Verdict.Correct))
       TextInputLlmScaffolder(task, None, ContentForLlmInteraction(hint, Map.empty))
-        .handleFeedbackGeneration("answer", ScaffoldingEvidence.none, context).map { _ =>
+        .handleFeedbackGeneration("answer", HintRequest.OfAnswer, ScaffoldingEvidence.none, context).map { _ =>
           assertEquals(f.requests.now().size, 3)
           assert(f.requests.now().forall(_.llmConfiguration == configuration))
           assert(f.requests.now().forall(_.user == account))
@@ -258,7 +260,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val example = LanguageMapContentId("test/example-answer")
     val reply = LanguageMapContentId("test/example-hint")
     val scaffolder = TextInputLlmScaffolder(task, Some(solution), ContentForLlmInteraction(hint, Map(example -> reply)))
-    scaffolder.generateFeedbackSafe("answer", ScaffoldingEvidence.none, TestExecutionContext(f.client, Some(f.texts))).map { result =>
+    scaffolder.generateFeedbackSafe("answer", HintRequest.OfAnswer, ScaffoldingEvidence.none, TestExecutionContext(f.client, Some(f.texts))).map { result =>
       val prompt = f.firstPrompt
       assertEquals(prompt("hints")(0).str, "Deutsch: test/hint")
       assertEquals(prompt("solution").str, "Deutsch: test/solution")
@@ -319,7 +321,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
   test("scaffolding follows its abstraction and exposes only configured hints, never grading criteria") {
     val f = new Fixture(List(Right("Welche Ursache könntest du nennen?")))
     val element = TextInputWithScaffoldingAndGrading(ElementId("essay"), task, contentScaffolding = Some(ContentForLlmInteraction(hint, Map.empty)), contentGrading = List(ContentForLlmInteraction(criterion, Map.empty)))
-    element.scaffoldingElement.get.handleFeedbackGeneration("current answer", ScaffoldingEvidence.none, f.context).map { result =>
+    element.scaffoldingElement.get.handleFeedbackGeneration("current answer", HintRequest.OfAnswer, ScaffoldingEvidence.none, f.context).map { result =>
       assertEquals(result.text.getInLanguage(German), "Welche Ursache könntest du nennen?")
       assert(result.writtenByLlm)
       assertEquals(f.resolutions.now().toSet, Set(task, hint))
@@ -330,7 +332,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
 
   test("empty hint responses fail instead of returning an empty successful scaffold") {
     val f = new Fixture(List(Right("  ")))
-    TextInputLlmScaffolder(task, None, ContentForLlmInteraction(hint, Map.empty)).handleFeedbackGeneration("", ScaffoldingEvidence.none, f.context)
+    TextInputLlmScaffolder(task, None, ContentForLlmInteraction(hint, Map.empty)).handleFeedbackGeneration("", HintRequest.OfAnswer, ScaffoldingEvidence.none, f.context)
       .failed.map(error => assertEquals(error.getMessage, "LLM returned an empty hint."))
   }
 

@@ -15,7 +15,7 @@ import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGrading
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.workbook.abstractions.scaffolding.{Hint, ScaffoldingEvidence, WorkbookInteractionScaffolder}
+import it.evadid.workbook.abstractions.scaffolding.{Hint, HintRequest, ScaffoldingEvidence, WorkbookInteractionScaffolder}
 import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord, FeedbackState}
 import it.evadid.workbook.abstractions.{FeedbackEntity, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.*
@@ -63,13 +63,17 @@ class FeedbackControlSpec extends FunSuite {
 
   private val hintSource = InteractionFormat.hintSource(TextInputWithLlmGradingAndScaffoldingFormat, FeedbackEntity.TestEntity)
 
-  private class CountingScaffolder(reply: String => Future[Hint[MessengerModel]])
+  private class CountingScaffolder(reply: String => Future[Hint[MessengerModel]], override val answersQuestions: Boolean = false)
     extends WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel] {
     val calls = State(0)
+    /** The request and the task's earlier hints of each call. */
+    val asked = State(Vector.empty[(HintRequest, Seq[HintRequest])])
     override val scaffoldingEntity = FeedbackEntity.TestEntity
 
-    override def handleFeedbackGeneration(state: String, evidence: ScaffoldingEvidence.Reader[String, MessengerModel], context: ExecutionContextInformation): Future[Hint[MessengerModel]] = {
+    override def handleFeedbackGeneration(state: String, request: HintRequest, evidence: ScaffoldingEvidence.Reader[String, MessengerModel, MessengerModel],
+        context: ExecutionContextInformation): Future[Hint[MessengerModel]] = {
       calls.update(_ + 1)
+      asked.update(_ :+ (request, evidence().hints.flatMap(_.outcome.arrived).map(_.request)))
       reply(state)
     }
   }
@@ -354,6 +358,47 @@ class FeedbackControlSpec extends FunSuite {
         assertEquals(value.control.getCurrentStateOfGrading("answer"), expected._1)
         assertEquals(hinted.control.getCurrentStateOfScaffolding("answer"), FeedbackState.Ended(expected._2.outcome, expected._2.time))
       }
+    }
+  }
+
+  test("every question is asked anew with the task's earlier hints, while the hint on an unchanged answer is reused") {
+    val scaffolder = CountingScaffolder(state => Future.successful(hintOf(s"reply to $state")), answersQuestions = true)
+    val value = hintVariable(scaffolder)
+    val why = HintRequest.Question("Warum?")
+    for {
+      hint <- value.control.getOrCalculateScaffolding()
+      first <- value.control.getOrCalculateScaffolding(request = why)
+      again <- value.control.getOrCalculateScaffolding(request = why)
+      reused <- value.control.getOrCalculateScaffolding()
+    } yield {
+      assertEquals(Seq(hint, first, again).flatMap(_.outcome.arrived).map(_.request), Seq(HintRequest.OfAnswer, why, why))
+      assertEquals(reused, hint)
+      assertEquals(scaffolder.asked.now(), Vector(
+        HintRequest.OfAnswer -> Nil, why -> Seq(HintRequest.OfAnswer), why -> Seq(HintRequest.OfAnswer, why)))
+      val history = value.controller.currentHistory(value.interaction)
+      assertEquals(history.taskHints.size, 3)
+      assertEquals(history.recordedHint("answer"), Some(hint), "questions are no hint on the answer")
+    }
+  }
+
+  test("a scaffolder that answers no questions is asked only for hints on the answer") {
+    val scaffolder = CountingScaffolder(_ => Future.successful(hintOf("hint")))
+    hintVariable(scaffolder).control.getOrCalculateScaffolding(request = HintRequest.Question("Warum?")).failed.map { _ =>
+      assertEquals(scaffolder.calls.now(), 0)
+    }
+  }
+
+  test("an answer a hint was written for is kept when later answers make it obsolete") {
+    val scaffolder = CountingScaffolder(_ => Future.successful(hintOf("hint")))
+    val value = hintVariable(scaffolder)
+    value.controller.setStateFromUserInteraction(value.interaction, "typed", UpdateImportance.TEMPORARY)
+    value.control.getOrCalculateScaffolding().map { hint =>
+      value.controller.setStateFromUserInteraction(value.interaction, "typed more", UpdateImportance.TEMPORARY)
+      value.controller.setStateFromUserInteraction(value.interaction, "finished", UpdateImportance.MAJOR)
+      val history = value.controller.currentHistory(value.interaction)
+      assertEquals(history.taskHints, Seq(hint))
+      assert(history.answerEvents.exists(_.newState == "typed"), history.answerEvents.map(_.newState))
+      assert(!history.answerEvents.exists(_.newState == "typed more"), "answers without hints are cleaned up as before")
     }
   }
 

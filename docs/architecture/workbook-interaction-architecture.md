@@ -99,8 +99,10 @@ histories store only indices, so the content they show changes no answer format.
 
 An interaction attaches independent `WorkbookInteractionGrader[T, GA]` checks and
 at most one `WorkbookInteractionScaffolder[T, GA, SA]`, which reads the recorded latest
-answer and gradings as `ScaffoldingEvidence`. Results belong to the exact answer assessed
-([feedback on an answer](interaction-formats-and-histories.md#feedback-on-an-answer)),
+answer, its gradings and the task's earlier hints as `ScaffoldingEvidence`. Gradings belong to the exact answer
+assessed ([feedback on an answer](interaction-formats-and-histories.md#feedback-on-an-answer)); hints belong to the
+task and name the answer current when they were written
+([hints](interaction-formats-and-histories.md#hints)),
 with localized feedback and optional typed additional data. Add automated
 feedback only where the task has a defensible grading contract.
 
