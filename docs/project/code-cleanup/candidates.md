@@ -55,7 +55,6 @@ here.
   ("process", "decision", "loop", …).
 - **CodeMirror language.** The facade takes the language as a string defaulting to "python";
   `CodeMirrorRuntime.isPython` treats every language not in its list as Python.
-- **File extension twice.** `AppLanguage.ProgrammingLanguage` and `SourceKind` both state "py", "java" and "xml".
 - **`println` beside the logger.** About 30 calls in main code, most in `CreatePlantworkshopWorkbook`, the evacuation
   routing, `LibraryStubs`, `FlowchartGutter` and `WebWorkerBackendServer`.
 

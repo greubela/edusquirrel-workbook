@@ -7,14 +7,18 @@ import upickle.default.*
 import upickle.implicits.key
 
 /** A grammar entry point, independent of how its text is packaged; Eva's text is the shared tree's state as JSON
-  * ([[it.evadid.vm.state.ProgrammingState.serializer]]).
+  * ([[it.evadid.vm.state.ProgrammingState.serializer]]). A file of a kind ends in its language's file ending unless
+  * the kind has an ending of its own (`ownExtension`, Java's loose statements: `.jsh`).
   */
-enum SourceKind(val language: ProgrammingLanguage, val extension: String) derives ReadWriter {
-  @key("java-compilation-unit") case JavaCompilationUnit extends SourceKind(Java, "java")
-  @key("java-statements") case JavaStatements extends SourceKind(Java, "jsh")
-  @key("python-module") case PythonModule extends SourceKind(Python, "py")
-  @key("snap-project") case SnapProject extends SourceKind(SnapLanguage, "xml")
-  @key("eva-expression") case EvaExpression extends SourceKind(EvaLanguage, "evacode")
+enum SourceKind(val language: ProgrammingLanguage, ownExtension: Option[String] = None) derives ReadWriter {
+  @key("java-compilation-unit") case JavaCompilationUnit extends SourceKind(Java)
+  @key("java-statements") case JavaStatements extends SourceKind(Java, Some("jsh"))
+  @key("python-module") case PythonModule extends SourceKind(Python)
+  @key("snap-project") case SnapProject extends SourceKind(SnapLanguage)
+  @key("eva-expression") case EvaExpression extends SourceKind(EvaLanguage)
+
+  /** The file ending of a module of this kind, without the dot. */
+  def extension: String = ownExtension.getOrElse(language.fileEnding)
 
   /** Whether a module of this kind holds module code beside its classes (statements, functions and variables outside
     * any class), which the structure editors edit as an owner of its own
