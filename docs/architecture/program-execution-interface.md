@@ -220,31 +220,13 @@ them in workbook exercises needs a technical and a UI design first.
 - Annotation formats share `AnnotationRequest`. There are no request types per format, because the annotation framework
   is shared with the evacuation simulation.
 
-## Planned: one API, the engine as a flag of the request
-
-Status: designed and decided, partly implemented: the engine flag, `observe`, the fallback, the stops, the run
-service and unsaved runs are described above. Until the rest is, the sections above describe the code.
-
-Goal: a flag chooses how a program runs; the API is otherwise identical. Not everything can run in Pyodide (the server
-on the JVM need not have it), and the static interpreter cannot run anything dynamic (e.g. `fetch_text` reading a URL;
-it has no case for `BeIntrinsic.FetchText`).
-
-### Structure
-
-- **Same types, gaps as `Unrunnable`.** Both engines take the same request and give the same `ProgramRunRecord`. What an
-  engine cannot do ends the run as `Unrunnable(reason)`: steps statically, `fetch_text` statically, observations in
-  Pyodide. `Call` entries run in Pyodide too (the console Python without the startup call, the function called with
-  its `ProgramValue`s as literals). Observations collected by tracing in Python and static steps are later work, each
-  with its own design.
-- **Inputs of modules are part of the request.** `inputs: ModuleInputs` holds values per module, e.g. a sequence of
-  values per Arduino pin for `analogRead`/`digitalRead`: each call gives the next value, then the last one stays; a pin
-  without values reads 0, in both engines. The interpreter reads them at the intrinsic, Pyodide passes them to the
-  recording stubs' prelude (designed with Arduino C, in progress).
-
-Out of scope: unit tests. Their driver is the Python harness (`ProgrammingTestRunner`); there is no static one.
-
 ## Open
 
+- **`Call` entries in Pyodide**: the console Python without the startup call, the function called with its
+  `ProgramValue`s as literals. Every `Call` request today also observes (data graders, the data view), which Pyodide
+  cannot, so it waits for observations in Python.
+- **Arduino in Pyodide**: recording stubs for the Arduino library that read `ModuleInputs` in their prelude; until then
+  `unsupported` refuses such programs.
 - **Static steps**: the interpreter could record steps for Java and Snap debuggers.
 - **Observations in Python**: the shared Python runtime could collect `RunObservations` by tracing, so that `observe`
   no longer needs the static engine.
@@ -253,7 +235,7 @@ Out of scope: unit tests. Their driver is the Python harness (`ProgrammingTestRu
 - **Is the static interpreter needed?** Per operation it is far slower than Python (a loop of 100,000 iterations:
   about 1 s on the JVM, about 12 ms in CPython; Pyodide is a few times slower than CPython but has to load first). It
   is kept for what Pyodide cannot give: an instant result without a worker (Run, the analysis, turtle previews), runs
-  on the server, in JVM tests and when workbooks are generated, every language on its BeExpression, and the
+  on the server and in JVM tests, every language on its BeExpression, and the
   observations data and usage graders and hints rely on (`RunObservations`: argument lists, list operations, return
   value, call counts). The shared Python runtime could collect those observations by tracing; whether the interpreter
-  then stays only for the server, generated workbooks and the instant start needs its own design.
+  then stays only for the server and the instant start needs its own design.
