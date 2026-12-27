@@ -140,7 +140,7 @@ Aus „Interaktionen gruppieren“ (Gruppe B): gesprächsweiser Verlauf (bisheri
 Ergebnis ist der fortgeschriebene Verlauf), Beispielpaare aus Antwort und guter Rückmeldung, optionale Musterlösung,
 die das LLM nicht verraten darf, Anweisung je Aufgabe, Antwortsprache aus den Sprachdateien, Antwort und Fragen des
 Lernenden als nicht vertrauenswürdige Daten, Hinweis „Antwort geändert seit der letzten Nachricht“. Diese Inhalte
-schreibt die Aufgabenart in ihren Prompt; `TextInputLlmScaffolder` zieht danach auf die Schleife um.
+schreibt die Aufgabenart in ihren Prompt; `TextChatScaffolder` fragt über die Schleife.
 
 ## To-do: Hinweisgeber vereinheitlichen
 

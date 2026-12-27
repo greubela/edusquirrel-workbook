@@ -9,14 +9,15 @@ import it.evadid.core.util.error.SerializedException.SimpleStackTraceElement
 import it.evadid.workbook.abstractions.{FeedbackEntity, ScaffolderReference}
 import it.evadid.workbook.abstractions.InteractionFormat.{
   ChoiceInteractionFormat, LabeledCheckboxInteractionFormat,
-  SqlCommandExerciseFormat, TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat
+  SqlCommandExerciseFormat, TextInteractionFormat
 }
 import it.evadid.workbook.abstractions.grading.{Assessment, Verdict}
-import it.evadid.workbook.abstractions.scaffolding.{Hint, HintRequest}
+import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint, HintRequest}
 import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord}
 import it.evadid.core.util.error.FailureCause
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
-import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithScaffoldingAndGrading}
+import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
+import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
@@ -27,12 +28,12 @@ import upickle.default.*
 
 /** The envelope must retain its own type information without any workbook or context registry. */
 class InteractionHistoryJsonSpec extends FunSuite {
-  private type FeedbackFormat = TextInputWithLlmGradingAndScaffoldingFormat.type
-  private val feedbackFormat: FeedbackFormat = TextInputWithLlmGradingAndScaffoldingFormat
+  private type FeedbackFormat = TextInteractionFormat.type
+  private val feedbackFormat: FeedbackFormat = TextInteractionFormat
   private val time = LocalDateTime.of(2026, 11, 18, 12, 13, 14, 123456789).toInstant(ZoneOffset.UTC)
   private val answer = "quoted \"answer\"\\path\n学校 🧪"
   private val grader = TextInputLlmGrader(LanguageMapContentId("custom/task"), None,
-    TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(LanguageMapContentId("custom/criterion"), Map.empty))
+    TextInteraction.ContentForLlmInteraction(LanguageMapContentId("custom/criterion"), Map.empty))
   private val transcript = MessengerModel(Seq(Message("feedback transcript\n学校", MessengerModel.pAgent)))
   private val feedback: LanguageMap[AppLanguage.HumanLanguage] = LanguageMap.mapBasedLanguageMap(Map(
     AppLanguage.English -> "Try again", AppLanguage.German -> "Noch einmal"))
@@ -46,7 +47,7 @@ class InteractionHistoryJsonSpec extends FunSuite {
       FeedbackOutcome.Completed(Assessment(Verdict.Correct, feedback, Some(transcript))), time.plusNanos(2))),
     FeedbackRequestedEvent[FeedbackFormat](hints, answerRef, time.plusNanos(3)),
     FeedbackEndedEvent[FeedbackFormat](FeedbackRecord(hints, answerRef,
-      FeedbackOutcome.Completed(Hint(feedback, FeedbackEntity.LlmEntity, Some(transcript))), time.plusNanos(4)))
+      FeedbackOutcome.Completed(Hint(feedback, FeedbackEntity.LlmEntity, Some(AdditionalInfoLlmScaffolding(transcript)))), time.plusNanos(4)))
   )))
 
   private def copies(value: InteractionHistoryJson): Seq[InteractionHistoryJson] = Seq(
@@ -92,14 +93,14 @@ class InteractionHistoryJsonSpec extends FunSuite {
 
   test("all feedback lifecycle events retain multilingual feedback, transcripts and timestamps") {
     assertEquals(feedbackHistory.size, 5)
-    assertRoundTrips(TextInputWithLlmGradingAndScaffoldingFormat, feedbackHistory)
+    assertRoundTrips(TextInteractionFormat, feedbackHistory)
   }
 
   test("a hint keeps the question it answers; a saved hint without a request is a hint on the answer") {
     val question = HintRequest.Question("Warum \"so\"?")
     val asked = feedbackHistory.addFeedback(FeedbackRecord(hints, answerRef,
-      FeedbackOutcome.Completed(Hint(feedback, FeedbackEntity.LlmEntity, Some(transcript), question)), time.plusNanos(5)))
-    assertRoundTrips(TextInputWithLlmGradingAndScaffoldingFormat, asked)
+      FeedbackOutcome.Completed(Hint(feedback, FeedbackEntity.LlmEntity, Some(AdditionalInfoLlmScaffolding(transcript)), question)), time.plusNanos(5)))
+    assertRoundTrips(TextInteractionFormat, asked)
     assertEquals(asked.taskHints.flatMap(_.outcome.arrived).map(_.request), Seq(HintRequest.OfAnswer, question))
     val saved = InteractionHistoryJson.fromHistory(feedbackFormat, feedbackHistory).serialized
     assert(!saved.contains("\"request\""), "a hint on the answer is saved as before")
@@ -111,7 +112,7 @@ class InteractionHistoryJsonSpec extends FunSuite {
       case _ => true
     }))
     assert(delta.answerEvents.isEmpty)
-    assertRoundTrips(TextInputWithLlmGradingAndScaffoldingFormat, delta)
+    assertRoundTrips(TextInteractionFormat, delta)
   }
 
   test("saved feedback errors keep the messages of an error and its causes, never a stack trace") {
@@ -121,16 +122,16 @@ class InteractionHistoryJsonSpec extends FunSuite {
       FeedbackEndedEvent[FeedbackFormat](FeedbackRecord(grading, answerRef,
         FeedbackOutcome.Failed(FeedbackFailure.of(error), Some(Assessment(Verdict.Incorrect, feedback, Some(transcript)))), time)),
       FeedbackEndedEvent[FeedbackFormat](FeedbackRecord(hints, answerRef,
-        FeedbackOutcome.Failed(FeedbackFailure.of(error), Some(Hint(feedback, FeedbackEntity.LlmEntity, Some(transcript)))), time.plusNanos(1)))
+        FeedbackOutcome.Failed(FeedbackFailure.of(error), Some(Hint(feedback, FeedbackEntity.LlmEntity, Some(AdditionalInfoLlmScaffolding(transcript))))), time.plusNanos(1)))
     )))
-    assertRoundTrips(TextInputWithLlmGradingAndScaffoldingFormat, history)
+    assertRoundTrips(TextInteractionFormat, history)
     assertEquals(FeedbackFailure.of(error), FeedbackFailure(FailureCause.Internal, "execution failed: root cause"))
-    val saved = InteractionHistoryJson.fromHistory(TextInputWithLlmGradingAndScaffoldingFormat, history).serialized
+    val saved = InteractionHistoryJson.fromHistory(TextInteractionFormat, history).serialized
     assert(!saved.contains("Grader.scala") && !saved.contains("stackTrace"), saved)
   }
 
   test("the envelope nests the history as JSON; a history read as text is parsed once") {
-    val envelope = InteractionHistoryJson.fromHistory(TextInputWithLlmGradingAndScaffoldingFormat, feedbackHistory)
+    val envelope = InteractionHistoryJson.fromHistory(TextInteractionFormat, feedbackHistory)
     val json = ujson.read(envelope.serialized)
     assert(json("historyJson").objOpt.isDefined, envelope.serialized)
     assertEquals(InteractionHistoryJson(envelope.format, envelope.historyJson.render()), envelope)
@@ -151,12 +152,12 @@ class InteractionHistoryJsonSpec extends FunSuite {
       .addEvent(AnswerChangedEvent[LabeledCheckboxInteractionFormat.type](false, time, UpdateImportance.MAJOR))
     val original = Seq(InteractionHistoryJson.fromHistory(TextInteractionFormat, text),
       InteractionHistoryJson.fromHistory(LabeledCheckboxInteractionFormat, checkbox),
-      InteractionHistoryJson.fromHistory(TextInputWithLlmGradingAndScaffoldingFormat, feedbackHistory))
+      InteractionHistoryJson.fromHistory(TextInteractionFormat, feedbackHistory))
     Seq(read[Seq[InteractionHistoryJson]](write(original)), readBinary[Seq[InteractionHistoryJson]](writeBinary(original))).foreach { decoded =>
       assertEquals(decoded, original)
       assertEquals(decoded(0).typedAs(TextInteractionFormat), text)
       assertEquals(decoded(1).typedAs(LabeledCheckboxInteractionFormat), checkbox)
-      assertEquals(decoded(2).typedAs(TextInputWithLlmGradingAndScaffoldingFormat), feedbackHistory)
+      assertEquals(decoded(2).typedAs(TextInteractionFormat), feedbackHistory)
     }
   }
 

@@ -1,8 +1,10 @@
-package it.evadid.workbook.interactions.gpt
+package it.evadid.workbook.interactions.basic
+
+import it.evadid.workbook.interactions.gpt.{TextChatScaffolder, TextInputLlmGrader}
 
 import it.evadid.workbook.abstractions.scaffolding.HintRequest
 
-import it.evadid.workbook.abstractions.feedback.FeedbackState
+import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackState}
 
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.workbook.support.TestLanguageMaps
@@ -15,7 +17,7 @@ import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.workbook.elements.WorkbookContent
 
-import it.evadid.workbook.abstractions.scaffolding.Hint
+import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint}
 
 import it.evadid.workbook.support.TestExecutionContext
 
@@ -30,7 +32,8 @@ import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.{ElementId, FeedbackEntity, WorkbookElement}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction.ContentForLlmInteraction
 import it.evadid.workbook.abstractions.InteractionFormat
 import munit.FunSuite
 import upickle.default.*
@@ -42,7 +45,7 @@ import it.evadid.workbook.session.user.User
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.workbook.interactions.gpt.LlmConfiguration
 
-class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
+class TextInteractionLlmSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   private val task = LanguageMapContentId("test/task")
@@ -85,9 +88,8 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
   private def feedbackMap(feedback: Option[WorkbookContent]): Option[LanguageMap[HumanLanguage]] =
     feedback.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }
 
-  private def twoCriteriaEssay(id: String): TextInputWithScaffoldingAndGrading =
-    TextInputWithScaffoldingAndGrading(ElementId(id), task, contentScaffolding = Some(ContentForLlmInteraction(hint, Map.empty)),
-      contentGrading = List(criterion, secondCriterion).map(ContentForLlmInteraction(_, Map.empty)))
+  private def twoCriteriaEssay(id: String): TextInteraction =
+    TextInteraction(ElementId(id), llm = Some(TextInteraction.LlmHelp(task, hints = Some(ContentForLlmInteraction(hint, Map.empty)), criteria = List(criterion, secondCriterion).map(ContentForLlmInteraction(_, Map.empty)))))
 
   test("session configuration and account are carried by grading, classification retries and scaffolding requests") {
     val f = new Fixture(List(Right("Please classify again"), Right("CORRECT"), Right("A helpful hint")))
@@ -96,7 +98,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val context = TestExecutionContext(f.client, languageTexts = Some(f.texts), llmConfiguration = configuration, user = account)
     f.grader.resultFor("answer", context).flatMap { result =>
       assertEquals(result.verdict, Some(Verdict.Correct))
-      TextInputLlmScaffolder(task, None, ContentForLlmInteraction(hint, Map.empty))
+      TextChatScaffolder(task, None, ContentForLlmInteraction(hint, Map.empty))
         .handleFeedbackGeneration("answer", HintRequest.OfAnswer, ScaffoldingEvidence.none, context).map { _ =>
           assertEquals(f.requests.now().size, 3)
           assert(f.requests.now().forall(_.llmConfiguration == configuration))
@@ -259,7 +261,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val solution = LanguageMapContentId("test/solution")
     val example = LanguageMapContentId("test/example-answer")
     val reply = LanguageMapContentId("test/example-hint")
-    val scaffolder = TextInputLlmScaffolder(task, Some(solution), ContentForLlmInteraction(hint, Map(example -> reply)))
+    val scaffolder = TextChatScaffolder(task, Some(solution), ContentForLlmInteraction(hint, Map(example -> reply)))
     scaffolder.generateFeedbackSafe("answer", HintRequest.OfAnswer, ScaffoldingEvidence.none, TestExecutionContext(f.client, Some(f.texts))).map { result =>
       val prompt = f.firstPrompt
       assertEquals(prompt("hints")(0).str, "Deutsch: test/hint")
@@ -276,12 +278,12 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     assertEquals(element.allInteractionsInThisInstance, List(element))
     assertEquals(element.childrenOfThisElement, Nil)
     assertEquals(OfflineController.of(element).currentValue(element), "")
-    assertEquals(element.gradingElements.map(_.gradeData.instructionForLlm), List(criterion, secondCriterion))
-    assertEquals(element.scaffoldingElements.head.scaffData.instructionForLlm, hint)
+    assertEquals(element.gradingElements.collect { case llm: TextInputLlmGrader => llm.gradeData.instructionForLlm }, List(criterion, secondCriterion))
+    assertEquals(element.scaffoldingElements.collect { case chat: TextChatScaffolder => chat.hints.instructionForLlm }, List(hint))
     assertEquals(read[WorkbookElement](write[WorkbookElement](element)), element)
     assertEquals(WorkbookElementFactory.parseAll(List(element.toSerialized)).head, element)
     assertEquals(WorkbookElementSerializable.fromStringConstructorLike(element.toStringConstructorLike), element.toSerialized)
-    val empty = TextInputWithScaffoldingAndGrading(ElementId("plain"), task)
+    val empty = TextInteraction(ElementId("plain"))
     assertEquals(empty.scaffoldingElements, Nil)
     assertEquals(empty.gradingElements, Nil)
   }
@@ -291,8 +293,8 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     f.grade().map { result =>
       val assessment = result.assessment.get
       assertEquals(read[Assessment[MessengerModel]](write(assessment)), assessment)
-      val history = InteractionHistory.empty(TextInputWithLlmGradingAndScaffoldingFormat).addGrading(result)
-      assertEquals(read[InteractionHistory[TextInputWithLlmGradingAndScaffoldingFormat.type]](write(history)), history)
+      val history = InteractionHistory.empty(TextInteractionFormat).addGrading(result)
+      assertEquals(read[InteractionHistory[TextInteractionFormat.type]](write(history)), history)
     }
   }
 
@@ -320,26 +322,52 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
 
   test("scaffolding follows its abstraction and exposes only configured hints, never grading criteria") {
     val f = new Fixture(List(Right("Welche Ursache könntest du nennen?")))
-    val element = TextInputWithScaffoldingAndGrading(ElementId("essay"), task, contentScaffolding = Some(ContentForLlmInteraction(hint, Map.empty)), contentGrading = List(ContentForLlmInteraction(criterion, Map.empty)))
+    val element = TextInteraction(ElementId("essay"), llm = Some(TextInteraction.LlmHelp(task, hints = Some(ContentForLlmInteraction(hint, Map.empty)), criteria = List(ContentForLlmInteraction(criterion, Map.empty)))))
     element.scaffoldingElements.head.handleFeedbackGeneration("current answer", HintRequest.OfAnswer, ScaffoldingEvidence.none, f.context).map { result =>
       assertEquals(result.text.getInLanguage(German), "Welche Ursache könntest du nennen?")
       assert(result.writtenByLlm)
       assertEquals(f.resolutions.now().toSet, Set(task, hint))
       assert(!f.requests.now().head.prompt.contains("test/criterion"))
-      assertEquals(read[Hint[MessengerModel]](write(result)), result)
+      assertEquals(read[Hint[AdditionalInfoLlmScaffolding]](write(result)), result)
     }
   }
 
-  test("empty hint responses fail instead of returning an empty successful scaffold") {
-    val f = new Fixture(List(Right("  ")))
-    TextInputLlmScaffolder(task, None, ContentForLlmInteraction(hint, Map.empty)).handleFeedbackGeneration("", HintRequest.OfAnswer, ScaffoldingEvidence.none, f.context)
-      .failed.map(error => assertEquals(error.getMessage, "LLM returned an empty hint."))
+  test("an empty reply is asked once again; empty again, the hint fails instead of being empty") {
+    val f = new Fixture(List(Right("  "), Right("")))
+    TextChatScaffolder(task, None, ContentForLlmInteraction(hint, Map.empty)).handleFeedbackGeneration("", HintRequest.OfAnswer, ScaffoldingEvidence.none, f.context)
+      .failed.map { error =>
+        assert(error.getMessage.contains("The reply is empty."), error.getMessage)
+        assertEquals(f.requests.now().size, 2)
+      }
+  }
+
+  test("the chat sends the scaffolder's own earlier hints, the question and whether the answer changed since") {
+    val f = new Fixture(List(Right("Weil die Schale leer ist.")))
+    val chat = TextChatScaffolder(task, None, ContentForLlmInteraction(hint, Map.empty))
+    val other = TextChatScaffolder(task, None, ContentForLlmInteraction(secondCriterion, Map.empty))
+    def record(by: TextChatScaffolder, answer: String, text: String, request: HintRequest, second: Int) =
+      FeedbackRecord(InteractionFormat.hintSource(TextInteractionFormat, by.reference), InteractionFormat.referenceOf(TextInteractionFormat, answer),
+        FeedbackOutcome.Completed(Hint[AdditionalInfoLlmScaffolding](LanguageMap.mapBasedLanguageMap(Map(German -> text)), FeedbackEntity.LlmEntity, None, request)),
+        java.time.Instant.EPOCH.plusSeconds(second))
+    val earlier = Seq(record(chat, "alt", "Denk an die Schale.", HintRequest.OfAnswer, 1),
+      record(other, "alt", "Eine Hilfe-Karte.", HintRequest.OfAnswer, 2),
+      record(chat, "alt", "Sie ist leer.", HintRequest.Question("Was ist mit der Schale?"), 3))
+    val question = HintRequest.Question("Warum?")
+    chat.handleFeedbackGeneration("neu", question, () => ScaffoldingEvidence(None, Nil, earlier), f.context).map { result =>
+      val prompt = f.firstPrompt
+      assertEquals(prompt("chat"), ujson.Arr(ujson.Obj("learner" -> ujson.Null, "tutor" -> "Denk an die Schale."),
+        ujson.Obj("learner" -> "Was ist mit der Schale?", "tutor" -> "Sie ist leer.")))
+      assertEquals(prompt("question").str, "Warum?")
+      assertEquals(prompt("answer").str, "neu")
+      assert(prompt("answerChanged").bool)
+      assertEquals(result.request, question)
+      assertEquals(result.data, None, "a hint keeps no prompt")
+    }
   }
 
   test("shared grading requests survive language changes without starting another operation") {
     val f = new Fixture
-    val element = TextInputWithScaffoldingAndGrading(ElementId("shared-language"), task,
-      contentGrading = List(ContentForLlmInteraction(criterion, Map.empty)))
+    val element = TextInteraction(ElementId("shared-language"), llm = Some(TextInteraction.LlmHelp(task, criteria = List(ContentForLlmInteraction(criterion, Map.empty)))))
     val reply = Promise[String]()
     val started = Promise[Unit]()
     val requests = State(Vector.empty[String])

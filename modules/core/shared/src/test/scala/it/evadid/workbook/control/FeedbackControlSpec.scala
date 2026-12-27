@@ -11,11 +11,11 @@ import it.evadid.workbook.sync.UsageContext
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat
+import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.workbook.abstractions.scaffolding.{Hint, HintRequest, ScaffoldingEvidence, WorkbookInteractionScaffolder}
+import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint, HintRequest, ScaffoldingEvidence, WorkbookInteractionScaffolder}
 import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord, FeedbackState}
 import it.evadid.workbook.abstractions.{FeedbackEntity, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.*
@@ -59,16 +59,16 @@ class FeedbackControlSpec extends FunSuite {
   }
 
   /** A hint of the test scaffolder with `text` in every language. */
-  private def hintOf(text: String) = Hint[MessengerModel](LanguageMap.universalMap[HumanLanguage](text), FeedbackEntity.TestEntity, None)
+  private def hintOf(text: String) = Hint[AdditionalInfoLlmScaffolding](LanguageMap.universalMap[HumanLanguage](text), FeedbackEntity.TestEntity, None)
 
   /** Every counting scaffolder is the same scaffolder: their hints are recorded under one reference. */
   private lazy val tutor = CountingScaffolder(_ => Future.never).reference
 
-  private lazy val hintSource = InteractionFormat.hintSource(TextInputWithLlmGradingAndScaffoldingFormat, tutor)
+  private lazy val hintSource = InteractionFormat.hintSource(TextInteractionFormat, tutor)
 
-  private class CountingScaffolder(reply: String => Future[Hint[MessengerModel]], override val answersQuestions: Boolean = false,
+  private class CountingScaffolder(reply: String => Future[Hint[AdditionalInfoLlmScaffolding]], override val answersQuestions: Boolean = false,
       identity: String = "tutor")
-    extends WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel] {
+    extends WorkbookInteractionScaffolder[String, MessengerModel, AdditionalInfoLlmScaffolding] {
     val calls = State(0)
     /** The request and the task's earlier hints of each call. */
     val asked = State(Vector.empty[(HintRequest, Seq[HintRequest])])
@@ -76,8 +76,8 @@ class FeedbackControlSpec extends FunSuite {
     override val persistedName = "CountingScaffolder"
     override protected def identityContent: ujson.Value = ujson.Obj("type" -> persistedName, "identity" -> identity)
 
-    override def handleFeedbackGeneration(state: String, request: HintRequest, evidence: ScaffoldingEvidence.Reader[String, MessengerModel, MessengerModel],
-        context: ExecutionContextInformation): Future[Hint[MessengerModel]] = {
+    override def handleFeedbackGeneration(state: String, request: HintRequest, evidence: ScaffoldingEvidence.Reader[String, MessengerModel, AdditionalInfoLlmScaffolding],
+        context: ExecutionContextInformation): Future[Hint[AdditionalInfoLlmScaffolding]] = {
       calls.update(_ + 1)
       asked.update(_ :+ (request, evidence().hints.flatMap(_.outcome.arrived).map(_.request)))
       reply(state)
@@ -85,8 +85,8 @@ class FeedbackControlSpec extends FunSuite {
   }
 
   private def element(id: String, graders: List[WorkbookInteractionGrader[String, MessengerModel]],
-      scaffolders: List[WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel]]) =
-    Exercise(new WorkbookInteractionElement[TextInputWithLlmGradingAndScaffoldingFormat.type] {
+      scaffolders: List[WorkbookInteractionScaffolder[String, MessengerModel, AdditionalInfoLlmScaffolding]]) =
+    Exercise(new WorkbookInteractionElement[TextInteractionFormat.type] {
       override val elementId = ElementId(id)
       override val defaultValue = "answer"
       override lazy val childrenOfThisElement = List.empty[WorkbookElement]
@@ -96,15 +96,15 @@ class FeedbackControlSpec extends FunSuite {
     })
 
   /** An exercise with its answers in an offline controller of its own that executes feedback with `context`. */
-  private final case class Exercise(interaction: WorkbookInteractionElement[TextInputWithLlmGradingAndScaffoldingFormat.type]) {
+  private final case class Exercise(interaction: WorkbookInteractionElement[TextInteractionFormat.type]) {
     val controller: InteractionController = OfflineController.of(context, interaction)
 
-    def control: FeedbackControl[TextInputWithLlmGradingAndScaffoldingFormat.type] = controller.feedback(interaction)
+    def control: FeedbackControl[TextInteractionFormat.type] = controller.feedback(interaction)
   }
 
   private def variable(graders: List[WorkbookInteractionGrader[String, MessengerModel]]) = element("retry-tests", graders, Nil)
 
-  private def hintVariable(scaffolder: WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel]) =
+  private def hintVariable(scaffolder: WorkbookInteractionScaffolder[String, MessengerModel, AdditionalInfoLlmScaffolding]) =
     element("hint-cache-tests", Nil, List(scaffolder))
 
   private def feedbackIn(result: GradingResult[String, MessengerModel], language: HumanLanguage): Option[String] =
@@ -254,7 +254,7 @@ class FeedbackControlSpec extends FunSuite {
     val current = GradingResult.completed[String, MessengerModel](first, "answer", Assessment(Verdict.Correct), time.plusSeconds(1))
     val other = GradingResult.completed[String, MessengerModel](second, "answer", Assessment(Verdict.Incorrect), time)
     List(old, current, other).permutations.foreach { results =>
-      val saved = InteractionHistory.empty(TextInputWithLlmGradingAndScaffoldingFormat).addGradings(results)
+      val saved = InteractionHistory.empty(TextInteractionFormat).addGradings(results)
         .gradingForState(List(first, second), "answer")
       assertEquals(saved.graderResultMap, Map[WorkbookInteractionGrader[String, MessengerModel], GradingResult[String, MessengerModel]](first -> current, second -> other))
     }
@@ -262,14 +262,14 @@ class FeedbackControlSpec extends FunSuite {
 
   test("language changes preserve an in-flight hint and reuse its completed feedback") {
     val language = State[HumanLanguage](German)
-    val pending = Promise[Hint[MessengerModel]]()
+    val pending = Promise[Hint[AdditionalInfoLlmScaffolding]]()
     val scaffolder = CountingScaffolder(_ => pending.future)
     val value = hintVariable(scaffolder)
     val first = value.control.getOrCalculateScaffolding(tutor)
     language.set(English)
     val second = value.control.getOrCalculateScaffolding(tutor)
     assertEquals(scaffolder.calls.now(), 1)
-    val original = Hint[MessengerModel](LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> "Ein Hinweis")), FeedbackEntity.TestEntity, None)
+    val original = Hint[AdditionalInfoLlmScaffolding](LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> "Ein Hinweis")), FeedbackEntity.TestEntity, None)
     pending.success(original)
     first.zip(second).flatMap { (a, b) =>
       assertEquals(a.outcome, FeedbackOutcome.Completed(original))
@@ -284,10 +284,10 @@ class FeedbackControlSpec extends FunSuite {
 
   test("a newer hint takes the languages it lacks from an earlier one") {
     def hint(texts: Map[HumanLanguage, String], at: Instant) = FeedbackRecord(hintSource,
-      InteractionFormat.referenceOf(TextInputWithLlmGradingAndScaffoldingFormat, "answer"),
-      FeedbackOutcome.Completed(Hint[MessengerModel](LanguageMap.mapBasedLanguageMap(texts), FeedbackEntity.TestEntity, Some(MessengerModel.empty))), at)
+      InteractionFormat.referenceOf(TextInteractionFormat, "answer"),
+      FeedbackOutcome.Completed(Hint[AdditionalInfoLlmScaffolding](LanguageMap.mapBasedLanguageMap(texts), FeedbackEntity.TestEntity, None)), at)
 
-    val history = InteractionHistory.empty(TextInputWithLlmGradingAndScaffoldingFormat)
+    val history = InteractionHistory.empty(TextInteractionFormat)
       .addFeedback(hint(Map(German -> "Hinweis"), time)).addFeedback(hint(Map(English -> "Hint"), time.plusSeconds(1)))
     val text = history.recordedHint(tutor, "answer").flatMap(_.outcome.arrived).get.text
     assertEquals(text.contentIn(German).map(_.asString), Some("Hinweis"))
@@ -295,8 +295,8 @@ class FeedbackControlSpec extends FunSuite {
   }
 
   test("only an explicit hint request retries a failed hint and concurrent retries share the result") {
-    val firstReply = Promise[Hint[MessengerModel]]()
-    val retryReply = Promise[Hint[MessengerModel]]()
+    val firstReply = Promise[Hint[AdditionalInfoLlmScaffolding]]()
+    val retryReply = Promise[Hint[AdditionalInfoLlmScaffolding]]()
     val scaffolder = CountingScaffolder(_ => if firstReply.isCompleted then retryReply.future else firstReply.future)
     val value = hintVariable(scaffolder)
     val initial = value.control.getOrCalculateScaffolding(tutor)
@@ -332,7 +332,7 @@ class FeedbackControlSpec extends FunSuite {
     val grading = graded.control.getOrCalculateGrading(forceGrading = true)
     assertEquals(graded.control.getCurrentStateOfGrading("answer").graderResultMap(grader).pending, true)
     gate.success(())
-    val reply = Promise[Hint[MessengerModel]]()
+    val reply = Promise[Hint[AdditionalInfoLlmScaffolding]]()
     val scaffolder = CountingScaffolder(_ => reply.future)
     val hinted = hintVariable(scaffolder)
     assertEquals(hinted.control.getCurrentStateOfScaffolding(tutor, "answer"), FeedbackState.NotRequested)
@@ -433,7 +433,7 @@ class FeedbackControlSpec extends FunSuite {
   }
 
   test("received scaffolding lifecycle events expose pending and completed states without executing feedback") {
-    type F = TextInputWithLlmGradingAndScaffoldingFormat.type
+    type F = TextInteractionFormat.type
     val value = variable(Nil)
     val timestamp = LocalDateTime.of(2026, 11, 17, 12, 0).toInstant(ZoneOffset.UTC)
     val entity = FeedbackEntity.LlmEntity
@@ -442,9 +442,9 @@ class FeedbackControlSpec extends FunSuite {
 
     value.controller.updateHistory(value.interaction)(_.addFeedbackRequest(source, "answer", timestamp))
     assertEquals(value.control.getCurrentStateOfScaffolding(tutor, "answer"), FeedbackState.Requested(timestamp))
-    val completed = FeedbackOutcome.Completed(Hint[MessengerModel](LanguageMap.universalMap("Hint"), entity, None))
+    val completed = FeedbackOutcome.Completed(Hint[AdditionalInfoLlmScaffolding](LanguageMap.universalMap("Hint"), entity, None))
     value.controller.updateHistory(value.interaction)(_.addFeedback(FeedbackRecord(source,
-      InteractionFormat.referenceOf(TextInputWithLlmGradingAndScaffoldingFormat, "answer"), completed, timestamp)))
+      InteractionFormat.referenceOf(TextInteractionFormat, "answer"), completed, timestamp)))
     assertEquals(value.control.getCurrentStateOfScaffolding(tutor, "answer"), FeedbackState.Ended(completed, timestamp))
     value.controller.updateHistory(value.interaction)(_.addFeedbackRequest(source, "answer", timestamp.plusNanos(1)))
     assertEquals(value.control.getCurrentStateOfScaffolding(tutor, "answer"), FeedbackState.Requested(timestamp.plusNanos(1)))

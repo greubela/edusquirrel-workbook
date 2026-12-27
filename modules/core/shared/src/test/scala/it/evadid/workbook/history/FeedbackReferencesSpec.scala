@@ -13,12 +13,12 @@ import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.{
   EvacuationConstructFloorInteractionFormat, ProgrammingExerciseFormat, SlideshowFormat,
-  TextInputWithLlmGradingAndScaffoldingFormat, ThresholdNeuronInteractionFormat
+  TextInteractionFormat, ThresholdNeuronInteractionFormat
 }
 import it.evadid.workbook.abstractions.grading.{GradingResult, Verdict}
 import it.evadid.workbook.interactions.evacuation.EvacuationFloorPlan
 import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
-import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction.ContentForLlmInteraction
 import it.evadid.workbook.interactions.neuron.NeuronParameters
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 import it.evadid.workbook.interactions.slideshow.SlideshowState
@@ -33,7 +33,7 @@ import java.util.regex.Pattern
 
 /** Saved feedback refers to its grader and answer instead of copying them. */
 class FeedbackReferencesSpec extends FunSuite {
-  private val format = TextInputWithLlmGradingAndScaffoldingFormat
+  private val format = TextInteractionFormat
   private val time = LocalDateTime.of(2026, 11, 28, 12, 0).toInstant(ZoneOffset.UTC)
   private val criterion = "a long confidential criterion"
   private val grader = TextInputLlmGrader(LanguageMapContentId("spec/task"), None,

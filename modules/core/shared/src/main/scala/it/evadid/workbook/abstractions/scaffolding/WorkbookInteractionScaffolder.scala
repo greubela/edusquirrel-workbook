@@ -8,7 +8,7 @@ import it.evadid.workbook.abstractions.ExecutionContextInformation
 
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
-import it.evadid.workbook.interactions.gpt.TextInputLlmScaffolder
+import it.evadid.workbook.interactions.gpt.TextChatScaffolder
 import it.evadid.workbook.interactions.programming.feedbackdemo.DemoTutorScaffolder
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingHintScaffolder
 
@@ -70,6 +70,11 @@ trait WorkbookInteractionScaffolder[T, GA, SA] {
     */
   def answersQuestions: Boolean = false
 
+  /** How many hints it gives the task, the next one with each request on the answer ([[HintCardScaffolder]]); `None` for
+    * a scaffolder whose hint is about the answer, which an unchanged answer reuses.
+    */
+  def hintSteps: Option[Int] = None
+
   def handleFeedbackGeneration(currentState: T, request: HintRequest, evidence: ScaffoldingEvidence.Reader[T, GA, SA],
       contextInformation: ExecutionContextInformation): Future[Hint[SA]]
 }
@@ -83,5 +88,5 @@ object WorkbookInteractionScaffolder {
 
   /** Every scaffolder type. */
   lazy val registry: PersistedNames[Kind] =
-    PersistedNames(List(ProgrammingHintScaffolder.kind, DemoTutorScaffolder.kind, TextInputLlmScaffolder.kind))
+    PersistedNames(List(ProgrammingHintScaffolder.kind, DemoTutorScaffolder.kind, TextChatScaffolder.kind, HintCardScaffolder.kind))
 }

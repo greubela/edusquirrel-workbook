@@ -7,8 +7,8 @@ import munit.FunSuite
   * would show a placeholder at runtime.
   */
 class HtmlRenderFactorySpec extends FunSuite {
-  /** Types rendered by something else: the workbook and its sections as the page, a chat by its GPT element. */
-  private val renderedElsewhere = Set("Workbook", "WorkbookSection", "MessagingInteraction")
+  /** Types rendered by something else: the workbook and its sections as the page. */
+  private val renderedElsewhere = Set("Workbook", "WorkbookSection")
 
   test("every registered element type has a renderer") {
     val samples = WorkbookElementSamples.elements.filterNot(element => renderedElsewhere(WorkbookElementFactory.persistedNameOf(element)))

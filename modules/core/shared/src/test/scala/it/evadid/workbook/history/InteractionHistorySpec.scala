@@ -3,12 +3,12 @@ package it.evadid.workbook.history
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat, ScaffolderReference}
-import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat
+import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.abstractions.grading.{Assessment, GradedState, GradingResult, Verdict, WorkbookInteractionGrader}
-import it.evadid.workbook.abstractions.scaffolding.Hint
+import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint}
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord, FeedbackSource, FeedbackState}
 import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
-import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction.ContentForLlmInteraction
 import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
 import it.evadid.workbook.sync.UpdateImportance.*
 import it.evadid.workbook.history.events.*
@@ -18,8 +18,8 @@ import java.time.{LocalDateTime, ZoneOffset}
 
 /** The projections every editor, renderer and cache reads from an event history. */
 class InteractionHistorySpec extends FunSuite {
-  private type F = TextInputWithLlmGradingAndScaffoldingFormat.type
-  private val format: F = TextInputWithLlmGradingAndScaffoldingFormat
+  private type F = TextInteractionFormat.type
+  private val format: F = TextInteractionFormat
 
   private def ref(value: String) = InteractionFormat.referenceOf(format, value)
 
@@ -59,7 +59,7 @@ class InteractionHistorySpec extends FunSuite {
   private val hints = InteractionFormat.hintSource(format, scaffolder)
 
   private def hint(value: String, second: Int) = FeedbackRecord(hints, ref(value),
-    FeedbackOutcome.Completed(Hint[MessengerModel](LanguageMap.universalMap(s"hint for $value"), tutor, None)), t(second))
+    FeedbackOutcome.Completed(Hint[AdditionalInfoLlmScaffolding](LanguageMap.universalMap(s"hint for $value"), tutor, None)), t(second))
 
   private def hintDone(value: String, second: Int): Event = FeedbackEndedEvent[F](hint(value, second))
 

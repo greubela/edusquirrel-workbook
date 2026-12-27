@@ -11,13 +11,13 @@ import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.{EmbroideryExplorations, WorkbookFactory}
 import it.evadid.workbook.content.wip.EmbroideryPreviewTargets
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
-import it.evadid.workbook.interactions.gpt.GptInteractionElement
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ShapeTarget, TurtleDrawingPolicy}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
-import it.evadid.workbook.interactions.basic.LabeledNumberInteraction
+import it.evadid.workbook.interactions.basic.{LabeledNumberInteraction, TextInteraction}
+import it.evadid.workbook.interactions.basic.TextInteraction.{ContentForLlmInteraction, LlmHelp}
 
 /** Separate digital edition: preserves the original workbook and its saved responses. */
 case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
@@ -70,7 +70,9 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
 
   private lazy val firstSection: WorkbookSection = {
 
-    val textInputGpt1 = createTextInput()
+    // The learner can chat with the LLM about the answer (TextInteraction.llm).
+    val textInputGpt1 = TextInteraction(nextId(), llm = Some(LlmHelp(LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1"),
+      hints = Some(ContentForLlmInteraction(LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1Scaffolding"), Map.empty)))))
 
     section(
       ElementId("Section1"),
@@ -80,7 +82,6 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
           contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr1"),
           contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr2"),
           textInputGpt1,
-          GptInteractionElement(ElementId("preview-gpt-ex1instr2"), textInputGpt1, LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1Scaffolding")), List()),
           contentDisplay("embroideryPreviewWorkbook/exploreFindLineTask"),
           EmbroideryExplorations.explore("embroidery-preview-explore-forward", EmbroideryExplorations.forwardOnly, 0),
           contentDisplay("embroideryPreviewWorkbook/sec1Ex1Compare"),
@@ -98,7 +99,8 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
 
   private lazy val secondSection: WorkbookSection = {
 
-    val gptText1 = createTextInput(ElementId("preview-gpt-ex-1"))
+    val gptText1 = TextInteraction(ElementId("preview-gpt-ex-1"), llm = Some(LlmHelp(LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0"),
+      hints = Some(ContentForLlmInteraction(LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0Scaffolding"), Map.empty)))))
 
     section(
       ElementId("Section2"),
@@ -110,7 +112,6 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
 
           contentDisplay("embroideryPreviewWorkbook/sec2Ex1Instr0"),
           gptText1,
-          GptInteractionElement(ElementId("preview-gpt-s2i1"), gptText1, LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0Scaffolding")), List()),
 
           contentDisplay("embroideryPreviewWorkbook/exploreFindLineTask"),
           EmbroideryExplorations.explore("embroidery-preview-explore-repeat", EmbroideryExplorations.repeatedTurn(), 1),

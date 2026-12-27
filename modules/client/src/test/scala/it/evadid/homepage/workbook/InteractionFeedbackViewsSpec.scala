@@ -179,11 +179,10 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     }
   }
   test("available hints open automatically and can be requested") {
-    import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
-    import TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
+    import it.evadid.workbook.interactions.basic.TextInteraction
+    import it.evadid.workbook.interactions.basic.TextInteraction.ContentForLlmInteraction
     import it.evadid.workbook.abstractions.FeedbackEntity
-    val exercise = TextInputWithScaffoldingAndGrading(ElementId("hint-sidebar"), LanguageMapContentId("test/task"),
-      contentGrading = Nil, contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
+    val exercise = TextInteraction(ElementId("hint-sidebar"), llm = Some(TextInteraction.LlmHelp(LanguageMapContentId("test/task"), hints = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))))
     inOpenWorkbook(exercise) {
       fullInfo.interactions.updateHistory(exercise)(
         HintHistories.shown(_, "", LanguageMap.universalMap[HumanLanguage]("PUBLIC-HINT"), exercise.scaffoldingElements.head.reference, FeedbackEntity.TestEntity, date))
@@ -193,6 +192,31 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
         assert(sidebar.ref.querySelector(".side-panel-hints .feedback-hint-text").textContent.contains("PUBLIC-HINT"))
         val request = sidebar.ref.querySelector("button.scaffolding-info").asInstanceOf[HTMLButtonElement]
         assert(!request.disabled)
+      } finally close()
+    }
+  }
+
+
+  test("hint cards are listed in order, offering the next one until all are shown") {
+    import it.evadid.workbook.interactions.basic.TextInteraction
+    import it.evadid.workbook.abstractions.FeedbackEntity
+    val exercise = TextInteraction(ElementId("hint-cards"), hintCards = Seq(LanguageMapContentId("test/card0"), LanguageMapContentId("test/card1")))
+    val cards = exercise.scaffoldingElements.head.reference
+    inOpenWorkbook(exercise) {
+      val overview = InteractionFeedbackPanel(fullInfo, exercise, GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)).getDomElement()
+      val close = mount(overview)
+      def shown = (0 until overview.ref.querySelectorAll(".feedback-hint-step").length).map(overview.ref.querySelectorAll(".feedback-hint-step")(_).textContent)
+      def request = overview.ref.querySelector("button.scaffolding-info").asInstanceOf[HTMLButtonElement]
+      def card(text: String, at: Instant) = fullInfo.interactions.updateHistory(exercise)(
+        HintHistories.shown(_, "", LanguageMap.universalMap[HumanLanguage](text), cards, FeedbackEntity.AuthoredEntity, at))
+      try {
+        card("FIRST-CARD", date)
+        assertEquals(shown, Seq("FIRST-CARD"))
+        assert(!request.disabled, "the next card can be asked for")
+        assert(overview.ref.querySelector(".fallback-badge") == null, "an authored card is no fallback")
+        card("SECOND-CARD", date.plusSeconds(1))
+        assertEquals(shown, Seq("FIRST-CARD", "SECOND-CARD"))
+        assert(request.disabled, "no card is left")
       } finally close()
     }
   }

@@ -34,11 +34,7 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.qr.CreateQrC
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.*
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
-import it.evadid.workbook.elements.display.SketchDownload
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.HtmlSketchDownloadRenderer
-import it.evadid.workbook.interactions.gpt.GptInteractionElement
-import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.TextInputWithScaffoldingAndGradingRenderer
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.slideshow.Slideshow
 import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection, LevelVariants}
@@ -153,8 +149,6 @@ object HtmlRenderFactory {
       case i: AssignmentInteraction => Some(fullInfo => HtmlAssignmentRenderer.renderWorkbookElement(fullInfo, i))
       // plugins -- turtle
       // plugins -- gpt
-      case g: GptInteractionElement => Some(fullInfo => HtmlGptTextfieldInteractionRenderer.renderWorkbookElement(fullInfo, g))
-      case t: TextInputWithScaffoldingAndGrading => Some(fullInfo => TextInputWithScaffoldingAndGradingRenderer.renderWorkbookElement(fullInfo, t))
       // plugins -- slideshow & reorder
       case s: Slideshow => Some(fullInfo => HtmlSlideshowEditor.renderWorkbookElement(fullInfo, s))
       case s: SqlCommandExercise => Some(fullInfo => HtmlSqlCommandExerciseRenderer.renderWorkbookElement(fullInfo, s))

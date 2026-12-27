@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.core.util.logging.{BasicLogger, Logger}
 import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior, GraderReference, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.InteractionFormat.{BinaryPixelInteractionFormat, ChoiceInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat}
+import it.evadid.workbook.abstractions.InteractionFormat.{BinaryPixelInteractionFormat, ChoiceInteractionFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerEvent, AnswerRestoredEvent, EventId, FeedbackEndedEvent, FeedbackRequestedEvent, InteractionEvent, InteractionEvents}
@@ -164,7 +164,7 @@ class MalformedDataSpec extends FunSuite {
     val complete = AnswerChangedEvent[Text]("answer", at, MAJOR)
     val source = InteractionFormat.gradingSource(TextInteractionFormat, GraderReference("grader"))
     val record = FeedbackRecord(source, InteractionFormat.referenceOf(TextInteractionFormat, "answer"),
-      FeedbackOutcome.Completed(Assessment[Unit](Verdict.Correct)), at)
+      FeedbackOutcome.Completed(Assessment[MessengerModel](Verdict.Correct)), at)
     Seq(null, complete.copy[Text](newState = null), complete.copy[Text](timestamp = null), complete.copy[Text](updateImportance = null),
       complete.copy[Text](eventId = null), complete.copy[Text](gdpDeployedReference = Some(null)),
       AnswerRestoredEvent[Text]("answer", None, null, MINOR), FeedbackRequestedEvent[Text](source, null, at),
@@ -419,7 +419,7 @@ class MalformedDataSpec extends FunSuite {
 
   // FEEDBACK
 
-  private type Graded = TextInputWithLlmGradingAndScaffoldingFormat.type
+  private type Graded = TextInteractionFormat.type
   private type Result = Assessment[MessengerModel]
 
   /** A grader whose result `reply` gives. */
@@ -473,7 +473,7 @@ class MalformedDataSpec extends FunSuite {
     val received = answers.currentHistory(exercise)
       .addGrading(GradingResult.completed(foreign, "answer", Assessment(Verdict.Incorrect)))
       .addGrading(GradingResult.completed(own, "never answered", Assessment(Verdict.Incorrect)))
-    answers.restoreHistory(logger, exercise, InteractionHistoryJson.fromHistory(TextInputWithLlmGradingAndScaffoldingFormat, received))
+    answers.restoreHistory(logger, exercise, InteractionHistoryJson.fromHistory(TextInteractionFormat, received))
     assertEquals(answers.currentValue(exercise), "answer")
     assertEquals(answers.feedback(exercise).getCurrentStateOfGrading("answer").graderResultMap.get(own).map(_.state),
       Some(FeedbackState.NotRequested))

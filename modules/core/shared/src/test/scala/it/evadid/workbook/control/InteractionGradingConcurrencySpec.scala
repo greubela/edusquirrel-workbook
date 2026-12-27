@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.abstractions.{FeedbackEntity, WorkbookElement, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat
+import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
@@ -33,7 +33,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   private val context = UsageContext("program", "workbook", "student")
 
   // A text exercise whose grader waits for the gate of each answer: "right" is correct, anything else incorrect.
-  private type Text = TextInputWithLlmGradingAndScaffoldingFormat.type
+  private type Text = TextInteractionFormat.type
 
   private final class GatedGrader(behavior: FeedbackRunningBehavior) extends WorkbookInteractionGrader[String, MessengerModel] {
     override val persistedName = "GatedTestGrader"
@@ -98,7 +98,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   /** Whether a feedback event of `answers`' text exercise refers to `answer`. */
   private def about(event: InteractionEvent[Text], answer: String) = event match {
     case feedback: FeedbackEvent[Text] =>
-      feedback.state == InteractionFormat.referenceOf[Text](TextInputWithLlmGradingAndScaffoldingFormat, answer)
+      feedback.state == InteractionFormat.referenceOf[Text](TextInteractionFormat, answer)
     case answerEvent: AnswerEvent[Text] => answerEvent.newState == answer
   }
 
@@ -186,7 +186,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
     answers.setStateFromUserInteraction(exercise, "right", MAJOR)
     val pending = answers.feedback(exercise).getOrCalculateGrading(forceGrading = true)
     val earlier = GradingResult.completed[String, MessengerModel](grader, "right", Assessment(Verdict.Incorrect), Instant.now().minusSeconds(5))
-    answers.updateHistory(exercise)(_.mergeWith(InteractionHistory.empty[Text](TextInputWithLlmGradingAndScaffoldingFormat).addGrading(earlier)))
+    answers.updateHistory(exercise)(_.mergeWith(InteractionHistory.empty[Text](TextInteractionFormat).addGrading(earlier)))
     assertEquals(answers.feedback(exercise).getCurrentStateOfGrading("right").testsWithResults.head.pending, true,
       "the newer local start is still running")
     grader.gate("right").success(())

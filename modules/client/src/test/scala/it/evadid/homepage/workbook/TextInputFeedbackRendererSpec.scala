@@ -9,17 +9,17 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.TextInputWithScaffoldingAndGradingRenderer
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlSimpleTextInteractionRenderer
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionFeedbackPanel
 import it.evadid.workbook.abstractions.{ElementId, FeedbackEntity}
 import it.evadid.homepage.control.info.interaction.GradingReporter
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
-import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat
+import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.sync.UpdateImportance
 import java.time.Instant
 import it.evadid.workbook.abstractions.grading.{GradingResult, Verdict}
-import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
-import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction.ContentForLlmInteraction
 import org.scalajs.dom.HTMLButtonElement
 import it.evadid.workbook.reports.GradedPart
 
@@ -30,8 +30,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
     (0 until all.length).map(all(_)).filter(_.closest(".hover-box") == null)
   }
 
-  private def hintExercise(id: String) = TextInputWithScaffoldingAndGrading(ElementId(id), LanguageMapContentId("test/task"),
-    contentGrading = Nil, contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
+  private def hintExercise(id: String) = TextInteraction(ElementId(id), llm = Some(TextInteraction.LlmHelp(LanguageMapContentId("test/task"), hints = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))))
 
   test("the below-exercise panel restores hints without grading and preserves a collapsed hint across language changes") {
     val previous = fullInfo.signals.languageSelection.now().human
@@ -40,7 +39,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
     inOpenWorkbook(exercise) {
       val content = LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "English hint\nSecond line", German -> "Deutscher Hinweis"))
       fullInfo.interactions.updateHistory(exercise)(HintHistories.shown(_, "", content, exercise.scaffoldingElements.head.reference, FeedbackEntity.LlmEntity, Instant.now()))
-      val element = TextInputWithScaffoldingAndGradingRenderer.renderAppElement(fullInfo, exercise).getDomElement()
+      val element = HtmlSimpleTextInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
       val close = mount(element)
       try {
         val panel = element.ref.querySelector(".feedback-panel .interaction-hint-panel")
@@ -69,10 +68,10 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
       val close = mount(element)
       val time = Instant.now()
 
-      def save(record: (InteractionHistory[TextInputWithLlmGradingAndScaffoldingFormat.type], Instant) => InteractionHistory[TextInputWithLlmGradingAndScaffoldingFormat.type],
+      def save(record: (InteractionHistory[TextInteractionFormat.type], Instant) => InteractionHistory[TextInteractionFormat.type],
           offset: Long): Unit = fullInfo.interactions.updateHistory(exercise)(record(_, time.plusSeconds(offset)))
 
-      def shown(text: String) = HintHistories.shown[TextInputWithLlmGradingAndScaffoldingFormat.type](_, "", LanguageMap.universalMap[HumanLanguage](text), exercise.scaffoldingElements.head.reference, FeedbackEntity.TestEntity, _)
+      def shown(text: String) = HintHistories.shown[TextInteractionFormat.type](_, "", LanguageMap.universalMap[HumanLanguage](text), exercise.scaffoldingElements.head.reference, FeedbackEntity.TestEntity, _)
 
       try {
         val panel = element.ref.querySelector(".interaction-hint-panel")
@@ -102,14 +101,13 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
   }
 
   test("each criterion renders its own saved feedback instead of repeating the first result") {
-    val exercise = TextInputWithScaffoldingAndGrading(ElementId("renderer-criteria"), LanguageMapContentId("test/task"),
-      contentGrading = List("first", "second").map(id => ContentForLlmInteraction(LanguageMapContentId(s"test/$id"), Map.empty)))
+    val exercise = TextInteraction(ElementId("renderer-criteria"), llm = Some(TextInteraction.LlmHelp(LanguageMapContentId("test/task"), criteria = List("first", "second").map(id => ContentForLlmInteraction(LanguageMapContentId(s"test/$id"), Map.empty)))))
     inOpenWorkbook(exercise) {
       val results = exercise.gradingElements.zipWithIndex.map { (grader, index) =>
         GradingResult(grader, "", GradingFixtures.assessed(if index == 0 then Verdict.Correct else Verdict.PartiallyCorrect, Instant.now(), feedback = Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage](s"Feedback for criterion $index")))))
       }
       fullInfo.interactions.updateHistory(exercise)(_.addGradings(results))
-      val element = TextInputWithScaffoldingAndGradingRenderer.renderAppElement(fullInfo, exercise).getDomElement()
+      val element = HtmlSimpleTextInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
       val close = mount(element)
       try {
         val displayed = shownEntries(element.ref)
@@ -123,15 +121,14 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
   }
 
   test("feedback for another answer is hidden and localization uses the shared fallback") {
-    val exercise = TextInputWithScaffoldingAndGrading(ElementId("renderer-stale"), LanguageMapContentId("test/task"),
-      contentGrading = List(ContentForLlmInteraction(LanguageMapContentId("test/check"), Map.empty)))
+    val exercise = TextInteraction(ElementId("renderer-stale"), llm = Some(TextInteraction.LlmHelp(LanguageMapContentId("test/task"), criteria = List(ContentForLlmInteraction(LanguageMapContentId("test/check"), Map.empty)))))
     inOpenWorkbook(exercise) {
       val grader = exercise.gradingElements.head
       val otherLanguage = if fullInfo.signals.languageSelection.now().human == English then German else English
       val wrongAnswer = GradingResult(grader, "another answer", GradingFixtures.assessed(Verdict.Correct, Instant.now(), feedback = Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("Wrong answer feedback")))))
       val wrongLanguage = GradingResult(grader, "", GradingFixtures.assessed(Verdict.Correct, Instant.now(), feedback = Some(WorkbookContent(
         LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(otherLanguage -> "Wrong language feedback"))))))
-      val element = TextInputWithScaffoldingAndGradingRenderer.renderAppElement(fullInfo, exercise).getDomElement()
+      val element = HtmlSimpleTextInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
       val close = mount(element)
       try {
         // Use the correct event-based API - addGrading records the ended grading

@@ -2,7 +2,6 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.vm.state.*
 import it.evadid.core.util.io.JsonText
-import it.evadid.workbook.interactions.gpt.chat.ChatParticipant
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, StateReference}
 import it.evadid.workbook.interactions.assignment.AssignmentState
@@ -30,8 +29,7 @@ import scala.util.Try
   * is read by the current tree codec, whose schema extends the deployed one. Reading it meanwhile (graders, runs) reads
   * that conversion. Its runs, saved as feedback events of that version, are not read. Answers of other formats keep the reference that version's feedback uses
   * ([[writtenReference]], [[it.evadid.workbook.history.events.AnswerChangedEvent.gdpDeployedReference]]); a slideshow's
-  * answer is the slide it showed ([[slideshowState]]). A message
-  * names its author by JSON text inside a string ([[chatParticipant]]). Its reorder histories name the formats merged
+  * answer is the slide it showed ([[slideshowState]]). Its reorder histories name the formats merged
   * since ([[format]]), their answers list items beside the order ([[reorderState]]); its matching, scale and sorting histories name the
   * formats merged into assignments, their answers keep attempt counts ([[assignmentState]]). A session file is continued in the current
   * definition of its workbook ([[session]]).
@@ -92,12 +90,6 @@ object GdpDeployedData {
       .flatMap(categories => Try(JsonText.read[Seq[Option[Int]]](categories)).toOption)
       .map(AssignmentState(_, fields.get("reasonsByItem").flatMap(reasons => Try(JsonText.read[Seq[String]](reasons)).toOption).getOrElse(Nil)))
   }
-
-  /** A deployed message author `json` (in chats and in the transcripts of LLM feedback): that version wrote its
-    * [[ChatParticipant.BasicPerson]] as JSON text inside a string; `None` for any other JSON.
-    */
-  def chatParticipant(json: ujson.Value): Option[ChatParticipant] =
-    json.strOpt.flatMap(text => Try(JsonText.read[ChatParticipant.BasicPerson](text)).toOption)
 
   /** A session file `json` the deployed version wrote, continued in the current definition of its workbook (`workbook`,
     * by its id; that version served the Monks workbook, `MonksWorkbook`): its histories (whose answers and runs this exception reads), user, configuration, open section and

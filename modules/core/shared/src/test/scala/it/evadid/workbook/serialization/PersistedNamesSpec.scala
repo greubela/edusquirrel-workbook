@@ -3,7 +3,7 @@ package it.evadid.workbook.serialization
 import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
-import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat
+import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.abstractions.scaffolding.WorkbookInteractionScaffolder
 import it.evadid.workbook.history.events.*
@@ -21,8 +21,7 @@ class PersistedNamesSpec extends FunSuite {
 
   test("the registries hold every format and annotation format under its declared name") {
     assertEquals(InteractionFormat.registry.names, Set(
-      "TextInteractionFormat", "LabeledCheckboxInteractionFormat", "MessagingInteractionFormat",
-      "TextInputWithLlmGradingAndScaffoldingFormat", "ChoiceInteractionFormat",
+      "TextInteractionFormat", "LabeledCheckboxInteractionFormat", "ChoiceInteractionFormat",
       "SqlCommandExerciseFormat", "QrCodeInteractionFormat",
       "BinaryPixelInteractionFormat", "CoordinatePlotInteractionFormat",
       "MailboxFormat",
@@ -59,11 +58,11 @@ class PersistedNamesSpec extends FunSuite {
   }
 
   test("scaffolder types are identified under distinct declared names") {
-    assertEquals(WorkbookInteractionScaffolder.registry.names, Set("ProgrammingHintScaffolder", "DemoTutorScaffolder", "TextInputLlmScaffolder"))
+    assertEquals(WorkbookInteractionScaffolder.registry.names, Set("ProgrammingHintScaffolder", "DemoTutorScaffolder", "TextChatScaffolder", "HintCardScaffolder"))
   }
 
   test("events are saved under their declared tags") {
-    val format = TextInputWithLlmGradingAndScaffoldingFormat
+    val format = TextInteractionFormat
     val event: InteractionEvent[format.type] = AnswerChangedEvent[format.type]("answer", LocalDateTime.of(2026, 11, 28, 12, 0).toInstant(ZoneOffset.UTC),
       UpdateImportance.MAJOR, EventId("00000000-0000-4000-8000-000000000001"))
     val json = ujson.read(format.codecs.eventSerializer.serialize(event))

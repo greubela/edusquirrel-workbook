@@ -1,6 +1,7 @@
 package it.evadid.workbook.reports
 
 import it.evadid.workbook.abstractions.{InteractionFormat, ScaffolderReference, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.feedback.FeedbackOutcome
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 
@@ -59,7 +60,11 @@ object InteractionReport {
     val answer = latestGiven.fold(interaction.defaultValue)(_.value)
     InteractionReport(interaction, latestGiven,
       GradingSummary(graders, history.gradingForState(graders, answer)),
-      interaction.scaffoldingElements.map(_.reference).map(scaffolder => scaffolder -> ScaffoldingReport(history.hintForState(scaffolder, answer))).toMap,
+      interaction.scaffoldingElements.map { scaffolder =>
+        val reference = scaffolder.reference
+        reference -> ScaffoldingReport(history.hintForState(reference, answer), scaffolder.hintSteps.map(total =>
+          ScaffoldingReport.Steps(history.taskHintsOf(reference).map(_.outcome).collect { case FeedbackOutcome.Completed(hint) => hint.text }, total)))
+      }.toMap,
       CheckReport(interaction, history), unreadable)
   }
 }

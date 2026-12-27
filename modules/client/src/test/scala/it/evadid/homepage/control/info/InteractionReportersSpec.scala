@@ -22,8 +22,8 @@ import it.evadid.workbook.abstractions.grading.{Assessment, GradingResult, Verdi
 import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.homepage.workbook.HintHistories
-import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
-import TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction.ContentForLlmInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.history.InteractionState
@@ -34,9 +34,7 @@ import java.time.{LocalDateTime, ZoneOffset}
 class InteractionReportersSpec extends EditorDomSuite {
   private val at = LocalDateTime.of(2026, 11, 19, 12, 0).toInstant(ZoneOffset.UTC)
 
-  private def exercise(id: String) = TextInputWithScaffoldingAndGrading(ElementId(id), LanguageMapContentId("test/task"),
-    contentGrading = Seq(ContentForLlmInteraction(LanguageMapContentId("test/check"), Map.empty)),
-    contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
+  private def exercise(id: String) = TextInteraction(ElementId(id), llm = Some(TextInteraction.LlmHelp(LanguageMapContentId("test/task"), hints = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)), criteria = Seq(ContentForLlmInteraction(LanguageMapContentId("test/check"), Map.empty)))))
 
   private def workbook(elements: Seq[WorkbookInteractionElement[? <: InteractionFormat]]): AllWorkbookInfo = {
     val section = WorkbookSection(ElementId("section"), WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), elements)
@@ -48,7 +46,7 @@ class InteractionReportersSpec extends EditorDomSuite {
     AllDisplayInfo(false, None), LanguageMapStorage.empty))
 
   /** Records a grading of `element`'s answer; the page ignores it unless the element's workbook is open. */
-  private def complete(page: FullInfo, element: TextInputWithScaffoldingAndGrading, state: java.time.Instant => FeedbackState[Assessment[MessengerModel]], offset: Long): Unit =
+  private def complete(page: FullInfo, element: TextInteraction, state: java.time.Instant => FeedbackState[Assessment[MessengerModel]], offset: Long): Unit =
     page.interactions.updateHistory(element)(_.addGrading(GradingResult(element.gradingElements.head, page.interactions.currentValue(element), state(at.plusSeconds(offset)))))
 
   test("registry covers all formats and reuses entries across UI and user changes") {

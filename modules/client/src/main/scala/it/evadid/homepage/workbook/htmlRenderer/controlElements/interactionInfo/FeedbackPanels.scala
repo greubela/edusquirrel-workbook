@@ -1,6 +1,8 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
+import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
+import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.workbook.abstractions.WorkbookLabel
 
 import com.raquo.laminar.api.L.*
@@ -36,7 +38,8 @@ object FeedbackPanels {
         div(cls := "feedback-status-line", role := "status", aria.live := "polite", hintChip(view),
           sourceBadge(view))),
       p(tone(view.scaffolding.map(_.status.tone), "feedback-text feedback-hint-text interaction-hint-panel"),
-        child.text <-- view.scaffoldingText)))
+        hidden <-- showsSteps(view), child.text <-- view.scaffoldingText),
+      hintSteps(view, "interaction-hint-panel")))
 
   /** The sidebar's check bar: the request and the overall result; `None` without graders. */
   private[interactionInfo] def sidebarCheckBar[F <: InteractionFormat](view: InteractionFeedbackView[F]): Option[Element] =
@@ -59,8 +62,12 @@ object FeedbackPanels {
       Option.when(view.gradingSupported)(barCheck(view, open)).toSeq
 
   private def barHint[F <: InteractionFormat](view: InteractionFeedbackView[F], open: () => Unit): Element =
-    div(cls := "feedback-bar-control", child <-- view.scaffolding.map(_.status == ScaffoldingReport.Status.Ready).distinct.map {
-      case false => hintButton(view, view.label(WorkbookLabel.FeedbackPanel("HintShort")))
+    // A stepwise scaffolder keeps the request until it gave all its hints.
+    val answered = view.scaffolding.map(report => report.status == ScaffoldingReport.Status.Ready && !(report.steps.nonEmpty && report.more)).distinct
+    val caption = view.label(WorkbookLabel.FeedbackPanel("HintShort")).combineWith(view.label(WorkbookLabel.FeedbackPanel("NextHintShort")),
+      view.shownSteps.map(_.nonEmpty)).map((first, next, shown) => if shown then next else first)
+    div(cls := "feedback-bar-control", child <-- answered.map {
+      case false => hintButton(view, caption)
       case true => button(typ := "button", cls := "feedback-action feedback-bar-result feedback-status--neutral",
         aria.label <-- view.label(WorkbookLabel.FeedbackPanel("ScaffoldingTitle")),
         createFeedbackIcon(UiIcon.FeedbackHint),
@@ -169,15 +176,20 @@ object FeedbackPanels {
   /** The hint request; `caption`, where given, names it instead of its state (a line's bar has room for a word). */
   private def hintButton[F <: InteractionFormat](view: InteractionFeedbackView[F], caption: Signal[String] = Signal.fromValue("")): Element = {
     val status = view.scaffolding.map(_.status).distinct
-    val stateText = LabelSelection(status, Seq(WorkbookLabel.ScaffoldingStatus("Loading"), WorkbookLabel.FeedbackPanel("ScaffoldingRetry"), WorkbookLabel.FeedbackPanel("ScaffoldingRequest")), view.label) {
-      case ScaffoldingReport.Status.Pending => Some(WorkbookLabel.ScaffoldingStatus("Loading"))
-      case ScaffoldingReport.Status.Error => Some(WorkbookLabel.FeedbackPanel("ScaffoldingRetry"))
-      case _ => Some(WorkbookLabel.FeedbackPanel("ScaffoldingRequest"))
+    // A stepwise scaffolder asks for its next hint once it gave one, and for none once it gave all.
+    val action = status.combineWith(view.shownSteps.map(_.nonEmpty), view.moreHints).map {
+      case (ScaffoldingReport.Status.Pending, _, _) => WorkbookLabel.ScaffoldingStatus("Loading")
+      case (_, _, false) => WorkbookLabel.FeedbackPanel("AllHintsShown")
+      case (ScaffoldingReport.Status.Error, _, _) => WorkbookLabel.FeedbackPanel("ScaffoldingRetry")
+      case (_, true, _) => WorkbookLabel.FeedbackPanel("NextHint")
+      case _ => WorkbookLabel.FeedbackPanel("ScaffoldingRequest")
     }
+    val stateText = LabelSelection(action, Seq(WorkbookLabel.ScaffoldingStatus("Loading"), WorkbookLabel.FeedbackPanel("AllHintsShown"),
+      WorkbookLabel.FeedbackPanel("ScaffoldingRetry"), WorkbookLabel.FeedbackPanel("NextHint"), WorkbookLabel.FeedbackPanel("ScaffoldingRequest")), view.label)(Some(_))
     val actionText = caption.combineWith(stateText).map((short, full) => if short.isEmpty then full else short)
-    val state = status.map(current => ButtonState(
+    val state = status.combineWith(view.moreHints).map((current, more) => ButtonState(
       Some(if current == ScaffoldingReport.Status.Error then UiIcon.FeedbackError else UiIcon.FeedbackHint),
-      enabled = true, loading = current == ScaffoldingReport.Status.Pending))
+      enabled = more, loading = current == ScaffoldingReport.Status.Pending))
     HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(UiIcon.FeedbackPending)), _ => view.requestScaffolding(),
       tone(status.map(_.tone), "feedback-action scaffolding-info"),
       title <-- view.scaffoldingText,
@@ -279,11 +291,12 @@ object FeedbackPanels {
 
   /**
     * In the overview the card appears only for a completed hint on the current answer; in the
-    * sidebar it always explains the hint state. It opens automatically whenever content arrives.
+    * sidebar it always explains the hint state. It opens automatically whenever content arrives. A stepwise
+    * scaffolder's card lists the hints it gave the task, shown once it gave one.
     */
   private def hintCard[F <: InteractionFormat](view: InteractionFeedbackView[F], placement: Placement): Option[Element] =
     Option.when(view.scaffoldingSupported) {
-      val ready = view.scaffolding.map(_.status == ScaffoldingReport.Status.Ready).distinct
+      val ready = view.scaffolding.map(report => report.steps.fold(report.status == ScaffoldingReport.Status.Ready)(_.shown.nonEmpty)).distinct
       val requested = view.scaffolding.map(_.status != ScaffoldingReport.Status.NotRequested).distinct
       detailsTag(tone(view.scaffolding.map(_.status.tone), s"feedback-section interaction-hint-panel feedback-section--${placement.css}"),
         if placement == Placement.Overview then hidden <-- ready.map(!_) else emptyMod,
@@ -295,7 +308,23 @@ object FeedbackPanels {
           span(tone(view.scaffolding.map(_.status.tone), "feedback-chip feedback-chip--compact"),
             toneIcon(view.scaffolding.map(_.status.tone)),
             span(cls := "feedback-chip__text", child.text <-- hintStatusText(view)))),
-        p(cls := "feedback-text feedback-section-content feedback-hint-text",
-          child.text <-- (if placement == Placement.Overview then view.hintText else view.scaffoldingText)))
+        p(cls := "feedback-text feedback-section-content feedback-hint-text", hidden <-- showsSteps(view),
+          child.text <-- (if placement == Placement.Overview then view.hintText else view.scaffoldingText)),
+        hintSteps(view, "feedback-section-content"))
     }
+
+  /** Whether the hints a stepwise scaffolder gave replace the single hint's text. */
+  private def showsSteps[F <: InteractionFormat](view: InteractionFeedbackView[F]): Signal[Boolean] =
+    view.shownSteps.map(_.nonEmpty).distinct
+
+  /** The hints a stepwise scaffolder gave the task, numbered in order; hidden while there is none. */
+  private def hintSteps[F <: InteractionFormat](view: InteractionFeedbackView[F], css: String): Element =
+    ol(cls := s"feedback-hint-steps $css", hidden <-- showsSteps(view).map(!_),
+      children <-- view.shownSteps.map(_.map(step => li(cls := "feedback-text feedback-hint-text feedback-hint-step", stepContent(step)))))
+
+  /** A hint step as its author wrote it: Markdown inline, any other text as it is. */
+  private def stepContent(content: LanguageMapContent): Element = content match {
+    case LanguageMapContent.Text(text, LanguageMapContent.TextFormat.Markdown) => InlineMarkdown.element(Val(text))
+    case other => span(other.asString)
+  }
 }

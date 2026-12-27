@@ -21,17 +21,15 @@ import it.evadid.workbook.abstractions.scaffolding.Hint
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 import it.evadid.workbook.abstractions.FeedbackEntity
-import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
-import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction.ContentForLlmInteraction
 import scala.scalajs.js.Dynamic
 import org.scalajs.dom.Event
 import it.evadid.homepage.control.info.interaction.GradingReporter
 import it.evadid.workbook.reports.GradedPart
 
 class InteractionInfoPanelSpec extends EditorDomSuite {
-  private def exercise = TextInputWithScaffoldingAndGrading(ElementId("info-icons"), LanguageMapContentId("test/task"),
-    contentGrading = List("first", "second").map(id => ContentForLlmInteraction(LanguageMapContentId(s"test/$id"), Map.empty)),
-    contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
+  private def exercise = TextInteraction(ElementId("info-icons"), llm = Some(TextInteraction.LlmHelp(LanguageMapContentId("test/task"), hints = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)), criteria = List("first", "second").map(id => ContentForLlmInteraction(LanguageMapContentId(s"test/$id"), Map.empty)))))
 
   /** Whether a status icon shows `icon`. */
   private def shows(element: Element, icon: UiIcon): Boolean =
