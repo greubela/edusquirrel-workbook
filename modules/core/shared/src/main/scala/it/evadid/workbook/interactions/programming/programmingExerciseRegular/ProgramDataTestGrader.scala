@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, French, Germ
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.vm.execution.data.{ListCommand, SudokuGrid}
-import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramExecutionRecord, ProgramRun, ProgramRunRequest, ProgramValue, FunctionReference}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramExecutionRecord, ProgramRunRequest, ProgramValue, FunctionReference}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.core.util.error.SerializedException
@@ -106,9 +106,6 @@ case class ProgramDataTestGrader(
       val shown = message.filter(_ => importance != GradingImportance.HIDDEN_TEST).map(WorkbookContent(_))
       Assessment(status, shown, None)
     }(using context.futureExecutionContext)
-
-  /** Verdict plus an optional explanation of `state`'s run, generated here; exposed for authoring checks. */
-  def evaluate(state: ProgrammingState): (Verdict, Option[LanguageMap[HumanLanguage]]) = evaluate(ProgramRun.of(state, run))
 
   /** Verdict plus an optional explanation of this test's run `recorded`; a run cancelled before it ended has none and
     * fails.

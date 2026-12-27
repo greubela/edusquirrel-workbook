@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
 import it.evadid.vm.state.ProgrammingState
@@ -98,6 +100,6 @@ class JShellExecutionSpec extends FunSuite {
       val result = Await.result(runs(name), 2.minutes)
       assertEquals(result.exit, 0, result.output)
       assertEquals(result.errors, "", result.script)
-      assertEquals(result.output, program.toBeExpression.programExecution.stdout, result.script)
+      assertEquals(result.output, program.toBeExpression.startupRun.stdout, result.script)
     }
 }

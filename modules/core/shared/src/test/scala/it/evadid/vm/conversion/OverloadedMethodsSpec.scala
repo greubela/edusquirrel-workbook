@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.vm.state.ProgramFixtures.{converted, drawing}
 import it.evadid.vm.diagnostics.DiagnosticKind
@@ -89,7 +91,7 @@ class OverloadedMethodsSpec extends FunSuite {
       .universalInterpretation() == "area" => call.arguments.size -> call.funcDef.inputs.size
     }
     assert(calls.nonEmpty && calls.forall(_ == _), calls)
-    assertEquals(functions.toBeExpression.programExecution.stdout, "12\n")
+    assertEquals(functions.toBeExpression.startupRun.stdout, "12\n")
     assertEquals(drawing(functions).map(_.args), List(Seq(5.0), Seq(4.0)))
     val methods = state(shapes).toBeExpression.expression.subtree.collect { case owner: BeDefineClass if owner.name.universalInterpretation() == "shape" =>
       owner.methods.map(method => method.functionTypeInfo.isNamed.map(_.universalInterpretation()) -> method.inputs.size)
@@ -109,7 +111,7 @@ class OverloadedMethodsSpec extends FunSuite {
       // A second trip changes nothing more.
       val again = converted(converted(back.toBeExpression, Python).toBeExpression, Java)
       assertEquals(again.toString, back.toString)
-      assertEquals(python.toBeExpression.programExecution.stdout, java.toBeExpression.programExecution.stdout)
+      assertEquals(python.toBeExpression.startupRun.stdout, java.toBeExpression.startupRun.stdout)
     }
     val python = converted(state(drawingSource).toBeExpression, Python).asInstanceOf[ProgrammingStateTextBased]
     assert(python.moduleTexts.head.contains("def draw_1(size: int):\n    turtle.forward(size)\ndef draw():\n    draw_1(5)\ndef area_2(a: int, b: int) -> int:"), python.moduleTexts.head)
@@ -152,8 +154,8 @@ class OverloadedMethodsSpec extends FunSuite {
     val java = state(drawingSource)
     val forms = Seq(Java, Python, SnapLanguage).map(language => converted(java.toBeExpression, language).toBeExpression)
     forms.foreach { form =>
-      assertEquals(form.programExecution.stdout, "12\n")
-      assertEquals(form.turtleCommandExecutionInfo.completedCommands, drawing(java))
+      assertEquals(form.startupRun.stdout, "12\n")
+      assertEquals(form.startupTurtleRun.completedCommands, drawing(java))
     }
   }
 

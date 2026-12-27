@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
 import it.evadid.vm.state.ProgramFixtures.{javaMain, python}
@@ -66,7 +68,7 @@ class SetAlgebraConversionSpec extends FunSuite {
     assertEquals(unsupported(pythonAlgebra), Vector.empty)
     assert(Set(BeIntrinsic.SetUnion, BeIntrinsic.SetIntersection, BeIntrinsic.SetDifference, BeIntrinsic.SetAddAll, BeIntrinsic.SetRetainAll,
       BeIntrinsic.SetRemoveAll, BeIntrinsic.SetContainsAll).subsetOf(intrinsics(pythonAlgebra)), intrinsics(pythonAlgebra).toString)
-    assertEquals(pythonAlgebra.toBeExpression.programExecution.stdout, algebraOutput)
+    assertEquals(pythonAlgebra.toBeExpression.startupRun.stdout, algebraOutput)
   }
 
   test("Python prints the operators; Java a copy and the in-place operation, and containsAll") {
@@ -84,7 +86,7 @@ class SetAlgebraConversionSpec extends FunSuite {
   test("set algebra survives Python -> BeExpression -> Java -> Python and Java -> Python -> Java, and runs alike") {
     val viaJava = ProgrammingState.fromRaw(pythonAlgebra.toJavaCode, Java, KnownDependencies.libraries)
     assertEquals(unsupported(viaJava), Vector.empty, pythonAlgebra.toJavaCode)
-    assertEquals(viaJava.toBeExpression.programExecution.stdout, algebraOutput)
+    assertEquals(viaJava.toBeExpression.startupRun.stdout, algebraOutput)
     val back = python(viaJava.toPythonCode)
     assertEquals(back.toBeExpression.toPythonCode, pythonAlgebra.toBeExpression.toPythonCode)
     assertEquals(back.toBeExpression.toJavaCode, viaJava.toBeExpression.toJavaCode)
@@ -105,12 +107,12 @@ class SetAlgebraConversionSpec extends FunSuite {
 
   test("Java's copy and addAll/retainAll read as one assignment of the set algebra; a change of another set stays in place") {
     assertEquals(unsupported(javaAlgebra), Vector.empty)
-    assertEquals(javaAlgebra.toBeExpression.programExecution.stdout, "{1, 2, 3, 4}\n{3}\nFalse\n{1, 2}\n")
+    assertEquals(javaAlgebra.toBeExpression.startupRun.stdout, "{1, 2, 3, 4}\n{3}\nFalse\n{1, 2}\n")
     val printed = javaAlgebra.toBeExpression.toPythonCode
     Seq("union: set[int] = a | b", "common: set[int] = a & b", "a.difference_update(common)", "print(a >= common)")
       .foreach(line => assert(printed.contains(line), printed))
     val viaPython = python(printed)
-    assertEquals(viaPython.toBeExpression.programExecution.stdout, "{1, 2, 3, 4}\n{3}\nFalse\n{1, 2}\n")
+    assertEquals(viaPython.toBeExpression.startupRun.stdout, "{1, 2, 3, 4}\n{3}\nFalse\n{1, 2}\n")
     val back = ProgrammingState.fromRaw(viaPython.toJavaCode, Java, KnownDependencies.libraries)
     assertEquals(back.toBeExpression.toJavaCode, javaAlgebra.toBeExpression.toJavaCode)
     assertEquals(back.toBeExpression.expression, viaPython.toBeExpression.expression)

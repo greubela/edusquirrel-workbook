@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.analysis.ProgramAnalysis
@@ -30,8 +32,8 @@ class ListConversionSpec extends FunSuite {
     assert(printed.contains("x: int = numbers[1]"), printed)
     assert(printed.contains("primes: list[int] = [2, 3, 5]"), printed)
     assert(printed.contains("print(primes[2] + len(numbers))"), printed)
-    assertEquals(arrays.toBeExpression.programExecution.stdout, "8\n")
-    assertEquals(python(printed).toBeExpression.programExecution.stdout, "8\n", "the printed Python runs alike")
+    assertEquals(arrays.toBeExpression.startupRun.stdout, "8\n")
+    assertEquals(python(printed).toBeExpression.startupRun.stdout, "8\n", "the printed Python runs alike")
   }
 
   test("Java prints lists as java.util lists, arrays included") {
@@ -59,8 +61,8 @@ class ListConversionSpec extends FunSuite {
     // The converted Java's Main is global code again, read raw as well.
     val raw = ProgrammingState.fromRaw(printed, Java).toBeExpression
     assert(raw.toPythonCode.contains("items.append(3)") && !raw.toPythonCode.contains("Main.items"), raw.toPythonCode)
-    assertEquals(raw.programExecution.stdout, "3\n7\n[7, 2, 3]\n")
-    assertEquals(source.toBeExpression.programExecution.stdout, "3\n7\n[7, 2, 3]\n")
+    assertEquals(raw.startupRun.stdout, "3\n7\n[7, 2, 3]\n")
+    assertEquals(source.toBeExpression.startupRun.stdout, "3\n7\n[7, 2, 3]\n")
   }
 
   test("lists are objects: several coexist, an assignment shares one, and functions change the list they are given") {
@@ -74,7 +76,7 @@ class ListConversionSpec extends FunSuite {
         |fill(alias, 5)
         |second.append(9)
         |print(first, second, alias)
-        |""".stripMargin).toBeExpression.programExecution
+        |""".stripMargin).toBeExpression.startupRun
     assert(result.completed, result.status.toString)
     assertEquals(result.stdout, "[5, 0] [0, 0, 9] [5, 0]\n")
   }
@@ -85,7 +87,7 @@ class ListConversionSpec extends FunSuite {
     val canonical = javaMain("boolean[] flags = new boolean[2];\nint[] a = {1, 2};\nflags[1] = a[0] == 1;\nSystem.out.println(sum(a) + total[0]);",
       "static int[] total = {4};\nstatic int sum(int[] xs) { return xs[0] + xs[1]; }")
     assertEquals(cStyle.toBeExpression.toJavaCode, canonical.toBeExpression.toJavaCode)
-    assertEquals(cStyle.toBeExpression.programExecution.stdout, "7\n")
+    assertEquals(cStyle.toBeExpression.startupRun.stdout, "7\n")
   }
 
   test("the sieve of Eratosthenes with boolean prime[] reads with only its redeclared p as a warning; its notices are the relevant patterns") {
@@ -123,11 +125,11 @@ class ListConversionSpec extends FunSuite {
     }
     assertEquals(notices, Vector("java-array-brackets-after-name" -> 5, "java-increment" -> 6, "java-increment" -> 9,
       "java-compound-assignment" -> 15, "java-increment" -> 19, "java-non-counting-for-to-while" -> 9, "java-non-counting-for-to-while" -> 15))
-    assertEquals(sieve.toBeExpression.programExecution.stdout, Seq(2, 3, 5, 7, 11, 13, 17, 19, 23, 29).mkString("", "\n", "\n"))
+    assertEquals(sieve.toBeExpression.startupRun.stdout, Seq(2, 3, 5, 7, 11, 13, 17, 19, 23, 29).mkString("", "\n", "\n"))
   }
 
   test("an index outside the list stops the run") {
-    val result = python("items = [1]\nprint(\"before\")\nprint(items[3])\n").toBeExpression.programExecution
+    val result = python("items = [1]\nprint(\"before\")\nprint(items[3])\n").toBeExpression.startupRun
     assert(!result.completed)
     assertEquals(result.stdout, "before\n")
   }
@@ -143,6 +145,6 @@ class ListConversionSpec extends FunSuite {
     assert(java.contains("System.out.println(items.get(items.size() - 1));"), java)
     assert(java.contains("items.set(items.size() - 2, 3);"), java)
     assert(state.toBeExpression.toPythonCode.contains("print(items[len(items) - 1])"), state.toBeExpression.toPythonCode)
-    assertEquals(state.toBeExpression.programExecution.stdout, "2\n[3, 2]\n")
+    assertEquals(state.toBeExpression.startupRun.stdout, "2\n[3, 2]\n")
   }
 }

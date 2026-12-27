@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.writing
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.errors.BeSingleLineComment
@@ -80,7 +82,7 @@ class WritingPatternsSpec extends FunSuite {
     val python = converted(java, Python).orThrow.asInstanceOf[ProgrammingStateTextBased]
     assert(python.moduleTexts.head.contains("def draw_1(size: int):") && python.moduleTexts.head.contains("draw_1(5)"), python.moduleTexts.head)
     assertEquals(applied(python, Python), Vector.empty, "the written names need no renaming")
-    assertEquals(python.toBeExpression.programExecution.stdout, java.toBeExpression.programExecution.stdout)
+    assertEquals(python.toBeExpression.startupRun.stdout, java.toBeExpression.startupRun.stdout)
   }
 
   test("python-statements-in-main and the types Python writes: reported at the source that leaves them out, not again once written") {
@@ -120,7 +122,7 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(applied(python, Java), Vector(
       "Math is renamed to Math_, also where it is used, because it could otherwise hide the name Math of Java itself.",
       "new is renamed to new_, also where it is used, because new is a keyword in Java."))
-    assertEquals(java.toBeExpression.programExecution.stdout, "8\n6\n")
+    assertEquals(java.toBeExpression.startupRun.stdout, "8\n6\n")
     // Java's static methods print and len become Python functions, which would hide Python's own print and len.
     val javaSource = ProgrammingState.fromRaw("class Main {\n    static int len(String text) {\n        return 42;\n    }\n\n" +
       "    static void print(int x) {\n        System.out.println(x * 2);\n    }\n\n    public static void main(String[] args) {\n" +
@@ -131,7 +133,7 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(applied(javaSource, Python), Vector(
       "len is renamed to len_, also where it is used, because it could otherwise hide the name len of Python itself.",
       "print is renamed to print_, also where it is used, because it could otherwise hide the name print of Python itself."))
-    assertEquals(written.toBeExpression.programExecution.stdout, "6\n42\n")
+    assertEquals(written.toBeExpression.startupRun.stdout, "6\n42\n")
     // Read back, the underscore is dropped: only the language that needs it keeps the name apart.
     val back = converted(written, Java).orThrow.asInstanceOf[ProgrammingStateTextBased].moduleTexts.mkString("\n")
     assert(back.contains("public static int len(String text)") && back.contains("print(s.length());"), back)
@@ -154,7 +156,7 @@ class WritingPatternsSpec extends FunSuite {
     val snap = converted(python, SnapLanguage).orThrow
     assertEquals(snap.toBeExpression.expression.subtree.collect { case comment: BeSingleLineComment => comment.commentStr.getInLanguage(English).trim },
       Vector("count to two"))
-    assertEquals(snap.toBeExpression.programExecution.stdout, "1\n2\n")
+    assertEquals(snap.toBeExpression.startupRun.stdout, "1\n2\n")
   }
 
   test("the notice after a switch holds the writing patterns, not the reading patterns") {

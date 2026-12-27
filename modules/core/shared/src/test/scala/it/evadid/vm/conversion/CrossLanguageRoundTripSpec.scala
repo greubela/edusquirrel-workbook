@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.state.ProgramFixtures.{converted, drawing}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -349,9 +351,9 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(printed.contains("myList = new ArrayList<>();"), printed)
     assert(printed.contains("myList.set(2, 3);"), printed)
     val expected = "myList: [1, 2, 3], size: 3\n"
-    assertEquals(java.toBeExpression.programExecution.stdout, expected)
+    assertEquals(java.toBeExpression.startupRun.stdout, expected)
     for target <- Seq(Python, SnapLanguage) do
-      assertEquals(through(java, target, Java).toBeExpression.programExecution.stdout, expected, target.toString)
+      assertEquals(through(java, target, Java).toBeExpression.startupRun.stdout, expected, target.toString)
   }
 
   test("lists with items run alike after Java -> Python -> Java and Java -> Snap -> Java") {
@@ -368,9 +370,9 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |}""".stripMargin, Java, KnownDependencies.libraries)
     assertRoundTrips(java, Seq(Python, SnapLanguage), None)
     val expected = "myList: [0, 0, 3, 0, 0, 3], size: 6\n"
-    assertEquals(java.toBeExpression.programExecution.stdout, expected)
+    assertEquals(java.toBeExpression.startupRun.stdout, expected)
     for target <- Seq(Python, SnapLanguage) do
-      assertEquals(through(java, target, Java).toBeExpression.programExecution.stdout, expected, target.toString)
+      assertEquals(through(java, target, Java).toBeExpression.startupRun.stdout, expected, target.toString)
   }
 
   /** Shared module variables, their reassignment, and nested arithmetic used by main and a helper. */
@@ -747,7 +749,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     val toSnap = ProgrammingStateConverter.convertToLanguage(original, SnapLanguage)
     val saved = ProgrammingState.fromRaw(toSnap.orThrow.toSnapXml, SnapLanguage, KnownDependencies.libraries)
     val back = ProgrammingStateConverter.convertToLanguage(saved, language)
-    assertEquals(back.orThrow.toBeExpression.programExecution.stdout, original.toBeExpression.programExecution.stdout)
+    assertEquals(back.orThrow.toBeExpression.startupRun.stdout, original.toBeExpression.startupRun.stdout)
     rendered(back.orThrow, language) -> (reportedPatterns(toSnap) ++ reportedPatterns(back))
   }
 
@@ -907,7 +909,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |main()
         |""".stripMargin
     val python = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
-    assertEquals(python.toBeExpression.programExecution.stdout,
+    assertEquals(python.toBeExpression.startupRun.stdout,
       "2.5\nFläche: 5.0 m², {fest}\t!\nohne Feld!\nHallo Ada, du bist 36 Jahre alt.\n")
     assertRoundTrips(python, all, None)
     val java = ProgrammingStateConverter.convertToLanguage(python, Java)

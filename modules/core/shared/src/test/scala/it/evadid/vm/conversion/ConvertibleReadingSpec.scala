@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.workbook.interactions.programming.GdpDeployedData
@@ -69,7 +71,7 @@ class ConvertibleReadingSpec extends FunSuite {
     val python = ProgrammingStateConverter.convert(project.RawProgram.of(module("box.py", SourceKind.PythonModule, "class Box:\n    side = 2\n"),
       Vector(module("main.py", SourceKind.PythonModule, "print(Box.side)\n"))), Python, Set.empty).orThrow.state.asInstanceOf[ProgrammingStateTextBased]
     assertEquals(python.modules.map(_.id.name), Vector("box.py", "main.py"))
-    assertEquals(python.toBeExpression.programExecution.stdout, "2\n")
+    assertEquals(python.toBeExpression.startupRun.stdout, "2\n")
   }
 
   test("Java statements (.jsh) stay text, as written; an Eva module is its state") {
@@ -78,12 +80,12 @@ class ConvertibleReadingSpec extends FunSuite {
     assert(!read.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), read.stepDiagnostics.toString)
     val java = read.orThrow.state.asInstanceOf[ProgrammingStateTextBased]
     assertEquals(java.modules, Vector(loose), "no class wraps the statements")
-    assertEquals(java.toBeExpression.programExecution.stdout, "6\n")
+    assertEquals(java.toBeExpression.startupRun.stdout, "6\n")
     val beside = ProgrammingStateConverter.convert(project.RawProgram.of(module("Helper.java", SourceKind.JavaCompilationUnit,
       "class Helper {\n    static int twice(int x) { return 2 * x; }\n}\n"), Vector(module("main.jsh", SourceKind.JavaStatements,
       "System.out.println(Helper.twice(4));\n"))), Java, Set.empty).orThrow.state.asInstanceOf[ProgrammingStateTextBased]
     assertEquals(beside.modules.map(_.id.name), Vector("Helper.java", "main.jsh"))
-    assertEquals(beside.toBeExpression.programExecution.stdout, "8\n")
+    assertEquals(beside.toBeExpression.startupRun.stdout, "8\n")
     val program = ProgrammingState.fromRaw("print(1)\n", Python).toBeExpression
     val eva = module("main.evacode", SourceKind.EvaExpression, ProgrammingState.serializer.serialize(program))
     assertEquals(ProgrammingStateConverter.convert(eva, AppLanguage.EvaLanguage, turtle).orThrow.state,

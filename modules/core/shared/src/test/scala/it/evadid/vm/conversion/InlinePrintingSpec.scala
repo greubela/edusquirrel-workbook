@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.defining.BeIntrinsic
@@ -29,8 +31,8 @@ class InlinePrintingSpec extends FunSuite {
   test("Java's print and System.err.print are the shared inline prints; the runtime leaves their line open") {
     assertEquals(intrinsics(numbers), Seq(BeIntrinsic.PrintInline, BeIntrinsic.PrintInline, BeIntrinsic.PrintInlineErr, BeIntrinsic.Print))
     assertEquals(unsupported(numbers), Seq.empty)
-    assertEquals(numbers.programExecution.stdout, "3 a\n")
-    assertEquals(numbers.programExecution.stderr, "e")
+    assertEquals(numbers.startupRun.stdout, "3 a\n")
+    assertEquals(numbers.startupRun.stderr, "e")
   }
 
   test("Java → Python → Java: a final text literal becomes end=, other inline prints end=\"\"; both texts are stable") {
@@ -43,13 +45,13 @@ class InlinePrintingSpec extends FunSuite {
     assertEquals(back.toJavaCode, numbers.toJavaCode)
     assert(back.toJavaCode.contains("System.out.print(i + \" \");"), back.toJavaCode)
     assert(back.toJavaCode.contains("System.err.print(\"e\");"), back.toJavaCode)
-    assertEquals(back.programExecution.stdout, "3 a\n")
+    assertEquals(back.startupRun.stdout, "3 a\n")
   }
 
   test("Python's end: \"\" prints inline, another text is joined to the last value, a line break is print") {
     val source = python("x = 2\nprint(x, end=\" \")\nprint(\"a\", x, end=\", \")\nprint(end=\"\")\nprint(end=\"-\")\nprint(x, end=\"\\n\")\n")
     assertEquals(intrinsics(source), Seq(BeIntrinsic.PrintInline, BeIntrinsic.PrintInline, BeIntrinsic.PrintInline, BeIntrinsic.PrintInline, BeIntrinsic.Print))
-    assertEquals(source.programExecution.stdout, "2 a 2, -2\n")
+    assertEquals(source.startupRun.stdout, "2 a 2, -2\n")
     val printed = source.toPythonCode
     assert(printed.contains("print(x, end=\" \")\n    print(\"a\", x, end=\", \")\n    print(end=\"\")\n    print(\"-\", end=\"\")\n    print(x)\n"), printed)
     val java = source.toJavaCode

@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -16,7 +18,7 @@ class SnapDetachedRoundTripSpec extends FunSuite {
 
   test("detached scripts remain unexecuted through Python and Java") {
     val original = ProgrammingState.fromRaw(source, SnapLanguage, KnownDependencies.libraries).toBeExpression
-    assertEquals(original.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(10.0))
+    assertEquals(original.startupTurtleRun.completedCommands.map(_.args.head), List(10.0))
     for converted <- Seq(original.toPythonState.toBeExpression, original.toJavaState.toBeExpression) do {
       val snap = converted.toSnapStructured
       assert(!snap.toSnapXml.contains("block-definition s=\"unused"), snap.toSnapXml)

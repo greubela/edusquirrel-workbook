@@ -36,9 +36,10 @@ is the one place mapping places to statements, used by the view and the grader a
    again: a text by `ProgrammingStateConverter.read`, whose `ReadProgram.sourceOrigins` gives each statement's span in
    that text; a Snap project by `readSnap` after [`SnapBlockMarks`](../../modules/core/shared/src/main/scala/it/evadid/vm/state/snap/SnapBlockMarks.scala)
    numbered its command blocks.
-2. The tree read is run (`BeProgramInterpreter`). `ProgramExecution.turtleCalls` names, per turtle command, the call node
-   that issued it; `TurtleGraphic.lineCommands` names, per drawn line, the command that drew it. Together with the
-   statements' places this gives each drawn line's statement (`drawing(index)`).
+2. The written program runs as a `Static` request through the run service (`ExecutionContextInformation.run`,
+   cached per page): each turtle command's log entry carries its call site (`ProgramLogEntry.Module.site`, the line or
+   block number), and `TurtleGraphic.lineCommands` names, per drawn line, the command that drew it. Together this gives
+   each drawn line's statement (`WrittenStatements.drawnBy`); the view shows the drawing once the run ended.
 3. A line of a text belongs to the innermost statement covering it (`statementOn`); the answer stores its first line. In
    Snap the innermost block under the pointer is chosen (`SnapBlockRegion.innermostAt`).
 
@@ -54,8 +55,8 @@ no new converter and no side channel. For the house example the custom blocks' d
 [`FindLineGrader`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/findLine/FindLineGrader.scala)
 runs on request and is correct only for the innermost drawing call (`forward(side)` inside the loop), not for the loop,
 the call of the function around it or a turn before it. No choice is incorrect. Because every language is drawn by the
-same `BeExpression` interpreter, the drawing and the highlighted line are the same in every language; only the line
-numbers differ.
+static engine on its `BeExpression`, the drawing and the highlighted line are the same in every language; only the
+line numbers differ.
 
 ## Renderer and read-only editor
 

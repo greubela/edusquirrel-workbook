@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -44,7 +46,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
 
   /** The run of `state` through the one pipeline, its BeExpression. */
   private def executed(state: ProgrammingState, limits: ExecutionLimits = ExecutionLimits()) =
-    state.toBeExpression.execute(limits = limits)
+    state.toBeExpression.staticRun(limits = limits)
 
   private def drawn(state: ProgrammingState) = executed(state).moduleCommands(BeModules.Turtle)
 
@@ -74,7 +76,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
     (baseConversions ++ javaConversions).foreach { (route, result) =>
       if route.contains("Snap") then
         assertEquals(drawing(result),
-          expression.turtleCommandExecutionInfo.completedCommands, clue = route)
+          expression.startupTurtleRun.completedCommands, clue = route)
       else assertEquals(normalized(result), expected, clue = route)
     }
 
@@ -86,16 +88,15 @@ class TurtleProgramRoundTripSpec extends FunSuite {
     }
   }
 
-  test("equal immutable states share conversion and turtle derivations across consumers") {
+  test("equal immutable states share conversion and turtle command sites across consumers") {
     val source = ProgrammingState.fromRaw("forward(7)", Python, KnownDependencies.libraries)
     assert(source.toBeExpression eq source.toBeExpression)
     assert(source.toJavaState eq source.toJavaState)
     assert(source.toSnapXml eq source.toSnapXml)
-    assert(source.toBeExpression.turtleCommandExecutionInfo eq source.toBeExpression.turtleCommandExecutionInfo)
     assert(source.toBeExpression.turtleCommandSites eq source.toBeExpression.turtleCommandSites)
     val other = ProgrammingState.fromRaw("forward(7)", Python, KnownDependencies.libraries)
     assert(other.toBeExpression eq source.toBeExpression)
-    assertEquals(other.toBeExpression.turtleCommandExecutionInfo, source.toBeExpression.turtleCommandExecutionInfo)
+    assertEquals(other.toBeExpression.startupTurtleRun, source.toBeExpression.startupTurtleRun)
   }
 
   test("a block answer keeping Java an earlier reading could not read is read again as Java and its edits") {
@@ -114,7 +115,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
 
     def placeholders(state: ProgrammingState) = state.toBeExpression.expression.subtree.collect { case value: BeSourcePlaceholder => value.originalSource }
 
-    def status(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.executionStatus
+    def status(state: ProgrammingState) = state.toBeExpression.startupTurtleRun.executionStatus
 
     assertEquals(placeholders(stored).toList, List(array))
     assertNotEquals(status(stored), ExecutionOutcome.Completed)
@@ -236,7 +237,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
     val fingerprint = reference(state)
     val expression = state.toBeExpression
     assert(SnapExpressionSupport.validateSubset(expression.expression).isRight, clue = source)
-    val expected = expression.turtleCommandExecutionInfo.completedCommands
+    val expected = expression.startupTurtleRun.completedCommands
     assertEquals(expected.flatMap(_.args), List(10.0, 20.0, 10.0))
     assertEquals(drawing(state.toSnapStructured), expected)
     assertEquals(reference(state), fingerprint)
@@ -260,7 +261,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
         |""".stripMargin
     val python = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toPythonCode
     assert(python.contains("def draw(count: int):"), clue = python)
-    assertEquals(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toBeExpression.programExecution.stdout, "!;{}\n!;{}\n", python)
+    assertEquals(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toBeExpression.startupRun.stdout, "!;{}\n!;{}\n", python)
   }
 
   test("full Java classes run through the shared expression and draw a parameterized square") {

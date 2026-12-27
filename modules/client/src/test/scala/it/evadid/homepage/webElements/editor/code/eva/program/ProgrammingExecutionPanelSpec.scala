@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.eva.program
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry}
 
@@ -129,7 +131,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
   private def console(request: RunPythonRequest): Future[RunPythonResult] = Future {
-    val execution = ProgrammingState.fromRaw(request.code, Python, KnownDependencies.libraries).toBeExpression.programExecution
+    val execution = ProgrammingState.fromRaw(request.code, Python, KnownDependencies.libraries).toBeExpression.startupRun
     RunPythonResult(completed, ProgramLogEvent.printed(Instant.EPOCH, execution.stdout, execution.stderr))
   }
 

@@ -1,11 +1,13 @@
 package it.evadid.vm.execution
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
 class InterpreterValuesSpec extends FunSuite {
-  private def run(source: String) = ProgrammingState.fromRaw(source, Python).toBeExpression.programExecution
+  private def run(source: String) = ProgrammingState.fromRaw(source, Python).toBeExpression.startupRun
 
   test("text concatenation and equality preserve values rather than coercing them to numbers") {
     val result = run(

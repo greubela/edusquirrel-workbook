@@ -1,5 +1,7 @@
 package it.evadid.core.datastructures.vectorShapes.svg
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations}
 
 import it.evadid.vm.conversion.ReadText
@@ -22,10 +24,10 @@ class TurtleProgramAnalysisSpec extends FunSuite {
 
   private def parse(python: String) = ReadText.pythonProgram(python, KnownDependencies.libraries)
 
-  private def commandsOf(python: String) = TurtleProgramAnalysis(parse(python).fullProgram).completedCommands
+  private def commandsOf(python: String) = staticTurtleRun(parse(python).fullProgram).completedCommands
 
   private def drawn(python: String) = {
-    val info = TurtleProgramAnalysis(parse(python).fullProgram)
+    val info = staticTurtleRun(parse(python).fullProgram)
     (info.executionStatus, info.executedTurtleCommandsInOrder)
   }
 
@@ -72,13 +74,13 @@ class TurtleProgramAnalysisSpec extends FunSuite {
       val literalCall = call.copy(parameterValueMap = call.parameterValueMap.map { (parameter, _) =>
         parameter -> BeUseValue(BeDataValueLiteral(text), None)
       })
-      assertEquals(TurtleProgramAnalysis(literalCall).completedCommands, List(TurtleCommand.Color[Double](text)))
+      assertEquals(staticTurtleRun(literalCall).completedCommands, List(TurtleCommand.Color[Double](text)))
     }
   }
 
   test("stitch functions are not offered as executable turtle methods") {
     val program = parse("jump_stitch(True)\ncross_stitch(8, 13, False)")
-    val result = TurtleProgramAnalysis(program.fullProgram)
+    val result = staticTurtleRun(program.fullProgram)
     intercept[IllegalArgumentException](result.completedCommands)
     assertEquals(TurtleIntrinsics.named("jump_stitch").flatMap(_.definition), None)
     assertEquals(TurtleIntrinsics.named("cross_stitch").flatMap(_.definition), None)
@@ -92,11 +94,11 @@ class TurtleProgramAnalysisSpec extends FunSuite {
         |    forward(i * 10)
         |    turn(90)
         |""".stripMargin)
-    val commands = TurtleProgramAnalysis(program.fullProgram).completedCommands
+    val commands = staticTurtleRun(program.fullProgram).completedCommands
     assert(commands.exists(_.name.universalInterpretation() == "pensize"), clue = commands.map(_.name.universalInterpretation()))
     assert(commands.exists(_.name.universalInterpretation() == "color"), clue = commands.map(_.name.universalInterpretation()))
     assertEquals(commands.count(_.name.universalInterpretation() == "forward"), 4)
-    val builder = TurtleProgramAnalysis.toPathBuilder(program.fullProgram)
+    val builder = staticPath(program.fullProgram)
     assert(builder.svgPathBuilder.toSvgPathD.nonEmpty)
     assertEquals(builder.turtleState.headingDeg, 90.0)
   }

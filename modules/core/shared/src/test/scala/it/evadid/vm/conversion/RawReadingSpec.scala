@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
 import it.evadid.vm.conversion.project.*
@@ -89,7 +91,7 @@ class RawReadingSpec extends FunSuite {
     val start = TextBasedProgramModule(ModuleIdPathBased("main.jsh"), source(SourceKind.JavaStatements), "System.out.println(twice(3));\n")
     val mixed = RawProgram.of(helper, Vector(start))
     val program = output(tree(mixed))
-    assertEquals(program.programExecution.stdout.trim, "6")
+    assertEquals(program.startupRun.stdout.trim, "6")
     val python = written(single(SourceKind.PythonModule), program).modules.head.text
     assert(python.contains("def twice(x: int) -> int:") && python.contains("print(twice(3))"), python)
     assertEquals(tree(mixed).stepDiagnostics.filterNot(_.step.id.value == "convertible-raw-text").flatMap(_.diagnostics)
@@ -116,7 +118,7 @@ class RawReadingSpec extends FunSuite {
         |System.out.println(y + count);
         |""".stripMargin))
     val program = output(tree(script))
-    assertEquals(program.programExecution.stdout, "7\n")
+    assertEquals(program.startupRun.stdout, "7\n")
     assertEquals(written(single(SourceKind.PythonModule), program).modules.head.text.trim,
       """count: int = 0
         |# Counts its calls.

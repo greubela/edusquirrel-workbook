@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -117,7 +119,7 @@ class ProgramImportSpec extends FunSuite {
       assert(!plan.conversion.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), "the loose code stays text")
       val answer = plan.answer.getOrElse(fail(s"imports: ${plan.conversion.failure}")).asInstanceOf[ProgrammingStateTextBased]
       assertEquals(answer.modules.map(module => module.format.kind -> module.text), Vector(SourceKind.JavaStatements -> script))
-      assertEquals(answer.toBeExpression.programExecution.stdout, "7\n")
+      assertEquals(answer.toBeExpression.startupRun.stdout, "7\n")
     }
   }
 

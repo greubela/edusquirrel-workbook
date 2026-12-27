@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -126,7 +128,7 @@ class TurtleGradingLogicSpec extends FunSuite {
     import scala.concurrent.ExecutionContext.Implicits.global
     val state = ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries)
     val target = graphic(cmd("forward", 10))
-    val drawn = TurtleGraphic.drawnBy(state.toBeExpression)
+    val drawn = state.toBeExpression.startupDrawing
     val strokes = TurtleGradingLogic.verdict(drawn, target, TurtleDrawingPolicy.Strokes)
     RecreateShapeGrader(ShapeTarget.Drawing(target), REQUIRED_TEST).resultFor(state, ExecutionContextInformation.default)
       .map(result => assertEquals(result.verdict, Some(strokes)))

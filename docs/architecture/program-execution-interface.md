@@ -141,6 +141,26 @@ requests with the setting's engine (`ProgramTraceSource.engineOf`). The debugger
 Pyodide refuses, so they run statically. Requests run side by side (`concurrentRequests`); at most
 `maxConcurrentRuns` that may use a worker (`WorkbookInteractionAnnotator.limited`: any engine but `Static`) run at once.
 
+## One run service
+
+Every run is a request to an engine; there is no public synchronous run. The interpreter runs synchronously only inside
+the static engine (`ProgramRun.of`, on the worker or in a `Future`, as `ProgramAnalysis.of` does); JVM specs call it
+through the test fixture `StaticRuns`. A learner's answer runs as an annotation (`ProgramRunFormat`), which graders
+read from their evidence (`ProgramRunAnnotator.read`). A program that is no answer (a sample solution, the program of a
+find-the-line exercise) runs through `ExecutionContextInformation.run(state, request)`: by default
+`ProgramRunAnnotator.result`, the same dispatch as the annotator with its parts joined; the page caches it per state
+and request (`FullInfo`, an `EvaDataCache` of 64 runs), so a preview, a grader and a hint share one run.
+
+- **Target drawings are runs of the sample solution.** A recreate-shape exercise's `ShapeTarget` is a written drawing
+  or a sample solution, whose drawing graders, hints and previews request with `PyodideOrStatic`
+  ([programming exercises](programming-exercises.md)). Workbooks run no program when they are built.
+- **The call site is in the log.** `ProgramLogEntry.Module` carries the place in the learner's code of the call that
+  issued the command (`site`): statically the text line from `sourceOrigins` or the block number (Snap,
+  `SnapBlockMarks`), in Pyodide the line of the program's frame (`Runtime.site()`), only for Python as written
+  (`RunnableProgram.sites`; `ProgramTraceAnnotator` drops them otherwise). "Find the line" reads it from the record of
+  a `Static` run ([find the line](find-line-exercise.md)): the static run of a 40-line exploration takes a few
+  milliseconds and is cached per language.
+
 ## Failures
 
 An outcome is the answer's result, and it completes the annotation in every engine. A program that cannot start
@@ -197,8 +217,8 @@ them in workbook exercises needs a technical and a UI design first.
 
 ## Planned: one API, the engine as a flag of the request
 
-Status: designed and decided, partly implemented: the engine flag, `observe`, the fallback and the stops are described
-above. Until the rest is, the sections above describe the code.
+Status: designed and decided, partly implemented: the engine flag, `observe`, the fallback, the stops and the run
+service are described above. Until the rest is, the sections above describe the code.
 
 Goal: a flag chooses how a program runs; the API is otherwise identical. Not everything can run in Pyodide (the server
 on the JVM need not have it), and the static interpreter cannot run anything dynamic (e.g. `fetch_text` reading a URL;
@@ -206,27 +226,11 @@ it has no case for `BeIntrinsic.FetchText`).
 
 ### Structure
 
-- **One way to run, asynchronous only.** Every run is a request to an engine; there is no public synchronous run. The
-  interpreter runs synchronously only inside the static engine (on the worker or in a `Future`, as `ProgramAnalysis.of`
-  already does). `ProgrammingStateBeExpression.programExecution`, `execute`, `turtleCommandExecutionInfo`,
-  `TurtleProgramAnalysis.apply` and all direct calls of `ProgramRun.of` go: `ProgrammingHintScaffolder` and
-  `ProgramDataTestGrader.evaluate` read the run as an annotation, `TurtleGraphic.drawnBy` and `WrittenStatements` read
-  the record.
 - **Same types, gaps as `Unrunnable`.** Both engines take the same request and give the same `ProgramRunRecord`. What an
   engine cannot do ends the run as `Unrunnable(reason)`: steps statically, `fetch_text` statically, observations in
   Pyodide. `Call` entries run in Pyodide too (the console Python without the startup call, the function called with
   its `ProgramValue`s as literals). Observations collected by tracing in Python and static steps are later work, each
   with its own design.
-- **The call site is in the log.** `ProgramLogEntry.Module` carries the place in the learner's code of the call that
-  issued the command: statically from `sourceOrigins` (a text) or the block number (Snap, `SnapBlockMarks`), in Pyodide
-  from the caller's line (`sys._getframe(1).f_lineno` in the recording stub), only for Python as written. "Find the
-  line" reads it from the record instead of `ProgramExecution.turtleCalls`. Measured on the JVM: the static run of the
-  counting exploration (40 lines) takes 2.5–8 ms, today's `WrittenStatements.of` 0.4–1.1 ms, and the record is cached
-  per language instead of computed on each switch and grading; the line lookup costs 0.1–0.15 µs per call in CPython.
-- **Target drawings are runs of the sample solution.** A recreate-shape exercise holds its sample solution instead of a
-  stored target drawing; graders and previews request its run (asynchronous, shared), with the same flag as any run.
-  `ShapeOfTheDay`, `CreateEmbroideryWorkbook` and `EmbroideryExplorations.drawing` no longer run programs when the
-  workbook is built.
 - **Runs are not saved.** Run annotations stay in the session's `FeedbackControl`, where equal requests share them
   (`AnnotationFormat.persisted = false`); they are no longer written to IndexedDB or the server's `annotation_event`.
   Every reader is in the client (console, debugger, previews, graders through `GradingEvidence`); no server code reads

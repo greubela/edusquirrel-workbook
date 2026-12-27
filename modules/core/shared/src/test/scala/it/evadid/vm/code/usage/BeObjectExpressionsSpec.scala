@@ -1,5 +1,7 @@
 package it.evadid.vm.code.usage
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
@@ -113,7 +115,7 @@ class BeObjectExpressionsSpec extends FunSuite {
   }
 
   test("the drawing simulator reports unsupported object execution") {
-    val execution = TurtleProgramAnalysis(program)
+    val execution = staticTurtleRun(program)
     assert(execution.executionStatus.isInstanceOf[ExecutionOutcome.Failed], execution)
   }
 

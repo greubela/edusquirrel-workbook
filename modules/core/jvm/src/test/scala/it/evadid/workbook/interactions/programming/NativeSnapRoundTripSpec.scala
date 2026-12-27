@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.state.ProgramFixtures.converted
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -34,7 +36,7 @@ class NativeSnapRoundTripSpec extends FunSuite {
   private def behaviour(state: ProgrammingState): Seq[(String, List[Any], String)] = {
     val scripts = if state.associatedLanguage == Java then Seq("unusedCode", "unusedCode2") else freeScripts(native)
     (ProgramEntry.start +: scripts.map(ProgramEntry.call(_))).map { entry =>
-      val run = state.toBeExpression.execute(entry)
+      val run = state.toBeExpression.staticRun(entry)
       (run.stdout, run.moduleCommands(BeModules.Turtle), run.status.toString)
     }
   }

@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.vm.state.ProgrammingState
@@ -32,7 +34,7 @@ class SetDictExecutionSpec extends FunSuite {
 
   test("the shared runtime computes the results") {
     val printed = ProgrammingState.fromRaw(source.toPythonCode + names.map(name => s"print($name)").mkString("\n", "\n", "\n"), Python)
-    assertEquals(printed.toBeExpression.programExecution.stdout, "2\nTrue\n27\nTrue\nTrue\n2\n")
+    assertEquals(printed.toBeExpression.startupRun.stdout, "2\nTrue\n27\nTrue\nTrue\n2\n")
   }
 
   test("printed Java compiles and computes the same results") {
@@ -122,7 +124,7 @@ class SetDictExecutionSpec extends FunSuite {
 
   test("loops, copies, del and negative indices: the shared runtime, printed Java and CPython agree") {
     val printed = ProgrammingState.fromRaw(loops.toPythonCode + loopNames.map(name => s"print($name)").mkString("\n", "\n", "\n"), Python)
-    assertEquals(printed.toBeExpression.programExecution.stdout, "17\n2\n56\n2\n7\n")
+    assertEquals(printed.toBeExpression.startupRun.stdout, "17\n2\n56\n2\n7\n")
     JavaTestRuntime.compileAndRun(loops.toJavaCode) { loader =>
       val values = loopNames.map { name =>
         val field = loader.loadClass("Main").getDeclaredField(if name == "age_total" then "ageTotal" else name)
@@ -184,7 +186,7 @@ class SetDictExecutionSpec extends FunSuite {
 
   test("set algebra: the shared runtime, printed Java and CPython agree") {
     val printed = ProgrammingState.fromRaw(algebra.toPythonCode + algebraNames.map(name => s"print($name)").mkString("\n", "\n", "\n"), Python)
-    assertEquals(printed.toBeExpression.programExecution.stdout, "412\n31\nTrue\nTrue\n")
+    assertEquals(printed.toBeExpression.startupRun.stdout, "412\n31\nTrue\nTrue\n")
     JavaTestRuntime.compileAndRun(algebra.toJavaCode) { loader =>
       val values = algebraNames.map { name =>
         val field = loader.loadClass("Main").getDeclaredField(name)

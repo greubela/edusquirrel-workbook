@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -31,7 +33,7 @@ class JavaToExpressionSpec extends FunSuite {
     intercept[ProgrammingConversionException](expression(java))
 
   private def drawn(java: String): List[Double] =
-    expression(java).turtleCommandExecutionInfo.completedCommands.map(_.args.head)
+    expression(java).startupTurtleRun.completedCommands.map(_.args.head)
 
   test("counting for loops run like Java, including steps, downward counts and empty ranges") {
     assert(python(program("for (int i = 0; i < 3; i++) { Turtle.forward(10); }")).contains("for _ in range(3)"))
@@ -121,9 +123,9 @@ class JavaToExpressionSpec extends FunSuite {
 
   test("full class programs and loose statements both run through the shared expression") {
     val classProgram = ProgrammingState.fromRaw("class Main { public static void main(String[] args) { Turtle.forward(5); } }", Java, KnownDependencies.libraries)
-    assert(classProgram.toBeExpression.programExecution.completed)
+    assert(classProgram.toBeExpression.startupRun.completed)
     val fragment = ProgrammingState.fromRaw("Turtle.forward(5);\nTurtle.turnLeft(90);", Java, KnownDependencies.libraries)
-    assert(fragment.toBeExpression.programExecution.completed)
+    assert(fragment.toBeExpression.startupRun.completed)
     assertEquals(drawing(fragment).size, 2)
   }
 
@@ -166,7 +168,7 @@ class JavaToExpressionSpec extends FunSuite {
     val code = expression(java).toPythonCode
     assertContainsAll(code, "count: float = 0", "def step(size: float):", "count = count + 1", "step(count)")
     assert(!code.contains("class Main"), code)
-    assertEquals(expression(java).turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(1.0))
+    assertEquals(expression(java).startupTurtleRun.completedCommands.map(_.args.head), List(1.0))
   }
 
   test("instance members beside the start are unsupported members of the module; an empty main is the empty program") {
@@ -184,7 +186,7 @@ class JavaToExpressionSpec extends FunSuite {
         |    static double third = 1;
         |    static double second = nextLength() + third;
         |    static double nextLength() { seed += 15.0; return seed; }""".stripMargin)
-    assertEquals(expression(java).turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(25.0, 41.0, 1.0))
+    assertEquals(expression(java).startupTurtleRun.completedCommands.map(_.args.head), List(25.0, 41.0, 1.0))
     val state = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries)
     val python = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, AppLanguage.Python)
     val text = python.toOption.fold(fail(python.messages.toString))(_.toString)

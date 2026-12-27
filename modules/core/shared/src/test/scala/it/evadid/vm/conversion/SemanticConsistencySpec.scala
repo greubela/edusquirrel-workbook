@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind, Severity}
 import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, distances}
@@ -146,7 +148,7 @@ class SemanticConsistencySpec extends FunSuite {
     for op <- Seq("/", "%") do {
       val source = java("static void check(double d) { Turtle.forward(7.0 " + op + " d); }", "check(0.0); Turtle.forward(99);")
       Seq(source, convertedAllowingLoss(source, Python)).foreach { state =>
-        val run = state.toBeExpression.programExecution
+        val run = state.toBeExpression.startupRun
         assert(!run.completed && run.status.toString.contains("zero"), s"$op: ${run.status}")
       }
     }
@@ -161,7 +163,7 @@ class SemanticConsistencySpec extends FunSuite {
     for op <- Seq("/", "//", "%") do {
       val zero = ProgrammingState.fromRaw(s"n = 0\nforward(2 $op n)\nforward(99)\n", Python, KnownDependencies.libraries)
       Seq(zero, convertedAllowingLoss(zero, Java)).foreach { state =>
-        val run = state.toBeExpression.programExecution
+        val run = state.toBeExpression.startupRun
         assert(!run.completed && run.status.toString.contains("zero"), run.status.toString)
       }
     }
@@ -189,7 +191,7 @@ class SemanticConsistencySpec extends FunSuite {
     }
     val zero = java(members, "draw(0); Turtle.forward(99);")
     Seq(zero, convertedAllowingLoss(zero, Python)).foreach { state =>
-      val run = state.toBeExpression.programExecution
+      val run = state.toBeExpression.startupRun
       assert(!run.completed && run.status.toString.contains("zero"), run.status.toString)
     }
   }
@@ -280,7 +282,7 @@ class SemanticConsistencySpec extends FunSuite {
     // Snap has no blocks for text joining, floor division or powers, so only Python and Java run it.
     Seq(python, convertedAllowingLoss(python, Java)).foreach(state => assertEquals(distances(state), List(3.0, 8.0, 4.0), state.toString))
     assert(ProgrammingStateConverter.convertToLanguage(python, SnapLanguage).losesFunctionality)
-    val failed = ProgrammingState.fromRaw("distance = \"far\"\nforward(distance)\n", Python, KnownDependencies.libraries).toBeExpression.turtleCommandExecutionInfo.executionStatus
+    val failed = ProgrammingState.fromRaw("distance = \"far\"\nforward(distance)\n", Python, KnownDependencies.libraries).toBeExpression.startupTurtleRun.executionStatus
     assert(failed.toString.contains("is not a number"), failed.toString)
   }
 

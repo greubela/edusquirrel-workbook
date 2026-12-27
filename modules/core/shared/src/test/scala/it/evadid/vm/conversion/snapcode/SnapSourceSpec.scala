@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.state.ProgramFixtures.drawing
@@ -105,7 +107,7 @@ class SnapSourceSpec extends FunSuite {
     for state <- Seq(raw, model); language <- Seq(Java, Python) do {
       val converted = ProgrammingStateConverter.convertToLanguage(state, language).toOption.get
       val restored = converted.toSnapStructured.toBeExpression
-      assertEquals(restored.turtleCommandExecutionInfo.completedCommands, expected)
+      assertEquals(restored.startupTurtleRun.completedCommands, expected)
     }
   }
 }

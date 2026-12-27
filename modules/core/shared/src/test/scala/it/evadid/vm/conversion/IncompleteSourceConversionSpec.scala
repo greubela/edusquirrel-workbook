@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.core.datastructures.language.MapTexts.english
@@ -136,11 +138,11 @@ class IncompleteSourceConversionSpec extends FunSuite {
     val python = ProgrammingState.fromRaw("forward(10)\nright(90\nforward(5)\n", Python, KnownDependencies.libraries)
     val javaState = javaMain("        Turtle.forward(10);\n        Turtle.forward(5)")
     Seq(python, ProgrammingState.fromRaw("forward(10)\nimport os\nforward(5)\n", Python, KnownDependencies.libraries)).foreach { state =>
-      val info = state.toBeExpression.turtleCommandExecutionInfo
+      val info = state.toBeExpression.startupTurtleRun
       assertEquals(info.executedTurtleCommandsInOrder.flatMap(_.args), List(10.0), "commands before the problem are kept")
       assert(info.executionStatus.toString.contains("cannot run"), info.executionStatus.toString)
     }
-    val info = javaState.toBeExpression.turtleCommandExecutionInfo
+    val info = javaState.toBeExpression.startupTurtleRun
     assertEquals(info.executedTurtleCommandsInOrder.flatMap(_.args), List(10.0))
     assert(info.executionStatus.toString.contains("cannot run"), info.executionStatus.toString)
   }
@@ -154,7 +156,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
     }
     val aliased = ProgrammingState.fromRaw("import turtle as t\nt.forward(10)\n", Python, KnownDependencies.libraries)
     assert(ProgrammingStateConverter.convertToLanguage(aliased, Java).losesFunctionality)
-    assert(aliased.toBeExpression.turtleCommandExecutionInfo.executionStatus.toString.contains("cannot run"))
+    assert(aliased.toBeExpression.startupTurtleRun.executionStatus.toString.contains("cannot run"))
   }
 
   test("empty Snap projects convert without treating block containers as commands") {

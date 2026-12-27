@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python}
 import it.evadid.vm.conversion.layer.PipelineResult
@@ -48,7 +50,7 @@ class CrossLanguageCallsSpec extends FunSuite {
     */
   private def runsEverywhere(raw: RawProgram, expected: String, interpreted: Boolean): Unit = {
     def runs(program: ProgrammingStateBeExpression, clue: String): Unit = {
-      if interpreted then assertEquals(program.programExecution.stdout.trim, expected, s"interpreter: $clue")
+      if interpreted then assertEquals(program.startupRun.stdout.trim, expected, s"interpreter: $clue")
       if CPythonRuntime.available then
         assertEquals(runPython(output(WritingSteps.pythonForExecution(program.expression))).trim, expected, s"as Python: $clue")
     }

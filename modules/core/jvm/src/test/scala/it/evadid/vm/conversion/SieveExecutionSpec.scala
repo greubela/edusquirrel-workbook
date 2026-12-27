@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.vm.state.ProgrammingState
@@ -60,7 +62,7 @@ class SieveExecutionSpec extends FunSuite {
   }
 
   test("the shared runtime prints the same primes") {
-    assertEquals(ProgrammingState.fromRaw(source, Java).toBeExpression.programExecution.stdout, primes)
+    assertEquals(ProgrammingState.fromRaw(source, Java).toBeExpression.startupRun.stdout, primes)
   }
 
   test("the printed Java declares a list, compiles and prints the same primes") {
@@ -92,7 +94,7 @@ class SieveExecutionSpec extends FunSuite {
     assert(inline.contains("System.out.print(i + \" \");"), inline)
     assertEquals(javac(inline), primesOnOneLine)
     val expression = ProgrammingState.fromRaw(inline, Java).toBeExpression
-    assertEquals(expression.programExecution.stdout, primesOnOneLine)
+    assertEquals(expression.startupRun.stdout, primesOnOneLine)
     val printed = expression.toJavaCode
     assert(printed.contains("System.out.print(i + \" \");"), printed)
     assertEquals(javac(printed), primesOnOneLine)
@@ -103,7 +105,7 @@ class SieveExecutionSpec extends FunSuite {
     assert(python.contains("print(i, end=\" \")"), python)
     assertEquals(cpython(python), primesOnOneLine)
     val back = ProgrammingState.fromRaw(python, Python).toBeExpression
-    assertEquals(back.programExecution.stdout, primesOnOneLine)
+    assertEquals(back.startupRun.stdout, primesOnOneLine)
     assertEquals(back.toPythonCode, python)
     assertEquals(javac(back.toJavaCode), primesOnOneLine)
   }

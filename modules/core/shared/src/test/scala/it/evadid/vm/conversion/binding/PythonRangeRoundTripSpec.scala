@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
@@ -24,7 +26,7 @@ class PythonRangeRoundTripSpec extends FunSuite {
       val rendered = original.toPythonCode
       val restored = ProgrammingState.fromRaw(rendered, Python, KnownDependencies.libraries).toBeExpression
       Seq(original, restored).foreach { state =>
-        val run = state.turtleCommandExecutionInfo
+        val run = state.startupTurtleRun
         assertEquals(run.executionStatus, ExecutionOutcome.Completed, s"$range\n$rendered")
         val distances = run.completedCommands.collect { case TurtleCommand.Forward(distance) => distance }
         assertEquals(distances, expected, s"$range\n$rendered")

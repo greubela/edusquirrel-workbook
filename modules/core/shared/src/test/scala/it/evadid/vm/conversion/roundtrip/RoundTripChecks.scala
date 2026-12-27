@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.roundtrip
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python}
@@ -50,7 +52,7 @@ object RoundTripChecks {
 
   /** What a run shows: output, errors, drawing and how it ended. */
   def behaviour(program: ProgrammingStateBeExpression): String = {
-    val run = program.programExecution
+    val run = program.startupRun
     s"stdout=${run.stdout}|stderr=${run.stderr}|turtle=${run.moduleCommands(BeModules.Turtle)}|status=${run.status}"
   }
 

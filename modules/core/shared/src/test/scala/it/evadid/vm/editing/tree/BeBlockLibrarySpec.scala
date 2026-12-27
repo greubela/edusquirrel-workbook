@@ -1,5 +1,7 @@
 package it.evadid.vm.editing.tree
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -34,7 +36,7 @@ class BeBlockLibrarySpec extends FunSuite {
 
     val program = of(BeBlockLibrary.values.templates)
     val deterministic = of(BeBlockLibrary.values.templates.filterNot(template => intrinsics(template.statement)(BeIntrinsic.RandomInteger)))
-    val execution = deterministic.programExecution
+    val execution = deterministic.startupRun
     assert(execution.completed, execution.status.toString)
     assertEquals(execution.stdout.linesIterator.toList, List("3", "1", "2", "4", "True", "3", "5", "H", "HELLO", "hello", "Hello", "True", "2", math.Pi.toString, "3"))
     for language <- Seq(Python, Java, SnapLanguage) do {

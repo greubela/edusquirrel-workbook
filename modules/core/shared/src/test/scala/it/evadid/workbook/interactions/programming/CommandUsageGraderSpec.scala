@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.execution.StaticRuns.*
+
 import it.evadid.vm.execution.{FunctionReference, ProgramValue}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
@@ -27,7 +29,7 @@ class CommandUsageGraderSpec extends FunSuite {
   }.get)
 
   test("the shared interpreter counts nested user calls without counting unused definitions or evaluating twice") {
-    val execution = state.toBeExpression.programExecution
+    val execution = state.toBeExpression.startupRun
     assert(execution.completed, clues(execution.status))
     assertEquals(execution.executedCalls(step), 6)
     assertEquals(execution.executedCalls(BeCallableReference.turtle("forward")), 6)
@@ -69,7 +71,7 @@ class CommandUsageGraderSpec extends FunSuite {
   test("variadic console calls have one canonical identity and short-circuiting skips unevaluated calls") {
     val program = ProgrammingState.fromRaw(
       "def tick(n):\n    print(n)\n    return n\n\nprint(1, 2)\nif tick(0) and tick(1):\n    forward(9)\n", Python, KnownDependencies.libraries)
-    val execution = program.toBeExpression.programExecution
+    val execution = program.toBeExpression.startupRun
     assert(execution.completed, clues(execution.status))
     val print = BeCallableReference.of(SystemFunctionality.function(BeIntrinsic.Print, 3))
     assertEquals(execution.executedCalls(print), 2)
@@ -94,7 +96,7 @@ class CommandUsageGraderSpec extends FunSuite {
       case definition: BeDefineFunction if definition.universalName == "recurse" =>
         BeCallableReference.of(definition)
     }.get
-    val execution = recursive.toBeExpression.programExecution
+    val execution = recursive.toBeExpression.startupRun
     assert(execution.completed, clues(execution.status))
     assertEquals(execution.executedCalls(reference), 4)
   }

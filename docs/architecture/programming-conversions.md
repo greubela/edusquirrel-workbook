@@ -202,8 +202,9 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   (`JavaUnsupported.overloads`). Snap keys them `draw/1` (`SnapMetaHeader.functionKey`); Python's writing pattern
   `python-overloads-renamed` names them `draw_1`, which stays (`OverloadedMethodsSpec`).
 - **Interpreter:** `BeModule[C]` owns typed library calls (turtle, console); `BeProgramInterpreter` runs startup or one
-  function, recording module calls in order (`state.toBeExpression.moduleCommands(BeModules.Turtle)`,
-  `run.completedModuleCommands(BeModules.Turtle)`, which refuses partial executions).
+  function, recording module calls in order (`BeProgramInterpreter.run(expression).moduleCommands(BeModules.Turtle)`,
+  `run.completedModuleCommands(BeModules.Turtle)`, which refuses partial executions); product code runs programs only
+  through an engine ([program execution](program-execution-interface.md#one-run-service)).
 
 ## Unfinished and unsupported source
 
