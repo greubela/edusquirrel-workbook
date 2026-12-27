@@ -103,9 +103,6 @@ in iteration order, so types holding one put a canonical codec beside their deri
 private given ReadWriter[Set[Int]] = DefaultSerializer.canonicalSet(readwriter[Int])
 ```
 
-Shared `ObservableValue.deriveAsync` derivations run sequentially in source order, also across failures; a late result
-never overwrites a newer one.
-
 A value that is loaded or computed asynchronously is a
 [`Loadable`](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/Loadable.scala) (`Pending`,
 `Ready`, `Failed` with a `SerializedException` that keeps its `FailureCause`), held in a `Var`/`Signal` or `State` like
