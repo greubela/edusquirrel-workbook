@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python}
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
@@ -34,5 +34,10 @@ private[vm] object MathIntrinsics extends IntrinsicTheme {
     IntrinsicSpelling(Java, Seq("Math", "random"), None, None, shared("random")),
     IntrinsicSpelling(Python, Seq("math", "sqrt"), None, None, shared("sqrt")),
     IntrinsicSpelling(Python, Seq("random"), Some(0), Some("random"), shared("random")),
-    IntrinsicSpelling(Python, Seq("random", "random"), None, None, shared("random")))
+    IntrinsicSpelling(Python, Seq("random", "random"), None, None, shared("random")),
+    // Arduino's `random(a, b)` leaves out its upper bound.
+    IntrinsicSpelling(ArduinoC, Seq("random"), Some(2), Some("random"), {
+      case Seq(start, end) => Some(E.Call(Seq("randint"), Seq(start, E.offset(end, -1))))
+      case _ => None
+    }))
 }

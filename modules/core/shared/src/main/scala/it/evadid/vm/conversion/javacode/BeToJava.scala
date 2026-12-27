@@ -347,18 +347,6 @@ private[vm] object BeToJava {
       case _ => node(condition, scope)._1.replaceAll("\n", "").stripSuffix(";")
     }
 
-    /** The bound one `step` past the last value `end`, written, where Java writes it ([[JavaCountingLoops.writtenExclusive]]):
-      * after a whole number, or after a whole-number expression with a whole number added (`n - 1` past by 1 is `n`).
-      */
-    private def boundPast(end: BeExpression, step: Int, scope: JavaScope): String = JavaCountingLoops.endShape(end) match {
-      case JavaCountingLoops.EndShape.Whole(value) => (value + step).toString
-      case JavaCountingLoops.EndShape.Offset(base, amount) =>
-        val written = value(base, scope).replaceAll("\n", "").trim
-        val past = amount + step
-        if past == 0 then written else if past > 0 then s"$written + $past" else s"$written - ${-past}"
-      case JavaCountingLoops.EndShape.Other => value(end, scope)
-    }
-
     /** The counter keeps its type (`for (double d = 0; …)`; an untyped one counts as `double`). Java scopes a loop's own
       * counter to the loop, so a variable declared before it, which keeps its last value afterwards as in Python, is
       * counted with a fresh counter copied into it at the start of each pass; the reader reads that form back. Reported
@@ -372,7 +360,7 @@ private[vm] object BeToJava {
       val step = if down then -1 else 1
 
       def range(counterType: String, counter: String, body: BeSequence, inner: JavaScope): (String, JavaScope) = {
-        val bound = if JavaCountingLoops.writtenExclusive(loop) then (if down then s"> ${boundPast(loop.end, step, scope)}" else s"< ${boundPast(loop.end, step, scope)}")
+        val bound = if JavaCountingLoops.writtenExclusive(loop) then (if down then s"> ${JavaCountingLoops.boundPast(loop.end, step, value(_, scope))}" else s"< ${JavaCountingLoops.boundPast(loop.end, step, value(_, scope))}")
         else if down then s">= $end" else s"<= $end"
         block(s"for ($counterType $counter = $start; $counter $bound; $counter = $counter ${if down then "-" else "+"} 1) {", body, inner)
       }

@@ -45,6 +45,9 @@ workshop rebuilt on stages (`docs/project/plant-workshop-stages/`, written when 
   way to do a thing", as sketches use both.
 - **C6b Written texts.** The Arduino C writer writes every text as `String`, its operations as `String` methods: one
   written form, without fixed lengths, matching the texts of Python and Java.
+- **S-A5 Own writer.** Arduino C has its own writer (`BeToArduino`, `ArduinoWriter`) beside Java's, not a mode of
+  `BeToJava` and not a shared C-family core: Arduino C lacks Java's collections and classes with methods, so the
+  overlap is small. Rules both writers apply (operator precedence, literals, true division) live in one place both call.
 
 ## Architecture
 
