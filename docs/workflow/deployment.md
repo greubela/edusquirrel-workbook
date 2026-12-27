@@ -133,7 +133,9 @@ since its `index.htm` loads only the Python course.
 [basic-ftp](https://www.npmjs.com/package/basic-ftp) and Node's TLS, with the connection from `CLIENT_FTP_*` in `local.env`, never from arguments. It uploads only files whose SHA-256
 differs from the webspace's `.deploy-manifest.sha256`, in batches whose progress a rerun resumes, and checks each upload
 by remote size (FTP servers confirm incomplete transfers). `4xx` replies and lost connections are retried with
-reconnects, `5xx` stop the step. It deletes only files earlier deployments uploaded.
+reconnects, `5xx` stop the step. It deletes only files earlier deployments uploaded, and then removes the folders these deletions leave without deployed files, if they are empty
+(so a removed page folder no longer hides the page addresses of `homepage.htaccess`, which skips existing folders); a
+folder that still holds other content stays, with a warning.
 
 The first deployment has no manifest and uploads everything (about 300 MB). If large parts are
 already current on the webspace, mark them with `--trust resources/workbookpdfs` (repeatable);

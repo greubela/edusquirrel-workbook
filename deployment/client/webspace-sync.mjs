@@ -15,7 +15,8 @@
 //
 // The webspace keeps the manifest of the last successful deployment (sha256sum format): only files
 // whose hash changed are uploaded, and only files that earlier deployments uploaded are deleted, so
-// other webspace content is never touched. Every upload is checked by remote size, because servers
+// other webspace content is never touched; a folder these deletions leave without deployed files is removed if it is
+// then empty (FTP RMD removes only empty folders, so one holding other content stays). Every upload is checked by remote size, because servers
 // can confirm transfers they stored incompletely; after each batch a progress manifest is stored,
 // so a rerun resumes. basic-ftp uses Node's own TLS, unlike curl for Windows (Schannel).
 import { Client, FTPError } from "basic-ftp";
@@ -100,7 +101,20 @@ export function plan(current, previous, trusted = []) {
   const uploads = [...current].filter(([path, hash]) =>
     previous.has(path) ? previous.get(path) !== hash : !isTrusted(path)).map(([path]) => path);
   const deletes = [...previous.keys()].filter(path => !current.has(path));
-  return { uploads, deletes };
+  return { uploads, deletes, folders: emptiedFolders(deletes, current) };
+}
+
+// The folders that hold a deleted file and no current one, deepest first, so each is empty when its parent's turn
+// comes. A folder that still holds a current file, and the site's root, are never among them.
+export function emptiedFolders(deletes, current) {
+  const ancestors = path => {
+    const folders = [];
+    for (let folder = posix.dirname(path); folder !== "."; folder = posix.dirname(folder)) folders.push(folder);
+    return folders;
+  };
+  const kept = new Set([...current.keys()].flatMap(ancestors));
+  return [...new Set(deletes.flatMap(ancestors))].filter(folder => !kept.has(folder))
+    .sort((a, b) => b.split("/").length - a.split("/").length || (a < b ? -1 : a > b ? 1 : 0));
 }
 
 // Manifests after each batch: files not yet uploaded keep their old hashes, so a rerun uploads them again.
@@ -189,7 +203,7 @@ async function sync(siteDir, options) {
 
     const current = new Map();
     for (const path of listFiles(siteDir).sort()) current.set(path, await sha256(join(siteDir, path)));
-    const { uploads, deletes } = plan(current, previous, options.trusted);
+    const { uploads, deletes, folders } = plan(current, previous, options.trusted);
     if (previousText === null) {
       log("warning: no deployment manifest on the webspace: this deployment uploads every file not covered by --trust");
     }
@@ -197,6 +211,7 @@ async function sync(siteDir, options) {
     if (options.dryRun) {
       for (const path of uploads) console.error(`  upload ${path}`);
       for (const path of deletes) console.error(`  delete ${path}`);
+      for (const folder of folders) console.error(`  remove folder ${folder} (if empty)`);
       log("dry run: webspace unchanged");
       return;
     }
@@ -221,6 +236,16 @@ async function sync(siteDir, options) {
     if (deletes.length > 0) {
       log(`deleting ${deletes.length} files that earlier deployments uploaded`);
       for (const path of deletes) await session.run(`deleting ${path}`, client => client.remove(remote(path), true));
+    }
+    for (const folder of folders) {
+      try {
+        await session.run(`removing the folder ${folder}`, client => client.removeEmptyDir(remote(folder)));
+        log(`removed the folder ${folder}`);
+      } catch (error) {
+        // 550: not empty (content no deployment uploaded) or already gone; either way it is left as it is.
+        if (error.code !== 550) throw error;
+        log(`warning: kept the folder ${folder} (${error.message})`);
+      }
     }
     await session.run("storing the deployment manifest", client =>
       client.uploadFrom(Readable.from([formatManifest(current)]), remote(manifestName)));

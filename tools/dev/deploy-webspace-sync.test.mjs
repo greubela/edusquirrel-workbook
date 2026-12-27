@@ -3,15 +3,23 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
-import {formatManifest, listFiles, parseManifest, plan, progressManifests, stageWebspace}
+import {emptiedFolders, formatManifest, listFiles, parseManifest, plan, progressManifests, stageWebspace}
   from '../../deployment/client/webspace-sync.mjs';
 
 test('uploads changed and new files and deletes only previously deployed ones', () => {
   const previous = new Map([['same', '1'], ['changed', '2'], ['gone', '3']]);
   const current = new Map([['same', '1'], ['changed', 'X'], ['new', '4'], ['resources/pdf/a', '5'], ['resourcesX', '6']]);
-  assert.deepEqual(plan(current, previous, ['resources']), {uploads: ['changed', 'new', 'resourcesX'], deletes: ['gone']});
+  assert.deepEqual(plan(current, previous, ['resources']), {uploads: ['changed', 'new', 'resourcesX'], deletes: ['gone'],
+    folders: []});
   // Trust only covers files without a previous hash; recorded files are compared normally.
   assert.deepEqual(plan(new Map([['resources/a', 'new']]), new Map([['resources/a', 'old']]), ['resources']).uploads, ['resources/a']);
+});
+
+test('removes only folders that the deleted files leave without deployed files, deepest first', () => {
+  const current = new Map([['homepage/app.html', '1'], ['homepage/kept/a.css', '2']]);
+  const deletes = ['homepage/monksWorkbook/index.html', 'homepage/monksWorkbook/img/a.png', 'homepage/kept/old.css',
+    'homepage/old.html', 'gone/deep/x.js', 'top.txt'];
+  assert.deepEqual(emptiedFolders(deletes, current), ['homepage/monksWorkbook/img', 'gone/deep', 'homepage/monksWorkbook', 'gone']);
 });
 
 test('manifests round-trip, including names with spaces and umlauts', () => {
