@@ -15,7 +15,6 @@ import it.evadid.homepage.ultrichdemo.BlockFeedbackTestResultFormatter
 import it.evadid.homepage.ultrichdemo.ai.CommandLlmClient
 import it.evadid.homepage.ultrichdemo.config.BlockFeedbackExerciseRegistry
 import it.evadid.homepage.ultrichdemo.diagnosis.PythonCodeMirrorDiagnostics
-import it.evadid.homepage.ultrichdemo.ml.MlRouter
 import it.evadid.homepage.ultrichdemo.model.{FeedbackTestDisplay, BlockFeedbackResult}
 import it.evadid.homepage.ultrichdemo.service.BlockFeedbackService
 import it.evadid.homepage.ultrichdemo.model.FeedbackStatus
@@ -711,7 +710,6 @@ object FeedbackDemoElement:
             s"planHintsCount=${d.planHintsCount}",
             s"ruleHintsCount=${d.ruleHintsCount}",
             s"runtimeHintsCount=${d.runtimeHintsCount}",
-            s"mlModelLoaded=${MlRouter.isReady}",
             s"testsTotal=${d.testsTotal}",
             s"testsFailed=${d.testsFailed}",
             s"hasRuntimeError=${d.hasRuntimeError}",

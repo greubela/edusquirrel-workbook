@@ -1,6 +1,5 @@
 package it.evadid.homepage.ultrichdemo.config
 
-import it.evadid.homepage.ultrichdemo.ml.RouterMode
 import it.evadid.homepage.ultrichdemo.model.BlockFeedbackPythonTest
 
 /**
@@ -20,29 +19,10 @@ final case class BlockFeedbackConfig(
     /** If true, run hidden tests only if all visible tests pass. */
     runHiddenOnlyIfVisiblePass: Boolean = true,
 
-    /** Routing mode for choosing hint templates (heuristics vs. mini-ML). */
-    routerMode: RouterMode = RouterMode.Heuristic,
-
-    /** If enabled, logs features + weak labels for offline training. */
-    enableMlLogging: Boolean = false,
-
-    /** Optional URL of a JSON softmax model served as a static file. */
-    mlModelUrl: Option[String] = None,
-
-    /** Optional HTTP endpoint that receives training examples as JSON. */
-    mlLogUrl: Option[String] = None,
-
     isScriptExercise: Boolean = false
 )
 
 object BlockFeedbackConfig {
-  // Per-exercise configs can still override/disable by setting explicit values.
-  val default: BlockFeedbackConfig =
-    BlockFeedbackConfig(
-      enableAiSummary = true,
-      routerMode = RouterMode.Ml,
-      enableMlLogging = true,
-      mlLogUrl = Some("http://127.0.0.1:8000/api/ml/log-example"),
-      mlModelUrl = Some("http://127.0.0.1:8000/api/ml/model")
-    )
+  /** The configuration of a submission whose exercise the registry does not know. */
+  val default: BlockFeedbackConfig = BlockFeedbackConfig(enableAiSummary = true)
 }

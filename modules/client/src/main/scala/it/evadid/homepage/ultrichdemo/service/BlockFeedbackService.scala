@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, Languag
 import it.evadid.homepage.ultrichdemo.ai.{LlmClient, PromptTemplates, QualityGate}
 import it.evadid.homepage.ultrichdemo.config.{BlockFeedbackConfig, BlockFeedbackConfigProvider, BlockFeedbackExerciseRegistry}
 import it.evadid.homepage.ultrichdemo.diagnosis.{DiagnosisAdapters, DiagnosisEngine}
-import it.evadid.homepage.ultrichdemo.ml.{BlockFeedbackSignals, DecisionLayer, FeatureExtractor, MlRouter, MlTrainingLogger, RouterMode}
+import it.evadid.homepage.ultrichdemo.ml.{BlockFeedbackSignals, DecisionLayer}
 import it.evadid.homepage.ultrichdemo.model.{BlockFeedbackMeta, BlockFeedbackRequest, BlockFeedbackResult, FeedbackDebug, PythonRunStatus, PythonRuntimeOutcome}
 import it.evadid.vm.analysis.PythonSourceFacts
 import it.evadid.homepage.ultrichdemo.rules.{PythonStaticRules, VmStaticRules}
@@ -128,22 +128,7 @@ object BlockFeedbackService:
 
     runtimeOutcomeFuture.flatMap { outcome =>
       val baseSignals = BlockFeedbackSignals.from(effectiveRequest, pythonRules, vmRules, outcome)
-      val weakDecision = DecisionLayer.heuristicRoute(baseSignals)
-
-      // Optional: collect training data (features + weak label) for offline training.
-      MlTrainingLogger.logIfEnabled(
-        enabled = effectiveRequest.config.enableMlLogging,
-        logUrl = effectiveRequest.config.mlLogUrl,
-        request = effectiveRequest,
-        weakDecision = weakDecision,
-        features = FeatureExtractor.toMap(baseSignals)
-      )
-
-      // Optional: start model loading in background. If not ready yet, MlRouter will fall back.
-      if effectiveRequest.config.routerMode == RouterMode.Ml then
-        MlRouter.ensureLoading(effectiveRequest.config.mlModelUrl)
-
-      val decision = DecisionLayer.route(baseSignals, effectiveRequest.config.routerMode)
+      val decision = DecisionLayer.route(baseSignals)
       val templateId = DecisionLayer.templateIdFor(decision.primaryIssue)
       val signals = baseSignals.copy(decision = Some(decision), templateId = Some(templateId))
 
@@ -161,13 +146,11 @@ object BlockFeedbackService:
           outcome.tests.nonEmpty &&
           outcome.tests.forall(_.passed)
 
-      // When the ML router is confident the submission is correct, suppress the LLM
-      // for failure diagnostics. But still allow a pass-case quality review when
-      // all tests are green, so feedback can stay code-aware instead of generic.
-      val mlSaysCorrect = decision.mlCorrectSignal || decision.primaryIssue == DecisionLayer.IssueType.CORRECT
+      // A submission the decision judges correct gets no LLM failure review.
+      val judgedCorrect = decision.primaryIssue == DecisionLayer.IssueType.CORRECT
 
       val llmFailureReviewEligible =
-        effectiveRequest.config.enableAiSummary && hasRuntimeOrTestIssue && !mlSaysCorrect
+        effectiveRequest.config.enableAiSummary && hasRuntimeOrTestIssue && !judgedCorrect
       val llmPassReviewEligible = false
       val llmEligible = llmFailureReviewEligible && !llmPassReviewEligible
       val nameCheck = FunctionNameChecker.check(rawPython, testPlan, outcome.tests)

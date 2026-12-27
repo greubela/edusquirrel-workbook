@@ -1,9 +1,6 @@
 package it.evadid.homepage.ultrichdemo.ml
 
-/**
-  * MVP Mini-ML v1.1: deterministic routing layer with the same output API
-  * that a future ML model will expose.
-  */
+/** Deterministic routing: which issue a submission's signals point to, and with what confidence. */
 object DecisionLayer {
 
   enum IssueType {
@@ -34,17 +31,7 @@ object DecisionLayer {
       severity: Severity,
       confidence: Double,
       topCauses: Seq[String],
-      evidence: Seq[Evidence],
-
-      /**
-        * True when the ML router predicted "CORRECT" with sufficient confidence AND
-        * the heuristic fallback was only a soft catch-all (LOGIC_EDGE_CASE).
-        *
-        * Consumers (e.g. BlockFeedbackService) should use this to suppress LLM
-        * calls and other non-essential processing when the code is likely correct.
-        * It is never set by the heuristic router itself only by MlRouter.
-        */
-      mlCorrectSignal: Boolean = false
+      evidence: Seq[Evidence]
   )
 
   private def mkDecision(
@@ -64,7 +51,7 @@ object DecisionLayer {
       evidence = evidence
     )
 
-  def heuristicRoute(signals: BlockFeedbackSignals): Decision = {
+  def route(signals: BlockFeedbackSignals): Decision = {
     val runtimeError = signals.runtimeOutcome.runtimeError.getOrElse("")
     val stderr = signals.runtimeOutcome.stderr.getOrElse("")
     val testErrorText = signals.runtimeOutcome.tests
@@ -249,13 +236,6 @@ object DecisionLayer {
       severity = if hasFailingTests then Severity.MEDIUM else Severity.LOW
     )
   }
-
-  def route(signals: BlockFeedbackSignals, mode: RouterMode = RouterMode.Heuristic): Decision =
-    mode match
-      case RouterMode.Heuristic => heuristicRoute(signals)
-      case RouterMode.Ml =>
-        val weak = heuristicRoute(signals)
-        MlRouter.routeOrFallback(signals, weak)
 
   def templateIdFor(issueType: IssueType): String = issueType match {
     case IssueType.CORRECT => "T_CORRECT"

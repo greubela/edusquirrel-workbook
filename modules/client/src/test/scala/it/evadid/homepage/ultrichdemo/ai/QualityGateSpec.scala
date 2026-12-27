@@ -168,7 +168,7 @@ final class QualityGateSpec extends FunSuite {
         runtimeOutcome = PythonRuntimeOutcome.empty.copy(tests = tests),
         linesOfCode = 6, nonEmptyLineCount = 6, commentLineCount = 0, blankLineCount = 0,
         printCount = 0, stdoutLineCount = 0, stderrLineCount = 0)
-      val decision = DecisionLayer.heuristicRoute(signals)
+      val decision = DecisionLayer.route(signals)
       val diagnosis = Diagnosis(DiagnosisCategory.Logic, decision.primaryIssue, Nil,
         decision.severity, decision.confidence, Nil, Nil, TaskProfile.Empty, Nil)
       val prompt = PromptTemplates.buildPrompt(signals, diagnosis, decision, language,
