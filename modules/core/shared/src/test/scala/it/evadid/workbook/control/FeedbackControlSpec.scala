@@ -205,7 +205,7 @@ class FeedbackControlSpec extends FunSuite {
     }
   }
 
-  test("forced requests join pending automatic grading without scheduling another execution") {
+  test("a forced request joins a grader's pending automatic grading and runs the graders that did not run") {
     val gate = Promise[Unit]()
     val automatic = new CountingGrader(gate = Some(gate))
     val manual = new CountingGrader() {
@@ -215,16 +215,11 @@ class FeedbackControlSpec extends FunSuite {
     val first = value.control.getOrCalculateGrading()
     val joined = value.control.getOrCalculateGrading(forceGrading = true)
     gate.success(())
-    first.zip(joined).flatMap { (original, shared) =>
-      assertEquals(shared, original)
-      assertEquals(shared.graderResultMap(manual).state, FeedbackState.NotRequested)
-      assertEquals(automatic.calls.now(), 1)
-      assertEquals(manual.calls.now(), 0)
-      value.control.getOrCalculateGrading(forceGrading = true).map { explicit =>
-        assertEquals(explicit.graderResultMap(manual).verdict, Some(Verdict.Correct))
-        assertEquals(automatic.calls.now(), 1)
-        assertEquals(manual.calls.now(), 1)
-      }
+    first.zip(joined).map { (original, forced) =>
+      assertEquals(forced.graderResultMap(automatic), original.graderResultMap(automatic))
+      assertEquals(original.graderResultMap(manual).state, FeedbackState.NotRequested)
+      assertEquals(forced.graderResultMap(manual).verdict, Some(Verdict.Correct))
+      assertEquals((automatic.calls.now(), manual.calls.now()), (1, 1))
     }
   }
 
@@ -240,25 +235,6 @@ class FeedbackControlSpec extends FunSuite {
       assertEquals(result.graderResultMap(grader).verdict, Some(Verdict.Correct))
       assertEquals(grader.calls.now(), 2)
     }
-  }
-
-  test("grading merges retain feedback in every available language") {
-    val grader = new CountingGrader()
-    val partial = Assessment[MessengerModel](Verdict.PartiallyCorrect,
-      Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> "Teilweise richtig")))), Some(MessengerModel.empty))
-    val previous = GradingResult.completed[String, MessengerModel](grader, "answer", partial, time)
-    val current = GradingResult.completed[String, MessengerModel](grader, "answer", Assessment(Verdict.Correct,
-      Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "Correct")))), None), time.plusSeconds(1))
-    List(previous.merge(current), current.merge(previous)).foreach { saved =>
-      assertEquals(saved.verdict, current.verdict)
-      assertEquals(feedbackIn(saved, German), Some("Teilweise richtig"))
-      assertEquals(feedbackIn(saved, English), Some("Correct"))
-    }
-    val sameGrade = GradingResult.completed[String, MessengerModel](grader, "answer", partial.copy(verdict = Verdict.Correct), time)
-    val combined = sameGrade.merge(current)
-    assertEquals(feedbackIn(combined, German), Some("Teilweise richtig"))
-    assertEquals(feedbackIn(combined, English), Some("Correct"))
-    assertEquals(combined.additionalData, None)
   }
 
   test("batch history insertion selects the newest result of each grader regardless of input order") {

@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.state.State
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.workbook.abstractions.annotation.*
+import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, FeedbackRunningBehavior, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
@@ -57,11 +58,11 @@ class FeedbackAnnotationSpec extends FunSuite {
     val format: AnnotationFormat[ProgrammingState, ProgramRunRecord] = PyodideTraceFormat
 
     def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
-        partial: ProgramRunRecord => Unit): AnnotationRun[ProgramRunRecord] = {
+        partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = {
       if throwing then throw IllegalStateException("no worker")
       val run = Run(state, request, partial)
       runs.update(_ :+ run)
-      AnnotationRun(run.result.future, () => run.cancelled.set(true))
+      FeedbackRun(run.result.future, () => run.cancelled.set(true))
     }
   }
 
@@ -418,9 +419,9 @@ class FeedbackAnnotationSpec extends FunSuite {
     val pending = value.control.getOrCalculateAnnotation(PyodideTraceFormat)
     annotator.last.result.success(null)
     pending.map { record =>
-      assertEquals(record.ended, Ended.Failed("The annotator completed without a result"))
+      assertEquals(record.ended, Ended.Failed("The ProgramTrace annotation completed without a valid result"))
       assertEquals(value.history.recordedAnnotation(PyodideTraceFormat, first).map(_.ended), Some(record.ended))
-      assert(value.logger.getOut().contains("Recovered from exception by: Recorded the missing ProgramTrace annotation of program_history as failed"),
+      assert(value.logger.getOut().contains("Recovered from exception by: Recorded the missing or malformed result of the ProgramTrace annotation of program_history as failed"),
         value.logger.getOut())
     }
   }

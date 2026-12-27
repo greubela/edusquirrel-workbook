@@ -119,11 +119,6 @@ case class InteractionHistory[F <: InteractionFormat](
     case _ => this
   }
 
-  /** Records that `grader` started grading `state`. */
-  def addGradingStart(state: InteractionFormat.State[F],
-      grader: WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]], timestamp: Instant): InteractionHistory[F] =
-    addFeedbackRequest(InteractionFormat.gradingSource(format, grader.reference), state, timestamp)
-
   def addGrading(result: GradedState[InteractionFormat.State[F], InteractionFormat.Grading[F]]): InteractionHistory[F] =
     result.graderResultMap.values.foldLeft(this)(_.addGrading(_))
 
@@ -255,14 +250,18 @@ case class InteractionHistory[F <: InteractionFormat](
     feedbackState(FeedbackSelection.of(FeedbackSource.Annotation(format)), state,
       Option.when(format.concurrentRequests)(format.answers(state, _, request)))
 
+  /** The grading of `state` by `grader` that stands for it, if one ended ([[recordedFeedback]]). */
+  def recordedGrading(grader: WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]],
+      state: InteractionFormat.State[F]): Option[FeedbackRecord[Assessment[InteractionFormat.Grading[F]]]] =
+    recordedFeedback(FeedbackSelection.of(InteractionFormat.gradingSource(format, grader.reference)), state)
+
   /** The ended gradings of `state` (assessments, and failures where a grader gave none) of those `graders` that
-    * recorded one.
+    * recorded one ([[recordedGrading]]).
     */
   def recordedGradings(graders: Seq[WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]]],
-      state: InteractionFormat.State[F]): Seq[GradingResult[InteractionFormat.State[F], InteractionFormat.Grading[F]]] = {
-    val recorded = gradingRecords.getOrElse(referenceOf(state), Map.empty)
-    graders.distinctBy(_.key).flatMap(grader => recorded.get(grader.reference).map(record => GradingResult(grader, state, FeedbackState.Ended(record.outcome, record.time))))
-  }
+      state: InteractionFormat.State[F]): Seq[GradingResult[InteractionFormat.State[F], InteractionFormat.Grading[F]]] =
+    graders.distinctBy(_.key).flatMap(grader => recordedGrading(grader, state).map(record =>
+      GradingResult(grader, state, FeedbackState.Ended(record.outcome, record.time))))
 
   /** This history with the events of `other`; itself where it holds them all, so that what it derived stays. */
   def mergeWith(other: InteractionHistory[F]): InteractionHistory[F] = {

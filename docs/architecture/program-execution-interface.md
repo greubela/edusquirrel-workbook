@@ -127,7 +127,7 @@ at most `maxConcurrentRuns` at once.
 
 An outcome is the answer's result, and it completes the annotation in every engine. A program that cannot start
 (`Unrunnable`), raises an error (`Failed`), runs out of time (`TimedOut`) or exceeds a limit (`LimitExceeded`) gives a
-record with that outcome. Pyodide ends the run with `AnnotationRun.ended(part)`, and `FeedbackControl` completes the
+record with that outcome. Pyodide ends the run with `FeedbackRun.ended(part)`, and `FeedbackControl` completes the
 annotation with the parts so far; a program error keeps the frames of the program's code only for Python as written. `ProgramTraceAnnotator.shown` shows a completed record with a failure as failed.
 Only a failure of the execution itself, such as a missing worker, fails the annotation, and a forced request retries
 it.

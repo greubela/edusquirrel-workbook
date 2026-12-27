@@ -1,6 +1,6 @@
 package it.evadid.workbook.abstractions.grading
 
-import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackRecord, FeedbackState}
+import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackState}
 import it.evadid.workbook.elements.WorkbookContent
 
 import java.time.Instant
@@ -51,22 +51,6 @@ final case class GradingResult[T, GA](grader: WorkbookInteractionGrader[T, GA], 
     case FeedbackState.Requested(since) => Some(since)
     case FeedbackState.Running(_, since) => Some(since)
     case FeedbackState.Ended(_, at) => Some(at)
-  }
-
-  /** Of this and `other`, results of one grader for one answer, the one that stands for it: an ended one beats one
-    * without an outcome; of two ended ones, the rule of recorded feedback ([[FeedbackRecord.preferred]]); otherwise the
-    * later one.
-    */
-  def merge(other: GradingResult[T, GA]): GradingResult[T, GA] = {
-    require(grader.key == other.grader.key && gradedState == other.gradedState, "Only results for the same grader and state can be merged.")
-    (state, other.state) match {
-      case (FeedbackState.Ended(first, firstAt), FeedbackState.Ended(second, secondAt)) =>
-        FeedbackOutcome.preferred(Seq(first -> firstAt, second -> secondAt), _.withTranslationsOf(_))
-          .fold(this)((winner, outcome) => copy(state = FeedbackState.Ended(outcome, if winner == 0 then firstAt else secondAt)))
-      case (FeedbackState.Ended(_, _), _) => this
-      case (_, FeedbackState.Ended(_, _)) => other
-      case _ => if other.time.exists(otherTime => time.forall(otherTime.isAfter)) then other else this
-    }
   }
 }
 

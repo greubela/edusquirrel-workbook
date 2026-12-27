@@ -460,7 +460,7 @@ class MalformedDataSpec extends FunSuite {
       Seq(missing, incomplete, throwing).foreach(grader => assert(result.graderResultMap(grader).failure.nonEmpty, grader))
       assertEquals(result.graderResultMap(good).verdict, Some(Verdict.Correct))
       assertEquals(answers.feedback(exercise).getCurrentStateOfGrading("answer").graderResultMap(good).verdict, Some(Verdict.Correct))
-      assertEquals(logger.getOut().split("Recovered from exception by: Recorded a failure for the malformed assessment of grader").length - 1, 2)
+      assertEquals(logger.getOut().split("Recovered from exception by: Recorded the missing or malformed result of the grading of grader").length - 1, 2)
     }
   }
 
