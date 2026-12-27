@@ -7,12 +7,13 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, UiIcon}
 import it.evadid.homepage.webElements.editor.code.eva.{CodeView, EvaEditorConfig, EvaProjectControls}
 import org.scalajs.dom
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
-import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookLabel}
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionRow
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.reports.GradedPart
 
@@ -21,10 +22,9 @@ import it.evadid.workbook.reports.GradedPart
   *
   * The overview line starts with the program card: the whole answer in the configured languages
   * ([[CodeView.selectedProgram]]), previewed like the programs of matching and sorting items
-  * ([[WorkbookContentPreview.program]]), which opens the fullscreen editor when clicked (hovering it says so); below it
-  * the line's bar: the answer's download per language and upload ([[EvaProjectControls.lineTransfers]]) and, where the
-  * workbook offers one, the link to the exercise alone ([[ExerciseLinkButton]]) at the left, at
-  * the right the button opening the editor. The `overviewCards` (such as the turtle preview) follow. Eva shows the answer beside the [[GradingSidePanel]]: the task,
+  * ([[WorkbookContentPreview.program]]), which opens the fullscreen editor when clicked (hovering it says so). The
+  * `overviewCards` (such as the turtle preview) follow. The line adds the Code row to its rail ([[codeRow]]). Eva shows
+  * the answer beside the [[GradingSidePanel]]: the task,
   * the `sideCards` and the feedback. The editor and its side cards are created on opening, so they start from the
   * current answer and are released when fullscreen closes.
   */
@@ -32,8 +32,11 @@ object ProgrammingExerciseLine {
   def apply[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], answer: Var[ProgrammingState],
                                        config: EvaEditorConfig, task: Option[LanguageMapContentId] = None, overviewCards: Seq[ElementCard] = Nil,
                                        sideCards: () => Seq[ElementCard] = () => Nil)(using InteractionFormat.State[F] =:= ProgrammingState): AtomarLineRendering =
-    AtomarLineRendering.partCardLine(fullInfo, part, programCard(fullInfo, part, answer, config,
-      () => editor(fullInfo, part, answer, config, task, sideCards())) +: overviewCards)
+  {
+    val open = () => editor(fullInfo, part, answer, config, task, sideCards())
+    AtomarLineRendering.partCardLine(fullInfo, part, programCard(fullInfo, answer, config, open) +: overviewCards,
+      Seq(codeRow(fullInfo, part, answer, config, open)))
+  }
 
   /** Eva on `answer` beside the grading side panel of `part` (an exercise, or a stage of a shared one) with `task` and
     * `sideCards`; editing the answer shows the first card again (the comparison rather than the replay of the previous
@@ -48,12 +51,9 @@ object ProgrammingExerciseLine {
       modulesReset = answer.signal.changes.mapToUnit))
   }
 
-  /** The preview of `answer`, opening `editor` when clicked, above the line's bar. */
-  private def programCard[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], answer: Var[ProgrammingState],
-      config: EvaEditorConfig, editor: () => HtmlAppElement)(using InteractionFormat.State[F] =:= ProgrammingState): ElementCard = {
-    val exercise = part.interaction
-    val open = () => fullInfo.displayControl.setFullscreen(editor())
-    val languages = config.enabledLanguages.filter(CodeView.previewLanguages.contains)
+  /** The preview of `answer`, opening `editor` when clicked. */
+  private def programCard(fullInfo: FullInfo, answer: Var[ProgrammingState], config: EvaEditorConfig,
+      editor: () => HtmlAppElement): ElementCard =
     ElementCard(fullInfo, WorkbookContent(InteractionEditorLabel.ProgrammingEditor("Canvas")), div(cls := "program-card",
       div(cls := "program-card__preview",
         WorkbookContentPreview.program(fullInfo, fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("Canvas")),
@@ -62,14 +62,26 @@ object ProgrammingExerciseLine {
           span(cls := "program-card__overlay-label", UiIcon.Edit.element,
             span(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.Editor("ClickToEdit"))))),
         // The preview's own controls (enlarging it) act as they are; a click anywhere else edits.
-        onClick.filter(event => Option(event.target.asInstanceOf[dom.Element].closest("button, a, [role=button]")).isEmpty) --> (_ => open())),
-      div(cls := "program-card__bar",
-        EvaProjectControls.lineTransfers(answer, languages, WorkbookEvaEditor.environment(fullInfo, exercise), Val(config),
-          fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs"))),
-        ExerciseLinkButton(fullInfo, exercise),
-        span(cls := "program-card__spacer"),
-        button(typ := "button", cls := "program-card__edit", UiIcon.Open.element,
-          span(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.Editor("Edit"))), onClick --> (_ => open())))))
+        onClick.filter(event => Option(event.target.asInstanceOf[dom.Element].closest("button, a, [role=button]")).isEmpty) -->
+          (_ => fullInfo.displayControl.setFullscreen(editor())))))
+
+  /** The row of the answer as a program: its download per language and upload ([[EvaProjectControls.lineTransfers]]) |
+    * where the workbook offers one, the link to the exercise alone ([[ExerciseLinkButton]]) | the button opening the
+    * editor.
+    */
+  private def codeRow[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], answer: Var[ProgrammingState],
+      config: EvaEditorConfig, editor: () => HtmlAppElement)(using InteractionFormat.State[F] =:= ProgrammingState): InteractionRow = {
+    val exercise = part.interaction
+    InteractionRow("code", Val(UiIcon.Source), WorkbookLabel.InteractionRow("Code"),
+      fullInfo.signals.textSignal(WorkbookLabel.InteractionRow("CodeTooltip")), Val(None), () => InteractionRow.Columns(
+        div(cls := "code-transfers", EvaProjectControls.lineTransfers(answer, config.enabledLanguages.filter(CodeView.previewLanguages.contains),
+          WorkbookEvaEditor.environment(fullInfo, exercise), Val(config),
+          fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs")))),
+        ExerciseLinkButton(fullInfo, exercise, InteractionEditorLabel.ProgrammingEditor("LinkToCopy"), cls := "interaction-drawer__link"),
+        HtmlButtonElement(Val(ButtonState(Some(UiIcon.Open))), _.element, None, _ => fullInfo.displayControl.setFullscreen(editor()),
+          cls := "feedback-action feedback-action--primary",
+          span(cls := "feedback-button-label", child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.Editor("OpenEditor"))))
+          .getDomElement()))
   }
 
   /** The whole answer in `config`'s languages, as the editor's class mode shows it, not only where it starts. */

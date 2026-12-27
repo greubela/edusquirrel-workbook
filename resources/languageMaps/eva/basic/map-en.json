@@ -59,6 +59,8 @@
   "InteractionRow-Sync": "Sync",
   "InteractionRow-History": "History",
   "InteractionRow-HistoryTooltip": "Earlier answers",
+  "InteractionRow-Code": "Code",
+  "InteractionRow-CodeTooltip": "Download, share, edit",
   "InteractionRow-RequiredScore": {"template": "_/_ required tests"},
   "InteractionRow-OptionalScore": {"template": "_/_ optional tests"},
   "InteractionRow-RequiredUnchecked": {"template": "_ required tests · unchecked"},

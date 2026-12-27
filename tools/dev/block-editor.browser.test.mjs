@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
-import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
+import {chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
 import {serveFile, siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -51,7 +51,7 @@ before(async () => {
   await chooseHumanLanguage(page, 'English');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
   await chooseSection(page, sections => sections.first());
-  await page.getByRole('button', {name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).first().click();
+  await editorOpeners(page).first().click();
   dialog = page.locator('dialog[open]');
   const blocksTab = dialog.getByRole('tab', {name:'Blocks'});
   await blocksTab.waitFor();

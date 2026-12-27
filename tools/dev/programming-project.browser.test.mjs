@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import {chromium} from 'playwright';
-import {chooseHumanLanguage, chooseProgrammingLanguage, chooseSection} from './workbook-navigation.mjs';
+import {chooseHumanLanguage, chooseProgrammingLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
 import {serveFile, siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -35,7 +35,7 @@ test('provided embroidery projects open read-only, calculate their output and re
     // The viewer shows the project in the workbook's programming language, chosen in its navigation.
     await chooseProgrammingLanguage(page, 'Python');
     const project = page.locator('.workbook-body .interaction-element[data-element-id*="-exploreProject-"]').first();
-    await project.getByRole('button', {name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).click();
+    await editorOpeners(project).click();
     const viewer = page.locator('dialog[open] [data-read-only="true"]');
     await viewer.waitFor();
     const code = viewer.locator('.cm-content');

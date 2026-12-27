@@ -57,4 +57,20 @@ class ProgrammingExerciseStageRendererSpec extends EditorDomSuite {
       assertEquals(stages.map(_.part.graders.size), Seq(stages.head.part.graders.size, stages.head.part.graders.size + 1))
     }.andThen(_ => closeLines.foreach(_()))
   }
+
+  test("a programming line's Code row offers the downloads and the editor") {
+    val section = WorkbookSection(ElementId("coded"), WorkbookSection.WorkbookSectionMetadata(text("section")), Seq(exercise))
+    val workbook = Workbook(ElementId("coded"), Workbook.WorkbookMetadata(Set.empty, Set.empty, text("title"), LanguageConfig(Seq(English))), Seq(section))
+    fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
+    val line = HtmlRenderFactory.render(fullInfo, exercise).getDomElement()
+    val close = mount(line)
+    try {
+      val rows = line.ref.querySelectorAll(".interaction-rail__entry")
+      assertEquals((0 until rows.length).map(rows(_).getAttribute("data-row")), Seq("test", "code", "sync", "history"))
+      assertEquals(line.ref.querySelectorAll(".interaction-drawer .code-transfers").length, 0, "a closed row builds no columns")
+      line.ref.querySelector(".interaction-rail__entry[data-row='code']").asInstanceOf[org.scalajs.dom.html.Button].click()
+      assertEquals(line.ref.querySelectorAll(".interaction-drawer .code-transfers .project-downloads__language").length, 1)
+      assertEquals(line.ref.querySelectorAll(".interaction-drawer .interaction-drawer__column button").length >= 2, true)
+    } finally close()
+  }
 }

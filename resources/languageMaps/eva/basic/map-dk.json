@@ -59,6 +59,8 @@
   "InteractionRow-Sync": "Synk",
   "InteractionRow-History": "Historik",
   "InteractionRow-HistoryTooltip": "Tidligere svar",
+  "InteractionRow-Code": "Kode",
+  "InteractionRow-CodeTooltip": "Download, del, rediger",
   "InteractionRow-RequiredScore": {"template": "_/_ obligatoriske tests"},
   "InteractionRow-OptionalScore": {"template": "_/_ valgfrie tests"},
   "InteractionRow-RequiredUnchecked": {"template": "_ obligatoriske tests · ikke tjekket"},
