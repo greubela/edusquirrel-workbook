@@ -17,9 +17,11 @@ object SitePages {
   private val Workbook = "homepage/css/workbook/workbook.css"
   private val JsxGraph = "resources/programs/20261004JSXGraph/jsxgraph.css"
 
-  /** What a page needs besides its content; `title` is the tab's title (workbook pages show their workbook's). */
+  /** What a page needs besides its content; `title` is the tab's title (workbook pages show their workbook's). A page that
+    * only goes on to another one does not `preload` editors and workers.
+    */
   private final case class Page(stylesheets: Seq[String], title: Option[String] = None, bodyClass: Option[String] = None,
-      turtle: Boolean = false)
+      turtle: Boolean = false, preload: Boolean = true)
 
   private val turtleWorkbooks = Set("monks", "embroidery", "embroidery-preview", "primm-python", SiteRoute.DesignWorkbook)
 
@@ -38,6 +40,7 @@ object SitePages {
       Page(Seq(Workbook, "homepage/css/submission-review.css"), title = Some("Korrekturmodus · EduSquirrel"), turtle = true)
     case SiteRoute.Tool(SiteTool.FeedbackDemo) =>
       Page(Seq("homepage/css/ultrichdemo.css", "homepage/css/structure-editor.css"), title = Some("Feedback Demo"))
+    case SiteRoute.ShapeOfTheDay => Page(Nil, preload = false)
   }
 
   /** The full address of `href`, a path relative to the site's root (such as [[SiteRoute.href]]). */
@@ -56,7 +59,7 @@ object SitePages {
       location.replace(url(SiteRoute.Folder + target) + location.search + location.hash)
     case Right(route) =>
       val shown = page(route)
-      HomepageStartupLogic.preheat(shown.turtle)
+      if shown.preload then HomepageStartupLogic.preheat(shown.turtle)
       shown.bodyClass.foreach(dom.document.body.classList.add)
       showTitle(shown.title)
       shown.stylesheets.foreach(stylesheet)
@@ -71,6 +74,7 @@ object SitePages {
     case SiteRoute.Editor(SiteEditor.Workbook) => WorkbookEditorStartup.init()
     case SiteRoute.Tool(SiteTool.Review) => SubmissionReviewStartup.init()
     case SiteRoute.Tool(SiteTool.FeedbackDemo) => UltrichDemoStartup.init()
+    case SiteRoute.ShapeOfTheDay => ShapeOfTheDayStartup.init()
   }
 
   /** The tab shows `title`, or else the open workbook's title. */
