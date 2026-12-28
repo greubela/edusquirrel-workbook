@@ -10,7 +10,7 @@ import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEntry, 
 import it.evadid.vm.execution.python.{PythonConsoleProgram, PythonModuleStubs, PythonRuntime}
 import it.evadid.vm.modules.ArduinoFunctionality
 import java.time.Instant
-import it.evadid.vm.state.snap.SnapBlockCatalog
+import it.evadid.vm.execution.turtle.{TurtleOperation, TurtleOperations}
 import upickle.default.*
 import upickle.implicits.key
 
@@ -31,7 +31,7 @@ private[evadid] object ProgrammingTestRunner {
     * `_eva_evaluate`, which receives them as keyword arguments.
     */
   private final case class HarnessRequest(source: String, tests: String,
-      @key("turtle_primitives") turtlePrimitives: ujson.Value,
+      @key("turtle_operations") turtleOperations: ujson.Value,
       @key("observe_program") observeProgram: Boolean,
       @key("publish_invocation") publishInvocation: Boolean,
       @key("publish_comparison") publishComparison: Boolean,
@@ -61,13 +61,24 @@ private[evadid] object ProgrammingTestRunner {
   /** Why a run produced no verdict: the execution itself failed, so a forced grading runs it again. */
   private def executionFailed(message: String): Future[Result] = Future.failed(SerializedException(message))
 
-  /** The turtle operations a drawing's rows hold, by every name a recording stub reports ([[ExecutionRecording]]). */
-  private val turtleOperations = SnapBlockCatalog.Primitives.filter(_.operation.isDefined)
-  private val turtlePrimitivesByCommand = turtleOperations.map(p => p.command -> p).toMap
-  private val turtlePrimitives = ujson.Obj.from(turtleOperations.flatMap { primitive =>
-    primitive.allPythonNames.map(_ -> ujson.Obj("command" -> primitive.command,
-      "arity" -> primitive.arity, "inputs" -> writeJs(primitive.inputKinds.map(_.toString))))
+  /** The turtle's operations ([[TurtleOperations]]), by every name a recording stub reports
+    * ([[ExecutionRecording]]): the command a drawing's row names (its Python name), the counts of numbers and texts a
+    * call may have ([[accepted]]) and how many numbers it may have for the test to compare it
+    * ([[ProgrammingTestProgramObservation.comparable]]).
+    */
+  private val turtleOperations = ujson.Obj.from(TurtleOperations.operations.flatMap { operation =>
+    (operation.name +: (operation.aliases ++ operation.pythonName)).distinct.map(_ -> ujson.Obj("command" -> operation.python,
+      "accepted" -> writeJs(accepted(operation)), "compared" -> writeJs(ProgrammingTestProgramObservation.comparedArities(operation))))
   })
+
+  /** The counts of numbers and texts (at most one) whose call `operation` takes, as its own decoding decides: a query
+    * takes none.
+    */
+  private def accepted(operation: TurtleOperation): Seq[(Int, Int)] = for {
+    numbers <- 0 to ProgrammingTestProgramObservation.MaxArguments
+    texts <- 0 to 1
+    if operation.query.fold(operation.decode[Double](Seq.fill(numbers)(0.0), Seq.fill(texts)("")).isDefined)(_ => numbers == 0 && texts == 0)
+  } yield numbers -> texts
 
   /** Runs `tests` against `program` within `limits` ([[HarnessLimits]]). The result is the test's verdict
     * ([[BeTestResult]]); a run that could not reach one (no Python, an invalid test or harness report) fails with the
@@ -82,7 +93,7 @@ private[evadid] object ProgrammingTestRunner {
     if source == null || tests == null || source.length > 32768 || tests.trim.isEmpty || tests.length > 8192 then
       executionFailed("The unit-test input is empty or exceeds its limits.")
     else {
-      val harness = HarnessRequest(source, tests, turtlePrimitives, observeProgram, observeInvocation,
+      val harness = HarnessRequest(source, tests, turtleOperations, observeProgram, observeInvocation,
         observeComparison && observeInvocation, program.shared.map(module => HarnessModule(module.startup, module.functions.toSeq.sorted)),
         collectDrawing, checkDrawingUsesRecursion, drawingOwner, HarnessLimits(limits.maxSteps, limits.maxOutput, limits.maxCommands),
         program.mains.view.mapValues(main => HarnessMain(main.source, main.startup)).toMap, program.prelude)
@@ -175,9 +186,9 @@ private[evadid] object ProgrammingTestRunner {
       require(rows.size <= ProgrammingTestProgramObservation.PrefixLength)
       val commands = rows.toList.map { row =>
         require(row.arr.nonEmpty)
-        val name = row.arr.head.str
-        require(ProgrammingTestProgramObservation.commandArity(name).contains(row.arr.size - 1))
-        TurtleCommand.fromText[Double](name, row.arr.tail.map(_.num).toList)
+        val command = TurtleCommand.fromText[Double](row.arr.head.str, row.arr.tail.map(_.num).toList)
+        require(ProgrammingTestProgramObservation.comparable(command))
+        command
       }
       ProgrammingTestProgramObservation(count.toInt, commands)
     }
@@ -197,18 +208,12 @@ private[evadid] object ProgrammingTestRunner {
         val values = row.arr.toList
         val name = values.head.str
         val inputs = values.tail
-        val kinds = turtlePrimitivesByCommand(name).inputKinds
-        require(inputs.size == kinds.size)
-        val args = inputs.zip(kinds).flatMap {
-          case (value, SnapBlockCatalog.SnapInputKind.Numeric) =>
-            require(value.num.isFinite)
-            Some(value.num)
-          case (value, SnapBlockCatalog.SnapInputKind.Bool) => Some(if value.bool then 1.0 else 0.0)
-          case (value, _) =>
-            require(value.strOpt.isDefined)
-            None
-        }
-        TurtleCommand.fromText[Double](name, args, inputs.flatMap(_.strOpt))
+        require(inputs.forall(value => value.numOpt.exists(_.isFinite) || value.strOpt.isDefined))
+        val numbers = inputs.flatMap(_.numOpt)
+        val texts = inputs.flatMap(_.strOpt)
+        require(TurtleOperations.named(name).exists(operation => accepted(operation).contains(numbers.size -> texts.size) &&
+          operation.query.fold(operation.decode[Double](numbers, texts).isDefined)(_ => true)))
+        TurtleCommand.fromText[Double](name, numbers, texts)
       }
     }
 
@@ -237,7 +242,7 @@ private[evadid] object ProgrammingTestRunner {
     * which the recording stubs report each call.
     */
   private val script =
-    """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None, limits=None, mains=None, prelude=None):
+    """def _eva_evaluate(source, tests, turtle_operations, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None, limits=None, mains=None, prelude=None):
     import ast
     import math
     import sys
@@ -415,14 +420,13 @@ RUNTIME
     def command_snapshot(commands, limit):
         if invocation_type(commands) not in invocation_arguments or invocation_len(commands) > limit:
             return None
-        by_command = {value["command"]: value for value in turtle_primitives.values()}
+        by_command = {value["command"]: value for value in turtle_operations.values()}
         for command in commands:
             if invocation_type(command) not in invocation_arguments or not command or invocation_type(command[0]) is not str:
                 return None
             specification = by_command.get(command[0])
             if (specification is None or
-                    any(kind != "Numeric" for kind in specification["inputs"]) or
-                    len(command) != specification["arity"] + 1 or
+                    len(command) - 1 not in specification["compared"] or
                     any(type(value) not in (int, float) or not math.isfinite(value) or
                         abs(value) > 9007199254740991 for value in command[1:])):
                 return None
@@ -513,20 +517,17 @@ RUNTIME
         if name.startswith(ARDUINO):
             commands.append([name[len(ARDUINO):], *arguments])
             return
-        specification = turtle_primitives.get(name)
+        specification = turtle_operations.get(name)
         if specification is None:
             raise NameError(name)
         if keywords:
             raise TypeError("Turtle arguments are positional.")
-        if len(arguments) != specification["arity"]:
-            raise TypeError("Wrong number of Turtle arguments.")
-        for kind, value in zip(specification["inputs"], arguments):
-            if kind == "Numeric" and (type(value) not in (int, float) or not math.isfinite(value)):
-                raise TypeError("Turtle arguments must be finite numbers.")
-            if kind == "Bool" and type(value) is not bool:
-                raise TypeError("This Turtle argument must be boolean.")
-            if kind == "Color" and type(value) is not str:
-                raise TypeError("This Turtle argument must be a color string.")
+        for value in arguments:
+            if type(value) is not str and (type(value) not in (int, float) or not math.isfinite(value)):
+                raise TypeError("Turtle arguments must be finite numbers or texts.")
+        texts = sum(1 for value in arguments if type(value) is str)
+        if [len(arguments) - texts, texts] not in specification["accepted"]:
+            raise TypeError("Wrong Turtle arguments.")
         commands.append([specification["command"], *arguments])
 
     run.recorders.append(record)

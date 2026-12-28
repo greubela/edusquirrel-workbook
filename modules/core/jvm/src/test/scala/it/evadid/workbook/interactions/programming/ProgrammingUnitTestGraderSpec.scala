@@ -240,6 +240,18 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     }
   }
 
+  test("a test records every turtle operation its arguments fit, and rejects arguments none fits") {
+    val drawn = ProgrammingState.fromRaw("dot(5)\ncircle(10, 90)\nwrite('hi')\nforward(1)\n", Python, KnownDependencies.libraries)
+    val recorded = """assert run_program()["commands"] == [["dot", 5], ["circle", 10, 90], ["write", "hi"], ["forward", 1]]"""
+    for {
+      all <- status(recorded, drawn)
+      wrong <- status("assert run_program()[\"status\"] == 'Completed'", ProgrammingState.fromRaw("forward('ten')\n", Python, KnownDependencies.libraries))
+    } yield {
+      assertEquals(all, Verdict.Correct)
+      assertEquals(wrong, Verdict.Incorrect)
+    }
+  }
+
   test("a drawing test checks one named call and shares only a failed public invocation") {
     import it.evadid.vm.execution.turtle.TurtleGraphic
     val source = ProgrammingState.fromRaw("def side(n):\n    forward(n / 2)\n    forward(n / 2)\n", Python, KnownDependencies.libraries)

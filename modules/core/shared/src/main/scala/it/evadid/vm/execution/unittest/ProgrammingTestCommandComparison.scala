@@ -22,10 +22,7 @@ case class ProgrammingTestCommandComparison(actualCount: Int, expectedCount: Int
 object ProgrammingTestCommandComparison {
   private[evadid] val MaxCommands = 128
 
-  private def validCommand(command: TurtleCommand[Double]): Boolean =
-    command != null && command.args != null && command.stringArgs != null && !command.isInstanceOf[TurtleCommand.Unsupported[?]] && command.stringArgs.isEmpty &&
-      ProgrammingTestProgramObservation.commandArity(command.name.universalInterpretation()).contains(command.args.size) &&
-      command.args.forall(value => value.isFinite && math.abs(value) <= ProgrammingTestProgramObservation.MaxMagnitude)
+  private def validCommand(command: TurtleCommand[Double]): Boolean = ProgrammingTestProgramObservation.comparable(command)
 
   private[evadid] def fromReport(value: ujson.Value): Option[ProgrammingTestCommandComparison] = Try {
     require(value.obj.keySet.toSet == Set("actualCount", "expectedCount", "commandIndex", "actual", "expected"))

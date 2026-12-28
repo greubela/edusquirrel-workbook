@@ -44,10 +44,12 @@ Arduino copying Java, Snap through Python names, unit tests depending on Snap, "
    stand) are spellings like `Math.abs`; Snap's reader and writer go through the table, Arduino C's writer too. Left by
    hand, each with its reason: casts, `random()` over [0, 1) and Arduino's exclusive `random` bound, Snap's 1-based
    positions (`letter of`, list blocks) and the custom reporters Snap lacks (`SnapIntrinsicBlocks`).
+8. **Unit tests take the turtle from `TurtleOperations`**: a test records every operation by each of its names; the
+   counts of numbers and texts a call may have and the calls a test compares follow from the operation's own decoding,
+   not from Snap's palette.
 
 ## Open decisions
 
 - Snap without Python names: Snap's kept source and block catalogue in Snap's own terms (`SnapProfile.sourceSyntax`
   describes kept source in Python until then).
-- Unit tests taking the allowed turtle operations from `TurtleOperations`, not from Snap's catalogue.
 - "Unsupported" decided once per language.
