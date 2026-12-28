@@ -19,8 +19,8 @@ final case class ContentReferences(elements: Seq[WorkbookElement]) {
   /** The programming exercise `elementId`, whose answer [[ProgramSource.AnswerOf]] shows. */
   def exercise(elementId: ElementId): Option[ProgrammingExercise] = exercises.get(elementId)
 
-  /** The grader whose target and policy [[DrawingSource.TargetOf]] `elementId` shows. */
-  def target(elementId: ElementId): Option[RecreateShapeGrader] = exercise(elementId).flatMap(_.shapeGrader)
+  /** The grader whose target, policy and entry [[DrawingSource.TargetOf]] `elementId` and `testId` show. */
+  def target(elementId: ElementId, testId: String): Option[RecreateShapeGrader] = exercise(elementId).flatMap(_.shapeGrader(testId))
 
   /** Why the content of `elements` cannot be shown, each naming the element that shows it. */
   lazy val problems: Seq[String] = elements.flatMap { element =>
@@ -35,7 +35,7 @@ final case class ContentReferences(elements: Seq[WorkbookElement]) {
       case ProgramSource.AnswerOf(id) if exercise(id).isEmpty => Seq(s"no programming exercise $id")
       case _ => Nil
     } ++ derived.view.drawings.flatMap {
-      case DrawingSource.TargetOf(id) if target(id).isEmpty => Seq(s"no programming exercise $id with a target shape")
+      case DrawingSource.TargetOf(id, testId) if target(id, testId).isEmpty => Seq(s"no programming exercise $id with the target shape $testId")
       case _ => Nil
     }
 }

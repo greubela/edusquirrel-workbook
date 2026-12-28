@@ -13,6 +13,7 @@
   "yourTurnIntro": "Now it’s your turn!",
   "polygonsTitle": "Polygons",
   "polygonsTask": "Recreate the figure. All polygons have side length 50 and stand on the same base side, each inside the next.",
+  "polygonsCallCheck": "Does polygon(7, 40) draw a heptagon with side length 40?",
   "patternsIntro": "Patterns often arise quite simply: a square has one corner more than a triangle, a pentagon has one corner more than a square … Instead of changing things by hand, we can calculate these patterns.",
   "countedPolygonsTitle": "Polygons with a counting loop",
   "countedPolygonsTask": "Recreate the figure from before, but this time up to the 10-gon. The side length is 50 again, and all polygons stand on the same base side.",

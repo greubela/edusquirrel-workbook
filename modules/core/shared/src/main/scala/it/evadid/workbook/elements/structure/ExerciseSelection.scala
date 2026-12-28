@@ -45,10 +45,10 @@ final case class ExerciseSelection(override val elementId: ElementId, title: Lan
 object ExerciseSelection {
   /** One exercise of a selection with the title its card shows. */
   final case class Choice(title: LanguageMapContentId, exercise: ProgrammingExercise) {
-    /** What the card shows of the exercise: its target shape where it has one, else its first overview preview. */
+    /** What the card shows of the exercise: its first target shape where it has one, else its first overview preview. */
     def preview: Option[DerivedContent] =
-      exercise.shapeGrader.map(_ => DerivedContent(WorkbookContent(InteractionEditorLabel.TurtleStitch("Expected")),
-        ContentView.Drawing(TargetOf(exercise.elementId)))).orElse(exercise.overviewPreviews.headOption)
+      exercise.shapeGraders.headOption.map(grader => DerivedContent(WorkbookContent(InteractionEditorLabel.TurtleStitch("Expected")),
+        ContentView.Drawing(TargetOf(exercise.elementId, grader.testId)))).orElse(exercise.overviewPreviews.headOption)
   }
 
   val factory: WorkbookElementFactory[ExerciseSelection] = new WorkbookElementFactory[ExerciseSelection] {

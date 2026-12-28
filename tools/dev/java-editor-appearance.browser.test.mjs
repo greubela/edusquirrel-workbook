@@ -110,7 +110,10 @@ test('the editor shows the hint completed while it was closed', async () => {
   await closeChat();
   await shownHint(hintText);
   await openEditor();
-  await page.waitForFunction(text => document.querySelector('dialog[open] .feedback-hint-text')?.textContent.includes(text), hintText);
+  // The editor opens on its Test tab; the hints are the Tipp tab's.
+  await page.locator('dialog[open] .editor-side-panel').getByRole('tab', {name: /^(Tipp|Hint)$/}).click();
+  await page.waitForFunction(text => [...document.querySelectorAll('dialog[open] .feedback-hint-text')]
+    .some(hint => hint.textContent.includes(text)), hintText);
   await closeEditor();
   assert.deepEqual(errors, []);
 });

@@ -93,18 +93,6 @@ case class BufferedSyncDestinationHandler(underlying: SyncDestinationHistoryHand
     }
   }
 
-  private def clear(operation: => Future[SyncSuccess[SyncContext]]): Future[SyncSuccess[SyncContext]] = synchronized {
-    flush(true)
-    val clearing = lastFlush.now().transformWith(_ => attempt(operation))
-    lastFlush.set(clearing.map(_ => ()))
-    clearing
-  }
-
-  override def clearAllHistories(context: UsageContext)(using ExecutionContext): Future[SyncSuccess[SyncContext]] = clear(underlying.clearAllHistories(context))
-
-  override def clearValue(context: SyncContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] = clear(underlying.clearValue(context))
-
-  override def clearValues(context: UsageContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] = clear(underlying.clearValues(context))
 }
 
 object BufferedSyncDestinationHandler {

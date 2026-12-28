@@ -208,6 +208,9 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       wrong <- ProgrammingTestRunner.execute(shared, square.replace("10]", "20]"), python, observeInvocation = true)
       unknown <- ProgrammingTestRunner.execute(shared, """assert run_program(main="Circle.main")["commands"] == []""", python)
       main <- ProgrammingTestRunner.execute(written, """assert run_program(main="main")["commands"] == [["forward", 5]]""", python)
+      // Without a main, run_program() starts at the test's entry: here a main method, else a call of a function.
+      entered <- ProgrammingTestRunner.execute(shared, """assert run_program()["commands"] == [["forward", 10]]""", python,
+        entry = ProgramEntry.Startup(Some(shared.mains("Square.main").path)))
     } yield {
       assertEquals(shared.mains.keySet, Set("Spin.main", "Square.main"))
       assertEquals(chosen.result, BeTestResult.Passed)
@@ -215,6 +218,20 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       assertEquals(wrong.testInvocation.map(_.entry), Some(ProgramEntry.Startup(Some(shared.mains("Square.main").path))))
       assertEquals(unknown.result, BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable("The program cannot be started as the test calls it."))))
       assertEquals(main.result, BeTestResult.Passed)
+      assertEquals(entered.result, BeTestResult.Passed)
+    }
+  }
+
+  test("a test entering at a call runs that call for run_program()") {
+    val koch = ProgrammingState.fromRaw("def side(length: int) -> None:\n    forward(length)\n\nside(1)\n", Python, KnownDependencies.libraries)
+    def entered(code: String) = ProgrammingUnitTestGrader("call", code, sharedProgram = true,
+      entry = ProgramEntry.call("side", ProgramValue.Integer(30))).gradeState(koch, python).map(_.verdict)
+    for {
+      call <- entered("""assert run_program()["commands"] == [["forward", 30]]""")
+      start <- entered("""assert run_program()["commands"] == [["forward", 1]]""")
+    } yield {
+      assertEquals((call, start), (Verdict.Correct, Verdict.Incorrect), "the call runs without the startup code")
+      intercept[IllegalArgumentException](ProgrammingUnitTestGrader("call", "assert True", entry = ProgramEntry.call("side")))
     }
   }
 

@@ -11,6 +11,7 @@ import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior, InteractionEditorLabel}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.execution.ProgramEntry
 import scala.concurrent.Future
 import upickle.default.ReadWriter
 
@@ -26,7 +27,8 @@ final case class ProtectedFunctionsGrader(
     startingProgram: ProgrammingState,
     testId: String,
     importance: GradingImportance = GradingImportance.REQUIRED_TEST,
-    keepGivenFunctions: Boolean = false
+    keepGivenFunctions: Boolean = false,
+    entry: ProgramEntry = ProgramEntry.start
 ) extends ProgrammingTestGrader derives ReadWriter {
   require(testId.nonEmpty && testId == testId.trim, "A protection check needs a test ID.")
   require(allowedChanges.restricts || keepGivenFunctions, "Only restricted changes or kept functions need a protection check.")

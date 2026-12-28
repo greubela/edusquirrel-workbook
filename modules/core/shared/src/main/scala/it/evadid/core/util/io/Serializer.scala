@@ -62,7 +62,6 @@ trait Serializer[T] extends TypeConverter[T, String] {
 
     }
   }
-
 }
 
 
@@ -120,27 +119,6 @@ object Serializer {
 
     def deserialize(in: String): T = ParsingContext("JSON value", in) {
       JsonText.read(in)(using upickle)
-    }
-  }
-
-  /** Source-code string literals accept both quote styles; this is not a JSON codec. */
-  def stringLiteralIO(parseEverything: Boolean = false): Serializer[String] = new Serializer[String] {
-    private def enclosedBy(value: String, quote: String): Boolean = value.startsWith(quote) && value.endsWith(quote)
-
-    private def isQuoted(value: String): Boolean = enclosedBy(value, "\"") || enclosedBy(value, "'")
-
-    override def serialize(value: String): String =
-      if (isQuoted(value) || parseEverything) value
-      else s"\"$value\""
-
-    override def deserialize(value: String): String = {
-      val trimmed = value.trim
-      if (enclosedBy(trimmed, "\"\"\"") && trimmed.length >= 6)
-        trimmed.substring(3, trimmed.length - 3)
-      else if (isQuoted(trimmed) && trimmed.length >= 2)
-        trimmed.substring(1, trimmed.length - 1)
-      else if (parseEverything) trimmed
-      else throw new IllegalArgumentException("Expected a quoted string literal")
     }
   }
 }

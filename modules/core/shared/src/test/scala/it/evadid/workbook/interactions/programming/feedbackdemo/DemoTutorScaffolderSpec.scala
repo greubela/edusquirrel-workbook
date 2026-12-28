@@ -40,6 +40,18 @@ class DemoTutorScaffolderSpec extends FunSuite {
     }
   }
 
+  test("a demo exercise's tests call the functions its starting program defines") {
+    val definition = """def (\w+)\(""".r
+    val assertedCall = """assert (?:not )?(\w+)\(""".r
+    FeedbackDemoExercises.all.foreach { exercise =>
+      val defined = definition.findAllMatchIn(exercise.initProgram.toPythonCode).map(_.group(1)).toSet
+      // Script exercises define nothing; their tests check the printed output with built-ins.
+      if defined.nonEmpty then
+        for test <- DemoTutorScaffolder.unitTests(exercise.graders.availableGraders); called <- assertedCall.findAllMatchIn(test.pythonTestCode) do
+          assert(defined(called.group(1)), s"${exercise.elementId}: ${test.testId} calls ${called.group(1)}, the start defines $defined")
+    }
+  }
+
   test("a failed visible test reaches the tutor with its compared values, and the LLM's checked answer is the hint") {
     val exercise = FeedbackDemoExercises.maxInList
     val answer = "In the unordered case your loop keeps the smaller value.\n1. Look at the comparison in your loop.\n2. Trace it for [5, 1, 9, 2]."

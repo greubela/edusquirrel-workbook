@@ -20,7 +20,7 @@ import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.ExecutionContext.Implicits.global
 import it.evadid.workbook.support.TestExecutionContext
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
-import it.evadid.vm.execution.{ProgramEngine, ProgramRunRequest}
+import it.evadid.vm.execution.{ProgramEngine, ProgramEntry, ProgramRunRequest, ProgramValue}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, TurtleCommandUsageGrader}
 import munit.FunSuite
@@ -37,6 +37,27 @@ class RecreateShapeGraderSpec extends FunSuite {
       }
     }
 
+  }
+
+  test("a shape test compares the answer's run from its entry with the sample solution's run from the same entry") {
+    def python(code: String) = ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)
+    val polygon = "def polygon(corners: int, length: int) -> None:\n    for _ in range(corners):\n        forward(length)\n        left(360 / corners)\n"
+    val solution = python(polygon + "polygon(4, 50)\n")
+    // The start draws a square in both; only the call shows that the answer's function ignores its corners.
+    val squares = python("def polygon(corners: int, length: int) -> None:\n    for _ in range(4):\n        forward(length)\n        left(90)\n" +
+      "polygon(4, 50)\n")
+    val heptagon = ProgramEntry.call("polygon", ProgramValue.Integer(7), ProgramValue.Integer(40))
+    def grade(entry: ProgramEntry, answer: ProgrammingState) =
+      RecreateShapeGrader(ShapeTarget.SampleSolution(solution), GradingImportance.REQUIRED_TEST, entry = entry)
+        .resultFor(answer, TestExecutionContext()).map(_.verdict)
+    for {
+      start <- grade(ProgramEntry.start, squares)
+      call <- grade(heptagon, squares)
+      correct <- grade(heptagon, python(polygon))
+    } yield {
+      assertEquals((start, correct), (Some(Verdict.Correct), Some(Verdict.Correct)), "a call runs without the program's startup code")
+      assert(!call.contains(Verdict.Correct), call)
+    }
   }
 
   test("the starting program uses the exercise's turtle and console output, whatever the source calls") {

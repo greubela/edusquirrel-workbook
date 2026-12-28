@@ -17,7 +17,8 @@ import it.evadid.workbook.sync.destination.SyncDestinationDefinition
   * editors and how programs run; where answers are saved ([[SyncDestinationDefinition.standard]]; the server ones
   * only with an online account); and the teacher mode. Every change applies at once: the languages through [[HomepageState.updateConfig]],
   * which reconnects the answers to changed destinations, the editors' settings through their view of the user
-  * ([[HomepageControl.structureEditorConfig]]). Choices look like the rail's language choices ([[LanguageSelectionLine]]),
+  * ([[HomepageControl.structureEditorConfig]]). An editor's Settings tab shows the editors' sections alone
+  * ([[editorSections]]). Choices look like the rail's language choices ([[LanguageSelectionLine]]),
   * switches like a checkbox task.
   */
 final case class SettingsPage(fullInfo: FullInfo) {
@@ -50,7 +51,7 @@ final case class SettingsPage(fullInfo: FullInfo) {
     LanguageSelectionLine.choice(name, preferred.map(_.isEmpty), () => choose(None), child.text <-- name)
   }
 
-  private val languages: Element = {
+  private def languages: Element = {
     val human = config.map(_.flatMap(_.preferredHumanLanguage))
     val programming = config.map(_.flatMap(_.preferredProgrammingLanguage))
 
@@ -74,7 +75,7 @@ final case class SettingsPage(fullInfo: FullInfo) {
           LevelSelectionLine.choice(fullInfo, choice, level.map(_.contains(choice)), () => preferLevel(Some(choice)))))))
   }
 
-  private val editorSettings: Element = {
+  private def editorSettings: Element = {
 
     def shown(title: Signal[String], hint: Option[Signal[String]], value: Var[Boolean]) = switch(title, hint, value.signal, value.set)
 
@@ -85,7 +86,7 @@ final case class SettingsPage(fullInfo: FullInfo) {
       shown(text(InteractionEditorLabel.ClassDiagram("StructureButtons")), None, editors.structureButtonsShownVar))
   }
 
-  private val running: Element = {
+  private def running: Element = {
     val labels = ProgrammingExecutionLabels.fromContent(id => fullInfo.signals.textSignal(id))
     val runner = editors.runnerVar
     section(labels.runner, None,
@@ -94,7 +95,7 @@ final case class SettingsPage(fullInfo: FullInfo) {
           () => runner.set(choice), cls := "select-programming-language-line__choice", child.text <-- labels.runnerOf(choice))))))
   }
 
-  private val saving: Element = {
+  private def saving: Element = {
     val online = config.map(_.exists(_.isOnlineAccount))
     section(text(WorkbookLabel.Settings("Saving")), Some(text(WorkbookLabel.Settings("SavingScope"))),
       SyncDestinationDefinition.standard.map { destination =>
@@ -106,12 +107,16 @@ final case class SettingsPage(fullInfo: FullInfo) {
         Option.when(nowhere)(p(cls := "settings-page__warning", role := "status", child.text <-- text(WorkbookLabel.Settings("NothingSaved"))))))
   }
 
-  private val teaching: Element =
+  private def teaching: Element =
     section(text(WorkbookLabel.Settings("Teaching")), None,
       switch(text(WorkbookLabel.Settings("TeacherMode")), Some(text(WorkbookLabel.Settings("TeacherModeHint"))),
         config.map(_.exists(_.teacherMode)), on => update(_.copy(teacherMode = on))))
 
-  val element: Element = div(cls := "settings-page",
+  /** The settings of editors, as the editor's Settings tab shows them ([[SettingsSideTab]]). */
+  def editorSections: Element = div(cls := "settings-page settings-page--editor",
+    div(cls := "settings-page__sections", editorSettings, running))
+
+  def element: Element = div(cls := "settings-page",
     h2(cls := "settings-page__title", child.text <-- fullInfo.signals.textSignal(WorkbookLabel.UserMenu("Settings"))),
     div(cls := "settings-page__sections", languages, editorSettings, running, saving, teaching))
 }

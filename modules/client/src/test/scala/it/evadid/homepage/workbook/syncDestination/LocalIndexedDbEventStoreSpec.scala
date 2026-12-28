@@ -80,7 +80,6 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
         // names differently are ignored and the stored ones stay.
         otherFormat <- store.storeHistories(Map(checkbox -> json(answer("x", 4))), Map.empty)
         conflict <- store.storeHistories(Map(key -> InteractionHistoryJson.fromHistory(text, history(conflicting, answer("d", 4)))), Map.empty)
-        _ <- store.clearValues(usage.copy(userId = "other"))
         after <- stored(store, key, checkbox)
       } yield {
         assertEquals(values(imported(key)), Seq("a", "b"))

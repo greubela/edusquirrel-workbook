@@ -66,15 +66,15 @@ object ProgramAnalysis {
   /** The main method a run of `state` starts at: its first ([[mainsOf]]); none for a program without main methods. */
   def startMain(state: ProgrammingState): Option[StructurePath] = mainsOf(state).headOption.map(_.path)
 
-  /** The analysis of `state`, whose library calls bind to its own dependencies, run from its main method `main`
-    * ([[ProgrammingStateConverter.withEntry]]), by default from its first one. A Python state runs as written: it has at
-    * most one main method, its start, which the run calls after the module code when that does not
-    * ([[MainEntry.calledAfter]]).
+  /** The analysis of `state`, whose library calls bind to its own dependencies, run from `entry`: by default from its
+    * first main method, else from the main method it names ([[ProgrammingStateConverter.withEntry]]) or as the call it
+    * names, which has no Python to run in Pyodide. A Python state runs as written: it has at most one main method, its
+    * start, which the run calls after the module code when that does not ([[MainEntry.calledAfter]]).
     */
-  def of(answer: ProgrammingState, main: Option[StructurePath] = None): ProgramAnalysis = {
+  def of(answer: ProgrammingState, entry: ProgramEntry = ProgramEntry.start): ProgramAnalysis = {
     // A pseudo answer is analysed as its conversion.
     val state = ProgrammingState.readable(answer)
-    val runnable = RunnableProgram.of(state, ProgramEntry.Startup(main))
+    val runnable = RunnableProgram.of(state, entry)
     val expression = runnable.expression
     val placeholders = expression.toOption.toSeq.flatMap(_.expression.subtree.collect { case value: BeSourcePlaceholder => value })
     val unsupported = placeholders.map(_.originalSource)
@@ -90,8 +90,8 @@ object ProgramAnalysis {
     // Diagnostics are placed by line and column in a program's one text; several modules have none yet.
     val diagnostics = single.fold(Nil)(only => ReadingDiagnostics.of(only, unknownPaths))
     val python = runnable.python
-    // The startup run that Run and graders share ([[ProgramRun.of]]).
-    val run = ProgramRun.of(state, ProgramRunRequest(ProgramEntry.Startup(main)))
+    // The run from the entry that Run and graders share ([[ProgramRun.of]]).
+    val run = ProgramRun.of(state, ProgramRunRequest(entry))
     ProgramAnalysis(python, run, expression.toOption.flatMap(_.unknownDependency), unsupported, diagnostics, mainsOf(state))
   }
 }

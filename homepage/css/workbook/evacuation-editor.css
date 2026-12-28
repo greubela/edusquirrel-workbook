@@ -54,7 +54,7 @@
 .evacuation-flow-player label { display: flex; flex-direction: column; gap: var(--space-xs); }
 .evacuation-flow-player label.evacuation-flow-checkbox { flex-direction: row; align-items: center; }
 .evacuation-flow-canvas-area { min-width: 0; }
-.evacuation-flow-selection textarea { box-sizing: border-box; width: 100%; font-family: var(--font-mono, monospace); }
+.evacuation-flow-selection textarea { box-sizing: border-box; width: 100%; font-family: var(--font-code-family); }
 .evacuation-flow-selection input[type="file"] { max-width: 100%; }
 .evacuation-flow-time input { width: 100%; max-width: 60rem; }
 @media (max-width: 50rem) { .evacuation-flow-workspace { grid-template-columns: minmax(0, 1fr); } }

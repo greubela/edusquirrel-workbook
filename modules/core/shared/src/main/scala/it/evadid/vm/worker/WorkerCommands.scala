@@ -15,10 +15,9 @@ import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import scala.concurrent.{ExecutionContext, Future}
-import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.ConversionAnalysis
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.execution.{ModuleInputs, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ModuleInputs, ProgramEntry, ProgramRunRequest, RunnableProgram}
 
 /** DOM-independent program jobs supported by the workbook worker. */
 object WorkerCommands {
@@ -28,11 +27,11 @@ object WorkerCommands {
 
   case class ParseSnapXmlRequest(xml: String, tag: String) derives ReadWriter
 
-  /** A program to analyse; its library calls bind to its own dependencies. `main` names the main method a run starts
-    * at, by default the program's first one ([[it.evadid.vm.conversion.ProgrammingStateConverter.withEntry]]).
+  /** A program to analyse; its library calls bind to its own dependencies. `entry` is where its run starts, by default
+    * at the program's first main method ([[it.evadid.vm.analysis.ProgramAnalysis.of]]).
     */
   case class ProgramAnalysisRequest(state: ProgrammingState,
-      main: Option[StructurePath] = None) derives ReadWriter
+      entry: ProgramEntry = ProgramEntry.start) derives ReadWriter
 
   /** A program and the languages whose conversion of it to analyse; with `normalize`, also what normalizing it changes. */
   case class ConversionAnalysisRequest(state: ProgrammingState,

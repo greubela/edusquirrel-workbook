@@ -219,7 +219,7 @@ class MailboxEditorSpec extends UiDomSuite {
       assertEquals(items(root).map(_.classList.contains("answer-part--wrong")), List(false, true))
       misplaced.set(Set.empty)
       assert(items(root).forall(!_.classList.contains("answer-part--wrong")))
-      assertEquals(all(root, ".feedback-panel").size, 0, "the renderer places the shared feedback panel beside the editor")
+      assertEquals(all(root, ".feedback-action--primary").size, 0, "the renderer places the check request beside the editor")
     }
   }
 }

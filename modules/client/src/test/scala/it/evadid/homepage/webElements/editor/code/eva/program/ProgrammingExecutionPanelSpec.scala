@@ -58,7 +58,7 @@ import scala.concurrent.duration.FiniteDuration
   */
 class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
-  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("runner"), Val("statically"), Val("in Pyodide"), Val("in Pyodide, else statically"), Val("choose runner"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"), Val("download"),
+  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("previous main"), Val("next main"), Val("runner"), Val("statically"), Val("in Pyodide"), Val("in Pyodide, else statically"), Val("choose runner"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"), Val("download"),
     Val("executed:"), Val("no main found"), Val("drafts left:"), Val("stops at:"), Val("not supported: _"), cause => Val(s"failed: $cause"))
   private val usage = UsageContext("program", "workbook", "student")
 
@@ -73,7 +73,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     /** The user's setting of how to run, here Pyodide; the automatic run after a change follows it. */
     val runner: Var[ProgramEngine] = Var(ProgramEngine.Pyodide)
     private val executor = ExecutionClient(Seq(
-      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
+      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.entry))),
       WorkerCommands.runProgram.toReportingLocalExecutionClient((request, _, progress) =>
         WorkerCommands.runningProgram(request) { job =>
           requests.update(_ :+ job);

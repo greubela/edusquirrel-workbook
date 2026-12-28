@@ -37,11 +37,11 @@ import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{WorkbookContent
 import it.evadid.workbook.control.InteractionSignals.historySignal
 import scala.util.Try
 
-/** Presentation model shared by an interaction's rows and the editor sidebar; requests still belong to the interaction control. */
+/** Presentation model shared by an interaction's rows and side tabs; requests still belong to the interaction control. */
 private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFormat](
     val interaction: WorkbookInteractionElement[F],
     val reporter: GradingReporter,
-    fullInfo: FullInfo,
+    val fullInfo: FullInfo,
     helper: LaminarRenderHelper
 ) {
   private given ExecutionContext = ExecutionContext.global
@@ -51,7 +51,6 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   val scaffoldingSupported: Boolean = reporter.isScaffoldingSupported
 
   val grading = reporter.summary
-  val scaffolding = reporter.scaffolding
   /** The hints of every scaffolder ([[GradingReporter.scaffoldings]]). */
   val scaffoldings = reporter.scaffoldings
   /** The checks that led to the solution, as a solved exercise counts them; `None` before it is solved or untracked. */
@@ -71,30 +70,6 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   def feedback(entry: GradingSummary.Entry): Option[Signal[String]] =
     GradingTexts.feedback(entry).map(text => fullInfo.signals.texts.map(text.in).distinct)
 
-  def scaffoldingLabel(result: ScaffoldingReport): LanguageMapContentId = result.status.label
-
-  /** The hint of the current scaffolding result in the page language; empty without one. */
-  val hintText: Signal[String] = scaffolding.combineWith(fullInfo.signals.languageSelection).map((result, selection) =>
-    result.feedback.fold("")(_.resolveText(selection)))
-
-  /** The hint, or the status message while there is none. The hint is a function of the page language and the
-    * status message one of four labels, so no signal is switched (see [[LabelSelection]]).
-    */
-  val scaffoldingText: Signal[String] =
-    LabelSelection(scaffolding, ScaffoldingReport.Status.values.map(_.message), label)(result => Some(result.status.message))
-      .combineWith(scaffolding, fullInfo.signals.languageSelection).map((status, result, selection) =>
-        result.feedback.filter(_.availableLanguages.nonEmpty).fold(status)(_.resolveText(selection)))
-
-  /** Whether another hint can be asked for: not once a stepwise scaffolder gave all its hints. */
-  val moreHints: Signal[Boolean] = scaffolding.map(_.more).distinct
-
-  /** The hints a stepwise scaffolder gave the task, oldest first, each in the page language; empty for other scaffolders. */
-  val shownSteps: Signal[Seq[LanguageMapContent]] = scaffolding.map(report => report.kind match {
-    case ScaffoldingReport.Kind.Steps(_) => report.hints.map(_.text)
-    case _ => Nil
-  }).distinct
-    .combineWith(fullInfo.signals.languageSelection).map((shown, selection) => shown.flatMap(_.resolve(selection)))
-
   private def request(operation: => Future[?]): Unit = {
     val result = Try(operation).fold(Future.failed, identity)
     result.onComplete { outcome =>
@@ -104,9 +79,6 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
 
   /** Grades what the student sees: edits an editor shows but has not committed are committed first. */
   def requestGrading(): Unit = request(reporter.requestGrading())
-
-  /** Asks the side panel's scaffolder for a hint ([[GradingReporter.scaffolder]]). */
-  def requestScaffolding(): Unit = reporter.scaffolder.foreach(requestScaffolding)
 
   /** The task's chat as it stands ([[TaskChat.of]]): derived again whenever the history or the page language changes. */
   lazy val chat: Signal[TaskChat] = fullInfo.interactions.historySignal(interaction).combineWith(fullInfo.signals.texts.map(_.human).distinct)

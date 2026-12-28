@@ -64,6 +64,7 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
       tabIndex <-- active.map(key => if key.contains(tab.tabKey) then 0 else -1),
       tab.icon.element,
       span(cls := "html-tabs__caption", child.text <-- caption),
+      tab.mark,
       AvailabilityMarks(reasonId, state),
       onKeyDown.compose(_.withCurrentValueOf(active)) --> { (event, key) =>
         val from = key.getOrElse(tab.tabKey)

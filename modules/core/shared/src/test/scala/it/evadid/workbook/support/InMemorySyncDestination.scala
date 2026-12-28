@@ -50,18 +50,6 @@ final class InMemorySyncDestination(initial: Map[String, String] = Map.empty,
     result
   }
 
-  def clearValue(key: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = gated {
-    val removed = values.now().keySet.intersect(Set(key))
-    values.update(_ - key)
-    SyncSuccess.removed(removed)
-  }
-
-  def clearAll()(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = gated {
-    val removed = values.now().keySet
-    values.set(Map.empty)
-    SyncSuccess.removed(removed)
-  }
-
   /** Replaces the stored history of `interaction` in `context`, as another device or the server would have written it. */
   def seed[F <: InteractionFormat](context: UsageContext, interaction: WorkbookInteractionElement[F], history: InteractionHistory[F]): Unit =
     values.update(_.updated(SyncContext.serializer.serialize(context.toSyncContext(interaction.keyForSerialization)),

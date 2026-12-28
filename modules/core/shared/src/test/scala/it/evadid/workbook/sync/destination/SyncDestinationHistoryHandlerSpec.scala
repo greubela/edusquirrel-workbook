@@ -88,14 +88,6 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
       readAll(handler, key).map(restored => assertEquals(restored(key).toTyped.size, deltas.size))
     }
   }
-  test("full local reset clears corrupt records without decoding histories or keys") {
-    val destination = InMemorySyncDestination(Map("unreadable key" -> "invalid JSON"), readAllForbidden = true)
-    destination.forHistory().clearAllHistories(context).map { result =>
-      assertEquals(destination.values.now(), Map.empty[String, String])
-      assertEquals(result.elementsRemoved, Set.empty[SyncContext], "only history keys are reported")
-    }
-  }
-
   test("local stores confirm the sent events they hold after merging, distinguishing new from known events") {
     import it.evadid.workbook.history.events.*
     val handler = InMemorySyncDestination(Map.empty).forHistory()
@@ -135,27 +127,12 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     }.map(read => assertEquals(read(key).typedAs(checkbox), changed))
   }
 
-  test("local removal reports the removed history contexts") {
-    val other = context.toSyncContext("other")
-    val handler = InMemorySyncDestination(Map(SyncContext.serializer.serialize(key) -> history, SyncContext.serializer.serialize(other) -> history)).forHistory()
-    handler.clearValue(key).flatMap { removed =>
-      assertEquals(removed.elementsRemoved, Set(key))
-      handler.clearAllHistories(context)
-    }.map(removed => assertEquals(removed.elementsRemoved, Set(other)))
-  }
-
   test("a history that cannot be stored is reported and left unconfirmed without failing the others; failing all fails") {
     val failing = context.toSyncContext("failing")
     val logger = BasicLogger()
     val handler = new SyncDestinationHistoryHandler {
       val syncLogger = SyncLogger(logger)
       val definition = SyncDestinationDefinition.defaultBrowserHistory
-
-      def clearValue(context: SyncContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
-
-      def clearValues(context: UsageContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
-
-      def clearAllHistories(context: UsageContext)(using ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
 
       def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[it.evadid.workbook.history.events.EventId]])(using ExecutionContext) =
         SyncDestinationHistoryHandler.eachKey(histories.keys, syncLogger)(key =>

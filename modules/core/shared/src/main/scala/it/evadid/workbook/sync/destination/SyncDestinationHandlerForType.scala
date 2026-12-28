@@ -10,8 +10,6 @@ import scala.concurrent.{ExecutionContext, Future}
 /** Typed key-value access; results name the affected typed keys. */
 trait SyncDestinationHandlerForType[K, V] {
 
-  def clearValue(key: K)(implicit ec: ExecutionContext): Future[SyncSuccess[K]]
-
   def storeElementTyped(key: K, value: V)(implicit ec: ExecutionContext): Future[SyncSuccess[K]]
 
   def readElementTyped(key: K)(implicit ec: ExecutionContext): Future[V]
@@ -52,13 +50,6 @@ object SyncDestinationHandlerForType {
             case Right(value) => Future.successful(value)
           }
         })
-      }
-    }
-
-    override def clearValue(key: K)(implicit ec: ExecutionContext): Future[SyncSuccess[K]] = {
-      keySerializer.trySerialize(key).match {
-        case Left(err) => Future.failed(SerializedException(s"${basic.underlyingDefinition}:Could not remove element because key serialisation failed: ${err.getLocalizedMessage}", err))
-        case Right(serialized) => basic.clearValue(serialized)(using ec).map(_.map(_ => key))
       }
     }
 

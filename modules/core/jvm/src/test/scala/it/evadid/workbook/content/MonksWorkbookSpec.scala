@@ -27,7 +27,7 @@ import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.modules.BeModules
 import java.time.Instant
 import it.evadid.workbook.abstractions.{ElementId, WorkbookInteractionElement}
-import it.evadid.vm.execution.ExecutionOutcome
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramValue}
 import it.evadid.vm.execution.ProgramExecution
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 
@@ -161,9 +161,14 @@ class MonksWorkbookSpec extends FunSuite {
     val checks = snowflake.gradingElements.collect { case test: ProgrammingUnitTestGrader => test }
     val (hidden, visible) = checks.partition(_.importance == HIDDEN_TEST)
     assertEquals(shapeGrader(snowflake).comparisonPolicy, TurtleDrawingPolicy.Coverage)
-    assertEquals(visible.map(_.testId).toList, List("monks-k4-base", "monks-k4-curve", "monks-k4-startup", "monks-k4-recursion"))
+    // The single curves are shape tests of a call, each against its curve.
+    val curves = snowflake.shapeGraders.drop(1)
+    assertEquals(curves.map(_.testId).toList, List("monks-k4-base", "monks-k4-curve"))
+    assertEquals(curves.map(_.entry).toList, List(ProgramEntry.call("koch", ProgramValue.Number(90), ProgramValue.Integer(0)),
+      ProgramEntry.call("koch", ProgramValue.Number(135), ProgramValue.Integer(1))))
+    assertEquals(curves.collect { case RecreateShapeGrader(ShapeTarget.Drawing(target), _, _, _, _, Some(_)) => target.renderLines.size }.toList, List(1, 4))
+    assertEquals(visible.map(_.testId).toList, List("monks-k4-startup", "monks-k4-recursion"))
     assert(visible.forall(_.publicDescription.nonEmpty))
-    assertEquals(visible.flatMap(_.drawingTest).collect { case DrawingTest.Matches(target, false) => target.renderLines.size }.toList, List(1, 4))
     assert(visible.flatMap(_.drawingTest).contains(DrawingTest.DrawnBy("koch")))
     assertEquals(hidden.flatMap(_.drawingTest).collect { case DrawingTest.Matches(target, true) => target.renderLines.size }.toList, List(256))
     assert(hidden.forall(_.publicDescription.isEmpty))

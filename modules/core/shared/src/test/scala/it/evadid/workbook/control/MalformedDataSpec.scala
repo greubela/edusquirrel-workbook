@@ -271,12 +271,6 @@ class MalformedDataSpec extends FunSuite {
 
     def definition: SyncDestinationDefinition = underlying.definition
 
-    def clearValue(key: SyncContext)(implicit ec: ExecutionContext) = underlying.clearValue(key)
-
-    def clearValues(usage: UsageContext)(implicit ec: ExecutionContext) = underlying.clearValues(usage)
-
-    def clearAllHistories(usage: UsageContext)(using ExecutionContext) = underlying.clearAllHistories(usage)
-
     def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])
       (using ExecutionContext): Future[SyncSuccess[EventId]] =
       write.now().fold(underlying.storeHistories(histories, removed))(_())

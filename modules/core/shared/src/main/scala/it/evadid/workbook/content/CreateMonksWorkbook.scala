@@ -12,7 +12,8 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, WorkbookElement}
-import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
+import it.evadid.workbook.abstractions.grading.GradingImportance.{HIDDEN_TEST, REQUIRED_TEST}
+import it.evadid.vm.execution.{ProgramEntry, ProgramValue}
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.display.WorkbookSubmissionElement
 import it.evadid.workbook.interactions.basic.TextInteraction
@@ -20,7 +21,7 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ShapeTarget, TurtleDrawingPolicy}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, ShapeTarget, TurtleDrawingPolicy}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
@@ -137,14 +138,19 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
 
   private def snowflakeTests: List[ProgrammingTestGrader] = {
     import ProgrammingUnitTestGrader.DrawingTest
+    def call(length: Double, depth: Int) = ProgramEntry.call("koch", ProgramValue.Number(length), ProgramValue.Integer(depth))
+    // A shape test of one curve: what koch(length, depth) draws against the curve.
+    def curveShape(id: String, length: Double, depth: Int, description: String): RecreateShapeGrader =
+      RecreateShapeGrader(ShapeTarget.Drawing(TurtleGraphic(Sketch.koch(length, depth))), REQUIRED_TEST, s"monks-k4-$id",
+        TurtleDrawingPolicy.Coverage, call(length, depth), Some(lm(description)))
     def curve(id: String, length: Double, depth: Int, requireRecursion: Boolean = false): ProgrammingUnitTestGrader =
-      ProgrammingUnitTestGrader(s"monks-k4-$id", s"""assert run_function("koch", [$length, $depth])["status"] == 'Completed'""",
-        sharedProgram = true,
+      ProgrammingUnitTestGrader(s"monks-k4-$id", """assert run_program()["status"] == 'Completed'""",
+        sharedProgram = true, entry = call(length, depth),
         drawingTest = Some(DrawingTest.Matches(TurtleGraphic(Sketch.koch(length, depth)), requireRecursion = requireRecursion)))
 
     List(
-      curve("base", 90, 0).copy(publicDescription = Some(lm("sec4KochBaseCheck")), publishInvocationArguments = true),
-      curve("curve", 135, 1).copy(publicDescription = Some(lm("sec4KochCurveCheck")), publishInvocationArguments = true),
+      curveShape("base", 90, 0, "sec4KochBaseCheck"),
+      curveShape("curve", 135, 1, "sec4KochCurveCheck"),
       ProgrammingUnitTestGrader("monks-k4-startup", """assert run_program()["status"] == 'Completed'""",
         publicDescription = Some(lm("sec4KochStartupCheck")), sharedProgram = true,
         drawingTest = Some(DrawingTest.DrawnBy("koch"))),

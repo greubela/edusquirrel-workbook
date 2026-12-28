@@ -63,23 +63,3 @@ private[conversion] final case class ReplacementInfo[I <: GenericAstElement, O <
 private[conversion] trait SameTypePattern[T <: GenericAstElement] extends ReplacementPattern[T, T] {
   override protected def astWithoutReplacement(in: T): T = in
 }
-
-/** A program after a sequence of same-type patterns, each applied to the result of the previous ones, with every
-  * replacement in the order it was made.
-  */
-private[conversion] final case class ProgramWithReplacements[T <: GenericAstElement](
-    programInitial: Program[T],
-    programFinished: Program[T],
-    replacementsApplied: Vector[ReplacementInfo[?, ?]]
-)
-
-private[conversion] object ProgramWithReplacements {
-  /** `program` with `patterns` applied in order, each to the whole program. */
-  def applyAllReplacements[T <: GenericAstElement](program: Program[T], patterns: Seq[SameTypePattern[Program[T]]]): ProgramWithReplacements[T] = {
-    val (finished, applied) = patterns.foldLeft((program, Vector.empty[ReplacementInfo[?, ?]])) { case ((current, done), pattern) =>
-      val (next, info) = pattern.applyTo(current)
-      (next, done ++ info)
-    }
-    ProgramWithReplacements(program, finished, applied)
-  }
-}

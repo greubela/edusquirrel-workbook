@@ -102,7 +102,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       assertEquals(second.log.entries.map(_.message), Vector("Several main methods were found (in First, Second); only Second.main was run.\n"))
       assertEquals(second.log.entries.map(_.kind), Vector(ProgramLogKind.Warning))
       val codes = isolated.requests.now().map(_.code).toSet
-      assertEquals(codes, Set(ProgramAnalysis.of(twoMains).python.toOption.get, ProgramAnalysis.of(twoMains, main = Some(mainOf("Second"))).python.toOption.get))
+      assertEquals(codes, Set(ProgramAnalysis.of(twoMains).python.toOption.get, ProgramAnalysis.of(twoMains, ProgramEntry.Startup(Some(mainOf("Second")))).python.toOption.get))
       assertEquals(RunnableProgram.of(ProgrammingState.fromRaw("class Main {\n    public static void main(String[] args) {\n    }\n}", Java),
         ProgramEntry.Startup(Some(mainOf("Main")))).startNotes(Instant.EPOCH), Vector.empty, "one main method needs no note")
     }

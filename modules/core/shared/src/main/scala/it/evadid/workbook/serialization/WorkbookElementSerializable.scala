@@ -3,6 +3,7 @@ package it.evadid.workbook.serialization
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer
 import it.evadid.core.util.io.ParsingContext
+import scala.reflect.ClassTag
 import scala.util.control.NonFatal
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
@@ -94,18 +95,19 @@ case class WorkbookElementSerializable(
     getElementsAs[WorkbookElementSerializable](elementKey)
   }
 
-  private def resolveReference[T <: WorkbookElement](ref: WorkbookElementReference, parsedElements: Map[ElementId, WorkbookElement]): T = {
-    val resolved: Option[WorkbookElement] = parsedElements.get(ref.referencedId)
-    if (resolved.isEmpty) throw SerializedException(s"Cannot resolve required reference ${ref.referencedId} during construction!")
-    else try resolved.get.asInstanceOf[T]
-    catch case _ => throw SerializedException(s"Expected Type of WorkbookElement ${ref.referencedId} did not match (was ${resolved.get.getClass.getSimpleName})!")
-  }
+  private def resolveReference[T <: WorkbookElement](ref: WorkbookElementReference, parsedElements: Map[ElementId, WorkbookElement])(using expected: ClassTag[T]): T =
+    parsedElements.get(ref.referencedId) match {
+      case None => throw SerializedException(s"Cannot resolve required reference ${ref.referencedId} during construction!")
+      case Some(expected(element)) => element
+      case Some(other) => throw SerializedException(
+        s"Expected Type of WorkbookElement ${ref.referencedId} did not match (expected ${expected.runtimeClass.getSimpleName}, was ${other.getClass.getSimpleName})!")
+    }
 
-  def getAndResolveWorkbookElement[T <: WorkbookElement](elementKey: String, parsedElements: Map[ElementId, WorkbookElement]): T = {
+  def getAndResolveWorkbookElement[T <: WorkbookElement: ClassTag](elementKey: String, parsedElements: Map[ElementId, WorkbookElement]): T = {
     resolveReference(getElementAs[WorkbookElementReference](elementKey), parsedElements)
   }
 
-  def getAndResolveWorkbookElements[T <: WorkbookElement](elementKey: String, parsedElements: Map[ElementId, WorkbookElement]): Seq[T] = {
+  def getAndResolveWorkbookElements[T <: WorkbookElement: ClassTag](elementKey: String, parsedElements: Map[ElementId, WorkbookElement]): Seq[T] = {
     val refs: Seq[WorkbookElementReference] = getElementsAs[WorkbookElementReference](elementKey)
     refs.map(curRef => resolveReference[T](curRef, parsedElements))
   }

@@ -39,10 +39,10 @@ enum DrawingSource derives ReadWriter {
   @key("Fixed") case Fixed(graphic: TurtleGraphic)
   /** An image or SVG from the language map, in the current human language: it can be shown, not compared. */
   @key("Localized") case Localized(id: LanguageMapContentId)
-  /** The target of the recreate-shape grader of the programming exercise `elementId` of the same workbook, with the
-    * grader's comparison policy.
+  /** The target of the recreate-shape grader `testId` of the programming exercise `elementId` of the same workbook, with
+    * the grader's comparison policy and entry: a comparison or steps framed by it run the answer from that entry.
     */
-  @key("TargetOf") case TargetOf(elementId: ElementId)
+  @key("TargetOf") case TargetOf(elementId: ElementId, testId: String)
   /** What `program` draws. */
   @key("DrawnBy") case DrawnBy(program: ProgramSource)
 
@@ -54,7 +54,7 @@ enum DrawingSource derives ReadWriter {
 
   /** Whether this is a turtle graphic known without running anything, so it can be compared, marked or frame steps. */
   def isGraphic: Boolean = this match {
-    case Fixed(_) | TargetOf(_) => true
+    case Fixed(_) | TargetOf(_, _) => true
     case Localized(_) | DrawnBy(_) => false
   }
 }

@@ -24,12 +24,6 @@ object LocalStorageSyncHandler {
     ).toMap
   }
 
-  def resetCompleteStorage(): SyncSuccess[String] = {
-    val removed = fetchAllRawSync().keySet
-    dom.window.localStorage.clear()
-    SyncSuccess.removed(removed)
-  }
-
   def removeKey(key: String): SyncSuccess[String] = {
     val existed = Option(dom.window.localStorage.getItem(key)).isDefined
     dom.window.localStorage.removeItem(key)
@@ -48,10 +42,6 @@ case class LocalStorageSyncHandler(localStorageSyncDefinition: LocalStorageSyncD
   }
 
   override def underlyingDefinition: SyncDestinationDefinition = localStorageSyncDefinition
-
-  override def clearAll(logger: SyncLogger)(using ec: ExecutionContext): Future[SyncSuccess[String]] = Future {
-    LocalStorageSyncHandler.resetCompleteStorage()
-  }
 
   override def removeKeyRaw(logger: SyncLogger, key: String)(using ec: ExecutionContext): Future[SyncSuccess[String]] = Future {
     LocalStorageSyncHandler.removeKey(key)

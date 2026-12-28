@@ -13,6 +13,7 @@
   "yourTurnIntro": "Şimdi sıra sende!",
   "polygonsTitle": "Çokgenler",
   "polygonsTask": "Şekli yeniden çiz. Bütün çokgenlerin kenar uzunluğu 50 ve hepsi aynı taban kenarının üzerinde, her biri bir sonrakinin içinde duruyor.",
+  "polygonsCallCheck": "polygon(7, 40) kenar uzunluğu 40 olan bir yedigen çiziyor mu?",
   "patternsIntro": "Desenler çoğu zaman çok basit oluşur: Bir karenin bir üçgenden bir köşesi fazladır, bir beşgenin bir kareden bir köşesi fazladır … Her şeyi elle değiştirmek yerine bu desenleri hesaplayabiliriz.",
   "countedPolygonsTitle": "Sayaçlı döngü ile çokgenler",
   "countedPolygonsTask": "Önceki şekli yeniden çiz, ama bu kez 10-gene kadar. Kenar uzunluğu yine 50, bütün çokgenler aynı taban kenarının üzerinde duruyor.",

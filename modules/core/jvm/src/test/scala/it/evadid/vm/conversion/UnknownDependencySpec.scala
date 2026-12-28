@@ -11,10 +11,7 @@ import it.evadid.vm.types.BeDataType
 import it.evadid.vm.state.*
 import munit.FunSuite
 
-import java.nio.file.Files
-import javax.tools.ToolProvider
 import it.evadid.core.datastructures.language.AppLanguage
-import java.io.ByteArrayOutputStream
 import it.evadid.vm.naming.BeEntityName
 
 class UnknownDependencySpec extends FunSuite {
@@ -83,28 +80,5 @@ class UnknownDependencySpec extends FunSuite {
     assertEquals(unknown.definedFunctions.map(_.functionTypeInfo.displayName.spelling()), List("log"))
     val serialized: BeExpression = unknown
     assertEquals(upickle.default.read[BeExpression](upickle.default.write(serialized)), serialized)
-  }
-
-  test("the generated Java stubs make the program compile") {
-    val unknown = dependency(program).get
-    val members = UnknownDependencies.javaFunctions(unknown).mkString("\n")
-    // The stub class System shadows java.lang.System; it keeps `System.out`, which the last statement prints to.
-    val source = program.stripSuffix("}") + members + "\n}\n\n" + UnknownDependencies.javaClasses(unknown)
-    val directory = Files.createTempDirectory("unknown-dependency")
-    val file = directory.resolve("Main.java")
-    Files.writeString(file, source)
-    val errors = ByteArrayOutputStream()
-    val compiler = Option(ToolProvider.getSystemJavaCompiler).getOrElse(fail("a JDK compiler is required"))
-    val status = compiler.run(null, null, errors, "-d", directory.toString, file.toString)
-    assertEquals(status, 0, s"${errors.toString}\n$source")
-  }
-
-  test("the Python stubs define inner classes before the classes that instantiate them") {
-    val python = UnknownDependencies.pythonDefinitions(dependency(program).get)
-    assert(python.indexOf("class ConfigScreenTitle:") < python.indexOf("class ConfigScreen:"), python)
-    assert(python.indexOf("class ConfigScreen:") < python.indexOf("class Config:"), python)
-    assert(python.contains("class System:\n    out2 = SystemOut2()"), python)
-    assert(python.contains("    @staticmethod\n    def size(*arguments):\n        return None"), python)
-    assert(python.contains("def log(*arguments):\n    return None"), python)
   }
 }

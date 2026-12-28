@@ -42,6 +42,8 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case ArrowUp extends UiIcon("arrow-up")
   case ArrowDown extends UiIcon("arrow-down")
   // Side panel
+  /** A task's instruction, the first tab beside its editor. */
+  case Instruction extends UiIcon("instruction")
   case Task extends UiIcon("task")
   case Settings extends UiIcon("settings")
   case Console extends UiIcon("console")

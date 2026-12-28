@@ -15,7 +15,7 @@ import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLine
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{DerivedContentView, WorkbookContentPreview}
 import it.evadid.homepage.webElements.editor.EditorShell
 import it.evadid.homepage.webElements.editor.abstractions.Editor
-import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{GradingSidePanel, TaskEditorShell}
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{TaskEditorShell, TaskSidePanel}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.findLine.{ChosenStatement, FindLineAnswer, FindLineProgrammingExercise, WrittenStatements}
@@ -91,8 +91,8 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
 
     /** The program over the whole screen beside the side panel: the drawing, hints and checks. */
     def editor(): EditorShell = TaskEditorShell(FindLineEditor(answer, () => program(inEditor = true)),
-      GradingSidePanel(fullInfo, e, None,
-        fullInfo.reporters.reportersFor(e).grading, Seq(drawingCard())))
+      TaskSidePanel(fullInfo, e, None, fullInfo.reporters.reportersFor(e).grading, Seq(drawingCard()),
+        DerivedContentView.Sources(fullInfo)))
 
     AtomarLineRendering.cardLine(fullInfo, e, Seq(drawingCard(),
       ElementCard(fullInfo, WorkbookContent(InteractionEditorLabel.FindLineEditor("Program")), program(inEditor = false))))

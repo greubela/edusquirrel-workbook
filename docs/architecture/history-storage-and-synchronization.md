@@ -134,7 +134,7 @@ Rules:
   merged are not held locally, so no write removes them. Read failures do not suppress healthy writes. A replaced
   binding runs its pending stores before its final flush.
 - The sync icon commits the current answer as MAJOR, stores, flushes and reads. It shows synchronized once the latest
-  answer and all its feedback (pending included) are held; under `SYNC_MAJOR` a TEMPORARY latest answer stays
+  answer and all its feedback (pending included) are held; at the databases (`SYNC_SETTLED`) a TEMPORARY latest answer stays
   unsynchronized until committed.
 - An envelope decodes once (`InteractionHistoryJson.toTyped`) and keeps its events' JSON for merged or selected
   envelopes, which render only new events; the IndexedDB store writes only new events. A localStorage record
@@ -225,8 +225,7 @@ values and credentials.
 The user menu's "reset all answers" (menu opened with Shift) calls `InteractionController.resetAllToDefaults`: each
 exercise's default becomes a new MAJOR answer, stored like any other; nothing is deleted. Every task editor offers
 history buttons (`AnswerHistory`: reset, back, forward, latest; `InteractionController.navigate`): a reset returns that
-exercise to its default as a new MINOR answer, unless it already is the default. The backend still offers
-`reset-user-histories-in-db-request`, but the client does not send it.
+exercise to its default as a new MINOR answer, unless it already is the default.
 
 ## Verification
 

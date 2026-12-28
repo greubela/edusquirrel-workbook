@@ -21,7 +21,7 @@ class WorkersSpec extends JsDomSuite {
     }
   }
 
-  test("preheated workers are handed out once and the pool only refills unclaimed capacity with workers it could create") {
+  test("preheated workers are handed out once, only for their script, and the pool only refills unclaimed capacity with workers it could create") {
     FakeWorker.installed {
       val url = "http://localhost/pool/worker.js"
       Workers.preheat(2, url)
@@ -44,6 +44,9 @@ class WorkersSpec extends JsDomSuite {
       assertEquals(created.size, 6, "two refused workers were attempted")
       assert(Workers.takeOrCreate(url).asInstanceOf[js.Any] eq created(3), "the pooled worker is still handed out")
       assert(Workers.takeOrCreate(url).asInstanceOf[js.Any] eq created(6), "refused workers were not pooled")
+      Workers.preheat(6, url) // one worker of `url` waits in the pool
+      val other = Workers.takeOrCreate("http://localhost/other/worker.js")
+      assert(created.last.url == "http://localhost/other/worker.js" && (other.asInstanceOf[js.Any] eq created.last), "a worker of another script is never handed out")
       Future.unit
     }
   }

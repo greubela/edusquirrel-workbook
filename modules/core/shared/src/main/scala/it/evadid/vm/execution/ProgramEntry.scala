@@ -18,6 +18,14 @@ enum ProgramEntry derives ReadWriter {
     */
   @key("Call")
   case Call(function: FunctionReference, arguments: Seq[ProgramValue] = Nil)
+
+  /** The entry as a reader sees it: a call as written, e.g. `polygon(7, 40)`, a chosen main method by its name; the
+    * program's own start has none.
+    */
+  def written: Option[String] = this match {
+    case Startup(main) => main.map(_.label)
+    case Call(function, arguments) => Some(arguments.map(_.written).mkString(s"${function.name}(", ", ", ")"))
+  }
 }
 
 object ProgramEntry {
@@ -61,6 +69,14 @@ enum ProgramValue derives ReadWriter {
     */
   @key("NumberList")
   case NumberList(values: Seq[Int])
+
+  /** The value as a call writes it ([[ProgramEntry.written]]). */
+  def written: String = this match {
+    case Bool(value) => value.toString
+    case Integer(value) => value.toString
+    case Number(value) => value.toString
+    case NumberList(values) => values.mkString("[", ", ", "]")
+  }
 }
 
 object ProgramValue {

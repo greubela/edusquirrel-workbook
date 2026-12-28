@@ -8,6 +8,7 @@ import it.evadid.homepage.control.analysis.{SharedWorker, SharedWorkerCache}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.ConversionAnalysis
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.execution.ProgramEntry
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -23,13 +24,13 @@ final class ProgramAnalyzer(worker: SharedWorker) {
   private val conversions = SharedWorkerCache(WorkerCommands.conversionAnalysis, identity[WorkerCommands.ConversionAnalysisRequest], worker,
     capacity = 16)
 
-  /** The analysis of `state`, whose library calls bind to its own dependencies. */
-  def analyse(state: ProgrammingState): Future[ProgramAnalysis] =
-    results.loadAsFuture(WorkerCommands.ProgramAnalysisRequest(state))
+  /** The analysis of `state` run from `entry`, whose library calls bind to its own dependencies. */
+  def analyse(state: ProgrammingState, entry: ProgramEntry = ProgramEntry.start): Future[ProgramAnalysis] =
+    results.loadAsFuture(WorkerCommands.ProgramAnalysisRequest(state, entry))
 
   /** The analysis of `source`'s current state; a result for an earlier state is never shown. */
   def statusOf(source: Signal[ProgrammingState]): Signal[Loadable[ProgramAnalysis]] =
-    LoadableSignals.latestOf(source)(analyse)
+    LoadableSignals.latestOf(source)(analyse(_))
 
   /** What converting the requested state to the requested languages does
     * ([[it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis]]); a result for an earlier request is
