@@ -43,24 +43,21 @@ class LlmConfigurationSpec extends FunSuite {
     server.start()
     try {
       val config = LlmConfiguration(s"http://127.0.0.1:${server.getAddress.getPort}/chat", "own-model", Some("session-secret"), Some(123))
-      val request = FeedbackLlmRequest("question", "instructions", Some(config))
-      assertEquals(Await.result(completion.handleFeedbackLlmRequest(request), 10.seconds),
+      val request = MessageHistoryCompletionRequest.of("question", "instructions", Some(config))
+      assertEquals(Await.result(completion.handle(request), 10.seconds),
         LlmCompletion.Completion("fixture response", LlmCompletion.TokenUsage(Some(17), Some(5))))
       val (authorization, body) = captured.poll(1, TimeUnit.SECONDS)
       assertEquals(authorization, "Bearer session-secret")
       val json = ujson.read(body)
       assertEquals(json("model").str, "own-model")
       assertEquals(json("max_tokens").num, 123d)
-      val logged = ExecutionCommand(feedbackLlmCommandFactory.name, upickle.default.writeJs(request)).stripPrivacySensitiveInformation().json.toString
+      val logged = ExecutionCommand(messageHistoryCompletionCommand.name, upickle.default.writeJs(request)).stripPrivacySensitiveInformation().json.toString
       assert(!logged.contains("session-secret"))
       assert(!logged.contains("question"))
-      val audited = ExecutionCommand(feedbackLlmCommandFactory.name, upickle.default.writeJs(request)).forCommandLog().json.toString
+      val audited = ExecutionCommand(messageHistoryCompletionCommand.name, upickle.default.writeJs(request)).forCommandLog().json.toString
       assert(audited.contains("question"))
       assert(!audited.contains("session-secret"))
       assertEquals(LlmCompletion.tokenLimitField(config.copy(endpoint = LlmConfiguration.defaultEndpoint)), "max_completion_tokens")
-      val chat = MessengerChatCompletionRequest("instructions", MessengerModel(Nil), Some(config))
-      assertEquals(Await.result(completion.handleLlmChatRequest(chat), 10.seconds).text, "fixture response")
-      assert(!ExecutionCommand(completeLLMCommandFactory.name, upickle.default.writeJs(chat)).stripPrivacySensitiveInformation().json.toString.contains("session-secret"))
     } finally server.stop(0)
   }
 
