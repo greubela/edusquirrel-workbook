@@ -34,13 +34,13 @@ class DemoTutorScaffolderSpec extends FunSuite {
       Future.successful(RunPythonResult(compared, Nil))
   }
 
-  private final class Llm(answer: String) extends LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
+  private final class Llm(answer: String) extends LocalExecutionClient[LLMCommands.MessageHistoryCompletionRequest, String] {
     val prompts = State(Vector.empty[String])
 
-    override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.feedbackLlmCommandFactory.name
+    override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.messageHistoryCompletionCommand.name
 
-    override protected def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
-      prompts.update(_ :+ request.prompt)
+    override protected def rawExecution(logger: Logger, request: LLMCommands.MessageHistoryCompletionRequest, progress: ExecutionProgress): Future[String] = {
+      prompts.update(_ :+ request.history.orderedMessages.last.text)
       Future.successful(answer)
     }
   }

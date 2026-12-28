@@ -58,7 +58,7 @@ class PersistedNamesSpec extends FunSuite {
   }
 
   test("scaffolder types are identified under distinct declared names") {
-    assertEquals(WorkbookInteractionScaffolder.registry.names, Set("ProgrammingHintScaffolder", "DemoTutorScaffolder", "TextChatScaffolder", "HintCardScaffolder"))
+    assertEquals(WorkbookInteractionScaffolder.registry.names, Set("DemoTutorScaffolder", "LlmChatScaffolder", "HintCardScaffolder"))
   }
 
   test("events are saved under their declared tags") {
