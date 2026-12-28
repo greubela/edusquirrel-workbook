@@ -10,7 +10,6 @@ import it.evadid.facades.CodeMirror.{CodeMirrorHandle, EditorConfig}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
-import it.evadid.core.datastructures.font.AppFont
 import it.evadid.vm.diagnostics.{Diagnostic as Found, Severity}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan, StructurePath}
@@ -186,7 +185,6 @@ case class CodeMirrorEditor(
       typedText.toSeq.flatMap(_.commitBinders),
       child <-- flowchart.distinct.map { showFlowchart =>
         nativeEditor(charted(showFlowchart),
-          styleAttr := s"--code-font-family: '${font.name}', 'Fira Code', 'JetBrains Mono', monospace; --code-font-size: ${font.sizeInPx}px;",
           p(cls := "code-mirror-editor__loading", role := "status",
             hidden <-- handle.signal.combineWith(loadFailed.signal).map((ready, failed) => ready.nonEmpty || failed),
             child.text <-- loadingLabel),
@@ -286,9 +284,6 @@ case class CodeMirrorEditor(
 object CodeMirrorEditor {
 
   /** Ctrl+Shift+I, or Cmd+Shift+I on macOS: the structure editors format what they show. */
-  /** The font of every code editor. */
-  val font: AppFont = AppFont("JetBrains Mono", 14)
-
   def isFormatShortcut(event: dom.KeyboardEvent): Boolean =
     (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.code == "KeyI"
 

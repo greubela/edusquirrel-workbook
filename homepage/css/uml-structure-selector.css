@@ -43,9 +43,9 @@
     border-radius: 0;
     background: var(--uml-surface);
     box-shadow: 0 6px 16px -12px var(--editor-shadow, transparent);
-    font-family: var(--code-font-family, var(--font-family-code));
+    font-family: var(--font-family-code);
     /* Compact boxes: slightly smaller than the source, so the diagram leaves the editor its height. */
-    font-size: calc(var(--code-font-size, var(--font-size-code)) * 0.88);
+    font-size: var(--font-size-xs);
     line-height: 1.35;
 }
 
@@ -316,7 +316,7 @@
 .uml-relation path, .uml-relation-head { fill: none; stroke: currentColor; stroke-width: var(--plot-stroke-width); }
 .uml-relation--realization path { stroke-dasharray: 6 4; }
 .uml-relation-head--hollow { fill: var(--uml-surface); }
-.uml-relation text { fill: currentColor; font: var(--code-font-size, var(--font-size-code)) var(--code-font-family, var(--font-family-code)); }
+.uml-relation text { fill: currentColor; font: var(--font-size-code) var(--font-family-code); }
 
 /* A note on an entry, e.g. what switching languages changes there; its title holds the text. */
 /* The note has the box of a main's flag: its padding and icon size. */

@@ -12,7 +12,7 @@
     --font-size-xl: 1.5rem;    /* 24px: page and task titles */
     /* Text set inside running text of varying size, such as inline code or a note in a heading. */
     --font-size-smaller: 0.85em;
-    /* The default of the code font size, which the settings can change per editor (--code-font-size). */
+    /* Code: editors, code views, program output. */
     --font-size-code: var(--font-size-sm);
 
     --font-weight-regular: 400;
