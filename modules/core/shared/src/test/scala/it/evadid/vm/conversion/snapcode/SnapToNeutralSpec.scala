@@ -22,7 +22,7 @@ class SnapToNeutralSpec extends FunSuite {
     val names = result.program.statements.collect { case function: S.FunctionDef => function.name }
     assertEquals(names, Seq("unused_code", "main"))
     assertEquals(result.program.statements.last, S.Evaluate(E.Call(Seq("main"), Nil)))
-    assertEquals(entry(result.program), Seq(S.Evaluate(E.Call(Seq("forward"), Seq(E.Literal("10"))))))
+    assertEquals(entry(result.program), Seq(S.Evaluate(E.Call(Seq("turtle", "forward"), Seq(E.Literal("10"))))))
     assertEquals(result.canvasLayout.scripts.map(script => (script.x, script.callCount, script.hasReceiveGo)), Seq((20, 1, true), (300, 1, false)))
   }
 

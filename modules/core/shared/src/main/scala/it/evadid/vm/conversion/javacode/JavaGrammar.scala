@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.javacode.JavaLexer.*
 
 import fastparse.*
 import fastparse.NoWhitespace.*
-import it.evadid.vm.conversion.layer.CodeLexer.{ASSIGN, COMMA, DOT, GREATER, LBRACE, LESS, LPAR, LSQB, RBRACE, RPAR, RSQB, SEMI}
+import it.evadid.vm.conversion.layer.Delimiters.{ASSIGN, COMMA, DOT, GREATER, LBRACE, LESS, LPAR, LSQB, RBRACE, RPAR, RSQB, SEMI}
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan, SourceText}
 import it.evadid.vm.conversion.layer.Origin

@@ -1,7 +1,9 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.cfamily.CFamilyTokens
+import it.evadid.vm.conversion.ReadLanguageProfile
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.conversion.layer.ParsedReading
 import it.evadid.vm.conversion.layer.{LayerPatterns, LayerRewrites, Pipeline, PipelineLayer, PipelineResult, PipelineStepInfo, PipelineSteps, ProgramPattern, SyncPipeline}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.project.{TextBasedProgramModule, SourceKind}
@@ -28,7 +30,7 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
 private[conversion] object JavaFrontend extends TextFrontend {
   type Node[P] = JavaCompilationUnit[P]
 
-  override val language: ProgrammingLanguage = AppLanguage.Java
+  override val profile: ReadLanguageProfile = JavaProfile
 
   /** A single text is a compilation unit: package, imports and classes. */
   override val kind: SourceKind = SourceKind.JavaCompilationUnit
@@ -43,7 +45,9 @@ private[conversion] object JavaFrontend extends TextFrontend {
   override val parse: SyncPipeline[Vector[TextBasedProgramModule], SourceProgram[JavaCompilationUnit[Parsed]]] =
     step("java-syntax", PipelineLayer.Parsed)(JavaProgramParser.program(_)(units => Program(classDefinitions = units)))
 
-  override def tokens(text: String): Vector[SourceToken] = JavaTokens.scan(text)._1
+  override val trees: ParsedReading[Node] = JavaParsedReading
+
+  override def tokens(text: String): Vector[SourceToken] = CFamilyTokens.scan(text)._1
 
   override def laidOut(text: String, tree: JavaCompilationUnit[Parsed], within: Option[SourceSpan]): Option[String] =
     Some(JavaLayout.formatted(text, tree, within))

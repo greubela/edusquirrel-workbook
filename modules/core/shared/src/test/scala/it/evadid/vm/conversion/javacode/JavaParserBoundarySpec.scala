@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.cfamily.CFamilyInputLimits
 import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.conversion.layer.GenericAstElement
 import it.evadid.vm.conversion.layer.Phase.Parsed
@@ -23,7 +24,7 @@ class JavaParserBoundarySpec extends FunSuite {
     }
 
     val within = program("int result = 0; " + switches(7))
-    assertEquals(JavaInputLimits.check(within), Right(()))
+    assertEquals(CFamilyInputLimits.check(within), Right(()))
     assert(unreadable(within).isEmpty, unreadable(within).toString)
     assertEquals(count[JavaSwitch[?]](within), 7)
 
@@ -40,7 +41,7 @@ class JavaParserBoundarySpec extends FunSuite {
 
     val beyond = program("if (true) " * 30 + "return; int after = 7;")
     // This reaches the grammar's body budget, rather than the lexical delimiter/if limits.
-    assertEquals(JavaInputLimits.check(beyond), Right(()))
+    assertEquals(CFamilyInputLimits.check(beyond), Right(()))
     assert(unreadable(beyond).nonEmpty)
     assert(nodes(beyond).exists {
       case declaration: JavaVariableDeclaration[?] => declaration.name == "after"
@@ -95,7 +96,7 @@ class JavaParserBoundarySpec extends FunSuite {
       val within = program("if (true) " * 28 + body)
       assert(unreadable(within).isEmpty, body)
       val beyond = program("if (true) " * 29 + body)
-      assertEquals(JavaInputLimits.check(beyond), Right(()), body)
+      assertEquals(CFamilyInputLimits.check(beyond), Right(()), body)
       assert(unreadable(beyond).nonEmpty, body)
     }
   }

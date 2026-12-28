@@ -3,7 +3,8 @@
 Storage before parsing (files, archives, downloads, imports) is [Layer 0](programming-project-formats.md); Snap's meta
 information, static members and visibility are in [state meta information](programming-state-meta-information.md). The
 [pipeline overview](programming-pipeline-overview.html) (open it in a browser) shows every step by layer and language;
-`PipelineOverviewSpec` keeps its catalogue in line with the code.
+`PipelineOverviewSpec` keeps its catalogue in line with the code. Rules that depend on the language live in its
+[language profile](language-profile.md).
 
 ## Hard rule: three converters, one implementation each
 
@@ -11,8 +12,8 @@ information, static members and visibility are in [state meta information](progr
 raw text → (1) → language state → (2) → BeExpression → (3) → language state
 ```
 
-1. **Raw → state:** `ProgrammingStateConverter.readState(text, language, dependencies)` (a `PipelineResult`): Java and
-   Python through their parse step, Snap XML as step `snap-state` (`SnapFrontend.readXml`). `ProgrammingState.fromRaw`
+1. **Raw → state:** `ProgrammingStateConverter.readState(text, language, dependencies)` (a `PipelineResult`): Java,
+   Python and Arduino C through their parse step, Snap XML as step `snap-state` (`SnapFrontend.readXml`). `ProgrammingState.fromRaw`
    delegates to it and throws (fixed texts such as templates). The text is kept as typed (trimmed; Python block headers
    without a body get `pass`; blank text is the empty program) as the one module (`ProgrammingStateTextBased.single`).
 2. **State → `ProgrammingStateBeExpression`:** `toBeExpression(state)`; text through `read` (cached Parsed layer), Snap
@@ -95,8 +96,8 @@ these results, throwing on failure.
 | Route assembly (`private[conversion]`): layer order, caches, module merging, binding; states, convertibles, modules | `conversion` (`Pipelines`, `StateConversion`, `ConvertibleReading`, `ModuleConversion`, `SourceSteps`, `WritingSteps`) |
 | Editing on top of the converter: shared tree, program text, commits | `editing.tree`, `editing.text`, `editing.commits` |
 | Layer 0 | `conversion.project` |
-| Layer types (`Phase`, `Origin`, `PhaseRewrite`, `Pipeline`, `CodeLexer`; public `PipelineResult`, `SourceSpan`, `StructurePath`, `SourceText`) | `conversion.layer` |
-| Frontends, syntax trees, grammars, writers per language (Snap also its blocks, TurtleStitch mapping and lossless XML) | `conversion.javacode`, `conversion.pythoncode`, `conversion.snapcode` |
+| Layer types (`Phase`, `Origin`, `PhaseRewrite`, `Pipeline`, `Delimiters`, `ClosedText`, `TokenScan`; public `PipelineResult`, `SourceSpan`, `StructurePath`, `SourceText`) | `conversion.layer` |
+| Language profiles, frontends, syntax trees, grammars, writers per language (Snap also its blocks, TurtleStitch mapping and lossless XML) | `conversion.javacode`, `conversion.pythoncode`, `conversion.arduinocode`, `conversion.snapcode`; shared by Java and Arduino C: `conversion.cfamily` |
 | Language-independent layer, built-in spellings, binding | `conversion.neutral`, `conversion.intrinsics`, `conversion.binding` |
 | Views (declarations, UML, layout-free comparison), libraries | `conversion.views`, `conversion.dependencies` |
 | Writing a project, writing patterns, module layout | `conversion.writing`, `conversion.printing` |
@@ -124,7 +125,7 @@ constructors apart). Every language is drawn by the BeExpression interpreter and
   may overflow and `long`s with a reported difference. Calls with a fixed result type count as written (`Math.round`
   gives a `long` for a `double`, an `int` for a `float` or a whole number; `JavaNumericWidths`). Only an operand whose
   number type the source does not show stays unsupported (it may be a decimal); true division
-  of whole numbers makes one operand a decimal (`7.0 / n`, `n / 2.0`, else `(double) n / m`; `JavaWholeDivision`); decimal
+  of whole numbers makes one operand a decimal (`7.0 / n`, `n / 2.0`, else `(double) n / m`; `cfamily.WholeDivision`, also Arduino C's); decimal
   `//` and `%` are plain Java operators (`BeToJava`). A division or remainder by zero stops the program in every
   language. `int` overflow is not preserved (documented, not reported).
 - **Parentheses** stand around an arithmetic operand only where precedence needs them, in every writer
@@ -292,11 +293,12 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
 | | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`) | yes |
+| Arduino C | Shared tree (binding) | `arduino-counting-loop-bound`, `arduino-whole-division-written-otherwise` (as Java's) | yes |
 | Python | Shared tree (binding) | `python-variable-type-written` (`x = 5` → `x: int = 5`), `python-signature-types-written` (`def twice(n)` → `def twice(n: int) -> int`), `python-attribute-type-written` (`self.name = name` adds `name: str`) | yes |
 
-A Java form that depends on types (`JavaCountingLoops`, `JavaImplicitWidening`, `JavaWholeDivision`) has one rule, used by
-the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`). The
-binder asks the source language's `WrittenForms` (`JavaWrittenForms`, `PythonWrittenForms`; none for Snap) rather than
+A C-family form that depends on types (`cfamily.CountingLoops`, `cfamily.WholeDivision`, Java's `JavaImplicitWidening`)
+has one rule, used by the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`). The
+binder asks the source language's `WrittenForms` (`JavaWrittenForms`, `ArduinoWrittenForms`, `PythonWrittenForms`; none for Snap) rather than
 checking the language. Python's writer writes every type binding knows, so binding reports each type a Python source
 leaves out at its statement: a variable's where it is first assigned, a function's parameters and result (as
 `ParsedTypeInference` found them, else `Any`), a class's attributes.
@@ -379,8 +381,9 @@ Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`: 
   module and facts, so editing a method body rereads only its module (`PipelinesSpec`). Parts are then joined
   (`java-join-modules`, `python-join-modules`), merged across languages (`neutral-merge`) and bound in one context, so
   Java and Python call each other (`CrossLanguageCallsSpec`).
-- **Text details:** one lexer for the grammars (`layer.CodeLexer`) and one token scan per language (`JavaTokens`,
-  `PythonTokens`); unfinished text stays as unparsable nodes; Python's spans come from `PythonSourceText`'s offset map,
+- **Text details:** one lexer per grammar (`PythonLexer`, `JavaLexer`, `ArduinoLexer`, the last two on `cfamily.CFamilyLexer`),
+  sharing `layer.Delimiters` and naming by `SourceNames` with each language's reserved words, and one token scan per
+  language (`CFamilyTokens`, `PythonTokens`) on `layer.TokenScan`; `layer.ClosedText` checks text no grammar reads; unfinished text stays as unparsable nodes; Python's spans come from `PythonSourceText`'s offset map,
   never from searching text.
 - **Snap's reader** (`snapcode.SourceParsing`) keeps one lazy `SnapSource` per text; DTDs are never resolved.
 - **Analyses take states and expose no trees:** `read`, `parse`, `mainEntries`, `withEntry`, `uses`, `unsupportedParts`,
@@ -396,8 +399,8 @@ keeps its tokens and comments and reads as the same program; where it would not,
 fails and the text stays as written. `ProgrammingStateConverter.formatted(module, path)` formats one module, or the
 definition at a structure path, through `TextReading.formatting`:
 
-- tokens: [`JavaTokens`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaTokens.scala) (also
-  `JavaInputLimits`'s counts), [`PythonTokens`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonTokens.scala)
+- tokens: [`CFamilyTokens`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/cfamily/CFamilyTokens.scala) (also
+  `CFamilyInputLimits`'s counts), [`PythonTokens`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonTokens.scala)
   (also `PythonSourceText`'s brackets and continuations);
 - layout from the Parsed tree: `JavaLayout` (an opening brace on its header's line, one statement per line, `}` before
   `else`/`catch`/`finally`, binary operators spaced, 4-space indent and 8 for continued lines), `PythonLayout` (PEP 8
@@ -484,7 +487,7 @@ Rules that keep the pipeline small (see also the hard rule above):
 - Neutral operators are a closed set; operators without a shared meaning (Python `is`, `@`) are unsupported with a
   reason. Python's `in` is membership, not an operator.
 - Kept as text scans on purpose (they need no tree): layout metrics, `PromptTemplates`, `QualityGate`, test-code call
-  names in `FunctionNameChecker`, `PythonModuleText.splitImports`, `JavaInputLimits`. Snap's block catalog
+  names in `FunctionNameChecker`, `PythonModuleText.splitImports`, `CFamilyInputLimits`. Snap's block catalog
   (`SnapTurtleCatalog`) stays its own table. Java's scoping rules live once in `JavaLocals`; the lowering's own walk
   (`JavaToNeutral.Scope`) reads them.
 

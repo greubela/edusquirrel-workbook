@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan}
 import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic}
 import it.evadid.vm.execution.python.PythonRuntime
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.state.ProgrammingStateTextBased
 
 /** The error a run of the demo's Python stopped with, read from its traceback: a [[Diagnostic]] of kind
@@ -39,6 +40,6 @@ object RuntimeErrors {
   private def isExceptionHeadline(line: String): Boolean = {
     val name = line.takeWhile(ch => ch.isLetterOrDigit || ch == '_' || ch == '.')
     val suffix = line.drop(name.length)
-    name.headOption.exists(ch => ch.isLetter || ch == '_') && (suffix.isEmpty || suffix.startsWith(":"))
+    name.headOption.exists(SourceNames.nameStart) && (suffix.isEmpty || suffix.startsWith(":"))
   }
 }

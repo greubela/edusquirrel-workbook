@@ -2,11 +2,19 @@ package it.evadid.vm.conversion.javacode
 
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.diagnostics.UnsupportedReason as Reason
+import it.evadid.vm.conversion.intrinsics.{ConversionIntrinsics, OperatorIntrinsics}
 
 /** Module 3: which valid Java has no shared form, and why. The syntax tree holds the program as written; the adjusting
   * step ([[AdjustJavaUnsupported]]) asks here for each declaration, statement and expression and keeps those with a
   * reason as unsupported parts. The constructs that never have a shared form (their nodes exist up to Normalized) always
-  * have a reason here, and so do overloads with as many parameters ([[overloads]]). Types are [[JavaTypeLowering.unsupported]]'s.
+  * have a reason here, and so do overloads with as many parameters ([[overloads]]) and a class's shape
+  * ([[classShape]]). Types are [[JavaTypeLowering.unsupported]]'s.
+  *
+  * Everything a node cannot do on its own is decided here. The lowering ([[JavaToNeutral]]) adds only reasons that
+  * need more than the node: what its names refer to (a local hiding a field, `args`, a member of several `main`
+  * classes, an instance member beside static ones), what its operands are known to be (a division or remainder of a
+  * number not known to be whole), what its lowered arguments mean (a new collection of other than one collection), a
+  * loop over a counter it copies, and an assignment used as a value.
   */
 private[conversion] object JavaUnsupported {
   private val sharedModifiers = Set(JavaModifier.Public, JavaModifier.Private, JavaModifier.Protected, JavaModifier.Static,
@@ -53,22 +61,29 @@ private[conversion] object JavaUnsupported {
       .orElse(Option.when(method.parameters.exists(_.varargs))(Reason.VariableArguments))
       .orElse(Option.when(method.compact)(Reason.CompactConstructors))
       .orElse(Option.when(method.body.isEmpty)(Reason.MethodsWithoutBody))
-      .orElse((method.returnType.filter(_ != JavaType.Void).toSeq ++ method.parameters.map(_.javaType)).flatMap(genericOnly).headOption)
+      .orElse((method.returnType.filter(_ != JavaType.Void).toSeq ++ method.parameters.map(_.javaType)).flatMap(unsupportedType).headOption)
       .orElse((modifiers(method.modifiers, method.annotations) +: method.parameters.map(parameter =>
         modifiers(parameter.modifiers, parameter.annotations))).flatten.headOption)
 
   private def variable[P](variable: JavaVariableDeclaration[P]): Option[Reason] =
-    genericOnly(variable.javaType)
+    unsupportedType(variable.javaType)
+      .orElse(Option.when(variable.javaType == JavaType.Named("var"))(Reason.VarDeclarations))
       .orElse(modifiers(variable.modifiers, variable.annotations))
 
-  /** A generic type without a shared form; other unsupported types (`char`) are the lowering's to report where used. */
-  private def genericOnly(javaType: JavaType): Option[Reason] = javaType match {
-    case _: JavaType.Generic | _: JavaType.Wildcard => unsupportedType(javaType)
-    case JavaType.ArrayOf(element) => genericOnly(element)
-    case JavaType.ListOf(_, element) => element.flatMap(genericOnly)
-    case JavaType.SetOf(_, element) => element.flatMap(genericOnly)
-    case JavaType.MapOf(_, types) => types.flatMap((key, value) => genericOnly(key).orElse(genericOnly(value)))
-    case _ => None
+  /** Why a class without a reason of its own ([[typeDeclaration]]) has no shared form: abstract,
+    * inheriting, with members other than fields, methods and classes (one with a reason of its own, an initializer block,
+    * reports that), or with Java's object methods. A class with a member that did not parse is the lowering's, which keeps
+    * it as text that did not parse.
+    */
+  def classShape[P](definition: JavaClassDef[P]): Option[Reason] = {
+    val members = definition.members.filterNot(member => member.isTrivia || member.isInstanceOf[JavaClassDef[?]])
+    val methods = members.collect { case method: JavaMethodDef[P] => method }
+    Option.when(definition.modifiers.contains(JavaModifier.Abstract))(Reason.AbstractClass)
+      .orElse(Option.when(definition.extendsTypes.nonEmpty || definition.implementsTypes.nonEmpty)(Reason.Inheritance))
+      .orElse(Option.unless(members.exists(_.isInstanceOf[JavaUnparsable[?]]))(
+        Option.when(members.exists(member => !member.isInstanceOf[JavaVariableDeclaration[?]] && !member.isInstanceOf[JavaMethodDef[?]] &&
+          statement(member).isEmpty))(Reason.JavaClassBody)
+          .orElse(Option.when(methods.exists(method => Set("toString", "equals", "hashCode")(method.name)))(Reason.ObjectMethods))).flatten)
   }
 
   /** Why a statement has no shared form; declarations are [[declaration]]'s. */
@@ -84,6 +99,9 @@ private[conversion] object JavaUnsupported {
     case _: JavaDoWhile[?] => Some(Reason.Construct("do ... while"))
     case _: JavaYield[?] => Some(Reason.Construct("yield"))
     case _: JavaSwitch[?] => Some(Reason.Construct("switch"))
+    // A counter of a type without a shared form: the loop has none, as it counts in that type.
+    case loop: JavaFor[P] => loop.init.collectFirst { case counter: JavaVariableDeclaration[P] if unsupportedType(counter.javaType).nonEmpty => counter.javaType }
+      .flatMap(unsupportedType)
     case _: JavaThrow[?] | _: JavaTry[?] | _: JavaBreak[?] | _: JavaContinue[?] => Some(Reason.NoSharedStatement)
     case other => declaration(other)
   }
@@ -110,6 +128,23 @@ private[conversion] object JavaUnsupported {
     case JavaMethodReference(_, _, name) => Some(Reason.Construct(s"...::$name"))
     case _: JavaCallOnValue[?] => Some(Reason.CalledValue)
     case _: JavaUpdate[?] => Some(Reason.NestedIncrement)
+    case JavaArrayCreation(_, JavaType.Text, _, None) => Some(Reason.StringArrayItems)
+    case JavaArrayCreation(_, element, _, _) if unsupportedType(element).nonEmpty => unsupportedType(element)
+    // `new int[n]` holds n items of the type's default ([[JavaTypeLowering.defaultItem]]); arrays of arrays (nested
+    // initializers, several dimensions) have no shared form yet.
+    case JavaArrayCreation(_, element, Vector(_), None) if !element.isInstanceOf[JavaType.ArrayOf] =>
+      Option.when(JavaTypeLowering.defaultItem(JavaTypeLowering.erased(element)).isEmpty)(Reason.ArrayItemsNeeded)
+    case JavaArrayCreation(_, JavaType.ArrayOf(element), Vector(), Some(JavaArrayInitializer(_, values)))
+      if !element.isInstanceOf[JavaType.ArrayOf] && !values.exists(_.isInstanceOf[JavaArrayInitializer[?]]) => None
+    case JavaArrayCreation(_, element, _, _) => Some(Reason.Construct(s"new ${element.spelling}[...]"))
+    case JavaArrayInitializer(_, values) if values.exists(_.isInstanceOf[JavaArrayInitializer[?]]) => Some(Reason.Construct("{...}"))
+    case JavaNew(_, JavaType.Named("StringBuilder" | "StringBuffer"), _, _) => Some(Reason.TextBuilders)
+    case JavaNew(_, javaType, _, _) if unsupportedType(javaType).nonEmpty => unsupportedType(javaType)
+    case JavaCast(_, javaType, _) if ConversionIntrinsics.javaCast(JavaTypeLowering.castName(javaType)).isEmpty =>
+      Some(Reason.Construct(s"(${javaType.spelling}) ..."))
+    case JavaUnary(_, operator, _) if OperatorIntrinsics.readCFamily(operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
+    case JavaBinary(_, _, JavaBinaryOperator.UnsignedShiftRight, _) => Some(Reason.Operator(">>>"))
+    case JavaBinary(_, _, operator, _) if OperatorIntrinsics.readCFamily(operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
     case _ => None
   }
 

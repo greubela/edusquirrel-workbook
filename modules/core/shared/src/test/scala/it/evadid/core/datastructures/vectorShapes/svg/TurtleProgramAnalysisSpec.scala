@@ -13,7 +13,6 @@ import it.evadid.core.util.logging.Logger
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.types.BeDataValueLiteral
 import it.evadid.vm.conversion.snapcode.SnapControlFlow
-import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.vm.execution.turtle.TurtleProgramAnalysis
 import it.evadid.vm.execution.ExecutionOutcome
 import munit.FunSuite
@@ -31,9 +30,7 @@ class TurtleProgramAnalysisSpec extends FunSuite {
     (info.executionStatus, info.executedTurtleCommandsInOrder)
   }
 
-  test("catalog aliases map to turtle commands") {
-    assertEquals(SnapBlockCatalog.snapSelectorByPythonName("right"), "turn")
-    assertEquals(SnapBlockCatalog.snapSelectorByPythonName("penup"), "up")
+  test("aliases map to turtle commands") {
     assertEquals(TurtleOperations.named("turn_left").map(_.name), Some("left"))
   }
 

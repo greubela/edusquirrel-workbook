@@ -1,12 +1,14 @@
 package it.evadid.vm.conversion.arduinocode
 
+import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
+
 import it.evadid.vm.diagnostics.{CodeLocation, UnsupportedReason}
 import it.evadid.vm.conversion.arduinocode.ArduinoType.{ArrayOf, Named, PointerTo, ReferenceTo}
-import it.evadid.vm.conversion.javacode.NumericWidth
+import it.evadid.vm.conversion.cfamily.NumericWidth
 import it.evadid.vm.conversion.layer.Phase.Adjusted
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
 import it.evadid.vm.conversion.project.ModuleId
-import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
+import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralCountingHead, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 
@@ -156,7 +158,8 @@ private final class ArduinoToNeutral(texts: Map[ModuleId, String], program: Prog
     case ArduinoMember(_, receiver, name, _) => S.AssignMember(expression(receiver, scope), name, value)
     case ArduinoSubscript(_, receiver, index) => S.AssignIndex(expression(receiver, scope), expression(index, scope), value)
     case ArduinoParenthesized(_, inner) => assign(inner, value, scope)
-    case other => S.Unsupported(s"${text(other)} = ...", UnsupportedReason.AssignmentTarget, unparsable = false, Some(other.location))
+    // A name, a member or an item, as the adjusting step leaves no other target (ArduinoUnsupported).
+    case other => throw IllegalStateException(s"The assignment target ${text(other)} reached the lowering.")
   }
 
   /** A `for` that declares one counter, compares it with a bound and changes it by a whole number towards the bound,
@@ -194,8 +197,14 @@ private final class ArduinoToNeutral(texts: Map[ModuleId, String], program: Prog
           case ArduinoBinaryOperator.GreaterEqual => E.offset(bound, -1)
           case _ => bound
         }
+        // The head as written, which binding compares with the head Arduino C writes back ([[ArduinoWrittenForms]]).
+        val written = NeutralCountingHead(comparison == ArduinoBinaryOperator.Less || comparison == ArduinoBinaryOperator.Greater, step,
+          start match {
+            case ArduinoLiteral(_, ArduinoLiteralKind.Integer, "0") => true
+            case _ => false
+          })
         S.countingLoop(name, expression(start, scope), stop, step, block(body, inner), counterObserved = mentions(body, name),
-          typeHint = Some(lowered(counterType)))
+          typeHint = Some(lowered(counterType)), head = Some(written))
       }
     case _ => None
   }
@@ -233,7 +242,6 @@ private final class ArduinoToNeutral(texts: Map[ModuleId, String], program: Prog
         E.Unsupported(text(value), Some(value.location), UnsupportedReason.Construct("{...}"))) { fields =>
         E.Construct(struct, fields.zipWithIndex.map((field, index) => items.lift(index).fold(zero(field.arduinoType))(initial(_, field.arduinoType, scope))))
       }
-      case (ArduinoInitializer(_, _), _) => E.Unsupported(text(value), Some(value.location), UnsupportedReason.Construct("{...}"))
       case _ => expression(value, scope)
     }
 
@@ -246,9 +254,8 @@ private final class ArduinoToNeutral(texts: Map[ModuleId, String], program: Prog
     case ArduinoType.Primitive.Float | ArduinoType.Primitive.Double => E.Literal("0.0")
     case Named(struct) => structs.get(struct).fold[NeutralExpression](E.Unsupported(struct, reason = UnsupportedReason.Construct(struct)))(fields =>
       E.Construct(struct, fields.map(field => zero(field.arduinoType))))
-    case ArrayOf(element, size) => size.flatMap(_.toIntOption).fold[NeutralExpression](
-      E.Unsupported(declared.spelling, reason = UnsupportedReason.ArrayItemsNeeded))(length =>
-      E.ListFilled(E.Literal(length.toString), zero(element), Some(lowered(element))))
+    // Of a written size, as the adjusting step leaves no other array without a value (ArduinoUnsupported).
+    case ArrayOf(element, size) => E.ListFilled(E.Literal(size.flatMap(_.toIntOption).get.toString), zero(element), Some(lowered(element)))
     case PointerTo(_) | ReferenceTo(_) => E.NoneValue
     case _ => E.Literal("0")
   }
@@ -282,26 +289,21 @@ private final class ArduinoToNeutral(texts: Map[ModuleId, String], program: Prog
       case NeutralType.Integer => E.Call(Seq("int"), Seq(expression(operand, scope)))
       case NeutralType.Numeric => E.Call(Seq("float"), Seq(expression(operand, scope)))
       case NeutralType.Boolean => E.Call(Seq("bool"), Seq(expression(operand, scope)))
-      case _ => unsupportedExpression(UnsupportedReason.Construct(s"(${cast.spelling})"))
+      case _ => throw IllegalStateException(s"A cast to ${cast.spelling} reached the lowering.")
     }
-    case ArduinoUnary(_, operator, operand) => shared(operator.symbol).fold(unsupportedExpression(UnsupportedReason.Operator(operator.symbol)))(
-      E.Unary(_, expression(operand, scope)))
+    case ArduinoUnary(_, operator, operand) => E.Unary(shared(operator.symbol), expression(operand, scope))
     case ArduinoBinary(_, left, ArduinoBinaryOperator.Divide, right) => division(left, right, scope)
     case ArduinoBinary(_, left, ArduinoBinaryOperator.Remainder, right) => remainder(left, right, scope)
-    case ArduinoBinary(_, left, operator, right) => shared(operator.symbol).fold(unsupportedExpression(UnsupportedReason.Operator(operator.symbol)))(
-      E.Binary(_, expression(left, scope), expression(right, scope)))
+    case ArduinoBinary(_, left, operator, right) => E.Binary(shared(operator.symbol), expression(left, scope), expression(right, scope))
     case _: ArduinoInitializer[Adjusted] => unsupportedExpression(UnsupportedReason.Construct("{...}"))
     // An assignment used as a value; a loop's update is read by the loop.
     case _: ArduinoAssignmentExpression[Adjusted] => unsupportedExpression(UnsupportedReason.Construct("... = ..."))
   }
 
-  /** The shared operator of a C symbol: `&&`, `||` and `!` are `and`, `or` and `not`. */
-  private def shared(symbol: String): Option[NeutralOperator] = NeutralOperator.bySymbol(symbol match {
-    case "&&" => "and"
-    case "||" => "or"
-    case "!" => "not"
-    case other => other
-  })
+  /** The shared operator of a C operator the shared tree holds ([[ArduinoUnsupported]]): `&&`, `||` and `!` are `and`,
+    * `or` and `not`.
+    */
+  private def shared(symbol: String): NeutralOperator = OperatorIntrinsics.readCFamily(symbol).get
 
   private def width(value: ArduinoExpression[Adjusted], scope: Scope): NumericWidth = widths.of(value, scope.variables)
 

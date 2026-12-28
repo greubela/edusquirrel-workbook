@@ -184,7 +184,6 @@ enum UnsupportedReason derives ReadWriter {
   /** An Arduino C struct: its type, definition or member access (not supported for now). */
   case ArduinoStructs
   case JavaTruthValue
-  case NullStringItems
   case ArrayItemsNeeded
   case SnapLocalVariable(name: String, block: String)
   case SnapRemainder(left: String, right: String)

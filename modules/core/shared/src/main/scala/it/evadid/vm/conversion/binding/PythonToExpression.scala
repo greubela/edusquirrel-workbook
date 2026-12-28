@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.printing.EntryFunction
   * [[it.evadid.vm.conversion.pythoncode.PythonToNeutral]] bound as the shared tree holds it. A `def main(): …` entry
   * point called at the end is the main sequence, see [[it.evadid.vm.conversion.pythoncode.BeToPython.entryPoint]].
   */
-private[binding] object PythonToExpression {
+private[conversion] object PythonToExpression {
   /** The bound top-level `statements` of a Python part without an empty entry function and its call
     * ([[EntryFunction.withoutEmpty]]), so an empty program stays empty.
     */

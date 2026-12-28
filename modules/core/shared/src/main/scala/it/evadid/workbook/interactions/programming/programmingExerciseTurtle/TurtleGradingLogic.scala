@@ -191,12 +191,13 @@ object TurtleGradingLogic {
     }
   }
 
-  /** Snap's pen and control blocks that no turtle command describes (`receive_go`, `do_wait`) do not change the
-    * compared geometry.
+  /** Snap's pen and control blocks that no turtle command describes (`wait`), called by their selector (`doWait`),
+    * do not change the compared geometry.
     */
   private def snapDecoration(name: String, arity: Int): Boolean =
-    SnapBlockCatalog.primitiveByPythonName.get(name).exists { primitive =>
-      Set(SnapBlockCatalog.PaletteTab.Pen, SnapBlockCatalog.PaletteTab.Control).contains(primitive.tab) && arity == primitive.arity
+    SnapBlockCatalog.Primitives.exists { primitive =>
+      Set(SnapBlockCatalog.PaletteTab.Pen, SnapBlockCatalog.PaletteTab.Control).contains(primitive.tab) && arity == primitive.arity &&
+        primitive.snapSelector.toLowerCase == name.replace("_", "").toLowerCase
     }
 
   /** Whether the points' bounding box, padded as the board pads it, can be displayed. */

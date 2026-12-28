@@ -9,6 +9,7 @@ import it.evadid.core.datastructures.language.LanguageTexts
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.core.util.error.SerializedException
+import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramRunRecord}
 import it.evadid.vm.execution.unittest.{BeTestResult, ProgramTest, ProgramTestRun, ProgrammingTestRunner, TestFailure}
 import it.evadid.workbook.abstractions.FeedbackEntity
@@ -163,15 +164,12 @@ object ProgrammingUnitTestGrader {
       importance: GradingImportance = GradingImportance.REQUIRED_TEST,
       publicDescription: Option[LanguageMapContentId] = None): ProgrammingUnitTestGrader = {
     require(first.size <= total, "A call test expects at most as many first calls as calls.")
-    val expected = first.map(_.map(pythonNumber).map(_ + ",").mkString("(", " ", ")"))
+    val expected = first.map(_.map(NumberText(_)).map(_ + ",").mkString("(", " ", ")"))
     ProgrammingUnitTestGrader(testId,
       s"""assert (len(calls := [call["arguments"] for call in run_program(trace_calls=True)["calls"] if call["name"] == "$function"])
          |        == $total and calls[:${first.size}] == [${expected.mkString(", ")}])""".stripMargin,
       importance, publicDescription, sharedProgram = true, entry = entry)
   }
-
-  /** `value` as a Python number literal in a test's code. */
-  private[workbook] def pythonNumber(value: Double): String = if value.isWhole then value.toLong.toString else value.toString
 
   lazy val codec: WorkbookInteractionGrader.Codec[ProgrammingUnitTestGrader] = WorkbookInteractionGrader.codec("ProgrammingUnitTestGrader")
   private[evadid] val SampleTestId = "python-assertions"

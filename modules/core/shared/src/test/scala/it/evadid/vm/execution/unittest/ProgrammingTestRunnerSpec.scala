@@ -63,7 +63,7 @@ class ProgrammingTestRunnerSpec extends FunSuite {
       assertEquals(harness("tests").str, "assert area(2, 3) == 6")
       assertEquals(harness("observe_program"), ujson.Bool(true))
       assertEquals(harness("publish_comparison"), ujson.Bool(false))
-      assert(harness("turtle_primitives").obj.nonEmpty)
+      assert(harness("turtle_operations").obj.nonEmpty)
       assertEquals(harness("limits"), ujson.Obj("steps" -> 250000, "output" -> 4096, "commands" -> 10000))
       assert(!request.captureStdout && !request.captureStderr)
       assert(request.code.contains("def _eva_evaluate"))

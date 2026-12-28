@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.binding.TypeEvidence
 import it.evadid.vm.BeProgram
@@ -138,8 +139,8 @@ private[vm] object SnapProgramLayout {
       if entryBody.isEmpty then Nil
       else if ownMain then entryStatements
       else {
-        val main = withGlobals(S.FunctionDef("main", Nil, None, entryStatements, NeutralFunctionKind.Function), Set.empty)
-        active.flatMap(_.hatComments) ++ Seq(main, S.Evaluate(E.Call(Seq("main"), Nil)))
+        val main = withGlobals(S.FunctionDef(SourceNames.entryFunction, Nil, None, entryStatements, NeutralFunctionKind.Function), Set.empty)
+        active.flatMap(_.hatComments) ++ Seq(main, S.Evaluate(E.Call(Seq(SourceNames.entryFunction), Nil)))
       }
     NeutralProgram(programVariables ++ definitions.flatMap(definition => definition.comments :+ withGlobals(definition.function, definition.own)) ++
       unused.map(function => withGlobals(function.copy(body = SnapScopes.typed(function.body, _ => false, keyedType)), Set.empty)) ++ entry)

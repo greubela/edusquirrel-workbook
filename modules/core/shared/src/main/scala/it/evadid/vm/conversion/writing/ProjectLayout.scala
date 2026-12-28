@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.conversion.{AtomarModules, ParsedProgram}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
-import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaImport, JavaPackage, JavaUnparsable}
+import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaFrontend, JavaImport, JavaPackage, JavaUnparsable}
 import it.evadid.vm.conversion.project.{
   ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleIdPathBased, ModuleSplitting,
   ProgrammingProjectFormat, ProjectCodec, ProjectError, TextBasedProgramModule, RawProgram, SourceKind
@@ -233,13 +233,12 @@ private[conversion] object ProjectLayout {
   }
 
   /** `state`, or, when it holds loose code (statements of `main` outside a class), the program written as classes. */
-  private def inClasses(state: ProgrammingStateTextBased): ProgrammingStateTextBased = state.parsed match {
-    case ParsedProgram.Java(read) if read.program.classDefinitions.flatMap(_.statements).exists {
+  private def inClasses(state: ProgrammingStateTextBased): ProgrammingStateTextBased =
+    if state.parsed.of(JavaFrontend).exists(_.program.classDefinitions.flatMap(_.statements).exists {
       case _: JavaClassDef[?] | _: JavaImport[?] | _: JavaPackage[?] | _: JavaComment[?] | _: JavaEmptyStatement[?] | _: JavaUnparsable[?] => false
       case _ => true
-    } => ProgrammingStateTextBased.of(state.toBeExpression, Java)
-    case _ => state
-  }
+    }) then ProgrammingStateTextBased.of(state.toBeExpression, Java)
+    else state
 
   /** The program's classes by name, each as its module's atomic module holds it ([[AtomarModules.split]]: as written,
     * with the module's imports and the comments before it), without `package` declarations. A class defined twice keeps

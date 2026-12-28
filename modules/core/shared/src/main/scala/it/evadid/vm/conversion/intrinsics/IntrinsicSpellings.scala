@@ -18,8 +18,11 @@ private[vm] object IntrinsicSpellings {
 
   private val namedThemes: Seq[NamedIntrinsicTheme] = themes.collect { case theme: NamedIntrinsicTheme => theme }
 
-  /** The spellings reading rewrites to their meaning; themes the binder reads by name ([[named]]) are only written. */
-  val all: Seq[IntrinsicSpelling] = themes.filterNot(namedThemes.contains).flatMap(_.spellings)
+  /** The spellings reading rewrites to their meaning. Themes the binder reads by name ([[named]]) are read so where a
+    * program calls them by name; Snap calls them by block (`turn`, `bubble`), which only this table names.
+    */
+  val all: Seq[IntrinsicSpelling] = themes.flatMap(theme =>
+    theme.spellings.filter(spelling => !namedThemes.contains(theme) || spelling.language == AppLanguage.SnapLanguage))
 
   /** The shared function a call of `written` means in a theme the binder reads by name, in any language. */
   def named(written: String): Option[NamedIntrinsic] = namedThemes.iterator.flatMap(_.named(written)).nextOption()
@@ -67,6 +70,9 @@ private[vm] object IntrinsicSpellings {
       ListIntrinsics.lengthFunction(language).map(Seq(_))).distinct
   }
 
+  /** Whether `language` spells a built-in as a call of `path`, which reading reads through this table. */
+  def spells(language: ProgrammingLanguage, path: Seq[String]): Boolean = of(language, path).nonEmpty
+
   /** The spellings of `language` for a call of `path`. */
   def of(language: ProgrammingLanguage, path: Seq[String]): Seq[IntrinsicSpelling] = all.filter(spelling => spelling.language == language && spelling.path == path)
 
@@ -74,16 +80,20 @@ private[vm] object IntrinsicSpellings {
     * functions and classes) does not shadow it.
     */
   def meaning(language: ProgrammingLanguage, path: Seq[String], arguments: Seq[NeutralExpression], defined: Set[String]): Option[NeutralExpression] =
-    of(language, path).iterator.filter(spelling => spelling.arity.forall(_ == arguments.size) && spelling.shadowedBy.forall(!defined(_)))
-      .flatMap(_.meaning(arguments)).nextOption()
+    of(language, path).iterator.filter(_.shadowedBy.forall(!defined(_))).flatMap(_.read(arguments)).nextOption()
 
   /** How `language` writes a call of the shared function of `path` (`Seq("abs")`, `Seq("turtle", "pen_up")`) with
-    * `arity` arguments: the path of the first spelling that means exactly that call.
+    * `arity` arguments: the path of the first spelling that means exactly that call ([[spelled]]).
     */
-  def spelling(language: ProgrammingLanguage, path: Seq[String], arity: Int): Option[Seq[String]] = {
+  def spelling(language: ProgrammingLanguage, path: Seq[String], arity: Int): Option[Seq[String]] = spelled(language, path, arity).map(_.path)
+
+  /** The first spelling of `language` that means exactly a call of the shared function of `path` with `arity`
+    * arguments, with its options (Snap's `sqrt of`).
+    */
+  def spelled(language: ProgrammingLanguage, path: Seq[String], arity: Int): Option[IntrinsicSpelling] = {
     val placeholders = Seq.tabulate(arity)(index => E.Name(s"argument$index"))
     written.find(spelling => spelling.language == language && spelling.arity.forall(_ == arity) &&
-      spelling.meaning(placeholders).contains(E.Call(path, placeholders))).map(_.path)
+      spelling.meaning(placeholders).contains(E.Call(path, placeholders)))
   }
 
   /** The shared function name a call means, for analyses that see calls before the neutral layer (e.g. which libraries

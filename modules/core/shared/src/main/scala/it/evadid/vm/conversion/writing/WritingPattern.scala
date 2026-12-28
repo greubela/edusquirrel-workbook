@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.conversion.LanguageProfile
 import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
 import it.evadid.vm.types.BeUseValueReference
@@ -82,6 +83,6 @@ object WritingPattern {
 
   /** The patterns the writer of `language`'s programs applies or reports, as one Writing layer (empty without any). */
   private[conversion] def of(language: AppLanguage.ProgrammingLanguage): Vector[LayerPatterns] =
-    LanguageWriter.forLanguage(language).map(_.patterns.map(_.info)).filter(_.nonEmpty)
+    LanguageProfile.of(language).flatMap(_.writer).map(_.patterns.map(_.info)).filter(_.nonEmpty)
       .map(patterns => LayerPatterns(PipelineLayer.Writing, patterns)).toVector
 }

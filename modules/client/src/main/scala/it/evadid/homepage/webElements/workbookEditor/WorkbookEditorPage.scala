@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.workbookEditor
 
 import it.evadid.workbook.abstractions.ElementId
+import it.evadid.vm.conversion.LanguageProfile
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage
@@ -10,7 +11,6 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlDropdownMenu, HtmlTabElement, HtmlTabbedElement, UiIcon}
 import it.evadid.homepage.webElements.editorPage.EditorPage
-import it.evadid.homepage.webElements.editor.code.eva.ProgrammingLanguageTab
 import it.evadid.homepage.webElements.workbookEditor.WorkbookEditorState.{Labels, Tab}
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.{LanguageSelectionLine, RailMenu, SectionMenu}
@@ -150,7 +150,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
     val config = current.languages
     val chosen = config.availableProgrammingLanguages.contains(language)
     button(typ := "button", cls := "workbook-editor__chip", cls("workbook-editor__chip--chosen") := chosen,
-      aria.pressed := chosen.toString, ProgrammingLanguageTab.icon(language).element, ProgrammingLanguageTab.name(language),
+      aria.pressed := chosen.toString, UiIcon.of(language).element, LanguageProfile.displayName(language),
       Option.when(config.defaultProgrammingLanguage.contains(language))(span(cls := "workbook-editor__default", child.text <-- textOf("Default"))),
       onClick --> (_ => state.edit(d => {
         val programming = d.languages.availableProgrammingLanguages

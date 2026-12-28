@@ -1,9 +1,9 @@
 package it.evadid.workbook.review
 
+import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.vm.execution.{ProgramEntry, ProgramValue}
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader.pythonNumber
 
 /** Checks a review scheme adds to programming tasks ([[ReviewRegrade.checks]]), which learners never meet: unit tests
   * on the program's methods by their Python names, run on the shared program, so Java, Python and Snap answers alike.
@@ -24,7 +24,7 @@ object ReviewChecks {
     check(id,
       s"""assert all(command[0] not in ($moves)
          |           or [pen[0] for pen in commands[:index] if pen[0] in ($up, $down)][-1:] == [$up]
-         |           for commands in [run_function("$method", [${arguments.map(pythonNumber).mkString(", ")}])["commands"]]
+         |           for commands in [run_function("$method", [${arguments.map(NumberText(_)).mkString(", ")}])["commands"]]
          |           for index, command in enumerate(commands))""".stripMargin)
   }
 
@@ -40,7 +40,7 @@ object ReviewChecks {
     * traced, so its calls are those without a parent.
     */
   def startCalls(id: String, calls: Seq[(String, Seq[Double])]): ProgrammingUnitTestGrader = {
-    val expected = calls.map((method, arguments) => s"(\"$method\", (${arguments.map(pythonNumber).map(_ + ",").mkString(" ")}))")
+    val expected = calls.map((method, arguments) => s"(\"$method\", (${arguments.map(NumberText(_)).map(_ + ",").mkString(" ")}))")
     check(id,
       s"""assert [(call["name"], call["arguments"]) for call in run_program(trace_calls=True)["calls"] if call["parent"] is None] == \\
          |    [${expected.mkString(", ")}]""".stripMargin)

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.FunctionNames
 import it.evadid.vm.state.ProgramFixtures.snapOf
 import it.evadid.vm.conversion.ReadText
 
@@ -45,15 +46,11 @@ class SnapExpressionSupportSpec extends FunSuite {
   private def assertBlocks(xml: String, selectors: String*): Unit =
     assertContains(xml, selectors.map(selector => s"""s="$selector"""") *)
 
-  test("forward is an allowed Python name whose call passes validation") {
-    assert(
-      SnapBlockCatalog.AllowedPythonNames.contains("forward"),
-      clue = SnapBlockCatalog.AllowedPythonNames.toList.sorted.mkString(",")
-    )
+  test("a call of forward passes validation") {
     val program = ReadText.pythonProgram("forward(10)", KnownDependencies.libraries)
     val statements = SnapExpressionSupport.topLevelStatements(program.fullProgram)
     val call = statements.collectFirst { case c: BeFunctionCall => c }.get
-    assertEquals(SnapExpressionSupport.pythonName(call), "forward")
+    assertEquals(FunctionNames.called(call), "forward")
     val args = call.arguments
     assert(args.forall(SnapControlFlow.isSupportedValue(_)), clue = args.map(_.getClass.getName).mkString(","))
     assertEquals(SnapExpressionSupport.validateSubset(program.fullProgram), Right(statements))

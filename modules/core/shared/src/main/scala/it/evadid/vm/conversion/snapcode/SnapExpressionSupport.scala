@@ -1,14 +1,17 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.FunctionNames
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.state.snap.SnapCanvasLayout
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.AppLanguage.English
+import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.{BeForEach, BeSequence}
 import it.evadid.vm.code.errors.BeSingleLineComment
@@ -79,7 +82,7 @@ object SnapExpressionSupport {
     * its overload has parameters.
     */
   def collectUserFunctionArities(expression: BeExpression): Map[String, Int] =
-    SnapControlFlow.definedFunctions(expression).map(defn => pythonNameOf(defn) -> defn.inputs.size).filter(_._1.nonEmpty)
+    SnapControlFlow.definedFunctions(expression).map(defn => FunctionNames.defined(defn) -> defn.inputs.size).filter(_._1.nonEmpty)
       .groupMapReduce(_._1)(_._2)(math.max)
 
   /**
@@ -107,23 +110,27 @@ object SnapExpressionSupport {
   def topLevelStatements(expression: BeExpression): List[BeExpression] =
     SnapControlFlow.topLevelStatements(expression)
 
-  /** The Python name a call calls ([[SourceNames.python]]), a console output's its shared name. */
-  def pythonName(call: BeFunctionCall): String =
-    call.funcDef.intrinsic.flatMap(SystemIntrinsics.sharedName.get).getOrElse(SourceNames.python(call.funcDef.functionTypeInfo.displayName))
+  /** Snap `<block s>` selector for this call: its palette block ([[paletteBlock]]), else its function's name. */
+  def snapSelectorOf(call: BeFunctionCall): String = paletteBlock(call).getOrElse(FunctionNames.called(call))
 
-  /** The Python name a definition defines ([[SourceNames.python]]). */
-  def pythonNameOf(defn: BeDefineFunction): String = SourceNames.python(defn.functionTypeInfo.displayName)
-
-  /** Snap `<block s>` selector for this call: a turtle command's or console output's block from the intrinsic table
-    * (`turn`, `bubble`), else the catalog's block of its Python name, else that name.
+  /** The palette block ([[SnapBlockCatalog]]) a call is: a built-in's ([[spelledBlock]]); a turtle operation's that
+    * binding left unbound, as its arguments do not fit (`forward(1, 2)`), so that the block reports them; else the block
+    * of its selector (`receiveGo`, `doWait`), as Snap's reading calls a block the table gives no meaning.
     */
-  def snapSelectorOf(call: BeFunctionCall): String = {
+  def paletteBlock(call: BeFunctionCall): Option[String] = spelledBlock(call)
+    .orElse(TurtleOperations.named(FunctionNames.called(call)).flatMap(_.snap).map(_.selector))
+    .orElse(Some(call.funcDef.functionTypeInfo.displayName.getNameIn(English, NamingStyle.CamelCase)).filter(SnapBlockCatalog.primitiveBySnapSelector.contains))
+
+  /** The block the intrinsic table spells for a built-in `call` (`turn`, `bubble`, `reportURL`); none for the
+    * program's own functions.
+    */
+  def spelledBlock(call: BeFunctionCall): Option[String] = {
     val intrinsic = call.funcDef.intrinsic.collect {
-      case output if SystemIntrinsics.sharedName.contains(output) => Seq(pythonName(call))
+      case output if SystemIntrinsics.sharedName.contains(output) => Seq(FunctionNames.called(call))
       case BeIntrinsic.Turtle => Seq("turtle", call.funcDef.universalName)
+      case _ => Seq(call.funcDef.universalName)
     }
     intrinsic.flatMap(IntrinsicSpellings.spelling(AppLanguage.SnapLanguage, _, call.arguments.size)).map(_.mkString("."))
-      .getOrElse(SnapBlockCatalog.snapSelectorByPythonName.getOrElse(pythonName(call), pythonName(call)))
   }
 
   /**
@@ -135,7 +142,7 @@ object SnapExpressionSupport {
   def duplicateFunctionNames(expression: BeExpression): List[String] =
     BeToSnap
       .collectFunctionDefs(expression)
-      .groupBy(defn => pythonNameOf(defn) -> defn.inputs.size)
+      .groupBy(defn => FunctionNames.defined(defn) -> defn.inputs.size)
       .collect { case ((name, _), occurrences) if occurrences.size > 1 => name }
       .toList
       .distinct

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.FunctionNames
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.state.snap.SnapScalaModel
@@ -20,7 +21,7 @@ import it.evadid.vm.state.snap.SnapBlockCatalog.SnapInputKind
 import it.evadid.vm.state.snap.SnapVocabulary.{BlockCategory, BlockType}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.errors.ProgrammingConversionException
-import it.evadid.vm.conversion.intrinsics.TextIntrinsics
+import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, TextIntrinsics}
 
 
 /** What [[BeToSnap]] and [[SnapReporters]] share while rendering: the `<block-definition>` each function is written as
@@ -33,7 +34,7 @@ private[snapcode] object SnapRendering {
 
   /** Everything needed to emit one `<block-definition>` and its calls. */
   final case class CustomBlockPlan(
-      pythonName: String,
+      functionName: String,
       spec: String,
       slotNames: List[String],
       slotTypes: List[String],
@@ -64,14 +65,14 @@ private[snapcode] object SnapRendering {
 
   /** The planned definitions of one project, in emission order. */
   final class CustomBlockPlans(val ordered: List[CustomBlockPlan]) {
-    private val byPythonName: Map[(String, Int), CustomBlockPlan] =
-      ordered.map(plan => (plan.pythonName, plan.slotNames.size) -> plan).toMap
+    private val byFunctionName: Map[(String, Int), CustomBlockPlan] =
+      ordered.map(plan => (plan.functionName, plan.slotNames.size) -> plan).toMap
 
-    /** The plan of the block `pythonName` of `arity` inputs (overloads are blocks of their own), else the only block of
+    /** The plan of the block `functionName` of `arity` inputs (overloads are blocks of their own), else the only block of
       * that name, which a call of other arguments is aligned to.
       */
-    def get(pythonName: String, arity: Int): Option[CustomBlockPlan] = byPythonName.get(pythonName -> arity)
-      .orElse(ordered.filter(_.pythonName == pythonName) match {
+    def get(functionName: String, arity: Int): Option[CustomBlockPlan] = byFunctionName.get(functionName -> arity)
+      .orElse(ordered.filter(_.functionName == functionName) match {
         case List(only) => Some(only)
         case _ => None
       })
@@ -87,7 +88,7 @@ private[snapcode] object SnapRendering {
   def planFor(defs: List[BeDefineFunction], newBlockCategory: BlockCategory = DefaultNewBlockCategory,
       spelling: SnapSpelling = SnapSpelling.universal): CustomBlockPlans =
     new CustomBlockPlans(defs.map { defn =>
-      freshPlan(SnapExpressionSupport.pythonNameOf(defn), defn.inputs.map(SnapControlFlow.variableName), newBlockCategory, spelling)
+      freshPlan(FunctionNames.defined(defn), defn.inputs.map(SnapControlFlow.variableName), newBlockCategory, spelling)
         .copy(blockType = blockTypeOf(defn))
     })
 
@@ -99,14 +100,14 @@ private[snapcode] object SnapRendering {
   }
 
   /** A function's definition: its name words as the label, numeric slots, both as `spelling` shows them; the plan is
-    * found by the universal `pythonName` and maps its universal `parameters` to the slots.
+    * found by the universal `functionName` and maps its universal `parameters` to the slots.
     */
-  private def freshPlan(pythonName: String, parameters: List[String], category: BlockCategory, spelling: SnapSpelling): CustomBlockPlan = {
-    val slotNames = SnapBlockCatalog.uniqueSlotNames(parameters.map(spelling.variable))
+  private def freshPlan(functionName: String, parameters: List[String], category: BlockCategory, spelling: SnapSpelling): CustomBlockPlan = {
+    val slotNames = SnapCustomBlockRules.uniqueSlotNames(parameters.map(spelling.variable))
     val slotTypes = List.fill(slotNames.size)("%n")
     CustomBlockPlan(
-      pythonName = pythonName,
-      spec = SnapBlockCatalog.customBlockSemanticSpec(spelling.function(pythonName), parameters.map(spelling.variable)),
+      functionName = functionName,
+      spec = SnapCustomBlockRules.specOf(spelling.function(functionName), parameters.map(spelling.variable)),
       slotNames = slotNames.toList,
       slotTypes = slotTypes,
       blockType = BlockType.Command,
@@ -178,12 +179,12 @@ private[snapcode] object SnapReporters {
     val arguments = call.arguments
     val kinds = SnapBlockCatalog.inputKindsForSelector(selector)
     // The block of the overload the call binds to.
-    val plan = context.plans.get(SnapExpressionSupport.pythonName(call), call.funcDef.inputs.size)
+    val plan = context.plans.get(FunctionNames.called(call), call.funcDef.inputs.size)
     if SnapExpressionSupport.isPrimitiveSelector(selector) && (TurtleOperations.isTurtleMethod(call.funcDef) || plan.isEmpty) then
       block(selector)(arguments.zipWithIndex.map((argument, index) =>
         renderShown(call, argument, renderArgument(_, kinds.lift(index).getOrElse(SnapInputKind.String)))) *)
     else
-      val pythonName = SnapExpressionSupport.pythonName(call)
+      val functionName = FunctionNames.called(call)
       val arity = plan.map(_.slotNames.size).getOrElse(arguments.size)
       val aligned = arguments.take(arity) ++ List.fill((arity - arguments.size).max(0))(
         BeUseValue(BeDataValueLiteral(""), None)
@@ -191,7 +192,7 @@ private[snapcode] object SnapReporters {
       val spec = plan
         .map(_.callSpec)
         .getOrElse(SnapCustomBlockRules.blockSpecOfNewDefinition(
-          SnapBlockCatalog.customBlockSemanticSpec(pythonName, arguments.indices.toList.map(index => s"arg$index"))
+          SnapCustomBlockRules.specOf(functionName, arguments.indices.toList.map(index => s"arg$index"))
         ))
       element("custom-block", "s" -> spec)(renderInputs(aligned, kinds) *)
   }
@@ -199,17 +200,19 @@ private[snapcode] object SnapReporters {
   private def renderText(call: BeFunctionCall)(using RenderContext): SnapElement = {
     val receiver = renderArgument(call.arguments.head)
 
-    def attribute(name: String) = block("reportTextAttribute")(option(name), receiver)
-
-    call.funcDef.intrinsic.get match {
-      case BeIntrinsic.TextLength => attribute("length")
-      case BeIntrinsic.TextUpper => attribute("upper case")
-      case BeIntrinsic.TextLower => attribute("lower case")
+    spelledBlock(call, renderArgument(_)).getOrElse(call.funcDef.intrinsic.get match {
       case BeIntrinsic.TextLetter => block("reportLetter")(renderArgument(SnapControlFlow.listPosition(call.arguments(1)), SnapInputKind.Numeric), receiver)
       case BeIntrinsic.TextSplit => SnapIntrinsicBlocks.call(BeIntrinsic.TextSplit, Seq(receiver, renderArgument(call.arguments(1))))
       case intrinsic => SnapIntrinsicBlocks.call(intrinsic, call.arguments.map(renderArgument(_)))
-    }
+    })
   }
+
+  /** `call` as the block the intrinsic table spells for its shared function (`round`, `sqrt of`, `length of text`), its
+    * menu choice first and its arguments rendered by `render`; none where the table has no Snap block for it.
+    */
+  private def spelledBlock(call: BeFunctionCall, render: BeExpression => Node): Option[SnapElement] =
+    IntrinsicSpellings.spelled(AppLanguage.SnapLanguage, Seq(call.funcDef.universalName), call.arguments.size).map(spelling =>
+      block(spelling.path.mkString("."))((spelling.options.map(option) ++ call.arguments.map(render)) *))
 
   /** Snap's list blocks. Snap counts positions from 1, so an index `i` shows as `i + 1` (and `n - 1` as `n`). */
   private def renderList(call: BeFunctionCall)(using RenderContext): SnapElement = {
@@ -283,12 +286,10 @@ private[snapcode] object SnapReporters {
       block("reportVariadicProduct")(list(Vector(monadic("sign", value), monadic("floor", monadic("abs", value)))))
     }
     else if call.funcDef.intrinsic.contains(BeIntrinsic.Pi) then SnapIntrinsicBlocks.call(BeIntrinsic.Pi, Nil)
-    else if call.funcDef.intrinsic.contains(BeIntrinsic.RoundHalfUp) then block("reportRound")(call.arguments.map(renderConditionValue) *)
-    else if call.funcDef.intrinsic.contains(BeIntrinsic.RandomInteger) then block("reportRandom")(call.arguments.map(renderConditionValue) *)
-    else if call.funcDef.intrinsic.contains(BeIntrinsic.Absolute) then monadic("abs", renderConditionValue(call.arguments.head))
+    // `random()` is `pick random` over [0, 1), which the table cannot spell as a call of its own.
     else if call.funcDef.intrinsic.contains(BeIntrinsic.Random) then
       block("reportRandom")(literal("0"), literal(SnapControlFlow.RandomUpperBound.toString))
-    else block("reportMonadic")((option("sqrt") +: call.arguments.map(renderConditionValue)) *)
+    else spelledBlock(call, renderConditionValue).getOrElse(throw IllegalArgumentException(s"${call.funcDef.universalName} has no Snap block"))
 
   /** Snap's `join`, which converts its items to text; `str(value)` items are their value, and a join's items are this
     * join's.
@@ -363,7 +364,7 @@ private[snapcode] object SnapReporters {
         reporter.kind match
           case SnapControlFlow.SnapReporterKind.Variadic => block(reporter.selector)(list(items))
           case SnapControlFlow.SnapReporterKind.Unary => block(reporter.selector)(args.headOption.map(renderCondition).toSeq *)
-          case SnapControlFlow.SnapReporterKind.Binary | SnapControlFlow.SnapReporterKind.Literal => block(reporter.selector)(items *)
+          case SnapControlFlow.SnapReporterKind.Binary => block(reporter.selector)(items *)
       case _ => block(SnapExpressionSupport.snapSelectorOf(call))(args.map(renderArgument(_)) *)
     }
   }

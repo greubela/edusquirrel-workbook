@@ -1,6 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.findLine
 
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
+import it.evadid.vm.conversion.{LanguageProfile, ProgramView}
 import it.evadid.workbook.elements.{ContentView, DrawingSource, WorkbookContent}
 
 import com.raquo.laminar.api.L.*
@@ -75,7 +76,7 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
       p(cls := "find-line-choice", aria.live := "polite",
         text <-- answer.signal.map(_.chosen).combineWith(label(InteractionEditorLabel.FindLineEditor("Chosen")),
           label(InteractionEditorLabel.FindLineEditor("ChosenBlock")), label(InteractionEditorLabel.FindLineEditor("NoChoice"))).map {
-          case (Some(chosen), _, block, _) if chosen.language == SnapLanguage => block.filledIn(Seq(chosen.language.name))
+          case (Some(chosen), _, block, _) if LanguageProfile.view(chosen.language) == ProgramView.SnapBlocks => block.filledIn(Seq(chosen.language.name))
           case (Some(chosen), line, _, _) => line.filledIn(Seq(chosen.place.toString, chosen.language.name))
           case (None, _, _, none) => none
         }),

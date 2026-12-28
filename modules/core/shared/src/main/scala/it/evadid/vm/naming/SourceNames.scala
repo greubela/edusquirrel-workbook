@@ -22,7 +22,7 @@ object SourceNames {
       "return", "short", "static", "strictfp", "super", "switch", "synchronized", "this", "throw", "throws", "transient",
       "try", "void", "volatile", "while", "true", "false", "null", "_"),
     ArduinoC -> Set("auto", "bool", "boolean", "break", "byte", "case", "char", "const", "continue", "default", "delete", "do",
-      "double", "else", "enum", "extern", "false", "float", "for", "goto", "if", "inline", "int", "long", "new", "nullptr",
+      "double", "else", "enum", "extern", "false", "float", "for", "goto", "if", "inline", "int", "long", "new", "nullptr", "NULL",
       "register", "return", "short", "signed", "sizeof", "static", "struct", "switch", "this", "true", "typedef", "union",
       "unsigned", "void", "volatile", "while", "word"))
 
@@ -39,6 +39,11 @@ object SourceNames {
       "LinkedHashMap", "LinkedHashSet", "List", "Map", "Math", "Object", "Set", "String", "System", "Void"),
     ArduinoC -> Set("HIGH", "INPUT", "LOW", "OUTPUT", "PI", "Serial", "String", "abs", "analogRead", "analogWrite", "delay",
       "digitalRead", "digitalWrite", "max", "millis", "min", "pinMode", "random", "sqrt"))
+
+  /** The name of the function a program starts by, in every language: Java's `main` method, Python's and Snap's
+    * `main` function, which editors, readers and writers find and write by it.
+    */
+  val entryFunction: String = "main"
 
   /** Whether `char` can start a name: a letter (also `ä`, `ß`) or `_`. One rule for every language, for the names
     * editors create and the names readers find in a text: Python and Java read such letters, and a name that only one

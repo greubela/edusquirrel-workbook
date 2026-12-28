@@ -113,7 +113,7 @@ private[conversion] object IntrinsicMeanings {
         val command = call.funcDef.universalName
         Messages("Intrinsic-TurtleCommand", Messages.code(command))
       case ListFilled => call.arguments.headOption.flatMap(length => Try(
-          ProgrammingStateConverter.fragment(length, language)).toOption).filter(_.nonEmpty)
+          ProgrammingStateConverter.fragment(length, language)).toOption.flatten).filter(_.nonEmpty)
         .fold(meaning)(length => Messages("Intrinsic-ListFilledOf", Messages.code(length)))
       case _ => meaning
     }

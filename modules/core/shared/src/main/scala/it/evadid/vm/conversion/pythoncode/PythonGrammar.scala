@@ -3,7 +3,8 @@ package it.evadid.vm.conversion.pythoncode
 import it.evadid.vm.diagnostics.UnsupportedReason
 import fastparse.*
 import fastparse.NoWhitespace.*
-import it.evadid.vm.conversion.layer.CodeLexer.*
+import it.evadid.vm.conversion.layer.Delimiters.*
+import it.evadid.vm.conversion.pythoncode.PythonLexer.*
 import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan}
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.Origin

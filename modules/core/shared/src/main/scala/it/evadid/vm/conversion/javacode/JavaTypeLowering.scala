@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.neutral.NeutralType
 import it.evadid.vm.diagnostics.UnsupportedReason as Reason
 
@@ -22,13 +21,9 @@ private[conversion] object JavaTypeLowering {
     case _ => None
   }
 
-  /** @throws ProgrammingConversionException for a type without a shared form */
-  def lowered(value: JavaType): NeutralType =
-    unsupported(value).fold(erased(value))(reason => throw ProgrammingConversionException.unsupported(reason))
-
   /** `value` as the neutral layer's type as far as it has one: a generic class is its class (`Server<T>` is `Server`),
-    * a type argument and a type without a shared form any value. A type with a shared form is so [[lowered]]; editors
-    * read every type as written so (completion).
+    * a type argument and a type without a shared form any value. The lowering reads the types of the shared tree so,
+    * which have a shared form ([[JavaUnsupported]]); editors read every type as written so (completion).
     */
   def erased(value: JavaType): NeutralType = value match {
     case JavaType.ArrayOf(element) => NeutralType.ListOf(erased(element))
@@ -55,11 +50,16 @@ private[conversion] object JavaTypeLowering {
     case _ => NeutralType.AnyValue
   }
 
-  /** The value Java gives a new array item of `element` type. */
-  def defaultItem(element: NeutralType): String = element match {
-    case NeutralType.Integer | NeutralType.Numeric => "0"
-    case NeutralType.Boolean => "False"
-    case NeutralType.Text => throw ProgrammingConversionException.unsupported(Reason.NullStringItems)
-    case _ => throw ProgrammingConversionException.unsupported(Reason.ArrayItemsNeeded)
+  /** The value Java gives a new array item of `element` type, where the shared tree has one: none for texts and
+    * objects, whose items Java leaves `null`.
+    */
+  def defaultItem(element: NeutralType): Option[String] = element match {
+    case NeutralType.Integer | NeutralType.Numeric => Some("0")
+    case NeutralType.Boolean => Some("False")
+    case _ => None
   }
+
+  /** The type name of a cast, as the shared built-ins name it: every whole number is an `int`, every fraction a `double`. */
+  def castName(javaType: JavaType): String =
+    if JavaNumericWidths.isIntegral(javaType) then "int" else if JavaNumericWidths.isFractional(javaType) then "double" else javaType.spelling
 }

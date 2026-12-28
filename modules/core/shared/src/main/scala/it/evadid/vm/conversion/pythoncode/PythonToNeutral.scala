@@ -1,8 +1,8 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.{ModuleId, ModuleIdPathBased}
@@ -131,12 +131,12 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
   }
 
   private def isStart(value: PythonStatement[Adjusted]): Boolean = value match {
-    case start: PythonFunctionDef[Adjusted] @unchecked => start.name == "main" && start.parameters.isEmpty
+    case start: PythonFunctionDef[Adjusted] @unchecked => start.name == SourceNames.entryFunction && start.parameters.isEmpty
     case _ => false
   }
 
   private def isStartCall(value: PythonStatement[Adjusted]): Boolean = value match {
-    case PythonExpressionStatement(_, PythonCall(_, PythonName(_, "main"), Vector())) => true
+    case PythonExpressionStatement(_, PythonCall(_, PythonName(_, SourceNames.entryFunction), Vector())) => true
     case _ => false
   }
 
@@ -179,13 +179,12 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case PythonImportFrom(_, module, _, _, _, _) => Seq(S.Unsupported(s"import $module", UnsupportedReason.Imports, unparsable = false))
     case PythonReturn(_, result) => Seq(S.Return(result.map(expression)))
     case PythonIf(_, condition, thenBlock, elseBlock) => Seq(S.If(expression(condition), block(thenBlock), elseBlock.fold(Nil)(block)))
-    case loop@PythonWhile(_, condition, body, None) => Seq(S.While(expression(condition), block(body), Some(loop.location)))
-    case loop: PythonWhile[Adjusted] => Seq(unsupported(loop, UnsupportedReason.Construct("while ... else")))
+    case loop@PythonWhile(_, condition, body, _) => Seq(S.While(expression(condition), block(body), Some(loop.location)))
     case loop: PythonFor[Adjusted] => forLoop(loop)
     case definition: PythonFunctionDef[Adjusted] =>
       if names.insideFunction then Seq(unsupported(definition, UnsupportedReason.NestedFunctions))
-      else if definition.decorators.nonEmpty || definition.isAsync then Seq(unsupported(definition, UnsupportedReason.FunctionDecorators))
-      else if hasDefaultValues(definition) then Seq(defaultValuesUnsupported(definition))
+      // `@staticmethod` is a method's; outside a class it has no shared form (PythonUnsupported decides the others).
+      else if definition.decorators.nonEmpty then Seq(unsupported(definition, UnsupportedReason.FunctionDecorators))
       else {
         val parsedParameters = parameters(definition.parameters)
         Seq(S.FunctionDef(definition.name, parsedParameters, definition.returnType.map(parsedType),
@@ -202,13 +201,15 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       Seq(S.Assign(name, None, E.CollectionOperation(NeutralCollectionOperation.Update(NeutralOperator.bySymbol(operator.symbol).get), E.Name(name),
         Seq(expression(change)))))
     case PythonAssignment(_, target, hint, Some(assigned)) => Seq(assign(target, hint, expression(assigned)))
+    // A declaration declares a name, as the adjusting step leaves no other (PythonUnsupported).
     case PythonAssignment(_, PythonName(_, name), hint, None) => Seq(S.Declare(name, Some(hint.map(parsedType).getOrElse(NeutralType.AnyValue))))
-    case declaration: PythonAssignment[Adjusted] => Seq(unsupported(declaration, UnsupportedReason.TypeAnnotation))
+    case declaration: PythonAssignment[Adjusted] => throw IllegalStateException(s"The declaration ${text(declaration)} reached the lowering.")
     case PythonExpressionStatement(_, literal: PythonLiteral[Adjusted]) if literal.kind == PythonLiteralKind.Text =>
       Seq(S.Comment(StringLiteral.content(literal.raw)))
     case PythonExpressionStatement(_, evaluated) => Seq(S.Evaluate(expression(evaluated)))
-    case PythonDelete(_, PythonSubscript(_, receiver, Vector(index))) => Seq(S.DeleteIndex(expression(receiver), expression(index)))
-    case node: PythonDelete[Adjusted] => Seq(unsupported(node, UnsupportedReason.DeleteOneEntry))
+    // One entry, as the adjusting step leaves no other deletion (PythonUnsupported).
+    case PythonDelete(_, PythonSubscript(_, receiver, indices)) => Seq(S.DeleteIndex(expression(receiver), expression(indices.head)))
+    case PythonDelete(_, other) => throw IllegalStateException(s"A deletion of ${text(other)} reached the lowering.")
   }
 
   private def block(value: PythonBlock[Adjusted])(using ProgramNames): Seq[NeutralStatement] = statements(value.statements)
@@ -218,17 +219,12 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       S.AssignIndex(expression(receiver), expression(index), value, fromEnd = true)
     case PythonName(_, name) => S.Assign(name, hint.map(parsedType), value)
     case PythonAttribute(_, receiver, name) => S.AssignMember(expression(receiver), name, value)
-    case other => S.Unsupported(text(other), UnsupportedReason.AssignmentTarget, unparsable = false, Some(other.location))
+    // A name, a dotted name or one subscript, as the adjusting step leaves no other target (PythonUnsupported).
+    case other => throw IllegalStateException(s"The assignment target ${text(other)} reached the lowering.")
   }
 
   private def parameters(values: Seq[PythonParameter[Adjusted]]): Seq[NeutralParameter] =
     values.map(parameter => NeutralParameter(parameter.name, parameter.typeHint.map(parsedType)))
-
-  /** Java and Snap have no default parameter values, so dropping them would change calls that omit them. */
-  private def hasDefaultValues(definition: PythonFunctionDef[Adjusted]): Boolean = definition.parameters.exists(_.default.nonEmpty)
-
-  private def defaultValuesUnsupported(definition: PythonFunctionDef[Adjusted]): NeutralStatement =
-    S.Unsupported(s"def ${definition.name}(", UnsupportedReason.DefaultParameters(definition.name), unparsable = false)
 
   /** `turtle.Turtle()` and `turtle.Screen()` create objects the shared turtle commands cannot address. */
   private def turtleObject(value: PythonExpression[Adjusted])(using program: ProgramNames): Option[String] = {
@@ -268,11 +264,6 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     * value iterates a collection ([[NeutralStatement.ForEach]]), `for k in d.keys()` the dictionary's keys.
     */
   private def forLoop(loop: PythonFor[Adjusted])(using used: ProgramNames): Seq[NeutralStatement] = (loop.target, loop.iterable) match {
-    case _ if loop.iterable match {
-      case PythonLiteral(_, PythonLiteralKind.Text, _) => true;
-      case _ => false
-    } => Seq(unsupported(loop, UnsupportedReason.CollectionsOnly))
-    case _ if loop.elseBlock.nonEmpty || loop.isAsync => Seq(S.Unsupported("for ... else", UnsupportedReason.Construct("for ... else"), unparsable = false))
     case (PythonName(_, name), PythonCall(_, PythonName(_, "range"), arguments)) if arguments.size >= 1 && arguments.size <= 3 =>
       val (start, stop) = if arguments.size == 1 then (E.Literal("0"), expression(arguments.head)) else (expression(arguments.head), expression(arguments(1)))
       val body = block(loop.body)
@@ -292,7 +283,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       }
     case (PythonName(_, name), PythonCall(_, PythonAttribute(_, dict, "keys"), Vector())) => Seq(S.ForEach(name, expression(dict), block(loop.body)))
     case (PythonName(_, name), collection) => Seq(S.ForEach(name, expression(collection), block(loop.body)))
-    case _ => Seq(S.Unsupported("for ...", UnsupportedReason.LoopVariable, unparsable = false))
+    case (other, _) => throw IllegalStateException(s"The loop variable ${text(other)} reached the lowering.")
   }
 
   // Classes: inheritance, decorators other than @staticmethod and other class-body statements are unsupported.
@@ -317,21 +308,15 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     }
     val methods = members.collect { case method: PythonFunctionDef[Adjusted] => method }
     val classFields = members.collect { case assignment: PythonAssignment[Adjusted] if fieldName(assignment.target).nonEmpty => assignment }
-    if definition.bases.nonEmpty then unsupported(definition, UnsupportedReason.Inheritance)
-    else if methods.exists(method => method.name != "__init__" && method.name.startsWith("__") && method.name.endsWith("__")) then unsupported(definition, UnsupportedReason.SpecialMethods)
-    else if methods.exists(method => !method.decorators.contains("staticmethod") && !method.parameters.headOption.exists(_.name == "self")) then
-      unsupported(definition, UnsupportedReason.ConstructorSelf)
-    else if members.size != methods.size + classFields.size || methods.exists(method => method.decorators.exists(_ != "staticmethod") || method.isAsync) then
-      unsupported(definition, members.collectFirst { case PythonUnsupportedStatement(_, reason, _) => reason }.getOrElse(UnsupportedReason.PythonClassBody))
-    else if methods.exists(hasDefaultValues) then defaultValuesUnsupported(methods.find(hasDefaultValues).get)
+    // Its own reasons and its members' are the adjusting step's (PythonUnsupported): a member without a shared form
+    // leaves the class without one, for that member's reason.
+    val memberReason = members.collectFirst { case PythonUnsupportedStatement(_, reason, _) => reason }
+    if memberReason.nonEmpty then unsupported(definition, memberReason.get)
     else {
       val parsedMethods = methods.map { method =>
         val kind = if method.decorators.contains("staticmethod") then NeutralFunctionKind.StaticMethod
         else if method.name == "__init__" then NeutralFunctionKind.Constructor else NeutralFunctionKind.Method
         val all = parameters(method.parameters)
-        if kind != NeutralFunctionKind.StaticMethod then
-          if !all.headOption.exists(_.name == "self") then
-            throw ProgrammingConversionException.unsupported(UnsupportedReason.MethodSelf(s"${definition.name}.${method.name}"))
         val explicit = if kind == NeutralFunctionKind.StaticMethod then all else all.tail
         S.FunctionDef(method.name, explicit, method.returnType.map(parsedType), block(method.body)(using summon[ProgramNames].copy(insideFunction = true)), kind, Some(method.location))
       }
@@ -371,16 +356,9 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case other => other
   }
 
-  private def unsupportedOperator(operator: PythonBinaryOperator | PythonUnaryOperator): NeutralExpression = {
-    val symbol = operator match {
-      case binary: PythonBinaryOperator => binary.symbol
-      case unary: PythonUnaryOperator => unary.symbol
-    }
-    E.Unsupported(s"... $symbol ...", reason = UnsupportedReason.Operator(symbol))
-  }
-
+  /** A binary operation of a shared operator, as the adjusting step leaves no other (PythonUnsupported). */
   private def binary(operator: PythonBinaryOperator, left: PythonExpression[Adjusted], right: PythonExpression[Adjusted]): NeutralExpression =
-    NeutralOperator.bySymbol(operator.symbol).fold(unsupportedOperator(operator))(E.Binary(_, expression(left), expression(right)))
+    E.Binary(NeutralOperator.bySymbol(operator.symbol).get, expression(left), expression(right))
 
   private def expressionValue(value: PythonExpression[Adjusted]): NeutralExpression = value match {
     case PythonLiteral(_, PythonLiteralKind.NoneValue, _) => E.NoneValue
@@ -395,7 +373,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       case PythonLiteralKind.Text => StringLiteral.quote(StringLiteral.content(raw))
       case _ => raw
     })
-    case tuple: PythonTuple[Adjusted] => construct(literalText(tuple))
+    case tuple: PythonTuple[Adjusted] => throw IllegalStateException(s"The tuple ${text(tuple)} reached the lowering.")
     case PythonSet(_, items) => E.SetOf(items.map(expression))
     case PythonDict(_, entries, _) => E.DictOf(entries.map((key, item) => (expression(key), expression(item))))
     // Membership: the binder finds from the collection's type whether it is a list, a set or a dictionary's keys.
@@ -407,9 +385,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case PythonBinary(_, length, PythonBinaryOperator.Times, PythonList(_, Vector(item))) => E.ListFilled(expression(length), expression(item))
     case PythonName(_, "self") => E.Self
     case PythonName(_, name) => E.Name(name)
-    case PythonUnary(_, operator, operand) =>
-      NeutralOperator.bySymbol(operator.symbol).fold(unsupportedOperator(operator))(E.Unary(_, expression(operand)))
-    case PythonBinary(_, PythonLiteral(_, PythonLiteralKind.Text, _), PythonBinaryOperator.Remainder, _) => E.Unsupported("text formatting", reason = UnsupportedReason.TextFormatting)
+    case PythonUnary(_, operator, operand) => E.Unary(NeutralOperator.bySymbol(operator.symbol).get, expression(operand))
     case PythonBinary(_, left, operator, right) => binary(operator, left, right)
     // `d.pop(k, None)` removes a key if it is there, the shared removal `d.pop(k)` is read as.
     case PythonCall(span, callee@PythonAttribute(_, _, "pop"), Vector(key, PythonLiteral(_, PythonLiteralKind.NoneValue, _))) =>
@@ -434,8 +410,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       val list = expression(receiver)
       E.ListOperation(NeutralListOperation.Slice, list, Seq(lower.fold(E.Literal("0"))(expression), upper.fold(E.Call(Seq("len"), Seq(list)))(expression)))
     // Python counts a negative index of a list from its end; the binder knows whether the receiver is one.
-    case PythonSubscript(_, receiver, Vector(index)) => E.Index(expression(receiver), expression(index), fromEnd = true)
-    case _: PythonSubscript[Adjusted] => construct("[...]")
+    // One index, as the adjusting step leaves no other subscript (PythonUnsupported).
+    case PythonSubscript(_, receiver, indices) => E.Index(expression(receiver), expression(indices.head), fromEnd = true)
     // Only a list's one index is a slice; the adjusting step marks the others.
     case node: PythonSlice[Adjusted] => E.Unsupported(text(node), reason = UnsupportedReason.Slices)
     case node: PythonKeywordArgument[Adjusted] => construct(text(node))

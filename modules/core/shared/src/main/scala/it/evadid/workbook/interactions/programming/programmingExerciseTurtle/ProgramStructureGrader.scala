@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
+import it.evadid.vm.conversion.FunctionNames
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -9,7 +10,6 @@ import it.evadid.vm.execution.turtle.TurtleProgramAnalysis
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeRepeatNr, BeWhile}
 import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
-import it.evadid.vm.conversion.snapcode.SnapExpressionSupport
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
@@ -75,7 +75,7 @@ case class ProgramStructureGrader(
   private def functionSignatures(nodes: Seq[BeExpression], start: Option[BeDefineFunction]): Seq[(String, Seq[String])] = {
     nodes.collect {
       case function: BeDefineFunction if !start.contains(function) =>
-        SnapExpressionSupport.pythonNameOf(function) -> function.inputs.map(_.name.universalInterpretation())
+        FunctionNames.defined(function) -> function.inputs.map(_.name.universalInterpretation())
     }
   }
 

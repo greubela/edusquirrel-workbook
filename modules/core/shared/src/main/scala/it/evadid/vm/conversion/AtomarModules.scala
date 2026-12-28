@@ -1,10 +1,7 @@
 package it.evadid.vm.conversion
 
-import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.conversion.javacode.{JavaComment, JavaImport, JavaPackage, JavaProgramParser}
-import it.evadid.vm.conversion.layer.{Program, SourceProgram, SourceSpan, SourceText}
+import it.evadid.vm.conversion.layer.{SourceSpan, SourceText, StatementRole}
 import it.evadid.vm.conversion.project.{ModuleId, ModuleIdPathBased, ModuleIdUuidBased, TextBasedProgramModule}
-import it.evadid.vm.conversion.pythoncode.{PythonComment, PythonImport, PythonImportFrom, PythonProgramParser}
 
 /** The one splitter of a Java or Python module's text into its atomic modules, read from its Parsed layer as written
   * (D9): one per top-level class, and one of the module's global code (Python's module code; Java's loose statements)
@@ -31,14 +28,10 @@ private[vm] object AtomarModules {
   /** A module split as written: its classes and its global code, if it holds any. */
   final case class Split(classes: Vector[ClassText], globalCode: Option[String])
 
-  /** A top-level statement of a module, as the splitter tells them apart. */
-  private enum Statement {
-    case Header(span: SourceSpan, isPackage: Boolean)
-    case Comment(span: SourceSpan)
-    case Other(span: SourceSpan)
+  /** A top-level statement of a module, as the splitter tells them apart: its role and span. */
+  private type Statement = (StatementRole, SourceSpan)
 
-    def span: SourceSpan
-  }
+  private def isHeader(role: StatementRole): Boolean = role == StatementRole.Package || role == StatementRole.Import
 
   def of(module: TextBasedProgramModule): Vector[TextBasedProgramModule] = split(module, keepPackage = true) match {
     case Some(Split(classes, globalCode)) if classes.size + globalCode.size > 1 =>
@@ -61,18 +54,18 @@ private[vm] object AtomarModules {
     val text = module.text
     val classes = parsed.classes
     Option.when(classes.nonEmpty) {
-      val headers = statements.collect { case Statement.Header(span, isPackage) if keepPackage || !isPackage => span.text(text).trim.replaceAll("\\s+", " ") }.distinct
+      val headers = statements.collect { case (role, span) if isHeader(role) && (keepPackage || role != StatementRole.Package) => span.text(text).trim.replaceAll("\\s+", " ") }.distinct
       val header = headers.mkString("\n")
-      val outside = statements.filterNot(statement => classes.exists((_, span) => span.start <= statement.span.start && statement.span.end <= span.end))
+      val outside = statements.filterNot(statement => classes.exists((_, span) => span.start <= statement._2.start && statement._2.end <= span.end))
       // The comments directly before each class (comment statements, or comments the grammar keeps as trivia, such as
       // Javadoc): the text between it and the statement or class before it.
       val attached = classes.indices.map { index =>
         val span = classes(index)._2
-        val previous = (outside.filter(statement => !statement.isInstanceOf[Statement.Comment] && statement.span.end <= span.start).map(_.span.end) ++
+        val previous = (outside.filter((role, at) => role != StatementRole.Comment && at.end <= span.start).map(_._2.end) ++
           classes.take(index).map(_._2.end)).maxOption.getOrElse(0)
         previous + text.substring(previous, span.start).indexWhere(!_.isWhitespace).max(0).min(span.start - previous)
       }
-      val hasGlobalCode = outside.exists(statement => statement.isInstanceOf[Statement.Other])
+      val hasGlobalCode = outside.exists(_._1 == StatementRole.Other)
       val ranges = classes.indices.map(index => (attached(index), classes(index)._2.end)).toVector
       val texts = ranges.indices.map { index =>
         val (start, end) = ranges(index)
@@ -95,39 +88,19 @@ private[vm] object AtomarModules {
     */
   private def withoutHeaders(part: String, statements: Vector[Statement], from: Int): String =
     collapsed(SourceText.remove(part, statements.collect {
-      case Statement.Header(span, _) if span.start >= from && span.end <= from + part.length => (span.start - from, span.end - from)
+      case (role, span) if isHeader(role) && span.start >= from && span.end <= from + part.length => (span.start - from, span.end - from)
     }))
 
   /** `text` with runs of blank lines as one blank line. */
   private def collapsed(text: String): String = text.replaceAll("\n[ \t]*\n(?:[ \t]*\n)+", "\n\n")
 
-  /** A Java, Python or Arduino C module's Parsed layer alone and its top-level statements. */
-  private def read(module: TextBasedProgramModule): Option[(ParsedProgram, Vector[Statement])] = module.format.kind.language match {
-    case AppLanguage.Java =>
-      JavaProgramParser.parseModuleStep((module.id, module.text)).toOption.map { unit =>
-        ParsedProgram.Java(SourceProgram(Map(module.id -> module.text), Program(classDefinitions = Vector(unit)))) -> unit.statements.map {
-          case value: JavaPackage[?] => Statement.Header(value.span, isPackage = true)
-          case value: JavaImport[?] => Statement.Header(value.span, isPackage = false)
-          case value: JavaComment[?] => Statement.Comment(value.span)
-          case other => Statement.Other(other.span)
-        }
-      }
-    case AppLanguage.Python =>
-      PythonProgramParser.parseModuleStep((module.id, module.text)).toOption.map { parsed =>
-        ParsedProgram.Python(SourceProgram(Map(module.id -> module.text), Program(globalCode = Vector(parsed)))) -> parsed.statements.map {
-          case value: (PythonImport[?] | PythonImportFrom[?]) => Statement.Header(value.span, isPackage = false)
-          case value: PythonComment[?] => Statement.Comment(value.span)
-          case other => Statement.Other(other.span)
-        }
-      }
-    case AppLanguage.ArduinoC =>
-      arduinocode.ArduinoProgramParser.parseModuleStep((module.id, module.text)).toOption.map { parsed =>
-        ParsedProgram.Arduino(SourceProgram(Map(module.id -> module.text), Program(globalCode = Vector(parsed)))) -> parsed.statements.map {
-          case value: (arduinocode.ArduinoInclude[?] | arduinocode.ArduinoDirective[?]) => Statement.Header(value.span, isPackage = false)
-          case value: arduinocode.ArduinoComment[?] => Statement.Comment(value.span)
-          case other => Statement.Other(other.span)
-        }
-      }
-    case _ => None
-  }
+  /** A text module's Parsed layer alone, verbatim ([[layer.ParsedReading.verbatim]]), and its top-level statements; none
+    * for a module of another kind, or one its grammar cannot read.
+    */
+  private def read(module: TextBasedProgramModule): Option[(ParsedProgram, Vector[Statement])] =
+    Pipelines.textReading(module.format.kind.language).map(_.frontend).flatMap(frontend =>
+      frontend.trees.verbatim(module).map(ParsedProgram(frontend)(_))).map { parsed =>
+      val trees = parsed.frontend.trees
+      parsed -> parsed.read.program.children.toVector.flatMap(trees.topLevel).map(statement => trees.role(statement) -> statement.span)
+    }
 }

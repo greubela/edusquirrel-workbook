@@ -13,6 +13,9 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
     */
   val javaOperators: Map[String, String] = Map("&&" -> "and", "||" -> "or", "!" -> "not")
 
+  /** The shared operator Java's or Arduino C's `symbol` means (`&&` is `and`), if it has a shared meaning. */
+  def readCFamily(symbol: String): Option[NeutralOperator] = NeutralOperator.bySymbol(javaOperators.getOrElse(symbol, symbol))
+
   /** How Java writes the shared operator `symbol`. */
   def javaOperator(symbol: String): String = (javaOperators.map(_.swap) ++ Map("is" -> "==", "is not" -> "!=")).getOrElse(symbol, symbol)
 

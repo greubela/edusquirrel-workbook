@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.vm.conversion.layer.{CodeLexer, SourceLines}
+import it.evadid.vm.conversion.layer.{ClosedText, SourceLines, TextStyle}
 import it.evadid.vm.conversion.layer.Phase.Parsed
 
 /** Block headers without a body, as students type them (`def draw():` before writing its body), receive `pass`, so
@@ -26,8 +26,8 @@ private[conversion] object PythonEmptyBodies {
 
   /** Whether `line` ends in a block's `:` (comments aside), outside any bracket or string. */
   private def header(line: String): Boolean = {
-    val code = CodeLexer.withoutComments(line, python = true).trim
-    code.endsWith(":") && CodeLexer.balanced(code, python = true)
+    val code = ClosedText.withoutComments(line, TextStyle.Python).trim
+    code.endsWith(":") && ClosedText.balanced(code, TextStyle.Python)
   }
 
   /** The spaces and tabs that indent the line `offset` is on. */

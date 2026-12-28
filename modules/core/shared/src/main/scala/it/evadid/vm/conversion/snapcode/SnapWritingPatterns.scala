@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.FunctionNames
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
@@ -81,7 +82,7 @@ private[conversion] object SnapWritingPatterns {
       val functions = SnapExpressionSupport.collectUserFunctionArities(program).keySet
 
       def callsFunction(statement: BeExpression) = statement.subtree.exists {
-        case call: BeFunctionCall => functions(SnapExpressionSupport.pythonName(call))
+        case call: BeFunctionCall => functions(FunctionNames.called(call))
         case _ => false
       }
 

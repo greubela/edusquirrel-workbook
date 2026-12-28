@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.FunctionNames
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeFor
@@ -11,7 +12,7 @@ import it.evadid.vm.naming.NamingStyle
 /** How a Snap project spells the program's own names: variables and blocks in one human language (names of an
   * exercise's dictionary have one spelling per language); a variable read from Snap keeps its Snap spelling (`my var`,
   * [[it.evadid.vm.naming.BeEntityName.snapName]]). Lookups stay keyed by the universal spelling
-  * ([[SnapControlFlow.variableName]], [[SnapExpressionSupport.pythonNameOf]]); only what the project shows is spelled.
+  * ([[SnapControlFlow.variableName]], [[it.evadid.vm.conversion.FunctionNames.defined]]); only what the project shows is spelled.
   */
 final case class SnapSpelling(variables: Map[String, String], functions: Map[String, String]) {
   def variable(universal: String): String = variables.getOrElse(universal, universal)
@@ -39,6 +40,6 @@ object SnapSpelling {
       .groupBy(SnapControlFlow.variableName).view.mapValues(copies =>
         copies.find(_.name.snapName.nonEmpty).getOrElse(copies.head).name.snapNameIn(humanLanguage)).toMap,
     program.subtree.collect { case function: BeDefineFunction if function.functionTypeInfo.isNamed.nonEmpty =>
-      SnapExpressionSupport.pythonNameOf(function) -> function.functionTypeInfo.displayName.getNameIn(humanLanguage, NamingStyle.SnakeCase).trim
+      FunctionNames.defined(function) -> function.functionTypeInfo.displayName.getNameIn(humanLanguage, NamingStyle.SnakeCase).trim
     }.toMap)
 }

@@ -247,7 +247,7 @@ test('the unit-test runner script runs in Pyodide and publishes the failed invoc
     tests: "assert run_function('draw', [8])['commands'] == [['forward',10]]",
     shared_module: {startup: 'start', functions: ['draw']},
     observe_program: true, publish_invocation: true, publish_comparison: true,
-    turtle_primitives: {forward: {command: 'forward', arity: 1, inputs: ['Numeric']}},
+    turtle_operations: {forward: {command: 'forward', accepted: [[1, 0]], compared: [1]}},
     limits: {steps: 250000, output: 4096, commands: 10000}, mains: {}, prelude: stubs}}});
   assert.equal(report.stdout, '');
   assert.deepEqual({status: report.value.status, reason: report.value.reason}, {status: 'failed', reason: 'assertion'});

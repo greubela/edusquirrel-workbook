@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.naming.SourceNames
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.BeProgram
 import it.evadid.vm.conversion.ExecutionRecording
@@ -31,7 +32,7 @@ private[conversion] class PythonModuleWriter(recorded: Option[String], override 
     val (classes, script, classesAt, unused) = BeToPython.program(program.expression, humanLanguage, unusedCodeApart, recorded)
     val unusedName = BeProgram.unusedCodeName(1).universalInterpretation()
     StepResult.Succeeded(WrittenProgram(kind, PythonModuleText.splitImports(script)._1,
-      (classes :+ WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("main"), "main", script)) ++
+      (classes :+ WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString(SourceNames.entryFunction), SourceNames.entryFunction, script)) ++
         unused.map(WrittenPart(PartRole.UnusedCode, BeEntityName.fromCodeString(unusedName), unusedName, _)), classesAt),
       PythonWritingPatterns.StatementsInMain.messageFor(program.expression, humanLanguage).map(PythonWritingPatterns.StatementsInMain.applied).toVector ++
         PythonWritingPatterns.NamesKeptApart.messages(program.expression, PythonNames(humanLanguage).styled) ++

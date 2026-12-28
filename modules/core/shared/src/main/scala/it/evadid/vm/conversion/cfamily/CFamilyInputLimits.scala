@@ -1,14 +1,15 @@
-package it.evadid.vm.conversion.javacode
+package it.evadid.vm.conversion.cfamily
 
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.layer.{SourceToken, TokenKind}
 
-/** The input limits that keep the Java grammar's recursion and work bounded ([[JavaProgramParser]]): length, tokens,
-  * nesting and statement size. Exceeding one, or an unclosed comment or literal, makes the source unreadable at the
-  * reported offset. It counts the tokens of the plain character scan ([[JavaTokens]]), not the lexer's rules
-  * ([[JavaLexer]]): the grammar lexes inline, and the input must be bounded before any grammar rule runs.
+/** The input limits that keep the C-family grammars' recursion and work bounded (Java's and Arduino C's program
+  * parsers): length, tokens, nesting and statement size. Exceeding one, or an unclosed comment or literal, makes the
+  * source unreadable at the reported offset. It counts the tokens of the plain character scan ([[CFamilyTokens]]), not
+  * the lexers' rules ([[CFamilyLexer]]): the grammars lex inline, and the input must be bounded before any grammar rule
+  * runs.
   */
-private[conversion] object JavaInputLimits {
+private[conversion] object CFamilyInputLimits {
   final case class Limit(reason: UnsupportedReason, offset: Int)
 
   val MaxSourceCharacters = 32768
@@ -27,7 +28,7 @@ private[conversion] object JavaInputLimits {
   def check(source: String): Either[Limit, Unit] =
     if source.length > MaxSourceCharacters then Left(Limit(UnsupportedReason.ProgramLength(MaxSourceCharacters), MaxSourceCharacters))
     else {
-      val (tokens, unclosed) = JavaTokens.scan(source)
+      val (tokens, unclosed) = CFamilyTokens.scan(source)
       tokens.filter(_.kind != TokenKind.Comment).foldLeft[Either[Limit, Counts]](Right(Counts()))((counts, token) =>
         counts.flatMap(counted(source, token, _))).flatMap(_ => unclosed.toLeft(()))
     }

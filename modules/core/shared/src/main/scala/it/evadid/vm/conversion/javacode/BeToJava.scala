@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.{Diagnostic, UnsupportedReason}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.execution.turtle.TurtleOperations
@@ -10,6 +11,7 @@ import it.evadid.vm.code.defining.{BeVisibility, BeDefineClass, BeDefineFunction
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
+import it.evadid.vm.conversion.cfamily.CountingLoops
 import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.conversion.writing.{PartRole, WritingPattern, WrittenPart}
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
@@ -140,7 +142,7 @@ private[vm] object BeToJava {
       case Some(BeExpressionUnsupported.OfClass(name)) => WrittenPart(PartRole.ClassDefinition(name), name, className(name), text)
       case Some(owner: BeDefineClass) =>
         WrittenPart(PartRole.ClassDefinition(owner.name), BeEntityName.fromCodeString(className(owner.name)), className(owner.name), text)
-      case _ if loose => WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("main"), "main", text)
+      case _ if loose => WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString(SourceNames.entryFunction), SourceNames.entryFunction, text)
       case _ => WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("Main"), "Main", text)
     }
 
@@ -355,13 +357,10 @@ private[vm] object BeToJava {
     private def countingLoop(loop: BeFor, scope: JavaScope): (String, JavaScope) = {
       val name = javaName(loop.variable)
       val start = value(loop.start, scope).replaceAll("\n", "").trim
-      val end = value(loop.end, scope).replaceAll("\n", "").trim
-      val down = JavaCountingLoops.down(loop)
-      val step = if down then -1 else 1
+      val down = CountingLoops.down(loop)
 
       def range(counterType: String, counter: String, body: BeSequence, inner: JavaScope): (String, JavaScope) = {
-        val bound = if JavaCountingLoops.writtenExclusive(loop) then (if down then s"> ${JavaCountingLoops.boundPast(loop.end, step, value(_, scope))}" else s"< ${JavaCountingLoops.boundPast(loop.end, step, value(_, scope))}")
-        else if down then s">= $end" else s"<= $end"
+        val bound = CountingLoops.bound(loop, value(_, scope).replaceAll("\n", "").trim)
         block(s"for ($counterType $counter = $start; $counter $bound; $counter = $counter ${if down then "-" else "+"} 1) {", body, inner)
       }
 

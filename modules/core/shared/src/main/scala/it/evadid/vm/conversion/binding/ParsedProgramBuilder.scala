@@ -4,9 +4,9 @@ import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic, UnsupportedReason}
 import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 
 import it.evadid.vm.conversion.neutral.*
+import it.evadid.vm.conversion.{ReadLanguageProfile, SourceSyntax}
+import it.evadid.vm.conversion.snapcode.SnapProfile
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ListIntrinsics}
-import it.evadid.vm.conversion.javacode.BeToJava
-import it.evadid.vm.conversion.pythoncode.BeToPython
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
@@ -36,7 +36,10 @@ import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctional
   * depends on. Each step reads the immutable [[ParseContext]] and passes on what it learned ([[ParseStep]]), in
   * source order, including where definitions and placeholders came from ([[ParsedSources]]).
   */
-private[conversion] final class ParsedProgramBuilder(language: ProgrammingLanguage) {
+private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfile) {
+  private val language: ProgrammingLanguage = profile.language
+  private val syntax: SourceSyntax = profile.sourceSyntax
+
 
   import TypeEvidence.dataType
 
@@ -46,17 +49,13 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     * of one part).
     */
   def build(source: NeutralProgram, dependencies: Set[BeDependency]): Result =
-    ParsedProgramBuilder.bindParts(Seq(this -> source), dependencies, readsSnap = language == SnapLanguage)
+    ParsedProgramBuilder.bindParts(Seq(this -> source), dependencies, readsSnap = profile == SnapProfile)
 
   /** A part's bound top-level `statements` in the order and form this language runs them: Java's methods before the
     * fields calling them ([[JavaToExpression.arranged]]), Python without an empty entry function
     * ([[PythonToExpression.arranged]]). Every part of this language is arranged so, alone or with parts of others.
     */
-  private def arranged(statements: List[BeExpression]): List[BeExpression] = language match {
-    case Java => JavaToExpression.arranged(statements)
-    case Python => PythonToExpression.arranged(statements)
-    case _ => statements
-  }
+  private def arranged(statements: List[BeExpression]): List[BeExpression] = profile.arranged(statements)
 
   /** `value`, recorded as coming from `origin` in the source. */
   private def located(value: BeExpression, origin: Option[CodeLocation]): ParseStep[BeExpression] =
@@ -202,8 +201,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
           repeated <- body(loopBody)
         } yield BeForEach(item, items, repeated)
         case None => located(BeExpressionUnsupported(
-          if language == Java then s"for (... $variable : ${describe(collection)})"
-          else s"for $variable in ${describe(collection)}:", Some(language), UnsupportedReason.IterateCollections), origin)
+          syntax.forEachHead(variable, describe(collection)), Some(language), UnsupportedReason.IterateCollections), origin)
       }
     }
     case S.Return(value, _) => for {
@@ -373,16 +371,13 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
   }
 
   /** Calls and member reads, bound to their definitions. */
-  private val calls = CallBinding(language, expression, describe, written, coerced, listOperation(_, _, _, _))
-
-  /** How the language names the current object. */
-  private val selfKeyword: String = if language == Java then "this" else "self"
+  private val calls = CallBinding(language, syntax, expression, describe, written, coerced, listOperation(_, _, _, _))
 
   /** `pattern` applied to the statement being built, which locates it ([[ParsedSources.applying]]). */
   private def applying(pattern: PatternInfo): ParseStep[Unit] = ParseStep.update(_.withSources(_.applying(pattern)))
 
   /** The forms the language's writer writes otherwise, which binding reports. */
-  private val forms = WrittenForms.of(language)
+  private val forms = profile.writtenForms
 
   /** `sources` with what [[ParsedTypeInference]] typed in the top-level statement `read` (as `typed`) reported as written
     * with the types the source leaves out: functions' parameters and results ([[WrittenForms.signatureTyped]]) and
@@ -573,7 +568,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     // The start of a variable whose type is not known: Snap's `0`.
     case E.TypeDefault => expression(E.Literal(TypeEvidence.defaultLiteral(BeDataType.AnyType)))
     case E.Self => ParseStep.inspect(_.currentClass.map(owner => BeCurrentInstance(owner.name))
-      .getOrElse(BeExpressionUnsupported(selfKeyword, Some(language), UnsupportedReason.SelfOutsideClass)))
+      .getOrElse(BeExpressionUnsupported(syntax.selfKeyword, Some(language), UnsupportedReason.SelfOutsideClass)))
     case E.Name(name) =>
       ParseStep(_.assignVariable(name, BeDataType.AnyType)).map(variable => BeUseValue(BeUseValueReference(variable), Some(variable)))
     case E.Unary(operator, operand) => for {
@@ -667,14 +662,14 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     * [[it.evadid.vm.conversion.dependencies.UnknownDependencies]] collects its target.
     */
   private def unknownAssignment(target: String, value: BeExpression): BeExpressionUnsupported = {
-    BeExpressionUnsupported(s"$target = ${written(value)}${if language == Java then ";" else ""}", Some(language),
+    BeExpressionUnsupported(s"$target = ${written(value)}${syntax.statementEnd}", Some(language),
       UnsupportedReason.UnknownMember(target))
   }
 
   private def describe(parsed: NeutralExpression): String = parsed match {
     case E.Name(name) => name
     case E.Literal(raw) => raw
-    case E.Self => selfKeyword
+    case E.Self => syntax.selfKeyword
     case E.Member(receiver, name) => s"${describe(receiver)}.$name"
     case E.Unsupported(source, _, _) => source
     case other => other.toString
@@ -682,7 +677,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
 
   /** A built value as the source language writes it, for the source an unsupported form keeps. */
   private def written(value: BeExpression): String =
-    (if language == Java then BeToJava.fragment(value, English) else BeToPython.fragment(value, English)).trim.stripSuffix(";")
+    syntax.fragment(value, English).trim.stripSuffix(syntax.statementEnd)
 
   private def inferredType(value: BeExpression): BeDataType = value.staticInformationExpression.staticType match {
     case BeDataType.Error => BeDataType.AnyType
@@ -764,11 +759,12 @@ private[conversion] object ParsedProgramBuilder {
       BehaviorDifference.diagnostic(difference, span))
   }
 
-  /** The patterns binding a part in `language` reports: everywhere [[decimalLiteral]] and [[sameTypeConversion]], and
-    * the forms the language's writer writes otherwise ([[WrittenForms]]).
+  /** The patterns binding a part of a read language reports: everywhere [[decimalLiteral]] and [[sameTypeConversion]],
+    * and the forms the language's writer writes otherwise ([[ReadLanguageProfile.writtenForms]]); none of its own for a
+    * language binding does not read.
     */
-  def patterns(language: ProgrammingLanguage): Vector[PatternInfo] = Vector(decimalLiteral, sameTypeConversion, classNameCapitalized) ++
-    WrittenForms.of(language).patterns
+  def patterns(profile: Option[ReadLanguageProfile]): Vector[PatternInfo] = Vector(decimalLiteral, sameTypeConversion, classNameCapitalized) ++
+    profile.toVector.flatMap(_.writtenForms.patterns)
 
   /** Relevant: written back, a class `math` reads `class Math`, its uses too. Java and Python write a class's name in
     * upper camel case ([[BeDataType.ClassType]]); binding reports a class written otherwise ([[classNameWritten]]).

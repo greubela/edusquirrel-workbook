@@ -1,6 +1,5 @@
 package it.evadid.vm.editing.commits
 
-import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.uml.{UmlClass, UmlClassDiagram, UmlEntityKey}
 import it.evadid.vm.conversion.{AtomarModules, ProgrammingStateConverter}
 import it.evadid.vm.code.defining.BeVisibility
@@ -84,15 +83,13 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
 
   /** The functions the source `code` of the focused module's owner `owner` declares (as shown, drafts included), each
     * with its entry in [[diagram]]: the box's functions are keyed by name and occurrence in declaration order, so the
-    * same order finds them. Java reads the owner's class or a `.jsh` module's methods, Python its class or module.
+    * same order finds them. Module code's own functions, else those of the owner's (first non-library) class.
     */
   def functionsOf(owner: BeEntityName, code: String): Vector[(UmlEntityKey, FunctionDeclaration)] = {
-    val moduleCode = owner == PythonMethodEditing.module
+    val declarations = ProgrammingStateConverter.source(code, focused.associatedLanguage).declarations
     val declared =
-      if focused.associatedLanguage == Java then {
-        val declarations = ProgrammingStateConverter.source(code, Java).declarations
-        if moduleCode then declarations.functions else declarations.topLevelClasses.find(!_.library).toVector.flatMap(_.functions)
-      } else PythonMethodEditing.functions(code, moduleCode)
+      if owner == PythonMethodEditing.module then declarations.functions
+      else declarations.topLevelClasses.find(!_.library).toVector.flatMap(_.functions)
     val keys = boxOf(owner).toVector.flatMap(_.functions.map(_.key))
     declared.zipWithIndex.flatMap { (function, index) =>
       val occurrence = declared.take(index).count(_.name == function.name)
@@ -197,7 +194,8 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
 
     val (before, after) = (names(focused), names(next))
     ((before -- after).toVector, (after -- before).toVector) match {
-      case _ if focused.holdsModuleCode && focused.associatedLanguage == Java => (focus, None)
+      // A module of loose statements is not named after a class.
+      case _ if focused.module.format.kind == SourceKind.JavaStatements => (focus, None)
       case (Vector(from), Vector(to)) => following(next, from, to)
       case (Vector(), Vector(to)) if focus.isInstanceOf[ModuleIdUuidBased] => following(next, "", to)
       case _ => (focus, clashing.filter(_ => before == after))
@@ -207,7 +205,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
   /** The focused module's id after its class `from` is renamed to `to` in `next`. */
   private def following(next: SingleModule, from: String, to: String): (ModuleId, Option[String]) = {
     val kind = focused.module.format.kind
-    val public = kind == SourceKind.JavaCompilationUnit && ProgrammingStateConverter.source(next.text, Java).declarations.topLevelClasses
+    val public = kind == SourceKind.JavaCompilationUnit && ProgrammingStateConverter.source(next.text, kind.language).declarations.topLevelClasses
       .exists(found => found.name == to && found.modifiers.visibility == BeVisibility.Public)
     ModuleId.renamed(focus, from, to, kind, public, fullProgram.modules.map(_.id)) match {
       case ModuleId.Renaming.Kept => (focus, None)

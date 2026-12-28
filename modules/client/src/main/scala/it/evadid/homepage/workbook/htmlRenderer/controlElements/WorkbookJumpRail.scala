@@ -9,7 +9,6 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
-import it.evadid.homepage.webElements.editor.code.eva.ProgrammingLanguageTab
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import org.scalajs.dom
@@ -101,7 +100,7 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
   )(close => LanguageSelectionLine(fullInfo, close).getDomElement())
 
   private def programmingLanguageMenu: Element = RailMenu(label(WorkbookLabel.LanguageFlags("ProgrammingLanguage")), "programming-languages",
-    child <-- fullInfo.homepage.programmingLanguage.signal.map(language => ProgrammingLanguageTab.icon(language).element)
+    child <-- fullInfo.homepage.programmingLanguage.signal.map(language => UiIcon.of(language).element)
   )(close => ProgrammingLanguageSelectionLine(fullInfo, close).getDomElement())
     .amend(hidden <-- fullInfo.signals.availableProgrammingLanguages.map(_.isEmpty))
 

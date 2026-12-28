@@ -8,8 +8,8 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
-import it.evadid.vm.conversion.intrinsics.{OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
-import it.evadid.vm.conversion.javacode.{JavaCountingLoops, JavaWholeDivision}
+import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
+import it.evadid.vm.conversion.cfamily.{FlooredRemainder, CountingLoops, WholeDivision}
 import it.evadid.vm.conversion.layer.LayoutStyle
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
@@ -31,7 +31,7 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUs
   *    its address.
   *  - Startup's statements, possibly none, are the body of `setup()`, unless the program defines `setup` itself; the calls `setup()`
   *    and `loop()` that end a program read from Arduino C are its start, not written (decision C4).
-  *  - Whole and true division follow Java's rules ([[JavaWholeDivision]]), as Arduino C's `int` is Java's (decision C5).
+  *  - Whole and true division follow Java's rules ([[it.evadid.vm.conversion.cfamily.WholeDivision]]), as Arduino C's `int` is Java's (decision C5).
   */
 private[vm] object BeToArduino {
   /** `program` as one sketch, names spelled in `humanLanguage`. */
@@ -227,11 +227,9 @@ private[vm] object BeToArduino {
     private def countingLoop(loop: BeFor, scope: Scope): String = {
       val name = variableName(loop.variable)
       if scope.declared(name) then noForm(s"a loop counting with $name, declared before it")
-      val down = JavaCountingLoops.down(loop)
-      val step = if down then -1 else 1
+      val down = CountingLoops.down(loop)
       val counterType = if loop.variable.variableType == BeDataType.Int then "int" else "double"
-      val bound = if JavaCountingLoops.writtenExclusive(loop) then s"${if down then ">" else "<"} ${JavaCountingLoops.boundPast(loop.end, step, value(_, scope))}"
-      else s"${if down then ">=" else "<="} ${value(loop.end, scope)}"
+      val bound = CountingLoops.bound(loop, value(_, scope))
       block(s"for ($counterType $name = ${value(loop.start, scope)}; $name $bound; $name = $name ${if down then "-" else "+"} 1) {", loop.body, scope.declaring(name))
     }
 
@@ -362,7 +360,7 @@ private[vm] object BeToArduino {
         if spelled.isConstant then spelled.arduino.mkString(".")
         else s"${spelled.arduino.mkString(".")}(${call.arguments.map(value(_, scope)).mkString(", ")})"
       case Some(BeIntrinsic.RandomInteger) => s"random(${value(call.arguments.head, scope)}, ${operandOf("+", 0, call.arguments(1), scope)} + 1)"
-      case Some(intrinsic) if builtins(intrinsic) => builtin(intrinsic, call.arguments, scope)
+      case Some(intrinsic) if builtins(intrinsic) => builtin(intrinsic, call.funcDef.universalName, call.arguments, scope)
       case _ if call.isOperator => operator(call, scope)
       case Some(_) => noForm(call.funcDef.universalName)
       case None => call.target match {
@@ -372,13 +370,12 @@ private[vm] object BeToArduino {
       }
     }
 
-    /** `Serial.println`, `Serial.print`; several values joined into one text, as Java joins them. */
+    /** `Serial.println`, `Serial.print`, as the intrinsic table spells console output; several values joined into one
+      * text, as Java joins them. Arduino C has no error stream.
+      */
     private def print(call: BeFunctionCall, scope: Scope): String = {
-      val printer = SystemIntrinsics.sharedName(call.funcDef.intrinsic.get) match {
-        case "print" => "Serial.println"
-        case "print_inline" => "Serial.print"
-        case _ => noForm("printing to the error stream")
-      }
+      val printer = IntrinsicSpellings.spelling(ArduinoC, Seq(SystemIntrinsics.sharedName(call.funcDef.intrinsic.get)), 1)
+        .fold(noForm("printing to the error stream"))(_.mkString("."))
       call.arguments match {
         case Seq() => s"$printer()"
         case Seq(single) => s"$printer(${value(single, scope)})"
@@ -417,20 +414,17 @@ private[vm] object BeToArduino {
     private val builtins: Set[BeIntrinsic] = Set(BeIntrinsic.ToInteger, BeIntrinsic.ToNumber, BeIntrinsic.ToText, BeIntrinsic.ToBoolean,
       BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum, BeIntrinsic.SquareRoot)
 
-    private def builtin(intrinsic: BeIntrinsic, arguments: Seq[BeExpression], scope: Scope): String = (intrinsic, arguments) match {
+    private def builtin(intrinsic: BeIntrinsic, name: String, arguments: Seq[BeExpression], scope: Scope): String = (intrinsic, arguments) match {
       // C's division of two `int`s truncates as `int(a / b)` does.
       case (BeIntrinsic.ToInteger, Seq(quotient: BeFunctionCall)) if quotient.operatorSymbol.contains("/") &&
         quotient.arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) =>
         quotient.arguments.zipWithIndex.map((operand, index) => operandOf("/", index, operand, scope)).mkString(" / ")
       case (BeIntrinsic.ToInteger, Seq(argument)) if !isText(argument) => s"(int) ${operand(argument, scope)}"
       case (BeIntrinsic.ToNumber, Seq(argument)) if !isText(argument) => s"(double) ${operand(argument, scope)}"
-      case (BeIntrinsic.ToText, Seq(argument)) => s"String(${value(argument, scope)})"
       case (BeIntrinsic.ToBoolean, Seq(argument)) if !isText(argument) => s"(bool) ${operand(argument, scope)}"
-      case (BeIntrinsic.Absolute, Seq(argument)) => s"abs(${value(argument, scope)})"
-      case (BeIntrinsic.SquareRoot, Seq(argument)) => s"sqrt(${value(argument, scope)})"
-      case (BeIntrinsic.Maximum, Seq(first, second)) => s"max(${value(first, scope)}, ${value(second, scope)})"
-      case (BeIntrinsic.Minimum, Seq(first, second)) => s"min(${value(first, scope)}, ${value(second, scope)})"
-      case _ => noForm(intrinsic.toString)
+      // Every other built-in as the intrinsic table spells its shared name.
+      case _ => IntrinsicSpellings.spelling(ArduinoC, Seq(name), arguments.size)
+        .fold(noForm(intrinsic.toString))(path => s"${path.mkString(".")}(${arguments.map(value(_, scope)).mkString(", ")})")
     }
 
     private def operator(call: BeFunctionCall, scope: Scope): String = {
@@ -457,19 +451,12 @@ private[vm] object BeToArduino {
           case _ => false
         } => noForm("None")
         case ("//", _) => noForm("//")
-        case ("%", Seq(_, _)) if whole => s"((${arguments.head} % ${arguments(1)}) + ${arguments(1)}) % ${arguments(1)}"
+        case ("%", Seq(_, _)) if whole => FlooredRemainder.written(arguments.head, arguments(1))
         case ("%" | "fmod", _) if !whole => noForm("the remainder of decimals")
         case ("fmod", Seq(_, _)) => s"${arguments.head} % ${arguments(1)}"
         case ("/", Seq(_, _)) if values.exists(_.staticInformationExpression.staticType == BeDataType.Numeric) => arguments.mkString(" / ")
         case ("/", Seq(dividend, divisor)) =>
-          def spelled(spelling: JavaWholeDivision.Spelling, expression: BeExpression, written: String) = spelling match {
-            case JavaWholeDivision.Spelling.Plain => written
-            case JavaWholeDivision.Spelling.Cast => s"(double) ${operand(expression, scope)}"
-            case JavaWholeDivision.Spelling.Decimal => s"$written.0"
-          }
-
-          val (first, second) = JavaWholeDivision.written(JavaWholeDivision.wholeLiteral(dividend), JavaWholeDivision.wholeLiteral(divisor))
-          s"${spelled(first, dividend, arguments.head)} / ${spelled(second, divisor, arguments(1))}"
+          WholeDivision.write(dividend -> arguments.head, divisor -> arguments(1), operand(_, scope))
         case ("**", Seq(_, _)) => noForm("**")
         case ("*", _) if values.exists(isText) => noForm("a repeated text")
         // C would add a number to a text literal's address: the literal is made a String first.

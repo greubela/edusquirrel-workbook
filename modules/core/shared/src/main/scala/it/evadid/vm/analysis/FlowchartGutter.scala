@@ -1,8 +1,8 @@
 package it.evadid.vm.analysis
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.{FlowKind, FlowStatement, ProgrammingStateConverter}
+import it.evadid.vm.conversion.{FlowKind, FlowStatement, LanguageProfile, ProgrammingStateConverter}
 
 import scala.collection.mutable
 
@@ -48,11 +48,9 @@ object FlowchartGutter {
   /** The chart of `source` in `language`, a program depending on `dependencies`; empty where the language has no
     * gutter or the source is unsupported.
     */
-  def of(language: ProgrammingLanguage, source: String, dependencies: Set[BeDependency] = Set.empty): Chart = language match {
-    case Python => chart(ProgrammingStateConverter.controlFlow(source, Python, dependencies))
-    case Java => chart(ProgrammingStateConverter.controlFlow(source, Java))
-    case _ => empty
-  }
+  def of(language: ProgrammingLanguage, source: String, dependencies: Set[BeDependency] = Set.empty): Chart =
+    if LanguageProfile.of(language).exists(_.charted) then chart(ProgrammingStateConverter.controlFlow(source, language, dependencies))
+    else empty
 
   /** Whether `item` is a `return` statement (Java's or Python's, with or without a value). */
   private def returns(item: FlowStatement): Boolean = "return\\b".r.findPrefixOf(item.text).nonEmpty

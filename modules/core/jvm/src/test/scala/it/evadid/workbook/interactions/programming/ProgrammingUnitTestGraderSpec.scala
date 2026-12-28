@@ -257,6 +257,23 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     }
   }
 
+  test("a test records every turtle operation its arguments fit, and rejects arguments none fits") {
+    val drawn = ProgrammingState.fromRaw("dot(5)\ncircle(10, 90)\nwrite('hi')\nforward(1)\n", Python, KnownDependencies.libraries)
+    val recorded = """assert run_program()["commands"] == [["dot", 5], ["circle", 10, 90], ["write", "hi"], ["forward", 1]]"""
+    for {
+      all <- status(recorded, drawn)
+      wrong <- status("assert run_program()[\"status\"] == 'Completed'", ProgrammingState.fromRaw("forward('ten')\n", Python, KnownDependencies.libraries))
+    } yield {
+      assertEquals(all, Verdict.Correct)
+      assertEquals(wrong, Verdict.Incorrect)
+    }
+  }
+
+  test("a test runs a converted program that Snap could not show, such as one with a set") {
+    val python = ProgrammingState.fromRaw("seen = {1, 2}\nforward(len(seen))\n", Python, KnownDependencies.libraries)
+    status("""assert run_program()["commands"] == [["forward", 2]]""", python.toJavaState).map(verdict => assertEquals(verdict, Verdict.Correct))
+  }
+
   test("a call test counts the calls of a function from its entry and compares the first ones") {
     val java = ProgrammingStateTextBased.fromRaw(
       """class Drawing {

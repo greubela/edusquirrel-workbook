@@ -1,13 +1,13 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, HumanLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.snap.{BlockPicking, SnapBlockPicker, SnapCodeEditorConfig, SnapMorphicSession, SnapPreviewEditor}
 import it.evadid.homepage.webElements.editor.codemirror.{CodeMirrorEditor, StatementPicking}
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.{LanguageProfile, ProgramView, ProgrammingStateConverter}
 import it.evadid.vm.editing.text.ProgramEntryPoint
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 
@@ -34,14 +34,20 @@ object CodeView {
     }
   }
 
-  /** The languages a program preview shows: blocks or converted source. */
-  val previewLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java, ArduinoC)
+  /** The languages a program preview shows: blocks or converted source, from its entry point
+    * ([[ProgramEntryPoint.source]]).
+    */
+  val previewLanguages: Seq[ProgrammingLanguage] = LanguageProfile.all.map(_.language)
+    .filter(language => blocks(language) || ProgramEntryPoint.source(language).isDefined)
+
+  /** Whether programs of `language` are shown as Snap's blocks ([[LanguageProfile.view]]). */
+  private def blocks(language: ProgrammingLanguage): Boolean = LanguageProfile.view(language) == ProgramView.SnapBlocks
 
   /** Where `state` starts ([[ProgramEntryPoint]]) in `language`: its `main` method or class, or its green-flag
     * scripts, never a whole larger program. A draft without that form is shown in its own language.
     */
   def program(state: ProgrammingState, language: ProgrammingLanguage): Shown =
-    if language == SnapLanguage then Shown.Blocks(greenFlag(state))
+    if blocks(language) then Shown.Blocks(greenFlag(state))
     else sourceIn(state, language).getOrElse(own(state))
 
   /** A complete read-only project, including helper definitions and detached scripts rather than just its entry point. */
@@ -58,18 +64,14 @@ object CodeView {
 
   /** Code written for one language; Snap! code is a project shown as blocks. */
   def authored(code: LanguageMapContent.Code): Shown =
-    if code.programmingLanguage == SnapLanguage then Shown.Blocks(ProgrammingState.fromRaw(code.code, SnapLanguage))
+    if blocks(code.programmingLanguage) then Shown.Blocks(ProgrammingState.fromRaw(code.code, code.programmingLanguage))
     else Shown.Source(code.programmingLanguage, code.code)
 
   /** The entry point's source in `language`, if programs are converted to it and the conversion succeeds. */
   private def sourceIn(state: ProgrammingState, language: ProgrammingLanguage): Option[Shown] =
-    entrySource.get(language).flatMap(entry => ProgrammingStateConverter.convertToLanguage(state, language).toOption.collect {
+    ProgramEntryPoint.source(language).flatMap(entry => ProgrammingStateConverter.convertToLanguage(state, language).toOption.collect {
       case converted: ProgrammingStateTextBased => Try(Shown.Source(language, entry(converted), converted.availableDependencies))
     }.flatMap(_.toOption))
-
-  /** The source a preview shows per text language that programs are converted to ([[ProgramEntryPoint]]). */
-  private val entrySource: Map[ProgrammingLanguage, ProgrammingStateTextBased => String] = Map(
-    Python -> ProgramEntryPoint.pythonSource, Java -> ProgramEntryPoint.javaSource, ArduinoC -> ProgramEntryPoint.arduinoSource)
 
   private def own(state: ProgrammingState): Shown =
     sourceIn(state, state.associatedLanguage).getOrElse(Shown.Blocks(greenFlag(state)))
@@ -124,7 +126,7 @@ object CodeView {
       picking: ProgrammingLanguage => Option[StatementPicking], blockPicking: Option[BlockPicking], height: () => Option[Double])
 
   private def view(language: ProgrammingLanguage, panel: Panel): HtmlAppElement =
-    if language == SnapLanguage then {
+    if blocks(language) then {
       val state = panel.shown.map {
         case Shown.Blocks(state) => state
         case Shown.Source(language, code, _) => ProgrammingStateConverter.readState(code, language).toOption.getOrElse(ProgrammingStateSnapStructured.empty)

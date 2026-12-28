@@ -46,7 +46,7 @@ class PythonParserSpec extends FunSuite {
     val neutral = Pipelines.neutralReading(
       Pipelines.python.toNeutral(PythonFrontend.single(source)).orThrow).orThrow
     val dependencies = KnownDependencies.libraries
-    val built = ParsedProgramBuilder(Python).build(neutral, dependencies)
+    val built = ParsedProgramBuilder(PythonProfile).build(neutral, dependencies)
     Details(built.context, built.expression)
   }
 

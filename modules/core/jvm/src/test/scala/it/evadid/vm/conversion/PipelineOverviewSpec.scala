@@ -45,6 +45,8 @@ class PipelineOverviewSpec extends munit.FunSuite {
   /** The pipelines routes are named after, with the steps they report; a [[Pipelines.TextReading]] member with both
     * readings' steps.
     */
+  private def fragments: Vector[PipelineStepInfo] = LanguageProfile.all.flatMap(profile => WritingSteps.fragment(profile.language, English).toVector.flatMap(_.steps))
+
   private val pipelines: Map[String, Vector[PipelineStepInfo]] = {
     def ofReadings(member: Pipelines.TextReading[?, ?] => SyncPipeline[?, ?]) = Pipelines.textReadings.flatMap(reading => member(reading).steps)
 
@@ -62,8 +64,7 @@ class PipelineOverviewSpec extends munit.FunSuite {
       "JavaWriter" -> JavaWriter.written(English).steps, "PythonWriter" -> PythonWriter.written(English).steps, "SnapWriter" -> SnapWriter.written(English).steps,
       "ArduinoWriter" -> ArduinoWriter.written(English).steps,
       "SnapWriter.document" -> SnapWriter.document(English).steps,
-      "WritingSteps.javaFragment" -> WritingSteps.javaFragment(English).steps,
-      "WritingSteps.pythonFragment" -> WritingSteps.pythonFragment(English).steps,
+      "WritingSteps.fragment" -> fragments,
       "WritingSteps.pythonForExecution" -> WritingSteps.pythonForExecution.steps,
       "Pipelines.parse" -> Pipelines.parse.steps, "Pipelines.textToNeutral" -> Pipelines.textToNeutral.steps, "Pipelines.rawComparable" -> Pipelines.rawComparable.steps,
       "Pipelines.definitionPaths" -> Pipelines.definitionPaths.steps,
@@ -88,7 +89,7 @@ class PipelineOverviewSpec extends munit.FunSuite {
     StateConversion.converting.steps, ModuleConversion.converting.steps, ModuleConversion.merging.steps, Pipelines.parse.steps, Pipelines.rawComparable.steps, Pipelines.definitionPaths.steps,
     MainEntry.starting.steps, Pipelines.completions.steps, SourceSteps.snapStructure.steps, SourceSteps.snapDocument.steps) ++
     Pipelines.textReadings.flatMap(reading => Vector(reading.sourceView.steps, reading.umlDiagram.steps, reading.formatting.steps)) ++ Vector(
-    WritingSteps.javaFragment(English).steps, WritingSteps.pythonFragment(English).steps,
+    fragments,
     WritingSteps.pythonForExecution.steps, snapcode.SnapWriter.written(English).steps,
     ProjectLayout.writing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), English).steps,
     ProjectLayout.writing(ProgrammingProjectFormat.BlueJ("Program"), English).steps,

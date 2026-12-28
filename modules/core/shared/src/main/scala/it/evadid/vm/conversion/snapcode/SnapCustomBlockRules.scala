@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.vm.state.snap.SnapScalaModel
 
 /**
@@ -17,6 +16,43 @@ import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.state.snap.SnapVocabulary.{BlockCategory, BlockType}
 
 object SnapCustomBlockRules {
+
+  /** The name a custom block's function has in the shared program ([[it.evadid.vm.conversion.FunctionNames]]): every
+    * label word of its `spec` joined by `_`. A dot inside a word stays: `Main.main` is a static method of the class
+    * `Main` ([[SnapStaticMembers]]). All words are needed, not just the first: `draw square %size` and
+    * `draw circle %radius` would otherwise both become `draw` and collapse into one function.
+    */
+  def functionName(spec: String): String = {
+    val words = parseSpec(spec)
+      .filterNot(part => part.startsWith("%") && part.length > 1)
+      .map(word => word.filter(ch => ch.isLetterOrDigit || ch == '_' || ch == '.').split('.').filter(_.nonEmpty).mkString("."))
+      .filter(_.nonEmpty)
+    if words.isEmpty then "custom"
+    else
+      val joined = words.mkString("_")
+      if joined.head.isDigit then s"_$joined" else joined
+  }
+
+  /** A new custom block's spec: the function's name as label words (`draw_square` → `draw square`), the inverse of
+    * [[functionName]], then a slot per input. Snap keeps the slots' names in the spec and their types in `<inputs>`.
+    */
+  def specOf(functionName: String, inputNames: Seq[String]): String =
+    functionName.split('_').filter(_.nonEmpty).mkString(" ") + uniqueSlotNames(inputNames).map(name => s" %$name").mkString
+
+  /** A slot's name for an input's: the name itself, `n` where Snap could not keep it in a spec. */
+  private def slotName(name: String): String = {
+    val trimmed = name.trim
+    if trimmed.nonEmpty && !trimmed.exists(ch => ch.isWhitespace || ch == '%') then trimmed
+    else "n"
+  }
+
+  /** Valid slot names, numbering repeats from 2 (`n`, `n2`, ...) while skipping names already taken. */
+  def uniqueSlotNames(names: Seq[String]): Seq[String] =
+    names.foldLeft((Vector.empty[String], Set.empty[String])) { case ((unique, used), raw) =>
+      val base = slotName(raw)
+      val name = if !used(base) then base else Iterator.from(2).map(i => s"$base$i").find(!used(_)).get
+      (unique :+ name, used + name)
+    }._1
 
   /** The bundled TurtleStitch's built-in palette categories (`SpriteMorph.prototype.categories`), `embroidery` included. */
   val BuiltInCategories: List[String] = BlockCategory.builtIn.map(_.xml)
@@ -51,7 +87,7 @@ object SnapCustomBlockRules {
 
     def arity: Int = slotNames.size
 
-    def pythonName: String = SnapBlockCatalog.pythonNameFromCustomSpec(spec)
+    def functionName: String = SnapCustomBlockRules.functionName(spec)
 
     /** Declared type of a slot, falling back to Snap's `%s` for undeclared names. */
     def typeOf(slotName: String): String =

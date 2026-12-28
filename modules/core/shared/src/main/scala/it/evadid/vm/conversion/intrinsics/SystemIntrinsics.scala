@@ -66,6 +66,6 @@ private[vm] object SystemIntrinsics extends NamedIntrinsicTheme {
     spelled.map(output => IntrinsicSpelling(Java, output.java, None, None, IntrinsicTheme.shared(output.shared))) ++
       spelled.flatMap(output => output.arduino.map(IntrinsicSpelling(ArduinoC, _, None, None, IntrinsicTheme.shared(output.shared)))) ++ Seq(
       IntrinsicSpelling(Python, Seq("print"), None, None, IntrinsicTheme.shared("print")),
-      IntrinsicSpelling(SnapLanguage, Seq("bubble"), None, None, IntrinsicTheme.shared("print")),
-      IntrinsicSpelling(SnapLanguage, Seq("doThink"), None, None, IntrinsicTheme.shared("print_to_err")))
+      IntrinsicSpelling(SnapLanguage, Seq("bubble"), None, Some("bubble"), IntrinsicTheme.shared("print")),
+      IntrinsicSpelling(SnapLanguage, Seq("doThink"), None, Some("doThink"), IntrinsicTheme.shared("print_to_err")))
 }

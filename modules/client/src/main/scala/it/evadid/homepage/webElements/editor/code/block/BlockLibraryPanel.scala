@@ -52,7 +52,7 @@ final class BlockLibraryPanel(program: Var[BeProgram], library: BeBlockLibrary, 
   /** Every entry with the Snap category it is offered in. */
   private def offered(config: BlockRenderingConfig, caption: VariableBlock => String): Seq[(BlockCategory, Element)] =
     library.templates.map(template => SnapPalette.offeredIn(template.statement) -> entry(DragSource.Template(template.statement),
-      ProgrammingStateConverter.fragment(template.statement, Python, config.language),
+      ProgrammingStateConverter.fragment(template.statement, Python, config.language).getOrElse(""),
       BlockDrawing.template(template.statement, config),
       Observer(at => BlockDragging.appended(program.now(), template.statement, at).foreach(program.set)))) ++
       VariableBlock.values.toSeq.map(kind => BlockCategory.Variables -> entry(DragSource.Declaring(kind, standIn), caption(kind),

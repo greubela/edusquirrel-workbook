@@ -21,7 +21,7 @@ import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.conversion.neutral.{NeutralPatterns, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.pythoncode.PythonFrontend
 import it.evadid.vm.conversion.arduinocode.ArduinoFrontend
-import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapProgram}
+import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapProfile, SnapProgram}
 import it.evadid.vm.conversion.views.{CodeCompletion, JavaUmlClasses, JavaUmlDiagram, LayoutFreeProgram, MemberAccess, MemberCompletion, ModuleCodeUmlClasses, ModuleCodeUmlDiagram}
 import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
@@ -56,12 +56,11 @@ private[conversion] object Pipelines {
   /** A text frontend's routes with their per-layer caches, keyed by the text the layer was read from: reading to the
     * neutral layer, and reading as written (the Parsed layer, no rewrites: [[parsed]], [[declarations]], [[sourceView]],
     * [[umlDiagram]], [[definitionPaths]]). The text languages differ only in their frontend and in what is their own:
-    * how their Parsed program is held (`asParsed`) and how their declarations become UML boxes, per text (`umlClasses`),
+    * how their declarations become UML boxes, per text (`umlClasses`),
     * per library stub (`libraryBoxes`, [[libraryClasses]]) and per state ([[stateDiagram]]).
     */
   final class TextReading[F <: TextFrontend & Singleton, U](val frontend: F, umlClasses: SyncPipeline[Declared, U],
-      libraryBoxes: (U, LibraryStub) => Vector[UmlClass], val stateDiagram: ProgrammingStateTextBased => UmlClassDiagram)(
-      asParsed: SourceProgram[frontend.Node[Parsed]] => ParsedProgram)(using Declarations[frontend.Node[Parsed]], Scopes[frontend.Node[Parsed]]) {
+      libraryBoxes: (U, LibraryStub) => Vector[UmlClass], val stateDiagram: ProgrammingStateTextBased => UmlClassDiagram)(using Declarations[frontend.Node[Parsed]], Scopes[frontend.Node[Parsed]]) {
     private val name = frontend.language.name
     private val id = frontend.stepPrefix
 
@@ -88,8 +87,15 @@ private[conversion] object Pipelines {
       */
     val comparable: SyncPipeline[Vector[TextBasedProgramModule], LayoutFreeProgram] = normalized.andThen(step(s"$id-comparable", PipelineLayer.Normalized, Some(Messages("Step-comparable", Messages.code(name))))((read: SourceProgram[frontend.Node[Normalized]]) => LayoutFreeProgram.of(read.program, read.texts)))
 
+    /** The functions a program read as written starts ([[ParsedReading.starts]]), from its trees and their Normalized
+      * layer ([[normalize]], kept per text); none for a program another reading read.
+      */
+    def starts(program: ParsedProgram): PipelineResult[Vector[(ParsedAstElement, Boolean)]] =
+      program.of(frontend).fold[PipelineResult[Vector[(ParsedAstElement, Boolean)]]](PipelineResult.Succeeded(Vector.empty))(read =>
+        frontend.trees.starts(read, normalize(read)))
+
     /** Layer 1: modules as written, the frontend's parse step (each module's tree is kept per text). */
-    val parsed: SyncPipeline[Vector[TextBasedProgramModule], ParsedProgram] = frontend.parse.map(asParsed)
+    val parsed: SyncPipeline[Vector[TextBasedProgramModule], ParsedProgram] = frontend.parse.map(ParsedProgram(frontend)(_))
 
     /** The declarations of a read text as written (its first module's), which the structure editors and class diagrams
       * show; kept per text.
@@ -104,7 +110,7 @@ private[conversion] object Pipelines {
       */
     val sourceView: SyncPipeline[String, SourceView] = {
       val viewing = frontend.parse.andThen(step(s"$id-source-view", PipelineLayer.Parsed, Some(Messages("Step-source-view", Messages.code(name))))((read: SourceProgram[frontend.Node[Parsed]]) =>
-        SourceView(asParsed(read), declarations(read).orThrow.declarations))).adaptedFrom(frontend.single)
+        SourceView(ParsedProgram(frontend)(read), declarations(read).orThrow.declarations))).adaptedFrom(frontend.single)
       new SyncPipeline[String, SourceView] {
         override val steps: Vector[PipelineStepInfo] = viewing.steps ++ declarations.steps
 
@@ -196,20 +202,20 @@ private[conversion] object Pipelines {
   }
 
   val java: TextReading[JavaFrontend.type, UmlClassDiagram] =
-    TextReading(JavaFrontend, JavaUmlClasses.step, (diagram, _) => diagram.classes.toVector, JavaUmlDiagram(_))(ParsedProgram.Java(_))
+    TextReading(JavaFrontend, JavaUmlClasses.step, (diagram, _) => diagram.classes.toVector, JavaUmlDiagram(_))
   /** A Python stub is one module, drawn as the box of its module name. */
-  val python: TextReading[PythonFrontend.type, ModuleCodeUmlClasses.ModuleCodeUml] = moduleCodeReading(PythonFrontend, PipelineStepInfo("python-uml-classes", PipelineLayer.Parsed))(ParsedProgram.Python(_))
+  val python: TextReading[PythonFrontend.type, ModuleCodeUmlClasses.ModuleCodeUml] = moduleCodeReading(PythonFrontend, PipelineStepInfo("python-uml-classes", PipelineLayer.Parsed))
   /** A sketch is module code like a Python module, drawn as Python's are; its structs are classes with fields. */
-  val arduino: TextReading[ArduinoFrontend.type, ModuleCodeUmlClasses.ModuleCodeUml] = moduleCodeReading(ArduinoFrontend, PipelineStepInfo("arduino-uml-classes", PipelineLayer.Parsed))(ParsedProgram.Arduino(_))
+  val arduino: TextReading[ArduinoFrontend.type, ModuleCodeUmlClasses.ModuleCodeUml] = moduleCodeReading(ArduinoFrontend, PipelineStepInfo("arduino-uml-classes", PipelineLayer.Parsed))
 
   /** The reading of a language whose texts hold module code ([[SourceKind.holdsModuleCode]]), drawing its classes in the
     * step `umlStep`: a library stub is one module, drawn as the box of its module name.
     */
-  private def moduleCodeReading[F <: TextFrontend & Singleton](frontend: F, umlStep: PipelineStepInfo)(asParsed: SourceProgram[frontend.Node[Parsed]] => ParsedProgram)(
+  private def moduleCodeReading[F <: TextFrontend & Singleton](frontend: F, umlStep: PipelineStepInfo)(
       using Declarations[frontend.Node[Parsed]], Scopes[frontend.Node[Parsed]]): TextReading[F, ModuleCodeUmlClasses.ModuleCodeUml] = {
     lazy val reading: TextReading[F, ModuleCodeUmlClasses.ModuleCodeUml] =
       TextReading(frontend, ModuleCodeUmlClasses.step(umlStep, frontend.language), (read, stub) => stub.module.toVector.map(module =>
-        ModuleCodeUmlClasses.named(read.module, BeEntityName.fromCodeString(module), "")), ModuleCodeUmlDiagram(_, reading))(asParsed)
+        ModuleCodeUmlClasses.named(read.module, BeEntityName.fromCodeString(module), "")), ModuleCodeUmlDiagram(_, reading))
     reading
   }
 
@@ -276,8 +282,8 @@ private[conversion] object Pipelines {
   /** A program at the language-independent layer: each language's part, in the order the languages first appear, and
     * the program's dependencies. The parts share one node family; binding keeps each part's language.
     */
-  final case class NeutralRead(parts: Vector[(ProgrammingLanguage, NeutralProgram)], dependencies: Set[BeDependency]) {
-    def languages: Vector[ProgrammingLanguage] = parts.map(_._1)
+  final case class NeutralRead(parts: Vector[(ReadLanguageProfile, NeutralProgram)], dependencies: Set[BeDependency]) {
+    def languages: Vector[ProgrammingLanguage] = parts.map(_._1.language)
 
     /** The merged program. */
     def program: NeutralProgram = NeutralProgram(parts.flatMap(_._2.statements))
@@ -291,9 +297,9 @@ private[conversion] object Pipelines {
   private val bind: SyncPipeline[NeutralRead, ReadProgram] = Pipeline.syncFromFunction(bindInfo)((read: NeutralRead) => read.parts match {
     case Vector() => StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, Messages("NoModules")))
     case parts =>
-      val dependencies = read.dependencies ++ parts.flatMap((language, _) => KnownDependencies.builtIn(language))
-      val program = ParsedProgramBuilder.bindParts(parts.map((language, program) => ParsedProgramBuilder(language) -> program),
-        dependencies, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage)).bound
+      val dependencies = read.dependencies ++ parts.flatMap((profile, _) => KnownDependencies.builtIn(profile.language))
+      val program = ParsedProgramBuilder.bindParts(parts.map((profile, program) => ParsedProgramBuilder(profile) -> program),
+        dependencies, readsSnap = parts.exists(_._1 == SnapProfile)).bound
       // A call that nothing defines is kept as written; converting keeps it, but no language can run it. Unsupported or
       // unreadable code, which converting refuses with its own reason, may be what defines it.
       val incomplete = program.program.subtree.exists {
@@ -313,9 +319,9 @@ private[conversion] object Pipelines {
     override val steps: Vector[PipelineStepInfo] = neutralReading.steps
 
     override def apply(read: NeutralRead): PipelineResult[NeutralRead] =
-      read.parts.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(read.copy(parts = Vector.empty))) { case (done, (language, part)) =>
+      read.parts.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(read.copy(parts = Vector.empty))) { case (done, (profile, part)) =>
         Pipeline.continue(done)(sofar => Pipeline.continue(neutralReading(part))(program =>
-          PipelineResult.Succeeded(sofar.copy(parts = sofar.parts :+ (language -> program)))))
+          PipelineResult.Succeeded(sofar.copy(parts = sofar.parts :+ (profile -> program)))))
       }
   }.andThen(bind)
 
@@ -342,7 +348,7 @@ private[conversion] object Pipelines {
     override val steps: Vector[PipelineStepInfo] = snapFromParsed.steps ++ bound.steps
 
     override def apply(program: SnapProgram[Parsed]): PipelineResult[ReadProgram] = Pipeline.continue(snapFromParsed(program))(neutral =>
-      bound(NeutralRead(Vector(AppLanguage.SnapLanguage -> neutral), program.meta.availableDependencies)))
+      bound(NeutralRead(Vector(SnapProfile -> neutral), program.meta.availableDependencies)))
   })
 
   /** A Snap document with its meta information read to the shared tree: Snap's parse step, then [[snapToBe]]; kept per
@@ -353,9 +359,11 @@ private[conversion] object Pipelines {
   /** The patterns reading `language` may apply, per layer in pipeline order: its frontend's, then the shared ones of the
     * language-independent layer ([[neutralReading]]), each layer's in the order they apply.
     */
-  def readingPatterns(language: ProgrammingLanguage): Vector[LayerPatterns] =
-    LayerPatterns.joined(readings.map(_._1).filter(_.language == language).flatMap(_.patterns) :+ NeutralPatterns.patterns :+
-      LayerPatterns(PipelineLayer.BeExpression, ParsedProgramBuilder.patterns(language)))
+  def readingPatterns(language: ProgrammingLanguage): Vector[LayerPatterns] = {
+    val frontends = readings.map(_._1).filter(_.language == language)
+    LayerPatterns.joined(frontends.flatMap(_.patterns) :+ NeutralPatterns.patterns :+
+      LayerPatterns(PipelineLayer.BeExpression, ParsedProgramBuilder.patterns(frontends.headOption.map(_.profile))))
+  }
 
   /** The frontends that read a program's modules, each with its route to the neutral layer. */
   private val readings: Vector[(LanguageFrontend, SyncPipeline[Vector[TextBasedProgramModule], NeutralProgram])] =
@@ -378,7 +386,7 @@ private[conversion] object Pipelines {
         case None =>
           reader.distinct.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(NeutralRead(Vector.empty, raw.dependencies))) { (done, index) =>
             Pipeline.continue(done)(read => Pipeline.continue(readings(index)._2(groups(index)))(program =>
-              PipelineResult.Succeeded(read.copy(parts = read.parts :+ (readings(index)._1.language -> program)))))
+              PipelineResult.Succeeded(read.copy(parts = read.parts :+ (readings(index)._1.profile -> program)))))
           }.map(read => read.copy(parts = read.parts.sortBy((_, part) => !definitionsOnly(part))))
       }
     }

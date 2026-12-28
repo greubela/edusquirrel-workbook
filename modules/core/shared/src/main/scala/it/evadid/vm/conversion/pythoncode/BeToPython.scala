@@ -90,7 +90,7 @@ object BeToPython {
     case other => BeStartProgram(Some(BeSequence.optionalBody(List(other))))
   }
 
-  private val mainName = BeEntityName.fromCodeString("main")
+  private val mainName = BeEntityName.fromCodeString(SourceNames.entryFunction)
 
   /** Python's entry point: the program as `def main():`, called at the end of the module, laid out as Java's `Main` is
     * ([[ModuleLayout]]): the entry function's body runs after startup's other statements, whose module variables `main`

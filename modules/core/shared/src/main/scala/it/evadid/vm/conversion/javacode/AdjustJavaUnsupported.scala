@@ -50,6 +50,10 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
     def unit(value: JavaCompilationUnit[Normalized]): JavaCompilationUnit[Adjusted] = carried(value)
 
     private def reason(value: JavaStatement[Normalized]): Option[UnsupportedReason] = JavaUnsupported.statement(value).orElse(overloads.get(value.origin).map(_.reason))
+      .orElse(value match {
+        case definition: JavaClassDef[Normalized] => JavaUnsupported.classShape(definition)
+        case _ => None
+      })
 
     override def statement(value: JavaStatement[Normalized]): JavaStatement[Adjusted] = reason(value) match {
       case Some(reason) => JavaUnsupportedStatement(value.origin.replacedBy(unsupportedStatement.id), reason, value)

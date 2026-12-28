@@ -1,6 +1,6 @@
 package it.evadid.vm.editing.text
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.{DefinitionOrder, ParsedProgram, ProgrammingStateConverter}
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.naming.BeEntityName
@@ -60,7 +60,7 @@ object ProgramOwners {
     val replacements = Option.when(current.size == edited.size)(current.zip(edited)).flatMap(_.foldLeft(Option(Vector.empty[Option[Replacement]])) {
       case (done, ((_, ranges), (_, after))) => done.flatMap(found => replacement(text, ranges, after.trim).map(found :+ _))
     })
-    replacements.fold(joinedWritten(parsed.language, moduleCode, text, current, edited)) { found =>
+    replacements.fold(joinedWritten(parsed, moduleCode, text, current, edited)) { found =>
       // Each range with the length its replacement adds, in text order: a range moves by what those before it add.
       val ranges = current.zip(found).zipWithIndex.flatMap { case (((_, owned), replaced), owner) =>
         owned.zipWithIndex.map { case ((start, end), index) =>
@@ -84,8 +84,8 @@ object ProgramOwners {
     * to the one before it, and otherwise all classes after the module code; in Python, classes after the module code's
     * first script statement then move before it as [[DefinitionOrder]] allows ([[ordered]]).
     */
-  private def joinedWritten(language: ProgrammingLanguage, moduleCode: Boolean, text: String, current: Placed, owners: Owners): Written = {
-    val found = parts(language, moduleCode, text, current, owners)
+  private def joinedWritten(parsed: ParsedProgram, moduleCode: Boolean, text: String, current: Placed, owners: Owners): Written = {
+    val found = parts(parsed, moduleCode, text, current, owners)
     val at = found.scanLeft(0)((offset, part) => offset + part._3.length + 2)
     Written(found.map(_._3).mkString("\n\n"), owners.zipWithIndex.map { case ((name, _), owner) =>
       name -> found.zip(at).collect { case ((`owner`, from, part), offset) => Piece(from, offset, part.length) }
@@ -93,8 +93,8 @@ object ProgramOwners {
   }
 
   /** The parts [[joinedWritten]] joins, in order: each owner's index, the part's offset in the owner's text and the part. */
-  private def parts(language: ProgrammingLanguage, moduleCode: Boolean, text: String, current: Placed, owners: Owners): Vector[(Int, Int, String)] =
-    if !moduleCode && !SourceKind.holdsModuleCode(language) then
+  private def parts(parsed: ParsedProgram, moduleCode: Boolean, text: String, current: Placed, owners: Owners): Vector[(Int, Int, String)] =
+    if !moduleCode && !SourceKind.holdsModuleCode(parsed.language) then
       owners.indices.map(index => (index, leading(owners(index)._2), owners(index)._2.trim)).filter(_._3.nonEmpty).toVector
     else {
       val module = owners.indexWhere(_._1 == PythonMethodEditing.module)
@@ -114,23 +114,23 @@ object ProgramOwners {
         classes.indices.filter(anchors(_) == piece).map(index => (classes(index), leading(owners(classes(index))._2), owners(classes(index))._2.trim)) ++
           pieces.lift(piece).map((from, part) => (module, from, part))
       }.filter(_._3.nonEmpty)
-      if language != Python then joined
-      else ordered(joined, module, classes.indices.filter(known(_).isEmpty && known.forall(_.isEmpty)).map(classes).toSet)
+      if !parsed.ordersDefinitions then joined
+      else ordered(parsed.language, joined, module, classes.indices.filter(known(_).isEmpty && known.forall(_.isEmpty)).map(classes).toSet)
     }
 
-  /** `joined`, the parts of a Python module (`module` the module code's owner), with the classes after the module code's
+  /** `joined`, the parts of a module of `language`, which orders its definitions (`module` the module code's owner), with the classes after the module code's
     * first script statement moved before it, as [[DefinitionOrder]] reads the joined text: those of its definitions
     * block, up to the first class that stays or module definition after that statement (the module code keeps its
     * order). The owners `unplaced` were joined after the module code for want of a place, so what the script reads of
     * their names does not keep them there.
     */
-  private def ordered(joined: Vector[(Int, Int, String)], module: Int, unplaced: Set[Int]): Vector[(Int, Int, String)] = {
+  private def ordered(language: ProgrammingLanguage, joined: Vector[(Int, Int, String)], module: Int, unplaced: Set[Int]): Vector[(Int, Int, String)] = {
     val text = joined.map(_._3).mkString("\n\n")
     val starts = joined.scanLeft(0)((offset, part) => offset + part._3.length + 2)
 
     def partOf(offset: Int) = starts.lastIndexWhere(_ <= offset).min(joined.size - 1)
 
-    val parsed = ProgrammingStateTextBased.single(Python, text, Set.empty).parsed
+    val parsed = ProgrammingStateTextBased.single(language, text, Set.empty).parsed
     parsed.definitionStatements.map(statements => DefinitionOrder.of(statements.map(statement =>
       if unplaced(joined(partOf(statement.value.end - 1))._1) then statement.copy(binds = Set.empty) else statement))).flatMap { order =>
       val block = order.definitions.toSet
@@ -166,7 +166,7 @@ object ProgramOwners {
   def inDefinitionOrder(parsed: ParsedProgram, text: String): Option[String] = {
     val gaps = withModuleCode(text, parsed.classes).lastOption.fold(Vector.empty)(_._2)
     val split = parsed.classes.exists((_, span) => gaps.exists(_._2 <= span.start) && gaps.exists(_._1 >= span.end))
-    parsed.definitionOrder.filter(_ => split && parsed.language == Python).flatMap { order =>
+    parsed.definitionOrder.filter(_ => split).flatMap { order =>
       val source = order.all.sortBy(_.start)
       Option.when(order.all != source) {
         val before = source.zip("" +: source.zip(source.drop(1)).map((previous, next) => text.substring(previous.end, next.start))).toMap
@@ -184,17 +184,12 @@ object ProgramOwners {
     case index => index
   }
 
-  /** The key of the owner stored as `owner` once its text is `code`: a Java class is stored under the first class it
-    * declares, unless `owner` or one of `others` already has that name (so an edited declaration keeps its position
-    * under its new name); a Python class under the class it declares ([[PythonMethodEditing.ownerAfter]]); module code
-    * stays.
+  /** The key of the owner stored as `owner` once its text is `code`, as its language's structure writer keys it
+    * ([[StructureWriter.ownerAfter]]); module code, and an owner of a language without one, stays.
     */
   def keyAfter(language: ProgrammingLanguage, owner: BeEntityName, code: String, others: Seq[BeEntityName]): BeEntityName =
     if owner == PythonMethodEditing.module then owner
-    else if language == Python then PythonMethodEditing.ownerAfter(owner, code)
-    else ProgrammingStateConverter.source(code, Java).declarations.classes.headOption
-      .map(declared => BeEntityName.fromCodeString(declared.name))
-      .filterNot(name => (owner +: others).exists(sameName(_, name))).getOrElse(owner)
+    else StructureWriter.of(language).fold(owner)(_.ownerAfter(owner, code, others))
 
   /** The definition path of the owner stored as `owner`: its class, or the module code. Drafts and structure edits
     * ([[StructureEdits]]) name owners by it.
@@ -244,7 +239,7 @@ object ProgramOwners {
     (start until end).find(text(_) > ' ').map(from => from -> ((end - 1) to from by -1).find(text(_) > ' ').fold(from)(_ + 1))
 
   private def placed(parsed: ParsedProgram, text: String, moduleCode: Boolean): Placed =
-    if parsed.language == Java && !moduleCode then java(text, parsed.classes) else withModuleCode(text, parsed.classes)
+    if !moduleCode && !SourceKind.holdsModuleCode(parsed.language) then java(text, parsed.classes) else withModuleCode(text, parsed.classes)
 
   /** Owners of a name already present (by its parts) join that owner, so nothing of the text is lost. */
   private def distinct(owners: Vector[(String, Vector[(Int, Int)])]): Placed =

@@ -1,0 +1,49 @@
+package it.evadid.vm.conversion.pythoncode
+
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, SourceKind}
+import it.evadid.vm.conversion.{LanguageMark, ProgramView, LanguageProfile, ProgrammingStateConverter, ReadLanguageProfile, SourceSyntax, WritingSteps}
+import it.evadid.vm.conversion.binding.{PythonToExpression, WrittenForms}
+import it.evadid.vm.conversion.writing.LanguageWriter
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.layer.{PipelineResult, SyncPipeline}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
+
+/** Python's answers to the [[LanguageProfile]]: a module holding module code and its classes. */
+object PythonProfile extends ReadLanguageProfile {
+  override val language: AppLanguage.ProgrammingLanguage = AppLanguage.Python
+
+  override def mark: LanguageMark = LanguageMark.Python
+
+  override def view: ProgramView = ProgramView.Text
+
+  override def charted: Boolean = true
+
+  override def download(title: String): Option[ProgrammingProjectFormat] = Some(ProgrammingProjectFormat.source(SourceKind.PythonModule))
+
+  override private[conversion] def stateReading(typed: String, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
+    ProgrammingStateConverter.textState(typed, language, dependencies)
+
+  override private[conversion] def stateWriting: SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] = WritingSteps.textState(language)
+
+  override private[conversion] def writers: Vector[LanguageWriter] = Vector(PythonWriter)
+
+  /** Python's source; Snap's reading describes what it keeps as written in it, too ([[SnapProfile]]). */
+  override val sourceSyntax: SourceSyntax = new SourceSyntax {
+    override def fragment(value: BeExpression, humanLanguage: HumanLanguage): String = BeToPython.fragment(value, humanLanguage)
+
+    override val selfKeyword: String = "self"
+
+    override val statementEnd: String = ""
+
+    override def construction(className: String, arguments: Seq[String]): String = s"$className(${arguments.mkString(", ")})"
+
+    override def forEachHead(variable: String, collection: String): String = s"for $variable in $collection:"
+  }
+
+  override private[conversion] def writtenForms: WrittenForms = PythonWrittenForms
+
+  override private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression] = PythonToExpression.arranged(statements)
+}

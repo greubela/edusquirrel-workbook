@@ -1,22 +1,22 @@
-package it.evadid.vm.conversion.javacode
+package it.evadid.vm.conversion.cfamily
 
 import it.evadid.vm.diagnostics.UnsupportedReason
-import it.evadid.vm.conversion.javacode.JavaInputLimits.Limit
+import it.evadid.vm.conversion.cfamily.CFamilyInputLimits.Limit
 import it.evadid.vm.conversion.layer.{SourceToken, TokenKind}
+import it.evadid.vm.conversion.layer.TokenScan.{isWordPart, numberEnd, trimmedEnd}
 import scala.annotation.tailrec
 
-/** The one scan of Java text into tokens: names, numbers, literals (text blocks included), comments, brackets and
-  * operators. A plain character scan in constant stack, as it bounds the input before any grammar rule runs
-  * ([[JavaInputLimits]]); formatting lays out the whitespace between its tokens ([[JavaLayout]]).
+/** The one scan of C-family text, Java's and Arduino C's, into tokens: names, numbers, literals (Java's text blocks
+  * included), comments, brackets and operators. A plain character scan in constant stack, as it bounds the input before
+  * any grammar rule runs ([[CFamilyInputLimits]]); formatting lays out the whitespace between its tokens
+  * ([[it.evadid.vm.conversion.javacode.JavaLayout]]). Arduino C's tokens are a subset of Java's, so one scan reads both.
   */
-private[conversion] object JavaTokens {
+private[conversion] object CFamilyTokens {
   private val operators = Vector(
     ">>>=", "<<=", ">>=", ">>>", "...", "<<", ">>", "==", ">=", "<=", "!=", "&&", "||", "++", "--",
     "+=", "-=", "*=", "/=", "&=", "|=", "^=", "%=", "->", "::",
     "=", ">", "<", "!", "~", "?", ":", "+", "-", "*", "/", "&", "|", "^", "%"
   )
-
-  def isNamePart(char: Char): Boolean = Character.isLetterOrDigit(char) || char == '_' || char == '$'
 
   /** The tokens of `source` up to the first comment or literal that does not close, and that one as a limit at its
     * start.
@@ -47,31 +47,15 @@ private[conversion] object JavaTokens {
   private def lineEnd(source: String, from: Int): Int =
     Iterator.from(from).find(index => index >= source.length || source.charAt(index) == '\n' || source.charAt(index) == '\r').get
 
-  /** `end` moved back over the spaces and tabs before it, not past `start`. */
-  private[conversion] def trimmedEnd(source: String, start: Int, end: Int): Int =
-    Iterator.iterate(end)(_ - 1).find(index => index <= start || (source.charAt(index - 1) != ' ' && source.charAt(index - 1) != '\t')).get
-
   /** The token at `start`: a literal, which must close on its line, a name, a number or an operator. */
   private def token(source: String, start: Int, char: Char): Either[Limit, SourceToken] =
     if source.startsWith("\"\"\"", start) then textBlockEnd(source, start + 3, start).map(SourceToken(TokenKind.Literal, start, _))
     else if char == '"' || char == '\'' then literalEnd(source, start + 1, char, start).map(SourceToken(TokenKind.Literal, start, _))
     else if char.isDigit || (char == '.' && source.lift(start + 1).exists(_.isDigit)) then Right(SourceToken(TokenKind.Number, start, numberEnd(source, start)))
-    else if isNamePart(char) then Right(SourceToken(TokenKind.Word, start, Iterator.from(start).find(index => index >= source.length || !isNamePart(source.charAt(index))).get))
+    else if isWordPart(char) then Right(SourceToken(TokenKind.Word, start, Iterator.from(start).find(index => index >= source.length || !isWordPart(source.charAt(index))).get))
     else if "([{".contains(char) then Right(SourceToken(TokenKind.Open, start, start + 1))
     else if ")]}".contains(char) then Right(SourceToken(TokenKind.Close, start, start + 1))
     else Right(SourceToken(TokenKind.Symbol, start, start + operators.find(operator => source.startsWith(operator, start)).fold(1)(_.length)))
-
-  /** Where a number ends: digits, letters, underscores and points, and the sign of an exponent (`1.5e-3`, `0x1p+2`). */
-  private[conversion] def numberEnd(source: String, start: Int): Int = {
-    val hex = source.startsWith("0x", start) || source.startsWith("0X", start)
-    Iterator.from(start + 1).find { index =>
-      index >= source.length || {
-        val char = source.charAt(index)
-        val exponent = "eE".contains(source.charAt(index - 1)) && !hex || "pP".contains(source.charAt(index - 1)) && hex
-        !(isNamePart(char) || char == '.' || ((char == '+' || char == '-') && exponent))
-      }
-    }.get
-  }
 
   @tailrec
   private def literalEnd(source: String, offset: Int, quote: Char, start: Int): Either[Limit, Int] =
