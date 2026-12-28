@@ -114,13 +114,14 @@ object SnapExpressionSupport {
   /** The Python name a definition defines ([[SourceNames.python]]). */
   def pythonNameOf(defn: BeDefineFunction): String = SourceNames.python(defn.functionTypeInfo.displayName)
 
-  /** Snap `<block s>` selector for this call: a turtle command's or console output's block from the intrinsic table
-    * (`turn`, `bubble`), else the catalog's block of its Python name, else that name.
+  /** Snap `<block s>` selector for this call: a built-in's block from the intrinsic table (`turn`, `bubble`, `reportURL`),
+    * else the catalog's block of its Python name, else that name.
     */
   def snapSelectorOf(call: BeFunctionCall): String = {
     val intrinsic = call.funcDef.intrinsic.collect {
       case output if SystemIntrinsics.sharedName.contains(output) => Seq(pythonName(call))
       case BeIntrinsic.Turtle => Seq("turtle", call.funcDef.universalName)
+      case _ => Seq(call.funcDef.universalName)
     }
     intrinsic.flatMap(IntrinsicSpellings.spelling(AppLanguage.SnapLanguage, _, call.arguments.size)).map(_.mkString("."))
       .getOrElse(SnapBlockCatalog.snapSelectorByPythonName.getOrElse(pythonName(call), pythonName(call)))

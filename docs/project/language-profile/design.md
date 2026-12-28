@@ -39,9 +39,15 @@ Arduino copying Java, Snap through Python names, unit tests depending on Snap, "
    writing (`RunnableSource.module`), differing only in where turtle calls go; unit tests print a program apart
    (`UnitTestModule`), as they run only the subset with no part to raise, in a layout of their own.
 
+7. **Every built-in spelling in `IntrinsicSpellings`, Snap's blocks included**: Snap's `round`, `pick random`, `url`, and
+   the menu blocks `sqrt of`/`abs of` and `length of text` (a spelling's `options`, written first and read where they
+   stand) are spellings like `Math.abs`; Snap's reader and writer go through the table, Arduino C's writer too. Left by
+   hand, each with its reason: casts, `random()` over [0, 1) and Arduino's exclusive `random` bound, Snap's 1-based
+   positions (`letter of`, list blocks) and the custom reporters Snap lacks (`SnapIntrinsicBlocks`).
+
 ## Open decisions
 
 - Snap without Python names: Snap's kept source and block catalogue in Snap's own terms (`SnapProfile.sourceSyntax`
   describes kept source in Python until then).
 - Unit tests taking the allowed turtle operations from `TurtleOperations`, not from Snap's catalogue.
-- Built-in spellings only in `IntrinsicSpellings`; "unsupported" decided once per language.
+- "Unsupported" decided once per language.

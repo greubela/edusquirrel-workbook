@@ -67,6 +67,9 @@ private[vm] object IntrinsicSpellings {
       ListIntrinsics.lengthFunction(language).map(Seq(_))).distinct
   }
 
+  /** Whether `language` spells a built-in as a call of `path`, which reading reads through this table. */
+  def spells(language: ProgrammingLanguage, path: Seq[String]): Boolean = of(language, path).nonEmpty
+
   /** The spellings of `language` for a call of `path`. */
   def of(language: ProgrammingLanguage, path: Seq[String]): Seq[IntrinsicSpelling] = all.filter(spelling => spelling.language == language && spelling.path == path)
 
@@ -74,16 +77,20 @@ private[vm] object IntrinsicSpellings {
     * functions and classes) does not shadow it.
     */
   def meaning(language: ProgrammingLanguage, path: Seq[String], arguments: Seq[NeutralExpression], defined: Set[String]): Option[NeutralExpression] =
-    of(language, path).iterator.filter(spelling => spelling.arity.forall(_ == arguments.size) && spelling.shadowedBy.forall(!defined(_)))
-      .flatMap(_.meaning(arguments)).nextOption()
+    of(language, path).iterator.filter(_.shadowedBy.forall(!defined(_))).flatMap(_.read(arguments)).nextOption()
 
   /** How `language` writes a call of the shared function of `path` (`Seq("abs")`, `Seq("turtle", "pen_up")`) with
-    * `arity` arguments: the path of the first spelling that means exactly that call.
+    * `arity` arguments: the path of the first spelling that means exactly that call ([[spelled]]).
     */
-  def spelling(language: ProgrammingLanguage, path: Seq[String], arity: Int): Option[Seq[String]] = {
+  def spelling(language: ProgrammingLanguage, path: Seq[String], arity: Int): Option[Seq[String]] = spelled(language, path, arity).map(_.path)
+
+  /** The first spelling of `language` that means exactly a call of the shared function of `path` with `arity`
+    * arguments, with its options (Snap's `sqrt of`).
+    */
+  def spelled(language: ProgrammingLanguage, path: Seq[String], arity: Int): Option[IntrinsicSpelling] = {
     val placeholders = Seq.tabulate(arity)(index => E.Name(s"argument$index"))
     written.find(spelling => spelling.language == language && spelling.arity.forall(_ == arity) &&
-      spelling.meaning(placeholders).contains(E.Call(path, placeholders))).map(_.path)
+      spelling.meaning(placeholders).contains(E.Call(path, placeholders)))
   }
 
   /** The shared function name a call means, for analyses that see calls before the neutral layer (e.g. which libraries

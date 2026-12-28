@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.types.{BeDataType}
+import it.evadid.vm.types.{BeDataType, StringLiteral}
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.code.abstractions.BeExpression
@@ -11,9 +11,22 @@ import it.evadid.vm.code.abstractions.BeExpression
 /** How a language writes a call of a shared built-in or library function: the call `path` with `arity` arguments (any
   * arity when none) means `meaning` of its arguments in the neutral layer, unless the program defines `shadowedBy`
   * itself. `meaning` gives none when the arguments do not fit (e.g. `Math.floor` of something other than a division).
+  * A Snap block that names its function in a menu (`sqrt of`, `length of text`) has those `options` before its
+  * arguments: written first, and read only where they stand ([[read]]).
   */
 final case class IntrinsicSpelling(language: ProgrammingLanguage, path: Seq[String], arity: Option[Int], shadowedBy: Option[String],
-    meaning: Seq[NeutralExpression] => Option[NeutralExpression])
+    meaning: Seq[NeutralExpression] => Option[NeutralExpression], options: Seq[String] = Nil) {
+  /** What a call of `path` with `arguments`, the [[options]] first, means; none where it is not this spelling's call. */
+  def read(arguments: Seq[NeutralExpression]): Option[NeutralExpression] = {
+    val (chosen, values) = arguments.splitAt(options.size)
+    Option.when(chosen == options.map(IntrinsicSpelling.option) && arity.forall(_ == values.size))(values).flatMap(meaning)
+  }
+}
+
+object IntrinsicSpelling {
+  /** An option as a call's argument: the text the menu shows. */
+  def option(name: String): NeutralExpression = E.Literal(StringLiteral.quote(name))
+}
 
 /** One theme of intrinsics (operators, math, conversions, lists, …): how each language writes them. Themes are listed in
   * [[IntrinsicSpellings]].

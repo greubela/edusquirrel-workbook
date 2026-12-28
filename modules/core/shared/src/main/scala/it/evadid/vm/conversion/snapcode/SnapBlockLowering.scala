@@ -10,6 +10,8 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.types.StringLiteral
 import it.evadid.vm.state.snap.SnapBlockCatalog
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
 
 /** A custom block as its calls need it: its function's name (or a module function's path) and which slots take
   * numbers, so an empty number slot is 0 as in Snap.
@@ -104,31 +106,19 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case "doReport" => Left(S.Return(block.inputs.headOption.map(input(_, numeric = false))))
       case "reportMonadic" => block.inputs.toList match {
         case Literal(function) :: operand :: Nil => function.trim match {
-          case "sqrt" | "abs" => Right(E.Call(Seq(function.trim), expanded(List(operand))))
           case "neg" => Right(E.Unary(NeutralOperator.Minus, input(operand, numeric = true)))
           // `id of` reports its value: Snap's writer shows a value standing alone in a script with it.
           case "id" => Right(input(operand, numeric = false))
-          case other => unexpected(s"Snap's '$other of' has no translation.")
+          // The functions the intrinsic table spells (`sqrt of`, `abs of`).
+          case other => spelled("reportMonadic", block.inputs.toList).getOrElse(unexpected(s"Snap's '$other of' has no translation."))
         }
         case _ => unexpected("Snap's function reporter needs a chosen function.")
       }
       case "reportRandom" => block.inputs.toList match {
         case List(Literal(low), Literal(high)) if low.trim.toDoubleOption.contains(0.0) && high.trim == SnapControlFlow.RandomUpperBound =>
           Right(E.Call(Seq("random"), Nil))
-        case List(start, end) => Right(E.Call(Seq("randint"), Seq(input(start, numeric = true), input(end, numeric = true))))
+        case List(start, end) => spelled("reportRandom", List(start, end)).getOrElse(unexpected("Snap random needs two bounds."))
         case _ => unexpected("Snap random needs two bounds.")
-      }
-      case "reportRound" => Right(E.Call(Seq("round_half_up"), expanded(block.inputs.toList)))
-      case "reportTextAttribute" => block.inputs.toList match {
-        case Literal(attribute) :: receiver :: Nil =>
-          val name = attribute.trim match {
-            case "length" => "text_length"
-            case "upper case" => "text_upper"
-            case "lower case" => "text_lower"
-            case other => unexpected(s"Text attribute $other has no shared form.")
-          }
-          Right(E.Call(Seq(name), Seq(input(receiver, numeric = false))))
-        case _ => unexpected("A text attribute needs a name and a text.")
       }
       case "reportLetter" =>
         val arguments = expanded(block.inputs.toList)
@@ -156,6 +146,8 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
         val amount = input(block.inputs.headOption.getOrElse(Literal("")), numeric = true)
         Right(E.Call(Seq(SnapBlockCatalog.canonicalPythonName(set)),
           Seq(E.Binary(NeutralOperator.Plus, E.Call(Seq(SnapBlockCatalog.canonicalPythonName(coordinate)), Nil), amount))))
+      case selector if IntrinsicSpellings.spells(AppLanguage.SnapLanguage, Seq(selector)) =>
+        spelled(selector, block.inputs.toList).getOrElse(unexpected(s"Snap's $selector block has no translation with these inputs."))
       case selector if ListBlocks(selector) => listBlock(selector, expanded(block.inputs.toList))
       case selector if ValueReporters(selector) => Right(reporter(selector, expanded(block.inputs.toList)))
       case selector => block match {
@@ -172,6 +164,18 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       input(value, numeric = kinds.lift(index).contains(SnapBlockCatalog.SnapInputKind.Numeric))
     }
     Right(E.Call(Seq(SnapBlockCatalog.canonicalPythonName(selector)), arguments))
+  }
+
+  /** A block the intrinsic table spells (`round`, `sqrt of`, `url`) as a call of its selector, its menu choice first,
+    * which reading gives its shared meaning ([[ReadIntrinsicCalls]]); none where the table has no meaning for it. Slots
+    * the catalog knows take their kind; others are numbers where they hold one.
+    */
+  private def spelled(selector: String, inputs: List[InputValue]): Option[Either[NeutralStatement, NeutralExpression]] = {
+    val kinds = SnapBlockCatalog.inputKindsForSelector(selector)
+    val arguments = inputs.zipWithIndex.map { (value, index) =>
+      input(value, numeric = kinds.lift(index).forall(_ == SnapBlockCatalog.SnapInputKind.Numeric))
+    }
+    Option.when(IntrinsicSpellings.meaning(AppLanguage.SnapLanguage, Seq(selector), arguments, Set.empty).nonEmpty)(Right(E.Call(Seq(selector), arguments)))
   }
 
   /** A custom block's call: the program's own block of that spec. */

@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, SnapLanguage}
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
@@ -39,6 +39,11 @@ private[vm] object MathIntrinsics extends IntrinsicTheme {
     IntrinsicSpelling(ArduinoC, Seq("max"), Some(2), None, shared("max")),
     IntrinsicSpelling(ArduinoC, Seq("min"), Some(2), None, shared("min")),
     IntrinsicSpelling(ArduinoC, Seq("sqrt"), Some(1), None, shared("sqrt")),
+    // Snap's `round`, `pick random` (both bounds included) and the menu of `sqrt of`.
+    IntrinsicSpelling(SnapLanguage, Seq("reportRound"), Some(1), None, shared("round_half_up")),
+    IntrinsicSpelling(SnapLanguage, Seq("reportRandom"), Some(2), None, shared("randint")),
+    IntrinsicSpelling(SnapLanguage, Seq("reportMonadic"), Some(1), None, shared("sqrt"), options = Seq("sqrt")),
+    IntrinsicSpelling(SnapLanguage, Seq("reportMonadic"), Some(1), None, shared("abs"), options = Seq("abs")),
     // Arduino's `random(a, b)` leaves out its upper bound.
     IntrinsicSpelling(ArduinoC, Seq("random"), Some(2), Some("random"), {
       case Seq(start, end) => Some(E.Call(Seq("randint"), Seq(start, E.offset(end, -1))))

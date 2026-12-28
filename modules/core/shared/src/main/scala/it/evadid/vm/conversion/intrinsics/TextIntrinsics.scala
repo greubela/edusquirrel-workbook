@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.vm.types.StringLiteral
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, ProgrammingLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, ProgrammingLanguage, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
@@ -48,6 +48,10 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
         Some(E.Call(Seq("text_letter"), Seq(path.init.tail.foldLeft[E](E.Name(path.head))(E.Member(_, _)), index)))
       case _ => None
     }),
+    // Snap's text attributes, chosen in the menu of `length of text`.
+    IntrinsicSpelling(SnapLanguage, Seq("reportTextAttribute"), Some(1), None, IntrinsicTheme.shared("text_length"), options = Seq("length")),
+    IntrinsicSpelling(SnapLanguage, Seq("reportTextAttribute"), Some(1), None, IntrinsicTheme.shared("text_upper"), options = Seq("upper case")),
+    IntrinsicSpelling(SnapLanguage, Seq("reportTextAttribute"), Some(1), None, IntrinsicTheme.shared("text_lower"), options = Seq("lower case")),
     // Arduino C makes a text literal a `String` where C would add to its address; a letter is a `char` made a `String`.
     IntrinsicSpelling(ArduinoC, Seq("String"), Some(1), Some("String"), {
       case Seq(literal@E.Literal(raw)) if StringLiteral.isQuoted(raw) => Some(literal)

@@ -20,7 +20,7 @@ import it.evadid.vm.state.snap.SnapBlockCatalog.SnapInputKind
 import it.evadid.vm.state.snap.SnapVocabulary.{BlockCategory, BlockType}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.errors.ProgrammingConversionException
-import it.evadid.vm.conversion.intrinsics.TextIntrinsics
+import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, TextIntrinsics}
 
 
 /** What [[BeToSnap]] and [[SnapReporters]] share while rendering: the `<block-definition>` each function is written as
@@ -199,17 +199,19 @@ private[snapcode] object SnapReporters {
   private def renderText(call: BeFunctionCall)(using RenderContext): SnapElement = {
     val receiver = renderArgument(call.arguments.head)
 
-    def attribute(name: String) = block("reportTextAttribute")(option(name), receiver)
-
-    call.funcDef.intrinsic.get match {
-      case BeIntrinsic.TextLength => attribute("length")
-      case BeIntrinsic.TextUpper => attribute("upper case")
-      case BeIntrinsic.TextLower => attribute("lower case")
+    spelledBlock(call, renderArgument(_)).getOrElse(call.funcDef.intrinsic.get match {
       case BeIntrinsic.TextLetter => block("reportLetter")(renderArgument(SnapControlFlow.listPosition(call.arguments(1)), SnapInputKind.Numeric), receiver)
       case BeIntrinsic.TextSplit => SnapIntrinsicBlocks.call(BeIntrinsic.TextSplit, Seq(receiver, renderArgument(call.arguments(1))))
       case intrinsic => SnapIntrinsicBlocks.call(intrinsic, call.arguments.map(renderArgument(_)))
-    }
+    })
   }
+
+  /** `call` as the block the intrinsic table spells for its shared function (`round`, `sqrt of`, `length of text`), its
+    * menu choice first and its arguments rendered by `render`; none where the table has no Snap block for it.
+    */
+  private def spelledBlock(call: BeFunctionCall, render: BeExpression => Node): Option[SnapElement] =
+    IntrinsicSpellings.spelled(AppLanguage.SnapLanguage, Seq(call.funcDef.universalName), call.arguments.size).map(spelling =>
+      block(spelling.path.mkString("."))((spelling.options.map(option) ++ call.arguments.map(render)) *))
 
   /** Snap's list blocks. Snap counts positions from 1, so an index `i` shows as `i + 1` (and `n - 1` as `n`). */
   private def renderList(call: BeFunctionCall)(using RenderContext): SnapElement = {
@@ -283,12 +285,10 @@ private[snapcode] object SnapReporters {
       block("reportVariadicProduct")(list(Vector(monadic("sign", value), monadic("floor", monadic("abs", value)))))
     }
     else if call.funcDef.intrinsic.contains(BeIntrinsic.Pi) then SnapIntrinsicBlocks.call(BeIntrinsic.Pi, Nil)
-    else if call.funcDef.intrinsic.contains(BeIntrinsic.RoundHalfUp) then block("reportRound")(call.arguments.map(renderConditionValue) *)
-    else if call.funcDef.intrinsic.contains(BeIntrinsic.RandomInteger) then block("reportRandom")(call.arguments.map(renderConditionValue) *)
-    else if call.funcDef.intrinsic.contains(BeIntrinsic.Absolute) then monadic("abs", renderConditionValue(call.arguments.head))
+    // `random()` is `pick random` over [0, 1), which the table cannot spell as a call of its own.
     else if call.funcDef.intrinsic.contains(BeIntrinsic.Random) then
       block("reportRandom")(literal("0"), literal(SnapControlFlow.RandomUpperBound.toString))
-    else block("reportMonadic")((option("sqrt") +: call.arguments.map(renderConditionValue)) *)
+    else spelledBlock(call, renderConditionValue).getOrElse(throw IllegalArgumentException(s"${call.funcDef.universalName} has no Snap block"))
 
   /** Snap's `join`, which converts its items to text; `str(value)` items are their value, and a join's items are this
     * join's.
