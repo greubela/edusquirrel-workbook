@@ -60,9 +60,6 @@ object BuildCommands {
   lazy val buildAllDev = taskKey[Unit]("Build all modules for development")
   lazy val deployAll = taskKey[Unit]("Build all modules for deployment")
 
-  lazy val buildClientFast = taskKey[Unit]("Deprecated alias for buildClientDev")
-  lazy val buildWorkerFast = taskKey[Unit]("Deprecated alias for buildWorkerDev")
-  lazy val buildServerFast = taskKey[Unit]("Deprecated alias for buildServerDev")
   lazy val build = taskKey[Unit]("Build the client anew")
   lazy val buildJS = taskKey[Unit]("Build client and worker JS artifacts to artifacts/newest")
 
@@ -79,9 +76,6 @@ object BuildCommands {
     // for heap; each individual build already uses sbt's incremental compiler.
     buildAllDev := Def.sequential(buildClientDev, buildWorkerDev, buildServerDev).value,
     deployAll := Def.sequential(buildClientDeploy, buildWorkerDeploy, buildServerDeploy).value,
-    buildClientFast := buildClientDev.value,
-    buildWorkerFast := buildWorkerDev.value,
-    buildServerFast := buildServerDev.value,
     buildJS := Def.task {
       buildClientDev.value
       buildWorkerDev.value

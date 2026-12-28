@@ -45,7 +45,6 @@ export function assemblePages(project = process.cwd()) {
   for (const name of ["client.js", "worker.js"]) {
     cpSync(join(root, "artifacts", "newest", name), join(artifacts, name));
   }
-  cpSync(join(artifacts, "worker.js"), join(artifacts, "backend-worker.js"));
 
   function addRedirects(folder = "") {
     for (const entry of readdirSync(join(out, "homepage", folder), { withFileTypes: true })) {
