@@ -36,8 +36,7 @@ here.
 
 
 - **Custom caches.** Beside `EvaDataCache`, `FloorMatrix.reachableNeighbourCache` and the client's
-  `ImageDrawer.cachedImages` keep results in a `mutable.Map`, and `FunctionalUtility.withCacheAndResolvedDependencies`
-  memoizes for `Tree`; the cache rule ([AGENTS.md](../../../AGENTS.md#golden-rules)) asks for `EvaDataCache`.
+  `ImageDrawer.cachedImages` keep results in a `mutable.Map`; the cache rule ([AGENTS.md](../../../AGENTS.md#golden-rules)) asks for `EvaDataCache`.
 - **Converters and codecs in the evacuation module.** `evacuation/core/io` keeps its own framework (`Converter`,
   `Bijection`, `Encoder`, `Decoder`, `IO`, `AsyncIO` and about 30 instances, Base64 among them) beside core's
   `TypeConverter`/`Serializer` and the upickle codecs; Base64 is also written in `LoadedFile` and the browser helpers.

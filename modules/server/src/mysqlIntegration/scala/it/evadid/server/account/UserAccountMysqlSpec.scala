@@ -274,7 +274,7 @@ class UserAccountMysqlSpec extends FunSuite {
     val address = InetAddress.getByName("2001:db8::42")
     val ordinary = ExecutionCommand("login-command", ujson.Obj("event" -> "fixture"))
     logged(ordinary, Instant.now(), Some(token.info.user), address)
-    val sync = ExecutionCommand(SQLCommands.StoreToDbCommand.name, ujson.Obj("event" -> "sync fixture"))
+    val sync = ExecutionCommand(SQLCommands.bulkStoreToDbCommand.name, ujson.Obj("event" -> "sync fixture"))
     logged(sync, Instant.now(), None, InetAddress.getByName("192.0.2.12"))
     assertEquals(logRows("commandLog").map(_.take(3)), List(List(ordinary.name, alice.id, address.getHostAddress)))
     assertEquals(logRows("syncedLog").map(_.take(3)), List(List(sync.name, User.Anonymous.id, "192.0.2.12")))

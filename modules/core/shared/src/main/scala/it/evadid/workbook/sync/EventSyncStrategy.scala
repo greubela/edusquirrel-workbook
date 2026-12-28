@@ -22,58 +22,6 @@ object EventSyncStrategy {
     override def selectEvents[F <: InteractionFormat](events: Set[InteractionEvent[F]], stateOf: InteractionEvent[F] => StateReference) = events
   }
 
-  @key("KeepImportance")
-  case class KeepImportance(importance: Set[UpdateImportance]) extends EventSyncStrategy derives ReadWriter {
-    override def selectEvents[F <: InteractionFormat](events: Set[InteractionEvent[F]], stateOf: InteractionEvent[F] => StateReference) =
-      events.filter(event => importance(event.updateImportance))
-  }
-
-  /** Keep every event tied for the latest timestamp among the selected importance levels. */
-  @key("KeepLatest")
-  case class KeepLatest(importance: Set[UpdateImportance]) extends EventSyncStrategy derives ReadWriter {
-    override def selectEvents[F <: InteractionFormat](events: Set[InteractionEvent[F]], stateOf: InteractionEvent[F] => StateReference) = {
-      InteractionEvents.latestTies(events.filter(event => importance(event.updateImportance)))
-    }
-  }
-
-  @key("KeepLatestCount")
-  case class KeepLatestCount(count: Int) extends EventSyncStrategy derives ReadWriter {
-    require(count > 0, "Event count must be positive")
-
-    override def selectEvents[F <: InteractionFormat](events: Set[InteractionEvent[F]], stateOf: InteractionEvent[F] => StateReference) = {
-      val boundary = events.toList.sortBy(_.timestamp).takeRight(count).headOption.map(_.timestamp)
-      events.filter(event => boundary.exists(time => !event.timestamp.isBefore(time)))
-    }
-  }
-
-  /** Preserve the latest event of each lifecycle kind as well as all events at the selected importance. */
-  @key("KeepLatestAndImportance")
-  case class KeepLatestAndImportance(importance: Set[UpdateImportance]) extends EventSyncStrategy derives ReadWriter {
-    override def selectEvents[F <: InteractionFormat](events: Set[InteractionEvent[F]], stateOf: InteractionEvent[F] => StateReference) = {
-      val latest = events.groupBy(_.getClass.getName).values.flatMap(group => KeepLatest(UpdateImportance.values.toSet).selectEvents(group, stateOf)).toSet
-      events.filter(event => importance(event.updateImportance)) ++ latest
-    }
-  }
-
-  /** Inclusive by default so events sharing a synchronization boundary are not lost. */
-  @key("Since")
-  case class Since(timestamp: Instant, includeBoundary: Boolean = true) extends EventSyncStrategy derives ReadWriter {
-    override def selectEvents[F <: InteractionFormat](events: Set[InteractionEvent[F]], stateOf: InteractionEvent[F] => StateReference) =
-      events.filter(event => event.timestamp.isAfter(timestamp) || (includeBoundary && event.timestamp == timestamp))
-  }
-
-  /** Send major answers and the latest answer that is not TEMPORARY, with all their feedback lifecycle events.
-    * A TEMPORARY answer is not sent until a later MAJOR answer or an explicit sync commits it.
-    */
-  @key("SYNC_MAJOR")
-  case object SYNC_MAJOR extends EventSyncStrategy {
-    override def selectEvents[F <: InteractionFormat](events: Set[InteractionEvent[F]], stateOf: InteractionEvent[F] => StateReference): Set[InteractionEvent[F]] = {
-      val settled = answers(events).filter(_.updateImportance != UpdateImportance.TEMPORARY)
-      val selected = settled.filter(_.updateImportance == UpdateImportance.MAJOR) ++ latest(settled)
-      events.filter(event => event.updateImportance == UpdateImportance.MAJOR || withAnswerOf(selected, stateOf)(event))
-    }
-  }
-
   /** Send every answer that is not TEMPORARY with all its feedback lifecycle events: what servers receive. A TEMPORARY
     * answer is not sent until a later answer or an explicit sync commits it.
     */
@@ -111,9 +59,4 @@ object EventSyncStrategy {
   private def latest[F <: InteractionFormat](answers: Set[AnswerEvent[F]]): Set[AnswerEvent[F]] =
     InteractionEvents.latestTies(InteractionHistory.counted(answers))
 
-  val KEEP_MINOR: EventSyncStrategy = KeepImportance(Set(UpdateImportance.MINOR, UpdateImportance.MAJOR))
-  val KEEP_LAST_FIVE: EventSyncStrategy = KeepLatestCount(5)
-  val KEEP_LAST_AND_MAJOR: EventSyncStrategy = KeepLatestAndImportance(Set(UpdateImportance.MAJOR))
-  val KEEP_LAST: EventSyncStrategy = KeepLatest(UpdateImportance.values.toSet)
-  val KEEP_LAST_MAJOR: EventSyncStrategy = KeepLatest(Set(UpdateImportance.MAJOR))
 }

@@ -75,24 +75,6 @@ object SQLCommands {
     def ownerUserIds: Seq[String] = events.keys.toSeq.map(_.userId).distinct
   }
 
-  case class DeleteInDbRequest(
-      usageContext: UsageContext,
-      limitToKey: Option[String],
-      databaseConfig: DatabaseConfiguration,
-      databaseFormat: DatabaseHistoryFormat,
-      allWorkbooks: Boolean = false
-  ) extends DbRequest derives ReadWriter {
-    require(!allWorkbooks || limitToKey.isEmpty, "An all-workbook reset cannot be restricted to one variable.")
-
-    def ownerUserIds: Seq[String] = Seq(usageContext.userId)
-  }
-
-
-  lazy val StoreToDbCommand: ExecutionCommandFactory[StoreToDbRequest, SyncSuccess[EventId]] = ExecutionCommandFactory[StoreToDbRequest, SyncSuccess[EventId]](
-    "sync-to-db-request", storeLogIntoTable = Some(CommandLog.SyncAudit), privacyFilter = Some(redactCredentials),
-    requiresLogin = true
-  )
-
   lazy val bulkStoreToDbCommand: ExecutionCommandFactory[BulkStoreToDbRequest, SyncSuccess[EventId]] =
     ExecutionCommandFactory[BulkStoreToDbRequest, SyncSuccess[EventId]]("sync-histories-to-db-request",
       storeLogIntoTable = Some(CommandLog.SyncAudit), privacyFilter = Some(redactCredentials), requiresLogin = true)
@@ -104,17 +86,5 @@ object SQLCommands {
   lazy val deleteHistoryEventsCommand: ExecutionCommandFactory[DeleteHistoryEventsRequest, SyncSuccess[EventId]] =
     ExecutionCommandFactory[DeleteHistoryEventsRequest, SyncSuccess[EventId]]("delete-history-events-request",
       storeLogIntoTable = Some(CommandLog.SyncAudit), privacyFilter = Some(redactCredentials), requiresLogin = true)
-
-  // A distinct command prevents an older server from acknowledging a reset
-  // while ignoring its all-workbook scope and deleting only the current workbook.
-  lazy val resetUserHistoriesDbCommand: ExecutionCommandFactory[DeleteInDbRequest, SyncSuccess[SyncContext]] = ExecutionCommandFactory[DeleteInDbRequest, SyncSuccess[SyncContext]](
-    "reset-user-histories-in-db-request", storeLogIntoTable = Some(CommandLog.SyncAudit), privacyFilter = Some(redactCredentials),
-    requiresLogin = true
-  )
-
-  lazy val clearValuesDbCommand: ExecutionCommandFactory[DeleteInDbRequest, SyncSuccess[SyncContext]] = ExecutionCommandFactory[DeleteInDbRequest, SyncSuccess[SyncContext]](
-    "clear-values-in-db-request", storeLogIntoTable = Some(CommandLog.SyncAudit), privacyFilter = Some(redactCredentials),
-    requiresLogin = true
-  )
 
 }

@@ -54,7 +54,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
   test("command log destinations come from registered definitions, with a default, sync, feedback and submission override") {
     import it.evadid.distribution.command.CommandLog
-    val syncNames = Set(SQLCommands.StoreToDbCommand.name, SQLCommands.bulkStoreToDbCommand.name, SQLCommands.fetchHistoryInformationCommand.name, SQLCommands.deleteHistoryEventsCommand.name, SQLCommands.clearValuesDbCommand.name, SQLCommands.resetUserHistoriesDbCommand.name)
+    val syncNames = Set(SQLCommands.bulkStoreToDbCommand.name, SQLCommands.fetchHistoryInformationCommand.name, SQLCommands.deleteHistoryEventsCommand.name)
     val definitions = Commands.registry.commands
     assertEquals(definitions.map(_.name).distinct.size, definitions.size)
     definitions.foreach { definition =>
@@ -67,7 +67,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
       assertEquals(ExecutionCommand(definition.name, ujson.Obj()).storeLogIntoTable, expected)
     }
     assertEquals(ExecutionCommand("unknown-command", ujson.Obj()).storeLogIntoTable, Some(CommandLog.CommandAudit))
-    val forged = read[ExecutionCommand](ujson.Obj("name" -> SQLCommands.StoreToDbCommand.name, "json" -> ujson.Obj(),
+    val forged = read[ExecutionCommand](ujson.Obj("name" -> SQLCommands.bulkStoreToDbCommand.name, "json" -> ujson.Obj(),
       "storeLogIntoTable" -> "another_table"))
     assertEquals(forged.storeLogIntoTable, Some(CommandLog.SyncAudit))
   }
@@ -111,16 +111,6 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val online = UserConfig.defaults(isLocalAccount = false)
     assertEquals(online.isOnlineAccount, true)
     assertEquals(read[UserConfig](write(online)), online)
-  }
-
-  test("full resets use an explicit current command and reject ambiguous scopes") {
-    import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
-    import it.evadid.workbook.sync.UsageContext
-    val request = SQLCommands.DeleteInDbRequest(UsageContext("program", "workbook", "user"), None,
-      BackendDatabase, DatabaseHistoryFormat.RelationalFormat, allWorkbooks = true)
-    assertEquals(read[SQLCommands.DeleteInDbRequest](write(request)), request)
-    assertEquals(Commands.registry.forName("reset-user-histories-in-db-request"), Some(SQLCommands.resetUserHistoriesDbCommand))
-    intercept[IllegalArgumentException](request.copy(limitToKey = Some("one-variable")))
   }
 
   test("default sync requests use the current explicit database wire fields on JVM and JavaScript") {

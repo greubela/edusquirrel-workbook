@@ -283,8 +283,7 @@ class HomepageStateSpec extends EditorDomSuite {
         fixture.info.interactions.sync.sendPending()
         fixture.info.interactions.sync.ensureSynced().map { _ =>
           assert(fixture.storeRequests.nonEmpty, "the defaults are stored like any answer")
-          assertEquals(fixture.requests.now().count(command =>
-            command.name == resetUserHistoriesDbCommand.name || command.name == clearValuesDbCommand.name), 0, "nothing is deleted")
+          assertEquals(fixture.requests.now().count(_.name == deleteHistoryEventsCommand.name), 0, "nothing is deleted")
         }
       }
     }
@@ -333,12 +332,12 @@ class HomepageStateSpec extends EditorDomSuite {
       }
     }
 
-  test("under SYNC_MAJOR a temporary answer stays unsynced until an explicit sync commits, writes and reads it") {
+  test("at the databases a temporary answer stays unsynced until an explicit sync commits, writes and reads it") {
     val fixture = new Fixture
     val owner = new ManualOwner
-    val majorOnly = fixture.user.config.copy(syncDestinations = Seq(
+    val databasesOnly = fixture.user.config.copy(syncDestinations = Seq(
       SyncInformation(defaultDatabase), SyncInformation(defaultBlobDatabase)))
-    fixture.info.state.switchUser(Some(fixture.user.copy(config = majorOnly)))
+    fixture.info.state.switchUser(Some(fixture.user.copy(config = databasesOnly)))
 
     def written(answer: String) = fixture.storeRequests.flatMap(_.histories)
       .exists(_.typedAs(TextInteractionFormat).answerEvents.exists(_.newState == answer))
@@ -348,7 +347,7 @@ class HomepageStateSpec extends EditorDomSuite {
         val summary = fixture.info.reporters.reportersFor(fixture.elements.head).sync.report.observe(using owner)
         fixture.info.interactions.setStateFromUserInteraction(fixture.elements.head, "half-typed", UpdateImportance.TEMPORARY)
         settled(fixture).flatMap(_ => fixture.info.interactions.sync.fetchAll(true)).flatMap { _ =>
-          assert(!written("half-typed"), "a temporary answer is not sent to SYNC_MAJOR destinations")
+          assert(!written("half-typed"), "a temporary answer is not sent to the databases")
           assertEquals(summary.now().confirmed, 0, "the latest answer is not synchronized")
           fixture.info.interactions.commitCurrentState(fixture.elements.head)
           fixture.info.interactions.sync.synchronize(fixture.elements.head)

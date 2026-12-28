@@ -59,9 +59,6 @@ object SqlStatements {
   /** MySQL `ER_DUP_ENTRY`. */
   private val duplicateKeyErrorCode = 1062
 
-  /** Binds an optional filter as two parameters for `(? = 0 OR column = ?)`: a flag and a placeholder-safe value. */
-  def optionalFilter(value: Option[String]): Seq[Value] = Seq(if value.isDefined then 1L else 0L, value.getOrElse(""))
-
   /** Reads every row of `resultSet`, starting at the first, and closes it. */
   def rows[A](resultSet: ResultSet)(read: ResultSet => A): Seq[A] =
     Using.resource(resultSet)(rs => Iterator.continually(rs.next()).takeWhile(identity).map(_ => read(rs)).toList)

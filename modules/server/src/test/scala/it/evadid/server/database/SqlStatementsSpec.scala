@@ -64,8 +64,4 @@ class SqlStatementsSpec extends FunSuite {
     assert(error.getMessage.contains("constraint") && !error.getMessage.contains("private"))
   }
 
-  test("optional filters bind a flag and a placeholder-safe value") {
-    assertEquals(SqlStatements.optionalFilter(Some("key")), Seq[SqlStatements.Value](1L, "key"))
-    assertEquals(SqlStatements.optionalFilter(None), Seq[SqlStatements.Value](0L, ""))
-  }
 }
