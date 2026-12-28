@@ -1,7 +1,6 @@
 package it.evadid.workbook.content
 
 import it.evadid.workbook.elements.structure.LevelConfig
-import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
@@ -40,17 +39,6 @@ trait WorkbookFactory {
     AllWorkbookInfo(workbook, config, estimatedDurations)
   }
 
-  /** How many ids [[nextId]] has generated. */
-  private val generatedIds = State(0)
-
-  /** A generated element ID, prefixed with [[workbookId]]: answers are stored by element ID, so two workbooks must never
-    * generate the same ID for different exercises.
-    */
-  protected def nextId(prefix: String = "auto-id"): ElementId = {
-    require(workbookId.text != null, "workbookId must be initialized before elements are created")
-    ElementId(s"${workbookId.text}-$prefix-${generatedIds.update(_ + 1).now()}")
-  }
-
   def createWorkbook: Workbook
 
   def workbookId: ElementId
@@ -62,9 +50,16 @@ trait WorkbookFactory {
   def reviewScheme: Option[ReviewScheme] = None
 
   /*
+  Element IDs: every element is named by hand after what it shows or asks, never after its position, so inserting an
+  element leaves the others' stored answers in place. Interaction IDs start with their type (`text-`, `check-`,
+  `number-`, `program-`, `choice-`, ...), so a changed type gets a fresh key instead of an unreadable history. The same
+  exercise may keep its ID in several workbooks: answers are stored per workbook.
+   */
+
+  /*
   Control
    */
-  protected def createTextInput(id: ElementId = nextId()): WorkbookInteractionElement[TextInteractionFormat.type] = {
+  protected def createTextInput(id: ElementId): WorkbookInteractionElement[TextInteractionFormat.type] = {
     TextInteraction(id)
   }
 
@@ -87,8 +82,8 @@ trait WorkbookFactory {
     WorkbookSection(sectionId, WorkbookSectionMetadata(LanguageMapContentId(langIdSectionTitle)), sectionContent)
   }
 
-  protected def container(langIdContainerLabel: String, elements: Seq[WorkbookElement]): WorkbookStructureElement[WorkbookElement] = {
-    ExerciseContainer(nextId("container"), LanguageMapContentId(langIdContainerLabel), elements)
+  protected def container(id: ElementId, langIdContainerLabel: String, elements: Seq[WorkbookElement]): WorkbookStructureElement[WorkbookElement] = {
+    ExerciseContainer(id, LanguageMapContentId(langIdContainerLabel), elements)
   }
 
   /** Text-choice authoring convenience; definitions and saved answers use WorkbookContent. Choices are graded when
@@ -118,37 +113,39 @@ trait WorkbookFactory {
    */
 
   /** Language-map text shown in the format its entries declare. */
-  protected def contentDisplay(langIdContent: String): WorkbookElement = ContentDisplay(nextId(), WorkbookContent(LanguageMapContentId(langIdContent)))
+  protected def contentDisplay(id: ElementId, langIdContent: String): WorkbookElement = ContentDisplay(id, WorkbookContent(LanguageMapContentId(langIdContent)))
 
-  /** For each key, the language-map text `<languageMapId>/<key>` followed by a text input `<idPrefix>-<key>` for the
-    * learner's answer.
+  /** For each key, the language-map text `<languageMapId>/<key>` (ID `<idPrefix>-<key>-prompt`) followed by a text
+    * input `<idPrefix>-<key>` for the learner's answer.
     */
   protected def reflectionPrompts(languageMapId: String, idPrefix: String, keys: Seq[String]): List[WorkbookElement] =
-    keys.toList.flatMap(key => List(contentDisplay(s"$languageMapId/$key"), createTextInput(ElementId(s"$idPrefix-$key"))))
+    keys.toList.flatMap(key => List(contentDisplay(ElementId(s"$idPrefix-$key-prompt"), s"$languageMapId/$key"),
+      createTextInput(ElementId(s"$idPrefix-$key"))))
 
-  def imageResources(idWithImageLocation: LanguageMapContentId): WorkbookImageElement = {
-    LanguageMapBasedWorkbookImageElement(nextId("img"), idWithImageLocation, ResourceLocation.WorkbookResources)
+  def imageResources(id: ElementId, idWithImageLocation: LanguageMapContentId): WorkbookImageElement = {
+    LanguageMapBasedWorkbookImageElement(id, idWithImageLocation, ResourceLocation.WorkbookResources)
   }
 
-  protected def labeledInstruction(titleMapId: String, bodyMapId: String, labelType: LabelType): LabeledWorkbookElement[WorkbookElement] = {
-    val instruction: WorkbookElement = contentDisplay(bodyMapId)
-    LabeledWorkbookElement(nextId(), instruction, WorkbookLabel(LanguageMapContentId(titleMapId), labelType))
+  /** A labelled text; the text itself is `<id>-body`. */
+  protected def labeledInstruction(id: ElementId, titleMapId: String, bodyMapId: String, labelType: LabelType): LabeledWorkbookElement[WorkbookElement] = {
+    val instruction: WorkbookElement = contentDisplay(ElementId(s"${id.text}-body"), bodyMapId)
+    LabeledWorkbookElement(id, instruction, WorkbookLabel(LanguageMapContentId(titleMapId), labelType))
   }
 
-  protected def instructionCollapsibleHint(titleMapId: String, bodyMapId: String, initiallyCollapsed: Boolean = true): CollapsibleInstructionElement =
-    CollapsibleInstructionElement(nextId(), LanguageMapContentId(titleMapId), LanguageMapContentId(bodyMapId), initiallyCollapsed)
+  protected def instructionCollapsibleHint(id: ElementId, titleMapId: String, bodyMapId: String, initiallyCollapsed: Boolean = true): CollapsibleInstructionElement =
+    CollapsibleInstructionElement(id, LanguageMapContentId(titleMapId), LanguageMapContentId(bodyMapId), initiallyCollapsed)
 
 
-  protected def checklist(langIdCheckboxLabel: String, elementId: ElementId = nextId()): WorkbookInteractionElement[LabeledCheckboxInteractionFormat.type] = {
+  protected def checklist(elementId: ElementId, langIdCheckboxLabel: String): WorkbookInteractionElement[LabeledCheckboxInteractionFormat.type] = {
     LabeledCheckboxInteraction(elementId, LanguageMapContentId(langIdCheckboxLabel))
   }
 
   protected def numberInput(
+      elementId: ElementId,
       langIdNumberLabel: String,
       numberType: NumberType,
       defaultValue: String = "0",
-      diff: BigDecimal = BigDecimal(1),
-      elementId: ElementId = nextId()
+      diff: BigDecimal = BigDecimal(1)
   ): WorkbookInteractionElement[TextInteractionFormat.type] = {
     LabeledNumberInteraction(elementId, LanguageMapContentId(langIdNumberLabel), numberType, defaultValue, diff)
   }

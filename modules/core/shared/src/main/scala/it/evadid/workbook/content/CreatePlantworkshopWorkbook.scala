@@ -31,13 +31,9 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
   /** Beginners order a section's lines, advanced learners write its function of the shared sketch (decision E4). */
   override val levels: LevelConfig = LevelConfig(Seq(WorkbookLevel.Entry, WorkbookLevel.Advanced), Some(WorkbookLevel.Entry))
 
-  private def checklist(keys: Seq[String], prefix: String): Seq[WorkbookElement] =
-    keys.map { key =>
-      LabeledCheckboxInteraction(
-        nextId(prefix),
-        LanguageMapContentId(s"plantWorkshop/$key")
-      )
-    }
+  /** One checkbox per key, named `check-<key>` after its text. */
+  private def checklist(keys: Seq[String]): Seq[WorkbookElement] =
+    keys.map(key => LabeledCheckboxInteraction(ElementId(s"check-$key"), LanguageMapContentId(s"plantWorkshop/$key")))
 
   private lazy val workbook: Workbook = {
     val sections = List(
@@ -66,23 +62,23 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
   override def createWorkbook: Workbook = workbook
 
   def wiringSlideImage(slideIndex: Int): WorkbookImageElement = {
-    LanguageMapBasedWorkbookImageElement(nextId(), LanguageMapContentId(s"plantWorkshop/fileWiringSlide${slideIndex}"), ResourceLocation.WorkbookResources)
+    LanguageMapBasedWorkbookImageElement(ElementId(s"wiring-slide-$slideIndex-image"), LanguageMapContentId(s"plantWorkshop/fileWiringSlide${slideIndex}"), ResourceLocation.WorkbookResources)
   }
 
   private def buildWiringPanel(i: Int): WorkbookDisplayElement = {
     val image = wiringSlideImage(i)
     val description = if (Set(3, 4, 8).contains(i)) {
-      TwoColumnPanel(nextId("wiring-columns"),
-        labeledInstruction("plantWorkshop/leftColumnLabel", s"plantWorkshop/wiringSlideTextL$i", HintLabel),
-        labeledInstruction("plantWorkshop/rightColumnLabel", s"plantWorkshop/wiringSlideTextR$i", HintLabel)
+      TwoColumnPanel(ElementId(s"wiring-slide-$i-columns"),
+        labeledInstruction(ElementId(s"wiring-slide-$i-wiring"), "plantWorkshop/leftColumnLabel", s"plantWorkshop/wiringSlideTextL$i", HintLabel),
+        labeledInstruction(ElementId(s"wiring-slide-$i-purpose"), "plantWorkshop/rightColumnLabel", s"plantWorkshop/wiringSlideTextR$i", HintLabel)
       )
     } else {
-      labeledInstruction(
+      labeledInstruction(ElementId(s"wiring-slide-$i-note"),
         if (i == 5) "plantWorkshop/wiringSlideCurrentStatus" else "plantWorkshop/wiringSlideHelp",
         s"plantWorkshop/wiringSlideText$i", HintLabel
       )
     }
-    ExerciseGroup(nextId("wiring-panel"), List(image, description))
+    ExerciseGroup(ElementId(s"wiring-slide-$i"), List(image, description))
   }
 
   // Phase A: Arduino, Sensor, Relais verdrahten (Slides 1–5)
@@ -95,10 +91,10 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
 
   private lazy val motivationSection: WorkbookSection = {
     val intro = container(
-      "plantWorkshop/section0Title",
+      ElementId("plant-watering-motivation"), "plantWorkshop/section0Title",
       List(
-        contentDisplay("plantWorkshop/section0IntroMarkdown"),
-        contentDisplay("plantWorkshop/section0SafetyMarkdown")
+        contentDisplay(ElementId("plant-watering-intro"), "plantWorkshop/section0IntroMarkdown"),
+        contentDisplay(ElementId("plant-watering-safety"), "plantWorkshop/section0SafetyMarkdown")
       )
     )
 
@@ -117,21 +113,20 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         "componentHoses",
         "componentConnectionCable",
         "componentUsbCable"
-      ),
-      "plant-components-check"
+      )
     )
 
     val container1 = container(
-      "plantWorkshop/section1Title",
+      ElementId("components"), "plantWorkshop/section1Title",
       List(
-        labeledInstruction("plantWorkshop/section1ChecklistIntro", "plantWorkshop/section1WiringHint", TaskLabel)
+        labeledInstruction(ElementId("components-checklist-intro"), "plantWorkshop/section1ChecklistIntro", "plantWorkshop/section1WiringHint", TaskLabel)
       ) ++ componentChecklist
     )
 
     val container2 = container(
-      "plantWorkshop/section1Subtitle1",
+      ElementId("wiring-sensor-relay"), "plantWorkshop/section1Subtitle1",
       List(
-        labeledInstruction("plantWorkshop/safetyTitle", "plantWorkshop/section1SafetyText", SafetyLabel),
+        labeledInstruction(ElementId("wiring-safety"), "plantWorkshop/safetyTitle", "plantWorkshop/section1SafetyText", SafetyLabel),
         wiringSlideshowPhaseA
       )
     )
@@ -210,12 +205,12 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
   private def codeTask(id: String, orderTitle: String, instruction: String, orderHint: String, reorder: ReorderInteraction,
       written: ProgrammingExerciseStage): LevelVariants =
     LevelVariants(ElementId(id), Seq(
-      LevelVariants.Variant(WorkbookLevel.Entry, container(orderTitle, List(
-        labeledInstruction("plantWorkshop/instructionTitle", instruction, TaskLabel),
-        instructionCollapsibleHint("plantWorkshop/reorderHintTitle", orderHint),
+      LevelVariants.Variant(WorkbookLevel.Entry, container(ElementId(s"$id-order"), orderTitle, List(
+        labeledInstruction(ElementId(s"$id-order-instructions"), "plantWorkshop/instructionTitle", instruction, TaskLabel),
+        instructionCollapsibleHint(ElementId(s"$id-order-hint"), "plantWorkshop/reorderHintTitle", orderHint),
         reorder))),
-      LevelVariants.Variant(WorkbookLevel.Advanced, container("plantWorkshop/codeWriteTitle", List(
-        labeledInstruction("plantWorkshop/instructionTitle", written.instructionText.fullId, TaskLabel),
+      LevelVariants.Variant(WorkbookLevel.Advanced, container(ElementId(s"$id-write"), "plantWorkshop/codeWriteTitle", List(
+        labeledInstruction(ElementId(s"$id-write-instructions"), "plantWorkshop/instructionTitle", written.instructionText.fullId, TaskLabel),
         written)))))
 
   /** The section's download per level (P3, P4): the reference sketch once the ordering is solved, else the own sketch
@@ -356,8 +351,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
 
   private lazy val sensorExploreSection: WorkbookSection = {
     val exploreChecklistItems = checklist(
-      List("sensorExploreDone1", "sensorExploreDone2", "sensorExploreDone3"),
-      "plant-sensor-explore-check"
+      List("sensorExploreDone1", "sensorExploreDone2", "sensorExploreDone3")
     )
 
     val reorder = codeReorder(
@@ -390,32 +384,32 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     val written = stage("plant-stage-messen", "stageMessenTask", messenTests)
 
     val downloadContainer = container(
-      "plantWorkshop/section2Subtitle3",
+      ElementId("sensor-read-upload"), "plantWorkshop/section2Subtitle3",
       List(
-        labeledInstruction("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
-        contentDisplay("plantWorkshop/section2DownloadSteps"),
+        labeledInstruction(ElementId("sensor-read-upload-safety"), "plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
+        contentDisplay(ElementId("sensor-read-upload-steps"), "plantWorkshop/section2DownloadSteps"),
         download("plant-section2-download", "plantWorkshop/section2DownloadButton", "sensor-auslesen", sensorExploreSketch, reorder, written)
       )
     )
 
     val measurementContainer = container(
-      "plantWorkshop/section2Subtitle4",
+      ElementId("sensor-read-measurements"), "plantWorkshop/section2Subtitle4",
       List(
-        labeledInstruction("plantWorkshop/section2MeasurementTitle", "plantWorkshop/section2MeasurementText", TaskLabel)
+        labeledInstruction(ElementId("sensor-read-measurement-task"), "plantWorkshop/section2MeasurementTitle", "plantWorkshop/section2MeasurementText", TaskLabel)
       )
     )
 
-    val selfCheckContainer2 = container("plantWorkshop/section2Subtitle5", exploreChecklistItems)
+    val selfCheckContainer2 = container(ElementId("sensor-read-self-check"), "plantWorkshop/section2Subtitle5", exploreChecklistItems)
 
     section(
       ElementId("section2"),
       "plantWorkshop/section2Title",
       List(
         container(
-          "plantWorkshop/section2Subtitle1",
+          ElementId("sensor-read-description"), "plantWorkshop/section2Subtitle1",
           List(
-            labeledInstruction("plantWorkshop/goalTitle", "plantWorkshop/section2GoalText", GoalLabel),
-            labeledInstruction("plantWorkshop/hintTitle", "plantWorkshop/section2HintText", HintLabel)
+            labeledInstruction(ElementId("sensor-read-goal"), "plantWorkshop/goalTitle", "plantWorkshop/section2GoalText", GoalLabel),
+            labeledInstruction(ElementId("sensor-read-hint"), "plantWorkshop/hintTitle", "plantWorkshop/section2HintText", HintLabel)
           )
         ),
         codeTask("plant-section2-task", "plantWorkshop/section2Subtitle2", "plantWorkshop/section2InstructionText",
@@ -429,8 +423,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
 
   private lazy val pumpControlSection: WorkbookSection = {
     val checklistItems = checklist(
-      List("pumpDone1", "pumpDone2", "pumpDone3"),
-      "plant-pump-done"
+      List("pumpDone1", "pumpDone2", "pumpDone3")
     )
 
     val reorder = codeReorder(
@@ -450,18 +443,18 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     val written = stage("plant-stage-giessen", "stageGiessenTask", messenTests ++ istTrockenTests ++ giessenTests)
 
     val wiringPhaseBContainer = container(
-      "plantWorkshop/section4WiringPhaseBTitle",
+      ElementId("wiring-pump-hoses"), "plantWorkshop/section4WiringPhaseBTitle",
       List(
-        labeledInstruction("plantWorkshop/instructionTitle", "plantWorkshop/section4WiringPhaseBHint", TaskLabel),
+        labeledInstruction(ElementId("wiring-pump-hoses-instructions"), "plantWorkshop/instructionTitle", "plantWorkshop/section4WiringPhaseBHint", TaskLabel),
         wiringSlideshowPhaseB
       )
     )
 
     val downloadContainer = container(
-      "plantWorkshop/section4DownloadTitle",
+      ElementId("pump-upload"), "plantWorkshop/section4DownloadTitle",
       List(
-        labeledInstruction("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
-        contentDisplay("plantWorkshop/section4DownloadSteps"),
+        labeledInstruction(ElementId("pump-upload-safety"), "plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
+        contentDisplay(ElementId("pump-upload-steps"), "plantWorkshop/section4DownloadSteps"),
         download("plant-section4-download", "plantWorkshop/section4DownloadButton", "pumpe-test", pumpTestSketch, reorder, written)
       )
     )
@@ -472,24 +465,23 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       List(
         wiringPhaseBContainer,
         container(
-          "plantWorkshop/section4Subtitle1",
+          ElementId("pump-description"), "plantWorkshop/section4Subtitle1",
           List(
-            labeledInstruction("plantWorkshop/goalTitle", "plantWorkshop/section4GoalText", GoalLabel),
-            labeledInstruction("plantWorkshop/hintTitle", "plantWorkshop/section4HintText", HintLabel)
+            labeledInstruction(ElementId("pump-goal"), "plantWorkshop/goalTitle", "plantWorkshop/section4GoalText", GoalLabel),
+            labeledInstruction(ElementId("pump-hint"), "plantWorkshop/hintTitle", "plantWorkshop/section4HintText", HintLabel)
           )
         ),
         codeTask("plant-section4-task", "plantWorkshop/section4Subtitle2", "plantWorkshop/section4InstructionText",
           "plantWorkshop/section4ReorderHintBody", reorder, written),
         downloadContainer,
-        container("plantWorkshop/section4Subtitle3", checklistItems)
+        container(ElementId("pump-self-check"), "plantWorkshop/section4Subtitle3", checklistItems)
       )
     )
   }
 
   private lazy val moistureSection: WorkbookSection = {
     val checklistItems = checklist(
-      List("moistureDone1", "moistureDone2", "moistureDone3"),
-      "plant-moisture-done"
+      List("moistureDone1", "moistureDone2", "moistureDone3")
     )
 
     val reorder = codeReorder(
@@ -534,10 +526,10 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     val written = stage("plant-stage-ist-trocken", "stageIstTrockenTask", messenTests ++ istTrockenTests)
 
     val moistureDownloadContainer = container(
-      "plantWorkshop/section3Subtitle4",
+      ElementId("moisture-upload"), "plantWorkshop/section3Subtitle4",
       List(
-        labeledInstruction("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
-        contentDisplay("plantWorkshop/section3DownloadSteps"),
+        labeledInstruction(ElementId("moisture-upload-safety"), "plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
+        contentDisplay(ElementId("moisture-upload-steps"), "plantWorkshop/section3DownloadSteps"),
         download("plant-section3-download", "plantWorkshop/section3DownloadButton", "feuchtigkeit-messen", moistureTestSketch, reorder, written)
       )
     )
@@ -547,24 +539,23 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       "plantWorkshop/section3Title",
       List(
         container(
-          "plantWorkshop/section3Subtitle1",
+          ElementId("moisture-description"), "plantWorkshop/section3Subtitle1",
           List(
-            labeledInstruction("plantWorkshop/goalTitle", "plantWorkshop/section3GoalText", GoalLabel),
-            labeledInstruction("plantWorkshop/hintTitle", "plantWorkshop/section3HintText", HintLabel)
+            labeledInstruction(ElementId("moisture-goal"), "plantWorkshop/goalTitle", "plantWorkshop/section3GoalText", GoalLabel),
+            labeledInstruction(ElementId("moisture-hint"), "plantWorkshop/hintTitle", "plantWorkshop/section3HintText", HintLabel)
           )
         ),
         codeTask("plant-section3-task", "plantWorkshop/section3Subtitle2", "plantWorkshop/section3InstructionText",
           "plantWorkshop/section3ReorderHintBody", reorder, written),
         moistureDownloadContainer,
-        container("plantWorkshop/section3Subtitle3", checklistItems)
+        container(ElementId("moisture-self-check"), "plantWorkshop/section3Subtitle3", checklistItems)
       )
     )
   }
 
   private lazy val combinedSection: WorkbookSection = {
     val checklistItems = checklist(
-      List("combinedDone1", "combinedDone2", "combinedDone3"),
-      "plant-combined-done"
+      List("combinedDone1", "combinedDone2", "combinedDone3")
     )
 
     val reorder = codeReorder(
@@ -618,10 +609,10 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     val written = stage("plant-stage-loop", "stageLoopTask", messenTests ++ istTrockenTests ++ giessenTests ++ loopTests)
 
     val combinedDownloadContainer = container(
-      "plantWorkshop/section5Subtitle4",
+      ElementId("watering-upload"), "plantWorkshop/section5Subtitle4",
       List(
-        labeledInstruction("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
-        contentDisplay("plantWorkshop/section6DownloadSteps"),
+        labeledInstruction(ElementId("watering-upload-safety"), "plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
+        contentDisplay(ElementId("watering-upload-steps"), "plantWorkshop/section6DownloadSteps"),
         download("plant-section5-download", "plantWorkshop/section6DownloadButton", "plantworkshop", combinedSketch, reorder, written)
       )
     )
@@ -631,16 +622,16 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       "plantWorkshop/section5Title",
       List(
         container(
-          "plantWorkshop/section5Subtitle1",
+          ElementId("watering-description"), "plantWorkshop/section5Subtitle1",
           List(
-            labeledInstruction("plantWorkshop/goalTitle", "plantWorkshop/section5GoalText", GoalLabel),
-            labeledInstruction("plantWorkshop/hintTitle", "plantWorkshop/section5HintText", HintLabel)
+            labeledInstruction(ElementId("watering-goal"), "plantWorkshop/goalTitle", "plantWorkshop/section5GoalText", GoalLabel),
+            labeledInstruction(ElementId("watering-hint"), "plantWorkshop/hintTitle", "plantWorkshop/section5HintText", HintLabel)
           )
         ),
         codeTask("plant-section5-task", "plantWorkshop/section5Subtitle2", "plantWorkshop/section5InstructionText",
           "plantWorkshop/section5ReorderHintBody", reorder, written),
         combinedDownloadContainer,
-        container("plantWorkshop/section5Subtitle3", checklistItems)
+        container(ElementId("watering-self-check"), "plantWorkshop/section5Subtitle3", checklistItems)
       )
     )
   }
@@ -653,31 +644,30 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         "testChecklistPumpDry",
         "testChecklistPumpStopsShortly",
         "testChecklistMoistNoPump"
-      ),
-      "plant-test-check"
+      )
     )
 
     val testChecklistContainer = container(
-      "plantWorkshop/section6TestChecklistTitle",
+      ElementId("system-test"), "plantWorkshop/section6TestChecklistTitle",
       testChecklistItems
     )
 
     val troubleshootingContainer = container(
-      "plantWorkshop/section6TroubleshootingTitle",
+      ElementId("common-errors"), "plantWorkshop/section6TroubleshootingTitle",
       List(
-        contentDisplay("plantWorkshop/section6TroubleshootingText")
+        contentDisplay(ElementId("common-errors-list"), "plantWorkshop/section6TroubleshootingText")
       )
     )
 
     val bonusContainer = container(
-      "plantWorkshop/section6BonusTitle",
+      ElementId("bonus-tasks"), "plantWorkshop/section6BonusTitle",
       List(
-        contentDisplay("plantWorkshop/section6BonusText")
+        contentDisplay(ElementId("bonus-tasks-list"), "plantWorkshop/section6BonusText")
       )
     )
 
     val congratulationsContainer = container(
-      "plantWorkshop/section6Congratulations",
+      ElementId("congratulations"), "plantWorkshop/section6Congratulations",
       List.empty[WorkbookElement]
     )
 
