@@ -1,5 +1,6 @@
 package it.evadid.server.database.history
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.server.account.{AccountRows, SignedTokens}
 import it.evadid.server.database.MysqlTestDatabase
 import it.evadid.server.database.schema.{DatabaseSchemaInspector, DatabaseSchemaSetup, SchemaValidation}
@@ -47,7 +48,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
   private val format = TextInteractionFormat
   private type History = InteractionHistory[format.type]
   private val logger = BasicLogger()
-  private val context = UsageContext("program", "scenario", "student")
+  private val context = UsageContext("program", "scenario", UserId("student"))
   private val key = "answer_history"
   private val sync = context.toSyncContext(key)
   private val time = LocalDateTime.of(2026, 11, 9, 12, 13, 14, 123456789).toInstant(ZoneOffset.UTC)
@@ -169,9 +170,9 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       val fetched = load().throwIfContainsError.result.toOption.get.getAs[HistoryInformation].historyOnlyLatest
       assertEquals(fetched(sync).typedAs(format), history(), storage.toString)
       assertEquals(fetched(textContext).typedAs(TextInteractionFormat), text, storage.toString)
-      assert(load(context.copy(userId = "another-user")).result.isLeft, "another account's histories are not read")
+      assert(load(context.copy(userId = UserId("another-user"))).result.isLeft, "another account's histories are not read")
 
-      val forged = bulk.copy(syncContexts = Seq(sync, sync.copy(userId = "another-user")),
+      val forged = bulk.copy(syncContexts = Seq(sync, sync.copy(userId = UserId("another-user"))),
         histories = Seq(encoded(history("must not be stored")), encoded(history("forged"))))
       assert(send(command(bulkStoreToDbCommand.name, forged)).result.isLeft)
       assertEquals(fetch(fetchRequest(storage))(sync).typedAs(format), history(), "nothing of a refused request is stored")
