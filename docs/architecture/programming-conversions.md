@@ -3,7 +3,8 @@
 Storage before parsing (files, archives, downloads, imports) is [Layer 0](programming-project-formats.md); Snap's meta
 information, static members and visibility are in [state meta information](programming-state-meta-information.md). The
 [pipeline overview](programming-pipeline-overview.html) (open it in a browser) shows every step by layer and language;
-`PipelineOverviewSpec` keeps its catalogue in line with the code.
+`PipelineOverviewSpec` keeps its catalogue in line with the code. Rules that depend on the language live in its
+[language profile](language-profile.md).
 
 ## Hard rule: three converters, one implementation each
 
@@ -11,8 +12,8 @@ information, static members and visibility are in [state meta information](progr
 raw text → (1) → language state → (2) → BeExpression → (3) → language state
 ```
 
-1. **Raw → state:** `ProgrammingStateConverter.readState(text, language, dependencies)` (a `PipelineResult`): Java and
-   Python through their parse step, Snap XML as step `snap-state` (`SnapFrontend.readXml`). `ProgrammingState.fromRaw`
+1. **Raw → state:** `ProgrammingStateConverter.readState(text, language, dependencies)` (a `PipelineResult`): Java,
+   Python and Arduino C through their parse step, Snap XML as step `snap-state` (`SnapFrontend.readXml`). `ProgrammingState.fromRaw`
    delegates to it and throws (fixed texts such as templates). The text is kept as typed (trimmed; Python block headers
    without a body get `pass`; blank text is the empty program) as the one module (`ProgrammingStateTextBased.single`).
 2. **State → `ProgrammingStateBeExpression`:** `toBeExpression(state)`; text through `read` (cached Parsed layer), Snap
@@ -96,7 +97,7 @@ these results, throwing on failure.
 | Editing on top of the converter: shared tree, program text, commits | `editing.tree`, `editing.text`, `editing.commits` |
 | Layer 0 | `conversion.project` |
 | Layer types (`Phase`, `Origin`, `PhaseRewrite`, `Pipeline`, `Delimiters`, `ClosedText`, `TokenScan`; public `PipelineResult`, `SourceSpan`, `StructurePath`, `SourceText`) | `conversion.layer` |
-| Frontends, syntax trees, grammars, writers per language (Snap also its blocks, TurtleStitch mapping and lossless XML) | `conversion.javacode`, `conversion.pythoncode`, `conversion.snapcode` |
+| Language profiles, frontends, syntax trees, grammars, writers per language (Snap also its blocks, TurtleStitch mapping and lossless XML) | `conversion.javacode`, `conversion.pythoncode`, `conversion.arduinocode`, `conversion.snapcode`; shared by Java and Arduino C: `conversion.cfamily` |
 | Language-independent layer, built-in spellings, binding | `conversion.neutral`, `conversion.intrinsics`, `conversion.binding` |
 | Views (declarations, UML, layout-free comparison), libraries | `conversion.views`, `conversion.dependencies` |
 | Writing a project, writing patterns, module layout | `conversion.writing`, `conversion.printing` |
