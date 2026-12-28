@@ -14,6 +14,8 @@ enum WorkbookLabel {
   case InteractionRow
   /** A task's chat with the AI tutor ("KI fragen"). */
   case TaskChat
+  /** What every copy to the clipboard says on its button. */
+  case Clipboard
   /** The flags choosing the human language. */
   case LanguageFlags
   /** An exercise selection's goal line and cards. */

@@ -14,7 +14,11 @@
     display: contents;
 }
 
+/* The rail takes the interaction's height and does not add to it (a size container); it is at least as high as its
+   entries without names (`--rail-rows`, set by InteractionRail). */
 .interaction-element > .interaction-element-info > .interaction-info__icons {
+    container-type: size;
+    min-height: calc(var(--rail-rows) * var(--rail-entry-compact) + (var(--rail-rows) - 1) * var(--space-sm) + 2 * var(--space-md));
     box-sizing: border-box;
     grid-column: 1;
     grid-row: 1;
@@ -51,8 +55,12 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-xs);
+    /* Each entry shares the rail's height, up to its full size; one too low for its name shows only its icon. */
+    container-type: size;
+    flex: 1 1 0;
     width: 44px;
-    min-height: 50px;
+    min-height: var(--rail-entry-compact);
+    max-height: 64px;
     margin: 0;
     padding: var(--space-xs);
     border: 1px solid transparent;
@@ -77,6 +85,10 @@
 .interaction-info__icons button.interaction-rail__entry:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 1px;
+}
+
+@container (max-height: 55px) {
+    .interaction-rail__label { display: none; }
 }
 
 .interaction-rail__icon {

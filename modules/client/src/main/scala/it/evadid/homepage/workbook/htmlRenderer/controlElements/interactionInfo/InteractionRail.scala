@@ -15,8 +15,9 @@ import java.util.UUID
   *
   * At most one row is open. A click on an entry opens its row until a second click closes it (`pinned`). Hovering an
   * entry with a mouse opens its row while the pointer stays on the entry or the row (`hovered`), in place of a pinned
-  * one, which comes back afterwards; both wait [[hoverDelay]] ms, so passing over the rail opens nothing. Neither is
-  * kept beyond the page.
+  * one, which comes back afterwards; both wait [[hoverDelay]] ms, so passing over the rail opens nothing. A row asking
+  * for attention ([[InteractionRow.attention]]) is pinned unless a row already is. The rail is as high as the
+  * interaction; where that leaves an entry too little room, it shows only its icon (CSS). Neither is kept beyond the page.
   */
 final case class InteractionRail(fullInfo: FullInfo, rows: Seq[InteractionRow], progress: Signal[InteractionProgress]) {
   private val pinned = Var(Option.empty[String])
@@ -64,7 +65,9 @@ final case class InteractionRail(fullInfo: FullInfo, rows: Seq[InteractionRow], 
     div(cls := "interaction-element-info", cls <-- progress.map(_.cssClass.getOrElse("")),
       cls("interaction-element-info--open") <-- shown.map(_.nonEmpty),
       hoverIntent.events.debounce(InteractionRail.hoverDelay) --> hovered,
-      div(cls := "interaction-info__icons", rows.map(entry)),
+      rows.map(row => row.attention --> (_ => pinned.update(_.orElse(Some(row.key))))),
+      // The rail is at least as high as its entries without names (interaction-scaffolding.css).
+      div(cls := "interaction-info__icons", styleAttr := s"--rail-rows: ${rows.size}", rows.map(entry)),
       child.maybe <-- shown.map(_.flatMap(key => rows.find(_.key == key)).map(drawer)))
 }
 

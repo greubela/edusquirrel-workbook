@@ -7,7 +7,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, UiIcon}
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.eva.{CodeView, EvaEditorConfig, EvaProjectControls}
 import org.scalajs.dom
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
@@ -78,10 +78,7 @@ object ProgrammingExerciseLine {
           WorkbookEvaEditor.environment(fullInfo, exercise), Val(config),
           fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs")))),
         ExerciseLinkButton(fullInfo, exercise, InteractionEditorLabel.ProgrammingEditor("LinkToCopy"), cls := "interaction-drawer__link"),
-        HtmlButtonElement(Val(ButtonState(Some(UiIcon.Open))), _.element, None, _ => fullInfo.displayControl.setFullscreen(editor()),
-          cls := "feedback-action feedback-action--primary",
-          span(cls := "feedback-button-label", child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.Editor("OpenEditor"))))
-          .getDomElement()))
+        AtomarLineRendering.openEditorButton(fullInfo, editor, cls := "feedback-action feedback-action--primary")))
   }
 
   /** The whole answer in `config`'s languages, as the editor's class mode shows it, not only where it starts. */

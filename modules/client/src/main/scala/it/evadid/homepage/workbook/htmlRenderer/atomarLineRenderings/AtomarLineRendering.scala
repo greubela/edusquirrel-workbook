@@ -70,9 +70,9 @@ object AtomarLineRendering {
   /** The button opening the fullscreen editor. The editor is created on opening (`openEditor`), so it starts from the
     * current answer and is released when fullscreen closes.
     */
-  def openEditorButton(fullInfo: FullInfo, openEditor: () => HtmlAppElement): Element =
+  def openEditorButton(fullInfo: FullInfo, openEditor: () => HtmlAppElement, modifiers: Modifier[Button]*): Element =
     HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.Editor("OpenEditor"),
-      _ => fullInfo.displayControl.setFullscreen(openEditor())).getDomElement()
+      _ => fullInfo.displayControl.setFullscreen(openEditor()), modifiers = modifiers*).getDomElement()
 
   /** A line holding only the [[editorCard]] of `interaction`, whose editor opens beside the task's hints and checks
     * ([[TaskEditorShell]]).
