@@ -9,7 +9,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
-import it.evadid.vm.conversion.cfamily.{CountingLoops, WholeDivision}
+import it.evadid.vm.conversion.cfamily.{FlooredRemainder, CountingLoops, WholeDivision}
 import it.evadid.vm.conversion.layer.LayoutStyle
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
@@ -451,7 +451,7 @@ private[vm] object BeToArduino {
           case _ => false
         } => noForm("None")
         case ("//", _) => noForm("//")
-        case ("%", Seq(_, _)) if whole => s"((${arguments.head} % ${arguments(1)}) + ${arguments(1)}) % ${arguments(1)}"
+        case ("%", Seq(_, _)) if whole => FlooredRemainder.written(arguments.head, arguments(1))
         case ("%" | "fmod", _) if !whole => noForm("the remainder of decimals")
         case ("fmod", Seq(_, _)) => s"${arguments.head} % ${arguments(1)}"
         case ("/", Seq(_, _)) if values.exists(_.staticInformationExpression.staticType == BeDataType.Numeric) => arguments.mkString(" / ")

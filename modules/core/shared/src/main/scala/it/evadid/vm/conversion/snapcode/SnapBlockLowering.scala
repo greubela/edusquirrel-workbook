@@ -313,15 +313,11 @@ object SnapBlockLowering {
   /** Snap's list blocks: new list, reshape (a list of n copies), item of, replace item, add and length of. */
   private val ListBlocks: Set[String] = Set("reportNewList", "reportReshape", "reportListItem", "doReplaceInList", "doAddToList", "reportListAttribute")
 
-  /** Snap's operator blocks and the shared operators they report. */
-  private val Reporters: Map[String, NeutralOperator] = Map(
-    "reportVariadicLessThan" -> NeutralOperator.Less, "reportVariadicGreaterThan" -> NeutralOperator.Greater,
-    "reportVariadicEquals" -> NeutralOperator.Equal, "reportVariadicLessThanOrEquals" -> NeutralOperator.LessEqual,
-    "reportVariadicGreaterThanOrEquals" -> NeutralOperator.GreaterEqual, "reportVariadicNotEquals" -> NeutralOperator.NotEqual,
-    "reportVariadicAnd" -> NeutralOperator.And, "reportVariadicOr" -> NeutralOperator.Or, "reportNot" -> NeutralOperator.Not,
-    "reportVariadicSum" -> NeutralOperator.Plus, "reportDifference" -> NeutralOperator.Minus,
-    "reportVariadicProduct" -> NeutralOperator.Times, "reportQuotient" -> NeutralOperator.Divide,
-    "reportModulus" -> NeutralOperator.Remainder, "reportPower" -> NeutralOperator.Power)
+  /** Snap's operator blocks and the shared operators they report, the writer's table read back
+    * ([[SnapControlFlow.OperatorToSnapReporter]]).
+    */
+  private val Reporters: Map[String, NeutralOperator] = SnapControlFlow.OperatorToSnapReporter.toSeq.flatMap((symbol, reporter) =>
+    NeutralOperator.bySymbol(symbol).map(reporter.selector -> _)).toMap
 
   /** The blocks reporting an operator's value or a truth value. */
   private val ValueReporters: Set[String] = Reporters.keySet ++ Set("reportTrue", "reportFalse", "reportBoolean")

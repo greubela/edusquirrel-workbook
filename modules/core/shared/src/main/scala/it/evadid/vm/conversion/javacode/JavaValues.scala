@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.cfamily.FlooredRemainder
 import it.evadid.vm.diagnostics.{Diagnostic, UnsupportedReason}
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -245,7 +246,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       // Decimals: floor division is the floor of the quotient, Python's remainder (its sign follows the divisor) is Java's
       // shifted by the divisor, and `math.fmod` is Java's `%`; JavaToNeutral reads each back.
       case ("//", Seq(_, _)) => s"Math.floor(${arguments.head} / ${arguments(1)})"
-      case ("%", Seq(_, _)) => s"((${arguments.head} % ${arguments(1)}) + ${arguments(1)}) % ${arguments(1)}"
+      case ("%", Seq(_, _)) => FlooredRemainder.written(arguments.head, arguments(1))
       case ("fmod", Seq(_, _)) => s"${arguments.head} % ${arguments(1)}"
       // Division is true division: with a decimal operand as written, with two whole numbers one written as a decimal,
       // as Java would truncate (WholeDivision).

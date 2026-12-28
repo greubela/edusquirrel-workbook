@@ -364,7 +364,7 @@ private[snapcode] object SnapReporters {
         reporter.kind match
           case SnapControlFlow.SnapReporterKind.Variadic => block(reporter.selector)(list(items))
           case SnapControlFlow.SnapReporterKind.Unary => block(reporter.selector)(args.headOption.map(renderCondition).toSeq *)
-          case SnapControlFlow.SnapReporterKind.Binary | SnapControlFlow.SnapReporterKind.Literal => block(reporter.selector)(items *)
+          case SnapControlFlow.SnapReporterKind.Binary => block(reporter.selector)(items *)
       case _ => block(SnapExpressionSupport.snapSelectorOf(call))(args.map(renderArgument(_)) *)
     }
   }

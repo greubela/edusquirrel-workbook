@@ -45,10 +45,13 @@ object SnapControlFlow {
   val OperatorPaletteOrder: Seq[String] = ("reportBoolean" +: ArithmeticSelectorOrder) ++ ComparisonAndLogicOrder
 
   enum SnapReporterKind:
-    case Variadic, Binary, Unary, Literal
+    case Variadic, Binary, Unary
 
   final case class SnapReporter(selector: String, kind: SnapReporterKind)
 
+  /** The block each shared operator is written as, by its symbol; reading takes the same table back
+    * ([[SnapBlockLowering]]).
+    */
   val OperatorToSnapReporter: Map[String, SnapReporter] = Map(
     "<" -> SnapReporter("reportVariadicLessThan", SnapReporterKind.Variadic),
     ">" -> SnapReporter("reportVariadicGreaterThan", SnapReporterKind.Variadic),

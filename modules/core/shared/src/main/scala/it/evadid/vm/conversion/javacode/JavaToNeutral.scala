@@ -286,8 +286,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case _ => None
   }
 
-  /** Java's `%`, whose sign follows the dividend (`math.fmod`); `((a % b) + b) % b`, whose sign follows the divisor, is
-    * Python's `%`, as Java's writer spells it for decimals. A remainder by zero stops the program, as Python's.
+  /** Java's `%`, whose sign follows the dividend (`math.fmod`); its shifted form ([[FlooredRemainder]]), whose sign
+    * follows the divisor, is Python's `%`, as Java's writer spells it for decimals. A remainder by zero stops the program, as Python's.
     */
   private def remainder(left: JavaExpression[Adjusted], right: JavaExpression[Adjusted], scope: Scope): NeutralExpression = {
     def unparenthesized(value: JavaExpression[Adjusted]): JavaExpression[Adjusted] = value match {
