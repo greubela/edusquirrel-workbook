@@ -65,23 +65,15 @@ private[conversion] object StateConversion {
     }
   }
 
-  /** The steps writing a state of `language`: Java's, Python's and Arduino C's module, its writer's patterns first
-    * ([[WritingSteps.module]], as [[ProgrammingStateTextBased.of]] writes), Snap's
-    * patterns and document ([[snapcode.SnapWriter.document]]; a Snap state holds it, not its XML), the shared tree itself.
+  /** The steps writing a state of `language`, its profile's ([[LanguageProfile.stateWriting]]); a language without a
+    * profile fails.
     */
-  private def written(language: ProgrammingLanguage): SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] = language match {
-    case AppLanguage.Python | AppLanguage.Java | AppLanguage.ArduinoC => new SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] {
-      private val module = WritingSteps.module(language)
-      override val steps: Vector[PipelineStepInfo] = module.steps
+  private def written(language: ProgrammingLanguage): SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] =
+    LanguageProfile.of(language).fold[SyncPipeline[ProgrammingStateBeExpression, ProgrammingState]](Pipeline.syncFromFunction(treeInfo)(_ =>
+      StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, Messages("NotConvertible", Messages.code(language.toString))))))(_.stateWriting)
 
-      override def apply(program: ProgrammingStateBeExpression): PipelineResult[ProgrammingState] =
-        module(program).map(text => ProgrammingStateTextBased.single(language, text, program.availableDependencies))
-    }
-    case AppLanguage.SnapLanguage =>
-      snapcode.SnapWriter.document(English).map((document, meta) => ProgrammingStateSnapStructured(document, meta).persistent)
-    case AppLanguage.EvaLanguage => Pipeline.syncFromFunction(treeInfo)(program => StepResult.Succeeded(program))
-    case other => Pipeline.syncFromFunction(treeInfo)(_ => StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, Messages("NotConvertible", Messages.code(other.toString)))))
-  }
+  /** A program held as the shared tree itself: Eva's state ([[EvaProfile]]). */
+  val asTree: SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] = Pipeline.syncFromFunction(treeInfo)(program => StepResult.Succeeded(program))
 
   /** The first part of `read` without a form in `target`: unfinished or unsupported source keeps its text within its
     * own language, but has no form in another one. Its kind and, for a text state, its position; where reading reported

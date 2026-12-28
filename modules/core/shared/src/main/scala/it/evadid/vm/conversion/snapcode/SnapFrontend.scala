@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.ReadLanguageProfile
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
@@ -35,7 +36,7 @@ private[vm] object SnapFrontend extends LanguageFrontend {
   type Layer[P] = SnapProgram[P]
   type Lowered = NeutralProgram
 
-  override val language: ProgrammingLanguage = AppLanguage.SnapLanguage
+  override val profile: ReadLanguageProfile = SnapProfile
 
   /** A Snap project is one module: the whole program. */
   override val kinds: Set[SourceKind] = Set(SourceKind.SnapProject)

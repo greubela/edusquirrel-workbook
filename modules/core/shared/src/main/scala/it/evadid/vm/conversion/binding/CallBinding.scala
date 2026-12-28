@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.conversion.SourceSyntax
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -23,7 +24,7 @@ import it.evadid.vm.naming.BeEntityName
   * (`expression`), writes source back (`describe`, `written`), widens whole numbers (`coerced`) and operates on lists
   * (`listOperation`).
   */
-private[binding] final class CallBinding(language: ProgrammingLanguage,
+private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: SourceSyntax,
     expression: NeutralExpression => ParseStep[BeExpression], describe: NeutralExpression => String, written: BeExpression => String,
     coerced: (BeExpression, BeDataType) => ParseStep[BeExpression],
     listOperation: (BeExpression, BeIntrinsic, List[BeExpression], String) => BeExpression) {
@@ -143,7 +144,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
   /** `new className(arguments)`, or its unsupported source when no class of that name is known. */
   def construct(className: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
     ParseStep.inspect(_.lookupClass(className)).flatMap(_.fold(ParseStep.pure[BeExpression](BeExpressionUnsupported(
-      s"${if language == Java then "new " else ""}$className(${arguments.map(written).mkString(", ")})", Some(language),
+      syntax.construction(className, arguments.map(written)), Some(language),
       UnsupportedReason.UnknownClass(className))))(known => bind(className, BeCallTarget.Constructor(constructor(known)), arguments)))
 
   /** A method of the receiver's static type: text's, a list's, set's or dictionary's operation, or a class's method. */

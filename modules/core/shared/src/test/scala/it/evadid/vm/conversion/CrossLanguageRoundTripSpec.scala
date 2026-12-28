@@ -74,7 +74,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         val backText = rendered(back, origin)
         if Set(origin, target).subsetOf(Set(Python, Java)) then {
           // What the target's writing patterns change (Python's overloads, visibilities) stays changed, with a warning.
-          val changed = writing.LanguageWriter.forLanguage(target).get.prepared(AppLanguage.English)(normalized.toBeExpression).orThrow
+          val changed = LanguageProfile.of(target).flatMap(_.writer).get.prepared(AppLanguage.English)(normalized.toBeExpression).orThrow
           val expectedBack = rendered(converted(changed, origin), origin)
           check(backText == expectedBack, s"$route changed the text\n${diff(expectedBack, backText)}")
         }

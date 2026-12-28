@@ -9,7 +9,7 @@ import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
   * placeholders, as in Python; conversion to another language reports them with their position
   * ([[it.evadid.vm.conversion.ProgrammingStateConverter.convertToLanguage]]).
   */
-private[binding] object JavaToExpression {
+private[conversion] object JavaToExpression {
   /** The bound top-level `statements` of a Java part in the order Java runs them: Java initializes fields in order, with
     * all static methods already in scope, so the methods come before the first field whose initializer calls one.
     */

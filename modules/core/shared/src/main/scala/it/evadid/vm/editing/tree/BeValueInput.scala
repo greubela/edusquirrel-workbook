@@ -41,8 +41,8 @@ object BeValueInput {
 
   /** The value's text as the learner edits it: a literal's own text, otherwise the expression as Python. */
   def textAt(program: BeProgram, path: BeNodePath): Option[String] =
-    BeProgramEditing.find(program, path).map {
-      case BeUseValue(BeDataValueLiteral(text), _) => text
+    BeProgramEditing.find(program, path).flatMap {
+      case BeUseValue(BeDataValueLiteral(text), _) => Some(text)
       case other => ProgrammingStateConverter.fragment(other, AppLanguage.Python, English)
     }
 

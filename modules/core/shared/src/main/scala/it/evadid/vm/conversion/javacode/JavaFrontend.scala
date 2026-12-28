@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.ReadLanguageProfile
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.layer.{LayerPatterns, LayerRewrites, Pipeline, PipelineLayer, PipelineResult, PipelineStepInfo, PipelineSteps, ProgramPattern, SyncPipeline}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.project.{TextBasedProgramModule, SourceKind}
@@ -28,7 +28,7 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
 private[conversion] object JavaFrontend extends TextFrontend {
   type Node[P] = JavaCompilationUnit[P]
 
-  override val language: ProgrammingLanguage = AppLanguage.Java
+  override val profile: ReadLanguageProfile = JavaProfile
 
   /** A single text is a compilation unit: package, imports and classes. */
   override val kind: SourceKind = SourceKind.JavaCompilationUnit

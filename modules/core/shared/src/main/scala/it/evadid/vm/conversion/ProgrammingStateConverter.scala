@@ -252,17 +252,11 @@ object ProgrammingStateConverter {
     */
   def writingPatterns(language: ProgrammingLanguage): Vector[LayerPatterns] = WritingPattern.of(language)
 
-  /** One statement or value written in `language` (Java or Python), e.g. a block's or a flowchart node's label;
-    * `withoutUnparsable` leaves unparsable source out.
-    *
-    * @throws it.evadid.vm.code.errors.ProgrammingConversionException for a language without fragments
+  /** One statement or value written in `language`, e.g. a block's or a flowchart node's label; none for a language
+    * without source ([[WritingSteps.fragment]]).
     */
-  def fragment(expression: BeExpression, language: ProgrammingLanguage, humanLanguage: HumanLanguage = English,
-      withoutUnparsable: Boolean = false): String = language match {
-    case AppLanguage.Java => WritingSteps.javaFragment(humanLanguage)(expression).orThrow
-    case AppLanguage.Python => WritingSteps.pythonFragment(humanLanguage, withoutUnparsable)(expression).orThrow
-    case other => throw ProgrammingConversionException.technical(s"$other has no fragments.")
-  }
+  def fragment(expression: BeExpression, language: ProgrammingLanguage, humanLanguage: HumanLanguage = English): Option[String] =
+    WritingSteps.fragment(language, humanLanguage).map(_(expression).orThrow)
 
   /** `program` written as one Java or Python module, names spelled in `humanLanguage`: Java's classes (global code as
     * `Main`), Python's module code with its classes where the writer places them (an empty program as its called entry

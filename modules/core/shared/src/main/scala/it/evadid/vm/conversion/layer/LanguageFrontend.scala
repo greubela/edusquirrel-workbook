@@ -2,6 +2,7 @@ package it.evadid.vm.conversion.layer
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleId, TextBasedProgramModule, SourceKind}
+import it.evadid.vm.conversion.ReadLanguageProfile
 import it.evadid.vm.conversion.layer.SyncPipeline
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
 import it.evadid.vm.conversion.neutral.NeutralProgram
@@ -31,7 +32,10 @@ private[conversion] trait LanguageFrontend {
   type Input
   type Layer[P]
 
-  def language: ProgrammingLanguage
+  /** The profile of the language this frontend reads. */
+  def profile: ReadLanguageProfile
+
+  final def language: ProgrammingLanguage = profile.language
 
   /** The source kinds whose modules this frontend reads ([[it.evadid.vm.conversion.project.SourceKind]]). */
   def kinds: Set[SourceKind]

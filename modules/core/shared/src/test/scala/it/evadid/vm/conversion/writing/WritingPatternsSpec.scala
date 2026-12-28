@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.writing
 
+import it.evadid.vm.conversion.LanguageProfile
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.vm.diagnostics.DiagnosticKind
@@ -42,9 +43,9 @@ class WritingPatternsSpec extends FunSuite {
       assertNotEquals(pattern.description.getInLanguage(German), pattern.description.getInLanguage(English), pattern.id)
     }
     // Each rewrite is a step of its writer, before the writing step; Java's writer reports its own changes.
-    assertEquals(LanguageWriter.forLanguage(Python).get.written(English).steps.map(_.id.value),
+    assertEquals(LanguageProfile.of(Python).flatMap(_.writer).get.written(English).steps.map(_.id.value),
       Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped", "be-to-python"))
-    assertEquals(LanguageWriter.forLanguage(Java).get.written(English).steps.map(_.id.value), Vector("be-to-java"))
+    assertEquals(LanguageProfile.of(Java).flatMap(_.writer).get.written(English).steps.map(_.id.value), Vector("be-to-java"))
   }
 
   test("a pattern without its subject changes nothing and reports nothing") {

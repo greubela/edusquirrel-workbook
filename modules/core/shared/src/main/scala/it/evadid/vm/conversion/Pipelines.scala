@@ -21,7 +21,7 @@ import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.conversion.neutral.{NeutralPatterns, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.pythoncode.PythonFrontend
 import it.evadid.vm.conversion.arduinocode.ArduinoFrontend
-import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapProgram}
+import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapProfile, SnapProgram}
 import it.evadid.vm.conversion.views.{CodeCompletion, JavaUmlClasses, JavaUmlDiagram, LayoutFreeProgram, MemberAccess, MemberCompletion, ModuleCodeUmlClasses, ModuleCodeUmlDiagram}
 import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
@@ -276,8 +276,8 @@ private[conversion] object Pipelines {
   /** A program at the language-independent layer: each language's part, in the order the languages first appear, and
     * the program's dependencies. The parts share one node family; binding keeps each part's language.
     */
-  final case class NeutralRead(parts: Vector[(ProgrammingLanguage, NeutralProgram)], dependencies: Set[BeDependency]) {
-    def languages: Vector[ProgrammingLanguage] = parts.map(_._1)
+  final case class NeutralRead(parts: Vector[(ReadLanguageProfile, NeutralProgram)], dependencies: Set[BeDependency]) {
+    def languages: Vector[ProgrammingLanguage] = parts.map(_._1.language)
 
     /** The merged program. */
     def program: NeutralProgram = NeutralProgram(parts.flatMap(_._2.statements))
@@ -291,9 +291,9 @@ private[conversion] object Pipelines {
   private val bind: SyncPipeline[NeutralRead, ReadProgram] = Pipeline.syncFromFunction(bindInfo)((read: NeutralRead) => read.parts match {
     case Vector() => StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, Messages("NoModules")))
     case parts =>
-      val dependencies = read.dependencies ++ parts.flatMap((language, _) => KnownDependencies.builtIn(language))
-      val program = ParsedProgramBuilder.bindParts(parts.map((language, program) => ParsedProgramBuilder(language) -> program),
-        dependencies, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage)).bound
+      val dependencies = read.dependencies ++ parts.flatMap((profile, _) => KnownDependencies.builtIn(profile.language))
+      val program = ParsedProgramBuilder.bindParts(parts.map((profile, program) => ParsedProgramBuilder(profile) -> program),
+        dependencies, readsSnap = parts.exists(_._1 == SnapProfile)).bound
       // A call that nothing defines is kept as written; converting keeps it, but no language can run it. Unsupported or
       // unreadable code, which converting refuses with its own reason, may be what defines it.
       val incomplete = program.program.subtree.exists {
@@ -313,9 +313,9 @@ private[conversion] object Pipelines {
     override val steps: Vector[PipelineStepInfo] = neutralReading.steps
 
     override def apply(read: NeutralRead): PipelineResult[NeutralRead] =
-      read.parts.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(read.copy(parts = Vector.empty))) { case (done, (language, part)) =>
+      read.parts.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(read.copy(parts = Vector.empty))) { case (done, (profile, part)) =>
         Pipeline.continue(done)(sofar => Pipeline.continue(neutralReading(part))(program =>
-          PipelineResult.Succeeded(sofar.copy(parts = sofar.parts :+ (language -> program)))))
+          PipelineResult.Succeeded(sofar.copy(parts = sofar.parts :+ (profile -> program)))))
       }
   }.andThen(bind)
 
@@ -342,7 +342,7 @@ private[conversion] object Pipelines {
     override val steps: Vector[PipelineStepInfo] = snapFromParsed.steps ++ bound.steps
 
     override def apply(program: SnapProgram[Parsed]): PipelineResult[ReadProgram] = Pipeline.continue(snapFromParsed(program))(neutral =>
-      bound(NeutralRead(Vector(AppLanguage.SnapLanguage -> neutral), program.meta.availableDependencies)))
+      bound(NeutralRead(Vector(SnapProfile -> neutral), program.meta.availableDependencies)))
   })
 
   /** A Snap document with its meta information read to the shared tree: Snap's parse step, then [[snapToBe]]; kept per
@@ -353,9 +353,11 @@ private[conversion] object Pipelines {
   /** The patterns reading `language` may apply, per layer in pipeline order: its frontend's, then the shared ones of the
     * language-independent layer ([[neutralReading]]), each layer's in the order they apply.
     */
-  def readingPatterns(language: ProgrammingLanguage): Vector[LayerPatterns] =
-    LayerPatterns.joined(readings.map(_._1).filter(_.language == language).flatMap(_.patterns) :+ NeutralPatterns.patterns :+
-      LayerPatterns(PipelineLayer.BeExpression, ParsedProgramBuilder.patterns(language)))
+  def readingPatterns(language: ProgrammingLanguage): Vector[LayerPatterns] = {
+    val frontends = readings.map(_._1).filter(_.language == language)
+    LayerPatterns.joined(frontends.flatMap(_.patterns) :+ NeutralPatterns.patterns :+
+      LayerPatterns(PipelineLayer.BeExpression, ParsedProgramBuilder.patterns(frontends.headOption.map(_.profile))))
+  }
 
   /** The frontends that read a program's modules, each with its route to the neutral layer. */
   private val readings: Vector[(LanguageFrontend, SyncPipeline[Vector[TextBasedProgramModule], NeutralProgram])] =
@@ -378,7 +380,7 @@ private[conversion] object Pipelines {
         case None =>
           reader.distinct.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(NeutralRead(Vector.empty, raw.dependencies))) { (done, index) =>
             Pipeline.continue(done)(read => Pipeline.continue(readings(index)._2(groups(index)))(program =>
-              PipelineResult.Succeeded(read.copy(parts = read.parts :+ (readings(index)._1.language -> program)))))
+              PipelineResult.Succeeded(read.copy(parts = read.parts :+ (readings(index)._1.profile -> program)))))
           }.map(read => read.copy(parts = read.parts.sortBy((_, part) => !definitionsOnly(part))))
       }
     }

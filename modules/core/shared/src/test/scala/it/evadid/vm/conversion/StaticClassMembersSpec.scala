@@ -52,7 +52,7 @@ class StaticClassMembersSpec extends FunSuite {
     Seq("class Counter:", "    start: ClassVar[int] = 2", "    step: ClassVar[int] = start + 1", "from typing import ClassVar", "    @staticmethod", "Counter.start = Counter.start + Counter.step")
       .foreach(line => assert(python.contains(line), s"$line in\n$python"))
     // Python cannot show package-private members or a public class: they change with a warning and stay changed.
-    val changed = writing.LanguageWriter.forLanguage(Python).get.prepared(AppLanguage.English)(java.toBeExpression).orThrow
+    val changed = LanguageProfile.of(Python).flatMap(_.writer).get.prepared(AppLanguage.English)(java.toBeExpression).orThrow
     assertEquals(convertedAllowingLoss(convertedAllowingLoss(java, Python), Java).toString, convertedAllowingLoss(changed, Java).toString)
     assertEquals(drawing(convertedAllowingLoss(java, Python)).map(_.args.head), drawing(java).map(_.args.head))
     assertEquals(drawing(convertedAllowingLoss(convertedAllowingLoss(java, Python), Java)).map(_.args.head), drawing(java).map(_.args.head))

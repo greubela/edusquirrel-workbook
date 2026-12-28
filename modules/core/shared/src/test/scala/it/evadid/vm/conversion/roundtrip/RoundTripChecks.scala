@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.roundtrip
 
+import it.evadid.vm.conversion.LanguageProfile
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -37,7 +38,7 @@ object RoundTripChecks {
 
   /** `program` as `language`'s writer changes it before writing ([[it.evadid.vm.conversion.writing.WritingPattern]]). */
   def throughPatterns(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): ProgrammingStateBeExpression =
-    LanguageWriter.forLanguage(language).get.prepared(English)(program).orThrow
+    LanguageProfile.of(language).flatMap(_.writer).get.prepared(English)(program).orThrow
 
   def normalized(source: String, language: ProgrammingLanguage): LayoutFreeProgram = {
     val reading = Pipelines.textReading(language).getOrElse(throw IllegalArgumentException(s"$language has no text reading"))

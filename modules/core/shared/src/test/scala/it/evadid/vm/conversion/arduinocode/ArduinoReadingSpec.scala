@@ -16,7 +16,7 @@ class ArduinoReadingSpec extends FunSuite {
     val neutral = Pipeline.each(ArduinoFrontend.parse.andThen(ArduinoFrontend.local).adaptedFrom[it.evadid.vm.conversion.project.TextBasedProgramModule](Vector(_)))
       .andThen(ArduinoFrontend.resolving)(modules).orThrow
     val shared = Pipelines.neutralReading(neutral).orThrow
-    ParsedProgramBuilder(ArduinoC).build(shared, KnownDependencies.libraries)
+    ParsedProgramBuilder(ArduinoProfile).build(shared, KnownDependencies.libraries)
   }
 
   private val sketch =
@@ -42,6 +42,13 @@ class ArduinoReadingSpec extends FunSuite {
         |    }
         |}
         |""".stripMargin
+
+  test("what binding keeps as written of a sketch is Arduino C") {
+    val kept = read("void setup() {\n    String text = \"an\";\n    text.blinke(true && !false);\n}\n").bound.program.subtree.collect {
+      case unsupported: it.evadid.vm.code.errors.BeExpressionUnsupported => unsupported.originalSource
+    }.toVector
+    assertEquals(kept, Vector("text.blinke(true && !false)"))
+  }
 
   test("a sketch with an array, C's division and remainder and console output reads as the shared tree") {
     val built = read(sketch)

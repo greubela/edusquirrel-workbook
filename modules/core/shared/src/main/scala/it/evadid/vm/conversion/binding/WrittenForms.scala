@@ -1,9 +1,6 @@
 package it.evadid.vm.conversion.binding
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.conversion.javacode.JavaWrittenForms
-import it.evadid.vm.conversion.pythoncode.PythonWrittenForms
 import it.evadid.vm.conversion.layer.PatternInfo
 import it.evadid.vm.conversion.neutral.NeutralCountingHead
 import it.evadid.vm.types.BeDataType
@@ -54,11 +51,5 @@ private[conversion] object WrittenForms {
     override def loop(head: NeutralCountingHead, loop: BeExpression): Option[PatternInfo] = None
 
     override def division(dividend: BeExpression, divisor: BeExpression): Option[(BeExpression, BeExpression, Option[PatternInfo])] = None
-  }
-
-  def of(language: ProgrammingLanguage): WrittenForms = language match {
-    case Java => JavaWrittenForms
-    case Python => PythonWrittenForms
-    case _ => none
   }
 }

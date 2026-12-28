@@ -1,0 +1,94 @@
+package it.evadid.vm.conversion
+
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.conversion.arduinocode.ArduinoProfile
+import it.evadid.vm.conversion.binding.WrittenForms
+import it.evadid.vm.conversion.javacode.JavaProfile
+import it.evadid.vm.conversion.pythoncode.PythonProfile
+import it.evadid.vm.conversion.snapcode.SnapProfile
+import it.evadid.vm.conversion.layer.SyncPipeline
+import it.evadid.vm.conversion.writing.LanguageWriter
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
+
+/** What one programming language is to the program model: the one place code asks a question whose answer depends on
+  * the language ([[LanguageProfile.of]]), instead of matching on the language itself. Each language answers every
+  * question in its own package (`JavaProfile` next to the Java frontend), mostly by naming its frontend's and writer's
+  * parts; a question added here must be answered by every language, so no language falls to another's rule unnoticed.
+  *
+  * The client keeps its own table for what only the browser needs (icons, editors).
+  */
+trait LanguageProfile {
+  def language: ProgrammingLanguage
+
+  /** The writers of the language's source kinds; the first writes a whole program as one text
+    * ([[it.evadid.vm.conversion.project.SourceKind.ofText]]). None for a language without a written form (Eva's state is
+    * the shared tree itself).
+    */
+  private[conversion] def writers: Vector[LanguageWriter]
+
+  /** The writer of a whole program in the language as one text or document ([[writers]]' first). */
+  private[conversion] final def writer: Option[LanguageWriter] = writers.headOption
+
+  /** The steps writing a program as a state of the language, its writer's patterns first: a text module, a Snap
+    * document, or the shared tree itself.
+    */
+  private[conversion] def stateWriting: SyncPipeline[ProgrammingStateBeExpression, ProgrammingState]
+
+  /** How the language's source writes a statement or value, and the source an unsupported part keeps; none for a
+    * language whose programs are not text (Eva's state is the shared tree itself).
+    */
+  def syntax: Option[SourceSyntax]
+
+  /** One statement or value as the language writes it ([[SourceSyntax.fragment]]), names spelled in `humanLanguage`. */
+  final def fragment(value: BeExpression, humanLanguage: HumanLanguage): Option[String] = syntax.map(_.fragment(value, humanLanguage))
+
+}
+
+/** The profile of a language the program model reads from its source ([[it.evadid.vm.conversion.layer.LanguageFrontend]],
+  * which names its profile): what binding its reading needs.
+  */
+trait ReadLanguageProfile extends LanguageProfile {
+  /** How the language's source writes, which binding keeps where nothing bound stands for a part. */
+  def sourceSyntax: SourceSyntax
+
+  override def syntax: Option[SourceSyntax] = Some(sourceSyntax)
+
+  /** The forms of the shared tree the language's writer writes otherwise, which binding reports
+    * ([[it.evadid.vm.conversion.binding.WrittenForms]]).
+    */
+  private[conversion] def writtenForms: WrittenForms
+
+  /** A program's bound top-level statements in the order and form the language runs them. */
+  private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression]
+}
+
+/** How a language's source writes what binding keeps as written: a statement or value, and the parts of the source an
+  * unsupported form keeps when nothing bound stands for them.
+  */
+trait SourceSyntax {
+  /** One statement or value as the language writes it, names spelled in `humanLanguage`: a block's or a flowchart
+    * node's label, and the source an unsupported part keeps.
+    */
+  def fragment(value: BeExpression, humanLanguage: HumanLanguage): String
+
+  /** How the source names the current object (`this`, `self`). */
+  def selfKeyword: String
+
+  /** What ends a simple statement (`;`), empty where the line does. */
+  def statementEnd: String
+
+  /** `className` constructed with the written `arguments`. */
+  def construction(className: String, arguments: Seq[String]): String
+
+  /** The head of a loop over the items of the written `collection`. */
+  def forEachHead(variable: String, collection: String): String
+}
+
+object LanguageProfile {
+  /** Every language with a profile: those the program model reads, writes or holds. */
+  val all: Vector[LanguageProfile] = Vector(JavaProfile, PythonProfile, ArduinoProfile, SnapProfile, EvaProfile)
+
+  /** The profile of `language`; none for a language the program model does not know (SQL, Rust, …). */
+  def of(language: ProgrammingLanguage): Option[LanguageProfile] = all.find(_.language == language)
+}

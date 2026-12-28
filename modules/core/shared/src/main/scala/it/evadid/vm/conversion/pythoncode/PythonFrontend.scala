@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.conversion.ReadLanguageProfile
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.layer.{LayerPatterns, LayerRewrites, Pipeline, PipelineLayer, PipelineResult, PipelineStepInfo, ProgramPattern, SyncPipeline}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.project.{TextBasedProgramModule, SourceKind}
@@ -26,7 +26,7 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
 private[conversion] object PythonFrontend extends TextFrontend {
   type Node[P] = PythonModule[P]
 
-  override val language: ProgrammingLanguage = AppLanguage.Python
+  override val profile: ReadLanguageProfile = PythonProfile
 
   /** Each module is a Python module: classes, functions and module code. */
   override val kind: SourceKind = SourceKind.PythonModule
