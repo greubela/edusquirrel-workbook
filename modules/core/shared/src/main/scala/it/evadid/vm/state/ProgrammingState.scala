@@ -205,6 +205,14 @@ object ProgrammingState {
     case other => other
   }
 
+  /** The code `state` is discussed in and its language: a text-based program's module texts, separated by a blank
+    * line; blocks and Snap projects as the Python they correspond to. Read through [[readable]].
+    */
+  def discussedSource(state: ProgrammingState): (ProgrammingLanguage, String) = readable(state) match {
+    case value: ProgrammingStateTextBased => value.associatedLanguage -> value.moduleTexts.mkString("\n\n")
+    case other => Python -> other.toPythonCode
+  }
+
   /** `state` as an explicit save writes it: a pseudo state holding an editor's drafts converted
     * ([[ConvertibleToProgrammingState.convertToLanguage]]), anything else as it is (a GdP answer is converted only when
     * the student asks).

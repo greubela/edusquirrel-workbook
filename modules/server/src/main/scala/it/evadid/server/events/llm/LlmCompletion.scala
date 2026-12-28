@@ -1,7 +1,6 @@
 package it.evadid.server.events.llm
 
-import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
-import it.evadid.workbook.interactions.gpt.LLMCommands.{FeedbackLlmRequest, MessengerChatCompletionRequest}
+import it.evadid.workbook.interactions.gpt.LLMCommands.MessageHistoryCompletionRequest
 import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import it.evadid.server.{BlockingExecution, SafeFailure, ServerConfig}
 import it.evadid.core.util.logging.derived.ConsoleLogger
@@ -22,17 +21,10 @@ final class LlmCompletion(defaults: ServerConfig.Llm) {
 
   import LlmCompletion.*
 
-  def handleLlmChatRequest(request: MessengerChatCompletionRequest): Future[Message] = {
-    val messages = JsArray(request.messengerModel.orderedMessages.map(message =>
-      Json.obj("role" -> message.author.role.llmName, "content" -> message.text)))
-    complete(request.systemPrompt, messages, request.llmConfiguration)
-      .map(completion => Message(completion.text, MessengerModel.pAgent))(using BlockingExecution.context)
-  }
-
-  /** The feedback text and the token counts the provider reported for it. */
-  def handleFeedbackLlmRequest(request: FeedbackLlmRequest): Future[Completion] =
-    complete(request.systemPrompt, Json.arr(Json.obj("role" -> "user", "content" -> request.prompt)),
-      request.llmConfiguration)
+  /** The completion of the request's history and the token counts the provider reported for it. */
+  def handle(request: MessageHistoryCompletionRequest): Future[Completion] =
+    complete(request.systemPrompt, JsArray(request.history.orderedMessages.map(message =>
+      Json.obj("role" -> message.author.role.llmName, "content" -> message.text))), request.llmConfiguration)
 
   private def complete(system: String, messages: JsArray, provided: Option[LlmConfiguration]): Future[Completion] =
     BlockingExecution(firstCompletion(resolve(provided, defaults))(send(system, messages, _)))

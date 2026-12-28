@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.session.user.User
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.workbook.interactions.gpt.LLMCommands
-import it.evadid.workbook.interactions.gpt.LLMCommands.FeedbackLlmRequest
+import it.evadid.workbook.interactions.gpt.LLMCommands.MessageHistoryCompletionRequest
 import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import it.evadid.server.database.JdbcFakes.{Rows, fake}
 import it.evadid.server.events.llm.LlmCompletion.TokenUsage
@@ -66,8 +66,8 @@ class CommandLogWriterSpec extends munit.FunSuite {
     val prompt = "learner source Grüße\nreturn a + b;"
     val system = "feedback instructions"
     val configuration = LlmConfiguration("https://llm.example", "model", Some("private-api-key"), Some(256))
-    val request = FeedbackLlmRequest(prompt, system, Some(configuration), user = Some(learner))
-    val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name,
+    val request = MessageHistoryCompletionRequest.of(prompt, system, Some(configuration), user = Some(learner))
+    val command = ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name,
       writeJs(request).obj.addOne("private-unknown-key" -> ujson.Str("private-extra-value")))
     val original = ujson.write(command.json)
     val (writes, logger, key) = loggedRow(command, 1, Some(learner))
@@ -76,7 +76,7 @@ class CommandLogWriterSpec extends munit.FunSuite {
     assertEquals(stored(7), learner.id)
     val payload = ujson.read(stored(4))
     assertEquals(payload("name").str, command.name)
-    assertEquals(read[FeedbackLlmRequest](payload("json")), request.copy(llmConfiguration = Some(configuration.copy(apiKey = None))))
+    assertEquals(read[MessageHistoryCompletionRequest](payload("json")), request.copy(llmConfiguration = Some(configuration.copy(apiKey = None))))
     assertEquals(stored(3), command.name)
     assertEquals(stored(5), learner.id)
     assertEquals(stored(6), InetAddress.getLoopbackAddress.getHostAddress)
@@ -90,12 +90,12 @@ class CommandLogWriterSpec extends munit.FunSuite {
 
   test("feedback command logs keep a local account in the payload and name the Anonymous user as userid") {
     val local = User.createNewUser("Local Learner", "local@example.invalid")
-    val request = FeedbackLlmRequest("prompt", "system", user = Some(local))
-    val (writes, _) = logged(ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(request)), 1)
+    val request = MessageHistoryCompletionRequest.of("prompt", "system", user = Some(local))
+    val (writes, _) = logged(ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name, writeJs(request)), 1)
     assertEquals(writes.head(5), User.Anonymous.id)
     assertEquals(writes.head(7), local.id)
-    assertEquals(read[FeedbackLlmRequest](ujson.read(writes.head(4))("json")), request)
-    val (anonymous, _) = logged(ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(FeedbackLlmRequest("prompt", "system"))), 1)
+    assertEquals(read[MessageHistoryCompletionRequest](ujson.read(writes.head(4))("json")), request)
+    val (anonymous, _) = logged(ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name, writeJs(MessageHistoryCompletionRequest.of("prompt", "system"))), 1)
     assertEquals(anonymous.head(5), User.Anonymous.id)
     assertEquals(anonymous.head(7), "", "an empty parameter stores NULL")
   }
@@ -113,16 +113,16 @@ class CommandLogWriterSpec extends munit.FunSuite {
   test("only feedback rows report a key for a later update") {
     val (_, _, key) = loggedRow(ExecutionCommand("another-command", ujson.Obj()), 1)
     assertEquals(key, None)
-    val (_, _, failed) = loggedRow(ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(FeedbackLlmRequest("p", "s"))), 0)
+    val (_, _, failed) = loggedRow(ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name, writeJs(MessageHistoryCompletionRequest.of("p", "s"))), 0)
     assertEquals(failed, None)
   }
 
-  test("a failed feedback log warns with prompt lengths only") {
-    val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name,
-      writeJs(FeedbackLlmRequest("private learner answer", "private instructions")))
+  test("a failed feedback log warns with message lengths only") {
+    val command = ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name,
+      writeJs(MessageHistoryCompletionRequest.of("private learner answer", "private instructions")))
     val (_, logger) = logged(command, 0)
     assert(logger.getOut().nonEmpty, "the failure is reported")
-    assert(logger.getOut().contains("\"promptLength\":22"))
+    assert(logger.getOut().contains("\"historyLength\":22"))
     assert(!logger.getOut().contains("private"))
     assert(!logger.getErr().contains("private"))
   }
@@ -130,14 +130,14 @@ class CommandLogWriterSpec extends munit.FunSuite {
   test("malformed feedback requests store and warn with redacted metadata only") {
     val payloads = List(
       ujson.Str("private raw request"), ujson.Arr("private array item"), ujson.Null,
-      ujson.Obj("prompt" -> ujson.Obj("private nested key" -> "private nested value"),
+      ujson.Obj("history" -> ujson.Obj("private nested key" -> "private nested value"),
         "systemPrompt" -> false, "private extra key" -> "private extra value"))
     payloads.foreach { payload =>
-      val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, payload)
+      val command = ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name, payload)
       val original = ujson.write(payload)
       val (writes, logger) = logged(command, 0)
       val expected = ujson.Obj("name" -> command.name, "json" -> ujson.Obj("redacted" -> true,
-        "promptLength" -> ujson.Null, "systemPromptLength" -> ujson.Null))
+        "historyLength" -> ujson.Null, "systemPromptLength" -> ujson.Null))
       assertEquals(ujson.read(writes.head(4)), expected)
       assert(logger.getOut().nonEmpty, "the failure is reported")
       assert(!logger.getOut().contains("private"))

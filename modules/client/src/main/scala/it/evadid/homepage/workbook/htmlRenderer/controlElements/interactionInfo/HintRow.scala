@@ -112,7 +112,8 @@ private[interactionInfo] object HintRow {
   }
 
   /** The request of `source`: the first or next card, asking the AI, or a hint; greyed once all cards are shown, and
-    * busy while the hint is made. `onRequest` shows the answer once it arrives.
+    * busy while the hint is made. `onRequest` shows the answer once it arrives. A scaffolder that answers questions
+    * opens the task's chat instead ([[TaskChatDialog]]); closing it shows its latest reply.
     */
   private[interactionInfo] def request[F <: InteractionFormat](view: InteractionFeedbackView[F], source: ScaffolderReference,
       report: Signal[Option[ScaffoldingReport]], onRequest: () => Unit): Element = {
@@ -124,7 +125,19 @@ private[interactionInfo] object HintRow {
     }).getOrElse(WorkbookLabel.InteractionRow("RequestHint"))).distinct.flatMapSwitch(view.label)
     val state = report.map(current => ButtonState(Some(UiIcon.FeedbackHint), enabled = current.forall(_.more),
       loading = current.exists(_.status == ScaffoldingReport.Status.Pending)))
-    HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(UiIcon.FeedbackPending)), _ => {
+    if view.chats(source) then {
+      // A scaffolder that answers questions is asked in the task's chat.
+      val open = Var(false)
+      span(cls := "interaction-drawer__chat",
+        // The chat stays open to questions while a reply is pending: they wait in the chat for their turn.
+        HtmlButtonElement(Val(ButtonState(Some(UiIcon.FeedbackHint))), createFeedbackIcon, Some(() => createFeedbackIcon(UiIcon.FeedbackPending)), _ => open.set(true),
+          cls := "feedback-action", title <-- name, aria.hasPopup := true, span(cls := "feedback-button-label", child.text <-- name)).getDomElement(),
+        child.maybe <-- open.signal.distinct.map(Option.when(_)(TaskChatDialog(view, source, () => {
+          onRequest()
+          open.set(false)
+        }))))
+    }
+    else HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(UiIcon.FeedbackPending)), _ => {
       onRequest()
       view.requestScaffolding(source)
     }, cls := "feedback-action", title <-- name, span(cls := "feedback-button-label", child.text <-- name)).getDomElement()

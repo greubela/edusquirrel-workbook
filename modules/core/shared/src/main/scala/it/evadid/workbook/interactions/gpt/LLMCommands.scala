@@ -15,62 +15,71 @@ import scala.util.Try
 
 object LLMCommands {
 
-  case class MessengerChatCompletionRequest(systemPrompt: String, messengerModel: MessengerModel,
-      llmConfiguration: Option[LlmConfiguration] = None) derives ReadWriter
-
-  lazy val completeLLMCommandFactory: ExecutionCommandFactory[MessengerChatCompletionRequest, Message] = ExecutionCommandFactory[MessengerChatCompletionRequest, Message](
-    "complete-llm-request", privacyFilter = Some(_ => ujson.Obj("redacted" -> true))
-  )
-
-  /** `user` is the requesting account as the client knows it, also a local one; it is logged, never used for access. */
-  case class FeedbackLlmRequest(prompt: String, systemPrompt: String,
+  /** One completion of a message history: the `systemPrompt`, then the `history` as the LLM reads it (each message by
+    * its author's role, [[SenderRole.llmName]]), with the session's `llmConfiguration` or the server's. `user` is the
+    * requesting account as the client knows it, also a local one; it is logged, never used for access. The one way to
+    * ask an LLM: hints, chats and LLM gradings alike.
+    */
+  case class MessageHistoryCompletionRequest(systemPrompt: String, history: MessengerModel,
       llmConfiguration: Option[LlmConfiguration] = None, user: Option[User] = None)
 
-  object FeedbackLlmRequest {
-    private val fields: ReadWriter[FeedbackLlmRequest] = macroRW
+  object MessageHistoryCompletionRequest {
+    private val fields: ReadWriter[MessageHistoryCompletionRequest] = macroRW
 
-    /** Reading requires both prompts as JSON strings; upickle alone would also accept null, numbers and booleans.
-      * A malformed request fails with a fixed message and no cause, since decoder errors would quote the learner's
-      * prompt into logs and responses.
+    /** The request of one prompt after `systemPrompt`, written by the learner's role. */
+    def of(prompt: String, systemPrompt: String, llmConfiguration: Option[LlmConfiguration] = None,
+        user: Option[User] = None): MessageHistoryCompletionRequest =
+      MessageHistoryCompletionRequest(systemPrompt, MessengerModel(List(Message(prompt, MessengerModel.pFallbackStudent))), llmConfiguration, user)
+
+    /** Reading requires the system prompt as a JSON string and a history with at least one message. A malformed request
+      * fails with a fixed message and no cause, since decoder errors would quote the learner's messages into logs and
+      * responses.
       */
-    given ReadWriter[FeedbackLlmRequest] = readwriter[ujson.Value].bimap[FeedbackLlmRequest](writeJs(_)(using fields), json =>
-      Option.when(json.objOpt.exists(fields => List("prompt", "systemPrompt").forall(field => fields.get(field).exists(_.strOpt.nonEmpty))))(json)
-        .flatMap(valid => Try(JsonText.read[FeedbackLlmRequest](valid)(using fields)).toOption)
-        .getOrElse(throw IllegalArgumentException("Invalid feedback request.")))
+    given ReadWriter[MessageHistoryCompletionRequest] = readwriter[ujson.Value].bimap[MessageHistoryCompletionRequest](writeJs(_)(using fields), json =>
+      Option.when(json.objOpt.exists(fields => fields.get("systemPrompt").exists(_.strOpt.nonEmpty)))(json)
+        .flatMap(valid => Try(JsonText.read[MessageHistoryCompletionRequest](valid)(using fields)).toOption)
+        .filter(_.history.messages.nonEmpty)
+        .getOrElse(throw IllegalArgumentException("Invalid completion request.")))
   }
 
-  /** Text logs keep only the prompt lengths, since diagnostic output can reach the client. */
-  private def feedbackLengthsForLog(payload: ujson.Value): ujson.Value = {
-    def length(field: String): ujson.Value = payload.objOpt.flatMap { fields =>
-      fields.get(field).flatMap(_.strOpt).filter(_ != null).map(value => ujson.Num(value.length)).orElse {
-        Option.when(fields.get("redacted").contains(ujson.Bool(true)))(fields.get(field + "Length")).flatten.filter {
-          case ujson.Num(value) => value >= 0 && value <= Int.MaxValue && value % 1 == 0
-          case _ => false
-        }
-      }
-    }.getOrElse(ujson.Null)
+  /** Text logs keep only the lengths of the system prompt and of the messages, since diagnostic output can reach the
+    * client.
+    */
+  private def lengthsForLog(payload: ujson.Value): ujson.Value = {
+    def counted(value: ujson.Value): Option[ujson.Value] = value match {
+      case ujson.Num(number) if number >= 0 && number <= Int.MaxValue && number % 1 == 0 => Some(value)
+      case _ => None
+    }
 
-    ujson.Obj("redacted" -> true, "promptLength" -> length("prompt"), "systemPromptLength" -> length("systemPrompt"))
+    val fields = payload.objOpt
+    val redacted = fields.exists(_.get("redacted").contains(ujson.Bool(true)))
+    val system = fields.flatMap(_.get("systemPrompt")).flatMap(_.strOpt).map(text => ujson.Num(text.length))
+      .orElse(fields.filter(_ => redacted).flatMap(_.get("systemPromptLength")).flatMap(counted))
+    val messages = fields.flatMap(_.get("history")).flatMap(_.objOpt).flatMap(_.get("messages")).flatMap(_.arrOpt)
+      .map(values => ujson.Num(values.flatMap(_.objOpt).flatMap(_.get("text")).flatMap(_.strOpt).map(_.length).sum))
+      .orElse(fields.filter(_ => redacted).flatMap(_.get("historyLength")).flatMap(counted))
+    ujson.Obj("redacted" -> true, "historyLength" -> messages.getOrElse(ujson.Null), "systemPromptLength" -> system.getOrElse(ujson.Null))
   }
 
   /** The `feedbackLlmLog` row stores the decoded request, including the account it names, without its API key; the row's
-    * `userid` stays the verified account or Anonymous. A malformed request stores only the prompt lengths.
+    * `userid` stays the verified account or Anonymous. A malformed request stores only the lengths.
     */
-  private def feedbackRequestForCommandLog(payload: ujson.Value): ujson.Value =
-    Try(JsonText.read[FeedbackLlmRequest](payload)).toOption
-      .fold(feedbackLengthsForLog(payload))(request =>
+  private def requestForCommandLog(payload: ujson.Value): ujson.Value =
+    Try(JsonText.read[MessageHistoryCompletionRequest](payload)).toOption
+      .fold(lengthsForLog(payload))(request =>
         writeJs(request.copy(llmConfiguration = request.llmConfiguration.map(_.copy(apiKey = None)))))
 
-  lazy val feedbackLlmCommandFactory: ExecutionCommandFactory[FeedbackLlmRequest, String] =
-    ExecutionCommandFactory[FeedbackLlmRequest, String](
+  /** Under the name its log rows carry since before histories, so that old and new rows read alike. */
+  lazy val messageHistoryCompletionCommand: ExecutionCommandFactory[MessageHistoryCompletionRequest, String] =
+    ExecutionCommandFactory[MessageHistoryCompletionRequest, String](
       "feedback-llm-request",
-      privacyFilter = Some(feedbackLengthsForLog),
+      privacyFilter = Some(lengthsForLog),
       storeLogIntoTable = Some(CommandLog.FeedbackLlmAudit),
-      commandLogFilter = Some(feedbackRequestForCommandLog)
+      commandLogFilter = Some(requestForCommandLog)
     )
 
-  /** Sends `request` with `executor` and answers the LLM's text: the one way to ask for feedback from an LLM. */
-  def requestFeedback(request: FeedbackLlmRequest, executor: ExecutionClient)(using ExecutionContext): Future[String] =
-    feedbackLlmCommandFactory.sendCommandTo(executor, request, Some(BasicLogger())).map(_.result)
+  /** Sends `request` with `executor` and answers the LLM's text. */
+  def complete(request: MessageHistoryCompletionRequest, executor: ExecutionClient)(using ExecutionContext): Future[String] =
+    messageHistoryCompletionCommand.sendCommandTo(executor, request, Some(BasicLogger())).map(_.result)
 
 }

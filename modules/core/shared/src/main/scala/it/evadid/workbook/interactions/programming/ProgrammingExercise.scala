@@ -6,13 +6,13 @@ import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.elements.{ContentView, TestViews, WorkbookContent}
+import it.evadid.workbook.elements.{ContentView, ProgramSource, TestViews, WorkbookContent}
 import it.evadid.workbook.elements.DrawingSource.{DrawnBy, TargetOf}
 import it.evadid.workbook.elements.ProgramSource.OwnAnswer
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.vm.code.defining.{BeCallableReference, BeDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement, WorkbookInteractionElement, WorkbookLabel}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.abstractions.grading.{GradingImportance, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
@@ -115,6 +115,14 @@ final case class ProgrammingExercise(
 
   override def shownContents: Seq[WorkbookContent] = listedPreviews.overview ++ listedPreviews.side ++
     gradingElements.flatMap(grader => testViews(grader).visualisations ++ testViews(grader).outputs)
+
+  /** The program, then what the line shows of it ([[overviewPreviews]]), as views of `answer`; a console, which runs
+    * the exercise's current answer, is left out.
+    */
+  override def answerContent(answer: ProgrammingState): Seq[WorkbookContent] =
+    (DerivedContent(WorkbookContent(WorkbookLabel.InteractionRow("Code")), ContentView.Program(OwnAnswer)) +: overviewPreviews)
+      .map(preview => preview.copy(view = preview.view.answeredBy(ProgramSource.Fixed(answer))))
+      .filter(_.view.problems.isEmpty)
 }
 
 object ProgrammingExercise {

@@ -1,5 +1,6 @@
 {
   "WorkbookNavigation-NoSectionSelected": "[не вибрано розділ]",
+  "FeedbackPanel-HintAllTestsPassed": "Твій розв’язок уже проходить усі перевірки. Для цієї версії я не маю іншої підказки.",
   "WorkbookNavigation-PreviousSection": "← Попередній розділ",
   "WorkbookNavigation-NextSection": "Наступний розділ →",
   "WorkbookNavigation-Sections": "Розділи",
