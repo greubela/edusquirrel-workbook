@@ -17,8 +17,10 @@ Arduino copying Java, Snap through Python names, unit tests depending on Snap, "
      (`SourceSyntax` for kept source, `WrittenForms`, `arranged`).
    - Writers stay per source kind; a profile holds its kinds' writers (`LanguageWriter.forKind` reads them from the
      profiles), the first writes a whole program.
-2. **`ParsedProgram` without language cases**: one type holding its reading and its tree; what `SourceView`,
-   `SourceUses`, `MainEntry`, `ControlFlow` and `AtomarModules` ask per language, each reading answers itself.
+2. **`ParsedProgram` without language cases**: one type holding its frontend and its trees; what `SourceView`,
+   `SourceUses`, `MainEntry`, `ControlFlow`, `AtomarModules` and `readState` ask per language, each language answers in
+   its `ParsedReading` (`JavaParsedReading`, `PythonParsedReading`, `ArduinoParsedReading`, named by the frontend as
+   `trees`). A rule of one language only (BlueJ's loose code) reads that language's trees through `ParsedProgram.of`.
 
 ## Open decisions
 

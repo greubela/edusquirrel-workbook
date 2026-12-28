@@ -2,6 +2,7 @@ package it.evadid.vm.conversion.pythoncode
 
 import it.evadid.vm.conversion.ReadLanguageProfile
 import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.layer.ParsedReading
 import it.evadid.vm.conversion.layer.{LayerPatterns, LayerRewrites, Pipeline, PipelineLayer, PipelineResult, PipelineStepInfo, ProgramPattern, SyncPipeline}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.project.{TextBasedProgramModule, SourceKind}
@@ -46,6 +47,8 @@ private[conversion] object PythonFrontend extends TextFrontend {
   override val parse: SyncPipeline[Vector[TextBasedProgramModule], SourceProgram[PythonModule[Parsed]]] =
     libraryCode.andThen(step("python-syntax", PipelineLayer.Parsed)((masked: Vector[TextBasedProgramModule]) =>
       PythonProgramParser.program(masked)(global => Program(globalCode = global))))
+
+  override val trees: ParsedReading[Node] = PythonParsedReading
 
   override def tokens(text: String): Vector[SourceToken] = PythonTokens.scan(text)
 

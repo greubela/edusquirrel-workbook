@@ -81,24 +81,26 @@ object ProgrammingStateConverter {
     * reads a program's Snap module too ([[SnapFrontend.readXml]]); other languages have no state.
     */
   def readState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty)
-  : PipelineResult[ProgrammingState] = language match {
-    case AppLanguage.Java | AppLanguage.Python | AppLanguage.ArduinoC =>
-      val text = if typed.trim.isEmpty then ProgrammingStateTextBased.emptyProgramText(language)
-      else if language == AppLanguage.Python then pythoncode.PythonEmptyBodies.filled(typed).trim else typed.trim
+  : PipelineResult[ProgrammingState] = LanguageProfile.of(language).fold(noState(language))(_.stateReading(typed, dependencies))
+
+  /** Converter 1 for no state of `language`. */
+  private[conversion] def noState(language: ProgrammingLanguage): PipelineResult[ProgrammingState] =
+    PipelineResult.Failed(stateInfo, Diagnostic.failure(DiagnosticKind.Notice, Messages("NoProgrammingState", Messages.code(language.toString))))
+
+  /** Converter 1 for a text language ([[readState]], its profile's [[LanguageProfile.stateReading]]): the text as its
+    * language prepares it ([[layer.ParsedReading.prepared]]; an empty text is the language's empty program) without the
+    * library classes it holds verbatim ([[layer.ParsedReading.withoutLibraryClasses]]).
+    */
+  private[conversion] def textState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
+    Pipelines.textReading(language).fold(noState(language)) { reading =>
+      val text = if typed.trim.isEmpty then ProgrammingStateTextBased.emptyProgramText(language) else reading.frontend.trees.prepared(typed)
 
       def state(program: String, libraries: Set[BeDependency]) = ProgrammingStateTextBased.single(language, program,
         dependencies ++ libraries)
 
-      val read = ProgrammingStateTextBased.single(language, text, dependencies)
-      Pipeline.continue(parse(read)) {
-        case ParsedProgram.Java(parsed) =>
-          val (program, libraries) = javacode.JavaLibraryClasses.removed(parsed)
-          PipelineResult.Succeeded(state(program, libraries))
-        case ParsedProgram.Python(_) | ParsedProgram.Arduino(_) => PipelineResult.Succeeded(state(text, Set.empty))
-      }
-    case AppLanguage.SnapLanguage => SnapFrontend.readXml(dependencies)(typed)
-    case other => PipelineResult.Failed(stateInfo, Diagnostic.failure(DiagnosticKind.Notice, Messages("NoProgrammingState", Messages.code(other.toString))))
-  }
+      Pipeline.continue(parse(ProgrammingStateTextBased.single(language, text, dependencies)))(parsed =>
+        PipelineResult.Succeeded(parsed.frontend.trees.withoutLibraryClasses(parsed.read).fold(state(text, Set.empty))(state)))
+    }
 
   /** Converter 1 generalised: `convertible`, which is no state yet (raw text and modules, an answer of the version
     * deployed for the GdP course, an editor's state with drafts), as a state of `language` depending on `dependencies`,
@@ -317,11 +319,7 @@ object ProgrammingStateConverter {
     * Library definitions are left out.
     */
   def controlFlow(text: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty): Option[List[FlowStatement]] =
-    language match {
-      case AppLanguage.Java => ControlFlow.java(text)
-      case AppLanguage.Python => ControlFlow.python(text, dependencies)
-      case _ => None
-    }
+    Pipelines.textReading(language).flatMap(_.frontend.trees.controlFlow(text, dependencies))
 
   /** Where the text of `state` (one Java or Python module) uses one of the dotted `paths`: a call's callee, an
     * assignment's target or an attribute read, each with its path and span, parents first in source order. A use is
@@ -343,10 +341,8 @@ object ProgrammingStateConverter {
     * does not allow and reading takes as assigning the earlier one ([[javacode.JavaLocals.redeclared]]): each name with
     * the span it is written at, in source order; none for Python.
     */
-  def redeclaredLocals(state: ProgrammingStateTextBased): Vector[(String, SourceSpan)] = parse(state).toOption.fold(Vector.empty) {
-    case ParsedProgram.Java(read) => read.program.classDefinitions.toVector.flatMap(javacode.JavaLocals.redeclared)
-    case ParsedProgram.Python(_) | ParsedProgram.Arduino(_) => Vector.empty
-  }
+  def redeclaredLocals(state: ProgrammingStateTextBased): Vector[(String, SourceSpan)] =
+    parse(state).toOption.fold(Vector.empty)(parsed => parsed.frontend.trees.redeclaredLocals(parsed.read))
 
   /** Where the text of `state` (one Java or Python module) defines a function or method again at a path an earlier one
     * has ([[StructurePath.definitions]]: by name, in Java also by parameter types), which replaces the earlier one: each

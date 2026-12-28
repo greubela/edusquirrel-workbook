@@ -3,15 +3,19 @@ package it.evadid.vm.conversion.arduinocode
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.conversion.{LanguageProfile, ReadLanguageProfile, SourceSyntax, WritingSteps}
+import it.evadid.vm.conversion.{LanguageProfile, ProgrammingStateConverter, ReadLanguageProfile, SourceSyntax, WritingSteps}
 import it.evadid.vm.conversion.binding.WrittenForms
 import it.evadid.vm.conversion.writing.LanguageWriter
-import it.evadid.vm.conversion.layer.SyncPipeline
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.layer.{PipelineResult, SyncPipeline}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 
 /** Arduino C's answers to the [[LanguageProfile]]: a sketch of module code, its top-level statements as written. */
 object ArduinoProfile extends ReadLanguageProfile {
   override val language: AppLanguage.ProgrammingLanguage = AppLanguage.ArduinoC
+
+  override private[conversion] def stateReading(typed: String, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
+    ProgrammingStateConverter.textState(typed, language, dependencies)
 
   override private[conversion] def stateWriting: SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] = WritingSteps.textState(language)
 

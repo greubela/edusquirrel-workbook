@@ -4,6 +4,7 @@ import it.evadid.vm.conversion.ReadLanguageProfile
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.intrinsics.ReadIntrinsicCalls
 import it.evadid.vm.conversion.javacode.JavaTokens
+import it.evadid.vm.conversion.layer.ParsedReading
 import it.evadid.vm.conversion.layer.{LayerPatterns, LayerRewrites, Pipeline, PipelineLayer, Program, SourceProgram, SourceSpan, SourceToken, SyncPipeline, TextFrontend}
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
@@ -30,6 +31,8 @@ private[conversion] object ArduinoFrontend extends TextFrontend {
   override val parse: SyncPipeline[Vector[TextBasedProgramModule], SourceProgram[ArduinoSketch[Parsed]]] =
     step("arduino-syntax", PipelineLayer.Parsed)((modules: Vector[TextBasedProgramModule]) =>
       ArduinoProgramParser.program(modules)(global => Program(globalCode = global)))
+
+  override val trees: ParsedReading[Node] = ArduinoParsedReading
 
   override def tokens(text: String): Vector[SourceToken] = JavaTokens.scan(text)._1
 

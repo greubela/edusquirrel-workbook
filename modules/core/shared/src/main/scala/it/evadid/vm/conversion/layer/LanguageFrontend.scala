@@ -81,6 +81,9 @@ private[conversion] trait TextFrontend extends LanguageFrontend {
   /** The module a single text is read as. */
   final def module: ModuleId = ModuleId.forKind(kind)
 
+  /** What the language answers about its texts read as written, from their Parsed trees. */
+  def trees: ParsedReading[Node]
+
   /** The tokens of a module's text, comments included ([[SourceLayout]]). */
   def tokens(text: String): Vector[SourceToken]
 

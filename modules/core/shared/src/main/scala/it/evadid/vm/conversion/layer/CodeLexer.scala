@@ -234,50 +234,58 @@ private[conversion] object CodeLexer {
     * or Python's (`#`, `"…"`, `'…'`, triple-quoted strings); a string in single quotes ends at its line. No closing
     * bracket may be left over.
     */
-  def balanced(text: String, python: Boolean): Boolean =
-    fastparse.parse(text, closedText(python)(using _)).isSuccess
+  def balanced(text: String, style: TextStyle): Boolean =
+    fastparse.parse(text, closedText(style)(using _)).isSuccess
 
-  private def closedText[ctx: P](python: Boolean): P[Unit] = P(closedItem(python, 0).rep ~~ End)
+  private def closedText[ctx: P](style: TextStyle): P[Unit] = P(closedItem(style, 0).rep ~~ End)
 
   /** Whether `text` holds only whitespace and closed comments. */
-  def trivia(text: String, python: Boolean): Boolean =
-    fastparse.parse(text, triviaText(python)(using _)).isSuccess
+  def trivia(text: String, style: TextStyle): Boolean =
+    fastparse.parse(text, triviaText(style)(using _)).isSuccess
 
-  private def triviaText[ctx: P](python: Boolean): P[Unit] = P((CharsWhile(_.isWhitespace, 1) | closedComment(python)).repX ~~ End)
+  private def triviaText[ctx: P](style: TextStyle): P[Unit] = P((CharsWhile(_.isWhitespace, 1) | closedComment(style)).repX ~~ End)
 
-  private def closedItem[ctx: P](python: Boolean, depth: Int): P[Unit] =
-    P(closedComment(python) | closedString(python) | closedGroup(python, depth) |
-      ((if python then Pass else P(!"/*")) ~~ CharPred(c => !"()[]{}\"'".contains(c))))
+  private def closedItem[ctx: P](style: TextStyle, depth: Int): P[Unit] =
+    P(closedComment(style) | closedString(style) | closedGroup(style, depth) |
+      ((if style == TextStyle.Python then Pass else P(!"/*")) ~~ CharPred(c => !"()[]{}\"'".contains(c))))
 
-  private def closedComment[ctx: P](python: Boolean): P[Unit] =
-    if python then P("#" ~~ CharsWhile(c => c != '\n' && c != '\r', 0))
+  private def closedComment[ctx: P](style: TextStyle): P[Unit] =
+    if style == TextStyle.Python then P("#" ~~ CharsWhile(c => c != '\n' && c != '\r', 0))
     else P("//" ~~ CharsWhile(c => c != '\n' && c != '\r', 0) | "/*" ~~/ (!"*/" ~~ AnyChar).repX ~~ "*/")
 
-  private def closedString[ctx: P](python: Boolean): P[Unit] = {
+  private def closedString[ctx: P](style: TextStyle): P[Unit] = {
     def multiline(quote: String) = P(quote ~~/ (("\\" ~~ AnyChar) | (!quote ~~ AnyChar)).repX ~~ quote)
 
     def line(quote: String) = P(quote ~~/ (("\\" ~~ AnyChar) | (!quote ~~ CharPred(c => c != '\n' && c != '\r'))).repX ~~ quote)
 
-    P(multiline("\"\"\"") | (if python then multiline("'''") else P(Fail)) | line("\"") | line("'"))
+    P(multiline("\"\"\"") | (if style == TextStyle.Python then multiline("'''") else P(Fail)) | line("\"") | line("'"))
   }
 
-  private def closedGroup[ctx: P](python: Boolean, depth: Int): P[Unit] =
+  private def closedGroup[ctx: P](style: TextStyle, depth: Int): P[Unit] =
     if depth >= maxBracketDepth then P(Fail)
-    else P("(" ~~/ closedItem(python, depth + 1).repX ~~ ")" | "[" ~~/ closedItem(python, depth + 1).repX ~~ "]" |
-      "{" ~~/ closedItem(python, depth + 1).repX ~~ "}")
+    else P("(" ~~/ closedItem(style, depth + 1).repX ~~ ")" | "[" ~~/ closedItem(style, depth + 1).repX ~~ "]" |
+      "{" ~~/ closedItem(style, depth + 1).repX ~~ "}")
 
   /** `text` without its comments, Java's (`//`, `/* */`) or Python's (`#`), its strings kept as written; a comment or
     * string not closed runs to the end.
     */
-  def withoutComments(text: String, python: Boolean): String =
-    fastparse.parse(text, codeOnly(python)(using _)) match {
+  def withoutComments(text: String, style: TextStyle): String =
+    fastparse.parse(text, codeOnly(style)(using _)) match {
       case Parsed.Success(code, _) => code
       case _: Parsed.Failure => text
     }
 
-  private def codeOnly[ctx: P](python: Boolean): P[String] = P((comment(python).map(_ => "") | STRING | AnyChar.!).repX.map(_.mkString))
+  private def codeOnly[ctx: P](style: TextStyle): P[String] = P((comment(style).map(_ => "") | STRING | AnyChar.!).repX.map(_.mkString))
 
-  private def comment[ctx: P](python: Boolean): P[Unit] =
-    if python then P("#" ~~ CharsWhile(c => c != '\n' && c != '\r', 0))
+  private def comment[ctx: P](style: TextStyle): P[Unit] =
+    if style == TextStyle.Python then P("#" ~~ CharsWhile(c => c != '\n' && c != '\r', 0))
     else P("//" ~~ CharsWhile(c => c != '\n' && c != '\r', 0) | "/*" ~~ (!"*/" ~~ AnyChar).repX ~~ "*/".?)
+}
+
+/** How a language's text writes comments and strings, which [[CodeLexer]]'s checks for text the grammars cannot read
+  * follow: Python's (`#`, triple-quoted strings in either quote) or C's family (`//`, `/* */`, Java's text blocks),
+  * Java's and Arduino C's.
+  */
+enum TextStyle {
+  case Python, CFamily
 }

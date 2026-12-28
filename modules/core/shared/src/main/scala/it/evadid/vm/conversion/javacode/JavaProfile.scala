@@ -3,15 +3,19 @@ package it.evadid.vm.conversion.javacode
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.conversion.{LanguageProfile, ReadLanguageProfile, SourceSyntax, WritingSteps}
+import it.evadid.vm.conversion.{LanguageProfile, ProgrammingStateConverter, ReadLanguageProfile, SourceSyntax, WritingSteps}
 import it.evadid.vm.conversion.binding.{JavaToExpression, WrittenForms}
 import it.evadid.vm.conversion.writing.LanguageWriter
-import it.evadid.vm.conversion.layer.SyncPipeline
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.layer.{PipelineResult, SyncPipeline}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 
 /** Java's answers to the [[LanguageProfile]]: a compilation unit and loose statements (`.jsh`), each with its writer. */
 object JavaProfile extends ReadLanguageProfile {
   override val language: AppLanguage.ProgrammingLanguage = AppLanguage.Java
+
+  override private[conversion] def stateReading(typed: String, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
+    ProgrammingStateConverter.textState(typed, language, dependencies)
 
   override private[conversion] def stateWriting: SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] = WritingSteps.textState(language)
 

@@ -101,10 +101,8 @@ class PipelinesSpec extends FunSuite {
 
     val main = module("Main.java", "class Main {\n    public static void main(String[] args) {\n        System.out.println(Helper.twice(2));\n    }\n}\n")
 
-    def units(helper: String) = Pipelines.parse(RawProgram.of(main, Vector(module("Helper.java", helper)))).orThrow match {
-      case ParsedProgram.Java(read) => read.program.classDefinitions
-      case other => fail(s"Java expected: $other")
-    }
+    def units(helper: String) = Pipelines.parse(RawProgram.of(main, Vector(module("Helper.java", helper)))).orThrow.of(JavaFrontend)
+      .fold(fail("Java expected"))(_.program.classDefinitions)
 
     val before = units("class Helper {\n    static int twice(int x) { return 2 * x; }\n}\n")
     val after = units("class Helper {\n    static int twice(int x) { return x + x; }\n}\n")

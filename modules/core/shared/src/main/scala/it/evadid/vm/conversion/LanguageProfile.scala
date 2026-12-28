@@ -7,7 +7,8 @@ import it.evadid.vm.conversion.binding.WrittenForms
 import it.evadid.vm.conversion.javacode.JavaProfile
 import it.evadid.vm.conversion.pythoncode.PythonProfile
 import it.evadid.vm.conversion.snapcode.SnapProfile
-import it.evadid.vm.conversion.layer.SyncPipeline
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.layer.{PipelineResult, SyncPipeline}
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 
@@ -29,6 +30,11 @@ trait LanguageProfile {
 
   /** The writer of a whole program in the language as one text or document ([[writers]]' first). */
   private[conversion] final def writer: Option[LanguageWriter] = writers.headOption
+
+  /** Converter 1: `typed`, a program typed in the language depending on `dependencies`, as its state
+    * ([[ProgrammingStateConverter.readState]]); fails for a language without one typed.
+    */
+  private[conversion] def stateReading(typed: String, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState]
 
   /** The steps writing a program as a state of the language, its writer's patterns first: a text module, a Snap
     * document, or the shared tree itself.

@@ -7,12 +7,16 @@ import it.evadid.vm.conversion.{LanguageProfile, ReadLanguageProfile, SourceSynt
 import it.evadid.vm.conversion.binding.WrittenForms
 import it.evadid.vm.conversion.pythoncode.PythonProfile
 import it.evadid.vm.conversion.writing.LanguageWriter
-import it.evadid.vm.conversion.layer.SyncPipeline
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.layer.{PipelineResult, SyncPipeline}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured}
 
 /** Snap's answers to the [[LanguageProfile]]: a project document, written by [[SnapWriter]]. */
 object SnapProfile extends ReadLanguageProfile {
   override val language: AppLanguage.ProgrammingLanguage = AppLanguage.SnapLanguage
+
+  override private[conversion] def stateReading(typed: String, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
+    SnapFrontend.readXml(dependencies)(typed)
 
   override private[conversion] def stateWriting: SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] = SnapWriter.document(English).map((document, meta) => ProgrammingStateSnapStructured(document, meta).persistent)
 
