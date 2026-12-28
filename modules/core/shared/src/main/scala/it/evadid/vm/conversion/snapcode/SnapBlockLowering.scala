@@ -180,7 +180,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
 
   /** A custom block's call: the program's own block of that spec. */
   private def customCall(block: CustomBlockCall): Either[NeutralStatement, NeutralExpression] = {
-    val name = SnapBlockCatalog.pythonNameFromCustomSpec(block.semanticSpec)
+    val name = SnapCustomBlockRules.functionName(block.semanticSpec)
     val signature = signatures.getOrElse((name, block.inputs.size), SnapBlockSignature(Seq(name), block.inputs.map(_ => false)))
     // A missing input is an empty slot; extra inputs have no parameter.
     val arguments = signature.numericSlots.zipWithIndex.map { (numeric, index) => input(block.inputs.lift(index).getOrElse(Literal("")), numeric) }

@@ -34,7 +34,7 @@ private[snapcode] object SnapRendering {
 
   /** Everything needed to emit one `<block-definition>` and its calls. */
   final case class CustomBlockPlan(
-      pythonName: String,
+      functionName: String,
       spec: String,
       slotNames: List[String],
       slotTypes: List[String],
@@ -65,14 +65,14 @@ private[snapcode] object SnapRendering {
 
   /** The planned definitions of one project, in emission order. */
   final class CustomBlockPlans(val ordered: List[CustomBlockPlan]) {
-    private val byPythonName: Map[(String, Int), CustomBlockPlan] =
-      ordered.map(plan => (plan.pythonName, plan.slotNames.size) -> plan).toMap
+    private val byFunctionName: Map[(String, Int), CustomBlockPlan] =
+      ordered.map(plan => (plan.functionName, plan.slotNames.size) -> plan).toMap
 
-    /** The plan of the block `pythonName` of `arity` inputs (overloads are blocks of their own), else the only block of
+    /** The plan of the block `functionName` of `arity` inputs (overloads are blocks of their own), else the only block of
       * that name, which a call of other arguments is aligned to.
       */
-    def get(pythonName: String, arity: Int): Option[CustomBlockPlan] = byPythonName.get(pythonName -> arity)
-      .orElse(ordered.filter(_.pythonName == pythonName) match {
+    def get(functionName: String, arity: Int): Option[CustomBlockPlan] = byFunctionName.get(functionName -> arity)
+      .orElse(ordered.filter(_.functionName == functionName) match {
         case List(only) => Some(only)
         case _ => None
       })
@@ -100,14 +100,14 @@ private[snapcode] object SnapRendering {
   }
 
   /** A function's definition: its name words as the label, numeric slots, both as `spelling` shows them; the plan is
-    * found by the universal `pythonName` and maps its universal `parameters` to the slots.
+    * found by the universal `functionName` and maps its universal `parameters` to the slots.
     */
-  private def freshPlan(pythonName: String, parameters: List[String], category: BlockCategory, spelling: SnapSpelling): CustomBlockPlan = {
-    val slotNames = SnapBlockCatalog.uniqueSlotNames(parameters.map(spelling.variable))
+  private def freshPlan(functionName: String, parameters: List[String], category: BlockCategory, spelling: SnapSpelling): CustomBlockPlan = {
+    val slotNames = SnapCustomBlockRules.uniqueSlotNames(parameters.map(spelling.variable))
     val slotTypes = List.fill(slotNames.size)("%n")
     CustomBlockPlan(
-      pythonName = pythonName,
-      spec = SnapBlockCatalog.customBlockSemanticSpec(spelling.function(pythonName), parameters.map(spelling.variable)),
+      functionName = functionName,
+      spec = SnapCustomBlockRules.specOf(spelling.function(functionName), parameters.map(spelling.variable)),
       slotNames = slotNames.toList,
       slotTypes = slotTypes,
       blockType = BlockType.Command,
@@ -184,7 +184,7 @@ private[snapcode] object SnapReporters {
       block(selector)(arguments.zipWithIndex.map((argument, index) =>
         renderShown(call, argument, renderArgument(_, kinds.lift(index).getOrElse(SnapInputKind.String)))) *)
     else
-      val pythonName = FunctionNames.called(call)
+      val functionName = FunctionNames.called(call)
       val arity = plan.map(_.slotNames.size).getOrElse(arguments.size)
       val aligned = arguments.take(arity) ++ List.fill((arity - arguments.size).max(0))(
         BeUseValue(BeDataValueLiteral(""), None)
@@ -192,7 +192,7 @@ private[snapcode] object SnapReporters {
       val spec = plan
         .map(_.callSpec)
         .getOrElse(SnapCustomBlockRules.blockSpecOfNewDefinition(
-          SnapBlockCatalog.customBlockSemanticSpec(pythonName, arguments.indices.toList.map(index => s"arg$index"))
+          SnapCustomBlockRules.specOf(functionName, arguments.indices.toList.map(index => s"arg$index"))
         ))
       element("custom-block", "s" -> spec)(renderInputs(aligned, kinds) *)
   }

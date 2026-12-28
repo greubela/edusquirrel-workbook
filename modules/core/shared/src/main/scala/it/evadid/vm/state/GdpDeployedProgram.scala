@@ -12,7 +12,8 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.conversion.snapcode.SnapMetaHeader
 import it.evadid.vm.conversion.snapcode.SnapModelToXml.*
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.state.snap.{SnapBlockCatalog, SnapScalaModel}
+import it.evadid.vm.conversion.snapcode.SnapCustomBlockRules
+import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.types.BeDataType
 import upickle.default.*
 
@@ -205,7 +206,7 @@ object GdpDeployedProgram {
         name -> VariableConfig(BeEntityName.fromCodeString(name), dataType, VariablePosition.Program)).toMap
       val functions = elements.filter(_.element.tag == "block-definition").flatMap { definition =>
         definition.element.attribute("s").zip(definition.element.named("header").headOption.map(_.element.text)).collect {
-          case (spec, Signature(parameters, result)) => SnapBlockCatalog.pythonNameFromCustomSpec(spec) ->
+          case (spec, Signature(parameters, result)) => SnapCustomBlockRules.functionName(spec) ->
             FunctionConfig(typed(parameters.split(",").toSeq).toMap, Option(result).flatMap(dataType))
         }
       }.toMap

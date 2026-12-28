@@ -10,7 +10,7 @@ import it.evadid.vm.code.usage.BeAssignVariable
 import it.evadid.core.util.text.Markup
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.state.{FunctionConfig, SnapStateMetaInformation, VariablePosition}
-import it.evadid.vm.state.snap.{SnapScalaModel, SnapBlockCatalog}
+import it.evadid.vm.state.snap.SnapScalaModel
 import scala.util.Try
 
 /** Snap's meta information ([[SnapStateMetaInformation]]: the libraries, each variable's type and place, each custom block's types) in
@@ -41,8 +41,8 @@ object SnapMetaHeader {
   /** The types `meta` keeps for the custom block `definition`; none where it keeps no entry. */
   private[vm] def blockTypes(meta: SnapStateMetaInformation,
       definition: TurtleStitchProgramModel.CustomBlockDefinition): FunctionConfig =
-    functionTypes(meta, SnapBlockCatalog.pythonNameFromCustomSpec(definition.spec),
-      math.max(definition.inputs.size, SnapBlockCatalog.arityFromSpec(definition.spec)))
+    functionTypes(meta, SnapCustomBlockRules.functionName(definition.spec),
+      math.max(definition.inputs.size, SnapCustomBlockRules.slotNames(definition.spec).size))
       .getOrElse(FunctionConfig(Map.empty, None))
 
   /** The project variables' types `meta` keeps, by Snap name; untyped variables have none. */
@@ -67,8 +67,8 @@ object SnapMetaHeader {
     // The entry function's locals declared without a value are script variables of the green flag script.
     val variables = (project.variables.map(_.name.trim) ++ SnapBlockSyntax.ScriptVariables.in(project.scripts.flatMap(_.blocks)).map(_.trim)).toSet
     val blocks = project.customDefinitions.flatMap { definition =>
-      val name = SnapBlockCatalog.pythonNameFromCustomSpec(definition.spec)
-      Seq(name, functionKey(name, math.max(definition.inputs.size, SnapBlockCatalog.arityFromSpec(definition.spec)), overloaded = true))
+      val name = SnapCustomBlockRules.functionName(definition.spec)
+      Seq(name, functionKey(name, math.max(definition.inputs.size, SnapCustomBlockRules.slotNames(definition.spec).size), overloaded = true))
     }.toSet
     meta.copy(variables = meta.variables.filter((name, _) => variables(name)), functions = meta.functions.filter((name, _) => blocks(name)))
   }

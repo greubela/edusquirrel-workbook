@@ -340,7 +340,7 @@ object BeToSnap {
         val locals = SnapControlFlow.declaredVariables(defn.body, includeFunctions = false).map(_._1).filterNot(bound)
         val declarations = Option.when(locals.nonEmpty)(block("doDeclareVariables")(list(locals.map(context.spelling.variable).map { name =>
           if plan.slotNames.contains(name) then
-            throw ProgrammingConversionException.unsupported(UnsupportedReason.SnapLocalVariable(name, plan.pythonName))
+            throw ProgrammingConversionException.unsupported(UnsupportedReason.SnapLocalVariable(name, plan.functionName))
           literal(name)
         }.toVector))).toVector
         plan.definition(declarations ++ renderScriptBody(defn.body)(using context.forDefinition(plan)),

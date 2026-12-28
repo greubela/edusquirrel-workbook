@@ -137,61 +137,9 @@ object SnapBlockCatalog {
     pythonNameBySnapSelector.getOrElse(
       snapSelectorOrSpec,
       if snapSelectorOrSpec.contains("%") || snapSelectorOrSpec.contains(" ") then
-        pythonNameFromCustomSpec(snapSelectorOrSpec)
+        SnapCustomBlockRules.functionName(snapSelectorOrSpec)
       else snapSelectorOrSpec
     )
-
-  /**
-    * Python function name for a Snap block spec: every label word joined by `_`. A dot inside a word stays: `Main.main`
-    * is a static method of the class `Main` ([[it.evadid.vm.conversion.snapcode.SnapStaticMembers]]).
-    *
-    * All words are needed, not just the first: `draw square %size` and
-    * `draw circle %radius` would otherwise both become `draw` and collapse into one
-    * Python function.
-    */
-  def pythonNameFromCustomSpec(spec: String): String = {
-    val words = SnapCustomBlockRules
-      .parseSpec(spec)
-      .filterNot(part => part.startsWith("%") && part.length > 1)
-      .map(word => word.filter(ch => ch.isLetterOrDigit || ch == '_' || ch == '.').split('.').filter(_.nonEmpty).mkString("."))
-      .filter(_.nonEmpty)
-    if words.isEmpty then "custom"
-    else
-      val joined = words.mkString("_")
-      if joined.head.isDigit then s"_$joined" else joined
-  }
-
-  /**
-    * Definition spec for a block Python declares itself: label word plus one
-    * `%inputName` per parameter. Snap stores parameter *names* in the definition
-    * spec and their declared types only in `<inputs>`.
-    */
-
-  /** A new custom block's spec: the function's name as label words (`draw_square` → `draw square`), the inverse of
-    * reading a Snap label as a function name, then its slots.
-    */
-  def customBlockSemanticSpec(pythonName: String, inputNames: Seq[String]): String =
-    pythonName.split('_').filter(_.nonEmpty).mkString(" ") + uniqueSlotNames(inputNames).map(name => s" %$name").mkString
-
-  def inputNamesFromSpec(spec: String): Seq[String] =
-    SnapCustomBlockRules.slotNames(spec)
-
-  def slotNameFromPython(name: String): String = {
-    val trimmed = name.trim
-    if trimmed.nonEmpty && !trimmed.exists(ch => ch.isWhitespace || ch == '%') then trimmed
-    else "n"
-  }
-
-  /** Valid slot names, numbering repeats from 2 (`n`, `n2`, ...) while skipping names already taken. */
-  def uniqueSlotNames(names: Seq[String]): Seq[String] =
-    names.foldLeft((Vector.empty[String], Set.empty[String])) { case ((unique, used), raw) =>
-      val base = slotNameFromPython(raw)
-      val name = if !used(base) then base else Iterator.from(2).map(i => s"$base$i").find(!used(_)).get
-      (unique :+ name, used + name)
-    }._1
-
-  def arityFromSpec(spec: String): Int =
-    SnapCustomBlockRules.slotNames(spec).size
 
   def validateCallArity(pythonName: String, actual: Int): Option[String] =
     primitiveByPythonName.get(pythonName).flatMap { primitive =>
