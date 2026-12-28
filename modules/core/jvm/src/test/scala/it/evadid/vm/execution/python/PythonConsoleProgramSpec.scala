@@ -3,10 +3,12 @@ package it.evadid.vm.execution.python
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.{ExecutionModule, ExecutionRecording, ProgrammingStateConverter}
-import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramLogEntry, ProgramLogKind, ProgramRun, RunnableProgram}
+import it.evadid.vm.conversion.layer.PipelineResult
+import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramFile, ProgramLine, ProgramLogEntry, ProgramLogKind, ProgramRun, RunnableProgram}
 import it.evadid.vm.modules.ModuleCommand
 import it.evadid.vm.worker.WorkerCommands.RunPythonRequest
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import munit.FunSuite
 
@@ -15,14 +17,18 @@ import munit.FunSuite
   * in the order they happen, between the program's printed lines.
   */
 class PythonConsoleProgramSpec extends FunSuite {
-  private def run(source: String): Seq[String] = run(ProgrammingStateConverter.executionModule(source).orThrow)
+  /** Python as written, one file `main.py`, as execution Python. */
+  private def written(source: String): PipelineResult[ExecutionModule] =
+    ProgrammingStateConverter.executionModule(Vector(ProgramFile("main.py", source, Some("main"))))
+
+  private def run(source: String): Seq[String] = run(written(source).orThrow)
 
   /** The run's log as lines, `out`, `call` and `module` (a module call as the log shows it), then how it ended
     * where it did not complete.
     */
   private def run(module: ExecutionModule, limits: ExecutionLimits = ExecutionLimits(), recordCalls: Boolean = true): Seq[String] = {
     assume(CPythonRuntime.available, "python3 is not installed")
-    val result = CPythonRuntime.run(RunPythonRequest(module.source, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced, limits = limits,
+    val result = CPythonRuntime.run(RunPythonRequest(files = module.files, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced, limits = limits,
       recordCalls = recordCalls))
     val lines = result.log.map(event => event.entry match {
       case ProgramLogEntry.Module(ModuleCommand.Turtle(_), _) => "module " + event.message
@@ -80,7 +86,7 @@ class PythonConsoleProgramSpec extends FunSuite {
       "class Main { public static void main(String[] args) { for (int i = 0; i < 2; i++) { Turtle.forward(10); } Turtle.turnLeft(90); } }",
       Java, KnownDependencies.libraries)
     val module = RunnableProgram.of(java).execution.fold(fail(_), identity)
-    assert(module.source.contains(s"${ExecutionRecording.module}.forward("), module.source)
+    assert(module.files.exists(_.text.contains(s"${ExecutionRecording.module}.forward(")), module.files)
     val forward = "module Turtle -> forward(10)"
     assertEquals(run(module), Seq("call main()", forward, forward, "module Turtle -> left(90)"))
   }
@@ -111,32 +117,32 @@ class PythonConsoleProgramSpec extends FunSuite {
 
   test("the traceback of a failing program reduces to the program's frames and its error") {
     assume(CPythonRuntime.available, "python3 is not installed")
-    val module = ProgrammingStateConverter.executionModule("import turtle\ndef main():\n    turtle.forward(1)\n    my_test()\n\nmain()\n").orThrow
-    val result = CPythonRuntime.run(RunPythonRequest(module.source, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced))
+    val module = written("import turtle\ndef main():\n    turtle.forward(1)\n    my_test()\n\nmain()\n").orThrow
+    val result = CPythonRuntime.run(RunPythonRequest(files = module.files, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced))
     PythonConsoleProgram.outcome(result.value) match {
       case ExecutionOutcome.Failed(traceback) =>
-        assertEquals(PythonConsoleProgram.programError(traceback, frames = true), Some(
-          """  File "<workbook>", line 6, in <module>
-            |  File "<workbook>", line 4, in main
+        assertEquals(PythonConsoleProgram.programError(traceback, Set("main.py")), Some(
+          """  File "main.py", line 6, in <module>
+            |  File "main.py", line 4, in main
             |NameError: name 'my_test' is not defined""".stripMargin), traceback)
       case other => fail(s"The program must fail: $other")
     }
   }
 
   test("a run counts what it writes and the calls it records against its limits, not its lines") {
-    val module = ProgrammingStateConverter.executionModule("import turtle\nn = 0\nwhile n < 5000:\n    n += 1\nfor _ in range(3):\n    turtle.forward(1)\n").orThrow
+    val module = written("import turtle\nn = 0\nwhile n < 5000:\n    n += 1\nfor _ in range(3):\n    turtle.forward(1)\n").orThrow
     assertEquals(run(module, ExecutionLimits(maxSteps = 10, maxCommands = 2)).last, "LimitExceeded")
     assertEquals(run(module, ExecutionLimits(maxSteps = 10)).last, "module Turtle -> forward(1)", "lines are not counted")
-    val printing = ProgrammingStateConverter.executionModule("print('x' * 50)\n").orThrow
+    val printing = written("print('x' * 50)\n").orThrow
     assertEquals(run(printing, ExecutionLimits(maxOutput = 20)), Seq("LimitExceeded"))
   }
 
   test("only a run that records calls logs them, and it stops after its limit of calls; the log is never shortened") {
-    val recursive = ProgrammingStateConverter.executionModule("def f(n):\n    return n if n < 2 else f(n - 1) + f(n - 2)\nprint(f(15))\n").orThrow
+    val recursive = written("def f(n):\n    return n if n < 2 else f(n - 1) + f(n - 2)\nprint(f(15))\n").orThrow
     assertEquals(run(recursive, recordCalls = false), Seq("out 610", "out \\n"), "without recordCalls a deep recursion runs to its end, untraced")
     assertEquals(run(recursive, ExecutionLimits(maxCalls = 100)).last, "LimitExceeded")
     assertEquals(run(recursive, ExecutionLimits(maxCalls = 100)).count(_.startsWith("call ")), 100)
-    val printing = ProgrammingStateConverter.executionModule("for i in range(3000):\n    print(i)\n").orThrow
+    val printing = written("for i in range(3000):\n    print(i)\n").orThrow
     val lines = run(printing)
     assertEquals(lines.size, 6000, "each number and its line break, none dropped")
     assertEquals(lines.take(2), Seq("out 0", "out \\n"))
@@ -145,13 +151,41 @@ class PythonConsoleProgramSpec extends FunSuite {
   test("a module call carries the program's line that made it, also from inside a function; the static run the same") {
     assume(CPythonRuntime.available, "python3 is not installed")
     val source = "import turtle\ndef side():\n    turtle.forward(10)\n\nside()\nturtle.left(90)\n"
-    val module = ProgrammingStateConverter.executionModule(source).orThrow
-    val result = CPythonRuntime.run(RunPythonRequest(module.source, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced))
+    val module = written(source).orThrow
+    val result = CPythonRuntime.run(RunPythonRequest(files = module.files, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced))
     def sites(entries: Seq[ProgramLogEntry]) = entries.collect { case ProgramLogEntry.Module(ModuleCommand.Turtle(_), site) => site }
-    assertEquals(sites(result.log.map(_.entry)), Seq(Some(3), Some(6)))
+    assertEquals(sites(result.log.map(_.entry)), Seq(Some(ProgramLine("main.py", 3)), Some(ProgramLine("main.py", 6))))
     val static = ProgramRun.of(ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries))
-    assertEquals(sites(static.log.entries.map(_.entry)), Seq(Some(3), Some(6)))
-    val saved = ProgramLogEntry.Module(ModuleCommand.Turtle(it.evadid.vm.execution.turtle.TurtleCommand.Forward(10)), Some(3))
+    assertEquals(sites(static.log.entries.map(_.entry)), Seq(Some(ProgramLine("main.py", 3)), Some(ProgramLine("main.py", 6))))
+    val saved = ProgramLogEntry.Module(ModuleCommand.Turtle(it.evadid.vm.execution.turtle.TurtleCommand.Forward(10)), Some(ProgramLine("main.py", 3)))
     assertEquals(upickle.default.read[ProgramLogEntry](upickle.default.write(saved)), saved)
+  }
+
+  test("Python of several modules runs as written: definition modules first, one namespace that imports between them reach, each file's lines and frames its own") {
+    assume(CPythonRuntime.available, "python3 is not installed")
+    def python(path: String, text: String) =
+      TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source), text)
+    val main = "from Circle import Circle\nimport Circle as shapes\n\ndef main():\n    c = Circle(40)\n    c.draw()\n    print(Square().side, shapes.Circle is Circle)\n    c.fail()\n\nmain()\n"
+    val circle = "import turtle\n\nclass Circle:\n    def __init__(self, r):\n        self.r = r\n\n    def draw(self):\n        turtle.forward(self.r)\n\n    def fail(self):\n        return missing\n"
+    val square = "class Square:\n    side = 2\n"
+    val state = ProgrammingStateTextBased(Vector(python("main.py", main), python("Circle.py", circle), python("shapes/Square.py", square)),
+      KnownDependencies.libraries)
+    assert(RunnableProgram.runsAsWritten(state))
+    val files = RunnableProgram.of(state).python.fold(fail(_), identity)
+    assertEquals(files.map(_.name), Vector("Circle.py", "shapes/Square.py", "main.py"), "the modules of definitions only first")
+    val module = RunnableProgram.of(state).execution.fold(fail(_), identity)
+    val result = CPythonRuntime.run(RunPythonRequest(files = module.files, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced))
+    assertEquals(result.log.map(_.entry).collect { case ProgramLogEntry.Module(ModuleCommand.Turtle(_), site) => site },
+      Seq(Some(ProgramLine("Circle.py", 8))))
+    assertEquals(result.stdout, "2 True\n")
+    PythonConsoleProgram.outcome(result.value) match {
+      case ExecutionOutcome.Failed(traceback) =>
+        assertEquals(PythonConsoleProgram.programError(traceback, RunnableProgram.writtenFiles(state)), Some(
+          """  File "main.py", line 10, in <module>
+            |  File "main.py", line 8, in main
+            |  File "Circle.py", line 11, in fail
+            |NameError: name 'missing' is not defined""".stripMargin), traceback)
+      case other => fail(s"The program must fail: $other")
+    }
   }
 }

@@ -260,6 +260,8 @@
   "ProgramDebugger-Code": "Program",
   "ProgramDebugger-Unavailable": "The program cannot be shown line by line:",
   "ProgramDebugger-Line": {"template": "l. _"},
+  "ProgramDebugger-FileLine": {"template": "_ · l. _"},
+  "ProgramDebugger-Running": "Running now",
   "ProgramDebugger-HiddenCall": {"template": "1 call hidden: _"},
   "ProgramDebugger-HiddenCalls": {"template": "_ calls hidden: _"},
   "ProgramDebugger-HideCalls": "Hide calls",

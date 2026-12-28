@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.state.Loadable
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, UiIcon}
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.eva.EvaToolbarControls
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgrammingExecutionLabels, ProgrammingExecutionPanel, RequestedAnnotation}
@@ -13,7 +14,7 @@ import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{StepNavigator, TurtleStepPanel}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer
 import it.evadid.vm.execution.python.StepScopes
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramLog, ProgramRunRecord}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramFile, ProgramLine, ProgramLog, ProgramRunRecord}
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
 
@@ -23,7 +24,8 @@ import java.time.Instant
   * [[it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat]] annotation for the request of
   * `steps` in Pyodide, [[SteppedRuns]]): step k shows the state after k
   * lines ran, the code that ran (its [[it.evadid.vm.analysis.ProgramAnalysis.python]]) with the line that runs next
-  * marked, the program's calls with their variables as a tree table ([[StepScopes]]; picking a call marks its line), what it printed so far and, for a drawing program,
+  * marked, of a program of several files as a tab per file, the tab of the file whose line runs next marked and chosen
+  * at each step (a tab or a picked call shows another file until the next step), the program's calls with their variables as a tree table ([[StepScopes]]; picking a call marks its line), what it printed so far and, for a drawing program,
   * its drawing so far, decoded from the traced turtle calls; the last step is the end of the run (its final state, with
   * its variables, at the line it ended on), with the reason a
   * failed run gives. Opening it, and each answer it then shows, requests the annotation, which reuses one recorded for
@@ -48,13 +50,15 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
     .distinct, labels.text)
   private val position: Signal[(ProgramRunRecord.Stepped, Int)] = run.combineWith(navigator.step)
 
-  /** The code the recorded run ran, or why it cannot be shown. */
-  private val source: Signal[Either[String, String]] = steps.annotation.program.flatMapSwitch(_.fold(Val(Right(""): Either[String, String]))(program =>
+  /** The files the recorded run ran, or why they cannot be shown. */
+  private val source: Signal[Either[String, Vector[ProgramFile]]] = steps.annotation.program.flatMapSwitch(_.fold(Val(Right(Vector.empty): Either[String, Vector[ProgramFile]]))(program =>
     analyzer.statusOf(Val(program)).map {
       case Loadable.Ready(analysis) => analysis.python
       case failed: Loadable.Failed => Left(failed.message)
-      case Loadable.Pending => Right("")
+      case Loadable.Pending => Right(Vector.empty)
     })).distinct
+
+  private val files: Signal[Vector[ProgramFile]] = source.map(_.getOrElse(Vector.empty)).distinct
 
   /** Whether position `step` of `value` is the run's end. */
   private def ends(value: ProgramRunRecord.Stepped, step: Int): Boolean = value.steps.lift(step).forall(_.ended)
@@ -62,7 +66,7 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
   /** What the line that runs next and the end of the run say. */
   private val status: Signal[String] = steps.annotation.annotation.combineWith(navigator.step).flatMapSwitch {
     case (FeedbackState.Ended(outcome, _), step) => (outcome, outcome.arrived) match {
-      case (_, Some(value: ProgramRunRecord.Stepped)) if !ends(value, step) => labels.next.map(_.filledIn(Seq(value.steps(step).line.toString)))
+      case (_, Some(value: ProgramRunRecord.Stepped)) if !ends(value, step) => labels.next.map(_.filledIn(Seq(value.steps(step).at.line.toString)))
       case (FeedbackOutcome.Stopped(_), _) => execution.stopped
       case _ => labels.end
     }
@@ -92,9 +96,57 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
   private val scopes: Signal[Vector[StepScopes.Row]] = position.combineWith(view.signal).map((value, step, chosen) =>
     StepScopes.rows(value, step, chosen))
 
-  /** The line the picked call is at in the step shown. */
-  private val calledLine: Signal[Option[Int]] = position.combineWith(picked.signal).map((value, step, depth) =>
-    depth.flatMap(found => value.steps.lift(step).flatMap(_.frames.lift(found))).map(_.line)).distinct
+  /** Where the picked call is in the step shown. */
+  private val called: Signal[Option[ProgramLine]] = position.combineWith(picked.signal).map((value, step, depth) =>
+    depth.flatMap(found => value.steps.lift(step).flatMap(_.frames.lift(found))).map(_.at)).distinct
+
+  /** The line that runs next at the position shown; none at the run's end. */
+  private val next: Signal[Option[ProgramLine]] = position.map((value, step) => value.steps.lift(step).filterNot(_.ended).map(_.at)).distinct
+
+  /** The file a tab or a picked call shows instead of the one whose line runs next, until the next step. */
+  private val chosen = Var(Option.empty[String])
+
+  /** The file shown: the chosen one, else the one of the line that runs next or the run ended at, else the first. */
+  private val shownFile: Signal[Option[String]] = files.combineWith(run, navigator.step, chosen.signal).map { (all, value, step, choice) =>
+    val names = all.map(_.name)
+    choice.orElse(value.steps.lift(step).orElse(value.steps.lastOption).map(_.at.file)).filter(names.contains).orElse(names.headOption)
+  }.distinct
+
+  /** `line` where it is in `file`. */
+  private def in(file: String, line: Signal[Option[ProgramLine]]): Signal[Option[Int]] =
+    line.map(_.filter(_.file == file).map(_.line)).distinct
+
+  /** The code of `file`, its line that runs next and the picked call's line marked. */
+  private def fileCode(file: String): CodeMirrorEditor =
+    CodeMirrorEditor(CodeMirrorEditor.Content.Shown(files.map(_.find(_.name == file).fold("")(_.text)).distinct, flowchart), Python,
+      dependencies = steps.annotation.program.map(_.fold(Set.empty)(_.availableDependencies)).distinct,
+      executedLine = Some(in(file, next)), calledLine = in(file, called))
+
+  /** A file of a program of several files as a tab, marked while its line runs next. */
+  private final case class FileTab(name: String) extends HtmlTabElement[Unit] {
+    override def tabKey: String = name
+
+    override def caption(context: Unit): Signal[String] = Val(name)
+
+    override def icon: UiIcon = UiIcon.of(Python)
+
+    override def mark: Modifier[HtmlElement] = child.maybe <-- next.map(_.exists(_.file == name)).distinct.map(Option.when(_)(
+      span(cls := "program-debugger__running", role := "img", aria.label <-- labels.running, title <-- labels.running)))
+
+    override def content(context: Unit): HtmlAppElement = fileCode(name)
+  }
+
+  /** The code: of one file alone, of several a tab per file. */
+  private val codeView: Signal[Element] = files.map(_.map(_.name)).distinct.map {
+    case several if several.size > 1 => HtmlTabbedElement[Unit, FileTab](Val(several.map(FileTab(_))), (),
+      shownFile.map(_.map(FileTab(_))), tab => chosen.set(Some(tab.name)), labels.code).getDomElement()
+    case names => fileCode(names.headOption.getOrElse("")).getDomElement()
+  }
+
+  /** Where a call is: its line, with its file in a program of several files. */
+  private def placed(at: ProgramLine): Signal[String] = files.map(_.size > 1).distinct.flatMapSwitch(several =>
+    if several then labels.fileLine.map(_.filledIn(Seq(at.file, at.line.toString)))
+    else labels.line.map(_.filledIn(Seq(at.line.toString))))
 
   /** A cell indented to `level`, the tree's guides drawn by its style. */
   private def cell(level: Int, content: Modifier[HtmlElement]*): HtmlElement =
@@ -114,9 +166,12 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
             onClick --> (_ => view.update(_.toggleCall(depth))), if open then "▾" else "▸"),
           button(typ := "button", cls := "program-debugger__call-name", title <-- labels.showLine,
             aria.pressed <-- picked.signal.map(_.contains(depth).toString),
-            onClick --> (_ => picked.update(chosen => Option.unless(chosen.contains(depth))(depth))), child.text <-- name),
+            onClick --> { _ =>
+              picked.update(found => Option.unless(found.contains(depth))(depth))
+              chosen.set(Some(frame.at.file))
+            }, child.text <-- name),
           Option.when(!open && frame.variables.nonEmpty)(span(cls := "program-debugger__summary", StepScopes.summary(frame))),
-          span(cls := "program-debugger__line", child.text <-- labels.line.map(_.filledIn(Seq(frame.line.toString)))))))
+          span(cls := "program-debugger__line", child.text <-- placed(frame.at)))))
     case StepScopes.Row.Calls(level, calls, shown) =>
       val path = StepScopes.path(calls)
       tr(cell(level, colSpan := 2, button(typ := "button", cls := "program-debugger__calls", aria.expanded := shown,
@@ -144,6 +199,8 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
     div(cls := "program-debugger",
       // Recorded steps of the answer shown, also after the console's history restores another one.
       steps.annotation.program.distinct --> (_ => steps.annotation.run(AnnotationRequest.Run(steps.request))),
+      // A chosen file is shown until the next step.
+      navigator.step.changes --> (_ => chosen.set(None)),
       div(cls := "program-debugger__navigation",
         navigator.element,
         p(cls := "program-debugger__status", role := "status", aria.live := "polite", child.text <-- status)),
@@ -151,10 +208,7 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
         sectionTag(cls := "program-debugger__code", aria.label <-- labels.code,
           child.maybe <-- source.map(_.left.toOption).distinct.map(_.map(reason =>
             p(cls := "program-debugger__problem", child.text <-- labels.unavailable.map(prefix => s"$prefix $reason")))),
-          CodeMirrorEditor(CodeMirrorEditor.Content.Shown(source.map(_.getOrElse("")), flowchart), Python,
-            dependencies = steps.annotation.program.map(_.fold(Set.empty)(_.availableDependencies)).distinct,
-            executedLine = Some(position.map((value, step) => value.steps.lift(step).map(_.line)).distinct),
-            calledLine = calledLine).getDomElement()),
+          child <-- codeView),
         div(cls := "program-debugger__state",
           section(labels.variables,
             table(cls := "program-debugger__scopes", aria.label <-- labels.variables, tbody(children <-- scopes.map(_.map(row))))),

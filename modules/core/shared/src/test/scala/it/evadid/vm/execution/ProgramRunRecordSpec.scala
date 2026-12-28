@@ -16,7 +16,7 @@ class ProgramRunRecordSpec extends FunSuite {
   private def call(name: String, numbers: Seq[Double] = Nil, texts: Seq[String] = Nil) =
     ProgramLogEvent(at, PythonModuleStubs.entry(JsonText.write(PythonModuleStubs.Recorded(name, numbers, texts))))
 
-  private def step(line: Int, log: ProgramLogEvent*) = ProgramStep(line, Vector.empty, log.toVector)
+  private def step(line: Int, log: ProgramLogEvent*) = ProgramStep(ProgramLine("main.py", line), Vector.empty, log.toVector)
 
   test("the turtle commands before a step are the recorded turtle calls of the steps before it, decoded as the interpreter decodes them") {
     val run = ProgramRunRecord.Stepped(stepped, steps = Vector(
@@ -32,7 +32,7 @@ class ProgramRunRecordSpec extends FunSuite {
 
   test("a stepped log assigns what follows a step to it and what precedes the first step to the start") {
     val printed = ProgramLogEvent(at, ProgramLogKind.Output, "hi\n")
-    val first = ProgramStep(1, Vector.empty)
+    val first = ProgramStep(ProgramLine("main.py", 1), Vector.empty)
     val log = Vector(printed, ProgramLogEvent(at, ProgramLogEntry.Step(first)), call("forward", Seq(10)))
     val run = ProgramRunRecord.of(stepped, log)
     assertEquals(run, ProgramRunRecord.Stepped(stepped, ExecutionOutcome.Completed, Vector(printed), Vector(first.copy(log = Vector(call("forward", Seq(10)))))))

@@ -32,6 +32,9 @@ sealed trait ModuleId derives ReadWriter {
     * A module without a path holds none.
     */
   def holdsUnusedCode: Boolean
+
+  /** The name another module imports this one by (`from Circle import Circle`): its file's stem; none without a path. */
+  def importedAs: Option[String]
 }
 
 @key("PathBased")
@@ -55,6 +58,8 @@ final case class ModuleIdPathBased(path: String) extends ModuleId {
 
   override def holdsUnusedCode: Boolean =
     BeProgram.isUnusedCodeName(BeEntityName.fromCodeString(fileStem).universalInterpretation())
+
+  override def importedAs: Option[String] = Some(fileStem)
 }
 
 @key("UuidBased")
@@ -66,6 +71,8 @@ final case class ModuleIdUuidBased(uuid: UUID) extends ModuleId {
   override def withKind(kind: SourceKind): ModuleId = this
 
   override def holdsUnusedCode: Boolean = false
+
+  override def importedAs: Option[String] = None
 }
 
 object ModuleId {

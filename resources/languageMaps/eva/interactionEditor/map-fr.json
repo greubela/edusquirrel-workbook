@@ -250,6 +250,8 @@
   "ProgramDebugger-Code": "Programme",
   "ProgramDebugger-Unavailable": "Le programme ne peut pas être affiché ligne par ligne :",
   "ProgramDebugger-Line": {"template": "l. _"},
+  "ProgramDebugger-FileLine": {"template": "_ · l. _"},
+  "ProgramDebugger-Running": "En cours",
   "ProgramDebugger-HiddenCall": {"template": "1 appel masqué : _"},
   "ProgramDebugger-HiddenCalls": {"template": "_ appels masqués : _"},
   "ProgramDebugger-HideCalls": "Masquer les appels",

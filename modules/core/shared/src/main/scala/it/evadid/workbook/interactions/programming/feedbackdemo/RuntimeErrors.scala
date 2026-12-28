@@ -4,7 +4,6 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan}
 import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic}
-import it.evadid.vm.execution.python.PythonRuntime
 import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.state.ProgrammingStateTextBased
 
@@ -26,13 +25,14 @@ object RuntimeErrors {
     val block = lines.drop(lines.lastIndexWhere(ChainSeparators.contains) + 1)
     val headlineIndex = block.indexWhere(isExceptionHeadline)
     val source = SourceLines(text)
+    // The program runs as its module, a file of Python as written named as the module is.
+    val module = ProgrammingStateTextBased.readModule(text, Python).module.id
     Option.when(headlineIndex >= 0)(block.take(headlineIndex).collect {
-      case FramePattern(PythonRuntime.programFile, line) => line.toIntOption.filter(number => number > 0 && number <= source.lineCount)
+      case FramePattern(file, line) if file == module.name => line.toIntOption.filter(number => number > 0 && number <= source.lineCount)
     }.flatten.lastOption).flatten.map { line =>
       // The line's statement, without its indentation.
       val start = source.offset(line, 1) + source.lineText(line).takeWhile(_.isWhitespace).length
       val span = SourceSpan(start, SourceLines.lineEnd(text, start), line, line)
-      val module = ProgrammingStateTextBased.readModule(text, Python).module.id
       Diagnostic.runtimeError(MessageText.Untranslated(block(headlineIndex)), Some(CodeLocation(module, span)))
     }
   }

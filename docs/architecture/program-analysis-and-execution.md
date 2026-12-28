@@ -18,7 +18,7 @@ Programs are handled in two ways, independently of the editor language:
   (`ModuleCommand`'s codec), since a drawing may hold thousands. Equal requests share one record
   (`ProgramRunFormat.canonical`, [execution interface](program-execution-interface.md#requests)); the static startup
   run is the analysis's own. In the
-  dynamic run Python runs as written, other languages as the Python their BeExpression prints; without a Python form
+  dynamic run Python runs as written, each module a file of its own, other languages as the Python their BeExpression prints; without a Python form
   `ProgramAnalysis.python` is a `Left` with the reason, which disables Run ([run state](#run-state)).
 - **One analysis worker per page** ([`PageWorkers.analysis`](../../modules/client/src/main/scala/it/evadid/homepage/control/singletons/PageWorkers.scala)),
   used by `ProgramAnalyzer.shared` and the flowchart gutter through `SharedWorkerCache` (an `EvaDataCache` with a
@@ -74,7 +74,7 @@ which Pyodide runs as any request and records as `ProgramRunRecord.Stepped`. Onl
 never records steps, and stepping (about four times slower than a traced run) happens only when the debugger asks.
 
 - The [Python runtime](program-execution-interface.md#one-python-runtime) traces each line of a stepped run: before
-  each line of the program it logs a step (the line, the program's calls, outermost first, with their variables as
+  each line of the program it logs a step (the file and line, the program's calls, outermost first, with their variables as
   `repr`, module level without definitions and modules) into the same ordered log as output, errors and module calls.
   After the request's `ExecutionLimits.maxRecordedSteps` (`ProgrammingEditorConfig.debugSteps`, default 1000) the
   program stops as `LimitExceeded`. When the run ends, also by an error, it logs its final state as a last step (`ProgramStep.ended`): at the line
@@ -99,7 +99,8 @@ a unit of its own: only the shown one exists, Eva's toolbar and settings follow 
 drafts as unmounting does. The debugger requests the answer's stepped run (`SteppedRuns`, a `RequestedAnnotation`,
 reused for an unchanged answer) and never runs anything itself: the recorded run is the only
 reference. A `StepNavigator` moves through it; step k shows the code that ran (`ProgramAnalysis.python`, the line that
-runs next marked in CodeMirror), the calls with their variables as a tree table ([design](../lookandfeel/debugger-variables.md)), the console so far
+runs next marked in CodeMirror; a program of several files shows a tab per file, the tab of the file whose line runs
+next marked and chosen at each step, while a tab or a picked call shows another file until the next step), the calls with their variables as a tree table ([design](../lookandfeel/debugger-variables.md)), the console so far
 (`ProgrammingExecutionPanel.console`) and the drawing so far (`TurtleStepPanel.scene`). Eva offers it where the page
 supplies `EvaEditorEnvironment.steps` (exercises that run in Pyodide); a tab opts in with
 `CodeComponentEvaTab(…, debuggable = true)`, so Java and Snap can follow with their own views.

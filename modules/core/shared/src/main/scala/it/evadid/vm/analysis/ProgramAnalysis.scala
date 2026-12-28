@@ -8,7 +8,7 @@ import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramRun, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramFile, ProgramRun, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import upickle.default.ReadWriter
 
@@ -18,11 +18,11 @@ import upickle.default.ReadWriter
   * Static facts come from the shared BeExpression: the startup run (`run`, from the bounded interpreter, without
   * side effects; the one static run of the program from its start, [[ProgramRun.of]]), the dependencies it calls without anything defining them and the source
   * it could not represent, with the located `diagnostics` of a program of one text ([[ReadingDiagnostics]]). Dynamic execution (console output, network access) runs in Pyodide, so the analysis
-  * also carries the Python source: Python as written, other languages converted. A `Left` explains why a fact is
+  * also carries the Python files that run ([[RunnableProgram.python]]): Python as written, other languages converted. A `Left` explains why a fact is
   * unavailable. `mains` are the program's main methods ([[mainsOf]]), whose green flags in the editors run them.
   */
 final case class ProgramAnalysis(
-    python: Either[String, String],
+    python: Either[String, Vector[ProgramFile]],
     run: ProgramRunRecord,
     unknownDependency: Option[BeUnknownDependency],
     unsupportedSource: Seq[String],

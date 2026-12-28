@@ -7,6 +7,8 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.layer.{AppliedPattern, Pipeline, PipelineLayer, PipelineStepInfo, PatternInfo, StepResult, SyncPipeline}
 import it.evadid.vm.conversion.pythoncode.PythonModuleWriter
+import it.evadid.vm.execution.ProgramFile
+import it.evadid.vm.execution.python.PythonRuntime
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.modules.ArduinoFunctionality
 import it.evadid.vm.modules.ArduinoFunctionality.{Kind, Operation}
@@ -14,9 +16,10 @@ import it.evadid.vm.state.ProgrammingStateBeExpression
 import upickle.default.ReadWriter
 
 /** A program as Python runs it observably ([[ExecutionRecording]]): `prelude`, which binds the recording stubs, then
-  * the program's `source`. Both run in one namespace, the prelude apart, so the source keeps its line numbers.
+  * the program's `files` in order. All run in one namespace, each file compiled apart under its own name, so its lines
+  * keep their numbers.
   */
-final case class ExecutionModule(prelude: String, source: String) derives ReadWriter
+final case class ExecutionModule(prelude: String, files: Vector[ProgramFile]) derives ReadWriter
 
 /** Execution Python: the program's code written so that each call of a predefined module goes to a recording stub,
   * the pattern `execution-recording`. The stubs (the module [[module]], generated from the turtle's operation table,
@@ -25,8 +28,9 @@ final case class ExecutionModule(prelude: String, source: String) derives ReadWr
   *
   *   - A converted program's turtle calls are written as calls of the stubs, e.g. `forward(100)` as
   *     `_eva_turtle.forward(100)` ([[converted]]).
-  *   - Python as written keeps its text, as rewriting its call sites could not follow aliases (`from turtle import *`,
-  *     `t = turtle`); its prelude also binds the stubs as the module `turtle` and as the program's globals ([[written]]).
+  *   - Python as written keeps its files' texts, as rewriting its call sites could not follow aliases
+  *     (`from turtle import *`, `t = turtle`); its prelude also binds the stubs as the module `turtle` and as the
+  *     program's globals ([[written]]).
   *
   * Every prelude also binds the Arduino library as the class `Arduino` ([[arduino]]), which a converted program calls
   * instead of the class its Python form defines: its commands and reads report to `_eva_record` as `Arduino.<name>`, a
@@ -135,9 +139,9 @@ object ExecutionRecording {
        |""".stripMargin
   }
 
-  /** Python as written as execution Python: its text, after the prelude that binds the stubs as `turtle` and globals. */
-  val written: SyncPipeline[String, ExecutionModule] = Pipeline.syncFromFunction(stepInfo) { (text: String) =>
-    StepResult.Succeeded(ExecutionModule(prelude(globals = true), text), Vector(applied))
+  /** Python as written as execution Python: its files, after the prelude that binds the stubs as `turtle` and globals. */
+  val written: SyncPipeline[Vector[ProgramFile], ExecutionModule] = Pipeline.syncFromFunction(stepInfo) { (files: Vector[ProgramFile]) =>
+    StepResult.Succeeded(ExecutionModule(prelude(globals = true), files), Vector(applied))
   }
 
   /** A converted program as execution Python: written as one module ([[PythonModuleWriter]] with the recording stubs),
@@ -146,7 +150,7 @@ object ExecutionRecording {
   def converted(program: ProgrammingStateBeExpression): SyncPipeline[Unit, ExecutionModule] = {
     val writer = PythonModuleWriter(Some(module), PipelineStepInfo("be-to-execution-python", PipelineLayer.Writing))
     Pipeline.syncFromFunction(stepInfo)((_: Unit) => StepResult.Succeeded(RunnableSource.prepared(program), Vector.empty))
-      .andThen(RunnableSource.module(writer).map(ExecutionModule(prelude(globals = false), _)))
+      .andThen(RunnableSource.module(writer).map(text => ExecutionModule(prelude(globals = false), Vector(ProgramFile(PythonRuntime.programFile, text)))))
   }
 
   /** The report of the recording stubs a converted `expression` calls: one, where it calls the turtle at all. */

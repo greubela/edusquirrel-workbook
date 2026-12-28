@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramFile}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.state.State
@@ -11,7 +11,7 @@ import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
-import it.evadid.vm.execution.python.{PythonProgramErrorSpec, PythonTurtleCalls}
+import it.evadid.vm.execution.python.{PythonProgramErrorSpec, PythonRuntime, PythonTurtleCalls}
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
@@ -78,7 +78,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       val job = isolated.requests.now().head
       assertEquals(job.turtleCalls, PythonTurtleCalls.Traced)
       assert(job.recordCalls, "Run traces the program's calls for the console")
-      assertEquals(job.code, ProgramAnalysis.of(java).python.toOption.get, "the Python form of the shared BeExpression")
+      assertEquals(Right(job.files), ProgramAnalysis.of(java).python, "the Python form of the shared BeExpression")
       assertEquals(isolated.closed.now(), 1)
     }
   }
@@ -101,8 +101,8 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       assertEquals(first.log.entries.map(_.message), Vector("Several main methods were found (in First, Second); only First.main was run.\n"))
       assertEquals(second.log.entries.map(_.message), Vector("Several main methods were found (in First, Second); only Second.main was run.\n"))
       assertEquals(second.log.entries.map(_.kind), Vector(ProgramLogKind.Warning))
-      val codes = isolated.requests.now().map(_.code).toSet
-      assertEquals(codes, Set(ProgramAnalysis.of(twoMains).python.toOption.get, ProgramAnalysis.of(twoMains, ProgramEntry.Startup(Some(mainOf("Second")))).python.toOption.get))
+      val ran = isolated.requests.now().map(job => Right(job.files): Either[String, Vector[ProgramFile]]).toSet
+      assertEquals(ran, Set(ProgramAnalysis.of(twoMains).python, ProgramAnalysis.of(twoMains, ProgramEntry.Startup(Some(mainOf("Second")))).python))
       assertEquals(RunnableProgram.of(ProgrammingState.fromRaw("class Main {\n    public static void main(String[] args) {\n    }\n}", Java),
         ProgramEntry.Startup(Some(mainOf("Main")))).startNotes(Instant.EPOCH), Vector.empty, "one main method needs no note")
     }
@@ -135,7 +135,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
   test("a failed run records the program's error, not the runtime's frames; its frames only where the program runs as written") {
     val isolated = Isolated((_, report) => {
       report(Seq(entry(ProgramLogKind.Call, "main()")))
-      Future.successful(RunPythonResult(ujson.Obj("outcome" -> "Failed", "error" -> PythonProgramErrorSpec.pyodideNameError),
+      Future.successful(RunPythonResult(ujson.Obj("outcome" -> "Failed", "error" -> PythonProgramErrorSpec.pyodideNameError.replace("<workbook>", "main.py")),
         Seq(entry(ProgramLogKind.Call, "main()"))))
     })
 
@@ -146,7 +146,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     val java = ProgrammingState.fromRaw("class Main { static void main(String[] args) { System.out.println(1); } }", Java)
     failure(python).zip(failure(java)).map { (written, converted) =>
       assertEquals(written,
-        "  File \"<workbook>\", line 11, in <module>\n  File \"<workbook>\", line 10, in main\nNameError: name 'my_test' is not defined")
+        "  File \"main.py\", line 11, in <module>\n  File \"main.py\", line 10, in main\nNameError: name 'my_test' is not defined")
       assertEquals(converted, "NameError: name 'my_test' is not defined", "Java runs as Python the student does not see")
       assertEquals((RunnableProgram.runsAsWritten(python), RunnableProgram.runsAsWritten(java)), (true, false))
     }
@@ -159,9 +159,9 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       "coroutine = eval(self.code, globals, locals)   File \"<exec>\", line 73, in <module>   File \"<exec>\", line 65, in __edusquirrel_run_program   " +
       "File \"<workbook>\", line 11, in <module>   File \"<workbook>\", line 10, in main NameError: name 'my_test' is not defined"
     val failure = SerializedException(reported, Some(SerializedException(PythonProgramErrorSpec.pyodideNameError)))
-    assertEquals(ProgramTraceAnnotator.failed(failure, asWritten = true),
+    assertEquals(ProgramTraceAnnotator.failed(failure, Set(PythonRuntime.programFile)),
       "  File \"<workbook>\", line 11, in <module>\n  File \"<workbook>\", line 10, in main\nNameError: name 'my_test' is not defined")
-    assertEquals(ProgramTraceAnnotator.failed(SerializedException("Worker execution client closed"), asWritten = true), "Worker execution client closed",
+    assertEquals(ProgramTraceAnnotator.failed(SerializedException("Worker execution client closed"), Set(PythonRuntime.programFile)), "Worker execution client closed",
       "a failure that is no Python error keeps its message")
   }
 

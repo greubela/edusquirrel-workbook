@@ -6,8 +6,9 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramValue, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramFile, ProgramValue, RunnableProgram}
 import it.evadid.vm.execution.ProgramLogEvent
+import it.evadid.vm.execution.python.PythonRuntime
 import it.evadid.vm.execution.unittest.ProgrammingTestInvocation
 import it.evadid.vm.state.ProgrammingState
 import java.time.Instant
@@ -18,7 +19,7 @@ import scala.concurrent.{ExecutionContext, Future}
 class ProgrammingTestRunnerSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private val program = RunnableProgram.TestModule("def area(w, h):\n    return w * h\n")
+  private val program = RunnableProgram.TestModule(Vector(ProgramFile("main.py", "def area(w, h):\n    return w * h\n")))
 
   private def worker(value: ujson.Value, stdout: String = "") =
     ScriptedClient(WorkerCommands.runPython)(_ => Future.successful(RunPythonResult(value, ProgramLogEvent.printed(Instant.EPOCH, stdout, ""))))
@@ -52,14 +53,14 @@ class ProgrammingTestRunnerSpec extends FunSuite {
     }.map(_ => ())
   }
 
-  test("the request carries source, tests and observation flags without capturing output") {
+  test("the request carries the files, tests and observation flags without capturing output") {
     val client = worker(report("passed", ""))
     run(client, observeProgram = true).map { _ =>
       val request = client.requests.head
       // One typed entry, its fields named as the harness's parameters.
       val harness = request.context("_eva_request")
       assertEquals(request.context.keySet, Set("_eva_request"))
-      assertEquals(harness("source").str, program.source)
+      assertEquals(harness("files"), PythonRuntime.fileList(program.files))
       assertEquals(harness("tests").str, "assert area(2, 3) == 6")
       assertEquals(harness("observe_program"), ujson.Bool(true))
       assertEquals(harness("publish_comparison"), ujson.Bool(false))
@@ -119,17 +120,17 @@ class ProgrammingTestRunnerSpec extends FunSuite {
   private def testModule(state: ProgrammingState) = RunnableProgram.of(state).testModule(shared = false)
 
   test("programs are prepared for unit-test execution from every supported representation") {
-    assertEquals(RunnableProgram.of(ProgrammingState.fromRaw("x = 1", Python)).testModule(shared = false).map(_.source), Right("x = 1"))
+    assertEquals(RunnableProgram.of(ProgrammingState.fromRaw("x = 1", Python)).testModule(shared = false).map(_.files.map(_.text)), Right(Vector("x = 1")))
     val java = testModule(ProgrammingState.fromRaw(
       "class Main { static void square(double size) { Turtle.forward(size); } static int is(int x) { return x; } " +
         "public static void main(String[] args) { square(is(3)); } }", Java))
     // Tests call a function by the name the written Python defines: a Python keyword with its trailing underscore.
     assert(java.exists(program => program.shared.exists(_.functions == Set("square", "is_")) &&
-      program.source.contains("def is_(")), java)
+      program.files.exists(_.text.contains("def is_("))), java)
     val snap = testModule(ProgrammingState.fromRaw("forward(10)", Python).toSnapStructured)
     assert(snap.isRight, snap)
     val expression = testModule(ProgrammingState.fromRaw("forward(10)", Python).toBeExpression)
-    assert(expression.exists(_.source.contains("forward")), expression)
+    assert(expression.exists(_.files.exists(_.text.contains("forward"))), expression)
     assert(testModule(ProgrammingState.fromRaw("forward(10)", Python).toPythonState).isRight)
     assert(testModule(ProgrammingState.fromRaw("class {", Java)).isLeft)
   }

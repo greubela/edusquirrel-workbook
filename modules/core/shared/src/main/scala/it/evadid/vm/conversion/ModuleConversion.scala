@@ -82,15 +82,13 @@ private[conversion] object ModuleConversion {
           PipelineResult.Succeeded(ConvertibleReading.yielded(state, state.availableDependencies))
         else {
           // Each module's definitions as it reads alone; what reading reports is reported once, by reading all together.
-          val alone = state.modules.map(module => module -> StateConversion.reading(ProgrammingStateTextBased(Vector(module),
-            state.availableDependencies)).toOption.map(_.program.expression))
+          val alone = readAlone(state)
           val defined = alone.flatMap((module, read) => read.toVector.flatMap(definitions).map((key, name) => (key, name, module.id.name)))
           val clashes = defined.groupBy(_._1).values.filter(_.map(_._3).distinct.size > 1).toVector
             .map(found => s"${found.head._2} (${found.map(_._3).distinct.mkString(", ")})").sorted
           if clashes.nonEmpty then failed(Messages("ModulesClash", Messages.code(clashes.mkString(", "))))
           else {
-            val (imported, others) = alone.partition(_._2.exists(definitionsOnly))
-            val parts = ProgrammingStateTextBased((imported ++ others).map(_._1), state.availableDependencies)
+            val parts = ProgrammingStateTextBased(ordered(alone), state.availableDependencies)
             val target = state.modules.find(_.format.kind.language == language)
             Pipeline.continue(StateConversion.rewritten(language)(parts)) { converted =>
               written(converted, kind => target.fold(state.modules.head.id.withKind(kind))(_.id)).fold(failed(noTextModule(language))) { into =>
@@ -106,6 +104,24 @@ private[conversion] object ModuleConversion {
         }
       }
     }
+
+  /** The modules of `state` in the order the program runs them: modules of definitions only (classes, functions,
+    * comments) first, as modules the program imports, the others after them in the program's order. Merging writes
+    * them in this order ([[merging]]); Pyodide runs Python of several modules as written in it
+    * ([[it.evadid.vm.execution.RunnableProgram.writtenPython]]).
+    */
+  def runOrder(state: ProgrammingStateTextBased): Vector[TextBasedProgramModule] =
+    if state.modules.size < 2 then state.modules else ordered(readAlone(state))
+
+  /** Each module of `state` with its tree as it reads alone with the state's dependencies, none where it cannot be read. */
+  private def readAlone(state: ProgrammingStateTextBased): Vector[(TextBasedProgramModule, Option[BeExpression])] =
+    state.modules.map(module => module -> StateConversion.reading(ProgrammingStateTextBased(Vector(module),
+      state.availableDependencies)).toOption.map(_.program.expression))
+
+  private def ordered(alone: Vector[(TextBasedProgramModule, Option[BeExpression])]): Vector[TextBasedProgramModule] = {
+    val (imported, others) = alone.partition(_._2.exists(definitionsOnly))
+    (imported ++ others).map(_._1)
+  }
 
   /** The top-level statements of a read program. */
   private def topLevel(program: BeExpression): Seq[BeExpression] = program match {

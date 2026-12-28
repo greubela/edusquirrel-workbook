@@ -17,6 +17,7 @@ import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapWriter, SyntaxFailure
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.conversion.views.ExternalUmlClasses
 import it.evadid.vm.conversion.writing.{ProjectLayout, WritingPattern}
+import it.evadid.vm.execution.ProgramFile
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.state.{
@@ -127,6 +128,11 @@ object ProgrammingStateConverter {
     */
   def mergeModules(state: ProgrammingStateTextBased, language: ProgrammingLanguage): PipelineResult[ConvertedState] =
     ModuleConversion.merging((state, language))
+
+  /** The modules of `state` in the order the program runs them: modules of definitions only first, the others after
+    * them in the program's order ([[ModuleConversion.runOrder]]), as merging writes them and Pyodide runs them.
+    */
+  def runOrder(state: ProgrammingStateTextBased): Vector[TextBasedProgramModule] = ModuleConversion.runOrder(state)
 
   /** `state` read to the shared tree, with the patterns reading applied, where the bound parts come from and the
     * libraries it calls: each language's modules read by its frontend, merged at the language-independent layer and
@@ -282,10 +288,10 @@ object ProgrammingStateConverter {
   def executionModule(program: ProgrammingStateBeExpression): PipelineResult[ExecutionModule] =
     ExecutionRecording.converted(program)(())
 
-  /** Python as written, `text`, as execution Python ([[ExecutionRecording.written]]): its text after the prelude that
-    * binds the recording stubs.
+  /** Python as written, the program's `files`, as execution Python ([[ExecutionRecording.written]]): their texts after
+    * the prelude that binds the recording stubs.
     */
-  def executionModule(text: String): PipelineResult[ExecutionModule] = ExecutionRecording.written(text)
+  def executionModule(files: Vector[ProgramFile]): PipelineResult[ExecutionModule] = ExecutionRecording.written(files)
 
   /** `program` as a Snap document with the meta information its structure implies, names spelled in `humanLanguage`:
     * the Snap writer's document step ([[SnapWriter.document]]).
