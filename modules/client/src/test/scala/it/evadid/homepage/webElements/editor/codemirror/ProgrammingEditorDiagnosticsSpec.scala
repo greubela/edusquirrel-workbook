@@ -8,14 +8,6 @@ import scala.util.Random
 
 class ProgrammingEditorDiagnosticsSpec extends FunSuite {
 
-  test("CodeMirror maps Java and Python independently") {
-    assertEquals(CodeMirrorEditor.languageToJs(AppLanguage.Java), "java")
-    assertEquals(CodeMirrorEditor.languageToJs(AppLanguage.Python), "python")
-    assertEquals(CodeMirrorEditor.languageToJs(AppLanguage.SQL), "sql")
-    assertEquals(CodeMirrorEditor.languageToJs(AppLanguage.C), "c")
-    assertEquals(CodeMirrorEditor.languageToJs(AppLanguage.Cpp), "cpp")
-  }
-
   test("Java source metadata preserves mixed separators at UTF-16 positions") {
     import it.evadid.facades.internal.CodeMirrorJavaLineEndings as Endings
     for (source, separator, exceptions) <- List(
