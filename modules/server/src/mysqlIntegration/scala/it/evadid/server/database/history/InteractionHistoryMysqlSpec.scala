@@ -1,7 +1,7 @@
 package it.evadid.server.database.history
 
 import it.evadid.server.account.{AccountRows, SignedTokens}
-import it.evadid.server.database.MysqlTestDatabase
+import it.evadid.server.database.{MysqlTestDatabase, SqlFailureException, SqlFailureKind}
 import it.evadid.server.database.schema.{DatabaseSchemaInspector, DatabaseSchemaSetup, SchemaValidation}
 import it.evadid.server.{BackendServer, TestPlayServerConfig}
 import it.evadid.workbook.sync.destination.BackendDatabase
@@ -35,7 +35,6 @@ import java.util.zip.GZIPOutputStream
 import scala.util.Using
 import munit.FunSuite
 import upickle.default.*
-import java.sql.SQLException
 import java.util.UUID
 import java.util.concurrent.{CountDownLatch, TimeUnit}
 
@@ -186,8 +185,8 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       // Contexts are locked in key order: the valid one is written before the oversized key fails.
       val request = BulkStoreToDbRequest(Seq(sync, context.toSyncContext("oversized-key-" + "x" * 300)),
         Seq(encoded(history()), encoded(history("other"))), config, storage)
-      val error = intercept[SQLException](histories.run(request, logger)(_.storeAll(request)))
-      assert(error.getMessage.contains("column limits"), error.getMessage)
+      val error = intercept[SqlFailureException](histories.run(request, logger)(_.storeAll(request)))
+      assertEquals(error.kind, SqlFailureKind.ValueOutOfRange, error.getMessage)
       assertEquals(fetch(fetchRequest(storage)), Map.empty[SyncContext, InteractionHistoryJson], storage.toString)
       store(history(), storage)
       assertEquals(fetch(fetchRequest(storage))(sync).typedAs(format), history())

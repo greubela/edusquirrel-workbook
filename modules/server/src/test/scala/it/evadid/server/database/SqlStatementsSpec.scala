@@ -38,9 +38,9 @@ class SqlStatementsSpec extends FunSuite {
   test("failures close the statement and report diagnostics without bound values") {
     val (db, calls) = connection(_ => throw SQLException("rejected private bound value", "08001", 123))
     val logger = BasicLogger()
-    val caught = intercept[SQLException](SqlStatements(db, logger).update("UPDATE t SET a=?", "private bound value"))
-    assert(caught.getMessage.contains("executing SQL UPDATE t SET a=?"))
-    assert(caught.getMessage.contains("SQLState=08001, errorCode=123"))
+    val caught = intercept[SqlFailureException](SqlStatements(db, logger).update("UPDATE t SET a=?", "private bound value"))
+    assertEquals((caught.operation, caught.kind, caught.getSQLState, caught.getErrorCode),
+      ("executing SQL UPDATE t SET a=?", SqlFailureKind.Connection, "08001", 123))
     assert(!caught.getMessage.contains("private"))
     assertEquals(caught.getCause, null)
     assertEquals(calls.now().last, "close")
@@ -60,8 +60,9 @@ class SqlStatementsSpec extends FunSuite {
     val (inserted, _) = connection(_ => Int.box(1))
     assert(SqlStatements(inserted, BasicLogger()).updateUnlessDuplicate("INSERT INTO t VALUES (?)", "value"))
     val (rejected, _) = connection(_ => throw SQLException("private", "23000", 1452))
-    val error = intercept[SQLException](SqlStatements(rejected, BasicLogger()).updateUnlessDuplicate("INSERT INTO t VALUES (?)", "value"))
-    assert(error.getMessage.contains("constraint") && !error.getMessage.contains("private"))
+    val error = intercept[SqlFailureException](SqlStatements(rejected, BasicLogger()).updateUnlessDuplicate("INSERT INTO t VALUES (?)", "value"))
+    assertEquals(error.kind, SqlFailureKind.Constraint)
+    assert(!error.getMessage.contains("private"))
   }
 
 }

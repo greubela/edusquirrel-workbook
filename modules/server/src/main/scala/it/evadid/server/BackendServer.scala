@@ -2,6 +2,7 @@ package it.evadid.server
 
 import it.evadid.server.account.SignedTokens
 import it.evadid.server.commands.BackendCommandHandler
+import it.evadid.server.database.SqlFailureKind
 import it.evadid.server.database.schema.SchemaValidation
 import it.evadid.server.http.HttpApi
 import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
@@ -48,7 +49,7 @@ object BackendServer {
         requirements.foldLeft[Try[Unit]](Success(()))((checked, requirement) =>
           checked.flatMap(_ => Try(Await.result(schemas.validate(requirement), 60.seconds)).map(_ => ()))) match {
           case Success(_) => logger.logInfo(s"Backend database ${configured.withoutCredentials} has the expected schema.")
-          case Failure(unreachable: SQLException) if Option(unreachable.getSQLState).exists(_.startsWith("08")) =>
+          case Failure(unreachable: SQLException) if SqlFailureKind.of(unreachable) == SqlFailureKind.Connection =>
             logger.logWarn(s"The backend database is unreachable at startup: ${unreachable.getMessage}")
           case Failure(error) => throw IllegalStateException(s"Backend database check failed: ${error.getMessage}", error)
         }

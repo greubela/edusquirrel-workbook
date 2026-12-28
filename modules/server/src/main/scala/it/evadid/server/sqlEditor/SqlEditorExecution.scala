@@ -2,7 +2,7 @@ package it.evadid.server.sqlEditor
 
 import it.evadid.workbook.interactions.sql.SqlEditorCommands.*
 import it.evadid.server.ServerConfig
-import it.evadid.server.database.{Database, SqlStatements}
+import it.evadid.server.database.{Database, SqlFailureKind, SqlStatements}
 import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 
 import java.sql.{Connection, Statement, SQLException, DatabaseMetaData}
@@ -109,7 +109,7 @@ object SqlEditorExecution {
       (Status.Ready, "SQL command completed.", results)
     } catch {
       case error: SQLException =>
-        val status = if Option(error.getSQLState).exists(_.startsWith("08")) then Status.Unreachable else Status.QueryError
+        val status = if SqlFailureKind.of(error) == SqlFailureKind.Connection then Status.Unreachable else Status.QueryError
         val message = if status == Status.Unreachable then "Database connection was lost." else
           s"SQL error (${Option(error.getSQLState).getOrElse("unknown")}, ${error.getErrorCode}): ${error.getMessage}"
         (status, message, Seq.empty)
