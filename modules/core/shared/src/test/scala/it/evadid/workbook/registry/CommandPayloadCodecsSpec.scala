@@ -383,19 +383,20 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
     def request(names: String*) = MailCommands.SendMailRequest("a@example.org", "S", "B", names.toList.map(named))
 
-    assertEquals(intercept[IllegalArgumentException](request("a.txt", "")).getMessage,
-      "Invalid mail request: attachment 2 has no file name.")
-    assertEquals(intercept[IllegalArgumentException](request("data:text/plain,Hi")).getMessage,
-      "Invalid mail request: attachment 1 has no file name.")
-    assertEquals(intercept[IllegalArgumentException](request("evil.txt\r\nX-Injected: 1")).getMessage,
-      "Invalid mail request: the file name of attachment 1 contains control characters.")
+    import MailCommands.{AttachmentProblem, InvalidMailRequest}
+    assertEquals(intercept[InvalidMailRequest](request("a.txt", "")).problem, AttachmentProblem.NoFileName(2))
+    assertEquals(intercept[InvalidMailRequest](request("data:text/plain,Hi")).problem, AttachmentProblem.NoFileName(1))
+    assertEquals(intercept[InvalidMailRequest](request("evil.txt\r\nX-Injected: 1")).problem, AttachmentProblem.ControlCharacters(1))
     val valid = write(request("a.txt"))
-    for ((replacement, expected) <- List("\"\"" -> "has no file name", "\"tab\\tname.txt\"" -> "contains control characters")) {
+    for ((replacement, expected) <- List("\"\"" -> AttachmentProblem.NoFileName(1), "\"tab\\tname.txt\"" -> AttachmentProblem.ControlCharacters(1))) {
       val error = intercept[Exception](read[MailCommands.SendMailRequest](valid.replace("\"a.txt\"", replacement)))
 
-      def messages(e: Throwable): List[String] = Option(e).toList.flatMap(t => Option(t.getMessage).toList ++ messages(t.getCause))
+      def problems(e: Throwable): List[AttachmentProblem] = Option(e).toList.flatMap {
+        case invalid: InvalidMailRequest => List(invalid.problem)
+        case other => problems(other.getCause)
+      }
 
-      assert(messages(error).exists(_.contains(expected)), messages(error))
+      assertEquals(problems(error), List(expected))
     }
   }
 
