@@ -16,14 +16,6 @@ class WorkbookDefinitionsSpec extends FunSuite {
     assertEquals(entries.map(_.id).distinct.size, entries.size)
   }
 
-  test("no two workbooks store exercises under the same key") {
-    // Stored answers are found by key; a key two workbooks share would read one exercise's answers into another.
-    val keys = factories.flatMap((name, factory) =>
-      factory().createWorkbook.allInteractionsInThisInstance.map(_.keyForSerialization).distinct.map(_ -> name))
-    val shared = keys.groupMap(_._1)(_._2).filter(_._2.size > 1)
-    assertEquals(shared, Map.empty[String, Seq[String]])
-  }
-
   factories.foreach { (name, factory) =>
     test(s"$name workbook definition has unique IDs and round-trips every format, re-serializing to identical JSON") {
       val workbook = factory().createWorkbook

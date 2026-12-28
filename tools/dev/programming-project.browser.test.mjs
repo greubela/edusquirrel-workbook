@@ -34,7 +34,7 @@ test('provided embroidery projects open read-only, calculate their output and re
     await chooseSection(page, sections => sections.nth(-2));
     // The viewer shows the project in the workbook's programming language, chosen in its navigation.
     await chooseProgrammingLanguage(page, 'Python');
-    const project = page.locator('.workbook-body .interaction-element[data-element-id*="-exploreProject-"]').first();
+    const project = page.locator('.workbook-body .interaction-element[data-element-id="program-explore-simple-forward"]');
     await editorOpeners(project).click();
     const viewer = page.locator('dialog[open] [data-read-only="true"]');
     await viewer.waitFor();

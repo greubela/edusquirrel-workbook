@@ -77,24 +77,24 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
         ResourceLocation.WorkbookResources,
         Some(LanguageMapContentId(key(scene.lines.head))),
         Some(scene.copyright)
-      ) :: (scene.notice.toList ++ scene.lines).map(line => contentDisplay(key(line))))
+      ) :: (scene.notice.toList ++ scene.lines).map(line => text(s"monks-panel-${scene.id}-$line", line)))
 
   /** Picture followed by its caption, which says what the picture shows. The image renderer does not display the
     * description itself, so the caption is added as text below the picture. */
   private def figure(id: String, fileKey: String, captionKey: String, copyright: CopyrightInfo): List[WorkbookElement] =
     List(LanguageMapBasedWorkbookImageElement(ElementId(id), lm(fileKey), ResourceLocation.WorkbookResources,
-      Some(lm(captionKey)), Some(copyright)), text(captionKey))
+      Some(lm(captionKey)), Some(copyright)), text(id + "-caption", captionKey))
 
   /** Explanation of the Koch curve of the given depth, followed by its static picture and caption. */
   private def kochFigure(depth: Int): List[WorkbookElement] =
-    text("kochExplain" + depth) ::
+    text(s"koch-$depth-explanation", "kochExplain" + depth) ::
       figure("monks-image-koch-" + depth, "kochImage" + depth, "kochCaption" + depth, CopyrightInfo.plattformCopyrightInfo())
 
   // ---- task builders: the task `id` is the element ID; its label stem determines the language-map keys
 
-  private def text(name: String): WorkbookElement = contentDisplay(key(name))
+  private def text(id: String, name: String): WorkbookElement = contentDisplay(ElementId(id), key(name))
 
-  private def prompt(id: String): WorkbookElement = text(stem(id) + "Prompt")
+  private def prompt(id: String): WorkbookElement = text(s"monks-$id-prompt", stem(id) + "Prompt")
 
   /** Options are `<stem>Option0..n-1` unless explicit option keys are given. */
   private def choice(id: String, expected: List[Int], optionCount: Int, multiple: Boolean = false,
@@ -131,7 +131,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
     * solution. The lead is also the instruction in the editor's side panel, so both always show the same task. */
   private def editorTask(id: String, lead: String, tests: List[ProgrammingTestGrader] = Nil,
       policy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes): List[WorkbookElement] =
-    List(text(lead), ProgrammingExercise.recreateTurtleShape(
+    List(text(s"monks-$id-instructions", lead), ProgrammingExercise.recreateTurtleShape(
       ElementId("monks-" + id), ProgrammingStateTextBased.fromRaw(EditorCode(id), Java), ShapeTarget.Drawing(editorTarget(id)),
       comparisonPolicy = policy, editorConfig = EditorConfig,
       graders = ProgrammingGraders(tests), instructionText = Some(lm(lead))))
@@ -166,41 +166,41 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
     key("workbookTitle"),
     List(
       section(ElementId("welcomeTitle"), key("welcomeTitle"), List(
-        container(key("welcomeTitle"), List(text("welcomeText"))))),
+        container(ElementId("monks-overview"), key("welcomeTitle"), List(text("monks-welcome", "welcomeText"))))),
       section(ElementId("monks-story"), key("sec1Title"), List(
-        container(key("cardStoryTitle"), List(
-          text("introduction"),
+        container(ElementId("monks-story-theater"), key("cardStoryTitle"), List(
+          text("monks-story-intro", "introduction"),
           Slideshow(ElementId("monks-theater"), theaterScenes.map(panel)))),
-        container(key("cardStoryTheoryTitle"), List(
+        container(ElementId("monks-story-theory"), key("cardStoryTheoryTitle"), List(
           prompt("a1"),
           reorder("a1", 8),
           choice("a3", List(1), 4),
-          text("recursionSchemaIntro"),
-          text("recursionSchemaCode"),
-          text("cardRecursionRolesPrompt"),
+          text("recursion-schema-intro", "recursionSchemaIntro"),
+          text("recursion-schema-code", "recursionSchemaCode"),
+          text("monks-a4-prompt", "cardRecursionRolesPrompt"),
           // "none" is a distractor: no scene belongs to it.
           matching("a4",
             List("abort", "simplify", "call", "combine", "first", "none"),
             List("simplify", "call", "abort", "combine", "first")))),
-        container(key("recursionFlowTitle"), List(
+        container(ElementId("recursion-flow"), key("recursionFlowTitle"), List(
           singleColumn("a2", List("3", "5", "5 4 2|5,4,2|5, 4, 2|5 , 4 , 2", "5")),
-          text("cardJavaIntro"),
-          text("cardJavaCode"),
+          text("monks-java-intro", "cardJavaIntro"),
+          text("monks-java-code", "cardJavaCode"),
           choice("an", List(1), 4),
-          text("callStackIntro")) ++
+          text("call-stack-intro", "callStackIntro")) ++
           figure("monks-image-callstack", "callStackImage", "callStackCaption", FigureCopyright) ++ List(
           singleColumn("a8b", List("6")),
           choice("a8c", List(2), 4))),
-        container(key("recursionPropertiesTitle"), List(
+        container(ElementId("monks-recursion-properties"), key("recursionPropertiesTitle"), List(
           choice("a7", List(1, 3, 5), 6, multiple = true),
           choice("a6", List(1, 3, 5), 6, multiple = true),
-          text("functionalOutro"))))),
+          text("functional-recursion", "functionalOutro"))))),
 
       section(ElementId("monks-tower"), key("sec2Title"), List(
-        container(key("sec2Title"), List(
+        container(ElementId("monks-tower-story"), key("sec2Title"), List(
           prompt("c0"),
           Slideshow(ElementId("monks-counting-story"), countingScenes.map(panel)))),
-        container(key("towerTheoryTitle"), List(
+        container(ElementId("monks-tower-theory"), key("towerTheoryTitle"), List(
           prompt("c1"),
           // Rebuilding the tower is not part of the algorithm: the tally marks alone carry the result, so
           // "combine" is the distractor here.
@@ -211,39 +211,39 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
             List(List("2", "1", "1"), List("1", "2", "2"), List("0", "3", "3")), "towerTallyRowHeader"),
           singleColumn("c2b", List("4")),
           choice("towerCode", List(0), 3))),
-        container(key("towerPropertiesTitle"), List(
+        container(ElementId("monks-tower-properties"), key("towerPropertiesTitle"), List(
           choice("strichliste", List(1, 2, 3, 5), 8, multiple = true),
-          text("sec2Outro"))))),
+          text("monks-tower-outro", "sec2Outro"))))),
 
       section(ElementId("monks-editor"), key("sec3Title"), List(
-        container(key("sec3Ex1Title"),
+        container(ElementId("eva-editor-intro"), key("sec3Ex1Title"),
           editorTask("e1", "sec3Ex1Instr1") ++ editorTask("e3", "sec3Ex1Instr2")),
-        container(key("sec3Ex2Title"),
+        container(ElementId("programming-recursively"), key("sec3Ex2Title"),
           editorTask("e4", "sec3Ex2Instr1") ++ editorTask("e5", "sec3Ex2Instr2") ++ editorTask("e6b", "sec3Ex2Instr3") ++
-            List(text("sec3Ex2Instr4"))))),
+            List(text("final-exercise-ready", "sec3Ex2Instr4"))))),
 
       section(ElementId("monks-koch"), key("sec4Title"), List(
-        container(key("sec4Ex1Title"),
+        container(ElementId("koch-curve"), key("sec4Ex1Title"),
           (0 to 2).toList.flatMap(kochFigure) ++ List(
             table("k1", List("kochSegmentsColumn0", "kochSegmentsColumn1"),
               List(List("1", "270"), List("4", "90"), List("16", "30"), List("64", "10")), "kochSegmentsRowHeader"))),
-        container(key("sec4Ex2Title"),
-          editorTask("k4", "sec4Ex2Instr1", snowflakeTests, TurtleDrawingPolicy.Coverage) ++ List(text("sec4Ex2Instr2"))))),
+        container(ElementId("koch-snowflake"), key("sec4Ex2Title"),
+          editorTask("k4", "sec4Ex2Instr1", snowflakeTests, TurtleDrawingPolicy.Coverage) ++ List(text("monks-farewell", "sec4Ex2Instr2"))))),
 
       section(ElementId("finishTitle"), key("finishTitle"), List[WorkbookElement](
-        container(key("closingTitle"), List(text("closingText"))),
+        container(ElementId("monks-conclusion"), key("closingTitle"), List(text("monks-closing", "closingText"))),
         // Optional survey. Consent is opt-in: the checkbox starts unchecked.
-        container(key("surveyTitle"), List(
-          text("surveyIntro"),
-          checklist(key("surveyConsent"), ElementId("monks-survey-consent")),
+        container(ElementId("monks-optional-survey"), key("surveyTitle"), List(
+          text("monks-survey-intro", "surveyIntro"),
+          checklist(ElementId("monks-survey-consent"), key("surveyConsent")),
           AssignmentInteraction.likert(ElementId("monks-survey"), None, List.tabulate(11)(i => lm(s"surveyItem$i")),
             List.tabulate(5)(i => lm(s"surveyScale$i"))),
           // Added while the workbook was live: a separate interaction keeps the saved answers of the survey above.
           AssignmentInteraction.likert(ElementId("monks-survey-flowchart"), None, List(lm("surveyFlowchartItem")),
             List.tabulate(5)(i => lm(s"surveyScale$i"))),
-          text("surveyAdditional"),
+          text("monks-survey-additional", "surveyAdditional"),
           TextInteraction(ElementId("free-feedback")))),
-        container(key("submitTitle"), List(text("submitInstruction"), WorkbookSubmissionElement(ElementId("monks-submission"))))))
+        container(ElementId("monks-submit"), key("submitTitle"), List(text("monks-submit-instructions", "submitInstruction"), WorkbookSubmissionElement(ElementId("monks-submission"))))))
     ),
     User.AndreGreubel
   )
