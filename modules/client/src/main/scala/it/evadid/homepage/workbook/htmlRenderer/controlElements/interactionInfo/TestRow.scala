@@ -80,24 +80,24 @@ private[interactionInfo] object TestRow {
     case Running, Checked
   }
 
-  /** The check request while one can be asked for (greyed while the answer is missing), else what the check is doing or
-    * when it ran.
+  /** The check request while one can be asked for (greyed while the answer is missing), else what the check is doing or,
+    * where `showChecked`, when it ran.
     */
-  private def action[F <: InteractionFormat](view: InteractionFeedbackView[F]): Modifier[HtmlElement] =
-    child <-- view.gradingAction.map {
+  private[interactionInfo] def action[F <: InteractionFormat](view: InteractionFeedbackView[F], showChecked: Boolean = true): Modifier[HtmlElement] =
+    child.maybe <-- view.gradingAction.map {
       case GradingAction.RetryErrors => Shown.Request(WorkbookLabel.InteractionRow("Retry"))
       case GradingAction.Running => Shown.Running
       case GradingAction.Checked(_) => Shown.Checked
       case GradingAction.Check | GradingAction.Unavailable => Shown.Request(WorkbookLabel.InteractionRow("Check"))
     }.distinct.map {
-      case Shown.Request(name) => FeedbackPanels.gradingButton(view, view.label(name))
-      case Shown.Running => span(cls := "interaction-drawer__note", role := "status",
-        createFeedbackIcon(UiIcon.FeedbackPending), span(child.text <-- view.label(WorkbookLabel.InteractionRow("Running"))))
-      case Shown.Checked => span(cls := "interaction-drawer__note", role := "status", child.text <-- checkedAt(view))
+      case Shown.Request(name) => Some(FeedbackPanels.gradingButton(view, view.label(name)))
+      case Shown.Running => Some(span(cls := "interaction-drawer__note", role := "status",
+        createFeedbackIcon(UiIcon.FeedbackPending), span(child.text <-- view.label(WorkbookLabel.InteractionRow("Running")))))
+      case Shown.Checked => Option.when(showChecked)(span(cls := "interaction-drawer__note", role := "status", child.text <-- checkedAt(view)))
     }
 
   /** When the latest check ended, counted from now and counted again every half minute, e.g. "Checked 2 min. ago". */
-  private def checkedAt[F <: InteractionFormat](view: InteractionFeedbackView[F]): Signal[String] = {
+  private[interactionInfo] def checkedAt[F <: InteractionFormat](view: InteractionFeedbackView[F]): Signal[String] = {
     val now = EventStream.periodic(30000).map(_ => Instant.now()).startWith(Instant.now())
     view.gradingAction.combineWith(now).map {
       case (GradingAction.Checked(at), current) => Some(at -> InfoUtil.elapsed(at, current))

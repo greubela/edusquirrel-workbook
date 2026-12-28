@@ -156,7 +156,7 @@ class InteractionReportersSpec extends EditorDomSuite {
     val reporter = full.reporters.reportersFor(element).grading
     val owner = new ManualOwner
     try {
-      val report = reporter.scaffolding.observe(using owner)
+      val report = reporter.scaffoldings.map(_.headOption.fold(ScaffoldingReport(FeedbackState.NotRequested))(_._2)).observe(using owner)
 
       def hint(text: String, offset: Long): Unit = full.interactions.updateHistory(element)(
         HintHistories.shown(_, "", LanguageMap.universalMap[HumanLanguage](text), element.scaffoldingElements.head.reference, FeedbackEntity.TestEntity, at.plusSeconds(offset)))

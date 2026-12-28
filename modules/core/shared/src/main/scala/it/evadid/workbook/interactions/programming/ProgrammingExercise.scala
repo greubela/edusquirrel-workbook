@@ -4,7 +4,7 @@ import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.elements.{ContentView, WorkbookContent}
+import it.evadid.workbook.elements.{ContentView, TestViews, WorkbookContent}
 import it.evadid.workbook.elements.DrawingSource.{DrawnBy, TargetOf}
 import it.evadid.workbook.elements.ProgramSource.OwnAnswer
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
@@ -12,7 +12,7 @@ import it.evadid.vm.code.defining.{BeCallableReference, BeDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
-import it.evadid.workbook.abstractions.grading.GradingImportance
+import it.evadid.workbook.abstractions.grading.{GradingImportance, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{SortListTests, SortingMethod}
@@ -67,18 +67,28 @@ final case class ProgrammingExercise(
     case grader: RecreateShapeGrader if grader.comparisonPolicy != TurtleDrawingPolicy.AnyDrawing => grader
   }
 
-  /** The previews derived from the exercise: in the line its answer against the target (else its drawing); beside Eva its
-    * data, and with a target the comparison and how the answer draws, step by step, framed to also show the target.
-    */
-  lazy val previewsFromGraders: ExercisePreviews.Listed = {
-    def preview(label: LanguageMapContentId, view: ContentView) = DerivedContent(WorkbookContent(label), view)
+  private def preview(label: LanguageMapContentId, view: ContentView) = DerivedContent(WorkbookContent(label), view)
 
-    val comparison = shapeGrader.map(_ => preview(InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
-      ContentView.Comparison(OwnAnswer, TargetOf(elementId))))
+  /** The answer against the target of the [[shapeGrader]]. */
+  private lazy val comparison: Option[DerivedContent] = shapeGrader.map(_ => preview(InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
+    ContentView.Comparison(OwnAnswer, TargetOf(elementId))))
+
+  /** The previews derived from the exercise: in the line its answer against the target (else its drawing); beside Eva its
+    * data. What its tests show of the answer is theirs ([[testViews]]).
+    */
+  lazy val previewsFromGraders: ExercisePreviews.Listed =
     ExercisePreviews.Listed(
       Seq(comparison.getOrElse(preview(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), ContentView.Drawing(DrawnBy(OwnAnswer))))),
-      dataView.toSeq.map(view => preview(InteractionEditorLabel.ProgramData("Title"), ContentView.Data(OwnAnswer, view))) ++ comparison ++
-        shapeGrader.map(_ => preview(InteractionEditorLabel.TurtleSteps("Title"), ContentView.Steps(OwnAnswer, Some(TargetOf(elementId))))))
+      dataView.toSeq.map(view => preview(InteractionEditorLabel.ProgramData("Title"), ContentView.Data(OwnAnswer, view))))
+
+  /** The [[shapeGrader]] shows the answer against its target, and how the startup run draws, step by step, framed to
+    * also show the target, and its console.
+    */
+  override def testViews(grader: WorkbookInteractionGrader[?, ?]): TestViews = grader match {
+    case shape: RecreateShapeGrader if shapeGrader.contains(shape) => TestViews(comparison.toSeq, Seq(
+      preview(InteractionEditorLabel.TurtleSteps("Title"), ContentView.Steps(OwnAnswer, Some(TargetOf(elementId)))),
+      preview(InteractionEditorLabel.ProgramExecution("Console"), ContentView.Console(OwnAnswer))))
+    case _ => TestViews.none
   }
 
   private lazy val listedPreviews: ExercisePreviews.Listed = previews match {
@@ -92,7 +102,8 @@ final case class ProgrammingExercise(
   /** What Eva's side panel shows besides the task and the feedback, in order. */
   def sidePreviews: Seq[DerivedContent] = listedPreviews.side
 
-  override def shownContents: Seq[WorkbookContent] = listedPreviews.overview ++ listedPreviews.side
+  override def shownContents: Seq[WorkbookContent] = listedPreviews.overview ++ listedPreviews.side ++
+    gradingElements.flatMap(grader => testViews(grader).visualisations ++ testViews(grader).outputs)
 }
 
 object ProgrammingExercise {

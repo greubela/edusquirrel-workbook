@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer
 
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
 import it.evadid.workbook.abstractions.ElementId
 
 import com.raquo.laminar.api.L.*
@@ -49,9 +50,10 @@ class ProgrammingExerciseStageRendererSpec extends EditorDomSuite {
     eventually(lines.forall(_.ref.textContent.contains("sharedMarker")), lines.map(_.ref.textContent).mkString(" | ")).map { _ =>
       stages.foreach { stage =>
         val side = ProgrammingExerciseLine.editor(fullInfo, stage.part, fullInfo.interactions.boundVar(exercise, UpdateImportance.MAJOR),
-          EvaEditorConfig(enabledLanguages = Seq(Java)), Some(stage.instructionText), Nil).sidePanel.getDomElement()
+          EvaEditorConfig(enabledLanguages = Seq(Java)), Some(stage.instructionText), Nil, DerivedContentView.Sources(fullInfo)).sidePanel.get
         val closeSide = mount(side)
-        try assertEquals(side.ref.querySelectorAll(".feedback-panel .feedback-entry").length, stage.part.graders.size, stage.elementId)
+        // The Test tab comes first and shows a dot per test.
+        try assertEquals(side.ref.querySelectorAll(".editor-side-panel__tabs button[aria-pressed]").length, stage.part.graders.size, stage.elementId)
         finally closeSide()
       }
       assertEquals(stages.map(_.part.graders.size), Seq(stages.head.part.graders.size, stages.head.part.graders.size + 1))

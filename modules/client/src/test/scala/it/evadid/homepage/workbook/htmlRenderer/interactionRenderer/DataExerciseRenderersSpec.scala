@@ -110,7 +110,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val element = ProgrammingExercise.java(ElementId("java-data"), instructionText = Some(LanguageMapContentId("test/task")), dataView = Some(swapView))
     load(element)
     val state: Var[ProgrammingState] = Var(java("", swapMethod))
-    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, state).sidePanel.getDomElement()
+    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, state).sidePanel.get
     val close = mount(side)
     try {
       assert(side.ref.querySelector(".program-data-preview") != null)
@@ -123,7 +123,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   test("full Java exercises without a data view or shape grader do not invent a drawing panel") {
     val element = ProgrammingExercise.java(ElementId("java-drawing"))
     load(element)
-    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, Var(java(""))).sidePanel.getDomElement()
+    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, Var(java(""))).sidePanel.get
     val close = mount(side)
     try {
       assert(!side.ref.textContent.toLowerCase.contains("drawtitle"), side.ref.textContent)
@@ -141,10 +141,10 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val close = mount(element)
     eventually(all(element.ref, ".step-navigator__position") == Seq("0 / 1"), element.ref.textContent).map { _ =>
       assert(element.ref.querySelector(".interaction-rail__entry[data-row='test']") != null, "the line's rail offers the check")
-      val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, sortExercise, Var(sortExercise.initProgram)).sidePanel.getDomElement()
+      val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, sortExercise, Var(sortExercise.initProgram)).sidePanel.get
       val closeSide = mount(side)
-      try assertEquals(side.ref.querySelectorAll(".feedback-panel .feedback-entry").length, sortExercise.gradingElements.size,
-        "one result row per test list and the permissions check")
+      try assertEquals(side.ref.querySelectorAll(".editor-side-panel__tabs button[aria-pressed]").length, sortExercise.gradingElements.size,
+        "one test per test list and the permissions check")
       finally closeSide()
       assertEquals(all(element.ref, ".sort-bar__value"), Seq("2", "1", "3"), "the replay starts with the example list")
       val answer = fullInfo.interactions.answerSignal(sortExercise).now()

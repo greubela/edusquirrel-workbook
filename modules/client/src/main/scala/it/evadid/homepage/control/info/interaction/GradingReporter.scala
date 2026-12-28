@@ -6,7 +6,6 @@ import it.evadid.workbook.control.InteractionController
 
 import com.raquo.laminar.api.L.*
 import it.evadid.workbook.abstractions.{InteractionFormat, ScaffolderReference, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.reports.{GradedPart, InteractionReport, ScaffoldingReport}
 
@@ -29,10 +28,6 @@ final class GradingReporter private(
   /** The hints of every scaffolder of the part, in the interaction's order. */
   val scaffoldings: Signal[Seq[(ScaffolderReference, ScaffoldingReport)]] =
     report.map(current => scaffolders.flatMap(reference => current.scaffolding.get(reference).map(reference -> _)))
-  /** The scaffolder whose hints the editor's side panel shows: the first, until the side panel shows several. */
-  val scaffolder: Option[ScaffolderReference] = scaffolders.headOption
-  val scaffolding: Signal[ScaffoldingReport] =
-    report.map(current => scaffolder.flatMap(current.scaffolding.get).getOrElse(ScaffoldingReport(FeedbackState.NotRequested)))
   val checks = report.map(_.checks)
 }
 

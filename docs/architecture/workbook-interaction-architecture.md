@@ -61,16 +61,17 @@ the button opening the editor below (`AtomarLineRendering.editorCard`, or `edito
 line holding only that card, whose editor opens beside the task's hints and checks through `TaskEditorShell`). Programming exercises share one rendering,
 [`ProgrammingExerciseLine`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/ProgrammingExerciseLine.scala):
 that card with the answer's `CodeView`, then the exercise's own overview cards; the button opens Eva
-beside the grading side panel with the task and the exercise's side cards. The unified `HtmlProgrammingExerciseRenderer` derives Eva's
+beside the `TaskSidePanel`: the task and the exercise's side cards on top, its Test and Tipp tabs below. The unified `HtmlProgrammingExerciseRenderer` derives Eva's
 configuration from shared rules and composes task-specific cards.
 
 Create only the selected editor. Closing fullscreen unmounts it; native handles
 and subscriptions belong to that mount. Reopening starts from the saved answer.
 Fullscreen editors of a task open through `TaskEditorShell` as an
 [`EditorShell`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/EditorShell.scala): the editor beside
-tabs that start with the task's `EditorGradingSideTab` and continue with the editor's
-[`sideTabs`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/abstractions/Editor.scala). The shell knows no workbook: without task tabs it shows only the editor's, so an editor
-works standalone; its settings are the user's, on the settings page. The side panel is an editor shell: in the dark editor theme `colors.css` maps the page's
+its side panel, the task on top and below it tabs that start with the task's (`InteractionRows.sideTabs`), continue
+with the editor's [`sideTabs`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/abstractions/Editor.scala)
+and end with the editor settings (`SettingsSideTab`, the editor sections of the user's settings page). The shell knows
+no workbook: without task and task tabs it shows only the editor's tabs, so an editor works standalone. The side panel is an editor shell: in the dark editor theme `colors.css` maps the page's
 semantic tokens to the editor's, so task, previews and feedback follow it. Every task editor offers its answer's
 history (reset, back, forward, latest:
 [`AnswerHistory`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/AnswerHistory.scala) over
@@ -191,12 +192,18 @@ Feedback views derive everything from the history; nothing is stored separately:
   adds (`RenderingInteractionLine.extraRows`, such as a programming line's Code row: downloads and upload | the link
   to the exercise alone | open the editor), Sync (`InteractionSyncReport.summary`: the places and which confirmed |
   the settings | sync now) and Verlauf (copy and paste of the answer, `AnswerClipboard` | `AnswerHistory.stepper`). A result in short (`ResultButton`) lists its parts
-  on hover or focus as `FeedbackEntryRow`s, the rows of the editor side panel's result list. Every copy (the link to an
+  on hover or focus as `FeedbackEntryRow`s. Every copy (the link to an
   exercise, an answer) confirms itself on its button (`CopyButton`: a check and "Copied" for two seconds, a warning where the
   browser refuses).
-- [`FeedbackPanels`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/FeedbackPanels.scala)
-  is the feedback beside the fullscreen editor, whose check request and result list the Test row shares. Hidden tests
-  appear only as status rows; internal test programs and LLM instructions are never displayed.
+- Beside the fullscreen editor the rows with a panel become tabs in the rail's order
+  ([`InteractionRows.sideTabs`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionRows.scala),
+  each an `InteractionSideTab` with the row's icon, label, tone and badge): Test (`TestPanel`: every visible test as a
+  dot, required left and optional right, then the check request, then the chosen test with its feedback, its
+  visualisations and outputs, `WorkbookInteractionElement.testViews`, and its error) and Tipp (`HintPanel`: one
+  scaffolder at a time with all its hints and its request). Several things of one kind are stepped through with a
+  `Stepper`, never with tabs inside a tab. `FeedbackPanels` holds the check request and result list they share. Hidden
+  tests appear only as status rows of the rail and never in the Test tab; internal test programs and LLM instructions
+  are never displayed.
 
 - [`WorkbookJumpRail`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/WorkbookJumpRail.scala),
   fixed at the page's left edge, jumps to the first graded part (an interaction or a

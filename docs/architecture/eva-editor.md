@@ -57,7 +57,7 @@ dismissible notice (`EvaConversionController.dismiss`). Newer requests and unmou
 | `EvaToolbarControls` | The selected editor's mode tabs (right of the language tabs) and commit button (right end of the second toolbar row, which starts with the history and holds the notices between them); its settings are on the user's settings page (`SettingsPage`) |
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, appearance, diagnostics; MINOR and TEMPORARY answer Vars, commit requests, `ProgramRunState` |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
-| `EditorShell` (`TaskEditorShell`), `EvaSideTab` | Fullscreen Eva with `EditorGradingSideTab`, `EditorProgramOutputSideTab` |
+| `EditorShell` (`TaskEditorShell`), `EvaSideTab` | Fullscreen Eva below the task, with the task's tabs (`InteractionRows.sideTabs`), `EditorProgramOutputSideTab` and `SettingsSideTab` |
 | `ProgrammingExecutionPanel` | [Download and import](programming-project-formats.md#downloads-and-imports), Run/Stop, the answer's history (`AnswerHistory`), the executed main method and the read-only console of the committed answer's trace ([runs](program-analysis-and-execution.md#runs)) |
 
 Panels receive the central answer and task configuration directly; they never read state back from editors

@@ -595,7 +595,7 @@ dialog {
 .editor-with-side-panel:has(> .editor-shell__history) > .fullscreen-editor {
     grid-row: 2;
 }
-.editor-side-panel > .html-tabs__header > .answer-history {
+.editor-side-panel__tabs > .html-tabs__header > .answer-history {
     margin-inline-start: auto;
 }
 :is(.editor-shell__history, .editor-side-panel) .answer-history {
@@ -615,13 +615,35 @@ dialog {
     background: var(--editor-hover, var(--color-background-colored));
 }
 
-/* The side panel spaces its cards by one gap; it fills its shell like the editor beside it (editor-appearance.css). */
+/* The side panel: the task on top, taking at most a third of the height and scrolling on its own, the tabs below it
+   filling the rest (EditorShell). Each tab pane spaces its cards by one gap; the panel fills its shell like the editor
+   beside it (editor-appearance.css). */
 .editor-side-panel {
     grid-column: 2;
     grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    min-height: 0;
 }
 
-.editor-side-panel > .html-tabs__panel {
+.editor-side-panel__task {
+    flex: 0 1 auto;
+    max-height: 33%;
+    padding: 0 var(--space-md);
+    overflow: auto;
+}
+
+.task-side-panel__task {
+    display: grid;
+    gap: var(--space-md);
+}
+
+.editor-side-panel__tabs {
+    flex: 1 1 0;
+}
+
+.editor-side-panel__tabs > .html-tabs__panel {
     display: grid;
     align-content: start;
     gap: var(--space-md);
@@ -631,26 +653,108 @@ dialog {
     background: var(--color-surface-base);
 }
 
-.grading-side-panel {
+/* A tab's mark beside its caption (InteractionSideTab): the result's tone as a dot, a count as the rail's badge. */
+.html-tabs__list button > .feedback-bar-result__dot { flex: none; }
+.html-tabs__list button > .interaction-rail__badge { position: static; }
+
+/* The Test tab (TestPanel): the overview of all tests and the check request stick to the top of the pane, the test
+   shown below scrolls under them. The overview's columns hold the required and the optional tests as dots in their
+   tone; a ring marks a test with visualisations, the tab's selection bar the test shown. */
+.test-panel, .hint-panel, .hint-panel__source, .test-panel__test, .test-panel__stepped, .hint-panel__hints {
     display: grid;
+    align-content: start;
     gap: var(--space-md);
+    min-width: 0;
 }
 
-/* The check bar closes the side panel and sticks to the bottom of its scroll area, so Check stays in view however
-   long the task, previews and hints are. Each card above is its own stacking context, so layers inside a card (such as
-   the graph's navigation buttons) scroll below the bar. */
-.grading-side-panel > :not(.side-panel-check-bar) {
-    isolation: isolate;
-}
-
-.grading-side-panel > .side-panel-check-bar {
+.test-panel__overview {
     position: sticky;
-    bottom: calc(-1 * var(--space-md));
+    top: calc(-1 * var(--space-md));
     z-index: 1;
-    margin: 0 calc(-1 * var(--space-md)) calc(-1 * var(--space-md));
-    padding: var(--space-sm) var(--space-md);
-    border-top: 1px solid var(--color-border-soft);
+    display: grid;
+    gap: var(--space-sm);
+    margin: calc(-1 * var(--space-md)) calc(-1 * var(--space-md)) 0;
+    padding: var(--space-md) var(--space-md) var(--space-sm);
+    border-bottom: 1px solid var(--color-border-soft);
     background: var(--color-surface-base);
+}
+
+.test-overview {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: var(--space-sm);
+}
+
+.test-overview__column {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-xs);
+}
+
+.test-overview__column + .test-overview__column { border-inline-start: 1px solid var(--color-border-soft); }
+
+.test-overview__name {
+    color: var(--color-text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.test-overview__dots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-xs);
+}
+
+.test-overview button.test-overview__dot:is(*, :hover, :focus) {
+    width: 14px;
+    min-width: 0;
+    height: 14px;
+    min-height: 0;
+    margin: 0 0 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--tone, var(--feedback-neutral));
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.test-overview button.test-overview__dot--views:is(*, :hover, :focus) {
+    outline: 2px solid var(--tone, var(--feedback-neutral));
+    outline-offset: 2px;
+}
+
+.test-overview button.test-overview__dot[aria-pressed="true"] {
+    box-shadow: 0 4px 0 -1px var(--color-accent-primary);
+}
+
+.test-panel__action {
+    display: flex;
+    justify-content: center;
+}
+
+.test-panel__head {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-xs);
+}
+
+.test-panel__status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    color: var(--tone);
+    font-weight: 600;
+}
+
+.stepper {
+    justify-self: center;
+}
+
+.hint-panel__action {
+    display: flex;
+    justify-content: center;
 }
 
 /* Several previews share one card: their tabs are its headline, the chosen one its content. The tabs sit at the

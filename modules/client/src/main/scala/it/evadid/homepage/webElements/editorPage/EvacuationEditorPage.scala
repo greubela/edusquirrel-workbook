@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editorPage
 
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.SettingsSideTab
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -19,6 +20,6 @@ final class EvacuationEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
     val experiment = CreateEvacuationEditorWorkbook.experiment
     val editor = EvacuationSimulationEditor(fullInfo, fullInfo.interactions.boundVar(experiment, UpdateImportance.MAJOR), experiment.initial)
     EditorPage(fullInfo, SiteRoute.Catalogue.href, EditorPage.label(fullInfo, "back"), EditorPage.label(fullInfo, "evacuationTitle"), Nil,
-      EditorShell(editor, Nil, fullInfo.signals.textSignal(InteractionEditorLabel.Editor("SidePanelTabs")), None).getDomElement())
+      EditorShell(editor, None, Nil, Some(SettingsSideTab(fullInfo)), fullInfo.signals.textSignal(InteractionEditorLabel.Editor("SidePanelTabs")), None).getDomElement())
   }
 }

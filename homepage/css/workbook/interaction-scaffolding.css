@@ -189,8 +189,8 @@
     gap: var(--space-md);
 }
 
-.interaction-drawer button.interaction-drawer__link,
-.interaction-drawer button.interaction-drawer__link:is(:hover, :focus) {
+:is(.interaction-drawer, .editor-side-panel) button.interaction-drawer__link,
+:is(.interaction-drawer, .editor-side-panel) button.interaction-drawer__link:is(:hover, :focus) {
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
@@ -204,27 +204,27 @@
     cursor: pointer;
 }
 
-.interaction-drawer button.interaction-drawer__link:hover:not(:disabled) {
+:is(.interaction-drawer, .editor-side-panel) button.interaction-drawer__link:hover:not(:disabled) {
     text-decoration: underline;
 }
 
-.interaction-drawer button.interaction-drawer__link--current {
+:is(.interaction-drawer, .editor-side-panel) button.interaction-drawer__link--current {
     color: var(--color-text-primary);
     font-weight: 600;
 }
 
-.interaction-drawer button.interaction-drawer__link:disabled {
+:is(.interaction-drawer, .editor-side-panel) button.interaction-drawer__link:disabled {
     color: var(--color-text-secondary);
     cursor: default;
 }
 
-.interaction-drawer button.interaction-drawer__link .ui-icon {
+:is(.interaction-drawer, .editor-side-panel) button.interaction-drawer__link .ui-icon {
     width: 16px;
     height: 16px;
 }
 
-.interaction-drawer button.interaction-drawer__icon-button,
-.interaction-drawer .answer-stepper__button {
+:is(.interaction-drawer, .editor-side-panel) button.interaction-drawer__icon-button,
+:is(.interaction-drawer, .editor-side-panel) .answer-stepper__button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -240,16 +240,16 @@
     cursor: pointer;
 }
 
-.interaction-drawer :is(.interaction-drawer__icon-button, .answer-stepper__button):hover:not(:disabled) {
+:is(.interaction-drawer, .editor-side-panel) :is(.interaction-drawer__icon-button, .answer-stepper__button):hover:not(:disabled) {
     background: var(--color-surface-muted);
 }
 
-.interaction-drawer :is(.interaction-drawer__icon-button, .answer-stepper__button):disabled {
+:is(.interaction-drawer, .editor-side-panel) :is(.interaction-drawer__icon-button, .answer-stepper__button):disabled {
     opacity: 0.35;
     cursor: default;
 }
 
-.interaction-drawer :is(.interaction-drawer__icon-button, .answer-stepper__button) .ui-icon {
+:is(.interaction-drawer, .editor-side-panel) :is(.interaction-drawer__icon-button, .answer-stepper__button) .ui-icon {
     width: 18px;
     height: 18px;
 }

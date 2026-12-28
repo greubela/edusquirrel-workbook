@@ -51,10 +51,13 @@ class ContentReferencesSpec extends FunSuite {
       "console: a console runs an exercise's answer").foreach(problem => assert(failure.getMessage.contains(problem), failure.getMessage))
   }
 
-  test("an exercise's previews derive from its graders unless listed, and show its own answer") {
+  test("an exercise's previews and its shape test's views derive from its graders unless listed, and show its own answer") {
     assertEquals(shape.overviewPreviews.map(_.view), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, DrawingSource.TargetOf(ElementId("shape")))))
-    assertEquals(shape.sidePreviews.map(_.view), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, DrawingSource.TargetOf(ElementId("shape"))),
-      ContentView.Steps(ProgramSource.OwnAnswer, Some(DrawingSource.TargetOf(ElementId("shape"))))))
+    assertEquals(shape.sidePreviews, Nil)
+    val shapeViews = shape.shapeGrader.toSeq.map(shape.testViews)
+    assertEquals(shapeViews.flatMap(_.visualisations.map(_.view)), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, DrawingSource.TargetOf(ElementId("shape")))))
+    assertEquals(shapeViews.flatMap(_.outputs.map(_.view)), Seq(ContentView.Steps(ProgramSource.OwnAnswer, Some(DrawingSource.TargetOf(ElementId("shape")))),
+      ContentView.Console(ProgramSource.OwnAnswer)))
     assertEquals(free.overviewPreviews.map(_.view), Seq(ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))))
     val console = DerivedContent(label("console"), ContentView.Console(ProgramSource.OwnAnswer))
     val listed = free.copy(elementId = ElementId("listed"), previews = ExercisePreviews.Listed(Seq(console), Nil))

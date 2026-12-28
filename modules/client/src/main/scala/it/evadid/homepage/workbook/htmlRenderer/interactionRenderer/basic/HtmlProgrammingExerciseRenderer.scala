@@ -53,7 +53,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
 
   private[homepage] def editor(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): EditorShell =
     ProgrammingExerciseLine.editor(fullInfo, GradedPart.whole(element), answer, config(element), task(element),
-      previewCards(fullInfo, element, answer.signal, element.sidePreviews))
+      previewCards(fullInfo, element, answer.signal, element.sidePreviews), DerivedContentView.Sources(fullInfo, Some(element -> answer.signal)))
 
   /** Resource loading and parsing run asynchronously. Read-only projects never write into the answer history. */
   private def readOnlyRendering(fullInfo: FullInfo, element: ProgrammingExercise): AtomarLineRendering = {
@@ -103,7 +103,8 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
     ProgrammingExerciseLine(fullInfo, part, answer, config(element), task,
       overviewCards = previewCards(fullInfo, element, answer.signal, element.overviewPreviews),
-      sideCards = () => previewCards(fullInfo, element, answer.signal, element.sidePreviews))
+      modules = () => previewCards(fullInfo, element, answer.signal, element.sidePreviews),
+      sources = DerivedContentView.Sources(fullInfo, Some(element -> answer.signal)))
   }
 
   /** A stage of a shared exercise (docs/architecture/programming-exercise-stages.md): the exercise's line with the stage's text,
