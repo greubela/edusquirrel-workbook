@@ -11,8 +11,6 @@
   "UserMenu-ResetAllData": "Скинути всі відповіді",
   "UserMenu-ResetAllDataConfirm": "Повернути всі відповіді в цьому зошиті до початкового значення? Твої попередні відповіді залишаться в історії.",
   "ContentDisplay-ImageLoading": "[завантаження зображення]",
-  "FeedbackPanel-GradingTitle": "Оцінювання",
-  "FeedbackPanel-ScaffoldingTitle": "Підказки",
   "FeedbackPanel-TestNumber": {"template": "Тест _"},
   "FeedbackPanel-HiddenTest": "Прихований тест",
   "FeedbackPanel-AiBadge": "ШІ",

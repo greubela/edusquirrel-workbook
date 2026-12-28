@@ -21,8 +21,6 @@
   "ContentDisplay-MissingContent": "[Intet indhold]",
   "ContentDisplay-RenderingWaiting": "Venter på tegning …",
   "ContentDisplay-RenderingInProgress": "Tegner …",
-  "FeedbackPanel-GradingTitle": "Bedømmelse",
-  "FeedbackPanel-ScaffoldingTitle": "Hjælp",
   "FeedbackPanel-TestNumber": {"template": "Test _"},
   "FeedbackPanel-HiddenTest": "Skjult test",
   "FeedbackPanel-AiBadge": "AI",

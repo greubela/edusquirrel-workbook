@@ -109,7 +109,6 @@
   "MatchingEditor-GraderCount": {"template": "_ liaisons sur _ sont correctes."},
   "LikertScale-Clear": "Effacer la sélection",
   "Editor-SidePanelTabs": "Panneau latéral",
-  "Editor-SidePanelGradingTab": "Tâche et retour",
   "ProgramExecution-Run": "Exécuter",
   "ProgramExecution-PreviousMain": "Méthode main précédente",
   "ProgramExecution-NextMain": "Méthode main suivante",

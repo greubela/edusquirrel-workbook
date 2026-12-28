@@ -21,8 +21,6 @@
   "ContentDisplay-MissingContent": "[Aucun contenu disponible]",
   "ContentDisplay-RenderingWaiting": "En attente du rendu …",
   "ContentDisplay-RenderingInProgress": "Rendu en cours …",
-  "FeedbackPanel-GradingTitle": "Évaluation",
-  "FeedbackPanel-ScaffoldingTitle": "Aide",
   "FeedbackPanel-TestNumber": {"template": "Test _"},
   "FeedbackPanel-HiddenTest": "Test masqué",
   "FeedbackPanel-AiBadge": "IA",

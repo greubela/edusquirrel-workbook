@@ -21,8 +21,6 @@
   "ContentDisplay-MissingContent": "[Kein Inhalt vorhanden]",
   "ContentDisplay-RenderingWaiting": "Warte auf das Zeichnen …",
   "ContentDisplay-RenderingInProgress": "Wird gezeichnet …",
-  "FeedbackPanel-GradingTitle": "Bewertung",
-  "FeedbackPanel-ScaffoldingTitle": "Hilfestellung",
   "FeedbackPanel-TestNumber": {"template": "Test _"},
   "FeedbackPanel-HiddenTest": "Verdeckter Test",
   "FeedbackPanel-AiBadge": "KI",

@@ -11,8 +11,6 @@
   "UserMenu-ResetAllData": "Restablecer todas las respuestas",
   "UserMenu-ResetAllDataConfirm": "¿Volver a poner todas las respuestas de este cuaderno en su valor inicial? Tus respuestas anteriores se conservan en el historial.",
   "ContentDisplay-ImageLoading": "[cargando imagen]",
-  "FeedbackPanel-GradingTitle": "Evaluación",
-  "FeedbackPanel-ScaffoldingTitle": "Ayuda",
   "FeedbackPanel-TestNumber": {"template": "Prueba _"},
   "FeedbackPanel-HiddenTest": "Prueba oculta",
   "FeedbackPanel-AiBadge": "IA",

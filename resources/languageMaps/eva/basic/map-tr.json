@@ -11,8 +11,6 @@
   "UserMenu-ResetAllData": "Tüm cevapları sıfırla",
   "UserMenu-ResetAllDataConfirm": "Bu çalışma kitabındaki tüm cevaplar başlangıç değerine döndürülsün mü? Önceki cevapların geçmişte kalır.",
   "ContentDisplay-ImageLoading": "[görsel yükleniyor]",
-  "FeedbackPanel-GradingTitle": "Değerlendirme",
-  "FeedbackPanel-ScaffoldingTitle": "İpuçları",
   "FeedbackPanel-TestNumber": {"template": "Test _"},
   "FeedbackPanel-HiddenTest": "Gizli test",
   "FeedbackPanel-AiBadge": "YZ",

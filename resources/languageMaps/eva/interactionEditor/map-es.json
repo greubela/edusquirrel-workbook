@@ -31,7 +31,6 @@
   "ProgrammingEditor-PermissionStructureOperators": "operadores y funciones aritméticas",
   "ProgrammingEditor-PermissionStructureCollections": "listas, conjuntos y diccionarios",
   "Editor-SidePanelTabs": "Panel lateral",
-  "Editor-SidePanelGradingTab": "Tarea y comentarios",
   "EvaEditor-Unavailable": "Este borrador no está disponible en los lenguajes configurados.",
   "EvaEditor-Languages": "Lenguajes de programación",
   "EvaEditor-SwitchFailed": "No se pudo cambiar de lenguaje",
