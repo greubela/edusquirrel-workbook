@@ -217,6 +217,21 @@ class InteractionControllerSpec extends FunSuite {
     assertEquals(retired.historyOf(essay).latestAnswer.map(_.value), Some("mine"))
   }
 
+  test("starting over records each changed answer's reset as MINOR and nothing for an answer at its default") {
+    val essay = TextInteraction(ElementId("essay"))
+    val note = TextInteraction(ElementId("note"))
+    val answers = controllerFor(essay, note)
+    answers.setStateFromUserInteraction(essay, "draft", MAJOR, at)
+    answers.resetAllToDefaults(at.plusSeconds(1))
+    assertEquals(answers.currentValue(essay), "")
+    assertEquals(answers.currentHistory(essay).events.values.collect { case reset: AnswerRestoredEvent[?] => (reset.restoredFrom, reset.updateImportance) },
+      Set((Option.empty[EventId], MINOR)))
+    assert(!answers.currentHistory(note).events.values.exists(_.isInstanceOf[AnswerRestoredEvent[?]]), "the untouched answer records nothing")
+    val before = answers.currentHistory(essay)
+    answers.resetAllToDefaults(at.plusSeconds(2))
+    assertEquals(answers.currentHistory(essay), before, "starting over again at the default records nothing")
+  }
+
   test("interactions outside the state read their default answer and ignore writes, also under a shared key") {
     val bound = TextInteraction(ElementId("essay"))
     val sameKey = TextInteraction(ElementId("essay"))

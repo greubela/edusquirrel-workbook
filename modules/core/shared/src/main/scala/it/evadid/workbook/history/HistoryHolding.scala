@@ -37,9 +37,9 @@ object HistoryHolding {
     val all = known ++ held
     val answers = all.values.filter(_.kind == EventKind.Answer).toVector.sortBy(EventMetadata.order)
     val latest = InteractionHistory.latestBy(answers)(identity)
-    // The navigation's steps are the answers that restore none ([[AnswerNavigation]]).
-    val steps = answers.filter(_.restoredFrom.isEmpty)
-    val restored = latest.flatMap(_.restoredFrom).flatMap(_.eventId).map(id => steps.indexWhere(_.eventId == id)).filter(_ >= 0)
+    val steps = AnswerNavigation.stepsAmong(answers)
+    val restored = latest.filter(_.restoredFrom.nonEmpty).flatMap(event =>
+      event.restoredFrom.flatMap(_.eventId).map(AnswerNavigation.stepIndex(steps, _, event.reference))).filter(_ >= 0)
     val window = restored.fold(Vector.empty[EventMetadata])(index => steps.slice(index - limits.keepLast + 1, index + 2))
     val wanted = (answers.take(limits.keepFirst) ++ answers.takeRight(limits.keepLast) ++ latest ++ window).map(_.eventId).toSet
 

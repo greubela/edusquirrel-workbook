@@ -224,10 +224,11 @@ values and credentials.
 
 ## Resetting answers
 
-The user menu's "reset all answers" (menu opened with Shift) calls `InteractionController.resetAllToDefaults`: each
-exercise's default becomes a new MAJOR answer, stored like any other; nothing is deleted. Every task editor offers
-history buttons (`AnswerHistory`: reset, back, forward, latest; `InteractionController.navigate`): a reset returns that
-exercise to its default as a new MINOR answer, unless it already is the default.
+Every task editor offers history buttons (`AnswerHistory`: reset, back, forward, latest; `InteractionController.navigate`):
+a reset returns that exercise to its default as a new MINOR answer, unless it already is the default. The user menu's
+"reset all answers" (menu opened with Shift) calls `InteractionController.resetAllToDefaults`, which is that reset for
+every exercise at once, stored like any other answer; nothing is deleted. Which answers back and forward step through
+is `AnswerNavigation.stepsAmong`, also what `HistoryHolding` keeps around a restoration.
 
 ## Verification
 

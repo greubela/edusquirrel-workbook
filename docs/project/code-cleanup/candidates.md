@@ -43,14 +43,6 @@ here.
   `ClosestGoalStrategy` and a `MultipleGoalStrategy` and their own routing map (`RoutingMap`, `FlowRoutingMap`). Both
   simulations stay; their shared strategies could be one, which needs a design.
 
-- **Answer navigation steps and "at the default" decided twice.** `HistoryHolding.decide` counts the navigation's
-  steps itself (every answer that restores none, defaults, temporary answers and repeats included), while
-  `AnswerNavigation.of` counts only written answers and merges repeats; its comment claims both are the same rule.
-  `InteractionController.resetAllToDefaults` decides "the answer is at its default" by value and importance,
-  `AnswerNavigation` by the last event's reference, so after a minor return to the default "reset all" writes another
-  event while the reset button is off. Direction: `AnswerNavigation` gives the steps and the default check, the other
-  two use them; which steps the holding window should count needs a decision first.
-
 ## Styles
 
 - **Font sizes, radii and spacing without a scale.** `generic/dimensions.css` holds spacing (`--space-*`) and radius
