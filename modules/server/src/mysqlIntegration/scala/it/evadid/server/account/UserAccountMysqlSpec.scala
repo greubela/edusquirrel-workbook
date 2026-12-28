@@ -1,5 +1,6 @@
 package it.evadid.server.account
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.session.user.UserCredentials
 import it.evadid.server.commands.{CommandAccess, CommandLogWriter}
 import it.evadid.server.database.{MysqlTestDatabase, SqlStatements}
@@ -37,8 +38,8 @@ import it.evadid.workbook.sync.destination.SyncDestinationDefinition
 class UserAccountMysqlSpec extends FunSuite {
   private val logger = BasicLogger()
   private val config = UserConfig.defaults(isLocalAccount = false)
-  private val alice = User("Änne O'Connor 🐿", "alice", "Alice@Example.Invalid")
-  private val bob = User("Bob", "bob", "bob@example.invalid")
+  private val alice = User("Änne O'Connor 🐿", UserId("alice"), "Alice@Example.Invalid")
+  private val bob = User("Bob", UserId("bob"), "bob@example.invalid")
 
   private def normalized(user: User): User = user.copy(mail = user.mail.toLowerCase)
 
@@ -92,10 +93,10 @@ class UserAccountMysqlSpec extends FunSuite {
       val expected = UserInDatabase(normalized(alice), config)
       assertEquals(control.readUserInfoFromDb(alice.id), Some(expected))
       assertEquals(control.findUserWithMail("ALICE@EXAMPLE.INVALID"), Some(expected))
-      assertEquals(control.readUserInfoFromDb("missing"), None)
+      assertEquals(control.readUserInfoFromDb(UserId("missing")), None)
       assertEquals(control.findUserWithMail("missing@example.invalid"), None)
       assertEquals(control.isMailVerified(alice.id), Some(false))
-      assertEquals(control.isMailVerified("missing"), None)
+      assertEquals(control.isMailVerified(UserId("missing")), None)
     }
   }
 
@@ -176,15 +177,15 @@ class UserAccountMysqlSpec extends FunSuite {
     assert(register().accountCreated)
     queries { control =>
       assertEquals(control.findUserWithMail("' OR 1=1 -- "), None)
-      assertEquals(control.readUserInfoFromDb("' OR 1=1 -- "), None)
-      assertEquals(control.getTokenFromDb("' OR 1=1 -- "), None)
+      assertEquals(control.readUserInfoFromDb(UserId("' OR 1=1 -- ")), None)
+      assertEquals(control.getTokenFromDb(UserId("' OR 1=1 -- ")), None)
     }
   }
 
   test("token provisioning persists and reuses a live token, replaces expired tokens, and rejects unknown users") {
     assert(register().accountCreated)
     queries { control =>
-      assertEquals(control.ensureTokenInDb("missing"), None)
+      assertEquals(control.ensureTokenInDb(UserId("missing")), None)
       val before = Instant.now().minusSeconds(1)
       val first = control.ensureTokenInDb(alice.id).get
       assert(first.expires.isAfter(before))
@@ -247,7 +248,7 @@ class UserAccountMysqlSpec extends FunSuite {
     withDatabase { connection =>
       Using.resource(connection.prepareStatement("UPDATE `user` SET `config` = ? WHERE `id` = ?")) { statement =>
         statement.setString(1, "{invalid settings")
-        statement.setString(2, alice.id)
+        statement.setString(2, alice.id.text)
         assertEquals(statement.executeUpdate(), 1)
       }
     }
@@ -288,17 +289,17 @@ class UserAccountMysqlSpec extends FunSuite {
     val row = logged(command, Instant.now(), Some(token.info.user), InetAddress.getLoopbackAddress)
     assert(row.nonEmpty)
     val List(List(name, userId, _, payload)) = logRows("feedbackLlmLog")
-    assertEquals((name, userId), (command.name, alice.id))
+    assertEquals((name, userId), (command.name, alice.id.text))
     assertEquals(read[LLMCommands.MessageHistoryCompletionRequest](ujson.read(payload)("json")),
       request.copy(llmConfiguration = request.llmConfiguration.map(_.copy(apiKey = None))))
     assert(!payload.contains("private-api-key"))
-    assertEquals(feedbackRows, List((Some(alice.id), None, None)))
+    assertEquals(feedbackRows, List((Some(alice.id.text), None, None)))
     assertEquals(logRows("commandLog"), Nil)
     assertEquals(logRows("syncedLog"), Nil)
     await(commandLog.recordTokens(row.get, LlmCompletion.TokenUsage(Some(120), Some(34)), logger))
-    assertEquals(feedbackRows, List((Some(alice.id), Some(120L), Some(34L))))
+    assertEquals(feedbackRows, List((Some(alice.id.text), Some(120L), Some(34L))))
     await(commandLog.recordTokens(row.get, LlmCompletion.TokenUsage(Some(120), None), logger))
-    assertEquals(feedbackRows, List((Some(alice.id), Some(120L), None)))
+    assertEquals(feedbackRows, List((Some(alice.id.text), Some(120L), None)))
   }
 
   /** `userIdInRequest`, `inputTokenForRequest` and `outputTokenForRequest` of every `feedbackLlmLog` row. */
@@ -318,12 +319,12 @@ class UserAccountMysqlSpec extends FunSuite {
     val request = LLMCommands.MessageHistoryCompletionRequest.of("learner answer", "instructions", user = Some(local))
     logged(ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name, writeJs(request)), Instant.now(), None, InetAddress.getLoopbackAddress)
     val List(List(_, userId, _, payload)) = logRows("feedbackLlmLog")
-    assertEquals(userId, User.Anonymous.id)
+    assertEquals(userId, User.Anonymous.id.text)
     assertEquals(read[LLMCommands.MessageHistoryCompletionRequest](ujson.read(payload)("json")).user, Some(local))
-    assertEquals(feedbackRows, List((Some(local.id), None, None)))
+    assertEquals(feedbackRows, List((Some(local.id.text), None, None)))
     logged(ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name, writeJs(request.copy(user = None))),
       Instant.now(), None, InetAddress.getLoopbackAddress)
-    assertEquals(feedbackRows.map(_._1), List(Some(local.id), None))
+    assertEquals(feedbackRows.map(_._1), List(Some(local.id.text), None))
   }
 
   test("an anonymous submission is logged once in submissionLog, without credentials and outside commandLog") {
@@ -343,7 +344,7 @@ class UserAccountMysqlSpec extends FunSuite {
     val List((timestamp, address, userId, serialized)) = rows
     assertEquals(timestamp, received)
     assertEquals(address, "2001:db8:0:0:0:0:0:7")
-    assertEquals(userId, User.Anonymous.id)
+    assertEquals(userId, User.Anonymous.id.text)
     assertEquals(read[SessionData](serialized), session.withoutCredentials)
     assert(!serialized.contains("private-"))
     assertEquals(logRows("commandLog"), Nil)
@@ -360,13 +361,13 @@ class UserAccountMysqlSpec extends FunSuite {
       assertEquals(control.readUserInfoFromDb(bob.id).map(_.user), Some(bob))
     }
     assert(!await(accounts.handleUpdateAccountCommand(UpdateAccountRequest(
-      AllUserInfo(User("Ghost", "missing", "ghost@example.invalid"), UserCredentials(signedBackendToken = None), config)), logger)).accountChanged)
+      AllUserInfo(User("Ghost", UserId("missing"), "ghost@example.invalid"), UserCredentials(signedBackendToken = None), config)), logger)).accountChanged)
   }
 
   test("concurrent registrations of one mail address create exactly one account") {
     given ExecutionContext = ExecutionContext.global
 
-    val attempts = (1 to 8).map(index => User(s"Racer $index", s"racer-$index", "race@example.invalid"))
+    val attempts = (1 to 8).map(index => User(s"Racer $index", UserId(s"racer-$index"), "race@example.invalid"))
     val results = await(Future.traverse(attempts)(user => Future(register(user))))
     assertEquals(results.count(_.accountCreated), 1)
     assertEquals(queries(_.findUserWithMail("race@example.invalid")).size, 1)

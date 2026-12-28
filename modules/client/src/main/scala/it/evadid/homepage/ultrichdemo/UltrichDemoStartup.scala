@@ -41,6 +41,6 @@ object UltrichDemoStartup {
           span(cls := "fd-tt-icon fd-tt-icon--dark", aria.hidden := true), span(cls := "fd-tt-icon fd-tt-icon--light", aria.hidden := true))),
       FeedbackDemoElement.element(fullInfo)))
     // The rule hints are texts of the language maps.
-    HomepageStartupLogic.startLanguages(logger)
+    HomepageStartupLogic.startLanguages()
   }
 }

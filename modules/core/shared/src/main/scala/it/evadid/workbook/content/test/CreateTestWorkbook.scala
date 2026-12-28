@@ -1,5 +1,6 @@
 package it.evadid.workbook.content.test
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.elements.structure.{ExerciseContainer, LevelConfig, LevelVariants, WorkbookLevel}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
@@ -303,7 +304,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
     ))
   ))
 
-  override def workbookId: ElementId = ElementId("workbookTest")
+  override def workbookId: WorkbookId = WorkbookId("workbookTest")
 
   lazy val section5: WorkbookSection = section(ElementId("evacuation-construction"), "digitalWorkbooks/evacuationTitle", List(
     container(ElementId("evacuation-construction-box"), "digitalWorkbooks/evacuationTitle", List(

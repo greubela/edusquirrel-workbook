@@ -16,7 +16,7 @@ import com.raquo.airstream.ownership.{Owner, Subscription}
   * tab is marked so, cannot be selected and explains why; a click on a pending one is kept and selects it once it
   * becomes selectable (a click on another tab, or the tab becoming disabled, drops it), so a click that itself starts
   * what the tab waits for (e.g. leaving an editor writes typed text, which Eva then analyses) is not lost; a warned one shows a warning sign at its corner and lists
-  * the warnings in a box below it while hovered or focused ([[AvailabilityMarks]]). [[HtmlTabbedElement.selectable]] keeps the selection itself.
+  * the warnings in a box below it while hovered or focused ([[AvailabilityMarks]]).
   */
 final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
     tabs: Signal[Seq[T]],
@@ -189,9 +189,4 @@ object HtmlTabbedElement {
     }
   }
 
-  /** Fixed tabs that are selected by a click, the first one initially. */
-  def selectable[C, T <: HtmlTabElement[C]](tabs: Seq[T], context: C, label: Signal[String]): HtmlTabbedElement[C, T] = {
-    val chosen = Var(tabs.headOption)
-    HtmlTabbedElement(Val(tabs), context, chosen.signal, tab => chosen.set(Some(tab)), label)
-  }
 }

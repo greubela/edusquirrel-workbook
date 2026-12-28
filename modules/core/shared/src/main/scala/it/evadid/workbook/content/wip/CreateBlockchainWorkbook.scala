@@ -1,5 +1,7 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.workbook.session.user.UserId
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -11,7 +13,7 @@ import it.evadid.workbook.elements.structure.Workbook
 
 /** Adaptation of learner activities through p. 29; content-equivalence review remains outstanding. */
 case class CreateBlockchainWorkbook() extends WorkbookFactory {
-  override val workbookId = ElementId("workbookBlockchain")
+  override val workbookId = WorkbookId("workbookBlockchain")
 
   private def id(key: String) = LanguageMapContentId(s"blockchainWorkbook/$key")
 
@@ -87,7 +89,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
     section(ElementId("blockchain-conclusion"), "blockchainWorkbook/conclusionTitle", List(container(ElementId("blockchain-reassess-claims"), "blockchainWorkbook/conclusionTitle", List(
       contentDisplay(ElementId("blockchain-final-claims-task"), "blockchainWorkbook/finalClaimsTask"), CreateBlockchainWorkbook.finalClaims
     ) ++ reflections("energyFinalJudgment") ++ List(contentDisplay(ElementId("blockchain-outlook"), "blockchainWorkbook/outlook")))))
-  ), User("Till Favier", "author-blockchain-till-favier", ""))
+  ), User("Till Favier", UserId("author-blockchain-till-favier"), ""))
 }
 
 object CreateBlockchainWorkbook {

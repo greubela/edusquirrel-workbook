@@ -258,7 +258,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       Val(FeedbackState.NotRequested), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Python))), EvaTestContext.environment(labels).copy(trace = Some(trace)),
       Some(List(PythonComponentLanguage.forEvaTab)), analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer())
-    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val side = selectableTabs(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
     def field = one(dom.document.body, "textarea.code-mirror-editor__fallback")

@@ -1,5 +1,7 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.interactions.programming.ProgrammingEditorConfig
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -22,9 +24,9 @@ import it.evadid.core.util.error.SerializedException
 
 class WorkbookSerializerSpec extends FunSuite {
   private val workbook = Workbook(
-    elementId = ElementId("serializer-test"),
+    elementId = WorkbookId("serializer-test"),
     metadata = WorkbookMetadata(
-      author = Set(User("Test Author", "test-author", "author@example.test")),
+      author = Set(User("Test Author", UserId("test-author"), "author@example.test")),
       contributors = Set.empty,
       workbookTitle = LanguageMapContentId("serializer/title"),
       languages = LanguageConfig(List(English))

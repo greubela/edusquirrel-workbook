@@ -126,7 +126,7 @@ against `maxCalls`; a unit test's run logs none. Without steps it traces only th
 free), so a console run counts no lines; a debugger's or unit test's run traces each line with one `sys.settrace` function, which counts the
 line, records it as a step and tells the harness's watchers of the program's calls and returns (recursion checks,
 the calls that drew). A report decides where entries go: streamed to the worker as they happen (console, debugger),
-printed (`Logged`), or collected for a test's record. A run ends with its outcome as the job's value
+or collected for a test's record. A run ends with its outcome as the job's value
 (`PythonConsoleProgram.outcome`): `Completed`, `LimitExceeded` (a budget, the recorded steps, memory or the recursion
 depth ran out; also when the program catches the stop) or `Failed` with Python's traceback.
 

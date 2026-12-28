@@ -21,7 +21,7 @@ import it.evadid.vm.execution.ExecutionLimits
   *    `LimitExceeded`, which also ends a run that catches it;
   *  - the reports: `Streamed(console, calls)` passes the run's entries to the worker's console module as they happen
   *    ([[PythonConsoleProgram.traceModule]]), with the calls of the program's own functions when `calls`
-  *    ([[it.evadid.vm.execution.ProgramRunRequest.recordCalls]]); `Printed()` prints the recorded calls instead;
+  *    ([[it.evadid.vm.execution.ProgramRunRequest.recordCalls]]);
   *    `Collected()` keeps every entry for the run's record ([[collectedEntries]]) but no calls of the program's own
   *    functions, so that a test's run is bounded by its limits alone;
   *  - `outcome(run, error)`, how a run ended: `{"outcome": "Completed"}`, `{"outcome": "LimitExceeded"}` (a budget,
@@ -125,24 +125,6 @@ class Streamed:
 
     def step(self, state):
         self.console.step(json.dumps(state))
-
-
-class Printed:
-    calls = False
-
-    def output(self, kind, text, stream):
-        stream.write(text)
-
-    def call(self, owner, text):
-        pass
-
-    def module(self, name, args, kwargs, line):
-        values = [builtins.repr(value) for value in args]
-        values.extend(key + "=" + builtins.repr(value) for key, value in kwargs.items())
-        builtins.print(name + "(" + ", ".join(values) + ")")
-
-    def step(self, state):
-        pass
 
 
 class Collected:

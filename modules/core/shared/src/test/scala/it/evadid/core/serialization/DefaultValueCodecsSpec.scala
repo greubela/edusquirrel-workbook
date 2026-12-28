@@ -1,5 +1,7 @@
 package it.evadid.core.serialization
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.sync.*
@@ -16,7 +18,7 @@ class DefaultValueCodecsSpec extends FunSuite {
     List[EventSyncStrategy](EventSyncStrategy.SYNC_EVERYTHING, EventSyncStrategy.SYNC_SETTLED, EventSyncStrategy.SYNC_LAST).foreach(assertRoundTrips(_))
   }
   test("sync contexts and caches expose default codecs without private imports") {
-    val usage = UsageContext("program", "scenario", "user")
+    val usage = UsageContext(Application.Edusquirrel, Some(WorkbookId("scenario")), UserId("user"))
     val sync = usage.toSyncContext("variable")
     assertRoundTrips(usage)
     assertRoundTrips(sync)

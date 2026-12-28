@@ -1,11 +1,10 @@
 package it.evadid.homepage.webElements.editor.evacuation.html
 
 import it.evadid.evacuation.config.property.DiscreteConfigProperty
-import it.evadid.evacuation.core.graphic.model.EvaFileInformation
 import it.evadid.evacuation.core.utility.GeneralUtility
 import it.evadid.homepage.webElements.editor.evacuation.html.elements.ObservableInputElement.HtmlInputChangeListener
 import it.evadid.homepage.webElements.editor.evacuation.html.elements.TabPaneModel.TabProperty
-import it.evadid.homepage.webElements.editor.evacuation.html.elements.{BasicObservableInputElement, ObservableFileInputElement, TabPaneModel}
+import it.evadid.homepage.webElements.editor.evacuation.html.elements.{BasicObservableInputElement, TabPaneModel}
 import org.scalajs.dom
 import org.scalajs.dom.html.{Input, TextArea}
 import org.scalajs.dom.{Element, MouseEvent, document}
@@ -22,11 +21,6 @@ object EvaHtmlFactory {
     curTab.textContent = textContent
     curTab.addEventListener("click", onClick)
     curTab
-  }
-
-  def createFileUploadButton(label: String, id: String, attributes: Map[String, String], listener: EvaFileInformation => Any): Element = {
-    val res = new ObservableFileInputElement(id, listener, attributes)
-    res.getElement
   }
 
   def createPropertyTickBox(property: DiscreteConfigProperty[Boolean]): Element = {

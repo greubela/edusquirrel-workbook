@@ -1,6 +1,6 @@
 package it.evadid.workbook.content
 
-import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookId, WorkbookInteractionElement}
 import it.evadid.workbook.elements.structure.WorkbookSection
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.reports.GradedPart
@@ -29,7 +29,7 @@ object SingleExercise {
     else SiteRoute.workbookFactory(name).map((_, SiteRoute.Workbook(name)))
 
   /** The name of the workbook whose own id is `workbookId`. */
-  private def nameOf(workbookId: ElementId): Option[String] =
+  private def nameOf(workbookId: WorkbookId): Option[String] =
     if workbookId == ShapeOfTheDay.workbookId then Some(ShapeOfTheDay.page)
     else DigitalWorkbookCatalog.entryOf(workbookId).map(_.id)
 
@@ -65,7 +65,7 @@ object SingleExercise {
   private def opensOnItsOwn(exercise: ProgrammingExercise): Boolean = !exercise.editorConfig.readOnly
 
   /** The address of `exercise` in the workbook whose own id is `workbookId`, if it opens on its own by `today`. */
-  def addressOf(workbookId: ElementId, exercise: WorkbookInteractionElement[? <: InteractionFormat], today: LocalDate): Option[Address] =
+  def addressOf(workbookId: WorkbookId, exercise: WorkbookInteractionElement[? <: InteractionFormat], today: LocalDate): Option[Address] =
     exercise match {
       case programming: ProgrammingExercise =>
         nameOf(workbookId).filter(workbooks).filter(isOpen(_, programming, today)).map(Address(_, programming.elementId))

@@ -1,6 +1,7 @@
 package it.evadid.homepage.control.info
 
 import it.evadid.core.util.TestResults.orFail
+import it.evadid.workbook.abstractions.WorkbookId
 
 import it.evadid.workbook.support.OfflineController
 import it.evadid.vm.execution.StaticRuns.*
@@ -53,7 +54,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
   private def workbook(): AllWorkbookInfo = {
     val interactions = List(ProgrammingExercise.recreateTurtleShape(ElementId("square"), ProgrammingState.fromRaw("pass\n", Python), ShapeTarget.Drawing(square)), TextInteraction(ElementId("note")))
     val section = WorkbookSection(ElementId("section"), WorkbookSectionMetadata(LanguageMapContentId("journey/section")), interactions)
-    AllWorkbookInfo(Workbook(ElementId("journey/workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("journey/title"),
+    AllWorkbookInfo(Workbook(WorkbookId("journey/workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("journey/title"),
       LanguageConfig(Seq(AppLanguage.English))), Seq(section)), WorkbookConfig(Some(section)), Map.empty)
   }
 
@@ -106,12 +107,12 @@ class SessionFileJourneySpec extends EditorDomSuite {
     first.interactions.setStateFromUserInteraction(interaction(first, "note").asInstanceOf[TextInteraction], "my reasoning", UpdateImportance.MAJOR)
     val logger = BasicLogger()
     captureDownload(WorkbookUserDataAnalyzer().downloadAllData(logger, DownloadToDisc(logger), first.homepageInfoNow(), first.interactions.info)).flatMap { (name, content) =>
-      assert(name.endsWith("_journey_workbook.eva") && name.contains(user.user.id), name)
+      assert(name.endsWith("_journey_workbook.eva") && name.contains(user.user.id.text), name)
       assert(!content.contains("signedBackendToken\":{"), "the file holds no credentials")
       val second = client(None, None)
       second.userSessionControl.tryContinueWithSessionFile(uploaded(content)).flatMap { _ =>
         assertEquals(second.current.userInfo.map(_.user.id), Some(user.user.id), "the session's user is registered locally")
-        assertEquals(second.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some(ElementId("journey/workbook")))
+        assertEquals(second.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some(WorkbookId("journey/workbook")))
         val restored = interaction(second, "square").asInstanceOf[ProgrammingExercise]
         assertEquals(second.interactions.currentValue(restored), answer)
         assertEquals(second.interactions.currentValue(interaction(second, "note").asInstanceOf[TextInteraction]), "my reasoning")
@@ -130,7 +131,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
     val page = client(Some(workbook()), Some(user))
     page.userSessionControl.tryContinueWithSessionFile(uploaded("PK\u0003\u0004 not a session")).failed.map { _ =>
       assertEquals(page.current.userInfo.map(_.user.id), Some(user.user.id))
-      assertEquals(page.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some(ElementId("journey/workbook")))
+      assertEquals(page.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some(WorkbookId("journey/workbook")))
     }
   }
   test("a monk programming history keeps its submitted answers through restore, edit and export") {

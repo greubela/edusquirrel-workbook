@@ -1,5 +1,8 @@
 package it.evadid.workbook.control
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.sync.Application
+import it.evadid.workbook.session.user.UserId
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
@@ -305,7 +308,7 @@ class FeedbackAnnotationSpec extends FunSuite {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val pending = value.control.getOrCalculateAnnotation(ProgramRunFormat)
-    value.controller.bind(InteractionScope(UsageContext("program", "workbook", "next user"),
+    value.controller.bind(InteractionScope(UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("next user")),
       value.controller.info.interactions, SyncConnection.offline))
     assert(!annotator.last.cancelled.now())
     annotator.last.result.success(trace("private"))

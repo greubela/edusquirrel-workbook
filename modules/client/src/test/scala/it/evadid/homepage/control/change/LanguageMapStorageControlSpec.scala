@@ -13,7 +13,6 @@ import it.evadid.core.datastructures.language.serialization.LanguageMapInputSour
 import it.evadid.homepage.control.{FakeStaticSite, QuietLoggers}
 import it.evadid.homepage.workbook.syncDestination.{InMemoryIndexedDb, LocalIndexedDbStorageSyncHandler}
 import scala.scalajs.js
-import it.evadid.homepage.control.change.LanguageMapStorageControl.STARTUP_STRATEGY
 import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo, HomepageInfo}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import scala.concurrent.{ExecutionContext, Future}
@@ -38,7 +37,7 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
   test("a full startup loads the default EVA maps and Snap translations, in every language they provide") {
     val info = page()
     assert(text(info, InteractionEditorLabel.MailEditor("Title").fullId).contains("Language data loading"))
-    info.contentControl.languageStorage.ensureStartup(STARTUP_STRATEGY.CONTINUE_AFTER_FULL_LOAD).map { _ =>
+    info.contentControl.languageStorage.ensureStartup().map { _ =>
       assertEquals(text(info, InteractionEditorLabel.MailEditor("Title").fullId), "Mail Simulator")
       info.displayControl.changeHumanLanguage(AppLanguage.German)
       assertEquals(text(info, InteractionEditorLabel.MailEditor("Title").fullId), "Mail-Simulator")
@@ -83,7 +82,7 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
         db.put(cache.dbName, cache.storeName, key, record)
         db.put(cache.dbName, cache.storeName, "edusquirrel-session", js.Dynamic.literal(id = "edusquirrel-session", value = "unrelated"))
         val info = page()
-        info.contentControl.languageStorage.ensureStartup(STARTUP_STRATEGY.CONTINUE_AFTER_LOCAL_CACHE_SUCCESS).flatMap { _ =>
+        info.contentControl.languageStorage.ensureStartup().flatMap { _ =>
           val clue = js.JSON.stringify(record)
           assertEquals(text(info, InteractionEditorLabel.MailEditor("Title").fullId), "Mail Simulator", clue)
           assertEquals(db.records(cache.dbName, cache.storeName)("edusquirrel-session").asInstanceOf[js.Dynamic].value.asInstanceOf[String], "unrelated", clue)

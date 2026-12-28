@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.workbookEditor
 
-import it.evadid.workbook.abstractions.ElementId
+import it.evadid.workbook.abstractions.{ElementId, WorkbookId}
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file.LoadedFile
@@ -168,7 +168,7 @@ object WorkbookEditorState {
     case Workbook, Section
   }
 
-  val NewWorkbookId: ElementId = ElementId("my-workbook")
+  val NewWorkbookId: WorkbookId = WorkbookId("my-workbook")
   private val StoredDraftKey = "workbookEditorDraft"
   private val StoreDelayMs = 500
 

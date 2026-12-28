@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python, Spanish}
@@ -21,7 +22,7 @@ class SettingsPageSpec extends EditorDomSuite {
   test("settings change the user's configuration; a preferred language applies where the workbook offers it") {
     val section = WorkbookSection(ElementId("section"), WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("spec/section")),
       Seq(TextInteraction(ElementId("answer"))))
-    val workbook = Workbook(ElementId("workbook"), Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("spec/title"),
+    val workbook = Workbook(WorkbookId("workbook"), Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("spec/title"),
       LanguageConfig(Seq(English, German), availableProgrammingLanguages = Seq(Python, Java))), Seq(section))
     val user = AllUserInfo.createNewUser("Ada", "ada@school.example", UserConfig(Nil))
     val info = FullInfo(HomepageInfo(LanguageSelection(English, Python), Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)),

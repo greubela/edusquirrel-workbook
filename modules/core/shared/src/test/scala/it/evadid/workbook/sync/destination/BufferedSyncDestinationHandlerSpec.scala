@@ -3,6 +3,8 @@ package it.evadid.workbook.sync.destination
 import it.evadid.core.util.TestResults.orFail
 
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.session.user.UserId
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.logging.derived.SyncLogger
@@ -21,7 +23,7 @@ import java.util.UUID
 class BufferedSyncDestinationHandlerSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private val context = UsageContext("program", "workbook", "user")
+  private val context = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("user"))
   private val key = context.toSyncContext("answer")
 
   private def saved(value: String): InteractionHistoryJson = {
@@ -132,7 +134,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
   test("queued reads share one request per strategy; each caller receives the answer for its own keys only") {
     val destination = new Destination
     val buffered = destination.toBuffered
-    val (other, third) = (context.toSyncContext("other"), context.copy(userId = "other").toSyncContext("answer"))
+    val (other, third) = (context.toSyncContext("other"), context.copy(userId = UserId("other")).toSyncContext("answer"))
     val first = readWith(buffered, EventSyncStrategy.SYNC_SETTLED, Map(key -> Set(eventId("a"))), key)
     val second = readWith(buffered, EventSyncStrategy.SYNC_SETTLED, Map(key -> Set(eventId("b"))), other, third)
     val failure = IllegalStateException("unreachable")

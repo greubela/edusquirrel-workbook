@@ -10,6 +10,12 @@ import scala.util.Try
 
 /** DOM queries and user actions for editor suites: elements are found by what a learner sees and driven by real events. */
 trait UiDomSuite extends EditorDomSuite {
+  /** Fixed tabs that are selected by a click, the first one initially, as an owner keeps them. */
+  def selectableTabs[C, T <: basic.HtmlTabElement[C]](tabs: Seq[T], context: C, label: Signal[String]): basic.HtmlTabbedElement[C, T] = {
+    val chosen = Var(tabs.headOption)
+    basic.HtmlTabbedElement(Val(tabs), context, chosen.signal, tab => chosen.set(Some(tab)), label)
+  }
+
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals ++ List("HTMLElement", "HTMLCanvasElement",
     "HTMLImageElement", "HTMLAnchorElement", "SVGElement", "Text", "Event", "MouseEvent", "KeyboardEvent", "DragEvent",
     "DOMParser", "XMLSerializer", "localStorage", "getComputedStyle")

@@ -237,7 +237,7 @@ case class CodeMirrorEditor(
           // The callback is required by the native CodeMirror API; Scala consumers observe the Var.
           val created = createEditor(EditorConfig(ctx.thisNode.ref, text.now(),
             value => if !lifetime.isKilled then typedText.foreach(_.typed(value)),
-            languageToJs(language), flowchart.map(current => (source, heights) =>
+            language, flowchart.map(current => (source, heights) =>
               current.chart(source, libraries.now()).map(CodeMirrorFlowchartGutter.render(_, heights))),
             firstLineNumber = lineNumbers.now(), readOnly = true, completions = completions,
             onFocusAt = offset => if !lifetime.isKilled then handle.now().foreach(native => focusPlaces.emit(offset -> native.getDoc())),
@@ -291,8 +291,6 @@ object CodeMirrorEditor {
 
   def isFormatShortcut(event: dom.KeyboardEvent): Boolean =
     (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.code == "KeyI"
-
-  def languageToJs(language: ProgrammingLanguage): String = language.asJsLanguage.getOrElse("python")
 
   /** What the editor shows, and whether the reader changes it. */
   enum Content {

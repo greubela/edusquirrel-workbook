@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.workbook.abstractions.grading.Assessment
 
@@ -37,7 +38,7 @@ class ProgrammingExerciseStageSpec extends FunSuite {
     ExerciseContainer(ElementId("box-1"), text("box-1"), Seq(stage1)),
     ContentDisplay(ElementId("between"), WorkbookContent(text("between"))),
     stage2))
-  private val workbook = Workbook(ElementId("ui/staged"), WorkbookMetadata(Set.empty, Set.empty, text("title"), LanguageConfig(Seq(English))),
+  private val workbook = Workbook(WorkbookId("ui/staged"), WorkbookMetadata(Set.empty, Set.empty, text("title"), LanguageConfig(Seq(English))),
     Seq(section))
 
   test("stages are tasks and graded parts of their own over the one shared exercise") {

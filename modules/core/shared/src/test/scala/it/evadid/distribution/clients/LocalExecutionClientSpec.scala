@@ -58,7 +58,7 @@ class LocalExecutionClientSpec extends FunSuite {
       assertEquals(value, 3)
       assert(!response.isCompleted)
       completed.success(9)
-      response.map(result => assertEquals(result.successOrThrow[Int](BasicLogger(), command, result.timestamps.timestampReceived).result, 9))
+      response.map(result => assertEquals(result.parse[Int](BasicLogger(), command, result.timestamps.timestampReceived).resultOp, Some(9)))
     }
   }
 

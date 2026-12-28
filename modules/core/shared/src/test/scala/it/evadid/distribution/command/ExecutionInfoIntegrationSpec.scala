@@ -23,8 +23,8 @@ class ExecutionInfoIntegrationSpec extends FunSuite {
 
     val fixed = info.withFixedTime(requested, received)
 
-    assertEquals(fixed.successOrThrow().history.timestampCommandRequested, requested)
-    assertEquals(fixed.successOrThrow().history.timestampCommandReceived, received)
+    assertEquals(fixed.historyOp.map(_.timestampCommandRequested), Some(requested))
+    assertEquals(fixed.historyOp.map(_.timestampCommandReceived), Some(received))
   }
 
   private def client(result: () => Future[String]): ExecutionClient = new LocalExecutionClient[ujson.Value, String] {
@@ -49,10 +49,10 @@ class ExecutionInfoIntegrationSpec extends FunSuite {
     assert(router.canExecuteCommand(command))
     assertEquals(router.allUnderlyingClients, List(router))
     router.handleCommand[String](BasicLogger(), command).flatMap { reply =>
-      assertEquals(reply.successOrThrow().result, "first credentials")
+      assertEquals(reply.resultOp, Some("first credentials"))
       credentialsChanged.success(())
       router.handleCommand[String](BasicLogger(), command).map { reply =>
-        assertEquals(reply.successOrThrow().result, "current credentials")
+        assertEquals(reply.resultOp, Some("current credentials"))
       }
     }
   }
@@ -76,9 +76,14 @@ class ExecutionInfoIntegrationSpec extends FunSuite {
       }
       val command = ExecutionCommand(WorkerCommands.runPython.name, ujson.Obj("code" -> "private source"))
       assertEquals(router.canExecuteCommand(command), mode != "unavailable")
-      router.handleCommand[String](BasicLogger(), command).map(_.successOrThrow().result).failed.map { error =>
-        assert(error.getMessage.contains(if mode == "unavailable" then "worker unavailable" else "worker failed"))
+      router.handleCommand[String](BasicLogger(), command).transform { outcome =>
+        val message = outcome.fold(_.getMessage, {
+          case ExecutionInfo.ExecutionFailure(_, _, error) => error.getMessage
+          case other => fail(s"a failure expected, was $other")
+        })
+        assert(message.contains(if mode == "unavailable" then "worker unavailable" else "worker failed"))
         assert(!backendCalled.isCompleted)
+        scala.util.Success(())
       }
     }.map(_ => ())
   }
@@ -95,7 +100,7 @@ class ExecutionInfoIntegrationSpec extends FunSuite {
     Future.traverse(List(WorkerCommands.flowchart.name, WorkerCommands.runPython.name)) { name =>
       val command = ExecutionCommand(name, ujson.Obj())
       router.handleCommand[String](BasicLogger(), command).map { reply =>
-        assertEquals(reply.successOrThrow().result, "worker result")
+        assertEquals(reply.resultOp, Some("worker result"))
         assert(!backendCalled.isCompleted)
       }
     }.map(_ => ())

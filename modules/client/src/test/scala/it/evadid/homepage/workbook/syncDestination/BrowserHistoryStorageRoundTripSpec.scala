@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.syncDestination
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.session.user.UserId
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.workbook.sync.remote.RemoteHistoryCache
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -22,7 +24,7 @@ class BrowserHistoryStorageRoundTripSpec extends EditorDomSuite {
 
   private val logger = SyncLogger(BasicLogger())
   private val at = LocalDateTime.of(2026, 3, 1, 9, 0).toInstant(ZoneOffset.UTC)
-  private val usage = UsageContext("program", "workbook", "student")
+  private val usage = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("student"))
   private val definition = LocalStorageSyncDefinition(50000)
 
   override def beforeEach(context: BeforeEach): Unit = dom.window.localStorage.clear()
@@ -72,12 +74,12 @@ class BrowserHistoryStorageRoundTripSpec extends EditorDomSuite {
   test("local storage keeps users apart; reads discard an unreadable entry without losing the others") {
     val text = TextInteractionFormat
     val mine = destination(text)
-    val theirs = destination(text, usage.copy(userId = "other"))
+    val theirs = destination(text, usage.copy(userId = UserId("other")))
     val good = usage.toSyncContext("good")
     val broken = usage.toSyncContext("broken")
     for {
       _ <- cache(mine).requestStore(mine, Map(good -> history[text.type](text)("mine" -> 1), broken -> history[text.type](text)("lost" -> 1)))
-      _ <- cache(theirs).requestStore(theirs, Map(usage.copy(userId = "other").toSyncContext("good") -> history[text.type](text)("theirs" -> 1)))
+      _ <- cache(theirs).requestStore(theirs, Map(usage.copy(userId = UserId("other")).toSyncContext("good") -> history[text.type](text)("theirs" -> 1)))
       _ = dom.window.localStorage.setItem(SyncContext.serializer.serialize(broken), "{\"not\": \"a history\"}")
       // The saved login shares the browser storage; it is not a history and is skipped.
       _ = dom.window.localStorage.setItem("edusquirrel-alluserinfo", "{\"user\": {}, \"config\": {}}")

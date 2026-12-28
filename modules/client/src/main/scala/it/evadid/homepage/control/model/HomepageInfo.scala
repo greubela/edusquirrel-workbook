@@ -5,12 +5,12 @@ import it.evadid.workbook.session.{AllWorkbookInfo, SessionData}
 import it.evadid.core.datastructures.language.LanguageSelection
 import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
-import it.evadid.workbook.session.user.{AllUserInfo, User, UserConfig}
+import it.evadid.workbook.session.user.{AllUserInfo, User, UserConfig, UserId}
 import it.evadid.homepage.workbook.syncDestination.{DatabaseSyncViaBackendServerHandler, LocalIndexedDbEventStore, LocalStorageSyncHandler}
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.{LocalIndexedDbSyncDefinition, LocalStorageSyncDefinition, SyncDestinationBasedOnHistoryDatabase}
 import it.evadid.workbook.sync.destination.{BufferedSyncDestinationHandler, SyncDestinationDefinition, SyncDestinationHistoryHandler}
 import it.evadid.workbook.sync.destination.BufferedSyncDestinationHandler.Flushing
-import it.evadid.workbook.sync.{SyncInformationWithContext, UsageContext}
+import it.evadid.workbook.sync.{Application, SyncInformationWithContext, UsageContext}
 import it.evadid.workbook.model.InteractionInfo
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 
@@ -33,7 +33,7 @@ case class HomepageInfo(
 
   override val toString: String = s"HomepageInfo(userInfo: $userInfo, workbookInfo: $workbookInfo)"
 
-  lazy val toContext = UsageContext("edusquirrel", workbookInfo.map(_.loadedWorkbook.workbookId.text).getOrElse("[no workbook]"), userInfo.map(_.user.personId).getOrElse("[no user]"))
+  lazy val toContext = UsageContext(Application.Edusquirrel, workbookInfo.map(_.loadedWorkbook.workbookId), userInfo.map(_.user.id).getOrElse(UserId("[no user]")))
 
   /** The open session without credentials, with each of `answers`' interaction's format-coded history; `None` without a workbook or user. */
   def toSessionData(answers: InteractionInfo): Option[SessionData] = for {

@@ -3,6 +3,8 @@ package it.evadid.facades
 import it.evadid.facades.internal.CodeMirrorRuntime
 import it.evadid.core.util.browser.FetchFromRemote
 import it.evadid.core.util.browser.NativeResource
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.views.CodeCompletion
 import org.scalajs.dom
 import upickle.default.ReadWriter
@@ -451,7 +453,7 @@ object CodeMirror {
       parent: dom.Element,
       doc: String = "",
       onDocChange: String => Unit = _ => (),
-      language: String = "python",
+      language: ProgrammingLanguage = AppLanguage.Python,
 
       /** The chart of a source drawn for its lines' heights in pixels: line `n` at index `n`, and at index 0 the
         * non-editable header line above the first, shown while the chart draws on it.

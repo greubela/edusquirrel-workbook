@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.vm.execution.ProgramValue
 
@@ -50,7 +51,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
 
   private def load(elements: WorkbookElement*): Unit = {
     val section = WorkbookSection(ElementId("data-tests"), WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), elements)
-    val workbook = Workbook(ElementId("data-tests"), Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(Seq(English))), Seq(section))
+    val workbook = Workbook(WorkbookId("data-tests"), Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(Seq(English))), Seq(section))
     fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
   }
 

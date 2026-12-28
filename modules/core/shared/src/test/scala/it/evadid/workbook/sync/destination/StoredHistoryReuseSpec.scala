@@ -1,6 +1,9 @@
 package it.evadid.workbook.sync.destination
 
 import it.evadid.core.util.TestResults.orFail
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.sync.Application
+import it.evadid.workbook.session.user.UserId
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.util.crypto.ContentIdentity
@@ -28,7 +31,7 @@ class StoredHistoryReuseSpec extends FunSuite {
 
   private type Program = InteractionFormat.ProgrammingExerciseFormat.type
   private val format: Program = InteractionFormat.ProgrammingExerciseFormat
-  private val context = UsageContext("program", "reuse", "user")
+  private val context = UsageContext(Application.Edusquirrel, Some(WorkbookId("reuse")), UserId("user"))
   private val key = context.toSyncContext("program")
   private val start = Instant.parse("2026-01-01T08:00:00Z")
   private val answers = 12

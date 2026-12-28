@@ -1,6 +1,6 @@
 package it.evadid.workbook.session
 
-import it.evadid.workbook.abstractions.ElementId
+import it.evadid.workbook.abstractions.{ElementId, WorkbookId}
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.session.user.{User, UserConfig}
@@ -39,7 +39,7 @@ object SessionData {
     * upickle reads a JSON `null` as a null reference: a file with one where a part is expected is not readable, so that
     * no null reaches its readers.
     */
-  def readFile(text: String, workbook: ElementId => Option[AllWorkbookInfo]): Try[SessionData] =
+  def readFile(text: String, workbook: WorkbookId => Option[AllWorkbookInfo]): Try[SessionData] =
     Try(complete(JsonText.read[SessionData](text))).recoverWith { case failure =>
       GdpDeployedData.session(text, workbook)
         .fold[Try[SessionData]](Failure(failure))(deployed => Try(complete(deployed)))

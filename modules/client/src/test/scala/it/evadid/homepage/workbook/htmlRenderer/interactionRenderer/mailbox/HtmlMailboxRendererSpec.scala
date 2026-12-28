@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.mailbox
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.abstractions.ElementId
 
@@ -19,7 +20,7 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
   /** Opens a workbook holding `exercise` until the returned Future of `body` completes; grading needs it open. */
   private def whileOpen[T](exercise: MailboxInteraction)(body: => Future[T]): Future[T] = {
     val section = WorkbookSection(ElementId("mailbox"), WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), Seq(exercise))
-    val workbook = Workbook(ElementId("mailbox"), Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"),
+    val workbook = Workbook(WorkbookId("mailbox"), Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"),
       LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val control = fullInfo.workbookNavigationControl
     control.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
