@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.{Diagnostic, UnsupportedReason}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.execution.turtle.TurtleOperations
@@ -141,7 +142,7 @@ private[vm] object BeToJava {
       case Some(BeExpressionUnsupported.OfClass(name)) => WrittenPart(PartRole.ClassDefinition(name), name, className(name), text)
       case Some(owner: BeDefineClass) =>
         WrittenPart(PartRole.ClassDefinition(owner.name), BeEntityName.fromCodeString(className(owner.name)), className(owner.name), text)
-      case _ if loose => WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("main"), "main", text)
+      case _ if loose => WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString(SourceNames.entryFunction), SourceNames.entryFunction, text)
       case _ => WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("Main"), "Main", text)
     }
 

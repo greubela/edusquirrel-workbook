@@ -1,5 +1,6 @@
 package it.evadid.vm.state
 
+import it.evadid.vm.naming.SourceNames
 import it.evadid.core.util.io.{JsonText, Serializer}
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.conversion.snapcode.BeToSnap
@@ -549,7 +550,7 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
     val named = owner.functions.filter(_.name == functionName)
     val replaced = named.find(JavaMethodEditing.sameParameters(_, incoming))
       .orElse(named match {
-        case Vector(only) if functionName != "main" => Some(only)
+        case Vector(only) if functionName != SourceNames.entryFunction => Some(only)
         case _ => None
       })
     val draft = SourceText.dedent(fullFunctionDefinition)

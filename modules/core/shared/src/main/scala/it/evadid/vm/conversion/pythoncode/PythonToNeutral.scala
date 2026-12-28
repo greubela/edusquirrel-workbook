@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
@@ -130,12 +131,12 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
   }
 
   private def isStart(value: PythonStatement[Adjusted]): Boolean = value match {
-    case start: PythonFunctionDef[Adjusted] @unchecked => start.name == "main" && start.parameters.isEmpty
+    case start: PythonFunctionDef[Adjusted] @unchecked => start.name == SourceNames.entryFunction && start.parameters.isEmpty
     case _ => false
   }
 
   private def isStartCall(value: PythonStatement[Adjusted]): Boolean = value match {
-    case PythonExpressionStatement(_, PythonCall(_, PythonName(_, "main"), Vector())) => true
+    case PythonExpressionStatement(_, PythonCall(_, PythonName(_, SourceNames.entryFunction), Vector())) => true
     case _ => false
   }
 

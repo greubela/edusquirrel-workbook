@@ -40,6 +40,11 @@ object SourceNames {
     ArduinoC -> Set("HIGH", "INPUT", "LOW", "OUTPUT", "PI", "Serial", "String", "abs", "analogRead", "analogWrite", "delay",
       "digitalRead", "digitalWrite", "max", "millis", "min", "pinMode", "random", "sqrt"))
 
+  /** The name of the function a program starts by, in every language: Java's `main` method, Python's and Snap's
+    * `main` function, which editors, readers and writers find and write by it.
+    */
+  val entryFunction: String = "main"
+
   /** Whether `char` can start a name: a letter (also `ä`, `ß`) or `_`. One rule for every language, for the names
     * editors create and the names readers find in a text: Python and Java read such letters, and a name that only one
     * language could spell (Java's `$`) could not be converted.

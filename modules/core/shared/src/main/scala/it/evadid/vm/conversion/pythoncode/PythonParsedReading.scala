@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.{DefinitionOrder, FlowStatement}
 import it.evadid.vm.conversion.project.TextBasedProgramModule
@@ -79,11 +80,11 @@ private[conversion] object PythonParsedReading extends ParsedReading[PythonModul
   private def start(program: Program[PythonModule[Normalized]]): Option[(PythonFunctionDef[Normalized], Boolean)] = {
     val statements = program.globalCode.flatMap(_.statements)
 
-    def main(in: Seq[PythonStatement[Normalized]]) = in.collect { case function: PythonFunctionDef[Normalized] if function.name == "main" => function }.lastOption
+    def main(in: Seq[PythonStatement[Normalized]]) = in.collect { case function: PythonFunctionDef[Normalized] if function.name == SourceNames.entryFunction => function }.lastOption
 
     val started = statements.filter(role(_) == StatementRole.Other).lastOption.flatMap {
-      case PythonExpressionStatement(_, PythonCall(_, PythonName(_, "main"), arguments)) if arguments.isEmpty => main(statements)
-      case PythonExpressionStatement(_, PythonCall(_, PythonAttribute(_, PythonName(_, owner), "main"), arguments)) if arguments.isEmpty =>
+      case PythonExpressionStatement(_, PythonCall(_, PythonName(_, SourceNames.entryFunction), arguments)) if arguments.isEmpty => main(statements)
+      case PythonExpressionStatement(_, PythonCall(_, PythonAttribute(_, PythonName(_, owner), SourceNames.entryFunction), arguments)) if arguments.isEmpty =>
         statements.collect { case definition: PythonClassDef[Normalized] if definition.name == owner => definition }.lastOption
           .flatMap(definition => main(definition.members))
       case _ => None
@@ -93,7 +94,7 @@ private[conversion] object PythonParsedReading extends ParsedReading[PythonModul
     def named = statements.exists {
       case _: PythonFunctionDef[?] | _: PythonClassDef[?] => false
       case statement => statement.subtree.exists {
-        case PythonName(_, "main") => true
+        case PythonName(_, SourceNames.entryFunction) => true
         case _ => false
       }
     }

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.conversion.FunctionNames
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.state.snap.SnapScalaModel
@@ -94,7 +95,7 @@ object BeToSnap {
     val variables = sceneVariables.map { name =>
       val owner = Option(name.lastIndexOf('.')).filter(_ > 0).map(at => BeEntityName.fromCodeString(name.take(at)))
       val position = owner.map(VariablePosition.StaticOf(_)).getOrElse(
-        if own(name) then VariablePosition.Program else VariablePosition.LocalOf(BeEntityName.fromCodeString("main")))
+        if own(name) then VariablePosition.Program else VariablePosition.LocalOf(BeEntityName.fromCodeString(SourceNames.entryFunction)))
       spelling.variable(name) -> VariableConfig(BeEntityName.fromCodeString(spelling.variable(name)), types.get(name).fold(BeDataType.AnyType)(kept), position)
     }.toMap
     val definitions = collectFunctionDefs(expression)

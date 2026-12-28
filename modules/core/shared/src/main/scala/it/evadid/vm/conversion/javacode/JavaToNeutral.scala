@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.conversion.cfamily.NumericWidth
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.layer.Phase.Adjusted
@@ -57,13 +58,13 @@ private[conversion] object JavaToNeutral {
   /** The function the start of the global script at `index` becomes: the entry function `main` for the first one, the
     * uncalled `main2`, `main3`, … for later ones.
     */
-  def startName(index: Int): String = if index == 0 then "main" else s"main${index + 1}"
+  def startName(index: Int): String = if index == 0 then SourceNames.entryFunction else s"${SourceNames.entryFunction}${index + 1}"
 
   /** The function the first global script's start becomes when that script overloads `main` (its helper is the function
     * `main`) and later scripts have starts: startup calls it as it calls the entry function, so a run started at a later
     * script does not run it.
     */
-  val overloadedStartName: String = "main1"
+  val overloadedStartName: String = s"${SourceNames.entryFunction}1"
 
   /** The names the first global script's start may have: what startup calls unless a later script's start is chosen. */
   val firstStartNames: Seq[String] = Seq(startName(0), overloadedStartName)
@@ -84,12 +85,12 @@ private[conversion] object JavaToNeutral {
       case ((definitions, code, comments), (true, statement)) => (definitions ++ comments :+ statement, code, Vector.empty)
       case ((definitions, code, comments), (false, statement)) => (definitions, code ++ comments :+ statement, Vector.empty)
     }
-    val ownMain = definitions.exists { case function: S.FunctionDef => function.name == "main" && function.parameters.isEmpty; case _ => false }
+    val ownMain = definitions.exists { case function: S.FunctionDef => function.name == SourceNames.entryFunction && function.parameters.isEmpty; case _ => false }
     val global = scripts.indices.flatMap(index => script(scripts, index, if index == 0 then unused else Nil))
     val unusedHere = if scripts.isEmpty then unused else Nil
     val snippet = if scripts.nonEmpty || ownMain || code.isEmpty then loose.map(_._2) ++ unusedHere
-    else definitions ++ unusedHere :+ S.FunctionDef("main", Nil, None, code ++ trailing, NeutralFunctionKind.Function) :+
-      S.Evaluate(E.Call(Seq("main"), Nil))
+    else definitions ++ unusedHere :+ S.FunctionDef(SourceNames.entryFunction, Nil, None, code ++ trailing, NeutralFunctionKind.Function) :+
+      S.Evaluate(E.Call(Seq(SourceNames.entryFunction), Nil))
     NeutralProgram(parts.flatMap(_.classes) ++ parts.flatMap(_.nested) ++ snippet ++ global)
   }
 
@@ -236,14 +237,14 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   /** The name a member of a global script declares in the namespace global scripts share. */
   private def declaredName(member: JavaStatement[Adjusted]): Option[String] = member match {
     case field: JavaVariableDeclaration[Adjusted] => Some(field.name)
-    case method: JavaMethodDef[Adjusted] if method.name != "main" => Some(method.name)
+    case method: JavaMethodDef[Adjusted] if method.name != SourceNames.entryFunction => Some(method.name)
     case _ => None
   }
 
   /** A global script without its place among the program's scripts, which [[JavaToNeutral.joined]] gives it. */
   private def script(unit: JavaCompilationUnit[Adjusted], scope: Scope): JavaScriptPart = located(unit) {
     val members = unit.statements.filterNot(_.isTrivia)
-    val mains = members.collect { case method: JavaMethodDef[Adjusted] if method.name == "main" => method }
+    val mains = members.collect { case method: JavaMethodDef[Adjusted] if method.name == SourceNames.entryFunction => method }
     val main = MoveMainMethodsToGlobalCode.startOf(members).get
     val startScope = main.parameters.headOption.filter(arguments => mentions(bodyOf(main), arguments.name)).fold(scope)(arguments =>
       scope.copy(unsupported = scope.unsupported.updated(arguments.name, UnsupportedReason.ProgramArguments)))

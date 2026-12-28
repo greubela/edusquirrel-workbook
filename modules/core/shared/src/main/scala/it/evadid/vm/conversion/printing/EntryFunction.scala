@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.printing
 
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
@@ -16,7 +17,7 @@ import it.evadid.vm.naming.BeEntityName
   * ([[lowered]]), and its reader builds it again.
   */
 private[conversion] object EntryFunction {
-  private val mainName = BeEntityName.fromCodeString("main").universalInterpretation()
+  private val mainName = BeEntityName.fromCodeString(SourceNames.entryFunction).universalInterpretation()
 
   def isMainName(name: BeEntityName): Boolean = name.universalInterpretation() == mainName
 

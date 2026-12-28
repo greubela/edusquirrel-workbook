@@ -1,5 +1,6 @@
 package it.evadid.vm.editing.text
 
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage
@@ -72,14 +73,14 @@ object ProgramEntryPoint {
     */
   private def startedClass(state: ProgrammingStateTextBased): Option[String] =
     ProgrammingStateConverter.mainEntries(state).toOption.flatMap(_.headOption).map(_.path.definitions).collect {
-      case Vector(StructureDefinition(StructureType.Class, owner, _), StructureDefinition(StructureType.Function, "main", _)) => owner
+      case Vector(StructureDefinition(StructureType.Class, owner, _), StructureDefinition(StructureType.Function, SourceNames.entryFunction, _)) => owner
     }
 
   def python(state: ProgrammingStateTextBased): Python =
-    PythonMethodEditing.functions(state.mainScript, moduleScope = true).find(_.name == "main").map(Python.Function(_))
+    PythonMethodEditing.functions(state.mainScript, moduleScope = true).find(_.name == SourceNames.entryFunction).map(Python.Function(_))
       .orElse(startedClass(state)
         .flatMap(owner => state.definedClasses.find((name, _) => named(name, BeEntityName.fromCodeString(owner))))
-        .flatMap((name, code) => PythonMethodEditing.functions(code, moduleScope = false).find(_.name == "main").map(Python.Method(name, _))))
+        .flatMap((name, code) => PythonMethodEditing.functions(code, moduleScope = false).find(_.name == SourceNames.entryFunction).map(Python.Method(name, _))))
       .getOrElse(Python.Module)
 
   /** The program's green-flag scripts, or all scripts if none starts with the green flag. */

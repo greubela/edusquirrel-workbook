@@ -1,5 +1,6 @@
 package it.evadid.workbook.review
 
+import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.core.util.text.Markup
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.time.InfoUtil
@@ -75,12 +76,10 @@ object ReviewSheet {
     Vector(sectionRow, criterionRow, pointsRow) ++ submissions
   }
 
-  private def number(value: Double): String = if value.isWhole then value.toLong.toString else value.toString
-
   private def plain(cell: Cell): String = cell match {
     case Cell.Empty => ""
     case Cell.Text(value) => value
-    case Cell.Number(value) => number(value)
+    case Cell.Number(value) => NumberText(value)
     case Cell.Total(value, _, _) => value.toString
   }
 
@@ -112,7 +111,7 @@ object ReviewSheet {
         case Cell.Empty => s"<table:table-cell$style/>"
         case Cell.Text(text) => s"""<table:table-cell$style office:value-type="string">${paragraphs(text)}</table:table-cell>"""
         case Cell.Number(number) =>
-          s"""<table:table-cell$style office:value-type="float" office:value="${this.number(number)}"><text:p>${this.number(number)}</text:p></table:table-cell>"""
+          s"""<table:table-cell$style office:value-type="float" office:value="${NumberText(number)}"><text:p>${NumberText(number)}</text:p></table:table-cell>"""
         case Cell.Total(total, from, to) =>
           s"""<table:table-cell$style table:formula="of:=SUM([.${columnName(from)}${row + 1}:.${columnName(to)}${row + 1}])" """ +
             s"""office:value-type="float" office:value="$total"><text:p>$total</text:p></table:table-cell>"""

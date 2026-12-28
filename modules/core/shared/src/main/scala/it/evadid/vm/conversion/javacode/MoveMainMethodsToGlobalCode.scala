@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
@@ -95,7 +96,7 @@ private[conversion] object MoveMainMethodsToGlobalCode {
 
   /** `static void main(String[] args)`, or a static parameterless `main`. */
   def isEntryPoint(method: JavaMethodDef[?]): Boolean =
-    method.name == "main" && method.isStatic && method.parameters.size <= 1 && method.parameters.forall(_.javaType.isInstanceOf[JavaType.ArrayOf])
+    method.name == SourceNames.entryFunction && method.isStatic && method.parameters.size <= 1 && method.parameters.forall(_.javaType.isInstanceOf[JavaType.ArrayOf])
 
   /** The method a global script (the members of a class with a program start) starts at: its `main(String[] args)`,
     * else its static parameterless `main`.

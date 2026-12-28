@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.javacode.JavaToNeutral
@@ -90,7 +91,7 @@ object MainEntry {
               case start: BeStartProgram =>
                 val started = EntryFunction.startingAt(start, BeEntityName.fromCodeString(JavaToNeutral.startName(index)),
                   JavaToNeutral.firstStartNames.map(BeEntityName.fromCodeString))
-                read.program.copy(expression = if mains(index).called then started else EntryFunction.calling(started, BeEntityName.fromCodeString("main")))
+                read.program.copy(expression = if mains(index).called then started else EntryFunction.calling(started, BeEntityName.fromCodeString(SourceNames.entryFunction)))
               case _ => read.program
             })
           })

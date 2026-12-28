@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
+import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.workbook.interactions.programming.ExerciseDataView
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -31,7 +32,7 @@ final class ProgramDataPreview(state: Signal[ProgrammingState], view: ExerciseDa
   private def listView(values: Vector[Double]): Element =
     ol(cls := "program-data-list", aria.label <-- label(InteractionEditorLabel.ProgramData("List")),
       values.zipWithIndex.map((value, index) =>
-        li(cls := "program-data-list__item", span(cls := "program-data-list__value", if value.isWhole then value.toLong.toString else value.toString),
+        li(cls := "program-data-list__item", span(cls := "program-data-list__value", NumberText(value)),
           span(cls := "program-data-list__index", index.toString))))
 
   private def sudokuView(grid: SudokuGrid): Element =

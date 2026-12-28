@@ -1,5 +1,6 @@
 package it.evadid.vm.modules
 
+import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
@@ -65,7 +66,7 @@ object ArduinoFunctionality {
   /** The input a read of `pin` takes its value from: the pin's Arduino C name (`A0` for 14), else its number. */
   def input(pin: Double): String =
     operations.collectFirst { case Operation(name, _, _, Kind.Constant(value)) if name.startsWith("A") && value == pin => name }
-      .getOrElse(if pin == math.rint(pin) then pin.toLong.toString else pin.toString)
+      .getOrElse(NumberText(pin))
 
   lazy val library: BeDefineClass = {
     val signatures = operations.map(operation => BeDefineClass.MethodSignature(BeEntityName.fromLiteral(operation.name),
