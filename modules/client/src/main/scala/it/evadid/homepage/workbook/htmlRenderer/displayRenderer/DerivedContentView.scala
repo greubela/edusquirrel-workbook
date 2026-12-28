@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.{HtmlImageElement, UiIcon}
+import it.evadid.homepage.webElements.basic.HtmlImageElement
 import it.evadid.homepage.webElements.editor.code.eva.CodeView
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorLabels
 import it.evadid.vm.conversion.Consequence
@@ -86,16 +86,6 @@ object DerivedContentView {
     private[DerivedContentView] def graphic(source: DrawingSource): Option[ResolvedDrawing.Graphic] = drawing(source).collect {
       case graphic: ResolvedDrawing.Graphic => graphic
     }
-  }
-
-  /** The icon marking `view` where it becomes a tab, as in Eva's side panel. */
-  def icon(view: ContentView): Option[UiIcon] = view match {
-    case _: ContentView.Comparison => Some(UiIcon.Compare)
-    case _: ContentView.Steps => Some(UiIcon.Steps)
-    case _: ContentView.Console => Some(UiIcon.Console)
-    case _: ContentView.Data => Some(UiIcon.Data)
-    case _: ContentView.DataSteps => Some(UiIcon.Steps)
-    case _: ContentView.Program | _: ContentView.Drawing => None
   }
 
   /** `view` named `name`, from `sources`; nothing where a source cannot be resolved. */

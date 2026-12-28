@@ -58,10 +58,6 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   /** An empty UML class: the class diagram. */
   case ClassDiagram extends UiIcon("class-diagram")
   case Source extends UiIcon("source")
-  /** Previews of the side panel: the answer compared with the target, a step-by-step replay, the program's data. */
-  case Compare extends UiIcon("compare")
-  case Steps extends UiIcon("steps")
-  case Data extends UiIcon("data")
   /** A magnifier with a plus: shows something enlarged, such as a matching task's drawing. */
   case Zoom extends UiIcon("zoom")
   /** A picture, such as the workbook editor's image template. */
