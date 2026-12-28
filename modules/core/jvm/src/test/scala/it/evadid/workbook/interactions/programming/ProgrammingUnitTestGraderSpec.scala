@@ -252,6 +252,11 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     }
   }
 
+  test("a test runs a converted program that Snap could not show, such as one with a set") {
+    val python = ProgrammingState.fromRaw("seen = {1, 2}\nforward(len(seen))\n", Python, KnownDependencies.libraries)
+    status("""assert run_program()["commands"] == [["forward", 2]]""", python.toJavaState).map(verdict => assertEquals(verdict, Verdict.Correct))
+  }
+
   test("a drawing test checks one named call and shares only a failed public invocation") {
     import it.evadid.vm.execution.turtle.TurtleGraphic
     val source = ProgrammingState.fromRaw("def side(n):\n    forward(n / 2)\n    forward(n / 2)\n", Python, KnownDependencies.libraries)
