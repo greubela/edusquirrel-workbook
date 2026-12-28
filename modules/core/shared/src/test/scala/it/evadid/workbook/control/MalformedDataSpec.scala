@@ -15,7 +15,7 @@ import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceState
 import it.evadid.workbook.interactions.pixel.{BinaryPixelImage, BinaryPixelInteraction}
 import it.evadid.workbook.model.{InteractionEntry, InteractionInfo, InteractionScope}
-import it.evadid.workbook.support.GatedHistoryStore
+import it.evadid.workbook.support.InMemorySyncDestination
 import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.UpdateImportance.*
 import it.evadid.workbook.sync.destination.{SyncDestinationDefinition, SyncDestinationHistoryHandler}
@@ -243,7 +243,7 @@ class MalformedDataSpec extends FunSuite {
     val event = written("events")("values")(0).obj.toSeq.map((key, value) => key -> (if key == "newState" then ujson.Obj("selectionEvents" -> ujson.Null) else value))
     val history = InteractionHistoryJson(ChoiceInteractionFormat, ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr(ujson.Obj.from(event)))))
     val logger = BasicLogger()
-    val store = GatedHistoryStore(context)
+    val store = InMemorySyncDestination()
     val answers = connected(store.syncLogger, Seq(store.forHistory()), exercise)
     val before = answers.info
     answers.restoreHistory(logger, exercise, history)
@@ -260,7 +260,7 @@ class MalformedDataSpec extends FunSuite {
   // DESTINATION RESPONSES
 
   /** A destination in front of `store` whose reads, writes and flushes the test may replace. */
-  private final class FaultyDestination(val store: GatedHistoryStore) extends SyncDestinationHistoryHandler {
+  private final class FaultyDestination(val store: InMemorySyncDestination) extends SyncDestinationHistoryHandler {
     private val underlying = store.forHistory()
     val read = State(Option.empty[() => Future[HistoryInformation]])
     val write = State(Option.empty[() => Future[SyncSuccess[EventId]]])
@@ -290,7 +290,7 @@ class MalformedDataSpec extends FunSuite {
     }
   }
 
-  private def destination(): FaultyDestination = FaultyDestination(GatedHistoryStore(context))
+  private def destination(): FaultyDestination = FaultyDestination(InMemorySyncDestination())
 
   /** Answers of `interactions` synchronized with `destinations`, reporting through `logger`; changes are stored only
     * when the test asks for it.
@@ -317,7 +317,7 @@ class MalformedDataSpec extends FunSuite {
       malformedTextHistories.map((name, history) => name -> envelope(TextInteractionFormat.persistedName, history))
     val broken = faults.map((name, _) => TextInteraction(ElementId(s"broken-${name.replace(' ', '-')}")))
     val readable = TextInteraction(ElementId("readable"))
-    val store = GatedHistoryStore(context)
+    val store = InMemorySyncDestination()
     val answers = connected(store.syncLogger, Seq(store.forHistory()), (broken :+ readable) *)
     store.values.set(broken.zip(faults).map((interaction, fault) => raw(interaction) -> fault._2).toMap ++ Map(
       raw(readable) -> InteractionHistoryJson.fromHistory(TextInteractionFormat, textHistory("remote", later)).serialized))
@@ -332,7 +332,7 @@ class MalformedDataSpec extends FunSuite {
 
   test("a write over a stored record whose events conflict with the sent ones keeps the record and reports it") {
     val essay = TextInteraction(ElementId("essay"))
-    val store = GatedHistoryStore(context)
+    val store = InMemorySyncDestination()
     val answers = connected(store.syncLogger, Seq(store.forHistory()), essay)
     answers.setStateFromUserInteraction(essay, "kept", MAJOR, at)
     val local = answers.currentHistory(essay).answerEvents.find(_.newState == "kept").get
@@ -353,8 +353,8 @@ class MalformedDataSpec extends FunSuite {
     test(s"a read that $name is reported; the answers stay and another destination's answers still arrive") {
       val essay = TextInteraction(ElementId("essay"))
       val faulty = destination()
-      val healthy = GatedHistoryStore(context)
-      healthy.seed(essay, textHistory("remote", later))
+      val healthy = InMemorySyncDestination()
+      healthy.seed(context, essay, textHistory("remote", later))
       val logger = SyncLogger(BasicLogger())
       val answers = connected(logger, Seq(faulty, healthy.forHistory()), essay)
       faulty.read.set(Some(failing))

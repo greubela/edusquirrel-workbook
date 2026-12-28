@@ -8,7 +8,7 @@ import it.evadid.workbook.abstractions.{InteractionFormat, StateReference}
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
 import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
-import it.evadid.workbook.support.GatedHistoryStore
+import it.evadid.workbook.support.InMemorySyncDestination
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, UpdateImportance, UsageContext}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import munit.FunSuite
@@ -72,8 +72,7 @@ class StoredHistoryReuseSpec extends FunSuite {
 
   /** Reads `saved`, stores two changes, reading the record after each. */
   private def changed(saved: String): Future[Unit] = {
-    val store = new GatedHistoryStore(context)
-    store.values.set(Map(SyncContext.serializer.serialize(key) -> saved))
+    val store = InMemorySyncDestination(Map(SyncContext.serializer.serialize(key) -> saved))
     val handler = store.forHistory()
 
     def read(): Future[InteractionHistoryJson] = handler.readHistoryInformation(

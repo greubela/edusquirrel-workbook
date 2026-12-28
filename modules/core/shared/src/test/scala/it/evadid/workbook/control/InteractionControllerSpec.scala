@@ -16,7 +16,7 @@ import it.evadid.workbook.sync.model.InteractionHistoryJson
 import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerRestoredEvent, EventId, InteractionEvent, InteractionEvents}
 import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory}
 import it.evadid.workbook.interactions.pixel.BinaryPixelImage
-import it.evadid.workbook.support.GatedHistoryStore
+import it.evadid.workbook.support.InMemorySyncDestination
 import munit.FunSuite
 
 import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
@@ -226,12 +226,12 @@ class InteractionControllerSpec extends FunSuite {
 
   // SYNCHRONIZATION
 
-  private def connection(store: GatedHistoryStore): SyncConnection = store.connection()
+  private def connection(store: InMemorySyncDestination): SyncConnection = store.connection(context)
 
-  private def connected(store: GatedHistoryStore, interactions: WorkbookInteractionElement[? <: InteractionFormat]*) =
-    store.controllerFor(interactions *)
+  private def connected(store: InMemorySyncDestination, interactions: WorkbookInteractionElement[? <: InteractionFormat]*) =
+    store.controllerFor(context, interactions *)
 
-  private def seed(store: GatedHistoryStore, interaction: TextInteraction, answer: String): Unit = store.seed(interaction,
+  private def seed(store: InMemorySyncDestination, interaction: TextInteraction, answer: String): Unit = store.seed(context, interaction,
     InteractionHistory.empty(TextInteractionFormat).addEvent(AnswerChangedEvent(answer, Instant.now().plus(Duration.ofDays(1)), MAJOR)))
 
   private def confirmed(answers: InteractionController, interaction: TextInteraction): Int =
@@ -251,13 +251,13 @@ class InteractionControllerSpec extends FunSuite {
 
   test("a stored and read answer is confirmed; a new connection keeps the answers but not the confirmation") {
     val essay = TextInteraction(ElementId("essay"))
-    val store = GatedHistoryStore(context)
+    val store = InMemorySyncDestination()
     val answers = connected(store, essay)
     answers.setStateFromUserInteraction(essay, "answer", MAJOR)
     answers.sync.store(essay, forceFlush = true).flatMap(_ => answers.sync.fetch(essay, forceFlush = true)).map { _ =>
       assertEquals(confirmed(answers, essay), 1)
       val session = answers.info.session
-      answers.connect(connection(GatedHistoryStore(context)))
+      answers.connect(connection(InMemorySyncDestination()))
       assertEquals(confirmed(answers, essay), 0)
       assertEquals(answers.currentValue(essay), "answer")
       assertEquals(answers.info.session, session)
@@ -266,7 +266,7 @@ class InteractionControllerSpec extends FunSuite {
 
   test("results of a replaced connection neither confirm nor change the answers") {
     val essay = TextInteraction(ElementId("essay"))
-    val retired = GatedHistoryStore(context)
+    val retired = InMemorySyncDestination()
     val answers = connected(retired, essay)
     answers.setStateFromUserInteraction(essay, "answer", MAJOR)
     val held = Promise[Unit]()
@@ -274,7 +274,7 @@ class InteractionControllerSpec extends FunSuite {
     seed(retired, essay, "retired remote answer")
     val write = answers.sync.store(essay, forceFlush = true)
     val read = answers.sync.fetch(essay, forceFlush = true)
-    answers.connect(connection(GatedHistoryStore(context)))
+    answers.connect(connection(InMemorySyncDestination()))
     held.success(())
     write.flatMap(_ => read).map { _ =>
       assertEquals(confirmed(answers, essay), 0)
@@ -284,7 +284,7 @@ class InteractionControllerSpec extends FunSuite {
 
   test("results of a replaced session reach only that session") {
     val essay = TextInteraction(ElementId("essay"))
-    val store = GatedHistoryStore(context)
+    val store = InMemorySyncDestination()
     val answers = connected(store, essay)
     val held = Promise[Unit]()
     store.gate.set(Some(held))
@@ -297,7 +297,7 @@ class InteractionControllerSpec extends FunSuite {
 
   test("a read answer that the exercise rejects is discarded") {
     val pixels = BinaryPixelInteraction(ElementId("pixels"), LanguageMapContentId("spec/pixels"), BinaryPixelImage.blank(2, 2))
-    val store = GatedHistoryStore(context)
+    val store = InMemorySyncDestination()
     val answers = connected(store, pixels)
     val resized = InteractionHistory[BinaryPixelInteractionFormat.type](BinaryPixelInteractionFormat, InteractionEvents(Set(
       AnswerChangedEvent[BinaryPixelInteractionFormat.type](BinaryPixelImage.blank(3, 3), Instant.now(), MAJOR))))

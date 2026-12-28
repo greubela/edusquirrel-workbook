@@ -95,7 +95,7 @@ class AnswerTableInteractionSpec extends FunSuite {
     answers.setStateFromUserInteraction(table, answer, UpdateImportance.MAJOR)
     val control = answers.feedback(table)
     // Saving starts an automatic grading, which skips the cells; the check runs them once it finished.
-    control.getOrCalculateGrading().flatMap(_ => control.getOrCalculateGrading(forceGrading = true)).map { result =>
+    OfflineController.checked(control).map { result =>
       assertEquals(result.testsWithResults.size, 2)
       assert(result.testsWithResults.forall(_.isCorrect))
       val history = answers.currentHistory(table)

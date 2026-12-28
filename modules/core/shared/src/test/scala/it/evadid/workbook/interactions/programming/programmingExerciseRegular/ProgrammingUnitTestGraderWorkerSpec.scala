@@ -85,7 +85,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     controller.setStateFromUserInteraction(exercise, answered, UpdateImportance.MAJOR)
     val control = controller.feedback(exercise)
     // The automatic grading of the change does not run the tests; the check button does.
-    control.getOrCalculateGrading().flatMap(_ => control.getOrCalculateGrading(forceGrading = true)).flatMap { graded =>
+    OfflineController.checked(control).flatMap { graded =>
       assertEquals(graded.graderResultMap.values.flatMap(_.verdict).toSet, Set(Verdict.Correct), graded.toString)
       assertEquals(worker.requests.now().size, 2, "the two tests ran side by side")
       val history = controller.currentHistory(exercise)

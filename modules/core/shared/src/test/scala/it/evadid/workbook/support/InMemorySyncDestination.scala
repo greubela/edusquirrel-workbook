@@ -1,9 +1,7 @@
 package it.evadid.workbook.support
 
 import it.evadid.workbook.model.InteractionInfo
-
 import it.evadid.workbook.model.InteractionScope
-
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.logging.derived.SyncLogger
@@ -16,21 +14,30 @@ import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 
 import scala.concurrent.{ExecutionContext, Future, Promise}
+import scala.util.Try
 
-/** An in-memory history destination whose operations wait for `gate` while it is set, standing in for a device or
-  * server that holds histories of `context`.
+/** The tests' one in-memory sync destination: a device or server holding `values`, as the browser stores do, atomically
+  * per record. Its operations wait for `gate` while it is set. With `readAllForbidden`, reading every record fails, for
+  * operations that must address their records by key.
   */
-final class GatedHistoryStore(val context: UsageContext) extends SyncDestinationHandlerBasic {
+final class InMemorySyncDestination(initial: Map[String, String] = Map.empty,
+    val underlyingDefinition: SyncDestinationDefinition = SyncDestinationDefinition.defaultBrowserHistory,
+    readAllForbidden: Boolean = false) extends SyncDestinationHandlerBasic {
   private given ExecutionContext = ExecutionContext.global
 
-  val values = State(Map.empty[String, String])
+  val values = State(initial)
   val gate = State(Option.empty[Promise[Unit]])
-  val syncLogger: SyncLogger = SyncLogger(BasicLogger())
-  val underlyingDefinition = SyncDestinationDefinition.defaultBrowserHistory
+  val logger = BasicLogger()
+  val syncLogger: SyncLogger = SyncLogger(logger)
 
-  private def gated[A](operation: => A): Future[A] = gate.now().fold(Future.unit)(_.future).map(_ => synchronized(operation))
+  private def gated[A](operation: => A): Future[A] =
+    gate.now().fold(Future.unit)(_.future).flatMap(_ => Future.fromTry(Try(synchronized(operation))))
 
-  def readAll(implicit ec: ExecutionContext): Future[Map[String, String]] = gated(values.now())
+  def readAll(implicit ec: ExecutionContext): Future[Map[String, String]] =
+    if (readAllForbidden) Future.failed(IllegalStateException("must not read every saved record")) else gated(values.now())
+
+  override def readElements(keys: Set[String])(using ec: ExecutionContext): Future[Map[String, String]] =
+    gated(values.now().view.filterKeys(keys).toMap)
 
   def readElement(key: String)(implicit ec: ExecutionContext): Future[String] = gated(values.now()(key))
 
@@ -44,8 +51,9 @@ final class GatedHistoryStore(val context: UsageContext) extends SyncDestination
   }
 
   def clearValue(key: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = gated {
+    val removed = values.now().keySet.intersect(Set(key))
     values.update(_ - key)
-    SyncSuccess.removed(Set(key))
+    SyncSuccess.removed(removed)
   }
 
   def clearAll()(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = gated {
@@ -54,21 +62,21 @@ final class GatedHistoryStore(val context: UsageContext) extends SyncDestination
     SyncSuccess.removed(removed)
   }
 
-  /** Replaces the stored history of `interaction`, as another device or the server would have written it. */
-  def seed[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], history: InteractionHistory[F]): Unit =
+  /** Replaces the stored history of `interaction` in `context`, as another device or the server would have written it. */
+  def seed[F <: InteractionFormat](context: UsageContext, interaction: WorkbookInteractionElement[F], history: InteractionHistory[F]): Unit =
     values.update(_.updated(SyncContext.serializer.serialize(context.toSyncContext(interaction.keyForSerialization)),
       InteractionHistoryJson.fromHistory(interaction.interactionFormat, history).serialized))
 
-  /** A connection that sends every event to this store. */
-  def connection(execution: ExecutionContextInformation = ExecutionContextInformation.default): SyncConnection = {
+  /** A connection that sends every event of `context` to this destination. */
+  def connection(context: UsageContext, execution: ExecutionContextInformation = ExecutionContextInformation.default): SyncConnection = {
     val information = SyncInformation(SyncDestinationDefinition.defaultBrowserHistory)
     SyncConnection(Seq(information.forContext(context, _ => forHistory())), execution, syncLogger)
   }
 
-  /** A controller with `interactions` bound to this store. */
-  def controllerFor(interactions: WorkbookInteractionElement[? <: InteractionFormat]*): InteractionController = {
+  /** A controller with `interactions` of `context` bound to this destination. */
+  def controllerFor(context: UsageContext, interactions: WorkbookInteractionElement[? <: InteractionFormat]*): InteractionController = {
     val controller = InteractionController(State(InteractionInfo.empty(context)))
-    controller.bind(InteractionScope(context, interactions, connection()))
+    controller.bind(InteractionScope(context, interactions, connection(context)))
     controller
   }
 }
