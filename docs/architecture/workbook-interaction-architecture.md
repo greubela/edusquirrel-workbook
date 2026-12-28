@@ -184,7 +184,9 @@ Feedback views derive everything from the history; nothing is stored separately:
   ([`InteractionRow`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionRow.scala):
   icon, short name, tooltip, optional badge, and three columns: state | complement | action). A click on an entry opens
   its row below the line in the rail's colour until a second click; hovering an entry with a mouse opens it while the
-  pointer stays there, in place of a pinned one. At most one row is open; which one is client state of the line, not
+  pointer stays there, in place of a pinned one. A row can ask to be opened (`InteractionRow.attention`): the Test row
+  does when a check the user asked for ends (`GradingReporter.requestedCheckEnded`), unless another row is pinned. The
+  rail takes the interaction's height; an entry with too little room shows only its icon (CSS size containers). At most one row is open; which one is client state of the line, not
   kept. `InteractionRows.of` is the one place of the rows and their order: Test (with graders: required tests |
   optional tests | check request or when it ran, from `GradingAction`), Tipp (with scaffolders: the chosen hint | the
   hints of every scaffolder | a request per scaffolder, from `ScaffoldingReport.hints` and `kind`), the rows a renderer
