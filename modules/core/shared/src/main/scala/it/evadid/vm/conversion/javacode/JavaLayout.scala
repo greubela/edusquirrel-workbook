@@ -1,9 +1,10 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.cfamily.CFamilyTokens
 import it.evadid.vm.conversion.layer.{LayoutStyle, Phase, SourceLayout, SourceSpan, TokenKind}
 import it.evadid.vm.conversion.layer.SourceLayout.{Lines, Tokens, capped, kept}
 
-/** Java's formatting ([[SourceLayout]]): the whitespace between the tokens of a readable text ([[JavaTokens]]) laid out
+/** Java's formatting ([[SourceLayout]]): the whitespace between the tokens of a readable text ([[CFamilyTokens]]) laid out
   * in [[LayoutStyle.java]], read from its syntax tree as written. Braces open blocks on their header's line and close
   * them on a line of their own, with `else`, `catch`, `finally` and a do loop's `while` after them; a block's statements
   * stand one per line, indented one level per block (a body without braces too), and a statement continued on another
@@ -38,7 +39,7 @@ private[conversion] object JavaLayout {
 
   /** `text`, read as `unit`, laid out within `within` (the whole text without one). */
   def formatted(text: String, unit: JavaCompilationUnit[Phase.Parsed], within: Option[SourceSpan]): String = {
-    val tokens = Tokens(text, JavaTokens.scan(text)._1)
+    val tokens = Tokens(text, CFamilyTokens.scan(text)._1)
     val facts = this.facts(tokens, unit)
     val frames = framesAt(tokens, facts)
     val editable = SourceLayout.editable(tokens, within)

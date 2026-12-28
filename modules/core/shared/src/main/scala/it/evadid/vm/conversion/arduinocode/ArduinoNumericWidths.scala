@@ -1,10 +1,10 @@
 package it.evadid.vm.conversion.arduinocode
 
 import it.evadid.vm.conversion.arduinocode.ArduinoType.{ArrayOf, Named, PointerTo, Primitive, ReferenceTo, Unsigned}
-import it.evadid.vm.conversion.javacode.NumericWidth
+import it.evadid.vm.conversion.cfamily.NumericWidth
 import it.evadid.vm.conversion.layer.Phase.Adjusted
 
-/** How wide an Arduino C number may be, as far as the source shows, by the widths of Java's reading ([[NumericWidth]]):
+/** How wide an Arduino C number may be, as far as the source shows ([[NumericWidth]]):
   * what decides whether `/` and `%` keep their meaning in the shared tree and which difference of Python's number
   * model applies ([[ArduinoNumberModel]]). `int` is 32 bits (decision C5), `long` and `unsigned` whole numbers beyond
   * `short` are as wide as Java's `long`.
@@ -54,12 +54,6 @@ private[arduinocode] final class ArduinoNumericWidths(structs: Map[String, Map[S
     case ReferenceTo(element) => ArduinoType.unqualified(element)
     case other => other
   }
-
-  private def promoted(kinds: Seq[NumericWidth]): NumericWidth =
-    if kinds.contains(Floating) then Floating
-    else if kinds.isEmpty || kinds.contains(Unknown) then Unknown
-    else if kinds.contains(Int64) then Int64
-    else Int32Overflowing
 
   private def width(value: ArduinoType): NumericWidth = ArduinoType.unqualified(value) match {
     case Primitive.Char | Primitive.Byte | Primitive.Short | Primitive.Int => Int32

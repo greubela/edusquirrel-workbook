@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.vm.conversion.javacode.JavaTokens
-import it.evadid.vm.conversion.layer.{SourceToken, TokenKind}
+import it.evadid.vm.conversion.layer.{SourceToken, TokenKind, TokenScan}
 import scala.annotation.tailrec
 
 /** The one scan of Python text into tokens: names, numbers, strings (with their prefix), `#` comments, brackets,
@@ -25,13 +24,13 @@ private[conversion] object PythonTokens {
           if char.isWhitespace then None
           else if char == '#' then {
             val end = Iterator.from(offset).find(index => index >= source.length || source.charAt(index) == '\n').get
-            Some(SourceToken(TokenKind.Comment, offset, JavaTokens.trimmedEnd(source, offset, end)))
+            Some(SourceToken(TokenKind.Comment, offset, TokenScan.trimmedEnd(source, offset, end)))
           }
           else if char == '"' || char == '\'' then Some(SourceToken(TokenKind.Literal, offset, stringEnd(source, offset)))
           else if char.isDigit || (char == '.' && source.lift(offset + 1).exists(_.isDigit)) then
-            Some(SourceToken(TokenKind.Number, offset, JavaTokens.numberEnd(source, offset)))
-          else if JavaTokens.isNamePart(char) then {
-            val end = Iterator.from(offset).find(index => index >= source.length || !JavaTokens.isNamePart(source.charAt(index))).get
+            Some(SourceToken(TokenKind.Number, offset, TokenScan.numberEnd(source, offset)))
+          else if TokenScan.isNamePart(char) then {
+            val end = Iterator.from(offset).find(index => index >= source.length || !TokenScan.isNamePart(source.charAt(index))).get
             val quoted = source.lift(end).exists(quote => quote == '"' || quote == '\'')
             Some(if quoted && stringPrefixes(source.substring(offset, end).toLowerCase) then SourceToken(TokenKind.Literal, offset, stringEnd(source, end))
             else SourceToken(TokenKind.Word, offset, end))

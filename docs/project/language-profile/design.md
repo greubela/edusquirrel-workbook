@@ -26,8 +26,11 @@ Arduino copying Java, Snap through Python names, unit tests depending on Snap, "
    the editors (`EvaEditorConfig.tabs` picks the editor of the language's `view`, for text its code component). A
    language without a profile shows its own name, the source mark and text. A preview shows a text language's entry
    point (`ProgramEntryPoint.source`); a download's media type is its format's (`ProgrammingProjectFormat.mediaType`).
-4. **Package `cfamily`** for what Java and Arduino C share (lexer rules and tokens, number model and literals, numeric
-   widths, whole division); what Python uses too (input limits, counting loops) moves to a language-neutral package.
+4. **Package `cfamily`** for what Java and Arduino C share: the token scan and input limits (`CFamilyTokens`,
+   `CFamilyInputLimits`), the lexer rules (`CFamilyLexer`, each language naming its names, operators and number
+   spellings), numeric widths and the number model's differences (`NumericWidth`, `WholeNumberModel`), and how both
+   write a true division of whole numbers and a counting loop's head (`WholeDivision`, `CountingLoops`). The character
+   rules Python's scan shares are in `layer.TokenScan`.
 
 ## Open decisions
 

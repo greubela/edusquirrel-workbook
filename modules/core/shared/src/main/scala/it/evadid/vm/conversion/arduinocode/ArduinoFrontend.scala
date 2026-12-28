@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.arduinocode
 import it.evadid.vm.conversion.ReadLanguageProfile
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.intrinsics.ReadIntrinsicCalls
-import it.evadid.vm.conversion.javacode.JavaTokens
+import it.evadid.vm.conversion.cfamily.CFamilyTokens
 import it.evadid.vm.conversion.layer.ParsedReading
 import it.evadid.vm.conversion.layer.{LayerPatterns, LayerRewrites, Pipeline, PipelineLayer, Program, SourceProgram, SourceSpan, SourceToken, SyncPipeline, TextFrontend}
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
@@ -18,7 +18,7 @@ import it.evadid.vm.conversion.project.{SourceKind, TextBasedProgramModule}
   *  - Lowered: [[ArduinoToNeutral]] sketch by sketch, the sketches joined with the program's start, then Arduino C's
   *    spellings of built-ins and the Arduino library ([[ReadIntrinsicCalls]]); see [[resolving]].
   *
-  * Its tokens are Java's ([[JavaTokens]]): Arduino C's are a subset of them.
+  * Its tokens are the C family's ([[CFamilyTokens]]), Java's superset of its own.
   */
 private[conversion] object ArduinoFrontend extends TextFrontend {
   type Node[P] = ArduinoSketch[P]
@@ -34,7 +34,7 @@ private[conversion] object ArduinoFrontend extends TextFrontend {
 
   override val trees: ParsedReading[Node] = ArduinoParsedReading
 
-  override def tokens(text: String): Vector[SourceToken] = JavaTokens.scan(text)._1
+  override def tokens(text: String): Vector[SourceToken] = CFamilyTokens.scan(text)._1
 
   /** Arduino C has no layout of its own yet: sketches keep the layout they are written in. */
   override def laidOut(text: String, tree: ArduinoSketch[Parsed], within: Option[SourceSpan]): Option[String] = None

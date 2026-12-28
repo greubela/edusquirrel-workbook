@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.cfamily.CFamilyTokens
 import it.evadid.vm.conversion.ReadLanguageProfile
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.ParsedReading
@@ -46,7 +47,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
 
   override val trees: ParsedReading[Node] = JavaParsedReading
 
-  override def tokens(text: String): Vector[SourceToken] = JavaTokens.scan(text)._1
+  override def tokens(text: String): Vector[SourceToken] = CFamilyTokens.scan(text)._1
 
   override def laidOut(text: String, tree: JavaCompilationUnit[Parsed], within: Option[SourceSpan]): Option[String] =
     Some(JavaLayout.formatted(text, tree, within))

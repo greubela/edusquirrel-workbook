@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.arduinocode
 
 import it.evadid.vm.diagnostics.{CodeLocation, UnsupportedReason}
 import it.evadid.vm.conversion.arduinocode.ArduinoType.{ArrayOf, Named, PointerTo, ReferenceTo}
-import it.evadid.vm.conversion.javacode.NumericWidth
+import it.evadid.vm.conversion.cfamily.NumericWidth
 import it.evadid.vm.conversion.layer.Phase.Adjusted
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
 import it.evadid.vm.conversion.project.ModuleId

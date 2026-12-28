@@ -19,7 +19,7 @@ private[conversion] enum TokenKind {
   case Continuation
 }
 
-/** A token of a module's text, from one language's scan (`JavaTokens`, `PythonTokens`): the text between tokens is
+/** A token of a module's text, from one language's scan (`CFamilyTokens`, `PythonTokens`): the text between tokens is
   * whitespace only, which formatting lays out ([[SourceLayout]]).
   */
 private[conversion] final case class SourceToken(kind: TokenKind, start: Int, end: Int) {

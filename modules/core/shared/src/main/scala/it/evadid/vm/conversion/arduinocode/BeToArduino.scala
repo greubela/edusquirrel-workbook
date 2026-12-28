@@ -9,7 +9,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.intrinsics.{OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
-import it.evadid.vm.conversion.javacode.{JavaCountingLoops, JavaWholeDivision}
+import it.evadid.vm.conversion.cfamily.{CountingLoops, WholeDivision}
 import it.evadid.vm.conversion.layer.LayoutStyle
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
@@ -31,7 +31,7 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUs
   *    its address.
   *  - Startup's statements, possibly none, are the body of `setup()`, unless the program defines `setup` itself; the calls `setup()`
   *    and `loop()` that end a program read from Arduino C are its start, not written (decision C4).
-  *  - Whole and true division follow Java's rules ([[JavaWholeDivision]]), as Arduino C's `int` is Java's (decision C5).
+  *  - Whole and true division follow Java's rules ([[it.evadid.vm.conversion.cfamily.WholeDivision]]), as Arduino C's `int` is Java's (decision C5).
   */
 private[vm] object BeToArduino {
   /** `program` as one sketch, names spelled in `humanLanguage`. */
@@ -227,11 +227,9 @@ private[vm] object BeToArduino {
     private def countingLoop(loop: BeFor, scope: Scope): String = {
       val name = variableName(loop.variable)
       if scope.declared(name) then noForm(s"a loop counting with $name, declared before it")
-      val down = JavaCountingLoops.down(loop)
-      val step = if down then -1 else 1
+      val down = CountingLoops.down(loop)
       val counterType = if loop.variable.variableType == BeDataType.Int then "int" else "double"
-      val bound = if JavaCountingLoops.writtenExclusive(loop) then s"${if down then ">" else "<"} ${JavaCountingLoops.boundPast(loop.end, step, value(_, scope))}"
-      else s"${if down then ">=" else "<="} ${value(loop.end, scope)}"
+      val bound = CountingLoops.bound(loop, value(_, scope))
       block(s"for ($counterType $name = ${value(loop.start, scope)}; $name $bound; $name = $name ${if down then "-" else "+"} 1) {", loop.body, scope.declaring(name))
     }
 
@@ -462,14 +460,7 @@ private[vm] object BeToArduino {
         case ("fmod", Seq(_, _)) => s"${arguments.head} % ${arguments(1)}"
         case ("/", Seq(_, _)) if values.exists(_.staticInformationExpression.staticType == BeDataType.Numeric) => arguments.mkString(" / ")
         case ("/", Seq(dividend, divisor)) =>
-          def spelled(spelling: JavaWholeDivision.Spelling, expression: BeExpression, written: String) = spelling match {
-            case JavaWholeDivision.Spelling.Plain => written
-            case JavaWholeDivision.Spelling.Cast => s"(double) ${operand(expression, scope)}"
-            case JavaWholeDivision.Spelling.Decimal => s"$written.0"
-          }
-
-          val (first, second) = JavaWholeDivision.written(JavaWholeDivision.wholeLiteral(dividend), JavaWholeDivision.wholeLiteral(divisor))
-          s"${spelled(first, dividend, arguments.head)} / ${spelled(second, divisor, arguments(1))}"
+          WholeDivision.write(dividend -> arguments.head, divisor -> arguments(1), operand(_, scope))
         case ("**", Seq(_, _)) => noForm("**")
         case ("*", _) if values.exists(isText) => noForm("a repeated text")
         // C would add a number to a text literal's address: the literal is made a String first.

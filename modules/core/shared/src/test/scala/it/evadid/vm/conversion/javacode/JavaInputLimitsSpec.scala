@@ -1,14 +1,15 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.cfamily.CFamilyInputLimits
 import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import munit.FunSuite
 
-/** The bounds that keep the one Java grammar's work and recursion bounded ([[JavaInputLimits]]). */
+/** The bounds that keep the one Java grammar's work and recursion bounded ([[CFamilyInputLimits]]). */
 class JavaInputLimitsSpec extends FunSuite {
 
-  import JavaInputLimits.*
+  import CFamilyInputLimits.*
 
   private def program(main: String) = s"class Main { public static void main(String[] args) { $main } }"
 

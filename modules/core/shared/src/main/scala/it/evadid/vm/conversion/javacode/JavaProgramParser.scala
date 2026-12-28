@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.cfamily.CFamilyInputLimits
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.project.{ModuleId, SourceKind}
 import it.evadid.vm.conversion.layer.{Origin, Phase}
@@ -31,7 +32,7 @@ private[conversion] object JavaProgramParser extends ProgramParser[JavaCompilati
 
   override def parseModule(module: ModuleId, text: String): JavaCompilationUnit[Phase.Parsed] = {
     val whole = Origin.Source(module, SourceLines(text).span(0, text.length))
-    JavaInputLimits.check(text) match {
+    CFamilyInputLimits.check(text) match {
       case Left(limit) => JavaCompilationUnit(whole, Vector(JavaUnparsable(Origin.Source(module, SourceLines(text).span(limit.offset,
         (limit.offset + 1).min(text.length))), limit.reason)))
       case Right(_) => fastparse.parse(text, context => new JavaGrammar(text, module).compilationUnit(using context)) match {

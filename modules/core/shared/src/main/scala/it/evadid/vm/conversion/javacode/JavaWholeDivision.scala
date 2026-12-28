@@ -2,28 +2,16 @@ package it.evadid.vm.conversion.javacode
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.usage.BeUseValue
+import it.evadid.vm.conversion.cfamily.WholeDivision
 import it.evadid.vm.conversion.layer.PatternInfo
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 
-/** The true division of two whole numbers, which Java writes with one operand made a decimal (Java would truncate):
-  * `7.0 / n` with a literal dividend, `n / 2.0` with a literal divisor, else `(double) n / m` ([[written]]). Binding
-  * reads every such spelling (casts to `double`, whole decimal literals) as the division of the two whole numbers and
-  * reports one written back otherwise ([[operands]]); a division of a decimal keeps its operands as written.
+/** How binding reads Java's true division of two whole numbers, written with one operand made a decimal
+  * ([[WholeDivision]]): every such spelling (casts to `double`, whole decimal literals) as the division of the two whole
+  * numbers, reporting one written back otherwise ([[operands]]); a division of a decimal keeps its operands as written.
   */
 private[conversion] object JavaWholeDivision {
-  /** How an operand is written: as it is, cast to `double`, or as a literal with `.0`. */
-  enum Spelling {
-    case Plain, Cast, Decimal
-  }
-
-  /** How Java writes the true division of two whole numbers: the dividend's and the divisor's spelling. */
-  def written(dividendLiteral: Boolean, divisorLiteral: Boolean): (Spelling, Spelling) =
-    if dividendLiteral then (Spelling.Decimal, Spelling.Plain)
-    else if divisorLiteral then (Spelling.Plain, Spelling.Decimal)
-    else (Spelling.Cast, Spelling.Plain)
-
-  /** Whether `value` is a whole-number literal, not negated (Java writes it with `.0`). */
-  def wholeLiteral(value: BeExpression): Boolean = BeUseValue.wholeNumber(value).exists(_ >= 0)
+  import WholeDivision.{Spelling, wholeLiteral, written}
 
   /** The whole number `value` writes, and how: itself, a whole number cast to `double` or a whole decimal literal. */
   private def whole(value: BeExpression): Option[(BeExpression, Spelling)] = value match {

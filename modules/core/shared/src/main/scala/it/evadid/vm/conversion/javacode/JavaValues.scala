@@ -8,6 +8,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.conversion.cfamily.WholeDivision
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
 import it.evadid.vm.modules.{ArduinoFunctionality, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
@@ -247,18 +248,11 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case ("%", Seq(_, _)) => s"((${arguments.head} % ${arguments(1)}) + ${arguments(1)}) % ${arguments(1)}"
       case ("fmod", Seq(_, _)) => s"${arguments.head} % ${arguments(1)}"
       // Division is true division: with a decimal operand as written, with two whole numbers one written as a decimal,
-      // as Java would truncate (JavaWholeDivision).
+      // as Java would truncate (WholeDivision).
       case ("/", Seq(dividend, divisor)) if values.exists(_.staticInformationExpression.staticType == BeDataType.Numeric) =>
         arguments.mkString(" / ")
       case ("/", Seq(dividend, divisor)) =>
-        def spelled(spelling: JavaWholeDivision.Spelling, expression: BeExpression, written: String) = spelling match {
-          case JavaWholeDivision.Spelling.Plain => written
-          case JavaWholeDivision.Spelling.Cast => s"(double) ${operand(expression, scope)}"
-          case JavaWholeDivision.Spelling.Decimal => s"$written.0"
-        }
-
-        val (first, second) = JavaWholeDivision.written(JavaWholeDivision.wholeLiteral(dividend), JavaWholeDivision.wholeLiteral(divisor))
-        s"${spelled(first, dividend, arguments.head)} / ${spelled(second, divisor, arguments(1))}"
+        WholeDivision.write(dividend -> arguments.head, divisor -> arguments(1), operand(_, scope))
       case ("*", Seq(left, right)) if isText(left) => s"${operand(left, scope)}.repeat(Math.max(0, ${asNumber(right, BeDataType.Int, scope)}))"
       case ("*", Seq(left, right)) if isText(right) => s"${operand(right, scope)}.repeat(Math.max(0, ${asNumber(left, BeDataType.Int, scope)}))"
       case ("<" | "<=" | ">" | ">=", Seq(left, right)) if isText(left) && isText(right) =>
