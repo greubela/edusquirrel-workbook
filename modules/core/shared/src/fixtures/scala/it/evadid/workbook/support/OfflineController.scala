@@ -1,5 +1,6 @@
 package it.evadid.workbook.support
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.GradedState
@@ -12,7 +13,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 /** Controllers that hold the answers of single exercises without any sync destination, for exercise tests. */
 object OfflineController {
-  val context: UsageContext = UsageContext("test", "standalone", "student")
+  val context: UsageContext = UsageContext("test", "standalone", UserId("student"))
 
   /** A controller with `interactions`, and the interactions they contain, bound offline and executing feedback with
     * `execution`.

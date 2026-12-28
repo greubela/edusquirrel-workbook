@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva.program
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.vm.execution.StaticRuns.*
 
@@ -60,7 +61,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
   private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("previous main"), Val("next main"), Val("runner"), Val("statically"), Val("in Pyodide"), Val("in Pyodide, else statically"), Val("choose runner"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"), Val("download"),
     Val("executed:"), Val("no main found"), Val("drafts left:"), Val("stops at:"), Val("not supported: _"), cause => Val(s"failed: $cause"))
-  private val usage = UsageContext("program", "workbook", "student")
+  private val usage = UsageContext("program", "workbook", UserId("student"))
 
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
 

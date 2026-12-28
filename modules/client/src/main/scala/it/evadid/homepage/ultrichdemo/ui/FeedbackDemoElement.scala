@@ -1,5 +1,6 @@
 package it.evadid.homepage.ultrichdemo.ui
 
+import it.evadid.workbook.session.user.UserId
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
@@ -44,7 +45,7 @@ object FeedbackDemoElement:
   private type DemoHint = Hint[AdditionalInfoLlmScaffolding]
 
   /** Where the demo's answers are kept: the browser, under a context of their own. */
-  private val context = UsageContext("edusquirrel", "feedbackDemo", "[demo]")
+  private val context = UsageContext("edusquirrel", "feedbackDemo", UserId("[demo]"))
 
   /** The page's answers, bound to the demo's exercises and read back from the browser. */
   private def answers(fullInfo: FullInfo): InteractionController =

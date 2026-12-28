@@ -1,5 +1,6 @@
 package it.evadid.workbook.control
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.state.State
@@ -36,7 +37,7 @@ class MalformedDataSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   private type Text = TextInteractionFormat.type
-  private val context = UsageContext("program", "workbook", "student")
+  private val context = UsageContext("program", "workbook", UserId("student"))
   private val at = LocalDateTime.of(2026, 6, 1, 8, 0).toInstant(ZoneOffset.UTC)
 
   /** Later than any local answer, so that a read answer becomes current. */

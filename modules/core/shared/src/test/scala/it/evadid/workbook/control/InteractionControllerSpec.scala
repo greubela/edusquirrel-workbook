@@ -1,5 +1,6 @@
 package it.evadid.workbook.control
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.model.{InteractionInfo, InteractionScope}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -28,7 +29,7 @@ class InteractionControllerSpec extends FunSuite {
 
   private val logger = Logger.withNameAndPrefixes(Some("InteractionControllerSpec"), PrintToStdLogger.printNothing)
   private val syncLogger = SyncLogger(BasicLogger())
-  private val context = UsageContext("program", "workbook", "student")
+  private val context = UsageContext("program", "workbook", UserId("student"))
   private val at = LocalDateTime.of(2026, 6, 1, 8, 0).toInstant(ZoneOffset.UTC)
   private type Text = TextInteractionFormat.type
 
@@ -209,7 +210,7 @@ class InteractionControllerSpec extends FunSuite {
     answers.resetAllToDefaults(at.plusSeconds(1))
     assertEquals(answers.currentValue(essay), "")
     answers.setStateFromUserInteraction(essay, "mine", MAJOR, at.plusSeconds(2))
-    val retired = answers.bind(InteractionScope(context.copy(userId = "next"), Seq(essay), SyncConnection.offline))
+    val retired = answers.bind(InteractionScope(context.copy(userId = UserId("next")), Seq(essay), SyncConnection.offline))
     assertEquals(answers.currentValue(essay), "")
     assertNotEquals(answers.info.session, retired.session)
     assertEquals(retired.historyOf(essay).latestAnswer.map(_.value), Some("mine"))
@@ -245,7 +246,7 @@ class InteractionControllerSpec extends FunSuite {
     answers.bind(InteractionScope(context, Seq(essay, note), SyncConnection.offline))
     answers.setStateFromUserInteraction(essay, "answer", MAJOR)
     answers.setStateFromUserInteraction(essay, "second answer", MAJOR)
-    answers.bind(InteractionScope(context.copy(userId = "next"), Seq(essay, note), SyncConnection.offline))
+    answers.bind(InteractionScope(context.copy(userId = UserId("next")), Seq(essay, note), SyncConnection.offline))
     assertEquals(scheduled.now().size, 1)
   }
 
@@ -290,7 +291,7 @@ class InteractionControllerSpec extends FunSuite {
     store.gate.set(Some(held))
     seed(store, essay, "first user's answer")
     val read = answers.sync.fetch(essay, forceFlush = true)
-    answers.bind(InteractionScope(context.copy(userId = "next"), Seq(essay), SyncConnection.offline))
+    answers.bind(InteractionScope(context.copy(userId = UserId("next")), Seq(essay), SyncConnection.offline))
     held.success(())
     read.map(_ => assertEquals(answers.currentValue(essay), ""))
   }

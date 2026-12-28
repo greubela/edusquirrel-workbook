@@ -1,5 +1,6 @@
 package it.evadid.homepage.control.info
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageSelection
@@ -34,7 +35,7 @@ class SessionDataRoundTripSpec extends EditorDomSuite {
   /** A fresh instance of a workbook definition, as each page load creates. */
   private def workbook(id: String, interactions: String*): AllWorkbookInfo = {
     val section = WorkbookSection(ElementId("section"), WorkbookSectionMetadata(LanguageMapContentId("spec/section")), interactions.map(id => TextInteraction(ElementId(id))))
-    val book = Workbook(ElementId(id), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("spec/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
+    val book = Workbook(WorkbookId(id), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("spec/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     AllWorkbookInfo(book, WorkbookConfig(Some(section)), Map.empty)
   }
 
@@ -140,7 +141,7 @@ class SessionDataRoundTripSpec extends EditorDomSuite {
         page.userSessionControl.tryContinueWithSessionFile(upload).failed.map { _ =>
           assert(recovered(loggers.content, "The selected file is not a readable session file"), s"$text: ${loggers.content.getOut()}")
           assertEquals(page.current.userInfo, Some(user), text)
-          assertEquals(page.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some(ElementId("workbook/part-1")), text)
+          assertEquals(page.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some(WorkbookId("workbook/part-1")), text)
           assertEquals(page.interactions.info.session, session, s"$text: the answers are not replaced")
           assertEquals(answers(page), Map("first" -> "kept", "second" -> ""), text)
         }

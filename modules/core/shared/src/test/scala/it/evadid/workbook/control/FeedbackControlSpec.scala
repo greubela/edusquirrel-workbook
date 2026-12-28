@@ -1,5 +1,6 @@
 package it.evadid.workbook.control
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
 import it.evadid.workbook.history.InteractionHistory
 
@@ -449,7 +450,7 @@ class FeedbackControlSpec extends FunSuite {
     value.controller.updateHistory(value.interaction)(_.addFeedbackRequest(source, "answer", timestamp.plusNanos(1)))
     assertEquals(value.control.getCurrentStateOfScaffolding(tutor, "answer"), FeedbackState.Requested(timestamp.plusNanos(1)))
   }
-  private val nextUser = UsageContext("program", "workbook", "next user")
+  private val nextUser = UsageContext("program", "workbook", UserId("next user"))
 
   /** A new session of the same interactions, as after a user change. */
   private def rebind(value: Exercise): Unit =

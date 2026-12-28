@@ -1,5 +1,6 @@
 package it.evadid.server.database.history
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
@@ -42,7 +43,7 @@ import scala.io.{Codec, Source}
 class HistoryStatementsSpec extends FunSuite {
   private val format = TextInteractionFormat
   private type History = InteractionHistory[format.type]
-  private val context = UsageContext("program", "scenario", "student")
+  private val context = UsageContext("program", "scenario", UserId("student"))
   private val key = "answer_history"
   private val sync = context.toSyncContext(key)
   private val time = LocalDateTime.of(2026, 11, 9, 12, 13, 14, 123456789).toInstant(ZoneOffset.UTC)
@@ -361,7 +362,7 @@ class HistoryStatementsSpec extends FunSuite {
 
   test("reads select exactly the named keys of each usage context as one JSON array") {
     val keys = Seq("plain", "with \"quote\"", "per%cent_under", "back\\slash")
-    val other = context.copy(userId = "other").toSyncContext("x")
+    val other = context.copy(userId = UserId("other")).toSyncContext("x")
     Seq(RelationalFormat -> "sync_context_id", BlobFormat -> "blob_history").foreach { (layout, table) =>
       val db = Scripted(PartialFunction.empty)
       ask(storage(layout, db), layout, HistoryQuery.AllKnown(keys.map(context.toSyncContext).toSet + other))

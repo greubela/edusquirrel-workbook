@@ -1,5 +1,6 @@
 package it.evadid.homepage.control.info
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.grading.GradingFixtures
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
@@ -38,7 +39,7 @@ class InteractionReportersSpec extends EditorDomSuite {
 
   private def workbook(elements: Seq[WorkbookInteractionElement[? <: InteractionFormat]]): AllWorkbookInfo = {
     val section = WorkbookSection(ElementId("section"), WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), elements)
-    AllWorkbookInfo(Workbook(ElementId("workbook"), Workbook.WorkbookMetadata(Set.empty, Set.empty,
+    AllWorkbookInfo(Workbook(WorkbookId("workbook"), Workbook.WorkbookMetadata(Set.empty, Set.empty,
       LanguageMapContentId("test/title"), LanguageConfig(Seq(English, German))), Seq(section)), WorkbookConfig(Some(section)), Map.empty)
   }
 

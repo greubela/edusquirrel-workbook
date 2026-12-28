@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
@@ -383,7 +384,7 @@ class MonksWorkbookSpec extends FunSuite {
     // The tower drawn by a loop: the same drawing, not solved as asked.
     val answers = Solutions.byTask.updated("e4", Solutions.byTask("e4").replace(recursive, "    for (int i = 0; i < n; i++) { stein(40); hoch(); }\n"))
     val monks = CreateMonksWorkbook()
-    val user = User("Alex Muster", "alex", "alex@example.invalid")
+    val user = User("Alex Muster", UserId("alex"), "alex@example.invalid")
     val time = Instant.parse("2026-12-01T10:00:00Z")
     val histories = MonksReviewScheme.editorTasks.map { id =>
       val task = drawingTask(id.text.stripPrefix("monks-"))

@@ -1,5 +1,7 @@
 package it.evadid.workbook.registry
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.registry.Commands
@@ -79,7 +81,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     import it.evadid.workbook.sync.model.InteractionHistoryJson
     import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
     import it.evadid.workbook.history.InteractionHistory
-    val key = UsageContext("program", "workbook", "user").toSyncContext("one")
+    val key = UsageContext("program", "workbook", UserId("user")).toSyncContext("one")
     val history = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat))
     val credentials = DatabaseConfigWithCredentials("mysql", "localhost", "3306", "test", "private-user", "private-password")
     val request = BulkStoreToDbRequest(Vector(key), Vector(history), credentials, DatabaseHistoryFormat.BlobFormat)
@@ -117,7 +119,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
     import it.evadid.workbook.sync.UsageContext
     val request = SQLCommands.FetchHistoryInformationRequest(HistoryRequest(
-      Seq(HistoryQuery.AllKnown(Set(UsageContext("edusquirrel", "workbookTest", "student").toSyncContext("answer")))), Map.empty),
+      Seq(HistoryQuery.AllKnown(Set(UsageContext("edusquirrel", "workbookTest", UserId("student")).toSyncContext("answer")))), Map.empty),
       EventSyncStrategy.SYNC_EVERYTHING, BackendDatabase, DatabaseHistoryFormat.RelationalFormat)
     val encoded = writeJs(request)
     assertEquals(encoded("databaseConfig"), ujson.Str("BackendDatabase"))
@@ -129,7 +131,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
     import it.evadid.workbook.sync.UsageContext
     import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
-    val context = UsageContext("program", "scenario", "user")
+    val context = UsageContext("program", "scenario", UserId("user"))
     val supplied = DatabaseConfigWithCredentials("mysql", "localhost", "3306", "history", "private-owner", "private-password")
     List[DatabaseConfiguration](supplied.withoutCredentials, supplied).foreach { config =>
       val destination = SyncDestinationBasedOnHistoryDatabase(config, DatabaseHistoryFormat.RelationalFormat, buffered = false)
@@ -326,10 +328,10 @@ class CommandPayloadCodecsSpec extends FunSuite {
     import it.evadid.workbook.sync.model.InteractionHistoryJson
     import it.evadid.workbook.history.{InteractionHistory, InteractionState}
     import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
-    val learner = User("private name", "private-id", "private@example.invalid")
+    val learner = User("private name", UserId("private-id"), "private@example.invalid")
     val history = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat)
       .addState(InteractionState("private answer", UpdateImportance.MAJOR, Instant.now())))
-    val workbook = Workbook(ElementId("workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty)
+    val workbook = Workbook(WorkbookId("workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty)
     val session = SessionData(Instant.now(), Map(UsageContext("p", "workbook", learner.id).toSyncContext("a") -> history),
       learner, None, AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty))
     val logged = ExecutionCommand(SubmissionCommands.submitSessionCommand.name, writeJs(SubmissionCommands.SubmitSessionEvent(session)))

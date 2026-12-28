@@ -14,17 +14,17 @@ import java.util.UUID
 
 object User {
 
-  val Anonymous: User = User("Anonymous", "user-unknown", "info@eva-did.it")
+  val Anonymous: User = User("Anonymous", UserId("user-unknown"), "info@eva-did.it")
 
   val AndreGreubel = User(
     "Andre Greubel",
-    "user-andre",
+    UserId("user-andre"),
     "andre.greubel@hu-berlin.de"
   )
 
   val YanneckDimitrov = User(
     "Yanneck Dimitrov",
-    "user-yanneck",
+    UserId("user-yanneck"),
     "dimitrya@hu-berlin.de"
   )
 
@@ -78,7 +78,7 @@ object User {
   def createAnonymous(): User = createNewUser("Anonymous", "anonymous@evadid.it")
 
   def createNewUser(name: String, mail: String): User = {
-    val id = UUID.randomUUID().toString
+    val id = UserId(UUID.randomUUID().toString)
     val user: User = User(cleanUserName(name), id, mail)
     user
   }
@@ -94,7 +94,7 @@ object User {
 
 }
 
-case class User(name: String, id: String, mail: String) extends ChatParticipant derives ReadWriter {
+case class User(name: String, id: UserId, mail: String) extends ChatParticipant derives ReadWriter {
 
   def initials: String = {
     val parts = name.trim.split("\\s+").filter(_.nonEmpty).toList
@@ -102,7 +102,7 @@ case class User(name: String, id: String, mail: String) extends ChatParticipant 
     if (initials.nonEmpty) initials else "?"
   }
 
-  override def personId: String = id
+  override def personId: String = id.text
 
   override def role: SenderRole = SenderRole.USER
 

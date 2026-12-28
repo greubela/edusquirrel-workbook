@@ -1,6 +1,7 @@
 package it.evadid.workbook.authoring
 
-import it.evadid.workbook.abstractions.ElementId
+import it.evadid.workbook.session.user.UserId
+import it.evadid.workbook.abstractions.{ElementId, WorkbookId}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
@@ -49,10 +50,10 @@ object WorkbookDraft {
   }
 
   /** A new workbook `id` in German and English, with one empty section. */
-  def create(id: ElementId): WorkbookDraft = {
+  def create(id: WorkbookId): WorkbookDraft = {
     val group = groupFor(id.text)
     val title = LanguageMapContentId(group, "title")
-    val workbook = Workbook(id, WorkbookMetadata(Set(User("", "", "")), Set.empty, title, LanguageConfig(List(German, English), Some(German))), Nil)
+    val workbook = Workbook(id, WorkbookMetadata(Set(User("", UserId(""), "")), Set.empty, title, LanguageConfig(List(German, English), Some(German))), Nil)
     val draft = WorkbookDraft(workbook, ParsedTriples(Placeholders.texts(title, workbook.metadata.languages.availableHumanLanguages, Placeholders.WorkbookTitle)), group)
     WorkbookEdits.addSection(draft, 0).map(_._1).getOrElse(draft)
   }

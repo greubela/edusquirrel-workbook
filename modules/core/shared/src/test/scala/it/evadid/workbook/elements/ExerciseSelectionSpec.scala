@@ -1,5 +1,6 @@
 package it.evadid.workbook.elements
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
 import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.workbook.abstractions.ElementId
@@ -30,7 +31,7 @@ class ExerciseSelectionSpec extends FunSuite {
   private val deepening = ExerciseSelection(ElementId("more"), title("more"), 0, Seq(shape("d"), Choice(title("free"), ProgrammingExercise.free(ElementId("free")))))
   private val box = ExerciseContainer(ElementId("box"), title("box"), Seq(TextInteraction(ElementId("text"))))
   private val section = WorkbookSection(ElementId("main"), WorkbookSectionMetadata(title("main")), Seq(box, shapes, deepening))
-  private val workbook = Workbook(ElementId("selection"), WorkbookMetadata(Set.empty, Set.empty, title("workbook"), LanguageConfig(List(English))), List(section))
+  private val workbook = Workbook(WorkbookId("selection"), WorkbookMetadata(Set.empty, Set.empty, title("workbook"), LanguageConfig(List(English))), List(section))
 
   test("a selection is one numbered task of its section; an optional one is not required for the section") {
     assertEquals(section.tasks.map(_.elementId), Seq(ElementId("box"), ElementId("shapes"), ElementId("more")))

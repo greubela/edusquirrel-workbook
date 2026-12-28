@@ -1,5 +1,6 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.abstractions.ElementId
 
@@ -213,7 +214,7 @@ class UserSessionControlSpec extends EditorDomSuite {
     val element = TextInteraction(ElementId("answer"))
     val section = WorkbookSection(ElementId("section"),
       WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("spec/section")), Seq(element))
-    val workbook = Workbook(ElementId("workbook"), Workbook.WorkbookMetadata(
+    val workbook = Workbook(WorkbookId("workbook"), Workbook.WorkbookMetadata(
       Set.empty, Set.empty, LanguageMapContentId("spec/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.German, AppLanguage.Python), Some(AllWorkbookInfo(workbook,
       WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty))
@@ -335,7 +336,7 @@ class UserSessionControlSpec extends EditorDomSuite {
     val interactions = names.map(name => TextInteraction(ElementId(name)))
     val section = WorkbookSection(ElementId("section"),
       WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("spec/section")), interactions)
-    val workbook = Workbook(ElementId("workbook"), Workbook.WorkbookMetadata(
+    val workbook = Workbook(WorkbookId("workbook"), Workbook.WorkbookMetadata(
       Set.empty, Set.empty, LanguageMapContentId("spec/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val local = AllUserInfo.createNewUser("Local Learner", "local@school.example", UserConfig.defaults(isLocalAccount = true))
     val at = Instant.parse("2026-03-01T09:00:00Z")
@@ -351,7 +352,7 @@ class UserSessionControlSpec extends EditorDomSuite {
       val loggers = RecordingLoggers()
       val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), Some(AllWorkbookInfo(workbook,
         WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
-      val context = UsageContext("edusquirrel", workbook.workbookId.text, local.user.personId)
+      val context = UsageContext("edusquirrel", workbook.workbookId.text, local.user.id)
 
       def put(name: String, record: String => js.Any): Unit = {
         val key = SyncContext.serializer.serialize(context.toSyncContext(interactions.find(_.elementId == ElementId(name)).get.keyForSerialization))
@@ -423,7 +424,7 @@ class UserSessionControlSpec extends EditorDomSuite {
     val choice = WorkbookContentChoiceInteraction(ElementId("auto-id-5"), ChoiceConfig(LanguageMapContentId("spec/prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
     val section = WorkbookSection(ElementId("section"),
       WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("spec/section")), Seq(choice))
-    val workbook = Workbook(ElementId("workbook"), Workbook.WorkbookMetadata(
+    val workbook = Workbook(WorkbookId("workbook"), Workbook.WorkbookMetadata(
       Set.empty, Set.empty, LanguageMapContentId("spec/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val local = AllUserInfo.createNewUser("Local Learner", "local@school.example", UserConfig.defaults(isLocalAccount = true))
     val text = InteractionHistory(TextInteractionFormat, InteractionEvents(Set(
@@ -436,7 +437,7 @@ class UserSessionControlSpec extends EditorDomSuite {
       val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), Some(AllWorkbookInfo(workbook,
         WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
       assertEquals(choice.keyForSerialization, "auto-id-5_history")
-      val key = SyncContext.serializer.serialize(UsageContext("edusquirrel", workbook.workbookId.text, local.user.personId).toSyncContext(choice.keyForSerialization))
+      val key = SyncContext.serializer.serialize(UsageContext("edusquirrel", workbook.workbookId.text, local.user.id).toSyncContext(choice.keyForSerialization))
       db.put("EvaDidInteractionDB", "variableHistoryStore", key,
         js.Dynamic.literal(id = key, value = InteractionHistoryJson.fromHistory(TextInteractionFormat, text).serialized))
       val close = mount(WorkbookContentChoiceInteractionRenderer.renderAppElement(info, choice).getDomElement())

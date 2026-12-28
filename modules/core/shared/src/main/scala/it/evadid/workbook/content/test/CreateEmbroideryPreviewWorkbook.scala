@@ -1,5 +1,6 @@
 package it.evadid.workbook.content.test
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise}
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -26,7 +27,7 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
   override val languages: LanguageConfig = LanguageConfig(List(German, English),
     availableProgrammingLanguages = Seq(SnapLanguage, Python, Java), defaultProgrammingLanguage = Some(SnapLanguage))
 
-  override val workbookId: ElementId = ElementId("EmbroideryPreviewWorkbook")
+  override val workbookId: WorkbookId = WorkbookId("EmbroideryPreviewWorkbook")
 
   override lazy val createWorkbook: Workbook = {
     workbook(

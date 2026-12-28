@@ -41,7 +41,7 @@ trait WorkbookFactory {
 
   def createWorkbook: Workbook
 
-  def workbookId: ElementId
+  def workbookId: WorkbookId
 
   /** The levels the workbook offers; none by default. */
   def levels: LevelConfig = LevelConfig.none

@@ -1,6 +1,7 @@
 package it.evadid.workbook.session.user
 
 
+import it.evadid.workbook.session.user.UserId
 import munit.FunSuite
 import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
 import upickle.default.*
@@ -27,18 +28,18 @@ class UserPackageSpec extends FunSuite {
     val second = User.createNewUser("ADA LOVELACE", "ada@example.org")
     assertEquals(first.name, "Ada Lovelace")
     assertEquals(first.initials, "AL")
-    assertEquals(first.personId, first.id)
+    assertEquals(first.personId, first.id.text)
     assertEquals(first.abbreviation, Some("AL"))
     assert(first.id != second.id)
-    assertEquals(User("", "empty", "").initials, "?")
-    assertEquals(User("Ada", "single", "").initials, "A")
+    assertEquals(User("", UserId("empty"), "").initials, "?")
+    assertEquals(User("Ada", UserId("single"), "").initials, "A")
   }
   test("email validation handles blank, null, valid and malformed values") {
     List("ada@example.org", "ada+work@example.org", " ada@example.org ").foreach(mail => assert(User.isEmail(mail)))
     List(null, "", " ", "ada", "ada@", "@example.org", "ada@-example.org", "ada example.org").foreach(mail => assert(!User.isEmail(mail)))
   }
   test("user and database records have default codecs") {
-    val user = User("Ada", "id", "ada@example.org")
+    val user = User("Ada", UserId("id"), "ada@example.org")
     assertEquals(read[User](write(user)), user)
     val record = User.UserInDatabase(user, UserConfig(Nil, isOnlineAccount = true))
     assertEquals(read[User.UserInDatabase](write(record)), record)
@@ -56,7 +57,7 @@ class UserPackageSpec extends FunSuite {
     assertEquals(User.SingleAccessToken("existing").token, "existing")
   }
   test("token information and signed tokens preserve users and timestamps") {
-    val user = User("Ada", "id", "ada@example.org")
+    val user = User("Ada", UserId("id"), "ada@example.org")
     val created = LocalDateTime.of(2025, 1, 1, 12, 0).toInstant(ZoneOffset.UTC)
     val info = UserTokenInfo(user, created, created.plus(Duration.ofHours(1)))
     assertEquals(read[UserTokenInfo](info.toJson), info)
@@ -75,7 +76,7 @@ class UserPackageSpec extends FunSuite {
 
   test("a saved configuration reads missing values as the local account's defaults") {
     val local = UserConfig.defaults(isLocalAccount = true)
-    val user = User("Ada", "id", "ada@example.org")
+    val user = User("Ada", UserId("id"), "ada@example.org")
     assertEquals(read[UserConfig]("{}"), local)
     assertEquals(read[AllUserInfo](ujson.Obj("user" -> writeJs(user), "credentials" -> ujson.Obj(), "config" -> ujson.Obj())),
       AllUserInfo(user, UserCredentials(), local))
@@ -109,7 +110,7 @@ class UserPackageSpec extends FunSuite {
   test("saved preferences exclude all session secrets and public database information has no credentials") {
     import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
     import it.evadid.workbook.interactions.gpt.LlmConfiguration
-    val user = User("Ada", "id", "ada@example.org")
+    val user = User("Ada", UserId("id"), "ada@example.org")
     val credentials = UserCredentials(
       singleAccessToken = Some(User.SingleAccessToken("login-secret")),
       llmApiConfig = Some(LlmConfiguration("https://example.com/chat", "model", Some("llm-secret"))),

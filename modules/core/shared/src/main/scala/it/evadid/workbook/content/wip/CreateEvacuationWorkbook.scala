@@ -1,5 +1,6 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -13,7 +14,7 @@ import it.evadid.workbook.interactions.plot.PlotAxis
 
 /** Partial adaptation of the original grid-automaton PDF. The classic PDF remains available. */
 case class CreateEvacuationWorkbook() extends WorkbookFactory {
-  override val workbookId = ElementId("workbookEvacuation")
+  override val workbookId = WorkbookId("workbookEvacuation")
 
   private def doorPlot(id: String, title: String): CoordinatePlotInteraction = CoordinatePlotInteraction(ElementId(id),
     LanguageMapContentId(s"digitalWorkbooks/$title"), LanguageMapContentId("digitalWorkbooks/evacuationDoorWidth"),

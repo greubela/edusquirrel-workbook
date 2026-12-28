@@ -1,5 +1,6 @@
 package it.evadid.workbook.control
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior, InteractionFormat}
 import it.evadid.workbook.model.*
 
@@ -30,7 +31,7 @@ import it.evadid.workbook.sync.model.InteractionHistoryJson
 class InteractionGradingConcurrencySpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private val context = UsageContext("program", "workbook", "student")
+  private val context = UsageContext("program", "workbook", UserId("student"))
 
   // A text exercise whose grader waits for the gate of each answer: "right" is correct, anything else incorrect.
   private type Text = TextInteractionFormat.type
@@ -255,7 +256,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
     val answers = offline(exercise)
     answers.setStateFromUserInteraction(exercise, "right", MAJOR)
     val pending = answers.feedback(exercise).getOrCalculateGrading(forceGrading = true)
-    answers.bind(InteractionScope(context.copy(userId = "next"), Seq(exercise), SyncConnection.offline))
+    answers.bind(InteractionScope(context.copy(userId = UserId("next")), Seq(exercise), SyncConnection.offline))
     answers.setStateFromUserInteraction(exercise, "right", MAJOR)
     grader.gate("right").success(())
     pending.map { _ =>

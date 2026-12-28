@@ -1,5 +1,7 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.workbook.session.user.UserId
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -12,7 +14,7 @@ import it.evadid.workbook.elements.structure.Workbook
 
 /** Partial adaptation including robustness/generalization and the school-chatbot advisory activity. */
 case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
-  override val workbookId = ElementId("workbookImageRecognition")
+  override val workbookId = WorkbookId("workbookImageRecognition")
 
   private def id(key: String) = LanguageMapContentId(s"digitalWorkbooks/$key")
 
@@ -50,7 +52,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
       contentDisplay(ElementId("school-chatbot-scenario"), "digitalWorkbooks/schoolChatbotScenario"), CreateImageRecognitionWorkbook.chatbotResearch,
       contentDisplay(ElementId("school-chatbot-assessment-task"), "digitalWorkbooks/schoolChatbotAssessmentTask"), CreateImageRecognitionWorkbook.chatbotAssessment
     ) ++ reflections("schoolChatbotJudgment"))))
-  ), User("Dominic Schattka", "author-image-recognition-dominic-schattka", ""))
+  ), User("Dominic Schattka", UserId("author-image-recognition-dominic-schattka"), ""))
 }
 
 object CreateImageRecognitionWorkbook {

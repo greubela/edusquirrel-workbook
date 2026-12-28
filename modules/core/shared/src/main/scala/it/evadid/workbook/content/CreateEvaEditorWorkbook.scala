@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage}
@@ -14,7 +15,7 @@ import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, Pro
   * exactly as in a workbook (answer, history, annotations and the profile's destinations).
   */
 object CreateEvaEditorWorkbook extends WorkbookFactory {
-  override val workbookId: ElementId = ElementId("EvaEditor")
+  override val workbookId: WorkbookId = WorkbookId("EvaEditor")
 
   /** The program the page edits; its id names the saved answer. */
   val program: ProgrammingExercise = ProgrammingExercise.free(ElementId("eva-editor-program"),

@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.syncDestination
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteHistoryCache}
 import it.evadid.homepage.control.RecordingLoggers.recovered
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -27,7 +28,7 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
 
   private val at = Instant.parse("2026-03-01T09:00:00Z")
-  private val usage = UsageContext("program", "workbook", "student")
+  private val usage = UsageContext("program", "workbook", UserId("student"))
   private val text = TextInteractionFormat
 
   private def answer(value: String, second: Int, importance: UpdateImportance = UpdateImportance.MAJOR): InteractionEvent[text.type] =

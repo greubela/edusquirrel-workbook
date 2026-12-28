@@ -1,6 +1,6 @@
 package it.evadid.workbook.review
 
-import it.evadid.workbook.abstractions.ElementId
+import it.evadid.workbook.abstractions.{ElementId, WorkbookId}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.io.zip.ZipArchive
@@ -44,7 +44,7 @@ object ReviewReading {
     * workbook already under review.
     */
   def read(fileName: String, bytes: Array[Byte], reviewing: Option[ReviewedWorkbook],
-      catalog: ElementId => Option[WorkbookFactory] = DigitalWorkbookCatalog.factory): Either[ReviewProblem, (ReviewedWorkbook, ReviewedSubmission)] =
+      catalog: WorkbookId => Option[WorkbookFactory] = DigitalWorkbookCatalog.factory): Either[ReviewProblem, (ReviewedWorkbook, ReviewedSubmission)] =
     SessionData.readFile(new String(bytes, UTF_8), catalog(_).map(_.createEverything)) match {
       case Failure(error) => Left(ReviewProblem.unreadable(fileName, error))
       case Success(session) =>

@@ -63,7 +63,7 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
   /** The rows of `keys`, as (sync context, stored value). */
   protected final def contextRows[A](keys: Set[SyncContext])(read: ResultSet => A): Seq[(SyncContext, A)] =
     keys.groupBy(_.toUsageContext).toSeq.flatMap { (context, contexts) =>
-      val values = Seq(context.programId, context.scenarioId, context.userId)
+      val values = Seq(context.programId, context.scenarioId, context.userId.text)
       statements.query(contextTable.selectKeys, (values :+ jsonArray(contexts.toSeq.map(_.keyForSerialisation))) *)(row =>
         context.toSyncContext(row.getString("variable_id")) -> read(row))
     }
@@ -91,7 +91,7 @@ object HistorySql {
 
   /** Program, scenario, user and variable: the unique identity of a context row. */
   def identity(context: SyncContext): Seq[String] =
-    Seq(context.programId, context.scenarioId, context.userId, context.keyForSerialisation)
+    Seq(context.programId, context.scenarioId, context.userId.text, context.keyForSerialisation)
 
   /** Bound to `JSON_CONTAINS(?, JSON_QUOTE(variable_id))`, which matches with the column's binary collation. */
   private def jsonArray(keys: Seq[String]): String = JsonText.render(ujson.Arr.from(keys.map(ujson.Str(_))))

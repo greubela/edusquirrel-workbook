@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.syncDestination
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteHistoryCache}
 import it.evadid.workbook.sync.destination.BackendDatabase
@@ -27,7 +28,7 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
 
   private val logger = SyncLogger(BasicLogger())
   private val at = LocalDateTime.of(2026, 3, 1, 9, 0).toInstant(ZoneOffset.UTC)
-  private val usage = UsageContext("program", "workbook", "student")
+  private val usage = UsageContext("program", "workbook", UserId("student"))
   private val text = TextInteractionFormat
   private val programming = ProgrammingExerciseFormat
   private val layouts = Seq(defaultDatabase, defaultBlobDatabase)

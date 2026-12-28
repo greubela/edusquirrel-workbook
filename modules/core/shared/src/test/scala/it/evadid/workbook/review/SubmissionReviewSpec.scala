@@ -1,5 +1,7 @@
 package it.evadid.workbook.review
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
 
 import it.evadid.workbook.abstractions.ElementId
@@ -45,10 +47,10 @@ class SubmissionReviewSpec extends FunSuite {
   private val matching = AssignmentInteraction.matching(ElementId("monks-a4-match"), None, Seq(id("a"), id("b")).map(WorkbookContent.IdBasedContent.apply),
     Seq(id("x"), id("y")).map(WorkbookContent.IdBasedContent.apply), Some(Seq(0, 1)))
   private val program = ProgrammingExercise.recreateTurtleShape(ElementId("monks-e1"), ProgrammingState.fromRaw("class Zeichnung {}", Java), ShapeTarget.Drawing(TurtleGraphic(List.empty[TurtleCommand[Double]])))
-  private val workbook = Workbook(ElementId("MonksWorkbook"), WorkbookMetadata(Set.empty, Set.empty, id("workbook"), LanguageConfig(List(English))),
+  private val workbook = Workbook(WorkbookId("MonksWorkbook"), WorkbookMetadata(Set.empty, Set.empty, id("workbook"), LanguageConfig(List(English))),
     List(WorkbookSection(ElementId("section"), WorkbookSectionMetadata(id("section")), List(matching, program))))
   private val info = AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty)
-  private val user = User("Alex Muster", "alex", "alex@example.invalid")
+  private val user = User("Alex Muster", UserId("alex"), "alex@example.invalid")
 
   private def checked(answers: (Seq[Int], Verdict, Int)*): InteractionHistory[AssignmentInteractionFormat.type] =
     answers.foldLeft(InteractionHistory.empty(AssignmentInteractionFormat)) { case (history, (rights, status, minute)) =>

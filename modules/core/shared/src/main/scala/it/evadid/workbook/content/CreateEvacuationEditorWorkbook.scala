@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -14,7 +15,7 @@ import it.evadid.workbook.interactions.evacuation.EvacuationSimulationInteractio
   * profile).
   */
 object CreateEvacuationEditorWorkbook extends WorkbookFactory {
-  override val workbookId: ElementId = ElementId("EvacuationEditor")
+  override val workbookId: WorkbookId = WorkbookId("EvacuationEditor")
 
   /** The experiment the page edits; its id names the saved answer. */
   val experiment: EvacuationSimulationInteraction = EvacuationSimulationInteraction(ElementId("evacuation-editor-experiment"))
