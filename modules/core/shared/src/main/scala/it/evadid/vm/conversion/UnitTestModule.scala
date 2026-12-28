@@ -37,7 +37,7 @@ private[evadid] object UnitTestModule {
       // Tests run the whole program as startup: the entry function is the program, not a function they call.
       val layout = ModuleLayout.of(EntryFunction.lowered(program))
       val functionNames = layout.module.collect {
-        case definition: BeDefineFunction if !BeProgram.isUnusedCode(definition) => SnapExpressionSupport.pythonNameOf(definition)
+        case definition: BeDefineFunction if !BeProgram.isUnusedCode(definition) => FunctionNames.defined(definition)
       }
       val functions = functionNames.toSet
       if functions.size != functionNames.size then Left("Two functions have the same name after conversion to Python.")
@@ -48,9 +48,9 @@ private[evadid] object UnitTestModule {
         val startupBody = BeSequence.optionalBody(layout.main.toList)
         val startup = Iterator.from(0).map(index => BeEntityName.fromCodeString(s"workbook_test_startup_$index"))
           .map(name => BeDefineFunction(Nil, None, startupBody, BeDefineFunction.functionInfo(name)))
-          .find(definition => !occupied(SnapExpressionSupport.pythonNameOf(definition))).get
+          .find(definition => !occupied(FunctionNames.defined(definition))).get
         val module = BeStartProgram(BeSequence.optionalBody((layout.module :+ startup).toList))
-        Right((WritingSteps.pythonForExecution(module).orThrow, SnapExpressionSupport.pythonNameOf(startup), functions))
+        Right((WritingSteps.pythonForExecution(module).orThrow, FunctionNames.defined(startup), functions))
       }
     }
 }

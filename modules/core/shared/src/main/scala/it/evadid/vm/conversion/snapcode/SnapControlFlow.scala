@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.FunctionNames
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.state.snap.SnapBlockCatalog
@@ -243,14 +244,14 @@ object SnapControlFlow {
           case _ if TurtleOperations.queryOf(call.funcDef).nonEmpty => call.arguments.isEmpty
           case _ =>
             isUserReporterCall(call, userFunctions) || call.funcDef.outputs.nonEmpty &&
-              SnapBlockCatalog.LibraryPrimitives.exists(_.pythonName == SnapExpressionSupport.pythonName(call)) &&
+              SnapBlockCatalog.LibraryPrimitives.exists(_.pythonName == FunctionNames.called(call)) &&
               call.arguments.forall(isSupportedValue(_, userFunctions))
       case _ => false
 
   /** A call of one of the program's own functions that returns a value: a custom reporter block in Snap. */
   private def isUserReporterCall(call: BeFunctionCall, userFunctions: Map[String, Int]): Boolean =
     call.funcDef.outputs.nonEmpty && call.target.isInstanceOf[BeCallTarget.Function] &&
-      userFunctions.get(SnapExpressionSupport.pythonName(call)).exists(arity => hasSupportedArguments(call, arity, userFunctions))
+      userFunctions.get(FunctionNames.called(call)).exists(arity => hasSupportedArguments(call, arity, userFunctions))
 
   /** A value or condition, as user-function arguments and returned values may be. */
   private def isSupportedArgument(expression: BeExpression, userFunctions: Map[String, Int]): Boolean =
@@ -277,8 +278,8 @@ object SnapControlFlow {
     Option.when(TurtleOperations.isTurtleMethod(call.funcDef))(call.arguments).flatMap {
       case List(sum: BeFunctionCall) if sum.operatorSymbol.contains("+") && !isTextJoin(sum) => sum.arguments match
         case List(coordinate: BeFunctionCall, amount) if coordinate.arguments.isEmpty && TurtleOperations.isTurtleMethod(coordinate.funcDef) =>
-          val selectors = (SnapBlockCatalog.snapSelectorByPythonName.get(SnapExpressionSupport.pythonName(call)),
-            SnapBlockCatalog.snapSelectorByPythonName.get(SnapExpressionSupport.pythonName(coordinate)))
+          val selectors = (SnapBlockCatalog.snapSelectorByPythonName.get(FunctionNames.called(call)),
+            SnapBlockCatalog.snapSelectorByPythonName.get(FunctionNames.called(coordinate)))
           SnapBlockCatalog.RelativeMoves.collectFirst { case (change, moves) if selectors == (Some(moves._1), Some(moves._2)) => change -> amount }
         case _ => None
       case _ => None
@@ -444,7 +445,7 @@ object SnapControlFlow {
 
   /** Problems of a call that stands alone as a command; inputs are checked by [[isSupportedValue]]. */
   private def callProblems(call: BeFunctionCall, userFunctions: Map[String, Int]): Option[String] = {
-    val name = SnapExpressionSupport.pythonName(call)
+    val name = FunctionNames.called(call)
     if BeProgram.isUnusedCodeName(name) then
       Some("unusedCode is reserved for detached scripts and cannot be called")
     // Snap has no block for a widening: it would write its bare operand, which SnapBlockLowering reads as no command.

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.FunctionNames
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.state.snap.SnapScalaModel.SnapElement
@@ -97,13 +98,13 @@ object BeToSnap {
       spelling.variable(name) -> VariableConfig(BeEntityName.fromCodeString(spelling.variable(name)), types.get(name).fold(BeDataType.AnyType)(kept), position)
     }.toMap
     val definitions = collectFunctionDefs(expression)
-    val overloaded = definitions.groupBy(SnapExpressionSupport.pythonNameOf).collect {
+    val overloaded = definitions.groupBy(FunctionNames.defined).collect {
       case (name, group) if group.map(_.inputs.size).distinct.size > 1 => name
     }.toSet
     val functions = definitions.map { definition =>
       val parameters = definition.inputs.map(input => spelling.variable(SnapControlFlow.variableName(input)) -> input.variableType).filter((_, t) => SnapMetaHeader.keeps(t))
       val locals = blockLocals(definition, sceneVariables).toSet
-      val name = SnapExpressionSupport.pythonNameOf(definition)
+      val name = FunctionNames.defined(definition)
       SnapMetaHeader.functionKey(spelling.function(name), definition.inputs.size, overloaded(name)) -> FunctionConfig(parameters.toMap,
         definition.outputs.map(_.variableType).filter(SnapMetaHeader.keeps),
         SnapMetaHeader.variableTypes(definition.body.body).filter((name, t) => locals(name) && SnapMetaHeader.keeps(t))
@@ -333,7 +334,7 @@ object BeToSnap {
       comments: Map[BeDefineFunction, Vector[String]]
   )(using context: RenderContext): Nodes =
     functionDefs
-      .flatMap(defn => plans.get(SnapExpressionSupport.pythonNameOf(defn), defn.inputs.size).map(defn -> _))
+      .flatMap(defn => plans.get(FunctionNames.defined(defn), defn.inputs.size).map(defn -> _))
       .map { (defn, plan) =>
         val bound = sceneVariables ++ defn.inputs.map(SnapControlFlow.variableName)
         val locals = SnapControlFlow.declaredVariables(defn.body, includeFunctions = false).map(_._1).filterNot(bound)

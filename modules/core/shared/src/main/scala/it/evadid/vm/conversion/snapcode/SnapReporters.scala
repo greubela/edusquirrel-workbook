@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.FunctionNames
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.state.snap.SnapScalaModel
@@ -87,7 +88,7 @@ private[snapcode] object SnapRendering {
   def planFor(defs: List[BeDefineFunction], newBlockCategory: BlockCategory = DefaultNewBlockCategory,
       spelling: SnapSpelling = SnapSpelling.universal): CustomBlockPlans =
     new CustomBlockPlans(defs.map { defn =>
-      freshPlan(SnapExpressionSupport.pythonNameOf(defn), defn.inputs.map(SnapControlFlow.variableName), newBlockCategory, spelling)
+      freshPlan(FunctionNames.defined(defn), defn.inputs.map(SnapControlFlow.variableName), newBlockCategory, spelling)
         .copy(blockType = blockTypeOf(defn))
     })
 
@@ -178,12 +179,12 @@ private[snapcode] object SnapReporters {
     val arguments = call.arguments
     val kinds = SnapBlockCatalog.inputKindsForSelector(selector)
     // The block of the overload the call binds to.
-    val plan = context.plans.get(SnapExpressionSupport.pythonName(call), call.funcDef.inputs.size)
+    val plan = context.plans.get(FunctionNames.called(call), call.funcDef.inputs.size)
     if SnapExpressionSupport.isPrimitiveSelector(selector) && (TurtleOperations.isTurtleMethod(call.funcDef) || plan.isEmpty) then
       block(selector)(arguments.zipWithIndex.map((argument, index) =>
         renderShown(call, argument, renderArgument(_, kinds.lift(index).getOrElse(SnapInputKind.String)))) *)
     else
-      val pythonName = SnapExpressionSupport.pythonName(call)
+      val pythonName = FunctionNames.called(call)
       val arity = plan.map(_.slotNames.size).getOrElse(arguments.size)
       val aligned = arguments.take(arity) ++ List.fill((arity - arguments.size).max(0))(
         BeUseValue(BeDataValueLiteral(""), None)

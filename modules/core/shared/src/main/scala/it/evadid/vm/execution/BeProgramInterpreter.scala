@@ -1,5 +1,6 @@
 package it.evadid.vm.execution
 
+import it.evadid.vm.conversion.FunctionNames
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations, TurtleQuery}
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.printing.NumberText
@@ -207,8 +208,8 @@ object BeProgramInterpreter {
     */
   private def definitionKey(definition: BeDefineFunction): String = {
     val name = if definition.functionTypeInfo.funcType == BeDefineFunction.StaticMethod then
-      staticKey(definition.functionTypeInfo.isMethodInClass.get.name, SnapExpressionSupport.pythonNameOf(definition))
-    else SnapExpressionSupport.pythonNameOf(definition)
+      staticKey(definition.functionTypeInfo.isMethodInClass.get.name, FunctionNames.defined(definition))
+    else FunctionNames.defined(definition)
     s"$name/${definition.inputs.size}"
   }
 
@@ -549,7 +550,7 @@ object BeProgramInterpreter {
 
     /** Records the turtle command `call` (its arguments resolved) issues, with `origin`, the call as the program holds it. */
     private def turtleCommand(call: BeFunctionCall, origin: BeFunctionCall, state: State): State = {
-      val python = SnapExpressionSupport.pythonName(call)
+      val python = FunctionNames.called(call)
       val name = TurtleOperations.named(python).fold(python)(_.python)
       val command = TurtleCommand.fromCall(BeEntityName.fromCodeString(name),
         call.arguments.flatMap(numericArg(_, state)), call.arguments.flatMap(stringArg))
@@ -678,7 +679,7 @@ object BeProgramInterpreter {
   private def userDefinition(call: BeFunctionCall, state: State): Option[BeDefineFunction] = call.target match {
     case BeCallTarget.StaticMethod(definition) => state.defs.get(definitionKey(definition))
     case _ if call.isOperator || !call.target.isInstanceOf[BeCallTarget.Function] || TurtleOperations.isTurtleMethod(call.funcDef) => None
-    case _ => state.defs.get(s"${SnapExpressionSupport.pythonName(call)}/${call.funcDef.inputs.size}")
+    case _ => state.defs.get(s"${FunctionNames.called(call)}/${call.funcDef.inputs.size}")
   }
 
   private val stringLiterals = Serializer.stringLiteralIO(parseEverything = true)
