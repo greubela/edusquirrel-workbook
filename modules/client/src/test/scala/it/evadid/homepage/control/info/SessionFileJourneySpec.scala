@@ -1,6 +1,8 @@
 package it.evadid.homepage.control.info
 
+import it.evadid.core.util.TestResults.orFail
 import it.evadid.workbook.abstractions.WorkbookId
+
 import it.evadid.workbook.support.OfflineController
 import it.evadid.vm.execution.StaticRuns.*
 
@@ -156,7 +158,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
         CreateMonksWorkbook().createEverything))
       val received = InteractionHistoryJson.deserialize(text)
       // Superseded DEFAULT answers are initial placeholders, not submitted solutions.
-      val original = received.typedAs(ProgrammingExerciseFormat).cleanedHistory()
+      val original = received.typedAs(ProgrammingExerciseFormat).orFail.cleanedHistory()
       val logger = BasicLogger()
       val task = interaction(page, id).asInstanceOf[ProgrammingExercise]
       page.interactions.restoreHistory(logger, task, received)
@@ -165,7 +167,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
       val edited = ProgrammingState.fromRaw("forward(29)\n", Python, ProgrammingExercise.defaultDependencies)
       page.interactions.setStateFromUserInteraction(task, edited, UpdateImportance.MAJOR)
       val exported = InteractionHistoryJson.fromHistory(task.interactionFormat, page.interactions.currentHistory(task))
-      val saved = InteractionHistoryJson.deserialize(exported.serialized).typedAs(ProgrammingExerciseFormat)
+      val saved = InteractionHistoryJson.deserialize(exported.serialized).typedAs(ProgrammingExerciseFormat).orFail
       assert(original.events.values.subsetOf(saved.events.values), clues(id,
         original.events.values.diff(saved.events.values).toSeq.map(event => (event.eventId, event.getClass.getSimpleName, event.timestamp)),
         original.events.ids.diff(saved.events.ids)))

@@ -58,18 +58,19 @@ case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.
   /** The events the current codecs wrote here, by ID: all of an envelope they wrote, none of one read. */
   private[model] def writtenEvents: Map[EventId, WrittenEvent] = Map.empty
 
-  def typedAs[F <: InteractionFormat](expected: F): InteractionHistory[F] = {
-    require(format == expected, s"History format ${format.persistedName} does not match ${expected.persistedName}")
+  /** The history, where it is of the `expected` format; none where it names another. */
+  def typedAs[F <: InteractionFormat](expected: F): Option[InteractionHistory[F]] =
     // The format singleton determines the history's type.
-    toTyped.asInstanceOf[InteractionHistory[F]]
-  }
+    Option.when(format == expected)(toTyped.asInstanceOf[InteractionHistory[F]])
 
   def eventIds: Set[EventId] = toTyped.events.ids
 
-  /** Stored records merge additively; superseded DEFAULT and TEMPORARY answers do not accumulate. */
+  /** Stored records merge additively; superseded DEFAULT and TEMPORARY answers do not accumulate. A history of
+    * another format replaces this one, as a sent history replaces a stored one of another format ([[InteractionHistoryJson.storing]]).
+    */
   def merge(other: InteractionHistoryJson): InteractionHistoryJson =
-    InteractionHistoryJson.fromHistory(format, toTyped.mergeWith(other.typedAs(format)).cleanedHistory(),
-      writtenEvents ++ other.writtenEvents, unreadableEvents ++ other.unreadableEvents)
+    other.typedAs[format.type](format).fold(other)(history => InteractionHistoryJson.fromHistory(format,
+      toTyped.mergeWith(history).cleanedHistory(), writtenEvents ++ other.writtenEvents, unreadableEvents ++ other.unreadableEvents))
 
   /** Without superseded DEFAULT and TEMPORARY answers ([[InteractionHistory.cleanedHistory]]); this envelope itself
     * where it holds none.
@@ -136,14 +137,12 @@ object InteractionHistoryJson {
     */
   def storing(sent: InteractionHistoryJson)(stored: => Option[InteractionHistoryJson]): Try[Storing] = {
     sent.requireReadable()
-    Try(stored.map { record =>
-      require(record.format == sent.format, s"The stored history has the format ${record.format.persistedName}, the sent one ${sent.format.persistedName}")
-      record.toTyped
-      record
-    }) match {
+    Try(stored).flatMap(_.fold(Success(None))(record => record.typedAs[sent.format.type](sent.format)
+      .toRight(IllegalArgumentException(s"The stored history has the format ${record.format.persistedName}, the sent one ${sent.format.persistedName}"))
+      .toTry.map(history => Some(record -> history)))) match {
       case Failure(unreadable) => Success(Storing(sent, Set.empty, Some(unreadable), Nil))
       case Success(None) => Success(Storing(sent, Set.empty, None, Nil))
-      case Success(Some(base)) => Try(Storing(fromHistory(sent.format, base.typedAs(sent.format).mergeWith(sent.typedAs(sent.format)),
+      case Success(Some((base, history))) => Try(Storing(fromHistory(sent.format, history.mergeWith(sent.toTyped),
         base.writtenEvents ++ sent.writtenEvents, Nil), base.eventIds, None, base.unreadableEvents))
     }
   }

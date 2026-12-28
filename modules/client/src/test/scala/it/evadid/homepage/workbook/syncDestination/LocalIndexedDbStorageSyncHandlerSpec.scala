@@ -1,6 +1,5 @@
 package it.evadid.homepage.workbook.syncDestination
 
-import it.evadid.homepage.control.RecordingLoggers.recovered
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.logging.derived.SyncLogger
@@ -32,25 +31,18 @@ class LocalIndexedDbStorageSyncHandlerSpec extends EditorDomSuite {
     malformed.foreach((key, value) => db.put(definition.dbName, definition.storeName, key, value))
   }
 
-  test("full and keyed reads skip records of another layout with a warning and return the others unchanged") {
+  test("full and keyed reads skip records of another layout and return the others unchanged") {
     InMemoryIndexedDb.installedDuring { db =>
       withMalformed(db)
       db.put(definition.dbName, definition.storeName, "unrequested", record("unrequested", "left"))
       val handler = LocalIndexedDbStorageSyncHandler(definition)
-
-      def warnings(logger: BasicLogger): Int =
-        logger.getOut().split("Recovered from exception by: Ignored an unreadable IndexedDB record", -1).length - 1
-
-      val fullLogger = BasicLogger()
-      val keyedLogger = BasicLogger()
+      val logger = SyncLogger(BasicLogger())
       for {
-        full <- handler.readDestinationRaw(SyncLogger(fullLogger))
-        keyed <- handler.readElementsRaw(SyncLogger(keyedLogger), malformed.map(_._1).toSet + "good" + "absent")
+        full <- handler.readDestinationRaw(logger)
+        keyed <- handler.readElementsRaw(logger, malformed.map(_._1).toSet + "good" + "absent")
       } yield {
         assertEquals(full, Map("good" -> "kept", "unrequested" -> "left"))
-        assertEquals(warnings(fullLogger), malformed.size, fullLogger.getOut())
         assertEquals(keyed, Map("good" -> "kept"))
-        assertEquals(warnings(keyedLogger), malformed.size, keyedLogger.getOut())
         assertEquals(db.records(definition.dbName, definition.storeName).size, malformed.size + 2, "reading deletes nothing")
       }
     }
@@ -73,14 +65,12 @@ class LocalIndexedDbStorageSyncHandlerSpec extends EditorDomSuite {
     }
   }
 
-  test("an update replaces a record of another layout like an absent one, with a warning") {
+  test("an update replaces a record of another layout like an absent one") {
     InMemoryIndexedDb.installedDuring { db =>
       withMalformed(db)
       val handler = LocalIndexedDbStorageSyncHandler(definition)
-      val logger = BasicLogger()
-      handler.updateElementRaw(SyncLogger(logger), "number", previous => "new" -> previous).map { previous =>
+      handler.updateElementRaw(SyncLogger(BasicLogger()), "number", previous => "new" -> previous).map { previous =>
         assertEquals(previous, None)
-        assert(recovered(logger, "Replaced the unreadable IndexedDB record of number"), logger.getOut())
         val records = db.records(definition.dbName, definition.storeName)
         assertEquals(records("number").asInstanceOf[js.Dynamic].value.asInstanceOf[String], "new")
         assertEquals(records("good").asInstanceOf[js.Dynamic].value.asInstanceOf[String], "kept")

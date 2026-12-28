@@ -1,6 +1,8 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.core.util.TestResults.orFail
 import it.evadid.workbook.abstractions.WorkbookId
+
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 
 import it.evadid.vm.state.ProgramFixtures.drawing
@@ -199,13 +201,13 @@ class GdpDeployedDataSpec extends FunSuite {
         "timestamp" -> s"2026-11-28T12:00:1${index}.000000000Z", "updateImportance" -> (if index == 0 then "DEFAULT" else "MAJOR"),
         "eventId" -> s"00000000-0000-4000-8000-00000000000$index")) :+
         gradingOf(format, graded)))))
-    val read = InteractionHistoryJson.deserialize(history.render()).typedAs(format)
+    val read = InteractionHistoryJson.deserialize(history.render()).typedAs(format).orFail
     val shown = read.answerEvents.toSeq.sortBy(_.timestamp).map(_.newState.shownPanel.referencedId)
     assertEquals(shown, Seq("panel-1", "panel-1", "panel-2", "panel-3").map(ElementId(_)))
     val second = read.answerEvents.toSeq.sortBy(_.timestamp).apply(2)
     assertEquals(read.stateOf(read.gradingEvents.head), read.stateOf(second))
     // Written again in the current format, the answers keep the references their feedback uses.
-    val again = InteractionHistoryJson.deserialize(InteractionHistoryJson.fromHistory(format, read).serialized).typedAs(format)
+    val again = InteractionHistoryJson.deserialize(InteractionHistoryJson.fromHistory(format, read).serialized).typedAs(format).orFail
     assertEquals(again, read)
     assert(again.answerEvents.forall(_.newState.isInstanceOf[SlideshowState]))
   }

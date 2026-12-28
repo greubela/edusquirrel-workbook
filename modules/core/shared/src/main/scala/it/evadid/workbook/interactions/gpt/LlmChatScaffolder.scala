@@ -66,6 +66,6 @@ object LlmChatScaffolder {
 
   private val allTestsPassed = WorkbookLabel.FeedbackPanel("HintAllTestsPassed")
 
-  private def check(answer: String): Check[String] =
+  private def check(answer: String): Check[String, String] =
     Option(answer).map(_.trim).filter(_.nonEmpty).fold(Check.Rejected(Seq("The reply is empty.")))(Check.Accepted(_))
 }

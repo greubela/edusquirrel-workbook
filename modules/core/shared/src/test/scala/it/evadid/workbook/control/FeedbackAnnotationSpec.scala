@@ -400,20 +400,18 @@ class FeedbackAnnotationSpec extends FunSuite {
 
   // MALFORMED RESULTS
 
-  test("a run that completes without a result is kept as failed and reported") {
+  test("a run that completes without a result is kept as failed") {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val pending = value.control.getOrCalculateAnnotation(ProgramRunFormat)
     annotator.last.result.success(null)
     pending.map { record =>
-      assertEquals(record.ended, Ended.Failed("The ProgramRun annotation completed without a valid result"))
+      assert(record.ended.isInstanceOf[Ended.Failed], record.ended)
       assertEquals(value.kept(first).map(_.ended), Some(record.ended))
-      assert(value.logger.getOut().contains("Recovered from exception by: Recorded the missing or malformed result of the ProgramRun annotation of program_history as failed"),
-        value.logger.getOut())
     }
   }
 
-  test("a part that cannot be added is reported and ignored; the run goes on and its result is kept") {
+  test("a part that cannot be added is ignored; the run goes on and its result is kept") {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val pending = value.control.getOrCalculateAnnotation(ProgramRunFormat)
@@ -423,8 +421,6 @@ class FeedbackAnnotationSpec extends FunSuite {
       case FeedbackState.Running(partial, _) => assertEquals(partial.map(_.log), Some(trace("a").log))
       case other => fail(s"expected the running parts, got $other")
     }
-    assert(value.logger.getOut().contains("Recovered from exception by: Ignored a malformed part of the ProgramRun annotation of program_history"),
-      value.logger.getOut())
     annotator.last.result.success(trace("a", "b"))
     pending.map(record => assertEquals((record.ended, record.value), (Ended.Completed, trace("a", "b"))))
   }

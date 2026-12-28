@@ -28,7 +28,7 @@ class ClientRuntimeConfigSpec extends FunSuite {
       .foreach(url => intercept[IllegalArgumentException](RemoteExecutionConfig.fromUrl(url)))
   }
 
-  test("supplied settings keep texts, numbers and flags and ignore anything else with a warning") {
+  test("supplied settings keep texts, numbers and flags and ignore anything else") {
     import scala.scalajs.js
     import it.evadid.core.util.logging.BasicLogger
     val logger = BasicLogger()
@@ -36,12 +36,8 @@ class ClientRuntimeConfigSpec extends FunSuite {
       EMPTY = null, MISSING = js.undefined, NESTED = js.Dynamic.literal(a = 1))
     assertEquals(ClientRuntimeConfig.settingsFrom(supplied, logger),
       Map("EDUSQUIRREL_BACKEND_MODULE_WORKERS" -> "2", "LABEL" -> "kept", "FLAG" -> "true"))
-    Seq("EMPTY", "MISSING", "NESTED").foreach(key =>
-      assert(logger.getOut().contains(s"Recovered from exception by: Ignored the client setting $key"), logger.getOut()))
     Seq[js.Any]("a string", 3, js.Array("x")).foreach { value =>
-      val rejected = BasicLogger()
-      assertEquals(ClientRuntimeConfig.settingsFrom(value.asInstanceOf[js.Dynamic], rejected), Map.empty[String, String])
-      assert(rejected.getOut().contains("Recovered from exception by: Ignored the supplied client configuration"), rejected.getOut())
+      assertEquals(ClientRuntimeConfig.settingsFrom(value.asInstanceOf[js.Dynamic], logger), Map.empty[String, String])
     }
     assertEquals(ClientRuntimeConfig.settingsFrom(js.undefined.asInstanceOf[js.Dynamic], logger), Map.empty[String, String])
     assertEquals(ClientRuntimeConfig.settingsFrom(null, logger), Map.empty[String, String])

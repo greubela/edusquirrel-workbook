@@ -1,5 +1,7 @@
 package it.evadid.workbook.sync.model
 
+import it.evadid.core.util.TestResults.orFail
+
 import it.evadid.workbook.elements.WorkbookContent
 
 import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
@@ -60,9 +62,9 @@ class InteractionHistoryJsonSpec extends FunSuite {
     copies(original).foreach { decoded =>
       assertEquals(decoded, original, format.persistedName) // Includes the exact inner JSON string.
       assert(decoded.format eq format)
-      assertEquals(decoded.typedAs(format), history)
+      assertEquals(decoded.typedAs(format).orFail, history)
       val selfTyped = decoded.toTyped
-      assertEquals(InteractionHistoryJson.fromHistory[decoded.format.type](decoded.format, selfTyped).typedAs(format), history)
+      assertEquals(InteractionHistoryJson.fromHistory[decoded.format.type](decoded.format, selfTyped).typedAs(format).orFail, history)
     }
   }
 
@@ -142,7 +144,7 @@ class InteractionHistoryJsonSpec extends FunSuite {
     val older = AnswerChangedEvent[FeedbackFormat]("older answer", time.minusSeconds(5), UpdateImportance.MAJOR)
     val history = feedbackHistory.mergeWith(InteractionHistory[FeedbackFormat](feedbackFormat, InteractionEvents(Set(older))))
     val texts = InteractionHistoryJson.fromHistory(feedbackFormat, history).eventTexts.map(_._2)
-    assertEquals(InteractionHistoryJson.ofEvents(feedbackFormat, texts).typedAs(feedbackFormat), history)
+    assertEquals(InteractionHistoryJson.ofEvents(feedbackFormat, texts).typedAs(feedbackFormat).orFail, history)
   }
 
   test("heterogeneous envelope sequences round-trip without a shared interaction type") {
@@ -155,9 +157,9 @@ class InteractionHistoryJsonSpec extends FunSuite {
       InteractionHistoryJson.fromHistory(TextInteractionFormat, feedbackHistory))
     Seq(read[Seq[InteractionHistoryJson]](write(original)), readBinary[Seq[InteractionHistoryJson]](writeBinary(original))).foreach { decoded =>
       assertEquals(decoded, original)
-      assertEquals(decoded(0).typedAs(TextInteractionFormat), text)
-      assertEquals(decoded(1).typedAs(LabeledCheckboxInteractionFormat), checkbox)
-      assertEquals(decoded(2).typedAs(TextInteractionFormat), feedbackHistory)
+      assertEquals(decoded(0).typedAs(TextInteractionFormat).orFail, text)
+      assertEquals(decoded(1).typedAs(LabeledCheckboxInteractionFormat).orFail, checkbox)
+      assertEquals(decoded(2).typedAs(TextInteractionFormat).orFail, feedbackHistory)
     }
   }
 
@@ -172,7 +174,7 @@ class InteractionHistoryJsonSpec extends FunSuite {
     assertEquals(textEnvelope.historyJson, sqlEnvelope.historyJson)
     assertRoundTrips(TextInteractionFormat, text)
     assertRoundTrips(SqlCommandExerciseFormat, sql)
-    copies(textEnvelope).foreach(decoded => intercept[IllegalArgumentException](decoded.typedAs(SqlCommandExerciseFormat)))
+    copies(textEnvelope).foreach(decoded => assertEquals(decoded.typedAs(SqlCommandExerciseFormat), None))
   }
 
   test("the storage rule: the sent format decides, a record of another format is replaced, conflicting events keep the record") {
@@ -187,7 +189,7 @@ class InteractionHistoryJsonSpec extends FunSuite {
     assertEquals((fresh.record, fresh.kept, fresh.replaced), (sent, Set.empty[EventId], None))
 
     val merged = InteractionHistoryJson.storing(sent)(Some(storedJson)).get
-    assertEquals(merged.record.typedAs(TextInteractionFormat), stored.mergeWith(sent.typedAs(TextInteractionFormat)))
+    assertEquals(merged.record.typedAs(TextInteractionFormat).orFail, stored.mergeWith(sent.typedAs(TextInteractionFormat).orFail))
     assertEquals((merged.kept, merged.replaced), (stored.events.ids, None))
 
     val checkbox = InteractionHistoryJson.fromHistory(LabeledCheckboxInteractionFormat, InteractionHistory.empty(LabeledCheckboxInteractionFormat)
@@ -201,7 +203,7 @@ class InteractionHistoryJsonSpec extends FunSuite {
     val withUnreadable = InteractionHistoryJson(TextInteractionFormat, InteractionFormat.codecsFor(TextInteractionFormat)
       .historyOf(storedJson.historyJson("events")("values").arr :+ ujson.Obj("eventId" -> sentId.value)))
     val skipping = InteractionHistoryJson.storing(sent)(Some(withUnreadable)).get
-    assertEquals(skipping.record.typedAs(TextInteractionFormat), merged.record.typedAs(TextInteractionFormat),
+    assertEquals(skipping.record.typedAs(TextInteractionFormat).orFail, merged.record.typedAs(TextInteractionFormat).orFail,
       "the sent event takes the place of an unreadable stored one of its ID")
     assertEquals((skipping.kept, skipping.replaced, skipping.skipped.size), (stored.events.ids, None, 1))
     intercept[IllegalArgumentException](InteractionHistoryJson.storing(withUnreadable)(None))
@@ -219,7 +221,7 @@ class InteractionHistoryJsonSpec extends FunSuite {
     val broken = Seq(ujson.Obj("eventId" -> EventId.random().value, "$type" -> "unknown"), ujson.Str("not an event"))
     val values = valid.historyJson("events")("values").arr.toSeq ++ broken
     val read = InteractionHistoryJson.deserialize(InteractionHistoryJson(feedbackFormat, InteractionFormat.codecsFor(feedbackFormat).historyOf(values)).serialized)
-    assertEquals(read.typedAs(feedbackFormat), feedbackHistory)
+    assertEquals(read.typedAs(feedbackFormat).orFail, feedbackHistory)
     assertEquals(read.unreadableEvents.size, 2)
     val rewritten = read.selected(it.evadid.workbook.sync.EventSyncStrategy.SYNC_EVERYTHING)
     assertEquals(rewritten.unreadableEvents.size, 2, "a derived envelope reports what its record left out")
@@ -228,7 +230,7 @@ class InteractionHistoryJsonSpec extends FunSuite {
 
     val texts = valid.eventTexts.map(_._2) :+ "{not json"
     val ofEvents = InteractionHistoryJson.ofEvents(feedbackFormat, texts)
-    assertEquals((ofEvents.typedAs(feedbackFormat), ofEvents.unreadableEvents.size), (feedbackHistory, 1))
+    assertEquals((ofEvents.typedAs(feedbackFormat).orFail, ofEvents.unreadableEvents.size), (feedbackHistory, 1))
 
     val otherFormat = InteractionHistoryJson.deserialize(valid.copy(format = LabeledCheckboxInteractionFormat).serialized)
     assert(otherFormat.toTyped.answerEvents.isEmpty && otherFormat.unreadableEvents.nonEmpty,
@@ -247,7 +249,7 @@ class InteractionHistoryJsonSpec extends FunSuite {
     val read = InteractionHistoryJson.deserialize(InteractionHistoryJson(feedbackFormat, InteractionFormat.codecsFor(feedbackFormat).historyOf(values)).serialized)
     assert(old.nonEmpty)
     assertEquals(read.unreadableEvents.size, old.size)
-    assertEquals(read.typedAs(feedbackFormat).taskHints, Nil)
-    assertEquals(read.typedAs(feedbackFormat).answerEvents, feedbackHistory.answerEvents)
+    assertEquals(read.typedAs(feedbackFormat).orFail.taskHints, Nil)
+    assertEquals(read.typedAs(feedbackFormat).orFail.answerEvents, feedbackHistory.answerEvents)
   }
 }

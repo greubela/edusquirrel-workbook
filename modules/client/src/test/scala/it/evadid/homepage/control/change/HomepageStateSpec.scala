@@ -1,6 +1,8 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.core.util.TestResults.orFail
 import it.evadid.workbook.abstractions.WorkbookId
+
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.sync.remote.HistoryQuery
@@ -239,7 +241,7 @@ class HomepageStateSpec extends EditorDomSuite {
       fixture.info.interactions.sync.ensureSynced().failed.map { _ =>
         val writes = fixture.storeRequests
         assert(writes.exists(request => request.databaseFormat == defaultDatabase.format &&
-          request.histories.exists(_.typedAs(TextInteractionFormat).answerEvents.exists(_.newState == "offline edit"))))
+          request.histories.exists(_.typedAs(TextInteractionFormat).orFail.answerEvents.exists(_.newState == "offline edit"))))
         assertEquals(fixture.elements.map(fixture.info.interactions.currentValue(_)), Seq("offline edit", "saved-1"))
       }
     }
@@ -265,7 +267,7 @@ class HomepageStateSpec extends EditorDomSuite {
           val writes = fixture.storeRequests
           assert(writes.nonEmpty)
           assert(writes.flatMap(_.syncContexts).forall(_.userId == other.user.id))
-          assert(writes.flatMap(_.histories).forall(_.typedAs(TextInteractionFormat).answerEvents.forall(_.newState == "other's answer")))
+          assert(writes.flatMap(_.histories).forall(_.typedAs(TextInteractionFormat).orFail.answerEvents.forall(_.newState == "other's answer")))
         }
       }
     }
@@ -327,7 +329,7 @@ class HomepageStateSpec extends EditorDomSuite {
             js.Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event])
           written.future.map { _ =>
             val writes = fixture.storeRequests
-            assert(writes.exists(_.histories.exists(_.typedAs(TextInteractionFormat).answerEvents.exists(_.newState == s"typed before $kind"))))
+            assert(writes.exists(_.histories.exists(_.typedAs(TextInteractionFormat).orFail.answerEvents.exists(_.newState == s"typed before $kind"))))
           }
         }
       }
@@ -341,7 +343,7 @@ class HomepageStateSpec extends EditorDomSuite {
     fixture.info.state.switchUser(Some(fixture.user.copy(config = databasesOnly)))
 
     def written(answer: String) = fixture.storeRequests.flatMap(_.histories)
-      .exists(_.typedAs(TextInteractionFormat).answerEvents.exists(_.newState == answer))
+      .exists(_.typedAs(TextInteractionFormat).orFail.answerEvents.exists(_.newState == answer))
 
     fixture.withHttp {
       synchronizedAndRead(fixture).flatMap(_ => settled(fixture)).flatMap { _ =>
@@ -377,7 +379,7 @@ class HomepageStateSpec extends EditorDomSuite {
         finished.future.map { _ =>
           val writes = fixture.storeRequests
           assertEquals(writes.size, 2)
-          assert(writes.forall(_.histories.forall(_.typedAs(TextInteractionFormat).answerEvents.exists(_.newState == "transaction edit"))))
+          assert(writes.forall(_.histories.forall(_.typedAs(TextInteractionFormat).orFail.answerEvents.exists(_.newState == "transaction edit"))))
         }.andThen { case _ => owner.killSubscriptions() }
       }
     }
@@ -387,13 +389,13 @@ class HomepageStateSpec extends EditorDomSuite {
   private def sentEventIds(fixture: Fixture): Map[(DatabaseHistoryFormat, String), Set[EventId]] =
     fixture.storeRequests
       .flatMap(request => request.syncContexts.zip(request.histories).map((key, history) =>
-        (request.databaseFormat, key.keyForSerialisation) -> history.typedAs(TextInteractionFormat).events.values.map(_.eventId)))
+        (request.databaseFormat, key.keyForSerialisation) -> history.typedAs(TextInteractionFormat).orFail.events.values.map(_.eventId)))
       .groupMapReduce(_._1)(_._2)(_ ++ _)
 
   /** Event ids each destination format holds for each interaction key. */
   private def heldEventIds(fixture: Fixture): Map[(DatabaseHistoryFormat, String), Set[EventId]] =
     fixture.database.rows.now().map { case ((format, key), history) =>
-      (format, key.keyForSerialisation) -> history.typedAs(TextInteractionFormat).events.values.map(_.eventId)
+      (format, key.keyForSerialisation) -> history.typedAs(TextInteractionFormat).orFail.events.values.map(_.eventId)
     }
 
   /** Every event of every local history, as each destination's strategy selects it, was either sent to that
@@ -516,7 +518,7 @@ class HomepageStateSpec extends EditorDomSuite {
             assert(oldWrites.nonEmpty && newWrites.nonEmpty)
             assert(oldWrites.forall(_._2 == oldToken.toJson))
             assert(newWrites.forall(_._2 == newToken.toJson))
-            assert(oldWrites.flatMap(_._1.histories).forall(_.typedAs(TextInteractionFormat).answerEvents.forall(_.newState != "new user's answer")))
+            assert(oldWrites.flatMap(_._1.histories).forall(_.typedAs(TextInteractionFormat).orFail.answerEvents.forall(_.newState != "new user's answer")))
           }
         }
       }.andThen { case _ => release.trySuccess(()) }
@@ -555,7 +557,7 @@ class HomepageStateSpec extends EditorDomSuite {
             assert(writes.exists(_._1.toUsageContext == context))
             // The detached binding may finish its own pending stores, but never with the detached read's answers.
             assert(writes.forall((key, history) => key.toUsageContext == context ||
-              key.toUsageContext == original && !history.typedAs(TextInteractionFormat).answerEvents.exists(_.newState == "late original workbook")))
+              key.toUsageContext == original && !history.typedAs(TextInteractionFormat).orFail.answerEvents.exists(_.newState == "late original workbook")))
           }
         }
       }.andThen { case _ => gate.release() }
@@ -657,7 +659,7 @@ class HomepageStateSpec extends EditorDomSuite {
                   assert(writes.filter(_._1.databaseConfig == newDatabase).forall(_._2 == newToken.toJson))
                   if !retiredFails then {
                     def latest(database: DatabaseConfigWithCredentials) = writes.filter(_._1.databaseConfig == database)
-                      .flatMap(_._1.histories).flatMap(_.typedAs(TextInteractionFormat).latestAnswerEvents).toSet
+                      .flatMap(_._1.histories).flatMap(_.typedAs(TextInteractionFormat).orFail.latestAnswerEvents).toSet
 
                     assertEquals(latest(oldDatabase), latest(newDatabase))
                   }

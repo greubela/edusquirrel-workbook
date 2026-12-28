@@ -27,6 +27,18 @@ case class EditableTableCell(expected: Option[Seq[String]] = None, choices: Seq[
 
 case class TableAnswer(values: Seq[String]) derives ReadWriter
 
+/** Why a value cannot be written into a cell of an answer table. */
+enum TableEditProblem {
+  /** The cell is not in the table. */
+  case OutsideTable
+  /** The cell is fixed: the learner cannot overwrite it. */
+  case FixedCell
+  /** The cell offers choices, and the value is none of them. */
+  case NotAChoice
+  /** The answer does not have one value per editable cell of the table. */
+  case DimensionMismatch
+}
+
 /** Learner values contain only editable cells, in row-major order. Fixed cells cannot be overwritten.
   * `rowHeader` labels the column of row labels; without it the renderer uses a generic "row" label. */
 case class AnswerTableInteraction(elementId: ElementId, caption: LanguageMapContentId,
@@ -54,21 +66,21 @@ case class AnswerTableInteraction(elementId: ElementId, caption: LanguageMapCont
 
   override val associatedFactory = AnswerTableInteraction.factory
 
-  def editableIndex(row: Int, column: Int): Option[Int] = {
-    require(row >= 0 && row < rows.size && column >= 0 && column < columnLabels.size, "Cell is outside the table")
-    rows(row)(column) match {
-      case _: FixedTableCell => None
-      case _: EditableTableCell => Some(rows.flatten.take(row * columnLabels.size + column).count(_.isInstanceOf[EditableTableCell]))
+  /** The index among the editable cells of the cell at `row` and `column`; none for a fixed cell or one outside the
+    * table. */
+  def editableIndex(row: Int, column: Int): Option[Int] =
+    rows.lift(row).flatMap(_.lift(column)).collect { case _: EditableTableCell =>
+      rows.flatten.take(row * columnLabels.size + column).count(_.isInstanceOf[EditableTableCell])
     }
-  }
 
-  def update(answer: TableAnswer, row: Int, column: Int, value: String): TableAnswer = {
-    checked(answer)
-    val index = editableIndex(row, column).getOrElse(throw IllegalArgumentException("Fixed cells cannot be edited"))
-    val cell = editableCells(index)
-    require(cell.choices.isEmpty || value.isEmpty || cell.choices.contains(value), "Value is not an allowed choice")
-    TableAnswer(answer.values.updated(index, value))
-  }
+  /** `answer` with `value` in the cell at `row` and `column`, or why it cannot be written there. */
+  def update(answer: TableAnswer, row: Int, column: Int, value: String): Either[TableEditProblem, TableAnswer] = for {
+    _ <- Either.cond(answer.values.size == editableCells.size, (), TableEditProblem.DimensionMismatch)
+    _ <- rows.lift(row).flatMap(_.lift(column)).toRight(TableEditProblem.OutsideTable)
+    index <- editableIndex(row, column).toRight(TableEditProblem.FixedCell)
+    choices = editableCells(index).choices
+    _ <- Either.cond(choices.isEmpty || value.isEmpty || choices.contains(value), (), TableEditProblem.NotAChoice)
+  } yield TableAnswer(answer.values.updated(index, value))
 
   /** Indices of the filled editable cells whose value is not accepted. */
   override def wrongParts(answer: TableAnswer): Set[Int] =
@@ -76,10 +88,9 @@ case class AnswerTableInteraction(elementId: ElementId, caption: LanguageMapCont
       if value.trim.nonEmpty && cell.expected.exists(expected => !AcceptedAnswers.accepts(expected, value)) => index
     }.toSet
 
-  def isAnswered(answer: TableAnswer): Boolean = {
-    checked(answer)
-    editableCells.zip(answer.values).forall((cell, value) => cell.accepts(value))
-  }
+  /** Whether every editable cell of `answer` holds an accepted value; never for an answer of other dimensions. */
+  def isAnswered(answer: TableAnswer): Boolean =
+    answer.values.size == editableCells.size && editableCells.zip(answer.values).forall((cell, value) => cell.accepts(value))
 
 }
 

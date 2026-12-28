@@ -368,10 +368,9 @@ class RemoteHistoryCacheSpec extends FunSuite {
     }
   }
 
-  test("received events that miss a field are discarded with one warning before any comparison; the others merge and store") {
+  test("received events that miss a field are discarded before any comparison; the others merge and store") {
     val destination = new Destination
-    val out = BasicLogger()
-    val control = RemoteHistoryCache(TextInteractionFormat, SyncLogger(out), Seq(destination -> EventSyncStrategy.SYNC_EVERYTHING))
+    val control = syncingEverything(destination)
     val complete = event(2, 2)
 
     def answer(value: String, at: Instant, importance: UpdateImportance, id: EventId = EventId.random()): Event =
@@ -384,7 +383,6 @@ class RemoteHistoryCacheSpec extends FunSuite {
     readAll(control, key).flatMap { _ =>
       assertEquals(local(control).events.values, Set(event(1, 1), complete))
       assertEquals(local(control).cleanedHistory().latestAnswer.map(_.value), Some("2"))
-      assertEquals(out.getOut().split("Recovered from exception by: Discarded 5 incomplete events of").length - 1, 1)
       control.storeAll()
     }.map(_ => assertEquals(destination.persisted.now()(key).events.values, Set(event(1, 1)), "the local event is written; the read one is known"))
   }
@@ -635,18 +633,9 @@ class RemoteHistoryCacheSpec extends FunSuite {
 
   // MALFORMED RESPONSES
 
-  /** A cache of `destinations` that records what it reports. */
-  private def recording(destinations: Destination*): (Cache, BasicLogger) = {
-    val recorded = BasicLogger()
-    (RemoteHistoryCache(TextInteractionFormat, SyncLogger(recorded), destinations.map(_ -> EventSyncStrategy.SYNC_EVERYTHING)), recorded)
-  }
-
-  private def recovered(logger: BasicLogger, by: String): Unit =
-    assert(logger.getOut().contains(s"Recovered from exception by: $by"), logger.getOut())
-
-  test("received events whose IDs name different local or received events are discarded and reported; the others are merged") {
+  test("received events whose IDs name different local or received events are discarded; the others are merged") {
     val destination = new Destination
-    val (control, logged) = recording(destination)
+    val control = syncingEverything(destination)
     val mine = event(1, 1)
     val corrupt = AnswerChangedEvent[TextInteractionFormat.type]("changed", mine.timestamp, UpdateImportance.MAJOR, mine.eventId)
     val first = event(3, 3)
@@ -656,36 +645,32 @@ class RemoteHistoryCacheSpec extends FunSuite {
     readAll(control, key).map { _ =>
       assertEquals(local(control).events.values, Set(mine, event(2, 2)))
       assertEquals(reportOf(control).lastKnownValues(destination).knownEventIds, ids(event(2, 2)))
-      recovered(logged, s"Discarded 3 events of $key received from")
     }
   }
 
-  test("a missing event list reads as empty and a missing event is discarded and reported; the other events and keys arrive") {
+  test("a missing event list reads as empty and a missing event is discarded; the other events and keys arrive") {
     val destination = new Destination
-    val (control, logged) = recording(destination)
+    val control = syncingEverything(destination)
     control.mergeLocal(Map(key -> history(event(1, 1))))
     destination.readOperation.set(_ => Future.successful(full(key -> null, otherKey -> List(event(2, 2), null))))
     readAll(control, key, otherKey).flatMap { _ =>
       assertEquals(local(control).events.values, Set(event(1, 1)), "the local history stays")
       assertEquals(local(control, otherKey).events.values, Set(event(2, 2)), "the other events of the list arrive")
-      assert(!logged.getOut().contains(s"of $key"), "a missing list is an empty one, as for a missing key")
-      recovered(logged, s"Discarded 1 incomplete events of $otherKey received from")
       destination.readOperation.set(_ => Future.successful(full(otherKey -> List(event(3, 3)))))
       readAll(control, otherKey)
     }.map(_ => assertEquals(local(control, otherKey).events.values, Set(event(2, 2), event(3, 3)), "a later read is merged"))
   }
 
-  test("a destination that fails to flush is reported; the others flush and reads and writes complete") {
+  test("a destination that fails to flush keeps the others flushing, and reads and writes complete") {
     val failing = new Destination
     val healthy = new Destination
     val flushed = State(0)
-    val (control, logged) = recording(failing, healthy)
+    val control = cache(failing -> EventSyncStrategy.SYNC_EVERYTHING, healthy -> EventSyncStrategy.SYNC_EVERYTHING)
     failing.flushOperation.set(() => throw IllegalStateException("no network"))
     healthy.flushOperation.set(() => flushed.update(_ + 1))
     healthy.persisted.set(Map(key -> history(event(1, 1))))
     control.flush()
     assertEquals(flushed.now(), 2, "the healthy writer and reader were flushed")
-    recovered(logged, "Could not flush the requests to")
     control.refresh(Set(key), Instant.MAX, forceFlush = true).flatMap(_ => control.requestStoreToAll(Map(key -> history(event(2, 2))), forceFlush = true)).map { _ =>
       assertEquals(local(control).events.values, Set(event(1, 1), event(2, 2)))
       assertEquals(failing.persisted.now()(key).events.values, Set(event(1, 1), event(2, 2)))

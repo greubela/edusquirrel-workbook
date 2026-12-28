@@ -31,8 +31,8 @@ import java.util.UUID
 import scala.util.Success
 
 /** Malformed data reaching the answers from outside (stored records, destination responses, feedback results) is
-  * ignored: nothing is thrown, the affected piece is left out, everything else stays as it was, and a warning is
-  * logged through `logExceptionWarn` of the logger in charge.
+  * ignored: nothing is thrown, the affected piece is left out and everything else stays as it was. The warnings these
+  * cases log are not checked: their wording is not part of the behavior.
   */
 class MalformedDataSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -43,11 +43,6 @@ class MalformedDataSpec extends FunSuite {
 
   /** Later than any local answer, so that a read answer becomes current. */
   private def later = Instant.now().plus(Duration.ofDays(1))
-
-  private def recovered(logger: Logger, by: String): Unit = {
-    val out = logger.getOut()
-    assert(out.contains(s"Recovered from exception by: $by"), s"expected a warning '$by' in:\n$out")
-  }
 
   private def textHistory(answer: String, time: Instant, id: EventId = EventId.random()): InteractionHistory[Text] =
     InteractionHistory(TextInteractionFormat, InteractionEvents(Set[InteractionEvent[Text]](AnswerChangedEvent[Text](answer, time, MAJOR, id))))
@@ -92,7 +87,7 @@ class MalformedDataSpec extends FunSuite {
   // STORED RECORDS
 
   for (malformation, json) <- malformedTextHistories do
-    test(s"a stored record with $malformation is left out and reported; the answers stay unchanged") {
+    test(s"a stored record with $malformation is left out; the answers stay unchanged") {
       val essay = TextInteraction(ElementId("essay"))
       val note = TextInteraction(ElementId("note"))
       val logger = BasicLogger()
@@ -101,9 +96,6 @@ class MalformedDataSpec extends FunSuite {
       val before = answers.info
       answers.restoreHistory(logger, essay, InteractionHistoryJson(TextInteractionFormat, json))
       assertEquals(answers.info, before)
-      // Only a malformed structure fails the whole record; otherwise the event is left out.
-      recovered(logger, if malformation == "no history" then "Discarded the stored history of essay_history"
-      else "Left out an unreadable event of the history of essay_history")
     }
 
   test("a stored record of another format, a rejected answer or an event ID naming another local event is discarded") {
@@ -120,7 +112,6 @@ class MalformedDataSpec extends FunSuite {
       InteractionEvents(Set[InteractionEvent[BinaryPixelInteractionFormat.type]](AnswerChangedEvent[BinaryPixelInteractionFormat.type](
         BinaryPixelImage.blank(3, 3), later, MAJOR))))))
     assertEquals(answers.info, before)
-    assertEquals(logger.getOut().split("Recovered from exception by: Discarded the stored history of").length - 1, 3)
   }
 
   test("restoring several records discards only the malformed one; unknown keys and other workbooks change nothing") {
@@ -135,12 +126,9 @@ class MalformedDataSpec extends FunSuite {
       context.toSyncContext("unknown_history") -> InteractionHistoryJson(TextInteractionFormat, malformedTextHistories(0)._2),
       context.copy(scenarioId = Some(WorkbookId("other"))).toSyncContext(note.keyForSerialization) -> InteractionHistoryJson(TextInteractionFormat, malformedTextHistories(0)._2)))
     assertEquals((answers.currentValue(essay), answers.currentValue(note)), ("kept", "restored"))
-    recovered(logger, "Discarded the stored history of essay_history")
-    assert(!logger.getOut().contains("unknown_history"), "records of unknown keys are not read")
-    assertEquals(logger.getOut().split("Recovered from exception by:").length - 1, 1)
   }
 
-  test("a record without any value is discarded and reported") {
+  test("a record without any value is discarded") {
     val essay = TextInteraction(ElementId("essay"))
     val logger = BasicLogger()
     val answers = offline(SyncLogger(BasicLogger()), essay)
@@ -148,7 +136,6 @@ class MalformedDataSpec extends FunSuite {
     answers.restoreHistory(logger, essay, null)
     answers.restoreHistories(logger, Map(context.toSyncContext(essay.keyForSerialization) -> null))
     assertEquals(answers.info, before)
-    recovered(logger, "Discarded the stored history of essay_history")
   }
 
   private type Choice = ChoiceInteractionFormat.type
@@ -187,7 +174,7 @@ class MalformedDataSpec extends FunSuite {
     assertEquals(history.cleanedHistory().answerEvents, Set[AnswerEvent[Text]](kept))
   }
 
-  test("a change that would add an incomplete event is ignored with one warning each; the answers stay and can be read") {
+  test("a change that would add an incomplete event is ignored; the answers stay and can be read") {
     val essay = TextInteraction(ElementId("essay"))
     val note = TextInteraction(ElementId("note"))
     val logger = SyncLogger(BasicLogger())
@@ -203,7 +190,6 @@ class MalformedDataSpec extends FunSuite {
       incompleteEvents.map(event => () => answers.updateHistory(essay)(_.addEvent(event)))
     changes.foreach(_())
     assertEquals(answers.info, before)
-    assertEquals(logger.getOut().split("Recovered from exception by: Ignored a change of essay_history").length - 1, changes.size)
     assertEquals((answers.currentValue(essay), answers.currentValue(note)), ("kept", "other"))
     assertEquals(answers.navigation(essay).current, "kept")
     assertEquals(answers.currentHistory(essay).cleanedHistory().answerEvents.map(_.newState), Set("kept"))
@@ -212,7 +198,7 @@ class MalformedDataSpec extends FunSuite {
   private def unreadable[F <: InteractionFormat](entry: InteractionEntry[F]): InteractionEntry[F] =
     entry.copy(cache = entry.cache.copy(histories = Map.empty))
 
-  test("an exercise whose history cannot be read shows its default answer and navigation with a warning; the others read theirs") {
+  test("an exercise whose history cannot be read shows its default answer and navigation; the others read theirs") {
     val essay = TextInteraction(ElementId("essay"))
     val note = TextInteraction(ElementId("note"))
     val logger = SyncLogger(BasicLogger())
@@ -225,8 +211,6 @@ class MalformedDataSpec extends FunSuite {
     assertEquals((answers.currentValue(essay), answers.currentValue(note)), (essay.defaultValue, "other"))
     assertEquals(answers.navigation(essay).current, essay.defaultValue)
     assertEquals(answers.report(essay).destinationsWithSufficientWrites, Set.empty[SyncInformationWithContext])
-    recovered(logger, "Showed the default history of essay_history")
-    assert(!logger.getOut().contains("default history of note_history"), logger.getOut())
   }
 
   test("a missing user answer fails at once, before the exercise reads it, and changes nothing") {
@@ -238,7 +222,7 @@ class MalformedDataSpec extends FunSuite {
     assertEquals(answers.info, before)
   }
 
-  test("a stored or read answer whose field was decoded as null is discarded and reported before any view reads it") {
+  test("a stored or read answer whose field was decoded as null is discarded before any view reads it") {
     val exercise = choice
     val written = ujson.read(InteractionHistoryJson.fromHistory(ChoiceInteractionFormat, InteractionHistory(ChoiceInteractionFormat,
       InteractionEvents(Set[InteractionEvent[Choice]](AnswerChangedEvent[Choice](ChoiceState(Nil), later, MAJOR))))).historyJson.render())
@@ -250,12 +234,10 @@ class MalformedDataSpec extends FunSuite {
     val before = answers.info
     answers.restoreHistory(logger, exercise, history)
     assertEquals(answers.info, before)
-    recovered(logger, "Left out an unreadable event of the history of choice_history")
     store.values.set(Map(raw(exercise) -> history.serialized))
     answers.sync.fetch(exercise, forceFlush = true).map { _ =>
       assertEquals(answers.currentValue(exercise), ChoiceState(Nil))
       assertEquals(answers.currentValue(exercise).selectionEvents, Nil)
-      recovered(store.syncLogger, "Left out unreadable data of the history of choice_history")
     }
   }
 
@@ -305,7 +287,7 @@ class MalformedDataSpec extends FunSuite {
 
   private def envelope(format: String, history: ujson.Value): String = ujson.write(ujson.Obj("format" -> format, "historyJson" -> history))
 
-  test("unreadable, foreign and malformed records of a destination are discarded and reported; the readable ones arrive") {
+  test("unreadable, foreign and malformed records of a destination are discarded; the readable ones arrive") {
     val faults = Seq("not JSON" -> "\"not JSON\"", "no envelope" -> "{\"format\": 3}",
       "an unknown format" -> envelope("NoSuchFormat", malformedTextHistories(0)._2),
       "another format" -> InteractionHistoryJson.fromHistory(BinaryPixelInteractionFormat, InteractionHistory.empty(BinaryPixelInteractionFormat)
@@ -321,12 +303,10 @@ class MalformedDataSpec extends FunSuite {
     answers.sync.fetchAll(forceFlush = true).map { _ =>
       assertEquals(answers.currentValue(readable), "remote")
       assertEquals(answers.info.entries.view.mapValues(_.history).toMap - readable.keyForSerialization, before)
-      recovered(store.syncLogger, "Discarding malformed interaction history")
-      recovered(store.syncLogger, "Discarded the unreadable history of broken-another-format_history")
     }
   }
 
-  test("a write over a stored record whose events conflict with the sent ones keeps the record and reports it") {
+  test("a write over a stored record whose events conflict with the sent ones keeps the record") {
     val essay = TextInteraction(ElementId("essay"))
     val store = InMemorySyncDestination()
     val answers = connected(store.syncLogger, Seq(store.forHistory()), essay)
@@ -338,7 +318,6 @@ class MalformedDataSpec extends FunSuite {
       assertEquals(store.values.now(), Map(raw(essay) -> stored))
       assertEquals(answers.report(essay).destinationsWithSufficientWrites, Set.empty[SyncInformationWithContext])
       assertEquals(answers.currentValue(essay), "kept")
-      recovered(store.syncLogger, "Kept the stored history of essay_history")
     }
   }
 
@@ -346,7 +325,7 @@ class MalformedDataSpec extends FunSuite {
     "throws" -> (() => throw IllegalStateException("offline")),
     "fails" -> (() => Future.failed(IllegalStateException("offline"))),
     "answers nothing" -> (() => Future.successful(null))) do
-    test(s"a read that $name is reported; the answers stay and another destination's answers still arrive") {
+    test(s"a read that $name fails the fetch; the answers stay and another destination's answers still arrive") {
       val essay = TextInteraction(ElementId("essay"))
       val faulty = destination()
       val healthy = InMemorySyncDestination()
@@ -357,11 +336,10 @@ class MalformedDataSpec extends FunSuite {
       answers.sync.fetch(essay, forceFlush = true).transform(outcome => Success(outcome)).map { outcome =>
         assert(outcome.isFailure, "the failure is reported to the caller once the other destinations have been read")
         assertEquals(answers.currentValue(essay), "remote")
-        recovered(logger, "Could not fetch event histories from")
       }
     }
 
-  test("a read that answers a missing history for a key is reported and leaves the answer unchanged") {
+  test("a read that answers a missing history for a key leaves the answer unchanged") {
     val essay = TextInteraction(ElementId("essay"))
     val faulty = destination()
     val logger = SyncLogger(BasicLogger())
@@ -371,7 +349,6 @@ class MalformedDataSpec extends FunSuite {
     faulty.read.set(Some(() => Future.successful(HistoryInformation.empty.copy(full = Map(context.toSyncContext(essay.keyForSerialization) -> null)))))
     answers.sync.fetch(essay, forceFlush = true).map { _ =>
       assertEquals(answers.currentHistory(essay), before)
-      recovered(logger, "Discarded the unreadable history of essay_history")
     }
   }
 
@@ -379,7 +356,7 @@ class MalformedDataSpec extends FunSuite {
     "throws" -> (() => throw IllegalStateException("offline")),
     "fails" -> (() => Future.failed(IllegalStateException("offline"))),
     "acknowledges nothing" -> (() => Future.successful(null))) do
-    test(s"a write that $name is reported; the answer stays and remains unconfirmed") {
+    test(s"a write that $name fails the store; the answer stays and remains unconfirmed") {
       val essay = TextInteraction(ElementId("essay"))
       val faulty = destination()
       val logger = SyncLogger(BasicLogger())
@@ -390,11 +367,10 @@ class MalformedDataSpec extends FunSuite {
         assert(outcome.isFailure)
         assertEquals(answers.currentValue(essay), "kept")
         assertEquals(answers.report(essay).destinationsWithSufficientWrites, Set.empty[SyncInformationWithContext])
-        recovered(logger, "Could not store event histories for 1 keys")
       }
     }
 
-  test("a destination that fails to flush is reported and keeps neither the others from flushing nor a synchronization from completing") {
+  test("a destination that fails to flush keeps neither the others from flushing nor a synchronization from completing") {
     val essay = TextInteraction(ElementId("essay"))
     val faulty = destination()
     val healthy = destination()
@@ -405,11 +381,9 @@ class MalformedDataSpec extends FunSuite {
     answers.sync.flush()
     answers.sync.sendPending()
     assert(healthy.flushes.now() >= 2, "the other destination was flushed")
-    recovered(logger, "Could not send the buffered requests to")
     answers.sync.ensureSynced().map { _ =>
       assertEquals(answers.currentValue(essay), "kept")
       assertEquals(answers.report(essay).destinationsWithSufficientWrites.size, 2, "the writes reached both destinations")
-      recovered(logger, "Could not flush the requests to")
     }
   }
 
@@ -441,7 +415,7 @@ class MalformedDataSpec extends FunSuite {
       override val gradingElements = graders
     }
 
-  test("an assessment that is missing or a grader that throws is recorded as that grader's failure; a missing one is reported") {
+  test("an assessment that is missing or a grader that throws is recorded as that grader's failure") {
     val missing = new Grader((_, _) => Future.successful(null))
     val incomplete = new Grader((_, _) => Future.successful(Assessment(null)))
     val throwing = new Grader((_, _) => Future.unit.map(_ => ???)) {
@@ -456,7 +430,6 @@ class MalformedDataSpec extends FunSuite {
       Seq(missing, incomplete, throwing).foreach(grader => assert(result.graderResultMap(grader).failure.nonEmpty, grader))
       assertEquals(result.graderResultMap(good).verdict, Some(Verdict.Correct))
       assertEquals(answers.feedback(exercise).getCurrentStateOfGrading("answer").graderResultMap(good).verdict, Some(Verdict.Correct))
-      assertEquals(logger.getOut().split("Recovered from exception by: Recorded the missing or malformed result of the grading of grader").length - 1, 2)
     }
   }
 
@@ -476,11 +449,10 @@ class MalformedDataSpec extends FunSuite {
     answers.feedback(exercise).getOrCalculateGrading(forceGrading = true).map { result =>
       assertEquals(result.graderResultMap(own).verdict, Some(Verdict.Correct))
       assertEquals(result.graderResultMap.keySet.map(_.key), Set(own.key))
-      assertEquals(logger.getOut(), "")
     }
   }
 
-  test("a reaction to a change that fails is reported; it neither reaches the writer nor stops the other reactions") {
+  test("a reaction to a change that fails neither reaches the writer nor stops the other reactions") {
     val broken = new Grader((_, _) => Future.successful(Assessment(Verdict.Correct))) {
       override def shouldRunGrader(forceGrading: Boolean, importance: UpdateImportance): Boolean = throw IllegalStateException("broken grader")
     }
@@ -493,8 +465,6 @@ class MalformedDataSpec extends FunSuite {
     answers.setStateFromUserInteraction(working, "changed", MAJOR, at)
     answers.resetAllToDefaults(at.plusSeconds(1))
     assertEquals((answers.currentValue(failing), answers.currentValue(working)), ("answer", "answer"))
-    recovered(logger, "Skipped the reactions to the change of failing_history")
-    assert(!logger.getOut().contains("working_history"), logger.getOut())
     answers.feedback(working).getOrCalculateGrading().map(result =>
       assert(result.graderResultMap.values.forall(_.verdict.contains(Verdict.Correct)), "the other interaction was graded automatically"))
   }

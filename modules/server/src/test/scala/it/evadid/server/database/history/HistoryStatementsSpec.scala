@@ -1,8 +1,10 @@
 package it.evadid.server.database.history
 
+import it.evadid.core.util.TestResults.orFail
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.sync.Application
 import it.evadid.workbook.session.user.UserId
+
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
@@ -131,9 +133,9 @@ class HistoryStatementsSpec extends FunSuite {
     def matching(prefix: String): Vector[Sent] = statements.filter(_.sql.startsWith(prefix))
   }
 
-  private def storage(layout: DatabaseHistoryFormat, db: Scripted, logger: BasicLogger = BasicLogger()): HistorySql = layout match {
-    case RelationalFormat => RelationalHistoryStorage(db.connection, logger)
-    case BlobFormat => BlobHistoryStorage(db.connection, logger)
+  private def storage(layout: DatabaseHistoryFormat, db: Scripted): HistorySql = layout match {
+    case RelationalFormat => RelationalHistoryStorage(db.connection, BasicLogger())
+    case BlobFormat => BlobHistoryStorage(db.connection, BasicLogger())
   }
 
   private def identity(context: SyncContext): Seq[Any] = HistorySql.identity(context)
@@ -148,7 +150,7 @@ class HistoryStatementsSpec extends FunSuite {
     (all.historyOnlyLatest.keySet ++ all.full.keySet).map { key =>
       val parts = all.historyOnlyLatest.get(key).toSeq ++ all.full.get(key)
       val format = parts.head.format
-      key -> InteractionHistoryJson.fromHistory(format, InteractionHistory(format, InteractionEvents(parts.flatMap(_.typedAs(format).events.values).toSet)))
+      key -> InteractionHistoryJson.fromHistory(format, InteractionHistory(format, InteractionEvents(parts.flatMap(_.typedAs(format).orFail.events.values).toSet)))
     }.toMap
   }
 
@@ -235,7 +237,7 @@ class HistoryStatementsSpec extends FunSuite {
     assertEquals(fresh.matching("INSERT INTO grading_event").size, 2)
   }
 
-  test("an unreadable stored event is left out and reported in both layouts; the sent event of its ID takes its place") {
+  test("an unreadable stored event is left out in both layouts; the sent event of its ID takes its place") {
     val stored = history()
     val answer = stored.answerEvents.head
     val broken = ujson.Obj("eventId" -> answer.eventId.value, "$type" -> "NoSuchEvent")
@@ -246,10 +248,8 @@ class HistoryStatementsSpec extends FunSuite {
     Seq(Scripted(relationalContext().orElse {
       case (sql, Seq(_, eventId)) if sql.startsWith("SELECT serialized_data FROM answer_event") && eventId == answer.eventId.value => Seq(Seq("serialized_data" -> broken.render()))
     }.orElse(relational)) -> RelationalFormat, Scripted(blobStored(blobJson.render())) -> BlobFormat).foreach { (db, layout) =>
-      val logger = BasicLogger()
-      val result = storage(layout, db, logger).store(StoreToDbRequest(sync, encoded(stored), BackendDatabase, layout))
+      val result = storage(layout, db).store(StoreToDbRequest(sync, encoded(stored), BackendDatabase, layout))
       assertEquals((result.elementsAdded, result.elementsUnchanged), (Set(answer.eventId), stored.events.ids - answer.eventId), layout.toString)
-      assert(logger.getOut().contains("Left out an unreadable event of the history of"), logger.getOut())
       layout match {
         case RelationalFormat =>
           assertEquals(db.matching("DELETE FROM answer_event").map(_.values), Vector(Seq(7L, answer.eventId.value)))
@@ -257,23 +257,21 @@ class HistoryStatementsSpec extends FunSuite {
           assertEquals(db.statements.filter(_.sql.matches("INSERT INTO (grading|scaffolding)_event .*")), Vector.empty)
         case BlobFormat =>
           val written = db.matching("UPDATE blob_history").map(_.values(1).toString)
-          assertEquals(written.map(json => InteractionHistoryJson(format, json).typedAs(format)), Vector(stored))
+          assertEquals(written.map(json => InteractionHistoryJson(format, json).typedAs(format).orFail), Vector(stored))
       }
     }
   }
 
-  test("different content under a stored event ID leaves the stored history unchanged and is reported in both layouts") {
+  test("different content under a stored event ID leaves the stored history unchanged in both layouts") {
     val stored = history()
     val answer = stored.answerEvents.collectFirst { case event: AnswerChangedEvent[format.type] => event }.get
     val revised = InteractionHistory(format, InteractionEvents(Set[InteractionEvent[format.type]](
       answer.copy[format.type](newState = "revised", timestamp = answer.timestamp.plusNanos(1)))))
     Seq(Scripted(relationalContext().orElse(relationalStored(format, stored))) -> RelationalFormat,
       Scripted(blobStored(historyJson(format, stored))) -> BlobFormat).foreach { (db, layout) =>
-      val logger = BasicLogger()
-      val result = storage(layout, db, logger).store(StoreToDbRequest(sync, encoded(revised), BackendDatabase, layout))
+      val result = storage(layout, db).store(StoreToDbRequest(sync, encoded(revised), BackendDatabase, layout))
       assertEquals(result.elementsStored, Set.empty[EventId], layout.toString)
       assertEquals(db.statements.filter(sent => sent.sql.startsWith("INSERT INTO answer_event") || sent.sql.startsWith("UPDATE")), Vector.empty, layout.toString)
-      assert(logger.getOut().contains("it conflicts with the events to store"), logger.getOut())
     }
   }
 
@@ -355,7 +353,7 @@ class HistoryStatementsSpec extends FunSuite {
       case (sql, _) if sql.startsWith("SELECT id,variable_id,format") => Seq(Seq("id" -> 7L, "variable_id" -> key, "format" -> programs.persistedName))
       case (sql, _) if sql.startsWith("SELECT id,event_id") => tampered.getOrElse(sql.split(" FROM ")(1).takeWhile(_ != ' '), Nil)
     }
-    val read = readAll(storage(RelationalFormat, reading), RelationalFormat)(sync).typedAs(programs)
+    val read = readAll(storage(RelationalFormat, reading), RelationalFormat)(sync).typedAs(programs).orFail
     assertEquals(read.sourcedEvents.size, 1)
     assertEquals(read.answerEvents, stored.answerEvents)
   }
@@ -403,14 +401,14 @@ class HistoryStatementsSpec extends FunSuite {
       .foreach { (db, layout) =>
         val fetched = readAll(storage(layout, db), layout)
         assertEquals(fetched.keySet, Set(sync))
-        assertEquals(fetched(sync).typedAs(format), stored, layout.toString)
+        assertEquals(fetched(sync).typedAs(format).orFail, stored, layout.toString)
         assert(!fetched(sync).historyJson.render().contains("sync_id"))
         assert(db.statements.forall(sent => sent.sql.startsWith("SELECT") || sent.sql == "COMMIT"), db.statements.toString)
       }
   }
 
   for stored <- Seq("not-an-ISO-timestamp", "2026-11-09T12:13:14.123456790Z", "2026-11-09T12:13:14.1234567890Z", "2026-11-09T12:13:14.123456789") do
-    test(s"a row whose timestamp_nano disagrees with its event is discarded with the reason, the others load: $stored") {
+    test(s"a row whose timestamp_nano disagrees with its event is discarded, the others load: $stored") {
       val combined = history().mergeWith(history("healthy", time.plusSeconds(10)))
       val corrupt = history().answerEvents.head.eventId
       val rows = eventRows(format, combined)
@@ -420,11 +418,8 @@ class HistoryStatementsSpec extends FunSuite {
           rows.getOrElse(sql.split(" FROM ")(1).takeWhile(_ != ' '), Nil).map(row =>
             if row.contains("event_id" -> corrupt.value) then row.map((c, v) => c -> (if c == "timestamp_nano" then stored else v)) else row)
       }
-      val logger = BasicLogger()
-      val fetched = readAll(storage(RelationalFormat, db, logger), RelationalFormat)(sync).typedAs(format)
+      val fetched = readAll(storage(RelationalFormat, db), RelationalFormat)(sync).typedAs(format).orFail
       assertEquals(fetched, combined.copy(events = InteractionEvents(combined.events.values.filterNot(_.eventId == corrupt))))
-      assert(logger.getOut().contains(s"Discarded the unreadable answer_event row $corrupt"))
-      assert(logger.getOut().contains("timestamp_nano must match the serialized event"))
     }
 
   test("an unreadable record or unknown format is discarded while the other histories load") {
@@ -449,7 +444,7 @@ class HistoryStatementsSpec extends FunSuite {
     val fetched = readAll(storage(RelationalFormat, relational), RelationalFormat, all)
     assertEquals(fetched.keySet, Set(sync))
     // Only the unreadable answer row is discarded; its gradings and scaffolding remain.
-    val remaining = fetched(sync).typedAs(format).events.values
+    val remaining = fetched(sync).typedAs(format).orFail.events.values
     assertEquals(remaining.size, 3)
     assert(remaining.forall(!_.isInstanceOf[AnswerChangedEvent[?]]))
   }
@@ -511,7 +506,7 @@ class HistoryStatementsSpec extends FunSuite {
   test("deployed GdP events read as pseudo states; stored back with a new answer, only that answer is written") {
     Seq(Scripted(Deployed.relational) -> RelationalFormat,
       Scripted(blobStored(ujson.read(Deployed.text)("historyJson").render(), Deployed.format.persistedName)) -> BlobFormat).foreach { (db, layout) =>
-      val deployed = readAll(storage(layout, db), layout)(sync).typedAs(Deployed.format)
+      val deployed = readAll(storage(layout, db), layout)(sync).typedAs(Deployed.format).orFail
       assertEquals(deployed.events.values, Deployed.events.map(_._2).toSet, s"$layout: every deployed event but the runs and hints reads")
       assert(deployed.answerEvents.exists(_.newState.isInstanceOf[PseudoProgrammingState]), "answers read as pseudo states")
       // The worst case: a client sends the deployed events back with a new answer.

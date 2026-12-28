@@ -26,7 +26,9 @@ final case class ReviewArchive(files: Seq[(String, Array[Byte])], decisions: Rev
       decisions.marks.toSeq.sortBy(_._1).map { case ((submission, criterion), met) => SavedMark(submission, criterion, met) },
       decisions.notes.toSeq.sorted.map(SavedNote.apply),
       regraded.toSeq.sortBy(_._1).map { case ((submission, interaction), history) => SavedRegrading(submission, interaction, history) })
+    // The paths are numbered and reduced to safe characters, so the archive is always written.
     ZipArchive.write((ReviewFile -> JsonText.render(writeJs(saved), indent = 2).getBytes(UTF_8)) +: paths.zip(files.map(_._2)), time)
+      .fold(throw _, identity)
   }
 }
 
@@ -47,7 +49,7 @@ object ReviewArchive {
 
   /** The saved review the ZIP `bytes` holds; `None` for another file. */
   def read(bytes: Array[Byte], limits: ZipArchive.Limits)(using ExecutionContext): Future[Option[ReviewArchive]] =
-    Future(ZipArchive.entries(bytes, limits)).transformWith {
+    Future.fromTry(ZipArchive.entries(bytes, limits).toTry).transformWith {
       case Success(entries) if entries.exists(_.path == ReviewFile) =>
         ZipArchive.files(bytes, limits).map { contents =>
           val byPath = contents.toMap

@@ -5,7 +5,7 @@ import it.evadid.workbook.session.MailCommands.{SendMailRequest, SendMailRespons
 import it.evadid.server.{BlockingExecution, SafeFailure, ServerConfig}
 import it.evadid.core.util.logging.Logger
 import jakarta.mail.*
-import jakarta.mail.internet.{AddressException, ContentType, InternetAddress, MimeBodyPart, MimeMessage, MimeMultipart}
+import jakarta.mail.internet.{AddressException, InternetAddress, MimeBodyPart, MimeMessage, MimeMultipart}
 import jakarta.mail.util.ByteArrayDataSource
 import jakarta.activation.DataHandler
 
@@ -13,7 +13,6 @@ import java.util.Properties
 import java.net.{ConnectException, SocketTimeoutException, URLConnection, UnknownHostException}
 import javax.net.ssl.SSLException
 import scala.concurrent.Future
-import scala.util.Try
 
 /** Delivers mail over authenticated STARTTLS SMTP; `config` is absent when the server has no mail account. */
 final class MailSender(config: Option[ServerConfig.Mail]) {
@@ -62,26 +61,24 @@ object MailSender {
   private def multipartContent(request: SendMailRequest): MimeMultipart = {
     val textPart = MimeBodyPart()
     textPart.setText(request.content, "UTF-8")
-    val attachmentParts = request.attachments.zipWithIndex.map((file, index) => attachmentPart(file, index + 1))
+    val attachmentParts = request.attachments.map(attachmentPart)
     MimeMultipart((textPart +: attachmentParts) *)
   }
 
-  /** Names are validated by [[SendMailRequest]]; client metadata is used as given or rejected, never altered. */
-  private def attachmentPart(file: LoadedFile, position: Int): MimeBodyPart = {
+  /** Names and declared media types are validated by [[SendMailRequest]]; client metadata is used as given, never
+    * altered. */
+  private def attachmentPart(file: LoadedFile): MimeBodyPart = {
     val part = MimeBodyPart()
-    part.setDataHandler(DataHandler(ByteArrayDataSource(file.data, attachmentContentType(file, position))))
+    part.setDataHandler(DataHandler(ByteArrayDataSource(file.data, attachmentContentType(file))))
     part.setFileName(file.description.filenameWithExtension)
     part
   }
 
-  /** The declared media type must be valid; without one, the type follows from the file name (RFC 2046 binary data
-    * when the name does not identify a type). */
-  private def attachmentContentType(file: LoadedFile, position: Int): String =
-    file.description.mediaType match {
-      case Some(declared) => Try(ContentType(declared).toString).toOption.flatMap(Option(_)).getOrElse(
-        throw IllegalArgumentException(s"Could not send email: attachment $position declares an invalid media type."))
-      case None => Option(URLConnection.guessContentTypeFromName(file.description.filenameWithExtension)).getOrElse("application/octet-stream")
-    }
+  /** The declared media type; without one, the type follows from the file name (RFC 2046 binary data when the name
+    * does not identify a type). */
+  private def attachmentContentType(file: LoadedFile): String =
+    file.description.mediaType.getOrElse(
+      Option(URLConnection.guessContentTypeFromName(file.description.filenameWithExtension)).getOrElse("application/octet-stream"))
 
   /** SMTP errors can contain recipients or message contents; only safe diagnostics cross the command boundary. */
   private[server] def withDeliveryContext[A](send: => A): A = SafeFailure.guard {

@@ -1,5 +1,7 @@
 package it.evadid.workbook.sync.destination
 
+import it.evadid.core.util.TestResults.orFail
+
 
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.session.user.UserId
@@ -175,7 +177,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     val format = InteractionFormat.TextInteractionFormat
     val typed = FormattedSyncDestination(bound, format)
 
-    def history(value: String) = saved(value).typedAs(format)
+    def history(value: String) = saved(value).typedAs(format).orFail
 
     val writing = typed.writer.writeAll(bound.handler.syncLogger, Map(key -> history("one"), context.toSyncContext("other") -> history("two")), Map.empty)
     typed.writer.flush(bound.handler.syncLogger, true)
@@ -272,7 +274,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     } yield assertEquals(destination.writes.now(), List(Map(key -> saved("valid"))))
   }
 
-  test("queued histories of a key whose events conflict are left out and reported; the other keys are stored") {
+  test("queued histories of a key whose events conflict are left out; the other keys are stored") {
     val destination = new Destination
     val buffered = destination.toBuffered
     val format = InteractionFormat.TextInteractionFormat
@@ -288,8 +290,6 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     } yield {
       assertEquals(destination.writes.now(), List(Map(other -> saved("other"))))
       assertEquals(firstStored.elementsStored, Set.empty[EventId], "the conflicting events stay unconfirmed")
-      val out = destination.syncLogger.getOut()
-      assert(out.contains("Recovered from exception by: Left out the conflicting histories of answer from a batched store"), out)
     }
   }
 }

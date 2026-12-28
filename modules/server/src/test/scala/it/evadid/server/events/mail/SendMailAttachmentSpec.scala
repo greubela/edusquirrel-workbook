@@ -3,7 +3,7 @@ package it.evadid.server.events.mail
 import it.evadid.server.ServerConfig
 
 import it.evadid.core.datastructures.file.{CopyrightInfo, FileDescription, LoadedFile, NamedDataFileDescription}
-import it.evadid.workbook.session.MailCommands.SendMailRequest
+import it.evadid.workbook.session.MailCommands.{AttachmentProblem, InvalidMailRequest, SendMailRequest}
 import jakarta.mail.{Message, Part, Session}
 import jakarta.mail.internet.{ContentType, MimeMessage, MimeMultipart}
 import it.evadid.core.util.logging.BasicLogger
@@ -94,13 +94,13 @@ class SendMailAttachmentSpec extends FunSuite {
   private val sender = MailSender(Some(ServerConfig.Mail("sender@example.org", "unused", "localhost", "587")))
 
   /** Sends through the command entry point; rejected requests fail before any SMTP connection is opened. */
-  private def rejection(attachments: LoadedFile*): String =
-    intercept[IllegalArgumentException](sender.send(SendMailRequest("a@example.org", "S", "B", attachments.toList), BasicLogger())).getMessage
+  private def rejection(attachments: LoadedFile*): AttachmentProblem =
+    intercept[InvalidMailRequest](sender.send(SendMailRequest("a@example.org", "S", "B", attachments.toList), BasicLogger())).problem
 
   test("an invalid declared media type rejects the mail instead of being replaced by a guess") {
     for (invalid <- List("not a media type", "text/plain\r\nX-Injected: 1\r\n\r\n--forged", "", "text/"))
       assertEquals(rejection(NamedDataFileDescription("a.txt", Array[Byte](1), CopyrightInfo.unknownCopyrightInfo, Some(invalid))),
-        "Could not send email: attachment 1 declares an invalid media type.", invalid)
+        AttachmentProblem.InvalidMediaType(1), invalid)
   }
 
   test("a client-supplied subject cannot inject top-level headers such as additional recipients") {

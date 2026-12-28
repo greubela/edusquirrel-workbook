@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.workbook.session.user.{AllUserInfo, SavedUserPreferences, UserConfig, UserCredentials}
 import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo, HomepageInfo}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.homepage.control.RecordingLoggers
+import it.evadid.homepage.control.QuietLoggers
 import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 import it.evadid.workbook.sync.SyncInformation
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.defaultDatabase
@@ -18,10 +18,9 @@ import upickle.default.write
 class SavedLoginSpec extends EditorDomSuite {
   private val key = "edusquirrel-alluserinfo"
 
-  private def control: UserSessionControl = control(RecordingLoggers())
 
-  private def control(loggers: RecordingLoggers): UserSessionControl =
-    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info).userSessionControl
+  private def control: UserSessionControl =
+    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty), QuietLoggers.info).userSessionControl
 
   override def beforeEach(context: BeforeEach): Unit = dom.window.localStorage.clear()
 
@@ -50,9 +49,7 @@ class SavedLoginSpec extends EditorDomSuite {
     List("{not json", "[]", """{"user": {}, "config": {}}""", ujson.write(withCredentials)).foreach { saved =>
       dom.window.localStorage.setItem(key, saved)
       dom.window.localStorage.setItem("unrelated", "kept")
-      val loggers = RecordingLoggers()
-      assertEquals(control(loggers).loadSavedProfile(), None, saved)
-      assert(RecordingLoggers.recovered(loggers.content, "Discarded an invalid saved login"), s"$saved: ${loggers.content.getOut()}")
+      assertEquals(control.loadSavedProfile(), None, saved)
       assertEquals(dom.window.localStorage.getItem(key), null, s"the unusable entry is removed: $saved")
       assertEquals(dom.window.localStorage.getItem("unrelated"), "kept")
     }

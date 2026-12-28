@@ -1,6 +1,8 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.workbook.interactions.qr.EncodedQrCodes.encoded
 import it.evadid.workbook.abstractions.WorkbookId
+
 import it.evadid.workbook.elements.{ContentView, DrawingSource}
 
 import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
@@ -127,7 +129,7 @@ object WorkbookElementSamples {
         SortingMethod.BubbleSort, Seq(Python), Seq(ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, "sort-loop", content("test/loop"))),
         Some(content("exercise/sort")), Seq(KnownDependencies.fetchText)),
       MailboxInteraction(ElementId("mailbox"), inbox, special, allowCompose = true, imageDirectory = Some(special)),
-      CreateQrCodeInteraction(ElementId("qr"), QrCodeRequirements(minBytes = 2, maxBytes = Some(200), requiredMask = Some(3)), QrCode.fromText(special)),
+      CreateQrCodeInteraction(ElementId("qr"), QrCodeRequirements(minBytes = 2, maxBytes = Some(200), requiredMask = Some(3)), QrCode.fromText(special).encoded),
       TextInteraction(ElementId("text-1")),
       TextInteraction(ElementId("text-feedback"), llm = Some(TextInteraction.LlmHelp(content("text/task"), Some(content("text/solution")),
         Some(TextInteraction.ContentForLlmInteraction(content("text/hint"), Map.empty)), List(TextInteraction.ContentForLlmInteraction(content("text/criterion"), Map.empty))))),

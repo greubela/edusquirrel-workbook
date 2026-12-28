@@ -24,21 +24,24 @@ case object AnswerTableRenderer extends LineBasedRenderingFactory[AnswerTableInt
     // Cells that a failed check found wrong are marked until the answer changes.
     val wrong = fullInfo.reporters.reportersFor(e).grading.checks.map(_.wrongParts).distinct
 
-    def cell(row: Int, column: Int, config: AnswerTableCell): Element = config match {
-      case FixedTableCell(content) => td(InlineMarkdown.element(fullInfo.signals.textSignal(content)))
-      case editable: EditableTableCell =>
-        val index = e.editableIndex(row, column).get
+    // A value the cell refuses leaves the answer as it was.
+    def write(row: Int, column: Int)(value: String): Unit = state.update(current => e.update(current, row, column, value).getOrElse(current))
+
+    def cell(row: Int, column: Int, config: AnswerTableCell): Element = (config, e.editableIndex(row, column)) match {
+      case (editable: EditableTableCell, Some(index)) =>
         val label = fullInfo.signals.textSignal(e.rowLabels(row))
           .combineWith(fullInfo.signals.textSignal(e.columnLabels(column))).map((r, c) => s"$r · $c")
         val valueSignal = state.signal.map(_.values(index))
         val control = if editable.choices.nonEmpty then select(
           aria.label <-- label, value <-- valueSignal,
-          onChange.mapToValue --> (value => state.update(e.update(_, row, column, value))),
+          onChange.mapToValue --> write(row, column),
           option(value := "", text <-- fullInfo.signals.textSignal(LanguageMapContentId("digitalWorkbooks/tableChoose"))),
           editable.choices.map(choice => option(value := choice, choice)))
         else input(typ := "text", aria.label <-- label,
-          controlled(value <-- valueSignal, onInput.mapToValue --> (value => state.update(e.update(_, row, column, value)))))
+          controlled(value <-- valueSignal, onInput.mapToValue --> write(row, column)))
         td(cls("answer-part--wrong") <-- wrong.map(_.contains(index)), control)
+      case (FixedTableCell(content), _) => td(InlineMarkdown.element(fullInfo.signals.textSignal(content)))
+      case (_: EditableTableCell, None) => td() // never: every editable cell of the table has an index
     }
 
     val dom = div(cls := "answer-table",

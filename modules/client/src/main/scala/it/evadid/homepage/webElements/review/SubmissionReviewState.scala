@@ -119,7 +119,7 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
   /** Reads the submissions `bytes` holds and returns how many. */
   private def loadBytes(fileName: String, bytes: Array[Byte], saved: Map[(String, ElementId), InteractionHistoryJson]): Future[Int] = {
     val loaded =
-      if ReviewReading.isArchive(fileName) then Future(ZipArchive.entries(bytes, ReviewReading.ArchiveLimits)).flatMap(entries =>
+      if ReviewReading.isArchive(fileName) then Future.fromTry(ZipArchive.entries(bytes, ReviewReading.ArchiveLimits).toTry).flatMap(entries =>
         entries.filter(entry => ReviewReading.holdsSubmissions(entry.path))
           .foldLeft(Future.successful(0))((before, entry) => before.flatMap(count =>
             ZipArchive.content(entry).flatMap(loadBytes(entry.path, _, saved)).recover(failed(entry.path, 0)).map(_ + count))))

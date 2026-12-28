@@ -46,7 +46,7 @@ lazy val server = (project in file("./modules/server"))
   .configs(MysqlIntegration)
   .settings(Settings.globalSettings).settings(Settings.jvmSettings)
   .settings(inConfig(MysqlIntegration)(Defaults.testSettings))
-  .dependsOn(core.jvm)
+  .dependsOn(core.jvm % "compile->compile;test->test")
   .settings(
     name := "server",
     MysqlIntegration / parallelExecution := false,

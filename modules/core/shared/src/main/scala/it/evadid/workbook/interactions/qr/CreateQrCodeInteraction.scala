@@ -31,7 +31,7 @@ case class QrCodeRequirements(minBytes: Int = 1, maxBytes: Option[Int] = None,
 case class QrCodeRequirementResult(label: LanguageMapContentId, passed: Boolean, expected: String) derives ReadWriter
 
 case class CreateQrCodeInteraction(elementId: ElementId, requirements: QrCodeRequirements = QrCodeRequirements(),
-    initialCode: QrCode = QrCode.fromText("")) extends WorkbookInteractionElement[QrCodeInteractionFormat.type] {
+    initialCode: QrCode = QrCode.empty) extends WorkbookInteractionElement[QrCodeInteractionFormat.type] {
 
   override val defaultValue: QrCode = initialCode
 
@@ -54,6 +54,6 @@ object CreateQrCodeInteraction {
       override def finishDeserialization(element: WorkbookElementSerializable): CreateQrCodeInteraction =
         CreateQrCodeInteraction(element.elementId,
           element.getOptionalElementAs[QrCodeRequirements]("requirements", QrCodeRequirements()),
-          element.getOptionalElementAs[QrCode]("initialCode", QrCode.fromText("")))
+          element.getOptionalElementAs[QrCode]("initialCode", QrCode.empty))
     }
 }

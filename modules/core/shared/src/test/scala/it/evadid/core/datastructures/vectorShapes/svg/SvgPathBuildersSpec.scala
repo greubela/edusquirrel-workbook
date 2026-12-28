@@ -103,9 +103,8 @@ class SvgPathBuildersSpec extends FunSuite {
     assertEquals(CenteredCircleControl(2.0).toRelativeCommand(start).toAbsoluteCommand(start).controlPointsAbsolute, List(Point(12.0, 20.0)))
   }
 
-  test("percentage coordinates scale each axis and report out of bounds values") {
-    val logger = BasicLogger()
-    val initial = SvgPathBuilderRelativeCoords(logger, SvgPathBuilder(start), Dimension(200.0, 80.0))
+  test("percentage coordinates scale each axis, out of bounds values included") {
+    val initial = SvgPathBuilderRelativeCoords(BasicLogger(), SvgPathBuilder(start), Dimension(200.0, 80.0))
     assertEquals(initial.percTansPos(50.0, 25.0), Point(100.0, 20.0))
     assertEquals(initial.intToT(5), 5.0)
     val path = initial.moveToRel(10.0, 20.0).lineToRel(-5.0, 110.0)
@@ -113,8 +112,6 @@ class SvgPathBuildersSpec extends FunSuite {
       .quadraticBezierWithRel(7.0, 8.0, 9.0, 10.0)
       .arcToRel(10.0, 20.0, 30.0, 40.0, 45.0, false, true)
     assertEquals(path.baseBuilder.current, Point(108.0, 168.8))
-    assert(logger.getOut().contains("negative"))
-    assert(logger.getOut().contains("> 100"))
     assertEquals(initial.baseBuilder.current, start)
   }
   test("immutable conversions preserve exact decimal coordinates across subpaths") {

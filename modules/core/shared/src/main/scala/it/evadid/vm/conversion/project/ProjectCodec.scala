@@ -163,7 +163,8 @@ private[conversion] object ProjectCodec {
     check(files.size <= ZipArchive.Limits.Projects.maxEntries, "Too many project modules.")
     files.foreach((path, _) => check(ProjectText.encode(path).length <= 65535, s"ZIP path is too long: ${path.take(80)}"))
     check(files.map(_._2.length.toLong).sum <= ZipArchive.Limits.Projects.maxArchiveBytes, "Expanded project size exceeds 64 MiB.")
-    val result = ZipArchive.write(files, modified)
+    val result = ZipArchive.write(files, modified).fold(
+      failure => throw ProjectError(failure.message, failure.path.map(ModuleIdPathBased(_)), failure.underlying), identity)
     check(result.length <= ZipArchive.Limits.Projects.maxArchiveBytes, "The project archive exceeds 64 MiB.")
     result
   }

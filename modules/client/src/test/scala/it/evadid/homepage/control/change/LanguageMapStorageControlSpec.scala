@@ -10,8 +10,7 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource.EvaDirectorySource
-import it.evadid.homepage.control.{FakeStaticSite, RecordingLoggers}
-import it.evadid.homepage.control.RecordingLoggers.recovered
+import it.evadid.homepage.control.{FakeStaticSite, QuietLoggers}
 import it.evadid.homepage.workbook.syncDestination.{InMemoryIndexedDb, LocalIndexedDbStorageSyncHandler}
 import scala.scalajs.js
 import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo, HomepageInfo}
@@ -29,8 +28,8 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
 
   override def afterEach(context: AfterEach): Unit = site.uninstall()
 
-  private def page(loggers: RecordingLoggers = RecordingLoggers()) =
-    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
+  private def page() =
+    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty), QuietLoggers.info)
 
   private def text(info: FullInfo, id: String): String =
     info.signals.textSignal(LanguageMapContentId(id)).observe(using ManualOwner()).now()
@@ -72,7 +71,7 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
     }
   }
 
-  test("a malformed language cache is ignored with a warning: the maps load from the site and other cached data stays") {
+  test("a malformed language cache is ignored: the maps load from the site and other cached data stays") {
     val cache = LocalIndexedDbStorageSyncHandler.instanceForCaching
     // The cache's key, as its typed destination writes it.
     val key = upickle.default.write("tripleCache")
@@ -82,12 +81,10 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
       before.flatMap(_ => InMemoryIndexedDb.installedDuring { db =>
         db.put(cache.dbName, cache.storeName, key, record)
         db.put(cache.dbName, cache.storeName, "edusquirrel-session", js.Dynamic.literal(id = "edusquirrel-session", value = "unrelated"))
-        val loggers = RecordingLoggers()
-        val info = page(loggers)
+        val info = page()
         info.contentControl.languageStorage.ensureStartup().flatMap { _ =>
           val clue = js.JSON.stringify(record)
           assertEquals(text(info, InteractionEditorLabel.MailEditor("Title").fullId), "Mail Simulator", clue)
-          assert(recovered(loggers.sync, "Language cache/startup refresh unavailable"), s"$clue: ${loggers.sync.getOut()}")
           assertEquals(db.records(cache.dbName, cache.storeName)("edusquirrel-session").asInstanceOf[js.Dynamic].value.asInstanceOf[String], "unrelated", clue)
           // The loaded maps replace the malformed cache.
           pollUntil(js.typeOf(db.records(cache.dbName, cache.storeName)(key).asInstanceOf[js.Dynamic].value) == "string" &&

@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.humanLanguages
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageScope}
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.util.io.zip.ZipArchive
+import it.evadid.core.util.io.zip.{ZipArchive, ZipArchiveError}
 import it.evadid.workbook.elements.structure.Workbook
 
 import java.nio.charset.StandardCharsets.UTF_8
@@ -59,7 +59,8 @@ object WorkbookArchive {
     (s"${draft.workbook.elementId}$Extension" -> JsonText.write(draft.workbook, indent = 2)) +:
       mapFiles(draft).map((name, text) => s"$MapsFolder/${draft.textGroup}/$name" -> text)
 
-  def write(draft: WorkbookDraft, modified: Instant): Array[Byte] =
+  /** The archive of `draft`; or why its files cannot be one, e.g. a workbook ID that is no safe file name. */
+  def write(draft: WorkbookDraft, modified: Instant): Either[ZipArchiveError, Array[Byte]] =
     ZipArchive.write(files(draft).map((path, text) => path -> text.getBytes(UTF_8)), modified)
 
   /** A draft from an archive's files (path and UTF-8 text): the `.evaworkbook` file and the maps of the workbook's title group.
@@ -87,7 +88,7 @@ object WorkbookArchive {
   /** A draft from a downloaded archive, or from a bare `.evaworkbook` file. */
   def read(bytes: Array[Byte])(using ExecutionContext): Future[Either[String, WorkbookDraft]] =
     if bytes.length >= 2 && bytes(0) == 'P' && bytes(1) == 'K' then
-      Future(ZipArchive.entries(bytes, ZipArchive.Limits.Projects)).flatMap(entries =>
+      Future.fromTry(ZipArchive.entries(bytes, ZipArchive.Limits.Projects).toTry).flatMap(entries =>
           Future.sequence(entries.map(entry => ZipArchive.content(entry).map(content => entry.path -> new String(content, UTF_8)))))
         .map(read).recover { case error => Left(s"The archive cannot be read: ${error.getMessage}") }
     else Future.successful(read(Seq(s"workbook$Extension" -> new String(bytes, UTF_8))))

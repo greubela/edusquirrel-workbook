@@ -233,12 +233,12 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
 
   private def restored[F <: InteractionFormat](logger: Logger, state: InteractionInfo, interaction: WorkbookInteractionElement[F],
                                                   received: InteractionHistoryJson): InteractionInfo =
-    Try {
-      require(!InteractionEntry.isMissing(received), "The record is missing")
-      val history = received.typedAs(interaction.interactionFormat)
-      received.reportUnreadable(interaction.keyForSerialization, logger.logExceptionWarn)
-      history
-    }.flatMap(history => state.withHistory(interaction)(_.mergeWith(history))).fold(error => {
+    Try(require(!InteractionEntry.isMissing(received), "The record is missing"))
+      .flatMap(_ => received.typedAs(interaction.interactionFormat).toRight(IllegalArgumentException(s"The record has the format ${received.format.persistedName}")).toTry)
+      .map { history =>
+        received.reportUnreadable(interaction.keyForSerialization, logger.logExceptionWarn)
+        history
+      }.flatMap(history => state.withHistory(interaction)(_.mergeWith(history))).fold(error => {
       logger.logExceptionWarn(s"Discarded the stored history of ${interaction.keyForSerialization}", error)
       state
     }, identity)

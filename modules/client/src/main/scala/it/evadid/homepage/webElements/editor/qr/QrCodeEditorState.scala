@@ -2,7 +2,6 @@ package it.evadid.homepage.webElements.editor.qr
 
 import com.raquo.airstream.state.Var
 import it.evadid.workbook.interactions.qr.{QrCode, QrErrorCorrection}
-import scala.util.Try
 
 /** Draft and saved state are separate so an invalid edit cannot overwrite a scannable code. */
 final class QrCodeEditorState(val saved: Var[QrCode]) {
@@ -13,8 +12,8 @@ final class QrCodeEditorState(val saved: Var[QrCode]) {
   val error = Var(false)
 
   def updateCode(): Unit = {
-    val result = Try(QrCode.fromText(draft.now(), errorCorrection.now(), versionChoice.now(), maskChoice.now()))
-    error.set(result.isFailure)
+    val result = QrCode.fromText(draft.now(), errorCorrection.now(), versionChoice.now(), maskChoice.now())
+    error.set(result.isLeft)
     result.foreach(code => if code != saved.now() then saved.set(code))
   }
 

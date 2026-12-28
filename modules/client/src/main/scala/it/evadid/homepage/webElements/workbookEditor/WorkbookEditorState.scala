@@ -133,7 +133,9 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   /** Offers the draft as a ZIP: its `.evaworkbook` file and its language maps. */
   def download(): Unit = {
     val name = InfoUtil.downloadName("workbook " + present.workbook.elementId) + ".zip"
-    fullInfo.contentControl.downloadToDisc.downloadFile(name, WorkbookArchive.write(present, Instant.now()), "application/zip")
+    WorkbookArchive.write(present, Instant.now()).fold(
+      failure => problem.set(Some(failure.message)),
+      archive => fullInfo.contentControl.downloadToDisc.downloadFile(name, archive, "application/zip"))
   }
 
   // ---- what the draft drives

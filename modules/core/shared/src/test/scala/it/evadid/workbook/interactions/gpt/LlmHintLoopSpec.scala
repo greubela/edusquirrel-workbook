@@ -17,7 +17,7 @@ final class LlmHintLoopSpec extends FunSuite {
     ScriptedClient.replies(LLMCommands.messageHistoryCompletionCommand, replies.map(Right(_))*)
 
   /** Accepts an answer without the word "solution", rejecting it with a reason otherwise. */
-  private val noSolution: String => Check[String] = answer =>
+  private val noSolution: String => Check[String, String] = answer =>
     if answer.contains("solution") then Check.Rejected(Seq("reveals the solution")) else Check.Accepted(answer.trim)
 
   test("an accepted first answer ends the loop; the conversation holds the system prompt, the prompt and the answer") {

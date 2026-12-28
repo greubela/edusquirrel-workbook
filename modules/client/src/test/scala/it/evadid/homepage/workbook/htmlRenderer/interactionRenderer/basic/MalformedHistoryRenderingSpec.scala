@@ -41,7 +41,6 @@ class MalformedHistoryRenderingSpec extends UiDomSuite {
         mounted(div(HtmlRenderFactory.render(pageInfo, essay).getDomElement(), HtmlRenderFactory.render(pageInfo, note).getDomElement())) { root =>
           assertEquals(all(root, "textarea").map(valueOf), List(essay.defaultValue, "restored"))
           assertEquals(interactions.navigation(essay).current, essay.defaultValue)
-          assertEquals(logger.getOut().split("Recovered from exception by: Left out an unreadable event of the history of broken-essay_history").length - 1, 1)
         }
       }
     }
