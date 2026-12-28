@@ -127,7 +127,7 @@ private[interactionInfo] object TaskChatDialog {
       case ChatEntry.Kind.Grading(summary) =>
         val required = summary.required
         card(view, summary.tone.icon, WorkbookLabel.TaskChat("Checked"), entry.time, hidden,
-          span(cls := "task-chat__dots", summary.entries.map(test => span(cls := s"task-chat__dot feedback-status--${test.tone.css}"))),
+          span(cls := "feedback-bar-result__dots", aria.hidden := true, summary.entries.map(test => span(cls := s"feedback-bar-result__dot feedback-status--${test.tone.css}"))),
           span(cls := "task-chat__text", child.text <-- view.label(WorkbookLabel.InteractionRow("RequiredScore"))
             .map(_.filledIn(Seq(required.correct.toString, required.total.toString)))))
       case ChatEntry.Kind.Hint(hint) => card(view, UiIcon.FeedbackHint, WorkbookLabel.TaskChat("Hint"), entry.time, hidden, content(WorkbookContent.LanguageMapBasedContent(hint)))
