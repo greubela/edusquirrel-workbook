@@ -299,7 +299,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val output = new ByteArrayOutputStream()
     val result = Console.withOut(new PrintStream(output))(client.handleCommand[String](command))
     result.map { response =>
-      assertEquals(response.successOrThrow().result, "private source")
+      assertEquals(response.resultOp, Some("private source"))
       assert(output.toString.contains("diagnostic marker"))
       assert(output.toString.contains("historyLength"))
       assert(!output.toString.contains("private"))

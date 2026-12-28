@@ -133,7 +133,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     Sample(QrCommands.calculateQrCode, QrCommands.CalculateQrCodeRequest("https://example.invalid/?q=1", QrErrorCorrection.Q),
       QrCommands.CalculateQrCodeResult(qr, qr.modules)),
     Sample(WorkerCommands.runPython, WorkerCommands.RunPythonRequest("forward(n)", Map("n" -> ujson.Num(10)), Seq("numpy"),
-      turtleCalls = PythonTurtleCalls.Logged), WorkerCommands.RunPythonResult(ujson.Obj("done" -> true), Seq(
+      turtleCalls = PythonTurtleCalls.Traced), WorkerCommands.RunPythonResult(ujson.Obj("done" -> true), Seq(
       ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Output, "ok\n"),
       ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Call, "Turtle -> forward(10)")))),
     Sample(WorkerCommands.runProgram, WorkerCommands.RunProgramRequest(pythonProgram,
