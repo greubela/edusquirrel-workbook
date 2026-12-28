@@ -605,6 +605,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       E.ListFilled(expression(length, scope), E.Literal(JavaTypeLowering.defaultItem(element).get), Some(element))
     case JavaArrayCreation(_, JavaType.ArrayOf(element), _, Some(JavaArrayInitializer(_, values))) =>
       E.ListOf(values.map(expression(_, scope)), Some(parsedType(element)))
+    // The adjusting step leaves no other array creation (JavaUnsupported).
+    case creation: JavaArrayCreation[Adjusted] => throw IllegalStateException(s"The array creation ${text(creation)} reached the lowering.")
     // `{a, b}` initializes a declared array; the declaration gives the item type.
     case JavaArrayInitializer(_, values) => E.ListOf(values.map(expression(_, scope)))
     case JavaNew(span, JavaType.Named("ArrayList" | "java.util.ArrayList"), arguments, _) =>

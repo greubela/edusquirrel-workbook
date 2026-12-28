@@ -2,11 +2,18 @@ package it.evadid.vm.conversion.pythoncode
 
 import it.evadid.vm.diagnostics.UnsupportedReason as Reason
 import it.evadid.vm.conversion.layer.Phase.Normalized
+import it.evadid.vm.conversion.neutral.NeutralOperator
 
 /** Module 3: which valid Python has no shared form, and why. The adjusting step ([[AdjustPythonUnsupported]]) asks
   * here for each statement and expression of the Normalized tree, top-down, and keeps those with a reason as unsupported
   * parts. The constructs that never have a shared form (their nodes exist up to Normalized) always have a reason here.
   * Unpacking in a call (`f(*args)`) and several loop variables are the adjusting step's to decide where they stand.
+  *
+  * Everything a node cannot do on its own is decided here. The lowering ([[PythonToNeutral]]) adds only reasons that
+  * need more than the node: where it stands (a function inside a function, `@staticmethod` outside a class, a slice or
+  * keyword argument outside a subscript or call), what its names refer to (an import of a module neither known nor the
+  * program's, `turtle.Turtle()` where the program has no such class, a function hiding a module variable, a callee),
+  * what its operands are known to be (a range's step), and a loop over a counter the body assigns.
   */
 private[conversion] object PythonUnsupported {
   private val yieldReason = Reason.Construct("yield")
@@ -37,9 +44,13 @@ private[conversion] object PythonUnsupported {
     case PythonImport(_, _, alias, others) if alias.nonEmpty || others.nonEmpty => Some(Reason.ImportForm)
     case value: PythonImportFrom[Normalized] if value.level > 0 || value.aliases.nonEmpty => Some(Reason.ImportForm)
     case PythonDelete(_, target) if !(target match {
-      case PythonSubscript(_, _, indices) => indices.forall(index => !index.isInstanceOf[PythonSlice[?]])
+      case PythonSubscript(_, _, Vector(index)) => !index.isInstanceOf[PythonSlice[?]]
       case _ => false
     }) => Some(Reason.DeleteOneEntry)
+    case PythonWhile(_, _, _, Some(_)) => Some(Reason.Construct("while ... else"))
+    case PythonFor(_, _, PythonLiteral(_, PythonLiteralKind.Text, _), _, _, _) => Some(Reason.CollectionsOnly)
+    case loop: PythonFor[Normalized] if loop.elseBlock.nonEmpty || loop.isAsync => Some(Reason.Construct("for ... else"))
+    case loop: PythonFor[Normalized] if !loop.target.isInstanceOf[PythonName[?]] => Some(Reason.LoopVariable)
     case PythonExpressionStatement(_, value) if isYield(value) => Some(yieldReason)
     case _: PythonTry[?] => Some(Reason.Construct("try"))
     case _: PythonRaise[?] => Some(Reason.Construct("raise"))
@@ -54,20 +65,45 @@ private[conversion] object PythonUnsupported {
       case _ => false
     } => Some(Reason.UnpackingAssignments)
     case PythonAssignment(_, target, _, _) if !assignable(target) => Some(Reason.AssignmentTarget)
+    // A declaration without a value declares a name.
+    case PythonAssignment(_, target, _, None) if !target.isInstanceOf[PythonName[?]] => Some(Reason.TypeAnnotation)
     case definition: PythonFunctionDef[Normalized] => function(definition)
     case definition: PythonClassDef[Normalized] =>
       Option.when(definition.decorators.nonEmpty)(Reason.ClassDecorators)
-        .orElse(Option.when(!definition.bases.forall(base => base match {
-          case _: PythonKeywordArgument[?] => true
-          case other => assignable(other)
-        }))(Reason.Inheritance))
+        .orElse(Option.when(definition.bases.nonEmpty)(Reason.Inheritance))
+        .orElse(classShape(definition))
     case _ => None
   }
 
+  /** Why a class has no shared form for its methods and body: special methods other than `__init__`, a method without
+    * `self` that is not static, or statements other than methods and attributes, which have no reason of their own.
+    */
+  private def classShape(definition: PythonClassDef[Normalized]): Option[Reason] = {
+    val members = definition.members.filter {
+      case _: PythonPass[?] | _: PythonComment[?] => false
+      case PythonExpressionStatement(_, _: PythonLiteral[?]) => false
+      case _ => true
+    }
+    val methods = members.collect { case method: PythonFunctionDef[Normalized] => method }
+    Option.when(methods.exists(method => method.name != "__init__" && method.name.startsWith("__") && method.name.endsWith("__")))(Reason.SpecialMethods)
+      .orElse(Option.when(methods.exists(method => !method.decorators.contains("staticmethod") && !method.parameters.headOption.exists(_.name == "self")))(
+        Reason.ConstructorSelf))
+      .orElse(Option.when(members.exists {
+        case _: PythonFunctionDef[?] => false
+        case PythonAssignment(_, PythonName(_, _) | PythonSubscript(_, PythonName(_, _), _), _, _) => false
+        case member => statement(member).isEmpty
+      })(Reason.PythonClassBody))
+  }
+
+  /** Why a function or method has no shared form. Decorators other than `@staticmethod` and `async` have none; Java and
+    * Snap have no default parameter values, so dropping them would change calls that omit them.
+    */
   private def function(definition: PythonFunctionDef[Normalized]): Option[Reason] =
     Option.when(definition.decorators.exists(decorator => !decorator.forall(char => char.isLetterOrDigit || char == '_')))(Reason.DecoratorArguments)
+      .orElse(Option.when(definition.decorators.exists(_ != "staticmethod") || definition.isAsync)(Reason.FunctionDecorators))
       .orElse(Option.when(definition.parameters.exists(_.kind != PythonParameterKind.Plain))(Reason.SpecialParameters))
       .orElse(Option.when(!(definition.parameters.flatMap(_.typeHint) ++ definition.returnType).forall(readableHint))(Reason.TypeHints))
+      .orElse(Option.when(definition.parameters.exists(_.default.nonEmpty))(Reason.DefaultParameters(definition.name)))
 
   /** Why an expression has no shared form, as far as its own syntax tells. */
   def expression(expression: PythonExpression[Normalized]): Option[Reason] = expression match {
@@ -86,6 +122,13 @@ private[conversion] object PythonUnsupported {
     case dict: PythonDict[Normalized] if dict.unpacked.nonEmpty => Some(Reason.UnpackingEntries)
     case _: PythonStarred[?] => Some(Reason.UnpackingItems)
     case PythonNamedExpression(_, name, _) => Some(Reason.Construct(s"$name := ..."))
+    case _: PythonTuple[?] => Some(Reason.Construct("(..., ...)"))
+    case PythonSubscript(_, _, indices) if indices.size > 1 => Some(Reason.Construct("[...]"))
+    case PythonBinary(_, PythonLiteral(_, PythonLiteralKind.Text, _), PythonBinaryOperator.Remainder, _) => Some(Reason.TextFormatting)
+    // Membership (`in`, `not in`) is a collection operation of its own.
+    case PythonBinary(_, _, operator, _) if operator != PythonBinaryOperator.In && operator != PythonBinaryOperator.NotIn &&
+      NeutralOperator.bySymbol(operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
+    case PythonUnary(_, operator, _) if NeutralOperator.bySymbol(operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
     case _ => None
   }
 }
