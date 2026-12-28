@@ -10,7 +10,7 @@ import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRun
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramLogEntry, ProgramLogEvent, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
-import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.FiniteDuration
@@ -28,10 +28,10 @@ object ProgramTraceAnnotator {
   private[programming] val noCalls = "Pyodide runs a program from its start only, not a single function."
 
   /** Why Pyodide cannot run `run` of `state`, none where it can: steps only of Python as written, whose lines are the
-    * student's ([[runsAsWritten]]); no observations ([[ProgramRunRequest.observe]]); no call of a single function.
+    * student's ([[RunnableProgram.runsAsWritten]]); no observations ([[ProgramRunRequest.observe]]); no call of a single function.
     */
   def unsupported(state: ProgrammingState, run: ProgramRunRequest): Option[String] =
-    if run.recordSteps && !runsAsWritten(state) then Some(onlyPythonSteps)
+    if run.recordSteps && !RunnableProgram.runsAsWritten(state) then Some(onlyPythonSteps)
     else if run.observe then Some(noObservations)
     else run.entry match {
       case _: ProgramEntry.Call => Some(noCalls)
@@ -53,7 +53,7 @@ object ProgramTraceAnnotator {
       isolated: IsolatedExecution, partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = {
         given ExecutionContext = execution.futureExecutionContext
 
-        val asWritten = runsAsWritten(state)
+        val asWritten = RunnableProgram.runsAsWritten(state)
 
         // A call's line is the learner's only in Python as written; other programs run as printed Python.
         def sited(event: ProgramLogEvent) = event.entry match {
@@ -73,7 +73,7 @@ object ProgramTraceAnnotator {
           case RunProgramResult.Unrunnable(reason) => Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Unrunnable(reason))))
           case RunProgramResult.Ran(log, ExecutionOutcome.Completed) => Future.successful(of(notes ++ log, ExecutionOutcome.Completed))
           case RunProgramResult.Ran(log, ExecutionOutcome.Failed(traceback)) =>
-            Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(programError(traceback, runsAsWritten(state)).getOrElse(traceback)))))
+            Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(programError(traceback, RunnableProgram.runsAsWritten(state)).getOrElse(traceback)))))
           case RunProgramResult.Ran(_, outcome) => Future.failed(FeedbackRun.Ended(of(Nil, outcome)))
         }
         val result = ran.transform { outcome =>
@@ -82,9 +82,9 @@ object ProgramTraceAnnotator {
           outcome.recover {
             case ended: FeedbackRun.Ended[?] => throw ended
             case stopped: ExecutionTimedOut => throw FeedbackRun.Ended(of(Nil, ExecutionOutcome.TimedOut(timedOut(stopped.limit))))
-            case failure => programError(failure, runsAsWritten(state)) match {
+            case failure => programError(failure, RunnableProgram.runsAsWritten(state)) match {
               case Some(error) => throw FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(error)))
-              case None => throw SerializedException(failed(failure, runsAsWritten(state)), failure)
+              case None => throw SerializedException(failed(failure, RunnableProgram.runsAsWritten(state)), failure)
             }
           }
         }
@@ -103,7 +103,7 @@ object ProgramTraceAnnotator {
   /** The program's error in `failure`, a Python traceback as far as it concerns the program
     * ([[PythonConsoleProgram.programError]]): the answer's result; none for a failure of the execution itself. Its frames
     * name lines of the code that ran, which are the student's only for a program that runs `asWritten`
-    * ([[runsAsWritten]]); for the others the error stands alone.
+    * ([[RunnableProgram.runsAsWritten]]); for the others the error stands alone.
     */
   def programError(failure: Throwable, asWritten: Boolean): Option[String] = programError(message(failure), asWritten)
 
@@ -114,13 +114,5 @@ object ProgramTraceAnnotator {
   private def message(failure: Throwable): String = {
     val underlying = SerializedException.rootCauseOf(failure)
     Option(underlying.getMessage).filter(_.nonEmpty).getOrElse(underlying.getClass.getSimpleName)
-  }
-
-  /** Whether `state` runs as the text the student wrote: Python does; other languages run as the Python their
-    * BeExpression prints ([[RunnableProgram.python]]).
-    */
-  def runsAsWritten(state: ProgrammingState): Boolean = ProgrammingState.readable(state) match {
-    case text: ProgrammingStateTextBased => text.associatedLanguage == Python
-    case _ => false
   }
 }

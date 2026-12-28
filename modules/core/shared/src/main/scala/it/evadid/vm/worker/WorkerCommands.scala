@@ -13,7 +13,6 @@ import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.core.util.logging.BasicLogger
-import it.evadid.core.datastructures.language.AppLanguage.Python
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.ConversionAnalysis
@@ -121,9 +120,9 @@ object WorkerCommands {
     * operations print their calls; they do not create a drawing window.
     */
   def runProgram(state: ProgrammingStateTextBased)(using client: ExecutionClient, ec: ExecutionContext): Future[RunPythonResult] =
-    state.singleModules match {
-      case Vector(only) if only.associatedLanguage == Python =>
-        val module = ProgrammingStateConverter.executionModule(only.text).orThrow
+    RunnableProgram.writtenPython(state) match {
+      case Some(text) =>
+        val module = ProgrammingStateConverter.executionModule(text).orThrow
         runPython.sendCommandTo(client, RunPythonRequest(module.source, turtleCalls = PythonTurtleCalls.Logged, prelude = module.prelude),
           Some(BasicLogger())).map { reply =>
           print(reply.result.stdout)

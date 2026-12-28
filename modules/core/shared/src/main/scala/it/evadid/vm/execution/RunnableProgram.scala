@@ -40,16 +40,9 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     case _ => Vector.empty
   }
 
-  /** The program's one text, if it has exactly one. */
-  private def single: Option[ProgrammingStateTextBased.SingleModule] = state match {
-    case value: ProgrammingStateTextBased => value.singleModules match {
-      case Vector(only) => Some(only)
-      case _ => None
-    }
-    case _ => None
-  }
+  private def single: Option[ProgrammingStateTextBased.SingleModule] = RunnableProgram.single(state)
 
-  private def writtenPython: Option[String] = single.filter(_.associatedLanguage == Python).map(_.text)
+  private def writtenPython: Option[String] = RunnableProgram.writtenPython(state)
 
   /** The program read once ([[ProgrammingStateConverter.reading]]): [[expression]], [[sites]] and the tree tests run
     * derive from this one reading, as the sites name the nodes of the tree it read ([[ReadState]]).
@@ -124,6 +117,25 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
 }
 
 object RunnableProgram {
+  /** Whether `state` runs as the text the student wrote ([[writtenPython]]); every other program runs as the Python its
+    * tree prints. The one place that decides it.
+    */
+  def runsAsWritten(state: ProgrammingState): Boolean = writtenPython(state).isDefined
+
+  /** The text `state` runs as written: Python of one module, the language Pyodide runs. A pseudo answer counts as its
+    * conversion ([[ProgrammingState.readable]]).
+    */
+  def writtenPython(state: ProgrammingState): Option[String] = single(ProgrammingState.readable(state)).filter(_.associatedLanguage == Python).map(_.text)
+
+  /** The program's one text, if it has exactly one. */
+  private def single(state: ProgrammingState): Option[ProgrammingStateTextBased.SingleModule] = state match {
+    case value: ProgrammingStateTextBased => value.singleModules match {
+      case Vector(only) => Some(only)
+      case _ => None
+    }
+    case _ => None
+  }
+
   /** `state` (a pseudo answer's conversion) prepared to run from `entry`. The prepared program's [[RunnableProgram.entry]]
     * is the entry resolved: a startup run names the main method it runs, the program's first by default
     * ([[ProgramAnalysis.startMain]]), none only for a program without one. The one place that resolves an entry.

@@ -32,9 +32,11 @@ Arduino copying Java, Snap through Python names, unit tests depending on Snap, "
    write a true division of whole numbers and a counting loop's head (`WholeDivision`, `CountingLoops`). The character
    rules Python's scan shares are in `layer.TokenScan`.
 
+5. **Which programs run as written is one rule of execution**, not of the language: `RunnableProgram.runsAsWritten`
+   (Python of one module, the language Pyodide runs); runs, traces, the worker and the editor's conversion hint ask it.
+
 ## Open decisions
 
-- Execution ("runs as Python") as a profile member.
 - Snap without Python names: Snap's kept source and block catalogue in Snap's own terms (`SnapProfile.sourceSyntax`
   describes kept source in Python until then).
 - Unit tests taking the allowed turtle operations from `TurtleOperations`, not from Snap's catalogue.

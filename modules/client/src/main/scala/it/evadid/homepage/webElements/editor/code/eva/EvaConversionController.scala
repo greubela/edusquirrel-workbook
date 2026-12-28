@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
 import it.evadid.vm.diagnostics.Diagnostic
+import it.evadid.vm.execution.RunnableProgram
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 import it.evadid.vm.worker.WorkerCommands.ConversionAnalysisRequest
@@ -164,7 +165,7 @@ object EvaConversionController {
       * where Python is not analysed.
       */
     def running: Vector[ConversionChange] =
-      if state.associatedLanguages == Set(Python) then Vector.empty
+      if RunnableProgram.runsAsWritten(state) then Vector.empty
       else analysis.targets.get(Python) match {
         case Some(Consequence.Changes(found)) => found
         case Some(_) => Vector.empty

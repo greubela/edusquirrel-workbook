@@ -148,7 +148,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       assertEquals(written,
         "  File \"<workbook>\", line 11, in <module>\n  File \"<workbook>\", line 10, in main\nNameError: name 'my_test' is not defined")
       assertEquals(converted, "NameError: name 'my_test' is not defined", "Java runs as Python the student does not see")
-      assertEquals((ProgramTraceAnnotator.runsAsWritten(python), ProgramTraceAnnotator.runsAsWritten(java)), (true, false))
+      assertEquals((RunnableProgram.runsAsWritten(python), RunnableProgram.runsAsWritten(java)), (true, false))
     }
   }
 
