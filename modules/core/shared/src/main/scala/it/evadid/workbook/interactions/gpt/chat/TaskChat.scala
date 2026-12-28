@@ -125,8 +125,8 @@ object TaskChat {
       case _ => None
     })
     val gradings = history.gradingRecords.toSeq.flatMap { (reference, records) =>
-      values.get(reference).map(event => (records.values.map(_.time).max, reference,
-        Seq(ChatEntry(Some(records.values.map(_.time).max), pWorkbook,
+      values.get(reference).zip(records.values.map(_.time).maxOption).map((event, time) => (time, reference,
+        Seq(ChatEntry(Some(time), pWorkbook,
           ChatEntry.Kind.Grading(GradingSummary(graders, history.gradingForState(graders, event.newState))), ChatEntry.Audience.Learner))))
     }
     val happened = (hints ++ gradings).sortBy(_._1)
