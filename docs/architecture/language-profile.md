@@ -24,6 +24,9 @@ switch. Conversions themselves are described in [programming conversions](progra
   `CFamilyInputLimits`), lexer rules (`CFamilyLexer`; each language keeps its operators and number spellings), numeric
   widths and the number model's differences (`NumericWidth`, `WholeNumberModel`), and how both write a true division of
   whole numbers, Python's remainder and a counting loop's head (`WholeDivision`, `FlooredRemainder`, `CountingLoops`).
+  Both read a whole-number division spelled with a decimal operand as the division of the whole numbers, and report a
+  loop bound or division they write back otherwise, each with patterns naming its language (`JavaWrittenForms`,
+  `ArduinoWrittenForms`), as the texts students read name it.
 - **Text rules shared by every language** are in `conversion.layer`: the delimiters every grammar reads (`Delimiters`),
   the character rules of the token scans (`TokenScan`) and the checks on text no grammar reads (`ClosedText`, by the
   reading's `TextStyle`). Python's grammar has its own lexer (`PythonLexer`).
@@ -58,5 +61,3 @@ switch. Conversions themselves are described in [programming conversions](progra
 
 - **Snap's own wording for kept source**: `SnapProfile.sourceSyntax` describes what Snap's reading keeps as written in
   Python, as Snap's blocks have no text of their own; a wording of Snap's own is a project of its own.
-- **Arduino C has no written forms** (`WrittenForms.none`): writing Arduino C back reports no rewritten form, unlike
-  Java and Python. Which of its writer's forms to report is a design question of its own.

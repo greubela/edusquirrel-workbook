@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python}
 import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 
@@ -20,5 +20,18 @@ class AppliedPatternsSpec extends FunSuite {
     val applied = ProgrammingStateConverter.read(state).orThrow.appliedPatterns.flatMap(pattern => pattern.span.map(pattern.patternId.value -> _.startLine))
     assert(applied.contains("python-augmented-assignment" -> 3), applied)
     assert(applied.exists(_._1 == "python-remove-main-guard"), applied)
+  }
+
+  test("reading Arduino C reports a counting loop bound and a whole-number division it writes otherwise") {
+    val state = ProgrammingStateConverter.readState(
+      "void setup() {\n    int n = 7;\n    for (int i = 0; i <= 9; i = i + 1) {\n        delay(1);\n    }\n    double half = (double) n / 2;\n}\n",
+      ArduinoC).orThrow.asInstanceOf[ProgrammingStateTextBased]
+    val read = ProgrammingStateConverter.read(state).orThrow
+    val applied = read.appliedPatterns.flatMap(pattern => pattern.span.map(pattern.patternId.value -> _.startLine))
+    assert(applied.contains("arduino-counting-loop-bound" -> 3), applied)
+    assert(applied.contains("arduino-whole-division-written-otherwise" -> 6), applied)
+    val python = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, Python).orThrow.toString
+    assert(python.contains("n / 2"), python)
+    assert(!python.contains("float(n)"), python)
   }
 }

@@ -7,8 +7,7 @@ import it.evadid.vm.conversion.layer.{GenericAstElement, PatternInfo}
 import it.evadid.vm.conversion.neutral.NeutralCountingHead
 
 /** Java's counting loops, `for (int i = start; i < limit; i = i + 1)` once [[NormalizeJava]] has written out `i++`:
-  * which loops the reader counts ([[header]]), and where reading and writing ([[CountingLoops]]) differ
-  * ([[writtenOtherwise]], reported by binding with the reader's head). The shared tree counts to an
+  * which loops the reader counts ([[header]]); where reading and writing differ is [[CountingLoops.writtenOtherwise]]. The shared tree counts to an
   * inclusive end, so Java's two forms of a bound (`i < 10`, `i <= 9`) read alike and are written in one.
   */
 private[conversion] object JavaCountingLoops {
@@ -42,19 +41,6 @@ private[conversion] object JavaCountingLoops {
       val stable = !assigned(body).exists(name => name == counter || mentions(limit, name))
       step.filter(value => value != 0 && (value > 0) == ascending && stable).map(Header(declaration, start, comparison, limit, _))
     case _ => None
-  }
-
-  /** Relevant: written back, `i <= 9` reads `i < 10`. Reported by binding ([[writtenOtherwise]]), which knows the types. */
-  val boundRewritten: PatternInfo = PatternInfo("java-counting-loop-bound", relevant = true)
-
-  /** Whether Java writes the loop `bound` from a head written as `head` otherwise: a counting loop with the other form
-    * of bound ([[CountingLoops.writtenExclusive]]), a repetition (whose counter its body does not read) other than from 0 below the
-    * number of passes by 1.
-    */
-  def writtenOtherwise(head: NeutralCountingHead, bound: BeExpression): Boolean = bound match {
-    case _: BeRepeatNr => !(head.step == 1 && head.fromZero && head.exclusive)
-    case loop: BeFor => head.exclusive != CountingLoops.writtenExclusive(loop)
-    case _ => false
   }
 
   /** The value of a whole-number literal, possibly negated or parenthesized. */

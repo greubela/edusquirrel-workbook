@@ -1,15 +1,27 @@
 package it.evadid.vm.conversion.cfamily
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.BeFor
+import it.evadid.vm.code.controlStructures.{BeFor, BeRepeatNr}
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
+import it.evadid.vm.conversion.neutral.NeutralCountingHead
 import it.evadid.vm.types.BeDataType
 
 /** How Java and Arduino C write a counting loop's head, `for (int i = start; i < limit; i = i + 1)`: its direction
   * ([[down]]) and its bound ([[bound]]). The shared tree counts to an inclusive end, so the two forms of a bound
-  * (`i < 10`, `i <= 9`) are written in one ([[writtenExclusive]]).
+  * (`i < 10`, `i <= 9`) are written in one ([[writtenExclusive]]), and a head read in the other is written otherwise
+  * ([[writtenOtherwise]]), which each language's written forms report.
   */
 private[conversion] object CountingLoops {
+  /** Whether the loop `bound`, read from a head written as `head`, is written with another head: a counting loop with
+    * the other form of bound ([[writtenExclusive]]), a repetition (whose counter its body does not read) other than from
+    * 0 below the number of passes by 1.
+    */
+  def writtenOtherwise(head: NeutralCountingHead, bound: BeExpression): Boolean = bound match {
+    case _: BeRepeatNr => !(head.step == 1 && head.fromZero && head.exclusive)
+    case loop: BeFor => head.exclusive != writtenExclusive(loop)
+    case _ => false
+  }
+
   /** The shape of a loop's last value: a whole number, a whole-number expression `base` with a whole number added
     * (`n - 1` adds -1), or another expression.
     */

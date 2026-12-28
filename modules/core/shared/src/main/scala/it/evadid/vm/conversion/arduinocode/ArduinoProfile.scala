@@ -43,7 +43,7 @@ object ArduinoProfile extends ReadLanguageProfile {
     override def forEachHead(variable: String, collection: String): String = s"for (... $variable : $collection)"
   }
 
-  override private[conversion] def writtenForms: WrittenForms = WrittenForms.none
+  override private[conversion] def writtenForms: WrittenForms = ArduinoWrittenForms
 
   override private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression] = statements
 }

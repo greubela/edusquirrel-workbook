@@ -3,6 +3,7 @@ package it.evadid.vm.conversion.javacode
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
+import it.evadid.vm.conversion.cfamily.WholeDivision
 import it.evadid.vm.conversion.layer.PatternInfo
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 
@@ -17,15 +18,8 @@ private[conversion] object JavaImplicitWidening {
     */
   def widened(value: BeExpression, wanted: BeDataType): Option[BeExpression] = (value, wanted) match {
     case (BeUseValue(_: BeDataValueLiteral, _), _) => None
-    case (_, BeDataType.Numeric) => converted(value).map(whole => widened(whole, wanted).getOrElse(whole))
+    case (_, BeDataType.Numeric) => WholeDivision.converted(value).map(whole => widened(whole, wanted).getOrElse(whole))
       .orElse(Some(value).filter(_.staticInformationExpression.staticType == BeDataType.Int))
-    case _ => None
-  }
-
-  /** The whole number that `value` converts to a decimal explicitly (`float(n)`, Java's `(double) n`), if it does. */
-  def converted(value: BeExpression): Option[BeExpression] = value match {
-    case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToNumber) && call.arguments.size == 1 &&
-      call.arguments.head.staticInformationExpression.staticType == BeDataType.Int => call.arguments.headOption
     case _ => None
   }
 
@@ -35,5 +29,5 @@ private[conversion] object JavaImplicitWidening {
   /** Whether `value`, put where a `wanted` value is taken, converts a whole number to a decimal explicitly and is
     * written back without the conversion ([[widened]]).
     */
-  def castLeftOut(value: BeExpression, wanted: BeDataType): Boolean = converted(value).nonEmpty && widened(value, wanted).nonEmpty
+  def castLeftOut(value: BeExpression, wanted: BeDataType): Boolean = WholeDivision.converted(value).nonEmpty && widened(value, wanted).nonEmpty
 }

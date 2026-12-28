@@ -370,7 +370,7 @@ private[conversion] object NeutralExpression {
 /** How a counting loop's head is written in its source: whether its bound is one step past the last value (`i < n`)
   * rather than the last value (`i <= n - 1`), its step and whether it counts from 0. The shared tree keeps only the
   * values counted; a language whose writer writes a head in one of several forms reports a head it writes otherwise
-  * (Java: [[it.evadid.vm.conversion.javacode.JavaCountingLoops.writtenOtherwise]]).
+  * (Java and Arduino C: [[it.evadid.vm.conversion.cfamily.CountingLoops.writtenOtherwise]]).
   */
 private[conversion] final case class NeutralCountingHead(exclusive: Boolean, step: Int, fromZero: Boolean)
 

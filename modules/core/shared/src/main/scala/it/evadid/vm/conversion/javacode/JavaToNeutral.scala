@@ -544,7 +544,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def divisionOperand(value: JavaExpression[Adjusted], scope: Scope): NumericWidth = widths.of(value, scope.locals, scope.owner.map(_.name))
 
   private def division(left: JavaExpression[Adjusted], right: JavaExpression[Adjusted], scope: Scope): NeutralExpression = {
-    // Binding reads a whole number written as a decimal for Java's sake as that whole number (JavaWholeDivision).
+    // Binding reads a whole number written as a decimal for Java's sake as that whole number (WholeDivision.operands).
     val dividend = expression(left, scope)
     val divisor = expression(right, scope)
     val quotient = E.Binary(NeutralOperator.Divide, dividend, divisor)

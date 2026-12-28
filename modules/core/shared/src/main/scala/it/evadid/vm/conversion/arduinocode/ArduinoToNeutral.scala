@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.cfamily.NumericWidth
 import it.evadid.vm.conversion.layer.Phase.Adjusted
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
 import it.evadid.vm.conversion.project.ModuleId
-import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
+import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralCountingHead, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 
@@ -197,8 +197,14 @@ private final class ArduinoToNeutral(texts: Map[ModuleId, String], program: Prog
           case ArduinoBinaryOperator.GreaterEqual => E.offset(bound, -1)
           case _ => bound
         }
+        // The head as written, which binding compares with the head Arduino C writes back ([[ArduinoWrittenForms]]).
+        val written = NeutralCountingHead(comparison == ArduinoBinaryOperator.Less || comparison == ArduinoBinaryOperator.Greater, step,
+          start match {
+            case ArduinoLiteral(_, ArduinoLiteralKind.Integer, "0") => true
+            case _ => false
+          })
         S.countingLoop(name, expression(start, scope), stop, step, block(body, inner), counterObserved = mentions(body, name),
-          typeHint = Some(lowered(counterType)))
+          typeHint = Some(lowered(counterType)), head = Some(written))
       }
     case _ => None
   }

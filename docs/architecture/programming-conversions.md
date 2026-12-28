@@ -125,7 +125,7 @@ constructors apart). Every language is drawn by the BeExpression interpreter and
   may overflow and `long`s with a reported difference. Calls with a fixed result type count as written (`Math.round`
   gives a `long` for a `double`, an `int` for a `float` or a whole number; `JavaNumericWidths`). Only an operand whose
   number type the source does not show stays unsupported (it may be a decimal); true division
-  of whole numbers makes one operand a decimal (`7.0 / n`, `n / 2.0`, else `(double) n / m`; `JavaWholeDivision`); decimal
+  of whole numbers makes one operand a decimal (`7.0 / n`, `n / 2.0`, else `(double) n / m`; `cfamily.WholeDivision`, also Arduino C's); decimal
   `//` and `%` are plain Java operators (`BeToJava`). A division or remainder by zero stops the program in every
   language. `int` overflow is not preserved (documented, not reported).
 - **Parentheses** stand around an arithmetic operand only where precedence needs them, in every writer
@@ -293,11 +293,12 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
 | | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`) | yes |
+| Arduino C | Shared tree (binding) | `arduino-counting-loop-bound`, `arduino-whole-division-written-otherwise` (as Java's) | yes |
 | Python | Shared tree (binding) | `python-variable-type-written` (`x = 5` → `x: int = 5`), `python-signature-types-written` (`def twice(n)` → `def twice(n: int) -> int`), `python-attribute-type-written` (`self.name = name` adds `name: str`) | yes |
 
-A Java form that depends on types (`JavaCountingLoops`, `JavaImplicitWidening`, `JavaWholeDivision`) has one rule, used by
-the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`). The
-binder asks the source language's `WrittenForms` (`JavaWrittenForms`, `PythonWrittenForms`; none for Snap) rather than
+A C-family form that depends on types (`cfamily.CountingLoops`, `cfamily.WholeDivision`, Java's `JavaImplicitWidening`)
+has one rule, used by the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`). The
+binder asks the source language's `WrittenForms` (`JavaWrittenForms`, `ArduinoWrittenForms`, `PythonWrittenForms`; none for Snap) rather than
 checking the language. Python's writer writes every type binding knows, so binding reports each type a Python source
 leaves out at its statement: a variable's where it is first assigned, a function's parameters and result (as
 `ParsedTypeInference` found them, else `Any`), a class's attributes.
