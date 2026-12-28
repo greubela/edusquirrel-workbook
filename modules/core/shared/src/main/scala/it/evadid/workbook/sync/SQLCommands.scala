@@ -1,5 +1,6 @@
 package it.evadid.workbook.sync
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.workbook.sync.destination.DatabaseConfiguration
@@ -26,7 +27,7 @@ object SQLCommands {
     def databaseFormat: DatabaseHistoryFormat
 
     /** The users whose histories the request reads or writes; the backend allows only the signed-in user's own. */
-    def ownerUserIds: Seq[String]
+    def ownerUserIds: Seq[UserId]
   }
 
   case class StoreToDbRequest(
@@ -38,7 +39,7 @@ object SQLCommands {
 
     lazy val usageContext: UsageContext = syncContext.toUsageContext
 
-    def ownerUserIds: Seq[String] = Seq(syncContext.userId)
+    def ownerUserIds: Seq[UserId] = Seq(syncContext.userId)
   }
 
   /** Parallel contexts and envelopes preserve each key while sending one request per flush. */
@@ -52,7 +53,7 @@ object SQLCommands {
     def entries: Seq[StoreToDbRequest] = syncContexts.zip(histories).map((context, history) =>
       StoreToDbRequest(context, history, databaseConfig, databaseFormat))
 
-    def ownerUserIds: Seq[String] = syncContexts.map(_.userId)
+    def ownerUserIds: Seq[UserId] = syncContexts.map(_.userId)
   }
 
   /** A read of histories by [[HistoryRequest]]; the strategy selects what the database reports. Answered by
@@ -62,7 +63,7 @@ object SQLCommands {
       request: HistoryRequest[SyncContext], strategy: EventSyncStrategy,
       databaseConfig: DatabaseConfiguration, databaseFormat: DatabaseHistoryFormat
   ) extends DbRequest derives ReadWriter {
-    def ownerUserIds: Seq[String] = request.keys.toSeq.map(_.userId).distinct
+    def ownerUserIds: Seq[UserId] = request.keys.toSeq.map(_.userId).distinct
   }
 
   /** Deletes the named events, e.g. on deleting an account or migrating a context to another format; never sent by
@@ -72,7 +73,7 @@ object SQLCommands {
       events: Map[SyncContext, Set[EventId]],
       databaseConfig: DatabaseConfiguration, databaseFormat: DatabaseHistoryFormat
   ) extends DbRequest derives ReadWriter {
-    def ownerUserIds: Seq[String] = events.keys.toSeq.map(_.userId).distinct
+    def ownerUserIds: Seq[UserId] = events.keys.toSeq.map(_.userId).distinct
   }
 
   lazy val bulkStoreToDbCommand: ExecutionCommandFactory[BulkStoreToDbRequest, SyncSuccess[EventId]] =

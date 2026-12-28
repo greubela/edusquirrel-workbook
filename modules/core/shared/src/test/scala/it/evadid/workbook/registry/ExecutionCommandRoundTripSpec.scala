@@ -1,5 +1,8 @@
 package it.evadid.workbook.registry
 
+import it.evadid.workbook.sync.Application
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.registry.Commands
@@ -83,7 +86,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
 
   private val user = AllUserInfo.createNewUser("Student", "student@example.invalid", UserConfig(Nil, false))
   private val signed = SignedToken(UserTokenInfo(user.user, at, at.plus(Duration.ofDays(1))), "signature")
-  private val usage = UsageContext("edusquirrel", "workbook", user.user.personId)
+  private val usage = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), user.user.id)
   private val key = usage.toSyncContext("answer_history")
   private val history = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat)
     .addEvent(AnswerChangedEvent[TextInteractionFormat.type]("answer \"quoted\" 学校", at, UpdateImportance.MAJOR)))
@@ -95,7 +98,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
   private val pythonProgram = ProgrammingState.fromRaw("helper(1)\nforward(10)\n", AppLanguage.Python,
     Set(KnownDependencies.turtle))
   private val session = SessionData(at, Map(key -> history), user.user, Some(user.config), AllWorkbookInfo(
-    Workbook(ElementId("workbook"), WorkbookMetadata(Set(user.user), Set.empty, LanguageMapContentId("workbook/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty),
+    Workbook(WorkbookId("workbook"), WorkbookMetadata(Set(user.user), Set.empty, LanguageMapContentId("workbook/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty),
     WorkbookConfig(None), Map("section" -> 1.5)))
 
   private val samples: List[Sample[?, ?]] = List(
@@ -118,7 +121,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     Sample(SubmissionCommands.submitSessionCommand, SubmissionCommands.SubmitSessionEvent(session),
       SubmissionCommands.SubmitSessionResponse(submittedInteractions = 1, confirmationSent = true)),
     Sample(LLMCommands.messageHistoryCompletionCommand, LLMCommands.MessageHistoryCompletionRequest.of("{\"task\":\"t\"}", "system",
-      Some(LlmConfiguration("https://llm.example", "model", Some("key"), Some(256))), user = Some(User("Local Learner", "local-id", "local@example.invalid"))), "{\"hints\":[]}"),
+      Some(LlmConfiguration("https://llm.example", "model", Some("key"), Some(256))), user = Some(User("Local Learner", UserId("local-id"), "local@example.invalid"))), "{\"hints\":[]}"),
     Sample(SqlEditorCommands.execute, SqlEditorCommands.Request(SqlDatabaseConfig("school_exercises"), Some("SELECT name FROM pupil;")),
       SqlEditorCommands.Response(SqlEditorCommands.Status.Ready, "", Seq(SqlEditorCommands.Result(Seq("name"), Seq(Seq(Some("Ada"), None)))),
         Seq(SqlEditorCommands.Table("pupil", Seq(SqlEditorCommands.Column("name", "VARCHAR", nullable = true, primaryKey = false)), Nil)))),
@@ -133,7 +136,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     Sample(QrCommands.calculateQrCode, QrCommands.CalculateQrCodeRequest("https://example.invalid/?q=1", QrErrorCorrection.Q),
       QrCommands.CalculateQrCodeResult(qr, qr.modules)),
     Sample(WorkerCommands.runPython, WorkerCommands.RunPythonRequest("forward(n)", Map("n" -> ujson.Num(10)), Seq("numpy"),
-      turtleCalls = PythonTurtleCalls.Logged), WorkerCommands.RunPythonResult(ujson.Obj("done" -> true), Seq(
+      turtleCalls = PythonTurtleCalls.Traced), WorkerCommands.RunPythonResult(ujson.Obj("done" -> true), Seq(
       ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Output, "ok\n"),
       ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Call, "Turtle -> forward(10)")))),
     Sample(WorkerCommands.runProgram, WorkerCommands.RunProgramRequest(pythonProgram,

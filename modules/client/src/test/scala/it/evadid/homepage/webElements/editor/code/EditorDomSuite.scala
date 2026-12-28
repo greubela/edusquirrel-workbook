@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import com.raquo.laminar.api.L.*
@@ -41,7 +42,7 @@ trait EditorDomSuite extends FunSuite {
 
   private def openWorkbook(interactions: Seq[WorkbookElement]): Unit = {
     val section = WorkbookSection(ElementId("ui-section"), WorkbookSectionMetadata(LanguageMapContentId("ui/section")), interactions)
-    val workbook = Workbook(ElementId("ui/workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
+    val workbook = Workbook(WorkbookId("ui/workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
       LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     pageInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
   }

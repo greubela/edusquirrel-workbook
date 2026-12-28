@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -28,7 +29,7 @@ import scala.util.Try
   */
 object ShapeOfTheDay {
   /** The own id of the workbook holding the exercises. */
-  val workbookId: ElementId = ElementId("ShapeOfTheDay")
+  val workbookId: WorkbookId = WorkbookId("ShapeOfTheDay")
 
   /** The workbook's name in an exercise's address ([[SingleExercise.Address]]). */
   val page = "shape-of-the-day"
@@ -573,7 +574,7 @@ object ShapeOfTheDay {
   def workbookWith(elementId: ElementId): Option[WorkbookFactory] = patternsById.get(elementId).map(Edition(_))
 
   private final case class Edition(pattern: Pattern) extends WorkbookFactory {
-    override val workbookId: ElementId = ShapeOfTheDay.workbookId
+    override val workbookId: WorkbookId = ShapeOfTheDay.workbookId
 
     override def createWorkbook: Workbook = Workbook(workbookId, WorkbookMetadata(Set(User.AndreGreubel), Set(), key("title"), languages),
       List(section(ElementId(pattern.elementId.text + "-section"), pattern.titleKey, List(pattern.exercise))))

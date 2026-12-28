@@ -1,6 +1,6 @@
 package it.evadid.homepage.control.change
 
-import it.evadid.workbook.abstractions.ElementId
+import it.evadid.workbook.abstractions.{ElementId, WorkbookId}
 
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData}
 import it.evadid.core.datastructures.file.LoadedFile
@@ -112,7 +112,7 @@ final class UserSessionControl(val fullInfo: FullInfo) {
     }
 
   /** The current definition of the workbook `id`: the open one, else the catalog's. */
-  private def workbookOf(id: ElementId): Option[AllWorkbookInfo] =
+  private def workbookOf(id: WorkbookId): Option[AllWorkbookInfo] =
     fullInfo.current.workbookInfo.filter(_.loadedWorkbook.workbookId == id).orElse(
       DigitalWorkbookCatalog.factory(id).map(_.createEverything))
 

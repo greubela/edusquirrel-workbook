@@ -158,26 +158,23 @@ test('traced turtle calls and steps enter the log in order with their time, stre
   assert.equal(JSON.parse(stepped.log[1].message).line, 2);
 });
 
-test('console mode prints turtle calls with the output and restores turtle afterwards', async () => {
+test('a traced run ends with its outcome, counts what it writes and restores turtle afterwards', async () => {
   const turtleModule = async id => (await python(id, {code: "import sys\nid(sys.modules.get('turtle'))"})).value;
   const before = await turtleModule('turtle-before');
-  const console = await python('console-program', {code: 'from turtle import *\nforward(100)\nprintln("hai")\n', turtleCalls: 'Logged', prelude: stubs});
-  assert.equal(console.stdout, 'forward(100)\nhai\n');
-  assert.equal(console.stderr, '');
   const mixed = await python('mixed-console', {
-    code: 'import turtle as t\nfor i in range(2):\n    t.fd(i)\n    print("学校", end="!")\nt.forward(distance=3)\nimport sys\nprint("warning",file=sys.stderr)\n', turtleCalls: 'Logged', prelude: stubs
+    code: 'import turtle as t\nfor i in range(2):\n    t.fd(i)\n    print("学校", end="!")\nimport sys\nprint("warning",file=sys.stderr)\n', turtleCalls: 'Traced', prelude: stubs
   });
-  assert.equal(mixed.stdout, 'fd(0)\n学校!fd(1)\n学校!forward(distance=3)\n');
+  assert.equal(mixed.stdout, '学校!学校!', 'turtle calls enter the log, not the output');
   assert.equal(mixed.stderr, 'warning\n');
-  const failing = await python('failing-console', {code: 'forward(7)\nraise ValueError("stop")', turtleCalls: 'Logged', prelude: stubs});
-  assert.equal(failing.stdout, 'forward(7)\n');
+  assert.deepEqual(mixed.log.filter(entry => entry.kind === 'Call').map(entry => entry.message), ['Turtle -> forward(0)', 'Turtle -> forward(1)']);
+  const failing = await python('failing-console', {code: 'forward(7)\nraise ValueError("stop")', turtleCalls: 'Traced', prelude: stubs});
   assert.equal(failing.value.outcome, 'Failed', 'a program run ends with its outcome, its error as the traceback');
   assert(failing.value.error.includes('ValueError: stop'));
-  const limited = await python('limited-console', {code: 'print("x" * 50)', turtleCalls: 'Logged', prelude: stubs,
+  const limited = await python('limited-console', {code: 'print("x" * 50)', turtleCalls: 'Traced', prelude: stubs,
     limits: {maxSteps: 100000, maxCommands: 10000, maxCallDepth: 64, maxLoopIterations: 10000, maxDataCommands: 200000,
       maxRecordedSteps: 1000, maxSeconds: 120, maxOutput: 20}});
   assert.deepEqual(limited.value, {outcome: 'LimitExceeded'}, 'what a run writes counts against its limits');
-  assert.equal(await turtleModule('turtle-after'), before, 'console execution restores turtle after successful and failed runs');
+  assert.equal(await turtleModule('turtle-after'), before, 'a traced run restores turtle after successful and failed runs');
 });
 
 test('values cross between JavaScript and Python as JSON', async () => {

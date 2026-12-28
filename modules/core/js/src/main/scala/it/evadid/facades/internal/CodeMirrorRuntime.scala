@@ -5,6 +5,8 @@ import it.evadid.facades
 import it.evadid.facades.CodeMirror
 import it.evadid.facades.CodeMirror.Api as CodeMirrorApi
 import it.evadid.facades.CodeMirror.{CodeMirrorHandle, EditorConfig, JavaScriptEditorConfig, Flowchart}
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.views.CodeCompletion
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -30,7 +32,9 @@ private[evadid] object CodeMirrorRuntime {
     ((config: JavaScriptEditorConfig) => createEditor(EditorConfig(
       parent = config.parent,
       doc = config.doc.toOption.filter(_ != null).getOrElse(""),
-      language = config.language.toOption.filter(_ != null).getOrElse("python"),
+      // Scripts name the language as CodeMirror does (`asJsLanguage`); without a name it is Python.
+      language = config.language.toOption.filter(_ != null).fold(AppLanguage.Python)(name =>
+        AppLanguage.programmingLanguages.find(_.asJsLanguage.contains(name)).getOrElse(throw IllegalArgumentException(s"CodeMirror has no language $name"))),
       onDocChange = value => config.onDocChange.toOption.filter(_ != null).foreach(_(value)),
       firstLineNumber = config.firstLineNumber.toOption.filter(_ > 0).getOrElse(1),
       flowchart = config.flowchart.toOption.filter(_ != null).map(callback => (source, heights) =>
@@ -215,16 +219,18 @@ private[evadid] object CodeMirrorRuntime {
       }.toJSPromise
     }): js.Function1[CompletionContext, js.Promise[js.Any]])))
 
-  private def languageExtension(language: String): Extension = language match {
-    case "java" => Libraries.java()
-    case "sql" => Libraries.sql(js.Dynamic.literal(dialect = Libraries.MySQL))
-    case "cpp" | "c" | "c++" => Libraries.cpp()
-    case "javascript" => Libraries.javascript()
+  /** The language's CodeMirror mode; a language without one is plain text. */
+  private def languageExtension(language: ProgrammingLanguage): Extension = language match {
+    case AppLanguage.Java => Libraries.java()
+    case AppLanguage.SQL => Libraries.sql(js.Dynamic.literal(dialect = Libraries.MySQL))
+    case AppLanguage.Cpp | AppLanguage.C | AppLanguage.ArduinoC => Libraries.cpp()
+    case AppLanguage.JavaScript => Libraries.javascript()
     // Python's tree is reliable enough to re-indent `else:` and the like as they are typed.
-    case _ => js.Array[Extension](Libraries.python(), Libraries.indentOnInput())
+    case AppLanguage.Python => js.Array[Extension](Libraries.python(), Libraries.indentOnInput())
+    case AppLanguage.SnapLanguage | AppLanguage.Rust | AppLanguage.Lisp | AppLanguage.EvaLanguage => js.Array[Extension]()
   }
 
-  private def isPython(language: String): Boolean = !Set("java", "sql", "cpp", "c", "c++", "javascript")(language)
+  private def isPython(language: ProgrammingLanguage): Boolean = language == AppLanguage.Python
 
   def createEditor(config: EditorConfig): CodeMirrorHandle = {
     if !CodeMirrorApi.available then throw IllegalStateException("CodeMirror libraries are not loaded.")
@@ -232,8 +238,8 @@ private[evadid] object CodeMirrorRuntime {
   }
 
   private class Handle(config: EditorConfig) extends js.Object {
-    private val language = config.language.toLowerCase
-    private val isJava = language == "java"
+    private val language = config.language
+    private val isJava = language == AppLanguage.Java
     private val initial = config.doc
     private var javaSource = initial
     private var programmatic = false

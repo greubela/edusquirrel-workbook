@@ -14,11 +14,11 @@ object PythonConsoleProgram {
 
   /** `source` run as the program by the shared runtime ([[PythonRuntime]]) after `prelude`, the execution Python's
     * binding of the recording stubs ([[it.evadid.vm.conversion.ExecutionModule]]), within `limits`: their calls are
-    * printed ([[PythonTurtleCalls.Logged]]) or entered into the run's log as typed module calls through [[traceModule]]
-    * ([[PythonTurtleCalls.Traced]]). Traced runs that `recordCalls` also log each call of a function the program
+    * entered into the run's log as typed module calls through [[traceModule]] ([[PythonTurtleCalls.Traced]]). Runs
+    * that `recordCalls` also log each call of a function the program
     * defines, with its arguments, and stop after `limits.maxCalls` of them: `square(100)`, a method as `Box -> size(2)` (without `self`), a constructor as `Box(1)`. Special
     * methods other than constructors, generators, coroutines, lambdas and comprehensions are not logged. A stepped run
-    * (traced only, at most `steps` steps) also logs each line of the program before it runs as a
+    * (at most `steps` steps) also logs each line of the program before it runs as a
     * [[it.evadid.vm.execution.ProgramLogKind.Step]] ([[ProgramStep]]: the line and the program's calls with their
     * variables), counts the lines against `limits.maxSteps` and is stopped before a step beyond `steps`. When it ends,
     * also by an error, it logs its final state as a last step ([[ProgramStep.ended]]): at the line of the step before
@@ -26,12 +26,10 @@ object PythonConsoleProgram {
     * records against `limits`. Reads of a module answer from `inputs`. The job's value is how the run ended
     * ([[outcome]]).
     */
-  def wrap(source: String, prelude: String, calls: PythonTurtleCalls, limits: ExecutionLimits, steps: Option[Int] = None,
+  def wrap(source: String, prelude: String, limits: ExecutionLimits, steps: Option[Int] = None,
       recordCalls: Boolean = false, inputs: ModuleInputs = ModuleInputs.none): String = {
-    require(calls != PythonTurtleCalls.Native, "Native turtle calls run the source as written")
-    require(steps.isEmpty || calls == PythonTurtleCalls.Traced, "Steps enter the log of traced runs")
     require(steps.forall(_ > 0), "A stepped run runs at least one step")
-    val report = if calls == PythonTurtleCalls.Traced then s"runtime.Streamed(__import__(${ujson.Str(traceModule).render()}), ${if recordCalls then "True" else "False"})" else "runtime.Printed()"
+    val report = s"runtime.Streamed(__import__(${ujson.Str(traceModule).render()}), ${if recordCalls then "True" else "False"})"
     s"""def __edusquirrel_run_program():
        |${PythonRuntime.bound("runtime", "    ")}
        |    run = runtime.Run(${ujson.Str(prelude).render()}, ${PythonRuntime.budget("runtime", limits)}, $report,

@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -26,8 +27,8 @@ class SystematicClientCodecSpec extends FunSuite {
     import it.evadid.workbook.sync.SyncContext
     import it.evadid.workbook.sync.model.InteractionHistoryJson
     import Workbook.WorkbookMetadata
-    val user = User("Fixture", "fixture", "fixture@example.com")
-    val workbook = Workbook(ElementId("fixture"), WorkbookMetadata(Set(user), Set.empty, LanguageMapContentId("fixture/title"), LanguageConfig(List(English))), Nil)
+    val user = User("Fixture", UserId("fixture"), "fixture@example.com")
+    val workbook = Workbook(WorkbookId("fixture"), WorkbookMetadata(Set(user), Set.empty, LanguageMapContentId("fixture/title"), LanguageConfig(List(English))), Nil)
 
     val value = SessionData(LocalDateTime.of(2026, 11, 7, 0, 0).toInstant(ZoneOffset.UTC), Map.empty[SyncContext, InteractionHistoryJson], user, Some(UserConfig(Nil, isOnlineAccount = false)),
       AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty))

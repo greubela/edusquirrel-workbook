@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 
 import it.evadid.vm.state.ProgramFixtures.drawing
@@ -275,7 +276,7 @@ class GdpDeployedDataSpec extends FunSuite {
     // client's GdpDeployedSessionSpec, which also checks its histories' events), and only there.
     val reference = GdpDeployedFixtures.read("persisted-records/SessionData.json")
     intercept[Exception](upickle.default.read[SessionData](reference))
-    val current = AllWorkbookInfo(Workbook(ElementId("snapshot-workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("snapshot/title"),
+    val current = AllWorkbookInfo(Workbook(WorkbookId("snapshot-workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("snapshot/title"),
       LanguageConfig(Seq(AppLanguage.English))), Seq.empty), WorkbookConfig(None), Map.empty)
     assertEquals(GdpDeployedData.session(reference, id => Option.when(id == ElementId("snapshot-workbook"))(current)).map(_.knownUsageData.size), Some(1))
     val monks = GdpDeployedFixtures.read("samples/SessionData-MonksWorkbook.json")

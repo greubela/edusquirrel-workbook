@@ -1,5 +1,6 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.elements.{ContentView, DrawingSource}
 
 import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
@@ -76,7 +77,7 @@ object WorkbookElementSamples {
       Some(CopyrightInfo.fromAi))
     val input = TextInteraction(ElementId("gpt-input"))
     val section = WorkbookSection(ElementId("section"), WorkbookSection.WorkbookSectionMetadata(content("section/title")), List(input))
-    val workbook = Workbook(ElementId("workbook"), Workbook.WorkbookMetadata(Set.empty, Set.empty, content("workbook/title"), LanguageConfig(List(AppLanguage.English))), List(section))
+    val workbook = Workbook(WorkbookId("workbook"), Workbook.WorkbookMetadata(Set.empty, Set.empty, content("workbook/title"), LanguageConfig(List(AppLanguage.English))), List(section))
     val special = " Quotes: \"hello\"; backslash: \\; newline:\nGrüße )({} "
     val inbox = Seq(Mail("mail", "sender@example.test", special, special, special, Some(special), "2026-10-08", expectedFolder = Some(MailFolder.ARCHIVE)))
     List(

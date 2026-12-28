@@ -12,6 +12,6 @@ object WorkbookEditorStartup {
     val fullInfo = HtmlFullWorkbookApp.fullInfo
     val logger = fullInfo.loggerSystemInfo.contentControlLogger
     HomepageStartupLogic.renderElementIntoApp(logger, new WorkbookEditorPage(fullInfo).getDomElement())
-    HomepageStartupLogic.startLanguages(logger)
+    HomepageStartupLogic.startLanguages()
   }
 }

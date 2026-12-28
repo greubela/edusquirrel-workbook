@@ -1,5 +1,6 @@
 package it.evadid.workbook.elements
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
@@ -21,7 +22,7 @@ class LevelVariantsSpec extends FunSuite {
   private val sensor = LevelVariants(ElementId("sensor"), Seq(Variant(Entry, box("order", "lines")), Variant(Advanced, box("write", "code", "test"))))
   private val section = WorkbookSection(ElementId("main"), WorkbookSectionMetadata(title("main")), Seq(box("intro", "name"), sensor))
 
-  private def workbook(config: LevelConfig, task: WorkbookElement = sensor) = Workbook(ElementId("levels"),
+  private def workbook(config: LevelConfig, task: WorkbookElement = sensor) = Workbook(WorkbookId("levels"),
     WorkbookMetadata(Set.empty, Set.empty, title("workbook"), LanguageConfig(List(English)), config),
     List(WorkbookSection(ElementId("main"), WorkbookSectionMetadata(title("main")), Seq(box("intro", "name"), task))))
 

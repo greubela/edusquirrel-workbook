@@ -1,5 +1,8 @@
 package it.evadid.server.commands
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.sync.Application
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.session.user.User
 import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.workbook.session.SubmissionCommands.submitSessionCommand
@@ -17,14 +20,14 @@ class CommandAccessSpec extends FunSuite {
 
   import CommandAccess.*
 
-  private val owner = User("Owner", "owner", "owner@example.org")
-  private val other = User("Other", "other", "other@example.org")
+  private val owner = User("Owner", UserId("owner"), "owner@example.org")
+  private val other = User("Other", UserId("other"), "other@example.org")
 
   test("record and mail rules admit only the signed-in owner of every addressed record") {
-    val records = OwnRecords[Seq[String]](identity)
-    assert(records.allows(Seq("owner", "owner"), Some(owner)))
-    assert(!records.allows(Seq("owner", "other"), Some(owner)))
-    assert(!records.allows(Seq("owner"), None))
+    val records = OwnRecords[Seq[UserId]](identity)
+    assert(records.allows(Seq(owner.id, owner.id), Some(owner)))
+    assert(!records.allows(Seq(owner.id, other.id), Some(owner)))
+    assert(!records.allows(Seq(owner.id), None))
     val mail = OwnMail[String](identity)
     assert(mail.allows(owner.mail, Some(owner)))
     assert(!mail.allows(owner.mail, Some(other)))
@@ -41,7 +44,7 @@ import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
     import it.evadid.workbook.sync.{EventSyncStrategy, UsageContext}
     val rule = OwnRecords[DbRequest](_.ownerUserIds)
 
-    def context(user: User) = UsageContext("program", "workbook", user.id).toSyncContext("answer")
+    def context(user: User) = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), user.id).toSyncContext("answer")
 
     val event = EventId("00000000-0000-4000-8000-000000000001")
 

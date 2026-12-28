@@ -18,12 +18,12 @@ import upickle.default
 import upickle.default.*
 
 case class Workbook(
-    elementId: ElementId,
+    elementId: WorkbookId,
     metadata: WorkbookMetadata,
     sections: Seq[WorkbookSection],
 ) extends WorkbookStructureElement[WorkbookSection] {
 
-  val workbookId: ElementId = elementId
+  val workbookId: WorkbookId = elementId
 
   override val groupElements: Seq[WorkbookSection] = sections
 
@@ -126,7 +126,7 @@ object Workbook {
     def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Workbook = {
       val sections = element.getAndResolveWorkbookElements[WorkbookSection]("sections", parsedElements)
       Workbook(
-        element.elementId,
+        WorkbookId.of(element.elementId),
         element.getElementAs[WorkbookMetadata]("metadata"),
         sections
       )

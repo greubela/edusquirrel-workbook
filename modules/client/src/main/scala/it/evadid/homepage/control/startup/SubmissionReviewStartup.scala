@@ -14,6 +14,6 @@ object SubmissionReviewStartup {
     // The page serves the German course first; the flags switch languages.
     fullInfo.displayControl.changeHumanLanguage(AppLanguage.German)
     HomepageStartupLogic.renderElementIntoApp(logger, new SubmissionReviewPage(fullInfo).getDomElement())
-    HomepageStartupLogic.startLanguages(logger)
+    HomepageStartupLogic.startLanguages()
   }
 }

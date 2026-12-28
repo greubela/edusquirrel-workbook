@@ -3,7 +3,7 @@
   "knownUsageData": [
     [
       {
-        "programId": "program",
+        "programId": "edusquirrel",
         "scenarioId": "scenario",
         "userId": "student",
         "keyForSerialisation": "answer_history"

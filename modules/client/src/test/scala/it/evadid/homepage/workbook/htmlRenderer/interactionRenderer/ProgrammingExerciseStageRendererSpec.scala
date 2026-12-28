@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
 import it.evadid.workbook.abstractions.ElementId
@@ -42,7 +43,7 @@ class ProgrammingExerciseStageRendererSpec extends EditorDomSuite {
 
   test("each stage's line shows the one shared answer, and its editor lists only the stage's checks") {
     val section = WorkbookSection(ElementId("staged"), WorkbookSection.WorkbookSectionMetadata(text("section")), stages)
-    val workbook = Workbook(ElementId("staged"), Workbook.WorkbookMetadata(Set.empty, Set.empty, text("title"), LanguageConfig(Seq(English))), Seq(section))
+    val workbook = Workbook(WorkbookId("staged"), Workbook.WorkbookMetadata(Set.empty, Set.empty, text("title"), LanguageConfig(Seq(English))), Seq(section))
     fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
     val lines = stages.map(stage => HtmlRenderFactory.render(fullInfo, stage).getDomElement())
     val closeLines = lines.map(mount)
@@ -63,7 +64,7 @@ class ProgrammingExerciseStageRendererSpec extends EditorDomSuite {
 
   test("a programming line's Code row offers the downloads and the editor") {
     val section = WorkbookSection(ElementId("coded"), WorkbookSection.WorkbookSectionMetadata(text("section")), Seq(exercise))
-    val workbook = Workbook(ElementId("coded"), Workbook.WorkbookMetadata(Set.empty, Set.empty, text("title"), LanguageConfig(Seq(English))), Seq(section))
+    val workbook = Workbook(WorkbookId("coded"), Workbook.WorkbookMetadata(Set.empty, Set.empty, text("title"), LanguageConfig(Seq(English))), Seq(section))
     fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
     val line = HtmlRenderFactory.render(fullInfo, exercise).getDomElement()
     val close = mount(line)

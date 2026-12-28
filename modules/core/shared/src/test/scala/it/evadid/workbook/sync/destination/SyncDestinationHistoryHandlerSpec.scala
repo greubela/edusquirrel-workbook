@@ -1,5 +1,8 @@
 package it.evadid.workbook.sync.destination
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.sync.Application
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.support.InMemorySyncDestination
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.logging.derived.SyncLogger
@@ -17,7 +20,7 @@ import java.time.{LocalDateTime, ZoneOffset}
 class SyncDestinationHistoryHandlerSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private val context = UsageContext("program", "workbook", "user")
+  private val context = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("user"))
   private val key = context.toSyncContext("answer_history")
   private val at = LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(ZoneOffset.UTC)
 
@@ -40,7 +43,7 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
 
   test("local reads look up only their own records, leaving out absent and malformed ones") {
     val invalid = context.toSyncContext("invalid_history")
-    val foreign = key.copy(userId = "other")
+    val foreign = key.copy(userId = UserId("other"))
     val handler = InMemorySyncDestination(Map(SyncContext.serializer.serialize(key) -> history,
       SyncContext.serializer.serialize(invalid) -> write("not JSON"), SyncContext.serializer.serialize(foreign) -> history),
       readAllForbidden = true).forHistory()

@@ -1,5 +1,6 @@
 package it.evadid.workbook.authoring
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Python}
@@ -17,7 +18,7 @@ class WorkbookEditsSpec extends FunSuite {
 
   /** A workbook with two sections; the second requires the first and holds a box with a text and a programming task. */
   private def built: (WorkbookDraft, ElementId, ElementId, ElementId) = {
-    val start = WorkbookDraft.create(ElementId("loops-intro"))
+    val start = WorkbookDraft.create(WorkbookId("loops-intro"))
     val first = start.workbook.sections.head.elementId
     val (withSecond, second) = WorkbookEdits.addSection(start, 1).ok
     val linked = WorkbookEdits.setDependencies(withSecond, second, Seq(first), Nil).ok

@@ -1,5 +1,7 @@
 package it.evadid.workbook.control
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.state.State
@@ -36,7 +38,7 @@ class MalformedDataSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   private type Text = TextInteractionFormat.type
-  private val context = UsageContext("program", "workbook", "student")
+  private val context = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("student"))
   private val at = LocalDateTime.of(2026, 6, 1, 8, 0).toInstant(ZoneOffset.UTC)
 
   /** Later than any local answer, so that a read answer becomes current. */
@@ -131,7 +133,7 @@ class MalformedDataSpec extends FunSuite {
       context.toSyncContext(essay.keyForSerialization) -> InteractionHistoryJson(TextInteractionFormat, malformedTextHistories(0)._2),
       context.toSyncContext(note.keyForSerialization) -> InteractionHistoryJson.fromHistory(TextInteractionFormat, textHistory("restored", later)),
       context.toSyncContext("unknown_history") -> InteractionHistoryJson(TextInteractionFormat, malformedTextHistories(0)._2),
-      context.copy(scenarioId = "other").toSyncContext(note.keyForSerialization) -> InteractionHistoryJson(TextInteractionFormat, malformedTextHistories(0)._2)))
+      context.copy(scenarioId = Some(WorkbookId("other"))).toSyncContext(note.keyForSerialization) -> InteractionHistoryJson(TextInteractionFormat, malformedTextHistories(0)._2)))
     assertEquals((answers.currentValue(essay), answers.currentValue(note)), ("kept", "restored"))
     recovered(logger, "Discarded the stored history of essay_history")
     assert(!logger.getOut().contains("unknown_history"), "records of unknown keys are not read")

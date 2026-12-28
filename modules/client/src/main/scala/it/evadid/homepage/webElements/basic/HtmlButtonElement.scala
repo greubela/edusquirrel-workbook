@@ -56,10 +56,6 @@ object HtmlButtonElement {
     new HtmlButtonElement(state, sign, onPress, modifiers)
   }
 
-  /** A round button showing `icon`. */
-  def withIcon(icon: UiIcon, onAction: MouseEvent => Any = _ => ()): HtmlButtonElement =
-    apply[UiIcon](Val(ButtonState(Some(icon))), _.element, None, onAction, cls := "button-svg")
-
   /** A button showing `label`; `state` gives its clickability, busy state and visibility. */
   def withLabel(label: Signal[String], onAction: MouseEvent => Any, state: Signal[ButtonState[Nothing]],
       modifiers: Modifier[Button]*): HtmlButtonElement =

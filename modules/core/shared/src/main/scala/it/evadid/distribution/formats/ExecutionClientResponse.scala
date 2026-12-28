@@ -57,11 +57,6 @@ case class ExecutionClientResponse(
 
   def throwIfContainsError: ExecutionClientResponse = result.fold(throw _, _ => this)
 
-  def successOrThrow[T: ReadWriter](logger: Logger, commandSent: ExecutionCommand, timestampRequested: Instant): ExecutionSuccess[T] = parse(logger, commandSent, timestampRequested).match {
-    case s: ExecutionSuccess[T] => s
-    case f: ExecutionFailure[?] => throw f.error
-  }
-
   def parse[T: ReadWriter](logger: Logger, commandSent: ExecutionCommand, timestampRequested: Instant): ExecutionInfo[T] = {
     val history = timestamps.toHistory(timestampRequested)
     result.match {

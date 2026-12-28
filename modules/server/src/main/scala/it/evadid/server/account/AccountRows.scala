@@ -1,7 +1,7 @@
 package it.evadid.server.account
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.workbook.session.user.{User, UserConfig}
+import it.evadid.workbook.session.user.{User, UserConfig, UserId}
 import it.evadid.workbook.session.user.User.*
 import it.evadid.core.util.io.ParsingContext
 import it.evadid.server.database.{Database, SqlStatements}
@@ -24,34 +24,34 @@ final class AccountRows(connection: Connection, logger: Logger) {
   def findUserWithMail(mail: String): Option[UserInDatabase] =
     statements.query(selectUserByMail, normalizedMail(mail))(readUser).flatten.headOption
 
-  def readUserInfoFromDb(userId: String): Option[UserInDatabase] =
-    statements.query(selectUserById, userId)(readUser).flatten.headOption
+  def readUserInfoFromDb(userId: UserId): Option[UserInDatabase] =
+    statements.query(selectUserById, userId.text)(readUser).flatten.headOption
 
   /** Inserts a new, mail-unverified account; false when its ID or mail address is already taken. */
   def insertUser(user: User, userConfig: UserConfig): Boolean =
-    statements.updateUnlessDuplicate(insertUserSql, user.id, user.name, normalizedMail(user.mail), userConfig.withoutCredentials.toJson)
+    statements.updateUnlessDuplicate(insertUserSql, user.id.text, user.name, normalizedMail(user.mail), userConfig.withoutCredentials.toJson)
 
   /** Updates an existing account; false when it does not exist or the new mail address belongs to another account.
     * A changed mail address is unverified again.
     */
   def updateUser(user: User, userConfig: UserConfig): Boolean =
     statements.updateUnlessDuplicate(updateUserSql, normalizedMail(user.mail), user.name, normalizedMail(user.mail),
-      userConfig.withoutCredentials.toJson, user.id)
+      userConfig.withoutCredentials.toJson, user.id.text)
 
   /** Whether the account proved access to its mail address; `None` for an unknown account. */
-  def isMailVerified(userId: String): Option[Boolean] =
-    statements.query(selectMailVerified, userId)(_.getBoolean("mailVerified")).headOption
+  def isMailVerified(userId: UserId): Option[Boolean] =
+    statements.query(selectMailVerified, userId.text)(_.getBoolean("mailVerified")).headOption
 
   /** Records that the account proved access to its current mail address, e.g. by logging in with a mailed code. */
-  def markMailVerified(userId: String): Boolean =
-    statements.update(markMailVerifiedSql, userId) > 0
+  def markMailVerified(userId: UserId): Boolean =
+    statements.update(markMailVerifiedSql, userId.text) > 0
 
   /** The stored login code, if one exists and is readable; never creates one. */
-  def getTokenFromDb(userId: String): Option[SingleAccessToken] =
-    statements.query(selectToken, userId)(readToken).flatten.headOption
+  def getTokenFromDb(userId: UserId): Option[SingleAccessToken] =
+    statements.query(selectToken, userId.text)(readToken).flatten.headOption
 
   /** A live login code for an existing account, replacing a missing, unreadable or expired one. */
-  def ensureTokenInDb(userId: String): Option[SingleAccessToken] =
+  def ensureTokenInDb(userId: UserId): Option[SingleAccessToken] =
     readUserInfoFromDb(userId) match {
       case None =>
         logger.logWarn("Cannot ensure a login code since the user is unknown!")
@@ -64,12 +64,12 @@ final class AccountRows(connection: Connection, logger: Logger) {
       }
     }
 
-  def upsertToken(userId: String, token: SingleAccessToken): Int =
-    statements.update(upsertTokenSql, userId, token.token, token.expires)
+  def upsertToken(userId: UserId, token: SingleAccessToken): Int =
+    statements.update(upsertTokenSql, userId.text, token.token, token.expires)
 
   /** The account of the current row; malformed settings fall back to the current defaults, an unreadable row is skipped. */
   private def readUser(row: ResultSet): Option[UserInDatabase] = readable("account") {
-    val user = User(row.getString("name"), row.getString("id"), row.getString("mail"))
+    val user = User(row.getString("name"), UserId(row.getString("id")), row.getString("mail"))
     val config = Try(JsonText.read[UserConfig](row.getString("config"))).fold(error => {
       logger.logWarn(s"Discarded invalid UserConfig; using current defaults: ${ParsingContext.reason(error)}")
       UserConfig.defaults(isLocalAccount = false)

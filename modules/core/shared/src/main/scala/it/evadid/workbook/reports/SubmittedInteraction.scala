@@ -39,7 +39,7 @@ object SubmittedInteraction {
     */
   def all(session: SessionData, workbook: Workbook): Seq[SubmittedInteraction[?]] = {
     val histories = session.knownUsageData.collect {
-      case (context, history) if context.scenarioId == workbook.workbookId.text => context.keyForSerialisation -> history
+      case (context, history) if context.scenarioId.contains(workbook.workbookId) => context.keyForSerialisation -> history
     }
     workbook.allInteractionsInThisInstance.distinctBy(_.elementId).map(interaction => of(interaction, histories.get(interaction.keyForSerialization)))
   }

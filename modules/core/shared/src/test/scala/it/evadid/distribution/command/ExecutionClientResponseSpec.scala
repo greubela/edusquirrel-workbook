@@ -15,19 +15,25 @@ class ExecutionClientResponseSpec extends FunSuite {
 
   test("a wrong result type identifies the serialized payload and retains the decode error") {
     val response = ExecutionClientResponse.forValue(timestamps, "text", command)
-    val failure = intercept[SerializedException](response.successOrThrow[Int](BasicLogger(), command, time))
+    val failure = response.parse[Int](BasicLogger(), command, time) match {
+      case ExecutionInfo.ExecutionFailure(_, _, error) => error
+      case other => fail(s"a failure expected, was $other")
+    }
     assert(failure.msg.contains("was String"))
     assert(failure.cause.nonEmpty)
   }
 
   test("successful decoding and existing failures retain their value and identity") {
     val response = ExecutionClientResponse.forValue(timestamps, 42, command)
-    assertEquals(response.successOrThrow[Int](BasicLogger(), command, time).result, 42)
+    assertEquals(response.parse[Int](BasicLogger(), command, time).resultOp, Some(42))
     assert(response.throwIfContainsError eq response)
     val error = SerializedException("database failure")
     val failed = ExecutionClientResponse.forError(timestamps, error, command)
     assert(intercept[SerializedException](failed.throwIfContainsError) eq error)
-    assert(intercept[SerializedException](failed.successOrThrow[Int](BasicLogger(), command, time)) eq error)
+    assert(failed.parse[Int](BasicLogger(), command, time) match {
+      case ExecutionInfo.ExecutionFailure(_, _, kept) => kept eq error
+      case _ => false
+    })
   }
 
   private case class FailingResult()

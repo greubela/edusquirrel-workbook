@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.content.test.CreateEmbroideryPreviewWorkbook
@@ -58,10 +59,10 @@ object DigitalWorkbookCatalog {
   def nativeWorkbook(id: String): Option[NativeWorkbook] = entries.find(_.id == id).flatMap(_.native)
 
   /** The entry whose workbook is `workbookId`. */
-  def entryOf(workbookId: ElementId): Option[Entry] =
+  def entryOf(workbookId: WorkbookId): Option[Entry] =
     entries.find(_.native.exists(_.factory().workbookId == workbookId))
 
   /** The factory of the native workbook `workbookId`, which gives its current definition. */
-  def factory(workbookId: ElementId): Option[WorkbookFactory] =
+  def factory(workbookId: WorkbookId): Option[WorkbookFactory] =
     entries.flatMap(_.native).map(_.factory()).find(_.workbookId == workbookId)
 }

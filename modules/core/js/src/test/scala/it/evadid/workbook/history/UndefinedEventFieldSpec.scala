@@ -1,5 +1,8 @@
 package it.evadid.workbook.history
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.sync.Application
+import it.evadid.workbook.session.user.UserId
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.logging.derived.SyncLogger
@@ -62,8 +65,8 @@ class UndefinedEventFieldSpec extends FunSuite {
   test("a change that would add an event with an undefined answer is ignored with a warning; the answer stays") {
     val essay = TextInteraction(ElementId("essay"))
     val logger = SyncLogger(BasicLogger())
-    val answers = InteractionController(State(InteractionInfo.empty(UsageContext("program", "workbook", "student"))))
-    answers.bind(InteractionScope(UsageContext("program", "workbook", "student"), Seq(essay), SyncConnection.offline.copy(logger = logger)))
+    val answers = InteractionController(State(InteractionInfo.empty(UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("student")))))
+    answers.bind(InteractionScope(UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("student")), Seq(essay), SyncConnection.offline.copy(logger = logger)))
     answers.setStateFromUserInteraction(essay, "kept", MINOR, at)
     val before = answers.info
     answers.updateHistory(essay)(_.addEvent(withoutAnswer(AnswerChangedEvent[Text]("answer", at.plusSeconds(1), MAJOR))))

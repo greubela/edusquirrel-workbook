@@ -2,7 +2,7 @@ package it.evadid.evacuation.core.io.instances.eva.evacuationFlow
 
 import it.evadid.evacuation.core.datastructures.graph.PositionableEdge
 import it.evadid.core.datastructures.geometry.Point
-import it.evadid.evacuation.core.graphic.model.{EvaImage, EvaFileInformation}
+import it.evadid.evacuation.core.graphic.model.EvaImage
 import it.evadid.evacuation.core.io.instances.eva.evacuationFlow.EvaGraphFlowJsonConverter.{GraphData, SimpleEdge}
 import it.evadid.evacuation.evacuationFlow.model.evagraph.*
 import it.evadid.core.util.io.CodecLaws.assertRoundTrips
