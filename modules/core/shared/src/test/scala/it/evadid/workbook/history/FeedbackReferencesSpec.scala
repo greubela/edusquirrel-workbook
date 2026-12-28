@@ -1,5 +1,7 @@
 package it.evadid.workbook.history
 
+import it.evadid.core.util.TestResults.orFail
+
 import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.workbook.abstractions.grading.Assessment
 
@@ -48,7 +50,7 @@ class FeedbackReferencesSpec extends FunSuite {
     assert(saved.contains(s"\"GraderReference(${grader.key})\""), saved)
     assert(saved.contains(s"\"StateReference(${history.referenceOf(answer).fingerprint})\""), saved)
     assert(!saved.contains("spec/criterion"), "the grader's definition is not copied")
-    val restored = InteractionHistoryJson.deserialize(saved).typedAs(format)
+    val restored = InteractionHistoryJson.deserialize(saved).typedAs(format).orFail
     assertEquals(restored.gradingForState(Seq(grader), answer).graderResultMap(grader).verdict, Some(Verdict.Correct))
   }
 

@@ -1,5 +1,7 @@
 package it.evadid.workbook.sync.destination
 
+import it.evadid.core.util.TestResults.orFail
+
 import it.evadid.workbook.support.InMemorySyncDestination
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.logging.derived.SyncLogger
@@ -123,7 +125,7 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     }.flatMap { stored =>
       assertEquals(stored.elementsStored, sent.eventIds)
       readAll(handler, key)
-    }.map(read => assertEquals(read(key).typedAs(checkbox), changed))
+    }.map(read => assertEquals(read(key).typedAs(checkbox).orFail, changed))
   }
 
   test("a history that cannot be stored is left unconfirmed without failing the others; failing all fails") {

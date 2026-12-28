@@ -35,12 +35,12 @@ case class FormattedSyncDestination[F <: InteractionFormat](information: SyncInf
 
   private def typed(logger: SyncLogger, histories: Map[SyncContext, InteractionHistoryJson]): Map[SyncContext, Seq[InteractionEvent[F]]] =
     Option(histories).getOrElse(Map.empty).flatMap { (key, history) =>
-      Try {
-        require(!InteractionEntry.isMissing(history), "The history is missing")
-        val events = history.typedAs(format).events.values.toList
-        history.reportUnreadable(key.keyForSerialisation, logger.logExceptionWarn)
-        events
-      }.fold(
+      Try(require(!InteractionEntry.isMissing(history), "The history is missing"))
+        .flatMap(_ => history.typedAs(format).toRight(IllegalArgumentException(s"The history has the format ${history.format.persistedName}")).toTry)
+        .map { typed =>
+          history.reportUnreadable(key.keyForSerialisation, logger.logExceptionWarn)
+          typed.events.values.toList
+        }.fold(
         error => {
           logger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error);
           None

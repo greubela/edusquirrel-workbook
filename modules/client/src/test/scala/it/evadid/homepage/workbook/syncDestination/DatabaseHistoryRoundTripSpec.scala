@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.syncDestination
 
+import it.evadid.core.util.TestResults.orFail
+
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteHistoryCache}
 import it.evadid.workbook.sync.destination.BackendDatabase
@@ -88,9 +90,9 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
         programKey -> InteractionHistoryJson.fromHistory(programming, programmingHistory)), Map.empty).flatMap { _ =>
         assertEquals(database.commands.now(), Vector("bulkStore"), "one request per batch")
         everything(history, answerKey, programKey).map { restored =>
-          assertEquals(restored(answerKey).typedAs(text), answers)
-          assertEquals(restored(programKey).typedAs(programming), programmingHistory)
-          assertEquals(restored(programKey).typedAs(programming).latestAnswerEvents.collect { case answer: AnswerChangedEvent[programming.type] => answer.newState }, Set(ProgrammingState.fromRaw("forward(1)", Python): ProgrammingState))
+          assertEquals(restored(answerKey).typedAs(text).orFail, answers)
+          assertEquals(restored(programKey).typedAs(programming).orFail, programmingHistory)
+          assertEquals(restored(programKey).typedAs(programming).orFail.latestAnswerEvents.collect { case answer: AnswerChangedEvent[programming.type] => answer.newState }, Set(ProgrammingState.fromRaw("forward(1)", Python): ProgrammingState))
         }
       }
     }
@@ -157,7 +159,7 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
     history.storeHistory(key, InteractionHistoryJson.fromHistory(text, textHistory("a" -> 1))).flatMap { _ =>
       history.storeHistory(key, sent).map { stored =>
         assertEquals(stored.elementsStored, sent.eventIds)
-        assertEquals(database.rows.now()(DatabaseHistoryFormat.RelationalFormat -> key).typedAs(programming), programmingHistory)
+        assertEquals(database.rows.now()(DatabaseHistoryFormat.RelationalFormat -> key).typedAs(programming).orFail, programmingHistory)
       }
     }
   }

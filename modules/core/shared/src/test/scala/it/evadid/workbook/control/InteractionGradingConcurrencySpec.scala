@@ -1,5 +1,7 @@
 package it.evadid.workbook.control
 
+import it.evadid.core.util.TestResults.orFail
+
 import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior, InteractionFormat}
 import it.evadid.workbook.model.*
 
@@ -230,7 +232,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
       assertEquals(status(answers, choice, wrong).verdict, Some(Verdict.Incorrect), "the local completion is newer than the remote start")
       answers.sync.store(choice, forceFlush = true)
     }.map { _ =>
-      val stored = InteractionHistoryJson.deserialize(store.values.now().values.head).typedAs(choice.interactionFormat)
+      val stored = InteractionHistoryJson.deserialize(store.values.now().values.head).typedAs(choice.interactionFormat).orFail
       assertEquals(stored.gradingForState(choice.gradingElements, wrong).testsWithResults.head.verdict, Some(Verdict.Incorrect),
         "the destination receives the completion")
     }

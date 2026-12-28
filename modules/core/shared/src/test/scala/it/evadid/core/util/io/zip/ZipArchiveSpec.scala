@@ -1,6 +1,6 @@
 package it.evadid.core.util.io.zip
 
-import it.evadid.core.util.io.zip.ZipResults.orFail
+import it.evadid.core.util.TestResults.orFail
 
 import munit.FunSuite
 

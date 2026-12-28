@@ -1,5 +1,7 @@
 package it.evadid.server.database.history
 
+import it.evadid.core.util.TestResults.orFail
+
 import it.evadid.server.account.{AccountRows, SignedTokens}
 import it.evadid.server.database.{MysqlTestDatabase, SqlFailureException, SqlFailureKind}
 import it.evadid.server.database.schema.{ColumnAspect, DatabaseSchemaInspector, DatabaseSchemaSetup, SchemaConflict, SchemaValidation}
@@ -109,7 +111,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
     (all.historyOnlyLatest.keySet ++ all.full.keySet).map { key =>
       val parts = all.historyOnlyLatest.get(key).toSeq ++ all.full.get(key)
       val format = parts.head.format
-      key -> InteractionHistoryJson.fromHistory(format, InteractionHistory(format, InteractionEvents(parts.flatMap(_.typedAs(format).events.values).toSet)))
+      key -> InteractionHistoryJson.fromHistory(format, InteractionHistory(format, InteractionEvents(parts.flatMap(_.typedAs(format).orFail.events.values).toSet)))
     }.toMap
   }
 
@@ -166,14 +168,14 @@ class InteractionHistoryMysqlSpec extends FunSuite {
 
       // Each history is one answer with its feedback: the latest, sent in full.
       val fetched = load().throwIfContainsError.result.toOption.get.getAs[HistoryInformation].historyOnlyLatest
-      assertEquals(fetched(sync).typedAs(format), history(), storage.toString)
-      assertEquals(fetched(textContext).typedAs(TextInteractionFormat), text, storage.toString)
+      assertEquals(fetched(sync).typedAs(format).orFail, history(), storage.toString)
+      assertEquals(fetched(textContext).typedAs(TextInteractionFormat).orFail, text, storage.toString)
       assert(load(context.copy(userId = "another-user")).result.isLeft, "another account's histories are not read")
 
       val forged = bulk.copy(syncContexts = Seq(sync, sync.copy(userId = "another-user")),
         histories = Seq(encoded(history("must not be stored")), encoded(history("forged"))))
       assert(send(command(bulkStoreToDbCommand.name, forged)).result.isLeft)
-      assertEquals(fetch(fetchRequest(storage))(sync).typedAs(format), history(), "nothing of a refused request is stored")
+      assertEquals(fetch(fetchRequest(storage))(sync).typedAs(format).orFail, history(), "nothing of a refused request is stored")
     } finally {
       client.close()
       server.stop()
@@ -189,7 +191,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       assertEquals(error.kind, SqlFailureKind.ValueOutOfRange, error.getMessage)
       assertEquals(fetch(fetchRequest(storage)), Map.empty[SyncContext, InteractionHistoryJson], storage.toString)
       store(history(), storage)
-      assertEquals(fetch(fetchRequest(storage))(sync).typedAs(format), history())
+      assertEquals(fetch(fetchRequest(storage))(sync).typedAs(format).orFail, history())
     }
     assertEquals(scalar("SELECT COUNT(*) FROM sync_context_id"), 1L)
   }
@@ -197,7 +199,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
   test("relational polls return the events stored after their cursor, whatever their time; deletes remove events by ID") {
     store(history())
     val listed = answer(fetchRequest(RelationalFormat))
-    assertEquals(listed.historyOnlyLatest(sync).typedAs(format), history())
+    assertEquals(listed.historyOnlyLatest(sync).typedAs(format).orFail, history())
     assertEquals(scalar(s"SELECT COUNT(*) FROM answer_event WHERE timestamp_nano = '2026-11-09T12:13:14.123456789Z'"), 1L,
       "times are stored as nine-digit ISO 8601 text")
     val older = answers(Seq(Instant.parse("-999999999-01-01T00:00:00Z"), utc(0, 1, 1), time.minusNanos(1)))
@@ -207,7 +209,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
     assertEquals(answer(fetchRequest(RelationalFormat, query = _ => HistoryQuery.StoredSince(polled.cursors))).full(sync).eventIds, Set.empty[EventId])
     val deleted = DeleteHistoryEventsRequest(Map(sync -> older.events.ids), config, RelationalFormat)
     assertEquals(histories.run(deleted, logger)(_.delete(deleted)).elementsRemoved, older.events.ids)
-    assertEquals(fetch(fetchRequest(RelationalFormat))(sync).typedAs(format), history())
+    assertEquals(fetch(fetchRequest(RelationalFormat))(sync).typedAs(format).orFail, history())
   }
 
   test("variable IDs and contexts match exactly: case, trailing spaces, JSON and LIKE metacharacters") {
@@ -230,7 +232,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
 
     val deltas = (1 to 8).map(index => history(s"answer-$index", time.plusNanos(index)))
     Await.result(Future.traverse(deltas)(value => Future(store(value, BlobFormat))), 30.seconds)
-    assertEquals(fetch(fetchRequest(BlobFormat))(sync).typedAs(format), deltas.reduce(_.mergeWith(_)))
+    assertEquals(fetch(fetchRequest(BlobFormat))(sync).typedAs(format).orFail, deltas.reduce(_.mergeWith(_)))
   }
 
   test("setup leaves an existing database untouched and creates nothing on conflict") {
@@ -238,7 +240,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
     MysqlTestDatabase.withConnection { connection =>
       try {
         assert(!DatabaseSchemaSetup.setupIfEmpty(connection, logger).created)
-        assertEquals(fetch(fetchRequest(RelationalFormat))(sync).typedAs(format), history())
+        assertEquals(fetch(fetchRequest(RelationalFormat))(sync).typedAs(format).orFail, history())
         MysqlTestDatabase.clearSchema(connection)
         Using.resource(connection.createStatement()) { statement =>
           statement.executeUpdate("CREATE TABLE user (id INT NOT NULL PRIMARY KEY, marker VARCHAR(20))")

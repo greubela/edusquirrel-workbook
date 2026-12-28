@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.project
 
-import it.evadid.core.util.io.zip.ZipResults.orFail
+import it.evadid.core.util.TestResults.orFail
 
 import it.evadid.core.util.io.zip.ZipArchive
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}

@@ -1,5 +1,7 @@
 package it.evadid.workbook.sync.destination
 
+import it.evadid.core.util.TestResults.orFail
+
 
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.util.logging.BasicLogger
@@ -173,7 +175,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     val format = InteractionFormat.TextInteractionFormat
     val typed = FormattedSyncDestination(bound, format)
 
-    def history(value: String) = saved(value).typedAs(format)
+    def history(value: String) = saved(value).typedAs(format).orFail
 
     val writing = typed.writer.writeAll(bound.handler.syncLogger, Map(key -> history("one"), context.toSyncContext("other") -> history("two")), Map.empty)
     typed.writer.flush(bound.handler.syncLogger, true)

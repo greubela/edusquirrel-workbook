@@ -106,11 +106,13 @@ final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedI
   }
 
   /** This answer graded again as `regrade` says, read from the history [[regradedHistory]] saved: the results it
-    * recorded for this answer, as recorded gradings are read ([[InteractionHistory.gradingForState]]).
+    * recorded for this answer, as recorded gradings are read ([[InteractionHistory.gradingForState]]). A saved history
+    * of another format records none.
     */
   def regraded(regrade: ReviewRegrade[?], saved: InteractionHistoryJson): GradingSummary = {
     val graders = regraders(regrade)
-    GradingSummary(graders, saved.typedAs(interaction.interactionFormat).gradingForState(graders, answer))
+    val format = interaction.interactionFormat
+    GradingSummary(graders, saved.typedAs(format).getOrElse(InteractionHistory.empty(format)).gradingForState(graders, answer))
   }
 
   private def regraders(regrade: ReviewRegrade[?]): Seq[WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]]] = {

@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.syncDestination
 
+import it.evadid.core.util.TestResults.orFail
+
 import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteHistoryCache}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.core.util.logging.BasicLogger
@@ -47,7 +49,7 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
     }
 
   private def values(history: InteractionHistoryJson): Seq[String] =
-    history.typedAs(text).answerEvents.toSeq.sortBy(_.timestamp).map(_.newState)
+    history.typedAs(text).orFail.answerEvents.toSeq.sortBy(_.timestamp).map(_.newState)
 
   test("the store takes over the readable histories of the previous store, then adds, keeps and removes single events") {
     InMemoryIndexedDb.installedDuring { db =>
