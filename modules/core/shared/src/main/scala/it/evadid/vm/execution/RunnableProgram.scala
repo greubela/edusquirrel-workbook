@@ -2,7 +2,9 @@ package it.evadid.vm.execution
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.analysis.ReadingDiagnostics
+import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.conversion.layer.{SourceIdentity, StructurePath}
 import it.evadid.vm.conversion.{ExecutionModule, ExecutionRecording, MainEntry, ProgrammingStateConverter, ReadState, UnitTestModule}
 import it.evadid.vm.diagnostics.DiagnosticKind
@@ -58,6 +60,19 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
 
   lazy val expression: Either[String, ProgrammingStateBeExpression] =
     reading.flatMap(read => main.fold(Right(read.program))(path => ProgrammingStateConverter.withEntry(read, path).toEither.left.map(RunnableProgram.reason)))
+
+  /** The code a run from [[entry]] reaches ([[BeProgram.Reach]]): from the start, the startup and the functions it
+    * calls; from a call, its function and the functions that calls, none where the program does not define it.
+    */
+  lazy val reach: Either[String, BeProgram.Reach] = expression.map { program =>
+    entry match {
+      case _: ProgramEntry.Startup => BeProgram.Reach.fromStart(program.expression)
+      case ProgramEntry.Call(function, arguments) =>
+        val definitions = program.expression.subtree.collect { case definition: BeDefineFunction => definition }
+        function.definitionIn(definitions, arguments.size).fold(BeProgram.Reach(startup = false, Set.empty))(
+          BeProgram.Reach.fromCall(program.expression, _))
+    }
+  }
 
   /** The place in the learner's code of each call of [[expression]] that has one ([[ProgramLogEntry.Module]]'s site):
     * the line a call starts on in a Java or Python text (the source origins of the [[reading]] its tree comes from), the

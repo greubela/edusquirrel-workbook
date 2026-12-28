@@ -15,8 +15,7 @@ import scala.concurrent.{ExecutionContext, Future}
   */
 final case class ProgramTest(code: String, sharedProgram: Boolean = false, observeProgram: Boolean = false,
     observeInvocation: Boolean = false, observeComparison: Boolean = false, collectDrawing: Boolean = false,
-    checkDrawingUsesRecursion: Boolean = false, drawingOwner: Option[String] = None,
-    entry: ProgramEntry = ProgramEntry.start) derives ReadWriter {
+    drawingOwner: Option[String] = None, entry: ProgramEntry = ProgramEntry.start) derives ReadWriter {
   /** What a recorded run names its test by: the content of the whole request. */
   lazy val key: String = ContentIdentity.key(writeJs(this))
 
@@ -26,7 +25,7 @@ final case class ProgramTest(code: String, sharedProgram: Boolean = false, obser
       .flatMap {
         case Right(program) => ProgrammingTestRunner.execute(program, code, executor, observeProgram = observeProgram,
           observeInvocation = observeInvocation, observeComparison = observeComparison, collectDrawing = collectDrawing,
-          checkDrawingUsesRecursion = checkDrawingUsesRecursion, drawingOwner = drawingOwner, entry = entry)
+          drawingOwner = drawingOwner, entry = entry)
         case Left(error) => Future.successful(ProgrammingTestRunner.Result(
           BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(error)))))
       }

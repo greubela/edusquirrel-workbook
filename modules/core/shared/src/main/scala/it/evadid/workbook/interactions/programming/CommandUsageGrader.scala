@@ -50,8 +50,8 @@ final case class CommandUsageGrader(
 
     val count = measure match {
       case CommandUsageMeasure.OccurrencesInCode => Future {
-        // Unused code never runs, so it neither counts nor keeps the count from being taken.
-        val code = BeProgram.usedCode(state.toBeExpression.expression)
+        // Code a run from the entry does not reach neither counts nor keeps the count from being taken.
+        val code = BeProgram.usedCode(state.toBeExpression.expression, reach(state))
         require(!code.exists(_.isInstanceOf[BeSourcePlaceholder]),
           "Command usage cannot be checked for unsupported or unfinished code.")
         code.count {

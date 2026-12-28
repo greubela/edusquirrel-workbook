@@ -64,13 +64,14 @@ case class TurtleCommandUsageGrader(
     val count = measure match {
       case CommandUsageMeasure.OccurrencesInCode => Future {
         val program = state.toBeExpression
-        // Unused code never runs, so it neither counts nor keeps the count from being taken.
-        val malformed = BeProgram.usedCode(program.expression).exists {
+        // Code a run from the entry does not reach neither counts nor keeps the count from being taken.
+        val reached = reach(state)
+        val malformed = BeProgram.usedCode(program.expression, reached).exists {
           case _: BeExpressionUnparsable | _: BeExpressionUnsupported => true
           case _ => false
         }
         require(!malformed, "Command usage cannot be determined for an unsupported or unfinished program.")
-        TurtleProgramAnalysis.usedCommandSites(program.expression).count(_.name == canonicalCommand)
+        TurtleProgramAnalysis.usedCommandSites(program.expression, reached).count(_.name == canonicalCommand)
       }
       case CommandUsageMeasure.CallsDuringExecution => ProgramRunAnnotator.read(evidence, ProgramRunRequest(entry, engine = ProgramEngine.PyodideOrStatic)).map { run =>
         // A partial trace must never satisfy an execution limit.

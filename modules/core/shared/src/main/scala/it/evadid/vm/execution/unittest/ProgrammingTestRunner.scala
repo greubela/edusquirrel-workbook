@@ -21,7 +21,6 @@ import scala.util.control.NonFatal
 private[evadid] object ProgrammingTestRunner {
   case class Result(result: BeTestResult, programObservation: Option[ProgrammingTestProgramObservation] = None,
       testInvocation: Option[ProgrammingTestInvocation] = None, drawing: Option[List[TurtleCommand[Double]]] = None,
-      drawingWithoutRecursion: Option[List[TurtleCommand[Double]]] = None,
       drawingOwnerRanges: Seq[(Int, Int)] = Nil, run: Option[ProgramRunRecord] = None,
       comparison: Option[AssertionComparison] = None) derives ReadWriter
 
@@ -37,7 +36,6 @@ private[evadid] object ProgrammingTestRunner {
       @key("publish_comparison") publishComparison: Boolean,
       @key("shared_module") sharedModule: Option[HarnessModule],
       @key("collect_drawing") collectDrawing: Boolean,
-      @key("check_drawing_recursion") checkDrawingRecursion: Boolean,
       @key("drawing_owner") drawingOwner: Option[String],
       limits: HarnessLimits,
       mains: Map[String, HarnessMain],
@@ -98,8 +96,7 @@ private[evadid] object ProgrammingTestRunner {
   def execute(program: RunnableProgram.TestModule, tests: String,
       executor: ExecutionClient, observeProgram: Boolean = false, observeInvocation: Boolean = false,
       observeComparison: Boolean = false, collectDrawing: Boolean = false,
-      checkDrawingUsesRecursion: Boolean = false, drawingOwner: Option[String] = None,
-      limits: ExecutionLimits = ExecutionLimits.unitTest, entry: ProgramEntry = ProgramEntry.start): Future[Result] = {
+      drawingOwner: Option[String] = None, limits: ExecutionLimits = ExecutionLimits.unitTest, entry: ProgramEntry = ProgramEntry.start): Future[Result] = {
     val source = program.source
     if source == null || tests == null || source.length > 32768 || tests.trim.isEmpty || tests.length > 8192 then
       executionFailed("The unit-test input is empty or exceeds its limits.")
@@ -107,7 +104,7 @@ private[evadid] object ProgrammingTestRunner {
       BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(error))))), defaultEntry => {
       val harness = HarnessRequest(source, tests, turtlePrimitives, observeProgram, observeInvocation,
         observeComparison && observeInvocation, program.shared.map(module => HarnessModule(module.startup, module.functions.toSeq.sorted)),
-        collectDrawing, checkDrawingUsesRecursion, drawingOwner, HarnessLimits(limits.maxSteps, limits.maxOutput, limits.maxCommands),
+        collectDrawing, drawingOwner, HarnessLimits(limits.maxSteps, limits.maxOutput, limits.maxCommands),
         program.mains.view.mapValues(main => HarnessMain(main.source, main.startup)).toMap, program.prelude, defaultEntry)
       val request = WorkerCommands.RunPythonRequest(script, context = Map(HarnessRequest.contextKey -> writeJs(harness)),
         captureStdout = false, captureStderr = false)
@@ -118,7 +115,7 @@ private[evadid] object ProgrammingTestRunner {
         _.recoverWith { case NonFatal(error) => Future.failed(SerializedException(failure(error))) }.flatMap { reply =>
           val report = reply.result
           Try(require(report.stdout == "" && report.stderr == "")).flatMap(_ => Try(JsonText.read[HarnessReport](report.value) -> report.value.obj.keySet.toSet))
-            .flatMap(decode(_, _, observeProgram, observeInvocation, observeComparison, program, collectDrawing, checkDrawingUsesRecursion, drawingOwner.isDefined, limits))
+            .flatMap(decode(_, _, observeProgram, observeInvocation, observeComparison, program, collectDrawing, drawingOwner.isDefined, limits))
             .fold({
               case reason: SerializedException => Future.failed(reason)
               case _ => executionFailed("The unit-test service returned an invalid result.")
@@ -133,7 +130,7 @@ private[evadid] object ProgrammingTestRunner {
   /** What the harness script reports ([[script]]): the status and reason of the run, and what it observed. */
   private final case class HarnessReport(status: String, reason: String, programObservation: ujson.Value = ujson.Null,
       testInvocation: ujson.Value = ujson.Null, drawing: ujson.Value = ujson.Null,
-      drawingWithoutRecursion: ujson.Value = ujson.Null, drawingOwnerRanges: ujson.Value = ujson.Null,
+      drawingOwnerRanges: ujson.Value = ujson.Null,
       run: ujson.Value = ujson.Null, comparison: ujson.Value = ujson.Null) derives ReadWriter
 
   /** The verdict of a run that reported `status` and `reason` (decision D6): a failed assertion, or the program's own
@@ -171,7 +168,7 @@ private[evadid] object ProgrammingTestRunner {
   }
 
   private def decode(report: HarnessReport, fields: Set[String], observeProgram: Boolean, observeInvocation: Boolean, observeComparison: Boolean,
-      program: RunnableProgram.TestModule, collectDrawing: Boolean, checkDrawingUsesRecursion: Boolean, checkOwner: Boolean,
+      program: RunnableProgram.TestModule, collectDrawing: Boolean, checkOwner: Boolean,
       limits: ExecutionLimits): Try[Result] = Try {
     val status = report.status
     val reason = report.reason
@@ -185,9 +182,8 @@ private[evadid] object ProgrammingTestRunner {
     }
     val drawingExpected = collectDrawing && status == "passed"
     require(fields("drawing") == drawingExpected)
-    require(fields("drawingWithoutRecursion") == (drawingExpected && checkDrawingUsesRecursion))
     require(fields("drawingOwnerRanges") == (drawingExpected && checkOwner))
-    val observed = fields -- Set("testInvocation", "drawing", "drawingWithoutRecursion", "drawingOwnerRanges", "run", "comparison")
+    val observed = fields -- Set("testInvocation", "drawing", "drawingOwnerRanges", "run", "comparison")
     require(observed == Set("status", "reason") || observeProgram && observed == Set("status", "reason", "programObservation"))
     val observation = Option(report.programObservation).filter(_ != ujson.Null).map { found =>
       require(status == "passed" || status == "failed" && reason == "assertion")
@@ -252,15 +248,14 @@ private[evadid] object ProgrammingTestRunner {
       require(result == BeTestResult.Failed(TestFailure.Assertion))
       AssertionComparison.fromReport(found)
     }
-    Result(result, observation, invocation, drawn,
-      Option(report.drawingWithoutRecursion).filter(_ != ujson.Null).map(rows => drawing(rows.arr.toSeq)), ranges, run, comparison)
+    Result(result, observation, invocation, drawn, ranges, run, comparison)
   }
 
   /** The harness: it runs the program from its prelude, defining `_eva_record` ([[ExecutionRecording.record]]), to
     * which the recording stubs report each call.
     */
   private val script =
-    """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None, limits=None, mains=None, prelude=None, default_entry=None):
+    """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, drawing_owner=None, limits=None, mains=None, prelude=None, default_entry=None):
     import ast
     import math
     import sys
@@ -270,9 +265,8 @@ private[evadid] object ProgrammingTestRunner {
     MODULE = ARDUINO_MODULE
 
 RUNTIME
-    runs = 2 if check_drawing_recursion else 1
     # A test's run traces no calls of the program's own functions (Collected), so it spends no calls.
-    budget = runtime.Budget(limits["steps"] * runs, limits["output"] * runs, limits["commands"], 0)
+    budget = runtime.Budget(limits["steps"], limits["output"], limits["commands"], 0)
     collected = runtime.Collected()
     run = runtime.Run(prelude, budget, collected)
     last_run = {"started": False, "entry": None, "error": None}
@@ -613,7 +607,6 @@ RUNTIME
             return result("error", "execution-limit")
         snapshot = tuple(tuple(command) for command in commands)
         invocations = [0]
-        recursion_probe = None
         owner_ranges = None
 
         def initialized_module(entry):
@@ -621,38 +614,6 @@ RUNTIME
             commands.clear()
             exec(student_code, namespace, namespace)
             return namespace
-
-        def drawing_without_recursion(name, args):
-            def restrict(function, active, replacement):
-                def call(*values):
-                    if function in active:
-                        result_type = function.__annotations__.get("return")
-                        if result_type in (int, float, bool):
-                            return result_type(replacement)
-                        return "" if result_type is str else None
-                    active.add(function)
-                    try:
-                        return function(*values)
-                    finally:
-                        active.remove(function)
-                return call
-
-            for replacement in (0, 1):
-                try:
-                    namespace = initialized_module(entry_of(name, args))
-                    commands.clear()
-                    active = set()
-                    for method in shared_module["functions"]:
-                        function = namespace.get(method)
-                        if type(function) is function_type:
-                            namespace[method] = restrict(function, active, replacement)
-                    namespace[name](*args)
-                    return list(commands)
-                except (runtime.LimitExceeded, MemoryError, RecursionError):
-                    raise
-                except Exception:
-                    continue
-            return None
 
         def traced_call(function, arguments, namespace, only_name=None):
             codes = {namespace[name].__code__: name for name in shared_module["functions"]
@@ -693,7 +654,7 @@ RUNTIME
                 run.watchers.remove(watch_call)
 
         def shared_call(name, arguments, captured, trace_calls, pins):
-            nonlocal recursion_probe, owner_ranges
+            nonlocal owner_ranges
             if type(arguments) not in (list, tuple) or type(trace_calls) is not bool:
                 raise ProgramExecutionError()
             pins = use_pins(pins)
@@ -706,8 +667,6 @@ RUNTIME
             namespace = initialized_module(entry_of(name, arguments, pins=pins))
             if name is not None:
                 commands.clear()
-                if check_drawing_recursion and all(type(v) in (int, float, bool, str) for v in arguments):
-                    recursion_probe = (name, tuple(arguments))
             function = namespace.get(shared_module["startup"] if name is None else name)
             if not callable(function) or len(arguments) != function.__code__.co_argcount:
                 if name is not None:
@@ -801,12 +760,6 @@ RUNTIME
             exec(test_code, namespace, namespace)
             if drawing_owner is not None and (not collect_drawing or invocations[0] != 1 or owner_ranges is None):
                 return result("error", "invalid-tests")
-            if check_drawing_recursion:
-                if not collect_drawing or recursion_probe is None or invocations[0] != 1:
-                    return result("error", "invalid-tests")
-                drawing = list(commands)
-                alternate = drawing_without_recursion(*recursion_probe)
-                commands[:] = drawing
         except (runtime.LimitExceeded, MemoryError, RecursionError):
             return result("error", "execution-limit")
         except ProgramExecutionError:
@@ -831,8 +784,6 @@ RUNTIME
         report = result("passed")
         if collect_drawing and report["status"] == "passed":
             report["drawing"] = commands
-            if check_drawing_recursion:
-                report["drawingWithoutRecursion"] = alternate
             if drawing_owner is not None:
                 report["drawingOwnerRanges"] = owner_ranges
             if publish_invocation is True:

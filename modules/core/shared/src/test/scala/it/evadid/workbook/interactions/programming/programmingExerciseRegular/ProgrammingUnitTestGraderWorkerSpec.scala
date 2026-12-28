@@ -147,16 +147,13 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
 
   test("drawing checks round-trip and reject incomplete worker evidence") {
     import ProgrammingUnitTestGrader.DrawingTest
-    val target = TurtleGraphic(List(TurtleCommand.Forward(10.0)))
-    val curve = ProgrammingUnitTestGrader("curve", "assert True", GradingImportance.HIDDEN_TEST,
-      sharedProgram = true, drawingTest = Some(DrawingTest.Matches(target, true)))
-    val owner = curve.copy(drawingTest = Some(DrawingTest.DrawnBy("side")))
-    for grader <- List(curve, owner) do assertEquals(read[ProgrammingUnitTestGrader](write(grader)), grader)
+    val owner = ProgrammingUnitTestGrader("owner", "assert True", GradingImportance.HIDDEN_TEST,
+      sharedProgram = true, drawingTest = Some(DrawingTest.DrawnBy("side")))
+    assertEquals(read[ProgrammingUnitTestGrader](write(owner)), owner)
 
     val line = ujson.Arr(ujson.Arr("forward", 10))
     val reports = List(
-      curve -> report("passed", "", "drawing" -> line),
-      curve -> report("passed", "", "drawing" -> line, "drawingWithoutRecursion" -> ujson.Arr(ujson.Arr("forward", "ten"))),
+      owner -> report("passed", "", "drawing" -> line),
       owner -> report("passed", "", "drawing" -> line, "drawingOwnerRanges" -> ujson.Arr(ujson.Arr(0, 2))),
       owner -> report("passed", "", "drawing" -> line, "drawingOwnerRanges" -> ujson.Arr(ujson.Arr(0, 1), ujson.Arr(0, 1))))
     val source = ProgrammingState.fromRaw("forward(10)\n", Python)

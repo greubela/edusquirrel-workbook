@@ -12,6 +12,7 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, WorkbookElement}
+import it.evadid.workbook.abstractions.grading.GradingImportance
 import it.evadid.workbook.abstractions.grading.GradingImportance.{HIDDEN_TEST, REQUIRED_TEST}
 import it.evadid.vm.execution.{ProgramEntry, ProgramValue}
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
@@ -140,25 +141,26 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
     import ProgrammingUnitTestGrader.DrawingTest
     def call(length: Double, depth: Int) = ProgramEntry.call("koch", ProgramValue.Number(length), ProgramValue.Integer(depth))
     // A shape test of one curve: what koch(length, depth) draws against the curve.
-    def curveShape(id: String, length: Double, depth: Int, description: String): RecreateShapeGrader =
-      RecreateShapeGrader(ShapeTarget.Drawing(TurtleGraphic(Sketch.koch(length, depth))), REQUIRED_TEST, s"monks-k4-$id",
-        TurtleDrawingPolicy.Coverage, call(length, depth), Some(lm(description)))
-    def curve(id: String, length: Double, depth: Int, requireRecursion: Boolean = false): ProgrammingUnitTestGrader =
-      ProgrammingUnitTestGrader(s"monks-k4-$id", """assert run_program()["status"] == 'Completed'""",
-        sharedProgram = true, entry = call(length, depth),
-        drawingTest = Some(DrawingTest.Matches(TurtleGraphic(Sketch.koch(length, depth)), requireRecursion = requireRecursion)))
+    def curveShape(id: String, length: Double, depth: Int, description: Option[String] = None,
+        importance: GradingImportance = REQUIRED_TEST): RecreateShapeGrader =
+      RecreateShapeGrader(ShapeTarget.Drawing(TurtleGraphic(Sketch.koch(length, depth))), importance, s"monks-k4-$id",
+        TurtleDrawingPolicy.Coverage, call(length, depth), description.map(lm))
+    // A call test of the recursion: koch(length, depth) calls koch 1 + 4 + … + 4^depth times, each a third as long
+    // and one level less deep than the call it is in, down to depth 0. `length` divides by 3 exactly that far.
+    def curveCalls(id: String, length: Int, depth: Int, description: Option[String] = None,
+        importance: GradingImportance = REQUIRED_TEST): ProgrammingUnitTestGrader =
+      ProgrammingUnitTestGrader.calls(s"monks-k4-$id", call(length, depth), "koch", (0 to depth).map(level => 1 << (2 * level)).sum,
+        (0 to depth).map(level => Seq(length / math.pow(3, level), (depth - level).toDouble)), importance, description.map(lm))
 
     List(
-      curveShape("base", 90, 0, "sec4KochBaseCheck"),
-      curveShape("curve", 135, 1, "sec4KochCurveCheck"),
+      curveShape("base", 90, 0, Some("sec4KochBaseCheck")),
+      curveShape("curve", 135, 1, Some("sec4KochCurveCheck")),
       ProgrammingUnitTestGrader("monks-k4-startup", """assert run_program()["status"] == 'Completed'""",
         publicDescription = Some(lm("sec4KochStartupCheck")), sharedProgram = true,
         drawingTest = Some(DrawingTest.DrawnBy("koch"))),
-      ProgrammingUnitTestGrader("monks-k4-recursion",
-        """assert (run_function("koch", [135, 3], trace_calls=True)["recursiveCallCount"] >
-          |        run_function("koch", [135, 1], trace_calls=True)["recursiveCallCount"])""".stripMargin,
-        publicDescription = Some(lm("sec4KochRecursionCheck")), sharedProgram = true),
-      curve("transfer", 137.5, 4, requireRecursion = true).copy(importance = HIDDEN_TEST))
+      curveCalls("recursion", 135, 3, Some("sec4KochRecursionCheck")),
+      curveShape("transfer", 137.5, 4, importance = HIDDEN_TEST),
+      curveCalls("transfer-calls", 162, 4, importance = HIDDEN_TEST))
   }
 
   // Building once makes IDs and state references stable across createWorkbook/createEverything calls.
