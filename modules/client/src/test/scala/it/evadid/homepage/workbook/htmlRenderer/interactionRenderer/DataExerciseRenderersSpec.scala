@@ -194,7 +194,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
       val close = mount(view)
       eventually(view.ref.querySelector(".code-mirror-display__fallback") != null, view.ref.textContent).map { _ =>
         assert(view.ref.textContent.contains("println"), view.ref.textContent)
-        assertEquals(view.ref.querySelectorAll(".feedback-panel").length, 0, "read-only exploration is ungraded")
+        assertEquals(view.ref.querySelectorAll(".feedback-action--primary").length, 0, "read-only exploration is ungraded")
         assertEquals(view.ref.querySelectorAll("textarea").length, 0)
         assertEquals(exercise.defaultValue, source)
       }.andThen(_ => close())
