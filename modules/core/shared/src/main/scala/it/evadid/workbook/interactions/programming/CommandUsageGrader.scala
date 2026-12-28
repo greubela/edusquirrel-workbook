@@ -10,7 +10,7 @@ import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, 
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, TurtleCommandUsageGrader}
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramRunRequest}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramRunRequest}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*
@@ -21,7 +21,8 @@ final case class CommandUsageGrader(
     maximum: Int,
     measure: CommandUsageMeasure,
     testId: String,
-    importance: GradingImportance = GradingImportance.REQUIRED_TEST
+    importance: GradingImportance = GradingImportance.REQUIRED_TEST,
+    entry: ProgramEntry = ProgramEntry.start
 ) extends ProgrammingTestGrader derives ReadWriter {
   require(maximum >= 0, "A command usage maximum must not be negative.")
   require(testId.nonEmpty && testId == testId.trim, "A command limit needs a test ID.")
@@ -30,12 +31,12 @@ final case class CommandUsageGrader(
 
   override protected def identityContent: ujson.Value =
     ujson.Obj("type" -> persistedName, "command" -> writeJs(command), "maximum" -> maximum,
-      "measure" -> writeJs(measure), "testId" -> testId, "importance" -> writeJs(importance))
+      "measure" -> writeJs(measure), "testId" -> testId, "importance" -> writeJs(importance), "entry" -> writeJs(entry))
 
   override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
   override val gradingEntity = FeedbackEntity.TestEntity
 
-  /** Calls during execution are counted in the startup run, an annotation of the answer ([[ProgramRunAnnotator]]). */
+  /** Calls during execution are counted in the run from [[entry]], an annotation of the answer ([[ProgramRunAnnotator]]). */
   override val annotators: Seq[WorkbookInteractionAnnotator[ProgrammingState, ?]] =
     if measure == CommandUsageMeasure.CallsDuringExecution then List(ProgramRunAnnotator()) else Nil
 
@@ -58,7 +59,7 @@ final case class CommandUsageGrader(
           case _ => false
         }
       }
-      case CommandUsageMeasure.CallsDuringExecution => ProgramRunAnnotator.read(evidence, ProgramRunRequest(engine = ProgramEngine.PyodideOrStatic, observe = true)).map { run =>
+      case CommandUsageMeasure.CallsDuringExecution => ProgramRunAnnotator.read(evidence, ProgramRunRequest(entry, engine = ProgramEngine.PyodideOrStatic, observe = true)).map { run =>
         require(run.completed, run.outcome match {
           case ExecutionOutcome.Unrunnable(reason) => s"Command usage cannot be checked: $reason"
           case other => s"Program execution did not complete: $other."

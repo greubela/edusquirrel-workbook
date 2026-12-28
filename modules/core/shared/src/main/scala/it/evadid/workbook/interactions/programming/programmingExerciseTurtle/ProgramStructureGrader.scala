@@ -14,6 +14,7 @@ import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.execution.ProgramEntry
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import scala.concurrent.Future
 import upickle.default.ReadWriter
@@ -36,7 +37,8 @@ case class ProgramStructureGrader(
     requirement: ProgramStructureRequirement,
     testId: String,
     publicDescription: LanguageMapContentId,
-    importance: GradingImportance = GradingImportance.REQUIRED_TEST
+    importance: GradingImportance = GradingImportance.REQUIRED_TEST,
+    entry: ProgramEntry = ProgramEntry.start
 ) extends ProgrammingTestGrader derives ReadWriter {
   def persistedName: String = ProgramStructureGrader.codec.persistedName
 

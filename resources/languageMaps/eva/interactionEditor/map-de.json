@@ -121,6 +121,8 @@
   "Editor-SidePanelTabs": "Seitenleiste",
   "Editor-SidePanelGradingTab": "Aufgabe",
   "ProgramExecution-Run": "Ausführen",
+  "ProgramExecution-PreviousMain": "Vorherige main-Methode",
+  "ProgramExecution-NextMain": "Nächste main-Methode",
   "ProgramExecution-Runner": "Ausführung",
   "ProgramExecution-RunnerStatic": "Statisch",
   "ProgramExecution-RunnerPyodide": "Mit Pyodide",

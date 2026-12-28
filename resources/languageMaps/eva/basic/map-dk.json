@@ -102,6 +102,8 @@
   "InteractionRow-Visualisation": "Visualisering",
   "InteractionRow-Output": "Output",
   "InteractionRow-Error": "Fejl",
+  "InteractionRow-Invocation": "Kald",
+  "InteractionRow-ProgramStart": "Programstart",
   "InteractionRow-CardSource": "Hintkort",
   "InteractionRow-AiSource": "AI-hints",
   "InteractionRow-HintSource": "Hints",

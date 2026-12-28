@@ -102,6 +102,8 @@
   "InteractionRow-Visualisation": "Visualisation",
   "InteractionRow-Output": "Output",
   "InteractionRow-Error": "Error",
+  "InteractionRow-Invocation": "Call",
+  "InteractionRow-ProgramStart": "Program start",
   "InteractionRow-CardSource": "Hint cards",
   "InteractionRow-AiSource": "AI hints",
   "InteractionRow-HintSource": "Hints",

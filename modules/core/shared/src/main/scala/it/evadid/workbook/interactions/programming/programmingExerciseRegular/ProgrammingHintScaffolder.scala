@@ -13,7 +13,7 @@ import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint, HintRequest, ScaffoldingEvidence, WorkbookInteractionScaffolder}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingHintScaffolder.*
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, ShapeTarget, TurtleGradingLogic}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGradingLogic}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.*
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
@@ -113,11 +113,11 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
       case grader: RecreateShapeGrader if grader.importance != GradingImportance.HIDDEN_TEST => grader
     }.distinct
     if graders.isEmpty then Future.successful(Map.empty)
-    else execution.run(state, ShapeTarget.run).flatMap { run =>
-      Future.traverse(graders)(grader => grader.target.drawing(execution).map(desired => Try(TurtleGraphic(run.completedTurtleCommands))
-        .toOption.flatMap(drawn => TurtleGradingLogic.assess(drawn, desired, grader.comparisonPolicy).toOption)
-        .map(comparison => grader -> DrawingComparison.of(comparison))).recover { case _ => None })
-    }.map(_.flatten.toMap).recover { case _ => Map.empty }
+    else Future.traverse(graders)(grader => execution.run(state, grader.run).zip(grader.targetDrawing(execution)).map { (run, desired) =>
+      Try(TurtleGraphic(run.completedTurtleCommands)).toOption
+        .flatMap(drawn => TurtleGradingLogic.assess(drawn, desired, grader.comparisonPolicy).toOption)
+        .map(comparison => grader -> DrawingComparison.of(comparison))
+    }.recover { case _ => None }).map(_.flatten.toMap)
   }
 
   private def prepare(state: ProgrammingState, evidence: ScaffoldingEvidence.Reader[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding],
@@ -294,6 +294,11 @@ object ProgrammingHintScaffolder {
           val invocation = grader match {
             case test: ProgrammingUnitTestGrader if test.publishInvocationArguments && !result.isCorrect =>
               info.flatMap(_.testInvocation).map(call => if test.publishCommandComparison then call else call.copy(commandComparison = None))
+            // A shape test's call is part of the exercise, not of the run: the hint names it where the drawing differs.
+            case shape: RecreateShapeGrader if !result.isCorrect => shape.entry match {
+              case call: ProgramEntry.Call => Try(ProgrammingTestInvocation(call)).toOption
+              case _: ProgramEntry.Startup => None
+            }
             case _ => None
           }
           PublicCheck(id, required, status, description, observation, feedback, invocation, grader.isInstanceOf[RecreateShapeGrader])

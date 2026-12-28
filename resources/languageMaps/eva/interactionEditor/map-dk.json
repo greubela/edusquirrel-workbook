@@ -121,6 +121,8 @@
   "Editor-SidePanelTabs": "Sidepanel",
   "Editor-SidePanelGradingTab": "Opgave",
   "ProgramExecution-Run": "Kør",
+  "ProgramExecution-PreviousMain": "Forrige main-metode",
+  "ProgramExecution-NextMain": "Næste main-metode",
   "ProgramExecution-Runner": "Kørsel",
   "ProgramExecution-RunnerStatic": "Statisk",
   "ProgramExecution-RunnerPyodide": "I Pyodide",

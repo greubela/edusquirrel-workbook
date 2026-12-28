@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.LanguageTexts
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.core.util.error.SerializedException
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramRunRecord}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramRunRecord}
 import it.evadid.vm.execution.unittest.{BeTestResult, ProgramTest, ProgramTestRun, ProgrammingTestRunner, TestFailure}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
@@ -28,7 +28,9 @@ import scala.util.Try
 import scala.util.control.NonFatal
 
 /** With `sharedProgram`, tests can call `run_function("draw_side", [20])` using the
-  * translated Python name. Each call initializes fresh module state. `run_program()` runs the entry point.
+  * translated Python name. Each call initializes fresh module state. `run_program()` runs the test's [[entry]]: the
+  * program from its start (`run_program(main=…)` from another main method), or the call `entry` names, which needs
+  * `sharedProgram`.
   * For either call, `trace_calls=True` records the called functions during that entry point. Each
   * record gives its name, its parent's record index (or None), and its half-open range of commands.
   * Up to eight numeric arguments are available together in `arguments`, otherwise it is None.
@@ -41,13 +43,15 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
     publishInvocationArguments: Boolean = false,
     publishCommandComparison: Boolean = false,
     sharedProgram: Boolean = false,
-    drawingTest: Option[DrawingTest] = None)
+    drawingTest: Option[DrawingTest] = None,
+    entry: ProgramEntry = ProgramEntry.start)
   extends ProgrammingTestGrader {
   def persistedName: String = ProgrammingUnitTestGrader.codec.persistedName
 
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")
   require(!publishCommandComparison || publishInvocationArguments, "A public command comparison requires its invocation arguments.")
   require(drawingTest.isEmpty || sharedProgram, "A drawing test needs a shared program invocation.")
+  require(entry.isInstanceOf[ProgramEntry.Startup] || sharedProgram, "A test entering at a call needs the shared program.")
 
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
@@ -62,7 +66,7 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
         case DrawingTest.Matches(_, true) => true
         case _ => false
       },
-      drawingOwner = drawingTest.collect { case DrawingTest.DrawnBy(name) => name })
+      drawingOwner = drawingTest.collect { case DrawingTest.DrawnBy(name) => name }, entry = entry)
   }
 
   /** The test runs as an annotation of the answer ([[ProgramTestAnnotator]]), which the answer's session records. */
@@ -171,12 +175,13 @@ object ProgrammingUnitTestGrader {
       publishInvocationArguments: Boolean = false,
       publishCommandComparison: Boolean = false,
       sharedProgram: Boolean = false,
-      drawingTest: Option[DrawingTest] = None) derives ReadWriter
+      drawingTest: Option[DrawingTest] = None,
+      entry: ProgramEntry = ProgramEntry.start) derives ReadWriter
 
   given ReadWriter[ProgrammingUnitTestGrader] = readwriter[ujson.Value].bimap(
     grader => writeJs(Payload(grader.testId, grader.pythonTestCode, grader.importance, grader.publicDescription,
       grader.publishProgramObservation, grader.publishInvocationArguments, grader.publishCommandComparison, grader.sharedProgram,
-      grader.drawingTest)),
+      grader.drawingTest, grader.entry)),
     value => {
       val fields = value.obj.toMap
       require(fields.get("$type").forall(_ == ujson.Str(codec.persistedName)),
@@ -184,7 +189,7 @@ object ProgrammingUnitTestGrader {
       val payload = {
         require(fields.keySet.subsetOf(Set("testId", "pythonTestCode", "importance", "publicDescription",
           "publishProgramObservation", "publishInvocationArguments", "publishCommandComparison", "sharedProgram",
-          "drawingTest", "$type")),
+          "drawingTest", "entry", "$type")),
           "Unexpected programming test fields.")
         require(fields.get("publishProgramObservation").forall(_.boolOpt.isDefined),
           "Publishing a program observation requires a boolean setting.")
@@ -196,6 +201,6 @@ object ProgrammingUnitTestGrader {
       }
       ProgrammingUnitTestGrader(payload.testId, payload.pythonTestCode, payload.importance, payload.publicDescription,
         payload.publishProgramObservation, payload.publishInvocationArguments, payload.publishCommandComparison, payload.sharedProgram,
-        payload.drawingTest)
+        payload.drawingTest, payload.entry)
     })
 }

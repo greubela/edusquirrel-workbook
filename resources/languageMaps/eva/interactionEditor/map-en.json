@@ -121,6 +121,8 @@
   "Editor-SidePanelTabs": "Side panel",
   "Editor-SidePanelGradingTab": "Task",
   "ProgramExecution-Run": "Run",
+  "ProgramExecution-PreviousMain": "Previous main method",
+  "ProgramExecution-NextMain": "Next main method",
   "ProgramExecution-Runner": "Running",
   "ProgramExecution-RunnerStatic": "Statically",
   "ProgramExecution-RunnerPyodide": "In Pyodide",

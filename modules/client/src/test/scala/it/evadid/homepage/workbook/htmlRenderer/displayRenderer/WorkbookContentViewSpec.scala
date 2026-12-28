@@ -86,10 +86,10 @@ class WorkbookContentViewSpec extends EditorDomSuite {
       val answer = ProgrammingState.fromRaw("print(2)\n", Python)
       pageInfo.interactions.boundVar(exercise, UpdateImportance.MAJOR).set(answer)
       assertEquals(shown.map(_.now()), Some(answer))
-      sources.drawing(DrawingSource.TargetOf(ElementId("source"))) match {
-        case Some(DerivedContentView.ResolvedDrawing.Graphic(graphic, policy)) =>
+      sources.drawing(DrawingSource.TargetOf(ElementId("source"), "source-grader")) match {
+        case Some(DerivedContentView.ResolvedDrawing.Graphic(graphic, policy, entry)) =>
           assertEquals(graphic.value.map(_.get), Some(square))
-          assertEquals(policy, exercise.shapeGrader.get.comparisonPolicy)
+          assertEquals((policy, entry), exercise.shapeGraders.headOption.map(grader => (grader.comparisonPolicy, grader.entry)).get)
         case other => fail(s"expected the target graphic, got $other")
       }
       owner.killSubscriptions()

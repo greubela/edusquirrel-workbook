@@ -12,6 +12,7 @@ import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
+import it.evadid.vm.execution.ProgramEntry
 import it.evadid.workbook.reports.GradingSummary
 
 /** The Test tab beside an editor ([[InteractionRows.sideTabs]]): the [[TestRow]] at full height.
@@ -19,7 +20,8 @@ import it.evadid.workbook.reports.GradingSummary
   * On top every visible test as a dot in its tone, the required ones left and the optional ones right; a ring marks a
   * test with visualisations, the tab's selection bar the test shown below, and a click shows another. Below them the
   * check request while one can be asked for; when the tests last ran is the overview's tooltip. Then the test shown,
-  * stepped through with a [[Stepper]]: its title and result, then cards for its feedback, its visualisations and the
+  * stepped through with a [[Stepper]]: its title and result, then cards for where it runs the program, its feedback,
+  * its visualisations and the
   * outputs of its run ([[it.evadid.workbook.elements.TestViews]], drawn by `render`, and the error its result reports),
   * each stepped through where there are several; empty cards are left out.
   */
@@ -72,6 +74,19 @@ private[interactionInfo] object TestPanel {
         child <-- at.signal.distinct.map(index => render(contents(index)))))
     }
 
+    /** Where the test runs the program: as the test names it ([[it.evadid.workbook.elements.TestViews.entry]]), else as
+      * its result reports it.
+      */
+    def entryOf(testViews: it.evadid.workbook.elements.TestViews, current: GradingSummary.Entry): Option[ProgramEntry] =
+      testViews.entry.orElse(current.result.flatMap(_.additionalData).collect {
+        case info: AdditionalProgrammingTestInfo => info.testInvocation.map(_.entry)
+      }.flatten)
+
+    /** The entry as a card: a call or main method as written, the program's own start by name. */
+    def invocation(at: ProgramEntry): Element = card(WorkbookLabel.InteractionRow("Invocation"),
+      at.written.fold(p(cls := "feedback-text", child.text <-- view.label(WorkbookLabel.InteractionRow("ProgramStart"))))(written =>
+        pre(cls := "program-console", written)))
+
     /** The error the test's run stopped with, as its result reports it. */
     def failure(entry: GradingSummary.Entry): Option[String] = entry.result.flatMap(_.additionalData).collect {
       case info: AdditionalProgrammingTestInfo => info.programFailure
@@ -90,6 +105,7 @@ private[interactionInfo] object TestPanel {
             current.result.filter(_ => current.executed).flatMap(_.time).map(at => timeTag(cls := "feedback-date",
               htmlAttr("datetime", StringAsIsCodec) := at.toString, title := InfoUtil.datetimeFormattedInFull(at),
               InfoUtil.datetimeFormattedForHumans(at)))))),
+        child.maybe <-- result.map(entryOf(testViews, _)).distinct.map(_.map(invocation)),
         child.maybe <-- result.map(current => view.feedback(current).map(text =>
           card(WorkbookLabel.InteractionRow("Feedback"), p(cls := "feedback-text", child.text <-- text)))),
         stepped(WorkbookLabel.InteractionRow("Visualisation"), testViews.visualisations),

@@ -10,7 +10,9 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, ShapeTarget}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeTarget}
+import it.evadid.workbook.abstractions.grading.GradingImportance
+import it.evadid.vm.execution.{ProgramEntry, ProgramValue}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -261,18 +263,23 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     * programs are typed Python. The palette marks
     * `newCommands` and `newStructures` as new to the task.
     */
+  /** A task to recreate what `solution` draws; each of `calls` adds a shape test of what the call draws, against the
+    * solution's drawing of the same call, described by its text.
+    */
   private def recreateFromSolution(id: String, task: String, start: String, solution: String,
       structures: Set[ProgramStructure], commands: Set[String], newCommands: Set[String] = Set.empty,
-      newStructures: Set[ProgramStructure] = Set.empty): ProgrammingExercise = {
+      newStructures: Set[ProgramStructure] = Set.empty, calls: Seq[(ProgramEntry.Call, String)] = Nil): ProgrammingExercise = {
     val rules = ProgrammingEditorConfig(
       allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
       allowedStructures = structures,
       allowedCommands = Some(commands.map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
       newCommands = newCommands.map(BeCallableReference.turtle),
       newStructures = newStructures)
-    ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle(start).toSnapStructured,
-      ShapeTarget.SampleSolution(pythonTurtle(solution)), editorConfig = rules,
-      instructionText = Some(key(task)))
+    val target = ShapeTarget.SampleSolution(pythonTurtle(solution))
+    val callShapes = calls.zipWithIndex.map { case ((call, description), index) => RecreateShapeGrader(target,
+      GradingImportance.REQUIRED_TEST, s"$id-call-${index + 1}", entry = call, publicDescription = Some(key(description))) }
+    ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle(start).toSnapStructured, target, editorConfig = rules,
+      graders = ProgrammingGraders(callShapes), instructionText = Some(key(task)))
   }
 
   private def taskContainer(title: String, introduction: String, task: String, exercise: ProgrammingExercise) =
@@ -367,7 +374,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           "embroidery-polygons", "polygonsTask",
           program("def polygon(corners: int, length: int) -> None:\n    pass\n")(
             Seq(3, 4).map(corners => s"    polygon($corners, 50)\n").mkString),
-          program(polygon("int"))(fourPolygons), functionStructures, moves))
+          program(polygon("int"))(fourPolygons), functionStructures, moves,
+          calls = Seq(ProgramEntry.call("polygon", ProgramValue.Integer(7), ProgramValue.Integer(40)) -> "polygonsCallCheck")))
       )
     )
   }

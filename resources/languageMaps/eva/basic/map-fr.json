@@ -102,6 +102,8 @@
   "InteractionRow-Visualisation": "Visualisation",
   "InteractionRow-Output": "Sortie",
   "InteractionRow-Error": "Erreur",
+  "InteractionRow-Invocation": "Appel",
+  "InteractionRow-ProgramStart": "Début du programme",
   "InteractionRow-CardSource": "Cartes d’indice",
   "InteractionRow-AiSource": "Indices IA",
   "InteractionRow-HintSource": "Indices",
