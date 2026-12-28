@@ -77,6 +77,10 @@ history (reset, back, forward, latest:
 [`AnswerHistory`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/AnswerHistory.scala) over
 `AnswerNavigation`): the shell ends the tabs' row with it (without tabs it stands above the editor), unless the
 editor shows it itself (`Editor.showsHistory`, Eva in its toolbar).
+Each step restores its answer at once (a MINOR `AnswerRestoredEvent`; the latest answer is always one step away). A
+preview of an earlier answer before taking it over is deliberately not offered: it would need a read-only mode for a
+foreign answer in every editor, and a TEMPORARY answer cannot stand in for it, since leaving a draft records it as a
+step.
 
 Tabs, collapsing, buttons and the editor layout are shared components with one look each:
 [controls and layout](../lookandfeel/controls-and-layout.md).
