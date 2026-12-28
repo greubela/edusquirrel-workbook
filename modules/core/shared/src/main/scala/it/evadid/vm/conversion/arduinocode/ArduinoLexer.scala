@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.arduinocode
 
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, ProgrammingLanguage}
 import it.evadid.vm.conversion.cfamily.CFamilyLexer
 import fastparse.*
 import fastparse.NoWhitespace.*
@@ -8,18 +9,7 @@ import fastparse.NoWhitespace.*
   * spellings, beside the rules it shares with Java ([[CFamilyLexer]]).
   */
 private[conversion] object ArduinoLexer extends CFamilyLexer {
-  override protected def nameStart(char: Char): Boolean = char.isLetter || char == '_'
-
-  override protected def namePart(char: Char): Boolean = char.isLetterOrDigit || char == '_'
-
-  /** The words no name may be. `String`, `HIGH` and the Arduino functions are names of the library, not keywords. */
-  val keywords: Set[String] = Set(
-    "auto", "bool", "boolean", "break", "byte", "case", "char", "const", "continue", "default", "do", "double", "else", "enum", "extern",
-    "false", "float", "for", "goto", "if", "inline", "int", "long", "nullptr", "NULL", "register", "return", "short", "signed", "sizeof",
-    "static", "struct", "switch", "true", "typedef", "union", "unsigned", "void", "volatile", "while"
-  )
-
-  override protected def reserved(name: String): Boolean = keywords(name)
+  override protected val language: ProgrammingLanguage = ArduinoC
 
   def operator[$: P](ops: String*): P[String] =
     P(StringIn(

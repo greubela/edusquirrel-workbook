@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.cfamily
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.cfamily.CFamilyInputLimits.Limit
 import it.evadid.vm.conversion.layer.{SourceToken, TokenKind}
-import it.evadid.vm.conversion.layer.TokenScan.{isNamePart, numberEnd, trimmedEnd}
+import it.evadid.vm.conversion.layer.TokenScan.{isWordPart, numberEnd, trimmedEnd}
 import scala.annotation.tailrec
 
 /** The one scan of C-family text, Java's and Arduino C's, into tokens: names, numbers, literals (Java's text blocks
@@ -52,7 +52,7 @@ private[conversion] object CFamilyTokens {
     if source.startsWith("\"\"\"", start) then textBlockEnd(source, start + 3, start).map(SourceToken(TokenKind.Literal, start, _))
     else if char == '"' || char == '\'' then literalEnd(source, start + 1, char, start).map(SourceToken(TokenKind.Literal, start, _))
     else if char.isDigit || (char == '.' && source.lift(start + 1).exists(_.isDigit)) then Right(SourceToken(TokenKind.Number, start, numberEnd(source, start)))
-    else if isNamePart(char) then Right(SourceToken(TokenKind.Word, start, Iterator.from(start).find(index => index >= source.length || !isNamePart(source.charAt(index))).get))
+    else if isWordPart(char) then Right(SourceToken(TokenKind.Word, start, Iterator.from(start).find(index => index >= source.length || !isWordPart(source.charAt(index))).get))
     else if "([{".contains(char) then Right(SourceToken(TokenKind.Open, start, start + 1))
     else if ")]}".contains(char) then Right(SourceToken(TokenKind.Close, start, start + 1))
     else Right(SourceToken(TokenKind.Symbol, start, start + operators.find(operator => source.startsWith(operator, start)).fold(1)(_.length)))

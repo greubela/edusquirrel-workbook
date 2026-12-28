@@ -22,7 +22,7 @@ object SourceNames {
       "return", "short", "static", "strictfp", "super", "switch", "synchronized", "this", "throw", "throws", "transient",
       "try", "void", "volatile", "while", "true", "false", "null", "_"),
     ArduinoC -> Set("auto", "bool", "boolean", "break", "byte", "case", "char", "const", "continue", "default", "delete", "do",
-      "double", "else", "enum", "extern", "false", "float", "for", "goto", "if", "inline", "int", "long", "new", "nullptr",
+      "double", "else", "enum", "extern", "false", "float", "for", "goto", "if", "inline", "int", "long", "new", "nullptr", "NULL",
       "register", "return", "short", "signed", "sizeof", "static", "struct", "switch", "this", "true", "typedef", "union",
       "unsigned", "void", "volatile", "while", "word"))
 

@@ -1,34 +1,20 @@
-package it.evadid.vm.conversion.layer
+package it.evadid.vm.conversion.pythoncode
 
 import fastparse.*
 import fastparse.NoWhitespace.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.naming.SourceNames
 
-private[conversion] object CodeLexer {
+/** Python's lexical rules for its grammar ([[PythonGrammar]]): its keywords, names by [[SourceNames]] without its
+  * reserved words, comments, strings, operators and number parts, beside the delimiters every grammar shares
+  * ([[Delimiters]]).
+  */
+private[conversion] object PythonLexer {
+  import it.evadid.vm.conversion.layer.Delimiters.*
 
   // ==========================================
-  // 1. Delimiters, Operators & Special Symbols
+  // 1. Operators & Special Symbols
   // ==========================================
-  def LPAR[ctx: P]: P[Unit] = P("(")
-
-  def RPAR[ctx: P]: P[Unit] = P(")")
-
-  def LSQB[ctx: P]: P[Unit] = P("[")
-
-  def RSQB[ctx: P]: P[Unit] = P("]")
-
-  def LBRACE[ctx: P]: P[Unit] = P("{")
-
-  def RBRACE[ctx: P]: P[Unit] = P("}")
-
-  def DOT[ctx: P]: P[Unit] = P(".")
-
-  def COLON[ctx: P]: P[Unit] = P(":")
-
-  def COMMA[ctx: P]: P[Unit] = P(",")
-
-  def SEMI[ctx: P]: P[Unit] = P(";")
 
   def PLUS[ctx: P]: P[Unit] = P("+")
 
@@ -41,12 +27,6 @@ private[conversion] object CodeLexer {
   def VBAR[ctx: P]: P[Unit] = P("|")
 
   def AMPER[ctx: P]: P[Unit] = P("&")
-
-  def LESS[ctx: P]: P[Unit] = P("<")
-
-  def GREATER[ctx: P]: P[Unit] = P(">")
-
-  def ASSIGN[ctx: P]: P[Unit] = P("=" ~ !"=") // Lookahead fixed: doesn't steal following chars
 
   def PERCENT[ctx: P]: P[Unit] = P("%")
 
@@ -80,7 +60,6 @@ private[conversion] object CodeLexer {
       P(IS ~ SPACES ~ NOT).map(_ => "is not") | P(IS).!.map(_ => "is")
   )
 
-
   // ==========================================
   // 2. Strict Python Keywords Mapping
   // ==========================================
@@ -102,7 +81,6 @@ private[conversion] object CodeLexer {
   def IN[ctx: P]: P[Unit] = P("in" ~~ !ID_CONTINUE)
 
   def RAISE[ctx: P]: P[Unit] = P("raise" ~~ !ID_CONTINUE)
-
 
   def CLASS[ctx: P]: P[Unit] = P("class" ~~ !ID_CONTINUE)
 
@@ -189,8 +167,6 @@ private[conversion] object CodeLexer {
   private def quotedString[ctx: P]: P[Unit] =
     P(("\"" ~ (("\\" ~ AnyChar) | (!"\"" ~ AnyChar)).rep ~ "\"".?) | ("'" ~ (("\\" ~ AnyChar) | (!"'" ~ AnyChar)).rep ~ "'".?))
 
-
-
   // ==========================================
   // 5. OPERATORS
   // ==========================================
@@ -201,7 +177,6 @@ private[conversion] object CodeLexer {
   def MULTLIKEOP[ctx: P]: P[String] = P(("*" ~~ !"*") | DOUBLESLASH | SLASH | PERCENT | AT).!
 
   def UNARYPREFIX[ctx: P]: P[String] = P(PLUS | MINUS | TILDE).!
-
 
   // ==========================================
   // 5. Literal HELPER
@@ -222,70 +197,4 @@ private[conversion] object CodeLexer {
   def fraction[ctx: P]: P[Unit] = P("." ~~ digitpart)
 
   def exponent[ctx: P]: P[Unit] = P(CharIn("eE") ~~ CharIn("+\\-").? ~~ digitpart)
-
-  // ==========================================
-  // 7. Closed text and comments, for text the grammars cannot read
-  // ==========================================
-
-  /** Brackets nested deeper than this count as unclosed, which keeps the check's stack bounded. */
-  private val maxBracketDepth = 256
-
-  /** Whether `text` closes all its brackets, strings and comments: Java's (`//`, `/* */`, `"…"`, `'…'`, text blocks)
-    * or Python's (`#`, `"…"`, `'…'`, triple-quoted strings); a string in single quotes ends at its line. No closing
-    * bracket may be left over.
-    */
-  def balanced(text: String, style: TextStyle): Boolean =
-    fastparse.parse(text, closedText(style)(using _)).isSuccess
-
-  private def closedText[ctx: P](style: TextStyle): P[Unit] = P(closedItem(style, 0).rep ~~ End)
-
-  /** Whether `text` holds only whitespace and closed comments. */
-  def trivia(text: String, style: TextStyle): Boolean =
-    fastparse.parse(text, triviaText(style)(using _)).isSuccess
-
-  private def triviaText[ctx: P](style: TextStyle): P[Unit] = P((CharsWhile(_.isWhitespace, 1) | closedComment(style)).repX ~~ End)
-
-  private def closedItem[ctx: P](style: TextStyle, depth: Int): P[Unit] =
-    P(closedComment(style) | closedString(style) | closedGroup(style, depth) |
-      ((if style == TextStyle.Python then Pass else P(!"/*")) ~~ CharPred(c => !"()[]{}\"'".contains(c))))
-
-  private def closedComment[ctx: P](style: TextStyle): P[Unit] =
-    if style == TextStyle.Python then P("#" ~~ CharsWhile(c => c != '\n' && c != '\r', 0))
-    else P("//" ~~ CharsWhile(c => c != '\n' && c != '\r', 0) | "/*" ~~/ (!"*/" ~~ AnyChar).repX ~~ "*/")
-
-  private def closedString[ctx: P](style: TextStyle): P[Unit] = {
-    def multiline(quote: String) = P(quote ~~/ (("\\" ~~ AnyChar) | (!quote ~~ AnyChar)).repX ~~ quote)
-
-    def line(quote: String) = P(quote ~~/ (("\\" ~~ AnyChar) | (!quote ~~ CharPred(c => c != '\n' && c != '\r'))).repX ~~ quote)
-
-    P(multiline("\"\"\"") | (if style == TextStyle.Python then multiline("'''") else P(Fail)) | line("\"") | line("'"))
-  }
-
-  private def closedGroup[ctx: P](style: TextStyle, depth: Int): P[Unit] =
-    if depth >= maxBracketDepth then P(Fail)
-    else P("(" ~~/ closedItem(style, depth + 1).repX ~~ ")" | "[" ~~/ closedItem(style, depth + 1).repX ~~ "]" |
-      "{" ~~/ closedItem(style, depth + 1).repX ~~ "}")
-
-  /** `text` without its comments, Java's (`//`, `/* */`) or Python's (`#`), its strings kept as written; a comment or
-    * string not closed runs to the end.
-    */
-  def withoutComments(text: String, style: TextStyle): String =
-    fastparse.parse(text, codeOnly(style)(using _)) match {
-      case Parsed.Success(code, _) => code
-      case _: Parsed.Failure => text
-    }
-
-  private def codeOnly[ctx: P](style: TextStyle): P[String] = P((comment(style).map(_ => "") | STRING | AnyChar.!).repX.map(_.mkString))
-
-  private def comment[ctx: P](style: TextStyle): P[Unit] =
-    if style == TextStyle.Python then P("#" ~~ CharsWhile(c => c != '\n' && c != '\r', 0))
-    else P("//" ~~ CharsWhile(c => c != '\n' && c != '\r', 0) | "/*" ~~ (!"*/" ~~ AnyChar).repX ~~ "*/".?)
-}
-
-/** How a language's text writes comments and strings, which [[CodeLexer]]'s checks for text the grammars cannot read
-  * follow: Python's (`#`, triple-quoted strings in either quote) or C's family (`//`, `/* */`, Java's text blocks),
-  * Java's and Arduino C's.
-  */
-enum TextStyle {
-  case Python, CFamily
 }

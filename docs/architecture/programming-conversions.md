@@ -95,7 +95,7 @@ these results, throwing on failure.
 | Route assembly (`private[conversion]`): layer order, caches, module merging, binding; states, convertibles, modules | `conversion` (`Pipelines`, `StateConversion`, `ConvertibleReading`, `ModuleConversion`, `SourceSteps`, `WritingSteps`) |
 | Editing on top of the converter: shared tree, program text, commits | `editing.tree`, `editing.text`, `editing.commits` |
 | Layer 0 | `conversion.project` |
-| Layer types (`Phase`, `Origin`, `PhaseRewrite`, `Pipeline`, `CodeLexer`; public `PipelineResult`, `SourceSpan`, `StructurePath`, `SourceText`) | `conversion.layer` |
+| Layer types (`Phase`, `Origin`, `PhaseRewrite`, `Pipeline`, `Delimiters`, `ClosedText`, `TokenScan`; public `PipelineResult`, `SourceSpan`, `StructurePath`, `SourceText`) | `conversion.layer` |
 | Frontends, syntax trees, grammars, writers per language (Snap also its blocks, TurtleStitch mapping and lossless XML) | `conversion.javacode`, `conversion.pythoncode`, `conversion.snapcode` |
 | Language-independent layer, built-in spellings, binding | `conversion.neutral`, `conversion.intrinsics`, `conversion.binding` |
 | Views (declarations, UML, layout-free comparison), libraries | `conversion.views`, `conversion.dependencies` |
@@ -379,8 +379,9 @@ Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`: 
   module and facts, so editing a method body rereads only its module (`PipelinesSpec`). Parts are then joined
   (`java-join-modules`, `python-join-modules`), merged across languages (`neutral-merge`) and bound in one context, so
   Java and Python call each other (`CrossLanguageCallsSpec`).
-- **Text details:** one lexer for the grammars (`layer.CodeLexer`) and one token scan per language (`JavaTokens`,
-  `PythonTokens`); unfinished text stays as unparsable nodes; Python's spans come from `PythonSourceText`'s offset map,
+- **Text details:** one lexer per grammar (`PythonLexer`, `JavaLexer`, `ArduinoLexer`, the last two on `cfamily.CFamilyLexer`),
+  sharing `layer.Delimiters` and naming by `SourceNames` with each language's reserved words, and one token scan per
+  language (`CFamilyTokens`, `PythonTokens`) on `layer.TokenScan`; `layer.ClosedText` checks text no grammar reads; unfinished text stays as unparsable nodes; Python's spans come from `PythonSourceText`'s offset map,
   never from searching text.
 - **Snap's reader** (`snapcode.SourceParsing`) keeps one lazy `SnapSource` per text; DTDs are never resolved.
 - **Analyses take states and expose no trees:** `read`, `parse`, `mainEntries`, `withEntry`, `uses`, `unsupportedParts`,
@@ -396,8 +397,8 @@ keeps its tokens and comments and reads as the same program; where it would not,
 fails and the text stays as written. `ProgrammingStateConverter.formatted(module, path)` formats one module, or the
 definition at a structure path, through `TextReading.formatting`:
 
-- tokens: [`JavaTokens`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaTokens.scala) (also
-  `JavaInputLimits`'s counts), [`PythonTokens`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonTokens.scala)
+- tokens: [`CFamilyTokens`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/cfamily/CFamilyTokens.scala) (also
+  `CFamilyInputLimits`'s counts), [`PythonTokens`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonTokens.scala)
   (also `PythonSourceText`'s brackets and continuations);
 - layout from the Parsed tree: `JavaLayout` (an opening brace on its header's line, one statement per line, `}` before
   `else`/`catch`/`finally`, binary operators spaced, 4-space indent and 8 for continued lines), `PythonLayout` (PEP 8
@@ -484,7 +485,7 @@ Rules that keep the pipeline small (see also the hard rule above):
 - Neutral operators are a closed set; operators without a shared meaning (Python `is`, `@`) are unsupported with a
   reason. Python's `in` is membership, not an operator.
 - Kept as text scans on purpose (they need no tree): layout metrics, `PromptTemplates`, `QualityGate`, test-code call
-  names in `FunctionNameChecker`, `PythonModuleText.splitImports`, `JavaInputLimits`. Snap's block catalog
+  names in `FunctionNameChecker`, `PythonModuleText.splitImports`, `CFamilyInputLimits`. Snap's block catalog
   (`SnapTurtleCatalog`) stays its own table. Java's scoping rules live once in `JavaLocals`; the lowering's own walk
   (`JavaToNeutral.Scope`) reads them.
 

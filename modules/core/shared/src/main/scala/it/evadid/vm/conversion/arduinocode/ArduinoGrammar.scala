@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.arduinocode.ArduinoLexer.*
 
 import fastparse.*
 import fastparse.NoWhitespace.*
-import it.evadid.vm.conversion.layer.CodeLexer.{COMMA, DOT, LBRACE, LPAR, LSQB, RBRACE, RPAR, RSQB, SEMI}
+import it.evadid.vm.conversion.layer.Delimiters.{COMMA, DOT, LBRACE, LPAR, LSQB, RBRACE, RPAR, RSQB, SEMI}
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan}
 import it.evadid.vm.conversion.layer.Origin

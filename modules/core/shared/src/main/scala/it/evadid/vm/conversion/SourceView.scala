@@ -1,11 +1,11 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.conversion.layer.{CodeLexer, ParsedAstElement, ProgramDeclarations, StatementRole, StructurePath, UnparsableAstElement}
+import it.evadid.vm.conversion.layer.{ClosedText, ParsedAstElement, ProgramDeclarations, StatementRole, StructurePath, UnparsableAstElement}
 import it.evadid.vm.conversion.layer.SourceSpan
 
 /** A Java, Python or Arduino C text as written, as editors read it ([[ProgrammingStateConverter.source]]): the Parsed layer of the
   * text as a program's only module (the frontend's parse step), its declarations (read when asked, by the reading's
-  * cached step) and definitions and what the grammar cannot read; the lexer ([[CodeLexer]]) tells whether brackets,
+  * cached step) and definitions and what the grammar cannot read; [[ClosedText]] tells whether brackets,
   * strings and comments close. Views are kept per text ([[Pipelines.TextReading.sourceView]]); no syntax tree is
   * exposed.
   */
@@ -45,15 +45,15 @@ final class SourceView private[conversion](private[conversion] val parsed: Parse
   lazy val unreadable: Vector[SourceSpan] = root.subtree.collect { case node: UnparsableAstElement => node.span }.toVector
 
   /** Whether every bracket, string and comment is closed. */
-  lazy val balanced: Boolean = CodeLexer.balanced(text, style)
+  lazy val balanced: Boolean = ClosedText.balanced(text, style)
 
-  /** The text from `start` to `end` without its comments ([[CodeLexer.withoutComments]]). */
-  def code(start: Int, end: Int): String = CodeLexer.withoutComments(text.substring(start, end), style)
+  /** The text from `start` to `end` without its comments ([[ClosedText.withoutComments]]). */
+  def code(start: Int, end: Int): String = ClosedText.withoutComments(text.substring(start, end), style)
 
   /** Whether `[start, end)` holds only whitespace and closed comments besides the disjoint `spans` within it. */
   def onlyTriviaAround(start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
     (start +: spans.sortBy(_.start).flatMap(span => Seq(span.start, span.end)) :+ end).grouped(2).forall {
-      case Seq(from, to) => from >= to || CodeLexer.trivia(text.substring(from, to), style)
+      case Seq(from, to) => from >= to || ClosedText.trivia(text.substring(from, to), style)
       case _ => true
     }
 }

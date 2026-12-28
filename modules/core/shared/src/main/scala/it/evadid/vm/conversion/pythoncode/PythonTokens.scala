@@ -29,8 +29,8 @@ private[conversion] object PythonTokens {
           else if char == '"' || char == '\'' then Some(SourceToken(TokenKind.Literal, offset, stringEnd(source, offset)))
           else if char.isDigit || (char == '.' && source.lift(offset + 1).exists(_.isDigit)) then
             Some(SourceToken(TokenKind.Number, offset, TokenScan.numberEnd(source, offset)))
-          else if TokenScan.isNamePart(char) then {
-            val end = Iterator.from(offset).find(index => index >= source.length || !TokenScan.isNamePart(source.charAt(index))).get
+          else if TokenScan.isWordPart(char) then {
+            val end = Iterator.from(offset).find(index => index >= source.length || !TokenScan.isWordPart(source.charAt(index))).get
             val quoted = source.lift(end).exists(quote => quote == '"' || quote == '\'')
             Some(if quoted && stringPrefixes(source.substring(offset, end).toLowerCase) then SourceToken(TokenKind.Literal, offset, stringEnd(source, end))
             else SourceToken(TokenKind.Word, offset, end))

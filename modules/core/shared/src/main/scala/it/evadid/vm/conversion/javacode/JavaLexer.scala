@@ -2,22 +2,17 @@ package it.evadid.vm.conversion.javacode
 
 import fastparse.*
 import fastparse.NoWhitespace.*
-import it.evadid.core.datastructures.language.AppLanguage.Java
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage}
 import it.evadid.vm.conversion.cfamily.CFamilyLexer
-import it.evadid.vm.naming.SourceNames
 
 /** Java's lexical rules for its grammar ([[JavaGrammar]]): names by [[SourceNames]], Java's operators, literals and
   * number spellings, beside the rules it shares with Arduino C ([[CFamilyLexer]]).
   */
 private[conversion] object JavaLexer extends CFamilyLexer {
 
-  import it.evadid.vm.conversion.layer.CodeLexer.DOT
+  import it.evadid.vm.conversion.layer.Delimiters.DOT
 
-  override protected def nameStart(char: Char): Boolean = SourceNames.nameStart(char)
-
-  override protected def namePart(char: Char): Boolean = SourceNames.namePart(char)
-
-  override protected def reserved(name: String): Boolean = SourceNames.reservedWords(Java)(name)
+  override protected val language: ProgrammingLanguage = Java
 
   def modifier[$: P]: P[String] = P(StringIn("public", "private", "protected", "static", "final", "abstract").! ~ !ID_CONTINUE)
 
