@@ -3,8 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
-import it.evadid.core.datastructures.language.{LanguageMap, LanguageTexts}
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.language.LanguageTexts
 import it.evadid.core.util.time.InfoUtil
 import it.evadid.homepage.webElements.basic.{ModalDialog, UiIcon}
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
@@ -100,24 +99,20 @@ private[interactionInfo] object TaskChatDialog {
   private def time(at: Option[Instant], view: InteractionFeedbackView[?]): Modifier[HtmlElement] =
     at.fold[Modifier[HtmlElement]](child.text <-- view.label(WorkbookLabel.TaskChat("FromTask")))(instant => InfoUtil.localDateTime(instant).format(clock))
 
-  private def text(map: LanguageMap[HumanLanguage], texts: LanguageTexts): String =
-    map.contentIn(texts.human).orElse(map.availableLanguages.headOption.flatMap(map.contentIn)).fold("")(_.asString)
-
   /** One entry: a bubble of a person, or a card of the workbook; dashed where only the teacher sees it. */
   private def entry(view: InteractionFeedbackView[?], entry: ChatEntry, texts: LanguageTexts, current: Boolean): Element = {
     val hidden = entry.audience == ChatEntry.Audience.Teacher
 
-    def content(value: WorkbookContent): Element = value.codeLanguage.fold(p(cls := "task-chat__text", value.text(texts)))(_ =>
-      pre(cls := "task-chat__code", value.text(texts)))
+    def content(value: WorkbookContent): Element = div(cls := "task-chat__content", view.show(value))
 
     entry.kind match {
       case ChatEntry.Kind.Question(asked) => bubble(view, entry.author.role, Some(entry.time), hidden, None, p(cls := "task-chat__text", asked))
-      case ChatEntry.Kind.Reply(reply, _) => bubble(view, entry.author.role, Some(entry.time), hidden, None, p(cls := "task-chat__text", text(reply, texts)))
+      case ChatEntry.Kind.Reply(reply, _) => bubble(view, entry.author.role, Some(entry.time), hidden, None, content(WorkbookContent.LanguageMapBasedContent(reply)))
       case ChatEntry.Kind.TeacherNote(note) => bubble(view, SenderRole.TEACHER, Some(entry.time), hidden, Some(WorkbookLabel.TaskChat("TeacherNote")), content(note))
       case ChatEntry.Kind.Instruction(instruction) => card(view, UiIcon.Info, WorkbookLabel.TaskChat("Instruction"), entry.time, hidden, p(cls := "task-chat__text task-chat__text--quiet", instruction))
       case ChatEntry.Kind.Task(task) => card(view, UiIcon.Info, WorkbookLabel.TaskChat("Task"), entry.time, hidden, content(task))
       case ChatEntry.Kind.Example(answer, response) => card(view, UiIcon.Info, WorkbookLabel.TaskChat("Example"), entry.time, hidden,
-        blockQuote(cls := "task-chat__quote", answer.text(texts)), content(response))
+        div(cls := "task-chat__quote", view.show(answer)), content(response))
       case ChatEntry.Kind.Template(template) => card(view, UiIcon.Info, WorkbookLabel.TaskChat("Template"), entry.time, hidden, content(template))
       case ChatEntry.Kind.SampleSolution(solution) => card(view, UiIcon.Info, WorkbookLabel.TaskChat("SampleSolution"), entry.time, hidden, content(solution))
       case ChatEntry.Kind.Language(human, programming) =>
@@ -134,7 +129,7 @@ private[interactionInfo] object TaskChatDialog {
           span(cls := "task-chat__dots", summary.entries.map(test => span(cls := s"task-chat__dot feedback-status--${test.tone.css}"))),
           span(cls := "task-chat__text", child.text <-- view.label(WorkbookLabel.InteractionRow("RequiredScore"))
             .map(_.filledIn(Seq(required.correct.toString, required.total.toString)))))
-      case ChatEntry.Kind.Hint(hint) => card(view, UiIcon.FeedbackHint, WorkbookLabel.TaskChat("Hint"), entry.time, hidden, p(cls := "task-chat__text", text(hint, texts)))
+      case ChatEntry.Kind.Hint(hint) => card(view, UiIcon.FeedbackHint, WorkbookLabel.TaskChat("Hint"), entry.time, hidden, content(WorkbookContent.LanguageMapBasedContent(hint)))
     }
   }
 

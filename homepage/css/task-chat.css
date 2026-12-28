@@ -116,3 +116,5 @@
 }
 .task-chat__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .interaction-drawer__chat { display: contents; }
+.task-chat__content { min-width: 0; flex-basis: 100%; }
+.task-chat__content .language-map-content > p { margin: 0; }

@@ -32,6 +32,8 @@ import it.evadid.workbook.abstractions.feedback.FeedbackRecord
 import it.evadid.workbook.abstractions.scaffolding.HintRequest
 import it.evadid.workbook.interactions.gpt.chat.TaskChat
 import java.time.Instant
+import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentView
 import it.evadid.workbook.control.InteractionSignals.historySignal
 import scala.util.Try
 
@@ -113,6 +115,9 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
 
   /** Whether the user works in the teacher mode ([[it.evadid.workbook.session.user.UserConfig.teacherMode]]). */
   val teacherMode: Signal[Boolean] = fullInfo.signals.user.map(_.exists(_.config.teacherMode)).distinct
+
+  /** `content` as the workbook shows content ([[WorkbookContentView]]). */
+  def show(content: WorkbookContent): Element = WorkbookContentView(fullInfo, content)
 
   /** The page's texts, for content of the chat. */
   def texts: Signal[LanguageTexts] = fullInfo.signals.texts
