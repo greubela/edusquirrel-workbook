@@ -8,7 +8,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
-import it.evadid.vm.conversion.intrinsics.{OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
 import it.evadid.vm.conversion.cfamily.{CountingLoops, WholeDivision}
 import it.evadid.vm.conversion.layer.LayoutStyle
 import it.evadid.vm.conversion.layer.SourceText.indent
@@ -360,7 +360,7 @@ private[vm] object BeToArduino {
         if spelled.isConstant then spelled.arduino.mkString(".")
         else s"${spelled.arduino.mkString(".")}(${call.arguments.map(value(_, scope)).mkString(", ")})"
       case Some(BeIntrinsic.RandomInteger) => s"random(${value(call.arguments.head, scope)}, ${operandOf("+", 0, call.arguments(1), scope)} + 1)"
-      case Some(intrinsic) if builtins(intrinsic) => builtin(intrinsic, call.arguments, scope)
+      case Some(intrinsic) if builtins(intrinsic) => builtin(intrinsic, call.funcDef.universalName, call.arguments, scope)
       case _ if call.isOperator => operator(call, scope)
       case Some(_) => noForm(call.funcDef.universalName)
       case None => call.target match {
@@ -370,13 +370,12 @@ private[vm] object BeToArduino {
       }
     }
 
-    /** `Serial.println`, `Serial.print`; several values joined into one text, as Java joins them. */
+    /** `Serial.println`, `Serial.print`, as the intrinsic table spells console output; several values joined into one
+      * text, as Java joins them. Arduino C has no error stream.
+      */
     private def print(call: BeFunctionCall, scope: Scope): String = {
-      val printer = SystemIntrinsics.sharedName(call.funcDef.intrinsic.get) match {
-        case "print" => "Serial.println"
-        case "print_inline" => "Serial.print"
-        case _ => noForm("printing to the error stream")
-      }
+      val printer = IntrinsicSpellings.spelling(ArduinoC, Seq(SystemIntrinsics.sharedName(call.funcDef.intrinsic.get)), 1)
+        .fold(noForm("printing to the error stream"))(_.mkString("."))
       call.arguments match {
         case Seq() => s"$printer()"
         case Seq(single) => s"$printer(${value(single, scope)})"
@@ -415,20 +414,17 @@ private[vm] object BeToArduino {
     private val builtins: Set[BeIntrinsic] = Set(BeIntrinsic.ToInteger, BeIntrinsic.ToNumber, BeIntrinsic.ToText, BeIntrinsic.ToBoolean,
       BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum, BeIntrinsic.SquareRoot)
 
-    private def builtin(intrinsic: BeIntrinsic, arguments: Seq[BeExpression], scope: Scope): String = (intrinsic, arguments) match {
+    private def builtin(intrinsic: BeIntrinsic, name: String, arguments: Seq[BeExpression], scope: Scope): String = (intrinsic, arguments) match {
       // C's division of two `int`s truncates as `int(a / b)` does.
       case (BeIntrinsic.ToInteger, Seq(quotient: BeFunctionCall)) if quotient.operatorSymbol.contains("/") &&
         quotient.arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) =>
         quotient.arguments.zipWithIndex.map((operand, index) => operandOf("/", index, operand, scope)).mkString(" / ")
       case (BeIntrinsic.ToInteger, Seq(argument)) if !isText(argument) => s"(int) ${operand(argument, scope)}"
       case (BeIntrinsic.ToNumber, Seq(argument)) if !isText(argument) => s"(double) ${operand(argument, scope)}"
-      case (BeIntrinsic.ToText, Seq(argument)) => s"String(${value(argument, scope)})"
       case (BeIntrinsic.ToBoolean, Seq(argument)) if !isText(argument) => s"(bool) ${operand(argument, scope)}"
-      case (BeIntrinsic.Absolute, Seq(argument)) => s"abs(${value(argument, scope)})"
-      case (BeIntrinsic.SquareRoot, Seq(argument)) => s"sqrt(${value(argument, scope)})"
-      case (BeIntrinsic.Maximum, Seq(first, second)) => s"max(${value(first, scope)}, ${value(second, scope)})"
-      case (BeIntrinsic.Minimum, Seq(first, second)) => s"min(${value(first, scope)}, ${value(second, scope)})"
-      case _ => noForm(intrinsic.toString)
+      // Every other built-in as the intrinsic table spells its shared name.
+      case _ => IntrinsicSpellings.spelling(ArduinoC, Seq(name), arguments.size)
+        .fold(noForm(intrinsic.toString))(path => s"${path.mkString(".")}(${arguments.map(value(_, scope)).mkString(", ")})")
     }
 
     private def operator(call: BeFunctionCall, scope: Scope): String = {

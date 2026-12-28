@@ -35,6 +35,10 @@ private[vm] object MathIntrinsics extends IntrinsicTheme {
     IntrinsicSpelling(Python, Seq("math", "sqrt"), None, None, shared("sqrt")),
     IntrinsicSpelling(Python, Seq("random"), Some(0), Some("random"), shared("random")),
     IntrinsicSpelling(Python, Seq("random", "random"), None, None, shared("random")),
+    IntrinsicSpelling(ArduinoC, Seq("abs"), Some(1), None, shared("abs")),
+    IntrinsicSpelling(ArduinoC, Seq("max"), Some(2), None, shared("max")),
+    IntrinsicSpelling(ArduinoC, Seq("min"), Some(2), None, shared("min")),
+    IntrinsicSpelling(ArduinoC, Seq("sqrt"), Some(1), None, shared("sqrt")),
     // Arduino's `random(a, b)` leaves out its upper bound.
     IntrinsicSpelling(ArduinoC, Seq("random"), Some(2), Some("random"), {
       case Seq(start, end) => Some(E.Call(Seq("randint"), Seq(start, E.offset(end, -1))))
