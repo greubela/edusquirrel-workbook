@@ -93,7 +93,7 @@
 }
 
 .feedback-entry__icon { display: inline-flex; padding-block-start: 1px; color: var(--tone); }
-.feedback-entry__body { display: grid; gap: 2px; min-width: 0; }
+.feedback-entry__body { display: grid; gap: var(--space-xs); min-width: 0; }
 .feedback-entry__heading {
     display: flex;
     flex-wrap: wrap;
@@ -129,7 +129,7 @@
 }
 .interaction-drawer button.feedback-action.feedback-bar-result:hover { border-color: var(--tone, var(--feedback-neutral)); }
 .interaction-drawer .feedback-icon { width: 16px; height: 16px; }
-.feedback-bar-result__dots { display: inline-flex; gap: 3px; }
+.feedback-bar-result__dots { display: inline-flex; gap: var(--space-xs); }
 .feedback-bar-result__dot {
     width: 8px;
     height: 8px;

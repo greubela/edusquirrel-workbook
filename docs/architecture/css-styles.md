@@ -17,6 +17,10 @@ How the shared controls look: [controls and layout](../lookandfeel/controls-and-
 
 ## Rules
 
+- **Spacing and radii from the scales.** Padding, margins, gaps and corner radii use `--space-xs` … `--space-3xl` and
+  `--radius-xs` … `--radius-lg`, `--radius-pill` (`dimensions.css`); a value between steps takes the nearest step, a
+  composed one is a `calc` of steps. Only 0, 1px (hairline offsets), percentages (50% for a circle) and em (spacing
+  that grows with the text) stay literal. `tools/dev/css-scale.test.mjs` reports other lengths.
 - **Avoid `:has()`** wherever a class can say the same: set the class where the DOM is rendered. Chrome re-checks a
   `:has()` rule on every DOM change below its subject, which above an editor means every keystroke. Use it only on small
   subtrees that hold no editor, never on `html`, `body`, dialogs or editor containers, and state the reason next to it.

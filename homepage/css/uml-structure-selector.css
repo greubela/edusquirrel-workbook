@@ -200,7 +200,7 @@
 /* Footer actions are small chips beside the members they change (overriding the editors' larger buttons). */
 .structure-editor .uml-structure-selector .uml-class__actions button {
     min-height: 0;
-    padding: 2px var(--space-sm);
+    padding: var(--space-xs) var(--space-sm);
     font-size: var(--font-size-smaller);
     line-height: 1.4;
 }
@@ -236,7 +236,7 @@
 }
 
 .uml-class--unknown .uml-class__header {
-    gap: 2px;
+    gap: var(--space-xs);
     border-bottom: 1px solid var(--uml-implied);
 }
 
@@ -255,7 +255,7 @@
 .uml-class--unknown .uml-class__stereotype {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-sm);
     color: var(--uml-implied-ink);
     letter-spacing: 0.02em;
 }
@@ -268,7 +268,7 @@
 .uml-structure-selector .uml-class--unknown .uml-class__toggle,
 .uml-structure-selector .uml-class--unknown .uml-class__toggle:is(:hover, :focus, :active) {
     border: 1px solid var(--uml-implied-line);
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
     color: var(--uml-implied-ink);
 }
 

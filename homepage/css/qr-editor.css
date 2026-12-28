@@ -60,6 +60,6 @@
     content: "";
     width: 0.75em;
     height: 0.75em;
-    border-radius: var(--space-xs);
+    border-radius: var(--radius-xs);
     background: var(--qr-region-color);
 }

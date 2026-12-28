@@ -45,10 +45,9 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
 
 ## Styles
 
-- **Radii and spacing without a scale.** `generic/dimensions.css` holds spacing (`--space-*`) and radius (`--radius-*`)
-  scales, but the sheets still set about 34 radii and about 107 paddings, margins and gaps in px;
-  `--snap-category-padding` uses a radius as padding. Line heights have no variables either. Needs a look-and-feel
-  decision on the scale first. (Font sizes, families and weights: `generic/typography.css`.)
+- **Line heights without a scale.** The sheets set about 15 different line heights (1 to 2, a few in px); a scale like
+  the spacing scale (for example 1.2, 1.4, 1.6) needs a look-and-feel decision first. (Font sizes, families and
+  weights: `generic/typography.css`.)
 
 ## Client
 

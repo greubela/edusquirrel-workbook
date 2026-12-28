@@ -436,7 +436,7 @@ dialog {
     justify-content: center;
     gap: var(--space-sm);
     width: 100%;
-    border-radius: var(--space-md);
+    border-radius: var(--radius-md);
 }
 
 /* A copy or paste confirmed on its button (ConfirmingButton): the check in the success colour, the warning
@@ -520,13 +520,13 @@ dialog {
     align-items: center;
     gap: 1px;
     height: 32px;
-    padding: 0 2px 0 var(--space-sm);
+    padding: 0 var(--space-xs) 0 var(--space-sm);
     border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-sm);
     background: var(--color-surface-base);
     color: var(--color-text-secondary);
 }
-.project-downloads__icon { display: inline-flex; margin-inline-end: 2px; }
+.project-downloads__icon { display: inline-flex; margin-inline-end: var(--space-xs); }
 
 .code-transfers :is(button.project-downloads__language, .eva-editor__import > button) {
     display: inline-flex;
@@ -702,7 +702,7 @@ dialog {
     min-width: 0;
     height: 14px;
     min-height: 0;
-    margin: 0 0 4px;
+    margin: 0 0 var(--space-sm);
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -994,8 +994,8 @@ dialog {
 
 .workbook-footer-close {
     flex: none;
-    margin-left: 8px;
-    padding: 2px 8px;
+    margin-left: var(--space-md);
+    padding: var(--space-xs) var(--space-md);
     border: none;
     background: none;
     color: inherit;
@@ -1064,10 +1064,10 @@ button:disabled {
   color: var(--color-text-primary);
   border: 1px solid var(--color-border-soft);
   border-radius: var(--radius-sm);
-  padding: 1.25rem;
+  padding: var(--space-lg);
   box-shadow: var(--shadow-medium);
 }
-.session-credentials label { display: block; margin: .6rem 0; }
+.session-credentials label { display: block; margin: var(--space-md) 0; }
 .session-credentials label > span { display: block; }
 .session-credentials input[type="text"], .session-credentials input[type="password"] { width: 100%; box-sizing: border-box; }
-.session-credentials button { margin-right: .5rem; }
+.session-credentials button { margin-right: var(--space-md); }

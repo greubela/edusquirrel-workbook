@@ -14,7 +14,7 @@
 .eva-scenario-editor .eva-main canvas { cursor: pointer; }
 .eva-control { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; overflow: auto; max-height: 70vh; }
 .eva-control #map-editor-control { display: grid; grid-template-areas: "extension-a extension-b" "tileSet tileSet"; gap: var(--space-sm); justify-items: center; }
-.eva-control .inner-map-editor-control { display: grid; grid-template-columns: repeat(3, var(--evacuation-control-button-size)); background: var(--color-evacuation-control-button); border-radius: var(--space-sm); overflow: hidden; }
+.eva-control .inner-map-editor-control { display: grid; grid-template-columns: repeat(3, var(--evacuation-control-button-size)); background: var(--color-evacuation-control-button); border-radius: var(--radius-xs); overflow: hidden; }
 .eva-control #map-editor-control-a { grid-area: extension-a; justify-self: end; }
 .eva-control #map-editor-control-b { grid-area: extension-b; justify-self: start; }
 .eva-control .map-editor-control-button { width: var(--evacuation-control-button-size); height: var(--evacuation-control-button-size); padding: var(--space-xs); box-sizing: border-box; cursor: pointer; }
@@ -40,7 +40,7 @@
 .evacuation-experiment .evacuation-tools input, .evacuation-experiment .evacuation-tools select { box-sizing: border-box; min-width: 0; max-width: 100%; }
 
 /* The flow evacuation scenario: the line's preview, the scenario editor and the scenario player share one canvas size, shown scaled. */
-.evacuation-flow-canvas { display: block; box-sizing: border-box; width: 100%; height: auto; background: var(--color-surface-base); border: 1px solid var(--color-border-soft); border-radius: var(--space-sm); }
+.evacuation-flow-canvas { display: block; box-sizing: border-box; width: 100%; height: auto; background: var(--color-surface-base); border: 1px solid var(--color-border-soft); border-radius: var(--radius-xs); }
 .evacuation-flow-preview { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
 .evacuation-flow-preview p { margin: 0; color: var(--color-text-secondary); }
 .evacuation-flow-workspace { display: grid; grid-template-columns: minmax(0, 1fr) var(--evacuation-control-width); gap: var(--space-md); min-height: 0; }

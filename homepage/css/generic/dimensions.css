@@ -23,7 +23,7 @@
     --editor-workspace-min-height: 10rem;
     --snap-category-row-gap: 4px;
     --snap-category-border: var(--space-borders);
-    --snap-category-padding: var(--radius-sm);
+    --snap-category-padding: var(--space-sm);
     --snap-category-label-growth: 2px;
 
     --workarea-width: min(100%, 980px);
@@ -43,9 +43,13 @@
        item); taller content fades out or scrolls inside it and is shown whole when its frame is enlarged. */
     --preview-max-height: max(160px, 30vh);
 
+    /* The scales every rule uses for spacing (padding, margin, gap) and corner radii; a value between steps takes the
+       nearest step. Text-relative spacing in em stays. 0, 1px (hairline offsets) and 50% (a circle) are no steps. */
+    --radius-xs: 4px;
     --radius-sm: 8px;
     --radius-md: 12px;
     --radius-lg: 18px;
+    --radius-pill: 999px;
 
     --space-borders: var(--space-xs);
     --space-element-left: var(--space-lg);

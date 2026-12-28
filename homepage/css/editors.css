@@ -340,7 +340,7 @@
     top: 4px;
     bottom: 4px;
     width: 3px;
-    border-radius: 0 3px 3px 0;
+    border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
     background-color: rgba(var(--edusquirrel-diag-warning), 0.95);
     filter: drop-shadow(0 0 5px rgba(var(--edusquirrel-diag-warning), 0.34));
     pointer-events: none;
@@ -354,7 +354,7 @@
     filter: drop-shadow(0 0 5px rgba(var(--edusquirrel-diag-soft), 0.26));
 }
 .edusquirrel-code-mirror .cm-edusquirrel-diagnostic-mark {
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
     background-color: rgba(var(--edusquirrel-diag-warning), var(--edusquirrel-diag-mark-alpha));
     box-shadow: 0 0 0 1px rgba(var(--edusquirrel-diag-warning), 0.10);
     text-decoration-line: underline;
@@ -409,7 +409,7 @@
     bottom: 8px;
     width: 18px;
     height: 18px;
-    padding: 2px;
+    padding: var(--space-xs);
     box-sizing: border-box;
     border-radius: 50%;
     color: rgb(var(--edusquirrel-uncommitted));
@@ -447,14 +447,14 @@
     align-items: center;
     gap: 1px;
     height: 100%;
-    padding: 0 2px;
+    padding: 0 var(--space-xs);
 }
 /* A sign's box is the flag button's: as high as the line, the icon padded alike. */
 .edusquirrel-code-mirror .cm-edusquirrel-line-sign {
     display: inline-flex;
     align-items: center;
     height: 100%;
-    padding: 0 2px;
+    padding: 0 var(--space-xs);
     cursor: help;
 }
 /* An empty column (CodeMirrorLineMarkers): a sign's width, so every kind of sign keeps its own column. */
@@ -478,7 +478,7 @@
     align-items: center;
     height: 100%;
     margin: 0;
-    padding: 0 2px;
+    padding: 0 var(--space-xs);
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -629,8 +629,8 @@
     position: relative;
     display: flex;
     align-items: center;
-    padding: 2px var(--space-xs) 2px var(--space-sm);
-    border-radius: 999px;
+    padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-pill);
 }
 .eva-editor__error--warning > .eva-editor__notice { order: -1; }
 .eva-editor__notice > summary {

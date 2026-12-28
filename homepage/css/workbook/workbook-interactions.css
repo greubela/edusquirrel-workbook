@@ -176,7 +176,7 @@ textarea.workbook-interaction {
     color: var(--color-tooltip-text);
     border: 1px solid var(--color-tooltip-border);
     border-radius: var(--radius-sm);
-    padding: 10px 12px;
+    padding: var(--space-md) var(--space-lg);
     font-size: var(--font-size-sm);
     line-height: 1.35;
     font-family: var(--font-family-base);
@@ -219,7 +219,7 @@ textarea.workbook-interaction {
 
 .reorder-feedback--incomplete ul {
     margin: var(--space-sm) 0 0;
-    padding-left: 1.25rem;
+    padding-left: var(--space-lg);
     font-weight: var(--font-weight-semibold);
 }
 
@@ -304,7 +304,7 @@ textarea.workbook-interaction {
     background: var(--color-surface-muted);
     color: var(--color-text-primary);
     line-height: 1;
-    padding: 0.1rem 0.35rem;
+    padding: var(--space-xs) var(--space-sm);
     cursor: pointer;
 }
 
@@ -385,7 +385,7 @@ textarea.workbook-interaction {
 .matching-row {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-sm);
     min-width: 0;
 }
 
@@ -407,11 +407,11 @@ textarea.workbook-interaction {
 
 .matching-item--left {
     cursor: grab;
-    padding-right: calc(var(--space-md) + 6px);
+    padding-right: calc(var(--space-md) + var(--space-sm));
 }
 
 .matching-item--right {
-    padding-left: calc(var(--space-md) + 6px);
+    padding-left: calc(var(--space-md) + var(--space-sm));
 }
 
 .matching-item:focus-visible,
@@ -595,7 +595,7 @@ textarea.workbook-interaction {
 
     .likert-option {
         align-items: center;
-        gap: 6px;
+        gap: var(--space-sm);
         justify-content: flex-start;
     }
 
@@ -663,7 +663,7 @@ textarea.workbook-interaction {
     right: var(--space-md);
     transform: translateY(-50%);
     padding: var(--space-sm) var(--space-md);
-    border-radius: var(--space-xs);
+    border-radius: var(--radius-xs);
     background: color-mix(in srgb, var(--color-surface-base) 70%, transparent);
     box-shadow: var(--shadow-medium);
     font-size: var(--font-size-sm);
@@ -993,7 +993,7 @@ textarea.workbook-interaction {
     padding: 0;
     list-style: none;
 }
-.program-data-list__item { display: grid; justify-items: center; gap: 2px; }
+.program-data-list__item { display: grid; justify-items: center; gap: var(--space-xs); }
 .program-data-list__value {
     min-width: 2.25rem;
     padding: var(--space-xs) var(--space-sm);

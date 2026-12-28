@@ -3,7 +3,7 @@
   text-decoration: none;
   background-color: #060d1a;
   padding: 0;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   transform-style: preserve-3d;
   perspective: 600px;
@@ -14,8 +14,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.7rem;
-  padding: 2rem 1.4rem;
+  gap: var(--space-md);
+  padding: var(--space-xl) var(--space-xl);
   background: #060d1a;
   border-radius: 0;
   /* mirrors .workbook-card img (max-height: 25vh) + .workbook-card a (padding: 1rem top+bottom) */
@@ -108,7 +108,7 @@
   color: #c8eeff;
   background: rgba(6,13,26,0.72);
   border: 1px solid rgba(122,215,255,0.55);
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   padding: 0.26em 1em;
   text-shadow: 0 0 10px rgba(122,215,255,1), 0 1px 3px rgba(0,0,0,0.9);
   box-shadow: 0 0 14px rgba(122,215,255,0.35), inset 0 0 8px rgba(122,215,255,0.10);
@@ -126,7 +126,7 @@
     0 0 8px  rgba(122,215,255,0.7),
     0 2px 6px rgba(0,0,0,0.95);
   background: rgba(6,13,26,0.55);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 0.25em 0.9em;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -138,9 +138,9 @@
   color: #020810;
   background: linear-gradient(120deg, #7ad7ff, #9bffcf, #b57aff);
   background-size: 200% 100%;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 0.42em 1.4em;
-  margin-top: 0.4rem;
+  margin-top: var(--space-sm);
   box-shadow:
     0 0 22px rgba(122,215,255,0.65),
     0 0 44px rgba(155,255,207,0.25),

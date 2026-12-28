@@ -1,5 +1,6 @@
 @import url("generic/ai-badge.css");
 @import url("generic/typography.css");
+@import url("generic/dimensions.css");
 
 @font-face {
   font-family: "Aptos";
@@ -34,7 +35,6 @@
   --fd-accent: #46caff;
   --fd-good: #35ffab;
   --fd-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
-  --fd-radius: 18px;
   --fd-mono: "Anonymous Pro", ui-monospace, "Segoe UI Variable", "Segoe UI", monospace;
   --cm-indent-color: rgba(255, 255, 255, 0.10);
   --cm-indent-active-color: rgba(255, 255, 255, 0.30);
@@ -51,21 +51,21 @@ body {
 
 .fd-page {
   max-width: 1266px;
-  margin: 0 auto 80px;
-  padding: 24px;
+  margin: 0 auto var(--space-3xl);
+  padding: var(--space-xl);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-lg);
 }
 
 .fd-hero {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-md);
   background: linear-gradient(160deg, rgba(34, 50, 80, 0.92) 0%, rgba(20, 30, 55, 0.88) 100%);
   border: 1px solid rgba(122, 215, 255, 0.24);
-  border-radius: var(--fd-radius);
-  padding: 28px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
   box-shadow:
     var(--fd-shadow),
     inset 0 1px 0 rgba(122, 215, 255, 0.22),
@@ -127,7 +127,7 @@ body {
 .fd-grid {
   display: grid;
   grid-template-columns: minmax(260px, 330px) minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--space-lg);
 }
 
 @media (max-width: 980px) {
@@ -140,7 +140,7 @@ body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-lg);
 }
 
 .fd-col--right {
@@ -156,8 +156,8 @@ body {
 .fd-card {
   background: var(--fd-panel);
   border: 1px solid var(--fd-border);
-  border-radius: var(--fd-radius);
-  padding: 18px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
   box-shadow: var(--fd-shadow);
 }
 
@@ -165,8 +165,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
 }
 
 .fd-card-title {
@@ -177,13 +177,13 @@ body {
   color: var(--fd-muted);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-md);
 }
 
 
 .fd-status {
-  padding: 4px 10px;
-  border-radius: 999px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-pill);
   font-size: var(--font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -202,8 +202,8 @@ body {
 .fd-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
 }
 
 .fd-field label {
@@ -216,18 +216,18 @@ body {
 .fd-field select,
 .fd-field input[type="text"],
 .fd-field textarea {
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   border: 1px solid rgba(120, 142, 190, 0.3);
   background: rgba(10, 16, 30, 0.7);
   color: var(--fd-text);
-  padding: 10px 12px;
+  padding: var(--space-md) var(--space-lg);
   font-family: var(--fd-sans);
 }
 
 .fd-toggle {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-md);
   font-size: var(--font-size-sm);
   color: var(--fd-muted);
 }
@@ -238,8 +238,8 @@ body {
 
 .fd-button {
   border: none;
-  border-radius: 12px;
-  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  padding: var(--space-lg) var(--space-lg);
   font-weight: var(--font-weight-bold);
   background: linear-gradient(120deg, rgba(122, 215, 255, 0.85), rgba(155, 255, 207, 0.85));
   color: #08111f;
@@ -247,7 +247,7 @@ body {
   transition: background 0.2s ease;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-md);
 }
 
 .fd-button:disabled {
@@ -270,7 +270,7 @@ body {
   width: 18px;
   height: 22px;
   border: 2px solid currentColor;
-  border-radius: 4px 4px 6px 6px;
+  border-radius: var(--radius-xs) var(--radius-xs) var(--radius-sm) var(--radius-sm);
   box-sizing: border-box;
   overflow: hidden;
   transform-origin: 50% 80%;
@@ -287,7 +287,7 @@ body {
   transform: translateX(-50%);
   border: 2px solid currentColor;
   border-bottom: none;
-  border-radius: 3px 3px 0 0;
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
   box-sizing: border-box;
 }
 
@@ -298,7 +298,7 @@ body {
   right: 2px;
   bottom: 2px;
   height: 9px;
-  border-radius: 0 0 4px 4px;
+  border-radius: 0 0 var(--radius-xs) var(--radius-xs);
   background: linear-gradient(90deg, rgba(8, 17, 31, 0.15), currentColor);
   animation: fd-liquid-slosh 1.2s ease-in-out infinite;
 }
@@ -319,7 +319,7 @@ body {
 }
 
 .fd-editor {
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   border: none;
   background: transparent;
   padding: 0;
@@ -343,14 +343,14 @@ body {
   font-family: var(--fd-mono);
   height: 100%;
   min-height: 320px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   border: 1px solid rgba(120, 142, 190, 0.35);
   background: rgba(10, 16, 30, 0.7);
   box-shadow: inset 0 0 0 1px rgba(10, 16, 30, 0.45);
 }
 
 .fd-page .code-mirror-editor .cm-scroller {
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   overflow-x: auto;
 }
 
@@ -374,12 +374,12 @@ body {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-md);
 }
 
 .fd-list-item {
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-md);
   background: rgba(10, 16, 30, 0.7);
   border: 1px solid rgba(120, 142, 190, 0.2);
   font-size: var(--font-size-sm);
@@ -416,8 +416,8 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: calc(var(--fd-radius) + 2px);
-  padding: 2px;
+  border-radius: calc(var(--radius-lg) + var(--space-xs));
+  padding: var(--space-xs);
   background: conic-gradient(
     from 0deg,
     color-mix(in srgb, var(--fd-glow-color) 85%, transparent) 0deg,
@@ -448,9 +448,9 @@ body {
 
 .fd-inline-code {
   display: inline-block;
-  padding: 1px 6px;
-  margin: 0 2px;
-  border-radius: 6px;
+  padding: 1px var(--space-sm);
+  margin: 0 var(--space-xs);
+  border-radius: var(--radius-sm);
   border: 1px solid rgba(122, 215, 255, 0.35);
   background: rgba(122, 215, 255, 0.08);
   color: var(--fd-accent);
@@ -475,7 +475,7 @@ body {
 .fd-feedback {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-md);
   color: var(--fd-text);
 }
 
@@ -502,7 +502,7 @@ body {
 
 .fd-feedback ul {
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--space-lg);
   color: var(--fd-muted);
 }
 
@@ -511,15 +511,15 @@ body {
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-sm);
   font-family: var(--fd-mono);
   font-size: var(--font-size-xs);
   color: var(--fd-muted);
 }
 
 .fd-event-log span {
-  padding: 6px 8px;
-  border-radius: 10px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
   background: rgba(10, 16, 30, 0.6);
   border: 1px solid rgba(120, 142, 190, 0.15);
   overflow-wrap: break-word;
@@ -528,8 +528,8 @@ body {
 
 .fd-card pre {
   margin: 0;
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-md);
   background: rgba(10, 16, 30, 0.7);
   border: 1px solid rgba(120, 142, 190, 0.15);
   font-family: var(--fd-mono);
@@ -555,9 +555,9 @@ body {
   z-index: 9999;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-sm);
   padding: 0.4em 0.9em;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: rgba(10, 20, 40, 0.75);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -581,8 +581,8 @@ body {
   top: 1rem;
   right: 1rem;
   z-index: 9999;
-  padding: 4px;
-  border-radius: 999px;
+  padding: var(--space-sm);
+  border-radius: var(--radius-pill);
   background: rgba(10, 20, 40, 0.78);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -610,7 +610,7 @@ body {
   top: 0;
   width: 30px;
   height: 30px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(122, 215, 255, 0.20);
   border: 1px solid rgba(122, 215, 255, 0.44);
   box-shadow: 0 0 10px rgba(122, 215, 255, 0.24);
