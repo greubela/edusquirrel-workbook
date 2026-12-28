@@ -3,14 +3,13 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.vm.types.BeDataType.{AnyType, Boolean => BooleanType, Numeric => NumericType, String => StringType}
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.code.usage.BeUseValue
 
 /** Module 5: the core library, which every program has: the shared operators and built-in functions (`str`, `int`,
-  * `abs`, `max`, `print`, …), always available, like any library a dependency ([[dependency]]). How each language writes
-  * them is [[IntrinsicSpellings]].
+  * `abs`, `max`, `print`, …), always available. How each language writes them is [[IntrinsicSpellings]].
   */
 private[vm] object CoreLibrary {
 
@@ -165,9 +164,4 @@ private[vm] object CoreLibrary {
       function.copy(inputs = function.inputs.map(_.copy(variableType = BeDataType.Int)),
         outputs = function.outputs.map(_.copy(variableType = BeDataType.Int)))
     else function
-
-  /** The core library as a dependency: always available, so states do not list it. */
-  lazy val dependency: BeDependency = BeDependency(
-    BeEntityName.fromLiteral("Core"), Map.empty, definedFunctions = (operatorDefinitions ++ builtinFunctionsByName.values))
 }
-

@@ -2,7 +2,6 @@ package it.evadid.vm.execution.turtle
 
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations}
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
-import it.evadid.core.util.io.Serializer
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.code.tree.BeExpressionReference
@@ -10,7 +9,7 @@ import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.snapcode.SnapExpressionSupport
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.BeModules
-import it.evadid.vm.types.{BeDataValueLiteral, BeScope}
+import it.evadid.vm.types.{BeDataValueLiteral, BeScope, StringLiteral}
 import scala.annotation.tailrec
 
 private[execution] object TurtleCommandSites {
@@ -55,7 +54,7 @@ private[execution] object TurtleCommandSites {
   private def literal(expression: BeExpression): Option[Either[Double, String]] = expression match {
     case BeUseValue(BeDataValueLiteral(value), _) =>
       value.trim.toDoubleOption.filter(_.isFinite).map(number => Left(number)).orElse {
-        Some(Right(Serializer.stringLiteralIO(parseEverything = true).deserialize(value)))
+        Some(Right(StringLiteral.content(value.trim)))
       }
     case call: BeFunctionCall if call.isOperator =>
       call.arguments match {

@@ -12,7 +12,7 @@ object RouterByteConverter extends ByteIO[Router] {
 
   override def decode(out: Array[Byte]): Router = {
 
-    assert(out.length <= BYTES_PER_NODE, "insufficient information to reconstruct router (" + BYTES_PER_NODE + " needed, " + out.length + " existing)")
+    assert(out.length == BYTES_PER_NODE, "wrong amount of information to reconstruct router (" + BYTES_PER_NODE + " needed, " + out.length + " existing)")
 
     val x = ByteFixedLengthShortIO.decode(out.slice(0, 2))
     val y = ByteFixedLengthShortIO.decode(out.slice(2, 4))
@@ -28,7 +28,7 @@ object RouterByteConverter extends ByteIO[Router] {
     val x = math.round(node.pos.x)
     val y = math.round(node.pos.y)
     assert(x.isValidShort && y.isValidShort, "Position needs to be in short range for conversion!")
-    assert(node.initCapacity <= Short.MaxValue && node.initCapacity <= Short.MaxValue, "Capacity needs to be in short range for conversion!")
+    assert(node.initCapacity <= Short.MaxValue && node.maxCapacity <= Short.MaxValue, "Capacity needs to be in short range for conversion!")
 
     val buf = new ListBuffer[Byte]()
 

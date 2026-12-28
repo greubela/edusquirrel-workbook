@@ -98,7 +98,7 @@ t 6 4 11101111 finish_bottom_left_bottom
 t 7 4 11101111 finish_bottom_left_left
 
 t 6 5 11111011 finish_bottom_right_bottom
-t 7 6 11111011 finish_bottom_right_right
+t 7 5 11111011 finish_bottom_right_right
 
 t 6 6 11111110 finish_top_right_top
 t 7 6 11111110 finish_top_right_right

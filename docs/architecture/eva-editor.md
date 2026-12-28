@@ -122,4 +122,4 @@ Labels are in the [interaction-editor map](language-maps.md#interaction-editor-l
 `CodeComponentLabels.select`); styles in dedicated CSS (`generic/controls.css`, `--editor-*` tokens in `colors.css`).
 Open: `flatMapSwitch` can end on an outdated value when its source changes in consecutive transactions
 (`LabelSelectionSpec`). Texts chosen from a finite key set use `LabelSelection`; switches remain only over open sets of
-content IDs that load on demand (`SimpleTextEditor`'s configured placeholder, `HtmlLoginElement`'s status).
+content IDs that load on demand (`HtmlLoginElement`'s status).

@@ -52,7 +52,7 @@
     padding: 8px 10px;
     border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-sm);
-    font-family: var(--font-mono, monospace);
+    font-family: var(--font-code-family);
     font-size: 14px;
 }
 

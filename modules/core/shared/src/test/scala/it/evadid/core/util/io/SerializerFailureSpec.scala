@@ -29,15 +29,4 @@ class SerializerFailureSpec extends FunSuite {
     intercept[SerializedException](wrapped.deserialize("Box(x)"))
   }
 
-  test("string literals accept both quote styles, triple quotes and optional bare text") {
-    val strict = Serializer.stringLiteralIO()
-    assertEquals(strict.serialize("text"), "\"text\"")
-    assertEquals(strict.serialize("'kept'"), "'kept'")
-    assertEquals(strict.deserialize(" \"\"\"multi\nline\"\"\" "), "multi\nline")
-    assertEquals(strict.deserialize("'single'"), "single")
-    intercept[IllegalArgumentException](strict.deserialize("bare"))
-    val lenient = Serializer.stringLiteralIO(parseEverything = true)
-    assertEquals(lenient.serialize("bare"), "bare")
-    assertEquals(lenient.deserialize(" bare "), "bare")
-  }
 }

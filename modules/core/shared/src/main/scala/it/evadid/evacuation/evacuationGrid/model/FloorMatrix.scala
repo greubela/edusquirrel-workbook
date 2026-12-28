@@ -59,7 +59,7 @@ implicit class FloorMatrix(matrix: Matrix[FloorSprite]) {
 
     if (pos1 == pos2) true
     else if (pos1.x < 0 || pos2.x < 0 || pos1.x >= matrix.dim.cols || pos2.x >= matrix.dim.cols) false
-    else if (pos1.y < 0 || pos2.y < 0 || pos2.y >= matrix.dim.rows || pos2.y >= matrix.dim.rows) false
+    else if (pos1.y < 0 || pos2.y < 0 || pos1.y >= matrix.dim.rows || pos2.y >= matrix.dim.rows) false
     else {
       val dist = pos1.euclidianDistTo(pos2)
 

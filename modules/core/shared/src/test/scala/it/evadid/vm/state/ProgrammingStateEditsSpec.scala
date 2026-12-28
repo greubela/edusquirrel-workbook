@@ -111,6 +111,16 @@ class ProgrammingStateEditsSpec extends FunSuite {
     assertEquals(answer.withModel(answer.model), answer)
   }
 
+  test("Snap: renaming a script variable reaches the types of each overload of its block") {
+    val java = ProgrammingState.fromRaw("public class Main {\n  static void step(int times) {\n    int k = times * 2;\n  }\n\n  static void step(int times, int extra) {\n    int k = times + extra;\n  }\n\n  public static void main(String[] args) {\n    step(1);\n    step(1, 2);\n  }\n}\n", Java, KnownDependencies.libraries)
+    val answer = java.toSnapStructured
+    val overloads = answer.metaInformation.functions.keySet.filter(_.startsWith("step"))
+    assertEquals(overloads, Set("step/1", "step/2"))
+    val editedXml = answer.toSnapXml.replace("<variables>", """<variables><variable name="k"><l>0</l></variable>""")
+    val edited = answer.withModel(ProgrammingStateSnapStructured.model(editedXml))
+    for key <- overloads do assertEquals(edited.metaInformation.functions(key).variables.keySet, Set("k2"), key)
+  }
+
   test("edits of a lowered program (blocks, Snap's green flag) keep the entry function and its locals") {
     import it.evadid.vm.code.others.BeStartProgram
     val python = ProgrammingState.fromRaw("from turtle import *\n\nsize: int = 2\n\ndef main():\n    step: int = 3\n    forward(size * step)\n\nmain()\n", Python, KnownDependencies.libraries)

@@ -21,10 +21,16 @@ object Workers {
 
   private case class Pool(available: List[dom.Worker] = Nil, claimed: Int = 0)
 
-  private val pool = Var(Pool())
+  /** The preheated workers and claimed count of each worker script URL. */
+  private val pools = Var(Map.empty[String, Pool])
+
+  private def pool(url: String): Pool = pools.now().getOrElse(url, Pool())
+
+  private def updatePool(url: String)(change: Pool => Pool): Unit =
+    pools.update(all => all.updated(url, change(all.getOrElse(url, Pool()))))
 
   def preheat(count: Int, url: String): Unit = {
-    val current = pool.now()
+    val current = pool(url)
     val created = List.fill(math.max(0, count - current.claimed - current.available.size)) {
       Try(module(url).createLoadedInstance()).fold(
         error => {
@@ -32,14 +38,13 @@ object Workers {
           None
         }, Some(_))
     }.flatten
-    pool.update(state => state.copy(available = state.available ++ created))
+    updatePool(url)(state => state.copy(available = state.available ++ created))
   }
 
+  /** A preheated worker of `url`, or a new one; workers of other URLs are never handed out. */
   def takeOrCreate(url: String): dom.Worker = {
-    val current = pool.now()
-    val worker = current.available.headOption.getOrElse(module(url).createLoadedInstance())
-    pool.update(state => state.copy(
-      available = state.available.drop(1), claimed = state.claimed + 1))
+    val worker = pool(url).available.headOption.getOrElse(module(url).createLoadedInstance())
+    updatePool(url)(state => state.copy(available = state.available.drop(1), claimed = state.claimed + 1))
     worker
   }
 }
