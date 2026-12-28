@@ -31,9 +31,9 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
   /** Beginners order a section's lines, advanced learners write its function of the shared sketch (decision E4). */
   override val levels: LevelConfig = LevelConfig(Seq(WorkbookLevel.Entry, WorkbookLevel.Advanced), Some(WorkbookLevel.Entry))
 
-  /** One checkbox per key, named `check-<key>` after its text. */
+  /** One checkbox per key, named `check-<key>` after its text (`componentArduino` gives `check-component-arduino`). */
   private def checklist(keys: Seq[String]): Seq[WorkbookElement] =
-    keys.map(key => LabeledCheckboxInteraction(ElementId(s"check-$key"), LanguageMapContentId(s"plantWorkshop/$key")))
+    keys.map(key => LabeledCheckboxInteraction(ElementId("check-" + nameFromKey(key)), LanguageMapContentId(s"plantWorkshop/$key")))
 
   private lazy val workbook: Workbook = {
     val sections = List(

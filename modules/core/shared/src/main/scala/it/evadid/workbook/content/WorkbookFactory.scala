@@ -23,6 +23,7 @@ import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.review.ReviewScheme
+import it.evadid.vm.naming.NamingStyle
 
 trait WorkbookFactory {
 
@@ -53,8 +54,13 @@ trait WorkbookFactory {
   Element IDs: every element is named by hand after what it shows or asks, never after its position, so inserting an
   element leaves the others' stored answers in place. Interaction IDs start with their type (`text-`, `check-`,
   `number-`, `program-`, `choice-`, ...), so a changed type gets a fresh key instead of an unreadable history. The same
-  exercise may keep its ID in several workbooks: answers are stored per workbook.
+  exercise may keep its ID in several workbooks: answers are stored per workbook. IDs are kebab-case; one derived from a
+  language-map key goes through [[nameFromKey]].
    */
+
+  /** `key` (camelCase, dotted or both, such as `componentArduino` or `lossless.task1.title`) in kebab-case. */
+  protected def nameFromKey(key: String): String =
+    key.split('.').toList.flatMap(NamingStyle.fromAnyNotationToParts).mkString("-")
 
   /*
   Control
