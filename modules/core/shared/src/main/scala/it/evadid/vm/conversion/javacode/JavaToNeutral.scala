@@ -577,7 +577,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   }
 
   /** The shared operator of a Java operator the shared tree holds ([[JavaUnsupported]]). */
-  private def shared(symbol: String): NeutralOperator = OperatorIntrinsics.readJava(symbol).get
+  private def shared(symbol: String): NeutralOperator = OperatorIntrinsics.readCFamily(symbol).get
 
   /** The arguments of a new collection, a collection it copies read as the shared tree reads it (`List.of(1, 2)` is a
     * list literal, `Map.of("a", 1)` a dictionary).

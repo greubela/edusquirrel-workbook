@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.arduinocode
 
 import it.evadid.vm.diagnostics.UnsupportedReason as Reason
+import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
 import it.evadid.vm.conversion.arduinocode.ArduinoType.{ArrayOf, Const, Named, PointerTo, Primitive, ReferenceTo}
 
 /** Which valid Arduino C has no shared form, and why, as [[it.evadid.vm.conversion.javacode.JavaUnsupported]] says for
@@ -8,6 +9,12 @@ import it.evadid.vm.conversion.arduinocode.ArduinoType.{ArrayOf, Const, Named, P
   * the constructs that never have a shared form (their nodes exist up to Normalized) always have a reason here.
   * Pointers are the exception: a pointer to a struct or an array reads as a reference to it (decision C1b), which adjusting decides
   * from the declared types ([[ArduinoTypes]]). Structs are not supported for now ([[structsSupported]]).
+  *
+  * Everything a node cannot do on its own is decided here. The lowering ([[ArduinoToNeutral]]) adds only reasons that
+  * need more than the node: where it stands (a function or struct inside a function, an initializer list or assignment
+  * used as a value), what its operands are known to be (a division or remainder of a number not known to be whole), a
+  * loop that is no counting loop and updates other than by assignments, and a struct's fields, while structs are not
+  * supported.
   */
 private[conversion] object ArduinoUnsupported {
   /** Whether structs are supported. Not for now: no task needs them yet, and the shared tree does not keep that C
@@ -51,9 +58,35 @@ private[conversion] object ArduinoUnsupported {
     case _: ArduinoSwitch[?] => Some(Reason.Construct("switch"))
     case _: ArduinoBlockStatement[?] => Some(Reason.NestedBlocks)
     case _: ArduinoBreak[?] | _: ArduinoContinue[?] => Some(Reason.NoSharedStatement)
-    case variable: ArduinoVariableDeclaration[P] => declaredType(variable.arduinoType)
+    case variable: ArduinoVariableDeclaration[P] => declaredType(variable.arduinoType).orElse(variable.value match {
+      case Some(value) => initialized(value, variable.arduinoType)
+      // C starts an array with as many zeros as its size, which only a written whole number gives.
+      case None => ArduinoType.unqualified(variable.arduinoType) match {
+        case ArrayOf(_, size) if !ArduinoType.isText(variable.arduinoType) && size.flatMap(_.toIntOption).isEmpty => Some(Reason.ArrayItemsNeeded)
+        case _ => None
+      }
+    })
+    case ArduinoAssignment(_, target, _) if !assignable(target) => Some(Reason.AssignmentTarget)
+    case ArduinoExpressionStatement(_, ArduinoAssignmentExpression(_, target, _)) if !assignable(target) => Some(Reason.AssignmentTarget)
     case function: ArduinoFunctionDef[P] => (function.returnType +: function.parameters.map(_.arduinoType)).flatMap(declaredType).headOption
     case struct: ArduinoStructDef[P] => structs.orElse(struct.fields.map(_.arduinoType).flatMap(declaredType).headOption)
+    case _ => None
+  }
+
+  /** A target the shared tree assigns: a name, a member or an item, also in parentheses. */
+  private def assignable[P](target: ArduinoExpression[P]): Boolean = target match {
+    case _: ArduinoName[?] | _: ArduinoMember[?] | _: ArduinoSubscript[?] => true
+    case ArduinoParenthesized(_, inner) => assignable(inner)
+    case _ => false
+  }
+
+  /** Why `value` cannot start a variable of type `declared`: an initializer list starts an array (its items alike) or a
+    * struct, nothing else.
+    */
+  private def initialized[P](value: ArduinoExpression[P], declared: ArduinoType): Option[Reason] = (value, ArduinoType.unqualified(declared)) match {
+    case (ArduinoInitializer(_, items), ArrayOf(element, _)) if !ArduinoType.isText(declared) => items.flatMap(initialized(_, element)).headOption
+    case (_: ArduinoInitializer[?], Named(_)) => None
+    case (_: ArduinoInitializer[?], _) => Some(Reason.Construct("{...}"))
     case _ => None
   }
 
@@ -70,6 +103,9 @@ private[conversion] object ArduinoUnsupported {
       case _: Primitive | _: ArduinoType.Unsigned => None
       case other => Some(Reason.Construct(s"(${other.spelling})"))
     }
+    case ArduinoUnary(_, operator, _) if OperatorIntrinsics.readCFamily(operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
+    case ArduinoBinary(_, _, operator, _) if operator != ArduinoBinaryOperator.Divide && operator != ArduinoBinaryOperator.Remainder &&
+      OperatorIntrinsics.readCFamily(operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
     case _ => None
   }
 }

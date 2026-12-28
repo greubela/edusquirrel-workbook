@@ -142,9 +142,9 @@ private[conversion] object JavaUnsupported {
     case JavaNew(_, javaType, _, _) if unsupportedType(javaType).nonEmpty => unsupportedType(javaType)
     case JavaCast(_, javaType, _) if ConversionIntrinsics.javaCast(JavaTypeLowering.castName(javaType)).isEmpty =>
       Some(Reason.Construct(s"(${javaType.spelling}) ..."))
-    case JavaUnary(_, operator, _) if OperatorIntrinsics.readJava(operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
+    case JavaUnary(_, operator, _) if OperatorIntrinsics.readCFamily(operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
     case JavaBinary(_, _, JavaBinaryOperator.UnsignedShiftRight, _) => Some(Reason.Operator(">>>"))
-    case JavaBinary(_, _, operator, _) if OperatorIntrinsics.readJava(operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
+    case JavaBinary(_, _, operator, _) if OperatorIntrinsics.readCFamily(operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
     case _ => None
   }
 

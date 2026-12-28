@@ -52,9 +52,11 @@ Arduino copying Java, Snap through Python names, unit tests depending on Snap, "
    (`doWait`) is read as a call of its selector. The block catalogue is Snap's palette alone: selector, tab, slot kinds
    and the blocks the editor injects. The name a function has in the shared program is `FunctionNames`; a custom
    block's name follows from its spec by `SnapCustomBlockRules.functionName`.
+10. **"Unsupported" decided once per language**: what a node cannot do on its own is its language's adjusting step's
+    (`JavaUnsupported`, `PythonUnsupported`, `ArduinoUnsupported`); the lowering adds only reasons that need more than
+    the node, listed in each adjusting step's documentation, and returns them as values, without exceptions.
 
 ## Open decisions
 
 - Snap's own wording for kept source: `SnapProfile.sourceSyntax` describes what Snap's reading keeps as written in
   Python, as Snap's blocks have no text of their own; a wording of Snap's own is a project of its own.
-- "Unsupported" decided once per language.
