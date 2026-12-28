@@ -423,7 +423,6 @@
   "Message-ReasonArduinoStructs": "Les structs ne sont pas encore prises en charge.",
   "Message-ReasonNoJavaForm": {"template": "_ n'a pas de forme Java."},
   "Message-ReasonJavaTruthValue": "Java n'a pas de valeur de vérité pour cet argument de bool(...). Compare-le explicitement, par exemple avec != 0.",
-  "Message-ReasonNullStringItems": "Les nouveaux tableaux de String contiennent null, qui n'a pas de forme commune. Initialise-les avec {...}.",
   "Message-ReasonArrayItemsNeeded": "Les tableaux de ce type d'élément ont besoin de leurs éléments, par exemple {a, b}.",
   "Message-ReasonSnapLocalVariable": {"template": "Snap ne peut pas conserver la variable locale _ dans _."},
   "Message-ReasonSnapRemainder": {"template": "Snap ne peut pas représenter exactement le reste de _ et _."},

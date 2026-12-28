@@ -433,7 +433,6 @@
   "Message-ReasonArduinoStructs": "Structs understøttes endnu ikke.",
   "Message-ReasonNoJavaForm": {"template": "_ har ingen Java-form."},
   "Message-ReasonJavaTruthValue": "Java har ingen sandhedsværdi for dette bool(...)-argument. Sammenlign det udtrykkeligt, for eksempel med != 0.",
-  "Message-ReasonNullStringItems": "Nye String-arrays indeholder null, som ikke har nogen fælles form. Initialisér dem med {...}.",
   "Message-ReasonArrayItemsNeeded": "Arrays af denne elementtype skal have deres elementer, for eksempel {a, b}.",
   "Message-ReasonSnapLocalVariable": {"template": "Snap kan ikke bevare den lokale variabel _ i _."},
   "Message-ReasonSnapRemainder": {"template": "Snap kan ikke repræsentere resten af _ og _ nøjagtigt."},
