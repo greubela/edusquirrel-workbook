@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.project
 
+import it.evadid.core.util.io.zip.ZipResults.orFail
+
 import it.evadid.core.util.io.zip.ZipArchive
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -82,7 +84,7 @@ class ProjectModelSpec extends FunSuite {
     val id = ModuleIdUuidBased(UUID.fromString("00000000-0000-4000-8000-000000000002"))
     val raw = RawProgram.of(module, Vector(TextBasedProgramModule(id, python, "print(2)\n")))
     val bytes = ProjectCodec.writeProject(raw, archive, ProjectCodec.fixedTime)
-    val read = ZipArchive.entries(bytes, ZipArchive.Limits.Projects).map(_.path)
+    val read = ZipArchive.entries(bytes, ZipArchive.Limits.Projects).orFail.map(_.path)
     assert(read.contains("00000000-0000-4000-8000-000000000002.py"), read)
   }
 
@@ -139,7 +141,7 @@ class ProjectModelSpec extends FunSuite {
   test("the project manifest pins the persisted layout and archive entry order") {
     val raw = RawProgram.of(module, dependencies = Set(KnownDependencies.turtle))
     val bytes = ProgrammingStateConverter.writeProject(raw, archive)
-    val entries = ZipArchive.entries(bytes, ZipArchive.Limits.Projects)
+    val entries = ZipArchive.entries(bytes, ZipArchive.Limits.Projects).orFail
     assertEquals(entries.map(_.path), Vector("project.json", "main.py"))
     assertEquals(ProjectText.decode(entries.head.compressed),
       """{"schema":"edusquirrel-project","version":1,"modules":[{"path":"main.py","format":{"kind":"python-module","encoding":"source"}}],"dependencies":["Turtle"]}""")
@@ -150,7 +152,7 @@ class ProjectModelSpec extends FunSuite {
     val snap = TextBasedProgramModule(ModuleIdPathBased("stage.xml"), ModuleFormat(SourceKind.SnapProject, ModuleEncoding.Annotated), "<broken")
     val raw = RawProgram.of(module, Vector(snap))
     val layout = ArchiveLayout.default.copy(unusedCode = None)
-    val entries = ZipArchive.entries(ProgrammingStateConverter.writeProject(raw, ProgrammingProjectFormat.Archive(layout)), ZipArchive.Limits.Projects)
+    val entries = ZipArchive.entries(ProgrammingStateConverter.writeProject(raw, ProgrammingProjectFormat.Archive(layout)), ZipArchive.Limits.Projects).orFail
     assertEquals(ProjectCodec.readArchive(entries.map(entry => ModuleIdPathBased(entry.path) -> entry.compressed)), raw)
     assertEquals(raw.languages, Set[ProgrammingLanguage](Python, SnapLanguage))
   }
