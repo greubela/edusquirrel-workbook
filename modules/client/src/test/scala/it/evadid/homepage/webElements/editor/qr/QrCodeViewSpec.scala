@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.qr
 
+import it.evadid.workbook.interactions.qr.EncodedQrCodes.encoded
+
 import munit.FunSuite
 import it.evadid.workbook.interactions.qr.{QrCode, QrCodeRegion, QrErrorCorrection}
 import scala.collection.mutable.HashSet
@@ -10,7 +12,7 @@ class QrCodeViewSpec extends FunSuite {
     // The encoder has all-version fixtures; exercise rendering at layout/header
     // boundaries, exceptional alignment spacing and the largest symbol.
     for version <- List(1, 2, 6, 7, 9, 10, 32, 40); ecc <- QrErrorCorrection.values do {
-      val code = QrCode.fromText("ä", ecc, version = Some(version), mask = Some((version + ecc.ordinal) % 8))
+      val code = QrCode.fromText("ä", ecc, version = Some(version), mask = Some((version + ecc.ordinal) % 8)).encoded
       val cells = HashSet.empty[(Int, Int)]
       QrCodeRegion.values.foreach { region =>
         val path = QrCodeView.pathData(code, Some(region))
@@ -28,7 +30,7 @@ class QrCodeViewSpec extends FunSuite {
     assertEquals(QrCodeView.regionClass(QrCodeRegion.ErrorCorrection), "qr-region--error-correction")
   }
   test("SVG paths reproduce every dark module and preserve the four-module quiet zone") {
-    val code = QrCode.fromText("Grüße 🐿")
+    val code = QrCode.fromText("Grüße 🐿").encoded
     val path = QrCodeView.pathData(code)
     val cells = "M([0-9]+),([0-9]+)h1v1h-1z".r.findAllMatchIn(path).map(m =>
       (m.group(1).toInt, m.group(2).toInt)).toSet

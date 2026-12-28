@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.qr
 
 import it.evadid.workbook.abstractions.ElementId
+import it.evadid.workbook.interactions.qr.EncodedQrCodes.encoded
 
 import java.nio.charset.StandardCharsets
 import munit.FunSuite
@@ -28,7 +29,7 @@ class QrCodeSpec extends FunSuite {
   }
   test("UTF-8 ECI and automatic version/mask selection match a second independent encoder") {
     QrCodeFixtures.automatic.foreach { (text, version, mask, hash) =>
-      val code = QrCode.fromText(text)
+      val code = QrCode.fromText(text).encoded
       assertEquals(code.config.version, version, text)
       assertEquals(code.config.mask, mask, text)
       assertEquals(checksum(code.modules), hash, text)
@@ -88,7 +89,7 @@ class QrCodeSpec extends FunSuite {
     assertEquals(QrCodeEncoder.remainder(expected.take(16), 10), expected.drop(16))
   }
   test("mask changes preserve payload and select the lowest penalty with a deterministic tie-break") {
-    val q = QrCode.encode(Array[Byte](0, -1, -128, 65))
+    val q = QrCode.encode(Array[Byte](0, -1, -128, 65)).encoded
     assertEquals(q.config.mask, q.maskPenalties.zipWithIndex.minBy(p => (p._1, p._2))._2)
     val symbols = (0 to 7).map(m => q.withMask(m).modules)
     assertEquals(symbols.distinct.size, 8)
@@ -111,14 +112,15 @@ class QrCodeSpec extends FunSuite {
       assertEquals(QrCode(Array.fill[Byte](capacity)(0), config).byteCount, capacity)
       intercept[IllegalArgumentException](QrCode(Array.fill[Byte](capacity + 1)(0), config))
     }
-    assertEquals(QrCode.encode(Array.fill[Byte](18)(65), QrErrorCorrection.L).config.version, 2)
-    intercept[IllegalArgumentException](QrCode.encode(Array.fill[Byte](3000)(0)))
-    intercept[IllegalArgumentException](QrCode.encode(Array[Byte](1), version = Some(0)))
-    intercept[IllegalArgumentException](QrCode.encode(Array[Byte](1), mask = Some(8)))
+    assertEquals(QrCode.encode(Array.fill[Byte](18)(65), QrErrorCorrection.L).encoded.config.version, 2)
+    assertEquals(QrCode.encode(Array.fill[Byte](3000)(0)), Left(QrCodeProblem.TooLarge))
+    assertEquals(QrCode.encode(Array.fill[Byte](18)(65), QrErrorCorrection.L, version = Some(1)), Left(QrCodeProblem.TooLarge))
+    assertEquals(QrCode.encode(Array[Byte](1), version = Some(0)), Left(QrCodeProblem.InvalidVersion))
+    assertEquals(QrCode.encode(Array[Byte](1), mask = Some(8)), Left(QrCodeProblem.InvalidMask))
   }
   test("payload is defensively copied and equality survives serialization") {
     val bytes = Array[Byte](0, -1, -128, 127)
-    val q = QrCode.encode(bytes)
+    val q = QrCode.encode(bytes).encoded
     bytes(0) = 42
     q.content(1) = 42
     assertEquals(q.content.toVector, Vector[Byte](0, -1, -128, 127))
@@ -130,7 +132,7 @@ class QrCodeSpec extends FunSuite {
     intercept[IllegalArgumentException](QrCodeConfig(mask = -1))
   }
   test("requirements grade bytes and metadata, including all correction thresholds") {
-    val code = QrCode.fromText("ä🐿", QrErrorCorrection.Q, version = Some(2), mask = Some(3))
+    val code = QrCode.fromText("ä🐿", QrErrorCorrection.Q, version = Some(2), mask = Some(3)).encoded
     assertEquals(code.byteCount, 6)
     val req = QrCodeRequirements(6, Some(6), Some(2), QrErrorCorrection.M, Some(3))
     assert(req.isSatisfiedBy(code))
@@ -145,10 +147,11 @@ class QrCodeSpec extends FunSuite {
     intercept[IllegalArgumentException](QrCodeRequirements(requiredMask = Some(8)))
   }
   test("the interaction passes exactly the codes that satisfy its requirements") {
-    val initial = QrCode.fromText("ä🐿")
+    val initial = QrCode.fromText("ä🐿").encoded
     val element = CreateQrCodeInteraction(ElementId("summary.qr"), QrCodeRequirements(6, requiredMask = Some(initial.config.mask)), initial)
     assert(element.isPassed(element.defaultValue))
     assert(!element.isPassed(initial.withMask((initial.config.mask + 1) % 8)))
+    assertEquals(CreateQrCodeInteraction(ElementId("empty")).defaultValue, QrCode.fromText("").encoded)
     assert(!CreateQrCodeInteraction(ElementId("empty")).isPassed(CreateQrCodeInteraction(ElementId("empty")).defaultValue))
   }
 }

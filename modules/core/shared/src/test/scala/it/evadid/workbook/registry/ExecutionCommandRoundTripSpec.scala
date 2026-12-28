@@ -1,5 +1,7 @@
 package it.evadid.workbook.registry
 
+import it.evadid.workbook.interactions.qr.EncodedQrCodes.encoded
+
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.registry.Commands
@@ -89,7 +91,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     .addEvent(AnswerChangedEvent[TextInteractionFormat.type]("answer \"quoted\" 学校", at, UpdateImportance.MAJOR)))
   private val synced = SyncSuccess[EventId](Set(EventId.random()), Set.empty, Set(EventId.random()), Set.empty, at)
   private val removed = SyncSuccess.removed(Set(key)).copy(timestampCommitted = at)
-  private val qr = QrCode.fromText("https://example.invalid/?q=1", QrErrorCorrection.Q, None, None)
+  private val qr = QrCode.fromText("https://example.invalid/?q=1", QrErrorCorrection.Q, None, None).encoded
   private val snapElement = ProgrammingStateConverter.snapDocument("""<project name="demo"><scripts><script x="1"/></scripts></project>""")
     .toOption.get.root.element
   private val pythonProgram = ProgrammingState.fromRaw("helper(1)\nforward(10)\n", AppLanguage.Python,
