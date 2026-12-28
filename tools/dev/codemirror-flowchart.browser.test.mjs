@@ -25,7 +25,7 @@ after(() => browser?.close());
 test('the flowchart gutter is requested for every line height and follows fonts, edits and scrolling', async t => {
   await page.evaluate(() => {
     document.body.replaceChildren();
-    document.body.insertAdjacentHTML('beforeend', '<style>#flow .cm-editor, #plain .cm-editor {height:260px} #flow .cm-scroller, #plain .cm-scroller {overflow:auto} #flow {--code-font-size:14px}</style><div id="flow"></div><div id="plain"></div>');
+    document.body.insertAdjacentHTML('beforeend', '<style>#flow .cm-editor, #plain .cm-editor {height:260px} #flow .cm-scroller, #plain .cm-scroller {overflow:auto} #flow {--font-size-code:14px}</style><div id="flow"></div><div id="plain"></div>');
   });
   await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirror);
   await page.evaluate(() => {
@@ -59,7 +59,7 @@ test('the flowchart gutter is requested for every line height and follows fonts,
   const smallLine = await page.evaluate(() => graphHeights.at(-1)[1]);
   assert.equal(await page.evaluate(() => graphHeights.at(-1).length), 101, 'the chart is requested for the header and every line height');
   assert(await page.evaluate(() => Math.abs(graphHeights.at(-1)[0] - graphHeights.at(-1)[1]) < 1), 'the header line is one line high');
-  await page.evaluate(() => { document.querySelector('#flow').style.setProperty('--code-font-size', '22px'); });
+  await page.evaluate(() => { document.querySelector('#flow').style.setProperty('--font-size-code', '22px'); });
   await page.waitForFunction(count => window.graphCalls > count, initialCalls);
   assert(await page.evaluate(() => graphHeights.at(-1)[1]) > smallLine, 'a larger font redraws the chart for taller lines');
   await page.waitForTimeout(300);
