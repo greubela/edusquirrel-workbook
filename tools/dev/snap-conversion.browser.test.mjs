@@ -1,6 +1,7 @@
+import {commandResult} from './command-request.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {serveFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
@@ -32,12 +33,7 @@ for (const name of ['py-text-intrinsics', 'py-list-intrinsics', 'py-math-intrins
 }
 
 function result(reply) {
-  function find(value) {
-    if (!value || typeof value !== 'object') return;
-    if (typeof value.json === 'string' && typeof value.classSimpleName === 'string') return JSON.parse(value.json);
-    for (const child of Object.values(value)) { const found = find(child); if (found !== undefined) return found; }
-  }
-  const value = find(reply.response?.result);
+  const value = commandResult(reply.response?.result);
   assert(value, JSON.stringify(reply));
   return value;
 }
@@ -65,17 +61,10 @@ before(async () => {
   browser = await chromium.launch({chromiumSandbox:true, executablePath:process.env.CHROMIUM_PATH || chromium.executablePath()});
   page = await browser.newPage({permissions:['local-network-access']}); // see serveFile
   page.setDefaultTimeout(30000);
-  await page.route('**/*', async route => {
-    const url = new URL(route.request().url());
-    if (url.origin !== origin) return route.abort();
+  await routeSite(page, root, {handle: (route, url) => {
     if (url.pathname === '/corpus.html') return route.fulfill({contentType:'text/html; charset=utf-8', body:corpusPage});
     if (url.pathname === '/host.html') return route.fulfill({contentType:'text/html; charset=utf-8', body:'<!doctype html><iframe id="snap" width="1200" height="800"></iframe>'});
-    const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
-    if (!file.startsWith(root + path.sep)) return route.abort();
-    try {
-      await serveFile(route, file);
-    } catch {await route.fulfill({status:404,body:'Not found'});}
-  });
+  }});
   await page.goto(origin + '/host.html');
   corpus = await (await page.$('#snap')).contentFrame();
   await page.evaluate(() => {

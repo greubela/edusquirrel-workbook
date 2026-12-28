@@ -73,6 +73,7 @@ class SqlSchemaSpec extends FunSuite {
     val formats: List[DatabaseHistoryFormat] = List(RelationalFormat, BlobFormat)
     formats.foreach(format => assertEquals(read[DatabaseHistoryFormat](write(format)), format))
     assertEquals(formats.map(format => ujson.read(write(format)).str), List("RelationalFormat", "BlobFormat"))
+    intercept[Exception](read[DatabaseHistoryFormat]("{\"$type\":\"DatabaseFormatV2\"}"))
     val tables = formats.flatMap(_.tables)
     assertEquals(tables.map(_.name).distinct.size, tables.size)
     tables.foreach { table =>

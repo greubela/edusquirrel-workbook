@@ -3,13 +3,11 @@ package it.evadid.workbook.interactions.programming.feedbackdemo
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, MapTexts}
 import it.evadid.core.datastructures.state.State
-import it.evadid.core.util.logging.Logger
-import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient}
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
+import it.evadid.distribution.clients.{ExecutionClient, ScriptedClient}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.worker.WorkerCommands
-import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
+import it.evadid.vm.worker.WorkerCommands.RunPythonResult
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.interactions.gpt.LLMCommands
 import it.evadid.workbook.interactions.programming.HintScaffolding
@@ -27,23 +25,7 @@ class DemoTutorScaffolderSpec extends FunSuite {
   private val compared = ujson.Obj("status" -> "failed", "reason" -> "assertion",
     "comparison" -> ujson.Obj("operator" -> "Eq", "expectedLeft" -> false, "expected" -> "9", "actual" -> "1"))
 
-  private final class Worker extends LocalExecutionClient[RunPythonRequest, RunPythonResult] {
-    override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == WorkerCommands.runPython.name
-
-    override protected def rawExecution(logger: Logger, input: RunPythonRequest, progress: ExecutionProgress): Future[RunPythonResult] =
-      Future.successful(RunPythonResult(compared, Nil))
-  }
-
-  private final class Llm(answer: String) extends LocalExecutionClient[LLMCommands.MessageHistoryCompletionRequest, String] {
-    val prompts = State(Vector.empty[String])
-
-    override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.messageHistoryCompletionCommand.name
-
-    override protected def rawExecution(logger: Logger, request: LLMCommands.MessageHistoryCompletionRequest, progress: ExecutionProgress): Future[String] = {
-      prompts.update(_ :+ request.history.orderedMessages.last.text)
-      Future.successful(answer)
-    }
-  }
+  private def worker = ScriptedClient(WorkerCommands.runPython)(_ => Future.successful(RunPythonResult(compared, Nil)))
 
   private def texts(language: HumanLanguage) = TestLanguageMaps.texts(State(language))(id =>
     Some(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> MapTexts.text(German)(id).asString, English -> MapTexts.text(English)(id).asString))))
@@ -73,14 +55,14 @@ class DemoTutorScaffolderSpec extends FunSuite {
   test("a failed visible test reaches the tutor with its compared values, and the LLM's checked answer is the hint") {
     val exercise = FeedbackDemoExercises.maxInList
     val answer = "In the unordered case your loop keeps the smaller value.\n1. Look at the comparison in your loop.\n2. Trace it for [5, 1, 9, 2]."
-    val llm = new Llm(answer)
-    val context = TestExecutionContext(ExecutionClient(List(new Worker, llm)), languageTexts = Some(texts(English)))
+    val llm = ScriptedClient.replies(LLMCommands.messageHistoryCompletionCommand, Right(answer))
+    val context = TestExecutionContext(ExecutionClient(List(worker.client, llm.client)), languageTexts = Some(texts(English)))
     val controller = OfflineController.of(context, exercise)
     controller.setStateFromUserInteraction(exercise, exercise.initProgram, UpdateImportance.MAJOR)
     val control = controller.feedback(exercise)
     control.getOrCalculateGrading(forceGrading = true).flatMap(_ => control.getOrCalculateScaffolding(exercise.scaffoldingElements.head.reference)).map { record =>
       val hint = record.outcome.arrived.getOrElse(fail(s"no hint: $record"))
-      val prompt = llm.prompts.now().head
+      val prompt = llm.requests.head.history.orderedMessages.last.text
       assert(prompt.contains("max_in_list"), prompt)
       assert(prompt.contains("9") && prompt.contains("1"), "the compared values reach the prompt")
       assertEquals(hint.author, FeedbackEntity.LlmEntity)

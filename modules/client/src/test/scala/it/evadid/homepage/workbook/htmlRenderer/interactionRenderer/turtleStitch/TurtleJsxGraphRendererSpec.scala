@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
@@ -111,16 +112,16 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     def board = Option(root.querySelector("[aria-busy]")).filter(_.parentNode.asInstanceOf[dom.html.Element].style.display != "none")
 
     (for {
-      _ <- eventually(alert.isDefined, root.innerHTML)
+      _ <- pollUntil(alert.isDefined, root.innerHTML)
       _ = assertEquals(board, None, "before any success the error stands alone")
       _ = answer.set(python("forward(12)"))
-      _ <- eventually(alert.isEmpty && board.isDefined, root.innerHTML)
+      _ <- pollUntil(alert.isEmpty && board.isDefined, root.innerHTML)
       drawn = board.get
       _ = answer.set(python("forward(12)\nforward("))
-      _ <- eventually(alert.isDefined, root.innerHTML)
+      _ <- pollUntil(alert.isDefined, root.innerHTML)
       _ = assert(board.exists(_ eq drawn), "the last valid drawing stays shown")
       _ = answer.set(python("forward(12)"))
-      _ <- eventually(alert.isEmpty, root.innerHTML)
+      _ <- pollUntil(alert.isEmpty, root.innerHTML)
       _ = assert(board.exists(_ eq drawn), "the same drawing is current again")
     } yield ()).andThen(_ => close())
   }

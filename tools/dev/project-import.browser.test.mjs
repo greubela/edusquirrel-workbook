@@ -4,7 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
-import {serveFile, siteFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 
 // The import over the whole page: Eva's program output tab, the dialog's file input and the native editor. Detection,
 // pasting, Cancel, file formats and .jsh loose statements are tested in sbt: ProjectImportDialogSpec, ProgramImportSpec,
@@ -21,15 +21,7 @@ test('an uploaded .java file replaces the answer the editor shows', async () => 
     page.setDefaultTimeout(60000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.route('**/*', async route => {
-      const url = new URL(route.request().url());
-      if (url.origin !== origin || !url.pathname.startsWith(prefix)) return route.abort();
-      const relative = decodeURIComponent(url.pathname.slice(prefix.length));
-      if (relative.split('/').includes('..')) return route.abort();
-      const file = siteFile(root, relative) ?? path.join(root, 'missing');
-      try { await serveFile(route, file); }
-      catch { await route.fulfill({status: 404, body: 'Not found'}); }
-    });
+    await routeSite(page, root, {prefix});
     await routeCodeMirrorBundle(page);
     await page.goto(origin + prefix + 'homepage/workbook/design/');
     await page.locator('.section-register .login-area').nth(1).locator('button').click();

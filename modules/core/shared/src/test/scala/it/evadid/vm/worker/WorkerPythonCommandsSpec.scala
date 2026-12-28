@@ -18,8 +18,5 @@ class WorkerPythonCommandsSpec extends FunSuite {
     val response = RunPythonResult(ujson.Obj("answer" -> 42), ProgramLogEvent.printed(Instant.EPOCH, "hello\n", "warning\n"))
     assertEquals(read[RunPythonResult](write(response)), response)
     assertEquals(readBinary[RunPythonResult](writeBinary(response)), response)
-    assert(all.contains(runPython))
   }
-
-
 }

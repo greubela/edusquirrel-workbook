@@ -2,7 +2,7 @@ import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import {fulfillPyodide, pyodideRoot} from './pyodide-test-runtime.mjs';
 import path from 'node:path';
 import {changeSettings, chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
-import {serveFile, siteFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 
 // Running a program of the workbook design page's editor in a real browser: the worker runs it on the pinned Pyodide
 // runtime, the console shows its output and native CodeMirror's gutter its green flags. Used by main-flags and
@@ -18,17 +18,8 @@ export async function openEditor(browser, {which = 'last', language, settings} =
   page.setDefaultTimeout(60000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.context().route('**/*', async route => {
-    const url = new URL(route.request().url());
-    // The run's own worker loads Pyodide from its CDN; the installed package stands in for it.
-    if (url.href.startsWith(pyodideRoot)) return fulfillPyodide(route);
-    if (url.origin !== origin || !url.pathname.startsWith(prefix)) return route.abort();
-    const relative = decodeURIComponent(url.pathname.slice(prefix.length));
-    if (relative.split('/').includes('..')) return route.abort();
-    const file = siteFile(root, relative) ?? path.join(root, 'missing');
-    try { await serveFile(route, file); }
-    catch { await route.fulfill({status: 404, body: 'Not found'}); }
-  });
+  // The run's own worker loads Pyodide from its CDN; the installed package stands in for it.
+  await routeSite(page.context(), root, {prefix, handle: (route, url) => url.href.startsWith(pyodideRoot) ? fulfillPyodide(route) : undefined});
   await routeCodeMirrorBundle(page);
   await page.goto(origin + prefix + 'homepage/workbook/design/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();

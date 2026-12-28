@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook
 
+import it.evadid.workbook.support.OfflineController
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
@@ -100,7 +101,7 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
     val context = fullInfo.workbookContextInformation
 
     // Selecting starts an automatic grading that skips the manual grader; the check runs it afterwards.
-    def check() = control.getOrCalculateGrading().flatMap(_ => control.getOrCalculateGrading(forceGrading = true))
+    def check() = OfflineController.checked(control)
 
     def option(index: Int) = element.ref.querySelectorAll(".choice-interaction label")(index)
 

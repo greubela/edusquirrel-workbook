@@ -1,5 +1,6 @@
 package it.evadid.homepage.control.info
 
+import it.evadid.workbook.support.OfflineController
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
@@ -112,8 +113,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
         val restored = interaction(second, "square").asInstanceOf[ProgrammingExercise]
         assertEquals(second.interactions.currentValue(restored), answer)
         assertEquals(second.interactions.currentValue(interaction(second, "note").asInstanceOf[TextInteraction]), "my reasoning")
-        second.interactions.feedback(restored).getOrCalculateGrading()
-          .flatMap(_ => second.interactions.feedback(restored).getOrCalculateGrading(forceGrading = true)).map { graded =>
+        OfflineController.checked(second.interactions.feedback(restored)).map { graded =>
             assertEquals(graded.testsWithResults.head.verdict, Some(Verdict.Correct), "the restored reporter answer still draws the square")
             List(Python, Java).foreach { language =>
               val converted = ProgrammingStateConverter.convertToLanguage(second.interactions.currentValue(restored), language).toOption.get

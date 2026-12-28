@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.component.javaeditor
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.vm.diagnostics.Severity
@@ -124,13 +125,13 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       click(buttonNamed(root, "Code"))
       assertEquals(heading(root), "class Main", "switching back continues at the class")
       typeInto(field(root), mainClass.replace("forward(10)", "forward(20)"))
-      eventually(classCode(component, "Main").contains("forward(20)"), "method written").flatMap { _ =>
+      pollUntil(classCode(component, "Main").contains("forward(20)"), "method written").flatMap { _ =>
         assertEquals(classCode(component, "Main"), mainClass.replace("forward(10)", "forward(20)"))
         assertEquals(classCode(component, "Helper"), helperClass)
-        eventually(state.now().definedClasses(main).contains("forward(20)"), "the readable method commits after a pause")
+        pollUntil(state.now().definedClasses(main).contains("forward(20)"), "the readable method commits after a pause")
       }.flatMap { _ =>
         typeInto(field(root), mainClass.replace("forward(10);", "forward("))
-        eventually(classCode(component, "Main").contains("forward(\n"), "unfinished draft kept")
+        pollUntil(classCode(component, "Main").contains("forward(\n"), "unfinished draft kept")
       }.map { _ =>
         assert(!state.now().definedClasses(BeEntityName.fromCodeString("Main")).contains("forward(\n"),
           "the unfinished draft is not committed")
@@ -162,7 +163,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       click(entry(root, "Main"))
       assertEquals(status(root), "Code view")
       typeInto(field(root), mainClass.replace("x * 2", "x + x"))
-      eventually(classCode(component, "Main").contains("x + x"), "class edit written").map { _ =>
+      pollUntil(classCode(component, "Main").contains("x + x"), "class edit written").map { _ =>
         assertEquals(classes(root).map(_.getAttribute("data-uml-class")), List("Main", "Helper", "Turtle"))
       }
     }
@@ -271,7 +272,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     mountedAsync(view(component)) { root =>
       def box(name: String) = classes(root).find(_.getAttribute("data-uml-class") == name)
 
-      eventually(box("ScoreBoard").nonEmpty, "the analysis adds the external classes").map { _ =>
+      pollUntil(box("ScoreBoard").nonEmpty, "the analysis adds the external classes").map { _ =>
         assertEquals(classes(root).map(_.getAttribute("data-uml-class")),
           List("Main", "System", "PrintStream", "Score", "ScoreBoard"))
         assert(box("PrintStream").get.classList.contains("uml-class--library"))
@@ -282,7 +283,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       }.flatMap { _ =>
         val owner = ManualOwner()
         val warnings = component.analysis.warnings.observe(using owner)
-        eventually(warnings.now().nonEmpty, "the analysis locates the unknown use").map { _ =>
+        pollUntil(warnings.now().nonEmpty, "the analysis locates the unknown use").map { _ =>
           assertEquals(warnings.now().map(mark => (mark.line, mark.fromCh, mark.toCh, mark.severity, mark.message)),
             Seq((4, Some(4), Some(20), Severity.Error, InteractionEditorTexts.english("message-unknownname").filledIn(Seq("Score.board.show")))))
           owner.killSubscriptions()
@@ -304,7 +305,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         all(root, ".uml-entry__run")
       }
 
-      eventually(flags.size == 2, "the analysis finds both main methods").flatMap { _ =>
+      pollUntil(flags.size == 2, "the analysis finds both main methods").flatMap { _ =>
         assertEquals(flags.map(_.getAttribute("aria-label")),
           List("Run this main method: First.main(String[])", "Run this main method: Second.main(String[])"))
         val opened = heading(root)
@@ -312,7 +313,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assertEquals(runs.now(), Vector(ProgrammingStateConverter.mainEntries(state.now()).orThrow(1).path))
         assertEquals(heading(root), opened, "the flag does not open its method")
         state.set(read(source.replace("public static void main(String[] args) {\n    forward(2);", "static void draw() {\n    forward(2);")))
-        eventually(flags.size == 1, "the next analysis finds one main method")
+        pollUntil(flags.size == 1, "the next analysis finds one main method")
       }.map(_ => assertEquals(flags.map(_.getAttribute("aria-label")), List("Run this main method: First.main(String[])")))
     }
   }
@@ -327,7 +328,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val owner = ManualOwner()
     val printed = component.printedFlags.observe(using owner)
     mountedAsync(view(component)) { root =>
-      eventually(printed.now().map(flag => flag.line -> flag.main) == Seq(3 -> main), s"the signature's line is flagged: ${printed.now()}",
+      pollUntil(printed.now().map(flag => flag.line -> flag.main) == Seq(3 -> main), s"the signature's line is flagged: ${printed.now()}",
         attempts = 600).map { _ =>
         assertEquals(heading(root), "class Main")
         assertEquals(valueOf(field(root)), source)
@@ -346,13 +347,13 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
       diagram(root)
-      eventually(all(root, ".uml-class--unknown").nonEmpty, "the analysis marks the turtle unknown").flatMap { _ =>
+      pollUntil(all(root, ".uml-class--unknown").nonEmpty, "the analysis marks the turtle unknown").flatMap { _ =>
         assertEquals(all(root, ".uml-class--unknown").map(_.getAttribute("data-uml-class")), List("Turtle"))
         assertEquals(all(root, ".uml-class--library").map(_.getAttribute("data-uml-class")), Nil)
         state.set(read(source))
         assertEquals(all(root, ".uml-class--library").map(_.getAttribute("data-uml-class")), List("Turtle"),
           "the library box follows the answer at once")
-        eventually(all(root, ".uml-class--unknown").isEmpty, "the next analysis finds nothing unknown")
+        pollUntil(all(root, ".uml-class--unknown").isEmpty, "the next analysis finds nothing unknown")
       }
     }
   }
@@ -467,14 +468,14 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       typeInto(field(root), edited)
       assertEquals(central.main, mainClass, "the central answer stays during the typing pause")
       assertEquals(component.state.now().uncommittedChanges, Map.empty, "so do the drafts")
-      eventually(central.main.contains("forward(20)"), "after the pause the readable method commits").flatMap { _ =>
+      pollUntil(central.main.contains("forward(20)"), "after the pause the readable method commits").flatMap { _ =>
         assert(!isDisabled(commitButton(root)))
         assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR), "the unreadable method is left as a draft")
         assertEquals(component.state.now().uncommittedChanges.keySet.map(_.definitions.last.identifierGiven), Set("twice"))
         assert(!central.main.contains("int y"))
         assertEquals(valueOf(field(root)), edited, "a commit keeps what the editor shows")
         click(commitButton(root))
-        eventually(central.main.contains("int y = = ;"), "the commit button commits up to unreadable statements")
+        pollUntil(central.main.contains("int y = = ;"), "the commit button commits up to unreadable statements")
       }.map { _ =>
         assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR, UpdateImportance.MAJOR))
         assertEquals(component.state.now().uncommittedChanges, Map.empty)
@@ -502,7 +503,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR), "resetting a function is a step of the answer's history")
       assertEquals(central.main, mainClass.replace("forward(10);", "forward(20);"))
       assert(central.value.now().definedClasses(BeEntityName.fromCodeString("Helper")).contains("size = 4;"), "the other class stays")
-      eventually(resets.size == 2, "the reset function is the template's").map(_ =>
+      pollUntil(resets.size == 2, "the reset function is the template's").map(_ =>
         assertEquals(resets.map(_.getAttribute("aria-label")), List(s"$reset: Main.main(String[])", s"$reset: Helper.other()")))
     }
   }
@@ -512,7 +513,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val component = central.editor()
     mountedAsync(view(component)) { root =>
       typeInto(field(root), rewriting)
-      eventually(central.main.contains("x += 2;"), "the pause commits the draft as typed").map { _ =>
+      pollUntil(central.main.contains("x += 2;"), "the pause commits the draft as typed").map { _ =>
         assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
         assertEquals(component.state.now().uncommittedChanges, Map.empty)
       }
@@ -533,7 +534,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       component.state.signal.foreach(state => if drafted.isEmpty && state.uncommittedChanges.nonEmpty then drafted = Some(state))(
         using owner)
       typeInto(field(root), edited)
-      eventually(drafted.nonEmpty, "the class is a draft").flatMap { _ =>
+      pollUntil(drafted.nonEmpty, "the class is a draft").flatMap { _ =>
         val current = drafted.get
         assertEquals(ProgramCommits.sizes(current.focused, current.uncommittedChanges), Map(ProgramOwners.path(main) -> CommitSize.Easy),
           "an addition to the class, not an impossible draft of the next method")
@@ -541,7 +542,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assertEquals(marked.map(span => (span.kind, current.text.substring(span.shown.start.offset, span.shown.end.offset).trim)),
           Vector((SourceDiff.Kind.Added, members.trim)), "the new members are marked as added where they are shown")
         assertEquals(marked.map(_.shown.start.line), Vector(6))
-        eventually(central.main == edited, "the pause commits the members before the method")
+        pollUntil(central.main == edited, "the pause commits the members before the method")
       }.map { _ =>
         assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
         assertEquals(component.state.now().uncommittedChanges, Map.empty)
@@ -575,7 +576,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     mountedAsync(view(component)) { root =>
       typeInto(field(root), mainClass.replace("forward(10)", "forward(70)"))
       click(buttonNamed(root, "Diagram"))
-      eventually(state.now().definedClasses(main).contains("forward(70)"), "the edit commits").map { _ =>
+      pollUntil(state.now().definedClasses(main).contains("forward(70)"), "the edit commits").map { _ =>
         assertEquals(component.state.now().currentlyShowing, StructurePath.program)
         click(buttonNamed(root, "Code"))
         assert(valueOf(field(root)).contains("forward(70)"), "the class editor shows the edit")
@@ -592,16 +593,16 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       // A method with an unreadable statement stays a draft after the typing pause; the other one commits.
       val unreadable = rewriting.replace("return x * 2;", "int y = = ;\n    return x * 2;")
       typeInto(field(root), unreadable)
-      eventually(central.main.contains("x += 2;"), "the readable part commits after the pause").flatMap { _ =>
+      pollUntil(central.main.contains("x += 2;"), "the readable part commits after the pause").flatMap { _ =>
         assert(component.state.now().uncommittedChanges.nonEmpty, "the unreadable statement is a draft")
         requests.emit(())
         assert(central.main.contains("int y = = ;"), central.main)
         assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR, UpdateImportance.MAJOR))
         typeInto(field(root), unreadable.replace("int y = = ;", "int z = = ;"))
-        eventually(component.state.now().uncommittedChanges.nonEmpty, "the next draft")
+        pollUntil(component.state.now().uncommittedChanges.nonEmpty, "the next draft")
       }.flatMap { _ =>
         shown.set(false)
-        eventually(central.main.contains("int z = = ;"), "unmounting commits the drafts")
+        pollUntil(central.main.contains("int z = = ;"), "unmounting commits the drafts")
       }.map { _ =>
         assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR, UpdateImportance.MAJOR, UpdateImportance.MAJOR))
         assertEquals(component.state.now().uncommittedChanges, Map.empty)
@@ -632,7 +633,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assert(dom.document.querySelector(".programming-execution") != null, "the output tab shows the console")
       assert(textarea.value.contains("forward(10)"), textarea.value)
       typeInto(textarea, textarea.value.replace("forward(10)", "forward(45)"))
-      eventually(state.now().toString.contains("forward(45)"), "edit published")
+      pollUntil(state.now().toString.contains("forward(45)"), "edit published")
     }.map(_ => assert(state.now().isInstanceOf[ProgrammingStateTextBased])).andThen { case _ => close() }
   }
 
@@ -665,7 +666,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     eva.setActiveTab(Python).flatMap { _ =>
       assert(state.now().isInstanceOf[ProgrammingStateTextBased])
       typeInto(textarea, textarea.value.replace("forward(10)", "forward(35)"))
-      eventually(state.now().toPythonCode.contains("forward(35)"), "the Python method edit reached the answer")
+      pollUntil(state.now().toPythonCode.contains("forward(35)"), "the Python method edit reached the answer")
         .flatMap(_ => eva.setActiveTab(Java))
     }.map { _ =>
       assert(state.now().isInstanceOf[ProgrammingStateTextBased])
@@ -690,7 +691,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     // ProgrammingExecutionPanelSpec covers Run's warning of the same rewrite.
     Future.unit.flatMap { _ =>
       typeInto(textarea, rewriting)
-      eventually(python.querySelector(".availability-sign--warning") != null, "the Python tab warns of the rewrite", attempts = 1000)
+      pollUntil(python.querySelector(".availability-sign--warning") != null, "the Python tab warns of the rewrite", attempts = 1000)
     }.flatMap { _ =>
       eva.setActiveTab(Python)
     }.map { _ =>
@@ -725,28 +726,28 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     Future.unit.flatMap { _ =>
       tab("Output")
       // D7 of docs/architecture/messages.md: the error stops a run only where the run reaches it.
-      eventually(!isDisabled(run) && described(run).startsWith(stopsAt), s"the committed answer runs up to its error: ${described(run)}",
+      pollUntil(!isDisabled(run) && described(run).startsWith(stopsAt), s"the committed answer runs up to its error: ${described(run)}",
         attempts = 1000)
     }.flatMap { _ =>
       assert(described(run).contains("“int y = = ;”"), described(run))
       assert(run.querySelector(".programming-execution__warning") != null, "Run warns of where it stops")
       val reason = described(run)
       mode("Diagram")
-      eventually(dom.document.querySelector(".structure-editor__uml .uml-entry__run") != null && !isDisabled(flag) &&
+      pollUntil(dom.document.querySelector(".structure-editor__uml .uml-entry__run") != null && !isDisabled(flag) &&
         described(flag) == reason, "the flag follows Run").map(_ => reason)
     }.flatMap { _ =>
       tab("Output")
       mode("Code")
       // A draft fixing main: running converts its compound assignment, so Run warns of it.
       typeInto(textarea, rewriting)
-      eventually(!isDisabled(run) && run.querySelector(".programming-execution__warning") != null && !described(run).startsWith(stopsAt),
+      pollUntil(!isDisabled(run) && run.querySelector(".programming-execution__warning") != null && !described(run).startsWith(stopsAt),
         "what running executes can run, warned of what running changes", attempts = 1000)
     }.flatMap { _ =>
       click(run)
       assertEquals(requests.now(), Vector(AnnotationRequest.OfAnswer))
       // A draft changing how the rest of its class reads stays behind: running would run the committed program.
       typeInto(textarea, mainClass.replace("    forward(10);\n  }", "    forward(10);\n    if (true) {\n  }"))
-      eventually(isDisabled(run) && status == left, s"the draft left disables Run: $status", attempts = 1000)
+      pollUntil(isDisabled(run) && status == left, s"the draft left disables Run: $status", attempts = 1000)
     }.flatMap { _ =>
       assertEquals(described(run), left)
       assert(run.querySelector(".programming-execution__warning") == null)
@@ -754,10 +755,10 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(requests.now().size, 1, "a disabled Run runs nothing")
       // While the draft leaves its class unread, the diagram shows no flag; a readable draft runs again.
       typeInto(textarea, mainClass)
-      eventually(!isDisabled(run), "a readable draft runs again", attempts = 1000)
+      pollUntil(!isDisabled(run), "a readable draft runs again", attempts = 1000)
     }.flatMap { _ =>
       mode("Diagram")
-      eventually(dom.document.querySelector(".structure-editor__uml .uml-entry__run") != null && !isDisabled(flag), "the flag follows Run")
+      pollUntil(dom.document.querySelector(".structure-editor__uml .uml-entry__run") != null && !isDisabled(flag), "the flag follows Run")
     }.map { _ =>
       click(flag)
       assertEquals(requests.now().size, 2, "an enabled flag runs its main")
@@ -787,7 +788,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
     Future.unit.flatMap { _ =>
       click(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "Diagram"))
-      eventually(dom.document.querySelector(".structure-editor__uml .uml-entry__run") != null && !isDisabled(flag),
+      pollUntil(dom.document.querySelector(".structure-editor__uml .uml-entry__run") != null && !isDisabled(flag),
         "the flag runs once analysed", attempts = 1000)
     }.map { _ =>
       click(flag)

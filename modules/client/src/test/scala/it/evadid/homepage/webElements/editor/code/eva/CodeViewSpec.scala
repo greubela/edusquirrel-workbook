@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
 import com.raquo.laminar.api.L.*
@@ -55,9 +56,9 @@ class CodeViewSpec extends EditorDomSuite {
 
     def code = Option(view.ref.querySelector(".code-mirror-display__fallback")).map(_.textContent).getOrElse("")
 
-    eventually(code.contains("println"), "Java is shown").flatMap { _ =>
+    pollUntil(code.contains("println"), "Java is shown").flatMap { _ =>
       choice.set(C)
-      eventually(code.contains("print(x)") && !code.contains("println"), "an unoffered choice shows the first offered language")
+      pollUntil(code.contains("print(x)") && !code.contains("println"), "an unoffered choice shows the first offered language")
     }.map { _ =>
       assertEquals(view.ref.querySelectorAll("[role=tab]").length, 0)
     }.andThen(_ => close())

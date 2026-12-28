@@ -54,8 +54,7 @@ class ReporterExerciseSpec extends FunSuite {
     val answers = OfflineController.of(interaction)
     answers.setStateFromUserInteraction(interaction, answer.toSnapStructured, MAJOR)
     // The edit's automatic grading skips the shape grader; the requested one after it runs it.
-    answers.feedback(interaction).getOrCalculateGrading().flatMap(_ =>
-      answers.feedback(interaction).getOrCalculateGrading(forceGrading = true)).map { graded =>
+    OfflineController.checked(answers.feedback(interaction)).map { graded =>
       assertEquals(graded.testsWithResults.head.verdict, Some(Verdict.Correct))
     }
   }

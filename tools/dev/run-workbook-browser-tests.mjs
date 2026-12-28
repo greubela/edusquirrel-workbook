@@ -1,4 +1,4 @@
-import {access, readFile, readdir} from 'node:fs/promises';
+import {access, readdir} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import path from 'node:path';
 import {chromium} from 'playwright';
@@ -17,10 +17,9 @@ finally { await probe.close(); }
 console.log('Chromium sandbox startup verified.');
 const files = [];
 const selected = process.argv.slice(2);
-for (const name of (await readdir(path.join(root, 'tools/dev'))).filter(name => name.endsWith('.test.mjs')).sort()) {
-  const source = await readFile(path.join(root, 'tools/dev', name), 'utf8');
-  if ((name.endsWith('.browser.test.mjs') || source.includes("from 'playwright'")) &&
-      (selected.length === 0 || selected.some(pattern => name.includes(pattern)))) files.push(`tools/dev/${name}`);
+// A test that needs a browser is named *.browser.test.mjs.
+for (const name of (await readdir(path.join(root, 'tools/dev'))).filter(name => name.endsWith('.browser.test.mjs')).sort()) {
+  if (selected.length === 0 || selected.some(pattern => name.includes(pattern))) files.push(`tools/dev/${name}`);
 }
 if (files.length === 0) throw new Error('No browser tests matched the selection');
 const failures = [];
@@ -54,7 +53,7 @@ const seconds = {
   'main-flags': 42, 'project-import': 34, 'monks-workbook-solution': 30, 'startup-loading': 30, 'multi-module-editing': 29,
   'gdp-deployed-answer': 26, 'java-editor-appearance': 22, 'programming-project': 22, 'codemirror-loading': 20,
   'code-display': 20, 'snap-conversion': 17, 'text-input-feedback': 15,
-  'codemirror-flowchart': 13, 'worker-execution': 12
+  'codemirror-flowchart': 13, 'worker-execution': 12, 'snap-function-tiles': 20
 };
 const estimate = file => seconds[path.basename(file).replace(/(\.browser)?\.test\.mjs$/, '')] ?? 30;
 // WORKBOOK_TEST_SHARD=i/n runs the i-th of n shards.

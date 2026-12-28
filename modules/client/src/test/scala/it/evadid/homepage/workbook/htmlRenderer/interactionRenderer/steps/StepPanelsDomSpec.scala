@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.vm.execution.{FunctionReference, ProgramValue}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -41,7 +42,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
     val close = mount(panel)
     val root = panel.ref
     (for {
-      _ <- eventually(find(root, ".step-navigator__position") == "0 / 3", find(root, ".step-panel"))
+      _ <- pollUntil(find(root, ".step-navigator__position") == "0 / 3", find(root, ".step-panel"))
       _ = assertEquals(find(root, ".step-panel__caption"), "turtlesteps-start", "the replay starts before the first step")
       _ = click(root, "stepnavigator-last")
       _ = assertEquals(find(root, ".step-panel__caption"), "Step 3: forward(50)")
@@ -50,9 +51,9 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = click(root, "stepnavigator-first")
       _ = assertEquals(find(root, ".step-panel__caption"), "turtlesteps-start")
       _ = state.set(ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries))
-      _ <- eventually(find(root, ".step-navigator__position") == "0 / 1", "debounced update")
+      _ <- pollUntil(find(root, ".step-navigator__position") == "0 / 1", "debounced update")
       _ = state.set(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
-      _ <- eventually(find(root, ".step-panel__problem").startsWith("Unavailable:"), find(root, ".step-panel"))
+      _ <- pollUntil(find(root, ".step-panel__problem").startsWith("Unavailable:"), find(root, ".step-panel"))
     } yield ()).andThen(_ => close())
   }
 
@@ -79,7 +80,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
     def values = (0 until root.querySelectorAll(".sort-bar__value").length).map(root.querySelectorAll(".sort-bar__value")(_).textContent)
 
     (for {
-      _ <- eventually(find(root, ".step-navigator__position") == "0 / 2", find(root, ".step-panel"))
+      _ <- pollUntil(find(root, ".step-navigator__position") == "0 / 2", find(root, ".step-panel"))
       _ = assertEquals(values, Seq("3", "1", "2"), "the replay starts with the example list")
       _ = click(root, "stepnavigator-last")
       _ = assertEquals(values, Seq("1", "2", "3"))
@@ -93,7 +94,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
       toggle = root.querySelector("input[type='checkbox']").asInstanceOf[dom.HTMLInputElement]
       _ = toggle.click()
       // Two changes that exchange two values replay as one swap, after the reads of the helper.
-      _ <- eventually(find(root, ".step-navigator__position") == "0 / 13", "length, ten reads and two swaps")
+      _ <- pollUntil(find(root, ".step-navigator__position") == "0 / 13", "length, ten reads and two swaps")
       _ = click(root, "stepnavigator-next")
       _ = click(root, "stepnavigator-next")
       _ = assertEquals(find(root, ".step-panel__caption"), "Read 0: 3")
@@ -105,7 +106,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
     val state: Var[ProgrammingState] = Var(ProgrammingState.fromRaw("def andere():\n    pass\n", Python))
     val panel = new SortStepPanel(state.signal, sortRun(Seq(2, 1)), Seq(2, 1), runs, text).getDomElement()
     val close = mount(panel)
-    eventually(find(panel.ref, ".step-panel__problem").contains("does not define sortiere"), find(panel.ref, ".step-panel"))
+    pollUntil(find(panel.ref, ".step-panel__problem").contains("does not define sortiere"), find(panel.ref, ".step-panel"))
       .map(_ => assertEquals(find(panel.ref, ".step-navigator__position"), "0 / 0"))
       .andThen(_ => close())
   }

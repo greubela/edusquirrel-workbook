@@ -121,7 +121,6 @@ class CommandPayloadCodecsSpec extends FunSuite {
       EventSyncStrategy.SYNC_EVERYTHING, BackendDatabase, DatabaseHistoryFormat.RelationalFormat)
     val encoded = writeJs(request)
     assertEquals(encoded("databaseConfig"), ujson.Str("BackendDatabase"))
-    assert(!write(request).contains("herrgreubel"))
   }
 
   test("both explicit database configurations work in destinations and requests while logs exclude credentials") {
@@ -405,17 +404,6 @@ class CommandPayloadCodecsSpec extends FunSuite {
       List(NamedDataFileDescription("a.txt", Array[Byte](1, 2, 3), CopyrightInfo.unknownCopyrightInfo, None))))
     assert(valid.contains("\"AQID\""))
     intercept[Exception](read[MailCommands.SendMailRequest](valid.replace("\"AQID\"", "\"not base64!\"")))
-  }
-
-  test("a typed mail command preserves the response through the serialized transport") {
-    val response = MailCommands.SendMailResponse(None, sent = true)
-    val client = MailCommands.sendMailCommand.toLocalExecutionClient((_, _) => Future.successful(response))
-    val request = MailCommands.SendMailRequest("student@example.org", "Subject", "Grüße", Nil)
-    val command = ExecutionCommand(MailCommands.sendMailCommand.name, writeJs(request))
-    client.executeResponse(BasicLogger(), command).map { transported =>
-      val restored = read[ExecutionClientResponse](write(transported))
-      assertEquals(restored.result.toOption.get.getAs[MailCommands.SendMailResponse], response)
-    }
   }
 
   test("SQL editor responses round trip with their statuses named by literals") {

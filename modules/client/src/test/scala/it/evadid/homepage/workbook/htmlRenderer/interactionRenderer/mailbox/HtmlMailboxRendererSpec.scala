@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.mailbox
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig, LanguageMapContentId}
@@ -42,7 +43,7 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
           assertEquals(fullInfo.interactions.currentValue(exercise).folderOf(misplaced.id), MailFolder.ARCHIVE)
           click(withText(one(root, ".mail-folders"), "button", loadingText(MailFolder.ARCHIVE.label.fullId)).head)
           click(one(root, ".editor-side-panel .feedback-action--primary"))
-          eventually(all(root, ".mail-list-item").exists(_.classList.contains("answer-part--wrong")), "the misplaced message is marked")
+          pollUntil(all(root, ".mail-list-item").exists(_.classList.contains("answer-part--wrong")), "the misplaced message is marked")
         }.andThen(_ => fullInfo.displayControl.closeFullscreen())
       }
     }

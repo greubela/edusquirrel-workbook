@@ -5,7 +5,7 @@ import path from 'node:path';
 import test, {after, before, describe} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseProgrammingLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
-import {serveFile, siteFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 
 const root=path.resolve(import.meta.dirname,'../..');
 const origin='http://localhost:9000';
@@ -42,23 +42,22 @@ describe('startup loading', {concurrency:true}, () => {
       });
       page.on('pageerror',error=>errors.push(error.message));
       page.on('console',message=>{if(message.type()==='error' && message.text().includes('ObserverError'))errors.push(message.text());});
-      await page.route('**/*',async route=>{
-        const url=new URL(route.request().url());
-        requests.push(url.pathname);
-        if(url.hostname==='unpkg.com' && url.pathname.includes('/algebrite@')) {
-          await libraries;
-          return route.fulfill({contentType:'text/javascript',body:'window.Algebrite = {run: expression => expression};'});
-        }
-        if(url.origin!==origin || !url.pathname.startsWith(prefix))return route.abort();
-        const relative=decodeURIComponent(url.pathname.slice(prefix.length));
-        if(relative.split('/').includes('..'))return route.abort();
-        if(relative==='deployment/client/.env') {await config;return route.fulfill({status:404,body:'Not found'});}
-        if(relative.startsWith('resources/languageMaps/') || relative.includes('/20260212TurtleStitch/adjusted/lang-'))await languages;
-        if(relative.endsWith('/adjusted/adjustedMorphic.js') || relative.endsWith('/jsxgraphcore.js'))await libraries;
-        let file=siteFile(root,relative) ?? path.join(root,'missing');
-        try {await serveFile(route, file);}
-        catch {await route.fulfill({status:404,body:'Not found'});}
-      });
+      const algebrite=async route=>{
+        await libraries;
+        return route.fulfill({contentType:'text/javascript',body:'window.Algebrite = {run: expression => expression};'});
+      };
+      const missingConfig=async route=>{await config;return route.fulfill({status:404,body:'Not found'});};
+      await routeSite(page,root,{prefix,
+        handle:(route,url)=>{
+          requests.push(url.pathname);
+          if(url.hostname==='unpkg.com' && url.pathname.includes('/algebrite@'))return algebrite(route);
+          if(url.pathname===prefix+'deployment/client/.env')return missingConfig(route);
+        },
+        wait:url=>{
+          const relative=url.pathname.slice(prefix.length);
+          if(relative.startsWith('resources/languageMaps/') || relative.includes('/20260212TurtleStitch/adjusted/lang-'))return languages;
+          if(relative.endsWith('/adjusted/adjustedMorphic.js') || relative.endsWith('/jsxgraphcore.js'))return libraries;
+        }});
       workerRequest=page.waitForRequest(request=>request.url()===origin+prefix+'artifacts/newest/worker.js');
       workerRequest.catch(()=>{}); // An earlier failure closes the page; report that failure instead.
       await routeCodeMirrorBundle(page, {gate:libraries});

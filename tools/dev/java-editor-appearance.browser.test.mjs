@@ -1,4 +1,4 @@
-import {readCommandRequest} from './command-request.mjs';
+import {commandResponse, readCommandRequest} from './command-request.mjs';
 import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -6,7 +6,7 @@ import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
-import {serveFile, siteFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const germanEditorLabels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/interactionEditor/map-de.json'), 'utf8'));
@@ -31,13 +31,7 @@ const shownHint = text => page.waitForFunction(text => [...document.querySelecto
   .some(hint => hint.textContent.includes(text)), text);
 
 async function answer(pending, question = 'Wo beginnt dein Programm?') {
-  const now = '2026-10-22T12:00:00.000000000Z';
-  const value = question;
-  await pending.route.fulfill({headers, contentType: 'application/json', body: JSON.stringify({
-    timestamps: {timestampReceived: now, timestampStarted: now, timestampFinished: now},
-    result: [1, {json: JSON.stringify(value), classSimpleName: 'String'}],
-    receivedExecutionCommand: pending.command, additionalOutput: {loggerOut: '', loggerError: ''}
-  })});
+  await pending.route.fulfill({headers, contentType: 'application/json', body: commandResponse(pending.command, question)});
 }
 async function requestAfter(click) {
   const received = new Promise(resolve => arrivals.push(resolve));
@@ -55,25 +49,17 @@ before(async () => {
   page = await browser.newPage({viewport: {width: 1440, height: 1000}});
   page.setDefaultTimeout(60000);
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('**/*', async route => {
-    const url = new URL(route.request().url());
-    if (url.pathname === '/executeCommand') {
-      if (route.request().method() === 'OPTIONS') return route.fulfill({status: 204, headers});
-      const command = readCommandRequest(route.request());
-      if (command.name !== 'feedback-llm-request') return route.abort();
-      const pending = {route, command};
-      requests.push(command.json.history.messages.map(message => message.text));
-      arrivals.shift()?.(pending);
-      if (!policy.hold) await answer(pending);
-      return;
-    }
-    if (url.origin !== origin || !url.pathname.startsWith(prefix)) return route.abort();
-    const relative = decodeURIComponent(url.pathname.slice(prefix.length));
-    if (relative.split('/').includes('..')) return route.abort();
-    const file = siteFile(root, relative) ?? path.join(root, 'missing');
-    try { await serveFile(route, file); }
-    catch { await route.fulfill({status: 404, body: 'Not found'}); }
-  });
+  const backend = async route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({status: 204, headers});
+    const command = readCommandRequest(route.request());
+    if (command.name !== 'feedback-llm-request') return route.abort();
+    const pending = {route, command};
+    requests.push(command.json.history.messages.map(message => message.text));
+    arrivals.shift()?.(pending);
+    if (!policy.hold) await answer(pending);
+    return;
+  };
+  await routeSite(page, root, {prefix, handle: (route, url) => url.pathname === '/executeCommand' ? backend(route) : undefined});
   await routeCodeMirrorBundle(page);
   await page.goto(origin + prefix + 'homepage/workbook/design/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();

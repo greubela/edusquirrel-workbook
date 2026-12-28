@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.basic
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -46,7 +47,7 @@ class DeferredRenderingSpec extends EditorDomSuite {
     val close = mount(fixture.element)
     val root = fixture.element.ref
     (for {
-      _ <- eventually(drawn(root) == "SQUARE", drawn(root))
+      _ <- pollUntil(drawn(root) == "SQUARE", drawn(root))
       _ = assertEquals(fixture.prepared.now(), Vector("square"))
       _ = assert(root.querySelector(".deferred-rendering__status--hidden") != null)
       _ = fixture.source.set("s")
@@ -57,7 +58,7 @@ class DeferredRenderingSpec extends EditorDomSuite {
       _ = assertEquals((status(root), drawn(root)), (DeferredRendering.waitingText.entryKey, "SQUARE"))
       _ = assert(root.querySelector(".deferred-rendering--outdated") != null)
       _ = fixture.phases.set(Vector.empty)
-      _ <- eventually(drawn(root) == "STAR", drawn(root))
+      _ <- pollUntil(drawn(root) == "STAR", drawn(root))
       // Once the source rests the status changes to rendering before the preparation runs.
       _ = assertEquals(fixture.phases.now().distinct, Vector(Phase.Rendering, Phase.Ready))
       _ = assertEquals(fixture.prepared.now(), Vector("square", "star"), "intermediate states are never prepared")
@@ -71,15 +72,15 @@ class DeferredRenderingSpec extends EditorDomSuite {
     val close = mount(fixture.element)
     val root = fixture.element.ref
     (for {
-      _ <- eventually(drawn(root) == "LINE", drawn(root))
+      _ <- pollUntil(drawn(root) == "LINE", drawn(root))
       drawing = root.querySelector(".drawing")
       shownBefore = fixture.shown.now()
       _ = fixture.source.set("Line")
-      _ <- eventually(fixture.prepared.now() == Vector("line", "Line") && root.querySelector(".deferred-rendering__status--hidden") != null,
+      _ <- pollUntil(fixture.prepared.now() == Vector("line", "Line") && root.querySelector(".deferred-rendering__status--hidden") != null,
         fixture.prepared.now().toString)
       _ = assertEquals(fixture.shown.now(), shownBefore, "an equal result is not drawn again")
       _ = fixture.source.set("broken")
-      _ <- eventually(drawn(root) == "cannot draw", drawn(root))
+      _ <- pollUntil(drawn(root) == "cannot draw", drawn(root))
       _ = assert(root.querySelector(".deferred-rendering__status--hidden") != null, "a failure is a finished drawing")
       _ = assert(root.querySelector(".drawing") eq drawing)
       _ = assertEquals(fixture.views.now(), 1)
@@ -92,9 +93,9 @@ class DeferredRenderingSpec extends EditorDomSuite {
     val closeFirst = mount(fixture.element)
     val closeSecond = mount(second)
     (for {
-      _ <- eventually(drawn(fixture.element.ref) == "ARC" && drawn(second.ref) == "ARC")
+      _ <- pollUntil(drawn(fixture.element.ref) == "ARC" && drawn(second.ref) == "ARC")
       _ = fixture.source.set("circle")
-      _ <- eventually(drawn(fixture.element.ref) == "CIRCLE" && drawn(second.ref) == "CIRCLE")
+      _ <- pollUntil(drawn(fixture.element.ref) == "CIRCLE" && drawn(second.ref) == "CIRCLE")
       _ = assertEquals(fixture.prepared.now(), Vector("arc", "circle"))
     } yield ()).andThen { _ => closeFirst(); closeSecond() }
   }

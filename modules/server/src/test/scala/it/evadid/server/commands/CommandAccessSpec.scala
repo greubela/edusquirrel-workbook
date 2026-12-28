@@ -8,6 +8,7 @@ import munit.FunSuite
 import java.net.InetAddress
 import java.time.Instant
 import scala.concurrent.Future
+import scala.util.Try
 import it.evadid.server.TestServerConfig
 import it.evadid.server.database.schema.SchemaValidation
 import it.evadid.server.account.SignedTokens
@@ -71,7 +72,8 @@ import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
   }
 
   test("every backend handler declares a rule consistent with its command") {
-    BackendCommandHandler(TestServerConfig(), SignedTokens("secret"),
-      SchemaValidation())
+    // Each Handler checks its rule against its command when it is built, so building all of them is the check.
+    val built = Try(BackendCommandHandler(TestServerConfig(), SignedTokens("secret"), SchemaValidation()))
+    assert(built.isSuccess, built.failed.map(_.getMessage).getOrElse(""))
   }
 }

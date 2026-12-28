@@ -92,8 +92,7 @@ class RecreateShapeGraderSpec extends FunSuite {
     val answers = OfflineController.of(interaction)
 
     // Each edit's automatic grading skips the shape grader; the requested one after it runs it.
-    def requested() = answers.feedback(interaction).getOrCalculateGrading()
-      .flatMap(_ => answers.feedback(interaction).getOrCalculateGrading(forceGrading = true))
+    def requested() = OfflineController.checked(answers.feedback(interaction))
 
     answers.setStateFromUserInteraction(interaction, first, MAJOR)
     requested().flatMap { old =>

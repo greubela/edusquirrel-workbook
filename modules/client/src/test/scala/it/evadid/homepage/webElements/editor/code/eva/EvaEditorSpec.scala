@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.vm.state.ProgramFixtures.drawing
@@ -334,7 +335,7 @@ class EvaEditorSpec extends EditorDomSuite {
     val others = tabsInDom.filterNot(_.getAttribute("aria-selected") == "true")
     assertEquals(others.map(_.getAttribute("aria-disabled")), Seq("true", "true"), "pending")
     assertEquals(tab("Java").getAttribute("aria-disabled"), "false", "the answer's own language")
-    eventually(others.forall(explanation(_).contains(":")), "the analysis blocks the other tabs", attempts = 1000).flatMap { _ =>
+    pollUntil(others.forall(explanation(_).contains(":")), "the analysis blocks the other tabs", attempts = 1000).flatMap { _ =>
       assert(others.forall(_.getAttribute("aria-disabled") == "true"), "unreadable code converts to no other language")
       click(others.head)
       laterOnPage(50)
@@ -354,14 +355,14 @@ class EvaEditorSpec extends EditorDomSuite {
         |  }
         |}""".stripMargin, Java)
     val f = new Fixture(source, List(Java, Python), analyzer = LocalWorker.analyzer())
-    eventually(tab("Python").getAttribute("aria-disabled") == "false", "the analysis enables Python", attempts = 1000).flatMap { _ =>
+    pollUntil(tab("Python").getAttribute("aria-disabled") == "false", "the analysis enables Python", attempts = 1000).flatMap { _ =>
       val python = tab("Python")
       assert(python.querySelector(".availability-sign--warning") != null, "a warning icon beside the language icon")
       val description = python.querySelector(".availability-explanation").textContent
       assert(description.contains("Main.draw(int), ") && description.contains("size += 2; – "), description)
       assertEquals(tab("Java").querySelector(".availability-sign--warning"), null)
       click(python)
-      eventually(f.state.now().associatedLanguage == Python, "the switch converts", attempts = 1000)
+      pollUntil(f.state.now().associatedLanguage == Python, "the switch converts", attempts = 1000)
     }.andThen { case _ => f.close() }
   }
 
@@ -380,20 +381,20 @@ class EvaEditorSpec extends EditorDomSuite {
 
     def button(css: String) = dialog.get.querySelector(css).asInstanceOf[dom.HTMLButtonElement]
 
-    eventually(dialog.exists(_.querySelector("li") != null), "Eva lists what converting changes", attempts = 1000).flatMap { _ =>
+    pollUntil(dialog.exists(_.querySelector("li") != null), "Eva lists what converting changes", attempts = 1000).flatMap { _ =>
       assertEquals(f.state.now().associatedLanguage, Java, "nothing converts before the student chooses")
       click(button(".eva-state-dialog__original"))
       assertEquals(workbook.now(), Java, "the answer's language becomes the workbook's")
       assertEquals(dialog, None)
       workbook.set(Python)
-      eventually(dialog.exists(_ => !button(".eva-state-dialog__convert").disabled), "Eva asks again", attempts = 1000)
+      pollUntil(dialog.exists(_ => !button(".eva-state-dialog__convert").disabled), "Eva asks again", attempts = 1000)
     }.flatMap { _ =>
       click(button(".eva-state-dialog__convert"))
-      eventually(f.state.now().associatedLanguage == Python && dialog.isEmpty, "converting answers the question", attempts = 1000)
+      pollUntil(f.state.now().associatedLanguage == Python && dialog.isEmpty, "converting answers the question", attempts = 1000)
     }.flatMap { _ =>
       f.state.set(ProgrammingState.fromRaw("forward(12)", Python))
       workbook.set(Java)
-      eventually(f.state.now().associatedLanguage == Java, "a conversion without changes needs no question", attempts = 1000)
+      pollUntil(f.state.now().associatedLanguage == Java, "a conversion without changes needs no question", attempts = 1000)
     }.andThen { case _ => f.close() }
   }
 
@@ -408,9 +409,9 @@ class EvaEditorSpec extends EditorDomSuite {
 
     def notice = Option(dom.document.querySelector(".eva-editor__error--warning"))
 
-    eventually(tab("Python").getAttribute("aria-disabled") == "false", "the analysis enables Python", attempts = 1000).flatMap { _ =>
+    pollUntil(tab("Python").getAttribute("aria-disabled") == "false", "the analysis enables Python", attempts = 1000).flatMap { _ =>
       click(tab("Python"))
-      eventually(notice.nonEmpty, "the switch reports what it changes", attempts = 1000)
+      pollUntil(notice.nonEmpty, "the switch reports what it changes", attempts = 1000)
     }.map { _ =>
       assert(notice.get.textContent.contains("Python defines one function per name"), notice.get.textContent)
       // One closed line naming the switch and its changes, expanding to them as the tab listed them (D4).
@@ -436,7 +437,7 @@ class EvaEditorSpec extends EditorDomSuite {
 
     def notice = Option(dom.document.querySelector(".eva-editor__error--warning"))
 
-    eventually(dom.document.querySelector(".spec-normalize") != null, "the editor is shown").map { _ =>
+    pollUntil(dom.document.querySelector(".spec-normalize") != null, "the editor is shown").map { _ =>
       click(dom.document.querySelector(".spec-normalize"))
       assertEquals(f.state.now(), done.state)
       val line = notice.get.querySelector("details.eva-editor__notice")
@@ -456,7 +457,7 @@ class EvaEditorSpec extends EditorDomSuite {
         |  static void draw(double size) { }
         |}""".stripMargin, Java)
     val f = new Fixture(source, List(Java, Python), analyzer = LocalWorker.analyzer(), human = Val(German))
-    eventually(explanation(tab("Python")).contains("Überladung"), "the analysis blocks Python", attempts = 1000).map { _ =>
+    pollUntil(explanation(tab("Python")).contains("Überladung"), "the analysis blocks Python", attempts = 1000).map { _ =>
       val python = tab("Python")
       assertEquals(python.getAttribute("aria-disabled"), "true")
       val description = python.querySelector(".availability-explanation").textContent
@@ -476,7 +477,7 @@ class EvaEditorSpec extends EditorDomSuite {
     def others = Seq("Python", "Snap!").map(tab)
 
     /** Python and Snap! once the analysis of the current draft offers them, or blocks them naming its reason. */
-    def offered(enabled: Boolean, clue: String): Future[Unit] = eventually(others.forall(other =>
+    def offered(enabled: Boolean, clue: String): Future[Unit] = pollUntil(others.forall(other =>
       if enabled then other.getAttribute("aria-disabled") == "false"
       else other.getAttribute("aria-disabled") == "true" && explanation(other).contains(":")), clue, attempts = 1000)
 
@@ -498,14 +499,14 @@ class EvaEditorSpec extends EditorDomSuite {
     val committed = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(2);\n  }\n}\n", Java,
       KnownDependencies.libraries)
     val f = new Fixture(first, List(Java, Python), analyzer = LocalWorker.analyzer())
-    eventually(tab("Python").getAttribute("aria-disabled") == "false", "the first analysis enables Python", attempts = 1000).flatMap { _ =>
+    pollUntil(tab("Python").getAttribute("aria-disabled") == "false", "the first analysis enables Python", attempts = 1000).flatMap { _ =>
       // As pressing a tab commits an editor's pending input: the answer changes just before the click.
       f.state.set(committed)
       assertEquals(tab("Python").getAttribute("aria-disabled"), "true", "the re-analysis disables the tab")
       assertEquals(tab("Java").getAttribute("aria-disabled"), "false", "the answer's own language stays selected")
       click(tab("Python"))
       assertEquals(f.state.now(), committed, "a click on a tab being analysed does not convert yet")
-      eventually(f.state.now().associatedLanguage == Python, "the click converts once the re-analysis arrived", attempts = 1000)
+      pollUntil(f.state.now().associatedLanguage == Python, "the click converts once the re-analysis arrived", attempts = 1000)
     }.map { _ =>
       assert(f.state.now().asInstanceOf[it.evadid.vm.state.ProgrammingStateTextBased].moduleTexts.head
         .contains("forward(2)"), "the switch converts the answer committed before it")
@@ -527,7 +528,7 @@ class EvaEditorSpec extends EditorDomSuite {
       assertEquals(tab("Java").getAttribute("aria-disabled"), "true", "the converted answer's analysis is pending")
       click(tab("Java"))
       assertEquals(f.state.now().associatedLanguage, Python, "a click on a tab being analysed does not convert yet")
-      eventually(f.state.now().associatedLanguage == Java,
+      pollUntil(f.state.now().associatedLanguage == Java,
         "once analysed, the click converts although the workbook's language is Java already", attempts = 1000)
     }.map { _ =>
       assertEquals(workbook.now(), Java)

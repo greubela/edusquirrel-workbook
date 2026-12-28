@@ -6,7 +6,7 @@ import path from 'node:path';
 import test, {after, before} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
-import {serveFile, siteFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -24,15 +24,7 @@ before(async () => {
   page = await browser.newPage({viewport:{width:1440,height:1000}});
   page.setDefaultTimeout(60000);
   page.on('pageerror', error => errors.push(error.message));
-  await page.context().route('**/*', async route => {
-    const url = new URL(route.request().url());
-    if (url.href.startsWith(pyodideRoot)) return fulfillPyodide(route);
-    if (url.origin !== origin) return route.abort();
-    const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
-    if (!file.startsWith(root + path.sep)) return route.abort();
-    try { await serveFile(route, file); }
-    catch { await route.fulfill({status:404,body:'Not found'}); }
-  });
+  await routeSite(page.context(), root, {handle: (route, url) => url.href.startsWith(pyodideRoot) ? fulfillPyodide(route) : undefined});
   await routeCodeMirrorBundle(page);
   labels = await readMap('monksWorkbook/map-de.json');
   await page.goto(origin + '/homepage/workbook/monks/');

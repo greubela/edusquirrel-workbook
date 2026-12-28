@@ -1,17 +1,15 @@
 package it.evadid.workbook.sync.destination
 
-import it.evadid.core.datastructures.state.State
+import it.evadid.workbook.support.InMemorySyncDestination
 import it.evadid.core.util.io.Serializer
 import it.evadid.core.util.error.SerializedException
-import it.evadid.core.util.logging.BasicLogger
-import it.evadid.core.util.logging.derived.SyncLogger
-import it.evadid.workbook.sync.SyncSuccess
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
-import scala.util.Try
 
 class SyncDestinationKeyedAccessSpec extends FunSuite {
+  private val localStorage = SyncDestinationDefinition.LocalStorageSyncDefinition(10000)
+
   private given ExecutionContext = ExecutionContext.global
 
   private val integer = Serializer.fromUpickleJson(using upickle.default.readwriter[Int])
@@ -24,28 +22,8 @@ class SyncDestinationKeyedAccessSpec extends FunSuite {
     def deserialize(value: String): Int = value.toInt
   }
 
-  private final class Memory(initial: Map[String, String]) extends SyncDestinationHandlerBasic {
-    val records = State(initial)
-    override val syncLogger = SyncLogger(BasicLogger())
-    override val underlyingDefinition = SyncDestinationDefinition.LocalStorageSyncDefinition(10000)
-
-    override def readAll(implicit ec: ExecutionContext): Future[Map[String, String]] = Future.successful(records.now())
-
-    override def updateElement[R](key: String, update: Option[String] => (String, R))(using ec: ExecutionContext): Future[R] = {
-      val (value, result) = update(records.now().get(key))
-      records.update(_.updated(key, value))
-      Future.successful(result)
-    }
-
-    override def readElement(key: String)(implicit ec: ExecutionContext): Future[String] = Future.fromTry(Try(records.now()(key)))
-
-    override def storeElement(key: String, value: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] =
-      updateElement(key, previous => value -> SyncSuccess.written(key, previous, value))
-
-  }
-
   test("key-bound access stores and reads one typed record") {
-    val memory = new Memory(Map.empty)
+    val memory = InMemorySyncDestination(Map.empty, localStorage)
     val typed = memory.forSpecificType(integer, integer)
     val slot = typed.forSpecificKey(7)
     assertEquals(slot.forKey, 7)
@@ -54,7 +32,7 @@ class SyncDestinationKeyedAccessSpec extends FunSuite {
       unchanged <- slot.storeValue(42)
       changed <- typed.storeAll(Map(7 -> 43, 8 -> 1))
       read <- slot.readValue
-      stored = memory.records.now()
+      stored = memory.values.now()
     } yield {
       assertEquals((added.elementsAdded, unchanged.elementsUnchanged), (Set(7), Set(7)))
       assertEquals((changed.elementsChanged, changed.elementsAdded), (Set(7), Set(8)), "results name the typed keys")
@@ -64,7 +42,7 @@ class SyncDestinationKeyedAccessSpec extends FunSuite {
   }
 
   test("serialization failures of keys or values and unreadable values fail the typed request") {
-    val memory = new Memory(Map("1" -> "not a number"))
+    val memory = InMemorySyncDestination(Map("1" -> "not a number"), localStorage)
     val typed = memory.forSpecificType(positive, integer)
     for {
       badKeyStore <- typed.storeElementTyped(-1, 1).failed
