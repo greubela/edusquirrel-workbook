@@ -1,16 +1,14 @@
 package it.evadid.vm.state.snap
 
-import it.evadid.vm.conversion.snapcode.SnapCustomBlockRules
-
 import it.evadid.vm.execution.turtle.{SnapTurtleBlock, TurtleOperation, TurtleOperations}
 
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
-/** Snap's blocks that programs share with the other languages: the turtle's motion and pen blocks, derived from the
-  * turtle register ([[TurtleOperations]]), plus the control blocks `receiveGo`/`doWait` and library blocks without
-  * turtle semantics. Each maps its selector to the names a Python call may use, so Apply in the Python overlay and
-  * Snap XML stay aligned.
+/** Snap's palette of blocks that programs share with the other languages: the turtle's motion and pen blocks, derived
+  * from the turtle register ([[TurtleOperations]]), plus the control blocks `receiveGo`/`doWait` and library blocks
+  * without turtle semantics: each block's selector, palette tab and slot kinds. What a block means is the intrinsic
+  * table's ([[it.evadid.vm.conversion.intrinsics.IntrinsicSpellings]]).
   */
 object SnapBlockCatalog {
 
@@ -43,40 +41,31 @@ object SnapBlockCatalog {
     }, "Snap defaults must be finite JSON numbers, strings or booleans")
   }
 
-  /** A block with the names a Python call of it may use (`pythonName` first) and, for a turtle block, its
-    * `operation`.
+  /** A palette block and, for a turtle block, its `operation`.
     *
     * @param extraSpec the block vanilla Snap lacks (no `SpriteMorph.blocks` entry: circle, home, backward), which
     *                  the editor injects
     */
   final case class Primitive(
       snapSelector: String,
-      pythonName: String,
-      aliases: Seq[String],
       tab: PaletteTab,
       inputKinds: Seq[SnapInputKind],
       extraSpec: Option[ExtraBlockSpec] = None,
       operation: Option[TurtleOperation] = None
   ) {
-    def allPythonNames: Seq[String] = pythonName +: aliases
-
     def arity: Int = inputKinds.size
-
-    /** The command a call records in a unit test's drawing: its turtle operation's Python name, else its own. */
-    def command: String = operation.fold(pythonName)(_.python)
   }
 
   private def turtle(operation: TurtleOperation, block: SnapTurtleBlock): Primitive =
-    Primitive(block.selector, block.name, (operation.name +: (operation.aliases ++ operation.pythonName)).distinct.filterNot(_ == block.name),
-      block.tab, block.inputKinds, block.injected, Some(operation))
+    Primitive(block.selector, block.tab, block.inputKinds, block.injected, Some(operation))
 
   /** The order of the turtle blocks in Snap's palette. */
   private val paletteOrder: Seq[String] = Seq("forward", "turn", "turnLeft", "gotoXY", "setHeading", "setXPosition",
     "setYPosition", "xPosition", "yPosition", "backward", "home", "circle", "clear", "down", "up", "setColor", "setSize")
 
   private val control: Seq[Primitive] = List(
-    Primitive("receiveGo", "receive_go", Nil, PaletteTab.Control, Nil),
-    Primitive("doWait", "do_wait", Nil, PaletteTab.Control, List(SnapInputKind.Numeric)))
+    Primitive("receiveGo", PaletteTab.Control, Nil),
+    Primitive("doWait", PaletteTab.Control, List(SnapInputKind.Numeric)))
 
   /** The palette blocks: the control blocks and every turtle operation's block. */
   val Primitives: Seq[Primitive] = control ++ TurtleOperations.operations
@@ -84,21 +73,18 @@ object SnapBlockCatalog {
     .sortBy(primitive => paletteOrder.indexOf(primitive.snapSelector))
 
   /** Library blocks with a shared intrinsic but no turtle semantics: printing becomes Snap's `say`
-    * bubble, printing to the error stream its `think` bubble and `fetch_text` its `url` reporter. They map selectors and names like turtle primitives,
-    * but take no part in the turtle palette or in turtle command observation.
+    * bubble, printing to the error stream its `think` bubble and `fetch_text` its `url` reporter. They take no part in the
+    * turtle palette.
     */
   val LibraryPrimitives: Seq[Primitive] = List(
-    Primitive("bubble", "print", List("println"), PaletteTab.Other, List(SnapInputKind.String)),
-    Primitive("doThink", "print_to_err", Nil, PaletteTab.Other, List(SnapInputKind.String)),
-    Primitive("reportURL", "fetch_text", Nil, PaletteTab.Other, List(SnapInputKind.String))
+    Primitive("bubble", PaletteTab.Other, List(SnapInputKind.String)),
+    Primitive("doThink", PaletteTab.Other, List(SnapInputKind.String)),
+    Primitive("reportURL", PaletteTab.Other, List(SnapInputKind.String))
   )
 
   private val SnapBlocks: Seq[Primitive] = Primitives ++ LibraryPrimitives
 
   val ExtraPrimitives: Seq[Primitive] = Primitives.filter(_.extraSpec.nonEmpty)
-
-  val AllowedPythonNames: Set[String] =
-    Primitives.flatMap(_.allPythonNames).toSet
 
   /** Snap's `change x by` and `change y by`, which the turtle API has no command for: they read as setting the
     * coordinate to itself plus the amount (`setx(xcor() + dx)`), and the writer shows that form as the block again.
@@ -111,39 +97,12 @@ object SnapBlockCatalog {
   val AllowedSnapSelectors: Set[String] =
     SnapBlocks.map(_.snapSelector).toSet ++ RelativeMoves.keySet
 
-  val snapSelectorByPythonName: Map[String, String] =
-    SnapBlocks.flatMap { primitive =>
-      primitive.allPythonNames.map(_ -> primitive.snapSelector)
-    }.toMap
-
-  val pythonNameBySnapSelector: Map[String, String] =
-    SnapBlocks.map(p => p.snapSelector -> p.pythonName).toMap
-
   val primitiveBySnapSelector: Map[String, Primitive] =
     SnapBlocks.map(p => p.snapSelector -> p).toMap
-
-  val primitiveByPythonName: Map[String, Primitive] =
-    SnapBlocks.flatMap { primitive =>
-      primitive.allPythonNames.map(_ -> primitive)
-    }.toMap
 
   def primitivesForTab(tab: PaletteTab): Seq[Primitive] =
     Primitives.filter(_.tab == tab)
 
   def inputKindsForSelector(selector: String): Seq[SnapInputKind] =
     primitiveBySnapSelector.get(selector).map(_.inputKinds).getOrElse(Nil)
-
-  def canonicalPythonName(snapSelectorOrSpec: String): String =
-    pythonNameBySnapSelector.getOrElse(
-      snapSelectorOrSpec,
-      if snapSelectorOrSpec.contains("%") || snapSelectorOrSpec.contains(" ") then
-        SnapCustomBlockRules.functionName(snapSelectorOrSpec)
-      else snapSelectorOrSpec
-    )
-
-  def validateCallArity(pythonName: String, actual: Int): Option[String] =
-    primitiveByPythonName.get(pythonName).flatMap { primitive =>
-      if primitive.arity == actual then None
-      else Some(s"$pythonName expects ${primitive.arity} argument(s), got $actual")
-    }
 }

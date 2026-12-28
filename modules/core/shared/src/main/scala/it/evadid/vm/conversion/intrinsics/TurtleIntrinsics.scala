@@ -31,6 +31,7 @@ private[evadid] object TurtleIntrinsics extends NamedIntrinsicTheme {
     val meaning = IntrinsicTheme.shared(Seq("turtle", operation.name))
     Seq(IntrinsicSpelling(Python, Seq("turtle", pythonName(operation)), None, None, meaning),
       IntrinsicSpelling(Java, Seq("Turtle", javaName(operation)), None, None, meaning)) ++
-      operation.snap.map(block => IntrinsicSpelling(SnapLanguage, Seq(block.selector), None, None, meaning))
+      // A custom block of the same label word (`forward`) is the program's own, as a definition shadows a name.
+      operation.snap.map(block => IntrinsicSpelling(SnapLanguage, Seq(block.selector), None, Some(block.selector), meaning))
   }
 }

@@ -47,9 +47,14 @@ Arduino copying Java, Snap through Python names, unit tests depending on Snap, "
 8. **Unit tests take the turtle from `TurtleOperations`**: a test records every operation by each of its names; the
    counts of numbers and texts a call may have and the calls a test compares follow from the operation's own decoding,
    not from Snap's palette.
+9. **Snap without Python names**: Snap's built-in blocks (turtle, `say`/`think`) are its spellings in
+   `IntrinsicSpellings`, read through the table like every Snap spelling, and a block the table gives no meaning
+   (`doWait`) is read as a call of its selector. The block catalogue is Snap's palette alone: selector, tab, slot kinds
+   and the blocks the editor injects. The name a function has in the shared program is `FunctionNames`; a custom
+   block's name follows from its spec by `SnapCustomBlockRules.functionName`.
 
 ## Open decisions
 
-- Snap without Python names: Snap's kept source and block catalogue in Snap's own terms (`SnapProfile.sourceSyntax`
-  describes kept source in Python until then).
+- Snap's own wording for kept source: `SnapProfile.sourceSyntax` describes what Snap's reading keeps as written in
+  Python, as Snap's blocks have no text of their own; a wording of Snap's own is a project of its own.
 - "Unsupported" decided once per language.

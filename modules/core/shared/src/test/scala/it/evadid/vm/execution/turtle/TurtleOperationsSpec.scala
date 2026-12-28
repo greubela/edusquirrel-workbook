@@ -11,13 +11,12 @@ import upickle.default.writeJs
 class TurtleOperationsSpec extends FunSuite {
   private val operations = TurtleOperations.operations
 
-  test("every spelling and Snap selector names exactly one operation") {
+  test("every spelling names exactly one operation, every Snap selector one block") {
     val spellings = operations.flatMap(operation => (operation.name +: (operation.aliases ++ operation.pythonName)).distinct)
     assertEquals(spellings.diff(spellings.distinct), Nil)
     spellings.foreach(spelling => assert(TurtleOperations.named(spelling).nonEmpty, spelling))
     val selectors = operations.flatMap(_.snap.map(_.selector))
     assertEquals(selectors.diff(selectors.distinct), Nil)
-    operations.foreach(operation => operation.snap.foreach(block => assertEquals(TurtleOperations.named(block.name), Some(operation))))
   }
 
   test("each drawing command is the call of its operation, is recorded in its form and tagged with its persisted name") {

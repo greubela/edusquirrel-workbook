@@ -244,7 +244,7 @@ object SnapControlFlow {
           case _ if TurtleOperations.queryOf(call.funcDef).nonEmpty => call.arguments.isEmpty
           case _ =>
             isUserReporterCall(call, userFunctions) || call.funcDef.outputs.nonEmpty &&
-              SnapBlockCatalog.LibraryPrimitives.exists(_.pythonName == FunctionNames.called(call)) &&
+              SnapExpressionSupport.paletteBlock(call).exists(selector => SnapBlockCatalog.LibraryPrimitives.exists(_.snapSelector == selector)) &&
               call.arguments.forall(isSupportedValue(_, userFunctions))
       case _ => false
 
@@ -278,8 +278,7 @@ object SnapControlFlow {
     Option.when(TurtleOperations.isTurtleMethod(call.funcDef))(call.arguments).flatMap {
       case List(sum: BeFunctionCall) if sum.operatorSymbol.contains("+") && !isTextJoin(sum) => sum.arguments match
         case List(coordinate: BeFunctionCall, amount) if coordinate.arguments.isEmpty && TurtleOperations.isTurtleMethod(coordinate.funcDef) =>
-          val selectors = (SnapBlockCatalog.snapSelectorByPythonName.get(FunctionNames.called(call)),
-            SnapBlockCatalog.snapSelectorByPythonName.get(FunctionNames.called(coordinate)))
+          val selectors = (SnapExpressionSupport.spelledBlock(call), SnapExpressionSupport.spelledBlock(coordinate))
           SnapBlockCatalog.RelativeMoves.collectFirst { case (change, moves) if selectors == (Some(moves._1), Some(moves._2)) => change -> amount }
         case _ => None
       case _ => None
@@ -463,9 +462,9 @@ object SnapControlFlow {
       Some("object methods and constructors have no Snap block representation")
     else if call.isOperator then Some(s"$name(...)")
     else
-      SnapBlockCatalog.primitiveByPythonName.get(name) match
+      SnapExpressionSupport.paletteBlock(call).flatMap(SnapBlockCatalog.primitiveBySnapSelector.get) match
         case Some(primitive) =>
-          SnapBlockCatalog.validateCallArity(name, call.arguments.size).orElse {
+          Option.when(primitive.arity != call.arguments.size)(s"$name expects ${primitive.arity} argument(s), got ${call.arguments.size}").orElse {
             val invalidSlot = call.arguments.zip(primitive.inputKinds).find { (arg, kind) =>
               !SnapInputCodec.isValidForKind(kind, arg, userFunctions)
             }

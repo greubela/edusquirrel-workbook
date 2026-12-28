@@ -46,11 +46,7 @@ class SnapExpressionSupportSpec extends FunSuite {
   private def assertBlocks(xml: String, selectors: String*): Unit =
     assertContains(xml, selectors.map(selector => s"""s="$selector"""") *)
 
-  test("forward is an allowed Python name whose call passes validation") {
-    assert(
-      SnapBlockCatalog.AllowedPythonNames.contains("forward"),
-      clue = SnapBlockCatalog.AllowedPythonNames.toList.sorted.mkString(",")
-    )
+  test("a call of forward passes validation") {
     val program = ReadText.pythonProgram("forward(10)", KnownDependencies.libraries)
     val statements = SnapExpressionSupport.topLevelStatements(program.fullProgram)
     val call = statements.collectFirst { case c: BeFunctionCall => c }.get

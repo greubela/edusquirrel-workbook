@@ -144,8 +144,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case selector if SnapBlockCatalog.RelativeMoves.contains(selector) =>
         val (set, coordinate) = SnapBlockCatalog.RelativeMoves(selector)
         val amount = input(block.inputs.headOption.getOrElse(Literal("")), numeric = true)
-        Right(E.Call(Seq(SnapBlockCatalog.canonicalPythonName(set)),
-          Seq(E.Binary(NeutralOperator.Plus, E.Call(Seq(SnapBlockCatalog.canonicalPythonName(coordinate)), Nil), amount))))
+        Right(E.Call(Seq(set), Seq(E.Binary(NeutralOperator.Plus, E.Call(Seq(coordinate), Nil), amount))))
       case selector if IntrinsicSpellings.spells(AppLanguage.SnapLanguage, Seq(selector)) =>
         spelled(selector, block.inputs.toList).getOrElse(unexpected(s"Snap's $selector block has no translation with these inputs."))
       case selector if ListBlocks(selector) => listBlock(selector, expanded(block.inputs.toList))
@@ -157,13 +156,15 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     }
   }
 
-  /** A primitive library block: a turtle command, printing or a library reporter, by its shared name. */
+  /** A primitive block the intrinsic table does not spell (`wait`): a call of its selector, which no shared function
+    * answers.
+    */
   private def call(block: BlockLike, selector: String, inputs: Vector[InputValue]): Either[NeutralStatement, NeutralExpression] = {
     val kinds = SnapBlockCatalog.inputKindsForSelector(selector)
     val arguments = inputs.zipWithIndex.map { (value, index) =>
       input(value, numeric = kinds.lift(index).contains(SnapBlockCatalog.SnapInputKind.Numeric))
     }
-    Right(E.Call(Seq(SnapBlockCatalog.canonicalPythonName(selector)), arguments))
+    Right(E.Call(Seq(selector), arguments))
   }
 
   /** A block the intrinsic table spells (`round`, `sqrt of`, `url`) as a call of its selector, its menu choice first,

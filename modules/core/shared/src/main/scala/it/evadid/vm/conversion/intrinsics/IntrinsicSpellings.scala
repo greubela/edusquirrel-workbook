@@ -18,8 +18,11 @@ private[vm] object IntrinsicSpellings {
 
   private val namedThemes: Seq[NamedIntrinsicTheme] = themes.collect { case theme: NamedIntrinsicTheme => theme }
 
-  /** The spellings reading rewrites to their meaning; themes the binder reads by name ([[named]]) are only written. */
-  val all: Seq[IntrinsicSpelling] = themes.filterNot(namedThemes.contains).flatMap(_.spellings)
+  /** The spellings reading rewrites to their meaning. Themes the binder reads by name ([[named]]) are read so where a
+    * program calls them by name; Snap calls them by block (`turn`, `bubble`), which only this table names.
+    */
+  val all: Seq[IntrinsicSpelling] = themes.flatMap(theme =>
+    theme.spellings.filter(spelling => !namedThemes.contains(theme) || spelling.language == AppLanguage.SnapLanguage))
 
   /** The shared function a call of `written` means in a theme the binder reads by name, in any language. */
   def named(written: String): Option[NamedIntrinsic] = namedThemes.iterator.flatMap(_.named(written)).nextOption()

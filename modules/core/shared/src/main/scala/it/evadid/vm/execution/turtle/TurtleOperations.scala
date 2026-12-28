@@ -62,12 +62,11 @@ object TurtleOperation {
   */
 final case class TurtleMethod(parameters: Seq[(String, BeDataType)], java: String)
 
-/** A turtle operation's Snap block: its `selector`; the `name` (the operation's or one of its aliases) its call has when
-  * Snap code is read, apart from the canonical name so that a custom block of that name (`right`) stays a custom block
-  * ([[it.evadid.vm.state.snap.SnapBlockCatalog.canonicalPythonName]]); its palette tab and slot kinds; and the block
-  * spec the editor injects where vanilla Snap has no such block (`backward`, `home`, `circle`).
+/** A turtle operation's Snap block: its `selector`, which the intrinsic table spells
+  * ([[it.evadid.vm.conversion.intrinsics.TurtleIntrinsics]]); its palette tab and slot kinds; and the block spec the
+  * editor injects where vanilla Snap has no such block (`backward`, `home`, `circle`).
   */
-final case class SnapTurtleBlock(selector: String, name: String, tab: PaletteTab, inputKinds: Seq[SnapInputKind], injected: Option[ExtraBlockSpec] = None)
+final case class SnapTurtleBlock(selector: String, tab: PaletteTab, inputKinds: Seq[SnapInputKind], injected: Option[ExtraBlockSpec] = None)
 
 /** What a turtle query reports: a coordinate of the turtle's position (y pointing up), as Python's `xcor`/`ycor`. */
 enum TurtleQuery {
@@ -133,12 +132,12 @@ object TurtleOperations {
 
   private def method(java: String, parameters: (String, BeDataType)*): Option[TurtleMethod] = Some(TurtleMethod(parameters, java))
 
-  private def block(selector: String, name: String, tab: PaletteTab, inputKinds: SnapInputKind*): Option[SnapTurtleBlock] =
-    Some(SnapTurtleBlock(selector, name, tab, inputKinds.toList))
+  private def block(selector: String, tab: PaletteTab, inputKinds: SnapInputKind*): Option[SnapTurtleBlock] =
+    Some(SnapTurtleBlock(selector, tab, inputKinds.toList))
 
   /** A block vanilla Snap lacks: the editor injects one with `spec` into `category`. */
-  private def injected(selector: String, name: String, spec: String, defaults: Seq[ujson.Value], inputKinds: SnapInputKind*): Option[SnapTurtleBlock] =
-    Some(SnapTurtleBlock(selector, name, PaletteTab.Motion, inputKinds.toList, Some(ExtraBlockSpec(spec, "motion", defaults))))
+  private def injected(selector: String, spec: String, defaults: Seq[ujson.Value], inputKinds: SnapInputKind*): Option[SnapTurtleBlock] =
+    Some(SnapTurtleBlock(selector, PaletteTab.Motion, inputKinds.toList, Some(ExtraBlockSpec(spec, "motion", defaults))))
 
   private def stitch(name: String, mode: TurtleStitchMode, aliases: String*): TurtleOperation =
     TurtleOperation(name, aliases, None, Command.Stitched(mode))
@@ -155,45 +154,45 @@ object TurtleOperations {
     */
   val operations: Seq[TurtleOperation] = Seq(
     TurtleOperation("forward", Seq("fd"), method("move(distance);", "distance" -> Numeric), one[Forward[?]]("Forward", [T] => (value: T) => Forward(value)),
-      snap = block("forward", "forward", Motion, NumericInput)),
+      snap = block("forward", Motion, NumericInput)),
     TurtleOperation("backward", Seq("back", "bk"), method("move(-distance);", "distance" -> Numeric),
       one[Backward[?]]("Backward", [T] => (value: T) => Backward(value)),
-      snap = injected("backward", "backward", "move back %n steps", Seq(10), NumericInput)),
+      snap = injected("backward", "move back %n steps", Seq(10), NumericInput)),
     // The Java turtle API (as in the checked Java exercise) turns with `turnLeft`/`turnRight`.
     TurtleOperation("left", Seq("lt", "turn_left", "turnleft"), method("heading += angle;", "angle" -> Numeric),
-      one[Left[?]]("Left", [T] => (value: T) => Left(value)), javaName = Some("turnLeft"), snap = block("turnLeft", "turn_left", Motion, NumericInput)),
+      one[Left[?]]("Left", [T] => (value: T) => Left(value)), javaName = Some("turnLeft"), snap = block("turnLeft", Motion, NumericInput)),
     TurtleOperation("right", Seq("rt", "turn", "turn_right", "turnright"), method("heading -= angle;", "angle" -> Numeric),
-      one[Right[?]]("Right", [T] => (value: T) => Right(value)), javaName = Some("turnRight"), snap = block("turn", "turn_right", Motion, NumericInput)),
+      one[Right[?]]("Right", [T] => (value: T) => Right(value)), javaName = Some("turnRight"), snap = block("turn", Motion, NumericInput)),
     TurtleOperation("pen_up", Seq("penup", "pu", "up"), method("penIsDown = false;"), none("PenUp", PenUp), pythonName = Some("penup"),
-      snap = block("up", "up", Pen)),
+      snap = block("up", Pen)),
     TurtleOperation("pen_down", Seq("pendown", "pd", "down"), method("penIsDown = true;"), none("PenDown", PenDown),
-      pythonName = Some("pendown"), snap = block("down", "down", Pen)),
+      pythonName = Some("pendown"), snap = block("down", Pen)),
     TurtleOperation("circle", Nil, method("circle(radius, 360);", "radius" -> Numeric), circle,
-      snap = injected("circle", "circle", "circle radius %n", Seq(50), NumericInput)),
+      snap = injected("circle", "circle radius %n", Seq(50), NumericInput)),
     // `goto` is reserved in Java.
     TurtleOperation("goto", Seq("setpos", "setposition", "goto_x_y", "gotoxy"), method("moveTo(x, y);", "x" -> Numeric, "y" -> Numeric),
       two[Goto[?]]("Goto", [T] => (x: T, y: T) => Goto(x, y)), javaName = Some("setPosition"),
-      snap = block("gotoXY", "goto_x_y", Motion, NumericInput, NumericInput)),
+      snap = block("gotoXY", Motion, NumericInput, NumericInput)),
     TurtleOperation("setheading", Seq("seth", "set_heading"), method("heading = angle;", "angle" -> Numeric),
       one[SetHeading[?]]("SetHeading", [T] => (value: T) => SetHeading(value)), javaName = Some("setHeading"),
-      snap = block("setHeading", "set_heading", Motion, NumericInput)),
+      snap = block("setHeading", Motion, NumericInput)),
     TurtleOperation("speed", Nil,
       method("animationSpeed = value >= 0.5 && value < 10.5 ? (int) Math.rint(value) : 0;", "value" -> Numeric),
       one[Speed[?]]("Speed", [T] => (value: T) => Speed(value))),
     TurtleOperation("color", Seq("pencolor", "pen_color", "setcolor", "set_color"), method("penColor = parseColor(value);", "value" -> Text),
-      color, snap = block("setColor", "color", Pen, ColorInput)),
+      color, snap = block("setColor", Pen, ColorInput)),
     TurtleOperation("pensize", Seq("setsize", "width"), method("penWidth = (float) width;", "width" -> Numeric),
-      one[PenSize[?]]("PenSize", [T] => (value: T) => PenSize(value)), javaName = Some("penSize"), snap = block("setSize", "pensize", Pen, NumericInput)),
-    TurtleOperation("home", Nil, method("moveTo(0, 0);\nheading = 0;"), none("Home", Home), snap = injected("home", "home", "go to origin", Nil)),
+      one[PenSize[?]]("PenSize", [T] => (value: T) => PenSize(value)), javaName = Some("penSize"), snap = block("setSize", Pen, NumericInput)),
+    TurtleOperation("home", Nil, method("moveTo(0, 0);\nheading = 0;"), none("Home", Home), snap = injected("home", "go to origin", Nil)),
     TurtleOperation("setx", Seq("set_x", "setxposition"), method("moveTo(x, posY);", "x" -> Numeric),
-      one[SetX[?]]("SetX", [T] => (value: T) => SetX(value)), javaName = Some("setX"), snap = block("setXPosition", "set_x", Motion, NumericInput)),
+      one[SetX[?]]("SetX", [T] => (value: T) => SetX(value)), javaName = Some("setX"), snap = block("setXPosition", Motion, NumericInput)),
     TurtleOperation("sety", Seq("set_y", "setyposition"), method("moveTo(posX, y);", "y" -> Numeric),
-      one[SetY[?]]("SetY", [T] => (value: T) => SetY(value)), javaName = Some("setY"), snap = block("setYPosition", "set_y", Motion, NumericInput)),
+      one[SetY[?]]("SetY", [T] => (value: T) => SetY(value)), javaName = Some("setY"), snap = block("setYPosition", Motion, NumericInput)),
     // Java reads coordinates with getters.
     TurtleOperation("xcor", Seq("get_x"), method("return posX;"), Command.Query(TurtleQuery.X), javaName = Some("getX"),
-      snap = block("xPosition", "xcor", Motion)),
+      snap = block("xPosition", Motion)),
     TurtleOperation("ycor", Seq("get_y"), method("return posY;"), Command.Query(TurtleQuery.Y), javaName = Some("getY"),
-      snap = block("yPosition", "ycor", Motion)),
+      snap = block("yPosition", Motion)),
     TurtleOperation("dot", Nil, method("marks.add(new Mark(posX, posY, posX, posY, penColor, (float) size, true));\nrepaint();", "size" -> Numeric),
       one[Dot[?]]("Dot", [T] => (value: T) => Dot(value))),
     TurtleOperation("showturtle", Seq("st", "show_turtle"), method("turtleVisible = true;\nrepaint();"), none("ShowTurtle", ShowTurtle),
@@ -202,7 +201,7 @@ object TurtleOperations {
       javaName = Some("hideTurtle")),
     TurtleOperation("reset", Nil, method(reset), none("Reset", Reset)),
     TurtleOperation("clear", Seq("clearscreen", "clear_screen"), method("marks.clear();\nlabels.clear();\nrepaint();"), none("Clear", Clear),
-      snap = block("clear", "clear", Pen)),
+      snap = block("clear", Pen)),
     TurtleOperation("write", Nil, method("labels.add(new Label(posX, posY, String.valueOf(text), penColor));\nrepaint();", "text" -> AnyType),
       write),
     TurtleOperation("towards", Nil, None, two[Towards[?]]("Towards", [T] => (x: T, y: T) => Towards(x, y))),
