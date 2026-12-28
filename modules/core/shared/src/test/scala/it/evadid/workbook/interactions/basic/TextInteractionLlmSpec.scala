@@ -265,6 +265,31 @@ class TextInteractionLlmSpec extends FunSuite {
     }
   }
 
+  test("the default answer shows without a time; a written answer at the time it was written") {
+    val element = TextInteraction(ElementId("chat-times"), llm = Some(TextInteraction.LlmHelp(task, hints = Some(ContentForLlmInteraction(hint, Map.empty)))))
+    def stateTimes(history: InteractionHistory[TextInteractionFormat.type], current: String) =
+      TaskChat.of(element, history, current, German, java.time.Instant.EPOCH.plusSeconds(10)).entries
+        .collect { case ChatEntry(time, _, _: ChatEntry.Kind.State, _) => time }
+    val default = it.evadid.workbook.model.InteractionEntry.withDefault(element, InteractionHistory.empty(TextInteractionFormat))
+    assertEquals(stateTimes(default, element.defaultValue), List(None))
+    val written = java.time.Instant.EPOCH.plusSeconds(3)
+    val answered = InteractionHistory.empty(TextInteractionFormat).addState(it.evadid.workbook.history.InteractionState("answer", UpdateImportance.MAJOR, written))
+    assertEquals(stateTimes(answered, "answer"), List(Some(written)))
+  }
+
+  test("a hint on the default answer shows that answer also once the learner wrote another") {
+    val element = TextInteraction(ElementId("chat-default"), llm = Some(TextInteraction.LlmHelp(task, hints = Some(ContentForLlmInteraction(hint, Map.empty)))))
+    val onDefault = FeedbackRecord(InteractionFormat.hintSource(TextInteractionFormat, element.scaffoldingElements.head.reference),
+      InteractionFormat.referenceOf(TextInteractionFormat, element.defaultValue),
+      FeedbackOutcome.Completed(Hint[AdditionalInfoLlmScaffolding](LanguageMap.mapBasedLanguageMap(Map(German -> "Fang an.")), FeedbackEntity.LlmEntity, None,
+        HintRequest.OfAnswer)), java.time.Instant.EPOCH.plusSeconds(1))
+    val history = InteractionHistory.empty(TextInteractionFormat).addFeedback(onDefault)
+      .addState(it.evadid.workbook.history.InteractionState("answer", UpdateImportance.MAJOR, java.time.Instant.EPOCH.plusSeconds(2)))
+    val answers = TaskChat.of(element, history, "answer", German, java.time.Instant.EPOCH.plusSeconds(10)).entries
+      .collect { case ChatEntry(_, _, state: ChatEntry.Kind.State, _) => state.answer.map(_.text) }
+    assertEquals(answers, List(Some(element.defaultValue), Some("answer")))
+  }
+
   test("one exercise owns a single answer and reconstructs its typed graders and scaffolder from all codecs") {
     val element = twoCriteriaEssay("essay")
     assertEquals(element.allInteractionsInThisInstance, List(element))
