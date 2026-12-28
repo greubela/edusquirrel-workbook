@@ -2,7 +2,7 @@ package it.evadid.server.database.history
 
 import it.evadid.server.account.{AccountRows, SignedTokens}
 import it.evadid.server.database.{MysqlTestDatabase, SqlFailureException, SqlFailureKind}
-import it.evadid.server.database.schema.{DatabaseSchemaInspector, DatabaseSchemaSetup, SchemaValidation}
+import it.evadid.server.database.schema.{ColumnAspect, DatabaseSchemaInspector, DatabaseSchemaSetup, SchemaConflict, SchemaValidation}
 import it.evadid.server.{BackendServer, TestPlayServerConfig}
 import it.evadid.workbook.sync.destination.BackendDatabase
 import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
@@ -283,9 +283,12 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       execute("ALTER TABLE `user` MODIFY `mailVerified` TINYINT NOT NULL DEFAULT 0")
       execute("ALTER TABLE answer_event ADD UNIQUE KEY wrong_single_answer (sync_id)")
       val report = MysqlTestDatabase.withConnection(DatabaseSchemaInspector.inspect(_))
-      assert(report.conflicts.exists(_.contains("collation")), report.toString)
-      assert(report.conflicts.exists(conflict => conflict.contains("mailVerified") && conflict.contains("type differs")), report.toString)
-      assert(report.conflicts.exists(_.contains("unexpected uniqueness")), report.toString)
+      assert(report.conflicts.contains(SchemaConflict.ColumnDiffers("sync_context_id", "program_id", ColumnAspect.Collation)), report.toString)
+      assert(report.conflicts.exists {
+        case SchemaConflict.TypeDiffers("user", "mailVerified", _, _) => true
+        case _ => false
+      }, report.toString)
+      assert(report.conflicts.contains(SchemaConflict.UnexpectedUniqueKey("answer_event", Seq("sync_id"))), report.toString)
       assert(!MysqlTestDatabase.withConnection(DatabaseSchemaSetup.setupIfEmpty(_, logger)).created, "nothing is repaired")
       assertEquals(MysqlTestDatabase.withConnection(DatabaseSchemaInspector.inspect(_)).conflicts, report.conflicts)
       assertEquals(cached.run(request, logger)(_.fetch(request)), HistoryInformation.empty, "validated once per server start")
