@@ -3,7 +3,6 @@
     --plot-width: 40rem;
     --plot-stroke-width: 2px;
     --plot-point-radius: 5px;
-    --plot-font-size: 20px;
     --evacuation-control-width: 22rem;
     --evacuation-tile-min-size: 28px;
     --evacuation-control-button-size: 2.5rem;
@@ -29,10 +28,6 @@
 
     --workarea-width: min(100%, 980px);
 
-    /* Typography and motion */
-    --font-family-base: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    --font-code-family: 'Consolas', 'Monaco', monospace;
-    --font-code-size: 14px;
     --feedback-icon-size: 1.15rem;
     --interaction-highlight-transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 

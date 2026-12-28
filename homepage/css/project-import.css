@@ -13,8 +13,8 @@
     border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-sm);
 }
-.project-import__area > legend { padding: 0 4px; font-weight: 500; }
-.project-import__hint { margin: 0; color: var(--color-text-secondary); font-size: 14px; }
+.project-import__area > legend { padding: 0 4px; font-weight: var(--font-weight-semibold); }
+.project-import__hint { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 
 .project-import__drop {
     display: flex;
@@ -38,8 +38,8 @@
     padding: 8px 10px;
     border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-sm);
-    font-family: var(--font-code-family);
-    font-size: 14px;
+    font-family: var(--font-family-code);
+    font-size: var(--font-size-sm);
 }
 
 .project-import__preview {
@@ -55,6 +55,6 @@
 .project-import__preview ul { margin: 0; padding-left: 20px; }
 .project-import__list { white-space: pre-line; }
 .project-import__problem { color: var(--color-accent-error); }
-.project-import__warning { display: flex; align-items: center; gap: 6px; color: var(--editor-warning-ink, currentColor); font-weight: 500; }
+.project-import__warning { display: flex; align-items: center; gap: 6px; color: var(--editor-warning-ink, currentColor); font-weight: var(--font-weight-semibold); }
 
 .project-import__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

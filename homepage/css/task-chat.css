@@ -2,10 +2,10 @@
    avatar in their role's colour (--color-role-*), the learner's on the right; the workbook's events as cards in the
    middle; entries only teachers see dashed. */
 .task-chat { width: min(480px, calc(100% - 24px)); gap: var(--space-lg); padding: var(--space-lg); overflow: hidden; }
-.task-chat .modal-dialog__title { font-size: 18px; }
+.task-chat .modal-dialog__title { font-size: var(--font-size-lg); }
 .task-chat__head { display: flex; align-items: center; gap: var(--space-lg); }
 .task-chat__head .modal-dialog__title { flex: 1; }
-.task-chat__switch { display: flex; align-items: center; gap: var(--space-sm); font-size: 13px; color: var(--color-text-secondary); }
+.task-chat__switch { display: flex; align-items: center; gap: var(--space-sm); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
 
 .task-chat__history {
     display: flex;
@@ -27,8 +27,8 @@
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    font-size: 11px;
-    font-weight: 700;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
     color: var(--textcolor-regular);
 }
 .task-chat__message--AGENT .task-chat__avatar { background: var(--color-role-ai); }
@@ -44,22 +44,22 @@
     padding: var(--space-sm) var(--space-lg) var(--space-lg);
     border-radius: var(--radius-md);
     background: var(--color-surface-base);
-    font-size: 14px;
+    font-size: var(--font-size-sm);
     line-height: 1.4;
     box-shadow: 0 1px 1px rgb(0 0 0 / 8%);
 }
 .task-chat__message--USER .task-chat__bubble { background: var(--color-role-user); }
-.task-chat__author { display: flex; align-items: center; gap: var(--space-sm); font-size: 12px; font-weight: 600; color: var(--color-text-secondary); white-space: nowrap; }
-.task-chat__kind { font-weight: 400; }
-.task-chat__time { margin-left: auto; font-size: 11px; color: var(--color-text-secondary); }
-.task-chat__bubble > .task-chat__time { position: absolute; right: 10px; bottom: 2px; font-size: 10px; }
+.task-chat__author { display: flex; align-items: center; gap: var(--space-sm); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); white-space: nowrap; }
+.task-chat__kind { font-weight: var(--font-weight-regular); }
+.task-chat__time { margin-left: auto; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.task-chat__bubble > .task-chat__time { position: absolute; right: 10px; bottom: 2px; font-size: var(--font-size-xs); }
 .task-chat__audience {
     padding: 0 var(--space-sm);
     border: 1px solid var(--color-border-soft);
     border-radius: 999px;
     background: var(--color-surface-subtle);
-    font-size: 10px;
-    font-weight: 500;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
     white-space: nowrap;
 }
 .task-chat__text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -78,11 +78,11 @@
     border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-sm);
     background: var(--color-surface-subtle);
-    font-size: 13px;
+    font-size: var(--font-size-sm);
 }
 .task-chat__event-head { display: flex; align-items: center; gap: var(--space-sm); color: var(--color-text-secondary); }
 .task-chat__event-head .ui-icon { width: 16px; height: 16px; }
-.task-chat__event-head strong { color: var(--color-text-primary); font-weight: 600; }
+.task-chat__event-head strong { color: var(--color-text-primary); font-weight: var(--font-weight-semibold); }
 .task-chat__event-body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
 .task-chat__event-body > p, .task-chat__event-body > pre, .task-chat__event-body > blockquote { flex-basis: 100%; }
 .task-chat__quote { margin: 0; padding-left: var(--space-md); border-left: 3px solid var(--color-border-soft); white-space: pre-wrap; }
@@ -93,10 +93,10 @@
     padding: var(--space-sm) var(--space-md);
     border-radius: var(--radius-sm);
     background: var(--color-surface-base);
-    font-family: var(--font-mono, monospace);
-    font-size: 12px;
+    font-family: var(--font-family-code);
+    font-size: var(--font-size-xs);
 }
-.task-chat__note { color: var(--color-text-secondary); font-size: 12px; }
+.task-chat__note { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
 
 .task-chat__message--hidden .task-chat__bubble, .task-chat__event.task-chat__message--hidden {
     border: 1px dashed var(--color-text-secondary);
@@ -118,7 +118,7 @@
     border-radius: var(--radius-sm);
     background: var(--color-surface-base);
     font: inherit;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
 }
 .task-chat__question:focus { border-color: var(--color-background-colored-accented-strong); }
 .interaction-drawer__chat { display: contents; }
@@ -134,8 +134,8 @@
     flex-basis: 100%;
 }
 .task-chat__previews > * { flex: 0 1 auto; }
-.task-chat__previews .content-preview__label { margin-bottom: var(--space-xs); font-size: 12px; font-weight: 600; }
-.task-chat__previews .content-preview__program { max-width: 220px; font-size: 12px; }
+.task-chat__previews .content-preview__label { margin-bottom: var(--space-xs); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
+.task-chat__previews .content-preview__program { max-width: 220px; font-size: var(--font-size-xs); }
 /* The drawing takes an item's size (workbook-interactions.css), framed like a card. */
 .task-chat__previews .content-preview__drawing {
     border: 1px solid var(--color-border-soft);

@@ -15,12 +15,12 @@
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     padding: var(--space-md) var(--space-lg);
     margin: 0;
-    font-size: 0.95rem;
+    font-size: var(--font-size-md);
 }
 
 .labeled_container_label {
-    font-weight: 700;
-    font-size: 0.85rem;
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-sm);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--instruction-accent);
@@ -71,7 +71,7 @@
 .slide-deck-counter {
     min-width: 72px;
     text-align: center;
-    font-weight: 700;
+    font-weight: var(--font-weight-bold);
     color: var(--color-container-accent);
     letter-spacing: 0.02em;
 }
@@ -130,7 +130,7 @@
     background: var(--color-surface-muted);
 }
 
-.collapsible-instruction > .collapsible__header { font-weight: 600; color: var(--color-text-secondary); }
+.collapsible-instruction > .collapsible__header { font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); }
 
 .collapsible-instruction > .collapsible__body {
     padding: 0 var(--space-md) var(--space-sm);

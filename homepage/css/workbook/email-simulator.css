@@ -46,10 +46,10 @@
 .mail-list { padding: var(--space-sm); }
 .mail-simulator .mail-list button { display: flex; flex-direction: column; width: 100%; text-align: left; border-radius: 0; border-width: 0 0 1px; gap: var(--space-sm); overflow-wrap: anywhere; }
 .mail-simulator .mail-list button:is(:hover, :focus) { border-width: 0 0 1px; }
-.mail-list .is-unread .mail-sender { font-weight: bold; }
-.mail-list time { font-size: .85em; color: var(--color-mail-muted); }
+.mail-list .is-unread .mail-sender { font-weight: var(--font-weight-bold); }
+.mail-list time { font-size: var(--font-size-sm); color: var(--color-mail-muted); }
 .mail-viewer, .mail-compose { padding: var(--space-lg); overflow-wrap: anywhere; }
-.mail-viewer h2 { margin-top: 0; font-size: 1.25rem; }
+.mail-viewer h2 { margin-top: 0; font-size: var(--font-size-lg); }
 .mail-viewer header { padding-bottom: var(--space-md); border-bottom: 1px solid var(--color-mail-border); }
 .mail-viewer header p { margin: var(--space-sm) 0; }
 .mail-body { padding-top: var(--space-lg); line-height: 1.5; }
@@ -59,7 +59,7 @@
 .mail-body td, .mail-body th { padding: var(--space-sm); }
 .mail-body p { margin: var(--space-md) 0; }
 .mail-body--center { text-align: center; }
-.mail-body--small { font-size: .85rem; }
+.mail-body--small { font-size: var(--font-size-sm); }
 .mail-body--panel { background: var(--color-background-workarea-display); padding: var(--space-md); }
 .mail-simulator .mail-body button.mail-link,
 .mail-simulator .mail-body button.mail-link:is(:hover, :focus) {
@@ -74,7 +74,7 @@
     overflow-wrap: anywhere;
 }
 .mail-attachment { margin-top: var(--space-lg); }
-.mail-status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-md); font-size: .85em; color: var(--color-mail-muted); overflow-wrap: anywhere; }
+.mail-status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-md); font-size: var(--font-size-sm); color: var(--color-mail-muted); overflow-wrap: anywhere; }
 .mail-status span { min-width: 0; }
 .mail-compose label { display: flex; flex-direction: column; gap: var(--space-sm); margin-bottom: var(--space-lg); }
 .mail-simulator .mail-compose input, .mail-simulator .mail-compose textarea,

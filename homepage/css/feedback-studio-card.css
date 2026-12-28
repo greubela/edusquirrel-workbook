@@ -101,8 +101,8 @@
 }
 
 .feedback-studio-badge {
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #c8eeff;
@@ -117,8 +117,8 @@
 }
 
 .feedback-studio-title {
-  font-size: 1.08rem;
-  font-weight: 700;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
   color: #ffffff;
   text-align: center;
   text-shadow:
@@ -133,8 +133,8 @@
 }
 
 .feedback-studio-cta {
-  font-size: 0.88rem;
-  font-weight: 800;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
   color: #020810;
   background: linear-gradient(120deg, #7ad7ff, #9bffcf, #b57aff);
   background-size: 200% 100%;
@@ -166,8 +166,8 @@
 
 .fsc-frag {
   position: absolute;
-  font-family: 'Fira Mono', 'Consolas', 'Courier New', monospace;
-  font-size: 0.6rem;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-xs);
   line-height: 1.4;
   white-space: nowrap;
   pointer-events: none;

@@ -1,6 +1,7 @@
 /* Import colors and base styles */
 @import url('generic/colors.css');
 @import url('generic/dimensions.css');
+@import url('generic/typography.css');
 
 /* --- Fullscreen Overlay --- */
 
@@ -23,7 +24,7 @@
   border-radius: var(--radius-sm);
   background: var(--color-surface-base);
   color: var(--color-text-secondary);
-  font-size: 1.5rem;
+  font-size: var(--font-size-xl);
   display: flex;
   align-items: center;
   justify-content: center;

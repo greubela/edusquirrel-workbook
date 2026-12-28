@@ -1,0 +1,21 @@
+/* Typography: every font family, size and weight of the pages. Rules refer to these variables instead of literal
+   values. Sizes are in rem, so that text follows the font size set in the browser; the comments give the pixels at
+   the browser's default of 16px. */
+:root {
+    --font-family-base: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --font-family-code: 'Consolas', 'Monaco', monospace;
+
+    --font-size-xs: 0.75rem;   /* 12px: badges, indices, timestamps */
+    --font-size-sm: 0.875rem;  /* 14px: controls, labels, secondary text */
+    --font-size-md: 1rem;      /* 16px: running text */
+    --font-size-lg: 1.25rem;   /* 20px: headings, plot labels */
+    --font-size-xl: 1.5rem;    /* 24px: page and task titles */
+    /* Text set inside running text of varying size, such as inline code or a note in a heading. */
+    --font-size-smaller: 0.85em;
+    /* The default of the code font size, which the settings can change per editor (--code-font-size). */
+    --font-size-code: var(--font-size-sm);
+
+    --font-weight-regular: 400;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+}

@@ -76,7 +76,7 @@
     margin-top: var(--space-xs);
     border-top: 1px solid var(--color-border-soft);
     color: var(--color-text-secondary);
-    font-size: 0.85em;
+    font-size: var(--font-size-sm);
 }
 .workbook-editor-page .workbook-editor__file .dropdown-menu-item { cursor: pointer; }
 .workbook-editor-page .workbook-editor__file .dropdown-menu-item:hover { background: var(--color-button-hover); }
@@ -165,7 +165,7 @@
 
 .workbook-editor-page .workbook-editor__chip--add { border-style: dashed; color: var(--color-accent-primary); }
 .workbook-editor-page .workbook-editor__chip--small { padding: 0 var(--space-xs); min-width: 1.6rem; justify-content: center; }
-.workbook-editor-page .workbook-editor__default { font-size: 0.75em; font-weight: bold; }
+.workbook-editor-page .workbook-editor__default { font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); }
 
 /* Tab "Workbook" */
 .workbook-editor-page .workbook-editor__settings {
@@ -200,7 +200,7 @@
 .workbook-editor-page .workbook-editor__choice { flex-direction: row; display: inline-flex; gap: var(--space-xs); align-items: center; margin-right: var(--space-sm); }
 
 .workbook-editor-page .workbook-editor__table { width: 100%; border-collapse: collapse; }
-.workbook-editor-page .workbook-editor__table th { text-align: left; color: var(--color-text-secondary); font-weight: 600; }
+.workbook-editor-page .workbook-editor__table th { text-align: left; color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); }
 .workbook-editor-page .workbook-editor__table td,
 .workbook-editor-page .workbook-editor__table th { padding: var(--space-xs) var(--space-sm); border-top: 1px solid var(--color-border-soft); }
 .workbook-editor-page .workbook-editor__actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
@@ -220,10 +220,10 @@
 .workbook-editor-page .workbook-editor__area { resize: vertical; }
 .workbook-editor-page .workbook-editor__input--code,
 .workbook-editor-page .workbook-editor__area--code,
-.workbook-editor-page .workbook-editor__text-id { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9em; }
+.workbook-editor-page .workbook-editor__text-id { font-family: var(--font-family-code); font-size: var(--font-size-sm); }
 .workbook-editor-page .workbook-editor__area--missing { border-color: var(--color-yellow-8); }
 
-.workbook-editor-page .workbook-editor__note { color: var(--color-text-secondary); font-size: 0.9em; }
+.workbook-editor-page .workbook-editor__note { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 
 /* Tab "Section": settings column and preview */
 .workbook-editor-page .workbook-editor__split {
@@ -247,17 +247,17 @@
 }
 
 /* An element's id, folded: most are generated (`…-auto-id-78`). */
-.workbook-editor-page .workbook-editor__id { margin-bottom: var(--space-md); color: var(--color-text-secondary); font-size: 0.85em; }
+.workbook-editor-page .workbook-editor__id { margin-bottom: var(--space-md); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .workbook-editor-page .workbook-editor__id > summary { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workbook-editor-page .workbook-editor__id[open] > summary { margin-bottom: var(--space-sm); }
 
 .workbook-editor-page .workbook-editor__inspector h3 { margin: 0; }
-.workbook-editor-page .workbook-editor__type { margin-bottom: var(--space-md); color: var(--color-text-secondary); font-size: 0.85em; }
+.workbook-editor-page .workbook-editor__type { margin-bottom: var(--space-md); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .workbook-editor-page .workbook-editor__field { display: flex; flex-direction: column; gap: var(--space-xs); margin-bottom: var(--space-md); }
-.workbook-editor-page .workbook-editor__field-label { font-weight: 600; font-size: 0.9em; }
+.workbook-editor-page .workbook-editor__field-label { font-weight: var(--font-weight-semibold); font-size: var(--font-size-sm); }
 .workbook-editor-page .workbook-editor__text { display: flex; flex-direction: column; gap: var(--space-xs); }
 .workbook-editor-page .workbook-editor__text-id { display: flex; justify-content: space-between; gap: var(--space-sm); color: var(--color-text-secondary); }
-.workbook-editor-page .workbook-editor__kind { font: inherit; font-size: 0.85em; }
+.workbook-editor-page .workbook-editor__kind { font: inherit; font-size: var(--font-size-sm); }
 
 .workbook-editor-page .workbook-editor__translation { display: grid; grid-template-columns: 1.8rem 1fr; gap: var(--space-sm); align-items: start; }
 .workbook-editor-page .workbook-editor__translation-flag { padding-top: var(--space-xs); }
@@ -265,7 +265,7 @@
 
 .workbook-editor-page .workbook-editor__preview { padding: var(--space-lg) var(--space-xl); min-width: 0; }
 .workbook-editor-page .workbook-editor__section-head { margin-bottom: var(--space-md); }
-.workbook-editor-page .workbook-editor__section-number { font-size: 0.8em; letter-spacing: 0.08em; color: var(--color-text-secondary); text-transform: uppercase; }
+.workbook-editor-page .workbook-editor__section-number { font-size: var(--font-size-xs); letter-spacing: 0.08em; color: var(--color-text-secondary); text-transform: uppercase; }
 .workbook-editor-page .workbook-editor__section-head h2 { margin: 0; }
 
 .workbook-editor-page .workbook-editor__element {
@@ -291,7 +291,7 @@
     background: transparent;
     color: var(--color-accent-primary);
     font: inherit;
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
     cursor: pointer;
 }
 
@@ -304,7 +304,7 @@
     padding: 0;
     border: 0;
     border-radius: 0;
-    font-size: 0.8em;
+    font-size: var(--font-size-xs);
     line-height: 14px;
     color: var(--color-text-secondary);
     background: linear-gradient(var(--color-border-soft), var(--color-border-soft)) center / 100% 1px no-repeat;
@@ -338,7 +338,7 @@
     border-bottom: 1px solid var(--color-border-soft);
 }
 
-.workbook-editor-page .workbook-editor__dialog-head h2 { margin: 0; font-size: 1.2em; }
+.workbook-editor-page .workbook-editor__dialog-head h2 { margin: 0; font-size: var(--font-size-lg); }
 .workbook-editor-page .workbook-editor__search { display: block; width: calc(100% - 2 * var(--space-lg)); margin: var(--space-md) var(--space-lg) var(--space-sm); }
 .workbook-editor-page .workbook-editor__dialog-tabs > .html-tabs__header { padding: 0 var(--space-lg); border-bottom: 1px solid var(--color-border-soft); }
 

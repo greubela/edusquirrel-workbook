@@ -2,12 +2,13 @@
    Add new semantic tokens in colors.css and reference them via var(--...). */
 @import url("../generic/colors.css");
 @import url("../generic/dimensions.css");
+@import url("../generic/typography.css");
 @import url("../fullscreen.css");
 
 /* MAIN */
 
 body {
-    font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: var(--font-family-base);
     color: var(--textcolor-regular);
     background: var(--color-background-neutral);
     margin: 0;
@@ -73,7 +74,7 @@ dialog {
 
     display: flex;
     flex-direction: column;
-    font-size: 16px;
+    font-size: var(--font-size-md);
     background-color: var(--color-background-workarea-display);
     justify-content: center;
 }
@@ -128,7 +129,7 @@ dialog {
     display: flex;
     flex-direction: column;
 
-    font-size: 16px;
+    font-size: var(--font-size-md);
     background-color: var(--color-background-workarea-display);
 
 }
@@ -257,7 +258,7 @@ dialog {
     padding: var(--space-sm) var(--space-md);
     background: var(--color-surface-muted);
     color: var(--color-text-primary);
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
 }
 
 .element-card > .element-card-content {
@@ -380,7 +381,7 @@ dialog {
     align-items: center;
     justify-content: space-between;
     gap: var(--space-sm);
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
 }
 
 .content-frame:popover-open > .content-frame__content {
@@ -403,7 +404,7 @@ dialog {
     border-radius: var(--radius-sm);
     background: var(--color-surface-base);
     color: inherit;
-    font-size: 1.3rem;
+    font-size: var(--font-size-lg);
     line-height: 1;
 }
 
@@ -496,8 +497,8 @@ dialog {
     border-radius: var(--radius-sm);
     background: var(--color-accent-primary);
     color: var(--color-text-inverse);
-    font-size: 0.875rem;
-    font-weight: 600;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
     box-shadow: 0 6px 18px -8px rgb(0 0 0 / 45%);
 }
 .program-card__overlay-label > .ui-icon { width: 16px; height: 16px; }
@@ -509,7 +510,7 @@ dialog {
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-xs);
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
     line-height: 1.2;
 }
 .code-transfers .ui-icon { width: 16px; height: 16px; }
@@ -685,8 +686,8 @@ dialog {
 
 .test-overview__name {
     color: var(--color-text-secondary);
-    font-size: 0.8125rem;
-    font-weight: 600;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
 }
 
 .test-overview__dots {
@@ -746,8 +747,8 @@ dialog {
 }
 
 .test-panel__head > .stepper > .answer-stepper__position {
-    font-size: 1rem;
-    font-weight: 700;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-bold);
 }
 
 .test-panel__status {
@@ -755,8 +756,8 @@ dialog {
     align-items: center;
     gap: var(--space-xs);
     color: var(--tone);
-    font-size: 0.8125rem;
-    font-weight: 600;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
 }
 
 .test-panel__status .feedback-icon {
@@ -767,7 +768,7 @@ dialog {
 /* A call as written, in the code font. */
 .test-panel__call {
     display: block;
-    font-family: var(--font-code-family);
+    font-family: var(--font-family-code);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
@@ -808,7 +809,7 @@ dialog {
     min-width: 0;
     overflow: hidden;
     color: var(--color-text-secondary);
-    font-weight: 400;
+    font-weight: var(--font-weight-regular);
     text-align: start;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -841,8 +842,8 @@ dialog {
 
 .container-exercise > .container-title > h2,
 .container-exercise > .container-title > .container-number {
-    font-size: 1.5em;
-    font-weight: 700;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
 }
 
 .container-number {
@@ -944,7 +945,7 @@ dialog {
     background: transparent;
     color: var(--textcolor-regular);
     font: inherit;
-    font-size: 0.875em;
+    font-size: var(--font-size-sm);
     text-align: left;
 }
 
@@ -967,7 +968,7 @@ dialog {
     border-radius: var(--radius-sm);
     background: var(--color-background-colored-accented);
     color: var(--textcolor-regular);
-    font-size: 0.8em;
+    font-size: var(--font-size-smaller);
 }
 
 /* FOOTER */
@@ -976,7 +977,7 @@ dialog {
     bottom: 0;
     background: var(--color-background-neutral-accented);
 
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
     width: 100%;
 }
 
@@ -998,7 +999,7 @@ dialog {
     border: none;
     background: none;
     color: inherit;
-    font-size: 1.25rem;
+    font-size: var(--font-size-lg);
     line-height: 1;
     cursor: pointer;
 }

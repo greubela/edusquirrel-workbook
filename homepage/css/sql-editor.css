@@ -34,12 +34,12 @@
     background: color-mix(in srgb, var(--color-accent-primary) 12%, var(--color-surface-base));
 }
 .sql-editor__block strong { flex: 1; }
-.sql-editor[role] .sql-editor__block textarea { width: 100%; min-height: 55px; box-sizing: border-box; font-family: monospace; }
+.sql-editor[role] .sql-editor__block textarea { width: 100%; min-height: 55px; box-sizing: border-box; font-family: var(--font-family-code); }
 .sql-editor__result-table, .sql-editor__diagram { overflow: auto; max-width: 100%; }
 .sql-editor table { border-collapse: collapse; background: var(--color-surface-base); }
 .sql-editor td, .sql-editor th { border: 1px solid var(--color-border-soft); padding: 6px 12px; white-space: pre-wrap; }
 .sql-editor section { margin-top: 20px; border-top: 1px solid var(--color-border-soft); }
-.sql-editor__diagram svg { font: 13px monospace; }
+.sql-editor__diagram svg { font: var(--font-size-sm) var(--font-family-code); }
 .sql-diagram__link { fill: none; stroke: var(--color-text-secondary); stroke-width: 2; }
 .sql-diagram__table { fill: var(--color-surface-base); stroke: var(--color-text-secondary); }
 .sql-diagram__rule { stroke: var(--color-text-secondary); }
