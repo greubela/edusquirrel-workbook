@@ -50,12 +50,13 @@ Unknown names are rejected (no dynamic class loading or element-ID lookup). Pinn
 val history = InteractionHistory.empty[TextInteractionFormat.type].addEvent(
   AnswerChangedEvent[TextInteractionFormat.type]("My answer", Instant.now(), UpdateImportance.MAJOR))
 val transport = InteractionHistoryJson.fromHistory(TextInteractionFormat, history)
-val restored = InteractionHistoryJson.deserialize(transport.serialized).typedAs(TextInteractionFormat)
+val restored: Option[InteractionHistory[TextInteractionFormat.type]] =
+  InteractionHistoryJson.deserialize(transport.serialized).typedAs(TextInteractionFormat)
 ```
 
 `InteractionHistoryJson(format, historyJson)` is the transport/storage boundary. `toTyped` uses its own format;
-`typedAs(expected)` also checks it. `deserialize(json)` validates the inner history immediately, a plain
-`read[InteractionHistoryJson]` defers that to `toTyped`/`typedAs`. Merging different formats fails; how stores keep a
+`typedAs(expected)` gives the history only where it is of the expected format, otherwise none. `deserialize(json)` validates the inner history immediately, a plain
+`read[InteractionHistoryJson]` defers that to `toTyped`/`typedAs`. A history of another format replaces the one it is merged into, as a sent history replaces a stored one; how stores keep a
 sent history is one rule ([storage](history-storage-and-synchronization.md#format-and-conflict-rule)). Apart from
 [data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)
 there are no older-schema readers, fallback formats or workbook-dependent type resolution; [storage](history-storage-and-synchronization.md)
