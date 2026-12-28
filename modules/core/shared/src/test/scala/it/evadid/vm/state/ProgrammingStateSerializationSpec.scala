@@ -1,5 +1,7 @@
 package it.evadid.vm.state
 
+import it.evadid.core.util.TestResults.orFail
+
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.workbook.abstractions.ElementId
@@ -128,7 +130,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     val currentKey = InteractionFormat.referenceOf(format, rawJava).fingerprint
     answer("value")("dependencies") = ujson.Arr("Turtle", "WorkbookMath")
     val writtenKey = ContentIdentity.key(answer)
-    val read = InteractionHistoryJson.deserialize(written.render().replace(currentKey, writtenKey)).typedAs(format)
+    val read = InteractionHistoryJson.deserialize(written.render().replace(currentKey, writtenKey)).typedAs(format).orFail
     assertEquals(read.latestAnswer.map(_.value), Some(rawJava))
     assertEquals(read.gradingForState(Seq(grader), rawJava).graderResultMap(grader).verdict, Some(Verdict.Correct))
   }

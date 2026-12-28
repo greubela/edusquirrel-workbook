@@ -124,17 +124,16 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
     store.update(current => orUnchanged(current, interaction, current.withAnswer(interaction, value, importance, timestamp)))
   }
 
-  /** Starts every answer of the current scope over: each returns to its exercise's default as a MAJOR reset
-    * ([[AnswerRestoredEvent]] without an origin), recorded in one change and stored like any other answer. Histories
-    * keep everything before it; nothing is deleted.
+  /** Starts every answer of the current scope over: each that is not at its exercise's default returns to it as the
+    * history's reset ([[AnswerNavigation.reset]], a MINOR [[AnswerRestoredEvent]] without an origin, after its editors
+    * committed what they hold), recorded in one change and stored like any other answer. An answer already at its
+    * default records nothing. Histories keep everything before it; nothing is deleted.
     */
-  def resetAllToDefaults(timestamp: Instant = Instant.now()): Unit =
-    store.update(current => current.entries.values.foldLeft(current)((state, entry) => withDefault(state, entry, timestamp)))
-
-  private def withDefault[F <: InteractionFormat](state: InteractionInfo, entry: InteractionEntry[F], timestamp: Instant): InteractionInfo =
-    orUnchanged(state, entry.interaction, state.withHistory(entry.interaction)(history =>
-      if history.latestAnswer.exists(last => last.value == entry.interaction.defaultValue && last.updateImportance == UpdateImportance.MAJOR) then history
-      else history.addEvent(AnswerRestoredEvent(entry.interaction.defaultValue, None, timestamp, UpdateImportance.MAJOR))))
+  def resetAllToDefaults(timestamp: Instant = Instant.now()): Unit = {
+    info.entries.values.foreach(entry => requestCommit(entry.interaction))
+    store.update(current => current.entries.values.foldLeft(current)((state, entry) =>
+      orUnchanged(state, entry.interaction, entry.restoring(_.reset, timestamp).map((restored, _) => state.withEntry(restored)))))
+  }
 
   /** Where `interaction`'s answer stands in its history and where the history buttons lead ([[AnswerNavigation]]). */
   def navigation[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): AnswerNavigation[InteractionFormat.State[F]] =
@@ -234,12 +233,12 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
 
   private def restored[F <: InteractionFormat](logger: Logger, state: InteractionInfo, interaction: WorkbookInteractionElement[F],
                                                   received: InteractionHistoryJson): InteractionInfo =
-    Try {
-      require(!InteractionEntry.isMissing(received), "The record is missing")
-      val history = received.typedAs(interaction.interactionFormat)
-      received.reportUnreadable(interaction.keyForSerialization, logger.logExceptionWarn)
-      history
-    }.flatMap(history => state.withHistory(interaction)(_.mergeWith(history))).fold(error => {
+    Try(require(!InteractionEntry.isMissing(received), "The record is missing"))
+      .flatMap(_ => received.typedAs(interaction.interactionFormat).toRight(IllegalArgumentException(s"The record has the format ${received.format.persistedName}")).toTry)
+      .map { history =>
+        received.reportUnreadable(interaction.keyForSerialization, logger.logExceptionWarn)
+        history
+      }.flatMap(history => state.withHistory(interaction)(_.mergeWith(history))).fold(error => {
       logger.logExceptionWarn(s"Discarded the stored history of ${interaction.keyForSerialization}", error)
       state
     }, identity)

@@ -60,8 +60,12 @@ object ZipArchive {
       segments.forall(segment => segment.nonEmpty && segment != "." && segment != "..")
   }
 
-  /** The archive's files, directories left out, compressed as stored. */
-  def entries(bytes: Array[Byte], limits: Limits): Vector[Entry] = {
+  /** The archive's files, directories left out, compressed as stored; or why `bytes` is no archive this reader takes. */
+  def entries(bytes: Array[Byte], limits: Limits): Either[ZipArchiveError, Vector[Entry]] =
+    try Right(checkedEntries(bytes, limits))
+    catch case error: ZipArchiveError => Left(error)
+
+  private def checkedEntries(bytes: Array[Byte], limits: Limits): Vector[Entry] = {
     def range(at: Int, size: Int): Unit = check(at >= 0 && size >= 0 && at.toLong + size <= bytes.length, "Truncated ZIP archive.")
 
     def u16(at: Int): Int = ZipArchive.u16(bytes, at, "Truncated ZIP archive.")
@@ -142,7 +146,7 @@ object ZipArchive {
 
   /** All files of the archive by path, decompressed one after the other. */
   def files(bytes: Array[Byte], limits: Limits)(using ExecutionContext): Future[Vector[(String, Array[Byte])]] =
-    Future(entries(bytes, limits)).flatMap(_.foldLeft(Future.successful(Vector.empty[(String, Array[Byte])])) { (previous, entry) =>
+    Future.fromTry(entries(bytes, limits).toTry).flatMap(_.foldLeft(Future.successful(Vector.empty[(String, Array[Byte])])) { (previous, entry) =>
       previous.flatMap(files => content(entry).map(content => files :+ (entry.path -> content)))
     })
 
@@ -165,12 +169,19 @@ object ZipArchive {
   private def le32(value: Int): Array[Byte] = le16(value & 0xFFFF) ++ le16(value >>> 16)
 
   /** `files` (path, content) as a ZIP in their order, modified at `modified` in the viewer's local time, as ZIP (DOS)
-    * times have no zone. Suitable for small archives: no ZIP64.
+    * times have no zone; or why they cannot be one. Suitable for small archives: no ZIP64.
     */
-  def write(files: Seq[(String, Array[Byte])], modified: Instant): Array[Byte] = {
-    require(files.size < 0xFFFF, "Too many entries for a ZIP archive without ZIP64.")
-    require(files.map(_._1).distinct.size == files.size, "Archive paths must be unique.")
-    files.foreach((path, _) => require(isSafe(path.stripSuffix("/")), s"Invalid archive path: $path"))
+  def write(files: Seq[(String, Array[Byte])], modified: Instant): Either[ZipArchiveError, Array[Byte]] = {
+    val paths = files.map(_._1)
+    for {
+      _ <- Either.cond(files.size < 0xFFFF, (), ZipArchiveError("Too many entries for a ZIP archive without ZIP64."))
+      _ <- paths.diff(paths.distinct).headOption.toLeft(()).left.map(path => ZipArchiveError("Archive paths must be unique.", Some(path)))
+      _ <- paths.find(path => !isSafe(path.stripSuffix("/"))).toLeft(()).left.map(path => ZipArchiveError(s"Invalid archive path: $path", Some(path)))
+      bytes <- written(files, modified).toRight(ZipArchiveError("The archive exceeds 4 GiB."))
+    } yield bytes
+  }
+
+  private def written(files: Seq[(String, Array[Byte])], modified: Instant): Option[Array[Byte]] = {
     val (date, time) = dosDateTime(InfoUtil.localDateTime(modified))
     val prepared = files.map { (path, content) =>
       val name = path.getBytes(UTF_8)
@@ -182,15 +193,16 @@ object ZipArchive {
     }
     val locals = prepared.map((_, name, data, header) => Array.concat(le32(0x04034b50), header, name, data))
     val offsets = locals.scanLeft(0L)(_ + _.length)
-    require(offsets.last < 0xFFFFFFFFL, "The archive exceeds 4 GiB.")
-    val central = prepared.zip(offsets).map { case ((directory, name, _, header), offset) =>
-      // Version made by, the shared header, no comment, disk 0, no internal attributes, directory flag, offset.
-      Array.concat(le32(0x02014b50), le16(20), header, le16(0), le16(0), le16(0),
-        le32(if directory then 0x10 else 0), le32(offset.toInt), name)
+    Option.when(offsets.last < 0xFFFFFFFFL) {
+      val central = prepared.zip(offsets).map { case ((directory, name, _, header), offset) =>
+        // Version made by, the shared header, no comment, disk 0, no internal attributes, directory flag, offset.
+        Array.concat(le32(0x02014b50), le16(20), header, le16(0), le16(0), le16(0),
+          le32(if directory then 0x10 else 0), le32(offset.toInt), name)
+      }
+      val directory = Array.concat(central *)
+      val end = Array.concat(le32(0x06054b50), le16(0), le16(0), le16(files.size), le16(files.size),
+        le32(directory.length), le32(offsets.last.toInt), le16(0))
+      Array.concat(Array.concat(locals *), directory, end)
     }
-    val directory = Array.concat(central *)
-    val end = Array.concat(le32(0x06054b50), le16(0), le16(0), le16(files.size), le16(files.size),
-      le32(directory.length), le32(offsets.last.toInt), le16(0))
-    Array.concat(Array.concat(locals *), directory, end)
   }
 }

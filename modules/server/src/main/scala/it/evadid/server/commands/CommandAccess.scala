@@ -1,6 +1,6 @@
 package it.evadid.server.commands
 
-import it.evadid.workbook.session.user.User
+import it.evadid.workbook.session.user.{User, UserId}
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.core.util.logging.Logger
@@ -26,7 +26,7 @@ object CommandAccess {
   }
 
   /** Only the account whose ID owns every addressed record. */
-  final case class OwnRecords[I](owners: I => Seq[String]) extends CommandAccess[I] {
+  final case class OwnRecords[I](owners: I => Seq[UserId]) extends CommandAccess[I] {
     def allows(request: I, user: Option[User]): Boolean = user.exists(signedIn => owners(request).forall(_ == signedIn.id))
   }
 

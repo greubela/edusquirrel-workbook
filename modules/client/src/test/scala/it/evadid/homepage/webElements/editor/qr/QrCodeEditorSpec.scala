@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.qr
 
+import it.evadid.workbook.interactions.qr.EncodedQrCodes.encoded
+
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.workbook.interactions.qr.QrCodeRequirements
@@ -17,7 +19,7 @@ class QrCodeEditorSpec extends UiDomSuite {
   private def caption(root: dom.Element) = one(root, ".qr-preview > p").textContent
 
   test("text, correction level, version and mask edits produce the saved symbol and update the requirement checklist") {
-    val state = Var(QrCode.fromText("hi"))
+    val state = Var(QrCode.fromText("hi").encoded)
     val editor = QrCodeEditor(pageInfo, state, requirements)
     assert(!editor.dismissOnOutsideClick)
     mounted(editor.getDomElement()) { root =>
@@ -38,7 +40,7 @@ class QrCodeEditorSpec extends UiDomSuite {
   }
 
   test("text that does not fit the chosen version is flagged and keeps the last valid symbol") {
-    val state = Var(QrCode.fromText("ok"))
+    val state = Var(QrCode.fromText("ok").encoded)
     mounted(QrCodeEditor(pageInfo, state, QrCodeRequirements()).getDomElement()) { root =>
       choose(selects(root)(1), "1")
       choose(selects(root).head, "H")
@@ -48,7 +50,7 @@ class QrCodeEditorSpec extends UiDomSuite {
       assert(one(root, ".qr-editor__invalid").textContent.contains(loadingText("interactionEditor/QrEditor-InvalidPreview")))
       assertEquals(state.now(), saved)
       assertEquals(valueOf(one(root, "textarea")), "x" * 200, "the draft stays visible")
-      state.set(QrCode.fromText("restored", QrErrorCorrection.L))
+      state.set(QrCode.fromText("restored", QrErrorCorrection.L).encoded)
       assertEquals(valueOf(one(root, "textarea")), "restored", "a restored answer replaces the draft and clears the error")
       assertEquals(one(root, ".qr-editor__error").textContent, "")
       assertEquals(valueOf(selects(root).head), "L")

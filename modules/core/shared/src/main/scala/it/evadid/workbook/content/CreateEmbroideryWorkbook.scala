@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
 import it.evadid.workbook.interactions.programming.{ProgramStructure, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
@@ -31,7 +32,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     availableProgrammingLanguages = Seq(SnapLanguage, Python, Java),
     defaultProgrammingLanguage = Some(SnapLanguage))
 
-  override val workbookId: ElementId = ElementId("EmbroideryWorkbook") // todo: Lang map should automatically prefix this
+  override val workbookId: WorkbookId = WorkbookId("EmbroideryWorkbook") // todo: Lang map should automatically prefix this
 
   override lazy val createWorkbook: Workbook = {
     workbook(

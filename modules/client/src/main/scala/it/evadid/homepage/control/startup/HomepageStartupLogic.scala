@@ -4,7 +4,6 @@ import it.evadid.workbook.session.AllWorkbookInfo
 import com.raquo.laminar.api.L.*
 import it.evadid.core.util.error.SerializedException
 import it.evadid.facades.{Algebrite, CodeMirror, JSXGraph, Snap, Workers}
-import it.evadid.homepage.control.change.LanguageMapStorageControl.STARTUP_STRATEGY.CONTINUE_IMMEDIATELY
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.core.util.logging.Logger
 import org.scalajs.dom
@@ -53,15 +52,17 @@ object HomepageStartupLogic {
 
     // Mount first. Cache restoration and remote language refresh update its signals later.
     renderElementIntoApp(logger, HtmlFullWorkbookApp.getDomElement())
-    startLanguages(logger)
+    startLanguages()
     fullInfo.userSessionControl.tryAutoLogin().failed.foreach { err =>
       logger.logWarn(s"auto login was not possible: ${err.getMessage}")
     }
   }
 
-  /** Restores the cached language maps and refreshes them remotely; a mounted page's signals follow. */
-  def startLanguages(logger: Logger): Unit =
-    HtmlFullWorkbookApp.fullInfo.contentControl.languageStorage.ensureStartup(CONTINUE_IMMEDIATELY).failed.foreach { err =>
-      logger.logExceptionWarn("Language startup unavailable", err)
-    }
+  /** Restores the cached language maps and refreshes them remotely; a mounted page's signals follow, and the storage
+    * reports a failed refresh itself.
+    */
+  def startLanguages(): Unit = {
+    HtmlFullWorkbookApp.fullInfo.contentControl.languageStorage.ensureStartup()
+    ()
+  }
 }

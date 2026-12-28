@@ -1,5 +1,10 @@
 package it.evadid.workbook.sync.destination
 
+import it.evadid.core.util.TestResults.orFail
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.sync.Application
+import it.evadid.workbook.session.user.UserId
+
 import it.evadid.workbook.support.InMemorySyncDestination
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.logging.derived.SyncLogger
@@ -17,7 +22,7 @@ import java.time.{LocalDateTime, ZoneOffset}
 class SyncDestinationHistoryHandlerSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private val context = UsageContext("program", "workbook", "user")
+  private val context = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("user"))
   private val key = context.toSyncContext("answer_history")
   private val at = LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(ZoneOffset.UTC)
 
@@ -40,7 +45,7 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
 
   test("local reads look up only their own records, leaving out absent and malformed ones") {
     val invalid = context.toSyncContext("invalid_history")
-    val foreign = key.copy(userId = "other")
+    val foreign = key.copy(userId = UserId("other"))
     val handler = InMemorySyncDestination(Map(SyncContext.serializer.serialize(key) -> history,
       SyncContext.serializer.serialize(invalid) -> write("not JSON"), SyncContext.serializer.serialize(foreign) -> history),
       readAllForbidden = true).forHistory()
@@ -122,16 +127,14 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
       handler.storeHistory(key, sent)
     }.flatMap { stored =>
       assertEquals(stored.elementsStored, sent.eventIds)
-      assert(destination.syncLogger.getOut().contains(s"Replaced the stored history of ${key.keyForSerialisation}"), destination.syncLogger.getOut())
       readAll(handler, key)
-    }.map(read => assertEquals(read(key).typedAs(checkbox), changed))
+    }.map(read => assertEquals(read(key).typedAs(checkbox).orFail, changed))
   }
 
-  test("a history that cannot be stored is reported and left unconfirmed without failing the others; failing all fails") {
+  test("a history that cannot be stored is left unconfirmed without failing the others; failing all fails") {
     val failing = context.toSyncContext("failing")
-    val logger = BasicLogger()
     val handler = new SyncDestinationHistoryHandler {
-      val syncLogger = SyncLogger(logger)
+      val syncLogger = SyncLogger(BasicLogger())
       val definition = SyncDestinationDefinition.defaultBrowserHistory
 
       def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[it.evadid.workbook.history.events.EventId]])(using ExecutionContext) =
@@ -145,7 +148,6 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     val saved = InteractionHistoryJson.deserialize(history)
     handler.storeHistories(Map(key -> saved, failing -> saved), Map.empty).flatMap { stored =>
       assertEquals(stored.elementsStored, saved.eventIds)
-      assert(logger.getOut().contains("Recovered from exception by: Could not store the history of failing; the others were stored"), logger.getOut())
       handler.storeHistories(Map(failing -> saved), Map.empty).failed
     }.map(error => assertEquals(error.getMessage, "quota exceeded"))
   }

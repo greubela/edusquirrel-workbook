@@ -6,7 +6,7 @@ import it.evadid.server.database.{Database, SqlStatements}
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
-import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess}
+import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UsageContext}
 import it.evadid.workbook.history.events.EventId
 import java.sql.{Connection, ResultSet}
 
@@ -37,16 +37,13 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
 
   /** Deletes events by ID; their context keeps its format until it holds no events. */
   final def delete(request: DeleteHistoryEventsRequest): SyncSuccess[EventId] = transaction {
-    SyncSuccess.removed(request.events.toSeq.sortBy((context, _) => (context.programId, context.scenarioId, context.userId, context.keyForSerialisation))
+    SyncSuccess.removed(request.events.toSeq.sortBy((context, _) => lockOrder(context))
       .flatMap((context, ids) => deleteEvents(context, ids)).toSet)
   }
 
   /** One transaction and deterministic lock order across the entire network batch. */
   final def storeAll(request: BulkStoreToDbRequest): SyncSuccess[EventId] = transaction {
-    request.entries.sortBy { entry =>
-        val context = entry.syncContext
-        (context.programId, context.scenarioId, context.userId, context.keyForSerialisation)
-      }
+    request.entries.sortBy(entry => lockOrder(entry.syncContext))
       .foldLeft(SyncSuccess.emptyNow[EventId]())((result, entry) => result.combine(store(entry)))
   }
 
@@ -63,7 +60,7 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
   /** The rows of `keys`, as (sync context, stored value). */
   protected final def contextRows[A](keys: Set[SyncContext])(read: ResultSet => A): Seq[(SyncContext, A)] =
     keys.groupBy(_.toUsageContext).toSeq.flatMap { (context, contexts) =>
-      val values = Seq(context.programId, context.scenarioId, context.userId)
+      val values = Seq(context.programId.text, UsageContext.scenarioText(context.scenarioId), context.userId.text)
       statements.query(contextTable.selectKeys, (values :+ jsonArray(contexts.toSeq.map(_.keyForSerialisation))) *)(row =>
         context.toSyncContext(row.getString("variable_id")) -> read(row))
     }
@@ -90,8 +87,11 @@ object HistorySql {
   final case class ContextTableSql(insertIfAbsent: String, lockRow: String, selectKeys: String)
 
   /** Program, scenario, user and variable: the unique identity of a context row. */
-  def identity(context: SyncContext): Seq[String] =
-    Seq(context.programId, context.scenarioId, context.userId, context.keyForSerialisation)
+  def identity(context: SyncContext): Seq[String] = lockOrder(context).toList
+
+  /** [[identity]] as a sort key: contexts are locked in this order. */
+  def lockOrder(context: SyncContext): (String, String, String, String) =
+    (context.programId.text, UsageContext.scenarioText(context.scenarioId), context.userId.text, context.keyForSerialisation)
 
   /** Bound to `JSON_CONTAINS(?, JSON_QUOTE(variable_id))`, which matches with the column's binary collation. */
   private def jsonArray(keys: Seq[String]): String = JsonText.render(ujson.Arr.from(keys.map(ujson.Str(_))))

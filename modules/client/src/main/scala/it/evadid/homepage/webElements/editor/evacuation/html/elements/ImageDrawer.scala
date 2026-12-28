@@ -1,72 +1,45 @@
 package it.evadid.homepage.webElements.editor.evacuation.html.elements
 
+import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache}
+import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.evacuation.core.graphic.model.EvaImage
 import it.evadid.evacuation.core.graphic.model.EvaImage.{DataBasedEvaImage, PathBasedEvaImage}
 import it.evadid.evacuation.core.io.instances.string.Base64IO
 import org.scalajs.dom
 import org.scalajs.dom.html.Image
-import org.scalajs.dom.{Element, document}
 
-import scala.collection.mutable
 import scala.concurrent.{ExecutionContext, Future, Promise}
+import scala.util.Success
 
+/** Draws the evacuation editor's images on its canvases, each image loaded once. */
 object ImageDrawer {
+  private given ExecutionContext = ExecutionContext.global
 
+  /** Each image's loaded element; an image that cannot be loaded stays failed and is never drawn. */
+  private val loaded = EvaDataCache[EvaImage, Image](ConsoleLogger("Evacuation images"), AsyncCacheFunction(load),
+    retryFailedOnNextFetch = false)
 
-  private case class DrawCommand(canvas: EvaWebCanvas, imageData: LoadableWebImage, x: Double, y: Double, width: Double, height: Double, alpha: Double) {
-    def execute(): Unit = if (imageData.isReady) {
-      canvas.drawLoadedImage(imageData.getImageElement, x, y, width, height, alpha)
-    } else {
-      imageData.addToQueue(this)
-    }
+  private def load(image: EvaImage): Future[Image] = {
+    val element = dom.document.createElement("img").asInstanceOf[Image]
+    val result = Promise[Image]()
+    element.addEventListener("load", (_: dom.Event) => result.trySuccess(element))
+    element.addEventListener("error", (_: dom.Event) => result.tryFailure(IllegalArgumentException(s"The image ${source(image).take(80)} did not load")))
+    element.src = source(image)
+    result.future
   }
 
-  private class LoadableWebImage(webImageElement: Image) {
-    var isReady: Boolean = false
-    private val drawingQueue = new mutable.ListBuffer[DrawCommand]
-    /** Completes once the image has loaded or failed to load. */
-    val settled: Promise[Unit] = Promise()
-
-    def getImageElement: Image = webImageElement
-
-    webImageElement.onload = (e: dom.Event) => {
-      isReady = true
-      drawingQueue.foreach(_.execute())
-      settled.trySuccess(())
-    }
-    webImageElement.addEventListener("error", (e: dom.Event) => settled.trySuccess(()))
-
-    def addToQueue(drawCommand: DrawCommand): Unit = drawingQueue += drawCommand
+  private def source(image: EvaImage): String = image match {
+    case PathBasedEvaImage(fullFilePath) => fullFilePath
+    case DataBasedEvaImage(_, fileType, fileData) => "data:image/" + fileType + ";base64, " + Base64IO.encode(fileData)
   }
 
-  private val cachedImages: mutable.Map[EvaImage, LoadableWebImage] = new mutable.HashMap[EvaImage, LoadableWebImage]
-
-  private def createLoadableImage(evaImage: EvaImage): LoadableWebImage = evaImage match {
-    case PathBasedEvaImage(fullFilePath) => {
-      val element: Image = dom.document.createElement("img").asInstanceOf[Image]
-      element.src = fullFilePath
-      new LoadableWebImage(element)
-    }
-    case DataBasedEvaImage(fullFileName, fileType, fileData) => {
-      val b64str = Base64IO.encode(fileData)
-      val imgSrc = "data:image/" + fileType + ";base64, " + b64str
-
-      val img: Element = document.createElement("img")
-      img.setAttribute("src", imgSrc)
-
-      new LoadableWebImage(img.asInstanceOf[Image])
-    }
+  /** Draws `image` at once if it has loaded, so that it keeps its place among the canvas's drawings, else once it has. */
+  def drawImage(canvas: EvaWebCanvas, image: EvaImage, x: Double, y: Double, width: Double, height: Double, alpha: Double): Unit = {
+    def draw(element: Image): Unit = canvas.drawLoadedImage(element, x, y, width, height, alpha)
+    loaded.tryLoadingSync(image).fold(_ => loaded.loadAsFuture(image).foreach(draw), draw)
   }
-
-  private def loadable(image: EvaImage): LoadableWebImage = cachedImages.getOrElseUpdate(image, createLoadableImage(image))
-
-  def drawImage(canvas: EvaWebCanvas, image: EvaImage, x: Double, y: Double, width: Double, height: Double, alpha: Double): Unit =
-    DrawCommand(canvas, loadable(image), x, y, width, height, alpha).execute()
 
   /** Starts loading `images`; completes once each has loaded or failed, so that a redraw then draws in order. */
   def preload(images: Seq[EvaImage]): Future[Unit] =
-    Future.sequence(images.map(loadable(_).settled.future))(using implicitly, ExecutionContext.global).map(_ => ())(using ExecutionContext.global)
-
-
+    Future.sequence(images.map(image => loaded.loadAsFuture(image).transform(_ => Success(())))).map(_ => ())
 }
-

@@ -43,9 +43,9 @@
     border-radius: 0;
     background: var(--uml-surface);
     box-shadow: 0 6px 16px -12px var(--editor-shadow, transparent);
-    font-family: var(--code-font-family, var(--font-code-family));
+    font-family: var(--font-family-code);
     /* Compact boxes: slightly smaller than the source, so the diagram leaves the editor its height. */
-    font-size: calc(var(--code-font-size, var(--font-code-size)) * 0.88);
+    font-size: var(--font-size-xs);
     line-height: 1.35;
 }
 
@@ -116,7 +116,7 @@
 .uml-structure-selector .uml-class__header .uml-entry--selected:is(:hover, :focus) {
     border-color: transparent;
     background: transparent;
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
 }
 
 .uml-class__compartment {
@@ -201,7 +201,7 @@
 .structure-editor .uml-structure-selector .uml-class__actions button {
     min-height: 0;
     padding: 2px var(--space-sm);
-    font-size: 0.9em;
+    font-size: var(--font-size-smaller);
     line-height: 1.4;
 }
 @media (pointer: coarse) {
@@ -210,7 +210,7 @@
 .uml-add-class { align-self: center; }
 
 .uml-class__stereotype {
-    font-size: 0.85em;
+    font-size: var(--font-size-smaller);
     color: var(--editor-muted, var(--color-text-secondary, var(--uml-ink)));
 }
 
@@ -316,7 +316,7 @@
 .uml-relation path, .uml-relation-head { fill: none; stroke: currentColor; stroke-width: var(--plot-stroke-width); }
 .uml-relation--realization path { stroke-dasharray: 6 4; }
 .uml-relation-head--hollow { fill: var(--uml-surface); }
-.uml-relation text { fill: currentColor; font: var(--code-font-size, 12px) var(--code-font-family, monospace); }
+.uml-relation text { fill: currentColor; font: var(--font-size-code) var(--font-family-code); }
 
 /* A note on an entry, e.g. what switching languages changes there; its title holds the text. */
 /* The note has the box of a main's flag: its padding and icon size. */

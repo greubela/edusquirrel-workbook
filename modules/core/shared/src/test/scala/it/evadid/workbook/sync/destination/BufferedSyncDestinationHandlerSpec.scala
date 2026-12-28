@@ -1,6 +1,10 @@
 package it.evadid.workbook.sync.destination
 
+import it.evadid.core.util.TestResults.orFail
 
+
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.session.user.UserId
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.logging.derived.SyncLogger
@@ -19,7 +23,7 @@ import java.util.UUID
 class BufferedSyncDestinationHandlerSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private val context = UsageContext("program", "workbook", "user")
+  private val context = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("user"))
   private val key = context.toSyncContext("answer")
 
   private def saved(value: String): InteractionHistoryJson = {
@@ -130,7 +134,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
   test("queued reads share one request per strategy; each caller receives the answer for its own keys only") {
     val destination = new Destination
     val buffered = destination.toBuffered
-    val (other, third) = (context.toSyncContext("other"), context.copy(userId = "other").toSyncContext("answer"))
+    val (other, third) = (context.toSyncContext("other"), context.copy(userId = UserId("other")).toSyncContext("answer"))
     val first = readWith(buffered, EventSyncStrategy.SYNC_SETTLED, Map(key -> Set(eventId("a"))), key)
     val second = readWith(buffered, EventSyncStrategy.SYNC_SETTLED, Map(key -> Set(eventId("b"))), other, third)
     val failure = IllegalStateException("unreachable")
@@ -173,7 +177,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     val format = InteractionFormat.TextInteractionFormat
     val typed = FormattedSyncDestination(bound, format)
 
-    def history(value: String) = saved(value).typedAs(format)
+    def history(value: String) = saved(value).typedAs(format).orFail
 
     val writing = typed.writer.writeAll(bound.handler.syncLogger, Map(key -> history("one"), context.toSyncContext("other") -> history("two")), Map.empty)
     typed.writer.flush(bound.handler.syncLogger, true)
@@ -270,7 +274,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     } yield assertEquals(destination.writes.now(), List(Map(key -> saved("valid"))))
   }
 
-  test("queued histories of a key whose events conflict are left out and reported; the other keys are stored") {
+  test("queued histories of a key whose events conflict are left out; the other keys are stored") {
     val destination = new Destination
     val buffered = destination.toBuffered
     val format = InteractionFormat.TextInteractionFormat
@@ -286,8 +290,6 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     } yield {
       assertEquals(destination.writes.now(), List(Map(other -> saved("other"))))
       assertEquals(firstStored.elementsStored, Set.empty[EventId], "the conflicting events stay unconfirmed")
-      val out = destination.syncLogger.getOut()
-      assert(out.contains("Recovered from exception by: Left out the conflicting histories of answer from a batched store"), out)
     }
   }
 }

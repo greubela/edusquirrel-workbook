@@ -1,5 +1,8 @@
 package it.evadid.server.events.submission
 
+import it.evadid.workbook.sync.Application
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.session.user.UserId
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.language.AppLanguage.English
@@ -38,15 +41,15 @@ object SubmissionFixtures {
       ChoiceOptionWorkbookContent(WorkbookContent(id("wrong")), Some(GradingForChoice(Verdict.Incorrect, id("no"))))))
   val untouched: TextInteraction = TextInteraction(ElementId("untouched"))
 
-  val workbook: Workbook = Workbook(ElementId("courses/submission-test"),
-    WorkbookMetadata(Set(User("Author", "author", "author@example.invalid")), Set.empty, id("title"), LanguageConfig(List(English))),
+  val workbook: Workbook = Workbook(WorkbookId("courses/submission-test"),
+    WorkbookMetadata(Set(User("Author", UserId("author"), "author@example.invalid")), Set.empty, id("title"), LanguageConfig(List(English))),
     Seq(WorkbookSection(ElementId("main"), WorkbookSectionMetadata(id("section")), Seq(essay, quiz, untouched))))
 
-  val student: User = User("Änne Student", "student-1", "student@example.org")
+  val student: User = User("Änne Student", UserId("student-1"), "student@example.org")
 
   val quizAnswer: ChoiceState = quiz.select(quiz.defaultValue, 0, selected = true, savedAt.minus(Duration.ofMinutes(5)))
 
-  private def context(scenario: String, key: String): SyncContext = UsageContext("edusquirrel", scenario, student.id).toSyncContext(key)
+  private def context(scenario: String, key: String): SyncContext = UsageContext(Application.Edusquirrel, Some(WorkbookId(scenario)), student.id).toSyncContext(key)
 
   private val essayHistory = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat)
     .addState(InteractionState("first draft", UpdateImportance.MAJOR, savedAt.minus(Duration.ofMinutes(20))))

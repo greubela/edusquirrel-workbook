@@ -1,15 +1,17 @@
 # CSS styles
 
 Static presentation belongs in dedicated files under `homepage/css/`, using `generic/colors.css` (every color, including
-shadow ink) and `generic/dimensions.css` (sizes, typography, shadows). Laminar binds semantic state and classes. Every
-workbook page and editor page loads `workbook/workbook.css` (`SitePages`), which only imports, in cascade order, the page
-frame and navigation (`workbook-structure.css`, `workbook-header.css`, `workbook-catalog.css`) and then workbook content
-(`display-elements.css`, editors and interaction files); keep page-level and interaction-specific rules in separate
-files. Workbook-specific sheets such as `monks-workbook.css` follow it. Inline SVG uses classes or variables; drawings
-that cannot see the page's variables (canvas, an SVG drawn into an image) read the colours at the DOM boundary, like
-block and evacuation drawings: `BlockPalette` and `EvacuationPalette` in core name the `--color-block-*`,
-`--color-snap-*` and `--color-evacuation-*` tokens and give them roles, `CssColors` in the client reads them. Only
-computed drawing geometry stays in code.
+shadow ink), `generic/dimensions.css` (sizes, spacing, radii, shadows) and `generic/typography.css` (font families, the
+font-size scale `--font-size-xs` … `--font-size-xl`, `--font-size-smaller` for text inside text, and font weights; rules
+use these instead of literal font values, except the feedback demo's own fonts (`tools/dev/typography.test.mjs` checks
+this). Laminar binds semantic state and classes. Every workbook page and editor page loads `workbook/workbook.css`
+(`SitePages`), which only imports, in cascade order, the page frame and navigation (`workbook-structure.css`,
+`workbook-header.css`, `workbook-catalog.css`) and then workbook content (`display-elements.css`, editors and
+interaction files); keep page-level and interaction-specific rules in separate files. Workbook-specific sheets such as
+`monks-workbook.css` follow it. Inline SVG uses classes or variables; drawings that cannot see the page's variables
+(canvas, an SVG drawn into an image) read the colours at the DOM boundary, like block and evacuation drawings:
+`BlockPalette` and `EvacuationPalette` in core name the `--color-block-*`, `--color-snap-*` and `--color-evacuation-*`
+tokens and give them roles, `CssColors` in the client reads them. Only computed drawing geometry stays in code.
 
 How the shared controls look: [controls and layout](../lookandfeel/controls-and-layout.md).
 

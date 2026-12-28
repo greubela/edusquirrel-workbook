@@ -1,5 +1,6 @@
 package it.evadid.server.commands
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.session.user.User
@@ -60,7 +61,7 @@ class CommandLogWriterSpec extends munit.FunSuite {
     writes -> logger
   }
 
-  private val learner = User("Learner", "user-learner", "learner@example.invalid")
+  private val learner = User("Learner", UserId("user-learner"), "learner@example.invalid")
 
   test("feedback command logs store the request and the verified account, without the API key") {
     val prompt = "learner source Grüße\nreturn a + b;"
@@ -73,12 +74,12 @@ class CommandLogWriterSpec extends munit.FunSuite {
     val (writes, logger, key) = loggedRow(command, 1, Some(learner))
     assertEquals(key, Some(generatedKey))
     val stored = writes.head
-    assertEquals(stored(7), learner.id)
+    assertEquals(stored(7), learner.id.text)
     val payload = ujson.read(stored(4))
     assertEquals(payload("name").str, command.name)
     assertEquals(read[MessageHistoryCompletionRequest](payload("json")), request.copy(llmConfiguration = Some(configuration.copy(apiKey = None))))
     assertEquals(stored(3), command.name)
-    assertEquals(stored(5), learner.id)
+    assertEquals(stored(5), learner.id.text)
     assertEquals(stored(6), InetAddress.getLoopbackAddress.getHostAddress)
     assertEquals(ujson.write(command.json), original)
     List("private-api-key", "private-unknown-key", "private-extra-value").foreach(secret => assert(!stored(4).contains(secret)))
@@ -92,11 +93,11 @@ class CommandLogWriterSpec extends munit.FunSuite {
     val local = User.createNewUser("Local Learner", "local@example.invalid")
     val request = MessageHistoryCompletionRequest.of("prompt", "system", user = Some(local))
     val (writes, _) = logged(ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name, writeJs(request)), 1)
-    assertEquals(writes.head(5), User.Anonymous.id)
-    assertEquals(writes.head(7), local.id)
+    assertEquals(writes.head(5), User.Anonymous.id.text)
+    assertEquals(writes.head(7), local.id.text)
     assertEquals(read[MessageHistoryCompletionRequest](ujson.read(writes.head(4))("json")), request)
     val (anonymous, _) = logged(ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name, writeJs(MessageHistoryCompletionRequest.of("prompt", "system"))), 1)
-    assertEquals(anonymous.head(5), User.Anonymous.id)
+    assertEquals(anonymous.head(5), User.Anonymous.id.text)
     assertEquals(anonymous.head(7), "", "an empty parameter stores NULL")
   }
 

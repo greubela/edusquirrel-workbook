@@ -1,5 +1,6 @@
 package it.evadid.workbook.elements
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
 
 import it.evadid.core.datastructures.language.AppLanguage.English
@@ -26,7 +27,7 @@ class ContentReferencesSpec extends FunSuite {
 
   private def display(id: String, view: ContentView) = ContentDisplay(ElementId(id), DerivedContent(label(id), view))
 
-  private def workbook(elements: WorkbookElement*) = Workbook(ElementId("references"), WorkbookMetadata(Set.empty, Set.empty,
+  private def workbook(elements: WorkbookElement*) = Workbook(WorkbookId("references"), WorkbookMetadata(Set.empty, Set.empty,
     LanguageMapContentId("test/title"), LanguageConfig(List(English))),
     Seq(WorkbookSection(ElementId("first"), WorkbookSectionMetadata(LanguageMapContentId("test/first")), Seq(shape, free)),
       WorkbookSection(ElementId("second"), WorkbookSectionMetadata(LanguageMapContentId("test/second")), elements)))

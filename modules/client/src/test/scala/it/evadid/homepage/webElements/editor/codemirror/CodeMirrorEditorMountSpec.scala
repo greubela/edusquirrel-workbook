@@ -42,13 +42,13 @@ class CodeMirrorEditorMountSpec extends EditorDomSuite {
           setLockedRanges = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
           setLineNotes = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
           setRunFlags = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
-          setDiagnostics = ((values: js.Array[js.Object]) => if config.language == "java" then
+          setDiagnostics = ((values: js.Array[js.Object]) => if config.language == it.evadid.core.datastructures.language.AppLanguage.Java then
             diagnosticRanges.set(values.toVector.map { value =>
               val diagnostic = value.asInstanceOf[js.Dynamic]
               (diagnostic.line.asInstanceOf[Int], diagnostic.endLine.asInstanceOf[Int],
                 diagnostic.fromCh.asInstanceOf[Int], diagnostic.toCh.asInstanceOf[Int])
             })): js.Function1[js.Array[js.Object], Unit],
-          setFirstLineNumber = ((value: Int) => if config.language == "java" then {
+          setFirstLineNumber = ((value: Int) => if config.language == it.evadid.core.datastructures.language.AppLanguage.Java then {
             lineUpdates.update(_ :+ value)
             if value == 15 then renumbered.trySuccess(())
             ()

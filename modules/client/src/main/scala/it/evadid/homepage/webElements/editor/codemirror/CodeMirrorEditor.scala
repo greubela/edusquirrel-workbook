@@ -10,7 +10,6 @@ import it.evadid.facades.CodeMirror.{CodeMirrorHandle, EditorConfig}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
-import it.evadid.core.datastructures.font.AppFont
 import it.evadid.vm.diagnostics.{Diagnostic as Found, Severity}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan, StructurePath}
@@ -186,7 +185,6 @@ case class CodeMirrorEditor(
       typedText.toSeq.flatMap(_.commitBinders),
       child <-- flowchart.distinct.map { showFlowchart =>
         nativeEditor(charted(showFlowchart),
-          styleAttr := s"--code-font-family: '${font.name}', 'Fira Code', 'JetBrains Mono', monospace; --code-font-size: ${font.sizeInPx}px;",
           p(cls := "code-mirror-editor__loading", role := "status",
             hidden <-- handle.signal.combineWith(loadFailed.signal).map((ready, failed) => ready.nonEmpty || failed),
             child.text <-- loadingLabel),
@@ -237,7 +235,7 @@ case class CodeMirrorEditor(
           // The callback is required by the native CodeMirror API; Scala consumers observe the Var.
           val created = createEditor(EditorConfig(ctx.thisNode.ref, text.now(),
             value => if !lifetime.isKilled then typedText.foreach(_.typed(value)),
-            languageToJs(language), flowchart.map(current => (source, heights) =>
+            language, flowchart.map(current => (source, heights) =>
               current.chart(source, libraries.now()).map(CodeMirrorFlowchartGutter.render(_, heights))),
             firstLineNumber = lineNumbers.now(), readOnly = true, completions = completions,
             onFocusAt = offset => if !lifetime.isKilled then handle.now().foreach(native => focusPlaces.emit(offset -> native.getDoc())),
@@ -286,13 +284,8 @@ case class CodeMirrorEditor(
 object CodeMirrorEditor {
 
   /** Ctrl+Shift+I, or Cmd+Shift+I on macOS: the structure editors format what they show. */
-  /** The font of every code editor. */
-  val font: AppFont = AppFont("JetBrains Mono", 14)
-
   def isFormatShortcut(event: dom.KeyboardEvent): Boolean =
     (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.code == "KeyI"
-
-  def languageToJs(language: ProgrammingLanguage): String = language.asJsLanguage.getOrElse("python")
 
   /** What the editor shows, and whether the reader changes it. */
   enum Content {

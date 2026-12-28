@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.programming.feedbackdemo.service
 
 import it.evadid.workbook.interactions.gpt.LlmHintLoop
-import it.evadid.workbook.interactions.programming.feedbackdemo.ai.{PromptTemplates, QualityGate}
+import it.evadid.workbook.interactions.programming.feedbackdemo.ai.{PromptTemplates, QualityGate, QualityViolation}
 import it.evadid.workbook.interactions.programming.feedbackdemo.diagnosis.{DiagnosisAdapters, DiagnosisEngine}
 import it.evadid.workbook.interactions.programming.feedbackdemo.decision.{BlockFeedbackSignals, DecisionLayer}
 import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackRequest, BlockFeedbackResult, PythonRunStatus, PythonRuntimeOutcome}
@@ -21,7 +21,7 @@ object BlockFeedbackService:
     * and the quality gate's reasons against its last answer.
     */
   final case class TutorFeedback(feedback: BlockFeedbackResult, aiHint: Option[String], llmRewriteCount: Int = 0,
-      llmLastGateReasons: Seq[String] = Nil)
+      llmLastGateReasons: Seq[QualityViolation] = Nil)
 
   private[feedbackdemo] def limitFeedbackWords(text: String, maxWords: Int): String =
     if maxWords <= 0 then ""
@@ -41,7 +41,7 @@ object BlockFeedbackService:
   def generateFeedback(
       request: BlockFeedbackRequest,
       outcome: PythonRuntimeOutcome,
-      ask: LlmHintLoop.Ask[String] => Future[LlmHintLoop.Outcome[String]]
+      ask: LlmHintLoop.Ask[String, QualityViolation] => Future[LlmHintLoop.Outcome[String, QualityViolation]]
   )(using ExecutionContext): Future[TutorFeedback] =
     val testPlan = BlockFeedbackTestFactory.deriveTestPlan(request)
 
@@ -138,7 +138,7 @@ object BlockFeedbackService:
 
           if gated.passed then
             testPlanEffective.copy(derivedHints = testPlanEffective.derivedHints ++ Seq(normalizeStudentFacingText(gated.finalText)))
-          else if QualityGate.allowImperfectPassthrough && !gated.reasons.exists(_.startsWith("too_few_steps")) then
+          else if QualityGate.allowImperfectPassthrough && !gated.violations.exists(_.isInstanceOf[QualityViolation.TooFewSteps]) then
             val passthroughText = limitFeedbackWords(
               normalizeStudentFacingText(gated.finalText),
               prompt.constraints.maxWords
@@ -161,7 +161,7 @@ object BlockFeedbackService:
     val basePlanHintsCount = testPlanEffective.derivedHints.size
 
     /** The plan with the AI hint, the number of LLM rewrites, the quality gate's last reasons and the LLM's answer. */
-    final case class PlanWithAi(plan: BlockFeedbackTestPlan, llmRewriteCount: Int = 0, llmLastGateReasons: Seq[String] = Seq.empty,
+    final case class PlanWithAi(plan: BlockFeedbackTestPlan, llmRewriteCount: Int = 0, llmLastGateReasons: Seq[QualityViolation] = Seq.empty,
         aiAnswer: Option[String] = None)
 
     val planWithAiFuture: Future[PlanWithAi] =
@@ -170,13 +170,13 @@ object BlockFeedbackService:
 
         def gate(candidate: String) = QualityGate.enforce(candidate, prompt.constraints, prompt.testNames, rawPython)
 
-        val question = LlmHintLoop.Ask[String]("", prompt.prompt,
+        val question = LlmHintLoop.Ask[String, QualityViolation]("", prompt.prompt,
           candidate => {
             val gated = gate(candidate)
-            if gated.passed then LlmHintLoop.Check.Accepted(candidate) else LlmHintLoop.Check.Rejected(gated.reasons)
+            if gated.passed then LlmHintLoop.Check.Accepted(candidate) else LlmHintLoop.Check.Rejected(gated.violations)
           },
           maxRetries = QualityGate.maxRewriteAttempts - 1,
-          retry = (_, rejected, reasons) => QualityGate.buildCorrectionPrompt(reasons, prompt.prompt, rejected, prompt.constraints))
+          retry = (_, rejected, violations) => QualityGate.buildCorrectionPrompt(violations, prompt.prompt, rejected))
         ask(question).map { asked =>
           // A rejected last answer may still pass through ([[QualityGate.allowImperfectPassthrough]]).
           val candidate = asked.accepted.orElse(asked.conversation.messages.lastOption.map(_.text)).getOrElse(fallbackCandidate)

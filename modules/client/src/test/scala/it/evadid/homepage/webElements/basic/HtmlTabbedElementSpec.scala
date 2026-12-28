@@ -23,7 +23,7 @@ class HtmlTabbedElementSpec extends UiDomSuite {
     val created = Var(Vector.empty[String])
     val mountedTabs = Var(Set.empty[String])
     val tabs = Seq("first", "second", "third").map(Recording(_, created, mountedTabs))
-    val tabbed = HtmlTabbedElement.selectable(tabs, "Tab", Val("Spec tabs"))
+    val tabbed = selectableTabs(tabs, "Tab", Val("Spec tabs"))
   }
 
   private def tabNamed(root: dom.Element, name: String): dom.Element = one(root, s"[role=tab][aria-label='Tab $name']")

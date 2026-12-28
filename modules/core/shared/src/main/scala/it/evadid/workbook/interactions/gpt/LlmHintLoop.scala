@@ -15,18 +15,23 @@ import scala.concurrent.{ExecutionContext, Future}
   */
 object LlmHintLoop {
 
-  /** What a check says of an answer: `Accepted` with what the hint keeps of it, or `Rejected` for `reasons`. */
-  enum Check[+A] {
+  /** What a check says of an answer: `Accepted` with what the hint keeps of it, or `Rejected` for `reasons`, of the
+    * type the check names them in.
+    */
+  enum Check[+A, +R] {
     case Accepted(value: A)
-    case Rejected(reasons: Seq[String])
+    case Rejected(reasons: Seq[R])
   }
 
   /** One hint to ask for: `system` and `prompt` as the LLM reads them, after `conversation` (what was said before, e.g.
     * a task's chat, sent as the message history); `check` judges each answer, and `retry` writes the next prompt from
-    * the last prompt, its rejected answer and the reasons, at most `maxRetries` times.
+    * the last prompt, its rejected answer and the reasons, at most `maxRetries` times; by default it lists the reasons
+    * as they print ([[retryPrompt]]).
     */
-  final case class Ask[A](system: String, prompt: String, check: String => Check[A], maxRetries: Int = 0,
-      retry: (String, String, Seq[String]) => String = retryPrompt, conversation: MessengerModel = MessengerModel.empty) {
+  final case class Ask[A, R](system: String, prompt: String, check: String => Check[A, R], maxRetries: Int = 0,
+      retry: (String, String, Seq[R]) => String = (prompt: String, answer: String, reasons: Seq[R]) =>
+        retryPrompt(prompt, answer, reasons.map(_.toString)),
+      conversation: MessengerModel = MessengerModel.empty) {
     require(maxRetries >= 0, "A hint cannot be asked a negative number of times again.")
   }
 
@@ -34,13 +39,13 @@ object LlmHintLoop {
     * system prompt, the conversation before, then each prompt and each answer in order; `retries` counts the prompts
     * after the first.
     */
-  final case class Outcome[A](accepted: Option[A], reasons: Seq[String], conversation: MessengerModel, retries: Int)
+  final case class Outcome[A, R](accepted: Option[A], reasons: Seq[R], conversation: MessengerModel, retries: Int)
 
   /** Asks `ask` with the session's LLM, executor and user of `context`. */
-  def run[A](ask: Ask[A], context: ExecutionContextInformation): Future[Outcome[A]] = {
+  def run[A, R](ask: Ask[A, R], context: ExecutionContextInformation): Future[Outcome[A, R]] = {
     given ExecutionContext = context.futureExecutionContext
 
-    def attempt(prompt: String, retries: Int, history: MessengerModel): Future[Outcome[A]] = {
+    def attempt(prompt: String, retries: Int, history: MessengerModel): Future[Outcome[A, R]] = {
       val asked = history.addMessage(prompt, MessengerModel.pFallbackStudent)
       LLMCommands.complete(MessageHistoryCompletionRequest(ask.system, asked, context.llmConfiguration, context.user), context.executor)
         .flatMap { answer =>

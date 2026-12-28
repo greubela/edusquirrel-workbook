@@ -18,7 +18,7 @@ object EditorPageStartup {
     val logger = fullInfo.loggerSystemInfo.contentControlLogger
     fullInfo.workbookNavigationControl.changeWorkbook(Some(workbook))
     HomepageStartupLogic.renderElementIntoApp(logger, page(fullInfo))
-    HomepageStartupLogic.startLanguages(logger)
+    HomepageStartupLogic.startLanguages()
     val sessions = fullInfo.userSessionControl
     sessions.tryAutoLogin().recoverWith { case _ if sessions.loginIdentity.now().isEmpty =>
       sessions.tryLocalRegistration(None, None)

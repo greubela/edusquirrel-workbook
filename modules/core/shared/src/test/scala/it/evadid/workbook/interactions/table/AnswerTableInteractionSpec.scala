@@ -30,19 +30,22 @@ class AnswerTableInteractionSpec extends FunSuite {
     assertEquals(table.editableIndex(0, 1), Some(0))
     assertEquals(table.editableIndex(1, 0), Some(1))
     assertEquals(table.editableIndex(1, 1), Some(2))
-    val updated = table.update(table.defaultValue, 1, 0, "hello")
-    assertEquals(updated.values, List("", "hello", ""))
+    val updated = table.update(table.defaultValue, 1, 0, "hello").map(_.values)
+    assertEquals(updated, Right(List("", "hello", "")))
     assertEquals(table.defaultValue.values, List("", "", ""))
-    intercept[IllegalArgumentException](table.update(updated, 0, 0, "changed"))
-    for ((row, col) <- List((-1, 0), (2, 0), (0, -1), (0, 2)))
-      intercept[IllegalArgumentException](table.editableIndex(row, col))
+    assertEquals(table.update(table.defaultValue, 0, 0, "changed"), Left(TableEditProblem.FixedCell))
+    for ((row, col) <- List((-1, 0), (2, 0), (0, -1), (0, 2))) {
+      assertEquals(table.editableIndex(row, col), None)
+      assertEquals(table.update(table.defaultValue, row, col, "changed"), Left(TableEditProblem.OutsideTable))
+    }
   }
   test("choices accept only configured values and may be cleared; free input preserves text") {
-    intercept[IllegalArgumentException](table.update(table.defaultValue, 0, 1, "2"))
-    val updated = table.update(table.defaultValue, 0, 1, "1")
-    assertEquals(table.update(updated, 0, 1, "").values.head, "")
+    assertEquals(table.update(table.defaultValue, 0, 1, "2"), Left(TableEditProblem.NotAChoice))
+    val updated = TableAnswer(List("1", "", ""))
+    assertEquals(table.update(table.defaultValue, 0, 1, "1"), Right(updated))
+    assertEquals(table.update(updated, 0, 1, "").map(_.values.head), Right(""))
     val text = " Quotes: \"Grüße\"\n\\ "
-    assertEquals(table.update(updated, 1, 1, text).values.last, text)
+    assertEquals(table.update(updated, 1, 1, text).map(_.values.last), Right(text))
   }
   test("grading counts only expected cells and accepts trimmed alternatives case sensitively") {
     assert(!table.isAnswered(TableAnswer(List("1", "hello", "   "))))
@@ -71,10 +74,10 @@ class AnswerTableInteractionSpec extends FunSuite {
     for (expected <- List(Nil, List(" "), List("2")))
       intercept[IllegalArgumentException](EditableTableCell(Some(expected), List("0", "1")))
   }
-  test("wrong stored dimensions cannot be updated, graded, saved or restored") {
+  test("wrong stored dimensions cannot be updated, answered, saved or restored") {
     val invalid = TableAnswer(List("1"))
-    intercept[IllegalArgumentException](table.update(invalid, 0, 1, "1"))
-    intercept[IllegalArgumentException](table.isAnswered(invalid))
+    assertEquals(table.update(invalid, 0, 1, "1"), Left(TableEditProblem.DimensionMismatch))
+    assert(!table.isAnswered(invalid))
     intercept[IllegalArgumentException](table.validateState(invalid))
     intercept[IllegalArgumentException](table.validateState(table.interactionFormat.stateSerializer.deserialize(write(invalid))))
   }

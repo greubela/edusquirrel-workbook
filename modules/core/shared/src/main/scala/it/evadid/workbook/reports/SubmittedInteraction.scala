@@ -18,12 +18,15 @@ final case class SubmittedInteraction[F <: InteractionFormat](interaction: Workb
     * earlier one. Other unreadable events (feedback, annotations) are only left out.
     */
   lazy val history: Try[InteractionHistory[F]] =
-    Try(stored.fold(InteractionHistory.empty(interaction.interactionFormat)) { record =>
-      val history = record.typedAs(interaction.interactionFormat)
-      val written = record.historyJson("events")("values").arr.count(_.objOpt.exists(_.contains("newState")))
-      require(written == history.answerEvents.size, s"${written - history.answerEvents.size} saved answers cannot be read")
-      history
-    })
+    stored.fold(Try(InteractionHistory.empty(interaction.interactionFormat))) { record =>
+      Try(record.typedAs(interaction.interactionFormat))
+        .flatMap(_.toRight(IllegalArgumentException(s"The history has the format ${record.format.persistedName}")).toTry)
+        .map { history =>
+          val written = record.historyJson("events")("values").arr.count(_.objOpt.exists(_.contains("newState")))
+          require(written == history.answerEvents.size, s"${written - history.answerEvents.size} saved answers cannot be read")
+          history
+        }
+    }
 
   /** What the stored history reports: the latest answer the learner gave and how it was judged. */
   lazy val report: InteractionReport[F] = InteractionReport.of(interaction, history)
@@ -39,7 +42,7 @@ object SubmittedInteraction {
     */
   def all(session: SessionData, workbook: Workbook): Seq[SubmittedInteraction[?]] = {
     val histories = session.knownUsageData.collect {
-      case (context, history) if context.scenarioId == workbook.workbookId.text => context.keyForSerialisation -> history
+      case (context, history) if context.scenarioId.contains(workbook.workbookId) => context.keyForSerialisation -> history
     }
     workbook.allInteractionsInThisInstance.distinctBy(_.elementId).map(interaction => of(interaction, histories.get(interaction.keyForSerialization)))
   }

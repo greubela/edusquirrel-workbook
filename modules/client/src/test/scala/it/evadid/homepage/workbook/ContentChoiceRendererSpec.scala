@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.support.OfflineController
 import it.evadid.core.datastructures.language.LanguageConfig
 
@@ -38,7 +39,7 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
 
   private def load(exercise: WorkbookContentChoiceInteraction): Unit = {
     val section = WorkbookSection(ElementId("choices"), WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), Seq(exercise))
-    val workbook = Workbook(ElementId("choices"), Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(Seq(English, German))), Seq(section))
+    val workbook = Workbook(WorkbookId("choices"), Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(Seq(English, German))), Seq(section))
     fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
   }
 

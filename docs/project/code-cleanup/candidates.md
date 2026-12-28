@@ -34,9 +34,6 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
   (`workbook-interactions.css`, the run flags in CodeMirror) look and behave differently; the
   [controls guide](../../lookandfeel/controls-and-layout.md) names no way. Needs a look-and-feel decision first.
 
-
-- **Custom caches.** Beside `EvaDataCache`, `FloorMatrix.reachableNeighbourCache` and the client's
-  `ImageDrawer.cachedImages` keep results in a `mutable.Map`; the cache rule ([AGENTS.md](../../../AGENTS.md#golden-rules)) asks for `EvaDataCache`.
 - **Converters and codecs in the evacuation module.** `evacuation/core/io` keeps its own framework (`Converter`,
   `Bijection`, `Encoder`, `Decoder`, `IO` and about 20 instances, Base64 among them) beside core's
   `TypeConverter`/`Serializer` and the upickle codecs; Base64 is also written in `LoadedFile` and the browser helpers.
@@ -46,27 +43,12 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
   `ClosestGoalStrategy` and a `MultipleGoalStrategy` and their own routing map (`RoutingMap`, `FlowRoutingMap`). Both
   simulations stay; their shared strategies could be one, which needs a design.
 
-- **Answer navigation steps and "at the default" decided twice.** `HistoryHolding.decide` counts the navigation's
-  steps itself (every answer that restores none, defaults, temporary answers and repeats included), while
-  `AnswerNavigation.of` counts only written answers and merges repeats; its comment claims both are the same rule.
-  `InteractionController.resetAllToDefaults` decides "the answer is at its default" by value and importance,
-  `AnswerNavigation` by the last event's reference, so after a minor return to the default "reset all" writes another
-  event while the reset button is off. Direction: `AnswerNavigation` gives the steps and the default check, the other
-  two use them; which steps the holding window should count needs a decision first.
-
-## Untyped conventions
-
-- **Identifiers as strings.** Elements use `ElementId`; workbook, section and user ids are still `String`
-  (`WorkbookDraft`, `SyncContext`, `UsageContext`, server `AccountRows`).
-- **CodeMirror language.** The facade takes the language as a string defaulting to "python";
-  `CodeMirrorRuntime.isPython` treats every language not in its list as Python.
-
 ## Styles
 
-- **Font sizes, radii and spacing without a scale.** `generic/dimensions.css` holds spacing (`--space-*`) and radius
-  (`--radius-*`) scales but no font-size scale: the sheets set about 120 font sizes as literals in 44 different values
-  (px, rem and em mixed), about 34 radii and about 107 paddings, margins and gaps in px; `--snap-category-padding` uses a
-  radius as padding. Needs a look-and-feel decision on the scale first.
+- **Radii and spacing without a scale.** `generic/dimensions.css` holds spacing (`--space-*`) and radius (`--radius-*`)
+  scales, but the sheets still set about 34 radii and about 107 paddings, margins and gaps in px;
+  `--snap-category-padding` uses a radius as padding. Line heights have no variables either. Needs a look-and-feel
+  decision on the scale first. (Font sizes, families and weights: `generic/typography.css`.)
 
 ## Client
 

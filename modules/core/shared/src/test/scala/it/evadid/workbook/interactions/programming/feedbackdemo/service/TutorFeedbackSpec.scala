@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.interactions.gpt.LlmHintLoop
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
+import it.evadid.workbook.interactions.programming.feedbackdemo.ai.QualityViolation
 import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackPythonTest, BlockFeedbackRequest, PythonRunStatus, PythonRuntimeOutcome, PythonTestResult}
 import munit.FunSuite
 
@@ -20,14 +21,14 @@ final class TutorFeedbackSpec extends FunSuite:
 
   test("a failed test asks the LLM through the hint loop, rewriting with the quality gate's reasons, and shows its last answer") {
     val answer = "Your loop keeps the smaller value in the unordered case.\n1. Look at the comparison in the loop.\n2. Trace it for [5, 1, 9, 2]."
-    val asked = State(Vector.empty[LlmHintLoop.Ask[String]])
-    def ask(question: LlmHintLoop.Ask[String]): Future[LlmHintLoop.Outcome[String]] =
+    val asked = State(Vector.empty[LlmHintLoop.Ask[String, QualityViolation]])
+    def ask(question: LlmHintLoop.Ask[String, QualityViolation]): Future[LlmHintLoop.Outcome[String, QualityViolation]] =
       asked.update(_ :+ question)
-      Future.successful(LlmHintLoop.Outcome(None, Seq("empty"), MessengerModel.empty.addMessage(answer, MessengerModel.pAgent), 2))
+      Future.successful(LlmHintLoop.Outcome(None, Seq(QualityViolation.Empty), MessengerModel.empty.addMessage(answer, MessengerModel.pAgent), 2))
     BlockFeedbackService.generateFeedback(request, failed, ask).map { tutor =>
       val question = asked.now().head
       assertEquals(question.maxRetries, 2)
-      assert(question.retry(question.prompt, "x", Seq("empty")).contains(question.prompt), "a rewrite repeats the original task")
+      assert(question.retry(question.prompt, "x", Seq(QualityViolation.Empty)).contains(question.prompt), "a rewrite repeats the original task")
       assertEquals(tutor.aiHint, Some(answer))
       assertEquals(tutor.llmRewriteCount, 2)
       assert(tutor.feedback.displayHints.exists(_.contains("comparison")), tutor.feedback.displayHints)

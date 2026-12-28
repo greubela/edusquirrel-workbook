@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.workbookEditor
 
-import it.evadid.workbook.abstractions.ElementId
+import it.evadid.workbook.abstractions.{ElementId, WorkbookId}
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file.LoadedFile
@@ -133,7 +133,9 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   /** Offers the draft as a ZIP: its `.evaworkbook` file and its language maps. */
   def download(): Unit = {
     val name = InfoUtil.downloadName("workbook " + present.workbook.elementId) + ".zip"
-    fullInfo.contentControl.downloadToDisc.downloadFile(name, WorkbookArchive.write(present, Instant.now()), "application/zip")
+    WorkbookArchive.write(present, Instant.now()).fold(
+      failure => problem.set(Some(failure.message)),
+      archive => fullInfo.contentControl.downloadToDisc.downloadFile(name, archive, "application/zip"))
   }
 
   // ---- what the draft drives
@@ -166,7 +168,7 @@ object WorkbookEditorState {
     case Workbook, Section
   }
 
-  val NewWorkbookId: ElementId = ElementId("my-workbook")
+  val NewWorkbookId: WorkbookId = WorkbookId("my-workbook")
   private val StoredDraftKey = "workbookEditorDraft"
   private val StoreDelayMs = 500
 

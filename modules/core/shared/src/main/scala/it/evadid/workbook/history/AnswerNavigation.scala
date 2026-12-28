@@ -80,6 +80,26 @@ object AnswerNavigation {
     }
   }
 
+  /** The navigation's steps among `answers` (answer events in [[EventMetadata.order]]): the written answers (MINOR or
+    * MAJOR, restoring none), an answer written several times in a row as one step, its latest event. The one rule of
+    * what back and forward step through, also for what [[HistoryHolding]] keeps around a restoration.
+    */
+  def stepsAmong(answers: Vector[EventMetadata]): Vector[EventMetadata] = {
+    val written = answers.filter(event => event.restoredFrom.isEmpty &&
+      (event.importance == UpdateImportance.MINOR || event.importance == UpdateImportance.MAJOR))
+    written.zipWithIndex.collect { case (found, index) if written.lift(index + 1).forall(!same(_, found)) => found }
+  }
+
+  /** The index among `steps` ([[stepsAmong]]) of the event `id`; an event that is no step (merged into a later one,
+    * not loaded or cleaned) is found by its answer `reference`; -1 where neither is found (older than every step).
+    */
+  def stepIndex(steps: Vector[EventMetadata], id: EventId, reference: Option[StateReference]): Int = {
+    val byId = steps.indexWhere(_.eventId == id)
+    if byId >= 0 then byId else steps.lastIndexWhere(event => reference.exists(event.reference.contains))
+  }
+
+  private def same(first: EventMetadata, second: EventMetadata): Boolean = first.reference.exists(second.reference.contains)
+
   /** Where the answer of `history` (the held events, the current answer among them) stands among `known`, the metadata
     * of every event known, held or not.
     */
@@ -90,20 +110,10 @@ object AnswerNavigation {
     val values: Map[EventId, InteractionFormat.State[F]] = history.answerEvents.map(event => event.eventId -> event.newState).toMap
     val current = history.latestAnswer.fold(default)(_.value)
     val defaultReference = history.referenceOf(default)
-    val written = ordered.filter(event => event.restoredFrom.isEmpty &&
-      (event.importance == UpdateImportance.MINOR || event.importance == UpdateImportance.MAJOR))
-
-    def same(first: EventMetadata, second: EventMetadata): Boolean = first.reference.exists(second.reference.contains)
-
-    // An answer written several times in a row is one step: its latest event.
-    val kept = written.zipWithIndex.collect { case (found, index) if written.lift(index + 1).forall(!same(_, found)) => found }
+    val kept = stepsAmong(ordered)
     val steps = kept.map(event => Step(event.eventId, event.timestamp, values.get(event.eventId)))
 
-    // An event not loaded (a time-bounded read) or cleaned is found by its answer; else it is older than every step.
-    def indexOf(id: EventId, reference: Option[StateReference]): Int = {
-      val byId = kept.indexWhere(_.eventId == id)
-      if byId >= 0 then byId else kept.lastIndexWhere(event => reference.exists(event.reference.contains))
-    }
+    def indexOf(id: EventId, reference: Option[StateReference]): Int = stepIndex(kept, id, reference)
 
     val atDefault = ordered.lastOption.forall(_.reference.contains(defaultReference))
     ordered.lastOption match {

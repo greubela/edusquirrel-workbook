@@ -1,5 +1,7 @@
 package it.evadid.workbook.control
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.model.{InteractionInfo, InteractionScope}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -28,7 +30,7 @@ class InteractionControllerSpec extends FunSuite {
 
   private val logger = Logger.withNameAndPrefixes(Some("InteractionControllerSpec"), PrintToStdLogger.printNothing)
   private val syncLogger = SyncLogger(BasicLogger())
-  private val context = UsageContext("program", "workbook", "student")
+  private val context = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("student"))
   private val at = LocalDateTime.of(2026, 6, 1, 8, 0).toInstant(ZoneOffset.UTC)
   private type Text = TextInteractionFormat.type
 
@@ -181,7 +183,7 @@ class InteractionControllerSpec extends FunSuite {
     val before = answers.currentHistory(essay)
     answers.restoreHistories(logger, Map(context.toSyncContext(essay.keyForSerialization) ->
       InteractionHistoryJson.fromHistory(TextInteractionFormat, before),
-      context.copy(scenarioId = "other").toSyncContext(essay.keyForSerialization) ->
+      context.copy(scenarioId = Some(WorkbookId("other"))).toSyncContext(essay.keyForSerialization) ->
         InteractionHistoryJson.fromHistory(TextInteractionFormat, text("other workbook" -> 9))))
     assertEquals(answers.currentHistory(essay), before, "known events and records of other contexts change nothing")
   }
@@ -209,10 +211,25 @@ class InteractionControllerSpec extends FunSuite {
     answers.resetAllToDefaults(at.plusSeconds(1))
     assertEquals(answers.currentValue(essay), "")
     answers.setStateFromUserInteraction(essay, "mine", MAJOR, at.plusSeconds(2))
-    val retired = answers.bind(InteractionScope(context.copy(userId = "next"), Seq(essay), SyncConnection.offline))
+    val retired = answers.bind(InteractionScope(context.copy(userId = UserId("next")), Seq(essay), SyncConnection.offline))
     assertEquals(answers.currentValue(essay), "")
     assertNotEquals(answers.info.session, retired.session)
     assertEquals(retired.historyOf(essay).latestAnswer.map(_.value), Some("mine"))
+  }
+
+  test("starting over records each changed answer's reset as MINOR and nothing for an answer at its default") {
+    val essay = TextInteraction(ElementId("essay"))
+    val note = TextInteraction(ElementId("note"))
+    val answers = controllerFor(essay, note)
+    answers.setStateFromUserInteraction(essay, "draft", MAJOR, at)
+    answers.resetAllToDefaults(at.plusSeconds(1))
+    assertEquals(answers.currentValue(essay), "")
+    assertEquals(answers.currentHistory(essay).events.values.collect { case reset: AnswerRestoredEvent[?] => (reset.restoredFrom, reset.updateImportance) },
+      Set((Option.empty[EventId], MINOR)))
+    assert(!answers.currentHistory(note).events.values.exists(_.isInstanceOf[AnswerRestoredEvent[?]]), "the untouched answer records nothing")
+    val before = answers.currentHistory(essay)
+    answers.resetAllToDefaults(at.plusSeconds(2))
+    assertEquals(answers.currentHistory(essay), before, "starting over again at the default records nothing")
   }
 
   test("interactions outside the state read their default answer and ignore writes, also under a shared key") {
@@ -245,7 +262,7 @@ class InteractionControllerSpec extends FunSuite {
     answers.bind(InteractionScope(context, Seq(essay, note), SyncConnection.offline))
     answers.setStateFromUserInteraction(essay, "answer", MAJOR)
     answers.setStateFromUserInteraction(essay, "second answer", MAJOR)
-    answers.bind(InteractionScope(context.copy(userId = "next"), Seq(essay, note), SyncConnection.offline))
+    answers.bind(InteractionScope(context.copy(userId = UserId("next")), Seq(essay, note), SyncConnection.offline))
     assertEquals(scheduled.now().size, 1)
   }
 
@@ -290,7 +307,7 @@ class InteractionControllerSpec extends FunSuite {
     store.gate.set(Some(held))
     seed(store, essay, "first user's answer")
     val read = answers.sync.fetch(essay, forceFlush = true)
-    answers.bind(InteractionScope(context.copy(userId = "next"), Seq(essay), SyncConnection.offline))
+    answers.bind(InteractionScope(context.copy(userId = UserId("next")), Seq(essay), SyncConnection.offline))
     held.success(())
     read.map(_ => assertEquals(answers.currentValue(essay), ""))
   }

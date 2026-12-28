@@ -122,7 +122,7 @@ class PythonEditorSpec extends EditorDomSuite {
       pollUntil(fixture.created.now().nonEmpty).map { _ =>
         val native = fixture.native
         assertEquals(native.config.doc, "print(2)", "the native editor starts from the current answer")
-        assertEquals(native.config.language, "python")
+        assertEquals(native.config.language, it.evadid.core.datastructures.language.AppLanguage.Python)
         assertEquals(native.readOnly.now(), Vector(true), "the native editor is created read-only")
         // An answer change while the native editor is created but not yet bound reaches it as it binds.
         fixture.text.set("print(3)")

@@ -1,5 +1,7 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.sync.Application
+import it.evadid.workbook.session.user.UserId
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
@@ -389,13 +391,13 @@ class MonksWorkbookSpec extends FunSuite {
     // The tower drawn by a loop: the same drawing, not solved as asked.
     val answers = Solutions.byTask.updated("e4", Solutions.byTask("e4").replace(recursive, "    for (int i = 0; i < n; i++) { stein(40); hoch(); }\n"))
     val monks = CreateMonksWorkbook()
-    val user = User("Alex Muster", "alex", "alex@example.invalid")
+    val user = User("Alex Muster", UserId("alex"), "alex@example.invalid")
     val time = Instant.parse("2026-12-01T10:00:00Z")
     val histories = MonksReviewScheme.editorTasks.map { id =>
       val task = drawingTask(id.text.stripPrefix("monks-"))
       val answer = ProgrammingStateTextBased.fromRaw(answers(id.text.stripPrefix("monks-")), Java, task.defaultValue.availableDependencies)
       val history = InteractionHistory.empty(ProgrammingExerciseFormat).addState(InteractionState(answer, UpdateImportance.MAJOR, time))
-      SyncContext("edusquirrel", monks.workbookId.text, user.id, task.keyForSerialization) -> InteractionHistoryJson.fromHistory(ProgrammingExerciseFormat, history)
+      SyncContext(Application.Edusquirrel, Some(monks.workbookId), user.id, task.keyForSerialization) -> InteractionHistoryJson.fromHistory(ProgrammingExerciseFormat, history)
     }.toMap
     val submission = Submission("alex.eva", SessionData(time, histories, user, None, monks.createEverything))
     val scheme = MonksReviewScheme.scheme

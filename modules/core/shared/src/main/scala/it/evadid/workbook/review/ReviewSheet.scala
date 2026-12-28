@@ -132,7 +132,8 @@ object ReviewSheet {
         |<manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.spreadsheet"/>
         |<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
         |</manifest:manifest>""".stripMargin
+    // These three fixed paths are safe and distinct, so the archive is always written.
     ZipArchive.write(Seq("mimetype" -> "application/vnd.oasis.opendocument.spreadsheet".getBytes(UTF_8),
-      "META-INF/manifest.xml" -> manifest.getBytes(UTF_8), "content.xml" -> content.getBytes(UTF_8)), modified)
+      "META-INF/manifest.xml" -> manifest.getBytes(UTF_8), "content.xml" -> content.getBytes(UTF_8)), modified).fold(throw _, identity)
   }
 }

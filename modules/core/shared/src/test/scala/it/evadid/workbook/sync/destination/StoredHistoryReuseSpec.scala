@@ -1,5 +1,10 @@
 package it.evadid.workbook.sync.destination
 
+import it.evadid.core.util.TestResults.orFail
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.sync.Application
+import it.evadid.workbook.session.user.UserId
+
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.core.util.io.serializer.DefaultSerializer
@@ -26,7 +31,7 @@ class StoredHistoryReuseSpec extends FunSuite {
 
   private type Program = InteractionFormat.ProgrammingExerciseFormat.type
   private val format: Program = InteractionFormat.ProgrammingExerciseFormat
-  private val context = UsageContext("program", "reuse", "user")
+  private val context = UsageContext(Application.Edusquirrel, Some(WorkbookId("reuse")), UserId("user"))
   private val key = context.toSyncContext("program")
   private val start = Instant.parse("2026-01-01T08:00:00Z")
   private val answers = 12
@@ -88,11 +93,11 @@ class StoredHistoryReuseSpec extends FunSuite {
       _ <- handler.storeHistory(key, change(2))
       second <- read()
     } yield {
-      val old = loaded.typedAs(format).answerEvents
-      assertEquals((old.size, second.typedAs(format).answerEvents.size), (answers, answers + 2))
+      val old = loaded.typedAs(format).orFail.answerEvents
+      assertEquals((old.size, second.typedAs(format).orFail.answerEvents.size), (answers, answers + 2))
       assert(!store.values.now().values.exists(_.contains("usesDependencies")), "the record is in the current format")
       assertEquals(store.values.now()(SyncContext.serializer.serialize(key)),
-        upickle.default.write(InteractionHistoryJson.fromHistory(format, second.typedAs(format))), "the stored record is its history")
+        upickle.default.write(InteractionHistoryJson.fromHistory(format, second.typedAs(format).orFail)), "the stored record is its history")
       assert(old.forall(event => InteractionFormat.referenceOf(format, event.newState) eq InteractionFormat.referenceOf(format, event.newState)),
         "an answer is fingerprinted once")
     }
@@ -109,8 +114,8 @@ class StoredHistoryReuseSpec extends FunSuite {
   // Deployed answers are read unconverted (pseudo states); their conversion is one cached pipeline result.
   test("a deployed answer is converted once, however often its records are read") {
     val saved = deployed
-    val first = InteractionHistoryJson.deserialize(saved).typedAs(format).answerEvents.map(event => event.eventId -> event.newState).toMap
-    val again = InteractionHistoryJson.deserialize(saved).typedAs(format).answerEvents
+    val first = InteractionHistoryJson.deserialize(saved).typedAs(format).orFail.answerEvents.map(event => event.eventId -> event.newState).toMap
+    val again = InteractionHistoryJson.deserialize(saved).typedAs(format).orFail.answerEvents
     assertEquals(again.size, answers)
 
     def converted(state: ProgrammingState) = state match {

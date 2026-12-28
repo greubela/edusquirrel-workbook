@@ -55,6 +55,16 @@ class HistoryHoldingSpec extends FunSuite {
     assert(navigable.subsetOf(load), "back and forward find their targets held")
   }
 
+  test("the window around a restoration counts the navigation's steps, not drafts or repeated answers") {
+    val mixed = (1 to 40).flatMap(index => Seq(answer(s"t$index", 2 * index, TEMPORARY), answer(s"s$index", 2 * index + 1),
+      answer(s"s$index", 2 * index + 1, MAJOR)))
+    val steps = mixed.filter(_.updateImportance == MAJOR)
+    val restoration = AnswerRestoredEvent[F]("s30", Some(steps(29).eventId), at.plusSeconds(1000), MINOR, EventId(new UUID(3L, 30L).toString))
+    val all = history(mixed :+ restoration *)
+    val load = HistoryHolding.decide(history(restoration), all.metadata, Set.empty, inView = true).load
+    assert((steps.slice(10, 30) :+ steps(30)).map(_.eventId).toSet.subsetOf(load), "the twenty steps up to it and the one after")
+  }
+
   test("a released answer stays known and loadable; the cleanup weighs it among all answers") {
     val first = answer("same", 1)
     val between = answer("other", 2)

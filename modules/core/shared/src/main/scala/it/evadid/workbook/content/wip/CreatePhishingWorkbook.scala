@@ -1,5 +1,7 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.workbook.session.user.UserId
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -11,7 +13,7 @@ import it.evadid.workbook.elements.structure.Workbook
 
 /** Partial adaptation: mailbox, warning signs, Unicode/domain analysis and malware exercises. */
 case class CreatePhishingWorkbook() extends WorkbookFactory {
-  override def workbookId: ElementId = ElementId("workbookPhishing")
+  override def workbookId: WorkbookId = WorkbookId("workbookPhishing")
 
   private def reflections(keys: String*) = reflectionPrompts("digitalWorkbooks", "phishing", keys)
 
@@ -42,7 +44,7 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
     section(ElementId("phishing-checklist"), "digitalWorkbooks/phishingChecklistTitle", List(container(ElementId("anti-phishing-checklist"), "digitalWorkbooks/phishingChecklistTitle", List(
       contentDisplay(ElementId("anti-phishing-checklist-task"), "digitalWorkbooks/phishingChecklistTask"), CreatePhishingWorkbook.checklist
     ) ++ reflections("phishingUncertain", "phishingFinalReassessment"))))
-  ), User("Marvin Kretschmer", "author-phishing-marvin-kretschmer", ""))
+  ), User("Marvin Kretschmer", UserId("author-phishing-marvin-kretschmer"), ""))
 }
 
 object CreatePhishingWorkbook {

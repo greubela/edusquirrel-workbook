@@ -1,5 +1,8 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.core.util.TestResults.orFail
+import it.evadid.workbook.abstractions.WorkbookId
+
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.sync.remote.HistoryQuery
@@ -94,7 +97,7 @@ class HomepageStateSpec extends EditorDomSuite {
       SyncInformation(defaultDatabase),
       SyncInformation(defaultBlobDatabase)), true)))
     val section = WorkbookSection(ElementId("section"), WorkbookSectionMetadata(LanguageMapContentId("fixture/section")), elements)
-    val workbook = Workbook(ElementId("workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("fixture/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
+    val workbook = Workbook(WorkbookId("workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("fixture/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python),
       Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)), Some(user),
       AllDisplayInfo(false, None), LanguageMapStorage.empty))
@@ -123,7 +126,7 @@ class HomepageStateSpec extends EditorDomSuite {
       }
     }
 
-    def anotherWorkbook(id: ElementId): (AllWorkbookInfo, Seq[TextInteraction]) = {
+    def anotherWorkbook(id: WorkbookId): (AllWorkbookInfo, Seq[TextInteraction]) = {
       // Deliberately reuse interaction IDs so the test must isolate the whole usage context.
       val interactions = Seq(TextInteraction(ElementId("first")), TextInteraction(ElementId("second")))
       val otherSection = section.copy(sectionContent = interactions)
@@ -238,7 +241,7 @@ class HomepageStateSpec extends EditorDomSuite {
       fixture.info.interactions.sync.ensureSynced().failed.map { _ =>
         val writes = fixture.storeRequests
         assert(writes.exists(request => request.databaseFormat == defaultDatabase.format &&
-          request.histories.exists(_.typedAs(TextInteractionFormat).answerEvents.exists(_.newState == "offline edit"))))
+          request.histories.exists(_.typedAs(TextInteractionFormat).orFail.answerEvents.exists(_.newState == "offline edit"))))
         assertEquals(fixture.elements.map(fixture.info.interactions.currentValue(_)), Seq("offline edit", "saved-1"))
       }
     }
@@ -256,15 +259,15 @@ class HomepageStateSpec extends EditorDomSuite {
         fixture.info.state.switchWorkbook(workbook)
         assert(fixture.elements.map(fixture.info.interactions.feedback(_)).zip(previousFeedback).forall((next, previous) => !(next eq previous)),
           "the previous user's feedback belongs to its own session")
-        assertEquals(fixture.info.interactions.info.usageContext.userId, other.user.personId)
+        assertEquals(fixture.info.interactions.info.usageContext.userId, other.user.id)
         assertEquals(fixture.elements.map(fixture.info.interactions.currentValue(_)), Seq("", ""))
         fixture.requests.set(Vector.empty)
         fixture.elements.foreach(fixture.info.interactions.setStateFromUserInteraction(_, "other's answer", UpdateImportance.MAJOR))
         fixture.info.interactions.sync.storeAll(true).map { _ =>
           val writes = fixture.storeRequests
           assert(writes.nonEmpty)
-          assert(writes.flatMap(_.syncContexts).forall(_.userId == other.user.personId))
-          assert(writes.flatMap(_.histories).forall(_.typedAs(TextInteractionFormat).answerEvents.forall(_.newState == "other's answer")))
+          assert(writes.flatMap(_.syncContexts).forall(_.userId == other.user.id))
+          assert(writes.flatMap(_.histories).forall(_.typedAs(TextInteractionFormat).orFail.answerEvents.forall(_.newState == "other's answer")))
         }
       }
     }
@@ -326,7 +329,7 @@ class HomepageStateSpec extends EditorDomSuite {
             js.Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event])
           written.future.map { _ =>
             val writes = fixture.storeRequests
-            assert(writes.exists(_.histories.exists(_.typedAs(TextInteractionFormat).answerEvents.exists(_.newState == s"typed before $kind"))))
+            assert(writes.exists(_.histories.exists(_.typedAs(TextInteractionFormat).orFail.answerEvents.exists(_.newState == s"typed before $kind"))))
           }
         }
       }
@@ -340,7 +343,7 @@ class HomepageStateSpec extends EditorDomSuite {
     fixture.info.state.switchUser(Some(fixture.user.copy(config = databasesOnly)))
 
     def written(answer: String) = fixture.storeRequests.flatMap(_.histories)
-      .exists(_.typedAs(TextInteractionFormat).answerEvents.exists(_.newState == answer))
+      .exists(_.typedAs(TextInteractionFormat).orFail.answerEvents.exists(_.newState == answer))
 
     fixture.withHttp {
       synchronizedAndRead(fixture).flatMap(_ => settled(fixture)).flatMap { _ =>
@@ -376,7 +379,7 @@ class HomepageStateSpec extends EditorDomSuite {
         finished.future.map { _ =>
           val writes = fixture.storeRequests
           assertEquals(writes.size, 2)
-          assert(writes.forall(_.histories.forall(_.typedAs(TextInteractionFormat).answerEvents.exists(_.newState == "transaction edit"))))
+          assert(writes.forall(_.histories.forall(_.typedAs(TextInteractionFormat).orFail.answerEvents.exists(_.newState == "transaction edit"))))
         }.andThen { case _ => owner.killSubscriptions() }
       }
     }
@@ -386,13 +389,13 @@ class HomepageStateSpec extends EditorDomSuite {
   private def sentEventIds(fixture: Fixture): Map[(DatabaseHistoryFormat, String), Set[EventId]] =
     fixture.storeRequests
       .flatMap(request => request.syncContexts.zip(request.histories).map((key, history) =>
-        (request.databaseFormat, key.keyForSerialisation) -> history.typedAs(TextInteractionFormat).events.values.map(_.eventId)))
+        (request.databaseFormat, key.keyForSerialisation) -> history.typedAs(TextInteractionFormat).orFail.events.values.map(_.eventId)))
       .groupMapReduce(_._1)(_._2)(_ ++ _)
 
   /** Event ids each destination format holds for each interaction key. */
   private def heldEventIds(fixture: Fixture): Map[(DatabaseHistoryFormat, String), Set[EventId]] =
     fixture.database.rows.now().map { case ((format, key), history) =>
-      (format, key.keyForSerialisation) -> history.typedAs(TextInteractionFormat).events.values.map(_.eventId)
+      (format, key.keyForSerialisation) -> history.typedAs(TextInteractionFormat).orFail.events.values.map(_.eventId)
     }
 
   /** Every event of every local history, as each destination's strategy selects it, was either sent to that
@@ -458,7 +461,7 @@ class HomepageStateSpec extends EditorDomSuite {
       val heldBefore = heldEventIds(fixture)
       fixture.info.interactions.sync.ensureSynced().flatMap { _ =>
         // The same workbook in the session's own page (without destinations), answered there.
-        val (studied, answered) = fixture.anotherWorkbook(fixture.workbook.elementId)
+        val (studied, answered) = fixture.anotherWorkbook(fixture.workbook.workbookId)
         val sessionPage = FullInfo(fixture.info.homepageInfoNow().copy(workbookInfo = Some(studied),
           userInfo = Some(fixture.user.copy(config = fixture.user.config.copy(syncDestinations = Nil)))))
         answered.zipWithIndex.foreach((interaction, index) => sessionPage.interactions.setStateFromUserInteraction(interaction, s"from the session $index", UpdateImportance.MAJOR))
@@ -485,7 +488,7 @@ class HomepageStateSpec extends EditorDomSuite {
     val oldRead = Promise[Unit]()
     val release = Promise[Unit]()
     fixture.beforeResponse.set(command => {
-      if command.name == fetchHistoryInformationCommand.name && usages(read[FetchHistoryInformationRequest](command.json)).exists(_.userId == fixture.user.user.personId) then {
+      if command.name == fetchHistoryInformationCommand.name && usages(read[FetchHistoryInformationRequest](command.json)).exists(_.userId == fixture.user.user.id) then {
         oldRead.trySuccess(())
         release.future
       } else Future.unit
@@ -510,12 +513,12 @@ class HomepageStateSpec extends EditorDomSuite {
             val writes = fixture.authorization.now().collect { case (command, token) if command.name == bulkStoreToDbCommand.name =>
               read[BulkStoreToDbRequest](command.json) -> token
             }
-            val oldWrites = writes.filter(_._1.syncContexts.forall(_.userId == fixture.user.user.personId))
-            val newWrites = writes.filter(_._1.syncContexts.forall(_.userId == other.user.personId))
+            val oldWrites = writes.filter(_._1.syncContexts.forall(_.userId == fixture.user.user.id))
+            val newWrites = writes.filter(_._1.syncContexts.forall(_.userId == other.user.id))
             assert(oldWrites.nonEmpty && newWrites.nonEmpty)
             assert(oldWrites.forall(_._2 == oldToken.toJson))
             assert(newWrites.forall(_._2 == newToken.toJson))
-            assert(oldWrites.flatMap(_._1.histories).forall(_.typedAs(TextInteractionFormat).answerEvents.forall(_.newState != "new user's answer")))
+            assert(oldWrites.flatMap(_._1.histories).forall(_.typedAs(TextInteractionFormat).orFail.answerEvents.forall(_.newState != "new user's answer")))
           }
         }
       }.andThen { case _ => release.trySuccess(()) }
@@ -533,9 +536,9 @@ class HomepageStateSpec extends EditorDomSuite {
     fixture.withHttp {
       val detached = fixture.info.interactions.sync.fetchAll(true).transform(result => Success(result))
       gate.arrived.flatMap { _ =>
-        val (other, interactions) = fixture.anotherWorkbook(ElementId("other-workbook"))
+        val (other, interactions) = fixture.anotherWorkbook(WorkbookId("other-workbook"))
         assertEquals(interactions.map(_.elementId), fixture.elements.map(_.elementId))
-        val context = original.copy(scenarioId = other.loadedWorkbook.workbookId.text)
+        val context = original.copy(scenarioId = Some(other.loadedWorkbook.workbookId))
         fixture.seed(context, "current workbook", Instant.now().plus(Duration.ofDays(2)))
         fixture.info.state.switchWorkbook(Some(other))
         // An older edit in the new workbook: it must be written there, while the newer saved answer stays current.
@@ -554,7 +557,7 @@ class HomepageStateSpec extends EditorDomSuite {
             assert(writes.exists(_._1.toUsageContext == context))
             // The detached binding may finish its own pending stores, but never with the detached read's answers.
             assert(writes.forall((key, history) => key.toUsageContext == context ||
-              key.toUsageContext == original && !history.typedAs(TextInteractionFormat).answerEvents.exists(_.newState == "late original workbook")))
+              key.toUsageContext == original && !history.typedAs(TextInteractionFormat).orFail.answerEvents.exists(_.newState == "late original workbook")))
           }
         }
       }.andThen { case _ => gate.release() }
@@ -577,7 +580,7 @@ class HomepageStateSpec extends EditorDomSuite {
           holding.set(false)
           fixture.failBlobReads.set(false)
           val original = fixture.info.homepageInfoNow().workbookInfo
-          val (other, _) = fixture.anotherWorkbook(ElementId("intermediate-workbook"))
+          val (other, _) = fixture.anotherWorkbook(WorkbookId("intermediate-workbook"))
           fixture.info.state.switchWorkbook(Some(other))
           // Another client has reset/replaced the remote history while the first response is in flight.
           fixture.seed(context, "replacement binding only", Instant.now().plus(Duration.ofDays(2)))
@@ -656,7 +659,7 @@ class HomepageStateSpec extends EditorDomSuite {
                   assert(writes.filter(_._1.databaseConfig == newDatabase).forall(_._2 == newToken.toJson))
                   if !retiredFails then {
                     def latest(database: DatabaseConfigWithCredentials) = writes.filter(_._1.databaseConfig == database)
-                      .flatMap(_._1.histories).flatMap(_.typedAs(TextInteractionFormat).latestAnswerEvents).toSet
+                      .flatMap(_._1.histories).flatMap(_.typedAs(TextInteractionFormat).orFail.latestAnswerEvents).toSet
 
                     assertEquals(latest(oldDatabase), latest(newDatabase))
                   }
@@ -671,7 +674,7 @@ class HomepageStateSpec extends EditorDomSuite {
 
   test("a user and a workbook switch made in one Airstream transaction bind the answers of the final page") {
     val fixture = new Fixture
-    val (other, interactions) = fixture.anotherWorkbook(ElementId("transaction-workbook"))
+    val (other, interactions) = fixture.anotherWorkbook(WorkbookId("transaction-workbook"))
     val next = signedIn(AllUserInfo.createNewUser("Next user", "transaction@example.invalid", fixture.user.config))
     val trigger = Var(0)
     val owner = new ManualOwner
@@ -683,10 +686,10 @@ class HomepageStateSpec extends EditorDomSuite {
       trigger.set(1)
       val answers = fixture.info.interactions.info
       assertEquals(answers.usageContext, fixture.info.homepageInfoNow().toContext)
-      assertEquals((answers.usageContext.userId, answers.usageContext.scenarioId), (next.user.personId, other.loadedWorkbook.workbookId.text))
+      assertEquals((answers.usageContext.userId, answers.usageContext.scenarioId), (next.user.id, Some(other.loadedWorkbook.workbookId)))
       assert(interactions.forall(answers.contains) && fixture.elements.forall(!answers.contains(_)))
       fixture.info.interactions.sync.ensureSynced().map { _ =>
-        assert(fixture.fetchRequests.forall(usages(_).forall(_.userId == next.user.personId)) || fixture.fetchRequests.isEmpty)
+        assert(fixture.fetchRequests.forall(usages(_).forall(_.userId == next.user.id)) || fixture.fetchRequests.isEmpty)
       }.andThen { case _ => owner.killSubscriptions() }
     }
   }
@@ -697,8 +700,8 @@ class HomepageStateSpec extends EditorDomSuite {
     val owner = new ManualOwner
     fixture.withHttp {
       fixture.info.interactions.sync.ensureSynced().flatMap { _ =>
-        val (other, interactions) = fixture.anotherWorkbook(ElementId("selected-workbook"))
-        val context = fixture.info.homepageInfoNow().toContext.copy(scenarioId = other.loadedWorkbook.workbookId.text)
+        val (other, interactions) = fixture.anotherWorkbook(WorkbookId("selected-workbook"))
+        val context = fixture.info.homepageInfoNow().toContext.copy(scenarioId = Some(other.loadedWorkbook.workbookId))
         fixture.seed(context, "selected workbook", Instant.now().plus(Duration.ofDays(1)))
         fixture.beforeResponse.set(command =>
           if command.name == fetchHistoryInformationCommand.name && usages(read[FetchHistoryInformationRequest](command.json)).contains(context) then gate.hold()

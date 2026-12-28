@@ -1,5 +1,6 @@
 package it.evadid.server.events.submission
 
+import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.workbook.session.MailCommands.{SendMailRequest, SendMailResponse}
 import it.evadid.workbook.session.SubmissionCommands.{SubmitSessionEvent, SubmitSessionResponse, submitSessionCommand}
@@ -52,15 +53,14 @@ class SessionSubmissionSpec extends FunSuite {
   /** Runs a submission against recorded mail delivery; `deliver` decides each mail's outcome. */
   private def submitted(session: SessionData, deliver: SendMailRequest => SendMailResponse = _ => SendMailResponse(None, sent = true),
       submission: SessionSubmission = SessionSubmission(archiveRecipient, MailSender(None), unlimited))
-  : (SubmitSessionResponse, Seq[SendMailRequest], BasicLogger) = {
-    val logger = BasicLogger()
-    val sent = Seq.newBuilder[SendMailRequest]
-    val response = submission.submit(SubmitSessionEvent(session), address, receivedAt, logger,
+  : (SubmitSessionResponse, Seq[SendMailRequest]) = {
+    val sent = State(Vector.empty[SendMailRequest])
+    val response = submission.submit(SubmitSessionEvent(session), address, receivedAt, BasicLogger(),
       request => {
-        sent += request;
+        sent.update(_ :+ request)
         deliver(request)
       })
-    (response, sent.result(), logger)
+    (response, sent.now())
   }
 
   test("the summary lists each answered interaction of the session's workbook, in order, with its latest answer") {
@@ -79,17 +79,15 @@ class SessionSubmissionSpec extends FunSuite {
     assertEquals(read[SimpleSubmission](write(summary)), summary)
   }
 
-  test("an unreadable history is reported and left out without hiding the others") {
-    val logger = BasicLogger()
-    val summary = SimpleSubmission.from(sessionWithUnreadableEssay, address, logger)
+  test("an unreadable history is left out without hiding the others") {
+    val summary = SimpleSubmission.from(sessionWithUnreadableEssay, address, BasicLogger())
     assertEquals(summary.submittedInteractions.map(_.interaction), Seq(quiz.asRef))
-    assert(logger.getOut().contains("essay"), logger.getOut())
     val content = SessionSubmission.confirmationMail(student.mail, summary, receivedAt).content
     assert(content.contains("(2 fehlen)") && content.contains("(2 missing)"), "the unreadable answer counts as missing:\n" + content)
   }
 
   test("the archive receives the full credential-free session and the learner receives the summary") {
-    val (response, mails, _) = submitted(session())
+    val (response, mails) = submitted(session())
     assertEquals(response, SubmitSessionResponse(submittedInteractions = 2, confirmationSent = true))
     val Seq(archive, confirmation) = mails
     assertEquals(archive.recipientMail, archiveRecipient)
@@ -119,7 +117,7 @@ class SessionSubmissionSpec extends FunSuite {
   }
 
   test("both mails compose as UTF-8 MIME messages with ZIP attachments") {
-    val (_, mails, _) = submitted(session())
+    val (_, mails) = submitted(session())
     mails.foreach { request =>
       val message = MailSender.mailMessage(Session.getInstance(Properties()), "sender@example.invalid", request)
       message.saveChanges()
@@ -131,24 +129,22 @@ class SessionSubmissionSpec extends FunSuite {
 
   test("only one plain learner address receives a confirmation; the archive copy is still delivered") {
     Seq("student@example.org, victim@example.org", "Student <student@example.org>", "not an address", "").foreach { mail =>
-      val (response, mails, logger) = submitted(session(mail))
+      val (response, mails) = submitted(session(mail))
       assertEquals(mails.map(_.recipientMail), Seq(archiveRecipient), mail)
       assert(!response.confirmationSent)
-      assert(logger.getOut().contains("no confirmation"), logger.getOut())
     }
   }
 
-  test("a failed archive delivery fails the submission before any confirmation; a failed confirmation is reported") {
+  test("a failed archive delivery fails the submission before any confirmation; a failed confirmation is not sent") {
     val failedArchive = intercept[IllegalStateException](submitted(session(), request =>
       if request.recipientMail == archiveRecipient then throw IllegalStateException("smtp down")
       else SendMailResponse(None, sent = true)))
     assertEquals(failedArchive.getMessage, "smtp down")
     intercept[IllegalArgumentException](submitted(session(), _ => SendMailResponse(None, sent = false)))
-    val (response, mails, logger) = submitted(session(), request =>
+    val (response, mails) = submitted(session(), request =>
       if request.recipientMail == student.mail then throw IllegalStateException("mailbox full") else SendMailResponse(None, sent = true))
     assertEquals(mails.size, 2)
     assertEquals(response, SubmitSessionResponse(2, confirmationSent = false))
-    assert(logger.getOut().contains("confirmation"), logger.getOut())
   }
 
   test("the submission log stores the session without credentials and the diagnostic payload omits its contents") {

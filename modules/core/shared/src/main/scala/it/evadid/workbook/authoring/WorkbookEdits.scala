@@ -1,5 +1,6 @@
 package it.evadid.workbook.authoring
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContent, LanguageMapContentId, LanguageScope}
@@ -49,7 +50,7 @@ object WorkbookEdits {
   /** The authors, by name. */
   def setAuthors(draft: WorkbookDraft, names: Seq[String]): Edit =
     changed(draft, draft.workbook.copy(metadata = draft.workbook.metadata.copy(
-      author = names.map(_.trim).filter(_.nonEmpty).map(name => User(name, WorkbookDraft.groupFor(name), "")).toSet)))
+      author = names.map(_.trim).filter(_.nonEmpty).map(name => User(name, UserId(WorkbookDraft.groupFor(name)), "")).toSet)))
 
   // ---- texts
 

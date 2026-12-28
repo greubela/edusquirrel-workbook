@@ -8,38 +8,23 @@ import it.evadid.evacuation.core.algorithm.routing.{Dijkstra, GraphAccess}
 import it.evadid.evacuation.core.graphic.spritemap.FloorSpriteProperties
 import it.evadid.evacuation.core.graphic.sprites.traits.FloorSprite
 
-import scala.collection.mutable
 
 implicit class FloorMatrix(matrix: Matrix[FloorSprite]) {
 
   val savePositions: Seq[PositionInMatrix] = matrix.elementsAtPosition.filter(_._1.isSave).map(_._2)
 
-  // also cache this result?
-
-  private val reachableNeighbourCache: mutable.Map[(MatrixPosition, Seq[MatrixPosition]), Set[PositionInMatrix]] = mutable.Map()
-
-  def getReachableNeighbourPositions(pos: MatrixPosition, neighbour: Seq[MatrixPosition], defaultReachableIfNotMoore: Boolean = false): Set[PositionInMatrix] = {
-    val key = (pos, neighbour)
-    if (!reachableNeighbourCache.contains(key)) {
-      val res = matrix.getNeighbourPositions(pos, neighbour).filter(canPass(_, pos, defaultReachableIfNotMoore))
-      reachableNeighbourCache.put(key, res)
-      res
-    } else {
-      reachableNeighbourCache(key)
-    }
-  }
+  def getReachableNeighbourPositions(pos: MatrixPosition, neighbour: Seq[MatrixPosition], defaultReachableIfNotMoore: Boolean = false): Set[PositionInMatrix] =
+    matrix.getNeighbourPositions(pos, neighbour).filter(canPass(_, pos, defaultReachableIfNotMoore))
 
   private def tilePropertiesAt(pos: MatrixPosition): FloorSpriteProperties = matrix.get(pos).get.properties
 
   def asGraph(neighbourFunc: Neighbourhood): WeightedNeighbourStructure[PositionInMatrix, Int, Edge[PositionInMatrix, Int]] = {
 
-    val neighbourMap = new mutable.HashMap[PositionInMatrix, List[Edge[PositionInMatrix, Int]]]()
-
     def calcNeighbours(n: PositionInMatrix): List[Edge[PositionInMatrix, Int]] = {
       n.neighbours(neighbourFunc.function).filter(_ != n).filter(canPass(n, _)).map(Edge(n, _, -1)).toList
     }
 
-    matrix.positions.foreach(pos => neighbourMap.put(pos, calcNeighbours(pos)))
+    val neighbourMap = matrix.positions.map(pos => pos -> calcNeighbours(pos)).toMap
 
     new WeightedNeighbourStructure[PositionInMatrix, Int, Edge[PositionInMatrix, Int]] {
       override def getDistFromEdge(edge: Edge[PositionInMatrix, Int]): Double = 1.0

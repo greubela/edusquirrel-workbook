@@ -29,9 +29,9 @@ object WorkerCommandHandler {
     runPython.toReportingLocalExecutionClient((request, logger, progress) => PyodideCommandRuntime.run(request, logger, progress)),
     runProgram.toReportingLocalExecutionClient((request, logger, progress) =>
       runningProgram(request)(job => PyodideCommandRuntime.run(job, logger, progress))),
-    calculateQrCode.toLocalExecutionClient((request, _) => Future {
-      val code = QrCode.fromText(request.text, request.errorCorrection, request.version, request.mask)
-      CalculateQrCodeResult(code, code.modules)
-    })
+    calculateQrCode.toLocalExecutionClient((request, _) =>
+      QrCode.fromText(request.text, request.errorCorrection, request.version, request.mask).fold(
+        problem => Future.failed(IllegalArgumentException(s"The QR code cannot be encoded: $problem")),
+        code => Future(CalculateQrCodeResult(code, code.modules))))
   ))
 }

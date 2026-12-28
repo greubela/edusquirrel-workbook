@@ -1,5 +1,7 @@
 package it.evadid.core.util.io.serializer
 
+import it.evadid.core.util.TestResults.orFail
+
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.InteractionFormat.*
 import it.evadid.workbook.sync.UpdateImportance
@@ -34,14 +36,23 @@ class InteractionFormatSpec extends FunSuite {
     val second = InteractionHistory.empty(format).addEvent(AnswerChangedEvent[format.type]("b", time, UpdateImportance.MAJOR))
     val a = InteractionHistoryJson.fromHistory(format, first)
     val b = InteractionHistoryJson.fromHistory(format, second)
-    assertEquals(a.merge(b).merge(a).typedAs(format), first.mergeWith(second))
+    assertEquals(a.merge(b).merge(a).typedAs(format).orFail, first.mergeWith(second))
+  }
+
+  test("a history of another format replaces the one it is merged into") {
+    val text = InteractionHistoryJson.fromHistory(TextInteractionFormat,
+      InteractionHistory.empty(TextInteractionFormat).addEvent(AnswerChangedEvent[TextInteractionFormat.type]("a", time, UpdateImportance.MAJOR)))
+    val checkbox = InteractionHistoryJson.fromHistory(LabeledCheckboxInteractionFormat, InteractionHistory.empty(LabeledCheckboxInteractionFormat)
+      .addEvent(AnswerChangedEvent[LabeledCheckboxInteractionFormat.type](true, time, UpdateImportance.MAJOR)))
+    assertEquals(text.merge(checkbox), checkbox)
+    assertEquals(checkbox.merge(text), text)
   }
 
   test("unknown format names, old schemas and incompatible formats fail immediately") {
     intercept[Exception](read[InteractionFormat]("\"unknown-format\""))
     intercept[Exception](TextInteractionFormat.historySerializer.deserialize("{\"historyStates\":{\"events\":[]}}"))
     val envelope = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat))
-    intercept[IllegalArgumentException](envelope.typedAs(LabeledCheckboxInteractionFormat))
+    assertEquals(envelope.typedAs(LabeledCheckboxInteractionFormat), None)
     intercept[Exception](InteractionHistoryJson.deserialize("{\"format\":\"unknown-format\",\"historyJson\":\"{}\"}"))
     intercept[Exception](InteractionHistoryJson(envelope.format, "invalid").toTyped)
   }

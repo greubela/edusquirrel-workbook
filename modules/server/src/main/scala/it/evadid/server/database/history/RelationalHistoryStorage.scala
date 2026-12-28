@@ -31,10 +31,10 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
   def store(request: StoreToDbRequest): SyncSuccess[EventId] = transaction {
     val sent = request.history.requireReadable()
     val format = sent.format
-    val history = sent.typedAs[format.type](format)
+    val history = sent.toTyped
     val key = request.syncContext.keyForSerialisation
     val (sync, storedFormat) = lockedContextRow(request.syncContext, format, Nil)(row => row.getLong("id") -> row.getString("format"))
-    val codec = InteractionFormat.codecsFor[format.type](format).eventSerializer
+    val codec = InteractionFormat.codecsFor[sent.format.type](sent.format).eventSerializer
     // Read before the rule, so that a database failure fails the request instead of counting as unreadable.
     val found = if storedFormat == format.persistedName then
       history.events.values.toSeq.flatMap(event => statements.query(EventTable.of(event).selectEvent, sync, event.eventId.value)(_.getString(1))

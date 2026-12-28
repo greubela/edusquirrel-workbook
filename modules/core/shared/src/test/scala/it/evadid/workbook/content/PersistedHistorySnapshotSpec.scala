@@ -1,5 +1,7 @@
 package it.evadid.workbook.content
 
+import it.evadid.core.util.TestResults.orFail
+
 import it.evadid.vm.execution.{FunctionReference, ProgramValue}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
@@ -131,7 +133,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
 
   test("a saved history of every format reads back as written, its answer included") {
     samples.foreach { interaction =>
-      val read = InteractionHistoryJson.deserialize(sample(interaction)).typedAs(interaction.interactionFormat)
+      val read = InteractionHistoryJson.deserialize(sample(interaction)).typedAs(interaction.interactionFormat).orFail
       assertEquals(read, history(interaction), interaction.interactionFormat.persistedName)
     }
   }
@@ -148,6 +150,6 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     val written = json.render(indent = 2) + "\n"
     val path = s"$directory/restorations/${format.persistedName}.json"
     assert(Snapshots.matches(path, written), "persisted schema changed; see the spec's comment")
-    assertEquals(InteractionHistoryJson.deserialize(written).typedAs(format), history)
+    assertEquals(InteractionHistoryJson.deserialize(written).typedAs(format).orFail, history)
   }
 }

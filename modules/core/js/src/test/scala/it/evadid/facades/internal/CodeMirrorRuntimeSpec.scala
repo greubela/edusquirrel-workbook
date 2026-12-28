@@ -4,6 +4,7 @@ import it.evadid.core.util.browser.Polling.pollUntil
 import com.raquo.airstream.state.Var
 import it.evadid.facades.CodeMirror.{CodeMirrorHandle, EditorConfig, Flowchart, FlowchartRow, FlowchartSlice}
 import it.evadid.facades.CodeMirrorSuite
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, C, Cpp, Java, ProgrammingLanguage, Python, Rust, SQL}
 import it.evadid.vm.conversion.views.CodeCompletion
 import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
@@ -12,7 +13,7 @@ import scala.scalajs.js
 import scala.util.control.NonFatal
 
 class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
-  private def editor(parent: dom.Element = host(), doc: String = "", language: String = "python",
+  private def editor(parent: dom.Element = host(), doc: String = "", language: ProgrammingLanguage = Python,
       changes: js.Array[String] = js.Array(), firstLine: Int = 1): CodeMirrorHandle =
     CodeMirrorRuntime.createEditor(EditorConfig(parent, doc, value => changes.push(value), language, firstLineNumber = firstLine))
 
@@ -52,7 +53,7 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     withLibraries { libs =>
       val parent = host()
       val changes = js.Array[String]()
-      val handle = editor(parent, "if x:\n\tpass", "Python", changes)
+      val handle = editor(parent, "if x:\n\tpass", Python, changes)
       val view = viewIn(libs, parent)
       assertEquals(handle.getDoc(), "if x:\n    pass")
       assertEquals(topNode(libs, view), "Script")
@@ -104,8 +105,8 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
 
   test("Enter indents unfinished Python and Java functions without a complete syntax tree") {
     withLibraries { libs =>
-      Seq(("python", "def draw():", "def draw():\n    "),
-        ("java", "void draw() {", "void draw() {\n    \n}")).foreach { (language, source, expected) =>
+      Seq((Python, "def draw():", "def draw():\n    "),
+        (Java, "void draw() {", "void draw() {\n    \n}")).foreach { (language, source, expected) =>
         val parent = host()
         val handle = editor(parent, source, language)
         try {
@@ -327,7 +328,7 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
       val themed = host()
       themed.setAttribute("data-editor-theme", "light")
       val parent = themed.appendChild(dom.document.createElement("div")).asInstanceOf[dom.Element]
-      val handle = editor(parent, "class A {}", "java")
+      val handle = editor(parent, "class A {}", Java)
       val view = viewIn(libs, parent)
 
       def dark: Boolean = view.state.facet(libs.EditorView.darkTheme).asInstanceOf[Boolean]
@@ -352,9 +353,9 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     }
   }
 
-  test("languages select their parser and unknown languages fall back to Python") {
+  test("languages select their parser; a language without a CodeMirror mode is plain text") {
     withLibraries { libs =>
-      def tree(language: String, doc: String): String = {
+      def tree(language: ProgrammingLanguage, doc: String): String = {
         val parent = host()
         val handle = editor(parent, doc, language)
         val view = viewIn(libs, parent)
@@ -367,10 +368,11 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         names.mkString(",")
       }
 
-      assertEquals(tree("sql", "SELECT 1"), "Script,Statement,Keyword,Number")
-      assert(tree("cpp", "int x;").startsWith("Program"))
-      assertEquals(tree("c", "int x;"), tree("c++", "int x;"))
-      assertEquals(tree("ruby", "x = 1"), tree("python", "x = 1"))
+      assertEquals(tree(SQL, "SELECT 1"), "Script,Statement,Keyword,Number")
+      assert(tree(Cpp, "int x;").startsWith("Program"))
+      assertEquals(tree(C, "int x;"), tree(ArduinoC, "int x;"))
+      assert(tree(Python, "x = 1").contains("AssignStatement"))
+      assert(!tree(Rust, "x = 1").contains("AssignStatement"), tree(Rust, "x = 1"))
       Future.unit
     }
   }
@@ -381,8 +383,8 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         val parent = host()
         val changes = js.Array[String]()
         val source = "class A {\r\n  int x;\n}\r\n"
-        val handle = editor(parent, source, "java", changes)
-        val discarded = editor(host(), "class B {}", "java")
+        val handle = editor(parent, source, Java, changes)
+        val discarded = editor(host(), "class B {}", Java)
         discarded.destroy()
         val view = viewIn(libs, parent)
         assertEquals(handle.getDoc(), source)
@@ -446,13 +448,13 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
   }
   test("a document set from outside changes only what differs, so the cursor keeps its place in text that stays") {
     withLibraries { libs =>
-      Seq("python", "java").foreach { language =>
+      Seq(Python, Java).foreach { language =>
         val parent = host()
         val handle = editor(parent, "a=1\nb=2", language)
         val view = viewIn(libs, parent)
         select(view, 7, 7)
         handle.setDoc("a = 1\nb=2")
-        assertEquals(handle.getDoc(), "a = 1\nb=2", language)
+        assertEquals(handle.getDoc(), "a = 1\nb=2", language.name)
         assertEquals(view.state.selection.main.head.asInstanceOf[Int], 9, s"$language: the cursor stays at the end of b=2")
         handle.destroy()
       }

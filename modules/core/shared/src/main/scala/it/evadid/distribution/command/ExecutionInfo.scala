@@ -13,7 +13,6 @@ sealed trait ExecutionInfo[T] {
 
   def withFixedTime(timeRequested: Instant, timeReceived: Instant): ExecutionInfo[T]
 
-  def successOrThrow(): ExecutionSuccess[T]
 }
 
 object ExecutionInfo {
@@ -24,7 +23,6 @@ object ExecutionInfo {
 
     override def withFixedTime(timeRequested: Instant, timeReceived: Instant): ExecutionInfo[T] = this.copy(history = history.withFixedTime(timeRequested, timeReceived))
 
-    override def successOrThrow(): ExecutionSuccess[T] = this
   }
 
   case class ExecutionFailure[T](command: ExecutionCommand, historyOp: Option[ExecutionHistory], error: SerializedException) extends ExecutionInfo[T] {
@@ -33,7 +31,6 @@ object ExecutionInfo {
 
     override def withFixedTime(timeRequested: Instant, timeReceived: Instant): ExecutionInfo[T] = this.copy(historyOp = historyOp.map(curHistory => curHistory.withFixedTime(timeRequested, timeReceived)))
 
-    override def successOrThrow(): ExecutionSuccess[T] = throw error
   }
 
 }

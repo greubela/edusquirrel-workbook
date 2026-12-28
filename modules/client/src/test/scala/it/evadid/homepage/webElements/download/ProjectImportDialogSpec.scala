@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.download
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.abstractions.ElementId
 
@@ -148,7 +149,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
       config, ProgrammingGraders())
     val banned = exercise.copy(elementId = ElementId("preview-upload-banned"), editorConfig = config.copy(projectUpload = false))
     val section = WorkbookSection(ElementId("ui-section"), WorkbookSectionMetadata(LanguageMapContentId("ui/section")), Seq(exercise, banned))
-    val workbook = Workbook(ElementId("ui/workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
+    val workbook = Workbook(WorkbookId("ui/workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
       LanguageConfig(Seq(English))), Seq(section))
     // Open while the import's Future runs: the answer belongs to the open workbook.
     pageInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))

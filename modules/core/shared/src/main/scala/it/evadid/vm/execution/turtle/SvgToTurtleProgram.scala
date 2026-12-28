@@ -9,15 +9,6 @@ import scala.annotation.tailrec
   * lines. Bezier curves therefore visit their control points and elliptical arcs
   * are split into line segments of at most ten degrees.
   */
-final class SvgToTurtleProgram {
-
-  import SvgToTurtleProgram.*
-
-  def transform(pathData: String): Seq[TurtleCommand[Double]] = convert(pathData)
-
-  def apply(pathData: String): Seq[TurtleCommand[Double]] = transform(pathData)
-}
-
 object SvgToTurtleProgram {
   private final case class Point(x: Double, y: Double) {
     def +(other: Point): Point = Point(x + other.x, y + other.y)

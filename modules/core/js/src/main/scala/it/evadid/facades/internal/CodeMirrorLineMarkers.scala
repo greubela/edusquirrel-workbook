@@ -2,6 +2,9 @@ package it.evadid.facades.internal
 
 import it.evadid.facades.CodeMirror.Api as CodeMirrorApi
 import org.scalajs.dom
+import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
+import it.evadid.core.util.logging.derived.ConsoleLogger
+import scala.concurrent.ExecutionContext
 import scala.scalajs.js
 
 /** One gutter of line markers: a line's green flag first, then a single warning sign summarising its warnings, then a
@@ -55,21 +58,23 @@ private[evadid] final class CodeMirrorLineMarkers {
   private def informationAndWarnings(notes: Seq[js.Dynamic]): (Seq[js.Dynamic], Seq[js.Dynamic]) =
     notes.filter(text(_, "message").nonEmpty).partition(text(_, "severity") == "info")
 
-  private var columnsOf: Option[(js.Dictionary[js.Array[js.Dynamic]], js.Dictionary[js.Array[js.Dynamic]], String)] = None
+  private type Markers = (js.Dictionary[js.Array[js.Dynamic]], js.Dictionary[js.Array[js.Dynamic]])
 
-  /** The columns the document's markers need, in order: "f" for flags, "w" for warning signs, "i" for information signs. */
-  private def columns(state: State): String = {
-    val (currentFlags, currentNotes) = (state.field(flags), state.field(notes))
-    columnsOf.collect { case (f, n, value) if (f eq currentFlags) && (n eq currentNotes) => value }.getOrElse {
+  /** The columns of the latest flags and notes; JavaScript dictionaries compare by identity, as CodeMirror keeps a
+    * field's value until it changes.
+    */
+  private val columnsOf = EvaDataCache[Markers, String](ConsoleLogger("CodeMirror line marker columns"),
+    SyncCacheFunction { (currentFlags, currentNotes) =>
       val allFlags = currentFlags.values.flatMap(_.headOption).toSeq
       val (information, warningNotes) = informationAndWarnings(currentNotes.values.flatMap(_.toSeq).toSeq)
-      val value = (if allFlags.nonEmpty then "f" else "") +
+      (if allFlags.nonEmpty then "f" else "") +
         (if warningNotes.nonEmpty || allFlags.exists(text(_, "warning").nonEmpty) then "w" else "") +
         (if information.nonEmpty then "i" else "")
-      columnsOf = Some((currentFlags, currentNotes, value))
-      value
-    }
-  }
+    }, capacity = Some(1))
+
+  /** The columns the document's markers need, in order: "f" for flags, "w" for warning signs, "i" for information signs. */
+  private def columns(state: State): String =
+    columnsOf.tryLoadingSync((state.field(flags), state.field(notes)))(using ExecutionContext.global).get
 
   val extension: Extension = js.Array[Extension](flags, notes, Libraries.gutter(js.Dynamic.literal(
     `class` = "cm-edusquirrel-line-markers",

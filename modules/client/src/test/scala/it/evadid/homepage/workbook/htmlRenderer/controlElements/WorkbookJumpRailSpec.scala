@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.workbook.abstractions.ElementId
 
@@ -25,7 +26,7 @@ class WorkbookJumpRailSpec extends UiDomSuite {
 
   private val first = section("jump-first", "jump-a", "jump-b")
   private val second = section("jump-second", "jump-c", "jump-d")
-  private val workbook = Workbook(ElementId("ui/jump-rail"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
+  private val workbook = Workbook(WorkbookId("ui/jump-rail"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
     LanguageConfig(Seq(AppLanguage.English))), Seq(first, second))
   private val tasks = workbook.partsInReadingOrder(WorkbookLevel.default).map((section, part) => Target(section, part.element))
 

@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders, ProgrammingTestGrader}
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
@@ -49,7 +50,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
 
   import CreateMonksWorkbook.*
 
-  override val workbookId: ElementId = ElementId("MonksWorkbook")
+  override val workbookId: WorkbookId = WorkbookId("MonksWorkbook")
 
   override def reviewScheme: Option[ReviewScheme] = Some(MonksReviewScheme.scheme)
 

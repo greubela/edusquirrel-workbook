@@ -44,7 +44,7 @@ A single file reads as `main.<ext>`.
   containers are written canonically. A plain single file cannot hold dependencies; writing one with them is rejected.
 - **ZIP:** stored and DEFLATE entries, UTF-8 names, data descriptors; JavaScript inflates with native
   `DecompressionStream("deflate-raw")` (hence asynchronous reads). `ZipArchive.write` stores entries uncompressed at
-  the caller's `modified` instant (`ProjectCodec.fixedTime` by default). Encrypted entries, symlinks, split archives and
+  the caller's `modified` instant (`ProjectCodec.fixedTime` by default). Reading and writing give `Either[ZipArchiveError, …]`. Encrypted entries, symlinks, split archives and
   other compression are rejected; limits are 16 MiB per file, 64 MiB in total and 4,096 entries. Nothing is extracted
   to disk.
 

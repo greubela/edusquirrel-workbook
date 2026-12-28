@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -44,7 +45,7 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
   /** Keeps a one-section workbook with `interactions` open until `body`'s future completes. */
   private def inOpenWorkbookUntil[T](interactions: TextInteraction*)(body: => Future[T]): Future[T] = {
     val section = WorkbookSection(ElementId("submission-section"), WorkbookSectionMetadata(LanguageMapContentId("ui/section")), interactions)
-    val workbook = Workbook(ElementId("ui/submission"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
+    val workbook = Workbook(WorkbookId("ui/submission"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
       LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val control = fullInfo.workbookNavigationControl
     control.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))

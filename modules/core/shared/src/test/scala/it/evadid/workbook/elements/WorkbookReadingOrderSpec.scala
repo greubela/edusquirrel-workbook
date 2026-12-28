@@ -1,5 +1,6 @@
 package it.evadid.workbook.elements
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.workbook.abstractions.ElementId
 
@@ -26,7 +27,7 @@ class WorkbookReadingOrderSpec extends FunSuite {
   private val laterAnswer = TextInteraction(ElementId("later"))
   private val later = WorkbookSection(ElementId("later"), WorkbookSectionMetadata(title("later")),
     Seq(ExerciseContainer(ElementId("later-container"), title("later"), Seq(laterAnswer))))
-  private val workbook = Workbook(ElementId("order"), WorkbookMetadata(Set.empty, Set.empty, title("workbook"), LanguageConfig(List(English))), List(main, later))
+  private val workbook = Workbook(WorkbookId("order"), WorkbookMetadata(Set.empty, Set.empty, title("workbook"), LanguageConfig(List(English))), List(main, later))
 
   test("a section lists its exercise containers in reading order, nested ones after their parent") {
     assertEquals(main.exerciseContainers.map(_.elementId), Seq(ElementId("first"), ElementId("nested"), ElementId("second")))

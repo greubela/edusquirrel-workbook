@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.elements.display.ResourceLocation
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -26,7 +27,7 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection, Exercis
 
 case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
 
-  override val workbookId: ElementId = ElementId("PlantWorkshop") // todo: Lang map should automatically prefix this
+  override val workbookId: WorkbookId = WorkbookId("PlantWorkshop") // todo: Lang map should automatically prefix this
 
   /** Beginners order a section's lines, advanced learners write its function of the shared sketch (decision E4). */
   override val levels: LevelConfig = LevelConfig(Seq(WorkbookLevel.Entry, WorkbookLevel.Advanced), Some(WorkbookLevel.Entry))

@@ -17,7 +17,6 @@ class ControllableHtmlFloorMap(spriteMap: SpriteMap, matrix: Matrix[Sprite], pTi
 
   private case class TileDrawingInfo(sprite: Sprite, pim: PositionInMatrix, overlays: List[Sprite])
 
-  private val tileCache: collection.mutable.HashMap[TileDrawingInfo, Element] = new collection.mutable.HashMap()
 
   val floorMapElement: Element = {
     val div = document.createElement("div")
@@ -47,19 +46,11 @@ class ControllableHtmlFloorMap(spriteMap: SpriteMap, matrix: Matrix[Sprite], pTi
     val pim = tup._2
     val curOverlays = overlays.filter(_._1.cPos == pim.cPos).map(_._2)
     val info = TileDrawingInfo(tup._1, pim, curOverlays)
-    getEncodedTile(info)
+    encodeTile(info)
   }).toList
 
 
-  private def getEncodedTile(tileDrawingInfo: TileDrawingInfo): Element = {
-    if (tileCache.contains(tileDrawingInfo)) {
-      tileCache(tileDrawingInfo)
-    } else {
-      val encoded = encodeTile(tileDrawingInfo)
-      tileCache.put(tileDrawingInfo, encoded)
-      encoded
-    }
-  }
+
 
 
   private def enableDragAndDrop(tile: Element, tileDrawingInfo: TileDrawingInfo): Unit = {

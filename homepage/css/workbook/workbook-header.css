@@ -1,6 +1,7 @@
 
 @import url("../generic/colors.css");
 @import url("../generic/dimensions.css");
+@import url("../generic/typography.css");
 
 .workbook-header {
     background: var(--color-background-colored);
@@ -121,7 +122,7 @@
     padding: 0;
     color: var(--textcolor-regular);
     font: inherit;
-    font-size: 0.8rem;
+    font-size: var(--font-size-xs);
     background: transparent;
     border: none;
     box-shadow: none;
@@ -130,7 +131,7 @@
 }
 
 .section-path .section-path__label--current[type] {
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
 }
 
 .section-path__caption {
@@ -155,8 +156,8 @@
     border-radius: var(--radius-sm);
     background: var(--color-background-inverted);
     color: var(--textcolor-background-inverted);
-    font-size: 0.9rem;
-    font-weight: normal;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-regular);
     opacity: 0;
     pointer-events: none;
     z-index: 1;
@@ -232,12 +233,12 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-weight: 700;
+    font-weight: var(--font-weight-bold);
     line-height: 2;
 }
 
 .workbook-user-menu-caret {
-    font-weight: 700;
+    font-weight: var(--font-weight-bold);
     line-height: 2;
 }
 
@@ -308,18 +309,18 @@
     margin: 0;
     padding: var(--space-md) var(--space-lg);
     background: var(--color-background-colored-accented);
-    font-size: 1.15rem;
+    font-size: var(--font-size-lg);
 }
 .settings-page__sections { width: min(100%, 52rem); margin: 0 auto; padding: var(--space-lg) var(--space-md); display: grid; gap: var(--space-md); }
 .settings-page__section { background: var(--color-surface-base); border-radius: var(--radius-lg); padding: var(--space-xs) var(--space-lg) var(--space-sm); }
 .settings-page__section h3 {
     margin: var(--space-md) 0 var(--space-xs);
-    font-size: 0.85rem;
+    font-size: var(--font-size-sm);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--textcolor-colored-strong);
 }
-.settings-page__section h3 small, .settings-page__text small { font-size: 0.85em; font-weight: normal; text-transform: none; letter-spacing: 0; color: var(--color-text-secondary); }
+.settings-page__section h3 small, .settings-page__text small { font-size: var(--font-size-smaller); font-weight: var(--font-weight-regular); text-transform: none; letter-spacing: 0; color: var(--color-text-secondary); }
 .settings-page__section h3 small { margin-left: var(--space-sm); }
 .settings-page__row { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) 0; border-top: 1px solid var(--color-surface-subtle); }
 .settings-page__section h3 + .settings-page__row { border-top: none; }
@@ -418,13 +419,13 @@ label.settings-page__row { cursor: pointer; }
 }
 
 :is(.select-programming-language-line__choice, .select-level-line__choice).framed-choice[aria-pressed="true"] {
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
 }
 
 /* The level menu's face shows the chosen level's number, as the rail is too narrow for its name. */
 .workbook-rail-menu__level {
-    font-size: 1.1rem;
-    font-weight: 700;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-bold);
 }
 
 .workbook-rail-menu--programming-languages .ui-icon--logo {
@@ -452,7 +453,7 @@ label.settings-page__row { cursor: pointer; }
 }
 
 .section-menu__number {
-    font-weight: 800;
+    font-weight: var(--font-weight-bold);
     line-height: 1;
 }
 
@@ -499,7 +500,7 @@ label.settings-page__row { cursor: pointer; }
 
 .section-row--current {
     border-color: var(--textcolor-regular);
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
 }
 
 .section-overview .section-block[type]:is(button, :hover, :focus) {
@@ -520,7 +521,7 @@ label.settings-page__row { cursor: pointer; }
 .section-overview .section-block-number {
     min-width: 1.2em;
     color: var(--color-background-neutral);
-    font-weight: 700;
+    font-weight: var(--font-weight-bold);
 }
 
 /* An optional selection's point (SectionMenu.optional) is dashed: it never counts as open. */
@@ -580,8 +581,8 @@ label.settings-page__row { cursor: pointer; }
     align-items: center;
     justify-content: space-between;
     padding: 0 var(--space-sm) var(--space-sm) var(--space-md);
-    font-size: 0.75rem;
-    font-weight: 700;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
@@ -642,8 +643,8 @@ label.settings-page__row { cursor: pointer; }
     padding: 0;
     color: var(--color-text-primary);
     font: inherit;
-    font-size: 0.85rem;
-    font-weight: 700;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
     background: var(--color-background-workarea-display);
     border: none;
     border-radius: var(--radius-md);

@@ -6,7 +6,6 @@ import it.evadid.core.datastructures.language.AppLanguage.{Danish, German}
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource.{EvaDirectorySource, LanguageMapFileBasedSourceInfo}
 import it.evadid.core.datastructures.language.serialization.abstractions.ParsedTriples
 import it.evadid.core.datastructures.language.serialization.{LanguageMapCollectionSource, LanguageMapInputSource, LanguageMapSourceFileBased}
-import it.evadid.homepage.control.change.LanguageMapStorageControl.STARTUP_STRATEGY
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.syncDestination.LocalIndexedDbStorageSyncHandler
 import it.evadid.core.util.logging.Logger
@@ -17,16 +16,6 @@ import upickle.default.*
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.util.{Failure, Success, Try}
 import scala.util.control.NonFatal
-
-object LanguageMapStorageControl {
-
-  enum STARTUP_STRATEGY {
-    case CONTINUE_IMMEDIATELY
-    case CONTINUE_AFTER_LOCAL_CACHE_SUCCESS
-    case CONTINUE_AFTER_FULL_LOAD
-  }
-
-}
 
 case class LanguageMapStorageControl(fullInfo: FullInfo, contentControlLogger: Logger, ec: ExecutionContext) {
 
@@ -42,9 +31,9 @@ case class LanguageMapStorageControl(fullInfo: FullInfo, contentControlLogger: L
   }
 
 
-  def ensureStartup(startupStrategy: STARTUP_STRATEGY): Future[Unit] =
+  /** Restores the cached maps and refreshes them ([[LanguageCacheStartup]]); ends with the first refresh. */
+  def ensureStartup(): Future[Unit] =
     LanguageCacheStartup.run(
-      startupStrategy,
       // upickle reads a JSON `null` as a null reference; such a cache is unusable, not empty.
       () => localCache.readValue.map(triples => {
         require(triples != null && triples.entries != null && !triples.entries.contains(null), "The language cache is null");

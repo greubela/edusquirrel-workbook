@@ -12,7 +12,5 @@ object EvaImage {
 
   def fromPath(pFullFilePath: String): PathBasedEvaImage = new PathBasedEvaImage(pFullFilePath)
 
-  def fromData(fileInformation: EvaFileInformation): DataBasedEvaImage = new DataBasedEvaImage(fileInformation.fileName, fileInformation.fileType, fileInformation.fileData)
-
 }
 

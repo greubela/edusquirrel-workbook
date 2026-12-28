@@ -25,7 +25,6 @@ class BlobHistoryStorage(connection: Connection, logger: Logger) extends History
   def store(request: StoreToDbRequest): SyncSuccess[EventId] = transaction {
     val sent = request.history.requireReadable()
     val format = sent.format
-    val incoming = sent.typedAs[format.type](format)
     val codec = InteractionFormat.codecsFor[format.type](format).historySerializer
     val key = request.syncContext.keyForSerialisation
     val stored = lockedContextRow(request.syncContext, format, Seq(codec.serialize(InteractionHistory.empty[format.type](format)))) { row =>
@@ -36,9 +35,10 @@ class BlobHistoryStorage(connection: Connection, logger: Logger) extends History
       SyncSuccess.emptyNow[EventId]()
     }, storing => {
       storing.report(key, logger.logExceptionWarn)
-      val merged = storing.record.typedAs[format.type](format)
-      statements.update(updateHistory, (Seq(format.persistedName, codec.serialize(merged)) ++ HistorySql.identity(request.syncContext)) *)
-      SyncSuccess.immutable(incoming.events.ids, storing.kept, merged.events.ids)
+      val merged = storing.record
+      statements.update(updateHistory, (Seq(format.persistedName,
+        InteractionFormat.codecsFor[merged.format.type](merged.format).historySerializer.serialize(merged.toTyped)) ++ HistorySql.identity(request.syncContext)) *)
+      SyncSuccess.immutable(sent.eventIds, storing.kept, merged.eventIds)
     })
   }
 
@@ -51,11 +51,11 @@ class BlobHistoryStorage(connection: Connection, logger: Logger) extends History
     lockedExistingRow(context)(row => InteractionHistoryJson(InteractionFormat.fromName(row.getString("format")), row.getString("history_json")))
       .fold(Set.empty[EventId]) { stored =>
         val format = stored.format
-        val history = stored.typedAs[format.type](format)
+        val history = stored.toTyped
         val removed = history.events.ids.intersect(ids)
         if removed.nonEmpty then {
           val kept = history.copy(events = history.events.selecting(event => !removed(event.eventId)))
-          statements.update(updateHistory, (Seq(format.persistedName, InteractionFormat.codecsFor[format.type](format).historySerializer.serialize(kept)) ++
+          statements.update(updateHistory, (Seq(format.persistedName, InteractionFormat.codecsFor[stored.format.type](stored.format).historySerializer.serialize(kept)) ++
             HistorySql.identity(context)) *)
         }
         removed

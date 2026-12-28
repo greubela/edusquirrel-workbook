@@ -1,5 +1,6 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.elements.{ContentView, ProgramSource, WorkbookContent}
@@ -31,7 +32,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
 
   import CreatePrimmPythonWorkbook.*
 
-  override val workbookId: ElementId = ElementId("PrimmPythonWorkbook")
+  override val workbookId: WorkbookId = WorkbookId("PrimmPythonWorkbook")
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German), EditorConfig.allowedLanguages, Some(Python))
 

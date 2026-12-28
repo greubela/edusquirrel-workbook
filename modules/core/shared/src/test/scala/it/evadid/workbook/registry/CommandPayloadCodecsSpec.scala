@@ -1,5 +1,8 @@
 package it.evadid.workbook.registry
 
+import it.evadid.workbook.sync.Application
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.registry.Commands
@@ -79,7 +82,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     import it.evadid.workbook.sync.model.InteractionHistoryJson
     import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
     import it.evadid.workbook.history.InteractionHistory
-    val key = UsageContext("program", "workbook", "user").toSyncContext("one")
+    val key = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("user")).toSyncContext("one")
     val history = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat))
     val credentials = DatabaseConfigWithCredentials("mysql", "localhost", "3306", "test", "private-user", "private-password")
     val request = BulkStoreToDbRequest(Vector(key), Vector(history), credentials, DatabaseHistoryFormat.BlobFormat)
@@ -117,7 +120,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
     import it.evadid.workbook.sync.UsageContext
     val request = SQLCommands.FetchHistoryInformationRequest(HistoryRequest(
-      Seq(HistoryQuery.AllKnown(Set(UsageContext("edusquirrel", "workbookTest", "student").toSyncContext("answer")))), Map.empty),
+      Seq(HistoryQuery.AllKnown(Set(UsageContext(Application.Edusquirrel, Some(WorkbookId("workbookTest")), UserId("student")).toSyncContext("answer")))), Map.empty),
       EventSyncStrategy.SYNC_EVERYTHING, BackendDatabase, DatabaseHistoryFormat.RelationalFormat)
     val encoded = writeJs(request)
     assertEquals(encoded("databaseConfig"), ujson.Str("BackendDatabase"))
@@ -129,7 +132,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
     import it.evadid.workbook.sync.UsageContext
     import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
-    val context = UsageContext("program", "scenario", "user")
+    val context = UsageContext(Application.Edusquirrel, Some(WorkbookId("scenario")), UserId("user"))
     val supplied = DatabaseConfigWithCredentials("mysql", "localhost", "3306", "history", "private-owner", "private-password")
     List[DatabaseConfiguration](supplied.withoutCredentials, supplied).foreach { config =>
       val destination = SyncDestinationBasedOnHistoryDatabase(config, DatabaseHistoryFormat.RelationalFormat, buffered = false)
@@ -299,7 +302,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val output = new ByteArrayOutputStream()
     val result = Console.withOut(new PrintStream(output))(client.handleCommand[String](command))
     result.map { response =>
-      assertEquals(response.successOrThrow().result, "private source")
+      assertEquals(response.resultOp, Some("private source"))
       assert(output.toString.contains("diagnostic marker"))
       assert(output.toString.contains("historyLength"))
       assert(!output.toString.contains("private"))
@@ -326,11 +329,11 @@ class CommandPayloadCodecsSpec extends FunSuite {
     import it.evadid.workbook.sync.model.InteractionHistoryJson
     import it.evadid.workbook.history.{InteractionHistory, InteractionState}
     import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
-    val learner = User("private name", "private-id", "private@example.invalid")
+    val learner = User("private name", UserId("private-id"), "private@example.invalid")
     val history = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat)
       .addState(InteractionState("private answer", UpdateImportance.MAJOR, Instant.now())))
-    val workbook = Workbook(ElementId("workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty)
-    val session = SessionData(Instant.now(), Map(UsageContext("p", "workbook", learner.id).toSyncContext("a") -> history),
+    val workbook = Workbook(WorkbookId("workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty)
+    val session = SessionData(Instant.now(), Map(UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), learner.id).toSyncContext("a") -> history),
       learner, None, AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty))
     val logged = ExecutionCommand(SubmissionCommands.submitSessionCommand.name, writeJs(SubmissionCommands.SubmitSessionEvent(session)))
       .stripPrivacySensitiveInformation()
@@ -383,19 +386,20 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
     def request(names: String*) = MailCommands.SendMailRequest("a@example.org", "S", "B", names.toList.map(named))
 
-    assertEquals(intercept[IllegalArgumentException](request("a.txt", "")).getMessage,
-      "Invalid mail request: attachment 2 has no file name.")
-    assertEquals(intercept[IllegalArgumentException](request("data:text/plain,Hi")).getMessage,
-      "Invalid mail request: attachment 1 has no file name.")
-    assertEquals(intercept[IllegalArgumentException](request("evil.txt\r\nX-Injected: 1")).getMessage,
-      "Invalid mail request: the file name of attachment 1 contains control characters.")
+    import MailCommands.{AttachmentProblem, InvalidMailRequest}
+    assertEquals(intercept[InvalidMailRequest](request("a.txt", "")).problem, AttachmentProblem.NoFileName(2))
+    assertEquals(intercept[InvalidMailRequest](request("data:text/plain,Hi")).problem, AttachmentProblem.NoFileName(1))
+    assertEquals(intercept[InvalidMailRequest](request("evil.txt\r\nX-Injected: 1")).problem, AttachmentProblem.ControlCharacters(1))
     val valid = write(request("a.txt"))
-    for ((replacement, expected) <- List("\"\"" -> "has no file name", "\"tab\\tname.txt\"" -> "contains control characters")) {
+    for ((replacement, expected) <- List("\"\"" -> AttachmentProblem.NoFileName(1), "\"tab\\tname.txt\"" -> AttachmentProblem.ControlCharacters(1))) {
       val error = intercept[Exception](read[MailCommands.SendMailRequest](valid.replace("\"a.txt\"", replacement)))
 
-      def messages(e: Throwable): List[String] = Option(e).toList.flatMap(t => Option(t.getMessage).toList ++ messages(t.getCause))
+      def problems(e: Throwable): List[AttachmentProblem] = Option(e).toList.flatMap {
+        case invalid: InvalidMailRequest => List(invalid.problem)
+        case other => problems(other.getCause)
+      }
 
-      assert(messages(error).exists(_.contains(expected)), messages(error))
+      assertEquals(problems(error), List(expected))
     }
   }
 

@@ -1,13 +1,16 @@
 package it.evadid.workbook.sync
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.session.user.UserId
+import it.evadid.workbook.sync.UsageContext.scenarioCodec
 import it.evadid.core.util.io.Serializer
 import upickle.ReadWriter
 import upickle.default.*
 
 case class SyncContext(
-    programId: String,
-    scenarioId: String,
-    userId: String,
+    programId: Application,
+    scenarioId: Option[WorkbookId],
+    userId: UserId,
     keyForSerialisation: String
 ) derives ReadWriter {
 

@@ -1,5 +1,8 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.sync.Application
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -37,13 +40,13 @@ class PersistedRecordSnapshotSpec extends munit.FunSuite {
   private val session = {
     val answer = TextInteraction(ElementId("answer"))
     val section = WorkbookSection(ElementId("section"), WorkbookSectionMetadata(LanguageMapContentId("snapshot/section")), Seq(answer))
-    val workbook = Workbook(ElementId("snapshot-workbook"), WorkbookMetadata(Set(User("Author", "author", "author@example.invalid")), Set.empty,
+    val workbook = Workbook(WorkbookId("snapshot-workbook"), WorkbookMetadata(Set(User("Author", UserId("author"), "author@example.invalid")), Set.empty,
       LanguageMapContentId("snapshot/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val format = answer.interactionFormat
     val history = InteractionHistory.empty(format).addEvent(AnswerChangedEvent(answer.defaultValue, time, UpdateImportance.MAJOR,
       EventId("00000000-0000-4000-8000-000000000001")))
-    SessionData(time, Map(SyncContext("program", "scenario", "student", answer.keyForSerialization) -> InteractionHistoryJson.fromHistory(format, history)),
-      User("Student", "student", "student@example.invalid"), Some(config.withoutCredentials),
+    SessionData(time, Map(SyncContext(Application.Edusquirrel, Some(WorkbookId("scenario")), UserId("student"), answer.keyForSerialization) -> InteractionHistoryJson.fromHistory(format, history)),
+      User("Student", UserId("student"), "student@example.invalid"), Some(config.withoutCredentials),
       AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map("section" -> 5.0)))
   }
 

@@ -5,32 +5,30 @@ import java.sql.SQLException
 import munit.FunSuite
 
 class SqlFailureSpec extends FunSuite {
-  List("08001" -> "connect", "28000" -> "credentials", "23000" -> "constraint",
-    "22001" -> "column limits", "40001" -> "conflicted", "42000" -> "table/column").foreach { (state, reason) =>
-    test(s"SQLState $state gives actionable context without exposing vendor data") {
-      val error = intercept[SQLException] {
+  List("08001" -> SqlFailureKind.Connection, "28000" -> SqlFailureKind.Credentials, "23000" -> SqlFailureKind.Constraint,
+    "22001" -> SqlFailureKind.ValueOutOfRange, "40001" -> SqlFailureKind.Conflict, "42000" -> SqlFailureKind.Query,
+    "HY000" -> SqlFailureKind.Other).foreach { (state, kind) =>
+    test(s"SQLState $state is a failure of kind $kind that keeps state and code but no vendor data") {
+      val error = intercept[SqlFailureException] {
         SqlFailure("reading account", BasicLogger()) {
           throw SQLException("private bound value", state, 17)
         }
       }
-      assert(error.getMessage.contains("reading account"))
-      assert(error.getMessage.contains(reason))
-      assert(error.getMessage.contains(s"SQLState=$state, errorCode=17"))
+      assertEquals((error.operation, error.kind, error.getSQLState, error.getErrorCode), ("reading account", kind, state, 17))
       assert(!error.getMessage.contains("private bound value"))
       assertEquals(error.getCause, null)
     }
   }
 
-  test("nested SQL boundaries keep the most specific diagnostic") {
+  test("nested SQL boundaries keep the most specific operation") {
     val logger = BasicLogger()
-    val error = intercept[SQLException] {
+    val error = intercept[SqlFailureException] {
       SqlFailure("account request", logger) {
         SqlFailure("reading user table", logger) {
           throw SQLException("private", "42000", 17)
         }
       }
     }
-    assert(error.getMessage.contains("reading user table"))
-    assert(!error.getMessage.contains("account request"))
+    assertEquals(error.operation, "reading user table")
   }
 }

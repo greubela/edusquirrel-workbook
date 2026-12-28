@@ -88,8 +88,7 @@ Back, forward and latest come to every task editor through its shell ([editor ar
 zone (`dropZone`, `dragging`; the import dialog's area). Reading goes through one `BrowserFiles` in core's browser
 utilities (`bytes`, `dataUrl` as `Future`s); `LoadedFile` is made from those bytes by the content control.
 `LaminarRenderHelper.fileUploadInput` (sessions, submission review), `ProjectImportDialog`,
-`HtmlTurtleStitchFileUploadCard` and `EvacuationFlowEditor` use it. The evacuation grid's DOM-only
-`ObservableFileInputElement` in core cannot use a client block but reads through `BrowserFiles`.
+`HtmlTurtleStitchFileUploadCard` and `EvacuationFlowEditor` use it.
 
 ### ModalDialog
 

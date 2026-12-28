@@ -6,16 +6,13 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.analysis.FlowchartGutter
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.execution.python.{PythonConsoleProgram, PythonTurtleCalls}
-import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramExecutionRecord, ProgramLogEvent, ProgramLogKind}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramLogEvent, ProgramLogKind}
 import upickle.default.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
-import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.core.util.logging.BasicLogger
+import it.evadid.vm.state.ProgrammingState
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.conversion.ConversionAnalysis
-import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.execution.{ModuleInputs, ProgramEntry, ProgramRunRequest, RunnableProgram}
 
 /** DOM-independent program jobs supported by the workbook worker. */
@@ -53,7 +50,7 @@ object WorkerCommands {
     /** The Python that runs: `code` as written for native turtle calls, else wrapped ([[PythonConsoleProgram.wrap]]). */
     def program: String = turtleCalls match {
       case PythonTurtleCalls.Native => code
-      case calls => PythonConsoleProgram.wrap(code, prelude, calls, limits, steps, recordCalls, inputs)
+      case PythonTurtleCalls.Traced => PythonConsoleProgram.wrap(code, prelude, limits, steps, recordCalls, inputs)
     }
   }
 
@@ -113,24 +110,6 @@ object WorkerCommands {
       (using ExecutionContext): Future[RunProgramResult] =
     request.python.fold(reason => Future.successful(RunProgramResult.Unrunnable(reason)),
       job => python(job).map(result => RunProgramResult.Ran(result.log, PythonConsoleProgram.outcome(result.value))))
-
-  /** Runs a Python program of one module on the supplied worker client, printing its stdout and stderr on the console;
-    * another program fails, as the worker runs one Python text, and so does a run that does not complete. Turtle
-    * operations print their calls; they do not create a drawing window.
-    */
-  def runProgram(state: ProgrammingStateTextBased)(using client: ExecutionClient, ec: ExecutionContext): Future[RunPythonResult] =
-    RunnableProgram.writtenPython(state) match {
-      case Some(text) =>
-        val module = ProgrammingStateConverter.executionModule(text).orThrow
-        runPython.sendCommandTo(client, RunPythonRequest(module.source, turtleCalls = PythonTurtleCalls.Logged, prelude = module.prelude),
-          Some(BasicLogger())).map { reply =>
-          print(reply.result.stdout)
-          Console.err.print(reply.result.stderr)
-          ProgramExecutionRecord.failure(PythonConsoleProgram.outcome(reply.result.value)).foreach(failure => throw IllegalStateException(failure))
-          reply.result
-        }
-      case _ => Future.failed(UnsupportedOperationException("Only a Python program of one module runs directly."))
-    }
 
   /** The program jobs; the worker also calculates QR codes ([[it.evadid.workbook.registry.Commands.worker]]). */
   lazy val all: Seq[ExecutionCommandFactory[?, ?]] = Seq(health, parseSnapXml, flowchart, programAnalysis, conversionAnalysis,

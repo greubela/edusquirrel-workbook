@@ -57,14 +57,14 @@ object CommandLogWriter {
 
   /** The account a feedback request names, also a local one without a `user` row; absent for unreadable requests. */
   private[server] def requestedUserId(command: ExecutionCommand): Option[String] =
-    Try(JsonText.read[MessageHistoryCompletionRequest](command.json)).toOption.flatMap(_.user).map(_.id)
+    Try(JsonText.read[MessageHistoryCompletionRequest](command.json)).toOption.flatMap(_.user).map(_.id.text)
 
   /** Inserts the command's row into `log` on `connection`; returns the key of a row that is updated later. */
   private[commands] def insert(log: CommandLog, command: ExecutionCommand, context: CommandAccess.RequestContext,
       logger: Logger, connection: Connection): Option[Long] = {
     val timestamp = context.received
     val address = context.remoteAddress.getHostAddress
-    val userId = context.user.map(_.id).getOrElse(User.Anonymous.id)
+    val userId = context.user.map(_.id).getOrElse(User.Anonymous.id).text
     val statements = SqlStatements(connection, logger)
 
     def stored(rows: Int): (Boolean, Option[Long]) = (rows > 0, None)

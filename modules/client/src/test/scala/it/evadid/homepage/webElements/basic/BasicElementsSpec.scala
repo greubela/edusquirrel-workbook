@@ -32,7 +32,7 @@ class BasicElementsSpec extends UiDomSuite {
     val clicks = Var(0)
     val labeled = HtmlButtonElement.withTextLabel(pageInfo, LanguageMapContentId("basic/save"), _ => clicks.update(_ + 1),
       visible.signal.map(v => ButtonState(visible = v)))
-    val icon = HtmlButtonElement.withIcon(UiIcon.Help, _ => clicks.update(_ + 10))
+    val icon = HtmlButtonElement[UiIcon](Val(ButtonState(Some(UiIcon.Help))), _.element, None, _ => clicks.update(_ + 10))
     mounted(div(labeled.getDomElement(), icon.getDomElement())) { root =>
       val List(save, iconButton) = all(root, "button"): @unchecked
       assert(save.textContent.contains(loadingText("basic/save")))

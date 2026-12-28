@@ -1,5 +1,6 @@
 package it.evadid.server.account
 
+import it.evadid.workbook.session.user.UserId
 import it.evadid.server.database.JdbcFakes.{fake, rows}
 import it.evadid.server.database.SqlStatements
 import it.evadid.core.util.logging.BasicLogger
@@ -35,7 +36,7 @@ class AccountRowsSpec extends FunSuite {
     "secret" -> "invalid expiry", "secret" -> "2026-10-13T01:40:00", "secret" -> null)) {
     test(s"stored token with blank code=${code.isEmpty} and expiry=$expiry is read or safely discarded") {
       val result = rows(Seq("userId" -> "user-1", "token" -> code, "tokenExpires" -> expiry)).resultSet
-      val token = AccountRows(answering(result), BasicLogger()).getTokenFromDb("user-1")
+      val token = AccountRows(answering(result), BasicLogger()).getTokenFromDb(UserId("user-1"))
       if code.nonEmpty && expiry == "2026-10-13T01:40:00.123456000Z" then {
         assertEquals(token.map(_.token), Some("secret"))
         assertEquals(token.map(_.expires), Some(Instant.parse("2026-10-13T01:40:00.123456Z")))
@@ -50,7 +51,7 @@ class AccountRowsSpec extends FunSuite {
       .foreach { (stored, expected) =>
         val result = rows(Seq("id" -> "one", "name" -> "First", "mail" -> "first@example.org", "config" -> stored))
         val account = AccountRows(answering(result.resultSet), BasicLogger()).findUserWithMail("First@Example.org ")
-        assertEquals(account.map(_.user.id), Some("one"))
+        assertEquals(account.map(_.user.id), Some(UserId("one")))
         assertEquals(account.map(_.config), Some(expected))
         assertEquals(result.readsOffRow.now(), 0)
       }
