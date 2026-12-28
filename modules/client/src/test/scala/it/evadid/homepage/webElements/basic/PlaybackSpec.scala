@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.basic
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
@@ -41,7 +42,7 @@ class PlaybackSpec extends EditorDomSuite {
     locked.playback.play()
     locked.locked.set(true)
     for {
-      _ <- eventually(!atEnd.playing.now(), "pauses at the end")
+      _ <- pollUntil(!atEnd.playing.now(), "pauses at the end")
       _ <- after(50)
     } yield {
       closeEnd()

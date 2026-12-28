@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, French, Germ
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.vm.execution.data.{ListCommand, SudokuGrid}
-import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramExecutionRecord, ProgramRunRequest, ProgramValue, FunctionReference}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramExecutionRecord, ProgramRunRequest, ProgramValue}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.core.util.error.SerializedException
@@ -62,14 +62,13 @@ enum DataExpectation derives ReadWriter {
 }
 
 /**
-  * A unit test evaluated in the browser on the shared interpreter: calls `function` with `arguments` (numbers and new
-  * lists) and checks `expectations`. Failures explain what differed; hidden tests stay silent.
+  * A unit test evaluated in the browser on the shared interpreter: makes the call `entry` (numbers and new lists as its
+  * arguments) and checks `expectations`. Failures explain what differed; hidden tests stay silent.
   */
 case class ProgramDataTestGrader(
     testId: String,
     publicDescription: LanguageMapContentId,
-    function: String,
-    arguments: Seq[ProgramValue],
+    entry: ProgramEntry.Call,
     expectations: Seq[DataExpectation],
     importance: GradingImportance = GradingImportance.REQUIRED_TEST,
     limits: ExecutionLimits = ProgramDataTestGrader.defaultLimits,
@@ -90,7 +89,7 @@ case class ProgramDataTestGrader(
   override val gradingEntity = FeedbackEntity.TestEntity
 
   /** The call this test makes, run statically as an annotation of the answer ([[ProgramRunAnnotator]]). */
-  lazy val run: ProgramRunRequest = ProgramRunRequest(ProgramEntry.Call(FunctionReference(function), arguments), limits,
+  lazy val run: ProgramRunRequest = ProgramRunRequest(entry, limits,
     engine = ProgramEngine.PyodideOrStatic, observe = true)
 
   override val annotators: Seq[WorkbookInteractionAnnotator[ProgrammingState, ?]] = List(ProgramRunAnnotator())
@@ -136,7 +135,7 @@ case class ProgramDataTestGrader(
     import ProgramDataTestGrader.text
     def list(values: Seq[Int]) = values.mkString("[", ", ", "]")
 
-    val initial = arguments.collectFirst { case ProgramValue.NumberList(values) => values }.getOrElse(Nil)
+    val initial = entry.arguments.collectFirst { case ProgramValue.NumberList(values) => values }.getOrElse(Nil)
     val after = run.observations.argumentLists.headOption.getOrElse(Vector.empty).map(value => if value.isWhole then value.toInt else Int.MinValue)
     val commands = ListCommand.withSwaps(initial, run.observations.listCommands)
     val swaps = commands.collect { case swap: ListCommand.Swap => swap }

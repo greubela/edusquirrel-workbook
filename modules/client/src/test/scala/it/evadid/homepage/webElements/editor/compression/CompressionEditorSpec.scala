@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.compression
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -107,7 +108,7 @@ class CompressionEditorSpec extends UiDomSuite {
       typeInto(one(root, "input[type=range]"), "200")
       val play = buttonNamed(root, text("play"))
       click(play)
-      eventually(answer.now().asInstanceOf[DictionaryText].step == 3,
+      pollUntil(answer.now().asInstanceOf[DictionaryText].step == 3,
         attempts = 1000, clue = "playback to the end").map(_ => assertEquals(answer.now(), DictionaryText("x y z", 3)))
     }
   }
@@ -140,7 +141,7 @@ class CompressionEditorSpec extends UiDomSuite {
 
     mountedAsync(element) { root =>
       (for {
-        _ <- eventually(canvas.lastRaster.nonEmpty, clue = "first preview")
+        _ <- pollUntil(canvas.lastRaster.nonEmpty, clue = "first preview")
         _ = assertEquals(canvas.lastRaster, rgb(1, 1), "1×1 blocks reproduce the image")
         _ = assert(one(root, "img.compression-original-image").getAttribute("src").endsWith("sample.png"))
         List(brightness, colour) = all(root, "select"): @unchecked
@@ -167,13 +168,13 @@ class CompressionEditorSpec extends UiDomSuite {
       assert(first.textContent.contains("test.txt: 100 Bytes · Screenshot.jpg: 2000 Bytes"))
       assert(first.textContent.contains(text("compareNote")))
       (for {
-        _ <- eventually(canvas.lastRaster.nonEmpty)
+        _ <- pollUntil(canvas.lastRaster.nonEmpty)
         _ = choose(one(first, "select"), "2")
         _ = assertEquals(answer.now().asInstanceOf[ImageBlocks].chromaBlock, 2, "colour follows brightness")
         _ = assertEquals(canvas.lastRaster, Seq.fill(4)((40, 40, 40)), "plain RGB averaging of the whole block")
         _ = typeInto(one(first, "input[type=number]"), "200")
         _ = assertEquals(answer.now().asInstanceOf[ImageBlocks].zoom, 200)
-        _ <- eventually(one(second, "[role=status]").textContent.contains(text("imageLoadFailed")), clue = "load failure")
+        _ <- pollUntil(one(second, "[role=status]").textContent.contains(text("imageLoadFailed")), clue = "load failure")
       } yield ()).transform { outcome => canvas.uninstall(); outcome }
     }
   }

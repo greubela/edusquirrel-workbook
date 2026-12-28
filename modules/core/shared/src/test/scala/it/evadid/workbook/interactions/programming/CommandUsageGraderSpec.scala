@@ -37,8 +37,9 @@ class CommandUsageGraderSpec extends FunSuite {
 
   test("source and runtime maxima apply independently to user-defined functions") {
     val checks = Seq(
-      (CommandUsageMeasure.OccurrencesInCode, 3, Verdict.Correct),
-      (CommandUsageMeasure.OccurrencesInCode, 2, Verdict.Incorrect),
+      // The call in `unused` does not count: the start never reaches it.
+      (CommandUsageMeasure.OccurrencesInCode, 2, Verdict.Correct),
+      (CommandUsageMeasure.OccurrencesInCode, 1, Verdict.Incorrect),
       (CommandUsageMeasure.CallsDuringExecution, 6, Verdict.Correct),
       (CommandUsageMeasure.CallsDuringExecution, 5, Verdict.Incorrect))
     Future.traverse(checks) { (measure, maximum, expected) =>

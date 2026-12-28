@@ -26,60 +26,60 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
 
   override def createWorkbook: Workbook = workbook("digitalWorkbooks/evacuationWorkbookTitle", List(
     section(ElementId("evacuation-introduction"), "digitalWorkbooks/evacuationIntroduction", List(
-      container("digitalWorkbooks/evacuationIntroduction", List(
-        contentDisplay("digitalWorkbooks/evacuationPrediction"), createTextInput(ElementId("evacuation-prediction")))))),
+      container(ElementId("evacuation-model-prediction"), "digitalWorkbooks/evacuationIntroduction", List(
+        contentDisplay(ElementId("evacuation-prediction-question"), "digitalWorkbooks/evacuationPrediction"), createTextInput(ElementId("evacuation-prediction")))))),
     section(ElementId("evacuation-experiment"), "digitalWorkbooks/evacuationSimulationTitle", List(
-      container("digitalWorkbooks/evacuationSimulationTitle", List(
-        contentDisplay("digitalWorkbooks/evacuationExperimentTask"),
+      container(ElementId("evacuation-corridor-experiment"), "digitalWorkbooks/evacuationSimulationTitle", List(
+        contentDisplay(ElementId("evacuation-simulation-instructions"), "digitalWorkbooks/evacuationExperimentTask"),
         EvacuationSimulationInteraction(ElementId("evacuation-layout-experiment"), EvacuationExperiment(CreateEvacuationWorkbook.corridor)),
-        contentDisplay("digitalWorkbooks/evacuationComparison"), createTextInput(ElementId("evacuation-comparison")))))),
+        contentDisplay(ElementId("evacuation-comparison-question"), "digitalWorkbooks/evacuationComparison"), createTextInput(ElementId("evacuation-comparison")))))),
     section(ElementId("evacuation-model-time"), "digitalWorkbooks/evacuationTimeTitle", List(
-      container("digitalWorkbooks/evacuationTimeTitle", List(
-        contentDisplay("digitalWorkbooks/evacuationTimeTask"), createTextInput(ElementId("evacuation-time-derivation")),
-        contentDisplay("digitalWorkbooks/evacuationSpeedClaims"), createTextInput(ElementId("evacuation-speed-claims")))))),
+      container(ElementId("evacuation-steps-to-time"), "digitalWorkbooks/evacuationTimeTitle", List(
+        contentDisplay(ElementId("evacuation-time-derivation-task"), "digitalWorkbooks/evacuationTimeTask"), createTextInput(ElementId("evacuation-time-derivation")),
+        contentDisplay(ElementId("evacuation-speed-claims-task"), "digitalWorkbooks/evacuationSpeedClaims"), createTextInput(ElementId("evacuation-speed-claims")))))),
     section(ElementId("evacuation-construction"), "digitalWorkbooks/evacuationTitle", List(
-      container("digitalWorkbooks/evacuationTitle", List(
-        contentDisplay("digitalWorkbooks/evacuationExampleTask"),
+      container(ElementId("evacuation-construct-floor-box"), "digitalWorkbooks/evacuationTitle", List(
+        contentDisplay(ElementId("evacuation-construct-floor-instructions"), "digitalWorkbooks/evacuationExampleTask"),
         EvacuationConstructFloorInteraction(ElementId("evacuation-own-floor")))))),
     section(ElementId("evacuation-limits"), "digitalWorkbooks/evacuationLimitsTitle", List(
-      container("digitalWorkbooks/evacuationLimitsTitle", List(
-        contentDisplay("digitalWorkbooks/evacuationLimitsTask"), createTextInput(ElementId("evacuation-model-limits")),
-        contentDisplay("digitalWorkbooks/evacuationTransferTask"), createTextInput(ElementId("evacuation-transfer")))))),
+      container(ElementId("evacuation-question-model"), "digitalWorkbooks/evacuationLimitsTitle", List(
+        contentDisplay(ElementId("evacuation-model-limits-question"), "digitalWorkbooks/evacuationLimitsTask"), createTextInput(ElementId("evacuation-model-limits")),
+        contentDisplay(ElementId("evacuation-transfer-question"), "digitalWorkbooks/evacuationTransferTask"), createTextInput(ElementId("evacuation-transfer")))))),
     section(ElementId("evacuation-school-improvements"), "digitalWorkbooks/evacuationSchoolTitle", List(
-      container("digitalWorkbooks/evacuationSchoolTitle", List(
-        contentDisplay("digitalWorkbooks/evacuationSchoolTask"), createTextInput(ElementId("evacuation-school-proposals")))))),
+      container(ElementId("evacuation-safer-school"), "digitalWorkbooks/evacuationSchoolTitle", List(
+        contentDisplay(ElementId("evacuation-school-proposals-task"), "digitalWorkbooks/evacuationSchoolTask"), createTextInput(ElementId("evacuation-school-proposals")))))),
     section(ElementId("evacuation-lockers"), "digitalWorkbooks/evacuationLockersTitle", List(
-      container("digitalWorkbooks/evacuationLockersTitle", List(
-        contentDisplay("digitalWorkbooks/evacuationLayoutProvenance"),
-        contentDisplay("digitalWorkbooks/evacuationLockersPrediction"), createTextInput(ElementId("evacuation-lockers-prediction")),
+      container(ElementId("evacuation-lockers-or-gaps"), "digitalWorkbooks/evacuationLockersTitle", List(
+        contentDisplay(ElementId("evacuation-lockers-layout-provenance"), "digitalWorkbooks/evacuationLayoutProvenance"),
+        contentDisplay(ElementId("evacuation-lockers-prediction-question"), "digitalWorkbooks/evacuationLockersPrediction"), createTextInput(ElementId("evacuation-lockers-prediction")),
         EvacuationSimulationInteraction(ElementId("evacuation-lockers-experiment"), EvacuationExperiment(CreateEvacuationWorkbook.lockerHall)),
-        contentDisplay("digitalWorkbooks/evacuationLockersResults"), createTextInput(ElementId("evacuation-lockers-results")),
-        contentDisplay("digitalWorkbooks/evacuationGapsPrediction"), createTextInput(ElementId("evacuation-gaps-prediction")),
-        contentDisplay("digitalWorkbooks/evacuationGapsResults"), createTextInput(ElementId("evacuation-gaps-results")))))),
+        contentDisplay(ElementId("evacuation-lockers-results-task"), "digitalWorkbooks/evacuationLockersResults"), createTextInput(ElementId("evacuation-lockers-results")),
+        contentDisplay(ElementId("evacuation-gaps-prediction-question"), "digitalWorkbooks/evacuationGapsPrediction"), createTextInput(ElementId("evacuation-gaps-prediction")),
+        contentDisplay(ElementId("evacuation-gaps-results-task"), "digitalWorkbooks/evacuationGapsResults"), createTextInput(ElementId("evacuation-gaps-results")))))),
     section(ElementId("evacuation-door-width"), "digitalWorkbooks/evacuationDoorTitle", List(
-      container("digitalWorkbooks/evacuationDoorTitle", List(
-        contentDisplay("digitalWorkbooks/evacuationLayoutProvenance"),
-        contentDisplay("digitalWorkbooks/evacuationDoorPrediction"), createTextInput(ElementId("evacuation-door-prediction")),
+      container(ElementId("evacuation-door-width-effect"), "digitalWorkbooks/evacuationDoorTitle", List(
+        contentDisplay(ElementId("evacuation-door-layout-provenance"), "digitalWorkbooks/evacuationLayoutProvenance"),
+        contentDisplay(ElementId("evacuation-door-prediction-question"), "digitalWorkbooks/evacuationDoorPrediction"), createTextInput(ElementId("evacuation-door-prediction")),
         doorPlot("evacuation-door-prediction-plot", "evacuationDoorPredictionPlot"),
         relationship("evacuation-door-prediction-relationship", "plotPredictedRelationship"),
         EvacuationSimulationInteraction(ElementId("evacuation-door-experiment"), EvacuationExperiment(CreateEvacuationWorkbook.narrowDoorHall)),
-        contentDisplay("digitalWorkbooks/evacuationDoorResults"), createTextInput(ElementId("evacuation-door-results")),
+        contentDisplay(ElementId("evacuation-door-results-task"), "digitalWorkbooks/evacuationDoorResults"), createTextInput(ElementId("evacuation-door-results")),
         doorPlot("evacuation-door-observation-plot", "evacuationDoorObservationPlot"),
         relationship("evacuation-door-observation-relationship", "plotObservedRelationship"))))),
     section(ElementId("evacuation-masterplan"), "digitalWorkbooks/evacuationBudgetTitle", List(
-      container("digitalWorkbooks/evacuationBudgetTitle", List(
-        contentDisplay("digitalWorkbooks/evacuationBudgetTask")) ++
+      container(ElementId("evacuation-budget"), "digitalWorkbooks/evacuationBudgetTitle", List(
+        contentDisplay(ElementId("evacuation-budget-task"), "digitalWorkbooks/evacuationBudgetTask")) ++
         CreateEvacuationWorkbook.budgetMeasures.map { id =>
-          checklist(s"digitalWorkbooks/evacuationBudget$id", ElementId(s"evacuation-budget-$id"))
-        } ++ List(contentDisplay("digitalWorkbooks/evacuationBudgetJustification"), createTextInput(ElementId("evacuation-budget-plan")))))),
+          checklist(ElementId(s"evacuation-budget-$id"), s"digitalWorkbooks/evacuationBudget$id")
+        } ++ List(contentDisplay(ElementId("evacuation-budget-justification-task"), "digitalWorkbooks/evacuationBudgetJustification"), createTextInput(ElementId("evacuation-budget-plan")))))),
     section(ElementId("evacuation-model-audit"), "digitalWorkbooks/evacuationAuditTitle", List(
-      container("digitalWorkbooks/evacuationAuditTitle", List(
-        contentDisplay("digitalWorkbooks/evacuationOrderTask"), createTextInput(ElementId("evacuation-order")),
-        contentDisplay("digitalWorkbooks/evacuationNeighbourTask"),
+      container(ElementId("evacuation-audit"), "digitalWorkbooks/evacuationAuditTitle", List(
+        contentDisplay(ElementId("evacuation-order-question"), "digitalWorkbooks/evacuationOrderTask"), createTextInput(ElementId("evacuation-order")),
+        contentDisplay(ElementId("evacuation-neighbours-task"), "digitalWorkbooks/evacuationNeighbourTask"),
         EvacuationSimulationInteraction(ElementId("evacuation-neighbours-experiment"), EvacuationExperiment(CreateEvacuationWorkbook.diagonalRoom)),
         createTextInput(ElementId("evacuation-neighbours-analysis")),
-        contentDisplay("digitalWorkbooks/evacuationThirdFactor"), createTextInput(ElementId("evacuation-third-factor")),
-        contentDisplay("digitalWorkbooks/evacuationStumbleTask"), createTextInput(ElementId("evacuation-stumble-analysis"))))))
+        contentDisplay(ElementId("evacuation-third-factor-task"), "digitalWorkbooks/evacuationThirdFactor"), createTextInput(ElementId("evacuation-third-factor")),
+        contentDisplay(ElementId("evacuation-stumble-question"), "digitalWorkbooks/evacuationStumbleTask"), createTextInput(ElementId("evacuation-stumble-analysis"))))))
   ), User.AndreGreubel)
 }
 

@@ -118,8 +118,10 @@ Rules:
   ([`SyncSuccess[T]`](../../modules/core/shared/src/main/scala/it/evadid/workbook/sync/SyncSuccess.scala) names added,
   changed, unchanged and removed elements; a requested write alone is no evidence). Per destination, an event is
   `Synced` (local and confirmed), `LocalOnly` or `RemoteOnly`; nothing is stored as status. A store sends the strategy's
-  selection minus known events; failed or unacknowledged writes are resent. A read event whose ID names different local
-  content is discarded.
+  selection minus known events; failed or unacknowledged writes are resent. The last failed write of a key per
+  destination (`DestinationKnowledge.failedWrite`: when, and its `FailureCause`) is kept until a write of that key to
+  that destination succeeds; the sync report shows it per place (`InteractionSyncReport.PlaceState`). A read event
+  whose ID names different local content is discarded.
 - A read (`RemoteHistoryCache.refresh`) is a `HistoryRequest` of `HistoryQuery`s and lists every destination in
   parallel: `AllKnown` when the destination's last full comparison is older than the bound (five minutes for a poll),
   else `StoredSince` its `RemoteCursor`. The `HistoryResponse` carries content (`historyOnlyLatest`, `full`), events
@@ -134,7 +136,7 @@ Rules:
   merged are not held locally, so no write removes them. Read failures do not suppress healthy writes. A replaced
   binding runs its pending stores before its final flush.
 - The sync icon commits the current answer as MAJOR, stores, flushes and reads. It shows synchronized once the latest
-  answer and all its feedback (pending included) are held; under `SYNC_MAJOR` a TEMPORARY latest answer stays
+  answer and all its feedback (pending included) are held; at the databases (`SYNC_SETTLED`) a TEMPORARY latest answer stays
   unsynchronized until committed.
 - An envelope decodes once (`InteractionHistoryJson.toTyped`) and keeps its events' JSON for merged or selected
   envelopes, which render only new events; the IndexedDB store writes only new events. A localStorage record
@@ -225,8 +227,7 @@ values and credentials.
 The user menu's "reset all answers" (menu opened with Shift) calls `InteractionController.resetAllToDefaults`: each
 exercise's default becomes a new MAJOR answer, stored like any other; nothing is deleted. Every task editor offers
 history buttons (`AnswerHistory`: reset, back, forward, latest; `InteractionController.navigate`): a reset returns that
-exercise to its default as a new MINOR answer, unless it already is the default. The backend still offers
-`reset-user-histories-in-db-request`, but the client does not send it.
+exercise to its default as a new MINOR answer, unless it already is the default.
 
 ## Verification
 

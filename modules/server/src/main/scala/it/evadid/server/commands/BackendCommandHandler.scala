@@ -44,8 +44,7 @@ final class BackendCommandHandler(config: ServerConfig, val tokens: SignedTokens
       BlockingExecution(histories.run(request, logger)(operation(_, request))))
 
   private val handlers: Seq[Handler[?, ?]] = Seq(
-    Handler(LLMCommands.completeLLMCommandFactory, Public, (request, _, _) => llm.handleLlmChatRequest(request)),
-    Handler(LLMCommands.feedbackLlmCommandFactory, Public, (request, context, logger) => feedback(request, context, logger)),
+    Handler(LLMCommands.messageHistoryCompletionCommand, Public, (request, context, logger) => completion(request, context, logger)),
     Handler(UserCommands.loginCommand, Public, (request, _, logger) => accounts.handleLoginCommand(request, logger)),
     Handler(UserCommands.createAccountCommand, Public, (request, _, logger) => accounts.handleCreateAccountCommand(request, logger)),
     Handler(UserCommands.authMailCommand, Public, (request, _, logger) => accounts.requestAuthMail(request, logger)),
@@ -53,15 +52,9 @@ final class BackendCommandHandler(config: ServerConfig, val tokens: SignedTokens
       submissions.handle(event, context.remoteAddress, context.received, logger)),
 
     Handler(SqlEditorCommands.execute, SignedIn, (request, _, _) => BlockingExecution(sqlEditor.handle(request))),
-    history(SQLCommands.StoreToDbCommand)(_.store(_)),
     history(SQLCommands.bulkStoreToDbCommand)(_.storeAll(_)),
     history(SQLCommands.fetchHistoryInformationCommand)(_.fetch(_)),
     history(SQLCommands.deleteHistoryEventsCommand)((storage, request) => storage.delete(request)),
-    history(SQLCommands.resetUserHistoriesDbCommand) { (storage, request) =>
-      require(request.allWorkbooks, "A full reset requires the all-workbook scope.")
-      storage.delete(request)
-    },
-    history(SQLCommands.clearValuesDbCommand)(_.delete(_)),
     Handler(MailCommands.sendMailCommand, OwnMail(_.recipientMail), (request, _, logger) => mail.handle(request, logger)),
     Handler(UserCommands.updateAccountCommand, OwnRecords(request => Seq(request.allUserInfo.user.id)),
       (request, _, logger) => accounts.handleUpdateAccountCommand(request, logger))
@@ -70,11 +63,11 @@ final class BackendCommandHandler(config: ServerConfig, val tokens: SignedTokens
   /** Calls the provider only once the arrival row is written (or failed to be written), so a request is logged even
     * if handling fails or the server stops, then adds the reported token counts to that row.
     */
-  private def feedback(request: LLMCommands.FeedbackLlmRequest, context: RequestContext, logger: Logger): Future[String] = {
+  private def completion(request: LLMCommands.MessageHistoryCompletionRequest, context: RequestContext, logger: Logger): Future[String] = {
     given ExecutionContext = ExecutionContext.global
 
     context.logRow.flatMap { row =>
-      llm.handleFeedbackLlmRequest(request).map { completion =>
+      llm.handle(request).map { completion =>
         row.foreach(commandLog.recordTokens(_, completion.usage, logger))
         completion.text
       }

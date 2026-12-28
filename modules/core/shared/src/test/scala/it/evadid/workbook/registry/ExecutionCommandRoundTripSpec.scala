@@ -104,28 +104,20 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     Sample(UserCommands.updateAccountCommand, UserCommands.UpdateAccountRequest(user), UserCommands.UpdateAccountResponse(true, signed)),
     Sample(UserCommands.createAccountCommand, UserCommands.CreateAccountRequest(user), UserCommands.CreateAccountResponse(true, Some(signed))),
     Sample(UserCommands.authMailCommand, UserCommands.AuthMailRequest(user.user.mail), MailCommands.SendMailResponse(Some(user.user), sent = true)),
-    Sample(SQLCommands.StoreToDbCommand, SQLCommands.StoreToDbRequest(key, history, BackendDatabase, DatabaseHistoryFormat.RelationalFormat), synced),
     Sample(SQLCommands.bulkStoreToDbCommand, SQLCommands.BulkStoreToDbRequest(Vector(key, usage.toSyncContext("other")),
       Vector(history, history), BackendDatabase, DatabaseHistoryFormat.BlobFormat), synced),
     Sample(SQLCommands.fetchHistoryInformationCommand, SQLCommands.FetchHistoryInformationRequest(HistoryRequest(Seq(
       HistoryQuery.AllKnown(Set(key)), HistoryQuery.StoredSince(Map(key -> RemoteCursor("7"))),
       HistoryQuery.Details(Map(key -> history.eventIds))), Map(key -> history.eventIds)),
-      EventSyncStrategy.KEEP_LAST_AND_MAJOR, BackendDatabase, DatabaseHistoryFormat.RelationalFormat),
+      EventSyncStrategy.SYNC_SETTLED, BackendDatabase, DatabaseHistoryFormat.RelationalFormat),
       HistoryInformation(Map(key -> history), Map(key -> history), Map(key -> history.metadata), Map(key -> RemoteCursor("8")))),
     Sample(SQLCommands.deleteHistoryEventsCommand, SQLCommands.DeleteHistoryEventsRequest(Map(key -> history.eventIds), BackendDatabase,
       DatabaseHistoryFormat.BlobFormat), SyncSuccess.removed(history.eventIds)),
-    Sample(SQLCommands.clearValuesDbCommand, SQLCommands.DeleteInDbRequest(usage, Some("answer_history"), BackendDatabase,
-      DatabaseHistoryFormat.BlobFormat), removed),
-    Sample(SQLCommands.resetUserHistoriesDbCommand, SQLCommands.DeleteInDbRequest(usage, None, BackendDatabase,
-      DatabaseHistoryFormat.RelationalFormat, allWorkbooks = true), removed),
     Sample(MailCommands.sendMailCommand, MailCommands.SendMailRequest("teacher@example.invalid", "Subject: Grüße", "Line 1\nLine 2", Nil),
       MailCommands.SendMailResponse(None, sent = true)),
     Sample(SubmissionCommands.submitSessionCommand, SubmissionCommands.SubmitSessionEvent(session),
       SubmissionCommands.SubmitSessionResponse(submittedInteractions = 1, confirmationSent = true)),
-    Sample(LLMCommands.completeLLMCommandFactory, LLMCommands.MessengerChatCompletionRequest("system",
-      MessengerModel(Seq(Message("question?", MessengerModel.pAgent, at))), Some(LlmConfiguration("https://llm.example", "model", None))),
-      Message("answer", MessengerModel.pAgent, at)),
-    Sample(LLMCommands.feedbackLlmCommandFactory, LLMCommands.FeedbackLlmRequest("{\"task\":\"t\"}", "system",
+    Sample(LLMCommands.messageHistoryCompletionCommand, LLMCommands.MessageHistoryCompletionRequest.of("{\"task\":\"t\"}", "system",
       Some(LlmConfiguration("https://llm.example", "model", Some("key"), Some(256))), user = Some(User("Local Learner", "local-id", "local@example.invalid"))), "{\"hints\":[]}"),
     Sample(SqlEditorCommands.execute, SqlEditorCommands.Request(SqlDatabaseConfig("school_exercises"), Some("SELECT name FROM pupil;")),
       SqlEditorCommands.Response(SqlEditorCommands.Status.Ready, "", Seq(SqlEditorCommands.Result(Seq("name"), Seq(Seq(Some("Ada"), None)))),
@@ -187,9 +179,9 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       assertEquals(read[ExecutionCommand](write(audited)), audited, sample.name)
       assertEquals(write(sample.command), before, sample.name)
     }
-    val feedback = LLMCommands.FeedbackLlmRequest("{\"task\":\"t\"}", "system", Some(LlmConfiguration("https://llm.example", "model", Some("private-key"))))
-    val audited = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(feedback)).forCommandLog().json
-    assertEquals(read[LLMCommands.FeedbackLlmRequest](audited), feedback.copy(llmConfiguration = feedback.llmConfiguration.map(_.copy(apiKey = None))))
+    val feedback = LLMCommands.MessageHistoryCompletionRequest.of("{\"task\":\"t\"}", "system", Some(LlmConfiguration("https://llm.example", "model", Some("private-key"))))
+    val audited = ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name, writeJs(feedback)).forCommandLog().json
+    assertEquals(read[LLMCommands.MessageHistoryCompletionRequest](audited), feedback.copy(llmConfiguration = feedback.llmConfiguration.map(_.copy(apiKey = None))))
     assert(!write(audited).contains("private-key"))
   }
 }

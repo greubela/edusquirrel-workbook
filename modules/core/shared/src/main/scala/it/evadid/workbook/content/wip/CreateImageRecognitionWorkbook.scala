@@ -19,36 +19,36 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
   private def reflections(keys: String*) = reflectionPrompts("digitalWorkbooks", "image", keys)
 
   override def createWorkbook: Workbook = workbook("digitalWorkbooks/workbookTitle", List(
-    section(ElementId("image-introduction"), "digitalWorkbooks/introTitle", List(container("digitalWorkbooks/introTitle", List(
-      contentDisplay("digitalWorkbooks/introText"),
+    section(ElementId("image-introduction"), "digitalWorkbooks/introTitle", List(container(ElementId("model-always-right"), "digitalWorkbooks/introTitle", List(
+      contentDisplay(ElementId("model-always-right-intro"), "digitalWorkbooks/introText"),
       contentChoice(ElementId("image-prior-opinion"), id("opinionPrompt"), List(id("opinionYes"), id("opinionNo"), id("opinionUnsure"))),
       createTextInput(ElementId("image-opinion-reason"))
     )))),
-    section(ElementId("image-threshold-neuron"), "digitalWorkbooks/neuronTitle", List(container("digitalWorkbooks/neuronTitle", List(
-      contentDisplay("digitalWorkbooks/binaryTableTask"),
+    section(ElementId("image-threshold-neuron"), "digitalWorkbooks/neuronTitle", List(container(ElementId("threshold-neuron"), "digitalWorkbooks/neuronTitle", List(
+      contentDisplay(ElementId("binary-table-task"), "digitalWorkbooks/binaryTableTask"),
       CreateImageRecognitionWorkbook.binaryTable,
-      contentDisplay("digitalWorkbooks/neuronTask"),
+      contentDisplay(ElementId("threshold-neuron-task"), "digitalWorkbooks/neuronTask"),
       CreateImageRecognitionWorkbook.poolExercise,
       contentChoice(ElementId("image-threshold-boundary"), id("boundaryPrompt"), List(id("active"), id("inactive")), expected = Some(List(0))),
       contentChoice(ElementId("image-weight-effects"), id("weightPrompt"), List(id("effectWeighted"), id("effectThreshold"), id("effectAlwaysRight")),
         allowMultiple = true, expected = Some(List(0, 1))),
-      contentDisplay("digitalWorkbooks/reflection"), createTextInput(ElementId("image-neuron-reflection"))
+      contentDisplay(ElementId("threshold-neuron-reflection-question"), "digitalWorkbooks/reflection"), createTextInput(ElementId("image-neuron-reflection"))
     )))),
-    section(ElementId("image-binary-pixels"), "digitalWorkbooks/pixelChapter", List(container("digitalWorkbooks/pixelChapter", List(
-      contentDisplay("digitalWorkbooks/pixelRecreateTask"),
+    section(ElementId("image-binary-pixels"), "digitalWorkbooks/pixelChapter", List(container(ElementId("pixels-to-features"), "digitalWorkbooks/pixelChapter", List(
+      contentDisplay(ElementId("pixel-recreate-task"), "digitalWorkbooks/pixelRecreateTask"),
       CreateImageRecognitionWorkbook.pixelRecreation,
-      contentDisplay("digitalWorkbooks/pixelProbeTask"),
+      contentDisplay(ElementId("pixel-probe-task"), "digitalWorkbooks/pixelProbeTask"),
       CreateImageRecognitionWorkbook.pixelExperiment,
       contentChoice(ElementId("image-pixel-uniqueness"), id("pixelUniqueness"), List(id("opinionYes"), id("opinionNo")), expected = Some(List(1))),
-      contentDisplay("digitalWorkbooks/pixelReflection"), createTextInput(ElementId("image-pixel-reflection"))
+      contentDisplay(ElementId("pixel-reflection-question"), "digitalWorkbooks/pixelReflection"), createTextInput(ElementId("image-pixel-reflection"))
     )))),
-    section(ElementId("image-generalization"), "digitalWorkbooks/generalizationTitle", List(container("digitalWorkbooks/generalizationTitle", List(
-      contentDisplay("digitalWorkbooks/robustnessTask"), CreateImageRecognitionWorkbook.pixelRobustness,
-      contentDisplay("digitalWorkbooks/robustnessObservationTask"), CreateImageRecognitionWorkbook.robustnessObservations
+    section(ElementId("image-generalization"), "digitalWorkbooks/generalizationTitle", List(container(ElementId("robustness-generalization"), "digitalWorkbooks/generalizationTitle", List(
+      contentDisplay(ElementId("pixel-robustness-task"), "digitalWorkbooks/robustnessTask"), CreateImageRecognitionWorkbook.pixelRobustness,
+      contentDisplay(ElementId("robustness-observation-task"), "digitalWorkbooks/robustnessObservationTask"), CreateImageRecognitionWorkbook.robustnessObservations
     ) ++ reflections("adversarialReflection", "generalizationReflection", "mnistReflection", "recognitionReassessment", "roadSignReflection")))),
-    section(ElementId("image-school-chatbots"), "digitalWorkbooks/schoolChatbotTitle", List(container("digitalWorkbooks/schoolChatbotTitle", List(
-      contentDisplay("digitalWorkbooks/schoolChatbotScenario"), CreateImageRecognitionWorkbook.chatbotResearch,
-      contentDisplay("digitalWorkbooks/schoolChatbotAssessmentTask"), CreateImageRecognitionWorkbook.chatbotAssessment
+    section(ElementId("image-school-chatbots"), "digitalWorkbooks/schoolChatbotTitle", List(container(ElementId("school-chatbot-advice"), "digitalWorkbooks/schoolChatbotTitle", List(
+      contentDisplay(ElementId("school-chatbot-scenario"), "digitalWorkbooks/schoolChatbotScenario"), CreateImageRecognitionWorkbook.chatbotResearch,
+      contentDisplay(ElementId("school-chatbot-assessment-task"), "digitalWorkbooks/schoolChatbotAssessmentTask"), CreateImageRecognitionWorkbook.chatbotAssessment
     ) ++ reflections("schoolChatbotJudgment"))))
   ), User("Dominic Schattka", "author-image-recognition-dominic-schattka", ""))
 }

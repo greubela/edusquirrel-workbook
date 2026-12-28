@@ -1,5 +1,6 @@
 package it.evadid.vm.execution
 
+import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.ProgrammingState
@@ -18,6 +19,14 @@ enum ProgramEntry derives ReadWriter {
     */
   @key("Call")
   case Call(function: FunctionReference, arguments: Seq[ProgramValue] = Nil)
+
+  /** The entry as a reader sees it: a call as written, e.g. `polygon(7, 40)`, a chosen main method by its name; the
+    * program's own start has none.
+    */
+  def written: Option[String] = this match {
+    case Startup(main) => main.map(_.label)
+    case Call(function, arguments) => Some(arguments.map(_.written).mkString(s"${function.name}(", ", ", ")"))
+  }
 }
 
 object ProgramEntry {
@@ -37,6 +46,14 @@ final case class FunctionReference(name: String) {
 
   /** The name as the shared BeExpression compares names ([[BeEntityName.universalInterpretation]]). */
   def universalName: String = BeEntityName.fromCodeString(name).universalInterpretation()
+
+  /** Of `definitions`, the one a call passing `arity` values runs: of overloads the one taking as many parameters,
+    * else the first of this name, which the call then passes the wrong number of values.
+    */
+  def definitionIn(definitions: Iterable[BeDefineFunction], arity: Int): Option[BeDefineFunction] = {
+    val named = definitions.filter(_.universalName == universalName)
+    named.find(_.inputs.size == arity).orElse(named.headOption)
+  }
 }
 
 object FunctionReference {
@@ -61,6 +78,14 @@ enum ProgramValue derives ReadWriter {
     */
   @key("NumberList")
   case NumberList(values: Seq[Int])
+
+  /** The value as a call writes it ([[ProgramEntry.written]]). */
+  def written: String = this match {
+    case Bool(value) => value.toString
+    case Integer(value) => value.toString
+    case Number(value) => value.toString
+    case NumberList(values) => values.mkString("[", ", ", "]")
+  }
 }
 
 object ProgramValue {

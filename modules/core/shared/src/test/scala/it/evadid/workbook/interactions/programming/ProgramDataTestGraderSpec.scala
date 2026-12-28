@@ -40,7 +40,7 @@ class ProgramDataTestGraderSpec extends FunSuite {
   private def python(code: String): ProgrammingState = ProgrammingState.fromRaw(code, Python)
 
   private def grader(function: String, argument: ProgramValue, expectations: DataExpectation*) =
-    ProgramDataTestGrader("data-test", description, function, Seq(argument), expectations)
+    ProgramDataTestGrader("data-test", description, ProgramEntry.call(function, argument), expectations)
 
   private def german(result: (Verdict, Option[LanguageMap[AppLanguage.HumanLanguage]])) =
     result._2.map(_.getInLanguage(German)).getOrElse("")
@@ -120,13 +120,13 @@ class ProgramDataTestGraderSpec extends FunSuite {
     assert(german(missing).contains("does not define fehlt"))
     val outside = grader("f", list, ListEquals(Nil)).evaluateStatically(python("def f(liste: list[int]):\n    print(liste[99])\n"))
     assert(german(outside).startsWith("Beim Ausführen trat ein Fehler auf"))
-    val endless = ProgramDataTestGrader("loop", description, "f", Seq(list), Seq(ListEquals(Nil)),
+    val endless = ProgramDataTestGrader("loop", description, ProgramEntry.call("f", list), Seq(ListEquals(Nil)),
       limits = ExecutionLimits(maxLoopIterations = 20)).evaluateStatically(python("def f(liste: list[int]):\n    while True:\n        print(len(liste))\n"))
     assert(german(endless).contains("Endlosschleife"))
   }
 
   test("hidden tests report their status without feedback, and grading runs only on request") {
-    val hidden = ProgramDataTestGrader("hidden", description, "sortiere", Seq(list), Seq(ListEquals(Nil)), GradingImportance.HIDDEN_TEST)
+    val hidden = ProgramDataTestGrader("hidden", description, ProgramEntry.call("sortiere", list), Seq(ListEquals(Nil)), GradingImportance.HIDDEN_TEST)
     hidden.resultFor(bubble, ExecutionContextInformation.default).map { result =>
       assertEquals((result.verdict, result.feedbackInformation), (Some(Verdict.Incorrect), None))
       assert(!hidden.shouldRunGrader(forceGrading = false, UpdateImportance.MAJOR))
@@ -134,13 +134,13 @@ class ProgramDataTestGraderSpec extends FunSuite {
   }
 
   test("graders round-trip through the programming-test codec, including description arguments") {
-    val original = ProgramDataTestGrader("sort-0", InteractionEditorLabel.SortSteps("TestList"), "sortiere",
-      Seq(ProgramValue.NumberList(Seq(3, 1)), ProgramValue.Number(2)), Seq(ListEquals(Seq(1, 3)), SudokuUnchanged, Returns(true)),
+    val original = ProgramDataTestGrader("sort-0", InteractionEditorLabel.SortSteps("TestList"),
+      ProgramEntry.call("sortiere", ProgramValue.NumberList(Seq(3, 1)), ProgramValue.Number(2)), Seq(ListEquals(Seq(1, 3)), SudokuUnchanged, Returns(true)),
       publicDescriptionArguments = Map("list" -> "[3, 1]"))
     assertEquals(read[ProgrammingTestGrader](write[ProgrammingTestGrader](original)), original)
     assertEquals(readBinary[ProgrammingTestGrader](writeBinary[ProgrammingTestGrader](original)), original)
-    intercept[IllegalArgumentException](ProgramDataTestGrader("x", description, "f", Seq(list), Nil))
-    intercept[IllegalArgumentException](ProgramDataTestGrader(" x", description, "f", Seq(list), Seq(SudokuSolved)))
+    intercept[IllegalArgumentException](ProgramDataTestGrader("x", description, ProgramEntry.call("f", list), Nil))
+    intercept[IllegalArgumentException](ProgramDataTestGrader(" x", description, ProgramEntry.call("f", list), Seq(SudokuSolved)))
   }
 
   test("sort exercises generate one test per list with the method's rules and readable descriptions") {

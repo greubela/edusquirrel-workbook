@@ -57,11 +57,6 @@ private[evadid] trait JsDomSuite extends FunSuite {
     done.future
   }
 
-  protected def waitUntil(condition: => Boolean, attempts: Int = 200): Future[Unit] =
-    if condition then Future.unit
-    else if attempts == 0 then Future.failed(AssertionError("condition was not reached"))
-    else tick(5).flatMap(_ => waitUntil(condition, attempts - 1))
-
   /** Restores the named globals after a test body (possibly asynchronous), deleting ones that did not exist. */
   protected def restoringGlobals[A](names: String*)(body: => A): A = {
     val previous = names.map(name => name -> js.Dynamic.global.Object.getOwnPropertyDescriptor(globals, name))

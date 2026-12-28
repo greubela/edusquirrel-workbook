@@ -13,7 +13,7 @@ import it.evadid.workbook.serialization.WorkbookElementSerializable
 
 class DefaultValueCodecsSpec extends FunSuite {
   test("all built-in event sync strategy variants have default codecs") {
-    List[EventSyncStrategy](EventSyncStrategy.SYNC_EVERYTHING, EventSyncStrategy.KEEP_LAST_MAJOR, EventSyncStrategy.KeepImportance(Set(UpdateImportance.MAJOR))).foreach(assertRoundTrips(_))
+    List[EventSyncStrategy](EventSyncStrategy.SYNC_EVERYTHING, EventSyncStrategy.SYNC_SETTLED, EventSyncStrategy.SYNC_LAST).foreach(assertRoundTrips(_))
   }
   test("sync contexts and caches expose default codecs without private imports") {
     val usage = UsageContext("program", "scenario", "user")

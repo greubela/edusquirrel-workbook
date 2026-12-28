@@ -274,7 +274,7 @@ class UserAccountMysqlSpec extends FunSuite {
     val address = InetAddress.getByName("2001:db8::42")
     val ordinary = ExecutionCommand("login-command", ujson.Obj("event" -> "fixture"))
     logged(ordinary, Instant.now(), Some(token.info.user), address)
-    val sync = ExecutionCommand(SQLCommands.StoreToDbCommand.name, ujson.Obj("event" -> "sync fixture"))
+    val sync = ExecutionCommand(SQLCommands.bulkStoreToDbCommand.name, ujson.Obj("event" -> "sync fixture"))
     logged(sync, Instant.now(), None, InetAddress.getByName("192.0.2.12"))
     assertEquals(logRows("commandLog").map(_.take(3)), List(List(ordinary.name, alice.id, address.getHostAddress)))
     assertEquals(logRows("syncedLog").map(_.take(3)), List(List(sync.name, User.Anonymous.id, "192.0.2.12")))
@@ -282,14 +282,14 @@ class UserAccountMysqlSpec extends FunSuite {
 
   test("feedback requests are logged in feedbackLlmLog with the requesting account, without the API key, and get token counts later") {
     val token = register().token.get
-    val request = LLMCommands.FeedbackLlmRequest("learner answer", "instructions",
+    val request = LLMCommands.MessageHistoryCompletionRequest.of("learner answer", "instructions",
       Some(LlmConfiguration("https://llm.example", "model", Some("private-api-key"))), user = Some(alice))
-    val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(request))
+    val command = ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name, writeJs(request))
     val row = logged(command, Instant.now(), Some(token.info.user), InetAddress.getLoopbackAddress)
     assert(row.nonEmpty)
     val List(List(name, userId, _, payload)) = logRows("feedbackLlmLog")
     assertEquals((name, userId), (command.name, alice.id))
-    assertEquals(read[LLMCommands.FeedbackLlmRequest](ujson.read(payload)("json")),
+    assertEquals(read[LLMCommands.MessageHistoryCompletionRequest](ujson.read(payload)("json")),
       request.copy(llmConfiguration = request.llmConfiguration.map(_.copy(apiKey = None))))
     assert(!payload.contains("private-api-key"))
     assertEquals(feedbackRows, List((Some(alice.id), None, None)))
@@ -315,13 +315,13 @@ class UserAccountMysqlSpec extends FunSuite {
 
   test("a feedback request of a local account is logged under Anonymous with the account in its payload and userIdInRequest") {
     val local = User.createNewUser("Local Learner", "local@example.invalid")
-    val request = LLMCommands.FeedbackLlmRequest("learner answer", "instructions", user = Some(local))
-    logged(ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(request)), Instant.now(), None, InetAddress.getLoopbackAddress)
+    val request = LLMCommands.MessageHistoryCompletionRequest.of("learner answer", "instructions", user = Some(local))
+    logged(ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name, writeJs(request)), Instant.now(), None, InetAddress.getLoopbackAddress)
     val List(List(_, userId, _, payload)) = logRows("feedbackLlmLog")
     assertEquals(userId, User.Anonymous.id)
-    assertEquals(read[LLMCommands.FeedbackLlmRequest](ujson.read(payload)("json")).user, Some(local))
+    assertEquals(read[LLMCommands.MessageHistoryCompletionRequest](ujson.read(payload)("json")).user, Some(local))
     assertEquals(feedbackRows, List((Some(local.id), None, None)))
-    logged(ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(request.copy(user = None))),
+    logged(ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name, writeJs(request.copy(user = None))),
       Instant.now(), None, InetAddress.getLoopbackAddress)
     assertEquals(feedbackRows.map(_._1), List(Some(local.id), None))
   }

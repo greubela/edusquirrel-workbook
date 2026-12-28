@@ -152,7 +152,7 @@ class WorkerExecutionSpec extends FunSuite {
     val worker = client(fake)
     val local = ExecutionCommandFactory[ujson.Value, String]("test")
       .toLocalExecutionClient((_, _) => Future.successful("fallback"))
-    val reply = worker.pooledWith(local).handleCommand[String](logger, command)
+    val reply = ExecutionClientPool(List(worker, local)).handleCommand[String](logger, command)
     fake.fail(SerializedException("worker unavailable"))
     reply.map(value => assertEquals(value.resultOp, Some("fallback")))
   }

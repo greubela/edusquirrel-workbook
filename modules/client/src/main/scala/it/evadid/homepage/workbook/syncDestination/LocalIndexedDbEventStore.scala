@@ -165,30 +165,6 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
       None
     }, Some(_)))
 
-  override def clearValue(context: SyncContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] =
-    clear(Some(rangeOf(context)), Function.const(true))
-
-  override def clearValues(context: UsageContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] =
-    clear(None, _.toUsageContext == context)
-
-  override def clearAllHistories(context: UsageContext)(using ExecutionContext): Future[SyncSuccess[SyncContext]] =
-    clear(None, Function.const(true))
-
-  /** Deletes the records in `range` (all where None) whose context `matches`; the result names those contexts. */
-  private def clear(range: Option[dom.IDBKeyRange], matches: SyncContext => Boolean)(using ExecutionContext): Future[SyncSuccess[SyncContext]] =
-    inTransaction(IDBTransactionMode.readwrite, "IndexedDB event clear aborted") { transaction =>
-      val metadata = transaction.objectStore(metadataStore)
-      IndexedDbAccess.onResult(range.fold(metadata.getAll())(metadata.getAll(_))) { found =>
-        val described = readDescriptions(found).flatMap(description =>
-          SyncContext.serializer.tryDeserialize(description.context).toOption.filter(matches).map(_ -> description))
-        described.foreach { (_, description) =>
-          transaction.objectStore(storeName).delete(description.id)
-          metadata.delete(description.id)
-        }
-        SyncSuccess.removed(described.map(_._1).toSet)
-      }
-    }
-
   private def inTransaction[A](mode: IDBTransactionMode, abortMessage: => String)(start: IDBTransaction => Future[A])(using ExecutionContext): Future[A] =
     IndexedDbAccess.inTransaction(openDatabase(), stores, mode, abortMessage)(start)
 

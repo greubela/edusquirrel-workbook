@@ -21,23 +21,6 @@ case class DatabaseSyncViaBackendServerHandler(pSyncLogger: SyncLogger, definiti
 
   override def syncLogger: SyncLogger = pSyncLogger
 
-  private def clearValues(context: UsageContext, limitToKey: Option[String]): Future[SyncSuccess[SyncContext]] = {
-    val request = SQLCommands.DeleteInDbRequest(context, limitToKey, databaseConfig, definition.format)
-    val exInfoFut: Future[ExecutionSuccess[SyncSuccess[SyncContext]]] = SQLCommands.clearValuesDbCommand.sendCommandTo(backend, request, None, None)
-    exInfoFut.map(_.result)(using ec)
-  }
-
-  override def clearAllHistories(context: UsageContext)(using ExecutionContext): Future[SyncSuccess[SyncContext]] = {
-    val request = SQLCommands.DeleteInDbRequest(context, None, databaseConfig, definition.format, allWorkbooks = true)
-    SQLCommands.resetUserHistoriesDbCommand.sendCommandTo(backend, request).map(_.result)
-  }
-
-  override def clearValue(context: SyncContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] = {
-    clearValues(context.toUsageContext, Some(context.keyForSerialisation))
-  }
-
-  override def clearValues(context: UsageContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] = clearValues(context, None)
-
 
   /** Removals are sent as a deletion by ID ([[SQLCommands.deleteHistoryEventsCommand]]); the synchronization never
     * asks a server for one, since servers keep everything they were sent.

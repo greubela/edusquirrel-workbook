@@ -13,6 +13,10 @@ final case class ProgrammingExecutionLabels(
 
     run: Signal[String],
 
+    /** The arrows choosing the main method Run runs ([[ProgrammingExecutionPanel.Mains]]). */
+    previousMain: Signal[String],
+    nextMain: Signal[String],
+
     /** The setting choosing how Run runs ([[it.evadid.vm.execution.ProgramEngine]]): its caption, its
       * options, and the link to it beside a failed run.
       */
@@ -68,6 +72,8 @@ object ProgrammingExecutionLabels {
   def fromContent(text: LanguageMapContentId => Signal[String]): ProgrammingExecutionLabels = ProgrammingExecutionLabels(
     console = text(InteractionEditorLabel.ProgramExecution("Console")),
     run = text(InteractionEditorLabel.ProgramExecution("Run")),
+    previousMain = text(InteractionEditorLabel.ProgramExecution("PreviousMain")),
+    nextMain = text(InteractionEditorLabel.ProgramExecution("NextMain")),
     runner = text(InteractionEditorLabel.ProgramExecution("Runner")),
     runnerStatic = text(InteractionEditorLabel.ProgramExecution("RunnerStatic")),
     runnerPyodide = text(InteractionEditorLabel.ProgramExecution("RunnerPyodide")),

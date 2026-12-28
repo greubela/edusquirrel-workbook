@@ -17,7 +17,7 @@ class ShapeOfTheDaySpec extends FunSuite {
       val run = ProgramRun.of(solution)
       assertEquals(run.outcome, ExecutionOutcome.Completed, exercise.elementId.text)
       assert(run.completedTurtleCommands.nonEmpty, exercise.elementId.text)
-      assert(exercise.shapeGrader.nonEmpty, exercise.elementId.text)
+      assert(exercise.shapeGraders.nonEmpty, exercise.elementId.text)
     }
   }
 

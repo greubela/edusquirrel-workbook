@@ -1,29 +1,50 @@
 package it.evadid.workbook.reports
 
+import it.evadid.workbook.sync.WriteFailure
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition
 
-/** Confirmation requires the latest answer and all associated feedback events at the destination. */
-case class InteractionSyncReport[RW](allSyncDestinations: Set[RW], destinationsWithSufficientWrites: Set[RW]) {
-  /** Each place the answer syncs to (`definition` of a destination) and whether it confirmed the answer, in the order of
-    * the settings ([[SyncDestinationDefinition.standard]]), any other place after them.
+/** Confirmation requires the latest answer and all associated feedback events at the destination; `failedWrites` holds,
+  * per destination, its last failed write unless a later one succeeded.
+  */
+case class InteractionSyncReport[RW](allSyncDestinations: Set[RW], destinationsWithSufficientWrites: Set[RW],
+    failedWrites: Map[RW, WriteFailure]) {
+  /** Each place the answer syncs to (`definition` of a destination) and where it stands, in the order of the settings
+    * ([[SyncDestinationDefinition.standard]]), any other place after them.
     */
   def summary(definition: RW => SyncDestinationDefinition): InteractionSyncReport.Summary =
     InteractionSyncReport.Summary(allSyncDestinations.toSeq
-      .map(destination => InteractionSyncReport.Place(definition(destination), destinationsWithSufficientWrites.contains(destination)))
+      .map(destination => InteractionSyncReport.Place(definition(destination), placeState(destination)))
       .sortBy(place => SyncDestinationDefinition.standard.indexOf(place.definition) match {
         case -1 => SyncDestinationDefinition.standard.size
         case index => index
       }))
+
+  /** A place that confirmed the answer counts as confirmed even if a later write to it failed. */
+  private def placeState(destination: RW): InteractionSyncReport.PlaceState =
+    if destinationsWithSufficientWrites.contains(destination) then InteractionSyncReport.PlaceState.Confirmed
+    else failedWrites.get(destination).fold(InteractionSyncReport.PlaceState.Pending)(InteractionSyncReport.PlaceState.Failed(_))
 }
 
 object InteractionSyncReport {
-  /** Whether the answer syncs anywhere, and how many places confirmed it. */
+  /** No destination: sync is off. */
+  def disabled[RW]: InteractionSyncReport[RW] = InteractionSyncReport(Set.empty, Set.empty, Map.empty)
+
+  /** Whether the answer syncs anywhere, and how many places confirmed it; `Failed`: none did and a write failed. */
   enum Status {
-    case Disabled, Unsynced, Partial, Synced
+    case Disabled, Unsynced, Failed, Partial, Synced
   }
 
-  /** A place the answer syncs to and whether it confirmed the answer. */
-  final case class Place(definition: SyncDestinationDefinition, confirmed: Boolean)
+  /** Where a place stands with the answer: confirmed it, not yet, or its last write failed. */
+  enum PlaceState {
+    case Confirmed
+    case Pending
+    case Failed(failure: WriteFailure)
+  }
+
+  /** A place the answer syncs to and where it stands with the answer. */
+  final case class Place(definition: SyncDestinationDefinition, state: PlaceState) {
+    def confirmed: Boolean = state == PlaceState.Confirmed
+  }
 
   /** The places an answer syncs to; no place means sync is off. */
   final case class Summary(places: Seq[Place]) {
@@ -31,8 +52,12 @@ object InteractionSyncReport {
     def confirmed: Int = places.count(_.confirmed)
     def status: Status =
       if total == 0 then Status.Disabled
-      else if confirmed == 0 then Status.Unsynced
       else if confirmed == total then Status.Synced
-      else Status.Partial
+      else if confirmed > 0 then Status.Partial
+      else if places.exists(_.state match {
+        case PlaceState.Failed(_) => true
+        case _ => false
+      }) then Status.Failed
+      else Status.Unsynced
   }
 }

@@ -208,6 +208,9 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       wrong <- ProgrammingTestRunner.execute(shared, square.replace("10]", "20]"), python, observeInvocation = true)
       unknown <- ProgrammingTestRunner.execute(shared, """assert run_program(main="Circle.main")["commands"] == []""", python)
       main <- ProgrammingTestRunner.execute(written, """assert run_program(main="main")["commands"] == [["forward", 5]]""", python)
+      // Without a main, run_program() starts at the test's entry: here a main method, else a call of a function.
+      entered <- ProgrammingTestRunner.execute(shared, """assert run_program()["commands"] == [["forward", 10]]""", python,
+        entry = ProgramEntry.Startup(Some(shared.mains("Square.main").path)))
     } yield {
       assertEquals(shared.mains.keySet, Set("Spin.main", "Square.main"))
       assertEquals(chosen.result, BeTestResult.Passed)
@@ -215,6 +218,20 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       assertEquals(wrong.testInvocation.map(_.entry), Some(ProgramEntry.Startup(Some(shared.mains("Square.main").path))))
       assertEquals(unknown.result, BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable("The program cannot be started as the test calls it."))))
       assertEquals(main.result, BeTestResult.Passed)
+      assertEquals(entered.result, BeTestResult.Passed)
+    }
+  }
+
+  test("a test entering at a call runs that call for run_program()") {
+    val koch = ProgrammingState.fromRaw("def side(length: int) -> None:\n    forward(length)\n\nside(1)\n", Python, KnownDependencies.libraries)
+    def entered(code: String) = ProgrammingUnitTestGrader("call", code, sharedProgram = true,
+      entry = ProgramEntry.call("side", ProgramValue.Integer(30))).gradeState(koch, python).map(_.verdict)
+    for {
+      call <- entered("""assert run_program()["commands"] == [["forward", 30]]""")
+      start <- entered("""assert run_program()["commands"] == [["forward", 1]]""")
+    } yield {
+      assertEquals((call, start), (Verdict.Correct, Verdict.Incorrect), "the call runs without the startup code")
+      intercept[IllegalArgumentException](ProgrammingUnitTestGrader("call", "assert True", entry = ProgramEntry.call("side")))
     }
   }
 
@@ -257,25 +274,28 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     status("""assert run_program()["commands"] == [["forward", 2]]""", python.toJavaState).map(verdict => assertEquals(verdict, Verdict.Correct))
   }
 
-  test("a drawing test checks one named call and shares only a failed public invocation") {
-    import it.evadid.vm.execution.turtle.TurtleGraphic
-    val source = ProgrammingState.fromRaw("def side(n):\n    forward(n / 2)\n    forward(n / 2)\n", Python, KnownDependencies.libraries)
-    val testCode = """assert run_function("side", [12])["status"] == 'Completed'"""
-
-    def testFor(length: Double) = ProgrammingUnitTestGrader("side", testCode, publishInvocationArguments = true,
-      sharedProgram = true,
-      drawingTest = Some(ProgrammingUnitTestGrader.DrawingTest.Matches(TurtleGraphic(List(TurtleCommand.Forward(length))))))
-
+  test("a call test counts the calls of a function from its entry and compares the first ones") {
+    val java = ProgrammingStateTextBased.fromRaw(
+      """class Drawing {
+        |    static void steps(int n) { if (n == 0) { return; } Turtle.forward(10); steps(n - 1); }
+        |    public static void main(String[] args) { steps(4); }
+        |}""".stripMargin, Java, KnownDependencies.libraries)
+    val loop = ProgrammingStateTextBased.fromRaw(
+      """class Drawing {
+        |    static void steps(int n) { for (int i = 0; i < n; i++) { Turtle.forward(10); } }
+        |    public static void main(String[] args) { steps(4); }
+        |}""".stripMargin, Java, KnownDependencies.libraries)
+    def callTest(total: Int, first: Seq[Seq[Double]], entry: ProgramEntry = ProgramEntry.call("steps", ProgramValue.Integer(3))) =
+      ProgrammingUnitTestGrader.calls("steps", entry, "steps", total, first)
     for {
-      correct <- testFor(12).gradeState(source, python)
-      wrong <- testFor(40).gradeState(source, python)
-      twice <- testFor(12).copy(pythonTestCode = testCode + "\n" + testCode).gradeState(source, python).transform(Success(_))
+      recursive <- callTest(4, Seq(Seq(3), Seq(2), Seq(1))).gradeState(java, python)
+      fromStart <- callTest(5, Seq(Seq(4), Seq(3)), ProgramEntry.start).gradeState(java, python)
+      otherFirst <- callTest(4, Seq(Seq(3), Seq(1))).gradeState(java, python)
+      otherTotal <- callTest(3, Seq(Seq(3))).gradeState(java, python)
+      looped <- callTest(4, Seq(Seq(3), Seq(2), Seq(1))).gradeState(loop, python)
     } yield {
-      assertEquals(correct.verdict, Verdict.Correct)
-      assertEquals(correct.data, None)
-      assert(!wrong.isCorrect)
-      assertEquals(wrong.data.flatMap(_.testInvocation).map(_.entry).collect { case ProgramEntry.Call(function, _) => function.name }, Some("side"))
-      assert(twice.isFailure)
+      assertEquals(List(recursive, fromStart, otherFirst, otherTotal, looped).map(_.verdict),
+        List(Verdict.Correct, Verdict.Correct, Verdict.Incorrect, Verdict.Incorrect, Verdict.Incorrect))
     }
   }
 
@@ -303,29 +323,21 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     grader.gradeState(java, python).map(passed => assertEquals(passed.verdict, Verdict.Correct))
   }
 
-  test("drawing checks distinguish an unused recursive result and ink outside the required method") {
+  test("a drawing check finds ink outside the required method") {
     import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader.DrawingTest
-    import it.evadid.vm.execution.turtle.TurtleGraphic
     val source =
       """class Drawing {
         |    static int count(int n) { if (n == 0) { return 1; } return 1 + count(n - 1); }
         |    static void side(int n) { Turtle.forward(count(n)); }
         |    public static void main(String[] args) { side(2); }
         |}""".stripMargin
-    val recursive = ProgrammingUnitTestGrader("recursive", """assert run_function("side", [2])["status"] == 'Completed'""",
-      sharedProgram = true,
-      drawingTest = Some(DrawingTest.Matches(TurtleGraphic(List(TurtleCommand.Forward(3.0))), requireRecursion = true)))
-    val owner = recursive.copy(pythonTestCode = """assert run_program()["status"] == 'Completed'""",
-      drawingTest = Some(DrawingTest.DrawnBy("side")))
+    val owner = ProgrammingUnitTestGrader("owner", """assert run_program()["status"] == 'Completed'""",
+      sharedProgram = true, drawingTest = Some(DrawingTest.DrawnBy("side")))
     val student = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
     for {
-      used <- recursive.gradeState(student, python)
-      ignored <- recursive.gradeState(ProgrammingStateTextBased.fromRaw(source.replace("Turtle.forward(count(n));", "count(n); Turtle.forward(3);"), Java, KnownDependencies.libraries), python)
       owned <- owner.gradeState(student, python)
       extra <- owner.gradeState(ProgrammingStateTextBased.fromRaw(source.replace("side(2);", "Turtle.forward(1); side(2);"), Java, KnownDependencies.libraries), python)
     } yield {
-      assertEquals(used.verdict, Verdict.Correct)
-      assertEquals(ignored.verdict, Verdict.Incorrect)
       assertEquals(owned.verdict, Verdict.Correct)
       assertEquals(extra.verdict, Verdict.Incorrect)
     }

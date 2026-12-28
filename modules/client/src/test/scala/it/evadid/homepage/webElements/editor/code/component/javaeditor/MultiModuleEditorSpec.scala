@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.component.javaeditor
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
@@ -89,7 +90,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
       assertEquals(heading(root), "class Helper")
       assertEquals(valueOf(field(root)), helperText.trim)
       typeInto(field(root), helperText.trim.replace("size = 3", "size = 4"))
-      eventually(central.text("Helper.java").contains("size = 4"), "the class commits into its module").map { _ =>
+      pollUntil(central.text("Helper.java").contains("size = 4"), "the class commits into its module").map { _ =>
         assertEquals(central.paths, Vector("Main.java", "Helper.java"))
         assertEquals(central.text("Main.java"), mainText, "the other module stays as written")
         click(entry(root, "Main"))
@@ -160,18 +161,18 @@ class MultiModuleEditorSpec extends UiDomSuite {
       click(entry(root, "Helper"))
       typeInto(field(root), helperText.trim.replace("class Helper", "class Tool"))
       save(root)
-      eventually(central.paths.contains("Tool.java"), "the rename commits").flatMap { _ =>
+      pollUntil(central.paths.contains("Tool.java"), "the rename commits").flatMap { _ =>
           assertEquals(central.paths, Vector("Main.java", "Tool.java"), "one module, renamed in its place")
           assertEquals(central.text("Tool.java").trim, helperText.trim.replace("class Helper", "class Tool"))
-          eventually(heading(root) == "class Tool", "the renamed class stays shown")
+          pollUntil(heading(root) == "class Tool", "the renamed class stays shown")
         }.map { _ =>
           // Renamed again, the module follows again.
           typeInto(field(root), helperText.trim.replace("class Helper", "class Gadget"))
           save(root)
-        }.flatMap(_ => eventually(central.paths.contains("Gadget.java"), s"the next rename commits: ${central.paths}"))
+        }.flatMap(_ => pollUntil(central.paths.contains("Gadget.java"), s"the next rename commits: ${central.paths}"))
         .flatMap { _ =>
           assertEquals(central.paths, Vector("Main.java", "Gadget.java"), "a path derived from the class follows it again")
-          eventually(heading(root) == "class Gadget", s"the renamed class stays shown: ${root.textContent.take(200)}")
+          pollUntil(heading(root) == "class Gadget", s"the renamed class stays shown: ${root.textContent.take(200)}")
         }
     }
   }
@@ -183,7 +184,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
       assertEquals(status(root), "Code view")
       typeInto(field(root), valueOf(field(root)).replace("class Helper", "class Start"))
       save(root)
-      eventually(central.paths == Vector("Start.java"), s"the module follows its class: ${central.paths}").map { _ =>
+      pollUntil(central.paths == Vector("Start.java"), s"the module follows its class: ${central.paths}").map { _ =>
         assert(central.text("Start.java").contains("class Start"))
       }
     }
@@ -195,7 +196,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
       click(entry(root, "Helper"))
       typeInto(field(root), helperText.trim.replace("class Helper", "class TOOL"))
       save(root)
-      eventually(central.text("Helper.java").contains("class TOOL"), "the rename commits").map { _ =>
+      pollUntil(central.text("Helper.java").contains("class TOOL"), "the rename commits").map { _ =>
         assertEquals(central.paths, Vector("Main.java", "Helper.java", "Tool.java"))
         assertEquals(one(root, ".structure-editor__module-clash").textContent,
           "The module keeps its file name: TOOL.java is already another module's.")
@@ -209,7 +210,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
       click(entry(root, "Helper"))
       typeInto(field(root), helperText.trim + "\n\nclass Tool {\n  int width;\n}")
       save(root)
-      eventually(central.paths == Vector("Main.java", "Helper.java", "Tool.java"), s"the class gets a module: ${central.paths}").map { _ =>
+      pollUntil(central.paths == Vector("Main.java", "Helper.java", "Tool.java"), s"the class gets a module: ${central.paths}").map { _ =>
         assertEquals(central.text("Helper.java").trim, helperText.trim)
         assertEquals(central.text("Tool.java"), "class Tool {\n  int width;\n}\n")
         assertEquals(heading(root), "class Helper", "the class editor stays on its class")
@@ -237,7 +238,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
       click(ofMain("twice"))
       assertEquals((heading(root), valueOf(field(root))), ("Main", script), "a function is the focus of its module code")
       typeInto(field(root), valueOf(field(root)).replace("2 * x", "3 * x"))
-      eventually(central.text("draw.jsh").contains("3 * x"), "the method commits into the loose statements").map { _ =>
+      pollUntil(central.text("draw.jsh").contains("3 * x"), "the method commits into the loose statements").map { _ =>
         assertEquals(central.text("draw.jsh"), script.replace("2 * x", "3 * x"), "no class wraps them")
         assertEquals(central.paths, Vector("Helper.java", "draw.jsh"))
         assertEquals(central.value.now().modules(1).format.kind, SourceKind.JavaStatements)
@@ -264,7 +265,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
       assertEquals(heading(root), "tools")
       assertEquals(valueOf(field(root)), toolsText.trim)
       typeInto(field(root), toolsText.trim.replace("return 2", "return 3"))
-      eventually(text("lib/tools.py").contains("return 3"), "the module code commits into its module").map { _ =>
+      pollUntil(text("lib/tools.py").contains("return 3"), "the module code commits into its module").map { _ =>
         assertEquals(text("main.py"), "print(1)\n", "the other module stays as written")
         assertEquals(state.now().modules.map(_.id.name), Vector("main.py", "lib/tools.py"))
         click(entry(root, "__main__"))

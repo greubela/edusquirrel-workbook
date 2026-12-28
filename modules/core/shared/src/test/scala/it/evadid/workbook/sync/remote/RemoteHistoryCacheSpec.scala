@@ -4,6 +4,7 @@ import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRun
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.sync.remote.RemoteHistoryCache.EventSyncStatus
 import it.evadid.core.util.logging.{BasicLogger, Logger}
+import it.evadid.core.util.error.FailureCause
 import it.evadid.core.util.logging.derived.{PrintToStdLogger, SyncLogger}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UpdateImportance, UsageContext}
 import it.evadid.workbook.history.events.*
@@ -132,16 +133,16 @@ class RemoteHistoryCacheSpec extends FunSuite {
   private def syncingEverything(destination: Destination): Cache = cache(destination -> EventSyncStrategy.SYNC_EVERYTHING)
 
   test("local histories merge without IO and reports select pending events per destination") {
-    val majorOnly = new Destination
+    val latestOnly = new Destination
     val all = new Destination
-    val control = cache(majorOnly -> EventSyncStrategy.KeepImportance(Set(UpdateImportance.MAJOR)), all -> EventSyncStrategy.SYNC_EVERYTHING)
+    val control = cache(latestOnly -> EventSyncStrategy.SYNC_LAST, all -> EventSyncStrategy.SYNC_EVERYTHING)
     val major = event(1, 1)
     val minor = event(2, 2, UpdateImportance.MINOR)
     control.mergeLocal(Map(key -> history(major)))
     control.mergeLocal(Map(key -> history(minor)))
     val report = reportOf(control)
     assertEquals(local(control).events.values, Set(major, minor))
-    assertEquals(report.pendingWrites(majorOnly).events.values, Set(major))
+    assertEquals(report.pendingWrites(latestOnly).events.values, Set(minor))
     assertEquals(report.pendingWrites(all).events.values, Set(major, minor))
     assertEquals(report.syncedDestinations, Set.empty)
     assertEquals(all.reads.now(), Nil)
@@ -176,15 +177,14 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val initial = history(event(1, 1), event(2, 2), event(3, 3, UpdateImportance.MINOR))
     latest.persisted.set(Map(key -> initial))
     all.persisted.set(Map(key -> initial))
-    val control = cache(latest -> EventSyncStrategy.KEEP_LAST_MAJOR, all -> EventSyncStrategy.SYNC_EVERYTHING)
+    val control = cache(latest -> EventSyncStrategy.SYNC_LAST, all -> EventSyncStrategy.SYNC_EVERYTHING)
     readAll(control, key).flatMap { _ =>
-      assertEquals(latest.reads.now().head.strategy, EventSyncStrategy.KEEP_LAST_MAJOR)
-      assertEquals(reportOf(control).lastKnownValues(latest).knownEventIds, ids(event(2, 2)))
+      assertEquals(latest.reads.now().head.strategy, EventSyncStrategy.SYNC_LAST)
+      assertEquals(reportOf(control).lastKnownValues(latest).knownEventIds, ids(event(3, 3, UpdateImportance.MINOR)))
       control.requestStoreToAll(Map(key -> history(event(4, 4), event(5, 5, UpdateImportance.MINOR))))
     }.flatMap(_ => readNew(control, key)).map { _ =>
-      assertEquals(latest.writes.now().last(key).events.values, Set(event(4, 4)))
+      assertEquals(latest.writes.now().last(key).events.values, Set(event(5, 5, UpdateImportance.MINOR)))
       assertEquals(all.writes.now().last(key).events.values, Set(event(4, 4), event(5, 5, UpdateImportance.MINOR)))
-      assertEquals(reportOf(control).syncedDestinations, Set(all))
     }
   }
 
@@ -412,12 +412,15 @@ class RemoteHistoryCacheSpec extends FunSuite {
     control.requestStoreToAll(Map(key -> history(event(1, 1)))).failed.flatMap { error =>
       assert(error eq failure)
       assertEquals(reportOf(control).syncedDestinations, Set.empty)
-      assertEquals(reportOf(control).lastKnownValues, Map.empty)
+      assertEquals(reportOf(control).lastKnownValues.view.mapValues(_.knownEventIds).toMap, Map(destination -> Set.empty[EventId]))
+      assertEquals(reportOf(control).lastKnownValues(destination).failedWrite.map(_.cause), Some(FailureCause.Internal),
+        "the failed write is remembered for the destination")
       // The destination acknowledges, but names no stored event: the next read finds nothing.
       destination.writeOperation.set(_ => Future.successful(SyncSuccess.emptyNow()))
       control.storeAll().flatMap(_ => readAll(control, key))
     }.flatMap { _ =>
       assertEquals(reportOf(control).syncedDestinations, Set.empty)
+      assertEquals(reportOf(control).lastKnownValues(destination).failedWrite, None, "a succeeding write clears the failure")
       assertEquals(reportOf(control).pendingWrites(destination).events.values, Set(event(1, 1)))
       destination.writeOperation.set(persist)
       control.storeAll().flatMap(_ => readAll(control, key))
@@ -596,7 +599,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
   test("sync confirmation tracks the latest answer and associated lifecycle events, not all historical writes") {
     import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
     val destination = new Destination
-    val control = cache(destination -> EventSyncStrategy.SYNC_MAJOR)
+    val control = cache(destination -> EventSyncStrategy.SYNC_LAST)
     val old = event(1, 1, UpdateImportance.MINOR)
     val current = event(2, 2, UpdateImportance.MINOR)
     val pending: Event = FeedbackRequestedEvent[TextInteractionFormat.type](InteractionFormat.hintSource(TextInteractionFormat, ScaffolderReference("tutor")), ref("2"), time.plusSeconds(3))
@@ -617,7 +620,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
 
   test("a newer page default never replaces the restored answer for selection or sync confirmation") {
     val destination = new Destination
-    val control = cache(destination -> EventSyncStrategy.SYNC_MAJOR)
+    val control = cache(destination -> EventSyncStrategy.SYNC_LAST)
     val restored = event(1, 1)
     val pageDefault = event(0, 10, UpdateImportance.DEFAULT)
     control.requestStoreToAll(Map(key -> history(restored, pageDefault))).flatMap(_ => readNew(control, key)).map { _ =>

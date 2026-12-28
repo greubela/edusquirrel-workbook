@@ -13,12 +13,14 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.execution.ProgramEntry
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.FiniteDuration
 import scala.util.Try
 
-/** Compares the bound answer with the target as the exercise's grader does.
+/** Compares the bound answer with the target as the exercise's grader does: what the answer draws from `entry` (the
+  * program's start or the grader's call).
   *
   * The board is redrawn only after the answer has rested (see [[DeferredRendering]]). The program's turtle
   * commands come from the shared analysis worker, so parsing and interpreting never block the page; only the
@@ -26,7 +28,8 @@ import scala.util.Try
   * mounted view owns and reuses one JSXGraph board.
   */
 final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[ProgrammingState], expected: TurtleGraphic, policy: TurtleDrawingPolicy,
-    delay: FiniteDuration = DeferredRendering.defaultDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) extends HtmlAppElement {
+    delay: FiniteDuration = DeferredRendering.defaultDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
+    entry: ProgramEntry = ProgramEntry.start) extends HtmlAppElement {
 
   private given ExecutionContext = ExecutionContext.global
 
@@ -38,7 +41,7 @@ final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[Programm
       TurtleDrawingScenes.assess(commands, expected, policy).left.map(_.text))
 
   private lazy val rendering = new DeferredRendering[ProgrammingState, Either[MessageText, TurtleDrawingScenes.Assessment]](
-    source, state => analyzer.analyse(state).map(assessment), delay)
+    source, state => analyzer.analyse(state, entry).map(assessment), delay)
 
   /** The last successful assessment stays drawn, each new one on a fresh board. While the current state cannot be
     * drawn, that drawing stays visible, faded as no longer current, with the failure's message laid over it; before

@@ -47,18 +47,10 @@ trait ExecutionClient {
 
   def allUnderlyingClients: Seq[ExecutionClient] = List(this)
 
-  def pooledWith(other: ExecutionClient): ExecutionClient = ExecutionClientPool(allUnderlyingClients ++ other.allUnderlyingClients)
-
 }
 
 object ExecutionClient {
 
 
   def apply(clients: Seq[ExecutionClient]): ExecutionClient = ExecutionClientPool(clients)
-
-
 }
-
-
-
-

@@ -68,19 +68,6 @@ trait EditorDomSuite extends FunSuite {
     }
   }
 
-  /** Polls until `condition` holds, for views that compute in Futures or after a debounce. */
-  protected def eventually(condition: => Boolean, clue: => String = "", attempts: Int = 300): Future[Unit] = {
-    val promise = Promise[Unit]()
-
-    def poll(remaining: Int): Unit =
-      if Try(condition).getOrElse(false) then promise.success(())
-      else if remaining <= 0 then promise.failure(AssertionError(s"Condition not reached. $clue"))
-      else scala.scalajs.js.timers.setTimeout(10)(poll(remaining - 1))
-
-    poll(attempts)
-    promise.future
-  }
-
   /** Clicks the green flag of `line` as CodeMirror's run gutter renders it in `editor` (a `.code-mirror-editor`), on its
     * icon: jsdom loads no CodeMirror, so the flag is added for the click and removed after it.
     */

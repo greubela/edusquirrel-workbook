@@ -38,6 +38,14 @@ object SnapMetaHeader {
   def functionTypes(meta: SnapStateMetaInformation, name: String, arity: Int): Option[FunctionConfig] =
     meta.functions.get(functionKey(name, arity, overloaded = true)).orElse(meta.functions.get(name))
 
+  /** The keys under which `meta` may keep the custom block `definition`'s types: its name, and its name with its number
+    * of inputs for an overload ([[functionKey]]).
+    */
+  private[vm] def blockKeys(definition: TurtleStitchProgramModel.CustomBlockDefinition): Seq[String] = {
+    val name = SnapCustomBlockRules.functionName(definition.spec)
+    Seq(name, functionKey(name, math.max(definition.inputs.size, SnapCustomBlockRules.slotNames(definition.spec).size), overloaded = true))
+  }
+
   /** The types `meta` keeps for the custom block `definition`; none where it keeps no entry. */
   private[vm] def blockTypes(meta: SnapStateMetaInformation,
       definition: TurtleStitchProgramModel.CustomBlockDefinition): FunctionConfig =
@@ -66,10 +74,7 @@ object SnapMetaHeader {
     val project = TurtleStitchModelMapper.toProject(document)
     // The entry function's locals declared without a value are script variables of the green flag script.
     val variables = (project.variables.map(_.name.trim) ++ SnapBlockSyntax.ScriptVariables.in(project.scripts.flatMap(_.blocks)).map(_.trim)).toSet
-    val blocks = project.customDefinitions.flatMap { definition =>
-      val name = SnapCustomBlockRules.functionName(definition.spec)
-      Seq(name, functionKey(name, math.max(definition.inputs.size, SnapCustomBlockRules.slotNames(definition.spec).size), overloaded = true))
-    }.toSet
+    val blocks = project.customDefinitions.flatMap(blockKeys).toSet
     meta.copy(variables = meta.variables.filter((name, _) => variables(name)), functions = meta.functions.filter((name, _) => blocks(name)))
   }
 

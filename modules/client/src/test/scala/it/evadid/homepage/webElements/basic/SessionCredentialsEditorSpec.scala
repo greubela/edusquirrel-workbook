@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.basic
 
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import com.raquo.laminar.api.L.*
 import it.evadid.workbook.session.user.{AllUserInfo, UserConfig, UserCredentials}
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
@@ -62,7 +63,7 @@ class SessionCredentialsEditorSpec extends UiDomSuite {
         typeInto(field(root, "Maximum output tokens"), "256")
         typeInto(field(root, "API key"), "")
         click(buttonNamed(root, "Apply"))
-        eventually(closed.now() == 1, clue = "closing after applying").map { _ =>
+        pollUntil(closed.now() == 1, clue = "closing after applying").map { _ =>
           val credentials = page.current.userInfo.get.credentials
           assertEquals(credentials.databaseConfig, Some(database.copy(host = "db2.school.example", port = "3306")))
           assertEquals(credentials.llmApiConfig, Some(LlmConfiguration(LlmConfiguration.defaultEndpoint, "tiny-model", None, Some(256))))
@@ -82,7 +83,7 @@ class SessionCredentialsEditorSpec extends UiDomSuite {
         click(withText(root, "label", "Use my MySQL database").map(one(_, "input")).head)
         assertEquals(withText(root, "label", "Host").size, 0)
         click(buttonNamed(root, "Apply"))
-        eventually(closed.now() == 2).map(_ => assertEquals(page.current.userInfo.get.credentials.databaseConfig, None))
+        pollUntil(closed.now() == 2).map(_ => assertEquals(page.current.userInfo.get.credentials.databaseConfig, None))
       }
     }
   }

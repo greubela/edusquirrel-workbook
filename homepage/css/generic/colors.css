@@ -210,6 +210,7 @@
     --color-accent-active: var(--color-blue-4);
     --color-accent-success: var(--color-green-5);
     --color-accent-error: var(--color-red-5);
+    --color-accent-warning: var(--color-yellow-8);
     /* Feedback panel tones (interaction-feedback.css) */
     --feedback-correct: var(--color-green-7);
     --feedback-correct-surface: color-mix(in srgb, var(--color-green-5) 12%, var(--color-surface-base));
@@ -484,6 +485,7 @@
     --color-accent-primary: var(--editor-accent);
     --color-accent-active: var(--editor-accent);
     --color-accent-error: var(--editor-error);
+    --color-accent-warning: var(--editor-warning-border);
     --color-focus: var(--editor-focus);
     --color-tooltip-background: var(--editor-code-surface);
     --color-tooltip-text: var(--editor-ink);

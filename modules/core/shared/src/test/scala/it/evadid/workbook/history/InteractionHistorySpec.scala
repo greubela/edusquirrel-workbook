@@ -12,6 +12,7 @@ import it.evadid.workbook.interactions.basic.TextInteraction.ContentForLlmIntera
 import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
 import it.evadid.workbook.sync.UpdateImportance.*
 import it.evadid.workbook.history.events.*
+import it.evadid.workbook.abstractions.scaffolding.HintRequest
 import munit.FunSuite
 import upickle.default.{read, write}
 import java.time.{LocalDateTime, ZoneOffset}
@@ -127,6 +128,10 @@ class InteractionHistorySpec extends FunSuite {
     assertEquals(history(hintDone("a", 2), hintStarted("a", 3)).hintForState(scaffolder, "a"), FeedbackState.Requested(t(3)),
       "a requested follow-up hint is pending again")
     assertEquals(history(hintDone("b", 2)).hintForState(scaffolder, "a"), FeedbackState.NotRequested)
+    val reply = FeedbackEndedEvent[F](hint("a", 4).copy(outcome = FeedbackOutcome.Completed(Hint[AdditionalInfoLlmScaffolding](
+      LanguageMap.universalMap("reply"), tutor, None, HintRequest.Question("why?")))))
+    assertEquals(history(hintStarted("a", 1), hintDone("a", 2), hintStarted("a", 3), reply).hintForState(scaffolder, "a"),
+      FeedbackState.Ended(hint("a", 2).outcome, t(2)), "a question's reply ends its request but does not stand for the answer")
   }
 
   test("adding results ignores unfinished gradings and never duplicates a published result") {
@@ -232,27 +237,19 @@ class InteractionHistorySpec extends FunSuite {
     assertEquals(returned.cleanedHistory(), returned, "returning to an earlier answer upgrades nothing")
   }
 
-  test("SYNC_MAJOR skips TEMPORARY answers; SYNC_LAST sends only the current answer; KEEP_LAST_MAJOR only the latest major one") {
+  test("SYNC_LAST sends only the current answer") {
     val typing = history(answer("start", 0, DEFAULT), answer("a", 1, MAJOR), gradingDone("a", 2), answer("b", 3),
       gradingDone("b", 4), answer("typing", 5, TEMPORARY), gradingStarted("typing", 6))
-    assertEquals(values(typing.cleanWithStrategy(EventSyncStrategy.SYNC_MAJOR).events.values), refs("a", "b", "typing"),
-      "major answers and the latest committed (MINOR) answer, with feedback, and MAJOR feedback events such as requests")
     assertEquals(values(typing.cleanWithStrategy(EventSyncStrategy.SYNC_LAST).events.values), refs("typing"))
     assertEquals(typing.cleanWithStrategy(EventSyncStrategy.SYNC_EVERYTHING), typing)
     val untouched = history(answer("start", 0, DEFAULT), gradingDone("start", 1))
     assertEquals(untouched.cleanWithStrategy(EventSyncStrategy.SYNC_LAST), untouched)
-    assertEquals(untouched.cleanWithStrategy(EventSyncStrategy.SYNC_MAJOR), untouched)
-    val major = answer("major", 2, MAJOR)
-    assertEquals(history(answer("typing", 1, TEMPORARY), major, answer("minor", 3)).cleanWithStrategy(EventSyncStrategy.KEEP_LAST_MAJOR),
-      history(major), "KEEP_LAST_MAJOR keeps the latest major answer, not newer minor ones")
   }
 
   test("every sync strategy is stable: selecting again keeps the same events") {
     val sample = history(answer("start", 0, DEFAULT), answer("a", 1), answer("b", 2, MAJOR), gradingDone("b", 3),
       answer("c", 4, TEMPORARY), hintStarted("c", 5), answer("d", 6), answer("e", 6), gradingDone("a", 7))
-    val strategies = Seq(EventSyncStrategy.SYNC_EVERYTHING, EventSyncStrategy.SYNC_MAJOR, EventSyncStrategy.SYNC_LAST, EventSyncStrategy.KEEP_MINOR,
-      EventSyncStrategy.KEEP_LAST_FIVE, EventSyncStrategy.KEEP_LAST_AND_MAJOR, EventSyncStrategy.KEEP_LAST,
-      EventSyncStrategy.KEEP_LAST_MAJOR, EventSyncStrategy.Since(t(4)))
+    val strategies = Seq(EventSyncStrategy.SYNC_EVERYTHING, EventSyncStrategy.SYNC_SETTLED, EventSyncStrategy.SYNC_LAST)
     strategies.foreach { strategy =>
       val once = sample.cleanWithStrategy(strategy)
       assertEquals(once.cleanWithStrategy(strategy), once, strategy.toString)

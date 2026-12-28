@@ -40,12 +40,6 @@ build/
 .metals/
 
 ### Local dev secrets / venvs ###
-tools/openai-proxy/.env
-tools/openai-proxy/.venv/
-tools/openai-proxy/chatlogs/
-tools/openai-proxy/ml-logs/
-tools/cloudflare-proxy/.dev.vars
-tools/cloudflare-proxy/.wrangler/
 **/__pycache__/
 
 ### Mac OS ###

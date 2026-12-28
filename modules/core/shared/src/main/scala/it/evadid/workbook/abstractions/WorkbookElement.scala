@@ -7,7 +7,7 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 
 import it.evadid.workbook.serialization.SerializedWorkbook
 import upickle.default.ReadWriter
-import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.elements.{TestViews, WorkbookContent}
 import scala.reflect.ClassTag
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 
@@ -92,6 +92,12 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
 
   val defaultValue: InteractionStateType
 
+  /** How `answer` is shown where it stands apart from its editor, such as in the task's chat: by default its plain text
+    * ([[InteractionFormat.plainText]]), nothing for formats without one.
+    */
+  def answerContent(answer: InteractionStateType): Seq[it.evadid.workbook.elements.WorkbookContent] =
+    InteractionFormat.plainText(interactionFormat, answer).map(plain => it.evadid.workbook.elements.WorkbookContent.HardcodedContent(plain.text)).toSeq
+
   val gradingElements: Seq[WorkbookInteractionGrader[InteractionStateType, GradingInfoType]] = List()
   /** The scaffolders that write this interaction's hints, side by side; each records its hints under its own reference
     * ([[WorkbookInteractionScaffolder.reference]]); scaffolders with equal references are one.
@@ -99,6 +105,11 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
   val scaffoldingElements: Seq[WorkbookInteractionScaffolder[InteractionStateType, GradingInfoType, ScaffoldingInfoType]] = List()
   /** The annotations this interaction generates for its answers on its own, e.g. a program's runs. */
   val annotationElements: Seq[WorkbookInteractionAnnotator[InteractionStateType, ?]] = List()
+
+  /** What the editor shows of the answer beside the result of `grader`, one of [[gradingElements]] ([[TestViews]]); none
+    * unless the interaction derives views from its tests.
+    */
+  def testViews(grader: WorkbookInteractionGrader[?, ?]): TestViews = TestViews.none
 
   /** Every annotator of this interaction's answers, at most one per format: its own ([[annotationElements]]) and those
     * of the annotations its graders read ([[WorkbookInteractionGrader.annotators]]).

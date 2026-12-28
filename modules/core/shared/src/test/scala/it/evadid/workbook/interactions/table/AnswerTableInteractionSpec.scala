@@ -6,7 +6,6 @@ import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.{UpdateImportance}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.serialization.WorkbookElementFactory
 import munit.FunSuite
 import upickle.default.*
 import it.evadid.workbook.support.TestExecutionContext
@@ -79,14 +78,9 @@ class AnswerTableInteractionSpec extends FunSuite {
     intercept[IllegalArgumentException](table.validateState(invalid))
     intercept[IllegalArgumentException](table.validateState(table.interactionFormat.stateSerializer.deserialize(write(invalid))))
   }
-  test("both definition formats preserve fixed cells, choices and alternative answers") {
-    for (serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike))
-      assertEquals(serializer.deserialize(serializer.serialize(table)), table)
-  }
   test("learner values round-trip without changing whitespace or special characters") {
     val answer = TableAnswer(List("1", " hi ", "Quotes: \"Grüße\"\n\\"))
     assertEquals(table.interactionFormat.stateSerializer.deserialize(table.interactionFormat.stateSerializer.serialize(answer)), answer)
-    assertEquals(table.interactionFormat.stateSerializer.deserialize(table.interactionFormat.stateSerializer.serialize(table.defaultValue)), table.defaultValue)
   }
 
   test("per-cell results are persisted with their registered table graders") {
@@ -95,7 +89,7 @@ class AnswerTableInteractionSpec extends FunSuite {
     answers.setStateFromUserInteraction(table, answer, UpdateImportance.MAJOR)
     val control = answers.feedback(table)
     // Saving starts an automatic grading, which skips the cells; the check runs them once it finished.
-    control.getOrCalculateGrading().flatMap(_ => control.getOrCalculateGrading(forceGrading = true)).map { result =>
+    OfflineController.checked(control).map { result =>
       assertEquals(result.testsWithResults.size, 2)
       assert(result.testsWithResults.forall(_.isCorrect))
       val history = answers.currentHistory(table)

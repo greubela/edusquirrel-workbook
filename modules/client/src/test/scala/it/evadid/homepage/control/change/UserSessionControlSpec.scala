@@ -1,5 +1,6 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageSelection}
@@ -103,7 +104,7 @@ class UserSessionControlSpec extends EditorDomSuite {
     for {
       _ <- control.changeUser(Some(online))
       _ = control.fullInfo.homepage.structureEditorConfig.set(changed)
-      _ <- eventually(updates.now().nonEmpty, "saved in the account after a pause", attempts = 600)
+      _ <- pollUntil(updates.now().nonEmpty, "saved in the account after a pause", attempts = 600)
     } yield {
       assertEquals(control.fullInfo.current.userInfo.map(_.config.structureEditorConfig), Some(changed))
       assertEquals(control.loadSavedProfile().map(_.config.structureEditorConfig), Some(changed), "saved in the browser")
@@ -444,7 +445,7 @@ class UserSessionControlSpec extends EditorDomSuite {
       for {
         _ <- info.userSessionControl.changeUser(Some(local))
         // The sign-in reads the answers once; the test waits for that read instead of starting another.
-        _ <- eventually(recovered(loggers.sync, "Discarded the unreadable history of auto-id-5_history"), loggers.sync.getOut())
+        _ <- pollUntil(recovered(loggers.sync, "Discarded the unreadable history of auto-id-5_history"), loggers.sync.getOut())
         _ <- {
           val settled = Promise[Unit]();
           js.timers.setTimeout(200)(settled.success(()));

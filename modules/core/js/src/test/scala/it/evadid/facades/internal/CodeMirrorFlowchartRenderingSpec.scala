@@ -1,5 +1,6 @@
 package it.evadid.facades.internal
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.facades.CodeMirror.{Flowchart, FlowchartRow, FlowchartSlice}
 import it.evadid.facades.CodeMirrorSuite
 import org.scalajs.dom
@@ -46,9 +47,9 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
 
   /** Answers the editor's first analysis request with [[chart]] and waits until its rows are shown. */
   private def showChart(parent: dom.Element, analysis: Analysis): Future[Unit] =
-    waitUntil(analysis.requests.length == 1).flatMap { _ =>
+    pollUntil(analysis.requests.length == 1).flatMap { _ =>
       analysis.answer(0, chart)
-      waitUntil(rows(parent).nonEmpty)
+      pollUntil(rows(parent).nonEmpty)
     }
 
   private def edit(view: js.Dynamic, insert: String): Unit =
@@ -56,13 +57,13 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
 
   test("charts for the document render one sliced gutter row per line") {
     withEditor("a\nb\nc") { (_, parent, analysis) =>
-      waitUntil(analysis.requests.length == 1).flatMap { _ =>
+      pollUntil(analysis.requests.length == 1).flatMap { _ =>
         assertEquals(analysis.requests(0)._1, "a\nb\nc")
         assertEquals(analysis.heights(0).size, 4, "the chart is requested for the header and every line")
         assert(analysis.heights(0).forall(_ > 0), analysis.heights(0))
         assertEquals(rows(parent), Nil, "no rows are shown before the chart arrives")
         analysis.answer(0, chart)
-        waitUntil(rows(parent).nonEmpty)
+        pollUntil(rows(parent).nonEmpty)
       }.map { _ =>
         assertEquals(rows(parent), List("Start" -> List("img-1"), (null: String) -> List("img-2a", "img-2b"), (null: String) -> Nil))
         val first = parent.querySelector("[title='Start']").asInstanceOf[dom.html.Div]
@@ -85,10 +86,10 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
       showChart(parent, analysis).flatMap { _ =>
         assertEquals(parent.querySelectorAll(".cm-flowchart-header").length, 0, "a chart without line 0 has no header")
         edit(view, "c")
-        waitUntil(analysis.requests.length == 2)
+        pollUntil(analysis.requests.length == 2)
       }.flatMap { _ =>
         analysis.answer(1, chart.copy(rows = chart.rows + (0 -> FlowchartRow(List(FlowchartSlice("img-0", 30, 60, 0, 20)), "Header"))))
-        waitUntil(parent.querySelectorAll(".cm-flowchart-header").length == 1)
+        pollUntil(parent.querySelectorAll(".cm-flowchart-header").length == 1)
       }.map { _ =>
         assertEquals(view.state.doc.toString().asInstanceOf[String], "a\nbc", "the header holds no document text")
         assertEquals(parent.querySelectorAll(".cm-flowchart-header-row").length, 1, "the gutter draws the header's row")
@@ -105,9 +106,9 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
       def replace(text: String): Unit =
         view.dispatch(js.Dynamic.literal(changes = js.Dynamic.literal(from = 0, to = view.state.doc.length, insert = text)))
 
-      waitUntil(analysis.requests.length == 1).flatMap { _ =>
+      pollUntil(analysis.requests.length == 1).flatMap { _ =>
         analysis.answer(0, grown)
-        waitUntil(minHeights.contains("45px"))
+        pollUntil(minHeights.contains("45px"))
       }.flatMap { _ =>
         assertEquals(minHeights, List("", "45px", ""))
         assertEquals(parent.querySelector(".cm-flowchart-header").asInstanceOf[dom.html.Element].style.minHeight, "40px")
@@ -117,10 +118,10 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
         // chart's line heights back, though the chart itself is the one already shown.
         replace("")
         replace("a\nb\nc")
-        waitUntil(analysis.requests.length == 2)
+        pollUntil(analysis.requests.length == 2)
       }.flatMap { _ =>
         analysis.answer(1, grown)
-        waitUntil(minHeights.contains("45px"))
+        pollUntil(minHeights.contains("45px"))
       }.map(_ => assertEquals(minHeights, List("", "45px", "")))
     }
   }
@@ -131,17 +132,17 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
         edit(view, " = 1")
         tick(50).flatMap { _ =>
           assertEquals(analysis.requests.length, 1, "edits are debounced")
-          waitUntil(analysis.requests.length == 2)
+          pollUntil(analysis.requests.length == 2)
         }
       }.flatMap { _ =>
         assertEquals(analysis.requests(1)._1, "x = 1")
         edit(view, "\ny")
         analysis.answer(1, Flowchart(5, Map(1 -> FlowchartRow(Nil, "stale"))))
-        waitUntil(analysis.requests.length == 3)
+        pollUntil(analysis.requests.length == 3)
       }.flatMap { _ =>
         assertEquals(rows(parent).map(_._1).head, "Start", "a chart for an outdated document is discarded")
         analysis.answer(2, Flowchart(5, Map(2 -> FlowchartRow(Nil, "Loop"))))
-        waitUntil(rows(parent).exists(_._1 == "Loop"))
+        pollUntil(rows(parent).exists(_._1 == "Loop"))
       }.map(_ => assertEquals(rows(parent).map(_._1), List(null, "Loop")))
     }
   }
@@ -150,17 +151,17 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
     withEditor("x") { (view, parent, analysis) =>
       showChart(parent, analysis).flatMap { _ =>
         edit(view, "1")
-        waitUntil(analysis.requests.length == 2)
+        pollUntil(analysis.requests.length == 2)
       }.flatMap { _ =>
         val before = view.state
         analysis.answer(1, chart)
         tick(10).map(_ => assert(view.state eq before, "an unchanged chart keeps the editor state"))
       }.flatMap { _ =>
         edit(view, "2")
-        waitUntil(analysis.requests.length == 3)
+        pollUntil(analysis.requests.length == 3)
       }.flatMap { _ =>
         analysis.requests(2)._2.failure(IllegalStateException("worker crashed"))
-        waitUntil(rows(parent).isEmpty)
+        pollUntil(rows(parent).isEmpty)
       }.map(_ => assertEquals(rows(parent), Nil))
     }
   }
@@ -172,29 +173,29 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
         assert(view.hasFocus.asInstanceOf[Boolean], "the editor has focus while typing")
         view.dispatch(js.Dynamic.literal(changes = js.Dynamic.literal(from = 1, insert = " = 1"), selection = js.Dynamic.literal(anchor = 5),
           userEvent = "input.type"))
-        waitUntil(analysis.requests.length == 2)
+        pollUntil(analysis.requests.length == 2)
       }.flatMap { _ =>
         analysis.answer(1, Flowchart(5, Map(1 -> FlowchartRow(Nil, "Assign"))))
         tick(20).map(_ => assertEquals(rows(parent).map(_._1).head, "Start", "the gutter keeps its chart while the line is written"))
       }.flatMap { _ =>
         view.dispatch(js.Dynamic.literal(selection = js.Dynamic.literal(anchor = view.state.doc.length)))
-        waitUntil(rows(parent).exists(_._1 == "Assign"))
+        pollUntil(rows(parent).exists(_._1 == "Assign"))
       }.flatMap { _ =>
         assertEquals(rows(parent).map(_._1).head, "Assign", "leaving the line shows the held chart")
         // A document set from outside, e.g. a restoration, is no typing: its chart shows although the editor has focus.
         view.dispatch(js.Dynamic.literal(changes = js.Dynamic.literal(from = 0, to = view.state.doc.length, insert = "z = 2\ny"),
           selection = js.Dynamic.literal(anchor = 1)))
-        waitUntil(analysis.requests.length == 3)
+        pollUntil(analysis.requests.length == 3)
       }.flatMap { _ =>
         analysis.answer(2, Flowchart(5, Map(1 -> FlowchartRow(Nil, "Restored"))))
-        waitUntil(rows(parent).exists(_._1 == "Restored"))
+        pollUntil(rows(parent).exists(_._1 == "Restored"))
       }.map(_ => assertEquals(rows(parent).map(_._1).head, "Restored"))
     }
   }
 
   test("destroyed editors cancel pending analysis and ignore late results") {
     withEditor("x") { (view, _, analysis) =>
-      waitUntil(analysis.requests.length == 1).flatMap { _ =>
+      pollUntil(analysis.requests.length == 1).flatMap { _ =>
         edit(view, "y")
         val before = view.state
         view.destroy()

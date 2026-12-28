@@ -32,6 +32,7 @@ object JavaEditorLabels {
     case AddConstructor extends Key(InteractionEditorLabel.JavaEditor("AddConstructor"))
     case AssignFields extends Key(InteractionEditorLabel.JavaEditor("AssignFields"))
     case FieldExists extends Key(InteractionEditorLabel.JavaEditor("FieldExists"))
+    case InvalidField extends Key(InteractionEditorLabel.JavaEditor("InvalidField"))
     case AddClass extends Key(InteractionEditorLabel.JavaEditor("AddClass"))
     case AddFunction extends Key(InteractionEditorLabel.JavaEditor("AddFunction"))
     case ClassName extends Key(InteractionEditorLabel.JavaEditor("ClassName"))

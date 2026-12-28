@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.download
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.abstractions.ElementId
 
 import com.raquo.laminar.api.L.{Val, Var}
@@ -59,10 +60,10 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     val close = mount(ProjectImportDialog.button(answer, answer.signal.map(_.availableDependencies), labels, conversion, errors, Val(English)))
     open()
     assertEquals(dialog.map(_.getAttribute("aria-labelledby")), Some(query[dom.html.Element]("dialog h2").id), "labelled by its title")
-    eventually(preview.contains("Nothing chosen"), preview).flatMap { _ =>
+    pollUntil(preview.contains("Nothing chosen"), preview).flatMap { _ =>
       assert(confirm.disabled)
       paste("forward(100)\nright(90)\n")
-      eventually(preview.contains("Replaces your answer."), preview)
+      pollUntil(preview.contains("Replaces your answer."), preview)
     }.map { _ =>
       assert(query[dom.html.Element](".project-import__detected").textContent == "Detected: Python")
       assert(preview.contains("A Python program") && preview.contains("Everything can be read."), preview)
@@ -84,7 +85,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     select.value = "Java"
     select.dispatchEvent(event("change"))
     paste("def square(x):\n    return x * x\n")
-    eventually(preview.contains("parts unsupported"), preview).map { _ =>
+    pollUntil(preview.contains("parts unsupported"), preview).map { _ =>
       assertEquals(query[dom.html.Element](".project-import__detected").textContent, "", "nothing is detected for a chosen language")
       assert(preview.contains("A Java program"), preview)
       assert(query[dom.html.Element](".project-import__preview li").textContent.startsWith("line 1: "), preview)
@@ -106,7 +107,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     js.Dynamic.global.Object.defineProperty(input, "files", js.Dynamic.literal(configurable = true,
       value = js.Array(js.Dynamic.literal(name = "empty.zip"))))
     input.dispatchEvent(event("change"))
-    eventually(preview.contains("The archive holds no program."), preview).map { _ =>
+    pollUntil(preview.contains("The archive holds no program."), preview).map { _ =>
       assert(query[dom.html.Element](".project-import__problem").textContent == "The archive holds no program.")
       assert(confirm.disabled, "nothing can be imported")
       query[dom.html.Button](".project-import__actions button").click()
@@ -130,10 +131,10 @@ class ProjectImportDialogSpec extends EditorDomSuite {
 
     open()
     upload("notes.txt")
-    eventually(preview.contains("notes.txt cannot be imported"), preview).flatMap { _ =>
+    pollUntil(preview.contains("notes.txt cannot be imported"), preview).flatMap { _ =>
       assert(confirm.disabled)
       upload("Main.java")
-      eventually(preview.contains("Main.java: a Java program") && !confirm.disabled, preview)
+      pollUntil(preview.contains("Main.java: a Java program") && !confirm.disabled, preview)
     }.map { _ =>
       confirm.click()
       assertEquals(answer.now().associatedLanguage, Python, "the import is converted to the answer's language")
@@ -158,7 +159,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     val upload = s"${"interactionEditor/ProjectImport-Button".toLowerCase}]"
     query[dom.html.Button](s"button[title$$='$upload']").click()
     paste("forward(100)\n")
-    eventually(!confirm.disabled, preview).map { _ =>
+    pollUntil(!confirm.disabled, preview).map { _ =>
       confirm.click()
       val imported = pageInfo.interactions.currentValue(exercise).asInstanceOf[ProgrammingStateTextBased]
       assert(imported.moduleTexts.head.contains("forward(100)"), imported.moduleTexts.head)

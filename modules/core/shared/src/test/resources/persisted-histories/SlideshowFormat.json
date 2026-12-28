@@ -6,7 +6,7 @@
         {
           "$type": "AnswerChangedEvent",
           "newState": {
-            "shownPanel": "ElementRef(ExerciseGroup/PlantWorkshop-wiring-panel-21)"
+            "shownPanel": "ElementRef(ExerciseGroup/wiring-slide-1)"
           },
           "timestamp": "2026-11-28T12:00:00.123456789Z",
           "updateImportance": "MAJOR",
@@ -16,9 +16,9 @@
           "$type": "FeedbackRequestedEvent",
           "source": {
             "$type": "grading",
-            "grader": "GraderReference(sha256:6f3ba7796109026eeedd907efb615695bd3a1218e333df9d9a8f501fc947346b)"
+            "grader": "GraderReference(sha256:73e2e3c99db00168245590856a5121ec383fed4ab176d274c861b79346c6eeaf)"
           },
-          "state": "StateReference(sha256:97211f26f0828ca7eb40f0e7b695062b3fa6f69ad7e50b29fda3b057f01c1350)",
+          "state": "StateReference(sha256:866a304efd811a942a26711b765c40a3c550534b100fd6f6ba359f645fb57762)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
           "eventId": "00000000-0000-4000-8000-000000000002"
         },
@@ -27,9 +27,9 @@
           "record": {
             "source": {
               "$type": "grading",
-              "grader": "GraderReference(sha256:6f3ba7796109026eeedd907efb615695bd3a1218e333df9d9a8f501fc947346b)"
+              "grader": "GraderReference(sha256:73e2e3c99db00168245590856a5121ec383fed4ab176d274c861b79346c6eeaf)"
             },
-            "state": "StateReference(sha256:97211f26f0828ca7eb40f0e7b695062b3fa6f69ad7e50b29fda3b057f01c1350)",
+            "state": "StateReference(sha256:866a304efd811a942a26711b765c40a3c550534b100fd6f6ba359f645fb57762)",
             "outcome": {
               "$type": "Completed",
               "value": {

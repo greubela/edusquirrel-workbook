@@ -13,12 +13,12 @@ import it.evadid.workbook.reports.ScaffoldingReport
   * answer changes; one given on an earlier answer says so. The rail's badge counts the hints received.
   */
 private[interactionInfo] object HintRow {
-  private type Sources = Seq[(ScaffolderReference, ScaffoldingReport)]
+  private[interactionInfo] type Sources = Seq[(ScaffolderReference, ScaffoldingReport)]
 
   /** A hint received: its scaffolder, its place among that scaffolder's hints and the hint. */
-  private final case class Received(source: ScaffolderReference, index: Int, kind: ScaffoldingReport.Kind, hint: ScaffoldingReport.Given)
+  private[interactionInfo] final case class Received(source: ScaffolderReference, index: Int, kind: ScaffoldingReport.Kind, hint: ScaffoldingReport.Given)
 
-  private def received(sources: Sources): Seq[Received] =
+  private[interactionInfo] def received(sources: Sources): Seq[Received] =
     sources.flatMap((source, report) => report.hints.zipWithIndex.map((hint, index) => Received(source, index, report.kind, hint)))
 
   def apply[F <: InteractionFormat](view: InteractionFeedbackView[F]): InteractionRow = {
@@ -37,7 +37,7 @@ private[interactionInfo] object HintRow {
   }
 
   /** Where no hint is there to show: the state of the requests. */
-  private def statusText[F <: InteractionFormat](view: InteractionFeedbackView[F]): Signal[String] =
+  private[interactionInfo] def statusText[F <: InteractionFormat](view: InteractionFeedbackView[F]): Signal[String] =
     view.scaffoldings.map { sources =>
       val statuses = sources.map(_._2.status)
       if statuses.contains(ScaffoldingReport.Status.Pending) then ScaffoldingReport.Status.Pending.message
@@ -64,7 +64,7 @@ private[interactionInfo] object HintRow {
   }
 
   /** The title of a hint: its card's number, "AI hint" with the AI badge, or its number among the scaffolder's hints. */
-  private def hintTitle[F <: InteractionFormat](view: InteractionFeedbackView[F], hint: Received): Element = hint.kind match {
+  private[interactionInfo] def hintTitle[F <: InteractionFormat](view: InteractionFeedbackView[F], hint: Received): Element = hint.kind match {
     case ScaffoldingReport.Kind.Steps(_) =>
       span(child.text <-- view.label(WorkbookLabel.InteractionRow("CardTitle")).map(_.filledIn(Seq((hint.index + 1).toString))))
     case ScaffoldingReport.Kind.Ai => span(child.text <-- view.label(WorkbookLabel.InteractionRow("AiTitle")),
@@ -112,9 +112,10 @@ private[interactionInfo] object HintRow {
   }
 
   /** The request of `source`: the first or next card, asking the AI, or a hint; greyed once all cards are shown, and
-    * busy while the hint is made. `onRequest` shows the answer once it arrives.
+    * busy while the hint is made. `onRequest` shows the answer once it arrives. A scaffolder that answers questions
+    * opens the task's chat instead ([[TaskChatDialog]]); closing it shows its latest reply.
     */
-  private def request[F <: InteractionFormat](view: InteractionFeedbackView[F], source: ScaffolderReference,
+  private[interactionInfo] def request[F <: InteractionFormat](view: InteractionFeedbackView[F], source: ScaffolderReference,
       report: Signal[Option[ScaffoldingReport]], onRequest: () => Unit): Element = {
     val name = report.map(_.map(current => current.kind match {
       case ScaffoldingReport.Kind.Steps(_) =>
@@ -124,7 +125,19 @@ private[interactionInfo] object HintRow {
     }).getOrElse(WorkbookLabel.InteractionRow("RequestHint"))).distinct.flatMapSwitch(view.label)
     val state = report.map(current => ButtonState(Some(UiIcon.FeedbackHint), enabled = current.forall(_.more),
       loading = current.exists(_.status == ScaffoldingReport.Status.Pending)))
-    HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(UiIcon.FeedbackPending)), _ => {
+    if view.chats(source) then {
+      // A scaffolder that answers questions is asked in the task's chat.
+      val open = Var(false)
+      span(cls := "interaction-drawer__chat",
+        // The chat stays open to questions while a reply is pending: they wait in the chat for their turn.
+        HtmlButtonElement(Val(ButtonState(Some(UiIcon.FeedbackHint))), createFeedbackIcon, Some(() => createFeedbackIcon(UiIcon.FeedbackPending)), _ => open.set(true),
+          cls := "feedback-action", title <-- name, aria.hasPopup := true, span(cls := "feedback-button-label", child.text <-- name)).getDomElement(),
+        child.maybe <-- open.signal.distinct.map(Option.when(_)(TaskChatDialog(view, source, () => {
+          onRequest()
+          open.set(false)
+        }))))
+    }
+    else HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(UiIcon.FeedbackPending)), _ => {
       onRequest()
       view.requestScaffolding(source)
     }, cls := "feedback-action", title <-- name, span(cls := "feedback-button-label", child.text <-- name)).getDomElement()

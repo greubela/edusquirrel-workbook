@@ -7,7 +7,7 @@ import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, StringLiteral}
 import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence, FunctionParameter, ValueInAssignment}
 import munit.FunSuite
 import it.evadid.vm.code.abstractions.BeExpression
@@ -52,6 +52,11 @@ class BeValueInputSpec extends FunSuite {
     assert(BeValueInput.parse(BeProgram.empty, BeDataType.Int, "2.5").isLeft)
     assert(BeValueInput.parse(BeProgram.empty, BeDataType.Date, "not a date").isLeft)
     assert(BeValueInput.parse(BeProgram.empty, BeDataType.Boolean, "").isLeft)
+  }
+
+  test("folded text stays a quoted literal of its text, its quotes escaped and digits still text") {
+    assertEquals(BeValueInput.parse(BeProgram.empty, BeDataType.String, """"a\"" + "b""""), Right(value(StringLiteral.quote("a\"b"))))
+    assertEquals(BeValueInput.parse(BeProgram.empty, BeDataType.String, "str(1 + 2)"), Right(value(StringLiteral.quote("3"))))
   }
 
   test("unions accept any member literal and reject values fitting none") {

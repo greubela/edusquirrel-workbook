@@ -326,6 +326,11 @@
 .settings-page__text { flex: 1; display: grid; }
 .settings-page__row > :is(.select-language-line, .select-programming-language-line, .select-level-line) { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); }
 label.settings-page__row { cursor: pointer; }
+/* In an editor's narrow Settings tab (SettingsSideTab) a row's choices wrap below its text, and the pane is its frame. */
+.settings-page--editor .settings-page__sections { padding: 0; }
+.settings-page--editor .settings-page__section { padding: 0; }
+.settings-page--editor .settings-page__row:not(label) { flex-wrap: wrap; }
+.settings-page--editor .settings-page__row:not(label) > .settings-page__text { flex: 1 1 100%; }
 .settings-page__warning {
     margin: var(--space-sm) 0;
     padding: var(--space-sm) var(--space-md);

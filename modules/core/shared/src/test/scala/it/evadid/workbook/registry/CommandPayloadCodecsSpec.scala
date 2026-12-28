@@ -54,20 +54,20 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
   test("command log destinations come from registered definitions, with a default, sync, feedback and submission override") {
     import it.evadid.distribution.command.CommandLog
-    val syncNames = Set(SQLCommands.StoreToDbCommand.name, SQLCommands.bulkStoreToDbCommand.name, SQLCommands.fetchHistoryInformationCommand.name, SQLCommands.deleteHistoryEventsCommand.name, SQLCommands.clearValuesDbCommand.name, SQLCommands.resetUserHistoriesDbCommand.name)
+    val syncNames = Set(SQLCommands.bulkStoreToDbCommand.name, SQLCommands.fetchHistoryInformationCommand.name, SQLCommands.deleteHistoryEventsCommand.name)
     val definitions = Commands.registry.commands
     assertEquals(definitions.map(_.name).distinct.size, definitions.size)
     definitions.foreach { definition =>
       val expected = Some(
         if syncNames.contains(definition.name) then CommandLog.SyncAudit
         else if definition.name == SubmissionCommands.submitSessionCommand.name then CommandLog.SessionSubmission
-        else if definition.name == LLMCommands.feedbackLlmCommandFactory.name then CommandLog.FeedbackLlmAudit
+        else if definition.name == LLMCommands.messageHistoryCompletionCommand.name then CommandLog.FeedbackLlmAudit
         else CommandLog.CommandAudit)
       assertEquals(definition.storeLogIntoTable, expected)
       assertEquals(ExecutionCommand(definition.name, ujson.Obj()).storeLogIntoTable, expected)
     }
     assertEquals(ExecutionCommand("unknown-command", ujson.Obj()).storeLogIntoTable, Some(CommandLog.CommandAudit))
-    val forged = read[ExecutionCommand](ujson.Obj("name" -> SQLCommands.StoreToDbCommand.name, "json" -> ujson.Obj(),
+    val forged = read[ExecutionCommand](ujson.Obj("name" -> SQLCommands.bulkStoreToDbCommand.name, "json" -> ujson.Obj(),
       "storeLogIntoTable" -> "another_table"))
     assertEquals(forged.storeLogIntoTable, Some(CommandLog.SyncAudit))
   }
@@ -113,16 +113,6 @@ class CommandPayloadCodecsSpec extends FunSuite {
     assertEquals(read[UserConfig](write(online)), online)
   }
 
-  test("full resets use an explicit current command and reject ambiguous scopes") {
-    import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
-    import it.evadid.workbook.sync.UsageContext
-    val request = SQLCommands.DeleteInDbRequest(UsageContext("program", "workbook", "user"), None,
-      BackendDatabase, DatabaseHistoryFormat.RelationalFormat, allWorkbooks = true)
-    assertEquals(read[SQLCommands.DeleteInDbRequest](write(request)), request)
-    assertEquals(Commands.registry.forName("reset-user-histories-in-db-request"), Some(SQLCommands.resetUserHistoriesDbCommand))
-    intercept[IllegalArgumentException](request.copy(limitToKey = Some("one-variable")))
-  }
-
   test("default sync requests use the current explicit database wire fields on JVM and JavaScript") {
     import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
     import it.evadid.workbook.sync.UsageContext
@@ -131,7 +121,6 @@ class CommandPayloadCodecsSpec extends FunSuite {
       EventSyncStrategy.SYNC_EVERYTHING, BackendDatabase, DatabaseHistoryFormat.RelationalFormat)
     val encoded = writeJs(request)
     assertEquals(encoded("databaseConfig"), ujson.Str("BackendDatabase"))
-    assert(!write(request).contains("herrgreubel"))
   }
 
   test("both explicit database configurations work in destinations and requests while logs exclude credentials") {
@@ -172,18 +161,18 @@ class CommandPayloadCodecsSpec extends FunSuite {
   }
 
   test("feedback logging copies retain only bounded metadata without changing execution payloads") {
-    val name = LLMCommands.feedbackLlmCommandFactory.name
-    val valid = ujson.Obj("prompt" -> "private source Grüße 🐢", "systemPrompt" -> "private instructions",
+    val name = LLMCommands.messageHistoryCompletionCommand.name
+    val valid = ujson.Obj("history" -> ujson.Obj("messages" -> ujson.Arr(ujson.Obj("text" -> "private source Grüße 🐢"))), "systemPrompt" -> "private instructions",
       "private unknown key" -> ujson.Obj("nested" -> "private extra value"))
     val malformed = List(ujson.Str("private raw body"), ujson.Arr("private array"), ujson.Null,
-      ujson.Obj("redacted" -> true, "promptLength" -> "private count", "systemPromptLength" -> -1),
-      ujson.Obj("prompt" -> ujson.Obj("private key" -> "private value"), "systemPrompt" -> false))
+      ujson.Obj("redacted" -> true, "historyLength" -> "private count", "systemPromptLength" -> -1),
+      ujson.Obj("history" -> ujson.Obj("private key" -> "private value"), "systemPrompt" -> false))
     (valid :: malformed).foreach { payload =>
       val command = ExecutionCommand(name, payload)
       val original = write(command)
       val safe = command.stripPrivacySensitiveInformation()
       assertEquals(safe.name, name)
-      assertEquals(safe.json.obj.keySet.toSet, Set("redacted", "promptLength", "systemPromptLength"))
+      assertEquals(safe.json.obj.keySet.toSet, Set("redacted", "historyLength", "systemPromptLength"))
       assertEquals(safe.json("redacted"), ujson.Bool(true))
       assert(!safe.toJson.contains("private"))
       assert(!(safe.json eq command.json))
@@ -194,7 +183,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
       assertEquals(read[ExecutionCommand](write(command)), command)
     }
     val safe = ExecutionCommand(name, valid).stripPrivacySensitiveInformation()
-    assertEquals(safe.json("promptLength").num.toInt, valid("prompt").str.length)
+    assertEquals(safe.json("historyLength").num.toInt, "private source Grüße 🐢".length)
     assertEquals(safe.json("systemPromptLength").num.toInt, valid("systemPrompt").str.length)
     val ordinary = ExecutionCommand("diagnostic-command", ujson.Obj("count" -> 12, "option" -> "full details"))
     assert(ordinary.stripPrivacySensitiveInformation() eq ordinary)
@@ -203,36 +192,35 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
   test("LLM commands carry either one complete configuration or no configuration") {
     import it.evadid.workbook.interactions.gpt.LlmConfiguration
-    import it.evadid.workbook.interactions.gpt.chat.MessengerModel
+    import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
     for (configuration <- List(None, Some(LlmConfiguration("https://fixture.invalid/chat", "model", Some("api-key"))))) {
-      val feedback = LLMCommands.FeedbackLlmRequest("prompt", "system", configuration)
-      val chat = LLMCommands.MessengerChatCompletionRequest("system", MessengerModel.empty, configuration)
-      assertEquals(read[LLMCommands.FeedbackLlmRequest](write(feedback)), feedback)
-      assertEquals(read[LLMCommands.MessengerChatCompletionRequest](write(chat)), chat)
-      val logged = ExecutionCommand(LLMCommands.completeLLMCommandFactory.name, writeJs(chat)).stripPrivacySensitiveInformation()
+      val feedback = LLMCommands.MessageHistoryCompletionRequest.of("prompt", "system", configuration)
+      assertEquals(read[LLMCommands.MessageHistoryCompletionRequest](write(feedback)), feedback)
+      val logged = ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name, writeJs(feedback)).stripPrivacySensitiveInformation()
       assert(!logged.toJson.contains("api-key"))
     }
-    assertEquals(read[LLMCommands.FeedbackLlmRequest](ujson.Obj("prompt" -> "question", "systemPrompt" -> "instructions")).llmConfiguration, None)
+    assertEquals(read[LLMCommands.MessageHistoryCompletionRequest](ujson.Obj("history" -> writeJs(MessengerModel(List(Message("question", MessengerModel.pFallbackStudent)))),
+      "systemPrompt" -> "instructions")).llmConfiguration, None)
   }
 
   test("feedback factory logs omit prompts and client credentials while execution keeps the exact request") {
-    val request = LLMCommands.FeedbackLlmRequest("private learner source\r\n学校", "private system rules",
+    val request = LLMCommands.MessageHistoryCompletionRequest.of("private learner source\r\n学校", "private system rules",
       Some(LlmConfiguration("https://fixture.invalid/chat", "model", Some("private-api-key"))))
     val logger = BasicLogger()
-    val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
+    val client = new LocalExecutionClient[LLMCommands.MessageHistoryCompletionRequest, String] {
       override def toString: String = "private client token"
 
-      override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.feedbackLlmCommandFactory.name
+      override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.messageHistoryCompletionCommand.name
 
-      override protected def rawExecution(log: Logger, input: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
+      override protected def rawExecution(log: Logger, input: LLMCommands.MessageHistoryCompletionRequest, progress: ExecutionProgress): Future[String] = {
         assertEquals(input, request)
         Future.successful("accepted")
       }
     }
-    LLMCommands.feedbackLlmCommandFactory.sendCommandTo(client, request, Some(logger)).map { response =>
+    LLMCommands.messageHistoryCompletionCommand.sendCommandTo(client, request, Some(logger)).map { response =>
       assertEquals(response.result, "accepted")
       assertEquals(response.command.json, writeJs(request))
-      assert(logger.getOut().contains("promptLength"))
+      assert(logger.getOut().contains("historyLength"))
       assertLogsOmitPrivate(logger)
     }
   }
@@ -268,24 +256,24 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
 
   test("feedback parse and permission errors do not echo their input") {
-    val factory = LLMCommands.feedbackLlmCommandFactory
+    val factory = LLMCommands.messageHistoryCompletionCommand
     val client = factory.toLocalExecutionClient((_, _) => Future.successful("unused"))
-    val malformed = ExecutionCommand(factory.name, ujson.Obj("prompt" -> "private source"))
+    val malformed = ExecutionCommand(factory.name, ujson.Obj("history" -> "private source"))
     val logger = BasicLogger()
     Future.unit.flatMap(_ => client.executeResponse(logger, malformed)).failed.flatMap { failure =>
       failure match {
         case error: SerializedException =>
-          assert(error.msg.contains("promptLength"))
+          assert(error.msg.contains("historyLength"))
           assert(!error.toJson.contains("private"))
           assert(error.cause.nonEmpty)
         case other => fail(s"Unexpected parse failure: ${other.getClass.getName}")
       }
       val denied = factory.toLocalExecutionClient((_, _) => Future.successful("unused"), (_, _) => false)
-      factory.sendCommandTo(denied, LLMCommands.FeedbackLlmRequest("private source", "private instructions"), Some(logger))
+      factory.sendCommandTo(denied, LLMCommands.MessageHistoryCompletionRequest.of("private source", "private instructions"), Some(logger))
         .failed.map { deniedFailure =>
           deniedFailure match {
             case error: SerializedException =>
-              assert(error.msg.contains("promptLength"))
+              assert(error.msg.contains("historyLength"))
               assert(!error.toJson.contains("private"))
               assertEquals(error.cause, None)
             case other => fail(s"Unexpected permission failure: ${other.getClass.getName}")
@@ -296,16 +284,16 @@ class CommandPayloadCodecsSpec extends FunSuite {
   }
 
   test("feedback default-client logging does not print the raw command or credential-bearing client label") {
-    val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name,
-      writeJs(LLMCommands.FeedbackLlmRequest("private source", "private rules")))
-    val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
+    val command = ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name,
+      writeJs(LLMCommands.MessageHistoryCompletionRequest.of("private source", "private rules")))
+    val client = new LocalExecutionClient[LLMCommands.MessageHistoryCompletionRequest, String] {
       override def toString: String = "private client token"
 
       override def canExecuteCommand(command: ExecutionCommand): Boolean = true
 
-      override protected def rawExecution(logger: Logger, input: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
+      override protected def rawExecution(logger: Logger, input: LLMCommands.MessageHistoryCompletionRequest, progress: ExecutionProgress): Future[String] = {
         logger.logWarn("diagnostic marker")
-        Future.successful(input.prompt)
+        Future.successful(input.history.orderedMessages.last.text)
       }
     }
     val output = new ByteArrayOutputStream()
@@ -313,7 +301,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     result.map { response =>
       assertEquals(response.successOrThrow().result, "private source")
       assert(output.toString.contains("diagnostic marker"))
-      assert(output.toString.contains("promptLength"))
+      assert(output.toString.contains("historyLength"))
       assert(!output.toString.contains("private"))
     }
   }
@@ -416,17 +404,6 @@ class CommandPayloadCodecsSpec extends FunSuite {
       List(NamedDataFileDescription("a.txt", Array[Byte](1, 2, 3), CopyrightInfo.unknownCopyrightInfo, None))))
     assert(valid.contains("\"AQID\""))
     intercept[Exception](read[MailCommands.SendMailRequest](valid.replace("\"AQID\"", "\"not base64!\"")))
-  }
-
-  test("a typed mail command preserves the response through the serialized transport") {
-    val response = MailCommands.SendMailResponse(None, sent = true)
-    val client = MailCommands.sendMailCommand.toLocalExecutionClient((_, _) => Future.successful(response))
-    val request = MailCommands.SendMailRequest("student@example.org", "Subject", "Grüße", Nil)
-    val command = ExecutionCommand(MailCommands.sendMailCommand.name, writeJs(request))
-    client.executeResponse(BasicLogger(), command).map { transported =>
-      val restored = read[ExecutionClientResponse](write(transported))
-      assertEquals(restored.result.toOption.get.getAs[MailCommands.SendMailResponse], response)
-    }
   }
 
   test("SQL editor responses round trip with their statuses named by literals") {

@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.component.pythoneditor
 
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.core.datastructures.language.AppLanguage.Python
@@ -86,7 +87,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val opened = Opened("print(1)\n\nclass Box:\n    pass\n\nprint(Box())")
     val ordered = "class Box:\n    pass\n\nprint(1)\n\nprint(Box())"
     mountedAsync(view(opened.component)) { root =>
-      eventually(opened.written.now().nonEmpty, "the ordered answer is written").flatMap(_ => later(100)).map { _ =>
+      pollUntil(opened.written.now().nonEmpty, "the ordered answer is written").flatMap(_ => later(100)).map { _ =>
         assertEquals(opened.written.now(), Vector(ordered), "written once")
         assertEquals(opened.state.now().moduleTexts, Vector(ordered))
         assertEquals(opened.component.state.now().fullProgram.moduleTexts, Vector(ordered), "the editor shows the ordered answer")
@@ -118,7 +119,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
 
       assert(valueOf(field).contains("def main():"), valueOf(field))
       typeInto(field, valueOf(field).replace("    forward(10)", "    forward("))
-      eventually(component.state.now().mainScript.contains("forward("), "the unfinished Python draft is retained").map { _ =>
+      pollUntil(component.state.now().mainScript.contains("forward("), "the unfinished Python draft is retained").map { _ =>
         assert(!state.now().mainScript.contains("forward(\n"), "an unreadable draft does not commit by itself")
         assert(!isDisabled(buttonNamed(root, "Diagram")), "UML Mode stays reachable while the draft is unfinished")
         assert(component.state.now().mainScript.contains("def helper():"))
@@ -138,7 +139,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       assert(selected("Code"))
       assert(valueOf(field).startsWith("class Box:"), valueOf(field))
       typeInto(field, valueOf(field) + "\nclass Crate:\n    pass\n")
-      eventually(component.state.now().definedClasses.contains(BeEntityName.fromCodeString("Crate")), "the class commits").map { _ =>
+      pollUntil(component.state.now().definedClasses.contains(BeEntityName.fromCodeString("Crate")), "the class commits").map { _ =>
         assert(selected("Code"), "the class editor stays")
         assertEquals(state.now().modules.size, 1, "a Python module keeps its classes")
         assert(classes(root).exists(_.getAttribute("data-uml-class") == "Crate"))
@@ -179,7 +180,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       def boxes(name: String) = classes(root).filter(_.getAttribute("data-uml-class") == name)
 
       assert(boxes("turtle").exists(_.classList.contains("uml-class--library")), "the library box needs no analysis")
-      eventually(boxes("foo").nonEmpty, "the analysis adds what the program implies").map { _ =>
+      pollUntil(boxes("foo").nonEmpty, "the analysis adds what the program implies").map { _ =>
         assertEquals(classes(root).map(_.getAttribute("data-uml-class")), List("__main__", "turtle", "turtle", "foo"))
         val library = boxes("turtle")(0)
         val unknown = boxes("turtle")(1)
@@ -205,12 +206,12 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val printed = component.printedFlags.observe(using owner)
     mountedAsync(view(component)) { root =>
       diagram(root)
-      eventually(all(root, ".uml-entry__run").nonEmpty, "the analysis finds the main function").flatMap { _ =>
+      pollUntil(all(root, ".uml-entry__run").nonEmpty, "the analysis finds the main function").flatMap { _ =>
         assertEquals(all(root, ".uml-class__member--main").map(row => row.closest(".uml-class").getAttribute("data-uml-class") -> row.firstElementChild.textContent),
           List("__main__" -> "+main()"))
         click(one(root, ".uml-entry__run"))
         assertEquals(runs.now(), Vector(main))
-        eventually(printed.now().map(flag => flag.line -> flag.main) == Seq(4 -> main), s"the full source flags `def main():`: ${printed.now()}")
+        pollUntil(printed.now().map(flag => flag.line -> flag.main) == Seq(4 -> main), s"the full source flags `def main():`: ${printed.now()}")
       }
     }.andThen { case _ => owner.killSubscriptions() }
   }
@@ -227,13 +228,13 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     mountedAsync(view(component)) { root =>
       def editor = one(root, ".structure-editor__editor-panel .code-mirror-editor")
 
-      eventually(printed.now().map(_.line) == Seq(6), s"the full source flags `def main():`: ${printed.now()}").flatMap { _ =>
+      pollUntil(printed.now().map(_.line) == Seq(6), s"the full source flags `def main():`: ${printed.now()}").flatMap { _ =>
         val shown = valueOf(one(root, "textarea.code-mirror-editor__fallback"))
         assert(shown.contains("def main():"), "main's module code is open")
         val line = shown.take(shown.indexOf("def main():")).count(_ == '\n') + 1
         clickRunFlag(editor, line + 1)
         assertEquals(runs.now(), Vector.empty, "the function's second line has no flag")
-        eventually({
+        pollUntil({
           clickRunFlag(editor, line);
           runs.now().nonEmpty
         }, "main's editor flags its first line")
@@ -277,23 +278,23 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     Future.unit.flatMap { _ =>
         tab("Output")
         assert(valueOf(field).startsWith("def main():"), "main's module code is open")
-        eventually(!isDisabled(run), "the starting answer runs", attempts = 1000)
+        pollUntil(!isDisabled(run), "the starting answer runs", attempts = 1000)
       }.flatMap { _ =>
         // Typed before main, which starts the module code: a draft of the module code, which running writes as it is;
         // unfinished, it does not read, so the program cannot run.
         typeInto(field, valueOf(field).replace("def main():\n    pass", "import turtle\ndef main():\n    turtle.forward("))
-        eventually(isDisabled(run) && status.startsWith(unavailable + "\n• "), s"Run names what cannot be read: $status", attempts = 1000)
+        pollUntil(isDisabled(run) && status.startsWith(unavailable + "\n• "), s"Run names what cannot be read: $status", attempts = 1000)
       }.flatMap { _ =>
         val reason = status
         assert(reason.contains(unread) && reason.contains("line "), reason)
         assert(!isDisabled(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "Diagram")), "UML Mode stays reachable while the draft is unfinished")
         // Finished, it reads: the module code's draft, which commits after the pause and runs.
         typeInto(field, valueOf(field).replace("turtle.forward(", "turtle.forward(100)"))
-        eventually(state.now().asInstanceOf[ProgrammingStateTextBased].moduleTexts.head.startsWith("import turtle\ndef main():\n    turtle.forward(100)"),
+        pollUntil(state.now().asInstanceOf[ProgrammingStateTextBased].moduleTexts.head.startsWith("import turtle\ndef main():\n    turtle.forward(100)"),
           s"the import commits: ${state.now()}", attempts = 1000)
       }.flatMap { _ =>
         mode("Diagram")
-        eventually(!isDisabled(flag), "the flag runs again", attempts = 1000)
+        pollUntil(!isDisabled(flag), "the flag runs again", attempts = 1000)
       }
       .map { _ =>
         click(flag)
@@ -314,8 +315,8 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       component.state.update(_.withText("def main():\n    forward(20)\nmain()\n"))
       assert(!isDisabled(button), "drafts being analysed can be committed")
       click(button)
-      eventually(state.now().moduleTexts.head.contains("forward(20)"), "the click commits the drafts")
-        .flatMap(_ => eventually(isDisabled(button), "nothing is left to commit"))
+      pollUntil(state.now().moduleTexts.head.contains("forward(20)"), "the click commits the drafts")
+        .flatMap(_ => pollUntil(isDisabled(button), "nothing is left to commit"))
         .map(_ => assertEquals(component.state.now().uncommittedChanges, Map.empty))
     }
   }
@@ -360,7 +361,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       assert(shown.definedClasses(key).contains("self.value = value"))
       assertEquals(shown.mainScript, "print(1)")
       click(one(root, "button.eva-editor__commit"))
-      eventually(state.now().definedClasses.get(key).exists(_.contains("self.value = value")), "the commit button commits the dialogs' drafts")
+      pollUntil(state.now().definedClasses.get(key).exists(_.contains("self.value = value")), "the commit button commits the dialogs' drafts")
         .map(_ => assertEquals(component.state.now().uncommittedChanges, Map.empty))
     }
   }
@@ -381,7 +382,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(valueOf(field()), "class Box:\n    side = 1")
       typeInto(field(), "class Crate:\n    side = 1")
       save(field())
-      eventually(paths.contains("Crate.py"), s"the rename commits: $paths").map { _ =>
+      pollUntil(paths.contains("Crate.py"), s"the rename commits: $paths").map { _ =>
         assertEquals(paths, Vector("Crate.py", "main.py"), "one module, renamed in its place")
         assertEquals(state.now().modules(1).text, "from Box import Box\n\nprint(Box().side)\n", "the other module stays as written")
       }

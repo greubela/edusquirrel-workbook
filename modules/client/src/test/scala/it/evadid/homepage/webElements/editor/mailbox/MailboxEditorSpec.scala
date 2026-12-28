@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.mailbox
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -116,7 +117,7 @@ class MailboxEditorSpec extends UiDomSuite {
       click(items(root).head)
       val link = all(one(root, ".mail-body"), "button.mail-link").head
       dispatch(link, "mouseenter")
-      eventually(state.now().mailEvents.exists(_.isInstanceOf[HoveredOverLinkInMailEvent]), "the hover is recorded").map { _ =>
+      pollUntil(state.now().mailEvents.exists(_.isInstanceOf[HoveredOverLinkInMailEvent]), "the hover is recorded").map { _ =>
         click(link)
         assertEquals(state.now().mailEvents.collect { case h: HoveredOverLinkInMailEvent => (h.mailId, h.hoveredDestination) },
           Seq("m1" -> "https://bank.example.invalid/login"))
@@ -218,7 +219,7 @@ class MailboxEditorSpec extends UiDomSuite {
       assertEquals(items(root).map(_.classList.contains("answer-part--wrong")), List(false, true))
       misplaced.set(Set.empty)
       assert(items(root).forall(!_.classList.contains("answer-part--wrong")))
-      assertEquals(all(root, ".feedback-panel").size, 0, "the renderer places the shared feedback panel beside the editor")
+      assertEquals(all(root, ".feedback-action--primary").size, 0, "the renderer places the check request beside the editor")
     }
   }
 }

@@ -182,7 +182,7 @@ node tools/dev/assemble-pages.mjs
 
 Both assembly scripts replace `_site/`. Generated outputs should not be edited as source.
 
-The feedback demo asks the backend for LLM completions (`feedback-llm-request`, `CommandLlmClient`); its ML router logs examples to and loads its model from the local [FastAPI proxy](tools/openai-proxy/README.md) (`BlockFeedbackConfig.mlLogUrl`/`mlModelUrl`). No client code calls the [Cloudflare proxy](tools/cloudflare-proxy/README.md) or reads the demo page's `eva-llm-proxy` meta tag. The mailbox simulator sends no real mail.
+The feedback demo asks the backend for LLM completions (`feedback-llm-request`, `CommandLlmClient`). The mailbox simulator sends no real mail.
 
 ## Documentation
 

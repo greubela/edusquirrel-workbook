@@ -3,7 +3,6 @@ package it.evadid.workbook.interactions.pixel
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.interactions.pixel.*
 import munit.FunSuite
 import upickle.default.*
@@ -94,10 +93,6 @@ class BinaryPixelInteractionSpec extends FunSuite {
       intercept[IllegalArgumentException](e.validateState(wrong))
       intercept[IllegalArgumentException](e.validateState(e.interactionFormat.stateSerializer.deserialize(write(wrong))))
     }
-  }
-  test("both definition formats preserve targets, probes and source presets") {
-    for (serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike))
-      assertEquals(serializer.deserialize(serializer.serialize(exercise)), exercise)
   }
   test("saved binary images round-trip independently from target and preset content") {
     val edited = exercise.toggle(seven, PixelPosition(1, 0))

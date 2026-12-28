@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.vm.conversion.LanguageProfile
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
@@ -221,7 +222,9 @@ final case class EvaEditor(
   override def sideTabs: Seq[HtmlTabElement[Any]] =
     environment.trace.toSeq.map(EditorProgramOutputSideTab(environment, _, run,
       Observer(path => selectedLanguage.foreach(showLanguage(_, path))),
-      Option.when(environment.steps.isDefined)(debug)))
+      Option.when(environment.steps.isDefined)(debug),
+      Some(ProgrammingExecutionPanel.Mains(answer.signal.distinct.map(state => ProgramAnalysis.mainsOf(state).map(_.path)).distinct,
+        mainRequests.writer.onNext))))
 
   /** The last language switch's or normalization's outcome as one line, until the answer changes or the student closes
     * it ([messages](../../../../../../../../../../docs/lookandfeel/messages.md#notices-row-after-an-action)): a failure says why

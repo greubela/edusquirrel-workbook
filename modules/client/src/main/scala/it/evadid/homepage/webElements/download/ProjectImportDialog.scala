@@ -88,9 +88,9 @@ object ProjectImportDialog {
       case _ => None
     }
 
-    dialogTag(cls := "project-import", aria.labelledBy := titleId,
+    dialogTag(cls := "modal-dialog project-import", aria.labelledBy := titleId,
       ModalDialog.whileMounted(close),
-      h2(idAttr := titleId, cls := "project-import__title", child.text <-- labels.title),
+      h2(idAttr := titleId, cls := "modal-dialog__title", child.text <-- labels.title),
       fieldSet(cls := "project-import__area",
         legend(child.text <-- labels.fileHeading),
         p(cls := "project-import__hint", child.text <-- labels.fileHint),

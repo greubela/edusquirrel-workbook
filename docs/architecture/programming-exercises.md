@@ -48,7 +48,20 @@ sample solution as every other program runs, through the page's run service (`Ex
 engine `PyodideOrStatic`, cached per page), so its drawing is known once that run ended.
 
 The shape factory adds its independent `RecreateShapeGrader` and, when there is public
-task text, the optional hint task. Additional checks go in `ProgrammingGraders`, rather
+task text, the optional hint task. Further shape tests go in `ProgrammingGraders`, each with its own entry, such as
+`polygon(7, 40)` against the sample solution's drawing of the same call; the first shape test is the exercise's shape,
+which its line compares with (`ProgrammingExercise.shapeGraders`).
+
+Every programming test knows its entry (`ProgrammingTestGrader.entry`, a `ProgramEntry`, by default the program's
+start): a test that runs the program judges the run from there (a shape test, a data test's call, a command count
+during execution, a unit test's `run_program()`); a test of the code as written (structure, a count in the code)
+judges the code a run from there reaches (see [Permissions and usage limits](#permissions-and-usage-limits)); the
+permission check and protected functions judge the whole program. What a call draws is a shape test with that call as
+its entry; how a run from an entry calls the program's functions is a unit test made by
+`ProgrammingUnitTestGrader.calls`: the number of calls of one function and its first calls with their arguments, from
+the calls the harness traces (`trace_calls=True`). The snowflake checks its recursion so: `koch(135, 3)` calls `koch`
+85 times, first `koch(135, 3)`, `koch(45, 2)`, `koch(15, 1)`, `koch(5, 0)`. A sample solution runs from the test's entry too
+(`ShapeTarget.drawing`). Additional checks go in `ProgrammingGraders`, rather
 than subtype-specific test-suite or structure-test constructor fields:
 
 ```scala
@@ -101,8 +114,12 @@ unreadable program cannot pass the check, and no editor deletes or rewrites code
 is allowed (Snap's palette: [exercise palette](snap-editor.md#exercise-palette)). Hints use the task and usage checks
 as evidence, not permission diagnostics.
 
-Static checks (`ProgramStructureGrader`, command limits in code) judge only code that can run (`BeProgram.usedCode`):
-unused code, such as Snap scripts without a startup hat, neither satisfies nor violates them.
+Static checks (`ProgramStructureGrader`, command limits in code) judge only the code a run from the test's entry
+reaches (`RunnableProgram.reach`, `BeProgram.usedCode`): from the start, the startup and every function it calls,
+transitively; from a call, that function and the functions it calls. A call reaches every function of its name and
+number of parameters. Other code, such as an uncalled function or Snap scripts without a startup hat, neither satisfies
+nor violates them; without the entry's function nothing is reached. The permission check and protected functions
+judge the whole program.
 
 `maxCommandUsage` has independent maps keyed by resolved callables (`BeCallableReference`, also of user-defined
 functions through `BeCallableReference.of`):
@@ -113,7 +130,7 @@ val limits = MaxCommandUsage(occurrencesInCode = Map(forward -> 1), callsDuringE
 ```
 
 This permits one authored forward call reused up to four times. Missing entries are unlimited; zero forbids usage and
-negative maxima are invalid. Static counts include uncalled function bodies and both branches without running the program; runtime
+negative maxima are invalid. Static counts include both branches of reached code without running the program; runtime
 counts come from the bounded `BeProgramInterpreter` (nested and recursive calls included) and need a completed run, else
 the grade is an error. Each limit is its own required grader: turtle limits keep the deployed `TurtleCommandUsageGrader`
 identities, others use `CommandUsageGrader`. Control structures are checked by permission and structure graders, not
@@ -140,7 +157,8 @@ Beside the program card, the workbook line shows the exercise's overview preview
 previews, both [derived content](derived-content.md) of the answer
 ([`ExercisePreviews`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ExercisePreviews.scala)).
 By default they derive from the graders: the line shows the answer against the recreate-shape target, else its drawing;
-the side panel the data view, the comparison and the step replay. An exercise can list its own, such as the console of
+the side panel, in the Aufgabe tab, the first recreate-shape target alone (Vorlage) and the data view; the comparison and
+the step replay are the shape tests' views in the Test tab. An exercise can list its own, such as the console of
 its run (`ProgrammingExecutionPanel`, as in Eva's output tab).
 Resource exploration loads the XML asynchronously and opens the complete project in a
 read-only in-page view, with a turtle-output panel and the original XML download.

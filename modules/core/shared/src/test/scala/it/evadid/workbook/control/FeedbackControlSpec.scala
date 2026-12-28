@@ -192,7 +192,7 @@ class FeedbackControlSpec extends FunSuite {
       GradingResult.failed(failed, "answer", FeedbackFailure(FailureCause.Internal, "old failure")),
       GradingResult.notRequested(missing, "answer"),
       GradingResult.completed(incorrect, "answer", Assessment(Verdict.Incorrect)))))
-    value.control.getOrCalculateGrading().flatMap(_ => value.control.getOrCalculateGrading(forceGrading = true)).map { result =>
+    OfflineController.checked(value.control).map { result =>
       assertEquals(result.testsWithResults.size, 3)
       assertEquals(failed.calls.now(), 1)
       assertEquals(missing.calls.now(), 1)

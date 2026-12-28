@@ -32,29 +32,34 @@ class ContentReferencesSpec extends FunSuite {
       WorkbookSection(ElementId("second"), WorkbookSectionMetadata(LanguageMapContentId("test/second")), elements)))
 
   test("derived content refers to the answers and targets of programming exercises of its own workbook") {
-    val loaded = workbook(display("comparison", ContentView.Comparison(ProgramSource.AnswerOf(ElementId("free")), DrawingSource.TargetOf(ElementId("shape")))),
+    val loaded = workbook(display("comparison", ContentView.Comparison(ProgramSource.AnswerOf(ElementId("free")), DrawingSource.TargetOf(ElementId("shape"), "shape-grader"))),
       display("steps", ContentView.Steps(ProgramSource.AnswerOf(ElementId("shape")), Some(DrawingSource.Fixed(square)))))
     assertEquals(loaded.contentReferences.exercise(ElementId("free")), Some(free))
-    assertEquals(loaded.contentReferences.target(ElementId("shape")), shape.shapeGrader)
-    assertEquals(loaded.contentReferences.target(ElementId("free")), None)
+    assertEquals(loaded.contentReferences.target(ElementId("shape"), "shape-grader"), shape.shapeGraders.headOption)
+    assertEquals(loaded.contentReferences.target(ElementId("free"), "free-grader"), None)
   }
 
   test("a workbook whose content refers to what it lacks, or shows what its view cannot, fails to load") {
     val failure = intercept[IllegalArgumentException](workbook(
       display("missing", ContentView.Program(ProgramSource.AnswerOf(ElementId("elsewhere")))),
-      display("no-target", ContentView.Drawing(DrawingSource.TargetOf(ElementId("free")))),
+      display("no-target", ContentView.Drawing(DrawingSource.TargetOf(ElementId("free"), "free-grader"))),
       display("own", ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))),
       display("compare-image", ContentView.Comparison(ProgramSource.AnswerOf(ElementId("free")), DrawingSource.Localized(LanguageMapContentId("test/image")))),
       display("console", ContentView.Console(ProgramSource.Fixed(ProgrammingStateSnapStructured.mini)))))
-    Seq("missing: no programming exercise elsewhere", "no-target: no programming exercise free with a target shape",
+    Seq("missing: no programming exercise elsewhere", "no-target: no programming exercise free with the target shape free-grader",
       "own: only a programming exercise's previews show its own answer", "compare-image: only a turtle graphic can be compared with",
       "console: a console runs an exercise's answer").foreach(problem => assert(failure.getMessage.contains(problem), failure.getMessage))
   }
 
-  test("an exercise's previews derive from its graders unless listed, and show its own answer") {
-    assertEquals(shape.overviewPreviews.map(_.view), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, DrawingSource.TargetOf(ElementId("shape")))))
-    assertEquals(shape.sidePreviews.map(_.view), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, DrawingSource.TargetOf(ElementId("shape"))),
-      ContentView.Steps(ProgramSource.OwnAnswer, Some(DrawingSource.TargetOf(ElementId("shape"))))))
+  test("an exercise's previews and its shape tests' views derive from its graders unless listed, and show its own answer") {
+    val target = DrawingSource.TargetOf(ElementId("shape"), "shape-grader")
+    assertEquals(shape.overviewPreviews.map(_.view), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, target)))
+    assertEquals(shape.sidePreviews.map(_.view), Seq(ContentView.Drawing(target)))
+    assertEquals(free.sidePreviews, Nil)
+    val shapeViews = shape.shapeGraders.map(shape.testViews)
+    assertEquals(shapeViews.flatMap(_.visualisations.map(_.view)), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, target)))
+    assertEquals(shapeViews.flatMap(_.outputs.map(_.view)), Seq(ContentView.Steps(ProgramSource.OwnAnswer, Some(target)),
+      ContentView.Console(ProgramSource.OwnAnswer)))
     assertEquals(free.overviewPreviews.map(_.view), Seq(ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))))
     val console = DerivedContent(label("console"), ContentView.Console(ProgramSource.OwnAnswer))
     val listed = free.copy(elementId = ElementId("listed"), previews = ExercisePreviews.Listed(Seq(console), Nil))

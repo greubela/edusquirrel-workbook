@@ -1,15 +1,13 @@
 import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseProgrammingLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
-import {serveFile, siteFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
-const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 
 // What switching languages needs a real browser for: native Snap! relabelling its blocks in place, its exports, the
 // IndexedDB writes of its answers and pending inputs of its Morphic world. The tests share one page and run in order.
@@ -72,18 +70,12 @@ before(async () => {
     window.snapSavedForward = value => snapAnswerEvents().some(event => snapHasForward(event, value));
   });
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('**/*', async route => {
-    const url = new URL(route.request().url());
-    if (url.origin !== origin) return route.abort();
-    const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
-    if (!file.startsWith(root + path.sep)) return route.abort();
+  await routeSite(page, root, {
     // Snap's dictionary scripts; the language maps read the same files as data.
-    if (/\/adjusted\/lang-.*\.js$/.test(url.pathname) && route.request().resourceType() === 'script') localeRequests.push(url.pathname);
-    try {
-      // Only the patched files go through Playwright's pipe (serveFile).
-      if (!/\/turtlestitchsrc\/(blocks|gui|store)\.js$/.test(url.pathname)) return await serveFile(route, file);
-      let body = await fs.readFile(file);
-      if (url.pathname.endsWith('/turtlestitchsrc/blocks.js')) body = Buffer.from(body.toString() + `
+    handle: (route, url) => {
+      if (/\/adjusted\/lang-.*\.js$/.test(url.pathname) && route.request().resourceType() === 'script') localeRequests.push(url.pathname);
+    },
+    patches: {'/turtlestitchsrc/blocks.js': `
         (() => {
           window.snapLanguagePreviews = [];
           const picture = ScriptsMorph.prototype.scriptsPicture;
@@ -92,8 +84,7 @@ before(async () => {
               specs:this.allChildren().filter(m => m instanceof BlockMorph && m.selector === 'forward').map(m => m.blockSpec)});
             return picture.apply(this,args);
           };
-        })();`);
-      if (url.pathname.endsWith('/turtlestitchsrc/gui.js')) body = Buffer.from(body.toString() + `
+        })();`, '/turtlestitchsrc/gui.js': `
         (() => {
           const open = IDE_Morph.prototype.openIn;
           IDE_Morph.prototype.openIn = function(world,...args) {
@@ -101,8 +92,7 @@ before(async () => {
             if (world.worldCanvas.closest('dialog')) { window.snapLanguageEditor = this; window.snapLanguageWorld = world; }
             return result;
           };
-        })();`);
-      if (url.pathname.endsWith('/turtlestitchsrc/store.js')) body = Buffer.from(body.toString() + `
+        })();`, '/turtlestitchsrc/store.js': `
         (() => {
           window.snapExportLanguages = [];
           const serialize = SnapSerializer.prototype.serialize;
@@ -113,9 +103,7 @@ before(async () => {
             }
             return serialize.call(this,object,...args);
           };
-        })();`);
-      await route.fulfill({body,contentType:mime[path.extname(file)] || 'application/octet-stream'});
-    } catch {await route.fulfill({status:404,body:'Not found'});}
+        })();`}
   });
   await routeCodeMirrorBundle(page);
   await page.goto(origin + '/homepage/workbook/design/');

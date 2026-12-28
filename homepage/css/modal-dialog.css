@@ -1,0 +1,29 @@
+/* The frame of every modal dialog (ModalDialog): a native <dialog> as a column on the page's surface, with its title
+   and an optional close button. Each dialog adds its own width and content. */
+.modal-dialog::backdrop { background: var(--color-backdrop); }
+.modal-dialog {
+    flex-direction: column;
+    gap: var(--space-lg);
+    width: min(560px, calc(100% - 24px));
+    max-height: min(92dvh, 820px);
+    overflow-y: auto;
+    padding: var(--space-xl);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-base);
+    color: var(--color-text-primary);
+    box-shadow: 0 24px 70px -28px rgb(0 0 0 / 45%);
+}
+.modal-dialog[open] { display: flex; }
+.modal-dialog__title { margin: 0; font-size: 20px; font-weight: 500; }
+/* The attribute keeps the page's general button rules from framing the icon. */
+.modal-dialog__close:is(button, :hover, :focus) {
+    display: inline-grid;
+    place-items: center;
+    padding: var(--space-sm);
+    border: 0;
+    background: none;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+}
+.modal-dialog__close:focus-visible { outline: 2px solid var(--color-focus); }

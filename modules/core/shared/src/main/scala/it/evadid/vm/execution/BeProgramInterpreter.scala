@@ -2,12 +2,10 @@ package it.evadid.vm.execution
 
 import it.evadid.vm.conversion.FunctionNames
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations, TurtleQuery}
-import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.execution.turtle.TurtlePathBuilder
 import it.evadid.core.datastructures.geometry.Point
-import it.evadid.core.util.io.Serializer
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
@@ -228,10 +226,7 @@ object BeProgramInterpreter {
     /** Calls the program's function `name` directly; module variables are initialized by startup code, which this does not run. */
     def callEntry(function: FunctionReference, arguments: Seq[ProgramValue], initial: State): State = {
       val name = function.name
-      val wanted = function.universalName
-      // Of overloads, the one of as many parameters as the test passes values.
-      val named = initial.defs.values.filter(_.universalName == wanted)
-      val definition = named.find(_.inputs.size == arguments.size).orElse(named.headOption)
+      val definition = function.definitionIn(initial.defs.values, arguments.size)
         .getOrElse(throw IllegalArgumentException(s"The program does not define $name."))
       if definition.inputs.size != arguments.size then
         throw IllegalArgumentException(s"$name expects ${definition.inputs.size} values, the test passes ${arguments.size}.")
@@ -682,8 +677,6 @@ object BeProgramInterpreter {
     case _ => state.defs.get(s"${FunctionNames.called(call)}/${call.funcDef.inputs.size}")
   }
 
-  private val stringLiterals = Serializer.stringLiteralIO(parseEverything = true)
-
   /** `value` standing in an expression for what computed it; a number keeps whether it is floating-point or boolean. */
   private def literal(value: Value, dataType: BeDataType = BeDataType.AnyType): BeExpression = value match
     case Value.Nothing => BeUseValue(BeDataValueUnit(), None)
@@ -692,7 +685,7 @@ object BeProgramInterpreter {
       BeUseValue(BeDataValueLiteral(NumericLiteral.decimalText(number)), None)
     case Value.Num(number) if number == math.rint(number) && number.abs <= Int.MaxValue => BeUseValue(BeDataValueLiteral(text(value)), None)
     case Value.Num(number) => BeUseValue(BeDataValueLiteral(number.toString), None)
-    case Value.Text(text) => BeUseValue(BeDataValueLiteral(stringLiterals.serialize(text)), None)
+    case Value.Text(text) => BeUseValue(BeDataValueLiteral(StringLiteral.quote(text)), None)
     case Value.Ref(index) => BeUseValue(BeDataValueLiteral(collectionMarker + index), None)
 
   /** How a computed collection stands in its consumer's expression; no source literal starts with this. */
@@ -754,9 +747,8 @@ object BeProgramInterpreter {
   private def stringArg(expression: BeExpression): Option[String] =
     expression match
       case BeUseValue(BeDataValueLiteral(value), _) if numericLiteral(value).isEmpty =>
-        Some(if value.trim.startsWith("\"") then Try(JsonText.parse(value).str)
-          .getOrElse(stringLiterals.deserialize(value))
-        else StringLiteral.content(value))
+        // Quoted text may stand with spaces around it; bare text keeps its spaces.
+        Some(StringLiteral.content(if value.trim.headOption.exists(quote => quote == '"' || quote == '\'') then value.trim else value))
       case _ => None
 
   private def numericLiteral(value: String): Option[Double] =

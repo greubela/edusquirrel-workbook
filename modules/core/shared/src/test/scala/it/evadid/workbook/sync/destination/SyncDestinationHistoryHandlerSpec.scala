@@ -1,5 +1,6 @@
 package it.evadid.workbook.sync.destination
 
+import it.evadid.workbook.support.InMemorySyncDestination
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
@@ -9,9 +10,8 @@ import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 import it.evadid.workbook.history.events.{EventMetadata, InteractionEvent}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import munit.FunSuite
-import scala.concurrent.{ExecutionContext, Future, Promise}
+import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*
-import it.evadid.core.datastructures.state.State
 import java.time.{LocalDateTime, ZoneOffset}
 
 class SyncDestinationHistoryHandlerSpec extends FunSuite {
@@ -29,47 +29,6 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
   private val history = InteractionHistoryJson.fromHistory(textFormat,
     InteractionHistory.empty(textFormat).addState(InteractionState("saved", UpdateImportance.MAJOR, at))).serialized
 
-  private class Destination(initial: Map[String, String], prohibitReads: Boolean = false) extends SyncDestinationHandlerBasic {
-    val values = State(initial)
-    val cleared = Promise[Unit]()
-    val syncLogger = SyncLogger(BasicLogger())
-    val underlyingDefinition = SyncDestinationDefinition.defaultBrowserHistory
-
-    def readAll(implicit ec: ExecutionContext): Future[Map[String, String]] = {
-      assert(!prohibitReads, "must not read every saved record")
-      Future.successful(values.now())
-    }
-
-    override def readElements(keys: Set[String])(using ec: ExecutionContext): Future[Map[String, String]] =
-      Future.successful(values.now().view.filterKeys(keys).toMap)
-
-    def readElement(key: String)(implicit ec: ExecutionContext): Future[String] = Future.successful(values.now()(key))
-
-    def storeElement(key: String, value: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] =
-      updateElement(key, previous => value -> SyncSuccess.written(key, previous, value))
-
-    def updateElement[R](key: String, update: Option[String] => (String, R))(using ec: ExecutionContext): Future[R] = Future {
-      synchronized { // atomic, like the browser stores
-        val (value, result) = update(values.now().get(key))
-        values.update(_.updated(key, value))
-        result
-      }
-    }
-
-    def clearValue(key: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = {
-      val removed = values.now().keySet.intersect(Set(key))
-      values.update(_ - key)
-      Future.successful(SyncSuccess.removed(removed))
-    }
-
-    def clearAll()(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = {
-      val removed = values.now().keySet
-      values.set(Map.empty)
-      cleared.success(())
-      Future.successful(SyncSuccess.removed(removed))
-    }
-  }
-
   /** Every event `handler` holds for `keys`: listed, then asked for in full. */
   private def readAll(handler: SyncDestinationHistoryHandler, keys: SyncContext*): Future[Map[SyncContext, InteractionHistoryJson]] =
     handler.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.AllKnown(keys.toSet)), Map.empty), EventSyncStrategy.SYNC_EVERYTHING).flatMap { listing =>
@@ -82,9 +41,9 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
   test("local reads look up only their own records, leaving out absent and malformed ones") {
     val invalid = context.toSyncContext("invalid_history")
     val foreign = key.copy(userId = "other")
-    val handler = new Destination(Map(SyncContext.serializer.serialize(key) -> history,
+    val handler = InMemorySyncDestination(Map(SyncContext.serializer.serialize(key) -> history,
       SyncContext.serializer.serialize(invalid) -> write("not JSON"), SyncContext.serializer.serialize(foreign) -> history),
-      prohibitReads = true).forHistory()
+      readAllForbidden = true).forHistory()
     readAll(handler, key, invalid, context.toSyncContext("absent")).map { read =>
       assertEquals(read, Map(key -> InteractionHistoryJson.deserialize(history)))
     }
@@ -118,7 +77,7 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
 
   test("separate and concurrent local deltas merge instead of overwriting saved answer events") {
     import it.evadid.workbook.history.events.*
-    val destination = new Destination(Map.empty)
+    val destination = InMemorySyncDestination(Map.empty)
     val handler = destination.forHistory()
 
     def delta(value: String, offset: Long): InteractionHistoryJson = InteractionHistoryJson.fromHistory(textFormat,
@@ -129,17 +88,9 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
       readAll(handler, key).map(restored => assertEquals(restored(key).toTyped.size, deltas.size))
     }
   }
-  test("full local reset clears corrupt records without decoding histories or keys") {
-    val destination = new Destination(Map("unreadable key" -> "invalid JSON"), prohibitReads = true)
-    destination.forHistory().clearAllHistories(context).map { result =>
-      assert(destination.cleared.isCompleted)
-      assertEquals(result.elementsRemoved, Set.empty[SyncContext], "only history keys are reported")
-    }
-  }
-
   test("local stores confirm the sent events they hold after merging, distinguishing new from known events") {
     import it.evadid.workbook.history.events.*
-    val handler = new Destination(Map.empty).forHistory()
+    val handler = InMemorySyncDestination(Map.empty).forHistory()
 
     def answer(value: String, importance: UpdateImportance, offset: Long): InteractionEvent[textFormat.type] =
       AnswerChangedEvent[textFormat.type](value, at.plusSeconds(offset), importance)
@@ -162,7 +113,7 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
 
   test("a local record of another format is replaced by the sent history, whose format is the workbook element's") {
     import it.evadid.workbook.history.events.*
-    val destination = new Destination(Map.empty)
+    val destination = InMemorySyncDestination(Map.empty)
     val handler = destination.forHistory()
     val checkbox = InteractionFormat.LabeledCheckboxInteractionFormat
     val changed = InteractionHistory.empty(checkbox).addEvent(AnswerChangedEvent[checkbox.type](true, at, UpdateImportance.MAJOR))
@@ -176,27 +127,12 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     }.map(read => assertEquals(read(key).typedAs(checkbox), changed))
   }
 
-  test("local removal reports the removed history contexts") {
-    val other = context.toSyncContext("other")
-    val handler = new Destination(Map(SyncContext.serializer.serialize(key) -> history, SyncContext.serializer.serialize(other) -> history)).forHistory()
-    handler.clearValue(key).flatMap { removed =>
-      assertEquals(removed.elementsRemoved, Set(key))
-      handler.clearAllHistories(context)
-    }.map(removed => assertEquals(removed.elementsRemoved, Set(other)))
-  }
-
   test("a history that cannot be stored is reported and left unconfirmed without failing the others; failing all fails") {
     val failing = context.toSyncContext("failing")
     val logger = BasicLogger()
     val handler = new SyncDestinationHistoryHandler {
       val syncLogger = SyncLogger(logger)
       val definition = SyncDestinationDefinition.defaultBrowserHistory
-
-      def clearValue(context: SyncContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
-
-      def clearValues(context: UsageContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
-
-      def clearAllHistories(context: UsageContext)(using ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
 
       def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[it.evadid.workbook.history.events.EventId]])(using ExecutionContext) =
         SyncDestinationHistoryHandler.eachKey(histories.keys, syncLogger)(key =>

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editorPage
 
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.SettingsSideTab
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -29,7 +30,7 @@ final class EvaEditorPage(fullInfo: FullInfo, target: Either[Option[SingleExerci
     val eva = WorkbookEvaEditor(fullInfo, program, fullInfo.interactions.boundVar(program, UpdateImportance.MAJOR),
       HtmlProgrammingExerciseRenderer.config(program))
     // Eva shows the answer's history in its toolbar ([[EvaEditor.showsHistory]]).
-    EditorShell(eva, Nil, fullInfo.signals.textSignal(InteractionEditorLabel.Editor("SidePanelTabs")), None)
+    EditorShell(eva, None, Nil, Some(SettingsSideTab(fullInfo)), fullInfo.signals.textSignal(InteractionEditorLabel.Editor("SidePanelTabs")), None)
   }
 
   override def getDomElement(): Element = target match {

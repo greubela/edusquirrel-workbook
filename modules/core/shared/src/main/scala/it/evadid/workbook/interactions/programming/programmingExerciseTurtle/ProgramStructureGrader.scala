@@ -10,11 +10,11 @@ import it.evadid.vm.execution.turtle.TurtleProgramAnalysis
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeRepeatNr, BeWhile}
 import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
-import it.evadid.vm.conversion.snapcode.SnapExpressionSupport
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.execution.ProgramEntry
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import scala.concurrent.Future
 import upickle.default.ReadWriter
@@ -37,7 +37,8 @@ case class ProgramStructureGrader(
     requirement: ProgramStructureRequirement,
     testId: String,
     publicDescription: LanguageMapContentId,
-    importance: GradingImportance = GradingImportance.REQUIRED_TEST
+    importance: GradingImportance = GradingImportance.REQUIRED_TEST,
+    entry: ProgramEntry = ProgramEntry.start
 ) extends ProgrammingTestGrader derives ReadWriter {
   def persistedName: String = ProgramStructureGrader.codec.persistedName
 
@@ -47,13 +48,15 @@ case class ProgramStructureGrader(
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
   : Future[Assessment[AdditionalProgrammingTestInfo]] = Future {
-    val passed = satisfies(state.toBeExpression.expression)
+    val passed = satisfies(state.toBeExpression.expression, reach(state))
     Assessment(if passed then Verdict.Correct else Verdict.Incorrect)
   }(using context.futureExecutionContext)
 
-  /** The code that can run: unused code ([[BeProgram.usedCode]]) neither satisfies nor violates a requirement. */
-  private def nodesOf(expression: BeExpression): Seq[BeExpression] = {
-    val nodes = BeProgram.usedCode(expression)
+  /** The code a run from [[entry]] reaches ([[BeProgram.usedCode]]): other code neither satisfies nor violates a
+    * requirement.
+    */
+  private def nodesOf(expression: BeExpression, reached: BeProgram.Reach): Seq[BeExpression] = {
+    val nodes = BeProgram.usedCode(expression, reached)
     require(!nodes.exists {
       case _: BeExpressionUnparsable | _: BeExpressionUnsupported => true
       case _ => false
@@ -67,18 +70,18 @@ case class ProgramStructureGrader(
   }
 
   /** The program's own functions: not its entry function (the program's start, Java's and Python's `main`, Snap's
-    * green flag); `nodes` holds no unused code (Snap's detached scripts).
+    * green flag); `nodes` holds only the code the test's entry reaches, so no unused code (Snap's detached scripts).
     */
-  private def functionSignatures(nodes: Seq[BeExpression], entry: Option[BeDefineFunction]): Seq[(String, Seq[String])] = {
+  private def functionSignatures(nodes: Seq[BeExpression], start: Option[BeDefineFunction]): Seq[(String, Seq[String])] = {
     nodes.collect {
-      case function: BeDefineFunction if !entry.contains(function) =>
+      case function: BeDefineFunction if !start.contains(function) =>
         FunctionNames.defined(function) -> function.inputs.map(_.name.universalInterpretation())
     }
   }
 
-  private def satisfies(expression: BeExpression): Boolean = {
-    val nodes = nodesOf(expression)
-    val entry = expression match {
+  private def satisfies(expression: BeExpression, reached: BeProgram.Reach): Boolean = {
+    val nodes = nodesOf(expression, reached)
+    val startFunction = expression match {
       case start: BeStartProgram => ProgrammingStateConverter.entryFunction(start)
       case _ => None
     }
@@ -86,12 +89,12 @@ case class ProgramStructureGrader(
       case ProgramStructureRequirement.OnlyCommands(commands) =>
         val allowed = commands.map(name => TurtleIntrinsics.named(name).map(_.name)
           .getOrElse(throw IllegalArgumentException(s"Unknown turtle command: $name"))).toSet
-        TurtleProgramAnalysis.usedCommandSites(expression).forall(site => allowed(site.name))
+        TurtleProgramAnalysis.usedCommandSites(expression, reached).forall(site => allowed(site.name))
       case ProgramStructureRequirement.UsesLoop => containsLoop(nodes)
       case ProgramStructureRequirement.NoLoops => !containsLoop(nodes)
-      case ProgramStructureRequirement.NoFunctions => functionSignatures(nodes, entry).isEmpty
+      case ProgramStructureRequirement.NoFunctions => functionSignatures(nodes, startFunction).isEmpty
       case ProgramStructureRequirement.DefinesFunction(name, parameters) =>
-        functionSignatures(nodes, entry).exists((actual, inputs) => actual == name && parameters.forall(inputs.contains))
+        functionSignatures(nodes, startFunction).exists((actual, inputs) => actual == name && parameters.forall(inputs.contains))
     }
   }
 }

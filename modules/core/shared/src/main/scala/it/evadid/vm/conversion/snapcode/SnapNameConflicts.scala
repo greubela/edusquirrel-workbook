@@ -32,10 +32,11 @@ object SnapNameConflicts {
           case None => node
         }
       }
-      val functions = meta.functions.map { (name, config) =>
-        project.customDefinitions.find(definition => SnapCustomBlockRules.functionName(definition.spec) == name)
-          .flatMap(definition => renames.get(definition.spec)).fold(name -> config)(names =>
-            name -> config.copy(variables = config.variables.map((variable, dataType) => names.getOrElse(variable, variable) -> dataType)))
+      // An overloaded block's types are kept under its name and number of inputs.
+      val functions = meta.functions.map { (key, config) =>
+        project.customDefinitions.find(definition => SnapMetaHeader.blockKeys(definition).contains(key))
+          .flatMap(definition => renames.get(definition.spec)).fold(key -> config)(names =>
+            key -> config.copy(variables = config.variables.map((variable, dataType) => names.getOrElse(variable, variable) -> dataType)))
       }
       (edited, meta.copy(functions = functions))
     }

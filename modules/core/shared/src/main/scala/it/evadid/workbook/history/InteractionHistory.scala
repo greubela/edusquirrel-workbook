@@ -203,19 +203,26 @@ case class InteractionHistory[F <: InteractionFormat](
   /** The latest feedback of `state` that `selection` takes: ended, or only requested; an ended one wins a timestamp tie,
     * a completed one over others ([[FeedbackRecord.preferred]]). With `answers` (feedback whose requests run side by
     * side), only ended records whose value answers the request count, since a request event names none; requests count
-    * too where `withRequests` (a hint on the answer is pending while any hint of it is).
+    * too where `withRequests`: then the feedback is pending while the latest event is a request, which any ended record
+    * after it ends (a hint on the answer is pending while any hint request of it is, until a reply arrives).
     */
   def feedbackState[V](selection: FeedbackSelection[V], state: InteractionFormat.State[F],
       answers: Option[V => Boolean] = None, withRequests: Boolean = false): FeedbackState[V] = {
     val answer = referenceOf(state)
-    val counted = sourcedEvents.filter(event => selection.matches(event.source) && stateOf(event) == answer).filter {
-      case event: FeedbackEndedEvent[F] => answers.forall(asked => selection.typed(event.record).flatMap(_.outcome.arrived).forall(asked))
-      case _ => answers.isEmpty || withRequests
+    val events = sourcedEvents.filter(event => selection.matches(event.source) && stateOf(event) == answer)
+    // A request ends with an ended record at or after it of any request, also one `answers` leaves out (a question's reply).
+    val asked = Some(InteractionEvents.latestTies(events).toSeq).filterNot(_.exists(_.isInstanceOf[FeedbackEndedEvent[?]])).flatMap(_.headOption)
+    val counted = events.filter {
+      case event: FeedbackEndedEvent[F] => answers.forall(arrived => selection.typed(event.record).flatMap(_.outcome.arrived).forall(arrived))
+      case _ => answers.isEmpty
     }
     val latest = InteractionEvents.latestTies(counted)
-    FeedbackRecord.preferred(latest.toSeq.collect { case event: FeedbackEndedEvent[F] => event.record }.flatMap(selection.typed)) match {
-      case Some(record) => FeedbackState.Ended(record.outcome, record.time)
-      case None => latest.headOption.fold(FeedbackState.NotRequested)(event => FeedbackState.Requested(event.timestamp))
+    asked.filter(_ => withRequests && answers.nonEmpty) match {
+      case Some(request) => FeedbackState.Requested(request.timestamp)
+      case None => FeedbackRecord.preferred(latest.toSeq.collect { case event: FeedbackEndedEvent[F] => event.record }.flatMap(selection.typed)) match {
+        case Some(record) => FeedbackState.Ended(record.outcome, record.time)
+        case None => latest.headOption.fold(FeedbackState.NotRequested)(event => FeedbackState.Requested(event.timestamp))
+      }
     }
   }
 

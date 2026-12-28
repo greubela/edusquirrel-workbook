@@ -4,7 +4,7 @@ import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 import {changeSettings, chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
-import {serveFile, siteFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -33,15 +33,7 @@ before(async () => {
   page = await browser.newPage({viewport: {width: 1440, height: 1000}, colorScheme: 'light'});
   page.setDefaultTimeout(60000);
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('**/*', async route => {
-    const url = new URL(route.request().url());
-    if (url.origin !== origin || !url.pathname.startsWith(prefix)) return route.abort();
-    const relative = decodeURIComponent(url.pathname.slice(prefix.length));
-    if (relative.split('/').includes('..')) return route.abort();
-    const file = siteFile(root, relative) ?? path.join(root, 'missing');
-    try { await serveFile(route, file); }
-    catch { await route.fulfill({status: 404, body: 'Not found'}); }
-  });
+  await routeSite(page, root, {prefix});
   await routeCodeMirrorBundle(page);
   await page.goto(origin + prefix + 'homepage/workbook/design/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();

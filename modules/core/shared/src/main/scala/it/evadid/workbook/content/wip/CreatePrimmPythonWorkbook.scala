@@ -39,11 +39,16 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
 
   private def lm(name: String): LanguageMapContentId = LanguageMapContentId(key(name))
 
-  private def text(name: String): WorkbookElement = contentDisplay(key(name))
+  /** Texts and hints are named `primm-<key>` after the language-map key of their text, which already names the sheet,
+    * task and subtask they belong to. */
+  private def text(name: String): WorkbookElement = contentDisplay(ElementId("primm-" + nameFromKey(name)), key(name))
 
-  private def collapsible(title: String, body: String): WorkbookElement = instructionCollapsibleHint(key(title), key(body))
+  private def collapsible(title: String, body: String): WorkbookElement =
+    instructionCollapsibleHint(ElementId("primm-" + nameFromKey(body)), key(title), key(body))
 
-  private def todo(body: String): WorkbookElement = labeledInstruction(key("todoTitle"), key(body), TodoLabel)
+  /** A note to the authors; the same note may recur, so it is named after the sheet or subtask `scope` it stands in. */
+  private def todo(scope: String, body: String): WorkbookElement =
+    labeledInstruction(ElementId(s"primm-${nameFromKey(scope)}-${nameFromKey(body)}"), key("todoTitle"), key(body), TodoLabel)
 
   override def createWorkbook: Workbook = workbook(key("workbookTitle"),
     section(ElementId("primm-overview"), key("overviewSection"), List(text("overviewText"), text("credits"))) +:
@@ -55,17 +60,17 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
       LanguageMapBasedWorkbookImageElement(ElementId(s"primm-$stem-image"), lm(s"${stem}Image"), ResourceLocation.WorkbookResources,
         Some(lm(s"${stem}ImageCaption"))),
       text(s"${stem}ImageCaption"))
-    val program = container(key("programTitle"), text(s"${stem}Program") :: sheet.notes.map(text).toList :::
+    val program = container(ElementId(s"primm-${nameFromKey(stem)}-program-box"), key("programTitle"), text(s"${stem}Program") :: sheet.notes.map(text).toList :::
       List.tabulate(sheet.helpers)(index => collapsible(s"${stem}Helper${index}Title", s"${stem}Helper${index}Text")))
     val tasks = sheet.tasks.zipWithIndex.map((task, index) => taskContainer(sheet, task, index))
-    section(ElementId(s"primm-$stem"), key(s"${stem}Title"), introduction ++ (program +: tasks) :+ todo("todoSurvey"))
+    section(ElementId(s"primm-$stem"), key(s"${stem}Title"), introduction ++ (program +: tasks) :+ todo(stem, "todoSurvey"))
   }
 
   private def taskContainer(sheet: PrimmSheet, task: PrimmTask, taskIndex: Int): WorkbookElement = {
     val t = s"${sheet.stem}T$taskIndex"
     val lead = Option.when(task.description)(text(s"${t}Description")).toList ++
       List.tabulate(task.helpers)(index => collapsible(s"${t}Helper${index}Title", s"${t}Helper${index}Text"))
-    container(key(s"${t}Title"), lead ++ task.subtasks.zipWithIndex.flatMap((subtask, index) =>
+    container(ElementId("primm-" + nameFromKey(t)), key(s"${t}Title"), lead ++ task.subtasks.zipWithIndex.flatMap((subtask, index) =>
       subtaskElements(sheet, s"primm-${sheet.stem}-t$taskIndex-s$index", s"${t}S$index", subtask)))
   }
 
@@ -84,7 +89,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
       case PrimmAnswer.Code(start) => List(text(s"${s}Task"), editor(sheet, id, start, Some(task)))
     }
     val phrasing = Option.when(subtask.phrasing)(collapsible("phrasingTitle", s"${s}Phrasing")).toList
-    phrasing ++ answer ++ subtask.todos.map(todo)
+    phrasing ++ answer ++ subtask.todos.map(todo(s, _))
   }
 
   /** The embedded editor, starting from `start`; a task with an instruction offers the editor's AI hints for it. */

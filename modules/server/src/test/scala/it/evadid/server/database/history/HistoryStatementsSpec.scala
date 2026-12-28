@@ -451,21 +451,6 @@ class HistoryStatementsSpec extends FunSuite {
     assert(remaining.forall(!_.isInstanceOf[AnswerChangedEvent[?]]))
   }
 
-  test("deletes bind the user's program, the scope flag and the optional key, after locking the rows they remove") {
-    Seq(RelationalFormat -> "sync_context_id", BlobFormat -> "blob_history").foreach { (layout, table) =>
-      val db = Scripted { case (sql, _) if sql.startsWith(s"SELECT scenario_id,variable_id FROM $table") =>
-        Seq(Seq("scenario_id" -> "scenario", "variable_id" -> key))
-      }
-      val one = storage(layout, db).delete(DeleteInDbRequest(context, Some(key), BackendDatabase, layout))
-      assertEquals(one.elementsRemoved, Set(sync))
-      val all = storage(layout, db).delete(DeleteInDbRequest(context, None, BackendDatabase, layout, allWorkbooks = true))
-      assertEquals(all.elementsRemoved, Set(sync))
-      assertEquals(db.matching(s"DELETE FROM $table").map(_.values), Vector(
-        Seq("program", "student", 0L, "scenario", 1L, key), Seq("program", "student", 1L, "scenario", 0L, "")), layout.toString)
-      assertEquals(db.matching(s"SELECT scenario_id").map(_.values), db.matching(s"DELETE FROM $table").map(_.values))
-    }
-  }
-
   test("deleting events by ID removes only the named events of the locked context, in both layouts") {
     val stored = history()
     val removed = stored.answerEvents.map(_.eventId)

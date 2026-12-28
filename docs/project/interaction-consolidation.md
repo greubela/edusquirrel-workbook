@@ -24,13 +24,15 @@ design workbook, the other catalogue workbooks, embroidery "Stiche" and chapter 
 
 - `TextInteraction` (with `TextCheck`) is the text interaction.
 - `TextInteraction.llm` (`LlmHelp`) adds LLM help to a text answer: criteria the LLM grades (`TextInputLlmGrader`)
-  and a chat with the LLM (`TextChatScaffolder`): a first hint on the answer, then an answer to each of the learner's
-  questions, recorded as the task's hints. It replaces `GptInteractionElement`, `MessagingInteraction` and
+  and a chat with the LLM (`LlmChatScaffolder`): a hint on the current answer or an answer to the learner's question,
+  recorded as the task's hints. It replaces `GptInteractionElement`, `MessagingInteraction` and
   `TextInputWithScaffoldingAndGrading`.
 - `TextInteraction.hintCards` and `WorkbookContentChoiceInteraction.hintCards` are the author's hint cards
   (`HintCardScaffolder`): each request shows the next card, listed under the earlier ones.
-- To do: show the chat in the page (a button that opens the continuing chat). Until then the page shows the first
-  hint as other hints; the display is planned separately.
+- "KI fragen" in the hint row opens the task's chat (`TaskChatDialog`): the chat derived from the history (`TaskChat`),
+  a question or a hint on the current answer below; requests wait in the dialog for their turn. The teacher mode
+  (`UserConfig.teacherMode`, settings page) adds the switch "Alle Nachrichten", which shows the entries only the LLM
+  reads (instruction, notes, examples, starting program, sample solution) dashed. The hint row shows the latest reply.
 - `LabeledNumberInteraction` stays its own element with a +/− spinner. To do: step 1 for integers and 0.1 for decimals
   by default; map the value to an Algebrite number (only the JS facade `Algebrite.scala` exists).
 

@@ -1,13 +1,11 @@
 package it.evadid.vm.execution.unittest
 
+import it.evadid.distribution.clients.ScriptedClient
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.core.datastructures.state.State
-import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient}
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
+import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
-import it.evadid.core.util.logging.Logger
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramValue, RunnableProgram}
 import it.evadid.vm.execution.ProgramLogEvent
 import it.evadid.vm.execution.unittest.ProgrammingTestInvocation
@@ -22,25 +20,14 @@ class ProgrammingTestRunnerSpec extends FunSuite {
 
   private val program = RunnableProgram.TestModule("def area(w, h):\n    return w * h\n")
 
-  private final class Worker(reply: RunPythonRequest => Future[RunPythonResult]) extends LocalExecutionClient[RunPythonRequest, RunPythonResult] {
-    val requests = State(Vector.empty[RunPythonRequest])
-
-    override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == WorkerCommands.runPython.name
-
-    override protected def rawExecution(logger: Logger, input: RunPythonRequest, progress: ExecutionProgress): Future[RunPythonResult] = {
-      requests.update(_ :+ input)
-      reply(input)
-    }
-  }
-
   private def worker(value: ujson.Value, stdout: String = "") =
-    new Worker(_ => Future.successful(RunPythonResult(value, ProgramLogEvent.printed(Instant.EPOCH, stdout, ""))))
+    ScriptedClient(WorkerCommands.runPython)(_ => Future.successful(RunPythonResult(value, ProgramLogEvent.printed(Instant.EPOCH, stdout, ""))))
 
   private def report(status: String, reason: String, extra: (String, ujson.Value)*): ujson.Value =
     ujson.Obj.from(Seq("status" -> ujson.Str(status), "reason" -> ujson.Str(reason)) ++ extra)
 
-  private def run(client: Worker, observeProgram: Boolean = false, observeInvocation: Boolean = false, tests: String = "assert area(2, 3) == 6") =
-    ProgrammingTestRunner.execute(program, tests, client, observeProgram, observeInvocation, observeComparison = true)
+  private def run(client: ScriptedClient[RunPythonRequest, RunPythonResult], observeProgram: Boolean = false, observeInvocation: Boolean = false, tests: String = "assert area(2, 3) == 6") =
+    ProgrammingTestRunner.execute(program, tests, client.client, observeProgram, observeInvocation, observeComparison = true)
 
   /** The verdict of `run`, or why it reached none. */
   private def verdict(run: Future[ProgrammingTestRunner.Result]): Future[Either[String, BeTestResult]] =
@@ -68,7 +55,7 @@ class ProgrammingTestRunnerSpec extends FunSuite {
   test("the request carries source, tests and observation flags without capturing output") {
     val client = worker(report("passed", ""))
     run(client, observeProgram = true).map { _ =>
-      val request = client.requests.now().head
+      val request = client.requests.head
       // One typed entry, its fields named as the harness's parameters.
       val harness = request.context("_eva_request")
       assertEquals(request.context.keySet, Set("_eva_request"))
@@ -116,7 +103,7 @@ class ProgrammingTestRunnerSpec extends FunSuite {
     val tooLarge = Left("The unit-test input is empty or exceeds its limits.")
     for {
       none <- verdict(ProgrammingTestRunner.execute(program, "assert True", ExecutionClient(Nil)))
-      failing <- verdict(run(new Worker(_ => Future.failed(IllegalStateException("offline")))))
+      failing <- verdict(run(ScriptedClient(WorkerCommands.runPython)(_ => Future.failed(IllegalStateException("offline")))))
       printed <- verdict(run(worker(report("passed", ""), stdout = "debug")))
       emptyTests <- verdict(run(worker(report("passed", "")), tests = "   "))
       longTests <- verdict(run(worker(report("passed", "")), tests = "x" * 8193))

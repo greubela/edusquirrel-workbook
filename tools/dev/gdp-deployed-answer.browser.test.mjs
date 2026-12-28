@@ -5,7 +5,7 @@ import path from 'node:path';
 import test, {after, before} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
-import {serveFile, siteFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 
 // A Monks session file written by the version deployed for the GdP course holds its answers unconverted (pseudo states):
 // Eva asks before converting one, and only «Convert» converts it. What the browser adds to EvaStateDialogsSpec (the
@@ -30,14 +30,7 @@ before(async () => {
   page = await browser.newPage({viewport:{width:1440,height:1000}});
   page.setDefaultTimeout(60000);
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('**/*', async route => {
-    const url = new URL(route.request().url());
-    if (url.origin !== origin) return route.abort();
-    const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
-    if (!file.startsWith(root + path.sep)) return route.abort();
-    try { await serveFile(route, file); }
-    catch { await route.fulfill({status:404,body:'Not found'}); }
-  });
+  await routeSite(page, root);
   await routeCodeMirrorBundle(page);
   await page.goto(origin + '/homepage/workbook/monks/');
   await page.locator('.container-login').waitFor();

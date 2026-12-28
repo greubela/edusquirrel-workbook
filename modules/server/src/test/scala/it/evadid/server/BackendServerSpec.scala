@@ -35,8 +35,8 @@ class BackendServerSpec extends FunSuite {
   }
 
   test("request diagnostics remain bounded and omit values and keys for large or malformed payloads") {
-    val feedback = LLMCommands.feedbackLlmCommandFactory.name
-    val sync = SQLCommands.StoreToDbCommand.name
+    val feedback = LLMCommands.messageHistoryCompletionCommand.name
+    val sync = SQLCommands.bulkStoreToDbCommand.name
     val commands = List(
       ExecutionCommand(feedback, ujson.Obj("prompt" -> "private source", "systemPrompt" -> "private rules", "private key" -> "private value")),
       ExecutionCommand(feedback, ujson.Str("private non-object payload")),
@@ -52,7 +52,7 @@ class BackendServerSpec extends FunSuite {
     }
   }
 
-  test("without a database the server starts with a warning instead of failing") {
+  test("without a database the startup check passes instead of failing") {
     BackendServer.checkBackendDatabase(None, database.schema.SchemaValidation())
   }
 }

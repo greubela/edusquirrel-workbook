@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook.syncDestination
 import com.raquo.airstream.state.Var
 import it.evadid.distribution.clients.{ExecutionClient, ExecutionClientPool}
 import it.evadid.workbook.sync.SQLCommands
-import it.evadid.workbook.sync.SQLCommands.{DeleteInDbRequest, FetchHistoryInformationRequest}
+import it.evadid.workbook.sync.SQLCommands.{FetchHistoryInformationRequest}
 import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.workbook.sync.{SyncContext, SyncSuccess}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
@@ -54,18 +54,6 @@ final class InMemoryHistoryDatabase {
       case ((format, key), value) if format == request.databaseFormat && request.request.keys(key) => key -> value
     })(identity, request.strategy, (_, _) => ())))
 
-  def delete(request: DeleteInDbRequest): SyncSuccess[SyncContext] = {
-    val context = request.usageContext
-
-    def selected(format: DatabaseHistoryFormat, key: SyncContext) = format == request.databaseFormat &&
-      key.programId == context.programId && key.userId == context.userId &&
-      (request.allWorkbooks || key.scenarioId == context.scenarioId) && request.limitToKey.forall(_ == key.keyForSerialisation)
-
-    val removed = rows.now().keySet.collect { case (format, key) if selected(format, key) => key }
-    rows.set(rows.now().filterNot { case ((format, key), _) => selected(format, key) })
-    SyncSuccess.removed(removed)
-  }
-
   /** A saved record that cannot be read, as left by a broken or outdated client. */
   def corrupt(format: DatabaseHistoryFormat, key: SyncContext, like: InteractionHistoryJson): Unit =
     rows.set(rows.now().updated(format -> key, InteractionHistoryJson(like.format, "{\"not\": \"a history\"}")))
@@ -73,9 +61,5 @@ final class InMemoryHistoryDatabase {
   val client: ExecutionClient = ExecutionClientPool(List(
     SQLCommands.bulkStoreToDbCommand.toLocalExecutionClient((request, _) =>
       answer("bulkStore")(store(request.databaseFormat, request.entries.map(entry => entry.syncContext -> entry.history)))),
-    SQLCommands.StoreToDbCommand.toLocalExecutionClient((request, _) =>
-      answer("store")(store(request.databaseFormat, Seq(request.syncContext -> request.history)))),
-    SQLCommands.fetchHistoryInformationCommand.toLocalExecutionClient((request, _) => answer("fetch")(fetch(request))),
-    SQLCommands.clearValuesDbCommand.toLocalExecutionClient((request, _) => answer("clear")(delete(request))),
-    SQLCommands.resetUserHistoriesDbCommand.toLocalExecutionClient((request, _) => answer("reset")(delete(request)))))
+    SQLCommands.fetchHistoryInformationCommand.toLocalExecutionClient((request, _) => answer("fetch")(fetch(request)))))
 }

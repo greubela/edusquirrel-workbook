@@ -18,10 +18,9 @@ object Commands {
 
   lazy val backend: Seq[ExecutionCommandFactory[?, ?]] = List(
     UserCommands.loginCommand, UserCommands.updateAccountCommand, UserCommands.createAccountCommand, UserCommands.authMailCommand,
-    SQLCommands.StoreToDbCommand, SQLCommands.bulkStoreToDbCommand, SQLCommands.fetchHistoryInformationCommand,
-    SQLCommands.deleteHistoryEventsCommand, SQLCommands.clearValuesDbCommand, SQLCommands.resetUserHistoriesDbCommand,
-    MailCommands.sendMailCommand, SubmissionCommands.submitSessionCommand, LLMCommands.completeLLMCommandFactory,
-    LLMCommands.feedbackLlmCommandFactory, SqlEditorCommands.execute)
+    SQLCommands.bulkStoreToDbCommand, SQLCommands.fetchHistoryInformationCommand, SQLCommands.deleteHistoryEventsCommand,
+    MailCommands.sendMailCommand, SubmissionCommands.submitSessionCommand, LLMCommands.messageHistoryCompletionCommand,
+    SqlEditorCommands.execute)
 
   given registry: CommandRegistry = CommandRegistry(backend, worker)
 }

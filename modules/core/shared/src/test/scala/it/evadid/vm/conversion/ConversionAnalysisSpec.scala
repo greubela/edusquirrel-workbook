@@ -167,6 +167,13 @@ class ConversionAnalysisSpec extends FunSuite {
     assert(analysis.targets.contains(SnapLanguage))
   }
 
+  test("every shared built-in a line calls has a meaning, the calls of a library such as Arduino's included") {
+    val sketch = state("void setup() {\n  pinMode(LED_BUILTIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_BUILTIN, HIGH);\n}\n",
+      AppLanguage.ArduinoC)
+    val uses = ProgrammingStateConverter.conversionAnalysis(sketch, Nil).intrinsics.flatMap(_.uses)
+    assert(uses.exists(_.intrinsic == it.evadid.vm.code.defining.BeIntrinsic.Arduino), uses)
+  }
+
   test("the analysis survives its text form") {
     import upickle.default.{read, write}
     val analysis = ProgrammingStateConverter.conversionAnalysis(convertible, Seq(Java, Python, EvaLanguage))

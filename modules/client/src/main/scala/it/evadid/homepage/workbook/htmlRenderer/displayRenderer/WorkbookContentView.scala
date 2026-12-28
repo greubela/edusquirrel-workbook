@@ -38,7 +38,7 @@ object WorkbookContentView {
 
   /** How a view takes room: a board fills a box of fixed height, other views take what they need. */
   private[displayRenderer] def boxOf(view: ContentView): String = view match {
-    case ContentView.Drawing(DrawingSource.Fixed(_) | DrawingSource.TargetOf(_), _) => "drawing"
+    case ContentView.Drawing(DrawingSource.Fixed(_) | DrawingSource.TargetOf(_, _) | DrawingSource.DrawnBy(_), _) => "drawing"
     case _ => "view"
   }
 

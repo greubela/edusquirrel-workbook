@@ -20,6 +20,12 @@ enum ProgramSource derives ReadWriter {
   /** The answer of another programming exercise of the same workbook. */
   @key("AnswerOf") case AnswerOf(elementId: ElementId)
 
+  /** This source, with `answer` in place of the own answer. */
+  def answeredBy(answer: ProgramSource): ProgramSource = this match {
+    case OwnAnswer => answer
+    case other => other
+  }
+
   /** The programming exercise whose answer this is, by ID; `None` for the own answer and for programs without one. */
   def answeredBy: Option[ElementId] = this match {
     case AnswerOf(elementId) => Some(elementId)
@@ -33,16 +39,22 @@ enum DrawingSource derives ReadWriter {
   @key("Fixed") case Fixed(graphic: TurtleGraphic)
   /** An image or SVG from the language map, in the current human language: it can be shown, not compared. */
   @key("Localized") case Localized(id: LanguageMapContentId)
-  /** The target of the recreate-shape grader of the programming exercise `elementId` of the same workbook, with the
-    * grader's comparison policy.
+  /** The target of the recreate-shape grader `testId` of the programming exercise `elementId` of the same workbook, with
+    * the grader's comparison policy and entry: a comparison or steps framed by it run the answer from that entry.
     */
-  @key("TargetOf") case TargetOf(elementId: ElementId)
+  @key("TargetOf") case TargetOf(elementId: ElementId, testId: String)
   /** What `program` draws. */
   @key("DrawnBy") case DrawnBy(program: ProgramSource)
 
+  /** This source, with `answer` in place of the own answer ([[ProgramSource.answeredBy]]). */
+  def answeredBy(answer: ProgramSource): DrawingSource = this match {
+    case DrawnBy(program) => DrawnBy(program.answeredBy(answer))
+    case other => other
+  }
+
   /** Whether this is a turtle graphic known without running anything, so it can be compared, marked or frame steps. */
   def isGraphic: Boolean = this match {
-    case Fixed(_) | TargetOf(_) => true
+    case Fixed(_) | TargetOf(_, _) => true
     case Localized(_) | DrawnBy(_) => false
   }
 }
@@ -76,6 +88,17 @@ enum ContentView derives ReadWriter {
     case Console(program) => Seq(program)
     case Data(program, _) => Seq(program)
     case DataSteps(program, _) => Seq(program)
+  }
+
+  /** This view of `answer` where it shows the own answer, e.g. of an answer of the history ([[ProgramSource.answeredBy]]). */
+  def answeredBy(answer: ProgramSource): ContentView = this match {
+    case Program(source) => Program(source.answeredBy(answer))
+    case Drawing(source, markedLine) => Drawing(source.answeredBy(answer), markedLine)
+    case Comparison(actual, target) => Comparison(actual.answeredBy(answer), target.answeredBy(answer))
+    case Steps(program, frame) => Steps(program.answeredBy(answer), frame.map(_.answeredBy(answer)))
+    case Console(program) => Console(program.answeredBy(answer))
+    case Data(program, view) => Data(program.answeredBy(answer), view)
+    case DataSteps(program, view) => DataSteps(program.answeredBy(answer), view)
   }
 
   /** The drawings the view shows. */

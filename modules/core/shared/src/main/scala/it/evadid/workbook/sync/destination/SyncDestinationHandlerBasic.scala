@@ -16,8 +16,6 @@ trait SyncDestinationHandlerBasic {
   def storeBulk(elementMap: Map[String, String])(implicit ec: ExecutionContext): Future[SyncSuccess[String]] =
     Future.traverse(elementMap.toList)(storeElement).map(_.foldLeft(SyncSuccess.emptyNow[String]())(_.combine(_)))
 
-  def clearAll()(implicit ec: ExecutionContext): Future[SyncSuccess[String]]
-
   def updateElement[R](key: String, update: Option[String] => (String, R))(using ec: ExecutionContext): Future[R]
 
   def readElement(key: String)(implicit ec: ExecutionContext): Future[String]
@@ -27,8 +25,6 @@ trait SyncDestinationHandlerBasic {
   /** The stored values of `keys`; absent keys are left out ([[SyncDestinationHandler.readElementsRaw]]). */
   def readElements(keys: Set[String])(using ec: ExecutionContext): Future[Map[String, String]] =
     readAll.map(_.view.filterKeys(keys).toMap)
-
-  def clearValue(key: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]]
 
   def underlyingDefinition: SyncDestinationDefinition
 
@@ -87,14 +83,9 @@ object SyncDestinationHandlerBasic {
     override def readElements(keys: Set[String])(using ec: ExecutionContext): Future[Map[String, String]] =
       basicHandler.readElementsRaw(syncLogger, keys)
 
-    override def clearAll()(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = basicHandler.clearAll(syncLogger)
-
     override def underlyingDefinition: SyncDestinationDefinition = basicHandler.underlyingDefinition
 
     override def syncLogger: SyncLogger = pSyncLogger
 
-    override def clearValue(key: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = {
-      basicHandler.removeKeyRaw(syncLogger, key)
-    }
   }
 }

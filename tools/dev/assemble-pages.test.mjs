@@ -39,10 +39,9 @@ test("Pages keeps source files unchanged and publishes only current browser arti
     "artifacts/newest/client.js", "artifacts/newest/worker.js"]) {
     assert.deepEqual(readFileSync(join(out, file)), readFileSync(join(root, file)), file);
   }
-  assert.deepEqual(readFileSync(join(out, "artifacts/newest/backend-worker.js")),
-    readFileSync(join(root, "artifacts/newest/worker.js")));
   for (const file of ["homepage/.env", "resources/app/.env", "resources/app/node_modules",
-    "artifacts/newest/server.jar", "artifacts/newest/codemirror.mjs", "artifacts/stable", "obsolete.js"]) {
+    "artifacts/newest/server.jar", "artifacts/newest/backend-worker.js", "artifacts/newest/codemirror.mjs",
+    "artifacts/stable", "obsolete.js"]) {
     assert.equal(existsSync(join(out, file)), false, file);
   }
 });

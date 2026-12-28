@@ -80,7 +80,7 @@ class ExecutionClientPoolSpec extends FunSuite {
     val backend = JvmRemoteExecutionClient("127.0.0.1", 1)
     val worker = failingClient(WorkerCommands.runPython.name, Exception("worker failed"))
     assert(!backend.canExecuteCommand(ExecutionCommand(WorkerCommands.runPython.name, ujson.Obj())))
-    assert(backend.canExecuteCommand(ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, ujson.Obj())))
+    assert(backend.canExecuteCommand(ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name, ujson.Obj())))
     handle(List(worker, backend), WorkerCommands.runPython.name).failed.map { error =>
       assert(error.getMessage.contains("1 handlers tried"), error.getMessage)
       assert(error.getMessage.contains("worker failed"), error.getMessage)

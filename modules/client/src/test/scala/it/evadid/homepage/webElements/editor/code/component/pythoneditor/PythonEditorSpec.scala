@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.component.pythoneditor
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.homepage.webElements.editor.commits.{DraftCommits, TextDraft}
 import it.evadid.homepage.webElements.editor.code.{component, EditorDomSuite}
 import it.evadid.homepage.webElements.editor.code.eva.EvaTestContext
@@ -86,7 +87,7 @@ class PythonEditorSpec extends EditorDomSuite {
     def failNative(): Unit = ready.now().get.tryFailure(IllegalStateException("CodeMirror unavailable"))
 
     /** Completes the native editor once it is requested and waits until it replaces the fallback. */
-    def nativeLoaded(): Future[Unit] = until(created.now().nonEmpty).map(_ => loadNative()).flatMap(_ => until(hidden(fallback)))
+    def nativeLoaded(): Future[Unit] = pollUntil(created.now().nonEmpty).map(_ => loadNative()).flatMap(_ => pollUntil(hidden(fallback)))
   }
 
   private def pause(millis: Int): Future[Unit] = {
@@ -94,11 +95,6 @@ class PythonEditorSpec extends EditorDomSuite {
     setTimeout(millis.toDouble)(done.success(()));
     done.future
   }
-
-  private def until(condition: => Boolean, attempts: Int = 400): Future[Unit] =
-    if condition then Future.unit
-    else if attempts == 0 then Future.failed(AssertionError("condition not reached"))
-    else pause(5).flatMap(_ => until(condition, attempts - 1))
 
   private def fallback = dom.document.querySelector(".code-mirror-editor__fallback").asInstanceOf[dom.html.TextArea]
 
@@ -123,7 +119,7 @@ class PythonEditorSpec extends EditorDomSuite {
       assert(fallback.readOnly, "nothing typed while loading can be replaced by the native editor")
       fixture.text.set("print(2)")
       assertEquals(fallback.value, "print(2)")
-      until(fixture.created.now().nonEmpty).map { _ =>
+      pollUntil(fixture.created.now().nonEmpty).map { _ =>
         val native = fixture.native
         assertEquals(native.config.doc, "print(2)", "the native editor starts from the current answer")
         assertEquals(native.config.language, "python")
@@ -131,7 +127,7 @@ class PythonEditorSpec extends EditorDomSuite {
         // An answer change while the native editor is created but not yet bound reaches it as it binds.
         fixture.text.set("print(3)")
         fixture.loadNative()
-      }.flatMap(_ => until(hidden(fallback))).map { _ =>
+      }.flatMap(_ => pollUntil(hidden(fallback))).map { _ =>
         assert(hidden(loading))
         assertEquals(fixture.native.doc.now(), "print(3)")
         assertEquals(fixture.native.readOnly.now(), Vector(true, false), "editable once bound and synced")
@@ -146,7 +142,7 @@ class PythonEditorSpec extends EditorDomSuite {
         val native = fixture.native
         native.type_("x = 2")
         assertEquals(fixture.text.now(), "x = 1", "the answer follows once typing pauses")
-        until(fixture.text.now() == "x = 2").map { _ =>
+        pollUntil(fixture.text.now() == "x = 2").map { _ =>
           assertEquals(native.writes.now(), Vector.empty[String], "the user's own edit is not written back")
           fixture.text.set("x = 3")
           assertEquals(native.doc.now(), "x = 3")
@@ -165,7 +161,7 @@ class PythonEditorSpec extends EditorDomSuite {
       native.type_("x = 2")
       native.type_("x = 23")
       assertEquals(fixture.text.now(), "x = 1", "keystrokes stay in the editor while typing")
-      until(fixture.text.now() == "x = 23").map { _ =>
+      pollUntil(fixture.text.now() == "x = 23").map { _ =>
         native.type_("x = 4")
         dom.document.querySelector(".code-mirror-editor").dispatchEvent(js.Dynamic.newInstance(
           js.Dynamic.global.window.Event)("blur").asInstanceOf[dom.Event])
@@ -236,7 +232,7 @@ class PythonEditorSpec extends EditorDomSuite {
   test("a failed native load leaves the fallback editable and hides the loading notice") {
     val fixture = Fixture("print(1)")
     finish(fixture.close) {
-      until(fixture.created.now().nonEmpty).map(_ => fixture.failNative()).flatMap(_ => until(hidden(loading))).map { _ =>
+      pollUntil(fixture.created.now().nonEmpty).map(_ => fixture.failNative()).flatMap(_ => pollUntil(hidden(loading))).map { _ =>
         assert(!hidden(fallback))
         assert(!fallback.readOnly)
         typeInFallback("print(3)")
@@ -248,10 +244,10 @@ class PythonEditorSpec extends EditorDomSuite {
 
   test("unmounting releases the native editor, also one that arrives late, and stops its writes") {
     val early = Fixture("a = 1")
-    until(early.created.now().nonEmpty).flatMap { _ =>
+    pollUntil(early.created.now().nonEmpty).flatMap { _ =>
       early.close()
       early.loadNative()
-      until(early.native.destroyed.now()).map { _ =>
+      pollUntil(early.native.destroyed.now()).map { _ =>
         early.native.type_("late")
         assertEquals(early.text.now(), "a = 1", "a released editor cannot write the answer")
       }
@@ -272,7 +268,7 @@ class PythonEditorSpec extends EditorDomSuite {
     def plain = dom.document.querySelector(".code-mirror-display__fallback")
 
     finish(fixture.close) {
-      until(fixture.created.now().nonEmpty).map(_ => fixture.loadNative()).flatMap(_ => until(hidden(plain))).map { _ =>
+      pollUntil(fixture.created.now().nonEmpty).map(_ => fixture.loadNative()).flatMap(_ => pollUntil(hidden(plain))).map { _ =>
         fixture.text.set("x = 2")
         assertEquals(fixture.native.doc.now(), "x = 2")
         assert(fixture.native.readOnly.now().forall(identity), "the reader cannot change shown code")
@@ -356,7 +352,7 @@ class PythonEditorSpec extends EditorDomSuite {
     finish(close) {
       assertEquals(fallback.value, "print('raw')")
       typeInFallback("print('edited')")
-      until(answer.now() == ProgrammingStateTextBased.fromRaw("print('edited')", Python)).map { _ =>
+      pollUntil(answer.now() == ProgrammingStateTextBased.fromRaw("print('edited')", Python)).map { _ =>
         val structured = ProgrammingStateTextBased.fromRaw("class A:\n    pass\n\nprint(1)", Python)
         answer.set(structured)
         assertEquals(fallback.value, "print(1)", "the module code's box")

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.blockchain
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.UiDomSuite
@@ -56,7 +57,7 @@ class BlockchainEditorSpec extends UiDomSuite {
       assert(miningStatus(root).contains(text("miningIdle")))
       click(buttonNamed(blocks(root).head, text("blockMine")))
       assert(miningStatus(root).contains(text("miningRunning")))
-      eventually(miningStatus(root).contains(text("miningFound")), clue = "mined block").map { _ =>
+      pollUntil(miningStatus(root).contains(text("miningFound")), clue = "mined block").map { _ =>
         val hash = state.now().hashes.head
         assert(hash.startsWith("0"), hash)
         assertEquals(one(blocks(root).head, ".blockchain-hash").textContent, hash)
@@ -82,7 +83,7 @@ class BlockchainEditorSpec extends UiDomSuite {
       typeInto(one(blocks(root)(1), "textarea"), "Bob pays Carol 3")
       assert(miningStatus(root).contains(text("miningStopped")), "editing stops mining")
       val nonce = state.now().blocks.head.nonce
-      eventually(false, attempts = 10).recover(_ => ()).map { _ =>
+      pollUntil(false, attempts = 10).recover(_ => ()).map { _ =>
         assertEquals(state.now().blocks.head.nonce, nonce, "a stopped search writes nothing later")
       }
     }

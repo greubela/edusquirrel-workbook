@@ -15,7 +15,7 @@ class EdgeByteConverter(nodes: List[Router]) extends ByteIO[EvaEdge] {
 
     // println("### convert edge: " + out.mkString(","))
 
-    assert(out.length <= BYTES_PER_EDGE, "insufficient information to reconstruct edge (" + BYTES_PER_EDGE + " needed, " + out.length + " existing)")
+    assert(out.length == BYTES_PER_EDGE, "wrong amount of information to reconstruct edge (" + BYTES_PER_EDGE + " needed, " + out.length + " existing)")
 
     val indexA = ByteFixedLengthShortIO.decode(out.slice(0, 2))
     val indexB = ByteFixedLengthShortIO.decode(out.slice(2, 4))

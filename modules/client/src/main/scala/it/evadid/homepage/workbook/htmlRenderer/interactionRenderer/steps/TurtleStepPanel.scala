@@ -18,6 +18,7 @@ import it.evadid.vm.execution.ProgramRunRecord
 import it.evadid.vm.execution.ExecutionOutcome
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.execution.ProgramEntry
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.duration.FiniteDuration
@@ -26,15 +27,17 @@ import scala.concurrent.duration.FiniteDuration
   * Replays how the turtle drawing of the central answer state is created, one command per step, on the
   * same JSXGraph board as the comparison panel: earlier strokes are drawn, the current step's strokes are
   * highlighted, later strokes stay faint (so the view keeps its bounds), and a marker with an arrow shows where the
-  * turtle stands and which way it looks. A `target` lies beneath as the template and stays in view.
+  * turtle stands and which way it looks. A `target` lies beneath as the template and stays in view. The drawing is the
+  * run from `entry`, the program's start or a call such as a shape test makes.
   */
 final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapContentId => Signal[String],
-    delay: FiniteDuration = DeferredRendering.defaultDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, target: Option[TurtleGraphic] = None) extends HtmlAppElement {
+    delay: FiniteDuration = DeferredRendering.defaultDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, target: Option[TurtleGraphic] = None,
+    entry: ProgramEntry = ProgramEntry.start) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
 
   // The shared analysis worker runs the program once the answer has rested; step navigation stays immediate.
   private val rendering = new DeferredRendering[ProgrammingState, Either[String, ProgramRunRecord]](
-    source, value => analyzer.analyse(value).map(_.drawingRun), delay)
+    source, value => analyzer.analyse(value, entry).map(_.drawingRun), delay)
 
   private val executions: Signal[Loadable[ProgramRunRecord]] =
     rendering.result.map(_.flatMap(_.fold(Loadable.unavailable, Loadable.Ready(_))))
