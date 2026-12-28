@@ -45,6 +45,8 @@ private[conversion] object ArduinoParsedReading extends ParsedReading[ArduinoSke
   override def classes(read: SourceProgram[ArduinoSketch[Parsed]]): Vector[(String, SourceSpan)] = Vector.empty
 
   /** C declares before use; the order as written is the sketch's own. */
+  override val ordersDefinitions: Boolean = false
+
   override def definitionStatements(read: SourceProgram[ArduinoSketch[Parsed]]): Option[Vector[DefinitionOrder.Statement[SourceSpan]]] = None
 
   /** A sketch starts at its last parameterless `setup()`, which joining its sketches calls

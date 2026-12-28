@@ -47,8 +47,13 @@ private[conversion] trait ParsedReading[N[_] <: ParsedAstElement] {
     */
   def classes(read: SourceProgram[N[Phase.Parsed]]): Vector[(String, SourceSpan)]
 
-  /** The top-level statements as [[DefinitionOrder]] reads them, in source order; none for a language whose
-    * definitions do not depend on their order, or a module with a line the grammar cannot read.
+  /** Whether what a module defines depends on where it is defined ([[DefinitionOrder]]): Python's module code runs a
+    * definition where it stands.
+    */
+  def ordersDefinitions: Boolean
+
+  /** The top-level statements as [[DefinitionOrder]] reads them, in source order; none for a language that does not
+    * order its definitions ([[ordersDefinitions]]), or a module with a line the grammar cannot read.
     */
   def definitionStatements(read: SourceProgram[N[Phase.Parsed]]): Option[Vector[DefinitionOrder.Statement[SourceSpan]]]
 

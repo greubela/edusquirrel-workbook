@@ -64,6 +64,8 @@ private[conversion] object JavaParsedReading extends ParsedReading[JavaCompilati
     }
 
   /** Java's members may use each other in any order. */
+  override val ordersDefinitions: Boolean = false
+
   override def definitionStatements(read: SourceProgram[JavaCompilationUnit[Parsed]]): Option[Vector[DefinitionOrder.Statement[SourceSpan]]] = None
 
   /** The start method of each class with a program start, as [[MoveMainMethodsToGlobalCode]] moves them to global

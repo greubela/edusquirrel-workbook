@@ -2,7 +2,7 @@ package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.naming.SourceNames
+import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.conversion.layer.{AttributeDeclaration, OtherMemberDeclaration, ParameterDeclaration, SourceMemberKind, SourceText}
 
 /** Python's [[StructureWriter]]: members go at the end of their class (replacing a lone `pass`), module functions before
@@ -12,6 +12,10 @@ object PythonStructureWriter extends StructureWriter {
   override def language: ProgrammingLanguage = Python
 
   override def typesRequired: Boolean = false
+
+  /** Stored under the class it declares ([[PythonMethodEditing.ownerAfter]]). */
+  override def ownerAfter(owner: BeEntityName, code: String, others: Seq[BeEntityName]): BeEntityName =
+    PythonMethodEditing.ownerAfter(owner, code)
 
   /** Whether the grammar reads all of `code` and its classes, functions and parameters have valid names. */
   override def readable(code: String): Boolean = {

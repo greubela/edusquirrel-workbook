@@ -2,6 +2,8 @@ package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage}
 import it.evadid.vm.code.defining.BeVisibility
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{AttributeDeclaration, ClassDeclaration, ParameterDeclaration}
 
 /** Java's [[StructureWriter]]: members go before their class's closing brace (a `.jsh` module's at its end). */
@@ -9,6 +11,14 @@ object JavaStructureWriter extends StructureWriter {
   override def language: ProgrammingLanguage = Java
 
   override def typesRequired: Boolean = true
+
+  /** Stored under the first class it declares, unless `owner` or one of `others` already has that name (so an edited
+    * declaration keeps its position under its new name).
+    */
+  override def ownerAfter(owner: BeEntityName, code: String, others: Seq[BeEntityName]): BeEntityName =
+    ProgrammingStateConverter.source(code, Java).declarations.classes.headOption
+      .map(declared => BeEntityName.fromCodeString(declared.name))
+      .filterNot(name => (owner +: others).exists(ProgramOwners.sameName(_, name))).getOrElse(owner)
 
   override def readable(code: String): Boolean = JavaMethodEditing.parses(code)
 

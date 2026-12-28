@@ -1,6 +1,6 @@
 package it.evadid.vm.editing.text
 
-import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{
@@ -38,14 +38,15 @@ object StructureEdits {
   /** Why a request is refused. */
   enum Refusal {
     case InvalidName, MissingType, Exists, Unreadable, NotFound
+    /** The module's language has no structure writer ([[StructureWriter.of]]). */
+    case NoStructureWriter
     /** The definition shares its declaration with others (`int a, b;`). */
     case Ambiguous
   }
 
   /** `module` with `request` applied and the path of the added or changed definition (of its owner after a removal). */
-  def applied(module: SingleModule, request: Request): Either[Refusal, (SingleModule, StructurePath)] = {
-    val writer = StructureWriter.of(module.associatedLanguage)
-    request match {
+  def applied(module: SingleModule, request: Request): Either[Refusal, (SingleModule, StructurePath)] =
+    StructureWriter.of(module.associatedLanguage).toRight(Refusal.NoStructureWriter).flatMap(writer => request match {
       case Request.AddFunction(owner, name, parameters, returnType, isStatic) =>
         if !SourceNames.validName(name.trim, writer.language) then Left(Refusal.InvalidName)
         else if writer.typesRequired && returnType.trim.isEmpty then Left(Refusal.MissingType)
@@ -79,30 +80,27 @@ object StructureEdits {
           }
           .toRight(Refusal.NotFound)
           .flatMap(found => found.located(definition).flatMap(found.removed).map(text => found.written(text -> found.path)))
-    }
-  }
+    })
 
   /** The attribute at `path`, read for changing it, unless it shares its declaration with others. */
-  def attribute(module: SingleModule, path: StructurePath): Either[Refusal, AttributeDeclaration] = {
-    val writer = StructureWriter.of(module.associatedLanguage)
-    module.owners.collectFirst { case (key, text) if path.startsWith(ProgramOwners.path(key)) => Owner(module, key, text, writer) }
+  def attribute(module: SingleModule, path: StructurePath): Either[Refusal, AttributeDeclaration] =
+    StructureWriter.of(module.associatedLanguage).toRight(Refusal.NoStructureWriter).flatMap(writer => module.owners.collectFirst { case (key, text) if path.startsWith(ProgramOwners.path(key)) => Owner(module, key, text, writer) }
       .toRight(Refusal.NotFound)
       .flatMap(found => found.located(path).flatMap(span => found.view.declarations.classes.flatMap(_.attributes)
-        .concat(found.view.declarations.attributes).find(_.span == span).toRight(Refusal.NotFound)))
-  }
+        .concat(found.view.declarations.attributes).find(_.span == span).toRight(Refusal.NotFound))))
 
   /** The source of a new class named `name` of `module`'s language and its owner path; placing it is the editor's (a Java
     * class becomes a module of its own, a Python class an owner of the module).
     */
-  def newClass(module: SingleModule, name: String): Either[Refusal, (String, StructurePath)] = {
-    val writer = StructureWriter.of(module.associatedLanguage)
-    val key = BeEntityName.fromCodeString(name.trim)
-    val source = writer.classSource(name.trim)
-    if !SourceNames.validName(name.trim, writer.language) then Left(Refusal.InvalidName)
-    else if module.definedClasses.keys.exists(ProgramOwners.sameName(_, key)) then Left(Refusal.Exists)
-    else if !writer.readable(source) then Left(Refusal.Unreadable)
-    else Right(source -> ProgramOwners.path(key))
-  }
+  def newClass(module: SingleModule, name: String): Either[Refusal, (String, StructurePath)] =
+    StructureWriter.of(module.associatedLanguage).toRight(Refusal.NoStructureWriter).flatMap { writer =>
+      val key = BeEntityName.fromCodeString(name.trim)
+      val source = writer.classSource(name.trim)
+      if !SourceNames.validName(name.trim, writer.language) then Left(Refusal.InvalidName)
+      else if module.definedClasses.keys.exists(ProgramOwners.sameName(_, key)) then Left(Refusal.Exists)
+      else if !writer.readable(source) then Left(Refusal.Unreadable)
+      else Right(source -> ProgramOwners.path(key))
+    }
 
   private def ownerAt(module: SingleModule, path: StructurePath, writer: StructureWriter): Either[Refusal, Owner] =
     module.owners.collectFirst { case (key, text) if ProgramOwners.path(key) == path => Owner(module, key, text, writer) }
@@ -214,9 +212,17 @@ trait StructureWriter {
 
   /** The statement standing for an owner's emptied body, where an empty one does not read. */
   def placeholder: Option[String]
+
+  /** The key of the class owner stored as `owner` once its text is `code`, which `others` of the module's owners do not
+    * hold ([[ProgramOwners.keyAfter]]).
+    */
+  def ownerAfter(owner: BeEntityName, code: String, others: Seq[BeEntityName]): BeEntityName
 }
 
 object StructureWriter {
-  /** The writer of a text-based module's language. */
-  def of(language: ProgrammingLanguage): StructureWriter = if language == Python then PythonStructureWriter else JavaStructureWriter
+  /** The languages with structure editing (Arduino C's sketches are edited as text). */
+  val all: Vector[StructureWriter] = Vector(JavaStructureWriter, PythonStructureWriter)
+
+  /** The writer of a text-based module's language; none for a language without structure editing. */
+  def of(language: ProgrammingLanguage): Option[StructureWriter] = all.find(_.language == language)
 }

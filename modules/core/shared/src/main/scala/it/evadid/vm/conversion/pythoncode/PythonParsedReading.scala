@@ -46,6 +46,8 @@ private[conversion] object PythonParsedReading extends ParsedReading[PythonModul
   override def classes(read: SourceProgram[PythonModule[Parsed]]): Vector[(String, SourceSpan)] =
     read.program.globalCode.flatMap(_.statements).collect { case owner: PythonClassDef[?] => owner.name -> owner.span }
 
+  override val ordersDefinitions: Boolean = true
+
   override def definitionStatements(read: SourceProgram[PythonModule[Parsed]]): Option[Vector[DefinitionOrder.Statement[SourceSpan]]] =
     read.program.globalCode.headOption.flatMap(PythonDefinitionOrder.statements)
 

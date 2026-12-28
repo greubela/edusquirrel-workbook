@@ -25,6 +25,9 @@ final class ParsedProgram private[conversion] (private[conversion] val frontend:
     */
   def classes: Vector[(String, SourceSpan)] = frontend.trees.classes(read)
 
+  /** Whether what a module defines depends on where it is defined ([[it.evadid.vm.conversion.layer.ParsedReading.ordersDefinitions]]). */
+  private[vm] def ordersDefinitions: Boolean = frontend.trees.ordersDefinitions
+
   /** The top-level statements in [[DefinitionOrder]]'s order, each by its span with the comments before it; `None` for a
     * language whose definitions do not depend on their order and for a module with a line the grammar cannot read.
     */
