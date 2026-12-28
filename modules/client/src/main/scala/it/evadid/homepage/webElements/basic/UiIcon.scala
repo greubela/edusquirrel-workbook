@@ -1,7 +1,9 @@
 package it.evadid.homepage.webElements.basic
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.util.browser.FetchFromRemote
+import it.evadid.vm.conversion.{LanguageMark, LanguageProfile}
 
 /** The workbook's icons, each an SVG file in `resources/icons/`. A single-colour icon is drawn as a CSS mask in the
   * current text colour, so it follows the theme and the control's state; a `logo` keeps its own colours. Both are
@@ -49,7 +51,6 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Java extends UiIcon("java")
   case Python extends UiIcon("python", logo = true)
   case Snap extends UiIcon("snap", logo = true)
-  case JavaScript extends UiIcon("javascript")
   case Blocks extends UiIcon("blocks")
   case Function extends UiIcon("function")
   case Classes extends UiIcon("classes")
@@ -140,4 +141,15 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   /** A new element showing the icon. */
   def element: HtmlElement = span(cls := (if logo then "ui-icon ui-icon--logo" else "ui-icon"), aria.hidden := true,
     styleAttr := s"--icon: url(\"$url\")")
+}
+
+object UiIcon {
+  /** The icon of `language`'s mark ([[LanguageProfile.mark]]). */
+  def of(language: ProgrammingLanguage): UiIcon = LanguageProfile.mark(language) match {
+    case LanguageMark.Java => Java
+    case LanguageMark.Python => Python
+    case LanguageMark.Snap => Snap
+    case LanguageMark.Blocks => Blocks
+    case LanguageMark.Source => Source
+  }
 }

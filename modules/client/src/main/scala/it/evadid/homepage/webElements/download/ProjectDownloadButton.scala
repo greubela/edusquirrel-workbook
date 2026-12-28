@@ -1,12 +1,12 @@
 package it.evadid.homepage.webElements.download
 
 import com.raquo.laminar.api.L.*
+import it.evadid.vm.conversion.LanguageProfile
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.basic.{AvailabilityMarks, UiIcon}
-import it.evadid.homepage.webElements.editor.code.eva.ProgrammingLanguageTab
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionLabels
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.core.util.io.DownloadTo
@@ -50,11 +50,11 @@ object ProjectDownloadButton {
       UiIcon.Download.element.amend(cls := "project-downloads__icon"),
       languages.filter(ProjectDownload.supports).map { language =>
         val state = availability(language)
-        val name = downloadAs.map(_.filledIn(Seq(ProgrammingLanguageTab.name(language))))
+        val name = downloadAs.map(_.filledIn(Seq(LanguageProfile.displayName(language))))
         button(typ := "button", cls := "project-downloads__language", aria.label <-- name,
           title <-- name.combineWith(state).map((text, value) => if value.explanation.isEmpty then text else ""),
           aria.disabled <-- state.map(_.disabled),
-          ProgrammingLanguageTab.icon(language).element,
+          UiIcon.of(language).element,
           AvailabilityMarks(s"download-$group-${language.name}", state),
           onClick.compose(_.sample(source, state).filterNot(_._2.disabled)) --> { (current, _) =>
             failure.set(download(current, language, projectName, downloader, now))

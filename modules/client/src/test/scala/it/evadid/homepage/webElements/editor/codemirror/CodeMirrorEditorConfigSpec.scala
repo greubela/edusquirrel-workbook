@@ -74,11 +74,12 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
   }
 
   test("only languages with a flowchart source get a gutter") {
-    import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SQL}
+    import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, SQL, SnapLanguage}
     import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorFlowchartSource
-    assertEquals(CodeMirrorFlowchartSource.forLanguage(Python), Some(CodeMirrorFlowchartSource.python))
-    assertEquals(CodeMirrorFlowchartSource.forLanguage(Java), Some(CodeMirrorFlowchartSource.java))
-    assertEquals(CodeMirrorFlowchartSource.forLanguage(SQL), None)
+    assert(CodeMirrorFlowchartSource.forLanguage(Python).isDefined)
+    assert(CodeMirrorFlowchartSource.forLanguage(Java).isDefined)
+    assertEquals(CodeMirrorFlowchartSource.forLanguage(Python), CodeMirrorFlowchartSource.forLanguage(Python), "editors share one source")
+    Seq(ArduinoC, SnapLanguage, SQL).foreach(language => assertEquals(CodeMirrorFlowchartSource.forLanguage(language), None, language.name))
   }
 
   test("identical requests share one worker request and are answered from the cache afterwards") {

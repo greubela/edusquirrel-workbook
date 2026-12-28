@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
 import it.evadid.vm.diagnostics.DiagnosticKind
+import it.evadid.vm.conversion.LanguageProfile
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
@@ -171,8 +172,8 @@ object EvaStateDialogs {
   def languageDialog(answerLanguage: ProgrammingLanguage, workbookLanguage: ProgrammingLanguage, target: Loadable[Consequence],
       texts: EvaStateDialogTexts, conversionTexts: EvaConversionTexts, code: ConversionChange => Option[String],
       convert: () => Unit, keep: () => Unit): Element = {
-    val answerName = ProgrammingLanguageTab.name(answerLanguage)
-    val workbookName = ProgrammingLanguageTab.name(workbookLanguage)
+    val answerName = LanguageProfile.displayName(answerLanguage)
+    val workbookName = LanguageProfile.displayName(workbookLanguage)
     val body: Seq[Modifier[HtmlElement]] = target match {
       case Loadable.Pending => Seq(p(texts.analysing))
       case Loadable.Ready(Consequence.Changes(found)) =>

@@ -1,10 +1,11 @@
 package it.evadid.homepage.webElements.workbookEditor
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.vm.conversion.{LanguageProfile, ProgramView}
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage, SnapLanguage}
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageScope}
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.editor.code.eva.ProgrammingLanguageTab
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.LanguageSelectionLine
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.authoring.{AuthoringField, TextKind, WorkbookDraft, WorkbookEdits}
@@ -68,7 +69,7 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
       (current.languages.availableProgrammingLanguages ++ written).distinct
     }.distinct.map(_.map { language =>
       val current = draft.map(_.entries(id).map(_.content).collectFirst { case code: LanguageMapContent.Code if code.programmingLanguage == language => code.code })
-      div(cls := "workbook-editor__translation", span(cls := "workbook-editor__translation-flag", ProgrammingLanguageTab.icon(language).element),
+      div(cls := "workbook-editor__translation", span(cls := "workbook-editor__translation-flag", UiIcon.of(language).element),
         liveArea(current.map(_.getOrElse("")), text => state.change(WorkbookEdits.setCode(_, id, language, Option.when(text.nonEmpty)(text))),
           rows := 5, cls := "workbook-editor__area--code"))
     }))
@@ -89,7 +90,7 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
         case AuthoringField.Languages(_, chosen, offered, set) => div(cls := "workbook-editor__choices", offered.map(language =>
           label(cls := "workbook-editor__choice", input(typ := "checkbox", checked := chosen.contains(language),
             onChange.mapToChecked --> (on => state.edit(d => set(if on then (chosen :+ language).distinct else chosen.filterNot(_ == language))
-              .flatMap(WorkbookEdits.update(d, _))))), ProgrammingLanguageTab.icon(language).element, ProgrammingLanguageTab.name(language))))
+              .flatMap(WorkbookEdits.update(d, _))))), UiIcon.of(language).element, LanguageProfile.displayName(language))))
         case AuthoringField.Program(_, None, _) => p(cls := "workbook-editor__note", child.text <-- textOf(Labels("ProgramNotText")))
         case AuthoringField.Program(_, Some((language, text)), set) => program(language, text, set)
       })
@@ -106,8 +107,8 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
 
     div(cls := "workbook-editor__program",
       select(cls := "workbook-editor__kind",
-        AuthoringField.ExerciseLanguages.filterNot(_ == SnapLanguage)
-          .map(language => option(value := language.name, ProgrammingLanguageTab.name(language))),
+        AuthoringField.ExerciseLanguages.filter(LanguageProfile.view(_) == ProgramView.Text)
+          .map(language => option(value := language.name, LanguageProfile.displayName(language))),
         controlled(value <-- chosen.signal.map(_.name), onChange.mapToValue --> (name =>
           AuthoringField.ExerciseLanguages.find(_.name == name).foreach { picked =>
             chosen.set(picked)

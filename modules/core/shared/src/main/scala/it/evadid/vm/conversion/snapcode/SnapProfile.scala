@@ -3,7 +3,8 @@ package it.evadid.vm.conversion.snapcode
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.conversion.{LanguageProfile, ReadLanguageProfile, SourceSyntax}
+import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, SourceKind}
+import it.evadid.vm.conversion.{LanguageMark, ProgramView, LanguageProfile, ReadLanguageProfile, SourceSyntax}
 import it.evadid.vm.conversion.binding.WrittenForms
 import it.evadid.vm.conversion.pythoncode.PythonProfile
 import it.evadid.vm.conversion.writing.LanguageWriter
@@ -14,6 +15,16 @@ import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, Progr
 /** Snap's answers to the [[LanguageProfile]]: a project document, written by [[SnapWriter]]. */
 object SnapProfile extends ReadLanguageProfile {
   override val language: AppLanguage.ProgrammingLanguage = AppLanguage.SnapLanguage
+
+  override def displayName: String = "Snap!"
+
+  override def mark: LanguageMark = LanguageMark.Snap
+
+  override def view: ProgramView = ProgramView.SnapBlocks
+
+  override def charted: Boolean = false
+
+  override def download(title: String): Option[ProgrammingProjectFormat] = Some(ProgrammingProjectFormat.source(SourceKind.SnapProject))
 
   override private[conversion] def stateReading(typed: String, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
     SnapFrontend.readXml(dependencies)(typed)

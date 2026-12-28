@@ -21,13 +21,17 @@ Arduino copying Java, Snap through Python names, unit tests depending on Snap, "
    `SourceUses`, `MainEntry`, `ControlFlow`, `AtomarModules` and `readState` ask per language, each language answers in
    its `ParsedReading` (`JavaParsedReading`, `PythonParsedReading`, `ArduinoParsedReading`, named by the frontend as
    `trees`). A rule of one language only (BlueJ's loose code) reads that language's trees through `ParsedProgram.of`.
+3. **The client's language rules in the core profile**: the profile says how a language is shown (`displayName`,
+   `mark`, `view`, `charted`, `download`); the client keeps only what needs the DOM, the icon files (`UiIcon.of`) and
+   the editors (`EvaEditorConfig.tabs` picks the editor of the language's `view`, for text its code component). A
+   language without a profile shows its own name, the source mark and text. A preview shows a text language's entry
+   point (`ProgramEntryPoint.source`); a download's media type is its format's (`ProgrammingProjectFormat.mediaType`).
+4. **Package `cfamily`** for what Java and Arduino C share (lexer rules and tokens, number model and literals, numeric
+   widths, whole division); what Python uses too (input limits, counting loops) moves to a language-neutral package.
 
 ## Open decisions
 
-- Where the client's table for browser-only language facts (icon, display name, editor tab, CodeMirror mode) lives, and
-  whether the download format moves to `SourceKind`.
 - Execution ("runs as Python") as a profile member.
-- Package `cfamily` for what Java and Arduino C share.
 - Snap without Python names: Snap's kept source and block catalogue in Snap's own terms (`SnapProfile.sourceSyntax`
   describes kept source in Python until then).
 - Unit tests taking the allowed turtle operations from `TurtleOperations`, not from Snap's catalogue.

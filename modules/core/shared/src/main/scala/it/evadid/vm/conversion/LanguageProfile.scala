@@ -9,6 +9,7 @@ import it.evadid.vm.conversion.pythoncode.PythonProfile
 import it.evadid.vm.conversion.snapcode.SnapProfile
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.layer.{PipelineResult, SyncPipeline}
+import it.evadid.vm.conversion.project.ProgrammingProjectFormat
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 
@@ -17,10 +18,30 @@ import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
   * question in its own package (`JavaProfile` next to the Java frontend), mostly by naming its frontend's and writer's
   * parts; a question added here must be answered by every language, so no language falls to another's rule unnoticed.
   *
-  * The client keeps its own table for what only the browser needs (icons, editors).
+  * The client asks the same profile how to show a language ([[displayName]], [[mark]], [[view]], [[charted]],
+  * [[download]]) and keeps only the parts that need the DOM: the icon files and the editors themselves.
   */
 trait LanguageProfile {
   def language: ProgrammingLanguage
+
+  /** The language's name as students read it on tabs, choices and in messages. */
+  def displayName: String = language.name
+
+  /** The mark of the language's tabs and choices. */
+  def mark: LanguageMark
+
+  /** How students see and edit the language's programs. */
+  def view: ProgramView
+
+  /** Whether the editors chart the language's source in the flowchart gutter
+    * ([[ProgrammingStateConverter.controlFlow]]).
+    */
+  def charted: Boolean
+
+  /** The format a program in the language is downloaded in, the project named `title`; none for a language without
+    * a download.
+    */
+  def download(title: String): Option[ProgrammingProjectFormat]
 
   /** The writers of the language's source kinds; the first writes a whole program as one text
     * ([[it.evadid.vm.conversion.project.SourceKind.ofText]]). None for a language without a written form (Eva's state is
@@ -91,10 +112,36 @@ trait SourceSyntax {
   def forEachHead(variable: String, collection: String): String
 }
 
+/** The mark of a language's tabs and choices, which the client draws as an icon. */
+enum LanguageMark {
+  case Java, Python, Snap, Blocks
+  /** Source code in general: a language without a mark of its own. */
+  case Source
+}
+
+/** How students see and edit a language's programs. */
+enum ProgramView {
+  /** As source text, in the code editors. */
+  case Text
+  /** As Snap's blocks. */
+  case SnapBlocks
+  /** As Eva's block program over the shared tree. */
+  case EvaBlocks
+}
+
 object LanguageProfile {
   /** Every language with a profile: those the program model reads, writes or holds. */
   val all: Vector[LanguageProfile] = Vector(JavaProfile, PythonProfile, ArduinoProfile, SnapProfile, EvaProfile)
 
   /** The profile of `language`; none for a language the program model does not know (SQL, Rust, …). */
   def of(language: ProgrammingLanguage): Option[LanguageProfile] = all.find(_.language == language)
+
+  /** The name students read for `language` ([[LanguageProfile.displayName]]); a language without a profile by its own name. */
+  def displayName(language: ProgrammingLanguage): String = of(language).fold(language.name)(_.displayName)
+
+  /** The mark of `language` ([[LanguageProfile.mark]]); a language without a profile is marked as source code. */
+  def mark(language: ProgrammingLanguage): LanguageMark = of(language).fold(LanguageMark.Source)(_.mark)
+
+  /** How programs of `language` are shown ([[LanguageProfile.view]]); a language without a profile as text. */
+  def view(language: ProgrammingLanguage): ProgramView = of(language).fold(ProgramView.Text)(_.view)
 }

@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.codemirror
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.conversion.LanguageProfile
 import it.evadid.vm.analysis.FlowchartGutter
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.code.defining.BeDependency
@@ -29,13 +30,9 @@ object CodeMirrorFlowchartSource {
       charts.loadAsFuture(source -> dependencies)
   }
 
-  lazy val python: CodeMirrorFlowchartSource = charted(Python)
-  /** Java programs, classes or single methods. */
-  lazy val java: CodeMirrorFlowchartSource = charted(Java)
+  /** One source per language whose source is charted ([[LanguageProfile.charted]]), so editors share its charts. */
+  private lazy val sources: Map[ProgrammingLanguage, CodeMirrorFlowchartSource] =
+    LanguageProfile.all.filter(_.charted).map(profile => profile.language -> charted(profile.language)).toMap
 
-  def forLanguage(language: ProgrammingLanguage): Option[CodeMirrorFlowchartSource] = language match {
-    case Python => Some(python)
-    case Java => Some(java)
-    case _ => None
-  }
+  def forLanguage(language: ProgrammingLanguage): Option[CodeMirrorFlowchartSource] = sources.get(language)
 }

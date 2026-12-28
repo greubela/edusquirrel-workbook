@@ -1,11 +1,12 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import com.raquo.laminar.api.L
+import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.vm.conversion.LanguageProfile
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.editor.code.eva.ProgrammingLanguageTab
 import it.evadid.workbook.abstractions.WorkbookLabel
 
 /** The workbook's programming language, chosen in the rail's programming language menu: one button per language the workbook offers, with
@@ -33,7 +34,7 @@ private[homepage] case class ProgrammingLanguageSelectionLine(fullInfo: FullInfo
 object ProgrammingLanguageSelectionLine {
   /** The choice of `language`, shown by its logo and name ([[LanguageSelectionLine.choice]]). */
   def choice(language: ProgrammingLanguage, chosen: Signal[Boolean], choose: () => Unit): HtmlElement =
-    LanguageSelectionLine.choice(Val(ProgrammingLanguageTab.name(language)), chosen, choose,
-      cls := "select-programming-language-line__choice", ProgrammingLanguageTab.icon(language).element,
-      span(ProgrammingLanguageTab.name(language)))
+    LanguageSelectionLine.choice(Val(LanguageProfile.displayName(language)), chosen, choose,
+      cls := "select-programming-language-line__choice", UiIcon.of(language).element,
+      span(LanguageProfile.displayName(language)))
 }

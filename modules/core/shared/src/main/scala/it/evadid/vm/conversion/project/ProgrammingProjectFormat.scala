@@ -10,14 +10,15 @@ import upickle.implicits.key
   * ([[it.evadid.vm.state.ProgrammingState.serializer]]). A file of a kind ends in its language's file ending unless
   * the kind has an ending of its own (`ownExtension`, Java's loose statements: `.jsh`).
   */
-enum SourceKind(val language: ProgrammingLanguage, ownExtension: Option[String] = None) derives ReadWriter {
+enum SourceKind(val language: ProgrammingLanguage, ownExtension: Option[String] = None, val mediaType: String = "text/plain")
+    derives ReadWriter {
   @key("java-compilation-unit") case JavaCompilationUnit extends SourceKind(Java)
   @key("java-statements") case JavaStatements extends SourceKind(Java, Some("jsh"))
-  @key("python-module") case PythonModule extends SourceKind(Python)
-  @key("snap-project") case SnapProject extends SourceKind(SnapLanguage)
-  @key("eva-expression") case EvaExpression extends SourceKind(EvaLanguage)
+  @key("python-module") case PythonModule extends SourceKind(Python, mediaType = "text/x-python")
+  @key("snap-project") case SnapProject extends SourceKind(SnapLanguage, mediaType = "application/xml")
+  @key("eva-expression") case EvaExpression extends SourceKind(EvaLanguage, mediaType = "application/json")
   /** An Arduino sketch: global declarations, functions and `struct`s, started by `setup()` and `loop()`. */
-  @key("arduino-sketch") case ArduinoSketch extends SourceKind(ArduinoC)
+  @key("arduino-sketch") case ArduinoSketch extends SourceKind(ArduinoC, mediaType = "text/x-arduino")
 
   /** The file ending of a module of this kind, without the dot. */
   def extension: String = ownExtension.getOrElse(language.fileEnding)
@@ -99,9 +100,19 @@ enum ProgrammingProjectFormat derives ReadWriter {
     case SingleFile(module) => module.fileExtension
     case _: Archive | _: BlueJ => "zip"
   }
+
+  /** The media type of files in this format: a source file's kind's, an annotated file's plain text. */
+  def mediaType: String = this match {
+    case SingleFile(ModuleFormat(kind, ModuleEncoding.Source)) => kind.mediaType
+    case _: SingleFile => "text/plain"
+    case _: Archive | _: BlueJ => "application/zip"
+  }
 }
 
 object ProgrammingProjectFormat {
+  /** One source file of `kind`. */
+  def source(kind: SourceKind): ProgrammingProjectFormat = SingleFile(ModuleFormat(kind, ModuleEncoding.Source))
+
   def forFileName(name: String): Option[ProgrammingProjectFormat] =
     if Seq(".zip", ".tar.gz", ".tgz").exists(name.toLowerCase(Locale.ROOT).endsWith) then Some(Archive(ArchiveLayout.default))
     else ModuleFormat.forFileName(name).map(SingleFile(_))

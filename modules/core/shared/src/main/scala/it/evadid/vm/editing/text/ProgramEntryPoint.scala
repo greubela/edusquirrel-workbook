@@ -102,6 +102,16 @@ object ProgramEntryPoint {
     }
   }
 
+  /** What a preview shows of a program in `language`: its entry point's source; none for a language whose programs
+    * are not text or start nowhere in particular.
+    */
+  def source(language: AppLanguage.ProgrammingLanguage): Option[ProgrammingStateTextBased => String] = language match {
+    case AppLanguage.Java => Some(javaSource)
+    case AppLanguage.Python => Some(pythonSource)
+    case AppLanguage.ArduinoC => Some(arduinoSource)
+    case _ => None
+  }
+
   /** The source a preview shows: the entry method or class rather than the whole program. */
   def javaSource(state: ProgrammingStateTextBased): String = java(state) match {
     case Java.Method(name, function) =>

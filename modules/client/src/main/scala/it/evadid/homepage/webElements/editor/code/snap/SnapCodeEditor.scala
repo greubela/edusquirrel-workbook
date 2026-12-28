@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
 import com.raquo.airstream.ownership.Owner
+import it.evadid.vm.conversion.{LanguageProfile, ProgramView}
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, SnapLanguage}
@@ -117,7 +118,7 @@ object SnapCodeEditor {
 
   /** Snap projects, and expression answers whose Snap view the editor shows (e.g. in previews). */
   private[snap] def shownAsSnap(state: ProgrammingState): Boolean =
-    state.associatedLanguage == SnapLanguage || state.isInstanceOf[ProgrammingStateBeExpression]
+    LanguageProfile.view(state.associatedLanguage) == ProgramView.SnapBlocks || state.isInstanceOf[ProgrammingStateBeExpression]
 
   private def shown(state: ProgrammingState): Option[ProgrammingStateSnapStructured] = state match {
     case model: ProgrammingStateSnapStructured => Some(model.persistent)

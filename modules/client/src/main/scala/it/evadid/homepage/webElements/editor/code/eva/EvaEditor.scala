@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
 import it.evadid.vm.diagnostics.Diagnostic
+import it.evadid.vm.conversion.LanguageProfile
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 
 import it.evadid.vm.state.GdpDeployedProgram
@@ -234,7 +235,7 @@ final case class EvaEditor(
           span(s"$prefix: ${texts.describe(failure)}")))
         case None => switched.consequence match {
           case Consequence.Changes(found) =>
-            changed(texts.lines(found, switched.code), texts.switchedTo(ProgrammingLanguageTab.name(switched.language), _))
+            changed(texts.lines(found, switched.code), texts.switchedTo(LanguageProfile.displayName(switched.language), _))
           case _ => None
         }
       }
