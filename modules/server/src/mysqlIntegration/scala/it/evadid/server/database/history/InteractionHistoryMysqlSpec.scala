@@ -216,7 +216,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
 
   test("variable IDs and contexts match exactly: case, trailing spaces, JSON and LIKE metacharacters") {
     val keys = Seq("plain", "with \"quote\"", "per%cent_under", "back\\slash", "Plain", "plain ")
-    val programs = Seq(context, context.copy(programId = Application.UltrichDemo), context.copy(programId = Application.UltrichDemo))
+    val programs = Seq(context, context.copy(scenarioId = Some(WorkbookId("SCENARIO"))), context.copy(scenarioId = Some(WorkbookId("scenario "))))
     Seq(BlobFormat, RelationalFormat).foreach { storage =>
       keys.foreach(key => store(history(key), storage, context.toSyncContext(key)))
       keys.foreach(key => assertEquals(fetch(fetchRequest(storage, keys = Seq(key))).keySet, Set(context.toSyncContext(key)), s"$storage: $key"))
