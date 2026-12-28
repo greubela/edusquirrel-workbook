@@ -46,10 +46,10 @@ describe('a failing run', {concurrency: true}, () => {
     await unfolded(page);
     const shown = (await editor.locator('.cm-line').allTextContents()).map(line => line.trim());
     assert.equal(shown.indexOf('my_test()') + 1, 7, shown.join('\n'));
-    assert.equal(error, `  File "<workbook>", line ${shown.indexOf('main()') + 1}, in <module>\n` +
-      `  File "<workbook>", line ${shown.indexOf('my_test()') + 1}, in main\nNameError: name 'my_test' is not defined`);
+    assert.equal(error, `  File "main.py", line ${shown.indexOf('main()') + 1}, in <module>\n` +
+      `  File "main.py", line ${shown.indexOf('my_test()') + 1}, in main\nNameError: name 'my_test' is not defined`);
     const log = await panel.locator('.program-console').textContent();
-    assert.match(log, /koch\(270\.0, 3\)\nTurtle -> forward\(270\)\n {2}File "<workbook>"/, log);
+    assert.match(log, /koch\(270\.0, 3\)\nTurtle -> forward\(270\)\n {2}File "main.py"/, log);
     assert.doesNotMatch(log, wrappers);
     assert.deepEqual(errors, []);
   });

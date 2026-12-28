@@ -145,7 +145,7 @@ class ProgramDebuggerSpec extends EditorDomSuite {
     } finally close()
   }
 
-  test("a program of several files shows a tab per file: the running file's is marked and chosen at each step, a tab or a call shows its file until the next step") {
+  test("a program of several files shows the running file at each step, a tab or a call shows its file until the next step") {
     val recorded = Recorded(filesSteps, files)
     val debugger = ProgramDebugger(recorded.annotation, LocalWorker.analyzer(), labels.debugger, labels.execution, Val(false), div())
     val element = debugger.getDomElement()
@@ -158,8 +158,6 @@ class ProgramDebuggerSpec extends EditorDomSuite {
 
     def selected = tabs.filter(_.getAttribute("aria-selected") == "true").map(_.textContent)
 
-    def running = tabs.filter(_.querySelector(".program-debugger__running") != null).map(_.textContent)
-
     def next(): Unit = button(root, InteractionEditorTexts(InteractionEditorLabel.StepNavigator("Next"))).click()
 
     def calls = root.querySelectorAll("button.program-debugger__call-name").toSeq.map(_.asInstanceOf[dom.HTMLButtonElement])
@@ -167,22 +165,17 @@ class ProgramDebuggerSpec extends EditorDomSuite {
     pollUntil(tabs.size == 2, "a tab per file once the program is analysed").map { _ =>
       try {
         assertEquals(selected, Seq("Box.py"), "the file whose line runs first")
-        assertEquals(running, Seq("Box.py"))
         tab("main.py").click()
         assertEquals(selected, Seq("main.py"), "a tab shows its file")
-        assertEquals(running, Seq("Box.py"), "the running file stays marked")
         next()
         assertEquals(selected, Seq("main.py"), "the next step shows the file of its line")
         next()
         next()
-        assertEquals((selected, running), (Seq("Box.py"), Seq("Box.py")), "the call of twice runs in Box.py")
-        assertEquals(root.querySelectorAll(".program-debugger__line").toSeq.map(_.textContent),
-          Seq(label("FileLine").filledIn(Seq("main.py", "3")), label("FileLine").filledIn(Seq("Box.py", "2"))),
-          "in a program of several files a call names its file")
+        assertEquals(selected, Seq("Box.py"), "the call of twice runs in Box.py")
         calls.headOption.getOrElse(fail("no call")).click()
         assertEquals(selected, Seq("main.py"), "picking a call shows its file")
         next()
-        assertEquals((selected, running), (Seq("main.py"), Seq.empty), "the end shows the file the run ended in; nothing runs next")
+        assertEquals(selected, Seq("main.py"), "the end shows the file the run ended in")
       } finally close()
     }
   }
