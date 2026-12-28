@@ -102,7 +102,7 @@ describe('account session', {concurrency:true}, () => {
     const requests = [], requestHeaders = [], missingTranslations = [];
     const destinations = ['BlobFormat', 'RelationalFormat'].map(format => ({
       syncDestination: {$type:'SyncDestinationBasedOnHistoryDatabase', format, buffered:false,
-        databaseConfig: {$type:'DatabaseConfig', dbFormat:'mysql', host:'herrgreubel.lima-db.de', port:'3306', database:'db_332371_12'}}
+        databaseConfig: {$type:'DatabaseConfig', dbFormat:'mysql', host:'history.example.invalid', port:'3306', database:'history_db'}}
     }));
     const backend = {transportFailure:false, unknownAccount:false};
     let page, errors, close, login, connections;

@@ -131,7 +131,6 @@ class CommandPayloadCodecsSpec extends FunSuite {
       EventSyncStrategy.SYNC_EVERYTHING, BackendDatabase, DatabaseHistoryFormat.RelationalFormat)
     val encoded = writeJs(request)
     assertEquals(encoded("databaseConfig"), ujson.Str("BackendDatabase"))
-    assert(!write(request).contains("herrgreubel"))
   }
 
   test("both explicit database configurations work in destinations and requests while logs exclude credentials") {

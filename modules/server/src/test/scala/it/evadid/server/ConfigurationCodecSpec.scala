@@ -26,7 +26,7 @@ class ConfigurationCodecSpec extends FunSuite {
       """{"request":{"queries":[],"latestFullyKnown":[]},
       "databaseConfig":"BackendDatabase","databaseFormat":"RelationalFormat","strategy":"SYNC_EVERYTHING"}""")
     assertEquals(read[FetchHistoryInformationRequest](json).databaseConfig, BackendDatabase)
-    val unsupported = ujson.read("""{"databaseOp":"db_332371_12","dbFormatOp":"mysql","hostOp":"herrgreubel.lima-db.de","portOp":"3306"}""")
+    val unsupported = ujson.read("""{"databaseOp":"history_db","dbFormatOp":"mysql","hostOp":"history.example.invalid","portOp":"3306"}""")
     json("databaseConfig") = unsupported
     assert(Try(read[FetchHistoryInformationRequest](json)).isFailure)
   }

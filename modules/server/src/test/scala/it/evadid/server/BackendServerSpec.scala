@@ -52,7 +52,7 @@ class BackendServerSpec extends FunSuite {
     }
   }
 
-  test("without a database the server starts with a warning instead of failing") {
+  test("without a database the startup check passes instead of failing") {
     BackendServer.checkBackendDatabase(None, database.schema.SchemaValidation())
   }
 }
