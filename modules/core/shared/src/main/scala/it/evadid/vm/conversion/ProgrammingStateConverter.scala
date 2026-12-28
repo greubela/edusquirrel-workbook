@@ -273,7 +273,7 @@ object ProgrammingStateConverter {
     * What runs is its [[executionModule]].
     */
   def runnableModule(program: ProgrammingStateBeExpression): PipelineResult[String] =
-    writtenModule(program.copy(expression = RunnableSource.raising(program.expression)), AppLanguage.Python).map(RunnableSource.withDefinition)
+    RunnableSource.module(pythoncode.PythonWriter)(RunnableSource.prepared(program))
 
   /** `program` as execution Python ([[ExecutionRecording.converted]]): one Python module that runs as far as it can,
     * each part Python cannot run (source of another language) raising where a run reaches it ([[RunnableSource]]),

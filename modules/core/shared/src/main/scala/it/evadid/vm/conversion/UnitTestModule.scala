@@ -11,7 +11,9 @@ import it.evadid.vm.conversion.snapcode.SnapExpressionSupport
 import it.evadid.vm.naming.BeEntityName
 
 /** The Python a unit test runs against when it does not run Python as written
-  * ([[it.evadid.vm.execution.RunnableProgram.testModule]]): written here, beside the writer steps it uses.
+  * ([[it.evadid.vm.execution.RunnableProgram.testModule]]): written here, beside the writer steps it uses. Apart from
+  * runnable Python ([[RunnableSource.module]]), as a test runs only the subset that has no part to raise, and calls the
+  * program's functions by the names they have at module level.
   */
 private[evadid] object UnitTestModule {
   /** `expression` printed as Python as it is, within the subset tests run. */

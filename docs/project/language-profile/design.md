@@ -35,6 +35,10 @@ Arduino copying Java, Snap through Python names, unit tests depending on Snap, "
 5. **Which programs run as written is one rule of execution**, not of the language: `RunnableProgram.runsAsWritten`
    (Python of one module, the language Pyodide runs); runs, traces, the worker and the editor's conversion hint ask it.
 
+6. **Two ways to runnable Python, the reason at both**: the Python students see and the Python that runs come from one
+   writing (`RunnableSource.module`), differing only in where turtle calls go; unit tests print a program apart
+   (`UnitTestModule`), as they run only the subset with no part to raise, in a layout of their own.
+
 ## Open decisions
 
 - Snap without Python names: Snap's kept source and block catalogue in Snap's own terms (`SnapProfile.sourceSyntax`

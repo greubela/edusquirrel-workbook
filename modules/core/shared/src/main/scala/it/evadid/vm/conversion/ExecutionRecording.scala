@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion
 
 import it.evadid.vm.diagnostics.Diagnostic
-import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.usage.BeFunctionCall
@@ -145,8 +145,8 @@ object ExecutionRecording {
     */
   def converted(program: ProgrammingStateBeExpression): SyncPipeline[Unit, ExecutionModule] = {
     val writer = PythonModuleWriter(Some(module), PipelineStepInfo("be-to-execution-python", PipelineLayer.Writing))
-    Pipeline.syncFromFunction(stepInfo)((_: Unit) => StepResult.Succeeded(program.copy(expression = RunnableSource.raising(program.expression)), Vector.empty))
-      .andThen(writer.written(English).map(written => ExecutionModule(prelude(globals = false), RunnableSource.withDefinition(writer.whole(written)))))
+    Pipeline.syncFromFunction(stepInfo)((_: Unit) => StepResult.Succeeded(RunnableSource.prepared(program), Vector.empty))
+      .andThen(RunnableSource.module(writer).map(ExecutionModule(prelude(globals = false), _)))
   }
 
   /** The report of the recording stubs a converted `expression` calls: one, where it calls the turtle at all. */
