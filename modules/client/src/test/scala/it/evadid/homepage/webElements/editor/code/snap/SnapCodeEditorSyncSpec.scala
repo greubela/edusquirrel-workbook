@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
@@ -232,7 +233,7 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       var received = List.empty[ProgrammingState]
       state.signal.foreach(next => received = received :+ next)(using owner)
       val mounted = render(container, snapPreview(state, impl).getDomElement())
-      eventually(impl.previewed.nonEmpty, "the preview draws on its turn").map { _ =>
+      pollUntil(impl.previewed.nonEmpty, "the preview draws on its turn").map { _ =>
         val canvas = container.querySelector("canvas")
         val drafts = List("\n", "\r\n\t ", "\n\n  ").map(suffix => wrap(source + suffix))
         drafts.foreach { draft =>
@@ -268,7 +269,7 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
           assertEquals(state.now(), invalid)
           state.set(initial)
           assert(!(container.querySelector("canvas") eq canvas))
-          eventually(impl.previewed.size >= 2, "the restored preview waits for its turn")
+          pollUntil(impl.previewed.size >= 2, "the restored preview waits for its turn")
         }.map(_ => assertEquals(impl.previewed, List(initial.toSnapXml, initial.toSnapXml)))
         .andThen(_ => mounted.unmount())
     }
@@ -416,10 +417,10 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val impl = new RecordingImpl
       val mounted = render(container, snapPreview(state, impl, language.signal).getDomElement())
       val original = container.querySelector("canvas")
-      eventually(impl.previewed.nonEmpty, "the preview draws on its turn").flatMap { _ =>
+      pollUntil(impl.previewed.nonEmpty, "the preview draws on its turn").flatMap { _ =>
         language.set(Russian)
         assert(!(container.querySelector("canvas") eq original))
-        eventually(impl.previewed.size >= 2, "the fresh preview draws on its turn")
+        pollUntil(impl.previewed.size >= 2, "the fresh preview draws on its turn")
       }.flatMap { _ =>
         assertEquals(impl.languages.now(), List(German, Russian))
         assertEquals(impl.previewed, List(initial.toSnapXml, initial.toSnapXml))

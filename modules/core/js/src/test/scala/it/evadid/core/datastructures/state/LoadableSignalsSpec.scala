@@ -1,5 +1,6 @@
 package it.evadid.core.datastructures.state
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.airstream.state.Var
 import it.evadid.core.util.browser.JsDomSuite
@@ -21,7 +22,7 @@ class LoadableSignalsSpec extends JsDomSuite {
     tick(20).flatMap { _ =>
       assertEquals(status.now(), Loadable.Pending, "the result of a superseded request is not shown")
       results(2).failure(IllegalStateException("offline"))
-      waitUntil(status.now() != Loadable.Pending)
+      pollUntil(status.now() != Loadable.Pending)
     }.map { _ =>
       status.now() match {
         case failed: Loadable.Failed => assertEquals(failed.message, "offline")

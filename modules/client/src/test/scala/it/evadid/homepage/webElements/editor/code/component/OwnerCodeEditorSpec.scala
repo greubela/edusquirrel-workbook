@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.component
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.vm.diagnostics.Severity
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
@@ -65,10 +66,10 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
       editor.select(helper)
       assertEquals(shown(editor), helperClass)
       typed(editor, helperClass.replace("other", "renamed"))
-      eventually(classes(answer)(helper).contains("renamed"), "class edit written").flatMap { _ =>
+      pollUntil(classes(answer)(helper).contains("renamed"), "class edit written").flatMap { _ =>
         assertEquals(classes(answer)(main), mainClass, "other classes are untouched")
         typed(editor, helperClass.replace("class Helper", "class Tool"))
-        eventually(!classes(answer).contains(helper), "class renamed")
+        pollUntil(!classes(answer).contains(helper), "class renamed")
       }.map { _ =>
         assertEquals(classes(answer).keys.toList.map(_.universalInterpretation()), List("tool", "main"))
         val owner = ManualOwner()
@@ -148,7 +149,7 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
     editor.select(owner)
     val (before, written) = (editor.state.now(), draft(shown(editor)))
     typed(editor, written)
-    eventually(editor.state.now() != before, "draft written").map { _ =>
+    pollUntil(editor.state.now() != before, "draft written").map { _ =>
       assertEquals(shown(editor), written, "the whole draft stays in the editor")
       shown(editor)
     }.andThen { case _ => close() }
@@ -298,7 +299,7 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
     withMounted(editor) { editor =>
       editor.select(box)
       typed(editor, shown(editor).replace("return 2", "return ("))
-      eventually(answer.now().definedClasses(box).contains("return ("), "unfinished draft written").map(_ => ())
+      pollUntil(answer.now().definedClasses(box).contains("return ("), "unfinished draft written").map(_ => ())
     }.flatMap { _ =>
       val closed = answer.now()
       editor.draft.typed(shown(editor).replace("return (", "return 9"))
@@ -314,7 +315,7 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
       assert(stored.startsWith("class Box:") && stored.contains("return 2"), stored)
       assertEquals(shown(editor), stored)
       typed(editor, stored.replace("class Box:", "class Crate:"))
-      eventually(answer.now().definedClasses.contains(BeEntityName.fromCodeString("Crate")), "class renamed").map { _ =>
+      pollUntil(answer.now().definedClasses.contains(BeEntityName.fromCodeString("Crate")), "class renamed").map { _ =>
         assertEquals(answer.now().definedClasses.keys.toList, List(BeEntityName.fromCodeString("Crate")))
         assertEquals(editor.target.observe(using ManualOwner()).now(), Some(BeEntityName.fromCodeString("Crate")))
       }

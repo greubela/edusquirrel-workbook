@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EditorMode}
 
@@ -48,7 +49,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
     val state = Var[ProgrammingState](deployed)
     val editor = eva(state, List(Java, Python))
     val close = mount(editor.getDomElement())
-    eventually(ready(".eva-state-dialog__convert"), "the dialog offers Convert once the conversion is analysed").map { _ =>
+    pollUntil(ready(".eva-state-dialog__convert"), "the dialog offers Convert once the conversion is analysed").map { _ =>
       assertEquals(dialog.map(_.getAttribute("role")), Some("alertdialog"))
       assertEquals(state.now(), deployed, "nothing converts it on its own")
       assertEquals(editor.selectedLanguage, Some(Java))
@@ -58,7 +59,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
     }.flatMap { _ =>
       def shown = Option(dom.document.querySelector("textarea")).map(_.asInstanceOf[dom.html.TextArea].value).getOrElse("")
 
-      eventually(shown.contains("Turtle.forward(10);"), s"the editor opens at the converted answer's main method: '$shown'")
+      pollUntil(shown.contains("Turtle.forward(10);"), s"the editor opens at the converted answer's main method: '$shown'")
     }.andThen { case _ => close() }
   }
 
@@ -73,7 +74,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
 
     val first = opened()
     val close = mount(first.getDomElement())
-    eventually(ready(".eva-state-dialog__convert"), "the dialog offers Convert").flatMap { _ =>
+    pollUntil(ready(".eva-state-dialog__convert"), "the dialog offers Convert").flatMap { _ =>
       assertEquals(first.selectedLanguage, Some(Java), "the deployed answer opens in its own language")
       button(".eva-state-dialog__convert").foreach(_.click())
       assertEquals(state.now().associatedLanguage, Java)
@@ -81,7 +82,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
       val again = opened()
       val closeAgain = mount(again.getDomElement())
       // A conversion to the workbook's language would run in a Future: give it time to happen.
-      eventually(state.now().associatedLanguage != Java, attempts = 100).recover { case _ => () }.map { _ =>
+      pollUntil(state.now().associatedLanguage != Java, attempts = 100).recover { case _ => () }.map { _ =>
         assertEquals(workbookLanguage.now(), Java, "converting the deployed answer chose its language for the workbook")
         assertEquals((state.now().associatedLanguage, again.selectedLanguage), (Java, Some(Java)), "opening again keeps it Java")
       }.andThen { case _ => closeAgain() }
@@ -94,7 +95,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
       ConvertibleToProgrammingState.LegacySource.Tree(tree), turtle, "sha256:tree")))
     val editor = eva(state, List(Java, Python))
     val close = mount(editor.getDomElement())
-    eventually(ready(".eva-state-dialog__convert"), "the dialog offers Convert").map { _ =>
+    pollUntil(ready(".eva-state-dialog__convert"), "the dialog offers Convert").map { _ =>
       assertEquals(editor.selectedLanguage, Some(Java))
       button(".eva-state-dialog__convert").foreach(_.click())
       assertEquals(state.now().associatedLanguage, Java)
@@ -109,7 +110,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
     val pseudo = EvaPseudoDialog(state, labels.stateDialogs, Val(English))
     val asked = Var(Option.empty[PseudoProgrammingState])
     val close = mount(div(eva(state, List(Java)).getDomElement(), pseudo.asked --> asked.writer))
-    eventually(ready(".eva-state-dialog__convert"), "the opened pseudo answer is asked about").map { _ =>
+    pollUntil(ready(".eva-state-dialog__convert"), "the opened pseudo answer is asked about").map { _ =>
       assertEquals(asked.now(): Option[ProgrammingState], Some(state.now()))
       assert(dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea].value.contains("forward(10"), "its drafts are shown")
       // A pseudo answer written while the editor is shown (drafts kept on hiding the page) is not asked about.
@@ -123,7 +124,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
     val environment = EvaTestContext.environment(labels).copy(partialAnswer = Some(state), temporaryAnswer = Some(state))
     val close = mount(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))), environment, Some(tabs.take(1))).getDomElement())
     val textarea = dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea]
-    eventually(textarea.value.contains("forward(10)"), "the class is shown").flatMap { _ =>
+    pollUntil(textarea.value.contains("forward(10)"), "the class is shown").flatMap { _ =>
       // A draft adding a second class of a taken name never commits, so it stays behind a forced commit.
       textarea.value = javaMain + "\nclass Main {}\n"
       textarea.dispatchEvent(Dynamic.newInstance(Dynamic.global.window.Event)("input",
@@ -131,7 +132,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
       Future.unit
     }.flatMap { _ =>
       close()
-      eventually(state.now().isInstanceOf[PseudoProgrammingState], "the drafts are kept")
+      pollUntil(state.now().isInstanceOf[PseudoProgrammingState], "the drafts are kept")
     }.map { _ =>
       state.now() match {
         case PseudoProgrammingState(editor: CodeComponentEditorState, _) =>
@@ -152,11 +153,11 @@ class EvaStateDialogsSpec extends EditorDomSuite {
     val state = Var[ProgrammingState](mixed)
     val editor = eva(state, List(Java, Python))
     val close = mount(editor.getDomElement())
-    eventually(ready(".eva-state-dialog__convert"), "the Java editor asks about the Python module").flatMap { _ =>
+    pollUntil(ready(".eva-state-dialog__convert"), "the Java editor asks about the Python module").flatMap { _ =>
       assertEquals(editor.selectedLanguage, Some(Java))
       assert(button(".eva-state-dialog__cancel").isEmpty, "Eva has a Python tab: the module can be shown as it is")
       button(".eva-state-dialog__original").foreach(_.click())
-      eventually(editor.selectedLanguage.contains(Python), "Eva shows the Python tab")
+      pollUntil(editor.selectedLanguage.contains(Python), "Eva shows the Python tab")
     }.map { _ =>
       assertEquals(state.now(), mixed, "showing it in its language changes nothing")
       assert(dom.document.querySelectorAll(".structure-editor__uml .uml-class").toSeq.exists(_.textContent.contains("helper")),
@@ -167,7 +168,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
   test("a module in another language: «Convert and display» writes it converted") {
     val state = Var[ProgrammingState](mixed)
     val close = mount(eva(state, List(Java, Python)).getDomElement())
-    eventually(ready(".eva-state-dialog__convert")).map { _ =>
+    pollUntil(ready(".eva-state-dialog__convert")).map { _ =>
       button(".eva-state-dialog__convert").foreach(_.click())
       state.now() match {
         case converted: ProgrammingStateTextBased =>
@@ -181,7 +182,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
   test("a module in a language Eva has no tab for: «Cancel» leaves it unshown and unchanged") {
     val state = Var[ProgrammingState](mixed)
     val close = mount(eva(state, List(Java)).getDomElement())
-    eventually(ready(".eva-state-dialog__convert")).map { _ =>
+    pollUntil(ready(".eva-state-dialog__convert")).map { _ =>
       assert(button(".eva-state-dialog__original").isEmpty, "no Python tab to show it in")
       button(".eva-state-dialog__cancel").foreach(_.click())
       assert(dialog.isEmpty, "the dialog closes")

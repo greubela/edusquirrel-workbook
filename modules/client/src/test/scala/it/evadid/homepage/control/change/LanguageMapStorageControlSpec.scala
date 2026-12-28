@@ -1,5 +1,6 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
@@ -90,7 +91,7 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
           assert(recovered(loggers.sync, "Language cache/startup refresh unavailable"), s"$clue: ${loggers.sync.getOut()}")
           assertEquals(db.records(cache.dbName, cache.storeName)("edusquirrel-session").asInstanceOf[js.Dynamic].value.asInstanceOf[String], "unrelated", clue)
           // The loaded maps replace the malformed cache.
-          eventually(js.typeOf(db.records(cache.dbName, cache.storeName)(key).asInstanceOf[js.Dynamic].value) == "string" &&
+          pollUntil(js.typeOf(db.records(cache.dbName, cache.storeName)(key).asInstanceOf[js.Dynamic].value) == "string" &&
             db.records(cache.dbName, cache.storeName)(key).asInstanceOf[js.Dynamic].value.asInstanceOf[String].length > 100, clue)
         }
       })

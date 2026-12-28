@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.homepage.webElements.UiDomSuite
@@ -32,7 +33,7 @@ class TextDraftEditorSpec extends UiDomSuite {
       val area = editor.field.ref
       typeInto(area, "Ein")
       assertEquals((answer.value, answer.updateImportance), ("", DEFAULT), "typing records nothing")
-      eventually(answer.value == "Ein", "a pause commits the draft").map { _ =>
+      pollUntil(answer.value == "Ein", "a pause commits the draft").map { _ =>
         assertEquals(answer.updateImportance, MINOR)
         dispatch(area, "blur")
         assertEquals((answer.value, answer.updateImportance), ("Ein", MAJOR), "leaving the field upgrades the automatic commit")

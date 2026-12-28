@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva.program
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.vm.diagnostics.Diagnostic
@@ -162,9 +163,9 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       val fixture = Fixture(program)
       val panel = fixture.panel()
       val close = mount(panel)
-      eventually(!run(panel.ref).disabled, "the worker analysed the program").flatMap { _ =>
+      pollUntil(!run(panel.ref).disabled, "the worker analysed the program").flatMap { _ =>
         run(panel.ref).click()
-        eventually(log(panel.ref) == "hello\n\n", panel.ref.textContent)
+        pollUntil(log(panel.ref) == "hello\n\n", panel.ref.textContent)
       }.flatMap { _ =>
         assertEquals(fixture.requests.now().map(_.turtleCalls), Vector(PythonTurtleCalls.Traced))
         program match {
@@ -174,10 +175,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         assert(fixture.history.sourcedEvents.isEmpty, "runs stay in the session")
         assertEquals(fixture.recorded(program).map(_.completed), Some(true))
         assertEquals(state(panel.ref), "finished")
-        eventually(fixture.runWorkers.created.forall(_.terminated), "the run's worker is released")
+        pollUntil(fixture.runWorkers.created.forall(_.terminated), "the run's worker is released")
       }.flatMap { _ =>
         run(panel.ref).click()
-        eventually(state(panel.ref) == "unchanged: finished", panel.ref.textContent)
+        pollUntil(state(panel.ref) == "unchanged: finished", panel.ref.textContent)
       }.map { _ =>
         assertEquals(log(panel.ref), "hello\n\n")
         assertEquals(fixture.requests.now().size, 1, "the unchanged program's kept run answers")
@@ -191,25 +192,25 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     fixture.runner.set(ProgramEngine.Static)
     val panel = fixture.panel()
     val close = mount(panel)
-    eventually(!run(panel.ref).disabled, "the worker analysed the program").flatMap { _ =>
+    pollUntil(!run(panel.ref).disabled, "the worker analysed the program").flatMap { _ =>
       run(panel.ref).click()
-      eventually(log(panel.ref) == "hello\nTurtle -> forward(10)\n", panel.ref.textContent)
+      pollUntil(log(panel.ref) == "hello\nTurtle -> forward(10)\n", panel.ref.textContent)
     }.flatMap { _ =>
       assert(fixture.requests.now().isEmpty, "a static run does not run Pyodide")
       assertEquals(fixture.recorded(program, ProgramEngine.Static).map(_.completed), Some(true))
       assertEquals(fixture.recorded(program), None)
       fixture.runner.set(ProgramEngine.Pyodide)
       run(panel.ref).click()
-      eventually(fixture.recorded(program).nonEmpty && log(panel.ref) == "hello\n", panel.ref.textContent)
+      pollUntil(fixture.recorded(program).nonEmpty && log(panel.ref) == "hello\n", panel.ref.textContent)
     }.flatMap { _ =>
       assertEquals(fixture.requests.now().size, 1)
       assertEquals(panel.ref.querySelectorAll("[role=tab]").length, 0, "both kinds have a result, but the console offers no tabs")
       run(panel.ref).click()
-      eventually(state(panel.ref) == "unchanged: finished" && log(panel.ref) == "hello\n", panel.ref.textContent)
+      pollUntil(state(panel.ref) == "unchanged: finished" && log(panel.ref) == "hello\n", panel.ref.textContent)
     }.flatMap { _ =>
       assertEquals(fixture.requests.now().size, 1, "the unchanged program's Pyodide run is shown again, not run again")
       fixture.runner.set(ProgramEngine.Static)
-      eventually(log(panel.ref) == "hello\nTurtle -> forward(10)\n", "the static run's trace is shown again: " + panel.ref.textContent)
+      pollUntil(log(panel.ref) == "hello\nTurtle -> forward(10)\n", "the static run's trace is shown again: " + panel.ref.textContent)
     }.map { _ =>
       assertEquals(fixture.recorded(program, ProgramEngine.Static).map(_.completed), Some(true),
         "both kinds keep their traces of the answer")
@@ -224,14 +225,14 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     })
     val panel = fixture.panel()
     val close = mount(panel)
-    eventually(!run(panel.ref).disabled, "analysed").flatMap { _ =>
+    pollUntil(!run(panel.ref).disabled, "analysed").flatMap { _ =>
       run(panel.ref).click()
-      eventually(log(panel.ref) == "tick\nTurtle -> forward(5)\n", panel.ref.textContent)
+      pollUntil(log(panel.ref) == "tick\nTurtle -> forward(5)\n", panel.ref.textContent)
     }.flatMap { _ =>
       assertEquals(state(panel.ref), "running")
       assert(!stop(panel.ref).hasAttribute("hidden") && !stop(panel.ref).disabled, "the running program can be stopped")
       stop(panel.ref).click()
-      eventually(state(panel.ref) == "stopped", panel.ref.textContent)
+      pollUntil(state(panel.ref) == "stopped", panel.ref.textContent)
     }.map { _ =>
       assertEquals(log(panel.ref), "tick\nTurtle -> forward(5)\n", "Stop keeps what the run logged")
       assert(fixture.runWorkers.created.head.terminated, "the endless loop's worker is terminated")
@@ -249,9 +250,9 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }, workerTimeout = Some(200.millis))
     val panel = fixture.panel()
     val close = mount(panel)
-    eventually(!run(panel.ref).disabled, "analysed").flatMap { _ =>
+    pollUntil(!run(panel.ref).disabled, "analysed").flatMap { _ =>
       run(panel.ref).click()
-      eventually(panel.ref.querySelector(".program-console__error") != null, panel.ref.textContent)
+      pollUntil(panel.ref.querySelector(".program-console__error") != null, panel.ref.textContent)
     }.map { _ =>
       assert(log(panel.ref).startsWith("tick\n"), log(panel.ref))
       assertEquals(panel.ref.querySelector(".program-console__error").textContent, ProgramTraceAnnotator.timedOut(200.millis), "the worker stopped at its own limit")
@@ -274,9 +275,9 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     })
     val panel = fixture.panel()
     val close = mount(panel)
-    eventually(!run(panel.ref).disabled, "analysed").flatMap { _ =>
+    pollUntil(!run(panel.ref).disabled, "analysed").flatMap { _ =>
       run(panel.ref).click()
-      eventually(panel.ref.querySelector(".program-console__error") != null, panel.ref.textContent)
+      pollUntil(panel.ref.querySelector(".program-console__error") != null, panel.ref.textContent)
     }.map { _ =>
       assertEquals(log(panel.ref),
         "partial\n  File \"<workbook>\", line 3, in <module>\n  File \"<workbook>\", line 2, in divide\nZeroDivisionError: division by zero")
@@ -296,26 +297,26 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val panel = fixture.panel()
     val close = mount(panel)
     fixture.setAnswer(looping)
-    eventually(log(panel.ref) == "old\n", "the committed answer runs without a click: " + panel.ref.textContent).flatMap { _ =>
+    pollUntil(log(panel.ref) == "old\n", "the committed answer runs without a click: " + panel.ref.textContent).flatMap { _ =>
       fixture.setAnswer(ProgrammingState.fromRaw("print(2)\n", Python))
       assert(!fixture.runWorkers.created.head.terminated, "the earlier answer's run goes on")
-      eventually(log(panel.ref) == "2\n", "the next answer runs too: " + panel.ref.textContent)
+      pollUntil(log(panel.ref) == "2\n", "the next answer runs too: " + panel.ref.textContent)
     }.flatMap { _ =>
       earlier.success(RunPythonResult(completed, Seq(entry(ProgramLogKind.Output, "old\n"), entry(ProgramLogKind.Output, "end\n"))))
-      eventually(fixture.recorded(looping).exists(_.completed),
+      pollUntil(fixture.recorded(looping).exists(_.completed),
         "the earlier run is recorded for its answer")
     }.flatMap { _ =>
       assertEquals(log(panel.ref), "2\n", "the console shows the current answer's trace")
       fixture.setAnswer(looping)
-      eventually(log(panel.ref) == "old\nend\n", "the earlier answer returns with its trace, without running again")
+      pollUntil(log(panel.ref) == "old\nend\n", "the earlier answer returns with its trace, without running again")
     }.flatMap { _ =>
       assertEquals(fixture.requests.now().size, 2)
       close()
       val again = fixture.panel()
       val closeAgain = mount(again)
-      eventually(log(again.ref) == "old\nend\n", "a new panel shows the recorded trace").flatMap { _ =>
+      pollUntil(log(again.ref) == "old\nend\n", "a new panel shows the recorded trace").flatMap { _ =>
         fixture.setAnswer(ProgrammingState.fromRaw("x = 1\n", Python))
-        eventually(state(again.ref) == "finished silently", "a run without output says so: " + again.ref.textContent)
+        pollUntil(state(again.ref) == "finished silently", "a run without output says so: " + again.ref.textContent)
       }.map { _ =>
         assertEquals(again.ref.querySelector(".programming-execution__main").textContent, "no main found", "a run without main says so")
       }.andThen(_ => closeAgain())
@@ -332,7 +333,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val panel = fixture.panel(reveal = Some(revealed.updater[StructurePath](_ :+ _)))
     val close = mount(panel)
     fixture.trace.run(AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(second)))))
-    eventually(log(panel.ref).endsWith("second\n"), panel.ref.textContent).map { _ =>
+    pollUntil(log(panel.ref).endsWith("second\n"), panel.ref.textContent).map { _ =>
       assert(!log(panel.ref).contains("first\n"), log(panel.ref))
       assertEquals(fixture.requests.now().size, 1)
       assertEquals(fixture.recorded(program, request = AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(second)))))
@@ -360,7 +361,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
     def warned = runButton.querySelector(".programming-execution__warning") != null
 
-    eventually(!runButton.disabled, "the worker analysed the program").map { _ =>
+    pollUntil(!runButton.disabled, "the worker analysed the program").map { _ =>
       assertEquals((warned, description), (false, ""))
       running.set(changes("x += 2 becomes x = x + 2"))
       assert(warned && description.endsWith("\n• x += 2 becomes x = x + 2"), description)
@@ -375,7 +376,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val panel = fixture.panel()
     val close = mount(panel)
     val message = panel.ref.querySelector("[role=status]")
-    eventually(message.textContent.nonEmpty, "the analysis explains the blocked run").map { _ =>
+    pollUntil(message.textContent.nonEmpty, "the analysis explains the blocked run").map { _ =>
       assert(run(panel.ref).disabled)
       assert(message.textContent.startsWith("unavailable\n• line 2: "), message.textContent)
       assert(fixture.requests.now().isEmpty)
@@ -392,7 +393,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
     def description = panel.ref.querySelector("#" + runButton.getAttribute("aria-describedby")).textContent
 
-    eventually(!runButton.disabled, "the program runs up to what cannot be read").map { _ =>
+    pollUntil(!runButton.disabled, "the program runs up to what cannot be read").map { _ =>
       assert(runButton.querySelector(".programming-execution__warning") != null, "warned of where it stops")
       val stops = "stops at:\n• line 4: " + InteractionEditorTexts.english("message-unreadable").filledIn(Seq("int y = = ;")) + "\n\n"
       assert(description.startsWith(stops) && description.endsWith("\n• something"), description)
@@ -419,7 +420,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       assert(runButton.disabled, "Run waits while the forced commit is computed")
       assertEquals((description, status), ("", ""))
       left.set(Some(Nil))
-      eventually(!runButton.disabled, "nothing is left: the answer runs once analysed")
+      pollUntil(!runButton.disabled, "nothing is left: the answer runs once analysed")
     }.andThen(_ => close())
   }
 
@@ -432,10 +433,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val panel = fixture.panel(Val(changes("y op= x")), forced = forced.signal)
     val close = mount(panel)
     val runButton = run(panel.ref)
-    eventually(!runButton.disabled, "the fixed program runs, though the committed one cannot").flatMap { _ =>
+    pollUntil(!runButton.disabled, "the fixed program runs, though the committed one cannot").flatMap { _ =>
       assert(runButton.querySelector(".programming-execution__warning") != null, "warned of what running changes")
       forced.set(broken)
-      eventually(runButton.disabled && text(panel.ref, "[role=status]").startsWith("unavailable"),
+      pollUntil(runButton.disabled && text(panel.ref, "[role=status]").startsWith("unavailable"),
         "the broken program cannot run: " + text(panel.ref, "[role=status]"))
     }.map { _ =>
       assert(text(panel.ref, "[role=status]").startsWith("unavailable\n• line 2: "), "the reason names what cannot be read, at its line")

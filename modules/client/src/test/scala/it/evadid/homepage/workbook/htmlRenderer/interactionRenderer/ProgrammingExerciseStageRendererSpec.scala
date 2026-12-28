@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.abstractions.ElementId
 
 import com.raquo.laminar.api.L.*
@@ -46,7 +47,7 @@ class ProgrammingExerciseStageRendererSpec extends EditorDomSuite {
     val closeLines = lines.map(mount)
     fullInfo.interactions.setStateFromUserInteraction(exercise,
       ProgrammingState.fromRaw("public class Staged {\n  static int sharedMarker() {\n    return 1;\n  }\n}\n", Java), UpdateImportance.MAJOR)
-    eventually(lines.forall(_.ref.textContent.contains("sharedMarker")), lines.map(_.ref.textContent).mkString(" | ")).map { _ =>
+    pollUntil(lines.forall(_.ref.textContent.contains("sharedMarker")), lines.map(_.ref.textContent).mkString(" | ")).map { _ =>
       stages.foreach { stage =>
         val side = ProgrammingExerciseLine.editor(fullInfo, stage.part, fullInfo.interactions.boundVar(exercise, UpdateImportance.MAJOR),
           EvaEditorConfig(enabledLanguages = Seq(Java)), Some(stage.instructionText), Nil).sidePanel.getDomElement()

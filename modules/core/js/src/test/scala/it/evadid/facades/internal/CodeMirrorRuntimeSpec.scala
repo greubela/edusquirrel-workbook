@@ -1,5 +1,6 @@
 package it.evadid.facades.internal
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import com.raquo.airstream.state.Var
 import it.evadid.facades.CodeMirror.{CodeMirrorHandle, EditorConfig, Flowchart, FlowchartRow, FlowchartSlice}
 import it.evadid.facades.CodeMirrorSuite
@@ -434,7 +435,7 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
           ()
         }): js.Function1[String, Unit], firstLineNumber = 3,
         flowchart = analysis)).asInstanceOf[CodeMirrorHandle]
-      waitUntil(charted.querySelector(".cm-flowchart-row[title='Start']") != null).map { _ =>
+      pollUntil(charted.querySelector(".cm-flowchart-row[title='Start']") != null).map { _ =>
         assertEquals(sources.toList, List("x = 1"))
         assertEquals(lineNumbers(charted).head, "3")
         edit(viewIn(libs, charted), 5, 5, "\n")

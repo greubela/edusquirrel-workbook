@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.vm.execution.ProgramValue
 
 import it.evadid.workbook.interactions.programming.{ExerciseDataView, ProgrammingEditorConfig, ProgrammingExercise}
@@ -75,7 +76,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val state: Var[ProgrammingState] = Var(java("", swapMethod))
     val preview = new ProgramDataPreview(state.signal, swapView, runs, text).getDomElement()
     val close = mount(preview)
-    eventually(all(preview.ref, ".program-data-list__value") == Seq("3", "9", "7", "1", "5"), preview.ref.textContent)
+    pollUntil(all(preview.ref, ".program-data-list__value") == Seq("3", "9", "7", "1", "5"), preview.ref.textContent)
       .andThen(_ => close())
   }
 
@@ -85,7 +86,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
       SudokuGrid.default.cells)))
     val preview = new ProgramDataPreview(state.signal, sudoku, runs, text).getDomElement()
     val close = mount(preview)
-    eventually(preview.ref.querySelectorAll(".program-data-sudoku__cell--placed").length == 1, preview.ref.textContent).map { _ =>
+    pollUntil(preview.ref.querySelectorAll(".program-data-sudoku__cell--placed").length == 1, preview.ref.textContent).map { _ =>
       assertEquals(preview.ref.querySelectorAll(".program-data-sudoku td").length, 81)
       assertEquals(preview.ref.querySelectorAll(".program-data-sudoku__cell--given").length, 78)
       assertEquals(all(preview.ref, ".program-data-sudoku__cell--placed"), Seq("4"))
@@ -98,10 +99,10 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val preview = new ProgramDataPreview(state.signal, swapView, runs, text).getDomElement()
     val close = mount(preview)
     (for {
-      _ <- eventually(all(preview.ref, ".program-data-preview__problem").exists(_.startsWith("Failed:")), preview.ref.textContent)
+      _ <- pollUntil(all(preview.ref, ".program-data-preview__problem").exists(_.startsWith("Failed:")), preview.ref.textContent)
       _ = assertEquals(all(preview.ref, ".program-data-list__value").size, 5, "the data stays visible")
       _ = state.set(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
-      _ <- eventually(all(preview.ref, ".program-data-preview__problem").exists(problem => problem.startsWith("Failed:") &&
+      _ <- pollUntil(all(preview.ref, ".program-data-preview__problem").exists(problem => problem.startsWith("Failed:") &&
         problem.contains("does not define tausche")), preview.ref.textContent)
     } yield ()).andThen(_ => close())
   }
@@ -139,7 +140,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     load(sortExercise)
     val element = HtmlProgrammingExerciseRenderer.renderAppElement(fullInfo, sortExercise).getDomElement()
     val close = mount(element)
-    eventually(all(element.ref, ".step-navigator__position") == Seq("0 / 1"), element.ref.textContent).map { _ =>
+    pollUntil(all(element.ref, ".step-navigator__position") == Seq("0 / 1"), element.ref.textContent).map { _ =>
       assert(element.ref.querySelector(".interaction-rail__entry[data-row='test']") != null, "the line's rail offers the check")
       val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, sortExercise, Var(sortExercise.initProgram)).sidePanel.getDomElement()
       val closeSide = mount(side)
@@ -163,8 +164,8 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
         ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python, ProgrammingExercise.defaultDependencies))))).getDomElement()
     val close = mount(div(sortCard, turtleCard))
     (for {
-      _ <- eventually(all(sortCard.ref, ".step-navigator__position") == Seq("0 / 1"), sortCard.ref.textContent)
-      _ <- eventually(all(turtleCard.ref, ".step-navigator__position") == Seq("0 / 2"), turtleCard.ref.textContent)
+      _ <- pollUntil(all(sortCard.ref, ".step-navigator__position") == Seq("0 / 1"), sortCard.ref.textContent)
+      _ <- pollUntil(all(turtleCard.ref, ".step-navigator__position") == Seq("0 / 2"), turtleCard.ref.textContent)
     } yield {
       assert(sortCard.ref.querySelector(".sort-step-panel") != null && turtleCard.ref.querySelector(".turtle-step-panel") != null)
     }).andThen(_ => close())
@@ -192,7 +193,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     scala.scalajs.js.timers.setTimeout(20)(ready.success(()))
     ready.future.flatMap { _ =>
       val close = mount(view)
-      eventually(view.ref.querySelector(".code-mirror-display__fallback") != null, view.ref.textContent).map { _ =>
+      pollUntil(view.ref.querySelector(".code-mirror-display__fallback") != null, view.ref.textContent).map { _ =>
         assert(view.ref.textContent.contains("println"), view.ref.textContent)
         assertEquals(view.ref.querySelectorAll(".feedback-panel").length, 0, "read-only exploration is ungraded")
         assertEquals(view.ref.querySelectorAll("textarea").length, 0)

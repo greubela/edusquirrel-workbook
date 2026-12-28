@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.codemirror
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
@@ -105,19 +106,10 @@ class CodeMirrorEditorMountSpec extends EditorDomSuite {
     val editor = CodeMirrorEditor(CodeMirrorEditor.Content.Shown(Val("print(1)"), flowchart.signal), Python, createEditor = createEditor)
     val close = mount(editor.getDomElement())
 
-    def until(condition: => Boolean, attempts: Int = 400): Future[Unit] =
-      if condition then Future.unit
-      else if attempts == 0 then Future.failed(AssertionError("condition not reached"))
-      else {
-        val next = Promise[Unit]()
-        js.timers.setTimeout(5)(next.success(()))
-        next.future.flatMap(_ => until(condition, attempts - 1))
-      }
-
-    until(received.now().nonEmpty).flatMap { _ =>
+    pollUntil(received.now().nonEmpty).flatMap { _ =>
       assertEquals(received.now(), List(false), "no gutter while the reader hides the flowchart")
       flowchart.set(true)
-      until(received.now().size == 2)
+      pollUntil(received.now().size == 2)
     }.map { _ =>
       assertEquals(received.now(), List(false, true), "the gutter once the reader shows it")
     }.transform { result =>
