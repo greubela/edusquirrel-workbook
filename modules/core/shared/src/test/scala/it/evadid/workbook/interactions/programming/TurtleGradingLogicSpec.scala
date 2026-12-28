@@ -143,7 +143,7 @@ class TurtleGradingLogicSpec extends FunSuite {
     assertEquals(TurtleGradingLogic.verdict(graphic(cmd("forward", 10)), nothing, AnyDrawing), Verdict.Correct)
     assertEquals(TurtleGradingLogic.verdict(graphic(TurtleCommand.PenUp, cmd("forward", 10)), nothing, AnyDrawing), Verdict.Incorrect)
     val exercise = ProgrammingExercise.freeDrawing(ElementId("design"))
-    assertEquals(exercise.shapeGrader, None)
+    assertEquals(exercise.shapeGraders, Nil)
     assertEquals(exercise.overviewPreviews.map(_.view), Seq(ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))))
   }
 

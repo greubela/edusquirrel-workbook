@@ -48,7 +48,15 @@ sample solution as every other program runs, through the page's run service (`Ex
 engine `PyodideOrStatic`, cached per page), so its drawing is known once that run ended.
 
 The shape factory adds its independent `RecreateShapeGrader` and, when there is public
-task text, the optional hint task. Additional checks go in `ProgrammingGraders`, rather
+task text, the optional hint task. Further shape tests go in `ProgrammingGraders`, each with its own entry, such as
+`polygon(7, 40)` against the sample solution's drawing of the same call; the first shape test is the exercise's shape,
+which its line compares with (`ProgrammingExercise.shapeGraders`).
+
+Every programming test knows its entry (`ProgrammingTestGrader.entry`, a `ProgramEntry`, by default the program's
+start): a test that runs the program judges the run from there (a shape test, a data test's call, a command count
+during execution, a unit test's `run_program()`); a test of the code as written (structure, permissions, protected
+functions, a count in the code) carries it without depending on it. A sample solution runs from the test's entry too
+(`ShapeTarget.drawing`). Additional checks go in `ProgrammingGraders`, rather
 than subtype-specific test-suite or structure-test constructor fields:
 
 ```scala

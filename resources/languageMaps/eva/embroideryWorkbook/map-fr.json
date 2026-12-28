@@ -13,6 +13,7 @@
   "yourTurnIntro": "À toi de jouer !",
   "polygonsTitle": "Polygones",
   "polygonsTask": "Reproduis la figure. Tous les polygones ont un côté de 50 et reposent sur le même côté de base, chacun à l’intérieur du suivant.",
+  "polygonsCallCheck": "Est-ce que polygon(7, 40) dessine un heptagone de côté 40 ?",
   "patternsIntro": "Souvent, les motifs naissent très simplement : un carré a un coin de plus qu’un triangle, un pentagone a un coin de plus qu’un carré … Au lieu de changer les choses à la main, nous pouvons calculer ces motifs.",
   "countedPolygonsTitle": "Polygones avec une boucle de comptage",
   "countedPolygonsTask": "Reproduis la figure précédente, mais cette fois jusqu’au polygone à 10 côtés. Le côté mesure de nouveau 50, et tous les polygones reposent sur le même côté de base.",

@@ -6,7 +6,7 @@ import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.core.util.error.SerializedException
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.ExecutionRecording
-import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEntry, ProgramLog, ProgramLogEntry, ProgramLogEvent, ProgramLogKind, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEntry, ProgramLog, ProgramLogEntry, ProgramLogEvent, ProgramLogKind, ProgramRunRecord, ProgramRunRequest, ProgramValue, RunnableProgram}
 import it.evadid.vm.execution.python.{PythonConsoleProgram, PythonModuleStubs, PythonRuntime}
 import it.evadid.vm.modules.ArduinoFunctionality
 import java.time.Instant
@@ -41,7 +41,29 @@ private[evadid] object ProgrammingTestRunner {
       @key("drawing_owner") drawingOwner: Option[String],
       limits: HarnessLimits,
       mains: Map[String, HarnessMain],
-      prelude: String) derives ReadWriter
+      prelude: String,
+      @key("default_entry") defaultEntry: Option[HarnessEntry]) derives ReadWriter
+
+  /** Where `run_program()` without a main starts ([[ProgramTest.entry]]): the main method `main`, or the call of
+    * `function` with `arguments`, each as its kind and its value as text (`int`, `float`, `bool`, `list` of ints).
+    */
+  private final case class HarnessEntry(main: Option[String], function: Option[String], arguments: Seq[(String, String)])
+    derives ReadWriter
+
+  private object HarnessEntry {
+    /** `entry` in `program`; none for the program's own start, an error for a main method it does not have. */
+    def of(entry: ProgramEntry, program: RunnableProgram.TestModule): Either[String, Option[HarnessEntry]] = entry match {
+      case ProgramEntry.Startup(None) => Right(None)
+      case ProgramEntry.Startup(Some(path)) => program.mains.collectFirst { case (name, main) if main.path == path => name }
+        .map(name => Some(HarnessEntry(Some(name), None, Nil))).toRight(s"The program has no main method ${path.label}.")
+      case ProgramEntry.Call(function, arguments) => Right(Some(HarnessEntry(None, Some(function.name), arguments.map {
+        case ProgramValue.Bool(value) => "bool" -> value.toString
+        case ProgramValue.Integer(value) => "int" -> value.toString
+        case ProgramValue.Number(value) => "float" -> value.toString
+        case ProgramValue.NumberList(values) => "list" -> values.mkString(",")
+      })))
+    }
+  }
 
   /** The program run from a main method ([[RunnableProgram.TestMain]]), which `run_program(main=name)` starts. */
   private final case class HarnessMain(source: String, startup: Option[String]) derives ReadWriter
@@ -77,15 +99,16 @@ private[evadid] object ProgrammingTestRunner {
       executor: ExecutionClient, observeProgram: Boolean = false, observeInvocation: Boolean = false,
       observeComparison: Boolean = false, collectDrawing: Boolean = false,
       checkDrawingUsesRecursion: Boolean = false, drawingOwner: Option[String] = None,
-      limits: ExecutionLimits = ExecutionLimits.unitTest): Future[Result] = {
+      limits: ExecutionLimits = ExecutionLimits.unitTest, entry: ProgramEntry = ProgramEntry.start): Future[Result] = {
     val source = program.source
     if source == null || tests == null || source.length > 32768 || tests.trim.isEmpty || tests.length > 8192 then
       executionFailed("The unit-test input is empty or exceeds its limits.")
-    else {
+    else HarnessEntry.of(entry, program).fold(error => Future.successful(Result(
+      BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(error))))), defaultEntry => {
       val harness = HarnessRequest(source, tests, turtlePrimitives, observeProgram, observeInvocation,
         observeComparison && observeInvocation, program.shared.map(module => HarnessModule(module.startup, module.functions.toSeq.sorted)),
         collectDrawing, checkDrawingUsesRecursion, drawingOwner, HarnessLimits(limits.maxSteps, limits.maxOutput, limits.maxCommands),
-        program.mains.view.mapValues(main => HarnessMain(main.source, main.startup)).toMap, program.prelude)
+        program.mains.view.mapValues(main => HarnessMain(main.source, main.startup)).toMap, program.prelude, defaultEntry)
       val request = WorkerCommands.RunPythonRequest(script, context = Map(HarnessRequest.contextKey -> writeJs(harness)),
         captureStdout = false, captureStderr = false)
       val factory = WorkerCommands.runPython
@@ -101,7 +124,7 @@ private[evadid] object ProgrammingTestRunner {
               case _ => executionFailed("The unit-test service returned an invalid result.")
             }, Future.successful)
         })
-    }
+    })
   }
 
   private def failure(error: Throwable): String =
@@ -237,7 +260,7 @@ private[evadid] object ProgrammingTestRunner {
     * which the recording stubs report each call.
     */
   private val script =
-    """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None, limits=None, mains=None, prelude=None):
+    """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None, limits=None, mains=None, prelude=None, default_entry=None):
     import ast
     import math
     import sys
@@ -735,7 +758,25 @@ RUNTIME
             invocation_complete(captured, commands)
             return {"status": "Completed", "commands": [list(command) for command in commands]}
 
+        def entry_argument(kind, text):
+            if kind == "bool":
+                return text == "true"
+            if kind == "int":
+                return int(text)
+            if kind == "float":
+                return float(text)
+            return [int(value) for value in text.split(",") if value]
+
         def run_program(main=None, *, trace_calls=False, pins=None):
+            # Without a main, the program starts at the test's entry: a main method or a call of its function.
+            if main is None and default_entry is not None:
+                if default_entry.get("function") is not None:
+                    if not shared:
+                        raise ProgramExecutionError()
+                    return run_function(default_entry["function"],
+                                        [entry_argument(kind, text) for kind, text in default_entry["arguments"]],
+                                        trace_calls=trace_calls, pins=pins)
+                main = default_entry["main"]
             captured_call = invocation_begin(None, (), main) if publish_invocation is True else None
             if main is not None:
                 if trace_calls is not False:

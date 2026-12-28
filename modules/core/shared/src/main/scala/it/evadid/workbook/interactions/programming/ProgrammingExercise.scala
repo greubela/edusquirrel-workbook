@@ -60,25 +60,30 @@ final case class ProgrammingExercise(
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
   override val associatedFactory = ProgrammingExercise.factory
 
-  /** The grader whose target the exercise's answer recreates, if any: [[DrawingSource.TargetOf]] refers to it. A free
+  /** The graders whose targets the exercise's answer recreates, in order, each from its own entry: the first is the
+    * exercise's shape, which its line compares with. [[DrawingSource.TargetOf]] refers to one by its test ID. A free
     * drawing ([[TurtleDrawingPolicy.AnyDrawing]]) has no target.
     */
-  lazy val shapeGrader: Option[RecreateShapeGrader] = gradingElements.collectFirst {
+  lazy val shapeGraders: Seq[RecreateShapeGrader] = gradingElements.collect {
     case grader: RecreateShapeGrader if grader.comparisonPolicy != TurtleDrawingPolicy.AnyDrawing => grader
   }
 
-  /** The previews derived from the exercise: in the line its answer against the target (else its drawing); beside Eva its
-    * data, and with a target the comparison and how the answer draws, step by step, framed to also show the target.
+  /** The shape grader `testId` ([[shapeGraders]]). */
+  def shapeGrader(testId: String): Option[RecreateShapeGrader] = shapeGraders.find(_.testId == testId)
+
+  /** The previews derived from the exercise: in the line its answer against its first target (else its drawing); beside
+    * Eva its data, and for each target the comparison and how the answer draws, step by step, framed to also show the
+    * target, each from its grader's entry.
     */
   lazy val previewsFromGraders: ExercisePreviews.Listed = {
     def preview(label: LanguageMapContentId, view: ContentView) = DerivedContent(WorkbookContent(label), view)
 
-    val comparison = shapeGrader.map(_ => preview(InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
-      ContentView.Comparison(OwnAnswer, TargetOf(elementId))))
+    val comparisons = shapeGraders.map(grader => preview(InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
+      ContentView.Comparison(OwnAnswer, TargetOf(elementId, grader.testId))))
     ExercisePreviews.Listed(
-      Seq(comparison.getOrElse(preview(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), ContentView.Drawing(DrawnBy(OwnAnswer))))),
-      dataView.toSeq.map(view => preview(InteractionEditorLabel.ProgramData("Title"), ContentView.Data(OwnAnswer, view))) ++ comparison ++
-        shapeGrader.map(_ => preview(InteractionEditorLabel.TurtleSteps("Title"), ContentView.Steps(OwnAnswer, Some(TargetOf(elementId))))))
+      Seq(comparisons.headOption.getOrElse(preview(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), ContentView.Drawing(DrawnBy(OwnAnswer))))),
+      dataView.toSeq.map(view => preview(InteractionEditorLabel.ProgramData("Title"), ContentView.Data(OwnAnswer, view))) ++ comparisons ++
+        shapeGraders.map(grader => preview(InteractionEditorLabel.TurtleSteps("Title"), ContentView.Steps(OwnAnswer, Some(TargetOf(elementId, grader.testId))))))
   }
 
   private lazy val listedPreviews: ExercisePreviews.Listed = previews match {

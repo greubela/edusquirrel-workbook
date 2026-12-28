@@ -13,6 +13,7 @@
   "yourTurnIntro": "¡Ahora te toca a ti!",
   "polygonsTitle": "Polígonos",
   "polygonsTask": "Reproduce la figura. Todos los polígonos tienen lado 50 y se apoyan en el mismo lado de base, cada uno dentro del siguiente.",
+  "polygonsCallCheck": "¿Dibuja polygon(7, 40) un heptágono de lado 40?",
   "patternsIntro": "A menudo los patrones surgen de forma sencilla: un cuadrado tiene una esquina más que un triángulo, un pentágono tiene una esquina más que un cuadrado … En lugar de cambiar las cosas a mano, podemos calcular estos patrones.",
   "countedPolygonsTitle": "Polígonos con un bucle contador",
   "countedPolygonsTask": "Reproduce la figura de antes, pero esta vez hasta el polígono de 10 lados. El lado vuelve a ser 50 y todos los polígonos se apoyan en el mismo lado de base.",

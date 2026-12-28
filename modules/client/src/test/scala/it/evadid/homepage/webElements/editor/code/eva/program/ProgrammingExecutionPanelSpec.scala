@@ -72,7 +72,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     /** The user's setting of how to run, here Pyodide; the automatic run after a change follows it. */
     val runner: Var[ProgramEngine] = Var(ProgramEngine.Pyodide)
     private val executor = ExecutionClient(Seq(
-      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
+      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.entry))),
       WorkerCommands.runProgram.toReportingLocalExecutionClient((request, _, progress) =>
         WorkerCommands.runningProgram(request) { job =>
           requests.update(_ :+ job);

@@ -41,7 +41,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     contents.map(ElementCard.derived(DerivedContentView.Sources(fullInfo, Some(element -> answer)), _))
 
   private def task(element: ProgrammingExercise) = element.instructionText.orElse(
-    Option.when(element.shapeGrader.nonEmpty)(
+    Option.when(element.shapeGraders.nonEmpty)(
       InteractionEditorLabel.TurtleStitch("RecreateShapeInstruction")))
 
   /** What the overview line shows of `answer`, without the button opening the editor: the program in the exercise's
