@@ -645,6 +645,7 @@ dialog {
 
 .editor-side-panel__tabs > .html-tabs__panel {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: var(--space-md);
     padding: var(--space-md);
@@ -662,6 +663,7 @@ dialog {
    tone; a ring marks a test with visualisations, the tab's selection bar the test shown. */
 .test-panel, .hint-panel, .hint-panel__source, .test-panel__test, .test-panel__stepped, .hint-panel__hints {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: var(--space-md);
     min-width: 0;
@@ -750,6 +752,14 @@ dialog {
 
 .stepper {
     justify-self: center;
+    max-width: 100%;
+}
+
+/* A long name wraps between the arrows. */
+.stepper > .answer-stepper__position {
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
 }
 
 .hint-panel__action {

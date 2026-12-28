@@ -254,6 +254,10 @@
     height: 18px;
 }
 
+:is(.interaction-drawer, .editor-side-panel) .answer-stepper__button[hidden] {
+    display: none;
+}
+
 .answer-stepper {
     display: inline-flex;
     align-items: center;
