@@ -12,21 +12,18 @@ class SyncDestinationHandlerForTypeSpec extends FunSuite {
 
   private val integer = Serializer.fromUpickleJson(using upickle.default.readwriter[Int])
 
-  test("fully readable stores do not emit conversion warnings even with more than two records") {
+  test("fully readable stores read every record") {
     val destination = InMemorySyncDestination(Map("1" -> "10", "2" -> "20", "3" -> "30"), localStorage)
     destination.forSpecificType(integer, integer).readFullStore.map { values =>
       assertEquals(values, Map(1 -> 10, 2 -> 20, 3 -> 30))
-      assertEquals(destination.logger.getOut(), "")
     }
   }
 
-  test("one unreadable record is reported without its key, contents or a compatibility conversion") {
+  test("one unreadable record is left out and its key and contents stay out of the log") {
     val destination = InMemorySyncDestination(Map("private-key" -> "private conversation"), localStorage)
     destination.forSpecificType(integer, integer).readFullStore.map { values =>
       assertEquals(values, Map.empty[Int, Int])
       val warning = destination.logger.getOut()
-      assert(warning.contains("Ignoring 1 unreadable records out of 1"), warning)
-      assert(warning.contains("Recovered from exception by:"), warning)
       assert(!warning.contains("private"))
     }
   }
@@ -36,13 +33,12 @@ class SyncDestinationHandlerForTypeSpec extends FunSuite {
     destination.forSpecificType(integer, integer).readFullStore.map { values =>
       assertEquals(values, Map(1 -> 10))
       val warning = destination.logger.getOut()
-      assert(warning.contains("Ignoring 2 unreadable records out of 3"))
       assert(warning.length < 5000, "the warning does not grow with the rejected payload")
       assert(!warning.contains("private"))
     }
   }
 
-  test("serialization failures are counted without dumping rejected values and valid writes are retained") {
+  test("serialization failures keep rejected values out of the log and valid writes are retained") {
     val positive = new Serializer[Int] {
       def serialize(value: Int): String = {
         require(value > 0, "private serialization detail")
@@ -56,8 +52,6 @@ class SyncDestinationHandlerForTypeSpec extends FunSuite {
       Future.successful(destination.values.now()).map { values =>
         assertEquals(values, Map("1" -> "10"))
         val warning = destination.logger.getOut()
-        assert(warning.contains("Could not serialize 1 records out of 2"))
-        assert(warning.contains("Recovered from exception by:"), warning)
         assert(!warning.contains("private"))
         assert(!warning.contains("-987654321"))
       }

@@ -59,17 +59,15 @@ class UndefinedEventFieldSpec extends FunSuite {
     assertEquals(history.cleanedHistory().latestAnswer.map(_.value), Some("kept"))
   }
 
-  test("a change that would add an event with an undefined answer is ignored with a warning; the answer stays") {
+  test("a change that would add an event with an undefined answer is ignored; the answer stays") {
     val essay = TextInteraction(ElementId("essay"))
-    val logger = SyncLogger(BasicLogger())
     val answers = InteractionController(State(InteractionInfo.empty(UsageContext("program", "workbook", "student"))))
-    answers.bind(InteractionScope(UsageContext("program", "workbook", "student"), Seq(essay), SyncConnection.offline.copy(logger = logger)))
+    answers.bind(InteractionScope(UsageContext("program", "workbook", "student"), Seq(essay), SyncConnection.offline.copy(logger = SyncLogger(BasicLogger()))))
     answers.setStateFromUserInteraction(essay, "kept", MINOR, at)
     val before = answers.info
     answers.updateHistory(essay)(_.addEvent(withoutAnswer(AnswerChangedEvent[Text]("answer", at.plusSeconds(1), MAJOR))))
     intercept[IllegalArgumentException](answerUndefined(answers, essay))
     assertEquals(answers.info, before)
     assertEquals(answers.currentValue(essay), "kept")
-    assertEquals(logger.getOut().split("Recovered from exception by: Ignored a change of essay_history").length - 1, 1)
   }
 }

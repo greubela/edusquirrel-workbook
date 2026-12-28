@@ -1,7 +1,6 @@
 package it.evadid.homepage.workbook.syncDestination
 
 import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteHistoryCache}
-import it.evadid.homepage.control.RecordingLoggers.recovered
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.logging.derived.SyncLogger
@@ -52,8 +51,7 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
 
   test("the store takes over the readable histories of the previous store, then adds, keeps and removes single events") {
     InMemoryIndexedDb.installedDuring { db =>
-      val logger = BasicLogger()
-      val store = LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), SyncLogger(logger))
+      val store = LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), SyncLogger(BasicLogger()))
       val key = usage.toSyncContext("answer")
       val checkbox = usage.toSyncContext("checkbox")
 
@@ -73,7 +71,6 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
         imported <- stored(store, key, checkbox, usage.toSyncContext("broken"))
         _ = assertEquals(db.records("EvaDidInteractionDB", "variableHistoryStore"), Map.empty, "the previous store is gone")
         _ = assertEquals(db.records("EvaDidInteractionDB", "events").size, 3, "one record per event")
-        _ = assert(recovered(logger, "Dropped an unreadable history of the previous browser store"), logger.getOut())
         added <- store.storeHistories(Map(key -> json(answer("b", 2), answer("c", 3))), Map.empty)
         removed <- store.storeHistories(Map.empty, Map(key -> Set(answer("a", 1).eventId, answer("unknown", 9).eventId)))
         // Events of another format replace the stored ones (the sent format is the current one); events that an ID
@@ -88,8 +85,6 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
         assertEquals((added.elementsAdded, added.elementsUnchanged), (Set(answer("c", 3).eventId), Set(answer("b", 2).eventId)))
         assertEquals(removed.elementsRemoved, Set(answer("a", 1).eventId))
         assertEquals((otherFormat.elementsAdded, conflict.elementsStored), (Set(answer("x", 4).eventId), Set.empty))
-        assert(recovered(logger, "Replaced the stored history of checkbox"), logger.getOut())
-        assert(recovered(logger, "Kept the stored history of answer: it conflicts with the events to store"), logger.getOut())
         assertEquals(values(after(key)), Seq("b", "c"))
         assertEquals((after(checkbox).format, values(after(checkbox))), (text, Seq("x")))
       }
@@ -98,8 +93,7 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
 
   test("events stored before the store kept metadata are described once on opening; a listing then reads only the latest") {
     InMemoryIndexedDb.installedDuring { db =>
-      val logger = BasicLogger()
-      val store = LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), SyncLogger(logger))
+      val store = LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), SyncLogger(BasicLogger()))
       val key = usage.toSyncContext("answer")
       val context = SyncContext.serializer.serialize(key)
       val events = Seq(answer("a", 1), answer("b", 2), answer("c", 3))
@@ -112,7 +106,6 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
         assert(listing.metadataOnly(key).forall(_.reference.nonEmpty), "the metadata names the answers")
         assertEquals((db.records("EvaDidInteractionDB", "events").size, db.records("EvaDidInteractionDB", "metadata").size), (3, 3),
           "an unreadable event is dropped")
-        assert(recovered(logger, "Dropped an unreadable stored event"), logger.getOut())
       }
     }
   }

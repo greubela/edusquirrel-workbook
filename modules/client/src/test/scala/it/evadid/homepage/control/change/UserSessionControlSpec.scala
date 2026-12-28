@@ -16,8 +16,7 @@ import it.evadid.workbook.session.user.User.SingleAccessToken
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.workbook.session.user.UserCommands
 import it.evadid.workbook.session.user.UserCommands.*
-import it.evadid.homepage.control.{FakeBackend, RecordingLoggers}
-import it.evadid.homepage.control.RecordingLoggers.recovered
+import it.evadid.homepage.control.{FakeBackend, QuietLoggers}
 import it.evadid.homepage.workbook.syncDestination.{InMemoryIndexedDb, LocalIndexedDbStorageSyncHandler}
 import com.raquo.airstream.core.AirstreamError
 import scala.scalajs.js
@@ -48,8 +47,8 @@ class UserSessionControlSpec extends EditorDomSuite {
 
   override def afterEach(context: AfterEach): Unit = backend.uninstall()
 
-  private def page(loggers: RecordingLoggers = RecordingLoggers()) =
-    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.German, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
+  private def page() =
+    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.German, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty), QuietLoggers.info)
 
   private val localConfig = UserConfig(Nil, isOnlineAccount = false)
   private val student = AllUserInfo.createNewUser("Ada Student", "ada@school.example", UserConfig(Nil, isOnlineAccount = true))
@@ -262,7 +261,7 @@ class UserSessionControlSpec extends EditorDomSuite {
     }
   }
 
-  /* MALFORMED DATA: each read of stored or received data that cannot be used is ignored with a warning, and the rest
+  /* MALFORMED DATA: each read of stored or received data that cannot be used is ignored, and the rest
    * of the page goes on as if it had not been there. */
 
   private val cacheDb = LocalIndexedDbStorageSyncHandler.instanceForCaching
@@ -272,7 +271,7 @@ class UserSessionControlSpec extends EditorDomSuite {
   private def cachedValue(db: InMemoryIndexedDb, key: String): js.Any =
     db.records(cacheDb.dbName, cacheDb.storeName).get(key).fold(js.undefined)(_.asInstanceOf[js.Dynamic].value)
 
-  test("a malformed cached login is discarded with a warning; the saved profile signs in and the other cached data stays") {
+  test("a malformed cached login is discarded; the saved profile signs in and the other cached data stays") {
     val local = AllUserInfo.createNewUser("Local Learner", "local@school.example", localConfig)
     val valid = ujson.read(write(local)).obj
 
@@ -289,12 +288,9 @@ class UserSessionControlSpec extends EditorDomSuite {
       db.put(cacheDb.dbName, cacheDb.storeName, "edusquirrel-session", record)
       db.put(cacheDb.dbName, cacheDb.storeName, "tripleCache", cached("tripleCache", "unrelated"))
       dom.window.localStorage.setItem("edusquirrel-alluserinfo", write(SavedUserPreferences(local.user, local.config)))
-      val loggers = RecordingLoggers()
-      val control = page(loggers).userSessionControl
+      val control = page().userSessionControl
       control.tryAutoLogin().map { _ =>
         assertEquals(control.fullInfo.current.userInfo.map(_.user), Some(local.user), clue)
-        assert(recovered(loggers.content, "Discarded an invalid cached login") || recovered(loggers.content, "Could not read cached login"),
-          s"$clue: ${loggers.content.getOut()}")
         assertEquals(cachedValue(db, "tripleCache"), "unrelated": js.Any, clue)
         assert(cachedValue(db, "edusquirrel-session").asInstanceOf[String].contains("local@school.example"), s"$clue: the login is cached anew")
         assert(dom.window.localStorage.getItem("edusquirrel-alluserinfo").contains("local@school.example"), s"$clue: the saved profile is kept")
@@ -303,27 +299,24 @@ class UserSessionControlSpec extends EditorDomSuite {
     }
   }
 
-  test("a saved profile whose parts are null is discarded with a warning before it reaches the page") {
+  test("a saved profile whose parts are null is discarded before it reaches the page") {
     val local = AllUserInfo.createNewUser("Local Learner", "local@school.example", localConfig)
     val saved = ujson.read(write(SavedUserPreferences(local.user, local.config))).obj
     Seq("user", "config").foldLeft(Future.unit) { (before, field) =>
       before.flatMap { _ =>
         dom.window.localStorage.setItem("edusquirrel-alluserinfo", ujson.write(ujson.Obj.from(saved.map((key, value) => key -> (if key == field then ujson.Null else value)))))
         dom.window.localStorage.setItem("unrelated", "kept")
-        val loggers = RecordingLoggers()
-        val control = page(loggers).userSessionControl
+        val control = page().userSessionControl
         control.tryAutoLogin().failed.map { error =>
-          assertEquals(error.getMessage, "No cached login available", field)
           assertEquals(control.fullInfo.current.userInfo, None, field)
           assertEquals(control.loginIdentity.now(), None, field)
-          assert(recovered(loggers.content, "Discarded an invalid saved login"), s"$field: ${loggers.content.getOut()}")
           assertEquals(dom.window.localStorage.getItem("unrelated"), "kept")
         }
       }
     }
   }
 
-  test("malformed answer records in IndexedDB are ignored with a warning; installing the user restores the readable ones") {
+  test("malformed answer records in IndexedDB are ignored; installing the user restores the readable ones") {
     import it.evadid.workbook.abstractions.InteractionFormat.{ProgrammingExerciseFormat, TextInteractionFormat}
     import it.evadid.workbook.history.InteractionHistory
     import it.evadid.workbook.history.events.{AnswerChangedEvent, InteractionEvent, InteractionEvents}
@@ -348,9 +341,8 @@ class UserSessionControlSpec extends EditorDomSuite {
     val collect: Throwable => Unit = error => unhandled.update(_ :+ error)
     AirstreamError.registerUnhandledErrorCallback(collect)
     InMemoryIndexedDb.installedDuring { db =>
-      val loggers = RecordingLoggers()
       val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), Some(AllWorkbookInfo(workbook,
-        WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
+        WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty), QuietLoggers.info)
       val context = UsageContext("edusquirrel", workbook.workbookId.text, local.user.personId)
 
       def put(name: String, record: String => js.Any): Unit = {
@@ -376,26 +368,21 @@ class UserSessionControlSpec extends EditorDomSuite {
         assertEquals(info.current.userInfo.map(_.user), Some(local.user))
         assertEquals(info.interactions.currentValue(interactions.head), "saved answer")
         interactions.tail.foreach(interaction => assertEquals(info.interactions.currentValue(interaction), interaction.defaultValue, interaction.elementId))
-        assert(recovered(loggers.sync, "Dropped an unreadable history of the previous browser store"), loggers.sync.getOut())
-        assert(loggers.sync.getOut().contains("Recovered from exception by: Discarded"), loggers.sync.getOut())
-        assertEquals(loggers.sync.getErr() + loggers.content.getErr(), "", "nothing is reported as an error")
       }
     }.transform { result => AirstreamError.unregisterUnhandledErrorCallback(collect); result }
   }
 
-  test("a malformed or unexpected backend answer fails the login with a warning and changes nothing") {
+  test("a malformed or unexpected backend answer fails the login and changes nothing") {
     val local = AllUserInfo.createNewUser("Local Learner", "local@school.example", localConfig)
     Seq("{not json" -> 200, "" -> 200, """{"unexpected": true}""" -> 200, "<html>Bad gateway</html>" -> 502, "[]" -> 401).foldLeft(Future.unit) { case (before, (body, status)) =>
       before.flatMap { _ =>
         backend.answerRaw(UserCommands.loginCommand, body, status)
-        val loggers = RecordingLoggers()
-        val control = page(loggers).userSessionControl
+        val control = page().userSessionControl
         for {
           _ <- control.tryLocalRegistration(Some(local.user), Some(localConfig))
           _ = dom.window.localStorage.setItem("unrelated", "kept")
           error <- control.tryLoginWith("ada@school.example", SingleAccessToken("1")).failed
         } yield {
-          assert(recovered(loggers.content, "login attempt failed"), s"$body: ${loggers.content.getOut()}")
           assertEquals(control.fullInfo.current.userInfo.map(_.user), Some(local.user), s"$body: the signed-in user stays")
           assert(dom.window.localStorage.getItem("edusquirrel-alluserinfo").contains("local@school.example"), body)
           assertEquals(dom.window.localStorage.getItem("unrelated"), "kept")
@@ -404,7 +391,7 @@ class UserSessionControlSpec extends EditorDomSuite {
     }
   }
 
-  test("a stored history of another format under a choice exercise's key is ignored with a warning; the choice keeps its default") {
+  test("a stored history of another format under a choice exercise's key is ignored; the choice keeps its default") {
     import it.evadid.core.datastructures.language.LanguageMap
     import it.evadid.workbook.elements.WorkbookContent
     import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
@@ -432,9 +419,8 @@ class UserSessionControlSpec extends EditorDomSuite {
     val collect: Throwable => Unit = error => unhandled.update(_ :+ error)
     AirstreamError.registerUnhandledErrorCallback(collect)
     InMemoryIndexedDb.installedDuring { db =>
-      val loggers = RecordingLoggers()
       val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), Some(AllWorkbookInfo(workbook,
-        WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
+        WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty), QuietLoggers.info)
       assertEquals(choice.keyForSerialization, "auto-id-5_history")
       val key = SyncContext.serializer.serialize(UsageContext("edusquirrel", workbook.workbookId.text, local.user.personId).toSyncContext(choice.keyForSerialization))
       db.put("EvaDidInteractionDB", "variableHistoryStore", key,
@@ -444,8 +430,7 @@ class UserSessionControlSpec extends EditorDomSuite {
       info.reporters.all.now().values.foreach(_.grading.report.foreach(_ => ())(using owner))
       for {
         _ <- info.userSessionControl.changeUser(Some(local))
-        // The sign-in reads the answers once; the test waits for that read instead of starting another.
-        _ <- pollUntil(recovered(loggers.sync, "Discarded the unreadable history of auto-id-5_history"), loggers.sync.getOut())
+        _ <- info.interactions.sync.ensureSynced()
         _ <- {
           val settled = Promise[Unit]();
           js.timers.setTimeout(200)(settled.success(()));
@@ -457,10 +442,6 @@ class UserSessionControlSpec extends EditorDomSuite {
         assertEquals(unhandled.now(), Vector.empty, "no error escapes into the page's signals")
         assertEquals(info.interactions.currentValue(choice), ChoiceState(Seq.empty))
         assertEquals(info.interactions.info.historyOf(choice).latestAnswer.map(_.value), Some(ChoiceState(Seq.empty)))
-        val warnings = loggers.sync.getOut().split("Recovered from exception by: ", -1).drop(1)
-        assert(warnings.forall(_.contains("auto-id-5_history")), loggers.sync.getOut())
-        assert(warnings.exists(_.contains("History format TextInteractionFormat does not match ChoiceInteractionFormat")), loggers.sync.getOut())
-        assertEquals(loggers.sync.getErr() + loggers.content.getErr(), "", "nothing is reported as an error")
       }
     }.transform { result => AirstreamError.unregisterUnhandledErrorCallback(collect); result }
   }

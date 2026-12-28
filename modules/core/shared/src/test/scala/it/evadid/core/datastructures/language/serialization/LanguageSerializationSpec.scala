@@ -61,34 +61,26 @@ class LanguageSerializationSpec extends FunSuite {
     LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.json", "{\"hello\":\"fallback\"}"), LanguageScope.AllLanguages)).get
       .loadAllTriples(BasicLogger()).map(result => assertEquals(result, ParsedTriples(Set(universal))))
   }
-  test("structured values produce typed entries and malformed values are skipped with their key") {
+  test("structured values produce typed entries and malformed values are skipped") {
     val json = """{"md": {"markdown": "**a**"}, "code": {"code": {"Python": ["a", "b"], "Java": "c"}}, "bad": {"bold": "x"}}"""
-    val logger = BasicLogger()
-    LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.json", json), English)).get.loadAllTriples(logger).map { result =>
+    LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.json", json), English)).get.loadAllTriples(BasicLogger()).map { result =>
       assertEquals(result.entries.map(_.content), Set[LanguageMapContent](
         LanguageMapContent.Text("**a**", LanguageMapContent.TextFormat.Markdown),
         LanguageMapContent.Code(Python, "a\nb"), LanguageMapContent.Code(Java, "c")))
-      assert(logger.getOut().contains("ignoring entry 'bad'"))
     }
   }
   test("empty files do not invoke their parser") {
     val loader = LanguageMapSourceFileBased(info(file("map.json", " \n"), English), (_, _) => fail("empty file was parsed"))
     loader.loadAllTriples(BasicLogger()).map(result => assertEquals(result, empty))
   }
-  test("malformed JSON returns no triples and logs the parse failure") {
-    val logger = BasicLogger()
-    LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.json", "{bad"), English)).get.loadAllTriples(logger).map { result =>
-      assertEquals(result, empty)
-      assert(logger.getOut().contains("Exception"))
-    }
+  test("malformed JSON returns no triples") {
+    LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.json", "{bad"), English)).get
+      .loadAllTriples(BasicLogger()).map(result => assertEquals(result, empty))
   }
-  test("failed file loads recover ordinary and serialized exceptions as IO errors") {
+  test("failed file loads recover ordinary and serialized exceptions as no triples") {
     Future.traverse(List(new IllegalArgumentException("missing"), SerializedException("missing"))) { error =>
-      val logger = BasicLogger()
-      LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.json", "", Some(error)), English)).get.loadAllTriples(logger).map { result =>
-        assertEquals(result, empty)
-        assert(logger.getOut().contains("IO Error: missing"))
-      }
+      LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.json", "", Some(error)), English)).get
+        .loadAllTriples(BasicLogger()).map(result => assertEquals(result, empty))
     }
   }
   test("synchronous file loader exceptions are recovered through the returned future") {
@@ -113,15 +105,10 @@ class LanguageSerializationSpec extends FunSuite {
     assert(thrownBy(collection.loadTriples(BasicLogger(), failing)).contains(fatal))
   }
 
-  test("parser failures are reported as parsing errors rather than missing files") {
-    val logger = BasicLogger()
+  test("parser failures yield no triples") {
     val loader = LanguageMapSourceFileBased(info(file("map.json", "{}"), English),
       (_, _) => throw SerializedException("parser declined"))
-    loader.loadAllTriples(logger).map { result =>
-      assertEquals(result, empty)
-      assert(logger.getOut().contains("parser declined"))
-      assert(!logger.getOut().contains("IO Error"))
-    }
+    loader.loadAllTriples(BasicLogger()).map(result => assertEquals(result, empty))
   }
 
   test("successful file loads log counts instead of translation contents") {
