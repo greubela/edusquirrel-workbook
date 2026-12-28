@@ -196,7 +196,7 @@ Feedback views derive everything from the history; nothing is stored separately:
   optional tests | check request or when it ran, from `GradingAction`), Tipp (with scaffolders: the chosen hint | the
   hints of every scaffolder | a request per scaffolder, from `ScaffoldingReport.hints` and `kind`), the rows a renderer
   adds (`RenderingInteractionLine.extraRows`, such as a programming line's Code row: downloads and upload | the link
-  to the exercise alone | open the editor), Sync (`InteractionSyncReport.summary`: the places and which confirmed |
+  to the exercise alone | open the editor), Sync (`InteractionSyncReport.summary`: the places and whether each confirmed, is pending or failed its last write |
   the settings | sync now) and Verlauf (copy and paste of the answer, `AnswerClipboard` | `AnswerHistory.stepper`). A result in short (`ResultButton`) lists its parts
   on hover or focus as `FeedbackEntryRow`s. Every copy (the link to an
   exercise, an answer) confirms itself on its button (`ConfirmingButton`: a check and "Copied" for two seconds, a warning where the

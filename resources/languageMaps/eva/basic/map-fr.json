@@ -110,6 +110,7 @@
   "InteractionRow-Synced": {"template": "_/_ synchronisés"},
   "InteractionRow-PlaceSynced": "Synchronisé",
   "InteractionRow-PlacePending": "En attente",
+  "InteractionRow-PlaceFailed": "Échec",
   "InteractionRow-ChangePlaces": "Changer les lieux",
   "InteractionRow-StartSync": "Lancer la synchro",
   "InteractionRow-Position": {"template": "_/_"},

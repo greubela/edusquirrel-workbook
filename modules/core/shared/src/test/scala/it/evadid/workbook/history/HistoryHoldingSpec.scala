@@ -28,7 +28,7 @@ class HistoryHoldingSpec extends FunSuite {
   /** A cache state whose one destination is known to hold `stored`, with `held` held locally. */
   private def state(held: InteractionHistory[F], stored: Seq[InteractionEvent[F]]): CacheState[String, F, String] =
     CacheState[String, F, String](Map("key" -> held), Map.empty,
-      Map("store" -> Map("key" -> DestinationKnowledge(metadataOf(stored *), None, None, None))))
+      Map("store" -> Map("key" -> DestinationKnowledge(metadataOf(stored *), None, None, None, None))))
 
   private val answers = (1 to 60).map(index => answer(s"v$index", index))
 

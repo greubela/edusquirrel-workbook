@@ -8,11 +8,11 @@ import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, UiI
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement, WorkbookLabel}
 import it.evadid.workbook.reports.InteractionSyncReport
-import it.evadid.workbook.reports.InteractionSyncReport.Status
+import it.evadid.workbook.reports.InteractionSyncReport.{PlaceState, Status}
 
 /** The row of where an interaction's answer is kept: how many places confirmed it, as a [[ResultButton]] with a dot per
-  * place whose list names each place and whether it confirmed the answer | the settings choosing the places | the
-  * request to sync now. With no place, sync is off.
+  * place whose list names each place and where it stands (confirmed, pending, or its last write failed, when and why) |
+  * the settings choosing the places | the request to sync now. With no place, sync is off.
   */
 private[interactionInfo] object SyncRow {
   def apply[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F]): InteractionRow = {
@@ -25,15 +25,20 @@ private[interactionInfo] object SyncRow {
     InteractionRow("sync", summary.map(_.status).distinct.map(icon), WorkbookLabel.InteractionRow("Sync"), count, Val(None), () => InteractionRow.Columns(
       child <-- summary.map(_.status == Status.Disabled).distinct.map {
         case true => span(cls := "interaction-drawer__note", child.text <-- count)
-        case false => ResultButton(summary.map(current => tone(current.status)), summary.map(_.places.map(place => placeTone(place.confirmed))),
-          count, ul(cls := "feedback-entries feedback-section-content", children <-- summary.map(_.places.map(place =>
-            FeedbackEntryRow(placeTone(place.confirmed).icon, placeTone(place.confirmed), text(place.definition.title),
-              text(if place.confirmed then WorkbookLabel.InteractionRow("PlaceSynced") else WorkbookLabel.InteractionRow("PlacePending")), None, None)))), count)
+        case false => ResultButton(summary.map(current => tone(current.status)), summary.map(_.places.map(place => placeTone(place.state))),
+          count, ul(cls := "feedback-entries feedback-section-content", children <-- summary.map(_.places.map(place => place.state match {
+            case PlaceState.Confirmed => FeedbackEntryRow(Tone.Correct.icon, Tone.Correct, text(place.definition.title),
+              text(WorkbookLabel.InteractionRow("PlaceSynced")), None, None)
+            case PlaceState.Pending => FeedbackEntryRow(Tone.Pending.icon, Tone.Pending, text(place.definition.title),
+              text(WorkbookLabel.InteractionRow("PlacePending")), None, None)
+            case PlaceState.Failed(failure) => FeedbackEntryRow(UiIcon.SyncFailed, Tone.Error, text(place.definition.title),
+              text(WorkbookLabel.InteractionRow("PlaceFailed")), Some(failure.at), Some(text(WorkbookLabel.failure(failure.cause))))
+          }))), count)
       },
       button(typ := "button", cls := "interaction-drawer__link", UiIcon.Settings.element,
         span(child.text <-- text(WorkbookLabel.InteractionRow("ChangePlaces"))), onClick --> (_ => fullInfo.displayControl.showSettings(true))),
       HtmlButtonElement(summary.map(current => ButtonState(Some(UiIcon.SyncPartial),
-          enabled = current.status == Status.Unsynced || current.status == Status.Partial)), _.element, None, _ => {
+          enabled = current.status == Status.Unsynced || current.status == Status.Failed || current.status == Status.Partial)), _.element, None, _ => {
         fullInfo.interactions.commitCurrentState(interaction)
         fullInfo.interactions.sync.synchronize(interaction)
       }, cls := "feedback-action", span(cls := "feedback-button-label", child.text <-- text(WorkbookLabel.InteractionRow("StartSync")))).getDomElement()))
@@ -41,7 +46,8 @@ private[interactionInfo] object SyncRow {
 
   private def icon(status: Status): UiIcon = status match {
     case Status.Disabled => UiIcon.SyncOff
-    case Status.Unsynced => UiIcon.SyncFailed
+    case Status.Unsynced => UiIcon.SyncPartial
+    case Status.Failed => UiIcon.SyncFailed
     case Status.Partial => UiIcon.SyncPartial
     case Status.Synced => UiIcon.SyncDone
   }
@@ -49,9 +55,14 @@ private[interactionInfo] object SyncRow {
   private def tone(status: Status): Tone = status match {
     case Status.Synced => Tone.Correct
     case Status.Partial => Tone.Partial
-    case Status.Unsynced => Tone.Incorrect
+    case Status.Unsynced => Tone.Pending
+    case Status.Failed => Tone.Error
     case Status.Disabled => Tone.Neutral
   }
 
-  private def placeTone(confirmed: Boolean): Tone = if confirmed then Tone.Correct else Tone.Pending
+  private def placeTone(state: PlaceState): Tone = state match {
+    case PlaceState.Confirmed => Tone.Correct
+    case PlaceState.Pending => Tone.Pending
+    case PlaceState.Failed(_) => Tone.Error
+  }
 }
