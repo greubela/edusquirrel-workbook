@@ -1,7 +1,8 @@
 /* A task's chat with the AI tutor (TaskChatDialog) in the modal frame (modal-dialog.css): people's bubbles with an
    avatar in their role's colour (--color-role-*), the learner's on the right; the workbook's events as cards in the
    middle; entries only teachers see dashed. */
-.task-chat { overflow: hidden; }
+.task-chat { width: min(480px, calc(100% - 24px)); gap: 12px; padding: 18px; overflow: hidden; }
+.task-chat .modal-dialog__title { font-size: 18px; }
 .task-chat__head { display: flex; align-items: center; gap: 12px; }
 .task-chat__head .modal-dialog__title { flex: 1; }
 .task-chat__switch { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-text-secondary); }
@@ -45,6 +46,7 @@
     background: var(--color-surface-base);
     font-size: 14px;
     line-height: 1.4;
+    box-shadow: 0 1px 1px rgb(0 0 0 / 8%);
 }
 .task-chat__message--USER .task-chat__bubble { background: var(--color-role-user); }
 .task-chat__author { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--color-text-secondary); white-space: nowrap; }
@@ -101,20 +103,53 @@
 .task-chat__message--hidden .task-chat__bubble, .task-chat__event.task-chat__message--hidden {
     border: 1px dashed var(--color-text-secondary);
     background: transparent;
+    box-shadow: none;
     opacity: 0.85;
 }
 
-.task-chat__compose { display: flex; flex-direction: column; gap: 8px; }
-.task-chat__question {
-    resize: vertical;
-    min-height: 52px;
+.task-chat__history:focus { outline: none; }
+.task-chat__compose { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.task-chat__input { display: flex; align-items: flex-end; gap: 8px; align-self: stretch; }
+.task-chat__input .feedback-action { white-space: nowrap; }
+/* The attribute keeps the page's general textarea rules from framing it more strongly than the chat. */
+.task-chat__question:is(textarea, :hover, :focus) {
+    flex: 1;
+    resize: none;
     padding: 8px 10px;
     border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
     font: inherit;
     font-size: 14px;
 }
-.task-chat__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.task-chat__question:focus { border-color: var(--color-background-colored-accented-strong); }
 .interaction-drawer__chat { display: contents; }
 .task-chat__content { min-width: 0; flex-basis: 100%; }
 .task-chat__content .language-map-content > p { margin: 0; }
+/* An answer's views side by side, as small as items show content ([[WorkbookContentPreview]]); each can be enlarged. */
+.task-chat__previews {
+    --content-preview-height: 96px;
+    --content-label-line: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 12px;
+    flex-basis: 100%;
+}
+.task-chat__previews > * { flex: 0 1 auto; }
+.task-chat__previews .content-preview__label { margin-bottom: 2px; font-size: 12px; font-weight: 600; }
+.task-chat__previews .content-preview__program { max-width: 220px; font-size: 12px; }
+/* A program's drawing as small as an item's (.content-preview__drawing); the turtle's panel fills it. */
+.task-chat__previews :is(.content-preview__drawing, .content-preview__view) {
+    width: calc(var(--content-preview-height) * 1.25);
+    height: var(--content-preview-height);
+    overflow: hidden;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+}
+.task-chat__previews .content-preview__view :is(.static-turtle-drawing, .turtle-gradig-panel, .derived-content__board) {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+}

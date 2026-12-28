@@ -73,7 +73,8 @@ private[interactionInfo] object TaskChatDialog {
           span(child.text <-- view.label(WorkbookLabel.TaskChat("AllMessages")))))),
         button(typ := "button", cls := "modal-dialog__close", UiIcon.Close.element,
           title <-- view.label(WorkbookLabel.TaskChat("Close")), aria.label <-- view.label(WorkbookLabel.TaskChat("Close")), onClick --> (_ => close()))),
-      div(cls := "task-chat__history", role := "log", aria.live := "polite",
+      // The history takes the focus on opening, so that no control is marked as focused before it is used.
+      div(cls := "task-chat__history", role := "log", aria.live := "polite", tabIndex := -1, autoFocus := true,
         onMountCallback(context => scrollToEnd(context.thisNode.ref)),
         children <-- entries.combineWith(view.texts, view.languageSelection.map(_ => ())).map { (shown, texts, _) =>
           val now = shown.lastOption
@@ -84,14 +85,14 @@ private[interactionInfo] object TaskChatDialog {
         // Keeps the newest message in view.
         inContext(thisNode => asked.signal.changes.combineWith(entries.changes).delay(0) --> (_ => scrollToEnd(thisNode.ref)))),
       div(cls := "task-chat__compose",
-        textArea(cls := "task-chat__question", rows := 2, autoFocus := true, placeholder <-- view.label(WorkbookLabel.TaskChat("Placeholder")),
-          aria.label <-- view.label(WorkbookLabel.TaskChat("Placeholder")), controlled(value <-- question.signal, onInput.mapToValue --> question.writer),
-          onKeyDown.filter(event => event.key == "Enter" && !event.shiftKey).preventDefault --> (_ => sendQuestion())),
-        div(cls := "task-chat__actions",
-          L.button(typ := "button", cls := "feedback-action", child.text <-- view.label(WorkbookLabel.TaskChat("HintNow")),
-            onClick --> (_ => send(HintRequest.OfAnswer))),
+        div(cls := "task-chat__input",
+          textArea(cls := "task-chat__question", rows := 2, placeholder <-- view.label(WorkbookLabel.TaskChat("Placeholder")),
+            aria.label <-- view.label(WorkbookLabel.TaskChat("Placeholder")), controlled(value <-- question.signal, onInput.mapToValue --> question.writer),
+            onKeyDown.filter(event => event.key == "Enter" && !event.shiftKey).preventDefault --> (_ => sendQuestion())),
           L.button(typ := "button", cls := "feedback-action feedback-action--primary", disabled <-- question.signal.map(_.trim.isEmpty),
-            UiIcon.Run.element, span(child.text <-- view.label(WorkbookLabel.TaskChat("Send"))), onClick --> (_ => sendQuestion())))))
+            UiIcon.Run.element, span(child.text <-- view.label(WorkbookLabel.TaskChat("Send"))), onClick --> (_ => sendQuestion()))),
+        L.button(typ := "button", cls := "feedback-action task-chat__hint-now", UiIcon.FeedbackHint.element,
+          span(child.text <-- view.label(WorkbookLabel.TaskChat("HintNow"))), onClick --> (_ => send(HintRequest.OfAnswer)))))
   }
 
   private def scrollToEnd(element: org.scalajs.dom.html.Element): Unit = element.scrollTop = element.scrollHeight
@@ -120,8 +121,8 @@ private[interactionInfo] object TaskChatDialog {
           (human.map(_.localeCode.toUpperCase) ++ programming.map(_.name)).mkString(" · ")))
       case ChatEntry.Kind.State(_, step, steps, _, shown) =>
         val name = if current then WorkbookLabel.TaskChat("CurrentAnswer") else WorkbookLabel.TaskChat("Answer")
-        card(view, UiIcon.HistoryBack, name, entry.time, hidden,
-          shown.map(content),
+        card(view, UiIcon.Open, name, entry.time, hidden,
+          div(cls := "task-chat__previews", shown.map(view.preview)),
           step.map(index => span(cls := "task-chat__note", child.text <-- view.label(WorkbookLabel.TaskChat("Step")).map(_.filledIn(Seq((index + 1).toString, steps.toString))))))
       case ChatEntry.Kind.Grading(summary) =>
         val required = summary.required

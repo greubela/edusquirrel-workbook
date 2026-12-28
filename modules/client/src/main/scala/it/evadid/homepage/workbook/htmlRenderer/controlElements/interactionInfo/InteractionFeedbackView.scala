@@ -33,7 +33,7 @@ import it.evadid.workbook.abstractions.scaffolding.HintRequest
 import it.evadid.workbook.interactions.gpt.chat.TaskChat
 import java.time.Instant
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentView
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{WorkbookContentPreview, WorkbookContentView}
 import it.evadid.workbook.control.InteractionSignals.historySignal
 import scala.util.Try
 
@@ -118,6 +118,12 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
 
   /** `content` as the workbook shows content ([[WorkbookContentView]]). */
   def show(content: WorkbookContent): Element = WorkbookContentView(fullInfo, content)
+
+  /** `content` as a compact preview that can be enlarged, as items show content ([[WorkbookContentPreview]]). */
+  def preview(content: WorkbookContent): Element = {
+    val shown = WorkbookContentPreview(fullInfo, content)
+    shown.withEnlarge(shown.content)
+  }
 
   /** The page's texts, for content of the chat. */
   def texts: Signal[LanguageTexts] = fullInfo.signals.texts
