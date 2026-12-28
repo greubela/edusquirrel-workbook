@@ -11,18 +11,33 @@ import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.reports.{GradedPart, InteractionReport, ScaffoldingReport}
 
 import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext.queue
 import scala.util.Try
 
 /** One shared report of a graded part ([[GradedPart]]: an interaction, or a stage of a shared exercise) per history
-  * update, independent of the number of mounted views; `requestGrading` checks the part's current answer on its graders.
+  * update, independent of the number of mounted views; [[requestGrading]] checks the part's current answer on its graders.
   */
 final class GradingReporter private(
     val isGradingSupported: Boolean,
     val scaffolders: Seq[ScaffolderReference],
     val report: Signal[InteractionReport[?]],
     val graders: Seq[WorkbookInteractionGrader[?, ?]],
-    val requestGrading: () => Future[?]
+    check: () => Future[?]
 ) {
+  private val checksEnded = new EventBus[Unit]
+
+  /** Checks the part's current answer on its graders on the user's request. */
+  def requestGrading(): Future[?] = {
+    val running = check()
+    running.onComplete(_ => checksEnded.emit(()))(using queue)
+    running
+  }
+
+  /** The end of each check requested through [[requestGrading]], whatever its outcome; checks that run by themselves
+    * after a change are not among them.
+    */
+  val requestedCheckEnded: EventStream[Unit] = checksEnded.events
+
   val summary = report.map(_.grading)
   /** Whether the part shows hints. */
   def isScaffoldingSupported: Boolean = scaffolders.nonEmpty

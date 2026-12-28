@@ -14,8 +14,9 @@ import it.evadid.workbook.reports.{GradingSummary, InteractionProgress}
 import org.scalajs.dom.HTMLButtonElement
 
 class InteractionRailSpec extends EditorDomSuite {
-  private def row(key: String, icon: Signal[UiIcon] = Val(UiIcon.Info)) = InteractionRow(key, icon, WorkbookLabel.InteractionRow("Test"),
-    Val(key), Val(None), () => InteractionRow.Columns(span(cls := s"state-$key"), emptyMod, emptyMod))
+  private def row(key: String, icon: Signal[UiIcon] = Val(UiIcon.Info), attention: EventStream[Unit] = EventStream.empty) =
+    InteractionRow(key, icon, WorkbookLabel.InteractionRow("Test"), Val(key), Val(None),
+      () => InteractionRow.Columns(span(cls := s"state-$key"), emptyMod, emptyMod), attention)
 
   private def entry(rail: Element, key: String) =
     rail.ref.querySelector(s".interaction-rail__entry[data-row='$key']").asInstanceOf[HTMLButtonElement]
@@ -39,6 +40,19 @@ class InteractionRailSpec extends EditorDomSuite {
       entry(rail, "b").click()
       assertEquals(open(rail), Nil)
       assert(rail.ref.classList.contains("status-interacted"))
+    } finally close()
+  }
+
+  test("a row asking for attention opens unless another row is pinned") {
+    val asks = new EventBus[Unit]
+    val rail = InteractionRail(fullInfo, Seq(row("a", attention = asks.events), row("b")), Val(InteractionProgress.Interacted)).element
+    val close = mount(rail)
+    try {
+      asks.emit(())
+      assertEquals(open(rail), Seq("state-a"))
+      entry(rail, "b").click()
+      asks.emit(())
+      assertEquals(open(rail), Seq("state-b"), "a pinned row stays")
     } finally close()
   }
 

@@ -12,6 +12,8 @@ enum WorkbookLabel {
   case FeedbackPanel, GradingStatus, ScaffoldingStatus, FeedbackFailure
   /** The rail beside an interaction and the rows it opens below it. */
   case InteractionRow
+  /** What every copy to the clipboard says on its button. */
+  case Clipboard
   /** The flags choosing the human language. */
   case LanguageFlags
   /** An exercise selection's goal line and cards. */
