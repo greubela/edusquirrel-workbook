@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.ClipboardStub
 import it.evadid.homepage.webElements.ClipboardStub.waited
-import it.evadid.homepage.webElements.basic.CopyButton
+import it.evadid.homepage.webElements.basic.ConfirmingButton
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat}
 import it.evadid.workbook.interactions.basic.TextInteraction
@@ -41,7 +41,7 @@ class AnswerClipboardSpec extends EditorDomSuite {
           waited(10)
         }.map { _ =>
           assertEquals(fullInfo.interactions.currentValue(task), "kopiert")
-          assert(pasteButton(element.ref).classList.contains("copy-button--copied"))
+          assert(pasteButton(element.ref).classList.contains("confirming-button--done"))
         }.andThen(_ => close())
       }
     }
@@ -56,16 +56,16 @@ class AnswerClipboardSpec extends EditorDomSuite {
         pasteButton(element.ref).click()
         waited(10).flatMap { _ =>
           assertEquals(fullInfo.interactions.currentValue(task), "eigene", "the first click only asks")
-          assert(pasteButton(element.ref).classList.contains("copy-button--confirm"))
+          assert(pasteButton(element.ref).classList.contains("confirming-button--asking"))
           pasteButton(element.ref).click()
           assertEquals(fullInfo.interactions.currentValue(task), "fremde")
           clipboard.push("kein Antwort-Text")
-          waited(CopyButton.confirmationMillis + 50)
+          waited(ConfirmingButton.confirmationMillis + 50)
         }.flatMap { _ =>
           pasteButton(element.ref).click()
           waited(10)
         }.map { _ =>
-          assert(pasteButton(element.ref).classList.contains("copy-button--failed"))
+          assert(pasteButton(element.ref).classList.contains("confirming-button--failed"))
           assertEquals(fullInfo.interactions.currentValue(task), "fremde")
         }.andThen(_ => close())
       }

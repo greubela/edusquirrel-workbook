@@ -192,8 +192,8 @@ Feedback views derive everything from the history; nothing is stored separately:
   to the exercise alone | open the editor), Sync (`InteractionSyncReport.summary`: the places and which confirmed |
   the settings | sync now) and Verlauf (copy and paste of the answer, `AnswerClipboard` | `AnswerHistory.stepper`). A result in short (`ResultButton`) lists its parts
   on hover or focus as `FeedbackEntryRow`s, the rows of the editor side panel's result list. Every copy (the link to an
-  exercise, an answer) confirms itself on its button (`CopyButton`: a check and "Copied" for two seconds, a warning where the
-  browser refuses).
+  exercise, an answer) confirms itself on its button (`ConfirmingButton`: a check and "Copied" for two seconds, a warning where the
+  browser refuses, or a warning asking for a second click, as a paste of another task's answer does).
 - [`FeedbackPanels`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/FeedbackPanels.scala)
   is the feedback beside the fullscreen editor, whose check request and result list the Test row shares. Hidden tests
   appear only as status rows; internal test programs and LLM instructions are never displayed.
