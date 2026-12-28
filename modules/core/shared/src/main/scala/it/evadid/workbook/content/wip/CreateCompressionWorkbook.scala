@@ -69,7 +69,7 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
   /** A text is named by its block and its key in the original edition: some texts, such as a challenge's title, recur
     * in several blocks. */
   private def element(block: CompressionSourceContent.Block, n: CompressionSourceContent.Node): WorkbookElement = n.kind match {
-    case "text" => contentDisplay(ElementId(s"${block.title}/${n.value}"), source(n.value))
+    case "text" => contentDisplay(ElementId(s"${nameFromKey(block.title)}-${nameFromKey(n.value)}"), source(n.value))
     case "answer" => experiment(ElementId(n.id), "common.answerPlaceholder", WrittenAnswer(
       if n.value.isEmpty then "" else CompressionSourceData.skeletons(n.value), n.value.nonEmpty))
     case "widget" => activity(n.id)
@@ -84,7 +84,7 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
     section(ElementId(s.id), source(s.title), s.blocks.flatMap { b =>
       val downloads = if s.id == "filetypes" && b == s.blocks.head then List(contentDisplay(ElementId("materials-downloads"), t("materialsDownloads"))) else Nil
       val content = downloads ++ b.nodes.filterNot(n => n.kind == "text" && n.value == b.title).map(element(b, _))
-      if b.title == s.title then content else List(container(ElementId(b.title), source(b.title), content))
+      if b.title == s.title then content else List(container(ElementId(nameFromKey(b.title)), source(b.title), content))
     })
   }, User.YanneckDimitrov)
 }
