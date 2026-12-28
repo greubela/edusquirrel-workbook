@@ -41,7 +41,7 @@
     border: none;
     background: none;
     color: inherit;
-    font-size: 1.25em;
+    font-size: var(--font-size-lg);
     line-height: 1;
     cursor: pointer;
 }
@@ -295,8 +295,8 @@
     box-sizing: border-box;
     width: 100%;
     min-height: 12rem;
-    font-family: var(--code-font-family, var(--font-code-family));
-    font-size: var(--code-font-size, var(--font-code-size));
+    font-family: var(--code-font-family, var(--font-family-code));
+    font-size: var(--code-font-size, var(--font-size-code));
     line-height: 1.5;
 }
 
@@ -510,7 +510,7 @@
 /* Line heights are whole pixels: text is drawn at whole pixels, so equally high lines of a fractional height
    (1.5 × 15px = 22.5px) stood 22 or 23 pixels apart. The first declaration serves browsers without round(). */
 .edusquirrel-code-mirror .cm-scroller {
-    font-family: var(--code-font-family, var(--font-code-family));
+    font-family: var(--code-font-family, var(--font-family-code));
     font-size: var(--code-font-size, 14px);
     line-height: 1.5;
     line-height: round(1.5em, 1px);
@@ -521,11 +521,11 @@
 }
 .edusquirrel-code-mirror .cm-todo-token {
     color: var(--color-accent-error) !important;
-    font-weight: 700;
+    font-weight: var(--font-weight-bold);
 }
 .edusquirrel-code-mirror .cm-todo-token * {
     color: var(--color-accent-error) !important;
-    font-weight: 700;
+    font-weight: var(--font-weight-bold);
 }
 .edusquirrel-code-mirror .cm-plain-name {
     color: var(--color-text-inverse) !important;
@@ -548,11 +548,11 @@
 }
 .edusquirrel-code-mirror .cm-receive-go {
     color: var(--color-green-2) !important;
-    font-weight: 700;
+    font-weight: var(--font-weight-bold);
 }
 .edusquirrel-code-mirror .cm-receive-go * {
     color: var(--color-green-2) !important;
-    font-weight: 700;
+    font-weight: var(--font-weight-bold);
 }
 
 /* The configuration host must shrink with its editor rather than impose document height. */
@@ -614,7 +614,7 @@
     border-radius: var(--radius-md);
     background: var(--editor-console-surface);
     color: var(--editor-console-ink);
-    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font: var(--font-size-code)/1.5 var(--font-family-code);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
@@ -637,7 +637,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-xs);
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
     cursor: pointer;
 }
 .eva-editor__notice > ul {

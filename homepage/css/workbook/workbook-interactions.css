@@ -1,5 +1,6 @@
 @import url("../generic/colors.css");
 @import url("../generic/dimensions.css");
+@import url("../generic/typography.css");
 @import url("interaction-scaffolding.css");
 @import url("interaction-feedback.css");
 @import url("code-view.css");
@@ -11,7 +12,7 @@
 textarea.workbook-interaction {
     width: 100%;
     padding: var(--space-md);
-    font-size: 0.95rem;
+    font-size: var(--font-size-md);
     resize: vertical;
     min-height: 100px;
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
@@ -21,7 +22,7 @@ textarea.workbook-interaction {
 }
 
 .simple-text-editor textarea.mono {
-    font-family: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    font-family: var(--font-family-code);
     resize: vertical;
     min-height: 50px;
 
@@ -50,7 +51,7 @@ textarea.workbook-interaction {
     background: var(--color-surface-muted);
     color: var(--color-text-primary);
     padding: var(--space-md) var(--space-md);
-    font-size: 0.95rem;
+    font-size: var(--font-size-md);
     line-height: 1.4;
     appearance: none;
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
@@ -176,7 +177,7 @@ textarea.workbook-interaction {
     border: 1px solid var(--color-tooltip-border);
     border-radius: var(--radius-sm);
     padding: 10px 12px;
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     line-height: 1.35;
     font-family: var(--font-family-base);
     box-shadow: 0 8px 20px var(--color-tooltip-shadow);
@@ -201,8 +202,8 @@ textarea.workbook-interaction {
     margin-top: var(--space-md);
     padding: var(--space-md) var(--space-lg);
     border-radius: var(--radius-sm);
-    font-weight: 600;
-    font-size: 0.95rem;
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--font-size-md);
     line-height: 1.5;
     text-align: center;
 }
@@ -219,7 +220,7 @@ textarea.workbook-interaction {
 .reorder-feedback--incomplete ul {
     margin: var(--space-sm) 0 0;
     padding-left: 1.25rem;
-    font-weight: 500;
+    font-weight: var(--font-weight-semibold);
 }
 
 .reorder-feedback--incomplete p {
@@ -233,8 +234,8 @@ textarea.workbook-interaction {
     border: 2px solid var(--color-button-border);
     background: var(--color-button-background);
     color: var(--color-text-primary);
-    font-weight: 600;
-    font-size: 0.95rem;
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--font-size-md);
     cursor: pointer;
     transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     box-shadow: var(--shadow-button);
@@ -336,7 +337,7 @@ textarea.workbook-interaction {
 .find-line-choice {
     margin: 0;
     color: var(--color-text-secondary);
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
 }
 
 /* ---- Matching: connect left items with right items by lines (HtmlMatchingInteractionRenderer) ---- */
@@ -347,7 +348,7 @@ textarea.workbook-interaction {
 .matching-hint {
     margin: 0 0 var(--space-md);
     color: var(--color-text-secondary);
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
 }
 
 /* A preview's largest height and its label's line, which also places the enlarge button (WorkbookContentPreview,
@@ -531,7 +532,7 @@ textarea.workbook-interaction {
 .likert-header {
     padding-bottom: var(--space-sm);
     border-bottom: 1px solid var(--color-border-soft);
-    font-size: 0.85em;
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
     text-align: center;
 }
@@ -570,7 +571,7 @@ textarea.workbook-interaction {
     background: transparent;
     padding: 0;
     font: inherit;
-    font-size: 0.8em;
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
     text-decoration: underline;
     cursor: pointer;
@@ -589,7 +590,7 @@ textarea.workbook-interaction {
 
     .likert-row__statement {
         flex: 1 0 100%;
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
     }
 
     .likert-option {
@@ -605,7 +606,7 @@ textarea.workbook-interaction {
         overflow: visible;
         clip: auto;
         white-space: normal;
-        font-size: 0.9em;
+        font-size: var(--font-size-sm);
     }
 }
 
@@ -645,7 +646,7 @@ textarea.workbook-interaction {
 /* Deferred drawings: the previous drawing stays visible, dimmed, until the current state is drawn. */
 .deferred-rendering { display: flex; flex-direction: column; gap: var(--space-xs); }
 .deferred-rendering--outdated > :not(.deferred-rendering__status) { opacity: 0.55; transition: opacity 0.2s; }
-.deferred-rendering__status { margin: 0; min-height: 1.4em; color: var(--color-text-muted-light); font-size: 0.85rem; }
+.deferred-rendering__status { margin: 0; min-height: 1.4em; color: var(--color-text-muted-light); font-size: var(--font-size-sm); }
 .deferred-rendering__status--hidden { visibility: hidden; }
 
 /* A shape comparison whose current program cannot be drawn keeps its last drawing, faded as no longer current, with the
@@ -665,7 +666,7 @@ textarea.workbook-interaction {
     border-radius: var(--space-xs);
     background: color-mix(in srgb, var(--color-surface-base) 70%, transparent);
     box-shadow: var(--shadow-medium);
-    font-size: 0.85rem;
+    font-size: var(--font-size-sm);
     line-height: 1.4;
 }
 
@@ -693,10 +694,10 @@ textarea.workbook-interaction {
 .sorting-interaction__error-count,
 .sorting-exercise-fullscreen__session-errors {
     color: var(--color-text-secondary);
-    font-size: 0.95rem;
+    font-size: var(--font-size-md);
 }
 
-.sorting-exercise-fullscreen__session-errors { font-weight: 600; }
+.sorting-exercise-fullscreen__session-errors { font-weight: var(--font-weight-semibold); }
 
 .sorting-exercise-fullscreen {
     position: relative;
@@ -725,7 +726,7 @@ textarea.workbook-interaction {
     border-color: var(--color-border-soft);
     background: var(--color-surface-base);
     color: var(--color-text-primary);
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
     transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
 }
 
@@ -764,8 +765,8 @@ textarea.workbook-interaction {
 
 .sorting-field-card__title {
     padding: var(--space-md) var(--space-lg);
-    font-weight: 700;
-    font-size: 1.02rem;
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-md);
     letter-spacing: 0.01em;
     color: var(--color-text-primary);
     background: var(--color-background-colored);
@@ -799,8 +800,8 @@ textarea.workbook-interaction {
 }
 
 .sorting-source__label {
-    font-weight: 700;
-    font-size: 0.95rem;
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-md);
     color: var(--color-text-secondary);
     letter-spacing: 0.02em;
     text-transform: uppercase;
@@ -824,13 +825,13 @@ textarea.workbook-interaction {
     border-radius: var(--radius-md);
     background: var(--color-surface-subtle);
     color: var(--color-text-primary);
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
     line-height: 1.35;
     transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .sorting-item--active {
-    font-size: 1.35rem;
+    font-size: var(--font-size-lg);
     padding: var(--space-md) var(--space-xl);
     border-width: 2px;
     border-color: var(--color-accent-active);
@@ -845,8 +846,8 @@ textarea.workbook-interaction {
 
 .sorting-item--upcoming {
     opacity: 0.42;
-    font-size: 0.95rem;
-    font-weight: 500;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
     background: var(--color-surface-muted);
 }
 
@@ -906,8 +907,8 @@ textarea.workbook-interaction {
     display: block;
     padding: var(--space-lg);
     text-align: center;
-    font-weight: 700;
-    font-size: 1.05rem;
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-md);
     border-radius: var(--radius-md);
     color: var(--color-green-8);
     background: var(--color-background-colored-correct);
@@ -939,7 +940,7 @@ textarea.workbook-interaction {
 .sorting-error-popup__button {
     margin-top: var(--space-lg);
     border-radius: var(--radius-sm);
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
 }
 
 .sorting-reason-form {
@@ -951,8 +952,8 @@ textarea.workbook-interaction {
 }
 
 .sorting-reason-form__prompt {
-    font-weight: 700;
-    font-size: 1.05rem;
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-md);
     margin-bottom: var(--space-md);
     color: var(--color-text-primary);
 }
@@ -969,7 +970,7 @@ textarea.workbook-interaction {
 .sorting-reason-form__confirm-button {
     margin-top: var(--space-md);
     border-radius: var(--radius-sm);
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
 }
 
 @media (max-width: 640px) {
@@ -980,7 +981,7 @@ textarea.workbook-interaction {
 
 /* PROGRAM DATA PREVIEW: number list or sudoku after running main (full Java exercises) */
 
-.program-data-preview { display: grid; gap: var(--space-sm); font-size: 0.875rem; }
+.program-data-preview { display: grid; gap: var(--space-sm); font-size: var(--font-size-sm); }
 .program-data-preview__pending { margin: 0; color: var(--color-text-muted-light); }
 .program-data-preview__problem { margin: 0; color: var(--feedback-incorrect); overflow-wrap: anywhere; }
 
@@ -999,11 +1000,11 @@ textarea.workbook-interaction {
     border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-sm);
     background: var(--color-surface-base);
-    font-weight: 700;
+    font-weight: var(--font-weight-bold);
     font-variant-numeric: tabular-nums;
     text-align: center;
 }
-.program-data-list__index { color: var(--color-text-muted-light); font-size: 0.7rem; font-variant-numeric: tabular-nums; }
+.program-data-list__index { color: var(--color-text-muted-light); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
 
 .program-data-sudoku {
     border-collapse: collapse;
@@ -1022,19 +1023,19 @@ textarea.workbook-interaction {
 }
 .program-data-sudoku tr:nth-child(3n) .program-data-sudoku__cell { border-bottom: 2px solid var(--color-text-primary); }
 .program-data-sudoku .program-data-sudoku__cell:nth-child(3n) { border-right: 2px solid var(--color-text-primary); }
-.program-data-sudoku__cell--given { font-weight: 700; }
+.program-data-sudoku__cell--given { font-weight: var(--font-weight-bold); }
 .program-data-sudoku__cell--placed { color: var(--color-accent-strong); background: var(--feedback-pending-surface); }
 
 /* Static source preview of full Java exercises: code reads left-aligned and scrolls when long. */
 
 /* STEP-BY-STEP PANELS: turtle drawing and sorting replays share the navigator */
 
-.step-panel { display: grid; gap: var(--space-sm); min-width: 0; font-size: 0.875rem; text-align: start; }
-.step-panel__caption { margin: 0; min-height: 1.4em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.step-panel { display: grid; gap: var(--space-sm); min-width: 0; font-size: var(--font-size-sm); text-align: start; }
+.step-panel__caption { margin: 0; min-height: 1.4em; font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
 .step-panel__problem { margin: 0; color: var(--feedback-incorrect); overflow-wrap: anywhere; }
 .step-panel__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-md); }
 .step-panel__toggle { display: inline-flex; align-items: center; gap: var(--space-xs); cursor: pointer; }
-.step-panel__stats { color: var(--color-text-muted-light); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.step-panel__stats { color: var(--color-text-muted-light); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
 
 .step-navigator { display: flex; align-items: center; gap: var(--space-xs); min-width: 0; }
 .step-navigator:focus-within { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
@@ -1054,7 +1055,7 @@ textarea.workbook-interaction {
 .step-navigator button.step-navigator__button:disabled { opacity: 0.45; cursor: default; }
 .step-navigator button.step-navigator__play { display: inline-flex; align-items: center; justify-content: center; color: var(--color-accent-strong); }
 .step-navigator__range { flex: 1 1 auto; min-width: 4rem; accent-color: var(--color-accent-strong); }
-.step-navigator__position { flex: none; color: var(--color-text-muted-light); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.step-navigator__position { flex: none; color: var(--color-text-muted-light); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
 
 .sort-steps {
     display: flex;
@@ -1072,8 +1073,8 @@ textarea.workbook-interaction {
 .sort-bar { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; flex: 1 1 0; min-width: 1.4rem; max-width: 3rem; height: 100%; justify-items: stretch; }
 .sort-bar__column { display: flex; align-items: flex-end; min-height: 0; }
 .sort-bar__fill { width: 100%; height: var(--sort-bar-height, 50%); border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--color-gray-4); transition: height 0.15s ease; }
-.sort-bar__value { text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
-.sort-bar__index { text-align: center; color: var(--color-text-muted-light); font-size: 0.7rem; font-variant-numeric: tabular-nums; }
+.sort-bar__value { text-align: center; font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; }
+.sort-bar__index { text-align: center; color: var(--color-text-muted-light); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
 .sort-bar--changed .sort-bar__fill { background: var(--color-accent-strong); }
 .sort-bar--read .sort-bar__fill { background: var(--feedback-partial); }
 .sort-steps--sorted .sort-bar__fill { background: var(--feedback-correct); }
@@ -1081,7 +1082,7 @@ textarea.workbook-interaction {
 
 /* Derived content shown on its own (WorkbookContentView), under its name. */
 .workbook-content__label {
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
     margin-bottom: var(--space-sm);
 }
 
@@ -1105,7 +1106,7 @@ textarea.workbook-interaction {
 
 .content-preview__label {
     display: block;
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
     line-height: var(--content-label-line);
     margin-bottom: var(--space-sm);
 }

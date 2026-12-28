@@ -4,7 +4,7 @@
 /* Framed interactions with a legend. */
 :is(.choice-interaction, .pixel-interaction, .square-middle-hash, .sha256-interaction) { border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); padding: var(--space-lg); }
 :is(.pixel-interaction, .square-middle-hash, .sha256-interaction) { min-width: 0; }
-:is(.choice-interaction, .pixel-interaction, .square-middle-hash, .sha256-interaction) legend { font-weight: 600; padding-inline: var(--space-sm); }
+:is(.choice-interaction, .pixel-interaction, .square-middle-hash, .sha256-interaction) legend { font-weight: var(--font-weight-semibold); padding-inline: var(--space-sm); }
 
 /* Rows of labelled controls. */
 :is(.neuron-controls, .hash-controls, .unicode-controls, .coordinate-plot__controls) { display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: end; }
@@ -30,7 +30,7 @@
 
 /* Data and answer tables. */
 :is(.neuron-results, .answer-table, .hash-results, .coordinate-plot, .evacuation-measurements) table { width: 100%; border-collapse: collapse; }
-:is(.neuron-results, .answer-table, .hash-results) caption { text-align: start; font-weight: 600; margin-block: var(--space-sm); }
+:is(.neuron-results, .answer-table, .hash-results) caption { text-align: start; font-weight: var(--font-weight-semibold); margin-block: var(--space-sm); }
 :is(.neuron-results, .answer-table, .hash-results, .coordinate-plot, .evacuation-measurements, .unicode-tables) :is(th, td) { padding: var(--space-sm); border: 1px solid var(--color-border-soft); text-align: start; }
 :is(.neuron-results, .answer-table, .coordinate-plot) thead, .answer-table tbody th { background: var(--color-surface-muted); }
 
@@ -38,7 +38,7 @@
 .choice-interaction input { flex: 0 0 auto; accent-color: var(--color-accent-active); }
 .choice-interaction label > .language-map-content { flex: 1 1 auto; min-width: 0; }
 .choice-interaction .workbook-image img { display: block; width: auto; height: auto; max-width: min(100%, var(--choice-image-max-width)); max-height: var(--choice-image-max-height); object-fit: contain; }
-.choice-interaction pre { margin: 0; overflow-x: auto; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-sm); background: var(--color-code-background); color: var(--color-code-text); font-family: var(--font-code-family); font-size: var(--font-code-size); }
+.choice-interaction pre { margin: 0; overflow-x: auto; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-sm); background: var(--color-code-background); color: var(--color-code-text); font-family: var(--font-family-code); font-size: var(--font-size-code); }
 .choice-interaction pre code { background: transparent; color: inherit; padding: 0; font: inherit; }
 
 .neuron-preview { color: var(--color-text-secondary); }
@@ -53,13 +53,13 @@
 .answer-table__scroll { overflow-x: auto; }
 .answer-table caption { margin-block: var(--space-md); }
 /* Like choice options, row labels are plain text; use **Markdown** for emphasis. */
-.answer-table tbody th { font-weight: normal; }
+.answer-table tbody th { font-weight: var(--font-weight-regular); }
 .answer-table__feedback { color: var(--color-text-secondary); }
 
 .pixel-canvases { display: flex; flex-wrap: wrap; gap: var(--space-xl); }
 .pixel-grid-scroll { max-width: 100%; overflow-x: auto; }
 .pixel-grid { border-collapse: collapse; }
-.pixel-grid caption { text-align: start; font-weight: 600; padding-block: var(--space-sm); }
+.pixel-grid caption { text-align: start; font-weight: var(--font-weight-semibold); padding-block: var(--space-sm); }
 .pixel-grid th { padding: var(--space-sm); }
 .pixel-grid td { padding: 0; border: 1px solid var(--color-border-soft); }
 /* Keep pixel colors and geometry above shared button hover/focus defaults. */
@@ -76,7 +76,7 @@ button.pixel-cell { cursor: pointer; }
 .sha256-results code { display: block; overflow-wrap: anywhere; }
 .sha256-difference { color: var(--color-text-secondary); }
 .hash-results { overflow-x: auto; }
-.hash-results mark { background: var(--color-background-colored); color: var(--color-text-primary); font-weight: 600; }
+.hash-results mark { background: var(--color-background-colored); color: var(--color-text-primary); font-weight: var(--font-weight-semibold); }
 .hash-feedback { color: var(--color-text-secondary); }
 
 /* Linked-block editor: statuses have text as well as configurable color accents. */
@@ -91,7 +91,7 @@ button.pixel-cell { cursor: pointer; }
 .blockchain-editor .blockchain-block textarea { min-height: 7em; resize: vertical; }
 .blockchain-editor .blockchain-block :is(input, textarea):focus-visible { outline: 2px solid var(--color-accent-active); outline-offset: 2px; }
 .blockchain-block dl { margin-block: var(--space-md); }
-.blockchain-block dt { font-weight: 600; }
+.blockchain-block dt { font-weight: var(--font-weight-semibold); }
 .blockchain-block dd { margin: 0 0 var(--space-md); }
 .blockchain-block code { display: block; overflow-wrap: anywhere; }
 .blockchain-preview, .blockchain-mining-status { color: var(--color-text-secondary); }
@@ -111,16 +111,16 @@ button.pixel-cell { cursor: pointer; }
 
 /* Learner-authored graphs use SVG coordinates for data and CSS for presentation. */
 .coordinate-plot { min-width: 0; margin-block: var(--space-lg); padding: var(--space-md); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); }
-.coordinate-plot legend { font-weight: 600; }
+.coordinate-plot legend { font-weight: var(--font-weight-semibold); }
 .coordinate-plot__graph { display: block; width: 100%; max-width: var(--plot-width); height: auto; background: var(--color-surface-base); }
-.coordinate-plot__graph text { fill: var(--color-text-primary); font: inherit; font-size: var(--plot-font-size); }
+.coordinate-plot__graph text { fill: var(--color-text-primary); font: inherit; font-size: var(--font-size-lg); }
 .coordinate-plot__grid { stroke: var(--color-border-soft); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .coordinate-plot__axes { fill: none; stroke: var(--color-text-primary); stroke-width: var(--plot-stroke-width); vector-effect: non-scaling-stroke; }
 .coordinate-plot__curve { fill: none; stroke: var(--color-plot-data); stroke-width: var(--plot-stroke-width); vector-effect: non-scaling-stroke; }
 .coordinate-plot__point { fill: var(--color-plot-data); r: var(--plot-point-radius); }
 .coordinate-plot__tick-x, .coordinate-plot__label-x { text-anchor: middle; }
 .coordinate-plot__tick-y { text-anchor: end; }
-.coordinate-plot__axis-label { font-weight: 600; }
+.coordinate-plot__axis-label { font-weight: var(--font-weight-semibold); }
 .coordinate-plot__controls label { display: flex; flex-direction: column; gap: var(--space-sm); }
 .coordinate-plot .coordinate-plot__controls input[type="text"] { width: var(--answer-table-control-min-width); max-width: 100%; box-sizing: border-box; padding: var(--space-sm); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); font: inherit; color: var(--color-text-primary); background: var(--color-surface-base); }
 .coordinate-plot .coordinate-plot__connect { flex-direction: row; align-items: center; }

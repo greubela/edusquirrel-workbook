@@ -63,10 +63,10 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
 
 ## Styles
 
-- **Font sizes, radii and spacing without a scale.** `generic/dimensions.css` holds spacing (`--space-*`) and radius
-  (`--radius-*`) scales but no font-size scale: the sheets set about 120 font sizes as literals in 44 different values
-  (px, rem and em mixed), about 34 radii and about 107 paddings, margins and gaps in px; `--snap-category-padding` uses a
-  radius as padding. Needs a look-and-feel decision on the scale first.
+- **Radii and spacing without a scale.** `generic/dimensions.css` holds spacing (`--space-*`) and radius (`--radius-*`)
+  scales, but the sheets still set about 34 radii and about 107 paddings, margins and gaps in px;
+  `--snap-category-padding` uses a radius as padding. Line heights have no variables either. Needs a look-and-feel
+  decision on the scale first. (Font sizes, families and weights: `generic/typography.css`.)
 
 ## Client
 

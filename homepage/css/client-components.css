@@ -1,5 +1,6 @@
 @import url("generic/colors.css");
 @import url("generic/dimensions.css");
+@import url("generic/typography.css");
 
 /* Shared client presentation. Keep geometry and runtime state in Scala. */
 
@@ -79,7 +80,7 @@
 /* The board pans when dragged. */
 .turtle-gradig-panel.jxgbox { cursor: grab; }
 .turtle-gradig-panel.jxgbox:active { cursor: grabbing; }
-.turtle-gradig-panel .turtle-text { color: var(--color-text-primary); font-size: 0.85rem; pointer-events: none; }
+.turtle-gradig-panel .turtle-text { color: var(--color-text-primary); font-size: var(--font-size-sm); pointer-events: none; }
 
 /* Without hover the board shows only its lines. Hovered or focused, and always in an enlarged frame, it adds the grid,
    the axes' numbers and the angles (only those of turn commands) as faint sectors; the degrees of angles and the
@@ -110,13 +111,13 @@
 }
 .turtle-gradig-panel .turtle-angle.is-near,
 .turtle-gradig-panel .turtle-angle.is-emphasized { fill-opacity: calc(var(--turtle-angle-opacity) * 2.5); stroke-opacity: 1; }
-.turtle-gradig-panel .turtle-angle-label { opacity: 0; fill: var(--turtle-label); font-size: 0.75rem; font-weight: 600; transition: opacity 0.15s; }
+.turtle-gradig-panel .turtle-angle-label { opacity: 0; fill: var(--turtle-label); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); transition: opacity 0.15s; }
 .turtle-gradig-panel .turtle-angle-label.is-near,
 .turtle-gradig-panel .turtle-angle-label.is-emphasized { opacity: 1; }
 
 /* Axis numbers and names. */
 .turtle-gradig-panel svg text { fill: var(--turtle-axis-text); }
-.turtle-gradig-panel svg text.turtle-axis-name { fill: var(--turtle-axis-text); font-style: italic; font-weight: 600; }
+.turtle-gradig-panel svg text.turtle-axis-name { fill: var(--turtle-axis-text); font-style: italic; font-weight: var(--font-weight-semibold); }
 .turtle-gradig-panel .turtle-axis-tick { opacity: 0; transition: opacity 0.15s; }
 .turtle-gradig-panel:hover .turtle-axis-tick,
 .turtle-gradig-panel:focus-within .turtle-axis-tick,
@@ -165,7 +166,7 @@
 .turtle-gradig-panel .turtle-hover-label {
     fill: var(--turtle-label);
     color: var(--turtle-label);
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
 }
 
 /* Its content scrolls; the dialog itself does not, so the close button beside it (fullscreen.css) scrolls nothing. */
@@ -217,7 +218,7 @@ body > #morphic_keyboard { position: fixed !important; top: 0 !important; left: 
 
 /* Legend of a drawing's layers, centred below the board: two columns for a comparison, one for the steps. */
 /* It carries turtle-gradig-panel for the line colours only, not that panel's square shape. */
-.turtle-gradig-panel.turtle-legend { aspect-ratio: auto; display: grid; grid-template-columns: repeat(2, max-content); gap: 0 var(--space-md); justify-content: center; margin-top: var(--space-xs); font-size: 0.8rem; line-height: 1.3; }
+.turtle-gradig-panel.turtle-legend { aspect-ratio: auto; display: grid; grid-template-columns: repeat(2, max-content); gap: 0 var(--space-md); justify-content: center; margin-top: var(--space-xs); font-size: var(--font-size-xs); line-height: 1.3; }
 .turtle-legend__item { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .turtle-gradig-panel.turtle-legend--single { grid-template-columns: max-content; }
 /* Swatches stay inside their box, the template band a little narrower than on the board. */
