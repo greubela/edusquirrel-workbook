@@ -18,7 +18,7 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | To-do | Effort |
 | --- | --- |
 | Hints are of little use after working locally and logging in later. Investigate. | medium |
-| A language guide for the model, and the exercise's earlier hints in the request (`ProgrammingHintScaffolder.request` sends neither). | medium |
+| A language guide for the model (the task chat names the languages, but gives no guide for them). | medium |
 | After a deploy, check that hints arrive with the configured model list (`OPENAI_MODEL`, see `LlmCompletion`). | small |
 
 ## Editor tutorial and monks workbook

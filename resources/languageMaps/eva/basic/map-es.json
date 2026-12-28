@@ -1,5 +1,6 @@
 {
   "WorkbookNavigation-NoSectionSelected": "[ninguna sección seleccionada]",
+  "FeedbackPanel-HintAllTestsPassed": "Tu solución ya supera todas las comprobaciones. No tengo otra pista para esta versión.",
   "WorkbookNavigation-PreviousSection": "← Sección anterior",
   "WorkbookNavigation-NextSection": "Siguiente sección →",
   "WorkbookNavigation-Sections": "Secciones",

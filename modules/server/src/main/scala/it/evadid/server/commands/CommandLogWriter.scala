@@ -4,7 +4,7 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.session.user.User
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.workbook.registry.Commands.given
-import it.evadid.workbook.interactions.gpt.LLMCommands.FeedbackLlmRequest
+import it.evadid.workbook.interactions.gpt.LLMCommands.MessageHistoryCompletionRequest
 import it.evadid.workbook.session.SubmissionCommands.SubmitSessionEvent
 import it.evadid.server.BlockingExecution
 import it.evadid.server.database.{Database, SqlStatements}
@@ -57,7 +57,7 @@ object CommandLogWriter {
 
   /** The account a feedback request names, also a local one without a `user` row; absent for unreadable requests. */
   private[server] def requestedUserId(command: ExecutionCommand): Option[String] =
-    Try(JsonText.read[FeedbackLlmRequest](command.json)).toOption.flatMap(_.user).map(_.id)
+    Try(JsonText.read[MessageHistoryCompletionRequest](command.json)).toOption.flatMap(_.user).map(_.id)
 
   /** Inserts the command's row into `log` on `connection`; returns the key of a row that is updated later. */
   private[commands] def insert(log: CommandLog, command: ExecutionCommand, context: CommandAccess.RequestContext,

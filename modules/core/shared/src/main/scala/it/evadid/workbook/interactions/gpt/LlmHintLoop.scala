@@ -1,12 +1,14 @@
 package it.evadid.workbook.interactions.gpt
 
 import it.evadid.workbook.abstractions.ExecutionContextInformation
-import it.evadid.workbook.interactions.gpt.LLMCommands.FeedbackLlmRequest
-import it.evadid.workbook.interactions.gpt.chat.MessengerModel
+import it.evadid.workbook.interactions.gpt.LLMCommands.MessageHistoryCompletionRequest
+import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
+
+import java.time.Instant
 
 import scala.concurrent.{ExecutionContext, Future}
 
-/** The one way an LLM writes a hint: ask ([[LLMCommands.requestFeedback]]), check the answer, and while the check
+/** The one way an LLM writes a hint: ask ([[LLMCommands.complete]]), check the answer, and while the check
   * rejects it, ask again with its reasons, up to a limit. What a hint says and how its answer is checked is each kind's
   * own ([[Ask]]); the loop decides neither. A failed request fails the loop's future, so that the scaffolder states the
   * cause ([[it.evadid.workbook.abstractions.scaffolding.WorkbookInteractionScaffolder]]).
@@ -19,9 +21,9 @@ object LlmHintLoop {
     case Rejected(reasons: Seq[String])
   }
 
-  /** One hint to ask for: `system` and `prompt` as the LLM reads them, after `conversation` (what was said before, which
-    * the kind writes into `prompt` as it needs, e.g. a learner's chat); `check` judges each answer, and `retry` writes
-    * the next prompt from the last prompt, its rejected answer and the reasons, at most `maxRetries` times.
+  /** One hint to ask for: `system` and `prompt` as the LLM reads them, after `conversation` (what was said before, e.g.
+    * a task's chat, sent as the message history); `check` judges each answer, and `retry` writes the next prompt from
+    * the last prompt, its rejected answer and the reasons, at most `maxRetries` times.
     */
   final case class Ask[A](system: String, prompt: String, check: String => Check[A], maxRetries: Int = 0,
       retry: (String, String, Seq[String]) => String = retryPrompt, conversation: MessengerModel = MessengerModel.empty) {
@@ -29,7 +31,7 @@ object LlmHintLoop {
   }
 
   /** How the loop ended: the `accepted` value, or none with the last check's `reasons`; `conversation` holds the
-    * conversation before, then the system prompt, each prompt and each answer in order; `retries` counts the prompts
+    * system prompt, the conversation before, then each prompt and each answer in order; `retries` counts the prompts
     * after the first.
     */
   final case class Outcome[A](accepted: Option[A], reasons: Seq[String], conversation: MessengerModel, retries: Int)
@@ -38,20 +40,22 @@ object LlmHintLoop {
   def run[A](ask: Ask[A], context: ExecutionContextInformation): Future[Outcome[A]] = {
     given ExecutionContext = context.futureExecutionContext
 
-    def attempt(prompt: String, retries: Int, conversation: MessengerModel): Future[Outcome[A]] = {
-      val asked = conversation.addMessage(prompt, MessengerModel.pFallbackStudent)
-      LLMCommands.requestFeedback(FeedbackLlmRequest(prompt, ask.system, context.llmConfiguration, context.user), context.executor)
+    def attempt(prompt: String, retries: Int, history: MessengerModel): Future[Outcome[A]] = {
+      val asked = history.addMessage(prompt, MessengerModel.pFallbackStudent)
+      LLMCommands.complete(MessageHistoryCompletionRequest(ask.system, asked, context.llmConfiguration, context.user), context.executor)
         .flatMap { answer =>
           val answered = asked.addMessage(answer, MessengerModel.pAgent)
           ask.check(answer) match {
-            case Check.Accepted(value) => Future.successful(Outcome(Some(value), Nil, answered, retries))
+            case Check.Accepted(value) => Future.successful(Outcome(Some(value), Nil, transcript(answered), retries))
             case Check.Rejected(reasons) if retries < ask.maxRetries => attempt(ask.retry(prompt, answer, reasons), retries + 1, answered)
-            case Check.Rejected(reasons) => Future.successful(Outcome(None, reasons, answered, retries))
+            case Check.Rejected(reasons) => Future.successful(Outcome(None, reasons, transcript(answered), retries))
           }
         }
     }
 
-    attempt(ask.prompt, 0, ask.conversation.addMessage(ask.system, MessengerModel.pWorkbook))
+    def transcript(history: MessengerModel) = MessengerModel(Message(ask.system, MessengerModel.pWorkbook, Instant.EPOCH) +: history.messages)
+
+    attempt(ask.prompt, 0, ask.conversation)
   }
 
   /** The next prompt after `answer` to `prompt` was rejected for `reasons`: the prompt again, with the rejected answer

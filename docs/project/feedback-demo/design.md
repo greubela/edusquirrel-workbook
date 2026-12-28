@@ -1,6 +1,6 @@
 # Feedback-Demo auf core umstellen
 
-Status: design (Variante A gewählt; B, die Zusammenführung mit `ProgrammingHintScaffolder`, folgt später nach
+Status: design (Variante A gewählt; B, die Zusammenführung mit `LlmChatScaffolder`, folgt später nach
 Experimenten)
 
 Die Feedback-Demo (`client/.../ultrichdemo`, rund 7.900 Zeilen, Route „Feedback Demo“) bleibt. Sie soll keine eigenen
@@ -11,10 +11,10 @@ Bausteine mehr für Dinge haben, die core schon kann.
 | Demo | core | Zeilen in der Demo |
 |---|---|---|
 | Eigener Worker (`PythonRuntimeService`), eigenes Test-Skript, Timeout und Isolation (`PythonFeedbackRuntime`), eigene Testtypen (`PythonRunRequest`, `PythonUnitTest`, `PythonRunStatus`, `PythonTestResult` zweimal), `BlockFeedbackTestRunner`, `BlockFeedbackTestPlan` | `ProgrammingUnitTestGrader` (je Test ein Grader, `REQUIRED_TEST` / `HIDDEN_TEST`), `ProgramTest` und `ProgrammingTestRunner` auf dem Execution-Worker, Grenzen über `ExecutionLimits` | rund 720 |
-| `LlmClient` + `CommandLlmClient` | `LLMCommands.feedbackLlmCommandFactory`, heute nur über das private `TextInputLlmSupport.send` | 32 |
+| `LlmClient` + `CommandLlmClient` | `LLMCommands.complete` mit `MessageHistoryCompletionRequest` | 32 |
 | `RuleResult` mit `RuleSeverity` (Info/Warning/Error mit Gewicht), `DecisionLayer.Severity` (LOW/MEDIUM/HIGH) | `vm.diagnostics.Diagnostic` mit `Severity`; `PythonStaticRules` packt Diagnostics heute schon in `RuleResult` um | rund 60 |
 | `FeedbackStatus` (NOT_STARTET/IN_PROGRESS/FINISHED), `FeedbackResult`, `BlockFeedbackResult` | `GradingResult`/`GradingStatus`, `ScaffoldingResult` (wird gerade im Thread „Rückmeldungen zu Antworten vereinheitlichen“ neu gefasst) | rund 100 |
-| Prompt, Qualitätsprüfung und Diagnose (`PromptTemplates`, `QualityGate`, `DiagnosisEngine`, `DecisionLayer`) | `ProgrammingHintScaffolder`: LLM-Hinweis zu einer Programmieraufgabe aus den Testergebnissen, mit eigener Prüfung der Antwort | rund 2.300 |
+| Prompt, Qualitätsprüfung und Diagnose (`PromptTemplates`, `QualityGate`, `DiagnosisEngine`, `DecisionLayer`) | `LlmChatScaffolder`: LLM-Hinweis oder Antwort im Chat der Aufgabe, mit den Testergebnissen im Verlauf | rund 2.300 |
 | Aufgaben als Scala-Daten (`BlockFeedbackExerciseRegistry`, Texte als `Map[AppLanguage, String]`) | Programmieraufgaben mit Gradern und Texten in der Language-Map | 1.437 |
 
 Nicht doppelt, aber auffällig: Fixtures und Pakete der Testkonfiguration nutzt keine Aufgabe. Der frühere Punkt „localStorage-Speicherung, `var` und `println`“ ist bis auf das
@@ -44,7 +44,7 @@ Prompt, Qualitätsprüfung), bezieht aber alles Darunterliegende aus core:
 Etwa 1.000 Zeilen fallen weg, rund 4.000 ziehen um. Die eigene Hinweis-Pipeline bleibt als das, was die Demo zeigt.
 
 **B. Demo als normale Programmieraufgaben.** Die Aufgaben werden Programmieraufgaben mit `ProgrammingUnitTestGrader` und
-`ProgrammingHintScaffolder`; die Seite zeigt sie mit den üblichen Editoren und Rückmeldungen. Prompt, Qualitätsprüfung,
+`LlmChatScaffolder`; die Seite zeigt sie mit den üblichen Editoren und Rückmeldungen. Prompt, Qualitätsprüfung,
 Diagnose, Entscheidung und ML entfallen (rund 5.000 Zeilen). Größte Vereinfachung, aber die Demo zeigt dann nichts
 anderes mehr als eine Workbook-Aufgabe.
 
@@ -120,8 +120,8 @@ Entschieden, jede einzeln:
    und den Laufzeitfehler; verborgene Tests veröffentlichen beides nicht. Der Hinweisgeber liest die Ergebnisse aus
    `ScaffoldingEvidence`; jeder Test läuft einmal.
 9. LLM-Schleife: `LlmHintLoop` (`interactions/gpt`) fragt, prüft die Antwort mit der Prüfung der Aufgabenart und
-   bessert mit den Gründen nach. Der Demo-Tutor prüft mit `QualityGate`, `ProgrammingHintScaffolder` mit seinem
-   Format (ohne Nachbessern).
+   bessert mit den Gründen nach. Der Demo-Tutor prüft mit `QualityGate`, `LlmChatScaffolder` nur, dass die
+   Antwort nicht leer ist.
 10. Hinweisgeber wählbar: `ProgrammingGraders.hints` wählt `HintScaffolding.Standard` (Voreinstellung) oder
     `DemoTutor` (`DemoTutorScaffolder`). Der Hinweis speichert als `AdditionalInfoLlmScaffolding` nur die gezeigte
     LLM-Antwort, nicht den Prompt, weil er Musterlösung und verborgene Tests enthalten kann.
@@ -138,7 +138,7 @@ Aus „Interaktionen gruppieren“ (Gruppe B): gesprächsweiser Verlauf (bisheri
 Ergebnis ist der fortgeschriebene Verlauf), Beispielpaare aus Antwort und guter Rückmeldung, optionale Musterlösung,
 die das LLM nicht verraten darf, Anweisung je Aufgabe, Antwortsprache aus den Sprachdateien, Antwort und Fragen des
 Lernenden als nicht vertrauenswürdige Daten, Hinweis „Antwort geändert seit der letzten Nachricht“. Diese Inhalte
-schreibt die Aufgabenart in ihren Prompt; `TextChatScaffolder` fragt über die Schleife.
+stehen im Chat der Aufgabe (`TaskChat`); `LlmChatScaffolder` fragt über die Schleife.
 
 ## To-do: Hinweisgeber vereinheitlichen
 

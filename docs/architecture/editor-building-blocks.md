@@ -95,7 +95,9 @@ utilities (`bytes`, `dataUrl` as `Future`s); `LoadedFile` is made from those byt
 
 `ModalDialog.whileMounted(close, dismissOnOutsideClick = false)` is the one modal, also for the fullscreen overlay,
 which is mounted only while something is shown fullscreen (`child.maybe <-- fullscreenElement`) and takes
-`dismissOnOutsideClick` from the element. Outside-click handling lives in `ModalDialog`.
+`dismissOnOutsideClick` from the element. Outside-click handling lives in `ModalDialog`. Dialogs share their frame,
+`.modal-dialog` with `.modal-dialog__title` and `.modal-dialog__close` (`modal-dialog.css`), and add only their width and
+content (`ProjectImportDialog`, `TaskChatDialog`).
 
 **Escape and outside click (E3):** Escape asks `close` in every modal; outside click closes only where the
 owner opts in (fullscreen content that allows it), never a dialog with input (import, structure dialogs).

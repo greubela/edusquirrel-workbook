@@ -62,7 +62,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
     }
   }
 
-  test("the hint request is busy while a hint is made and never shows a failure's details") {
+  test("a pending or failed hint never shows a failure's details") {
     val exercise = hintExercise("renderer-current-hint")
     inOpenWorkbook(exercise) {
       val element = HtmlSimpleTextInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
@@ -78,8 +78,6 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
         val button = row.querySelectorAll(".interaction-drawer__column")(2).querySelector("button").asInstanceOf[HTMLButtonElement]
         assertEquals(row.querySelectorAll(".feedback-hint-text").length, 0)
         save(HintHistories.requested(_, "", reference, FeedbackEntity.TestEntity, _), 1)
-        assert(button.disabled)
-        assertEquals(button.getAttribute("aria-busy"), "true")
         save(HintHistories.failed(_, "", "PRIVATE ERROR", reference, FeedbackEntity.TestEntity, _), 2)
         assert(!button.disabled)
         assert(!element.ref.textContent.contains("PRIVATE ERROR"))

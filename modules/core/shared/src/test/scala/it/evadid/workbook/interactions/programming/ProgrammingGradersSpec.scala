@@ -25,7 +25,7 @@ class ProgrammingGradersSpec extends FunSuite {
     val encoded = write(group)
     assertEquals(read[ProgrammingGraders](encoded), group)
     assertEquals(readBinary[ProgrammingGraders](writeBinary(group)), group)
-    assert(!encoded.contains("ProgrammingHintScaffolder"))
+    assert(!encoded.contains("LlmChatScaffolder"))
     assert(group.scaffolderFor(state).nonEmpty)
     assert(ProgrammingGraders().scaffolderFor(state).isEmpty)
   }
@@ -84,4 +84,27 @@ class ProgrammingGradersSpec extends FunSuite {
     intercept[IllegalArgumentException](project.copy(editorConfig = project.editorConfig.copy(readOnly = false)))
   }
 
+  test("the chat's LLM reads the starting program and the sample solution, learners neither") {
+    val solution = ProgrammingState.fromRaw("forward(10)\nforward(10)", Python, ProgrammingExercise.defaultDependencies)
+    val preface = ProgrammingGraders(hintTask = Some(task), sampleSolution = Some(solution)).scaffolderFor(state).toList.flatMap(_.chatPreface)
+    val kinds = preface.map(_.kind)
+    assert(kinds.exists { case it.evadid.workbook.interactions.gpt.chat.ChatEntry.Kind.Template(code) => code.codeLanguage.contains(Python); case _ => false }, kinds)
+    assert(kinds.exists { case _: it.evadid.workbook.interactions.gpt.chat.ChatEntry.Kind.SampleSolution => true; case _ => false }, kinds)
+    assert(preface.forall(_.audience == it.evadid.workbook.interactions.gpt.chat.ChatEntry.Audience.Teacher))
+  }
+
+  test("a program's plain text says when the workbook cannot read the draft") {
+    def plain(code: String) = it.evadid.workbook.abstractions.PlainAnswer.ofProgram(ProgrammingState.fromRaw(code, Python, ProgrammingExercise.defaultDependencies))
+    assertEquals(plain("forward(10)").text, "forward(10)")
+    assert(plain("forward(10\nif").text.startsWith("(the workbook cannot read this draft"), plain("forward(10\nif").text)
+    assert(plain("forward(10\nif").text.endsWith("forward(10\nif"))
+  }
+
+  test("an answer apart from its editor is shown in the line's views of that answer, never of the current one") {
+    val exercise = ProgrammingExercise.recreateTurtleShape(ElementId("shown"), state, ShapeTarget.Drawing(target))
+    val answer = ProgrammingState.fromRaw("forward(20)", Python, ProgrammingExercise.defaultDependencies)
+    val views = exercise.answerContent(answer).collect { case derived: it.evadid.workbook.elements.WorkbookContent.DerivedContent => derived.view }
+    assert(views.nonEmpty)
+    assert(views.forall(view => view.programs.nonEmpty && view.programs.forall(_ == it.evadid.workbook.elements.ProgramSource.Fixed(answer))), views)
+  }
 }

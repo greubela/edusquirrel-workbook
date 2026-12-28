@@ -41,11 +41,16 @@ before(async () => {
       if (route.request().method() === 'OPTIONS') return route.fulfill({status:204,headers});
       const command = readCommandRequest(route.request());
       if (command.name !== 'feedback-llm-request') return route.abort();
-      const prompt = JSON.parse(command.json.prompt);
+      // A grading sends its prompt as the one message; a hint sends the task's chat.
+      const messages = command.json.history.messages.map(message => message.text);
+      if (messages.length > 1) {
+        requests.push({chat: messages});
+        return reply(route, command, 'Wann werden keine Karten mehr weitergegeben?');
+      }
+      const prompt = JSON.parse(messages[0]);
       requests.push(prompt);
       // The first grading response lacks its classification marker; the correction request adds it.
       if (prompt.originalRequest) return reply(route, command, 'PARTIALL_CORRECT');
-      if (prompt.hints) return reply(route, command, 'Wann werden keine Karten mehr weitergegeben?');
       return reply(route, command, 'Deine Begründung passt.');
     }
     if (url.origin !== origin || !url.pathname.startsWith(prefix)) return route.abort();
@@ -70,11 +75,15 @@ before(async () => {
 });
 after(() => browser?.close());
 
-test('the hint row asks the backend for a hint on the answer, which appears below the exercise', async () => {
+test('asking the AI opens the task chat, whose hint on the answer appears in the chat and below the exercise', async () => {
   await exercise.locator('.interaction-rail__entry[data-row="hint"]').click();
   await feedback.locator('.interaction-drawer__column:nth-child(3) button').click();
+  const chat = page.getByRole('dialog');
+  await chat.getByRole('button', {name: 'Hinweis zum aktuellen Stand', exact: true}).click();
+  await chat.locator('.task-chat__bubble').getByText('Wann werden keine Karten mehr weitergegeben?', {exact: true}).waitFor();
+  assert.ok(requests.at(-1).chat.some(text => text.includes(answer)));
+  await chat.getByRole('button', {name: 'Schließen', exact: true}).click();
   await feedback.locator('.feedback-hint-text').getByText('Wann werden keine Karten mehr weitergegeben?', {exact: true}).waitFor();
-  assert.equal(requests.at(-1).answer, answer);
 });
 
 test('the Test row asks the backend for an assessment, whose feedback and result appear below the exercise', async () => {
@@ -84,6 +93,6 @@ test('the Test row asks the backend for an assessment, whose feedback and result
   await feedback.locator('button.feedback-bar-result').first().hover();
   await feedback.getByText('Deine Begründung passt.', {exact: true}).waitFor();
   await feedback.locator('.feedback-entry.feedback-status--partial').waitFor();
-  assert.equal(requests.filter(prompt => !prompt.hints).at(0).answer, answer);
+  assert.equal(requests.filter(prompt => !prompt.chat).at(0).answer, answer);
   assert.deepEqual(errors, []);
 });
