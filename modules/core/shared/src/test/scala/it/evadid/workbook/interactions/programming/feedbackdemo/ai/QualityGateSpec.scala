@@ -34,8 +34,8 @@ final class QualityGateSpec extends FunSuite {
   private def assertStructureHint(text: String, german: Boolean, expected: Boolean, message: String,
       source: String = simpleSource): Unit = {
     val result = QualityGate.enforce(text, baseConstraints.copy(isGerman = german), Seq.empty, source)
-    assertEquals(result.reasons.contains("unsupported_structure_hint"), expected,
-      s"$message Reasons: ${result.reasons}")
+    assertEquals(result.violations.contains(QualityViolation.UnsupportedStructureHint), expected,
+      s"$message Violations: ${result.violations}")
   }
 
   test("words that only contain a structure's name do not count as structure advice") {
@@ -135,10 +135,10 @@ final class QualityGateSpec extends FunSuite {
     val passing = "Nicely done, your solution gives the expected results for these examples."
     for (text, minSteps, passes) <- List((one, 1, true), (none, 1, false), (passing, 0, true)) do {
       val result = gated(text, minSteps = minSteps, maxSteps = 4)
-      assertEquals(result.passed, passes, result.reasons.mkString(", "))
+      assertEquals(result.passed, passes, result.violations.mkString(", "))
       assertEquals(result.finalText, text)
     }
-    assert(gated(none).reasons.contains("too_few_steps(0<1)"))
+    assertEquals(gated(none).violations, Seq(QualityViolation.TooFewSteps(0, 1)))
   }
 
   test("steps are renumbered, wrapped steps joined, numbers inside sentences are no steps, and shortening keeps whole sentences and steps") {

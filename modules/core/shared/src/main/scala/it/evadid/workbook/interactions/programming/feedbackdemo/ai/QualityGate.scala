@@ -5,6 +5,74 @@ import it.evadid.vm.analysis.PythonSourceFacts
 import java.util.regex.Pattern
 import scala.collection.mutable.{ArrayBuffer, ListBuffer}
 
+/** A rule an LLM's hint breaks, as [[QualityGate]] finds it; [[correction]] tells the LLM how to fix it. */
+enum QualityViolation {
+  case Empty, MissingTestName, ContainsCodeBlock, ContainsBackticks, LooksLikeMarkdown, LooksLikeSolutionCode,
+    ContainsChitchat, MissingIoContractHint, UnsupportedStructureHint
+  case TooFewSteps(found: Int, minimum: Int)
+  case TooManySteps(found: Int, maximum: Int)
+
+  /** What the LLM is told to change, in its correction prompt. */
+  def correction: String = this match {
+    case Empty =>
+      "Your response was empty. You must produce a non-empty, student-facing hint."
+
+    case MissingTestName =>
+      "You did not mention the failing test name anywhere in your response. " +
+        "The test name must appear verbatim so the student knows which case is broken."
+
+    case ContainsCodeBlock =>
+      "You included a fenced code block (``` … ```). REMOVE it entirely. " +
+        "NEVER show runnable Python — not even a partial snippet. " +
+        "Describe every fix in plain words only."
+
+    case ContainsBackticks =>
+      "You used backtick characters (`). Remove ALL backticks. " +
+        "Do not format any part of your response as code — not even a single character, " +
+        "expression, or function name. Whenever you want to reference something specific " +
+        "from the code, write it in plain prose without any formatting whatsoever."
+
+    case LooksLikeMarkdown =>
+      "You used Markdown markup (**bold**, ##heading, __underline__). " +
+        "This is plain-text feedback — strip every Markdown marker."
+
+    case LooksLikeSolutionCode =>
+      "Your response contains a bare code line — a line beginning with 'def', 'return', " +
+        "'class', 'import', or 'from'. Completely remove such lines. " +
+        "NEVER quote or display runnable code, not even a single line. " +
+        "Describe what is wrong and what to change entirely in plain prose. " +
+        "For example, instead of writing the function signature, say: " +
+        "'The first line of your function definition is missing a colon at the end.' " +
+        "Keep every concrete detail — just express it in words, not as code."
+
+    case ContainsChitchat =>
+      "Your response contains filler or off-topic phrases such as: " +
+        "'good luck', 'let me know', 'follow these steps', 'here are some steps', " +
+        "'test your function', 'verify that your function returns', " +
+        "'make sure to test', 'test boundary cases', or similar encouragements / " +
+        "meta-instructions. Remove ALL such phrases. Every sentence must directly " +
+        "move the student toward fixing the concrete bug — nothing else."
+
+    case MissingIoContractHint =>
+      "The student's issue involves the I/O contract (wrong use of input()/print()/return). " +
+        "Your hint MUST explicitly address the relevant I/O concept " +
+        "(e.g. 'return' vs 'print', or avoiding 'input()')."
+
+    case UnsupportedStructureHint =>
+      "Your response gives structural advice (e.g. nested loops, dict/set/hash map) " +
+        "that is not clearly evidenced in the provided student code. Remove that claim and " +
+        "focus only on code-visible facts or runtime/test evidence."
+
+    case TooFewSteps(found, minimum) =>
+      s"Your response has only $found numbered step(s) but needs at least $minimum. " +
+        "Present the evidenced correction as numbered steps. Do not invent additional requirements."
+
+    case TooManySteps(found, maximum) =>
+      s"Your response has $found numbered steps but must have at most $maximum. " +
+        s"Merge or remove the least important steps until you have exactly $maximum or fewer."
+  }
+}
+
 /**
   * Post-processing / validation for LLM output.
   * Ensures the text is short, test-related, and helps without giving a solution.
@@ -13,7 +81,7 @@ object QualityGate {
 
   final case class GateResult(
       passed: Boolean,
-      reasons: Seq[String],
+      violations: Seq[QualityViolation],
       finalText: String
   )
 
@@ -47,95 +115,20 @@ object QualityGate {
     *   - Repeats the full original prompt so the LLM retains all exercise/student context
     *   - Gives an unambiguous rewrite instruction
     *
-    * @param reasons          The reason codes returned by QualityGate.validate()
+    * @param violations       The violations QualityGate.validate() found
     * @param originalPrompt   The complete original prompt that produced the bad response
     * @param rejectedResponse The raw LLM text that was rejected
-    * @param constraints      The active OutputConstraints (used for step limits in messages)
     */
   def buildCorrectionPrompt(
-      reasons: Seq[String],
+      violations: Seq[QualityViolation],
       originalPrompt: String,
-      rejectedResponse: String,
-      constraints: PromptTemplates.OutputConstraints
+      rejectedResponse: String
   ): String = {
-
-    def humanReadable(reason: String): String = reason match {
-      case "empty" =>
-        "Your response was empty. You must produce a non-empty, student-facing hint."
-
-      case "missing_test_name" =>
-        "You did not mention the failing test name anywhere in your response. " +
-          "The test name must appear verbatim so the student knows which case is broken."
-
-      case "contains_code_block" =>
-        "You included a fenced code block (``` … ```). REMOVE it entirely. " +
-          "NEVER show runnable Python — not even a partial snippet. " +
-          "Describe every fix in plain words only."
-
-      case "contains_backticks" =>
-        "You used backtick characters (`). Remove ALL backticks. " +
-          "Do not format any part of your response as code — not even a single character, " +
-          "expression, or function name. Whenever you want to reference something specific " +
-          "from the code, write it in plain prose without any formatting whatsoever."
-
-      case "looks_like_markdown" =>
-        "You used Markdown markup (**bold**, ##heading, __underline__). " +
-          "This is plain-text feedback — strip every Markdown marker."
-
-      case "looks_like_solution_code" =>
-        "Your response contains a bare code line — a line beginning with 'def', 'return', " +
-          "'class', 'import', or 'from'. Completely remove such lines. " +
-          "NEVER quote or display runnable code, not even a single line. " +
-          "Describe what is wrong and what to change entirely in plain prose. " +
-          "For example, instead of writing the function signature, say: " +
-          "'The first line of your function definition is missing a colon at the end.' " +
-          "Keep every concrete detail — just express it in words, not as code."
-
-      case "contains_chitchat" =>
-        "Your response contains filler or off-topic phrases such as: " +
-          "'good luck', 'let me know', 'follow these steps', 'here are some steps', " +
-          "'test your function', 'verify that your function returns', " +
-          "'make sure to test', 'test boundary cases', or similar encouragements / " +
-          "meta-instructions. Remove ALL such phrases. Every sentence must directly " +
-          "move the student toward fixing the concrete bug — nothing else."
-
-      case "missing_io_contract_hint" =>
-        "The student's issue involves the I/O contract (wrong use of input()/print()/return). " +
-          "Your hint MUST explicitly address the relevant I/O concept " +
-          "(e.g. 'return' vs 'print', or avoiding 'input()')."
-
-      case "unsupported_structure_hint" =>
-        "Your response gives structural advice (e.g. nested loops, dict/set/hash map) " +
-          "that is not clearly evidenced in the provided student code. Remove that claim and " +
-          "focus only on code-visible facts or runtime/test evidence."
-
-      case r if r.startsWith("too_few_steps(") =>
-        val inner = r.stripPrefix("too_few_steps(").stripSuffix(")")
-        val parts = inner.split("<")
-        val (have, need) =
-          if parts.length == 2 then (parts(0).trim, parts(1).trim)
-          else ("?", constraints.minSteps.toString)
-        s"Your response has only $have numbered step(s) but needs at least $need. " +
-          "Present the evidenced correction as numbered steps. Do not invent additional requirements."
-
-      case r if r.startsWith("too_many_steps(") =>
-        val inner = r.stripPrefix("too_many_steps(").stripSuffix(")")
-        val parts = inner.split(">")
-        val (have, need) =
-          if parts.length == 2 then (parts(0).trim, parts(1).trim)
-          else ("?", constraints.maxSteps.toString)
-        s"Your response has $have numbered steps but must have at most $need. " +
-          s"Merge or remove the least important steps until you have exactly $need or fewer."
-
-      case other =>
-        s"Rule violated: '$other'. Review all constraints and fix your response accordingly."
-    }
-
-    val problemList = reasons.zipWithIndex
-      .map { case (r, i) => s"  ${i + 1}. ${humanReadable(r)}" }
+    val problemList = violations.zipWithIndex
+      .map { case (violation, i) => s"  ${i + 1}. ${violation.correction}" }
       .mkString("\n")
 
-    s"""=== REWRITE REQUEST (${reasons.size} violation(s)) ===
+    s"""=== REWRITE REQUEST (${violations.size} violation(s)) ===
 
 Your previous response was REJECTED because it violated the following rule(s):
 
@@ -174,10 +167,10 @@ $originalPrompt
     if preRepairReasons.nonEmpty then
       val postRepairReasons = validate(finalText, constraints, requiredTestNames, sourceCode)
       val allReasons = (preRepairReasons ++ postRepairReasons.filterNot(preRepairReasons.contains)).distinct
-      GateResult(passed = false, reasons = allReasons, finalText = finalText)
+      GateResult(passed = false, violations = allReasons, finalText = finalText)
     else
       val finalReasons = validate(finalText, constraints, requiredTestNames, sourceCode)
-      GateResult(passed = finalReasons.isEmpty, reasons = finalReasons, finalText = finalText)
+      GateResult(passed = finalReasons.isEmpty, violations = finalReasons, finalText = finalText)
   }
 
   /**
@@ -190,8 +183,8 @@ $originalPrompt
   private def validateBeforeRepair(
       text: String,
       constraints: PromptTemplates.OutputConstraints
-  ): Seq[String] = {
-    val reasons = ListBuffer.empty[String]
+  ): Seq[QualityViolation] = {
+    val reasons = ListBuffer.empty[QualityViolation]
 
     if constraints.forbidProvidingFullSolution then {
       val lines = text.replace("\r\n", "\n").split("\n", -1).toSeq
@@ -203,11 +196,11 @@ $originalPrompt
           t.startsWith("from ") ||
           t.startsWith("return ")
       }
-      if hasRawCodeLine then reasons += "looks_like_solution_code"
+      if hasRawCodeLine then reasons += QualityViolation.LooksLikeSolutionCode
     }
 
     if constraints.forbidBackticks then {
-      if text.contains("`") then reasons += "contains_backticks"
+      if text.contains("`") then reasons += QualityViolation.ContainsBackticks
     }
 
     reasons.toList
@@ -508,23 +501,23 @@ $originalPrompt
       constraints: PromptTemplates.OutputConstraints,
       requiredTestNames: Seq[String],
       sourceCode: String
-  ): Seq[String] = {
-    val reasons = ListBuffer.empty[String]
+  ): Seq[QualityViolation] = {
+    val reasons = ListBuffer.empty[QualityViolation]
 
-    if text.isEmpty then reasons += "empty"
+    if text.isEmpty then reasons += QualityViolation.Empty
 
 
     if constraints.requireMentionedTestName then {
       val mentioned = requiredTestNames.exists(name => name.nonEmpty && text.contains(name))
-      if requiredTestNames.nonEmpty && !mentioned then reasons += "missing_test_name"
+      if requiredTestNames.nonEmpty && !mentioned then reasons += QualityViolation.MissingTestName
     }
 
     if constraints.forbidCodeBlocks then {
-      if text.contains("```") then reasons += "contains_code_block"
+      if text.contains("```") then reasons += QualityViolation.ContainsCodeBlock
     }
 
     if constraints.forbidBackticks then {
-      if text.contains("`") then reasons += "contains_backticks"
+      if text.contains("`") then reasons += QualityViolation.ContainsBackticks
     }
 
     if constraints.forbidMarkdown then {
@@ -534,7 +527,7 @@ $originalPrompt
           lower.contains("##") ||
           lower.contains("**") ||
           lower.contains("__")
-      if looksLikeMarkdown then reasons += "looks_like_markdown"
+      if looksLikeMarkdown then reasons += QualityViolation.LooksLikeMarkdown
     }
 
     if constraints.forbidChitchat then {
@@ -599,7 +592,7 @@ $originalPrompt
         "prüfe deine funktion",
         "teste mit verschiedenen"
       )
-      if chitchatMarkers.exists(lower.contains) then reasons += "contains_chitchat"
+      if chitchatMarkers.exists(lower.contains) then reasons += QualityViolation.ContainsChitchat
     }
 
     val textLower = text.toLowerCase
@@ -638,7 +631,7 @@ $originalPrompt
         textLower.contains("hashmap") ||
         textLower.contains("hash map")
     if mentionsDictSetAdvice && !source.dictionariesOrSets then
-      reasons += "unsupported_structure_hint"
+      reasons += QualityViolation.UnsupportedStructureHint
 
     val mentionsNestedLoopAdvice =
       textLower.contains("nested loop") ||
@@ -647,7 +640,7 @@ $originalPrompt
         textLower.contains("verschachtelte schleifen")
 
     if mentionsNestedLoopAdvice && source.loopDepth < 2 then
-      reasons += "unsupported_structure_hint"
+      reasons += QualityViolation.UnsupportedStructureHint
 
     if constraints.forbidProvidingFullSolution then {
       val lines = text.replace("\r\n", "\n").split("\n", -1).toSeq
@@ -659,7 +652,7 @@ $originalPrompt
           t.startsWith("from ") ||
           t.startsWith("return ")
       }
-      if looksLikeCodeLine then reasons += "looks_like_solution_code"
+      if looksLikeCodeLine then reasons += QualityViolation.LooksLikeSolutionCode
     }
 
     // Minimal issue-specific checks (kept intentionally conservative)
@@ -667,13 +660,13 @@ $originalPrompt
       case DecisionLayer.IssueType.IO_CONTRACT =>
         val lower = text.toLowerCase
         val mentionsIo = lower.contains("input") || lower.contains("print") || lower.contains("ausgabe") || lower.contains("eingabe")
-        if !mentionsIo then reasons += "missing_io_contract_hint"
+        if !mentionsIo then reasons += QualityViolation.MissingIoContractHint
       case _ =>
     }
 
     val steps = countStepLines(text)
-    if steps < constraints.minSteps then reasons += s"too_few_steps($steps<${constraints.minSteps})"
-    if steps > constraints.maxSteps then reasons += s"too_many_steps($steps>${constraints.maxSteps})"
+    if steps < constraints.minSteps then reasons += QualityViolation.TooFewSteps(steps, constraints.minSteps)
+    if steps > constraints.maxSteps then reasons += QualityViolation.TooManySteps(steps, constraints.maxSteps)
 
     reasons.toList
   }
