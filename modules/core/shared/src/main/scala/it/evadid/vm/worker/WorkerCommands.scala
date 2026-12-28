@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.analysis.FlowchartGutter
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.execution.python.{PythonConsoleProgram, PythonTurtleCalls}
-import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramLogEvent, ProgramLogKind}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramFile, ProgramLogEvent, ProgramLogKind}
 import upickle.default.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.analysis.ProgramAnalysis
@@ -37,20 +37,27 @@ object WorkerCommands {
   case class FlowchartRequest(language: AppLanguage.ProgrammingLanguage, source: String,
       dependencies: Set[BeDependency] = Set.empty) derives ReadWriter
 
-  /** `code` runs in fresh globals holding `context`; modules it imports stay loaded for later jobs. With logged or
-    * traced turtle calls, it runs as a program within `limits` after `prelude`, the binding of its recording stubs
-    * ([[it.evadid.vm.conversion.ExecutionModule]]), and the job's value is how it ended; a run with traced turtle calls
-    * and at most `steps` steps also logs each line it runs ([[it.evadid.vm.execution.python.PythonConsoleProgram.wrap]]);
-    * its modules' reads answer from `inputs`.
+  /** A Python job in fresh globals holding `context`; modules it imports stay loaded for later jobs. With native
+    * turtle calls it runs `code`. With traced turtle calls it runs a program's `files` within `limits` after `prelude`,
+    * the binding of its recording stubs ([[it.evadid.vm.conversion.ExecutionModule]]), and the job's value is how it
+    * ended; a run with at most `steps` steps also logs each line it runs
+    * ([[it.evadid.vm.execution.python.PythonConsoleProgram.wrap]]); its modules' reads answer from `inputs`.
     */
-  case class RunPythonRequest(code: String, context: Map[String, ujson.Value] = Map.empty, packages: Seq[String] = Nil,
+  case class RunPythonRequest(code: String = "", context: Map[String, ujson.Value] = Map.empty, packages: Seq[String] = Nil,
       captureStdout: Boolean = true, captureStderr: Boolean = true,
-      turtleCalls: PythonTurtleCalls = PythonTurtleCalls.Native, steps: Option[Int] = None, prelude: String = "",
+      turtleCalls: PythonTurtleCalls = PythonTurtleCalls.Native, files: Vector[ProgramFile] = Vector.empty,
+      steps: Option[Int] = None, prelude: String = "",
       limits: ExecutionLimits = ExecutionLimits(), recordCalls: Boolean = false, inputs: ModuleInputs = ModuleInputs.none) derives ReadWriter {
-    /** The Python that runs: `code` as written for native turtle calls, else wrapped ([[PythonConsoleProgram.wrap]]). */
+    /** The Python that runs: `code` as written for native turtle calls, else the files wrapped ([[PythonConsoleProgram.wrap]]). */
     def program: String = turtleCalls match {
       case PythonTurtleCalls.Native => code
-      case PythonTurtleCalls.Traced => PythonConsoleProgram.wrap(code, prelude, limits, steps, recordCalls, inputs)
+      case PythonTurtleCalls.Traced => PythonConsoleProgram.wrap(files, prelude, limits, steps, recordCalls, inputs)
+    }
+
+    /** The Python as written whose imports the job loads packages for: `code`, or the program's files. */
+    def written: Seq[String] = turtleCalls match {
+      case PythonTurtleCalls.Native => Seq(code)
+      case PythonTurtleCalls.Traced => files.map(_.text)
     }
   }
 
@@ -62,7 +69,7 @@ object WorkerCommands {
       * ([[RunnableProgram.execution]]), or why it cannot run.
       */
     def python: Either[String, RunPythonRequest] = RunnableProgram.of(state, run.entry).execution
-      .map(module => RunPythonRequest(module.source, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced,
+      .map(module => RunPythonRequest(files = module.files, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced,
         steps = Option.when(run.recordSteps)(run.limits.maxRecordedSteps), limits = run.limits, recordCalls = run.recordCalls,
         inputs = run.inputs))
   }

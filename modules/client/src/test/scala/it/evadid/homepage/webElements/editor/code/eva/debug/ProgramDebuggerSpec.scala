@@ -1,8 +1,9 @@
 package it.evadid.homepage.webElements.editor.code.eva.debug
 
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramRunRequest}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramLine, ProgramRunRequest, RunnableProgram}
 
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
+import it.evadid.core.util.browser.Polling.pollUntil
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -15,7 +16,8 @@ import it.evadid.homepage.webElements.editor.code.eva.program.{ProgrammingExecut
 import it.evadid.homepage.control.analysis.LocalWorker
 import it.evadid.vm.execution.python.{ProgramStep, StepFrame, StepVariable}
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
@@ -31,22 +33,43 @@ class ProgramDebuggerSpec extends EditorDomSuite {
 
   private val program = ProgrammingState.fromRaw("def twice(x):\n    return 2 * x\n\ny = twice(3)\nprint(y)\nmissing()\n", Python)
 
+  /** The file `program` runs as. */
+  private val file = RunnableProgram.writtenFiles(program).headOption.getOrElse(fail("the program runs as written"))
+
+  private def line(number: Int): ProgramLine = ProgramLine(file, number)
+
   /** The recorded run of `program`: lines 1, 4, 2 (in `twice`), 5 and 6, which fails, then its final state. */
   private val steps = ProgramRunRecord.Stepped(ProgramRunRequest(recordSteps = true),
     ExecutionOutcome.Failed("NameError: name 'missing' is not defined"), Vector.empty, Vector(
-      ProgramStep(1, Vector(StepFrame(None, 1, Vector.empty))),
-      ProgramStep(4, Vector(StepFrame(None, 4, Vector.empty))),
-      ProgramStep(2, Vector(StepFrame(None, 4, Vector.empty), StepFrame(Some("twice"), 2, Vector(StepVariable("x", "3", parameter = true))))),
-      ProgramStep(5, Vector(StepFrame(None, 5, Vector(StepVariable("y", "6")))), Vector(ProgramLogEvent(at, ProgramLogKind.Output, "6\n"))),
-      ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6"))))),
-      ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6")))), ended = true)))
+      ProgramStep(line(1), Vector(StepFrame(None, line(1), Vector.empty))),
+      ProgramStep(line(4), Vector(StepFrame(None, line(4), Vector.empty))),
+      ProgramStep(line(2), Vector(StepFrame(None, line(4), Vector.empty), StepFrame(Some("twice"), line(2), Vector(StepVariable("x", "3", parameter = true))))),
+      ProgramStep(line(5), Vector(StepFrame(None, line(5), Vector(StepVariable("y", "6")))), Vector(ProgramLogEvent(at, ProgramLogKind.Output, "6\n"))),
+      ProgramStep(line(6), Vector(StepFrame(None, line(6), Vector(StepVariable("y", "6"))))),
+      ProgramStep(line(6), Vector(StepFrame(None, line(6), Vector(StepVariable("y", "6")))), ended = true)))
+
+  private def module(path: String, text: String) =
+    TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source), text)
+
+  /** A program of two files: main.py calls `twice` of Box.py. */
+  private val files = ProgrammingStateTextBased(Vector(module("main.py", "from Box import twice\n\nprint(twice(3))\n"),
+    module("Box.py", "def twice(x):\n    return 2 * x\n")), Set.empty)
+
+  /** Its recorded run: Box.py's line 1, main.py's lines 1 and 3, Box.py's line 2 (in `twice`), then its final state. */
+  private val filesSteps = ProgramRunRecord.Stepped(ProgramRunRequest(recordSteps = true), ExecutionOutcome.Completed, Vector.empty, Vector(
+    ProgramStep(ProgramLine("Box.py", 1), Vector(StepFrame(None, ProgramLine("Box.py", 1), Vector.empty))),
+    ProgramStep(ProgramLine("main.py", 1), Vector(StepFrame(None, ProgramLine("main.py", 1), Vector.empty))),
+    ProgramStep(ProgramLine("main.py", 3), Vector(StepFrame(None, ProgramLine("main.py", 3), Vector.empty))),
+    ProgramStep(ProgramLine("Box.py", 2), Vector(StepFrame(None, ProgramLine("main.py", 3), Vector.empty),
+      StepFrame(Some("twice"), ProgramLine("Box.py", 2), Vector(StepVariable("x", "3", parameter = true))))),
+    ProgramStep(ProgramLine("main.py", 3), Vector(StepFrame(None, ProgramLine("main.py", 3), Vector.empty)), ended = true)))
 
   /** The recorded steps as Eva receives them, and the requests for them. */
-  private final class Recorded {
+  private final class Recorded(run: ProgramRunRecord.Stepped = steps, recorded: ProgrammingState = program) {
     val requests: Var[Vector[AnnotationRequest]] = Var(Vector.empty)
     val annotation: SteppedRuns = SteppedRuns(RequestedAnnotation(
-      Val(FeedbackState.Ended(FeedbackOutcome.Completed(steps), at)),
-      Val(Some(program)), request => requests.update(_ :+ request), () => (), Val(None)))
+      Val(FeedbackState.Ended(FeedbackOutcome.Completed(run), at)),
+      Val(Some(recorded)), request => requests.update(_ :+ request), () => (), Val(None)))
   }
 
   private def label(key: String): String = InteractionEditorTexts(InteractionEditorLabel.ProgramDebugger(key))
@@ -120,5 +143,47 @@ class ProgramDebuggerSpec extends EditorDomSuite {
       assert(!shown.isInstanceOf[ProgramDebugger], "a mode tab shows the editor")
       assertEquals(config.now().mode, FractionalEditorMode.Uml)
     } finally close()
+  }
+
+  test("a program of several files shows a tab per file: the running file's is marked and chosen at each step, a tab or a call shows its file until the next step") {
+    val recorded = Recorded(filesSteps, files)
+    val debugger = ProgramDebugger(recorded.annotation, LocalWorker.analyzer(), labels.debugger, labels.execution, Val(false), div())
+    val element = debugger.getDomElement()
+    val close = mount(element)
+    val root = element.ref
+
+    def tabs = root.querySelectorAll("[role=tab]").toSeq.map(_.asInstanceOf[dom.HTMLButtonElement])
+
+    def tab(name: String) = tabs.find(_.textContent.contains(name)).getOrElse(fail(s"no tab $name: ${tabs.map(_.textContent)}"))
+
+    def selected = tabs.filter(_.getAttribute("aria-selected") == "true").map(_.textContent)
+
+    def running = tabs.filter(_.querySelector(".program-debugger__running") != null).map(_.textContent)
+
+    def next(): Unit = button(root, InteractionEditorTexts(InteractionEditorLabel.StepNavigator("Next"))).click()
+
+    def calls = root.querySelectorAll("button.program-debugger__call-name").toSeq.map(_.asInstanceOf[dom.HTMLButtonElement])
+
+    pollUntil(tabs.size == 2, "a tab per file once the program is analysed").map { _ =>
+      try {
+        assertEquals(selected, Seq("Box.py"), "the file whose line runs first")
+        assertEquals(running, Seq("Box.py"))
+        tab("main.py").click()
+        assertEquals(selected, Seq("main.py"), "a tab shows its file")
+        assertEquals(running, Seq("Box.py"), "the running file stays marked")
+        next()
+        assertEquals(selected, Seq("main.py"), "the next step shows the file of its line")
+        next()
+        next()
+        assertEquals((selected, running), (Seq("Box.py"), Seq("Box.py")), "the call of twice runs in Box.py")
+        assertEquals(root.querySelectorAll(".program-debugger__line").toSeq.map(_.textContent),
+          Seq(label("FileLine").filledIn(Seq("main.py", "3")), label("FileLine").filledIn(Seq("Box.py", "2"))),
+          "in a program of several files a call names its file")
+        calls.headOption.getOrElse(fail("no call")).click()
+        assertEquals(selected, Seq("main.py"), "picking a call shows its file")
+        next()
+        assertEquals((selected, running), (Seq("main.py"), Seq.empty), "the end shows the file the run ended in; nothing runs next")
+      } finally close()
+    }
   }
 }

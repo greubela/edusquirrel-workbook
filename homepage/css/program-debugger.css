@@ -50,6 +50,35 @@
     min-height: 0;
 }
 
+/* A program of several files: a tab per file above its code. */
+.program-debugger__code > .html-tabs {
+    flex: 1;
+}
+
+.program-debugger__code > .html-tabs > .html-tabs__header {
+    padding: var(--space-xs) var(--space-xs) 0;
+    border-bottom: 1px solid var(--editor-border, var(--color-border-soft));
+}
+
+.program-debugger__code > .html-tabs > .html-tabs__panel {
+    display: flex;
+    flex-direction: column;
+}
+
+.program-debugger__code > .html-tabs > .html-tabs__panel > .code-mirror-editor {
+    flex: 1;
+    min-height: 0;
+}
+
+/* The mark of the file whose line runs next, in the color of that line. */
+.program-debugger__running {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--color-accent-success);
+}
+
 .program-debugger__state {
     display: flex;
     flex-direction: column;

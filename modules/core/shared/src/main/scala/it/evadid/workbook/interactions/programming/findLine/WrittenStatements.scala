@@ -75,7 +75,7 @@ object WrittenStatements {
 
   /** The places of the calls that drew `record`'s lines, in drawing order. */
   def drawnBy(record: ProgramRunRecord): Vector[Option[Int]] = {
-    val drawn = record.log.entries.collect { case ProgramLogEvent(_, ProgramLogEntry.Module(ModuleCommand.Turtle(command), site)) => command -> site }
+    val drawn = record.log.entries.collect { case ProgramLogEvent(_, ProgramLogEntry.Module(ModuleCommand.Turtle(command), site)) => command -> site.map(_.line) }
     TurtleGraphic.lineCommands(drawn.map(_._1)).map(command => drawn.lift(command).flatMap(_._2))
   }
 }

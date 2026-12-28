@@ -5,7 +5,7 @@ import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.project.{ModuleId, ModuleIdPathBased}
+import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.{Origin, Program}
 import it.evadid.vm.conversion.layer.Phase.Adjusted
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralFunctionKind, NeutralListOperation, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
@@ -34,7 +34,7 @@ private[conversion] object PythonProgramContext {
     Summary(program.subtree.collect {
       case function: PythonFunctionDef[Adjusted] @unchecked => function.name
       case owner: PythonClassDef[Adjusted] @unchecked => owner.name
-    }.toSet, texts.keySet.collect { case id: ModuleIdPathBased => id.path.split('/').last.stripSuffix(".py") },
+    }.toSet, texts.keySet.flatMap(_.importedAs),
       statements.flatMap(usedNames).toSet, assignedNames(statements), statements.collect { case definition: PythonClassDef[Adjusted] => definition.name }.toSet,
       program.subtree.collect { case loop: PythonFor[Adjusted] @unchecked => counterName(loop) }.flatten.toSet,
       program.subtree.collect { case owner: PythonClassDef[Adjusted] @unchecked => owner.members.collect {

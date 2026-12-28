@@ -21,6 +21,7 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionProgress
 import it.evadid.vm.worker.WorkerCommands
+import it.evadid.vm.execution.RunnableProgram
 import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorLabels
@@ -138,7 +139,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
   private def console(request: RunPythonRequest): Future[RunPythonResult] = Future {
-    val execution = ProgrammingState.fromRaw(request.code, Python, KnownDependencies.libraries).toBeExpression.startupRun
+    val execution = ProgrammingState.fromRaw(request.written.mkString, Python, KnownDependencies.libraries).toBeExpression.startupRun
     RunPythonResult(completed, ProgramLogEvent.printed(Instant.EPOCH, execution.stdout, execution.stderr))
   }
 
@@ -172,7 +173,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       }.flatMap { _ =>
         assertEquals(fixture.requests.now().map(_.turtleCalls), Vector(PythonTurtleCalls.Traced))
         program match {
-          case python: ProgrammingStateTextBased if python.associatedLanguage == Python => assertEquals(fixture.requests.now().head.code, python.toString, "Python runs as written");
+          case python: ProgrammingStateTextBased if python.associatedLanguage == Python => assertEquals(fixture.requests.now().head.files.map(_.text), Vector(python.toString), "Python runs as written");
           case _ => ()
         }
         assert(fixture.history.sourcedEvents.isEmpty, "runs stay in the session")
@@ -265,14 +266,16 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("a failed run shows what it logged, then the program's frames and error, without the runtime's") {
-    // The runtime ends the run with Python's traceback, which names the runtime's frames too.
+    val program = ProgrammingState.fromRaw("def divide():\n    print(1/0)\ndivide()\n", Python)
+    // The runtime ends the run with Python's traceback, which names the runtime's frames too; the program's are its file's.
+    val file = RunnableProgram.writtenFiles(program).headOption.getOrElse(fail("the program runs as written"))
     val traceback = "Traceback (most recent call last):\n" +
       "  File \"<eva-runtime>\", line 370, in main\n" +
       "    exec(code, namespace, namespace)\n" +
-      "  File \"<workbook>\", line 3, in <module>\n" +
-      "  File \"<workbook>\", line 2, in divide\n" +
+      s"  File \"$file\", line 3, in <module>\n" +
+      s"  File \"$file\", line 2, in divide\n" +
       "ZeroDivisionError: division by zero\n"
-    val fixture = Fixture(ProgrammingState.fromRaw("def divide():\n    print(1/0)\ndivide()\n", Python), (_, progress) => {
+    val fixture = Fixture(program, (_, progress) => {
       progress.send(Seq(entry(ProgramLogKind.Output, "partial")))
       Future.successful(RunPythonResult(ujson.Obj("outcome" -> "Failed", "error" -> traceback), Seq(entry(ProgramLogKind.Output, "partial"))))
     })
@@ -283,9 +286,9 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       pollUntil(panel.ref.querySelector(".program-console__error") != null, panel.ref.textContent)
     }.map { _ =>
       assertEquals(log(panel.ref),
-        "partial\n  File \"<workbook>\", line 3, in <module>\n  File \"<workbook>\", line 2, in divide\nZeroDivisionError: division by zero")
+        s"partial\n  File \"$file\", line 3, in <module>\n  File \"$file\", line 2, in divide\nZeroDivisionError: division by zero")
       assertEquals(panel.ref.querySelector(".program-console__error").textContent,
-        "\n  File \"<workbook>\", line 3, in <module>\n  File \"<workbook>\", line 2, in divide\nZeroDivisionError: division by zero")
+        s"\n  File \"$file\", line 3, in <module>\n  File \"$file\", line 2, in divide\nZeroDivisionError: division by zero")
     }.andThen(_ => close())
   }
 
@@ -293,7 +296,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val earlier = Promise[RunPythonResult]()
     val looping = ProgrammingState.fromRaw("print('old')\nwhile True:\n    pass\n", Python)
     val fixture = Fixture(ProgrammingState.fromRaw("pass\n", Python), (request, progress) =>
-      if request.code.contains("while") then {
+      if request.written.exists(_.contains("while")) then {
         progress.send(Seq(entry(ProgramLogKind.Output, "old\n")));
         earlier.future
       } else console(request))

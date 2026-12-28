@@ -41,6 +41,9 @@ Every run also records what it called, as a `ProgramEntry`.
 - **`ProgramEngine`**: `Static`, `Pyodide`, or `PyodideOrStatic` (Pyodide where it can run the request, else static,
   [fallback](#engines)). It lives in `vm/execution`, as the user's setting (`FractionalCodeEditorConfig.runner`) and
   the request both use it.
+- **`ProgramFile(name, text, module)`**: a file a run executes, under its own name (`Circle.py`), importable as
+  `module` (`Circle`); a converted program is the one file `PythonRuntime.programFile` (`<workbook>`).
+  **`ProgramLine(file, line)`** is a place in them: of a step, a call in a step's frames and a module call's site.
 - **`ExecutionOutcome`**: how a run ended, `Completed | Unrunnable(reason) | Failed(message) | LimitExceeded |
   TimedOut(reason) | Cancelled`. `ProgramExecution` stays the interpreter's internal result.
 
@@ -81,10 +84,13 @@ is the only place that turns a state into runnable code and resolves the entry: 
 it runs (the requested one, else the first the program does not call itself). It gives:
 
 - `expression`: the BeExpression the interpreter runs (`ProgramRun.of`, `ProgramAnalysis.expression`);
-- `python`: the console's Python, as written plus the main's call, or printed from the BeExpression. It is refused for a
-  `Call` and for unreadable Python;
-- `testModule(shared)`: the module the unit-test harness runs, as written or printed with its functions at module
-  level ([`UnitTestModule`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/UnitTestModule.scala));
+- `python`: the console's files. A program of Python modules only runs as written
+  (`RunnableProgram.runsAsWritten`), each module a file in the run order of `mergeModules`
+  (`ProgrammingStateConverter.runOrder`: modules that only define first, the others in program order) and the main's
+  call after the last; any other program is the one file its BeExpression prints. It is refused for a `Call` and for
+  unreadable Python;
+- `testModule(shared)`: the files the unit-test harness runs, as written as the console's or printed with its
+  functions at module level ([`UnitTestModule`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/UnitTestModule.scala));
 - `startNotes`: the warning naming the main method when the program has several.
 
 The console and the tests use separate layouts on purpose, so that a trace shows the program's own calls.
@@ -120,7 +126,8 @@ Console, debugger and unit tests run the program through one Python module,
 [`PythonRuntime`](../../modules/core/shared/src/main/scala/it/evadid/vm/execution/python/PythonRuntime.scala).
 `PythonConsoleProgram.wrap` and the harness script only choose how it reports and what drives it. A `Run` gives the
 fresh namespace a run starts in (its prelude binds the stubs, whose calls reach `_eva_record`: each counted, then
-reported as the `ModuleCommand` the interpreter records for it), counts what the run writes, and, when the request asks
+reported as the `ModuleCommand` the interpreter records for it), runs the files one after another in that namespace,
+each compiled under its own name, so tracebacks, steps and sites name the file, counts what the run writes, and, when the request asks
 (`recordCalls`: the console's runs and the debugger's), logs each call of a function the program defines, counted
 against `maxCalls`; a unit test's run logs none. Without steps it traces only those calls (`sys.setprofile`, nearly
 free), so a console run counts no lines; a debugger's or unit test's run traces each line with one `sys.settrace` function, which counts the
@@ -129,6 +136,11 @@ the calls that drew). A report decides where entries go: streamed to the worker 
 or collected for a test's record. A run ends with its outcome as the job's value
 (`PythonConsoleProgram.outcome`): `Completed`, `LimitExceeded` (a budget, the recorded steps, memory or the recursion
 depth ran out; also when the program catches the stop) or `Failed` with Python's traceback.
+
+Files share the one namespace, as the merged module did: a file sees what the files before it defined. An import of
+an own file (`from Circle import Circle`, `import Circle`) finds it in `sys.modules` as a view of that namespace
+(`Imported`), so it neither runs the file again nor needs a file system; the run puts back what `sys.modules` held
+before.
 
 ## Requests
 
@@ -161,8 +173,9 @@ and request (`FullInfo`, an `EvaDataCache` of 64 runs), so a preview, a grader a
   or a sample solution, whose drawing graders, hints and previews request with `PyodideOrStatic`
   ([programming exercises](programming-exercises.md)). Workbooks run no program when they are built.
 - **The call site is in the log.** `ProgramLogEntry.Module` carries the place in the learner's code of the call that
-  issued the command (`site`): statically the text line from `sourceOrigins` or the block number (Snap,
-  `SnapBlockMarks`), in Pyodide the line of the program's frame (`Runtime.site()`), only for Python as written
+  issued the command (`site`, a `ProgramLine`): statically the module and text line from `sourceOrigins` or the block
+  number (Snap, `SnapBlockMarks`, in the file `ProgramLine.snapProject`), in Pyodide the file and line of the
+  program's frame (`Runtime.site()`), only for Python as written
   (`RunnableProgram.sites`; `ProgramTraceAnnotator` drops them otherwise). "Find the line" reads it from the record of
   a `Static` run ([find the line](find-line-exercise.md)): the static run of a 40-line exploration takes a few
   milliseconds and is cached per language.
@@ -172,7 +185,8 @@ and request (`FullInfo`, an `EvaDataCache` of 64 runs), so a preview, a grader a
 An outcome is the answer's result, and it completes the annotation in every engine. A program that cannot start
 (`Unrunnable`), raises an error (`Failed`), runs out of time (`TimedOut`) or exceeds a limit (`LimitExceeded`) gives a
 record with that outcome. Pyodide ends the run with `FeedbackRun.ended(part)`, and `FeedbackControl` completes the
-annotation with the parts so far; a program error keeps the frames of the program's code only for Python as written. `ProgramTraceAnnotator.shown` shows a completed record with a failure as failed.
+annotation with the parts so far; a program error keeps the frames of the program's files
+(`RunnableProgram.writtenFiles`) only for Python as written. `ProgramTraceAnnotator.shown` shows a completed record with a failure as failed.
 Only a failure of the execution itself, such as a missing worker, fails the annotation, and a forced request retries
 it.
 
@@ -225,6 +239,10 @@ them in workbook exercises needs a technical and a UI design first.
   is shared with the evacuation simulation.
 
 ## Open
+
+- **`import Circle` in a shared namespace**: a module import binds the name `Circle` to the module's view, so a class
+  `Circle` that an earlier file defined is now reached as `Circle.Circle` in every file. The merged module had the same
+  namespace; separate namespaces per file would follow Python exactly but change what a program of several files sees.
 
 - **`Call` entries in Pyodide**: the console Python without the startup call, the function called with its
   `ProgramValue`s as literals. Every `Call` request today also observes (data graders, the data view), which Pyodide

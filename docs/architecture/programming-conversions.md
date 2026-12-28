@@ -51,7 +51,8 @@ another language, then `convertible-dependencies`. The `ConvertedState` holds th
 | Snap beside other modules | the shared tree (`Pipelines.rawToBe`), with a notice |
 
 `ModuleConversion`: `convertModule` rewrites one module in another language under the same path (`module-language`);
-`mergeModules` writes all modules as one Java or Python module (`modules-merge`, definition-only modules first) and
+`mergeModules` writes all modules as one Java or Python module (`modules-merge`) in the run order (`runOrder`:
+definition-only modules first, the others in program order), which Python as written also runs its files in, and
 refuses when several modules define the same class or function arity; nothing is dropped or renamed.
 
 A `PseudoProgrammingState(convertible, hash)` holds a convertible unconverted (deployed GdP answers; TEMPORARY editor

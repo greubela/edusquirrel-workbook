@@ -54,6 +54,7 @@ object ProgramTraceAnnotator {
         given ExecutionContext = execution.futureExecutionContext
 
         val asWritten = RunnableProgram.runsAsWritten(state)
+        val written = RunnableProgram.writtenFiles(state)
 
         // A call's line is the learner's only in Python as written; other programs run as printed Python.
         def sited(event: ProgramLogEvent) = event.entry match {
@@ -73,7 +74,7 @@ object ProgramTraceAnnotator {
           case RunProgramResult.Unrunnable(reason) => Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Unrunnable(reason))))
           case RunProgramResult.Ran(log, ExecutionOutcome.Completed) => Future.successful(of(notes ++ log, ExecutionOutcome.Completed))
           case RunProgramResult.Ran(log, ExecutionOutcome.Failed(traceback)) =>
-            Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(programError(traceback, RunnableProgram.runsAsWritten(state)).getOrElse(traceback)))))
+            Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(programError(traceback, written).getOrElse(traceback)))))
           case RunProgramResult.Ran(_, outcome) => Future.failed(FeedbackRun.Ended(of(Nil, outcome)))
         }
         val result = ran.transform { outcome =>
@@ -82,9 +83,9 @@ object ProgramTraceAnnotator {
           outcome.recover {
             case ended: FeedbackRun.Ended[?] => throw ended
             case stopped: ExecutionTimedOut => throw FeedbackRun.Ended(of(Nil, ExecutionOutcome.TimedOut(timedOut(stopped.limit))))
-            case failure => programError(failure, RunnableProgram.runsAsWritten(state)) match {
+            case failure => programError(failure, written) match {
               case Some(error) => throw FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(error)))
-              case None => throw SerializedException(failed(failure, RunnableProgram.runsAsWritten(state)), failure)
+              case None => throw SerializedException(failed(failure, written), failure)
             }
           }
         }
@@ -97,19 +98,19 @@ object ProgramTraceAnnotator {
   /** The reason recorded for a run that failed with `failure`: what failed underneath the execution clients that passed
     * it on ([[SerializedException.rootCauseOf]]), a Python error as far as it concerns the program ([[programError]]).
     */
-  def failed(failure: Throwable, asWritten: Boolean): String =
-    programError(failure, asWritten).getOrElse(message(failure))
+  def failed(failure: Throwable, written: Set[String]): String =
+    programError(failure, written).getOrElse(message(failure))
 
   /** The program's error in `failure`, a Python traceback as far as it concerns the program
     * ([[PythonConsoleProgram.programError]]): the answer's result; none for a failure of the execution itself. Its frames
-    * name lines of the code that ran, which are the student's only for a program that runs `asWritten`
-    * ([[RunnableProgram.runsAsWritten]]); for the others the error stands alone.
+    * name lines of the code that ran, which are the student's only in the `written` files of a program that runs as
+    * written ([[RunnableProgram.writtenFiles]]); for the others the error stands alone.
     */
-  def programError(failure: Throwable, asWritten: Boolean): Option[String] = programError(message(failure), asWritten)
+  def programError(failure: Throwable, written: Set[String]): Option[String] = programError(message(failure), written)
 
   /** The program's error in `traceback` as [[programError]] reads it from a failure. */
-  def programError(traceback: String, asWritten: Boolean): Option[String] =
-    PythonConsoleProgram.programError(traceback, frames = asWritten).filter(_.nonEmpty)
+  def programError(traceback: String, written: Set[String]): Option[String] =
+    PythonConsoleProgram.programError(traceback, written).filter(_.nonEmpty)
 
   private def message(failure: Throwable): String = {
     val underlying = SerializedException.rootCauseOf(failure)

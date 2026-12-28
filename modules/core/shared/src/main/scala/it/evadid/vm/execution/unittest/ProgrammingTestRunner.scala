@@ -29,7 +29,7 @@ private[evadid] object ProgrammingTestRunner {
   /** What the harness script evaluates ([[script]]): one context entry, its fields named as the parameters of
     * `_eva_evaluate`, which receives them as keyword arguments.
     */
-  private final case class HarnessRequest(source: String, tests: String,
+  private final case class HarnessRequest(files: ujson.Value, tests: String,
       @key("turtle_operations") turtleOperations: ujson.Value,
       @key("observe_program") observeProgram: Boolean,
       @key("publish_invocation") publishInvocation: Boolean,
@@ -63,8 +63,10 @@ private[evadid] object ProgrammingTestRunner {
     }
   }
 
-  /** The program run from a main method ([[RunnableProgram.TestMain]]), which `run_program(main=name)` starts. */
-  private final case class HarnessMain(source: String, startup: Option[String]) derives ReadWriter
+  /** The program run from a main method ([[RunnableProgram.TestMain]]), which `run_program(main=name)` starts: its
+    * files as `Run.compiled` takes them ([[PythonRuntime.fileList]]).
+    */
+  private final case class HarnessMain(files: ujson.Value, startup: Option[String]) derives ReadWriter
 
   /** The budgets the harness counts down ([[ExecutionLimits]], [[PythonRuntime]]'s `Budget`): executed lines,
     * characters written and turtle commands; a run past one is [[ExecutionOutcome.LimitExceeded]].
@@ -108,15 +110,15 @@ private[evadid] object ProgrammingTestRunner {
       executor: ExecutionClient, observeProgram: Boolean = false, observeInvocation: Boolean = false,
       observeComparison: Boolean = false, collectDrawing: Boolean = false,
       drawingOwner: Option[String] = None, limits: ExecutionLimits = ExecutionLimits.unitTest, entry: ProgramEntry = ProgramEntry.start): Future[Result] = {
-    val source = program.source
-    if source == null || tests == null || source.length > 32768 || tests.trim.isEmpty || tests.length > 8192 then
+    val size = program.files.map(_.text.length).sum
+    if tests == null || size > 32768 || tests.trim.isEmpty || tests.length > 8192 then
       executionFailed("The unit-test input is empty or exceeds its limits.")
     else HarnessEntry.of(entry, program).fold(error => Future.successful(Result(
       BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(error))))), defaultEntry => {
-      val harness = HarnessRequest(source, tests, turtleOperations, observeProgram, observeInvocation,
+      val harness = HarnessRequest(PythonRuntime.fileList(program.files), tests, turtleOperations, observeProgram, observeInvocation,
         observeComparison && observeInvocation, program.shared.map(module => HarnessModule(module.startup, module.functions.toSeq.sorted)),
         collectDrawing, drawingOwner, HarnessLimits(limits.maxSteps, limits.maxOutput, limits.maxCommands),
-        program.mains.view.mapValues(main => HarnessMain(main.source, main.startup)).toMap, program.prelude, defaultEntry)
+        program.mains.view.mapValues(main => HarnessMain(PythonRuntime.fileList(main.files), main.startup)).toMap, program.prelude, defaultEntry)
       val request = WorkerCommands.RunPythonRequest(script, context = Map(HarnessRequest.contextKey -> writeJs(harness)),
         captureStdout = false, captureStderr = false)
       val factory = WorkerCommands.runPython
@@ -161,9 +163,9 @@ private[evadid] object ProgrammingTestRunner {
   /** How the run a failed test reports ended ([[PythonConsoleProgram.outcome]]), its error as far as it concerns the
     * program ([[PythonConsoleProgram.programError]]: with the frames of its code where those are the student's lines).
     */
-  private def runOutcome(value: ujson.Value, asWritten: Boolean): ExecutionOutcome = PythonConsoleProgram.outcome(value) match {
+  private def runOutcome(value: ujson.Value, written: Set[String]): ExecutionOutcome = PythonConsoleProgram.outcome(value) match {
     case ExecutionOutcome.Failed(traceback) =>
-      ExecutionOutcome.Failed(PythonConsoleProgram.programError(traceback, frames = asWritten).filter(_.nonEmpty).getOrElse(traceback))
+      ExecutionOutcome.Failed(PythonConsoleProgram.programError(traceback, written).filter(_.nonEmpty).getOrElse(traceback))
     case other => other
   }
 
@@ -247,7 +249,7 @@ private[evadid] object ProgrammingTestRunner {
     val run = Option(report.run).filter(_ != ujson.Null).flatMap { found =>
       require(result != BeTestResult.Passed && found.obj.keySet.toSet == Set("entry", "log", "outcome"))
       ProgrammingTestInvocation.fromReport(found("entry"), mains = name => program.mains.get(name).map(_.path)).map(invocation =>
-        ProgramRunRecord.Console(ProgramRunRequest(invocation.entry, limits, inputs = invocation.inputs), runOutcome(found("outcome"), program.asWritten), runLog(found("log"))))
+        ProgramRunRecord.Console(ProgramRunRequest(invocation.entry, limits, inputs = invocation.inputs), runOutcome(found("outcome"), program.writtenFiles), runLog(found("log"))))
     }
     val comparison = Option(report.comparison).filter(_ != ujson.Null).map { found =>
       require(result == BeTestResult.Failed(TestFailure.Assertion))
@@ -260,7 +262,7 @@ private[evadid] object ProgrammingTestRunner {
     * which the recording stubs report each call.
     */
   private val script =
-    """def _eva_evaluate(source, tests, turtle_operations, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, drawing_owner=None, limits=None, mains=None, prelude=None, default_entry=None):
+    """def _eva_evaluate(files, tests, turtle_operations, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, drawing_owner=None, limits=None, mains=None, prelude=None, default_entry=None):
     import ast
     import math
     import sys
@@ -516,7 +518,7 @@ RUNTIME
         return result("error", "invalid-tests")
     invocation_name = invocation_candidate() if publish_invocation is True else None
     try:
-        student_code = compile(source, runtime.PROGRAM, "exec", optimize=0)
+        student_code = run.compiled(files)
     except SyntaxError:
         return result("failed", "student-syntax")
     except BaseException:
@@ -597,7 +599,7 @@ RUNTIME
         student = fresh_module(None if shared else entry_of(None, ()))
         try:
             if not shared:
-                exec(student_code, student, student)
+                run.execute(student_code, student)
         except BaseException as error:
             if runtime.limited(run, error):
                 return result("error", "execution-limit")
@@ -613,7 +615,7 @@ RUNTIME
         def initialized_module(entry):
             namespace = fresh_module(entry)
             commands.clear()
-            exec(student_code, namespace, namespace)
+            run.execute(student_code, namespace)
             return namespace
 
         def traced_call(function, arguments, namespace, only_name=None):
@@ -704,14 +706,14 @@ RUNTIME
             if type(name) is not str or name not in mains:
                 raise ProgramExecutionError()
             main = mains[name]
-            code = compile(main["source"], runtime.PROGRAM, "exec", optimize=0)
+            code = run.compiled(main["files"])
             pins = use_pins(pins)
             if captured is not None and pins:
                 captured["packet"]["pins"] = pins
             namespace = fresh_module(entry_of(None, (), name, pins))
             commands.clear()
             invocations[0] += 1
-            exec(code, namespace, namespace)
+            run.execute(code, namespace)
             if main["startup"] is not None:
                 namespace[main["startup"]]()
             observe(commands)
@@ -773,7 +775,7 @@ RUNTIME
         except BaseException as error:
             cursor = error.__traceback__
             while cursor is not None:
-                if cursor.tb_frame.f_code.co_filename == runtime.PROGRAM:
+                if cursor.tb_frame.f_code.co_filename in run.files:
                     last_run["error"] = error
                     return result("failed", "student-runtime")
                 cursor = cursor.tb_next

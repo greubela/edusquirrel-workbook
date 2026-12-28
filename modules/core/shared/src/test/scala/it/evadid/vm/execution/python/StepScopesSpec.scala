@@ -1,24 +1,26 @@
 package it.evadid.vm.execution.python
 
-import it.evadid.vm.execution.{ProgramRunRecord, ProgramRunRequest}
+import it.evadid.vm.execution.{ProgramLine, ProgramRunRecord, ProgramRunRequest}
 import it.evadid.vm.execution.python.StepScopes.{Row, View}
 import munit.FunSuite
 
 class StepScopesSpec extends FunSuite {
+  private def at(line: Int) = ProgramLine("main.py", line)
+
   private def variable(name: String, value: String, parameter: Boolean = false, items: Vector[StepVariable] = Vector.empty) =
     StepVariable(name, value, parameter, items)
 
   private val sizes = variable("sizes", "[25, 50]", parameter = true, items = Vector(variable("[0]", "25"), variable("[1]", "50")))
-  private val module = StepFrame(None, 17, Vector(variable("anzahl", "4")))
-  private val main = StepFrame(Some("main"), 15, Vector(sizes.copy(parameter = false)))
-  private val four = StepFrame(Some("four_squares"), 10, Vector(sizes, variable("size", "50")))
+  private val module = StepFrame(None, at(17), Vector(variable("anzahl", "4")))
+  private val main = StepFrame(Some("main"), at(15), Vector(sizes.copy(parameter = false)))
+  private val four = StepFrame(Some("four_squares"), at(10), Vector(sizes, variable("size", "50")))
 
-  private def square(turn: String) = StepFrame(Some("square"), 5, Vector(variable("length", "50", parameter = true), variable("_", turn)))
+  private def square(turn: String) = StepFrame(Some("square"), at(5), Vector(variable("length", "50", parameter = true), variable("_", turn)))
 
   /** Lines 5 and 6 of square(50), in its second and third turn. */
   private val run = ProgramRunRecord.Stepped(ProgramRunRequest(recordSteps = true), steps = Vector(
-    ProgramStep(5, Vector(module, main, four, square("1"))),
-    ProgramStep(5, Vector(module, main, four, square("2")))))
+    ProgramStep(at(5), Vector(module, main, four, square("1"))),
+    ProgramStep(at(5), Vector(module, main, four, square("2")))))
 
   /** What a row shows: a call by title (the module as `module`), the hidden calls as their path. */
   private def shown(rows: Vector[Row]): Vector[String] = rows.map {

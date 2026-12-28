@@ -11,6 +11,7 @@ import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured, ProgrammingStateTextBased}
 import it.evadid.vm.state.snap.SnapBlockMarks
+import it.evadid.vm.execution.python.PythonRuntime
 
 import java.time.Instant
 import scala.util.control.NonFatal
@@ -20,9 +21,10 @@ import scala.util.control.NonFatal
   * ([[MainEntry.called]]), which the run then calls. Each form is a `Left` with the reason where it is unavailable.
   *
   *   - [[expression]]: the shared tree the static interpreter runs ([[ProgrammingStateConverter.withEntry]]).
-  *   - [[python]]: the Python a console run in Pyodide executes: Python as written (calling its main method after the
-  *     module code when that does not, [[MainEntry.calledAfter]]), other programs as the Python their tree prints, each
-  *     part Python cannot run raising where a run reaches it. Its calls are the program's own, which the console traces.
+  *   - [[python]]: the Python a console run in Pyodide executes: Python as written, its files in the order the program
+  *     runs them ([[writtenPython]], calling its main method after the last file when the program does not,
+  *     [[MainEntry.calledAfter]]), other programs as one file of the Python their tree prints, each part Python cannot
+  *     run raising where a run reaches it. Its calls are the program's own, which the console traces.
   *   - [[testModule]]: the Python a unit test runs against: Python as written, or with `shared` the module printed from
   *     the tree with its functions at module level and its startup as a function of its own
   *     ([[TestModule.startup]]), so that a test calls functions by the names they have there; and the same for each of
@@ -42,9 +44,7 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     case _ => Vector.empty
   }
 
-  private def single: Option[ProgrammingStateTextBased.SingleModule] = RunnableProgram.single(state)
-
-  private def writtenPython: Option[String] = RunnableProgram.writtenPython(state)
+  private lazy val writtenPython: Option[Vector[ProgramFile]] = RunnableProgram.writtenPython(state)
 
   /** The program read once ([[ProgrammingStateConverter.reading]]): [[expression]], [[sites]] and the tree tests run
     * derive from this one reading, as the sites name the nodes of the tree it read ([[ReadState]]).
@@ -68,51 +68,58 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
   }
 
   /** The place in the learner's code of each call of [[expression]] that has one ([[ProgramLogEntry.Module]]'s site):
-    * the line a call starts on in a Java or Python text (the source origins of the [[reading]] its tree comes from), the
-    * number of its block in a marked Snap project ([[SnapBlockMarks]]); none for a tree.
+    * the line a call starts on in a module of a Java or Python text (the source origins of the [[reading]] its tree
+    * comes from), the number of its block in a marked Snap project ([[SnapBlockMarks]]); none for a tree.
     */
-  lazy val sites: Map[SourceIdentity[BeExpression], Int] = state match {
+  lazy val sites: Map[SourceIdentity[BeExpression], ProgramLine] = state match {
     case _: ProgrammingStateTextBased => reading.toOption.flatMap(_.reading)
-      .fold(Map.empty)(_.sourceOrigins.view.mapValues(_.span.startLine).toMap)
-    case _: ProgrammingStateSnapStructured => expression.fold(_ => Map.empty, program => SnapBlockMarks.numbered(program.expression))
+      .fold(Map.empty)(_.sourceOrigins.view.mapValues(location => ProgramLine(location.module.name, location.span.startLine)).toMap)
+    case _: ProgrammingStateSnapStructured => expression.fold(_ => Map.empty, program =>
+      SnapBlockMarks.numbered(program.expression).view.mapValues(ProgramLine(ProgramLine.snapProject, _)).toMap)
     case _ => Map.empty
   }
 
-  lazy val python: Either[String, String] = entry match {
+  lazy val python: Either[String, Vector[ProgramFile]] = entry match {
     case _: ProgramEntry.Call => Left("A console run starts at the program's start, not at a call.")
-    case _: ProgramEntry.Startup => (single, writtenPython) match {
+    case _: ProgramEntry.Startup => writtenPython match {
       // Python as written does not start where it cannot be read; any other program runs up to such a part (D7).
-      case (Some(only), Some(_)) if ReadingDiagnostics.of(only, Set.empty).exists(_.kind == DiagnosticKind.Unreadable) =>
-        Left("Python that cannot be read does not run.")
-      case (Some(only), Some(text)) => main.fold(Right(text)) { path =>
-        ProgrammingStateConverter.mainEntries(only.state).toEither.left.map(RunnableProgram.reason).flatMap(mains =>
-          mains.find(_.path == path).map(_.calledAfter(text)).toRight(s"The program has no main method ${path.label}."))
+      case Some(_) if unreadable => Left("Python that cannot be read does not run.")
+      case Some(files) => main.fold(Right(files)) { path =>
+        ProgramAnalysis.mainsOf(state).find(_.path == path).map(RunnableProgram.calling(files, _))
+          .toRight(s"The program has no main method ${path.label}.")
       }
-      case _ => expression.flatMap(program => ProgrammingStateConverter.runnableModule(program).toEither.left.map(RunnableProgram.reason))
+      case None => expression.flatMap(program => ProgrammingStateConverter.runnableModule(program).toEither.left.map(RunnableProgram.reason))
+        .map(text => Vector(ProgramFile(PythonRuntime.programFile, text)))
     }
+  }
+
+  /** Whether a module of the program's text cannot be read. */
+  private def unreadable: Boolean = state match {
+    case text: ProgrammingStateTextBased => text.singleModules.exists(ReadingDiagnostics.of(_, Set.empty).exists(_.kind == DiagnosticKind.Unreadable))
+    case _ => false
   }
 
   /** What a console run in Pyodide executes: [[python]] as execution Python, whose module calls go to the recording
     * stubs ([[ProgrammingStateConverter.executionModule]]).
     */
-  lazy val execution: Either[String, ExecutionModule] = python.flatMap { text =>
-    if writtenPython.isDefined then ProgrammingStateConverter.executionModule(text).toEither.left.map(RunnableProgram.reason)
+  lazy val execution: Either[String, ExecutionModule] = python.flatMap { files =>
+    if writtenPython.isDefined then ProgrammingStateConverter.executionModule(files).toEither.left.map(RunnableProgram.reason)
     else expression.flatMap(program => ProgrammingStateConverter.executionModule(program).toEither.left.map(RunnableProgram.reason))
   }
 
   /** The program's shared tree as read, without starting it at a main method: tests run the whole program. */
   private lazy val read: Either[String, BeExpression] = reading.map(_.program.expression)
 
-  /** The module a unit test runs against ([[RunnableProgram]]): Python of one module as written, unless `shared`; Java
-    * and programs of several modules in the shared layout, the shared semantics of every language; Snap and trees
-    * printed as they are, within the subset tests run.
+  /** The module a unit test runs against ([[RunnableProgram]]): Python as written ([[writtenPython]]), unless `shared`;
+    * Java and programs of several languages in the shared layout, the shared semantics of every language; Snap and
+    * trees printed as they are, within the subset tests run.
     */
   def testModule(shared: Boolean): Either[String, RunnableProgram.TestModule] = started(shared).map { module =>
     val mains = ProgramAnalysis.mainsOf(state).flatMap { entry =>
-      val started = if writtenPython.isDefined && !shared then writtenPython.map(text => RunnableProgram.TestModule(entry.calledAfter(text)))
+      val started = if writtenPython.isDefined && !shared then writtenPython.map(files => RunnableProgram.TestModule(RunnableProgram.calling(files, entry)))
         else if ProgramAnalysis.mainsOf(state).headOption.contains(entry) then Some(module)
         else RunnableProgram.of(state, ProgramEntry.Startup(Some(entry.path))).started(shared).toOption
-      started.map(found => entry.name -> RunnableProgram.TestMain(entry.path, found.source, found.shared.map(_.startup)))
+      started.map(found => entry.name -> RunnableProgram.TestMain(entry.path, found.files, found.shared.map(_.startup)))
     }
     module.copy(mains = mains.toMap)
   }
@@ -122,7 +129,7 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     val tree = chosen.fold(read)(_ => expression.map(_.expression))
     try (state, writtenPython) match {
       case (_, _) if shared => tree.flatMap(RunnableProgram.sharedModule)
-      case (_, Some(text)) => Right(RunnableProgram.TestModule(text))
+      case (_, Some(files)) => Right(RunnableProgram.TestModule(files))
       case (_: ProgrammingStateTextBased, None) => tree.flatMap(RunnableProgram.sharedModule)
       case _ => tree.flatMap(RunnableProgram.printed)
     } catch {
@@ -135,21 +142,34 @@ object RunnableProgram {
   /** Whether `state` runs as the text the student wrote ([[writtenPython]]); every other program runs as the Python its
     * tree prints. The one place that decides it.
     */
-  def runsAsWritten(state: ProgrammingState): Boolean = writtenPython(state).isDefined
+  def runsAsWritten(state: ProgrammingState): Boolean = pythonModules(state).isDefined
 
-  /** The text `state` runs as written: Python of one module, the language Pyodide runs. A pseudo answer counts as its
+  /** The files `state` runs as written: Python, the language Pyodide runs, of one or several modules, all of them
+    * Python, each a file named as its module ([[ProgramFile]]), in the order the program runs them
+    * ([[ProgrammingStateConverter.runOrder]]: modules of definitions only first), all in one namespace, as the shared
+    * tree joins them. A program of several languages runs as the Python its tree prints. A pseudo answer counts as its
     * conversion ([[ProgrammingState.readable]]).
     */
-  def writtenPython(state: ProgrammingState): Option[String] = single(ProgrammingState.readable(state)).filter(_.associatedLanguage == Python).map(_.text)
+  def writtenPython(state: ProgrammingState): Option[Vector[ProgramFile]] =
+    pythonModules(state).map(ProgrammingStateConverter.runOrder(_).map(module => ProgramFile(module.id.name, module.text, module.id.importedAs)))
 
-  /** The program's one text, if it has exactly one. */
-  private def single(state: ProgrammingState): Option[ProgrammingStateTextBased.SingleModule] = state match {
-    case value: ProgrammingStateTextBased => value.singleModules match {
-      case Vector(only) => Some(only)
-      case _ => None
-    }
+  /** The names of the files of `state` as written ([[writtenPython]]), whose lines are the student's: the frames of a
+    * traceback that are shown ([[it.evadid.vm.execution.python.PythonConsoleProgram.programError]]); none for a
+    * program that runs as the Python its tree prints.
+    */
+  def writtenFiles(state: ProgrammingState): Set[String] = pythonModules(state).fold(Set.empty)(_.modules.map(_.id.name).toSet)
+
+  /** `state` as a program of Python modules only. */
+  private def pythonModules(state: ProgrammingState): Option[ProgrammingStateTextBased] = ProgrammingState.readable(state) match {
+    case text: ProgrammingStateTextBased if text.modules.forall(_.format.kind.language == Python) => Some(text)
     case _ => None
   }
+
+  /** `files` run from main method `entry`: its call after the last file when the program does not call it
+    * ([[MainEntry.calledAfter]]), as all files share one namespace.
+    */
+  private def calling(files: Vector[ProgramFile], entry: MainEntry): Vector[ProgramFile] =
+    files.lastOption.fold(files)(last => files.init :+ last.copy(text = entry.calledAfter(last.text)))
 
   /** `state` (a pseudo answer's conversion) prepared to run from `entry`. The prepared program's [[RunnableProgram.entry]]
     * is the entry resolved: a startup run names the main method it runs, the program's first by default
@@ -169,18 +189,21 @@ object RunnableProgram {
     RunnableProgram(readable, resolved, main, chosen)
   }
 
-  /** The Python a unit test runs against ([[RunnableProgram.testModule]]): `source`, and for the shared module its
+  /** The Python a unit test runs against ([[RunnableProgram.testModule]]): its `files`, and for the shared module its
     * startup function and the Python names of its functions, which a test calls; `mains`: the program run from each of
     * its main methods by name ([[MainEntry.name]]), which `run_program(main=…)` starts.
     */
-  final case class TestModule(source: String, shared: Option[SharedModule] = None, mains: Map[String, TestMain] = Map.empty,
+  final case class TestModule(files: Vector[ProgramFile], shared: Option[SharedModule] = None, mains: Map[String, TestMain] = Map.empty,
       prelude: String = RunnableProgram.writtenPrelude) {
     /** Whether the module is Python as written, whose lines are the student's. */
     def asWritten: Boolean = prelude == RunnableProgram.writtenPrelude
+
+    /** The files whose frames a traceback shows: the student's, of Python as written ([[RunnableProgram.writtenFiles]]). */
+    def writtenFiles: Set[String] = if asWritten then files.map(_.name).toSet else Set.empty
   }
 
-  /** The program run from main method `path`: its `source`, and for the shared module the startup function that runs it. */
-  final case class TestMain(path: StructurePath, source: String, startup: Option[String])
+  /** The program run from main method `path`: its `files`, and for the shared module the startup function that runs it. */
+  final case class TestMain(path: StructurePath, files: Vector[ProgramFile], startup: Option[String])
 
   final case class SharedModule(startup: String, functions: Set[String])
 
@@ -194,9 +217,12 @@ object RunnableProgram {
   /** The prelude of a converted program's test module: its calls go to the stubs already. */
   private lazy val convertedPrelude = ExecutionRecording.prelude(globals = false)
 
+  /** A converted program's Python, one file. */
+  private def printedFile(text: String): Vector[ProgramFile] = Vector(ProgramFile(PythonRuntime.programFile, text))
+
   private def printed(expression: BeExpression): Either[String, TestModule] =
-    UnitTestModule.printed(expression).map(TestModule(_, prelude = convertedPrelude))
+    UnitTestModule.printed(expression).map(text => TestModule(printedFile(text), prelude = convertedPrelude))
 
   private def sharedModule(expression: BeExpression): Either[String, TestModule] = UnitTestModule.shared(expression)
-    .map((source, startup, functions) => TestModule(source, Some(SharedModule(startup, functions)), prelude = convertedPrelude))
+    .map((source, startup, functions) => TestModule(printedFile(source), Some(SharedModule(startup, functions)), prelude = convertedPrelude))
 }

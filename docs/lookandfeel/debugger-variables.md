@@ -10,9 +10,12 @@ shows a step's variables as one **hierarchical tree table** (name | value), buil
    while stepping until hidden again.
 3. **The running call is open** below, marked with the executed line's colour.
 4. Each call is a bar indented under its caller (at most three levels deep, so recursion does not run off to the
-   right), titled with its parameters' values (`square(50)`, without `self`/`cls`) and its line. Shown calls between
+   right), titled with its parameters' values (`square(50)`, without `self`/`cls`) and its line (`Z. 3`; in a program
+   of several files with its file, `Circle.py · Z. 3`). Shown calls between
    are closed and summarise their variables in the bar; each opens on its own.
-5. Clicking a call's name marks the line it is at in the code (`CodeMirrorEditor.calledLine`).
+5. Clicking a call's name marks the line it is at in the code (`CodeMirrorEditor.calledLine`), in a program of several
+   files after switching to that file's tab. The tab of the file whose line runs next carries a dot in the executed
+   line's colour and is chosen again at each step.
 6. Parameters carry a "Param" mark; a value new or changed since the step before (in the same call) is tinted with a dot.
 7. Lists, tuples, dictionaries and objects unfold into their elements, entries and attributes. The tracer records them
    ([`StepVariable.items`](../../modules/core/shared/src/main/scala/it/evadid/vm/execution/python/ProgramStep.scala),

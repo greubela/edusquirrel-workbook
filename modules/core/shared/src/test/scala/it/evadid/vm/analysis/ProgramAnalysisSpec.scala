@@ -17,15 +17,15 @@ import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
 class ProgramAnalysisSpec extends FunSuite {
   test("Python runs as written; other languages are converted to Python for dynamic execution") {
     val python = "forward(10)\nprint('x', end='')\n"
-    assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries)).python, Right(python.trim))
+    assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries)).python.map(_.map(_.text).mkString), Right(python.trim))
     val java = ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] a) { System.out.println(1); } }", Java, KnownDependencies.libraries))
-    assert(java.python.exists(_.contains("print(1)")), java.python)
+    assert(java.python.map(_.map(_.text).mkString).exists(_.contains("print(1)")), java.python.map(_.map(_.text).mkString))
   }
 
   test("a run goes as far as the program does: Java's unsupported and unreadable parts raise where it reaches them (D7)") {
     val source = "class Base {}\nclass Bad extends Base {}\nclass Main {\n  static void main(String[] args) {\n    forward(10);\n" +
       "    System.out.println(args);\n    x +;\n    forward(20);\n  }\n}"
-    val python = ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)).python
+    val python = ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)).python.map(_.map(_.text).mkString)
     assert(python.isRight, python)
     val written = python.toOption.get
     assert(written.startsWith("class EvaNotSupported(Exception):"), written)
@@ -37,7 +37,7 @@ class ProgramAnalysisSpec extends FunSuite {
     assert(written.contains("class Bad:\n    def __init__(self, *args, **kwargs):\n        _eva_not_supported(\"class Bad extends Base {}\")"), written)
     // A program without such parts is written as before.
     val plain = ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] a) { forward(1); } }", Java,
-      KnownDependencies.libraries)).python
+      KnownDependencies.libraries)).python.map(_.map(_.text).mkString)
     assert(plain.exists(!_.contains("EvaNotSupported")), plain)
   }
 
@@ -75,7 +75,7 @@ class ProgramAnalysisSpec extends FunSuite {
         |    System.out.println("#done");
         |  }
         |}""".stripMargin
-    val python = ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)).python.fold(fail(_), identity)
+    val python = ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)).python.map(_.map(_.text).mkString).fold(fail(_), identity)
     assert(python.contains("class Marker:\n    pass"), python)
     // Main's static methods are global functions.
     assert(python.contains("def later():\n    # TODO\n    # keep both comments\n    pass"), python)
@@ -109,7 +109,7 @@ class ProgramAnalysisSpec extends FunSuite {
     val runnable = RunnableProgram.of(ProgrammingState.fromRaw("forward(17)\nright(23)\nforward(29)\n", Python, KnownDependencies.libraries))
     val program = runnable.expression.fold(fail(_), _.expression)
     (1 to 40).foreach(n => ProgrammingStateConverter.toBeExpression(ProgrammingState.fromRaw(s"forward($n)\n", Python, KnownDependencies.libraries)))
-    assertEquals(program.subtree.flatMap(node => runnable.sites.get(SourceIdentity(node))).distinct.sorted, Seq(1, 2, 3))
+    assertEquals(program.subtree.flatMap(node => runnable.sites.get(SourceIdentity(node)).map(_.line)).distinct.sorted, Seq(1, 2, 3))
   }
 
   test("unknown calls, reads and writes in Java are located by the parser") {

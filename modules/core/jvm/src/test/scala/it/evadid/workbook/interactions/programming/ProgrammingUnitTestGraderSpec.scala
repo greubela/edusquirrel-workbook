@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.execution.{ExecutionOutcome, FunctionReference, ProgramEntry, ProgramValue, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, FunctionReference, ProgramEntry, ProgramFile, ProgramValue, RunnableProgram}
 import it.evadid.vm.execution.unittest.{AssertionComparison, BeTestResult, ComparisonOperator, CPythonRuntime, ProgrammingTestRunner, TestFailure}
 import it.evadid.workbook.abstractions.grading.{GradingImportance, Verdict}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
@@ -90,10 +90,18 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     }.map(solved => assertEquals(solved, List.fill(tests.size)(Verdict.Correct)))
   }
 
-  test("answers importing the turtle library run against the same recorded commands") {
+  test("answers importing the turtle library, also from a module of their own, run against the same recorded commands") {
+    import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
+    def module(path: String, text: String) =
+      TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source), text)
     val imports = List("from turtle import *\n", "from turtle import forward, right\n")
+    // Python of several modules runs as written: the module code after the module it imports.
+    val modules = ProgrammingStateTextBased(Vector(module("main.py", "from Shapes import side\n\nfor _ in range(4):\n    side()\n"),
+      module("Shapes.py", "import turtle\n\ndef side():\n    turtle.forward(20)\n    turtle.right(90)\n")), KnownDependencies.libraries)
     val answers = imports.map(header => ProgrammingState.fromRaw(header + square.toPythonCode, Python, KnownDependencies.libraries)) :+
-      ProgrammingState.fromRaw("import turtle\n\nfor _ in range(4):\n    turtle.forward(20)\n    turtle.right(90)\n", Python, KnownDependencies.libraries)
+      ProgrammingState.fromRaw("import turtle\n\nfor _ in range(4):\n    turtle.forward(20)\n    turtle.right(90)\n", Python, KnownDependencies.libraries) :+
+      modules
+    assert(RunnableProgram.of(modules).testModule(shared = false).exists(_.asWritten))
     Future.traverse(answers)(answer => status(squareTest, answer)).map { results =>
       assertEquals(results, List.fill(answers.size)(Verdict.Correct))
     }
@@ -423,7 +431,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   /** A runner fixture: a raw Python program, optionally shared with its startup and callable functions. */
-  private def runnerProgram(source: String, shared: Boolean = false) = RunnableProgram.TestModule(source,
+  private def runnerProgram(source: String, shared: Boolean = false) = RunnableProgram.TestModule(Vector(ProgramFile("main.py", source)),
     Option.when(shared)(RunnableProgram.SharedModule("start", Set("draw"))))
 
   private val sharedSource = "def draw(distance):\n    forward(distance)\ndef start():\n    draw(1)\n"

@@ -1,7 +1,8 @@
 package it.evadid.vm.execution.python
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.ExecutionRecording
-import it.evadid.vm.execution.ExecutionLimits
+import it.evadid.vm.execution.{ExecutionLimits, ProgramFile}
 
 /** The Python runtime every Pyodide run of a program uses, a console's ([[PythonConsoleProgram]]) as a unit test's
   * ([[it.evadid.vm.execution.unittest.ProgrammingTestRunner]]): the module `_eva_runtime` ([[bound]]) with
@@ -11,9 +12,12 @@ import it.evadid.vm.execution.ExecutionLimits
   *    `_eva_record`, [[ExecutionRecording.record]], which counts them against the budget and reports them; their reads
   *    answer from the run's `inputs`, `_eva_inputs`, [[ExecutionRecording.inputs]]); while the
   *    run is entered (`with run:`), what it writes is counted against the budget and reported, and each call of a
-  *    function the program defines is reported. A run that traces `lines` (a unit test's) or records `steps` (the
-  *    debugger's) does so with one trace function, which also counts each executed line of the program
-  *    ([[programFile]]) and its tests ([[testsFile]]) against the budget, records each line as a step up to `steps`
+  *    function the program defines is reported. The program is its files ([[it.evadid.vm.execution.ProgramFile]]):
+  *    `compiled(files)` compiles each under its name, the run's program files from then on, and
+  *    `execute(codes, namespace)` runs them in order in one namespace, which each file's module name imports, so that
+  *    `from Circle import Circle` finds what the file defines. A run that traces `lines` (a unit test's) or records
+  *    `steps` (the debugger's) does so with one trace function, which also counts each executed line of the program's
+  *    files and its tests ([[testsFile]]) against the budget, records each line as a step up to `steps`
   *    and tells the run's `watchers` of the calls and returns of the program's code; any other run (a console's)
   *    traces only calls, which costs next to nothing, so it counts no lines: its time limit stops it instead;
   *  - `Budget(steps, output, commands, calls)`, the counts a run may spend ([[ExecutionLimits]]: executed lines,
@@ -28,7 +32,9 @@ import it.evadid.vm.execution.ExecutionLimits
   *    the recorded steps, memory or the recursion depth ran out) or `{"outcome": "Failed", "error": traceback}`.
   */
 object PythonRuntime {
-  /** The file name the program's code runs as: a traceback names it in the frames of the program's code. */
+  /** The file name the Python a converted program prints runs as ([[it.evadid.vm.execution.ProgramFile]]); Python as
+    * written runs as its modules' names. A traceback names a file in the frames of its code.
+    */
   val programFile = "<workbook>"
 
   /** The file name a unit test's assertions run as. */
@@ -51,6 +57,16 @@ object PythonRuntime {
        |exec(compile(${ujson.Str(source).render()}, "<eva-runtime>", "exec"), $name.__dict__)""".stripMargin
       .linesIterator.map(indent + _).mkString("\n")
   }
+
+  /** `files` as `Run.compiled` takes them: `[name, text, module]` each, `module` null for a file without one
+    * ([[ProgramFile.module]]).
+    */
+  def fileList(files: Vector[ProgramFile]): ujson.Value =
+    ujson.Arr.from(files.map(file => ujson.Arr(file.name, file.text, file.module.fold[ujson.Value](ujson.Null)(ujson.Str(_)))))
+
+  /** The Python expression of `files` as `Run.compiled` takes them ([[fileList]]). */
+  def files(files: Vector[ProgramFile]): String =
+    s"__import__(\"json\").loads(${ujson.Str(JsonText.render(fileList(files))).render()})"
 
   /** The Python call whose JSON a budget of `limits` is: `Budget(steps, output, commands, calls)`. */
   def budget(runtime: String, limits: ExecutionLimits, runs: Int = 1): String =
@@ -95,7 +111,7 @@ def shown(value):
         return "?"
 
 
-def recorded(name, args, kwargs, line):
+def recorded(name, args, kwargs, at):
     # The JSON of a recorded call (PythonModuleStubs.Recorded): its finite numbers (not booleans), its texts, what a
     # read answered and the program's line that made it.
     numbers = [float(value) for value in args if type(value) in (int, float) and math.isfinite(value)]
@@ -104,8 +120,8 @@ def recorded(name, args, kwargs, line):
     answered = kwargs.get("answered")
     if type(answered) in (int, float) and math.isfinite(answered):
         call["answered"] = float(answered)
-    if line is not None:
-        call["line"] = line
+    if at is not None:
+        call["at"] = at
     return json.dumps(call)
 
 
@@ -120,8 +136,8 @@ class Streamed:
     def call(self, owner, text):
         self.console.call(owner, text)
 
-    def module(self, name, args, kwargs, line):
-        self.console.module(recorded(name, args, kwargs, line))
+    def module(self, name, args, kwargs, at):
+        self.console.module(recorded(name, args, kwargs, at))
 
     def step(self, state):
         self.console.step(json.dumps(state))
@@ -145,8 +161,8 @@ class Collected:
     def call(self, owner, text):
         pass
 
-    def module(self, name, args, kwargs, line):
-        self.add(["Module", recorded(name, args, kwargs, line)])
+    def module(self, name, args, kwargs, at):
+        self.add(["Module", recorded(name, args, kwargs, at)])
 
     def step(self, state):
         pass
@@ -217,13 +233,31 @@ def parameters_of(code):
     return builtins.frozenset(code.co_varnames[:count])
 
 
-def frames_of(frame):
+def place(frame):
+    # Where a frame of the program's code is (ProgramLine): its file and line.
+    return {"file": frame.f_code.co_filename, "line": frame.f_lineno}
+
+
+class Imported(types.ModuleType):
+    # One of the program's own modules as another imports it: the namespace all the program's files share.
+    def __init__(self, name, namespace):
+        super().__init__(name)
+        self.__dict__["_eva_namespace"] = namespace
+
+    def __getattr__(self, attribute):
+        try:
+            return self.__dict__["_eva_namespace"][attribute]
+        except KeyError:
+            raise AttributeError(attribute) from None
+
+
+def frames_of(frame, files):
     frames = []
     current = frame
     while current is not None:
-        if current.f_code.co_filename == PROGRAM:
+        if current.f_code.co_filename in files:
             module = current.f_code.co_name == "<module>"
-            entry = {"line": current.f_lineno, "variables": variables(current.f_locals, module,
+            entry = {"at": place(current), "variables": variables(current.f_locals, module,
                      builtins.frozenset() if module else parameters_of(current.f_code))}
             if not module:
                 entry["function"] = current.f_code.co_name
@@ -242,7 +276,9 @@ class Run:
         self.report = report
         self.steps = steps
         self.step_count = 0
-        self.last_line = None
+        self.last_at = None
+        self.files = frozenset((PROGRAM,))
+        self.imported = {}
         self.recorders = []
         self.watchers = []
         self.previous = None
@@ -265,21 +301,38 @@ class Run:
         self.report.module(name, args, kwargs, self.site())
 
     def site(self):
-        # The line of the program's code that made the call: the innermost frame of the program's file.
+        # The place in the program's code that made the call: the innermost frame of one of the program's files.
         frame = _getframe(2)
-        while frame is not None and frame.f_code.co_filename != PROGRAM:
+        while frame is not None and frame.f_code.co_filename not in self.files:
             frame = frame.f_back
-        return None if frame is None else frame.f_lineno
+        return None if frame is None else place(frame)
+
+    def compiled(self, files):
+        # The program's files ([name, text, module]) compiled under their names, the run's program files from now on.
+        codes = [(compile(text, name, "exec"), module) for name, text, module in files]
+        self.files = frozenset(name for name, _, _ in files)
+        return codes
+
+    def execute(self, codes, namespace):
+        # Runs the compiled files in order in `namespace`, which each file's module name imports.
+        for _, module in codes:
+            if module is not None:
+                if module not in self.imported:
+                    self.imported[module] = (module in sys.modules, sys.modules.get(module))
+                sys.modules[module] = Imported(module, namespace)
+        for code, _ in codes:
+            exec(code, namespace, namespace)
 
     def trace(self, frame, event, argument):
         code = frame.f_code
-        if code.co_filename != PROGRAM and code.co_filename != TESTS:
+        program = code.co_filename in self.files
+        if not program and code.co_filename != TESTS:
             return None
         if event == "line":
             self.budget.spend(0, 1)
-            if self.steps is not None and code.co_filename == PROGRAM:
+            if self.steps is not None and program:
                 self.step(frame)
-        elif code.co_filename == PROGRAM and (event == "call" or event == "return"):
+        elif program and (event == "call" or event == "return"):
             if event == "call" and self.report.calls:
                 self.call(frame)
             for watcher in self.watchers:
@@ -287,7 +340,7 @@ class Run:
         return self.trace
 
     def profile(self, frame, event, argument):
-        if event == "call" and frame.f_code.co_filename == PROGRAM:
+        if event == "call" and frame.f_code.co_filename in self.files:
             self.call(frame)
 
     def call(self, frame):
@@ -320,24 +373,24 @@ class Run:
         if self.step_count >= self.steps:
             raise LimitExceeded()
         self.step_count += 1
-        self.last_line = frame.f_lineno
+        self.last_at = place(frame)
         self.flush()
-        self.report.step({"line": frame.f_lineno, "frames": frames_of(frame)})
+        self.report.step({"at": self.last_at, "frames": frames_of(frame, self.files)})
 
     def ended(self, failed, namespace):
         # The state the run ended in, at the line of the last step: the calls the error left, else the module's.
-        if self.steps is None or self.last_line is None:
+        if self.steps is None or self.last_at is None:
             return
         sys.settrace(None)
         sys.setprofile(None)
         inner = None
         while failed is not None:
-            if failed.tb_frame.f_code.co_filename == PROGRAM:
+            if failed.tb_frame.f_code.co_filename in self.files:
                 inner = failed.tb_frame
             failed = failed.tb_next
-        frames = frames_of(inner) if inner is not None else [{"line": self.last_line, "variables": variables(namespace, True, builtins.frozenset())}]
+        frames = frames_of(inner, self.files) if inner is not None else [{"at": self.last_at, "variables": variables(namespace, True, builtins.frozenset())}]
         self.flush()
-        self.report.step({"line": self.last_line, "frames": frames, "ended": True})
+        self.report.step({"at": self.last_at, "frames": frames, "ended": True})
 
     def __enter__(self):
         self.previous = (sys.gettrace(), sys.getprofile(), sys.stdout, sys.stderr, "turtle" in sys.modules, sys.modules.get("turtle"))
@@ -359,20 +412,26 @@ class Run:
         except BaseException:
             pass
         sys.stdout, sys.stderr = stdout, stderr
+        for module, (had, previous) in self.imported.items():
+            if had:
+                sys.modules[module] = previous
+            else:
+                sys.modules.pop(module, None)
+        self.imported = {}
         if had_turtle:
             sys.modules["turtle"] = turtle
         else:
             sys.modules.pop("turtle", None)
         return False
 
-    def main(self, source):
-        # Runs `source` as the program from a fresh namespace; how it ended (outcome).
-        code = compile(source, PROGRAM, "exec")
+    def main(self, files):
+        # Runs the program's files from a fresh namespace; how it ended (outcome).
+        codes = self.compiled(files)
         with self:
             # The prelude replaces the module turtle, which the run restores.
             namespace = self.namespace()
             try:
-                exec(code, namespace, namespace)
+                self.execute(codes, namespace)
             except BaseException as error:
                 self.ended(error.__traceback__, namespace)
                 return outcome(self, error)

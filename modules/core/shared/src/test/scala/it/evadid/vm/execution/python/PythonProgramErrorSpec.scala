@@ -7,7 +7,8 @@ class PythonProgramErrorSpec extends FunSuite {
 
   import PythonProgramErrorSpec.pyodideNameError
 
-  private def error(traceback: String, frames: Boolean = true) = PythonConsoleProgram.programError(traceback, frames)
+  private def error(traceback: String, frames: Boolean = true) =
+    PythonConsoleProgram.programError(traceback, if frames then Set(PythonRuntime.programFile) else Set.empty)
 
   test("only the program's frames and its error remain, one per line") {
     assertEquals(error(pyodideNameError), Some(

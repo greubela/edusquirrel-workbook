@@ -169,7 +169,7 @@ object PyodideCommandRuntime {
   private def evaluate(pyodide: PyodideRuntime, request: RunPythonRequest, globals: js.Dynamic): Future[js.Any] = {
     val prepared = if (request.packages.isEmpty) Future.successful(())
     else pyodide.loadPackage(request.packages.toJSArray).toFuture.map(_ => ())
-    prepared.flatMap(_ => pyodide.loadPackagesFromImports(request.code).toFuture)
+    request.written.foldLeft(prepared)((loaded, text) => loaded.flatMap(_ => pyodide.loadPackagesFromImports(text).toFuture.map(_ => ())))
       .flatMap(_ => pyodide.runPythonAsync(request.program, js.Dynamic.literal(globals = globals)).toFuture)
   }
 

@@ -45,7 +45,7 @@ object ProgramRun {
   }
 
   /** The log of the module calls `execution` recorded, without empty text, each at the site `siteOf` gives its call. */
-  private def log(execution: ProgramExecution, siteOf: BeExpression => Option[Int]): Vector[ProgramLogEvent] =
+  private def log(execution: ProgramExecution, siteOf: BeExpression => Option[ProgramLine]): Vector[ProgramLogEvent] =
     execution.recorded.zipWithIndex.collect {
       case (command@ModuleCommand.System(text), at) if text.text.nonEmpty =>
         ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command, execution.origins.lift(at).flatMap(siteOf)))

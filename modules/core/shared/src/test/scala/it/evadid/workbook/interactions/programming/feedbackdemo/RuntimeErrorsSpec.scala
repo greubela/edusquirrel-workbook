@@ -1,12 +1,15 @@
 package it.evadid.workbook.interactions.programming.feedbackdemo
 
 import it.evadid.vm.diagnostics.{DiagnosticKind, Severity}
-import it.evadid.vm.execution.python.PythonRuntime
+import it.evadid.core.datastructures.language.AppLanguage.Python
+import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 final class RuntimeErrorsSpec extends FunSuite {
   private val code = "def f(x):\n    return 1 / x\n\nprint(f(0))\n"
-  private def frame(line: Int, file: String = PythonRuntime.programFile) = s"""  File "$file", line $line, in f"""
+  /** The program runs as written, under its module's name. */
+  private val file = ProgrammingStateTextBased.readModule(code, Python).module.id.name
+  private def frame(line: Int, file: String = file) = s"""  File "$file", line $line, in f"""
 
   test("a traceback is an error at the last line of the program it names, with the exception as message") {
     val traceback = Seq("Traceback (most recent call last):", frame(4), frame(2), """  File "<harness>", line 9, in run""",

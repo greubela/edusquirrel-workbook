@@ -30,6 +30,12 @@ final case class ProgramDebuggerLabels(text: LanguageMapContentId => Signal[Stri
   /** The line a call is at, `{line}`. */
   val line: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Line"))
 
+  /** The file `{file}` and line `{line}` a call is at, in a program of several files. */
+  val fileLine: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("FileLine"))
+
+  /** The mark of the file whose line runs next. */
+  val running: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Running"))
+
   /** One hidden call, `{call}`, and several, `{count}` and `{calls}`. */
   val hiddenCall: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("HiddenCall"))
   val hiddenCalls: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("HiddenCalls"))

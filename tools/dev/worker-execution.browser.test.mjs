@@ -15,11 +15,11 @@ import {routeSite} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 /** A log event as sent (`{at, entry}`; an entry is a module call as its command's codec, e.g. `["Out", "a"]` or
-  * `["Forward", 100]`, followed by `{site}` where the call's line is known, or `{call}`, `{warning}`, `{step}`) as the
+  * `["Forward", 100]`, followed by its site `{file, line}` where the call's line is known, or `{call}`, `{warning}`, `{step}`) as the
   * kind and message a console shows. */
 function logEvent({at, entry}) {
   if (Array.isArray(entry)) {
-    const [name, ...args] = entry.filter(part => !(part && typeof part === 'object' && 'site' in part));
+    const [name, ...args] = entry.filter(part => !(part && typeof part === 'object' && 'file' in part && 'line' in part));
     if (name === 'Out') return {at, kind: 'Output', message: args[0]};
     if (name === 'Err') return {at, kind: 'Error', message: args[0]};
     return {at, kind: 'Call', message: `Turtle -> ${name[0].toLowerCase()}${name.slice(1)}(${args.join(', ')})`};
@@ -141,36 +141,36 @@ test('Python receives its context, returns its final value and streams its outpu
 
 test('traced turtle calls and steps enter the log in order with their time, streamed to their own request', async () => {
   const traced = await python('traced', {
-    code: 'import turtle\ndef side(length):\n    turtle.forward(length)\nprint("a", end="")\nside(100)\nturtle.left(90)\nprint("b")\n', turtleCalls: 'Traced', prelude: stubs,
+    files: [{name: 'main.py', text: 'import turtle\ndef side(length):\n    turtle.forward(length)\nprint("a", end="")\nside(100)\nturtle.left(90)\nprint("b")\n'}], turtleCalls: 'Traced', prelude: stubs,
     recordCalls: true
   });
   assert.deepEqual(traced.log.map(entry => [entry.kind, entry.message]),
     [['Output', 'a'], ['Call', 'side(100)'], ['Call', 'Turtle -> forward(100)'], ['Call', 'Turtle -> left(90)'], ['Output', 'b\n']]);
   assert(traced.log.every(entry => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{9}Z$/.test(entry.at)), 'entries carry their creation time');
   assert.deepEqual(await progressOf('traced'), traced.log, 'the streamed entries are the final log');
-  await python('traced-again', {code: 'import turtle\nturtle.forward(1)\n', turtleCalls: 'Traced', prelude: stubs});
+  await python('traced-again', {files: [{name: 'main.py', text: 'import turtle\nturtle.forward(1)\n'}], turtleCalls: 'Traced', prelude: stubs});
   assert.deepEqual((await progressOf('traced-again')).map(entry => entry.message), ['Turtle -> forward(1)'],
     'a later job reports its calls to its own request');
   assert.equal((await progressOf('traced')).length, traced.log.length);
-  const stepped = await python('stepped', {code: 'import turtle\nturtle.forward(1)\n', turtleCalls: 'Traced', prelude: stubs, steps: 10});
+  const stepped = await python('stepped', {files: [{name: 'main.py', text: 'import turtle\nturtle.forward(1)\n'}], turtleCalls: 'Traced', prelude: stubs, steps: 10});
   assert.deepEqual(stepped.log.map(entry => entry.kind), ['Step', 'Step', 'Call', 'Step'],
     'a step enters the log before what its line logs; the final state ends it');
-  assert.equal(JSON.parse(stepped.log[1].message).line, 2);
+  assert.deepEqual(JSON.parse(stepped.log[1].message).at, {file: 'main.py', line: 2});
 });
 
 test('a traced run ends with its outcome, counts what it writes and restores turtle afterwards', async () => {
   const turtleModule = async id => (await python(id, {code: "import sys\nid(sys.modules.get('turtle'))"})).value;
   const before = await turtleModule('turtle-before');
   const mixed = await python('mixed-console', {
-    code: 'import turtle as t\nfor i in range(2):\n    t.fd(i)\n    print("学校", end="!")\nimport sys\nprint("warning",file=sys.stderr)\n', turtleCalls: 'Traced', prelude: stubs
+    files: [{name: 'main.py', text: 'import turtle as t\nfor i in range(2):\n    t.fd(i)\n    print("学校", end="!")\nimport sys\nprint("warning",file=sys.stderr)\n'}], turtleCalls: 'Traced', prelude: stubs
   });
   assert.equal(mixed.stdout, '学校!学校!', 'turtle calls enter the log, not the output');
   assert.equal(mixed.stderr, 'warning\n');
   assert.deepEqual(mixed.log.filter(entry => entry.kind === 'Call').map(entry => entry.message), ['Turtle -> forward(0)', 'Turtle -> forward(1)']);
-  const failing = await python('failing-console', {code: 'forward(7)\nraise ValueError("stop")', turtleCalls: 'Traced', prelude: stubs});
+  const failing = await python('failing-console', {files: [{name: 'main.py', text: 'forward(7)\nraise ValueError("stop")'}], turtleCalls: 'Traced', prelude: stubs});
   assert.equal(failing.value.outcome, 'Failed', 'a program run ends with its outcome, its error as the traceback');
   assert(failing.value.error.includes('ValueError: stop'));
-  const limited = await python('limited-console', {code: 'print("x" * 50)', turtleCalls: 'Traced', prelude: stubs,
+  const limited = await python('limited-console', {files: [{name: 'main.py', text: 'print("x" * 50)'}], turtleCalls: 'Traced', prelude: stubs,
     limits: {maxSteps: 100000, maxCommands: 10000, maxCallDepth: 64, maxLoopIterations: 10000, maxDataCommands: 200000,
       maxRecordedSteps: 1000, maxSeconds: 120, maxOutput: 20}});
   assert.deepEqual(limited.value, {outcome: 'LimitExceeded'}, 'what a run writes counts against its limits');
@@ -243,7 +243,7 @@ test('the unit-test runner script runs in Pyodide and publishes the failed invoc
   const runner = runnerSource.match(/private val script =\s*"""([\s\S]*?\n)"""/)[1].replace('RUNTIME\n', runtime)
     .replace('ARDUINO_PREFIX', '"Arduino."').replace('ARDUINO_MODULE', '"Arduino"');
   const report = await python('runner', {code: runner, captureStdout: false, captureStderr: false, context: {_eva_request: {
-    source: 'def draw(distance):\n    forward(distance)\ndef start():\n    draw(1)\n',
+    files: [['main.py', 'def draw(distance):\n    forward(distance)\ndef start():\n    draw(1)\n', 'main']],
     tests: "assert run_function('draw', [8])['commands'] == [['forward',10]]",
     shared_module: {startup: 'start', functions: ['draw']},
     observe_program: true, publish_invocation: true, publish_comparison: true,
