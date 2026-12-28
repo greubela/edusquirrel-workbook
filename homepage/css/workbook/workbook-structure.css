@@ -727,8 +727,18 @@ dialog {
     outline-offset: 2px;
 }
 
-.test-overview button.test-overview__dot[aria-pressed="true"] {
-    box-shadow: 0 4px 0 -1px var(--color-accent-primary);
+.test-overview button.test-overview__dot {
+    position: relative;
+}
+
+/* The test shown below: a bar under its dot, as under the selected tab. */
+.test-overview button.test-overview__dot[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 1px -7px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--color-text-primary);
 }
 
 .test-panel__action {
@@ -742,12 +752,31 @@ dialog {
     gap: var(--space-xs);
 }
 
+.test-panel__head > .stepper > .answer-stepper__position {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
 .test-panel__status {
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
     color: var(--tone);
+    font-size: 0.8125rem;
     font-weight: 600;
+}
+
+.test-panel__status .feedback-icon {
+    width: 14px;
+    height: 14px;
+}
+
+/* A call as written, in the code font. */
+.test-panel__call {
+    display: block;
+    font-family: var(--font-code-family);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .stepper {
@@ -755,7 +784,17 @@ dialog {
     max-width: 100%;
 }
 
-/* A long name wraps between the arrows. */
+/* Arrows close beside the name, which wraps between them when long. */
+.editor-side-panel .stepper .answer-stepper__button {
+    width: 22px;
+    height: 22px;
+}
+
+.editor-side-panel .stepper .answer-stepper__button .ui-icon {
+    width: 14px;
+    height: 14px;
+}
+
 .stepper > .answer-stepper__position {
     min-width: 0;
     white-space: normal;
