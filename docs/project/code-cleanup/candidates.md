@@ -34,9 +34,6 @@ here.
   (`workbook-interactions.css`, the run flags in CodeMirror) look and behave differently; the
   [controls guide](../../lookandfeel/controls-and-layout.md) names no way. Needs a look-and-feel decision first.
 
-
-- **Custom caches.** Beside `EvaDataCache`, `FloorMatrix.reachableNeighbourCache` and the client's
-  `ImageDrawer.cachedImages` keep results in a `mutable.Map`; the cache rule ([AGENTS.md](../../../AGENTS.md#golden-rules)) asks for `EvaDataCache`.
 - **Converters and codecs in the evacuation module.** `evacuation/core/io` keeps its own framework (`Converter`,
   `Bijection`, `Encoder`, `Decoder`, `IO` and about 20 instances, Base64 among them) beside core's
   `TypeConverter`/`Serializer` and the upickle codecs; Base64 is also written in `LoadedFile` and the browser helpers.
@@ -58,8 +55,6 @@ here.
 
 - **Identifiers as strings.** Elements use `ElementId`; workbook, section and user ids are still `String`
   (`WorkbookDraft`, `SyncContext`, `UsageContext`, server `AccountRows`).
-- **CodeMirror language.** The facade takes the language as a string defaulting to "python";
-  `CodeMirrorRuntime.isPython` treats every language not in its list as Python.
 
 ## Styles
 
