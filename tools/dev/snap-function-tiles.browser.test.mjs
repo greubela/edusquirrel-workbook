@@ -1,15 +1,13 @@
 import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
-import {serveFile, siteFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
-const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 
 // Snap shows a program's functions as tiles in its scripting area (docs/architecture/snap-editor.md#function-tiles). What needs a
 // real browser: pointer edits in a tile reaching Snap's own definitions, with the tiles kept out of the saved project.
@@ -34,16 +32,8 @@ before(async () => {
   page = await browser.newPage();
   page.setDefaultTimeout(60000);
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('**/*', async route => {
-    const url = new URL(route.request().url());
-    if (url.origin !== origin) return route.abort();
-    const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
-    if (!file.startsWith(root + path.sep)) return route.abort();
-    try {
-      // Only the patched file goes through Playwright's pipe (serveFile).
-      if (!url.pathname.endsWith('/turtlestitchsrc/gui.js')) return await serveFile(route, file);
-      let body = await fs.readFile(file);
-      if (url.pathname.endsWith('/turtlestitchsrc/gui.js')) body = Buffer.from(body.toString() + `
+  // The patch hands the test the editor's IDE and world.
+  await routeSite(page, root, {patches: {'/turtlestitchsrc/gui.js': `
         (() => {
           const open = IDE_Morph.prototype.openIn;
           IDE_Morph.prototype.openIn = function(world,...args) {
@@ -51,10 +41,7 @@ before(async () => {
             if (world.worldCanvas.closest('dialog')) { window.tilesEditor = this; window.tilesWorld = world; }
             return result;
           };
-        })();`);
-      await route.fulfill({body,contentType:mime[path.extname(file)] || 'application/octet-stream'});
-    } catch {await route.fulfill({status:404,body:'Not found'});}
-  });
+        })();`}});
   await routeCodeMirrorBundle(page);
   await page.goto(origin + '/homepage/workbook/design/');
   await chooseHumanLanguage(page, 'English');

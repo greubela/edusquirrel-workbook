@@ -1,5 +1,5 @@
 import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
-import {readCommandRequest} from './command-request.mjs';
+import {commandResponse, readCommandRequest} from './command-request.mjs';
 import {syncSuccess} from './sync-success-fixture.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -7,7 +7,7 @@ import path from 'node:path';
 import {after, before, describe, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
-import {serveFile, siteFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 
 // What logging in needs a real browser for: the backend transport, IndexedDB and localStorage across reloads, the
 // session download on logout. Login states, saved and malformed cached logins, the credentials form and the commands
@@ -24,13 +24,6 @@ let browser;
 before(async () => { browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || chromium.executablePath(),chromiumSandbox:true}); });
 after(() => browser?.close());
 
-function envelope(command, value) {
-  const now = '2026-10-13T01:40:00.000000000Z';
-  return JSON.stringify({timestamps:{timestampReceived:now,timestampStarted:now,timestampFinished:now},
-    result:[1,{json:JSON.stringify(value),classSimpleName:'FixtureResponse'}],receivedExecutionCommand:command,
-    additionalOutput:{loggerOut:'',loggerError:''}});
-}
-
 // Opens a page in a fresh context, whose pages are served the repository, an empty `/seed` page and, through `execute`, backend commands.
 async function openPage({execute, onMissing = () => {}} = {}) {
   const context = await browser.newContext();
@@ -40,22 +33,17 @@ async function openPage({execute, onMissing = () => {}} = {}) {
   const errors = [];
   context.on('page', next => next.on('pageerror', error => errors.push(error.message)));
   const page = await context.newPage();
-  await context.route('**/*', async route => {
-    const url = new URL(route.request().url());
-    if (url.pathname === '/executeCommand' && execute) {
-      if (route.request().method() === 'OPTIONS') return route.fulfill({status:204,headers:corsHeaders});
-      const command = readCommandRequest(route.request());
-      const value = await execute(command, route.request());
-      if (value === undefined) return route.fulfill({status:503,headers:corsHeaders,body:'Unavailable'});
-      return route.fulfill({headers:corsHeaders,contentType:'application/json',body:envelope(command,value)});
-    }
-    if (url.origin !== origin) return route.abort();
-    if (url.pathname === '/seed') return route.fulfill({contentType:'text/html',body:'<html></html>'});
-    const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
-    if (!file.startsWith(root + path.sep)) return route.abort();
-    try { await serveFile(route, file); }
-    catch { onMissing(url.pathname); await route.fulfill({status:404,body:'Not found'}); }
-  });
+  const backend = async route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({status:204,headers:corsHeaders});
+    const command = readCommandRequest(route.request());
+    const value = await execute(command, route.request());
+    if (value === undefined) return route.fulfill({status:503,headers:corsHeaders,body:'Unavailable'});
+    return route.fulfill({headers:corsHeaders,contentType:'application/json',body:commandResponse(command,value,'FixtureResponse')});
+  };
+  await routeSite(context, root, {onMissing, handle: (route, url) => {
+    if (url.pathname === '/executeCommand' && execute) return backend(route);
+    if (url.origin === origin && url.pathname === '/seed') return route.fulfill({contentType:'text/html',body:'<html></html>'});
+  }});
   await routeCodeMirrorBundle(context);
   return {page, errors, close: () => context.close()};
 }

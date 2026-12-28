@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseProgrammingLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
-import {serveFile, siteFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -18,14 +18,7 @@ test('provided embroidery projects open read-only, calculate their output and re
     page.setDefaultTimeout(60000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.context().route('**/*', async route => {
-      const url = new URL(route.request().url());
-      if (url.origin !== origin) return route.abort();
-      const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
-      if (!file.startsWith(root + path.sep)) return route.abort();
-      try { await serveFile(route, file); }
-      catch { await route.fulfill({status:404, body:'Not found'}); }
-    });
+    await routeSite(page.context(), root);
     await routeCodeMirrorBundle(page);
     await page.goto(origin + '/homepage/workbook/embroidery-preview/');
     await page.locator('.section-register .login-area').nth(1).locator('button').click();

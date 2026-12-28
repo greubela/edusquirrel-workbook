@@ -1,48 +1,26 @@
 import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-import {createServer} from 'node:http';
-import {resolve, extname, sep} from 'node:path';
+import {resolve} from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
-import {siteFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 
-// Serves the repository on an ephemeral port, with a browser for the tests.
-async function serve() {
-  const root = resolve(import.meta.dirname, '../..');
-  const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
-    '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png'};
-  const server = createServer(async (request, response) => {
-    try {
-      const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-      const name = siteFile(root, pathname.slice(1)) ?? resolve(root, 'missing');
-      if (!name.startsWith(root + sep)) throw new Error('Outside repository');
-      response.setHeader('Content-Type', mime[extname(name)] || 'application/octet-stream');
-      response.end(await readFile(name));
-    } catch { response.writeHead(404).end(); }
-  });
-  await new Promise(done => server.listen(0, '127.0.0.1', done));
-  const browser = await chromium.launch({
-    ...(process.env.CHROMIUM_PATH ? {executablePath: process.env.CHROMIUM_PATH} : {}),
-    headless: true, chromiumSandbox: true
-  });
-  return {browser, base: `http://127.0.0.1:${server.address().port}`,
-    close: async () => { await browser.close(); await new Promise(done => server.close(done)); }};
-}
+const root = resolve(import.meta.dirname, '../..');
 
 // Exercise Scala.js integration with pinned native modules served by the runner. The tests share one page, on which
 // each builds its own editors and destroys them afterwards.
-let server, page;
+let browser, page;
 const errors = [];
 before(async () => {
-  server = await serve();
-  page = await server.browser.newPage({viewport: {width: 900, height: 600}});
+  browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || chromium.executablePath(), chromiumSandbox: true});
+  page = await browser.newPage({viewport: {width: 900, height: 600}});
   page.on('pageerror', error => errors.push(error.message));
+  await routeSite(page, root);
   await routeCodeMirrorBundle(page);
-  await page.goto(server.base + '/homepage/workbook/design/');
+  await page.goto('http://localhost:9000/homepage/workbook/design/');
   await page.waitForFunction(() => typeof globalThis.EduSquirrelCodeMirror?.createEditor === 'function');
 });
-after(() => server?.close());
+after(() => browser?.close());
 
 test('the flowchart gutter is requested for every line height and follows fonts, edits and scrolling', async t => {
   await page.evaluate(() => {

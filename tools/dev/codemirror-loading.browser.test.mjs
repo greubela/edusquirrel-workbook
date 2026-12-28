@@ -1,20 +1,18 @@
 import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, describe, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseSection, editorOpeners} from './workbook-navigation.mjs';
-import {serveFile, siteFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
-const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 
 // Loading the CodeMirror module in a real page: startup preheating, one shared load, the fallback while it is pending,
 // and a late load not mounting an editor that was left. The fallback after a failed load is tested in sbt
 // (PythonEditorSpec), theme changes of a mounted view as well (CodeMirrorRuntimeSpec), the flowchart gutter's rows by
-// codemirror-flowchart.test.mjs.
+// codemirror-flowchart.browser.test.mjs.
 // The tests share one page and run in order.
 
 // `forceTimer` removes requestIdleCallback, so startup warms CodeMirror on its timer fallback;
@@ -37,16 +35,7 @@ async function fixture(browser, {forceTimer = false, snapWorlds = false} = {}) {
   let requests = 0;
   let markStarted;
   const started = new Promise(resolve => { markStarted = resolve; });
-  await page.route('**/*', async route => {
-    const url = new URL(route.request().url());
-    if (url.origin !== origin) return route.abort();
-    let file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
-    if (!file.startsWith(root + path.sep)) return route.abort();
-    try {
-      // Only the patched file goes through Playwright's pipe (serveFile).
-      if (!(snapWorlds && url.pathname.endsWith('/adjusted/adjustedMorphic.js'))) return await serveFile(route, file);
-      let body = await fs.readFile(file);
-      if (snapWorlds && url.pathname.endsWith('/adjusted/adjustedMorphic.js')) body = Buffer.from(body.toString() + `
+  await routeSite(page, root, {patches: snapWorlds ? {'/adjusted/adjustedMorphic.js': `
         (() => {
           window.snapWorldCreations = 0;
           const init = WorldMorph.prototype.init;
@@ -54,10 +43,7 @@ async function fixture(browser, {forceTimer = false, snapWorlds = false} = {}) {
             window.snapWorldCreations++;
             return init.apply(this, args);
           };
-        })();`);
-      await route.fulfill({body, contentType: mime[path.extname(file)] || 'application/octet-stream'});
-    } catch { await route.fulfill({status:404,body:'Not found'}); }
-  });
+        })();`} : {}});
   await routeCodeMirrorBundle(page, {gate, onRequest: () => { requests++; markStarted(); }});
   await page.goto(origin + '/homepage/workbook/design/', {waitUntil:'domcontentloaded'});
   await page.locator('.section-register .login-area').nth(1).locator('button').click();

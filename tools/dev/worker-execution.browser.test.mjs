@@ -1,10 +1,11 @@
+import {commandResult} from './command-request.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 import {fulfillPyodide, pyodideRoot} from './pyodide-test-runtime.mjs';
-import {serveFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 
 // What the worker needs a real browser for: loading worker.js and the pinned Pyodide runtime, keeping the page
 // responsive while jobs run, and Pyodide's own execution (streams, JSON conversion, globals). The command
@@ -34,12 +35,7 @@ const stubs = "import sys, types\n_eva_turtle = types.ModuleType('turtle')\n_eva
   "    globals().setdefault(_eva_name, getattr(_eva_turtle, _eva_name))\ndel _eva_name\nsys.modules['turtle'] = _eva_turtle\n";
 const progressOf = id => page.evaluate(id => progress[id].flat(), id).then(events => events.map(logEvent));
 function result(reply) {
-  function find(value) {
-    if (!value || typeof value !== 'object') return;
-    if (typeof value.json === 'string' && typeof value.classSimpleName === 'string') return JSON.parse(value.json);
-    for (const child of Object.values(value)) { const found = find(child); if (found !== undefined) return found; }
-  }
-  const found = find(reply.response.result);
+  const found = commandResult(reply.response.result);
   // A run's result holds one ordered console log; its output and error streams are the log's text of each kind.
   if (found && Array.isArray(found.log)) {
     const log = found.log.map(logEvent);
@@ -70,13 +66,10 @@ const whileCounting = job => page.evaluate(async job => {
 before(async () => {
   browser = await chromium.launch({chromiumSandbox: true, executablePath: process.env.CHROMIUM_PATH || chromium.executablePath()});
   const context = await browser.newContext({permissions:['local-network-access']}); // see serveFile
-  await context.route('**/*', async route => {
-    const url = new URL(route.request().url());
+  await routeSite(context, root, {prefix: '/edusquirrel-workbook/', handle: (route, url) => {
     if (url.pathname === '/edusquirrel-workbook/worker-test') return route.fulfill({contentType: 'text/html', body: '<!doctype html><p id="status">Ready</p>'});
-    if (url.pathname === '/edusquirrel-workbook/artifacts/newest/worker.js') return serveFile(route, path.join(root, 'artifacts/newest/worker.js'));
     if (url.href.startsWith(pyodideRoot)) return fulfillPyodide(route);
-    return route.abort();
-  });
+  }});
   page = await context.newPage();
   page.setDefaultTimeout(60000);
   await page.goto('http://localhost:9000/edusquirrel-workbook/worker-test');

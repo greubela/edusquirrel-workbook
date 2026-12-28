@@ -1,7 +1,7 @@
 // Which file the site serves for an address: the rule homepage.htaccess applies on the webspace, for the local page
 // server (serve-site.mjs) and the browser tests' routes. Every page of the client is homepage/app.html (SiteRoute).
 import {createReadStream, existsSync, statSync} from 'node:fs';
-import {stat} from 'node:fs/promises';
+import {readFile, stat} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {extname, resolve, sep} from 'node:path';
 
@@ -52,4 +52,36 @@ export async function serveFile(route, file, headers = {}) {
   if (!servedIds.has(key)) servedIds.set(key, servedFiles.push({file, headers}) - 1);
   // The page keeps its own address: the browser only reads the response from the server.
   return route.continue({url: `${await fileServer}/${servedIds.get(key)}/${encodeURIComponent(file.split(sep).at(-1))}`});
+}
+
+/** Routes every request of a browser test's `target` (a Playwright page or context) to the site's files below `root`,
+  * as the site serves them at `origin` + `prefix`, each through serveFile.
+  * - `handle(route, url)` answers a request first: it returns its answer's promise, or undefined to leave the request to
+  *   the site.
+  * - `wait(url)` may return a promise the site's answer waits for, to hold a file back.
+  * - `patches` maps the end of a file's path to a script added to that file's end.
+  * Requests to other origins or outside `prefix` are aborted; a file that is missing is answered 404 after
+  * `onMissing(url.pathname)`. */
+export function routeSite(target, root, {origin = 'http://localhost:9000', prefix = '/', handle, wait,
+    patches = {}, onMissing = () => {}} = {}) {
+  return target.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    const answer = handle?.(route, url);
+    if (answer) return answer;
+    if (url.origin !== origin || !url.pathname.startsWith(prefix)) return route.abort();
+    const relative = decodeURIComponent(url.pathname.slice(prefix.length));
+    if (relative.split('/').includes('..')) return route.abort();
+    await wait?.(url);
+    const file = siteFile(root, relative);
+    const patch = Object.entries(patches).find(([end]) => url.pathname.endsWith(end))?.[1];
+    try {
+      if (!file) throw new Error(`Not found: ${relative}`);
+      // A patched file goes through Playwright's pipe; the patched files are small.
+      if (patch === undefined) return await serveFile(route, file);
+      return await route.fulfill({body: (await readFile(file, 'utf8')) + patch, contentType: contentType(file)});
+    } catch {
+      onMissing(url.pathname);
+      await route.fulfill({status: 404, body: 'Not found'});
+    }
+  });
 }

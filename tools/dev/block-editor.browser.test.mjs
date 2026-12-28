@@ -4,7 +4,7 @@ import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
-import {serveFile, siteFile} from './site-files.mjs';
+import {routeSite} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -38,14 +38,7 @@ before(async () => {
   page = await browser.newPage({viewport:{width:1440, height:1000}});
   page.setDefaultTimeout(60000);
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('**/*', async route => {
-    const url = new URL(route.request().url());
-    if (url.origin !== origin) return route.abort();
-    const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
-    if (!file.startsWith(root + path.sep)) return route.abort();
-    try { await serveFile(route, file); }
-    catch { await route.fulfill({status:404, body:'Not found'}); }
-  });
+  await routeSite(page, root);
   await routeCodeMirrorBundle(page);
   await page.goto(origin + '/homepage/workbook/design/');
   await chooseHumanLanguage(page, 'English');
