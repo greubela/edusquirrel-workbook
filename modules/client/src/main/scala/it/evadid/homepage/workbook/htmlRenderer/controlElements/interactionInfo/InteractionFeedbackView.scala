@@ -27,6 +27,12 @@ import it.evadid.workbook.reports.{GradingAction, GradingSummary, GradingTexts, 
 import it.evadid.homepage.webElements.basic.LabelSelection
 import FeedbackPresentation.*
 import scala.concurrent.{ExecutionContext, Future}
+import it.evadid.core.datastructures.language.LanguageTexts
+import it.evadid.workbook.abstractions.feedback.FeedbackRecord
+import it.evadid.workbook.abstractions.scaffolding.HintRequest
+import it.evadid.workbook.interactions.gpt.chat.TaskChat
+import java.time.Instant
+import it.evadid.workbook.control.InteractionSignals.historySignal
 import scala.util.Try
 
 /** Presentation model shared by an interaction's rows and the editor sidebar; requests still belong to the interaction control. */
@@ -99,6 +105,25 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
 
   /** Asks the side panel's scaffolder for a hint ([[GradingReporter.scaffolder]]). */
   def requestScaffolding(): Unit = reporter.scaffolder.foreach(requestScaffolding)
+
+  /** The task's chat as it stands ([[TaskChat.of]]): derived again whenever the history or the page language changes. */
+  lazy val chat: Signal[TaskChat] = fullInfo.interactions.historySignal(interaction).combineWith(fullInfo.signals.texts.map(_.human).distinct)
+    .map((history, language) => TaskChat.of(interaction, history, history.latestAnswer.map(_.value).getOrElse(interaction.defaultValue),
+      language, Instant.now()))
+
+  /** Whether the user works in the teacher mode ([[it.evadid.workbook.session.user.UserConfig.teacherMode]]). */
+  val teacherMode: Signal[Boolean] = fullInfo.signals.user.map(_.exists(_.config.teacherMode)).distinct
+
+  /** The page's texts, for content of the chat. */
+  def texts: Signal[LanguageTexts] = fullInfo.signals.texts
+
+  /** Whether `scaffolder` chats: it answers questions, so that asking it opens the task's chat ([[TaskChatDialog]]). */
+  def chats(scaffolder: ScaffolderReference): Boolean =
+    interaction.scaffoldingElements.exists(element => element.reference == scaffolder && element.answersQuestions)
+
+  /** Asks `scaffolder` what `question` asks with the current answer; a failed hint is asked again. */
+  def ask(scaffolder: ScaffolderReference, question: HintRequest): Future[FeedbackRecord[?]] =
+    Try(fullInfo.interactions.feedback(interaction).getOrCalculateScaffolding(scaffolder, retryErrors = true, question)).fold(Future.failed, identity)
 
   /** Asks `scaffolder` for a hint on the current answer; a failed one is asked again. */
   def requestScaffolding(scaffolder: ScaffolderReference): Unit =

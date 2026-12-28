@@ -12,6 +12,8 @@ enum WorkbookLabel {
   case FeedbackPanel, GradingStatus, ScaffoldingStatus, FeedbackFailure
   /** The rail beside an interaction and the rows it opens below it. */
   case InteractionRow
+  /** A task's chat with the AI tutor ("KI fragen"). */
+  case TaskChat
   /** The flags choosing the human language. */
   case LanguageFlags
   /** An exercise selection's goal line and cards. */

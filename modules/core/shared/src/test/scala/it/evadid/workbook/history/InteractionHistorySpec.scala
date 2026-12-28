@@ -12,6 +12,7 @@ import it.evadid.workbook.interactions.basic.TextInteraction.ContentForLlmIntera
 import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
 import it.evadid.workbook.sync.UpdateImportance.*
 import it.evadid.workbook.history.events.*
+import it.evadid.workbook.abstractions.scaffolding.HintRequest
 import munit.FunSuite
 import upickle.default.{read, write}
 import java.time.{LocalDateTime, ZoneOffset}
@@ -127,6 +128,10 @@ class InteractionHistorySpec extends FunSuite {
     assertEquals(history(hintDone("a", 2), hintStarted("a", 3)).hintForState(scaffolder, "a"), FeedbackState.Requested(t(3)),
       "a requested follow-up hint is pending again")
     assertEquals(history(hintDone("b", 2)).hintForState(scaffolder, "a"), FeedbackState.NotRequested)
+    val reply = FeedbackEndedEvent[F](hint("a", 4).copy(outcome = FeedbackOutcome.Completed(Hint[AdditionalInfoLlmScaffolding](
+      LanguageMap.universalMap("reply"), tutor, None, HintRequest.Question("why?")))))
+    assertEquals(history(hintStarted("a", 1), hintDone("a", 2), hintStarted("a", 3), reply).hintForState(scaffolder, "a"),
+      FeedbackState.Ended(hint("a", 2).outcome, t(2)), "a question's reply ends its request but does not stand for the answer")
   }
 
   test("adding results ignores unfinished gradings and never duplicates a published result") {

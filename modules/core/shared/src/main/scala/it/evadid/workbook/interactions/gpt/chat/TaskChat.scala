@@ -76,10 +76,10 @@ final case class TaskBriefing(task: WorkbookContent, notes: Seq[WorkbookContent]
 }
 
 final case class TaskChat(entries: Seq[ChatEntry]) {
-  /** Whether every test passed for the answer the chat ends with: its last results come after its last answer. */
+  /** Whether every required test passed for the answer the chat ends with: its last results come after its last answer. */
   def allTestsPassed: Boolean =
     entries.reverseIterator.collectFirst {
-      case ChatEntry(_, _, ChatEntry.Kind.Grading(summary), _) => Some(summary.status.isCorrect)
+      case ChatEntry(_, _, ChatEntry.Kind.Grading(summary), _) => Some(summary.status.passed)
       case ChatEntry(_, _, _: ChatEntry.Kind.State, _) => None
     }.flatten.contains(true)
 

@@ -10,7 +10,9 @@
 /* Workbook content: display elements, interactions and their editors */
 @import url("display-elements.css");
 @import url("../editors.css");
+@import url("../modal-dialog.css");
 @import url("../project-import.css");
+@import url("../task-chat.css");
 @import url("workbook-interactions.css");
 @import url("evacuation-editor.css");
 @import url("compression-editor.css");
