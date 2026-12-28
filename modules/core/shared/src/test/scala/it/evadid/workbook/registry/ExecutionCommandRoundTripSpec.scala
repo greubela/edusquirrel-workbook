@@ -122,10 +122,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       MailCommands.SendMailResponse(None, sent = true)),
     Sample(SubmissionCommands.submitSessionCommand, SubmissionCommands.SubmitSessionEvent(session),
       SubmissionCommands.SubmitSessionResponse(submittedInteractions = 1, confirmationSent = true)),
-    Sample(LLMCommands.completeLLMCommandFactory, LLMCommands.MessengerChatCompletionRequest("system",
-      MessengerModel(Seq(Message("question?", MessengerModel.pAgent, at))), Some(LlmConfiguration("https://llm.example", "model", None))),
-      Message("answer", MessengerModel.pAgent, at)),
-    Sample(LLMCommands.feedbackLlmCommandFactory, LLMCommands.FeedbackLlmRequest("{\"task\":\"t\"}", "system",
+    Sample(LLMCommands.messageHistoryCompletionCommand, LLMCommands.MessageHistoryCompletionRequest.of("{\"task\":\"t\"}", "system",
       Some(LlmConfiguration("https://llm.example", "model", Some("key"), Some(256))), user = Some(User("Local Learner", "local-id", "local@example.invalid"))), "{\"hints\":[]}"),
     Sample(SqlEditorCommands.execute, SqlEditorCommands.Request(SqlDatabaseConfig("school_exercises"), Some("SELECT name FROM pupil;")),
       SqlEditorCommands.Response(SqlEditorCommands.Status.Ready, "", Seq(SqlEditorCommands.Result(Seq("name"), Seq(Seq(Some("Ada"), None)))),
@@ -187,9 +184,9 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       assertEquals(read[ExecutionCommand](write(audited)), audited, sample.name)
       assertEquals(write(sample.command), before, sample.name)
     }
-    val feedback = LLMCommands.FeedbackLlmRequest("{\"task\":\"t\"}", "system", Some(LlmConfiguration("https://llm.example", "model", Some("private-key"))))
-    val audited = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(feedback)).forCommandLog().json
-    assertEquals(read[LLMCommands.FeedbackLlmRequest](audited), feedback.copy(llmConfiguration = feedback.llmConfiguration.map(_.copy(apiKey = None))))
+    val feedback = LLMCommands.MessageHistoryCompletionRequest.of("{\"task\":\"t\"}", "system", Some(LlmConfiguration("https://llm.example", "model", Some("private-key"))))
+    val audited = ExecutionCommand(LLMCommands.messageHistoryCompletionCommand.name, writeJs(feedback)).forCommandLog().json
+    assertEquals(read[LLMCommands.MessageHistoryCompletionRequest](audited), feedback.copy(llmConfiguration = feedback.llmConfiguration.map(_.copy(apiKey = None))))
     assert(!write(audited).contains("private-key"))
   }
 }

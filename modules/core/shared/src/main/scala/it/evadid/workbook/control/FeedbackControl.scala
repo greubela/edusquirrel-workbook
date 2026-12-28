@@ -85,6 +85,11 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     case ((forState, scaffolder, request), context) => hint(forState, scaffolder, request, context)
   }
   private val hintRuns = Runs[(InteractionStateType, ScaffolderReference, HintRequest), Hint]((_, last) => last, Int.MaxValue)
+  /** Per chat scaffolder ([[it.evadid.workbook.abstractions.scaffolding.WorkbookInteractionScaffolder.answersQuestions]]):
+    * when its last request ends. A chat's requests are asked one after another, each once the one before has ended
+    * (answered or failed), so that it reads the chat with that reply.
+    */
+  private val chatTurns = State(Map.empty[ScaffolderReference, Future[Unit]])
 
   // STATUS
 
@@ -182,14 +187,29 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
       case Some(scaffolder) if request != HintRequest.OfAnswer && !scaffolder.answersQuestions =>
         Future.failed(SerializedException.failed(FailureCause.Unavailable, "The scaffolder answers no questions"))
       case Some(scaffolder) =>
+        def generate = scaffolder.generateFeedbackSafe(forState, request, evidenceFor(forState), target.execution)
+          .map(_.copy(request = request))(using ExecutionContext.parasitic)
+
         run(InteractionFormat.hintSource(interaction.interactionFormat, reference), "hint", forState, hintRuns, (forState, reference, request), None)(_ =>
-          FeedbackRun.of(scaffolder.generateFeedbackSafe(forState, request, evidenceFor(forState), target.execution)
-            .map(_.copy(request = request))(using ExecutionContext.parasitic)))
+          FeedbackRun.of(if scaffolder.answersQuestions then inTurn(reference)(generate) else generate))
     }
 
     // A scaffolder giving its hints step by step gives the next one with every request ([[WorkbookInteractionScaffolder.hintSteps]]).
     val reusesHint = request == HintRequest.OfAnswer && scaffolder.forall(_.hintSteps.isEmpty)
     if reusesHint then reuseOrRun(forState, history.recordedHint(reference, forState), context.computed, context.force)(ask) else ask
+  }
+
+  /** `ask`, started once the chat's last request of `scaffolder` has ended ([[chatTurns]]). */
+  private def inTurn[A](scaffolder: ScaffolderReference)(ask: => Future[A]): Future[A] = {
+    given ExecutionContext = ExecutionContext.parasitic
+
+    val turn = Promise[Unit]()
+    val before = Promise[Future[Unit]]()
+    chatTurns.update { turns =>
+      before.success(turns.getOrElse(scaffolder, Future.unit))
+      turns.updated(scaffolder, turn.future)
+    }
+    before.future.flatten.transformWith(_ => ask).andThen(_ => turn.success(()))
   }
 
   /** What a hint with `forState` reads from the history when the scaffolder asks for it: the latest answer, the grader

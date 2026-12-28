@@ -23,6 +23,7 @@
   "ContentDisplay-RenderingInProgress": "Rendering …",
   "FeedbackPanel-GradingRequest": "Check",
   "FeedbackPanel-ScaffoldingRequest": "Ask for a hint",
+  "FeedbackPanel-HintAllTestsPassed": "Your solution already passes all checks. I don’t have another hint for this version.",
   "FeedbackPanel-GradingTitle": "Grading",
   "FeedbackPanel-ScaffoldingTitle": "Hints",
   "FeedbackPanel-TestNumber": {"template": "Test _"},

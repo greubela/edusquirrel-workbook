@@ -14,7 +14,7 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.workbook.reports.GradingSummary
+import it.evadid.workbook.reports.{GradingSummary, GradingTexts}
 import it.evadid.workbook.reports.GradingSummary.Group
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.editorSidePanel.InteractionInfoSidebar
 import it.evadid.workbook.abstractions.grading.*
@@ -30,7 +30,7 @@ import com.raquo.laminar.api.L
 import scala.scalajs.js.Dynamic
 import org.scalajs.dom.{Element, HTMLButtonElement}
 import it.evadid.workbook.history.InteractionState
-import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.{InteractionFeedbackPanel, InteractionFeedbackView}
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionFeedbackPanel
 import it.evadid.core.util.time.{InfoUtil, LocalZone}
 import it.evadid.workbook.reports.GradedPart
 
@@ -127,7 +127,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     def text(id: LanguageMapContentId) = L.Val(InteractionEditorTexts(id))
 
     val found = Seq(Violation.Structure(ProgramStructure.WhileLoop), Violation.Command("left"), Violation.UnknownDependency("math.sqrt"))
-    val shown = InteractionFeedbackView.notPermitted(found, text)
+    val shown = L.Val(InteractionEditorTexts.messagesIn(English)(GradingTexts.notPermitted(found)))
     val listed = found.map(_.label.fold(text(_).now(), identity))
     assertEquals(listed.drop(1), Seq("left", "math.sqrt"))
     assertEquals(shown.observe(using L.unsafeWindowOwner).now(),

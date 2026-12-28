@@ -322,7 +322,7 @@ object ProgrammingHintScaffolder {
       case _ => Nil
     } + "task"
 
-    def request(language: HumanLanguage, task: String, state: ProgrammingState): LLMCommands.FeedbackLlmRequest = {
+    def request(language: HumanLanguage, task: String, state: ProgrammingState): Request = {
       val unreadable = state.associatedLanguage match {
         case language@(Java | Python) => ProgrammingStateConverter.source(source, language).unreadable.nonEmpty
         case _ => false
@@ -342,9 +342,12 @@ object ProgrammingHintScaffolder {
         "checks" -> ujson.Arr.from(localizedChecks(language).map(_.toJson)))
       solution.foreach((solutionLanguage, code) => fields("referenceSolution") = ujson.Obj("language" -> solutionLanguage, "code" -> code))
       val prompt = JsonText.render(fields)
-      LLMCommands.FeedbackLlmRequest(prompt, systemPrompt)
+      Request(systemPrompt, prompt)
     }
   }
+
+  /** The system prompt and the prompt of a hint. */
+  private[programmingExerciseRegular] case class Request(systemPrompt: String, prompt: String)
 
   private case class Hint(text: String, evidenceIds: Vector[String]) {
     def toJson: ujson.Value = ujson.Obj("text" -> text, "evidenceIds" -> ujson.Arr.from(evidenceIds))

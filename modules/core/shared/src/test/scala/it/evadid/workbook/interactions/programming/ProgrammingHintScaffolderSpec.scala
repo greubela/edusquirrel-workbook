@@ -60,22 +60,22 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   private val reply = """{"hints":[{"text":"What does `sum` return when a is smaller than b?","evidenceIds":["source-3","task"]}]}"""
 
   /** The LLM backend double: requests arrive through the real command codec; each answer is the next reply. */
-  private class LlmBackend(replies: String*) extends LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
-    val received = State(Vector.empty[LLMCommands.FeedbackLlmRequest])
+  private class LlmBackend(replies: String*) extends LocalExecutionClient[LLMCommands.MessageHistoryCompletionRequest, String] {
+    val received = State(Vector.empty[LLMCommands.MessageHistoryCompletionRequest])
     private val remaining = State(replies.toList)
 
-    override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.feedbackLlmCommandFactory.name
+    override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.messageHistoryCompletionCommand.name
 
-    override protected def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
+    override protected def rawExecution(logger: Logger, request: LLMCommands.MessageHistoryCompletionRequest, progress: ExecutionProgress): Future[String] = {
       received.update(_ :+ request)
       val answer = remaining.now().headOption.getOrElse("")
       remaining.update(_.drop(1))
       Future.successful(answer)
     }
 
-    def requests: Vector[LLMCommands.FeedbackLlmRequest] = received.now()
+    def requests: Vector[LLMCommands.MessageHistoryCompletionRequest] = received.now()
 
-    def prompts: Vector[ujson.Value] = requests.map(request => ujson.read(request.prompt))
+    def prompts: Vector[ujson.Value] = requests.map(request => ujson.read(request.history.orderedMessages.last.text))
   }
 
   /** The control records a hint that could not be written as failed for the answer, with the reason. */
@@ -278,7 +278,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       assertEquals(checks.head("testCall"), ujson.Obj("method" -> "sum",
         "arguments" -> ujson.Arr(ujson.Obj("type" -> "integer", "value" -> "1"))))
       assert(!checks.last.obj.contains("testCall"))
-      assert(!backend.requests.head.prompt.contains("8021"))
+      assert(!backend.requests.head.history.orderedMessages.last.text.contains("8021"))
     }
   }
 
@@ -300,11 +300,11 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
         assertEquals(result.author, if solved then TestEntity else SystemEntity)
         assertEquals(backend.requests.size, if solved then 0 else 1)
         backend.requests.foreach { request =>
-          assertEquals(ujson.read(request.prompt)("checks").arr.toList,
+          assertEquals(ujson.read(request.history.orderedMessages.last.text)("checks").arr.toList,
             List(ujson.Obj("id" -> "check-1", "required" -> true, "status" -> "correct")))
-          assert(!request.prompt.contains("sum-private"))
-          assert(!request.prompt.contains("Internal grading note"))
-          assert(!request.prompt.contains("8021"))
+          assert(!request.history.orderedMessages.last.text.contains("sum-private"))
+          assert(!request.history.orderedMessages.last.text.contains("Internal grading note"))
+          assert(!request.history.orderedMessages.last.text.contains("8021"))
         }
       }
     }.map(_ => ())
@@ -516,7 +516,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       assert(changed.contains("answer changed"), changed)
       assert(noTask.contains("instructions are missing"), noTask)
       assert(tooLong.contains("too many lines"), tooLong)
-      assertEquals(backend.requests, Vector.empty[LLMCommands.FeedbackLlmRequest])
+      assertEquals(backend.requests, Vector.empty[LLMCommands.MessageHistoryCompletionRequest])
     }
   }
 
@@ -526,7 +526,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     answers.setStateFromUserInteraction(element, ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), UpdateImportance.MAJOR,
       timestamp = Instant.now().minusSeconds(1))
     val backend = new LlmBackend(reply) {
-      override protected def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
+      override protected def rawExecution(logger: Logger, request: LLMCommands.MessageHistoryCompletionRequest, progress: ExecutionProgress): Future[String] = {
         answers.setStateFromUserInteraction(element, ProgrammingState.fromRaw(source + "\n// edited", Java, KnownDependencies.libraries),
           UpdateImportance.MAJOR)
         super.rawExecution(logger, request, progress)

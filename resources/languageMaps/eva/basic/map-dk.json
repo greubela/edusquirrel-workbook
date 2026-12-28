@@ -23,6 +23,7 @@
   "ContentDisplay-RenderingInProgress": "Tegner …",
   "FeedbackPanel-GradingRequest": "Kontrollér",
   "FeedbackPanel-ScaffoldingRequest": "Bed om et tip",
+  "FeedbackPanel-HintAllTestsPassed": "Din løsning består allerede alle tjek. Jeg har ikke flere tip til denne version.",
   "FeedbackPanel-GradingTitle": "Bedømmelse",
   "FeedbackPanel-ScaffoldingTitle": "Hjælp",
   "FeedbackPanel-TestNumber": {"template": "Test _"},

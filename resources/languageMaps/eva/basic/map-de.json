@@ -23,6 +23,7 @@
   "ContentDisplay-RenderingInProgress": "Wird gezeichnet …",
   "FeedbackPanel-GradingRequest": "Prüfen",
   "FeedbackPanel-ScaffoldingRequest": "Hinweis anfordern",
+  "FeedbackPanel-HintAllTestsPassed": "Deine Lösung besteht bereits alle Prüfungen. Zu diesem Stand habe ich keinen weiteren Hinweis.",
   "FeedbackPanel-GradingTitle": "Bewertung",
   "FeedbackPanel-ScaffoldingTitle": "Hilfestellung",
   "FeedbackPanel-TestNumber": {"template": "Test _"},

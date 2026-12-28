@@ -186,14 +186,14 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
         |  public static void main(String[] args) {}
         |  static void area(int width, int height) { Turtle.forward(width + height); }
         |}""".stripMargin, Java), graders = ProgrammingGraders(Seq(grader), Some(LanguageMapContentId("test/task"))))
-    final class Llm extends LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
+    final class Llm extends LocalExecutionClient[LLMCommands.MessageHistoryCompletionRequest, String] {
       val prompts = State(Vector.empty[String])
 
       override def canExecuteCommand(command: ExecutionCommand): Boolean =
-        command.name == LLMCommands.feedbackLlmCommandFactory.name
+        command.name == LLMCommands.messageHistoryCompletionCommand.name
 
-      override protected def rawExecution(logger: Logger, input: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
-        prompts.update(_ :+ input.prompt)
+      override protected def rawExecution(logger: Logger, input: LLMCommands.MessageHistoryCompletionRequest, progress: ExecutionProgress): Future[String] = {
+        prompts.update(_ :+ input.history.orderedMessages.last.text)
         Future.successful("""{"hints":[{"text":"Which line computes the result?","evidenceIds":["check-1"]}]}""")
       }
     }

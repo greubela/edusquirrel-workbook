@@ -23,6 +23,7 @@
   "ContentDisplay-RenderingInProgress": "Rendu en cours …",
   "FeedbackPanel-GradingRequest": "Vérifier",
   "FeedbackPanel-ScaffoldingRequest": "Demander un indice",
+  "FeedbackPanel-HintAllTestsPassed": "Ta solution réussit déjà toutes les vérifications. Je n’ai pas d’autre indice pour cette version.",
   "FeedbackPanel-GradingTitle": "Évaluation",
   "FeedbackPanel-ScaffoldingTitle": "Aide",
   "FeedbackPanel-TestNumber": {"template": "Test _"},
