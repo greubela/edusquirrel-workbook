@@ -1,0 +1,23 @@
+package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
+
+import com.raquo.laminar.api.L.*
+import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.basic.{HtmlTabElement, UiIcon}
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.Tone
+
+/** A row of an interaction ([[InteractionRow]]) as a tab beside its editor: the row's name and badge, `icon`, a dot in
+  * `tone` while the row has one (the Test tab's overall result), and `content`, the row at full height.
+  */
+private[interactionInfo] final class InteractionSideTab(fullInfo: FullInfo, row: InteractionRow, override val icon: UiIcon,
+    tone: Signal[Option[Tone]], content: () => Element) extends HtmlTabElement[Any] {
+  override val tabKey: String = row.key
+
+  override def caption(context: Any): Signal[String] = fullInfo.signals.textSignal(row.label)
+
+  override def mark: Modifier[HtmlElement] = Seq(
+    child.maybe <-- tone.distinct.map(_.map(current => span(cls := s"feedback-bar-result__dot feedback-status--${current.css}", aria.hidden := true))),
+    child.maybe <-- row.badge.distinct.map(_.map(count => span(cls := "interaction-rail__badge", aria.hidden := true, count))))
+
+  override def content(context: Any): HtmlAppElement = HtmlAppElement(content())
+}

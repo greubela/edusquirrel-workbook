@@ -37,8 +37,8 @@ answer, and a practice mailbox without expected folders is not graded.
 
 ## Editor
 
-`HtmlMailboxRenderer` opens `MailboxEditor` fullscreen beside the shared
-`InteractionInfoSidebar`; the editor itself knows nothing of grading.
+`HtmlMailboxRenderer` opens `MailboxEditor` fullscreen through `TaskEditorShell`, beside the task's Test and Tipp
+tabs; the editor itself knows nothing of grading.
 `MailboxEditorController` turns UI actions into events on the bound answer Var.
 A link hover is recorded only once the pointer or keyboard focus has rested on it
 for `HoveredOverLinkInMailEvent.checkMillis` without a click, so pointing on the way to a click is no

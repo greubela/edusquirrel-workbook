@@ -9,7 +9,7 @@ or sorting item, a choice option, a programming exercise's line or Eva's side pa
 | Source | Kinds |
 | --- | --- |
 | `ProgramSource` | `Fixed(state)`, `Localized(id)` (code from the language map), `OwnAnswer`, `AnswerOf(elementId)` |
-| `DrawingSource` | `Fixed(graphic)`, `Localized(id)` (an image or SVG), `TargetOf(elementId)`, `DrawnBy(program)` |
+| `DrawingSource` | `Fixed(graphic)`, `Localized(id)` (an image or SVG), `TargetOf(elementId, testId)`, `DrawnBy(program)` |
 
 | View | Shows |
 | --- | --- |
@@ -26,7 +26,8 @@ Rules:
 - **A view only reads.** It never changes an answer, so it can stand anywhere. An editor writes an answer and is no view,
   though it may show views: in find-line, the drawing is a view and choosing a statement is the interaction.
 - **References stay in the workbook.** `AnswerOf` and `TargetOf` name a programming exercise of the same workbook;
-  `TargetOf` takes its recreate-shape grader's target and comparison policy, so a comparison never judges differently
+  `TargetOf` names one of its recreate-shape graders by test ID and takes its target, comparison policy and entry, so a
+  comparison (and steps framed by the target) runs the answer from the grader's entry and never judges differently
   from grading. `OwnAnswer` exists only in a programming exercise's previews. Comparisons, marked lines and step frames
   need a turtle graphic known without running anything (`Fixed`, `TargetOf`); a console runs an exercise's answer.
   [`ContentReferences`](../../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/ContentReferences.scala)

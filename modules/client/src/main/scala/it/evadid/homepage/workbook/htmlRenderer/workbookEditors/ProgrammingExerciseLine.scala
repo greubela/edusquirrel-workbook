@@ -11,7 +11,7 @@ import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.eva.{CodeView, EvaEditorConfig, EvaProjectControls}
 import org.scalajs.dom
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
-import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{DerivedContentView, WorkbookContentPreview}
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookLabel}
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionRow
 import it.evadid.vm.state.ProgrammingState
@@ -24,31 +24,30 @@ import it.evadid.workbook.reports.GradedPart
   * ([[CodeView.selectedProgram]]), previewed like the programs of matching and sorting items
   * ([[WorkbookContentPreview.program]]), which opens the fullscreen editor when clicked (hovering it says so). The
   * `overviewCards` (such as the turtle preview) follow. The line adds the Code row to its rail ([[codeRow]]). Eva shows
-  * the answer beside the [[GradingSidePanel]]: the task,
-  * the `sideCards` and the feedback. The editor and its side cards are created on opening, so they start from the
+  * the answer beside the [[TaskSidePanel]]: the task with the `modules` as the first tab, then the tests and hints, whose views
+  * draw on the answer through `sources`. The editor and its modules are created on opening, so they start from the
   * current answer and are released when fullscreen closes.
   */
 object ProgrammingExerciseLine {
   def apply[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], answer: Var[ProgrammingState],
                                        config: EvaEditorConfig, task: Option[LanguageMapContentId] = None, overviewCards: Seq[ElementCard] = Nil,
-                                       sideCards: () => Seq[ElementCard] = () => Nil)(using InteractionFormat.State[F] =:= ProgrammingState): AtomarLineRendering =
+                                       modules: () => Seq[ElementCard] = () => Nil, sources: DerivedContentView.Sources)(using InteractionFormat.State[F] =:= ProgrammingState): AtomarLineRendering =
   {
-    val open = () => editor(fullInfo, part, answer, config, task, sideCards())
+    val open = () => editor(fullInfo, part, answer, config, task, modules(), sources)
     AtomarLineRendering.partCardLine(fullInfo, part, programCard(fullInfo, answer, config, open) +: overviewCards,
       Seq(codeRow(fullInfo, part, answer, config, open)))
   }
 
-  /** Eva on `answer` beside the grading side panel of `part` (an exercise, or a stage of a shared one) with `task` and
-    * `sideCards`; editing the answer shows the first card again (the comparison rather than the replay of the previous
-    * program).
+  /** Eva on `answer` beside the side panel of `part` (an exercise, or a stage of a shared one) with `task` and
+    * `modules`.
     */
   def editor[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], answer: Var[ProgrammingState],
-      config: EvaEditorConfig, task: Option[LanguageMapContentId], sideCards: Seq[ElementCard])(using InteractionFormat.State[F] =:= ProgrammingState): EditorShell = {
+      config: EvaEditorConfig, task: Option[LanguageMapContentId], modules: Seq[ElementCard],
+      sources: DerivedContentView.Sources)(using InteractionFormat.State[F] =:= ProgrammingState): EditorShell = {
     val exercise = part.interaction
     val eva = WorkbookEvaEditor(fullInfo, exercise, answer, config)
-    TaskEditorShell(eva, GradingSidePanel(fullInfo, exercise, task.map(WorkbookEvaEditor.instruction(part.element.elementId, _)),
-      fullInfo.reporters.gradingFor(part), sideCards,
-      modulesReset = answer.signal.changes.mapToUnit))
+    TaskEditorShell(eva, TaskSidePanel(fullInfo, exercise, task.map(WorkbookEvaEditor.instruction(part.element.elementId, _)),
+      fullInfo.reporters.gradingFor(part), modules, sources))
   }
 
   /** The preview of `answer`, opening `editor` when clicked. */

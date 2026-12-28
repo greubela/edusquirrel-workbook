@@ -25,7 +25,7 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
     body.andThen(_ => control.changeWorkbook(None))
   }
 
-  test("the fullscreen mailbox shows the shared feedback panel; its check marks the misplaced messages") {
+  test("the fullscreen mailbox shows the shared Test tab; its check marks the misplaced messages") {
     val exercise = PhishingMailboxData.mailbox(ElementId("renderer-mailbox"))
     val misplaced = exercise.mails.head
     whileOpen(exercise) {
@@ -34,14 +34,14 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
         val fullscreen = fullInfo.signals.display.now().fullscreenElement.get
         assert(!fullscreen.dismissOnOutsideClick)
         mountedAsync(fullscreen.getDomElement()) { root =>
-          assertEquals(all(root, ".mail-simulator .feedback-panel").size, 0, "grading is not the mailbox's concern")
-          assertEquals(all(root, ".feedback-panel .feedback-action--primary").size, 1, "one check request")
+          assertEquals(all(root, ".mail-simulator .feedback-action--primary").size, 0, "grading is not the mailbox's concern")
+          assertEquals(all(root, ".editor-side-panel .feedback-action--primary").size, 1, "one check request")
           // The first example is phishing: archiving it is wrong.
           click(all(root, ".mail-list-item").head)
           click(buttonNamed(one(root, ".mail-toolbar"), loadingText("interactionEditor/MailEditor-Archive")))
           assertEquals(fullInfo.interactions.currentValue(exercise).folderOf(misplaced.id), MailFolder.ARCHIVE)
           click(withText(one(root, ".mail-folders"), "button", loadingText(MailFolder.ARCHIVE.label.fullId)).head)
-          click(one(root, ".feedback-panel .feedback-action--primary"))
+          click(one(root, ".editor-side-panel .feedback-action--primary"))
           eventually(all(root, ".mail-list-item").exists(_.classList.contains("answer-part--wrong")), "the misplaced message is marked")
         }.andThen(_ => fullInfo.displayControl.closeFullscreen())
       }

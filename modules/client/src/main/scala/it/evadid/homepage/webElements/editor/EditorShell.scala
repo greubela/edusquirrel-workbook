@@ -6,34 +6,41 @@ import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.homepage.webElements.editor.code.eva.EditorAppearance
 
-/** A fullscreen editor beside one column of side tabs from two sources ([[docs/architecture/editor-architecture.md]]): first
-  * the task's (`taskTabs`, such as a workbook's grading tab with instruction, previews, hints and checks), then the
-  * editor's own ([[Editor.sideTabs]], e.g. Eva's console). It knows no workbook:
-  * without a task it shows only the editor's tabs, without any tab the editor alone. The first tab is selected
-  * initially, the editor's `sideTabRequests` select others; only the selected tab's content exists. The panel is
-  * an editor shell in the editor's light or dark theme, so the task, feedback and the editor's tabs look like part
-  * of the editor. `history`, the answer's history buttons ([[AnswerHistory]], E5), ends the tabs' row; without tabs it
-  * stands above the editor.
+/** A fullscreen editor beside its side panel ([[docs/architecture/editor-architecture.md]]): one row of tabs, first the
+  * `task` (such as a workbook task's instruction), then the task's tabs (`taskTabs`, such as a workbook interaction's
+  * checks and hints), then the editor's own ([[Editor.sideTabs]], e.g. Eva's console), last the user's editor
+  * `settings`. It knows no workbook: without tabs it shows the editor alone. The first tab after the task is selected
+  * initially (the task only without others), the editor's `sideTabRequests` select others; only the selected tab's
+  * content exists. The panel is an editor shell in the
+  * editor's light or dark theme, so the task, feedback and the editor's tabs look like part of the editor. `history`,
+  * the answer's history buttons ([[AnswerHistory]], E5), ends the tabs' row; without tabs it stands above the editor.
   */
-final case class EditorShell(editor: Editor[?], taskTabs: Seq[HtmlTabElement[Any]], tabsLabel: Signal[String],
+final case class EditorShell(editor: Editor[?], task: Option[HtmlTabElement[Any]], taskTabs: Seq[HtmlTabElement[Any]],
+    settings: Option[HtmlTabElement[Any]], tabsLabel: Signal[String],
     history: Option[Element]) extends HtmlAppElement {
-  private val tabs: Seq[HtmlTabElement[Any]] = taskTabs ++ editor.sideTabs
+  private val afterTask: Seq[HtmlTabElement[Any]] = taskTabs ++ editor.sideTabs ++ settings
 
-  private val chosen = Var(tabs.headOption)
+  private val tabs: Seq[HtmlTabElement[Any]] = task.toSeq ++ afterTask
+
+  private val chosen = Var(afterTask.headOption.orElse(task))
 
   private val appearance = EditorAppearance()
 
-  lazy val sidePanel: HtmlTabbedElement[Unit, HtmlTabElement[Any]] =
+  private lazy val tabbed: HtmlTabbedElement[Unit, HtmlTabElement[Any]] =
     HtmlTabbedElement(Val(tabs), (), chosen.signal, tab => chosen.set(Some(tab)), tabsLabel)
+
+  /** The side panel: the tabs; none without any. */
+  def sidePanel: Option[Element] = Option.when(tabs.nonEmpty)(div(cls := "editor-side-panel editor-appearance",
+    dataAttr("editor-theme") <-- appearance.theme,
+    editor.sideTabRequests.map(key => tabs.find(_.tabKey == key)).collect { case Some(tab) => Some(tab) } --> chosen.writer,
+    onMountCallback(context => appearance.watch(context.owner)),
+    tabbed.element(header = history.toSeq, root = Seq(cls := "editor-side-panel__tabs"))))
 
   override def getDomElement(): Element =
     div(cls := "editor-with-side-panel",
       Option.when(tabs.isEmpty)(history.map(div(cls := "editor-shell__history", _))).flatten,
       div(cls := "fullscreen-editor", editor.getDomElement()),
-      Option.when(tabs.nonEmpty)(sidePanel.element(header = history.toSeq, root = Seq(cls := "editor-side-panel editor-appearance",
-        dataAttr("editor-theme") <-- appearance.theme,
-        editor.sideTabRequests.map(key => tabs.find(_.tabKey == key)).collect { case Some(tab) => Some(tab) } --> chosen.writer,
-        onMountCallback(context => appearance.watch(context.owner))))))
+      sidePanel)
 
   override def dismissOnOutsideClick: Boolean = editor.dismissOnOutsideClick
 }

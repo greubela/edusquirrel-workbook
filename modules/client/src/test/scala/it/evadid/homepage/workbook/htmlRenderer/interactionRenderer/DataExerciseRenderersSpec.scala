@@ -106,13 +106,16 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     } yield ()).andThen(_ => close())
   }
 
-  test("full Java data exercises show the data and the task beside the editor instead of the drawing") {
+  test("full Java data exercises show the data with the task in its tab beside the editor instead of the drawing") {
     val element = ProgrammingExercise.java(ElementId("java-data"), instructionText = Some(LanguageMapContentId("test/task")), dataView = Some(swapView))
     load(element)
     val state: Var[ProgrammingState] = Var(java("", swapMethod))
-    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, state).sidePanel.getDomElement()
+    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, state).sidePanel.get
     val close = mount(side)
     try {
+      val taskTab = side.ref.querySelector("[role=tab][id$='-task']").asInstanceOf[org.scalajs.dom.html.Button]
+      assertEquals(taskTab.getAttribute("aria-selected"), "false", "the editor opens on the tab after the task")
+      taskTab.click()
       assert(side.ref.querySelector(".program-data-preview") != null)
       assert(side.ref.textContent.toLowerCase.contains("editor-sidepanelinstructiontitle"), "the task card is shown")
       assert(side.ref.textContent.toLowerCase.contains("programdata-title"), side.ref.textContent)
@@ -123,12 +126,12 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   test("full Java exercises without a data view or shape grader do not invent a drawing panel") {
     val element = ProgrammingExercise.java(ElementId("java-drawing"))
     load(element)
-    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, Var(java(""))).sidePanel.getDomElement()
+    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, Var(java(""))).sidePanel.get
     val close = mount(side)
     try {
       assert(!side.ref.textContent.toLowerCase.contains("drawtitle"), side.ref.textContent)
       assert(side.ref.querySelector(".program-data-preview") == null)
-      assert(!side.ref.textContent.toLowerCase.contains("editor-sidepanelinstructiontitle"))
+      assert(side.ref.querySelector("[role=tab][id$='-task']") == null, "no task tab without a task")
     } finally close()
   }
 
@@ -141,10 +144,10 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val close = mount(element)
     eventually(all(element.ref, ".step-navigator__position") == Seq("0 / 1"), element.ref.textContent).map { _ =>
       assert(element.ref.querySelector(".interaction-rail__entry[data-row='test']") != null, "the line's rail offers the check")
-      val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, sortExercise, Var(sortExercise.initProgram)).sidePanel.getDomElement()
+      val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, sortExercise, Var(sortExercise.initProgram)).sidePanel.get
       val closeSide = mount(side)
-      try assertEquals(side.ref.querySelectorAll(".feedback-panel .feedback-entry").length, sortExercise.gradingElements.size,
-        "one result row per test list and the permissions check")
+      try assertEquals(side.ref.querySelectorAll(".editor-side-panel__tabs button[aria-pressed]").length, sortExercise.gradingElements.size,
+        "one test per test list and the permissions check")
       finally closeSide()
       assertEquals(all(element.ref, ".sort-bar__value"), Seq("2", "1", "3"), "the replay starts with the example list")
       val answer = fullInfo.interactions.answerSignal(sortExercise).now()
@@ -194,7 +197,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
       val close = mount(view)
       eventually(view.ref.querySelector(".code-mirror-display__fallback") != null, view.ref.textContent).map { _ =>
         assert(view.ref.textContent.contains("println"), view.ref.textContent)
-        assertEquals(view.ref.querySelectorAll(".feedback-panel").length, 0, "read-only exploration is ungraded")
+        assertEquals(view.ref.querySelectorAll(".feedback-action--primary").length, 0, "read-only exploration is ungraded")
         assertEquals(view.ref.querySelectorAll("textarea").length, 0)
         assertEquals(exercise.defaultValue, source)
       }.andThen(_ => close())

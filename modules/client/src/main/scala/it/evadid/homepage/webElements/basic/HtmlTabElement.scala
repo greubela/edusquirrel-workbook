@@ -18,6 +18,9 @@ trait HtmlTabElement[-C] {
   /** Every tab has an icon from the workbook's icon files ([[UiIcon]]). */
   def icon: UiIcon
 
+  /** What the tab shows of its content's state beside its caption, such as a count; nothing by default. */
+  def mark: Modifier[HtmlElement] = emptyMod
+
   /** Creates the tab's content when the tab is selected; unselecting it unmounts and releases the content. */
   def content(context: C): HtmlAppElement
 }

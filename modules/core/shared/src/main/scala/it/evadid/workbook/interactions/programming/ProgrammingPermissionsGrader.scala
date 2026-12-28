@@ -16,6 +16,7 @@ import it.evadid.vm.conversion.dependencies.{KnownDependencies, UnknownDependenc
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior, InteractionEditorLabel}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.execution.ProgramEntry
 import scala.concurrent.Future
 import upickle.default.ReadWriter
 
@@ -26,7 +27,8 @@ import upickle.default.ReadWriter
 final case class ProgrammingPermissionsGrader(
     config: ProgrammingEditorConfig,
     testId: String,
-    importance: GradingImportance = GradingImportance.REQUIRED_TEST
+    importance: GradingImportance = GradingImportance.REQUIRED_TEST,
+    entry: ProgramEntry = ProgramEntry.start
 ) extends ProgrammingTestGrader derives ReadWriter {
   require(testId.nonEmpty && testId == testId.trim, "A permission check needs a test ID.")
 

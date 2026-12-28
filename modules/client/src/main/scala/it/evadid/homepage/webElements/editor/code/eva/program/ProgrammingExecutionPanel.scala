@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.eva.program
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.webElements.basic.{Stepper, UiIcon}
 import it.evadid.vm.conversion.layer.{StructurePath, StructureType}
 import it.evadid.vm.execution.BeProgramInterpreter
 import it.evadid.vm.execution.{ProgramLog, ProgramLogKind, ProgramRunRecord}
@@ -36,7 +36,8 @@ final class ProgrammingExecutionPanel(
     trace: ProgramTraceSource,
     reveal: Option[Observer[StructurePath]] = None,
     openSettings: Option[Observer[Unit]] = None,
-    debug: Option[ProgrammingExecutionPanel.Debug] = None
+    debug: Option[ProgrammingExecutionPanel.Debug] = None,
+    mains: Option[ProgrammingExecutionPanel.Mains] = None
 ) extends HtmlAppElement {
 
   import ProgrammingExecutionPanel.{console, executedMethod, failureOf, lines}
@@ -50,6 +51,11 @@ final class ProgrammingExecutionPanel(
 
   override def getDomElement(): Element = {
     val shown = trace.shownRun
+    // The main method Run runs, of several: the first until another is chosen.
+    val chosenMain = Var(0)
+    val all = mains.fold(Val(Vector.empty[StructurePath]))(_.all)
+    val runMain: Signal[Option[StructurePath]] = all.combineWith(chosenMain.signal).map((paths, index) =>
+      Option.when(index > 0)(paths.lift(index)).flatten).distinct
 
     /** Whether a run of `kind` was requested and has no result yet: its Stop then takes its Run's place. */
     def pendingOf(kind: ProgramTraceSource.Run): Signal[Boolean] = kind.annotation.map {
@@ -65,7 +71,10 @@ final class ProgrammingExecutionPanel(
       // As a language tab: the warning icon beside Run's own; its tooltip and description list the changes, or say why
       // it cannot run.
       val runButton = button(typ := "button", hidden <-- pending, UiIcon.Run.element, runEntry.button,
-        span(child.text <-- labels.run), onClick --> (_ => trace.run(AnnotationRequest.OfAnswer)))
+        span(child.text <-- labels.run), onClick.compose(_.sample(runMain)) --> {
+          case Some(main) => mains.foreach(_.run(main))
+          case None => trace.run(AnnotationRequest.OfAnswer)
+        })
       val stopButton = button(typ := "button", hidden <-- pending.map(!_), title <-- labels.stop,
         UiIcon.Stop.element, span(child.text <-- labels.stop), onClick.compose(_.sample(shown)) --> (_.stop()))
       Seq(runButton, stopButton, runEntry.description, pending.changes.delay(0) --> { now =>
@@ -117,6 +126,9 @@ final class ProgrammingExecutionPanel(
     val results = trace.runs.map(kind => kind -> result(kind)).toMap
 
     sectionTag(cls := "programming-execution", aria.label <-- labels.console,
+      mains.map(_ => child.maybe <-- all.map(_.size > 1).distinct.map(Option.when(_)(Stepper(all.map(_.size), chosenMain.signal, chosenMain.set,
+        all.combineWith(chosenMain.signal).map((paths, index) => paths.lift(index).fold("")(_.label)),
+        Stepper.Labels(labels.previousMain, labels.nextMain), cls := "programming-execution__mains")))),
       div(cls := "eva-editor__segments", role := "toolbar", aria.label <-- labels.console,
         controls,
         debugButton),
@@ -129,6 +141,11 @@ object ProgrammingExecutionPanel {
     * [[it.evadid.homepage.webElements.editor.code.eva.debug.ProgramDebugger]]).
     */
   final case class Debug(available: Signal[Boolean], open: () => Unit)
+
+  /** The program's main methods (`all`, the first being where a run starts by default), stepped through above Run where
+    * there are several; Run then runs the one shown, through `run` as its green flag does.
+    */
+  final case class Mains(all: Signal[Vector[StructurePath]], run: StructurePath => Unit)
 
   /** A read-only console of `annotation` ([[lines]]): output as printed, errors and traced calls in their own colours,
     * named `label`, a run stopped at a part that cannot run worded by `stoppedAt`; also the debugger's output so far.

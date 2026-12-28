@@ -7,7 +7,7 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 
 import it.evadid.workbook.serialization.SerializedWorkbook
 import upickle.default.ReadWriter
-import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.elements.{TestViews, WorkbookContent}
 import scala.reflect.ClassTag
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 
@@ -105,6 +105,11 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
   val scaffoldingElements: Seq[WorkbookInteractionScaffolder[InteractionStateType, GradingInfoType, ScaffoldingInfoType]] = List()
   /** The annotations this interaction generates for its answers on its own, e.g. a program's runs. */
   val annotationElements: Seq[WorkbookInteractionAnnotator[InteractionStateType, ?]] = List()
+
+  /** What the editor shows of the answer beside the result of `grader`, one of [[gradingElements]] ([[TestViews]]); none
+    * unless the interaction derives views from its tests.
+    */
+  def testViews(grader: WorkbookInteractionGrader[?, ?]): TestViews = TestViews.none
 
   /** Every annotator of this interaction's answers, at most one per format: its own ([[annotationElements]]) and those
     * of the annotations its graders read ([[WorkbookInteractionGrader.annotators]]).

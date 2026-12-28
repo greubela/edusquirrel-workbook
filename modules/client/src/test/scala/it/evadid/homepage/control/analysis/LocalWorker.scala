@@ -54,7 +54,7 @@ object LocalWorker {
   /** A page analyzer whose worker runs the core [[it.evadid.vm.analysis.ProgramAnalysis]] and conversion analysis locally. */
   def analyzer(): it.evadid.homepage.control.analysis.ProgramAnalyzer = {
     val executor = ExecutionClient(Seq(WorkerCommands.programAnalysis
-      .toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
+      .toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.entry))),
       WorkerCommands.conversionAnalysis.toLocalExecutionClient((request, _) =>
         Future(ProgrammingStateConverter.conversionAnalysis(request.state, request.targets)))))
     val workers = Factory(executor)

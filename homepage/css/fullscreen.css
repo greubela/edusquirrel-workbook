@@ -40,19 +40,19 @@
 }
 
 /* A solved exercise: once all checks pass, the close button turns green and the drawing glows once, so the way out of
-   the editor is the obvious next step. Pure styling of the check bar's overall result; nothing pops up. */
-.fullscreen-overlay-dialog:has(.side-panel-check-bar .feedback-score-chip.feedback-status--correct) > .fullscreen-close-button {
+   the editor is the obvious next step. Pure styling of the Test tab's overall result; nothing pops up. */
+.fullscreen-overlay-dialog:has(.test-overview.feedback-status--correct) > .fullscreen-close-button {
   border-color: var(--color-green-6);
   background: var(--color-green-0);
   color: var(--color-green-7);
   animation: solved-close 1.6s ease-out 1;
 }
 
-.fullscreen-overlay-dialog:has(.side-panel-check-bar .feedback-score-chip.feedback-status--correct) .turtle-preview__drawing > .turtle-gradig-panel:not(.turtle-legend) {
+.fullscreen-overlay-dialog:has(.test-overview.feedback-status--correct) .turtle-preview__drawing > .turtle-gradig-panel:not(.turtle-legend) {
   animation: solved-glow 1.4s ease-out 1;
 }
 
-.fullscreen-overlay-dialog:has(.side-panel-check-bar .feedback-score-chip.feedback-status--correct) > .fullscreen-close-button:hover {
+.fullscreen-overlay-dialog:has(.test-overview.feedback-status--correct) > .fullscreen-close-button:hover {
   background: var(--color-green-1);
 }
 
