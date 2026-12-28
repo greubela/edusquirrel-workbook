@@ -20,7 +20,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 /** The feedback demo's tutor as the hint scaffolder of a programming exercise that chooses it
   * ([[it.evadid.workbook.interactions.programming.HintScaffolding.DemoTutor]]): a relic beside
-  * [[it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingHintScaffolder]], to be unified
+  * the standard [[it.evadid.workbook.interactions.gpt.LlmChatScaffolder]], to be unified
   * with it in a design of its own. It reads the answer's unit-test results from the recorded gradings
   * ([[DemoTutorScaffolder.outcome]]) and composes its hint with [[BlockFeedbackService]], asking the LLM through
   * [[LlmHintLoop]]. A hint keeps the LLM's answer it shows, nothing of the prompt, which holds the hidden tests.

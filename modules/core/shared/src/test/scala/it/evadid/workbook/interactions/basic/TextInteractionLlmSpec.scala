@@ -21,7 +21,7 @@ import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding
 
 import it.evadid.workbook.support.TestExecutionContext
 
-import it.evadid.workbook.interactions.gpt.chat.{ChatEntry, MessengerModel, TaskChat}
+import it.evadid.workbook.interactions.gpt.chat.{ChatEntry, MessengerModel, TaskBriefing, TaskChat}
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.state.State
@@ -98,7 +98,7 @@ class TextInteractionLlmSpec extends FunSuite {
     val context = TestExecutionContext(f.client, languageTexts = Some(f.texts), llmConfiguration = configuration, user = account)
     f.grader.resultFor("answer", context).flatMap { result =>
       assertEquals(result.verdict, Some(Verdict.Correct))
-      LlmChatScaffolder[String, MessengerModel](task, None, ContentForLlmInteraction(hint, Map.empty))
+      LlmChatScaffolder[String, MessengerModel](TaskBriefing(WorkbookContent(task), Seq(WorkbookContent(hint))))
         .handleFeedbackGeneration("answer", HintRequest.OfAnswer, ScaffoldingEvidence.none, context).map { _ =>
           assertEquals(f.requests.now().size, 3)
           assert(f.requests.now().forall(_.llmConfiguration == configuration))
@@ -283,7 +283,7 @@ class TextInteractionLlmSpec extends FunSuite {
     assertEquals(element.childrenOfThisElement, Nil)
     assertEquals(OfflineController.of(element).currentValue(element), "")
     assertEquals(element.gradingElements.collect { case llm: TextInputLlmGrader => llm.gradeData.instructionForLlm }, List(criterion, secondCriterion))
-    assertEquals(element.scaffoldingElements.collect { case chat: LlmChatScaffolder[?, ?] => chat.hints.instructionForLlm }, List(hint))
+    assertEquals(element.scaffoldingElements.collect { case chat: LlmChatScaffolder[?, ?] => chat.briefing.notes }, List(Seq(WorkbookContent(hint))))
     assertEquals(read[WorkbookElement](write[WorkbookElement](element)), element)
     assertEquals(WorkbookElementFactory.parseAll(List(element.toSerialized)).head, element)
     assertEquals(WorkbookElementSerializable.fromStringConstructorLike(element.toStringConstructorLike), element.toSerialized)
@@ -337,7 +337,7 @@ class TextInteractionLlmSpec extends FunSuite {
 
   test("an empty reply is asked once again; empty again, the hint fails instead of being empty") {
     val f = new Fixture(List(Right("  "), Right("")))
-    LlmChatScaffolder[String, MessengerModel](task, None, ContentForLlmInteraction(hint, Map.empty)).handleFeedbackGeneration("", HintRequest.OfAnswer, ScaffoldingEvidence.none, f.context)
+    LlmChatScaffolder[String, MessengerModel](TaskBriefing(WorkbookContent(task), Seq(WorkbookContent(hint)))).handleFeedbackGeneration("", HintRequest.OfAnswer, ScaffoldingEvidence.none, f.context)
       .failed.map { error =>
         assert(error.getMessage.contains("The reply is empty."), error.getMessage)
         assertEquals(f.requests.now().size, 2)

@@ -12,7 +12,6 @@ import it.evadid.workbook.interactions.gpt.LlmChatScaffolder
 import it.evadid.workbook.interactions.gpt.chat.{ChatEntry, TaskChat}
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.workbook.interactions.programming.feedbackdemo.DemoTutorScaffolder
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingHintScaffolder
 
 import scala.concurrent.Future
 import scala.reflect.ClassTag
@@ -78,7 +77,7 @@ trait WorkbookInteractionScaffolder[T, GA, SA] {
     */
   def hintSteps: Option[Int] = None
 
-  /** What the task says for the LLM of a chat this scaffolder writes in ([[TaskChat.preface]]); none for a scaffolder
+  /** What the task says for the LLM of a chat this scaffolder writes in ([[it.evadid.workbook.interactions.gpt.chat.TaskBriefing.preface]]); none for a scaffolder
     * that is not an LLM's.
     */
   def chatPreface: Seq[ChatEntry] = Nil
@@ -96,5 +95,5 @@ object WorkbookInteractionScaffolder {
 
   /** Every scaffolder type. */
   lazy val registry: PersistedNames[Kind] =
-    PersistedNames(List(ProgrammingHintScaffolder.kind, DemoTutorScaffolder.kind, LlmChatScaffolder.kind, HintCardScaffolder.kind))
+    PersistedNames(List(DemoTutorScaffolder.kind, LlmChatScaffolder.kind, HintCardScaffolder.kind))
 }

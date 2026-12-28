@@ -1,5 +1,8 @@
 package it.evadid.workbook.interactions.basic
 
+import it.evadid.workbook.interactions.gpt.chat.TaskBriefing
+import it.evadid.workbook.elements.WorkbookContent
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
@@ -26,7 +29,9 @@ case class TextInteraction(override val elementId: ElementId, check: Option[Text
   override val gradingElements: Seq[WorkbookInteractionGrader[String, MessengerModel]] =
     check.map(TextAnswerGrader(_)).toSeq ++ llm.toSeq.flatMap(help => help.criteria.map(TextInputLlmGrader(help.task, help.solution, _)))
   override val scaffoldingElements: Seq[WorkbookInteractionScaffolder[String, MessengerModel, AdditionalInfoLlmScaffolding]] =
-    llm.flatMap(help => help.hints.map(LlmChatScaffolder[String, MessengerModel](help.task, help.solution, _))).toList ++
+    llm.flatMap(help => help.hints.map(hints => LlmChatScaffolder[String, MessengerModel](TaskBriefing(WorkbookContent(help.task),
+      Seq(WorkbookContent(hints.instructionForLlm)), hints.goodExampleInteractions.toSeq.sortBy(_._1.fullId)
+        .map((answer, response) => WorkbookContent(answer) -> WorkbookContent(response)), solution = help.solution.map(WorkbookContent(_)))))).toList ++
       Option.when(hintCards.nonEmpty)(HintCardScaffolder(hintCards))
 }
 

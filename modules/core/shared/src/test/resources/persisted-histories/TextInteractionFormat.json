@@ -53,7 +53,7 @@
           "record": {
             "source": {
               "$type": "hint",
-              "scaffolder": "ScaffolderReference(sha256:d3c36ac29254f90f8936fc4089b54b2d29fa98b955ab44a7151c79ba3dad7e7a)"
+              "scaffolder": "ScaffolderReference(sha256:2a7788ba24b67498adf62002b6b34151166db96e27413bb0e37a4f2bebfcae4b)"
             },
             "state": "StateReference(sha256:12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126)",
             "outcome": {

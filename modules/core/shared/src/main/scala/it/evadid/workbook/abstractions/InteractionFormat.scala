@@ -66,10 +66,20 @@ sealed trait InteractionFormat extends Persisted {
 final case class PlainAnswer(text: String, language: Option[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage])
 
 object PlainAnswer {
+  /** A program in the language it is discussed in ([[it.evadid.vm.state.ProgrammingState.discussedSource]]), labeled
+    * where that is not the learner's, or where the workbook cannot read the draft: then only what is visibly unfinished
+    * can be told from it.
+    */
   def ofProgram(program: it.evadid.vm.state.ProgrammingState): PlainAnswer = {
+    import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
     val (language, code) = it.evadid.vm.state.ProgrammingState.discussedSource(program)
-    val text = if language == program.associatedLanguage then code else s"(${program.associatedLanguage.name} program, shown as ${language.name})\n$code"
-    PlainAnswer(text, Some(program.associatedLanguage))
+    val unreadable = program.associatedLanguage match {
+      case written@(Java | Python) => scala.util.Try(it.evadid.vm.conversion.ProgrammingStateConverter.source(code, written).unreadable.nonEmpty).getOrElse(true)
+      case _ => false
+    }
+    val labels = Option.when(language != program.associatedLanguage)(s"${program.associatedLanguage.name} program, shown as ${language.name}") ++
+      Option.when(unreadable)("the workbook cannot read this draft; describe only what is visibly unfinished and do not predict what it does")
+    PlainAnswer(labels.map(label => s"($label)\n").mkString + code, Some(program.associatedLanguage))
   }
 }
 

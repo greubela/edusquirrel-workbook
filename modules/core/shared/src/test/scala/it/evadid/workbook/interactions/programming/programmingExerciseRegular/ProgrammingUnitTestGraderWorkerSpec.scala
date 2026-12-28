@@ -178,7 +178,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     }.map(_ => ())
   }
 
-  test("hints include the latest public check results of the current answer") {
+  test("the hint chat holds the current answer with its public check results") {
     val grader = ProgrammingUnitTestGrader("area", """assert run_java("area", [2, 3])["commands"] == [["forward", 6]]""", publicDescription = Some(description),
       publishInvocationArguments = true)
     val exercise = ProgrammingExercise.java(ElementId("graded-hint"), initProgram = ProgrammingState.fromRaw(
@@ -193,8 +193,8 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
         command.name == LLMCommands.messageHistoryCompletionCommand.name
 
       override protected def rawExecution(logger: Logger, input: LLMCommands.MessageHistoryCompletionRequest, progress: ExecutionProgress): Future[String] = {
-        prompts.update(_ :+ input.history.orderedMessages.last.text)
-        Future.successful("""{"hints":[{"text":"Which line computes the result?","evidenceIds":["check-1"]}]}""")
+        prompts.update(_ ++ input.history.orderedMessages.map(_.text))
+        Future.successful("Which line computes the result?")
       }
     }
     val llm = new Llm
@@ -212,14 +212,11 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
       val answers = OfflineController.of(exercise)
       answers.updateHistory(exercise)(_.addGrading(result))
       exercise.scaffoldingElements.head.handleFeedbackGeneration(state, HintRequest.OfAnswer, answers.feedback(exercise).evidenceFor(state), context).map { _ =>
-        val check = ujson.read(llm.prompts.now().head)("checks")(0)
-        assertEquals(check("id").str, "check-1")
-        assertEquals(check("status").str, "incorrect")
-        assertEquals(check("required").bool, true)
-        assertEquals(check("description").str, "Checks the area.")
-        assertEquals(check("testCall")("method").str, "area")
-        assertEquals(check("testCall")("arguments").arr.map(_("value").str).toList, List("2", "3"))
-        assert(!check("testCall").obj.contains("firstDifference"))
+        val sent = llm.prompts.now()
+        val tests = sent.find(_.startsWith("Automatic tests of this answer:")).getOrElse(fail(s"no test results in $sent"))
+        assert(tests.contains("Checks the area. (public)"), tests)
+        assert(sent.indexWhere(_.contains("static void area")) < sent.indexOf(tests), sent)
+        assertEquals(sent.last, "Give me a hint on my current answer.")
       }
     }
   }

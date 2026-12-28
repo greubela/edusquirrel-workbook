@@ -33,6 +33,8 @@ object ChatEntry {
     case TeacherNote(text: WorkbookContent)
     /** An example answer and the response the author expects for it. */
     case Example(answer: WorkbookContent, response: WorkbookContent)
+    /** The answer the learner started from, such as a programming exercise's starting program. */
+    case Template(text: WorkbookContent)
     /** The task's sample solution. */
     case SampleSolution(text: WorkbookContent)
     /** The languages the chat continues in: the learner's (of the replies, or of the page) and the program's. */
@@ -55,6 +57,24 @@ object ChatEntry {
 /** A task's chat, oldest first: what the task says for the LLM, then what happened to the task (answers, results, hints,
   * questions and replies), derived from its history and never stored itself ([[TaskChat.of]]).
   */
+/** What a task says for the LLM of its chat: the task, the author's notes and example answers with their expected
+  * responses, the answer the learner starts from and a sample solution. Learners see none of it.
+  */
+final case class TaskBriefing(task: WorkbookContent, notes: Seq[WorkbookContent] = Nil,
+    examples: Seq[(WorkbookContent, WorkbookContent)] = Nil, template: Option[WorkbookContent] = None,
+    solution: Option[WorkbookContent] = None) derives upickle.default.ReadWriter {
+  /** The chat's first entries, after the LLM's system `instruction`. */
+  def preface(instruction: String): Seq[ChatEntry] = {
+    def entry(kind: ChatEntry.Kind, author: ChatParticipant) = ChatEntry(None, author, kind, ChatEntry.Audience.Teacher)
+
+    Seq(entry(ChatEntry.Kind.Instruction(instruction), TaskChat.pWorkbook), entry(ChatEntry.Kind.Task(task), TaskChat.pTeacher)) ++
+      notes.map(note => entry(ChatEntry.Kind.TeacherNote(note), TaskChat.pTeacher)) ++
+      examples.map((answer, response) => entry(ChatEntry.Kind.Example(answer, response), TaskChat.pTeacher)) ++
+      template.map(text => entry(ChatEntry.Kind.Template(text), TaskChat.pTeacher)) ++
+      solution.map(text => entry(ChatEntry.Kind.SampleSolution(text), TaskChat.pTeacher))
+  }
+}
+
 final case class TaskChat(entries: Seq[ChatEntry]) {
   /** Whether every test passed for the answer the chat ends with: its last results come after its last answer. */
   def allTestsPassed: Boolean =
@@ -77,16 +97,6 @@ object TaskChat {
   val pTutor: ChatParticipant = MessengerModel.pAgent
   val pTeacher: ChatParticipant = MessengerModel.pTeacher
   val pWorkbook: ChatParticipant = MessengerModel.pWorkbook
-
-  /** What a task says for the chat's LLM, from its scaffolders ([[it.evadid.workbook.abstractions.scaffolding.WorkbookInteractionScaffolder.chatPreface]]). */
-  def preface(instruction: String, statement: WorkbookContent, notes: Seq[WorkbookContent],
-      examples: Seq[(WorkbookContent, WorkbookContent)], solution: Option[WorkbookContent]): Seq[ChatEntry] = {
-    def task(kind: ChatEntry.Kind, author: ChatParticipant) = ChatEntry(None, author, kind, ChatEntry.Audience.Teacher)
-
-    Seq(task(ChatEntry.Kind.Instruction(instruction), pWorkbook), task(ChatEntry.Kind.Task(statement), pTeacher)) ++ (notes.map(note => task(ChatEntry.Kind.TeacherNote(note), pTeacher)) ++
-      examples.map((answer, response) => task(ChatEntry.Kind.Example(answer, response), pTeacher)) ++
-      solution.map(id => task(ChatEntry.Kind.SampleSolution(id), pTeacher)))
-  }
 
   /** The chat of `interaction` with `history`: its scaffolders' preface, then in time order every recorded hint and
     * result, each after the answer it is about where that differs from the answer shown last, and the languages where
@@ -159,6 +169,7 @@ object TaskChat {
       case ChatEntry.Kind.Task(text) => Some("The task: " + text.text(texts))
       case ChatEntry.Kind.TeacherNote(text) => Some("Teacher's note for the tutor: " + text.text(texts))
       case ChatEntry.Kind.Example(answer, response) => Some(s"Example answer: ${answer.text(texts)}\nExpected response: ${response.text(texts)}")
+      case ChatEntry.Kind.Template(text) => Some("The answer the learner started from; what the task does not ask to change stays as given:\n" + text.text(texts))
       case ChatEntry.Kind.SampleSolution(text) => Some("Sample solution (never reveal it): " + text.text(texts))
       case ChatEntry.Kind.Language(human, programming) =>
         Some(("Learner's language: " + human.fold("unknown")(_.name)) + programming.fold("")(value => "; programming language: " + value.name))
