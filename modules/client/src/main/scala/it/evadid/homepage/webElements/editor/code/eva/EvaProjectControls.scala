@@ -11,7 +11,7 @@ import it.evadid.vm.state.ProgrammingState
 
 /** What Eva does with the answer as a whole, at the start of its footer, below the editor: its
   * history (reset, back, forward, latest; [[it.evadid.homepage.webElements.editor.AnswerHistory]]) and the project upload and download ([[transfers]]),
-  * all as icons named by their titles. A programming exercise's line offers the same upload and a download per language
+  * all as icons named by their titles. A programming exercise's Code row offers the same upload and a download per language
   * ([[lineTransfers]]).
   */
 object EvaProjectControls {
@@ -28,7 +28,7 @@ object EvaProjectControls {
     Seq(offered(config, _.projectUpload, upload(answer, environment)),
       offered(config, _.projectDownload, ProjectDownloadButton(answer.signal, downloadLanguage, environment.labels.execution, environment.labels.messages, environment.mode.projectName)))
 
-  /** The download of `answer` in each of `languages` and its upload, as a programming exercise's line offers them where
+  /** The download of `answer` in each of `languages` and its upload, as a programming exercise's Code row offers them where
     * `config` does. Each download warns of what converting the answer to its language changes, or names why it cannot be
     * written (the analysis Eva's language tabs follow, [[EvaConversionController.targetOf]]); while that is analysed,
     * it downloads as it is.

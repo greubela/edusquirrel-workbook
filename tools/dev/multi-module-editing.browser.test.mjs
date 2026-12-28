@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
-import {changeSettings, chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
+import {changeSettings, chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
 import {serveFile, siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -49,7 +49,7 @@ before(async () => {
   await chooseHumanLanguage(page, 'English');
   // The diagram's adding buttons are a user setting.
   await changeSettings(page, settings => settings.getByLabel('Buttons for adding and removing classes and members').check());
-  await page.getByRole('button', {name: /Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).last().click();
+  await editorOpeners(page).last().click();
   editor = page.locator('dialog[open] .eva-editor');
   uml = editor.locator('.structure-editor__uml');
   dialog = page.locator('dialog.structure-editor__dialog[open]');

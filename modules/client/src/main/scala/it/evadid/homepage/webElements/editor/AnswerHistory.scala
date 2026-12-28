@@ -2,11 +2,15 @@ package it.evadid.homepage.webElements.editor
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
+import it.evadid.core.util.time.InfoUtil
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.history.AnswerNavigation
+
+import java.time.Instant
 
 /** Where an answer stands in its history ([[AnswerNavigation]]), and the request to restore where a choice leads. Its
   * [[buttons]] are the one history group of every editor: Eva shows it in its toolbar, [[EditorShell]] beside the side
@@ -27,6 +31,29 @@ final case class AnswerHistory[S](navigation: Signal[AnswerNavigation[S]],
 
     div(cls := "answer-history", role := "group", aria.label <-- labels.group,
       entry(UiIcon.Reset, labels.reset, _.reset), entry(UiIcon.HistoryBack, labels.back, _.back),
+      entry(UiIcon.HistoryForward, labels.forward, _.forward), entry(UiIcon.HistoryLatest, labels.latest, _.latest))
+  }
+
+  /** The same choices around where the answer stands, e.g. "3/7 (27.12.2026 20:28)": "0/7" at the default, the draft
+    * after the written answers ([[AnswerNavigation]]). `position` fills a template "_/_" or "_/_ (_)" (with the time the
+    * answer was written) and `draft` one "_" (with the number of written answers).
+    */
+  def stepper(labels: AnswerHistory.Labels, position: Signal[String], positionAt: Signal[String], draft: Signal[String]): Element = {
+    type Choice = AnswerNavigation[S] => Option[AnswerNavigation.Target]
+
+    def entry(icon: UiIcon, label: Signal[String], choose: Choice) =
+      button(typ := "button", cls := "answer-stepper__button", title <-- label, aria.label <-- label, icon.element,
+        disabled <-- navigation.map(choose(_).isEmpty).distinct, onClick --> (_ => navigate(choose)))
+
+    val where: Signal[(Int, Int, Option[Instant])] = navigation.map(current => (current.position, current.steps.size, current.steps.lift(current.position).map(_.at))).distinct
+    val text = where.combineWith(position, positionAt, draft).map { (at, count, time, plain, timed, drafted) =>
+      if at >= count then drafted.filledIn(Seq(count.toString))
+      else time.fold(plain.filledIn(Seq((at + 1).toString, count.toString)))(written =>
+        timed.filledIn(Seq((at + 1).toString, count.toString, InfoUtil.datetimeFormattedInFull(written))))
+    }
+    div(cls := "answer-stepper", role := "group", aria.label <-- labels.group,
+      entry(UiIcon.Reset, labels.reset, _.reset), entry(UiIcon.HistoryBack, labels.back, _.back),
+      span(cls := "answer-stepper__position", role := "status", child.text <-- text),
       entry(UiIcon.HistoryForward, labels.forward, _.forward), entry(UiIcon.HistoryLatest, labels.latest, _.latest))
   }
 }

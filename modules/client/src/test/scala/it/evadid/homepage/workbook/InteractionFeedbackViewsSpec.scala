@@ -30,7 +30,7 @@ import com.raquo.laminar.api.L
 import scala.scalajs.js.Dynamic
 import org.scalajs.dom.{Element, HTMLButtonElement}
 import it.evadid.workbook.history.InteractionState
-import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.{InteractionFeedbackPanel, InteractionFeedbackView}
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.{InteractionFeedbackView, InteractionRail, InteractionRows}
 import it.evadid.core.util.time.{InfoUtil, LocalZone}
 import it.evadid.workbook.reports.GradedPart
 
@@ -134,12 +134,19 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       InteractionEditorTexts.english(ProgrammingPermissionsGrader.failed.entryKey).filledIn(Seq(listed.mkString(", "))))
   }
 
-  test("overview panel and editor sidebar render the same results from the shared reporter") {
+  /** The rail of `exercise` with its standard rows, reporting through `reporter`. */
+  private def rail[F <: it.evadid.workbook.abstractions.InteractionFormat](exercise: it.evadid.workbook.abstractions.WorkbookInteractionElement[F], reporter: GradingReporter): L.Element =
+    InteractionRail(fullInfo, InteractionRows.of(fullInfo, exercise, reporter, Nil), reporter.report.map(_.progress)).element
+
+  private def open(root: Element, key: String): Unit =
+    root.querySelector(s".interaction-rail__entry[data-row='$key']").asInstanceOf[HTMLButtonElement].click()
+
+  test("the Test row lists the results of the editor sidebar from the shared reporter") {
     val tests = List(grader("first"), grader("second"), grader("secret", true))
     val exercise = ProgrammingExercise.free(ElementId("feedback-shared-source"), graders = ProgrammingGraders(tests))
     inOpenWorkbook(exercise) {
       val reporter = GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)
-      val overview = InteractionFeedbackPanel(fullInfo, exercise, reporter).getDomElement()
+      val overview = rail(exercise, reporter)
       val sidebar = InteractionInfoSidebar(fullInfo, exercise, reporter).getDomElement()
       val close = mount(div(overview, sidebar))
 
@@ -147,14 +154,15 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
         .map(i => root.querySelectorAll(".feedback-entry")(i)).map(row => row.getAttribute("class") -> row.textContent)
 
       try {
-        assertEquals(rows(overview.ref).size, exercise.gradingElements.size)
-        assert(rows(overview.ref).forall(_._1.contains("feedback-status--neutral")))
+        open(overview.ref, "test")
+        assertEquals(rows(overview.ref).size, 0, "an unchecked answer shows no results")
         val statuses = List(Verdict.Correct, Verdict.PartiallyCorrect, Verdict.Incorrect)
         fullInfo.interactions.updateHistory(exercise)(_.addGradings(tests.zip(statuses).map((test, status) =>
           GradingResult(test, fullInfo.interactions.currentValue(exercise), GradingFixtures.assessed(status, date, feedback = Some(WorkbookContent(feedback)))))))
-        assertEquals(rows(overview.ref), rows(sidebar.ref))
-        assertEquals(rows(overview.ref).map(_._1.split(' ').last), Seq("feedback-status--correct", "feedback-status--partial", "feedback-status--incorrect", "feedback-status--neutral"))
-        assertEquals(overview.ref.querySelector(".feedback-score-chip").textContent, sidebar.ref.querySelector(".feedback-score-chip").textContent)
+        // The required tests (hidden ones included) are checked; the optional permissions check has not run.
+        assertEquals(rows(overview.ref), rows(sidebar.ref).take(3))
+        assertEquals(rows(overview.ref).map(_._1.split(' ').last), Seq("feedback-status--correct", "feedback-status--partial", "feedback-status--incorrect"))
+        assertEquals(overview.ref.querySelectorAll(".interaction-drawer .feedback-bar-result__dot").length, 3)
         assert(sidebar.ref.querySelector(".side-panel-grading .feedback-entry") != null, "the sidebar always shows the results")
       } finally close()
     }
@@ -197,26 +205,28 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
   }
 
 
-  test("hint cards are listed in order, offering the next one until all are shown") {
+  test("the hint row shows the latest card, steps back to earlier ones, and offers the next until all are shown") {
     import it.evadid.workbook.interactions.basic.TextInteraction
     import it.evadid.workbook.abstractions.FeedbackEntity
     val exercise = TextInteraction(ElementId("hint-cards"), hintCards = Seq(LanguageMapContentId("test/card0"), LanguageMapContentId("test/card1")))
     val cards = exercise.scaffoldingElements.head.reference
     inOpenWorkbook(exercise) {
-      val overview = InteractionFeedbackPanel(fullInfo, exercise, GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)).getDomElement()
+      val overview = rail(exercise, GradingReporter(GradedPart.whole(exercise), fullInfo.interactions))
       val close = mount(overview)
-      def shown = (0 until overview.ref.querySelectorAll(".feedback-hint-step").length).map(overview.ref.querySelectorAll(".feedback-hint-step")(_).textContent)
-      def request = overview.ref.querySelector("button.scaffolding-info").asInstanceOf[HTMLButtonElement]
+      def shown = overview.ref.querySelector(".interaction-drawer .feedback-hint-text").textContent
+      def request = overview.ref.querySelectorAll(".interaction-drawer__column")(2).querySelector("button").asInstanceOf[HTMLButtonElement]
       def card(text: String, at: Instant) = fullInfo.interactions.updateHistory(exercise)(
         HintHistories.shown(_, "", LanguageMap.universalMap[HumanLanguage](text), cards, FeedbackEntity.AuthoredEntity, at))
       try {
+        open(overview.ref, "hint")
         card("FIRST-CARD", date)
-        assertEquals(shown, Seq("FIRST-CARD"))
+        assertEquals(shown, "FIRST-CARD")
         assert(!request.disabled, "the next card can be asked for")
-        assert(overview.ref.querySelector(".fallback-badge") == null, "an authored card is no fallback")
         card("SECOND-CARD", date.plusSeconds(1))
-        assertEquals(shown, Seq("FIRST-CARD", "SECOND-CARD"))
+        assertEquals(shown, "SECOND-CARD")
         assert(request.disabled, "no card is left")
+        overview.ref.querySelector(".interaction-drawer__source .interaction-drawer__icon-button").asInstanceOf[HTMLButtonElement].click()
+        assertEquals(shown, "FIRST-CARD")
       } finally close()
     }
   }

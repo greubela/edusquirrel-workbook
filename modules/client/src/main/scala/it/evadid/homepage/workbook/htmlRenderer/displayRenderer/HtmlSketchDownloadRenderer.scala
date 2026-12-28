@@ -20,7 +20,7 @@ object HtmlSketchDownloadRenderer extends LineBasedRenderingFactory[SketchDownlo
   override protected def createRendering(fullInfo: FullInfo, download: SketchDownload): AtomarLineRendering = {
     val part = fullInfo.signals.workbook.map(_.flatMap(_.loadedWorkbook.partEnabling(download)))
     val solved = part.flatMapSwitch {
-      case Some(found) => fullInfo.reporters.gradingFor(found).summary.map(_.status.isCorrect)
+      case Some(found) => fullInfo.reporters.gradingFor(found).summary.map(_.status.passed)
       case None => Val(false)
     }
 

@@ -40,8 +40,8 @@ final case class AnswerNavigation[S](steps: Vector[AnswerNavigation.Step[S]], po
 }
 
 object AnswerNavigation {
-  /** A written answer: its event, and its value where its content is held. */
-  final case class Step[S](eventId: EventId, value: Option[S])
+  /** A written answer: its event, when it was written, and its value where its content is held. */
+  final case class Step[S](eventId: EventId, at: Instant, value: Option[S])
 
   /** What a button restores: a written answer (`restoredFrom`), or the default (`None`). */
   final case class Target(restoredFrom: Option[EventId])
@@ -97,7 +97,7 @@ object AnswerNavigation {
 
     // An answer written several times in a row is one step: its latest event.
     val kept = written.zipWithIndex.collect { case (found, index) if written.lift(index + 1).forall(!same(_, found)) => found }
-    val steps = kept.map(event => Step(event.eventId, values.get(event.eventId)))
+    val steps = kept.map(event => Step(event.eventId, event.timestamp, values.get(event.eventId)))
 
     // An event not loaded (a time-bounded read) or cleaned is found by its answer; else it is older than every step.
     def indexOf(id: EventId, reference: Option[StateReference]): Int = {

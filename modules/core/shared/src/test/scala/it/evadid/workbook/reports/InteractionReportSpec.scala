@@ -40,7 +40,7 @@ class InteractionReportSpec extends FunSuite {
     assertEquals(report.progress, InteractionProgress.Correct)
     val submitted = SubmittedInteraction(matching, Some(InteractionHistoryJson.fromHistory(AssignmentInteractionFormat, withLaterDefault)))
     assertEquals(submitted.report.answer, correct)
-    assertEquals(submitted.report.grading.status, GradingSummary.Status.Assessed(Verdict.Correct))
+    assertEquals(submitted.report.grading.status, GradingSummary.Status.Assessed(GradingSummary.Level.Correct))
   }
 
   test("only a default answer reports as not interacted; an unreadable history as the default with its failure") {
@@ -65,5 +65,26 @@ class InteractionReportSpec extends FunSuite {
     assertEquals(ofTask(Seq(Correct, Interacted, CorrectByAi)), Interacted)
     assertEquals(ofTask(Seq(Correct, CorrectByAi)), CorrectByAi)
     assertEquals(ofTask(Seq(Correct, Correct)), Correct)
+    assertEquals(ofTask(Seq(Correct, Incorrect)), Incorrect)
+    assertEquals(ofTask(Seq(RequiredCorrect, PartiallyCorrect)), PartiallyCorrect)
+    assertEquals(ofTask(Seq(Correct, RequiredCorrect)), RequiredCorrect)
+    assertEquals(ofTask(Seq(Incorrect, NotInteracted)), Interacted)
+  }
+
+  test("progress orders the tests' levels between interacted and correct; solved from required-correct on") {
+    import InteractionProgress.*
+    assertEquals(values.toSeq, Seq(NotInteracted, Interacted, Incorrect, PartiallyCorrect, RequiredCorrect, CorrectByAi, Correct))
+    assertEquals(values.toSeq.filter(_.correct), Seq(RequiredCorrect, CorrectByAi, Correct))
+  }
+
+  test("checking offers nothing for the default answer, a check until every test judged it, then when that was") {
+    val wrong = AssignmentState(Seq(Some(1), Some(0)))
+    val wrongGiven = InteractionHistory.empty(AssignmentInteractionFormat).addState(InteractionState(wrong, UpdateImportance.MAJOR, at(1)))
+    assertEquals(InteractionReport.of(matching, InteractionHistory.empty(AssignmentInteractionFormat)).gradingAction, GradingAction.Unavailable)
+    assertEquals(InteractionReport.of(matching, wrongGiven).gradingAction, GradingAction.Check)
+    val judged = InteractionReport.of(matching, wrongGiven.addGrading(GradingResult(grader, wrong, GradingFixtures.assessed(Verdict.Incorrect, at(2), data = Some(0)))))
+    assertEquals(judged.gradingAction, GradingAction.Checked(at(2)))
+    assertEquals(judged.progress, InteractionProgress.Incorrect)
+    assertEquals(InteractionReport.of(matching, answered).gradingAction, GradingAction.Checked(at(2)))
   }
 }

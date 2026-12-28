@@ -46,7 +46,10 @@ const body = () => page.locator('.workbook-body');
 const interaction = id => body().locator(`.interaction-element[data-element-id="${id}"]`);
 const solved = id => interaction(id).locator('.interaction-element-info.status-correct').waitFor();
 const check = async id => {
-  await interaction(id).locator('button.feedback-action--primary').click();
+  // The check request is in the Test row, which a click on its rail entry opens (a second click would close it).
+  const row = interaction(id).locator('.interaction-drawer');
+  if (await row.locator('button.feedback-action--primary').count() === 0) await interaction(id).locator('.interaction-rail__entry[data-row="test"]').click();
+  await row.locator('button.feedback-action--primary').click();
   await solved(id);
 };
 
@@ -126,7 +129,7 @@ for (const [index, {title, tasks, partial}] of sections.entries()) {
     const ids = await body().locator('.interaction-element').evaluateAll(nodes => nodes.map(node => node.dataset.elementId));
     // Every gradable interaction of the section has a solution, and every solution has its interaction.
     const gradable = [];
-    for (const id of ids) if (await interaction(id).locator('.feedback-score-chip, button.feedback-action--primary').count() > 0) gradable.push(id);
+    for (const id of ids) if (await interaction(id).locator('.interaction-rail__entry[data-row="test"]').count() > 0) gradable.push(id);
     if (!partial) assert.deepEqual(gradable.filter(id => !(id in tasks)), [], `section ${title}: unsolved gradable interactions`);
     assert.deepEqual(Object.keys(tasks).filter(id => !ids.includes(id)), [], `section ${title}: missing interactions`);
     for (const [id, solve] of Object.entries(tasks)) {

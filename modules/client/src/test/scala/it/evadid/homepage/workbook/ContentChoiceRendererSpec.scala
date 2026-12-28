@@ -61,9 +61,10 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
       assert(element.ref.textContent.contains("Erste"), element.ref.textContent)
       assertEquals(fullInfo.interactions.currentValue(exercise), answer)
       assertEquals(element.ref.querySelectorAll(".choice-feedback").length, 0)
-      assertEquals(element.ref.querySelectorAll(".feedback-entry").length, 1)
+      element.ref.querySelector(".interaction-rail__entry[data-row='test']").asInstanceOf[dom.html.Button].click()
       fullInfo.interactions.feedback(exercise).getOrCalculateGrading().map { graded =>
         assert(graded.testsWithResults.forall(_.isCorrect))
+        assertEquals(element.ref.querySelectorAll(".interaction-drawer .feedback-entry").length, 1)
       }
     }.andThen { case _ => close() }
   }
@@ -86,7 +87,7 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
     }.andThen { case _ => close() }
   }
 
-  test("only a check grades; a failed check marks the wrong option until the next change and the solved strip counts the attempts") {
+  test("only a check grades; a failed check marks the wrong option until the next change and the required tests' result names the check that solved it") {
     val options = Seq(true, false).zipWithIndex.map { (correct, index) =>
       ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.universalMap[HumanLanguage](s"Option $index")),
         Some(GradingForChoice(if correct then Verdict.Correct else Verdict.Incorrect, LanguageMapContentId("digitalWorkbooks/correct"))))
@@ -105,7 +106,9 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
 
     def marked(index: Int) = option(index).classList.contains("answer-part--wrong")
 
-    def tracker = Option(element.ref.querySelector(".interaction-info__attempts"))
+    // The required tests' result names, once solved, the check that solved it (label InteractionRow-SolvedAtAttempt).
+    def result = element.ref.querySelector(".interaction-drawer .feedback-bar-result").getAttribute("title")
+    element.ref.querySelector(".interaction-rail__entry[data-row='test']").asInstanceOf[dom.html.Button].click()
 
     def select(index: Int) = option(index).querySelector("input").asInstanceOf[dom.html.Input].click()
 
@@ -117,16 +120,17 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
       assert(!marked(1))
       check()
     }.flatMap { failed =>
-      assertEquals(failed.totalEvaluation(), GradingSummary.Status.Assessed(Verdict.Incorrect))
+      assertEquals(failed.totalEvaluation(), GradingSummary.Status.Assessed(GradingSummary.Level.Incorrect))
       assert(marked(1))
-      assert(tracker.isEmpty)
+      val unsolved = result
       select(0)
       assert(!marked(1), "the mark ends with the next interaction")
-      check()
-    }.map { solved =>
-      assertEquals(solved.totalEvaluation(), GradingSummary.Status.Assessed(Verdict.Correct))
+      check().map(unsolved -> _)
+    }.map { (unsolved, solved) =>
+      assertEquals(solved.totalEvaluation(), GradingSummary.Status.Assessed(GradingSummary.Level.Correct))
       assert(!marked(0) && !marked(1))
-      assertEquals(tracker.map(_.querySelector(".interaction-info__attempts-count").textContent), Some("2"))
+      assert(!unsolved.toLowerCase.contains("solvedatattempt"), unsolved)
+      assert(result.toLowerCase.contains("solvedatattempt"), result)
     }.andThen { case _ => close() }
   }
 }
