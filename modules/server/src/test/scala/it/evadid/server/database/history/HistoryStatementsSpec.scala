@@ -1,5 +1,7 @@
 package it.evadid.server.database.history
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.sync.Application
 import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
@@ -43,7 +45,7 @@ import scala.io.{Codec, Source}
 class HistoryStatementsSpec extends FunSuite {
   private val format = TextInteractionFormat
   private type History = InteractionHistory[format.type]
-  private val context = UsageContext("program", "scenario", UserId("student"))
+  private val context = UsageContext(Application.Edusquirrel, Some(WorkbookId("scenario")), UserId("student"))
   private val key = "answer_history"
   private val sync = context.toSyncContext(key)
   private val time = LocalDateTime.of(2026, 11, 9, 12, 13, 14, 123456789).toInstant(ZoneOffset.UTC)
@@ -304,7 +306,7 @@ class HistoryStatementsSpec extends FunSuite {
   }
 
   test("a bulk store locks its contexts in a fixed order within one transaction, each under its own format") {
-    val contexts = Seq(context.toSyncContext("z-text"), context.copy(scenarioId = "a-scenario").toSyncContext("b"), sync)
+    val contexts = Seq(context.toSyncContext("z-text"), context.copy(scenarioId = Some(WorkbookId("a-scenario"))).toSyncContext("b"), sync)
     val checkbox = InteractionHistory.empty(LabeledCheckboxInteractionFormat)
       .addEvent(AnswerChangedEvent[LabeledCheckboxInteractionFormat.type](true, time, UpdateImportance.MAJOR))
     val histories = Seq(encoded(history("z")), InteractionHistoryJson.fromHistory(LabeledCheckboxInteractionFormat, checkbox), encoded(history()))
@@ -312,7 +314,7 @@ class HistoryStatementsSpec extends FunSuite {
       Seq(Seq("id" -> 7L, "format" -> histories(contexts.map(identity).indexOf(values)).format.persistedName))
     }
     storage(RelationalFormat, db).storeAll(BulkStoreToDbRequest(contexts, histories, BackendDatabase, RelationalFormat))
-    val sorted = contexts.sortBy(c => (c.programId, c.scenarioId, c.userId, c.keyForSerialisation))
+    val sorted = contexts.sortBy(c => (c.programId.text, c.scenarioId.map(_.text), c.userId.text, c.keyForSerialisation))
     assertEquals(db.matching("INSERT INTO sync_context_id").map(_.values),
       sorted.map(c => identity(c) :+ histories(contexts.indexOf(c)).format.persistedName).toVector)
     assertEquals(db.statements.filter(sent => sent.sql == "COMMIT" || sent.sql == "ROLLBACK"), Vector(Sent("COMMIT")))
@@ -367,7 +369,7 @@ class HistoryStatementsSpec extends FunSuite {
       val db = Scripted(PartialFunction.empty)
       ask(storage(layout, db), layout, HistoryQuery.AllKnown(keys.map(context.toSyncContext).toSet + other))
       val reads = db.statements.filter(_.sql.contains(s"FROM $table"))
-      assertEquals(reads.map(_.values.take(3)).toSet, Set[Seq[Any]](Seq("program", "scenario", "student"), Seq("program", "scenario", "other")), layout.toString)
+      assertEquals(reads.map(_.values.take(3)).toSet, Set[Seq[Any]](Seq("edusquirrel", "scenario", "student"), Seq("edusquirrel", "scenario", "other")), layout.toString)
       val named = reads.find(_.values(2) == "student").get.values(3).toString
       assertEquals(ujson.read(named).arr.map(_.str).toSet, keys.toSet)
       assert(reads.forall(_.sql.contains("JSON_CONTAINS(?, JSON_QUOTE(variable_id))")))

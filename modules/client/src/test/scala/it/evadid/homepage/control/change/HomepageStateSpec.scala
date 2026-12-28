@@ -536,7 +536,7 @@ class HomepageStateSpec extends EditorDomSuite {
       gate.arrived.flatMap { _ =>
         val (other, interactions) = fixture.anotherWorkbook(WorkbookId("other-workbook"))
         assertEquals(interactions.map(_.elementId), fixture.elements.map(_.elementId))
-        val context = original.copy(scenarioId = other.loadedWorkbook.workbookId.text)
+        val context = original.copy(scenarioId = Some(other.loadedWorkbook.workbookId))
         fixture.seed(context, "current workbook", Instant.now().plus(Duration.ofDays(2)))
         fixture.info.state.switchWorkbook(Some(other))
         // An older edit in the new workbook: it must be written there, while the newer saved answer stays current.
@@ -684,7 +684,7 @@ class HomepageStateSpec extends EditorDomSuite {
       trigger.set(1)
       val answers = fixture.info.interactions.info
       assertEquals(answers.usageContext, fixture.info.homepageInfoNow().toContext)
-      assertEquals((answers.usageContext.userId, answers.usageContext.scenarioId), (next.user.id, other.loadedWorkbook.workbookId.text))
+      assertEquals((answers.usageContext.userId, answers.usageContext.scenarioId), (next.user.id, Some(other.loadedWorkbook.workbookId)))
       assert(interactions.forall(answers.contains) && fixture.elements.forall(!answers.contains(_)))
       fixture.info.interactions.sync.ensureSynced().map { _ =>
         assert(fixture.fetchRequests.forall(usages(_).forall(_.userId == next.user.id)) || fixture.fetchRequests.isEmpty)
@@ -699,7 +699,7 @@ class HomepageStateSpec extends EditorDomSuite {
     fixture.withHttp {
       fixture.info.interactions.sync.ensureSynced().flatMap { _ =>
         val (other, interactions) = fixture.anotherWorkbook(WorkbookId("selected-workbook"))
-        val context = fixture.info.homepageInfoNow().toContext.copy(scenarioId = other.loadedWorkbook.workbookId.text)
+        val context = fixture.info.homepageInfoNow().toContext.copy(scenarioId = Some(other.loadedWorkbook.workbookId))
         fixture.seed(context, "selected workbook", Instant.now().plus(Duration.ofDays(1)))
         fixture.beforeResponse.set(command =>
           if command.name == fetchHistoryInformationCommand.name && usages(read[FetchHistoryInformationRequest](command.json)).contains(context) then gate.hold()

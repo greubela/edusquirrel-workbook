@@ -1,5 +1,6 @@
 package it.evadid.workbook.review
 
+import it.evadid.workbook.sync.Application
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
@@ -60,7 +61,7 @@ class SubmissionReviewSpec extends FunSuite {
     }
 
   private def session(history: InteractionHistory[AssignmentInteractionFormat.type]): SessionData =
-    SessionData(at(30), Map(SyncContext("edusquirrel", "MonksWorkbook", user.id, matching.keyForSerialization) ->
+    SessionData(at(30), Map(SyncContext(Application.Edusquirrel, Some(WorkbookId("MonksWorkbook")), user.id, matching.keyForSerialization) ->
       InteractionHistoryJson.fromHistory(AssignmentInteractionFormat, history)), user, None, info)
 
   private val scheme = ReviewScheme(Seq(ReviewSection(id("story"), Seq(
@@ -92,7 +93,7 @@ class SubmissionReviewSpec extends FunSuite {
       saved("2026-12-07T15:28:04.000000000Z", ujson.Obj("value" -> ujson.Obj("modules" -> ujson.Arr(ujson.Obj("text" -> "class Later {}")),
         "dependencies" -> ujson.Arr("Withdrawn")))),
       saved("2026-12-07T15:25:00.000000000Z", ujson.Obj("value" -> "earlier")))))
-    val unreadable = Submission("unreadable.eva", SessionData(at(30), Map(SyncContext("edusquirrel", "MonksWorkbook", user.id,
+    val unreadable = Submission("unreadable.eva", SessionData(at(30), Map(SyncContext(Application.Edusquirrel, Some(WorkbookId("MonksWorkbook")), user.id,
       matching.keyForSerialization) -> InteractionHistoryJson(AssignmentInteractionFormat, withdrawn)), user, None, info))
     val unread = unreadable.interaction(matching.elementId).get
     assert(unread.history.isFailure)

@@ -1,5 +1,6 @@
 package it.evadid.workbook.registry
 
+import it.evadid.workbook.sync.Application
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.abstractions.ElementId
@@ -85,7 +86,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
 
   private val user = AllUserInfo.createNewUser("Student", "student@example.invalid", UserConfig(Nil, false))
   private val signed = SignedToken(UserTokenInfo(user.user, at, at.plus(Duration.ofDays(1))), "signature")
-  private val usage = UsageContext("edusquirrel", "workbook", user.user.id)
+  private val usage = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), user.user.id)
   private val key = usage.toSyncContext("answer_history")
   private val history = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat)
     .addEvent(AnswerChangedEvent[TextInteractionFormat.type]("answer \"quoted\" 学校", at, UpdateImportance.MAJOR)))

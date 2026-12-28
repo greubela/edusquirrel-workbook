@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.sync.Application
 import it.evadid.workbook.session.user.UserId
 import it.evadid.vm.execution.StaticRuns.*
 
@@ -390,7 +391,7 @@ class MonksWorkbookSpec extends FunSuite {
       val task = drawingTask(id.text.stripPrefix("monks-"))
       val answer = ProgrammingStateTextBased.fromRaw(answers(id.text.stripPrefix("monks-")), Java, task.defaultValue.availableDependencies)
       val history = InteractionHistory.empty(ProgrammingExerciseFormat).addState(InteractionState(answer, UpdateImportance.MAJOR, time))
-      SyncContext("edusquirrel", monks.workbookId.text, user.id, task.keyForSerialization) -> InteractionHistoryJson.fromHistory(ProgrammingExerciseFormat, history)
+      SyncContext(Application.Edusquirrel, Some(monks.workbookId), user.id, task.keyForSerialization) -> InteractionHistoryJson.fromHistory(ProgrammingExerciseFormat, history)
     }.toMap
     val submission = Submission("alex.eva", SessionData(time, histories, user, None, monks.createEverything))
     val scheme = MonksReviewScheme.scheme

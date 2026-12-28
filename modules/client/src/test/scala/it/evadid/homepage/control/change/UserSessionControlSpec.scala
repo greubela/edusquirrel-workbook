@@ -1,5 +1,6 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.workbook.sync.Application
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.abstractions.ElementId
@@ -352,7 +353,7 @@ class UserSessionControlSpec extends EditorDomSuite {
       val loggers = RecordingLoggers()
       val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), Some(AllWorkbookInfo(workbook,
         WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
-      val context = UsageContext("edusquirrel", workbook.workbookId.text, local.user.id)
+      val context = UsageContext(Application.Edusquirrel, Some(workbook.workbookId), local.user.id)
 
       def put(name: String, record: String => js.Any): Unit = {
         val key = SyncContext.serializer.serialize(context.toSyncContext(interactions.find(_.elementId == ElementId(name)).get.keyForSerialization))
@@ -437,7 +438,7 @@ class UserSessionControlSpec extends EditorDomSuite {
       val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), Some(AllWorkbookInfo(workbook,
         WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
       assertEquals(choice.keyForSerialization, "auto-id-5_history")
-      val key = SyncContext.serializer.serialize(UsageContext("edusquirrel", workbook.workbookId.text, local.user.id).toSyncContext(choice.keyForSerialization))
+      val key = SyncContext.serializer.serialize(UsageContext(Application.Edusquirrel, Some(workbook.workbookId), local.user.id).toSyncContext(choice.keyForSerialization))
       db.put("EvaDidInteractionDB", "variableHistoryStore", key,
         js.Dynamic.literal(id = key, value = InteractionHistoryJson.fromHistory(TextInteractionFormat, text).serialized))
       val close = mount(WorkbookContentChoiceInteractionRenderer.renderAppElement(info, choice).getDomElement())

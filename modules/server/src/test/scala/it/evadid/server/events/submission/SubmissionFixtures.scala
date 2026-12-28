@@ -1,5 +1,6 @@
 package it.evadid.server.events.submission
 
+import it.evadid.workbook.sync.Application
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.session.user.UserId
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -48,7 +49,7 @@ object SubmissionFixtures {
 
   val quizAnswer: ChoiceState = quiz.select(quiz.defaultValue, 0, selected = true, savedAt.minus(Duration.ofMinutes(5)))
 
-  private def context(scenario: String, key: String): SyncContext = UsageContext("edusquirrel", scenario, student.id).toSyncContext(key)
+  private def context(scenario: String, key: String): SyncContext = UsageContext(Application.Edusquirrel, Some(WorkbookId(scenario)), student.id).toSyncContext(key)
 
   private val essayHistory = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat)
     .addState(InteractionState("first draft", UpdateImportance.MAJOR, savedAt.minus(Duration.ofMinutes(20))))

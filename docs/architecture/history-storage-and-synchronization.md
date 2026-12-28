@@ -171,7 +171,9 @@ only part of the contents is held. Which part is the one rule
 | `BlobHistoryStorage` / `BlobFormat` | One format name and complete history JSON in `blob_history` per context | Simple fallback; merges and reads decode the whole history, cursors are event times (`HistoryInformation.Stored.byEventTime`) |
 | `RelationalHistoryStorage` / `RelationalFormat` | Format metadata on `sync_context_id`; separate answer, grading, scaffolding and annotation event rows (`annotation_event` names its `annotation_format`) | More tables and writes; cursors are row IDs, so a poll finds an event stored late whatever its time |
 
-- Identity is `(programId, scenarioId, userId, keyForSerialisation)`; exercise IDs are the keys (case and trailing
+- Identity is `(programId, scenarioId, userId, keyForSerialisation)`: the `Application` (`edusquirrel` for the
+  workbooks, `ultrichDemo` for the feedback demo), the open workbook's `WorkbookId` (`[no workbook]` without one), the
+  account's `UserId` and the key. Exercise IDs are the keys (case and trailing
   spaces significant; a new ID is a new exercise). Formats follow the [format rule](#format-and-conflict-rule): a
   blob of another format is replaced, relational events of another format are deleted and the context takes the sent
   format. Numeric row IDs stay on the server, apart from the cursor text.

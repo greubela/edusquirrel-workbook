@@ -1,5 +1,7 @@
 package it.evadid.workbook.sync.destination
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.sync.Application
 import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.support.InMemorySyncDestination
 import it.evadid.core.util.logging.BasicLogger
@@ -18,7 +20,7 @@ import java.time.{LocalDateTime, ZoneOffset}
 class SyncDestinationHistoryHandlerSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private val context = UsageContext("program", "workbook", UserId("user"))
+  private val context = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("user"))
   private val key = context.toSyncContext("answer_history")
   private val at = LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(ZoneOffset.UTC)
 

@@ -1,5 +1,7 @@
 package it.evadid.workbook.sync.remote
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.sync.Application
 import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, InteractionFormat, ScaffolderReference}
 import it.evadid.core.datastructures.state.State
@@ -28,7 +30,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
   private type Cache = RemoteHistoryCache[SyncContext, TextInteractionFormat.type, Destination]
   private val logger = SyncLogger(Logger.withNameAndPrefixes(printMap = PrintToStdLogger.printNothing))
   private val time = LocalDateTime.of(2026, 11, 16, 12, 0).toInstant(ZoneOffset.UTC)
-  private val key = UsageContext("program", "workbook", UserId("user")).toSyncContext("answer")
+  private val key = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("user")).toSyncContext("answer")
   private val otherKey = key.copy(keyForSerialisation = "other")
   private val empty: History = InteractionHistory.empty(TextInteractionFormat)
 

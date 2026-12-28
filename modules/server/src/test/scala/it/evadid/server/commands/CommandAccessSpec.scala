@@ -1,5 +1,7 @@
 package it.evadid.server.commands
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.sync.Application
 import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.session.user.User
 import it.evadid.distribution.command.ExecutionCommandFactory
@@ -42,7 +44,7 @@ import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
     import it.evadid.workbook.sync.{EventSyncStrategy, UsageContext}
     val rule = OwnRecords[DbRequest](_.ownerUserIds)
 
-    def context(user: User) = UsageContext("program", "workbook", user.id).toSyncContext("answer")
+    def context(user: User) = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), user.id).toSyncContext("answer")
 
     val event = EventId("00000000-0000-4000-8000-000000000001")
 

@@ -1,5 +1,7 @@
 package it.evadid.server.database.history
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.sync.Application
 import it.evadid.workbook.session.user.UserId
 import it.evadid.server.account.{AccountRows, SignedTokens}
 import it.evadid.server.database.MysqlTestDatabase
@@ -48,7 +50,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
   private val format = TextInteractionFormat
   private type History = InteractionHistory[format.type]
   private val logger = BasicLogger()
-  private val context = UsageContext("program", "scenario", UserId("student"))
+  private val context = UsageContext(Application.Edusquirrel, Some(WorkbookId("scenario")), UserId("student"))
   private val key = "answer_history"
   private val sync = context.toSyncContext(key)
   private val time = LocalDateTime.of(2026, 11, 9, 12, 13, 14, 123456789).toInstant(ZoneOffset.UTC)
@@ -214,7 +216,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
 
   test("variable IDs and contexts match exactly: case, trailing spaces, JSON and LIKE metacharacters") {
     val keys = Seq("plain", "with \"quote\"", "per%cent_under", "back\\slash", "Plain", "plain ")
-    val programs = Seq(context, context.copy(programId = "PROGRAM"), context.copy(programId = "program "))
+    val programs = Seq(context, context.copy(programId = Application.UltrichDemo), context.copy(programId = Application.UltrichDemo))
     Seq(BlobFormat, RelationalFormat).foreach { storage =>
       keys.foreach(key => store(history(key), storage, context.toSyncContext(key)))
       keys.foreach(key => assertEquals(fetch(fetchRequest(storage, keys = Seq(key))).keySet, Set(context.toSyncContext(key)), s"$storage: $key"))

@@ -1,5 +1,6 @@
 package it.evadid.workbook.control
 
+import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.model.{InteractionInfo, InteractionScope}
 
@@ -29,7 +30,7 @@ class InteractionControllerSpec extends FunSuite {
 
   private val logger = Logger.withNameAndPrefixes(Some("InteractionControllerSpec"), PrintToStdLogger.printNothing)
   private val syncLogger = SyncLogger(BasicLogger())
-  private val context = UsageContext("program", "workbook", UserId("student"))
+  private val context = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("student"))
   private val at = LocalDateTime.of(2026, 6, 1, 8, 0).toInstant(ZoneOffset.UTC)
   private type Text = TextInteractionFormat.type
 
@@ -182,7 +183,7 @@ class InteractionControllerSpec extends FunSuite {
     val before = answers.currentHistory(essay)
     answers.restoreHistories(logger, Map(context.toSyncContext(essay.keyForSerialization) ->
       InteractionHistoryJson.fromHistory(TextInteractionFormat, before),
-      context.copy(scenarioId = "other").toSyncContext(essay.keyForSerialization) ->
+      context.copy(scenarioId = Some(WorkbookId("other"))).toSyncContext(essay.keyForSerialization) ->
         InteractionHistoryJson.fromHistory(TextInteractionFormat, text("other workbook" -> 9))))
     assertEquals(answers.currentHistory(essay), before, "known events and records of other contexts change nothing")
   }

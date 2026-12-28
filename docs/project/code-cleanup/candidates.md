@@ -51,11 +51,6 @@ here.
   event while the reset button is off. Direction: `AnswerNavigation` gives the steps and the default check, the other
   two use them; which steps the holding window should count needs a decision first.
 
-## Untyped conventions
-
-- **Identifiers as strings.** Elements use `ElementId`; workbook, section and user ids are still `String`
-  (`WorkbookDraft`, `SyncContext`, `UsageContext`, server `AccountRows`).
-
 ## Styles
 
 - **Font sizes, radii and spacing without a scale.** `generic/dimensions.css` holds spacing (`--space-*`) and radius

@@ -22,7 +22,7 @@ import it.evadid.workbook.interactions.programming.feedbackdemo.{BlockFeedbackTe
 import it.evadid.workbook.interactions.programming.feedbackdemo.model.{PythonRuntimeOutcome, PythonTestResult}
 import it.evadid.workbook.interactions.programming.feedbackdemo.rules.{PythonStaticRules, RuleFindings}
 import it.evadid.workbook.model.{InteractionInfo, InteractionScope}
-import it.evadid.workbook.sync.{SyncConnection, SyncInformation, UpdateImportance, UsageContext}
+import it.evadid.workbook.sync.{Application, SyncConnection, SyncInformation, UpdateImportance, UsageContext}
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition
 import org.scalajs.dom
 
@@ -45,7 +45,7 @@ object FeedbackDemoElement:
   private type DemoHint = Hint[AdditionalInfoLlmScaffolding]
 
   /** Where the demo's answers are kept: the browser, under a context of their own. */
-  private val context = UsageContext("edusquirrel", "feedbackDemo", UserId("[demo]"))
+  private val context = UsageContext(Application.UltrichDemo, None, UserId("[demo]"))
 
   /** The page's answers, bound to the demo's exercises and read back from the browser. */
   private def answers(fullInfo: FullInfo): InteractionController =

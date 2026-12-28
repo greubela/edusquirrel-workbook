@@ -1,5 +1,7 @@
 package it.evadid.workbook.control
 
+import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.sync.Application
 import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior, InteractionFormat}
 import it.evadid.workbook.model.*
@@ -31,7 +33,7 @@ import it.evadid.workbook.sync.model.InteractionHistoryJson
 class InteractionGradingConcurrencySpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private val context = UsageContext("program", "workbook", UserId("student"))
+  private val context = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("student"))
 
   // A text exercise whose grader waits for the gate of each answer: "right" is correct, anything else incorrect.
   private type Text = TextInteractionFormat.type
