@@ -191,6 +191,11 @@ events, never JSON fields; element definitions: [session data](session-data-seri
 strict: no migration readers or aliases, with one requested exception, data written by the
 DEPLOYED_FOR_GDP_DO_NOT_CHANGE version.
 
+A copied answer (the History row's copy and paste) is text in an envelope, `{"format", "task", "answer"}`: the format's
+name, the interaction's element id and the answer as its format writes it (`InteractionFormat.Codecs.answerText`).
+`Codecs.readAnswer` reads it for a task as `CopiedAnswer`: this task's answer, another task's answer in the same
+format (pasted only after a second click), or none (other text, another format, an answer the format cannot read).
+
 ### Data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version
 
 That version (branch `DEPLOYED_FOR_GDP_DO_NOT_CHANGE`, commit `9df5fe916`) served only the Monks workbook

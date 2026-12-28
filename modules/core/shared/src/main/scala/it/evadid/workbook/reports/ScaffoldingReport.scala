@@ -4,12 +4,16 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
-import it.evadid.workbook.abstractions.scaffolding.Hint
+import it.evadid.workbook.abstractions.scaffolding.{Hint, WorkbookInteractionScaffolder}
 
-/** Current-answer hint status, shared by every feedback view; of a scaffolder giving its hints step by step also the
-  * hints it gave the task ([[ScaffoldingReport.Steps]]).
+import java.time.Instant
+
+/** A scaffolder's hint status on the current answer, shared by every feedback view, and the hints it gave the task, on
+  * any answer, oldest first (`hints`; hints belong to the task and stay when the answer changes), and what kind of
+  * scaffolder gives them (`kind`).
   */
-final case class ScaffoldingReport(state: FeedbackState[Hint[?]], steps: Option[ScaffoldingReport.Steps] = None) {
+final case class ScaffoldingReport(state: FeedbackState[Hint[?]], hints: Seq[ScaffoldingReport.Given] = Nil,
+    kind: ScaffoldingReport.Kind = ScaffoldingReport.Kind.Single) {
 
   import ScaffoldingReport.Status
 
@@ -30,15 +34,34 @@ final case class ScaffoldingReport(state: FeedbackState[Hint[?]], steps: Option[
     */
   val isFallbackHint: Boolean = hint.exists(hint => !hint.writtenByLlm && hint.author != FeedbackEntity.AuthoredEntity)
   /** Whether another hint can be asked for: always, except of a scaffolder that gave all its steps. */
-  def more: Boolean = steps.forall(_.more)
+  def more: Boolean = kind match {
+    case ScaffoldingReport.Kind.Steps(total) => hints.size < total
+    case _ => true
+  }
+  /** The latest hint the scaffolder gave the task, on any answer. */
+  def latest: Option[ScaffoldingReport.Given] = hints.lastOption
 }
 
 object ScaffoldingReport {
-  /** The hints a scaffolder giving its hints step by step gave the task, oldest first, of its `total`
-    * ([[it.evadid.workbook.abstractions.scaffolding.WorkbookInteractionScaffolder.hintSteps]]).
+  /** A hint given to the task: its text, whether the LLM wrote it, when, and whether it was given on the current answer. */
+  final case class Given(text: LanguageMap[HumanLanguage], writtenByLlm: Boolean, at: Instant, onCurrentAnswer: Boolean)
+
+  /** How a scaffolder gives its hints: `total` steps one after another
+    * ([[it.evadid.workbook.abstractions.scaffolding.WorkbookInteractionScaffolder.hintSteps]]), written by the LLM for the
+    * answer, or as one hint of another kind.
     */
-  final case class Steps(shown: Seq[LanguageMap[HumanLanguage]], total: Int) {
-    def more: Boolean = shown.size < total
+  enum Kind {
+    case Steps(total: Int)
+    case Ai
+    case Single
+  }
+
+  object Kind {
+    def of(scaffolder: WorkbookInteractionScaffolder[?, ?, ?]): Kind = scaffolder.hintSteps match {
+      case Some(total) => Steps(total)
+      case None if scaffolder.scaffoldingEntity == FeedbackEntity.LlmEntity => Ai
+      case None => Single
+    }
   }
 
   enum Status {

@@ -3,6 +3,8 @@ package it.evadid.workbook.sync.destination
 import it.evadid.workbook.sync.destination.BackendDatabase
 import it.evadid.workbook.sync.destination.DatabaseConfiguration
 import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.WorkbookLabel
 import upickle.default.*
 import upickle.implicits.key
 
@@ -12,6 +14,20 @@ sealed trait SyncDestinationDefinition derives ReadWriter {
     case _: SyncDestinationDefinition.SyncDestinationBasedOnHistoryDatabase => true
     case _: SyncDestinationDefinition.LocalIndexedDbSyncDefinition => false
     case _: SyncDestinationDefinition.LocalStorageSyncDefinition => false
+  }
+
+  /** What the learner reads for this place, in the settings and in the sync row; any server place but the standard
+    * ones reads as the Eva database.
+    */
+  def title: LanguageMapContentId = labels._1
+  /** What the place keeps, as the settings explain it. */
+  def hint: LanguageMapContentId = labels._2
+
+  private def labels: (LanguageMapContentId, LanguageMapContentId) = this match {
+    case SyncDestinationDefinition.defaultBrowserHistory => (WorkbookLabel.Settings("BrowserHistory"), WorkbookLabel.Settings("BrowserHistoryHint"))
+    case SyncDestinationDefinition.defaultBrowserLatest => (WorkbookLabel.Settings("BrowserLatest"), WorkbookLabel.Settings("BrowserLatestHint"))
+    case SyncDestinationDefinition.defaultBlobDatabase => (WorkbookLabel.Settings("BlobDatabase"), WorkbookLabel.Settings("BlobDatabaseHint"))
+    case _ => (WorkbookLabel.Settings("Database"), WorkbookLabel.Settings("DatabaseHint"))
   }
 
   def withoutCredentials: SyncDestinationDefinition = this match {

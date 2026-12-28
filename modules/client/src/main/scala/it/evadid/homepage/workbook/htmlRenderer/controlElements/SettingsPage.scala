@@ -95,20 +95,11 @@ final case class SettingsPage(fullInfo: FullInfo) {
   }
 
   private val saving: Element = {
-    /** The title and hint of `destination`. */
-    def texts(destination: SyncDestinationDefinition): (LanguageMapContentId, LanguageMapContentId) = destination match {
-      case SyncDestinationDefinition.defaultBrowserHistory => (WorkbookLabel.Settings("BrowserHistory"), WorkbookLabel.Settings("BrowserHistoryHint"))
-      case SyncDestinationDefinition.defaultBrowserLatest => (WorkbookLabel.Settings("BrowserLatest"), WorkbookLabel.Settings("BrowserLatestHint"))
-      case SyncDestinationDefinition.defaultBlobDatabase => (WorkbookLabel.Settings("BlobDatabase"), WorkbookLabel.Settings("BlobDatabaseHint"))
-      case _ => (WorkbookLabel.Settings("Database"), WorkbookLabel.Settings("DatabaseHint"))
-    }
-
     val online = config.map(_.exists(_.isOnlineAccount))
     section(text(WorkbookLabel.Settings("Saving")), Some(text(WorkbookLabel.Settings("SavingScope"))),
       SyncDestinationDefinition.standard.map { destination =>
         val available = online.map(_ || !destination.isRemote)
-        val (title, hint) = texts(destination)
-        switch(text(title), Some(available.flatMapSwitch(if _ then text(hint) else text(WorkbookLabel.Settings("OnlineOnly")))),
+        switch(text(destination.title), Some(available.flatMapSwitch(if _ then text(destination.hint) else text(WorkbookLabel.Settings("OnlineOnly")))),
           config.map(_.exists(_.syncsTo(destination))), on => update(_.withSyncTo(destination, on)), available)
       },
       child.maybe <-- config.map(_.exists(_.syncDestinations.isEmpty)).distinct.map(nowhere =>

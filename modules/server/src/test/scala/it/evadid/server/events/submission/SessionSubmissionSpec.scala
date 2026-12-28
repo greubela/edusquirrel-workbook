@@ -75,7 +75,7 @@ class SessionSubmissionSpec extends FunSuite {
     assertEquals(text.gradingStatus, None, "a text interaction has no graders")
     assertEquals(choice.format, ChoiceInteractionFormat)
     assertEquals(ChoiceInteractionFormat.stateSerializer.deserialize(choice.lastStateSerialized), quizAnswer)
-    assertEquals(choice.gradingStatus, Some(GradingSummary.Status.Assessed(Verdict.Correct)))
+    assertEquals(choice.gradingStatus, Some(GradingSummary.Status.Assessed(GradingSummary.Level.Correct)))
     assertEquals(read[SimpleSubmission](write(summary)), summary)
   }
 

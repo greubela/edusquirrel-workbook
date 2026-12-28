@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, describe, test} from 'node:test';
 import {chromium} from 'playwright';
-import {chooseSection} from './workbook-navigation.mjs';
+import {chooseSection, editorOpeners} from './workbook-navigation.mjs';
 import {serveFile, siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -70,7 +70,7 @@ async function fixture(browser, {forceTimer = false, snapWorlds = false} = {}) {
     assert.equal(await page.evaluate(() => window.snapWorldCreations), 0, 'Snap warmup loads code without allocating GUI sessions');
     assert.equal(await page.locator('dialog[open], .be-program-snap-renderer__canvas').count(), 0);
   }
-  await page.getByRole('button', {name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).first().click();
+  await editorOpeners(page).first().click();
   return {page, release, requests: () => requests, errors};
 }
 

@@ -1,7 +1,7 @@
 import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import {fulfillPyodide, pyodideRoot} from './pyodide-test-runtime.mjs';
 import path from 'node:path';
-import {changeSettings, chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
+import {changeSettings, chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
 import {serveFile, siteFile} from './site-files.mjs';
 
 // Running a program of the workbook design page's editor in a real browser: the worker runs it on the pinned Pyodide
@@ -35,7 +35,7 @@ export async function openEditor(browser, {which = 'last', language, settings} =
   await chooseSection(page, sections => sections.first());
   await chooseHumanLanguage(page, 'English');
   if (settings) await changeSettings(page, settings);
-  await page.getByRole('button', {name: /Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i})[which]().click();
+  await editorOpeners(page)[which]().click();
   const editor = page.locator('dialog[open] .eva-editor');
   if (language) {
     // Tabs ignore clicks while the answer is analysed; the tab converts the answer to its language.

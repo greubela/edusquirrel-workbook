@@ -104,7 +104,7 @@ final case class AssignmentBoard(fullInfo: FullInfo, interaction: AssignmentInte
           chip(item, movable.map(canMove => if !isNext then "sorting-item--upcoming" else if canMove then "sorting-item--active" else "sorting-item--waiting-reason"), movable)
         })),
     div(cls := "sorting-success-banner",
-      cls("is-visible") <-- grading.summary.map(_.status.isCorrect),
+      cls("is-visible") <-- grading.summary.map(_.status.passed),
       child.text <-- text(InteractionEditorLabel.SortingEditor("FeedbackSuccess"))),
     div(cls := "sorting-error-popup",
       cls("is-visible") <-- feedbackShown.map(_.nonEmpty),

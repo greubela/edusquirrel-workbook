@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
-import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
+import {chooseHumanLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
 import {serveFile, siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -67,7 +67,7 @@ after(async () => {
 });
 
 test('an edit in a function tile reaches its definition, and the tiles are not saved as scripts', async () => {
-  await page.getByRole('button',{name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).first().click();
+  await editorOpeners(page).first().click();
   const dialog = page.locator('dialog[open]');
   await dialog.getByRole('tab',{name:'Python',exact:true}).click();
   await dialog.locator('.cm-content').first().click();

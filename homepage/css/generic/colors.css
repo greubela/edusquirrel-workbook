@@ -200,6 +200,8 @@
     --color-background-colored-correct: var(--color-green-5);
     --color-progress-open: var(--color-gray-3);
     --color-background-colored-incorrect: var(--color-red-2);
+    --color-background-colored-partially-correct: var(--color-red-1);
+    --color-background-colored-required-correct: var(--color-yellow-5);
 
     /* Workbook aliases */
     --color-ink: var(--textcolor-regular);
@@ -468,6 +470,8 @@
     --color-background-colored-accented: var(--editor-selected);
     --color-background-colored-accented-strong: var(--editor-border-strong);
     --color-background-colored-incorrect: color-mix(in srgb, var(--color-red-5) 30%, var(--editor-code-surface));
+    --color-background-colored-partially-correct: color-mix(in srgb, var(--color-red-5) 18%, var(--editor-code-surface));
+    --color-background-colored-required-correct: color-mix(in srgb, var(--color-yellow-5) 30%, var(--editor-code-surface));
     --color-background-neutral: var(--editor-chrome-surface);
     --color-background-neutral-accented: var(--editor-border);
     --color-border-soft: var(--editor-border);

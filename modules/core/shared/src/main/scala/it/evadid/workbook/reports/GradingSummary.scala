@@ -1,9 +1,11 @@
 package it.evadid.workbook.reports
 
 import it.evadid.workbook.abstractions.grading.*
-import GradingImportance.HIDDEN_TEST
+import GradingImportance.{HIDDEN_TEST, OPTIONAL_TEST}
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
 import it.evadid.workbook.abstractions.FeedbackEntity
+
+import java.time.Instant
 
 /** Shared counts for current-answer feedback; only authored graders are displayed. */
 object GradingSummary {
@@ -11,16 +13,33 @@ object GradingSummary {
     case Correct, Incorrect, Pending, Error, NotRequested
   }
 
+  /** How all tests together judged an answer, from least to most: no required test passed, some did, all required ones
+    * did but an optional one did not, or every test passed. A test that judged the answer only partially correct did not
+    * pass. Without required tests the required ones count as passed, so that the optional ones decide.
+    */
+  enum Level derives upickle.default.ReadWriter {
+    case Incorrect, PartiallyCorrect, RequiredCorrect, Correct
+
+    /** Every required test passed: the answer counts as solved. */
+    def passed: Boolean = this == RequiredCorrect || this == Correct
+  }
+
   /** The aggregate of an answer's results: not every grader was asked, one runs, one failed, or all assessed it. */
   enum Status derives upickle.default.ReadWriter {
     case NotRequested, Pending, Error
-    case Assessed(verdict: Verdict)
+    case Assessed(level: Level)
 
-    def isCorrect: Boolean = this == Assessed(Verdict.Correct)
+    /** Assessed with every required test passed ([[Level.passed]]). */
+    def passed: Boolean = this match {
+      case Assessed(level) => level.passed
+      case _ => false
+    }
   }
 
   final case class Entry(index: Int, grader: WorkbookInteractionGrader[?, ?], result: Option[GradingResult[?, ?]]) {
     lazy val hidden: Boolean = grader.importance == HIDDEN_TEST
+    /** Hidden tests are required ones the learner does not see. */
+    lazy val optional: Boolean = grader.importance == OPTIONAL_TEST
     lazy val group: Group = result.map(_.state) match {
       case None | Some(FeedbackState.NotRequested) => Group.NotRequested
       case Some(FeedbackState.Requested(_) | FeedbackState.Running(_, _)) => Group.Pending
@@ -63,17 +82,29 @@ final case class GradingSummary(entries: Seq[GradingSummary.Entry]) {
   lazy val retries: Int = entries.count(_.result.exists(_.shouldRetry))
   lazy val reliesOnLlm: Boolean = entries.exists(_.result.exists(_.grader.gradingEntity == FeedbackEntity.LlmEntity))
 
-  /** Authored tests, including missing results, determine the aggregate status. */
+  /** The required tests, hidden ones included; all are checked together with the optional ones. */
+  lazy val required: GradingSummary = GradingSummary(entries.filterNot(_.optional))
+  /** The optional tests: they colour the result but never keep an answer from being solved. */
+  lazy val optional: GradingSummary = GradingSummary(entries.filter(_.optional))
+
+  /** Authored tests, including missing results, determine the aggregate status; its level is [[GradingSummary.Level]]'s. */
   lazy val status: GradingSummary.Status =
     if total == 0 || notRequested > 0 then GradingSummary.Status.NotRequested
     else if pending then GradingSummary.Status.Pending
     else if errors > 0 then GradingSummary.Status.Error
-    else if correct == total then GradingSummary.Status.Assessed(Verdict.Correct)
-    else if correct == 0 then GradingSummary.Status.Assessed(Verdict.Incorrect)
-    else GradingSummary.Status.Assessed(Verdict.PartiallyCorrect)
+    else GradingSummary.Status.Assessed(
+      if required.total > 0 && required.correct == 0 then GradingSummary.Level.Incorrect
+      else if required.correct < required.total then GradingSummary.Level.PartiallyCorrect
+      else if optional.correct < optional.total then GradingSummary.Level.RequiredCorrect
+      else GradingSummary.Level.Correct)
+
+  /** When the latest result of the answer arrived, if any did. */
+  lazy val lastResultAt: Option[Instant] = entries.flatMap(_.result.flatMap(_.time)).reduceOption((a, b) => if a.isAfter(b) then a else b)
 
   def score: String = s"$correct / $total"
 
-  /** Finished: the learner answered (`interacted`), and every authored test of that answer passed. */
-  def finished(interacted: Boolean): Boolean = interacted && (total == 0 || status == GradingSummary.Status.Assessed(Verdict.Correct))
+  /** Finished: the learner answered (`interacted`), and every required test of that answer passed; without required
+    * tests, once answered.
+    */
+  def finished(interacted: Boolean): Boolean = interacted && (required.total == 0 || status.passed)
 }

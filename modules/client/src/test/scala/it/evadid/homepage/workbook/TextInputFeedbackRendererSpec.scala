@@ -10,9 +10,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, German, Huma
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlSimpleTextInteractionRenderer
-import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionFeedbackPanel
 import it.evadid.workbook.abstractions.{ElementId, FeedbackEntity}
-import it.evadid.homepage.control.info.interaction.GradingReporter
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.sync.UpdateImportance
@@ -21,18 +19,23 @@ import it.evadid.workbook.abstractions.grading.{GradingResult, Verdict}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.ContentForLlmInteraction
 import org.scalajs.dom.HTMLButtonElement
-import it.evadid.workbook.reports.GradedPart
 
 class TextInputFeedbackRendererSpec extends EditorDomSuite {
-  /** The result rows the panel shows, without those the rail's hover summary repeats. */
+  /** Opens the row `key` of the rail beside `root`'s interaction. */
+  private def open(root: org.scalajs.dom.Element, key: String): org.scalajs.dom.Element = {
+    root.querySelector(s".interaction-rail__entry[data-row='$key']").asInstanceOf[HTMLButtonElement].click()
+    root.querySelector(".interaction-drawer")
+  }
+
+  /** The result rows of the open Test row. */
   private def shownEntries(root: org.scalajs.dom.Element): Seq[org.scalajs.dom.Element] = {
-    val all = root.querySelectorAll(".feedback-entry")
-    (0 until all.length).map(all(_)).filter(_.closest(".hover-box") == null)
+    val all = root.querySelectorAll(".interaction-drawer .feedback-entry")
+    (0 until all.length).map(all(_))
   }
 
   private def hintExercise(id: String) = TextInteraction(ElementId(id), llm = Some(TextInteraction.LlmHelp(LanguageMapContentId("test/task"), hints = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))))
 
-  test("the below-exercise panel restores hints without grading and preserves a collapsed hint across language changes") {
+  test("a received hint stays in the hint row after the answer changes and follows the page language") {
     val previous = fullInfo.signals.languageSelection.now().human
     fullInfo.displayControl.changeHumanLanguage(English)
     val exercise = hintExercise("renderer-saved-hint")
@@ -42,16 +45,16 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
       val element = HtmlSimpleTextInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
       val close = mount(element)
       try {
-        val panel = element.ref.querySelector(".feedback-panel .interaction-hint-panel")
-        assert(!panel.hasAttribute("hidden"))
-        assertEquals(panel.querySelector(".feedback-hint-text").textContent, "English hint\nSecond line")
-        val details = panel
-        assert(details.hasAttribute("open"))
-        details.removeAttribute("open")
+        assertEquals(element.ref.querySelector(".interaction-rail__badge").textContent, "1")
+        val row = open(element.ref, "hint")
+        assertEquals(row.querySelector(".feedback-hint-text").textContent, "English hint\nSecond line")
+        assert(row.querySelector(".interaction-drawer__hint-title .ai-badge") != null)
         fullInfo.displayControl.changeHumanLanguage(German)
-        assertEquals(panel.querySelector(".feedback-hint-text").textContent, "Deutscher Hinweis")
-        assert(!details.hasAttribute("open"))
-        assertEquals(shownEntries(element.ref).length, 0)
+        assertEquals(row.querySelector(".feedback-hint-text").textContent, "Deutscher Hinweis")
+        assertEquals(row.querySelectorAll(".interaction-drawer__hint-title .interaction-drawer__note").length, 0)
+        fullInfo.interactions.updateHistory(exercise)(_.addState(InteractionState("changed answer", UpdateImportance.MAJOR, Instant.now().plusSeconds(1))))
+        assertEquals(row.querySelector(".feedback-hint-text").textContent, "Deutscher Hinweis")
+        assertEquals(row.querySelectorAll(".interaction-drawer__hint-title .interaction-drawer__note").length, 1, "the hint names its earlier answer")
       } finally {
         close();
         fullInfo.displayControl.changeHumanLanguage(previous)
@@ -59,43 +62,29 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
     }
   }
 
-  test("the shared bottom panel shows only completed hints for the current answer") {
+  test("the hint request is busy while a hint is made and never shows a failure's details") {
     val exercise = hintExercise("renderer-current-hint")
     inOpenWorkbook(exercise) {
-      val context = fullInfo.workbookContextInformation
-      val reporter = GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)
-      val element = InteractionFeedbackPanel(fullInfo, exercise, reporter).getDomElement()
+      val element = HtmlSimpleTextInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
       val close = mount(element)
       val time = Instant.now()
+      val reference = exercise.scaffoldingElements.head.reference
 
       def save(record: (InteractionHistory[TextInteractionFormat.type], Instant) => InteractionHistory[TextInteractionFormat.type],
           offset: Long): Unit = fullInfo.interactions.updateHistory(exercise)(record(_, time.plusSeconds(offset)))
 
-      def shown(text: String) = HintHistories.shown[TextInteractionFormat.type](_, "", LanguageMap.universalMap[HumanLanguage](text), exercise.scaffoldingElements.head.reference, FeedbackEntity.TestEntity, _)
-
       try {
-        val panel = element.ref.querySelector(".interaction-hint-panel")
-        val button = element.ref.querySelector("button.scaffolding-info").asInstanceOf[HTMLButtonElement]
-        assert(panel.hasAttribute("hidden"))
-        save(HintHistories.requested(_, "", exercise.scaffoldingElements.head.reference, FeedbackEntity.TestEntity, _), 1)
+        val row = open(element.ref, "hint")
+        val button = row.querySelectorAll(".interaction-drawer__column")(2).querySelector("button").asInstanceOf[HTMLButtonElement]
+        assertEquals(row.querySelectorAll(".feedback-hint-text").length, 0)
+        save(HintHistories.requested(_, "", reference, FeedbackEntity.TestEntity, _), 1)
         assert(button.disabled)
         assertEquals(button.getAttribute("aria-busy"), "true")
-        assert(panel.hasAttribute("hidden"))
-        save(HintHistories.failed(_, "", "PRIVATE ERROR", exercise.scaffoldingElements.head.reference, FeedbackEntity.TestEntity, _), 2)
+        save(HintHistories.failed(_, "", "PRIVATE ERROR", reference, FeedbackEntity.TestEntity, _), 2)
         assert(!button.disabled)
-        assert(panel.hasAttribute("hidden"))
         assert(!element.ref.textContent.contains("PRIVATE ERROR"))
-        save(shown("CURRENT HINT"), 3)
-        assert(!panel.hasAttribute("hidden"))
-        assertEquals(panel.querySelector(".feedback-hint-text").textContent, "CURRENT HINT")
-        fullInfo.interactions.updateHistory(exercise)(_.addState(InteractionState("changed answer", UpdateImportance.MAJOR, time.plusSeconds(4))))
-        assert(panel.hasAttribute("hidden"))
-        assertEquals(panel.querySelector(".feedback-hint-text").textContent, "")
-        save(shown("LATE OLD HINT"), 5)
-        assert(panel.hasAttribute("hidden"))
-        fullInfo.interactions.updateHistory(exercise)(_.addState(InteractionState("", UpdateImportance.MAJOR, time.plusSeconds(6))))
-        assert(!panel.hasAttribute("hidden"))
-        assertEquals(panel.querySelector(".feedback-hint-text").textContent, "LATE OLD HINT")
+        save(HintHistories.shown[TextInteractionFormat.type](_, "", LanguageMap.universalMap[HumanLanguage]("CURRENT HINT"), reference, FeedbackEntity.TestEntity, _), 3)
+        assertEquals(row.querySelector(".feedback-hint-text").textContent, "CURRENT HINT")
       } finally close()
     }
   }
@@ -110,6 +99,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
       val element = HtmlSimpleTextInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
       val close = mount(element)
       try {
+        open(element.ref, "test")
         val displayed = shownEntries(element.ref)
         assertEquals(displayed.length, 2)
         assertEquals(displayed(0).querySelector(".feedback-text").textContent, "Feedback for criterion 0")
@@ -131,9 +121,10 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
       val element = HtmlSimpleTextInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
       val close = mount(element)
       try {
+        open(element.ref, "test")
         // Use the correct event-based API - addGrading records the ended grading
         fullInfo.interactions.updateHistory(exercise)(_.addGrading(wrongAnswer))
-        assertEquals(shownEntries(element.ref).length, 1)
+        assertEquals(shownEntries(element.ref).length, 0, "the current answer is unchecked")
         assert(!element.ref.textContent.contains("Wrong answer feedback"))
         fullInfo.interactions.updateHistory(exercise)(_.addGrading(wrongLanguage))
         assertEquals(shownEntries(element.ref).length, 1)

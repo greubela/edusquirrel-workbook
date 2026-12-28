@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import test, {after, before, describe} from 'node:test';
 import {chromium} from 'playwright';
-import {chooseHumanLanguage, chooseProgrammingLanguage, chooseSection} from './workbook-navigation.mjs';
+import {chooseHumanLanguage, chooseProgrammingLanguage, chooseSection, editorOpeners} from './workbook-navigation.mjs';
 import {serveFile, siteFile} from './site-files.mjs';
 
 const root=path.resolve(import.meta.dirname,'../..');
@@ -22,7 +22,7 @@ describe('startup loading', {concurrency:true}, () => {
     const libraries=new Promise(resolve=>releaseLibraries=resolve);
     const languages=new Promise(resolve=>releaseLanguages=resolve);
     const config=new Promise(resolve=>releaseConfig=resolve);
-    const open=()=>page.getByRole('button',{name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).first();
+    const open=()=>editorOpeners(page).first();
     const preview=()=>page.locator('.be-program-snap-renderer__canvas:not(dialog *)').first();
     // Pixel coverage, rather than DOM presence, proves that scripts were actually drawn.
     const hasBlocks=canvas=>canvas && canvas.width>1 && canvas.height>1 &&

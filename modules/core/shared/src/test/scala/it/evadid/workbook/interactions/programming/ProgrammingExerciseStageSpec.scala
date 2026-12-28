@@ -65,7 +65,7 @@ class ProgrammingExerciseStageSpec extends FunSuite {
       .addGrading(GradedState(answer, (passed.map(grader => grader -> GradingResult.completed(grader, answer, Assessment(Verdict.Correct))) :+
         (second -> GradingResult.completed(second, answer, Assessment(Verdict.Incorrect)))).toMap))
     assertEquals(stage1.part.report(Try(history)).progress, InteractionProgress.Correct)
-    assertEquals(stage2.part.report(Try(history)).progress, InteractionProgress.Interacted)
+    assertEquals(stage2.part.report(Try(history)).progress, InteractionProgress.PartiallyCorrect)
   }
 
   test("a saved workbook restores the stages around one shared exercise") {

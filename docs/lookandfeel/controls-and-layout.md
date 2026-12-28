@@ -35,11 +35,11 @@ UML classes have square corners; rounded corners are for object cards only.
 ## Programming exercise line
 
 The overview line of an editable exercise (`ProgrammingExerciseLine`) starts with the program card: the whole program
-(as class mode shows it), which opens the editor when clicked, above one bar with the project's download per language
-and its upload at the left and Edit, hint and check at the right; hint and check turn into their result, whose details
-show on hover and open in the editor on a click (`FeedbackPanels.barControls`), so the line has no feedback panel of its
-own. The exercise's previews follow. Framed content in an overview line is at most `--preview-max-height` (`max(160px, 30vh)`) high; a program fades out, other content scrolls, and the [content frame](content-frame.md) shows it whole. `editorConfig.projectUpload` and
-`projectDownload` (both on by default) let a teacher ban uploading or downloading, in that bar and in Eva's footer.
+(as class mode shows it), which opens the editor when clicked. The line's rail adds a Code row: the project's download
+per language and its upload | the link to the exercise alone | Open editor; hints and checks are rows of the rail, like
+every interaction's.
+The exercise's previews follow. Framed content in an overview line is at most `--preview-max-height` (`max(160px, 30vh)`) high; a program fades out, other content scrolls, and the [content frame](content-frame.md) shows it whole. `editorConfig.projectUpload` and
+`projectDownload` (both on by default) let a teacher ban uploading or downloading, in the Code row and in Eva's footer.
 A download that would change the program carries a warning sign and lists the changes on hover, like Eva's language tabs.
 
 ## Solved exercise
