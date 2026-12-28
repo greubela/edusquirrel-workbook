@@ -24,7 +24,7 @@ import it.evadid.workbook.reports.GradedPart
   * ([[CodeView.selectedProgram]]), previewed like the programs of matching and sorting items
   * ([[WorkbookContentPreview.program]]), which opens the fullscreen editor when clicked (hovering it says so). The
   * `overviewCards` (such as the turtle preview) follow. The line adds the Code row to its rail ([[codeRow]]). Eva shows
-  * the answer beside the [[TaskSidePanel]]: the task with the `modules` on top, the tests and hints below, whose views
+  * the answer beside the [[TaskSidePanel]]: the task with the `modules` as the first tab, then the tests and hints, whose views
   * draw on the answer through `sources`. The editor and its modules are created on opening, so they start from the
   * current answer and are released when fullscreen closes.
   */
@@ -39,7 +39,7 @@ object ProgrammingExerciseLine {
   }
 
   /** Eva on `answer` beside the side panel of `part` (an exercise, or a stage of a shared one) with `task` and
-    * `modules`; editing the answer shows the first module again.
+    * `modules`.
     */
   def editor[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], answer: Var[ProgrammingState],
       config: EvaEditorConfig, task: Option[LanguageMapContentId], modules: Seq[ElementCard],
@@ -47,7 +47,7 @@ object ProgrammingExerciseLine {
     val exercise = part.interaction
     val eva = WorkbookEvaEditor(fullInfo, exercise, answer, config)
     TaskEditorShell(eva, TaskSidePanel(fullInfo, exercise, task.map(WorkbookEvaEditor.instruction(part.element.elementId, _)),
-      fullInfo.reporters.gradingFor(part), modules, sources, modulesReset = answer.signal.changes.mapToUnit))
+      fullInfo.reporters.gradingFor(part), modules, sources))
   }
 
   /** The preview of `answer`, opening `editor` when clicked. */

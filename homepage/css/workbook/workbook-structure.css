@@ -627,13 +627,6 @@ dialog {
     min-height: 0;
 }
 
-.editor-side-panel__task {
-    flex: 0 1 auto;
-    max-height: 33%;
-    padding: 0 var(--space-md);
-    overflow: auto;
-}
-
 .task-side-panel__task {
     display: grid;
     gap: var(--space-md);
@@ -809,21 +802,6 @@ dialog {
 .hint-panel__action {
     display: flex;
     justify-content: center;
-}
-
-/* Several previews share one card: their tabs are its headline, the chosen one its content. The tabs sit at the
-   card's edge, without a padding of their own. */
-.side-panel-previews > .html-tabs > .html-tabs__header {
-    padding: 0;
-    border-bottom: 1px solid var(--color-border-soft);
-    background: var(--color-surface-muted);
-}
-
-.side-panel-previews__panel > .element-card-content {
-    min-width: 0;
-    padding: var(--space-md);
-    overflow: auto;
-    overflow-wrap: anywhere;
 }
 
 /* A collapsible card's whole headline is its header. */

@@ -28,8 +28,9 @@ its loading icon if it has one and accepts no click.
 
 The editor and the side panel touch; their tab panes fill them below the tabs, the structure editors begin
 right below the tabs with their heading line (no inner card), and the side panel spaces its cards by `--space-md`.
-The side panel shows the task on top (collapsible cards, at most a third of the height) and the tabs below in the
-rail's order: Test · Tipp · the editor's own (Eva: Ausgabe) · Einstellungen. The Test tab starts with an overview card
+The side panel is one row of tabs: Aufgabe (the instruction and the task's previews as collapsible cards, one below
+the other; a collapsed card shows its first line) · then in the rail's order Test · Tipp · the editor's own (Eva:
+Ausgabe) · Einstellungen. It opens on the tab after Aufgabe. The Test tab starts with an overview card
 of the tests as dots in their tone (required left, optional right, a ring for a test with visualisations, the
 selection bar under the test shown) and the check request, both staying at the top; below it the shown test's
 feedback, visualisations, outputs and error as collapsible cards. Things of one kind (tests, visualisations, outputs,

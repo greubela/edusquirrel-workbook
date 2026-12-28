@@ -61,14 +61,14 @@ the button opening the editor below (`AtomarLineRendering.editorCard`, or `edito
 line holding only that card, whose editor opens beside the task's hints and checks through `TaskEditorShell`). Programming exercises share one rendering,
 [`ProgrammingExerciseLine`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/ProgrammingExerciseLine.scala):
 that card with the answer's `CodeView`, then the exercise's own overview cards; the button opens Eva
-beside the `TaskSidePanel`: the task and the exercise's side cards on top, its Test and Tipp tabs below. The unified `HtmlProgrammingExerciseRenderer` derives Eva's
+beside the `TaskSidePanel`: the Aufgabe tab with the task and the exercise's side cards, then its Test and Tipp tabs. The unified `HtmlProgrammingExerciseRenderer` derives Eva's
 configuration from shared rules and composes task-specific cards.
 
 Create only the selected editor. Closing fullscreen unmounts it; native handles
 and subscriptions belong to that mount. Reopening starts from the saved answer.
 Fullscreen editors of a task open through `TaskEditorShell` as an
 [`EditorShell`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/EditorShell.scala): the editor beside
-its side panel, the task on top and below it tabs that start with the task's (`InteractionRows.sideTabs`), continue
+its side panel, a row of tabs that starts with the task's tab and the task's others (`InteractionRows.sideTabs`), continue
 with the editor's [`sideTabs`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/abstractions/Editor.scala)
 and end with the editor settings (`SettingsSideTab`, the editor sections of the user's settings page). The shell knows
 no workbook: without task and task tabs it shows only the editor's tabs, so an editor works standalone. The side panel is an editor shell: in the dark editor theme `colors.css` maps the page's

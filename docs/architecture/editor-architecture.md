@@ -44,17 +44,17 @@ What every editor shares:
 ## Shell
 
 [`EditorShell`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/EditorShell.scala) (in
-`webElements`, knows no workbook) lays out the editor beside its side panel: on top the task (at most a third of the
-height, scrolling on its own), below it one tab column from three sources: first all of the task's tabs, then all of
-the editor's (`sideTabs`), last the editor settings. Without task and task tabs it shows only the editor's and the
-settings, so an editor is complete standalone.
+`webElements`, knows no workbook) lays out the editor beside its side panel: one tab row, first the task's tab, then all
+of the task's other tabs, then all of the editor's (`sideTabs`), last the editor settings; it opens on the first tab
+after the task. Without task and task tabs it shows only the editor's and the settings, so an editor is complete
+standalone.
 
 In a workbook every fullscreen task editor opens through
 [`TaskEditorShell`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/TaskEditorShell.scala)
 (usually via `AtomarLineRendering.editorCardLine`) with the task's
 [`TaskSidePanel`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/TaskSidePanel.scala):
-the instruction and the task's side cards on top as collapsible cards, the interaction's Test and Tipp tabs first and
-`SettingsSideTab` last. The shell also shows the answer's history, reset / back / forward / latest
+the Aufgabe tab with the instruction and the task's side cards as collapsible cards, then the interaction's Test and
+Tipp tabs, `SettingsSideTab` last. The shell also shows the answer's history, reset / back / forward / latest
 ([`AnswerHistory`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/AnswerHistory.scala)), at
 the end of the tabs' row, above the editor without tabs; Eva shows the same group in its toolbar instead. Every
 task editor offers the history unless its answer speaks against it.

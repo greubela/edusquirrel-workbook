@@ -106,13 +106,16 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     } yield ()).andThen(_ => close())
   }
 
-  test("full Java data exercises show the data and the task beside the editor instead of the drawing") {
+  test("full Java data exercises show the data with the task in its tab beside the editor instead of the drawing") {
     val element = ProgrammingExercise.java(ElementId("java-data"), instructionText = Some(LanguageMapContentId("test/task")), dataView = Some(swapView))
     load(element)
     val state: Var[ProgrammingState] = Var(java("", swapMethod))
     val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, state).sidePanel.get
     val close = mount(side)
     try {
+      val taskTab = side.ref.querySelector("[role=tab][id$='-task']").asInstanceOf[org.scalajs.dom.html.Button]
+      assertEquals(taskTab.getAttribute("aria-selected"), "false", "the editor opens on the tab after the task")
+      taskTab.click()
       assert(side.ref.querySelector(".program-data-preview") != null)
       assert(side.ref.textContent.toLowerCase.contains("editor-sidepanelinstructiontitle"), "the task card is shown")
       assert(side.ref.textContent.toLowerCase.contains("programdata-title"), side.ref.textContent)
@@ -128,7 +131,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     try {
       assert(!side.ref.textContent.toLowerCase.contains("drawtitle"), side.ref.textContent)
       assert(side.ref.querySelector(".program-data-preview") == null)
-      assert(!side.ref.textContent.toLowerCase.contains("editor-sidepanelinstructiontitle"))
+      assert(side.ref.querySelector("[role=tab][id$='-task']") == null, "no task tab without a task")
     } finally close()
   }
 

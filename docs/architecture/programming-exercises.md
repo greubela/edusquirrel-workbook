@@ -148,7 +148,8 @@ Beside the program card, the workbook line shows the exercise's overview preview
 previews, both [derived content](derived-content.md) of the answer
 ([`ExercisePreviews`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ExercisePreviews.scala)).
 By default they derive from the graders: the line shows the answer against the recreate-shape target, else its drawing;
-the side panel the data view, the comparison and the step replay. An exercise can list its own, such as the console of
+the side panel, in the Aufgabe tab, the first recreate-shape target alone (Vorlage) and the data view; the comparison and
+the step replay are the shape tests' views in the Test tab. An exercise can list its own, such as the console of
 its run (`ProgrammingExecutionPanel`, as in Eva's output tab).
 Resource exploration loads the XML asynchronously and opens the complete project in a
 read-only in-page view, with a turtle-output panel and the original XML download.

@@ -54,7 +54,8 @@ class ContentReferencesSpec extends FunSuite {
   test("an exercise's previews and its shape tests' views derive from its graders unless listed, and show its own answer") {
     val target = DrawingSource.TargetOf(ElementId("shape"), "shape-grader")
     assertEquals(shape.overviewPreviews.map(_.view), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, target)))
-    assertEquals(shape.sidePreviews, Nil)
+    assertEquals(shape.sidePreviews.map(_.view), Seq(ContentView.Drawing(target)))
+    assertEquals(free.sidePreviews, Nil)
     val shapeViews = shape.shapeGraders.map(shape.testViews)
     assertEquals(shapeViews.flatMap(_.visualisations.map(_.view)), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, target)))
     assertEquals(shapeViews.flatMap(_.outputs.map(_.view)), Seq(ContentView.Steps(ProgramSource.OwnAnswer, Some(target)),

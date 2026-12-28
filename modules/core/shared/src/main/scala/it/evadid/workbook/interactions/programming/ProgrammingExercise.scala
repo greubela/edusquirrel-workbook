@@ -80,12 +80,14 @@ final case class ProgrammingExercise(
     ContentView.Comparison(OwnAnswer, TargetOf(elementId, grader.testId)))
 
   /** The previews derived from the exercise: in the line its answer against its first target (else its drawing); beside
-    * Eva its data. What its tests show of the answer is theirs ([[testViews]]).
+    * Eva, with the task, that target alone and its data. What its tests show of the answer is theirs ([[testViews]]).
     */
   lazy val previewsFromGraders: ExercisePreviews.Listed =
     ExercisePreviews.Listed(
       Seq(shapeGraders.headOption.map(comparison).getOrElse(preview(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), ContentView.Drawing(DrawnBy(OwnAnswer))))),
-      dataView.toSeq.map(view => preview(InteractionEditorLabel.ProgramData("Title"), ContentView.Data(OwnAnswer, view))))
+      shapeGraders.headOption.map(grader => preview(InteractionEditorLabel.ProgrammingEditor("Template"),
+        ContentView.Drawing(TargetOf(elementId, grader.testId)))).toSeq ++
+        dataView.toSeq.map(view => preview(InteractionEditorLabel.ProgramData("Title"), ContentView.Data(OwnAnswer, view))))
 
   /** Each of the [[shapeGraders]] shows the answer against its target and how the answer draws from the grader's entry,
     * step by step, framed to also show the target; a test from the program's start also its console. The shape and

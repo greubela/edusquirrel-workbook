@@ -7,8 +7,8 @@ import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
 
-/** The single way workbook renderers open an editor fullscreen for a task: the [[EditorShell]] with the task on top of
-  * its side panel and the task's tabs ([[TaskSidePanel]]) before the editor's own, the editor settings
+/** The single way workbook renderers open an editor fullscreen for a task: the [[EditorShell]] with the task as the first
+  * tab of its side panel and the task's tabs ([[TaskSidePanel]]) before the editor's own, the editor settings
   * ([[SettingsSideTab]]) last. The shell shows the answer's history
   * unless the editor shows it itself ([[Editor.showsHistory]]).
   */
