@@ -11,7 +11,8 @@ import it.evadid.homepage.webElements.basic.{Collapsible, UiIcon}
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{ContentFrame, DerivedContentView}
 
-/** Titled card. A `collapsible` card starts expanded; its headline ([[Collapsible.header]]) toggles the content. The
+/** Titled card. A `collapsible` card starts expanded; its headline ([[Collapsible.header]]) toggles the content and,
+  * while collapsed, shows the start of the content's text in one line. The
   * `icon` marks the card where it becomes a tab, as the editor side panel's previews do. A card has no enlarge button of
   * its own: content that can be shown large lies in a [[ContentFrame]] (see [[ElementCard.preview]]).
   */
@@ -22,8 +23,12 @@ case class ElementCard(fullInfo: FullInfo, headline: WorkbookContent, content: D
 
   private def headlineText: Modifier[HtmlElement] = text <-- fullInfo.signals.textSignal(headline)
 
+  /** The content's text as of collapsing, read from the rendered content. */
+  private def collapsedPreview(collapsible: Collapsible): HtmlElement = span(cls := "element-card-label__preview",
+    child.text <-- collapsible.expanded.map(open => if open then "" else contentElement.ref.textContent.trim.replaceAll("\\s+", " ")))
+
   lazy val labelElement: Element = h3(cls := "element-card-label",
-    section.fold[Modifier[HtmlElement]](headlineText)(_.header(span(headlineText))))
+    section.fold[Modifier[HtmlElement]](headlineText)(collapsible => collapsible.header(span(headlineText), collapsedPreview(collapsible))))
 
   private def body: Seq[Modifier[HtmlElement]] = Seq(cls := "element-card-content", children <-- content.allElementsSignal)
 

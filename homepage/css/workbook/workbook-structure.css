@@ -639,6 +639,22 @@ dialog {
     gap: var(--space-md);
 }
 
+/* The task lies on the panel's head, as the editor's own tab strip does: its cards without box, above the tabs. */
+.editor-side-panel__task .task-side-panel__task > .element-card {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.editor-side-panel__task .task-side-panel__task > .element-card > .element-card-label {
+    padding: var(--space-xs) 0;
+    background: transparent;
+}
+
+.editor-side-panel__task .task-side-panel__task > .element-card > :is(.element-card-content, .collapsible__body > .element-card-content) {
+    padding: var(--space-xs) 0 0;
+}
+
 .editor-side-panel__tabs {
     flex: 1 1 0;
 }
@@ -720,6 +736,11 @@ dialog {
     background: var(--tone, var(--feedback-neutral));
     box-shadow: none;
     cursor: pointer;
+}
+
+/* Not yet checked: light, so the checked tests' colours stand out. */
+.test-overview button.test-overview__dot.feedback-status--neutral:is(*, :hover, :focus) {
+    background: color-mix(in srgb, var(--tone) 35%, transparent);
 }
 
 .test-overview button.test-overview__dot--views:is(*, :hover, :focus) {
@@ -823,6 +844,20 @@ dialog {
 
 /* A collapsible card's whole headline is its header. */
 .element-card-label > .collapsible__header[aria-expanded]:is(button, :hover, :focus) { padding: 0; background: transparent; }
+
+/* A collapsed card's first line beside its headline. */
+.element-card-label__preview {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    font-weight: 400;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.element-card-label__preview:empty { display: none; }
 
 .fullscreen-editor {
     grid-column: 1;
