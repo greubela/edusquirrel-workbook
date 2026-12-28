@@ -15,7 +15,7 @@
     box-shadow: 0 24px 70px -28px rgb(0 0 0 / 45%);
 }
 .modal-dialog[open] { display: flex; }
-.modal-dialog__title { margin: 0; font-size: 20px; font-weight: 500; }
+.modal-dialog__title { margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
 /* The attribute keeps the page's general button rules from framing the icon. */
 .modal-dialog__close:is(button, :hover, :focus) {
     display: inline-grid;

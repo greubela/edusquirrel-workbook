@@ -139,7 +139,7 @@
     background: var(--editor-warning-surface, var(--color-yellow-0));
     box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.35);
     color: var(--editor-warning-ink, var(--color-yellow-12));
-    font: 400 14px/1.45 Inter, "Segoe UI", system-ui, sans-serif;
+    font: var(--font-weight-regular) var(--font-size-sm)/1.45 var(--font-family-base);
     white-space: pre-line;
     overflow-wrap: anywhere;
     text-align: start;
@@ -180,7 +180,7 @@
     background: var(--control-selected) linear-gradient(var(--control-ink), var(--control-ink))
         no-repeat center bottom 5px / calc(100% - 24px) 2px;
     color: var(--control-ink);
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
 }
 
 /* Segmented groups (editing modes, settings, actions) are rows of outlined buttons; the chosen one is accented. */
@@ -193,7 +193,7 @@
     border-color: var(--control-accent);
     background: var(--control-selected);
     color: var(--control-accent);
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
 }
 
 /* Every tab shows its icon and caption; where the captions do not fit (HtmlTabbedElement measures it), only the

@@ -24,7 +24,7 @@
 
 .program-debugger__status {
     margin: 0;
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
 }
 
 .program-debugger__body {
@@ -61,7 +61,7 @@
 
 .program-debugger__heading {
     margin: 0 0 var(--space-xs);
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
 }
 
 /* The variables as a tree table (StepScopes): the module on top, each call a bar indented under its caller, its
@@ -70,7 +70,7 @@
     --program-debugger-indent: 0.875rem;
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
 }
 
 .program-debugger__cell {
@@ -93,7 +93,7 @@
     background: color-mix(in srgb, var(--editor-muted, var(--color-text-muted-light)) 14%, transparent);
     box-shadow: inset 3px 0 0 transparent;
     color: var(--editor-muted, var(--color-text-muted-light));
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
     min-width: 0;
 }
 
@@ -144,16 +144,16 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    font-family: var(--font-code-family);
-    font-weight: 400;
-    font-size: 0.8125rem;
+    font-family: var(--font-family-code);
+    font-weight: var(--font-weight-regular);
+    font-size: var(--font-size-sm);
 }
 
 .program-debugger__line {
     margin-left: auto;
     flex: none;
-    font-weight: 400;
-    font-size: 0.75rem;
+    font-weight: var(--font-weight-regular);
+    font-size: var(--font-size-xs);
     color: var(--editor-muted, var(--color-text-muted-light));
 }
 
@@ -172,7 +172,7 @@
 }
 
 .program-debugger__name {
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
     white-space: nowrap;
 }
 
@@ -186,8 +186,8 @@
     padding: 0 3px;
     border: 1px solid var(--editor-border, var(--color-border-soft));
     border-radius: 3px;
-    font-size: 0.6875rem;
-    font-weight: 400;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-regular);
     color: var(--editor-muted, var(--color-text-muted-light));
 }
 
@@ -208,7 +208,7 @@
 
 .program-debugger__problem {
     margin: 0;
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
 }
 
 .program-debugger__empty { color: var(--editor-muted, var(--color-text-muted-light)); }

@@ -32,7 +32,7 @@
 }
 
 .submission-review-picker select { max-width: 24rem; }
-.submission-review-picker-caption { font-weight: bold; }
+.submission-review-picker-caption { font-weight: var(--font-weight-bold); }
 
 .submission-review-button {
     padding: var(--space-sm) var(--space-md);
@@ -78,7 +78,7 @@
     overflow: auto;
     padding: var(--space-md);
     background: var(--color-background-workarea-interactible);
-    font-family: var(--font-code-family);
+    font-family: var(--font-family-code);
     white-space: pre-wrap;
 }
 
@@ -99,7 +99,7 @@
 .submission-review-met { background: var(--color-background-colored-correct); }
 .submission-review-not-met { background: var(--color-background-colored-incorrect); }
 .submission-review-open { background: var(--color-background-neutral-accented); }
-.submission-review-marked { font-weight: bold; }
+.submission-review-marked { font-weight: var(--font-weight-bold); }
 .submission-review-selected { border-color: var(--color-background-colored-accented-strong); outline: 2px solid var(--color-background-colored-accented-strong); outline-offset: -2px; }
 
 /* The answer as text (left) beside the workbook's preview of it (right), where there is one. */

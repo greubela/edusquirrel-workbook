@@ -1,5 +1,6 @@
 @import url("../generic/colors.css");
 @import url("../generic/dimensions.css");
+@import url("../generic/typography.css");
 
 /* Read-only code in the selected programming language (CodeView); the workbook line supplies the spacing. */
 
@@ -19,8 +20,8 @@
 
 .code-mirror-display__fallback {
     margin: 0;
-    font-family: var(--font-code-family);
-    font-size: var(--font-code-size);
+    font-family: var(--font-family-code);
+    font-size: var(--font-size-code);
     white-space: pre;
 }
 

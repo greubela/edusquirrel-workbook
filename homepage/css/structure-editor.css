@@ -32,7 +32,7 @@
     background: transparent;
     box-shadow: none;
 }
-.structure-editor__section-hint { margin-top: 4px !important; color: var(--editor-muted); font-size: 13px; }
+.structure-editor__section-hint { margin-top: 4px !important; color: var(--editor-muted); font-size: var(--font-size-sm); }
 .structure-editor__workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .structure-editor__workspace { grid-area: workspace; }
 /* The source under its heading. */
@@ -44,7 +44,7 @@
 .structure-editor__workspace-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 .structure-editor__workspace-heading { padding: 12px 14px; border-bottom: 1px solid var(--editor-border); }
 .structure-editor__workspace-heading { background: var(--editor-code-surface); }
-.structure-editor__section-title { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.structure-editor__section-title { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
 
 .structure-editor__workspace-heading > div { min-width: 0; }
 .structure-editor.editor-appearance .structure-editor__button {
@@ -75,7 +75,7 @@
 .structure-editor__button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* The class code focused on one function: the folding button, the other functions faint and folded. */
-.structure-editor.editor-appearance .structure-editor__folding { min-height: 30px; padding: 3px 10px; font-size: 13px; }
+.structure-editor.editor-appearance .structure-editor__folding { min-height: 30px; padding: 3px 10px; font-size: var(--font-size-sm); }
 .structure-editor .cm-edusquirrel-unfocused { opacity: 0.45; }
 .structure-editor .cm-foldPlaceholder {
     margin: 0 4px;
@@ -95,9 +95,9 @@
 .structure-editor__editor-panel > [role="alert"] { padding: 16px; color: var(--editor-error); }
 .structure-editor .code-mirror-editor > .cm-editor { flex: 1; min-width: 0; min-height: 0; height: auto; }
 .structure-editor .code-mirror-editor:focus-within { outline: 2px solid var(--editor-focus); outline-offset: -2px; }
-.structure-editor .cm-scroller { min-height: 0; overflow: auto; font: 14px/1.65 Consolas, "JetBrains Mono", monospace; line-height: round(1.65em, 1px); }
+.structure-editor .cm-scroller { min-height: 0; overflow: auto; font: var(--font-size-code)/1.65 var(--font-family-code); line-height: round(1.65em, 1px); }
 .structure-editor .cm-content { padding-block: 12px; }
-.structure-editor .code-mirror-editor > .code-mirror-editor__fallback:is(*, :hover, :focus) { flex: 1; width: 100%; min-height: 0; padding: 16px; border: 0; font: 14px/1.65 Consolas, "JetBrains Mono", monospace; resize: none; }
+.structure-editor .code-mirror-editor > .code-mirror-editor__fallback:is(*, :hover, :focus) { flex: 1; width: 100%; min-height: 0; padding: 16px; border: 0; font: var(--font-size-code)/1.65 var(--font-family-code); resize: none; }
 
 .structure-editor__draft-warning--hidden { display: none !important; }
 .structure-editor__draft-warning { padding: 12px 16px; border-top: 1px solid var(--editor-warning-border); background: var(--editor-warning-surface); color: var(--editor-warning-ink); }
@@ -119,7 +119,7 @@
     box-shadow: inset 0 1px var(--editor-glass-shine), 0 14px 35px -25px var(--editor-shadow);
     overflow-wrap: anywhere;
 }
-.structure-editor__reference :is(h2, h3) { font-size: 16px; }
+.structure-editor__reference :is(h2, h3) { font-size: var(--font-size-md); }
 .structure-editor__reference p { color: var(--editor-muted); }
 .structure-editor__reference :is(img, svg, canvas) { display: block; max-width: 100%; height: auto; }
 .structure-editor__dialog::backdrop { background: var(--editor-dialog-backdrop); }
@@ -137,7 +137,7 @@
     color: var(--editor-ink);
 }
 .structure-editor__dialog[open] { display: flex; }
-.structure-editor__dialog-title { font-size: 20px; font-weight: 500; }
+.structure-editor__dialog-title { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
 .structure-editor__dialog-fields,
 .structure-editor__field { display: flex; flex-direction: column; gap: 8px; }
 .structure-editor__dialog-fields { gap: 14px; }
@@ -183,7 +183,7 @@
     .structure-editor .structure-editor__field input { min-height: 44px; }
     .structure-editor .cm-scroller,
     .structure-editor .code-mirror-editor > .code-mirror-editor__fallback:is(*, :hover, :focus),
-    .structure-editor .structure-editor__field input { font-size: 16px; }
+    .structure-editor .structure-editor__field input { font-size: var(--font-size-md); }
 }
 
 /* The source fills the workspace; the class diagram is Eva's side tab. */
