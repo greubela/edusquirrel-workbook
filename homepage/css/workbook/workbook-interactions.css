@@ -355,6 +355,11 @@ textarea.workbook-interaction {
 .matching-board,
 .sorting-exercise-fullscreen {
     --content-preview-height: var(--preview-max-height);
+}
+
+.matching-board,
+.sorting-exercise-fullscreen,
+.task-chat__previews {
     --content-label-line: 1.5rem;
 }
 
@@ -868,7 +873,8 @@ textarea.workbook-interaction {
 }
 
 .sorting-item .content-preview__drawing,
-.sorting-field-card__title .content-preview__drawing {
+.sorting-field-card__title .content-preview__drawing,
+.task-chat__previews .content-preview__drawing {
     width: calc(var(--content-preview-height) * 1.25);
     max-width: 100%;
 }
@@ -1160,8 +1166,8 @@ textarea.workbook-interaction {
     mask-image: none;
 }
 
-.workbook-content__drawing .derived-content__board,
-.content-preview__drawing .derived-content__board,
+.workbook-content__drawing :is(.derived-content__board, .static-turtle-drawing),
+.content-preview__drawing :is(.derived-content__board, .static-turtle-drawing),
 .workbook-content__drawing .turtle-gradig-panel,
 .content-preview__drawing .turtle-gradig-panel {
     width: 100%;

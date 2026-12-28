@@ -129,7 +129,6 @@
 /* An answer's views side by side, as small as items show content ([[WorkbookContentPreview]]); each can be enlarged. */
 .task-chat__previews {
     --content-preview-height: 96px;
-    --content-label-line: 1.5rem;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
@@ -139,17 +138,9 @@
 .task-chat__previews > * { flex: 0 1 auto; }
 .task-chat__previews .content-preview__label { margin-bottom: 2px; font-size: 12px; font-weight: 600; }
 .task-chat__previews .content-preview__program { max-width: 220px; font-size: 12px; }
-/* A program's drawing as small as an item's (.content-preview__drawing); the turtle's panel fills it. */
-.task-chat__previews :is(.content-preview__drawing, .content-preview__view) {
-    width: calc(var(--content-preview-height) * 1.25);
-    height: var(--content-preview-height);
-    overflow: hidden;
+/* The drawing takes an item's size (workbook-interactions.css), framed like a card. */
+.task-chat__previews .content-preview__drawing {
     border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-sm);
     background: var(--color-surface-base);
-}
-.task-chat__previews .content-preview__view :is(.static-turtle-drawing, .turtle-gradig-panel, .derived-content__board) {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
 }

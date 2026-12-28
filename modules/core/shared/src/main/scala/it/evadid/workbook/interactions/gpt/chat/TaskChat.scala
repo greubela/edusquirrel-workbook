@@ -7,7 +7,9 @@ import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat, Plain
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord}
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint, HintRequest}
 import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory}
+import it.evadid.workbook.model.InteractionEntry
 import it.evadid.workbook.reports.{GradingSummary, GradingTexts}
+import it.evadid.workbook.sync.UpdateImportance
 
 import java.time.Instant
 
@@ -107,12 +109,14 @@ object TaskChat {
       current: InteractionFormat.State[F], language: HumanLanguage, now: Instant): TaskChat = {
     val format = interaction.interactionFormat
     val graders = interaction.gradingElements
-    val values = history.answerEvents.toSeq.sortBy(_.timestamp).map(event => history.stateOf(event) -> event).toMap
+    // The default answer is known also where the history holds answers of its own, such as a hint on the starting program.
+    val values = (InteractionEntry.defaultEvent(interaction) +: history.answerEvents.toSeq).sortBy(_.timestamp)
+      .map(event => history.stateOf(event) -> event).toMap
     val navigation = AnswerNavigation.of(history, history.metadata.values, interaction.defaultValue)
     val steps = navigation.steps.flatMap(step => history.metadata.get(step.eventId).flatMap(_.reference))
 
-    def state(reference: StateReference, time: Instant, value: Option[InteractionFormat.State[F]]): ChatEntry =
-      ChatEntry(Some(time), pWorkbook, ChatEntry.Kind.State(reference, Option(steps.lastIndexOf(reference)).filter(_ >= 0), steps.size,
+    def state(reference: StateReference, time: Option[Instant], value: Option[InteractionFormat.State[F]]): ChatEntry =
+      ChatEntry(time, pWorkbook, ChatEntry.Kind.State(reference, Option(steps.lastIndexOf(reference)).filter(_ >= 0), steps.size,
         value.flatMap(InteractionFormat.plainText(format, _)), value.toSeq.flatMap(interaction.answerContent)), ChatEntry.Audience.Learner)
 
     // What happened, each at its time with the answer it is about.
@@ -135,9 +139,10 @@ object TaskChat {
       values.get(reference).flatMap(event => InteractionFormat.plainText(format, event.newState)).flatMap(_.language))
 
     def show(shown: Shown, time: Instant, reference: StateReference, entries: Seq[ChatEntry], spoken: HumanLanguage): Shown = {
-      // The current answer is known also before it was written, such as the starting program.
       val value = values.get(reference).map(_.newState).orElse(Option.when(reference == history.referenceOf(current))(current))
-      val answer = Option.when(!shown.answer.contains(reference))(state(reference, values.get(reference).fold(time)(_.timestamp), value))
+      // The exercise's default answer was never written, so it has no time ([[InteractionEntry.defaultEvent]]).
+      val written = values.get(reference).fold(Some(time))(event => Option.when(event.updateImportance != UpdateImportance.DEFAULT)(event.timestamp))
+      val answer = Option.when(!shown.answer.contains(reference))(state(reference, written, value))
       val spokenIn = languages(reference, entries, shown.languages.human.getOrElse(spoken))
       val language = Option.when(spokenIn != shown.languages)(ChatEntry(Some(time), pWorkbook, spokenIn, ChatEntry.Audience.Learner))
       Shown(shown.entries ++ answer ++ language ++ entries, Some(reference), spokenIn)
