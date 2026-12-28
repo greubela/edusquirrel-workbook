@@ -14,7 +14,6 @@ import it.evadid.vm.execution.unittest.{BeTestResult, ProgramTest, ProgramTestRu
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGradingLogic}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader.DrawingTest
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgramTestAnnotator, ProgrammingTestGrader}
@@ -62,10 +61,6 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
     ProgramTest(pythonTestCode, sharedProgram, observeProgram = publishProgramObservation && published,
       observeInvocation = publishInvocationArguments && published, observeComparison = publishCommandComparison && published,
       collectDrawing = drawingTest.isDefined,
-      checkDrawingUsesRecursion = drawingTest.exists {
-        case DrawingTest.Matches(_, true) => true
-        case _ => false
-      },
       drawingOwner = drawingTest.collect { case DrawingTest.DrawnBy(name) => name }, entry = entry)
   }
 
@@ -141,8 +136,11 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
 }
 
 object ProgrammingUnitTestGrader {
+  /** What a test asks of the drawing of its one run besides its assertions. What a call draws is a shape test's
+    * ([[it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader]] with its entry).
+    */
   enum DrawingTest derives ReadWriter {
-    case Matches(target: TurtleGraphic, requireRecursion: Boolean = false)
+    /** Everything the run draws, the function `function` draws, within its calls. */
     case DrawnBy(function: String)
 
     /** The verdict on the drawing of `result`; it fails where the test returned none to judge. */
@@ -151,19 +149,29 @@ object ProgrammingUnitTestGrader {
         this match {
           case DrawnBy(_) =>
             if TurtleGraphic.drawnOnlyWithin(commands, result.drawingOwnerRanges) then Verdict.Correct else Verdict.Incorrect
-          case Matches(target, requireRecursion) =>
-            def compare(graphic: TurtleGraphic) = TurtleGradingLogic.verdict(graphic, target, TurtleDrawingPolicy.Coverage)
-
-            val status = compare(TurtleGraphic(commands))
-            if !status.isCorrect || !requireRecursion then status
-            else result.drawingWithoutRecursion match {
-              case Some(other) if compare(TurtleGraphic(other)).isCorrect => Verdict.Incorrect
-              case Some(_) => Verdict.Correct
-              case None => throw SerializedException("The test returned no drawing without recursion to compare.")
-            }
         }
       }
   }
+
+  /** A test of the calls a run from `entry` makes: it calls the program's function `function` (by its Python name)
+    * `total` times, the entry's own call included, and its first calls of it pass `first`, in this order. The run
+    * traces the calls of the program's own functions (`trace_calls=True`), so the test needs no drawing: a recursive
+    * function shows its recursion by its first calls (`koch(135, 3)` calls `koch(45, 2)`, then `koch(15, 1)`) and by
+    * their number.
+    */
+  def calls(testId: String, entry: ProgramEntry, function: String, total: Int, first: Seq[Seq[Double]],
+      importance: GradingImportance = GradingImportance.REQUIRED_TEST,
+      publicDescription: Option[LanguageMapContentId] = None): ProgrammingUnitTestGrader = {
+    require(first.size <= total, "A call test expects at most as many first calls as calls.")
+    val expected = first.map(_.map(pythonNumber).map(_ + ",").mkString("(", " ", ")"))
+    ProgrammingUnitTestGrader(testId,
+      s"""assert (len(calls := [call["arguments"] for call in run_program(trace_calls=True)["calls"] if call["name"] == "$function"])
+         |        == $total and calls[:${first.size}] == [${expected.mkString(", ")}])""".stripMargin,
+      importance, publicDescription, sharedProgram = true, entry = entry)
+  }
+
+  /** `value` as a Python number literal in a test's code. */
+  private[workbook] def pythonNumber(value: Double): String = if value.isWhole then value.toLong.toString else value.toString
 
   lazy val codec: WorkbookInteractionGrader.Codec[ProgrammingUnitTestGrader] = WorkbookInteractionGrader.codec("ProgrammingUnitTestGrader")
   private[evadid] val SampleTestId = "python-assertions"

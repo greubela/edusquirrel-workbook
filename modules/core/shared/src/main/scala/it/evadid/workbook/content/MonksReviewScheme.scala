@@ -43,13 +43,13 @@ object MonksReviewScheme {
 
   private val jumpDrawsNothing: ProgrammingUnitTestGrader = ReviewChecks.drawsNothing("monks-e3-jump", "springe", Seq(50))
   private val towerRecursive: ProgrammingUnitTestGrader =
-    ReviewChecks.drawsRecursively("monks-e4-recursive", "zeichne_turm", 3, CreateMonksWorkbook.Sketch.turm(3))
+    ReviewChecks.recursesDown("monks-e4-recursive", "zeichne_turm", 3)
   private val pyramidRecursive: ProgrammingUnitTestGrader =
-    ReviewChecks.drawsRecursively("monks-e5-recursive", "zeichne_pyramide", 5, CreateMonksWorkbook.Sketch.pyramide(5))
+    ReviewChecks.recursesDown("monks-e5-recursive", "zeichne_pyramide", 5)
   private val pyramidMain: ProgrammingUnitTestGrader = ReviewChecks.startCalls("monks-e5-main",
     Seq("zeichne_pyramide" -> Seq(4), "springe" -> Seq(100), "zeichne_pyramide" -> Seq(3)))
   private val stairsRecursive: ProgrammingUnitTestGrader =
-    ReviewChecks.drawsRecursively("monks-e6b-recursive", "zeichne_treppe", 5, CreateMonksWorkbook.Sketch.treppe(5))
+    ReviewChecks.recursesDown("monks-e6b-recursive", "zeichne_treppe", 5)
 
   private def drawing(select: WorkbookInteractionGrader[?, ?] => Boolean, checks: ProgrammingUnitTestGrader*) =
     ReviewRegrade(ProgrammingExerciseFormat, select, checks)
@@ -102,7 +102,7 @@ object MonksReviewScheme {
       ReviewSection(label("kochSection"), Seq(
         criterion("kochTable", shows = Seq(kochTable))(facts => Some(facts.finished(Seq(kochTable)) == 1)),
         criterion("kochTries", shows = Seq(kochTable))(facts => Some(facts.failedChecks(Seq(kochTable)) <= 1)),
-        criterion("kochDrawing", points = 2, shows = Seq(snowflake))(_.passedAgain(snowflake, isShape)),
+        criterion("kochDrawing", points = 2, shows = Seq(snowflake))(_.passedAgain(snowflake, grader => isShape(grader) && !isHidden(grader))),
         criterion("kochRecursive", points = 2, shows = Seq(snowflake))(_ => None),
         criterion("kochGeneral", points = 2, shows = Seq(snowflake))(_.passedAgain(snowflake, isHidden))))),
     ReviewDetail(label("consent"), _.answer(LabeledCheckboxInteractionFormat, ElementId("monks-survey-consent"))

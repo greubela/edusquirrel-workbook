@@ -104,10 +104,10 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
     }
   }
 
-  test("unused definitions and untaken branches count in source but not as executed calls") {
+  test("uncalled definitions do not count; untaken branches count in source but not as executed calls") {
     val state = ProgrammingState.fromRaw("def unused():\n    forward(1)\nif False:\n    fd(2)", Python, KnownDependencies.libraries)
     for {
-      source <- unforced(grader("forward", 1, CommandUsageMeasure.OccurrencesInCode), state)
+      source <- unforced(grader("forward", 0, CommandUsageMeasure.OccurrencesInCode), state)
       runtime <- unforced(grader("forward", 0, CommandUsageMeasure.CallsDuringExecution), state)
     } yield {
       assertEquals(source.verdict, Some(Verdict.Incorrect))

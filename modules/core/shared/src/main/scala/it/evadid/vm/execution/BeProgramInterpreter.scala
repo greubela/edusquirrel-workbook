@@ -225,10 +225,7 @@ object BeProgramInterpreter {
     /** Calls the program's function `name` directly; module variables are initialized by startup code, which this does not run. */
     def callEntry(function: FunctionReference, arguments: Seq[ProgramValue], initial: State): State = {
       val name = function.name
-      val wanted = function.universalName
-      // Of overloads, the one of as many parameters as the test passes values.
-      val named = initial.defs.values.filter(_.universalName == wanted)
-      val definition = named.find(_.inputs.size == arguments.size).orElse(named.headOption)
+      val definition = function.definitionIn(initial.defs.values, arguments.size)
         .getOrElse(throw IllegalArgumentException(s"The program does not define $name."))
       if definition.inputs.size != arguments.size then
         throw IllegalArgumentException(s"$name expects ${definition.inputs.size} values, the test passes ${arguments.size}.")
