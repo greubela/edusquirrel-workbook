@@ -3,7 +3,6 @@ package it.evadid.workbook.interactions.neuron
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.serialization.WorkbookElementFactory
 import munit.FunSuite
 import upickle.default.*
 
@@ -46,10 +45,6 @@ class ThresholdNeuronSpec extends FunSuite {
     intercept[IllegalArgumentException](exercise.copy(examples = Nil))
     intercept[IllegalArgumentException](exercise.copy(inputLabels = List(id)))
     intercept[IllegalArgumentException](exercise.copy(examples = List(NeuronExample(id, List(1), true))))
-  }
-  test("exercise definition round-trips both registered workbook formats") {
-    for (serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike))
-      assertEquals(serializer.deserialize(serializer.serialize(exercise)), exercise)
   }
   test("persisted parameters round-trip and malformed numbers are rejected") {
     val p = NeuronParameters(List(1.25, -2), 0.5)

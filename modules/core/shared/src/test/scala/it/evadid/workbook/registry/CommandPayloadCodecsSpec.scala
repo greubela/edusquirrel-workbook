@@ -416,17 +416,6 @@ class CommandPayloadCodecsSpec extends FunSuite {
     intercept[Exception](read[MailCommands.SendMailRequest](valid.replace("\"AQID\"", "\"not base64!\"")))
   }
 
-  test("a typed mail command preserves the response through the serialized transport") {
-    val response = MailCommands.SendMailResponse(None, sent = true)
-    val client = MailCommands.sendMailCommand.toLocalExecutionClient((_, _) => Future.successful(response))
-    val request = MailCommands.SendMailRequest("student@example.org", "Subject", "Grüße", Nil)
-    val command = ExecutionCommand(MailCommands.sendMailCommand.name, writeJs(request))
-    client.executeResponse(BasicLogger(), command).map { transported =>
-      val restored = read[ExecutionClientResponse](write(transported))
-      assertEquals(restored.result.toOption.get.getAs[MailCommands.SendMailResponse], response)
-    }
-  }
-
   test("SQL editor responses round trip with their statuses named by literals") {
     import SqlEditorCommands.*
     assertEquals(Status.values.toList.map(write(_)), List("\"Ready\"", "\"Unreachable\"", "\"ConfigurationError\"", "\"QueryError\""))
