@@ -11,6 +11,8 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
 
+import scala.annotation.tailrec
+
 case class BeProgram(fullProgram: BeExpression) {
   override val toString: String = s"BeProgram($fullProgram)"
 }
@@ -31,12 +33,58 @@ object BeProgram {
   def isUnusedCode(function: BeDefineFunction): Boolean =
     isUnusedCodeName(function.universalName)
 
-  /** `expression` and its descendants, depth first in source order, without the unused code (scripts without a
-    * startup hat, [[isUnusedCode]]): what can run. Static checks of what a program does judge only this code.
+  /** `expression` and its descendants, depth first in source order, that a run reaching `reach` runs: code outside
+    * every function when it reaches the startup, a function's code when it reaches that function and every function
+    * around it ([[Reach.runs]]). Static checks of what a program does judge only this code.
     */
-  def usedCode(expression: BeExpression): Vector[BeExpression] = expression match {
-    case function: BeDefineFunction if isUnusedCode(function) => Vector.empty
-    case other => other +: other.children.flatMap(usedCode)
+  def usedCode(expression: BeExpression, reach: Reach): Vector[BeExpression] = {
+    def walk(node: BeExpression, running: Boolean): Vector[BeExpression] = node match {
+      case function: BeDefineFunction => if reach.runs(function) then function +: function.children.flatMap(walk(_, true)) else Vector.empty
+      case other => (if running then Vector(other) else Vector.empty) ++ other.children.flatMap(walk(_, running))
+    }
+    walk(expression, reach.startup)
+  }
+
+  /** The code a run reaches: the startup (code outside every function) or not, and the program's own functions by name
+    * and number of parameters. A call reaches every function of its name and number of parameters, so
+    * an override reaches with the method it overrides. The unused code (scripts without a startup hat,
+    * [[isUnusedCode]]) is never reached.
+    */
+  final case class Reach(startup: Boolean, functions: Set[(String, Int)]) {
+    def runs(function: BeDefineFunction): Boolean = !isUnusedCode(function) && functions(Reach.key(function))
+  }
+
+  object Reach {
+    private def key(function: BeDefineFunction): (String, Int) = (function.universalName, function.inputs.size)
+
+    /** What a run of `program` from its start reaches: the startup and the functions it calls, transitively. */
+    def fromStart(program: BeExpression): Reach = Reach(startup = true, closure(program, calledOutsideFunctions(program)))
+
+    /** What a call of `function`, one of `program`'s, reaches: `function` and the functions it calls, transitively. */
+    def fromCall(program: BeExpression, function: BeDefineFunction): Reach =
+      Reach(startup = false, closure(program, Set(key(function))))
+
+    /** The keys of the functions `node` calls outside the functions it defines. */
+    private def calledOutsideFunctions(node: BeExpression): Set[(String, Int)] = node.children.flatMap {
+      case _: BeDefineFunction => Set.empty
+      case call: BeFunctionCall => calledOutsideFunctions(call) + key(call.funcDef)
+      case other => calledOutsideFunctions(other)
+    }.toSet
+
+    /** `start` and every function of `program` they call, transitively. */
+    private def closure(program: BeExpression, start: Set[(String, Int)]): Set[(String, Int)] = {
+      val functions = program.subtree.collect { case function: BeDefineFunction if !isUnusedCode(function) => function }
+        .groupBy(key)
+      @tailrec def grow(pending: List[(String, Int)], reached: Set[(String, Int)]): Set[(String, Int)] = pending match {
+        case Nil => reached
+        case next :: rest =>
+          val called = functions.getOrElse(next, Vector.empty).flatMap(function => calledOutsideFunctions(function.body))
+            .toSet.filter(functions.contains).diff(reached)
+          grow(called.toList ++ rest, reached ++ called)
+      }
+      val known = start.filter(functions.contains)
+      grow(known.toList, known)
+    }
   }
 
   lazy val empty: BeProgram = BeProgram(BeStartProgram(BeExpression.pass))

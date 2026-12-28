@@ -110,6 +110,7 @@
   "InteractionRow-Synced": {"template": "_/_ synkroniseret"},
   "InteractionRow-PlaceSynced": "Synkroniseret",
   "InteractionRow-PlacePending": "Afventer",
+  "InteractionRow-PlaceFailed": "Fejl",
   "InteractionRow-ChangePlaces": "Skift steder",
   "InteractionRow-StartSync": "Start synk",
   "InteractionRow-Position": {"template": "_/_"},

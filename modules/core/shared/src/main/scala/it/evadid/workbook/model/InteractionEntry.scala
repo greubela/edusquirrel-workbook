@@ -70,10 +70,15 @@ final case class InteractionEntry[F <: InteractionFormat](interaction: WorkbookI
   /** Keeps what kept destinations hold and forgets the others; new destinations start unknown. */
   def connectedTo(connection: SyncConnection): InteractionEntry[F] = copy(cache = cache.trackingOnly(destinations(connection).toSet))
 
-  /** All destinations of `connection` and those known to hold the latest answer with all its feedback events. */
-  def report(connection: SyncConnection): InteractionSyncReport[SyncInformationWithContext] =
+  /** All destinations of `connection`, those known to hold the latest answer with all its feedback events, and the last
+    * failed write to each, unless a later one succeeded.
+    */
+  def report(connection: SyncConnection): InteractionSyncReport[SyncInformationWithContext] = {
+    val connected = destinations(connection).toSet
     InteractionSyncReport(connection.destinations.toSet,
-      cache.confirmedDestinations(syncContext).intersect(destinations(connection).toSet).map(_.information))
+      cache.confirmedDestinations(syncContext).intersect(connected).map(_.information),
+      cache.failedWrites(syncContext).filter((destination, _) => connected(destination)).map((destination, failure) => destination.information -> failure))
+  }
 }
 
 object InteractionEntry {

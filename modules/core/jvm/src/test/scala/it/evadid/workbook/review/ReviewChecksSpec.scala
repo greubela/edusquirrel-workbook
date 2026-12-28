@@ -1,7 +1,6 @@
 package it.evadid.workbook.review
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.workbook.abstractions.grading.Verdict
@@ -46,8 +45,7 @@ class ReviewChecksSpec extends FunSuite {
 
   private val checks = Seq(
     ReviewChecks.drawsNothing("jump", "springe", Seq(50)),
-    ReviewChecks.drawsRecursively("steps", "stufen", 3,
-      List.fill(3)(List(TurtleCommand.Forward(10.0), TurtleCommand.Left(90.0), TurtleCommand.Forward(10.0), TurtleCommand.Right(90.0))).flatten),
+    ReviewChecks.recursesDown("steps", "stufen", 3),
     ReviewChecks.startCalls("main", Seq("stufen" -> Seq(3), "springe" -> Seq(50), "stufen" -> Seq(2))))
 
   private def statuses(answer: ProgrammingState): Future[Seq[Verdict]] =

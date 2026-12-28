@@ -118,8 +118,10 @@ Rules:
   ([`SyncSuccess[T]`](../../modules/core/shared/src/main/scala/it/evadid/workbook/sync/SyncSuccess.scala) names added,
   changed, unchanged and removed elements; a requested write alone is no evidence). Per destination, an event is
   `Synced` (local and confirmed), `LocalOnly` or `RemoteOnly`; nothing is stored as status. A store sends the strategy's
-  selection minus known events; failed or unacknowledged writes are resent. A read event whose ID names different local
-  content is discarded.
+  selection minus known events; failed or unacknowledged writes are resent. The last failed write of a key per
+  destination (`DestinationKnowledge.failedWrite`: when, and its `FailureCause`) is kept until a write of that key to
+  that destination succeeds; the sync report shows it per place (`InteractionSyncReport.PlaceState`). A read event
+  whose ID names different local content is discarded.
 - A read (`RemoteHistoryCache.refresh`) is a `HistoryRequest` of `HistoryQuery`s and lists every destination in
   parallel: `AllKnown` when the destination's last full comparison is older than the bound (five minutes for a poll),
   else `StoredSince` its `RemoteCursor`. The `HistoryResponse` carries content (`historyOnlyLatest`, `full`), events

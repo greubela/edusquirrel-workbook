@@ -2,9 +2,10 @@
 
 Status: **to do**. Larger clean-ups found in passes over core, client and tests that are not done yet; check that a
 candidate still holds before starting. Each one breaks the golden rules "one way to do a thing" or "one place per
-rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design lives in its own directory under
-`docs/project/` (feedback on an answer: [answer-feedback](../answer-feedback/answer-feedback.md)) and is not repeated
-here.
+rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design lives in its own file under
+`docs/project/` and is not repeated here; the cross-cutting findings of the architecture review are in
+[architecture review](../architecture-review/open-findings.md), the consolidation of interactions in
+[interaction consolidation](../interaction-consolidation.md).
 
 ## Concepts with more than one form
 
@@ -22,8 +23,7 @@ here.
   `SvgToTurtleProgram`; a drawing as `TurtlePathBuilder` and as `TurtleGraphic`. Two algorithms compare drawings
   (`TurtleDrawingComparison`, `TurtleGradingLogic.compareLines`), line status exists twice (`TurtleLineStatus`, the
   client's `LineResult`), and geometric tolerances from 1e-6 to 1e-12 are spread over seven files. Needs a design.
-- **Translatable text.** Messages are `MessageText`; beyond what [answer-feedback](../answer-feedback/answer-feedback.md)
-  changes, `GradingStatus.TestError` and `ScaffoldingStatus.ScaffoldingError` carry plain strings,
+- **Translatable text.** Messages are `MessageText`; `GradingStatus.TestError` and `ScaffoldingStatus.ScaffoldingError` carry plain strings,
   `ScaffoldingFeedback` a `LanguageMap`, and `ExecutionOutcome` (`Unrunnable`, `Failed`, `TimedOut`) string reasons.
 - **Validation errors users see.** Core transitions report errors as `Either[String, …]` (mainly `workbook/authoring`
   and `vm/editing`); the workbook editor shows these English sentences as they are (`WorkbookEditorState`), while the
