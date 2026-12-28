@@ -30,10 +30,10 @@
 }
 
 
-.eva-editor.editor-appearance { gap: 0 12px; padding: 14px; }
+.eva-editor.editor-appearance { gap: 0 var(--space-lg); padding: var(--space-lg); }
 .editor-appearance :is(.eva-editor__toolbar, .eva-editor__footer) {
     align-items: center;
-    column-gap: 10px;
+    column-gap: var(--space-md);
     min-width: 0;
 }
 
@@ -109,8 +109,8 @@
 }
 
 @media (max-width: 520px) {
-    .eva-editor.editor-appearance { gap: 0 10px; padding: 8px; }
-    .editor-appearance :is(.eva-editor__toolbar, .eva-editor__footer) { column-gap: 8px; }
+    .eva-editor.editor-appearance { gap: 0 var(--space-md); padding: var(--space-md); }
+    .editor-appearance :is(.eva-editor__toolbar, .eva-editor__footer) { column-gap: var(--space-md); }
 }
 
 @media (pointer: coarse) {

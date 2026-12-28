@@ -344,7 +344,7 @@
     }
 
     .button-svg {
-        border-radius: var(--space-lg);
+        border-radius: var(--radius-md);
         fill: var(--color-background-workarea-interactible);
     }
 
@@ -356,7 +356,7 @@
     }
 
     .button-labeled {
-        border-radius: var(--space-md);
+        border-radius: var(--radius-md);
     }
 
 }

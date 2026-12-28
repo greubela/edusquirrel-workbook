@@ -109,7 +109,7 @@
 /* Markdown lists and paragraphs inside labeled instruction bodies. */
 .workbook-element.exercise-instruction .labeled_container_content ul {
     margin: 0.5em 0;
-    padding-left: 2rem;
+    padding-left: var(--space-xl);
 }
 
 .workbook-element.exercise-instruction .labeled_container_content li {

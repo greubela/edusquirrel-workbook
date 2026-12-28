@@ -42,7 +42,7 @@
     .monks-workbook .workbook-title-line {
         box-sizing: border-box;
         width: 100%;
-        padding: var(--space-md) 70px 0 var(--space-md);
+        padding: var(--space-md) calc(var(--space-3xl) + var(--space-lg)) 0 var(--space-md);
     }
 
     .monks-workbook .workbook-title-line h1 {

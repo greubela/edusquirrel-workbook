@@ -102,10 +102,10 @@
     right: -4px;
     min-width: 16px;
     height: 16px;
-    padding: 0 3px;
+    padding: 0 var(--space-xs);
     box-sizing: border-box;
     border: 1px solid var(--color-ink);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: var(--color-surface-base);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-bold);
@@ -164,7 +164,7 @@
 
 .interaction-drawer__hint {
     display: grid;
-    gap: 2px;
+    gap: var(--space-xs);
     min-width: 0;
 }
 
@@ -184,13 +184,13 @@
 
 .interaction-drawer__list {
     display: grid;
-    gap: 2px;
+    gap: var(--space-xs);
 }
 
 .interaction-drawer__source {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--space-xs);
 }
 
 /* Links side by side (the History row's copy and paste). */
@@ -207,7 +207,7 @@
     align-items: center;
     gap: var(--space-xs);
     margin: 0;
-    padding: 2px 0;
+    padding: var(--space-xs) 0;
     border: 0;
     background: none;
     box-shadow: none;
@@ -273,11 +273,11 @@
 .answer-stepper {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--space-xs);
 }
 
 .answer-stepper__position {
-    padding: 0 6px;
+    padding: 0 var(--space-sm);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
