@@ -132,7 +132,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
 
   override def afterAll(): Unit = MysqlTestDatabase.withConnection(MysqlTestDatabase.reset)
 
-  test("gzip HTTP commands store, fetch and delete in both layouts; other accounts' contexts and unscoped resets are refused") {
+  test("gzip HTTP commands store and fetch in both layouts; other accounts' contexts are refused") {
     val server = BackendServer.createServer(TestPlayServerConfig())(BackendServer.routes(MysqlTestDatabase.serverConfig))
     val client = HttpClient.newHttpClient()
     val user = User("Sync test", context.userId, "sync-test@example.test")
@@ -175,25 +175,6 @@ class InteractionHistoryMysqlSpec extends FunSuite {
         histories = Seq(encoded(history("must not be stored")), encoded(history("forged"))))
       assert(send(command(bulkStoreToDbCommand.name, forged)).result.isLeft)
       assertEquals(fetch(fetchRequest(storage))(sync).typedAs(format), history(), "nothing of a refused request is stored")
-
-      assert(send(command(clearValuesDbCommand.name, DeleteInDbRequest(context, Some(textContext.keyForSerialisation), BackendDatabase, storage))).result.isRight)
-      assertEquals(fetch(fetchRequest(storage)).keySet, Set(sync))
-
-      val otherUser = context.copy(userId = "another-user")
-      store(history(), storage, otherUser.toSyncContext(key))
-      store(history(), storage, context.copy(scenarioId = "second-workbook").toSyncContext(key))
-
-      def reset(usage: UsageContext, allWorkbooks: Boolean = true) =
-        send(command(resetUserHistoriesDbCommand.name, DeleteInDbRequest(usage, None, BackendDatabase, storage, allWorkbooks)))
-
-      assert(reset(context, allWorkbooks = false).result.isLeft, "a reset requires the explicit all-workbook scope")
-      assert(reset(otherUser).result.isLeft, "a signed token cannot reset another account")
-      assertEquals(reset(context).throwIfContainsError.result.toOption.get.getAs[SyncSuccess[SyncContext]].elementsRemoved,
-        Set(sync, context.copy(scenarioId = "second-workbook").toSyncContext(key)))
-      assertEquals(fetch(fetchRequest(storage)), Map.empty[SyncContext, InteractionHistoryJson])
-      assertEquals(fetch(fetchRequest(storage, usage = otherUser)).keySet, Set(otherUser.toSyncContext(key)))
-      // Events follow their context row through ON DELETE CASCADE.
-      if storage == RelationalFormat then assertEquals(scalar("SELECT COUNT(*) FROM answer_event"), 1L)
     } finally {
       client.close()
       server.stop()

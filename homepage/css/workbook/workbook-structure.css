@@ -111,11 +111,6 @@ dialog {
     justify-content: center;
 }
 
-.login-email-input
-.login-name-input {
-    width: 70%;
-}
-
 /* Workbook submission form: one login-style area inside the workbook flow. */
 .container-submission .submission-area {
     width: 100%;

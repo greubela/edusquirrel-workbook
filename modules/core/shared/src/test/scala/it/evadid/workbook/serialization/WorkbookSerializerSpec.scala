@@ -143,6 +143,15 @@ class WorkbookSerializerSpec extends FunSuite {
     assert(error.getMessage.contains("no progress"))
   }
 
+  test("a reference to an element of another kind is refused while reading, not when the element is used") {
+    import it.evadid.workbook.serialization.WorkbookElementReference
+    val root = workbook.toSerialized
+      .withElementsAddedAs("sections", List(WorkbookElementReference(ElementId("text"), Some("WorkbookSection"))))
+      .withElementsAddedAs("serializedElements", List(TextInteraction(ElementId("text")).toSerialized))
+    val error = intercept[SerializedException](WorkbookElementFactory.parse(root))
+    assert(error.getMessage.contains("did not match"), error.getMessage)
+  }
+
   test("workbooks discover interactions inside sections, exercise containers and display wrappers") {
     import it.evadid.workbook.elements.display.LabeledWorkbookElement
     import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, WorkbookLabel}

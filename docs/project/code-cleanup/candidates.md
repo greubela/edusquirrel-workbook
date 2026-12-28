@@ -36,16 +36,23 @@ here.
 
 
 - **Custom caches.** Beside `EvaDataCache`, `FloorMatrix.reachableNeighbourCache` and the client's
-  `ImageDrawer.cachedImages` keep results in a `mutable.Map`, and `FunctionalUtility.withCacheAndResolvedDependencies`
-  memoizes for `Tree`; the cache rule ([AGENTS.md](../../../AGENTS.md#golden-rules)) asks for `EvaDataCache`.
+  `ImageDrawer.cachedImages` keep results in a `mutable.Map`; the cache rule ([AGENTS.md](../../../AGENTS.md#golden-rules)) asks for `EvaDataCache`.
 - **Converters and codecs in the evacuation module.** `evacuation/core/io` keeps its own framework (`Converter`,
-  `Bijection`, `Encoder`, `Decoder`, `IO`, `AsyncIO` and about 30 instances, Base64 among them) beside core's
+  `Bijection`, `Encoder`, `Decoder`, `IO` and about 20 instances, Base64 among them) beside core's
   `TypeConverter`/`Serializer` and the upickle codecs; Base64 is also written in `LoadedFile` and the browser helpers.
   Direction: keep only what compression and sprite maps really need, on core's converters.
 - **Two evacuation engines with parallel strategies.** The grid simulation (`evacuationGrid`, `EvacuationStrategy`)
   and the flow simulation (`evacuationFlow`, `FlowStrategy`/`EvacuationFlowStrategy`) each define a
   `ClosestGoalStrategy` and a `MultipleGoalStrategy` and their own routing map (`RoutingMap`, `FlowRoutingMap`). Both
   simulations stay; their shared strategies could be one, which needs a design.
+
+- **Answer navigation steps and "at the default" decided twice.** `HistoryHolding.decide` counts the navigation's
+  steps itself (every answer that restores none, defaults, temporary answers and repeats included), while
+  `AnswerNavigation.of` counts only written answers and merges repeats; its comment claims both are the same rule.
+  `InteractionController.resetAllToDefaults` decides "the answer is at its default" by value and importance,
+  `AnswerNavigation` by the last event's reference, so after a minor return to the default "reset all" writes another
+  event while the reset button is off. Direction: `AnswerNavigation` gives the steps and the default check, the other
+  two use them; which steps the holding window should count needs a decision first.
 
 ## Untyped conventions
 
@@ -65,6 +72,10 @@ here.
 
 - **Evacuation grid editor.** The legacy grid editor (`editor/evacuation/grid/…`, `EvaControl`, `ProgramState`) still
   holds mutable `var` state, commented-out code and controllers no page uses; whether it stays at all is open.
+
+- **Legacy evacuation code.** The grid simulator's control and player UI, `DefaultFloors` (with `dfSportsHall40/70`),
+  the example graphs, pathfinding and the straight-line strategy have no caller on any page. They stay until the
+  evacuation test workbook has taken over what it still needs from them; then they go.
 
 ## Tests
 

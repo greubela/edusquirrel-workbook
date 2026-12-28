@@ -174,7 +174,7 @@ object JavaStructureDialog {
   }
 
   private def fieldMessage(refusal: Refusal): Key = refusal match {
-    case Refusal.InvalidName | Refusal.MissingType => Key.InvalidFunctionName
+    case Refusal.InvalidName | Refusal.MissingType => Key.InvalidField
     case Refusal.Exists => Key.FieldExists
     case _ => Key.FunctionNotAdded
   }

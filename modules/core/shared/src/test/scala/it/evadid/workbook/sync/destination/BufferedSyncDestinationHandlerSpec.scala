@@ -92,11 +92,6 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
       readResult.now()(request, strategy)
     }
 
-    def clearAllHistories(ctx: UsageContext)(using ExecutionContext) = clearValues(ctx)
-
-    def clearValue(key: SyncContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
-
-    def clearValues(ctx: UsageContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
   }
 
   test("one flush batches all keys, merges queued event histories and removals in order and completes every caller") {
@@ -136,8 +131,8 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     val destination = new Destination
     val buffered = destination.toBuffered
     val (other, third) = (context.toSyncContext("other"), context.copy(userId = "other").toSyncContext("answer"))
-    val first = readWith(buffered, EventSyncStrategy.SYNC_MAJOR, Map(key -> Set(eventId("a"))), key)
-    val second = readWith(buffered, EventSyncStrategy.SYNC_MAJOR, Map(key -> Set(eventId("b"))), other, third)
+    val first = readWith(buffered, EventSyncStrategy.SYNC_SETTLED, Map(key -> Set(eventId("a"))), key)
+    val second = readWith(buffered, EventSyncStrategy.SYNC_SETTLED, Map(key -> Set(eventId("b"))), other, third)
     val failure = IllegalStateException("unreachable")
     destination.readResult.set((request, strategy) => if strategy == EventSyncStrategy.SYNC_LAST then Future.failed(failure)
     else Future.successful(HistoryInformation.empty.copy(full = request.keys.map(key => key -> saved(key.keyForSerialisation)).toMap)))
@@ -151,8 +146,8 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
       assertEquals(a.full, Map(key -> saved("answer")))
       assertEquals(b.full.keySet, Set(other, third))
       assert(error eq failure, "a failing read fails only the callers of its strategy")
-      val (shared, strategy) = destination.reads.now().find(_._2 == EventSyncStrategy.SYNC_MAJOR).get
-      assertEquals((shared.keys, strategy), (Set(key, other, third), EventSyncStrategy.SYNC_MAJOR))
+      val (shared, strategy) = destination.reads.now().find(_._2 == EventSyncStrategy.SYNC_SETTLED).get
+      assertEquals((shared.keys, strategy), (Set(key, other, third), EventSyncStrategy.SYNC_SETTLED))
       assertEquals(shared.latestFullyKnown, Map(key -> Set(eventId("a"), eventId("b"))))
       assertEquals(destination.reads.now().size, 2)
     }
@@ -238,39 +233,6 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     destination.storeResult.set(() => throw error)
     destination.readResult.set((_, _) => throw error)
     assertBatchFailsThenRetries(destination, error)(destination.storeResult.set(() => Future.successful(SyncSuccess.emptyNow())))
-  }
-
-  test("a clear runs after pending writes and before writes submitted afterwards") {
-    val operations = State(List.empty[String])
-    val persisted = State(Map.empty[SyncContext, InteractionHistoryJson])
-    val destination = new Destination {
-      override def storeHistories(values: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])(using ExecutionContext) = {
-        operations.update(_ :+ s"write:${values(key)}")
-        super.storeHistories(values, removed).map { success => persisted.update(_ ++ values); success }
-      }
-
-      override def clearValues(ctx: UsageContext)(implicit ec: ExecutionContext) = {
-        operations.update(_ :+ "clear")
-        persisted.set(Map.empty)
-        Future.successful(SyncSuccess.emptyNow[SyncContext]())
-      }
-    }
-    val (started, gate) = gateStores(destination)
-    val buffered = destination.toBuffered
-    val old = buffered.storeHistory(key, saved("old"))
-    buffered.flush(true)
-    started.future.flatMap { _ =>
-      val clearing = buffered.clearValues(context)
-      destination.storeResult.set(() => Future.successful(SyncSuccess.emptyNow()))
-      val fresh = buffered.storeHistory(key, saved("new"))
-      buffered.flush(true)
-      assertEquals(operations.now(), List(s"write:${saved("old")}"))
-      gate.success(SyncSuccess.emptyNow())
-      for {_ <- old; _ <- clearing; _ <- fresh} yield {
-        assertEquals(operations.now(), List(s"write:${saved("old")}", "clear", s"write:${saved("new")}"))
-        assertEquals(persisted.now(), Map(key -> saved("new")))
-      }
-    }
   }
 
   test("a delegated buffer is flushed after requests have actually been registered") {

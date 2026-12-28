@@ -24,15 +24,6 @@ object LocalIndexedDbStorageSyncHandler {
   */
 case class LocalIndexedDbStorageSyncHandler(definition: IndexedDbLocation) extends SyncDestinationHandler {
 
-  override def clearAll(logger: SyncLogger)(using ec: ExecutionContext): Future[SyncSuccess[String]] =
-    inTransaction(IDBTransactionMode.readwrite, "IndexedDB clear transaction aborted") { (_, store) =>
-      val keys = store.getAllKeys()
-      onResult(keys) { all =>
-        store.clear()
-        SyncSuccess.removed(all.toSet.map(_.toString))
-      }
-    }
-
   override def removeKeyRaw(logger: SyncLogger, key: String)(using ec: ExecutionContext): Future[SyncSuccess[String]] =
     inTransaction(IDBTransactionMode.readwrite, "IndexedDB delete transaction aborted") { (_, store) =>
       val request = store.get(key)

@@ -69,10 +69,7 @@ object BlobHistoryStorage {
     lockRow = "SELECT format,history_json FROM blob_history " +
       "WHERE program_id=? AND scenario_id=? AND user_id=? AND variable_id=? FOR UPDATE",
     selectKeys = "SELECT variable_id,format,history_json FROM blob_history " +
-      "WHERE program_id=? AND scenario_id=? AND user_id=? AND JSON_CONTAINS(?, JSON_QUOTE(variable_id))",
-    lockDeleted = "SELECT scenario_id,variable_id FROM blob_history " +
-      "WHERE program_id=? AND user_id=? AND (?=1 OR scenario_id=?) AND (?=0 OR variable_id=?) FOR UPDATE",
-    delete = "DELETE FROM blob_history WHERE program_id=? AND user_id=? AND (?=1 OR scenario_id=?) AND (?=0 OR variable_id=?)")
+      "WHERE program_id=? AND scenario_id=? AND user_id=? AND JSON_CONTAINS(?, JSON_QUOTE(variable_id))")
 
   private val updateHistory =
     "UPDATE blob_history SET format=?, history_json=? WHERE program_id=? AND scenario_id=? AND user_id=? AND variable_id=?"

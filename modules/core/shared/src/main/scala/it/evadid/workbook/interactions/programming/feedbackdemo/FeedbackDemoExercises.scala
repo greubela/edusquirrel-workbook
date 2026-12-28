@@ -124,7 +124,7 @@ object FeedbackDemoExercises {
     hidden("only_space", "assert normalize_whitespace('    ') == ''", "normalizeWhitespaceHintOnlySpace"),
     hidden("mixed_unicode_space", "assert normalize_whitespace('x\\n\\n\\ty') == 'x y'", "normalizeWhitespaceHintMixedUnicodeSpace"))
 
-  val rotateList: ProgrammingExercise = exercise("rotateList", "def rotate_list(xs, k):\n    # Intentionally wrong: returns the list unchanged.\n    return xs\n",
+  val rotateList: ProgrammingExercise = exercise("rotateList", "def rotate(xs, k):\n    # Intentionally wrong: returns the list unchanged.\n    return xs\n",
     visible("k_zero", "assert rotate([1,2,3], 0) == [1,2,3]"),
     visible("basic", "assert rotate([1,2,3,4,5], 2) == [4,5,1,2,3]"),
     visible("k_larger", "assert rotate([1,2,3], 10) == [3,1,2]", "rotateListHintKLarger"),

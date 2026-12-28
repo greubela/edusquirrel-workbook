@@ -17,13 +17,6 @@ trait SyncDestinationHistoryHandler {
 
   def definition: SyncDestinationDefinition
 
-  def clearValue(context: SyncContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]]
-
-  def clearValues(context: UsageContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]]
-
-  /** Full user reset across workbooks; local answer stores are cleared completely. */
-  def clearAllHistories(context: UsageContext)(using ExecutionContext): Future[SyncSuccess[SyncContext]]
-
   /** Stores `histories` and removes the events of `removed` (asked only of local stores, which keep only what they are
     * sent). The result names the sent events stored and the events removed once the write has committed. A history
     * that cannot be stored is reported and left unconfirmed without failing the others; the result fails only when
@@ -79,15 +72,6 @@ object SyncDestinationHistoryHandler {
       override def syncLogger: SyncLogger = basic.syncLogger
 
       override def definition: SyncDestinationDefinition = basic.underlyingDefinition
-
-      override def clearAllHistories(context: UsageContext)(using ExecutionContext): Future[SyncSuccess[SyncContext]] =
-        basic.clearAll().map(_.collect(Function.unlift(key => SyncContext.serializer.tryDeserialize(key).toOption)))
-
-      override def clearValue(context: SyncContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] = typed.clearValue(context)
-
-      override def clearValues(context: UsageContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] =
-        typed.readFullStore.flatMap(stored => Future.traverse(stored.keys.filter(_.toUsageContext == context).toSeq)(clearValue)
-          .map(_.foldLeft(SyncSuccess.emptyNow[SyncContext]())(_.combine(_))))
 
       override def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])
         (using ExecutionContext): Future[SyncSuccess[EventId]] = {

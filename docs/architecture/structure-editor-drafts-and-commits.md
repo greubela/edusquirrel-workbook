@@ -82,7 +82,7 @@ final case class CodeComponentEditorState(
 - **Definition order on opening:** an opened Python answer with module code on both sides of a class is reordered once,
   in a Future (`ProgrammingStateTextBased.inDefinitionOrder`), and written as a TEMPORARY answer
   (`EvaEditorEnvironment.temporaryAnswer`) only if that changes it and it is still the opened answer. TEMPORARY answers
-  are kept only while latest (`cleanedHistory`), not graded automatically and not sent by `SYNC_MAJOR`; the next
+  are kept only while latest (`cleanedHistory`), not graded automatically and not sent by `SYNC_SETTLED`; the next
   commit or `InteractionController.commitCurrentState` saves it. Without a bound TEMPORARY Var nothing is reordered.
 - **Preview:** one structure says how committing behaves: `CommitPreview` (`EvaCommitControls.commitPreview`)
   holds whether drafts are pending, the forced commit's answer and drafts left (analysed for the current drafts or

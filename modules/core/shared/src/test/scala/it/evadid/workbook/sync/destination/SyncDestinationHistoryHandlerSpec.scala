@@ -31,7 +31,6 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
 
   private class Destination(initial: Map[String, String], prohibitReads: Boolean = false) extends SyncDestinationHandlerBasic {
     val values = State(initial)
-    val cleared = Promise[Unit]()
     val syncLogger = SyncLogger(BasicLogger())
     val underlyingDefinition = SyncDestinationDefinition.defaultBrowserHistory
 
@@ -56,18 +55,6 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
       }
     }
 
-    def clearValue(key: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = {
-      val removed = values.now().keySet.intersect(Set(key))
-      values.update(_ - key)
-      Future.successful(SyncSuccess.removed(removed))
-    }
-
-    def clearAll()(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = {
-      val removed = values.now().keySet
-      values.set(Map.empty)
-      cleared.success(())
-      Future.successful(SyncSuccess.removed(removed))
-    }
   }
 
   /** Every event `handler` holds for `keys`: listed, then asked for in full. */
@@ -129,14 +116,6 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
       readAll(handler, key).map(restored => assertEquals(restored(key).toTyped.size, deltas.size))
     }
   }
-  test("full local reset clears corrupt records without decoding histories or keys") {
-    val destination = new Destination(Map("unreadable key" -> "invalid JSON"), prohibitReads = true)
-    destination.forHistory().clearAllHistories(context).map { result =>
-      assert(destination.cleared.isCompleted)
-      assertEquals(result.elementsRemoved, Set.empty[SyncContext], "only history keys are reported")
-    }
-  }
-
   test("local stores confirm the sent events they hold after merging, distinguishing new from known events") {
     import it.evadid.workbook.history.events.*
     val handler = new Destination(Map.empty).forHistory()
@@ -176,27 +155,12 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     }.map(read => assertEquals(read(key).typedAs(checkbox), changed))
   }
 
-  test("local removal reports the removed history contexts") {
-    val other = context.toSyncContext("other")
-    val handler = new Destination(Map(SyncContext.serializer.serialize(key) -> history, SyncContext.serializer.serialize(other) -> history)).forHistory()
-    handler.clearValue(key).flatMap { removed =>
-      assertEquals(removed.elementsRemoved, Set(key))
-      handler.clearAllHistories(context)
-    }.map(removed => assertEquals(removed.elementsRemoved, Set(other)))
-  }
-
   test("a history that cannot be stored is reported and left unconfirmed without failing the others; failing all fails") {
     val failing = context.toSyncContext("failing")
     val logger = BasicLogger()
     val handler = new SyncDestinationHistoryHandler {
       val syncLogger = SyncLogger(logger)
       val definition = SyncDestinationDefinition.defaultBrowserHistory
-
-      def clearValue(context: SyncContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
-
-      def clearValues(context: UsageContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
-
-      def clearAllHistories(context: UsageContext)(using ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
 
       def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[it.evadid.workbook.history.events.EventId]])(using ExecutionContext) =
         SyncDestinationHistoryHandler.eachKey(histories.keys, syncLogger)(key =>

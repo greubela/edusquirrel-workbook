@@ -8,8 +8,6 @@ import scala.concurrent.{ExecutionContext, Future}
 /** Raw key-value destination; results name the affected keys. */
 trait SyncDestinationHandler {
 
-  def clearAll(logger: SyncLogger)(using ec: ExecutionContext): Future[SyncSuccess[String]]
-
   def removeKeyRaw(logger: SyncLogger, key: String)(using ec: ExecutionContext): Future[SyncSuccess[String]]
 
   def storeElementRaw(logger: SyncLogger, key: String, value: String)(using ec: ExecutionContext): Future[SyncSuccess[String]] =

@@ -4,6 +4,6 @@ trait WebEditorConfig {
 
   protected def additionalCssClasses: List[String]
 
-  def inputCssClassStr(externalCssStrings: List[String]): String = additionalCssClasses.mkString(" ") ++ externalCssStrings.mkString(" ")
+  def inputCssClassStr(externalCssStrings: List[String]): String = (additionalCssClasses ++ externalCssStrings).mkString(" ")
 
 }

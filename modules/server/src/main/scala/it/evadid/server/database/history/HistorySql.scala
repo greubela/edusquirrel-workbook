@@ -1,7 +1,7 @@
 package it.evadid.server.database.history
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.workbook.sync.SQLCommands.{BulkStoreToDbRequest, DeleteHistoryEventsRequest, DeleteInDbRequest, FetchHistoryInformationRequest, StoreToDbRequest}
+import it.evadid.workbook.sync.SQLCommands.{BulkStoreToDbRequest, DeleteHistoryEventsRequest, FetchHistoryInformationRequest, StoreToDbRequest}
 import it.evadid.server.database.{Database, SqlStatements}
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.InteractionFormat
@@ -50,18 +50,6 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
       .foldLeft(SyncSuccess.emptyNow[EventId]())((result, entry) => result.combine(store(entry)))
   }
 
-  /** Deletes the request's context rows (with their events), reporting the removed contexts. */
-  final def delete(request: DeleteInDbRequest): SyncSuccess[SyncContext] = transaction {
-    val context = request.usageContext
-    // Bound as `(? = 1 OR scenario_id = ?)` and `(? = 0 OR variable_id = ?)`.
-    val parameters = Seq(context.programId, context.userId, if request.allWorkbooks then 1L else 0L, context.scenarioId) ++
-      SqlStatements.optionalFilter(request.limitToKey)
-    val removed = statements.query(contextTable.lockDeleted, parameters *)(row =>
-      SyncContext(context.programId, row.getString(1), context.userId, row.getString(2))).toSet
-    statements.update(contextTable.delete, parameters *)
-    SyncSuccess.removed(removed)
-  }
-
   /** Inserts the context's row under `format` unless present, then locks it until the transaction ends and reads
     * it. What a store keeps follows [[InteractionHistoryJson.storing]].
     */
@@ -97,10 +85,9 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
 
 object HistorySql {
   /** Constant statements of a context table. Parameters: the four-part [[identity]]; `insertIfAbsent` adds the
-    * format and the storage's initial columns; `selectKeys` takes program, scenario, user and a JSON array of variable IDs; `lockDeleted`/`delete` take program, user and the two optional filters of [[HistorySql.delete]].
+    * format and the storage's initial columns; `selectKeys` takes program, scenario, user and a JSON array of variable IDs.
     */
-  final case class ContextTableSql(insertIfAbsent: String, lockRow: String, selectKeys: String,
-      lockDeleted: String, delete: String)
+  final case class ContextTableSql(insertIfAbsent: String, lockRow: String, selectKeys: String)
 
   /** Program, scenario, user and variable: the unique identity of a context row. */
   def identity(context: SyncContext): Seq[String] =

@@ -36,7 +36,7 @@ class BackendServerSpec extends FunSuite {
 
   test("request diagnostics remain bounded and omit values and keys for large or malformed payloads") {
     val feedback = LLMCommands.messageHistoryCompletionCommand.name
-    val sync = SQLCommands.StoreToDbCommand.name
+    val sync = SQLCommands.bulkStoreToDbCommand.name
     val commands = List(
       ExecutionCommand(feedback, ujson.Obj("prompt" -> "private source", "systemPrompt" -> "private rules", "private key" -> "private value")),
       ExecutionCommand(feedback, ujson.Str("private non-object payload")),

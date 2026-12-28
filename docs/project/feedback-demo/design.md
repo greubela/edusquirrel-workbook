@@ -17,9 +17,7 @@ Bausteine mehr für Dinge haben, die core schon kann.
 | Prompt, Qualitätsprüfung und Diagnose (`PromptTemplates`, `QualityGate`, `DiagnosisEngine`, `DecisionLayer`) | `LlmChatScaffolder`: LLM-Hinweis oder Antwort im Chat der Aufgabe, mit den Testergebnissen im Verlauf | rund 2.300 |
 | Aufgaben als Scala-Daten (`BlockFeedbackExerciseRegistry`, Texte als `Map[AppLanguage, String]`) | Programmieraufgaben mit Gradern und Texten in der Language-Map | 1.437 |
 
-Nicht doppelt, aber auffällig: `MlRouter` lädt ein Modell und `MlTrainingLogger` schickt Trainingsdaten, beide per
-Voreinstellung an `http://127.0.0.1:8000`. Auf der echten Seite schlägt das still fehl. Fixtures und Pakete der
-Testkonfiguration nutzt keine Aufgabe. Der frühere Punkt „localStorage-Speicherung, `var` und `println`“ ist bis auf das
+Nicht doppelt, aber auffällig: Fixtures und Pakete der Testkonfiguration nutzt keine Aufgabe. Der frühere Punkt „localStorage-Speicherung, `var` und `println`“ ist bis auf das
 Farbschema schon erledigt.
 
 ## Entscheidung 1: Wie weit umstellen?

@@ -35,9 +35,6 @@ class SyncDestinationHandlerForTypeSpec extends FunSuite {
       Future.successful(SyncSuccess.emptyNow())
     }
 
-    override def clearAll()(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = Future.successful(SyncSuccess.emptyNow())
-
-    override def clearValue(key: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = Future.successful(SyncSuccess.emptyNow())
   }
 
   test("fully readable stores do not emit conversion warnings even with more than two records") {

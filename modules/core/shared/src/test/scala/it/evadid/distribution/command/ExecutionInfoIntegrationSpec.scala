@@ -48,7 +48,6 @@ class ExecutionInfoIntegrationSpec extends FunSuite {
     assert(!router.canExecuteCommand(ExecutionCommand(WorkerCommands.health.name, ujson.Obj())))
     assert(router.canExecuteCommand(command))
     assertEquals(router.allUnderlyingClients, List(router))
-    assertEquals(router.pooledWith(first).allUnderlyingClients, List(router, first))
     router.handleCommand[String](BasicLogger(), command).flatMap { reply =>
       assertEquals(reply.successOrThrow().result, "first credentials")
       credentialsChanged.success(())

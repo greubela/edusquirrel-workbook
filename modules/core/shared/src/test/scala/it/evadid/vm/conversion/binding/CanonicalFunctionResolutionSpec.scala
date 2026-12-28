@@ -19,16 +19,14 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeChildInfo, BeChildRole, BeDataType, BeScope}
-import it.evadid.vm.code.tree.BeExpressionReference
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.MapTexts.english
 
 class CanonicalFunctionResolutionSpec extends FunSuite {
   private def calls(source: String): List[BeFunctionCall] = {
-    val tree = ReadText.pythonProgram(source, KnownDependencies.libraries).fullProgram
-      .recToTree(false, BeChildInfo(BeChildRole.NoRole, BeScope.GlobalScope()))
-    tree.values.collect { case BeExpressionReference(_, call: BeFunctionCall) => call }.toList
+    ReadText.pythonProgram(source, KnownDependencies.libraries).fullProgram.subtree
+      .collect { case call: BeFunctionCall => call }.toList
   }
 
   private def name(call: BeFunctionCall): String = call.funcDef.universalName

@@ -1,6 +1,5 @@
 package it.evadid.vm.code.abstractions
 
-import it.evadid.core.datastructures.tree.nodeImpl.NodeBasedTreeImpl
 import it.evadid.vm.code.controlStructures.*
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeUnknownDependency}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
@@ -111,23 +110,6 @@ trait BeExpression {
   /** The calls of `module`'s functions in this subtree, in source order. */
   def moduleCalls(module: BeModule[?]): Vector[BeFunctionCall] =
     subtree.collect { case call: BeFunctionCall if module.owns(call.funcDef) => call }
-
-  def recToTree(withExtensions: Boolean, myPosition: BeChildInfo): BeExpressionTree = {
-    val root: BeExpressionNode = BeExpressionReference(myPosition, this)
-
-    val children: Seq[(BeExpressionNode, Option[BeExpressionTree])] = structureInfo.getChildren(withExtensions, myPosition.myScope).map {
-      case exprNode@BeExpressionReference(childPosition: BeChildInfo, childExpr: BeExpression) => (exprNode, Some(childExpr.recToTree(withExtensions, childPosition)))
-      case exprNode@BeExtensionPoint(isRequired, childPosition, willBeUsedAsType) => (exprNode, None)
-    }
-
-    val empty: BeExpressionTree = NodeBasedTreeImpl.empty[BeExpressionNode]()
-    val rooted: BeExpressionTree = empty.addAsLastChild(empty.rootPosition, root)
-    children.foldLeft(rooted) { case (tree, (expr, opTree)) => opTree match {
-      case Some(expressionTree: BeExpressionTree) => tree.addSubtreeAsLastChild(tree.rootPosition.forChild(0), expressionTree)
-      case _ => tree.addAsLastChild(tree.rootPosition.forChild(0), expr)
-    }
-    }
-  }
 
   def staticInformationSubtree: BeExpressionStaticInformation = new BeExpressionStaticInformation() {
 

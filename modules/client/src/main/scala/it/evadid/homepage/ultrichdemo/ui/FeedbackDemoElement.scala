@@ -116,7 +116,7 @@ object FeedbackDemoElement:
   private def highlightText(text: String, symbols: Map[String, String]): Seq[HtmlElement] =
     if symbols.isEmpty then Seq(span(text))
     else
-      // Sort longest-first so "rotate_list" matches before "rotate"
+      // Sort longest-first so a symbol matches before a shorter one it starts with
       val sorted = symbols.keys.toSeq.sortBy(-_.length)
       val pattern = sorted.map(k => "\\b" + Regex.quote(k) + "\\b").mkString("|")
       val regex = pattern.r
