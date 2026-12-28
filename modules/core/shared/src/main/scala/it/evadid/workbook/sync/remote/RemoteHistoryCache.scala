@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.sync.remote.RemoteHistoryCache.*
 import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.sync.EventSyncStrategy
+import it.evadid.workbook.sync.{EventSyncStrategy, WriteFailure}
 import it.evadid.workbook.history.{AnswerNavigation, HistoryHolding, InteractionHistory}
 import it.evadid.workbook.model.InteractionEntry
 import it.evadid.workbook.control.SyncPhases
@@ -22,7 +22,8 @@ import scala.util.{Failure, Success, Try}
   * ([[CacheState.statuses]]). An event becomes known when a read reports it or when a committed write acknowledges it
   * ([[it.evadid.workbook.sync.SyncSuccess.elementsStored]]); a requested write alone is not evidence. A store sends the
   * strategy's selection minus the known events; the buffered writer merges repeated requests until it flushes. Lost or
-  * failed writes stay unconfirmed and are resent.
+  * failed writes stay unconfirmed and are resent; a failed write is remembered per destination and key
+  * ([[DestinationKnowledge.failedWrite]]) until a write of that key to that destination succeeds.
   *
   * A refresh asks every destination which events it holds; the content of events held nowhere locally that `holding`
   * wants ([[it.evadid.workbook.history.HistoryHolding]]) is then asked for by ID from the first destination, in the
@@ -294,13 +295,14 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
       Some(known(key).intersect(held) -- selected).filter(_.nonEmpty).map(key -> _)
     }.toMap
     if deltas.isEmpty && removed.isEmpty then Future.unit else {
-      val written = cache.writer.writeAll(syncLogger, deltas, removed)
+      val keys = deltas.keySet ++ removed.keySet
+      val written = Try(cache.writer.writeAll(syncLogger, deltas, removed)).fold(Future.failed, identity)
       flushing(cache, cache.writer.flush(syncLogger, forceFlush))
       written.map { success =>
         if InteractionEntry.isMissing(success) then throw IllegalStateException(s"$cache acknowledged no write")
         state.update(_.withStored(cache, deltas.map((key, delta) => key -> delta.events.ids.toSeq.flatMap(current.histories(key).metadata.get)), success.elementsStored)
-          .withRemoved(cache, removed.keySet, success.elementsRemoved))
-      }
+          .withRemoved(cache, removed.keySet, success.elementsRemoved).withWriteOutcome(cache, keys, None))
+      }.andThen { case Failure(error) => state.update(_.withWriteOutcome(cache, keys, Some(WriteFailure.of(error, Instant.now())))) }
     }
   }.andThen { case Failure(error) => syncLogger.logExceptionWarn(s"Could not store event histories for ${histories.size} keys", error) }
 
@@ -344,19 +346,21 @@ object RemoteHistoryCache {
   def holdingAll[K, F <: InteractionFormat, RW]: Holding[K, F, RW] =
     (key, current, _) => HistoryHolding.Decision(Set.empty, current.metadataHistory(key).keySet)
 
-  /** What one destination is known to hold for a key: the metadata of its events, and where its reads stand. Only reads
-    * that list events advance `cursor`, `lastRead` and (listing all of them) `fullComparisonCompleted`.
+  /** What one destination is known to hold for a key: the metadata of its events, where its reads stand, and the last
+    * write of the key that failed (`failedWrite`) unless a later one succeeded. Only reads that list events advance
+    * `cursor`, `lastRead` and (listing all of them) `fullComparisonCompleted`.
     */
   case class DestinationKnowledge(
       known: Map[EventId, EventMetadata],
       cursor: Option[RemoteCursor],
       lastRead: Option[Instant],
-      fullComparisonCompleted: Option[Instant]) {
+      fullComparisonCompleted: Option[Instant],
+      failedWrite: Option[WriteFailure]) {
     def knownEventIds: Set[EventId] = known.keySet
   }
 
   object DestinationKnowledge {
-    val empty: DestinationKnowledge = DestinationKnowledge(Map.empty, None, None, None)
+    val empty: DestinationKnowledge = DestinationKnowledge(Map.empty, None, None, None, None)
   }
 
   /** An event's status at a destination, derived from the local history and what the destination is known to hold. */
@@ -453,6 +457,15 @@ object RemoteHistoryCache {
       val required = histories.get(key).fold(Set.empty[EventId])(_.latestAnswerEvents.map(_.eventId))
       destinations.keySet.filter(cache => required.subsetOf(knownAt(cache, key).fold(Set.empty)(_.knownEventIds)))
     }
+
+    /** Per tracked destination, the last write of `key` to it that failed, unless a later one succeeded. */
+    def failedWrites(key: K): Map[RW, WriteFailure] =
+      destinations.flatMap((cache, known) => known.get(key).flatMap(_.failedWrite).map(cache -> _))
+
+    /** Records how a write of `keys` to `cache` ended: `failure`, or success (`None`); an untracked destination is ignored. */
+    def withWriteOutcome(cache: RW, keys: Set[K], failure: Option[WriteFailure]): CacheState[K, F, RW] =
+      destinations.get(cache).fold(this)(tracked => copy(destinations = destinations.updated(cache, keys.foldLeft(tracked)((values, key) =>
+        values.updated(key, values.getOrElse(key, DestinationKnowledge.empty).copy(failedWrite = failure))))))
 
     /** Tracks exactly `tracked`: knowledge of kept destinations stays, removed ones are forgotten, new ones start empty. */
     def trackingOnly(tracked: Set[RW]): CacheState[K, F, RW] =

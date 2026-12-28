@@ -4,6 +4,7 @@ import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRun
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.sync.remote.RemoteHistoryCache.EventSyncStatus
 import it.evadid.core.util.logging.{BasicLogger, Logger}
+import it.evadid.core.util.error.FailureCause
 import it.evadid.core.util.logging.derived.{PrintToStdLogger, SyncLogger}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UpdateImportance, UsageContext}
 import it.evadid.workbook.history.events.*
@@ -411,12 +412,15 @@ class RemoteHistoryCacheSpec extends FunSuite {
     control.requestStoreToAll(Map(key -> history(event(1, 1)))).failed.flatMap { error =>
       assert(error eq failure)
       assertEquals(reportOf(control).syncedDestinations, Set.empty)
-      assertEquals(reportOf(control).lastKnownValues, Map.empty)
+      assertEquals(reportOf(control).lastKnownValues.view.mapValues(_.knownEventIds).toMap, Map(destination -> Set.empty[EventId]))
+      assertEquals(reportOf(control).lastKnownValues(destination).failedWrite.map(_.cause), Some(FailureCause.Internal),
+        "the failed write is remembered for the destination")
       // The destination acknowledges, but names no stored event: the next read finds nothing.
       destination.writeOperation.set(_ => Future.successful(SyncSuccess.emptyNow()))
       control.storeAll().flatMap(_ => readAll(control, key))
     }.flatMap { _ =>
       assertEquals(reportOf(control).syncedDestinations, Set.empty)
+      assertEquals(reportOf(control).lastKnownValues(destination).failedWrite, None, "a succeeding write clears the failure")
       assertEquals(reportOf(control).pendingWrites(destination).events.values, Set(event(1, 1)))
       destination.writeOperation.set(persist)
       control.storeAll().flatMap(_ => readAll(control, key))

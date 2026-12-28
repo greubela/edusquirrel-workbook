@@ -97,10 +97,12 @@ final case class InteractionInfo(session: InteractionInfo.Session, usageContext:
       if history.latestAnswer.exists(last => last.value == value && last.updateImportance == importance) then history
       else history.addState(InteractionState[InteractionFormat.State[F]](value, importance, timestamp)))
 
-  /** All destinations and those known to hold the latest answer of `interaction` with all its feedback events. */
+  /** All destinations, those known to hold the latest answer of `interaction` with all its feedback events, and failed
+    * writes.
+    */
   def reportOf(interaction: WorkbookInteractionElement[? <: InteractionFormat]): InteractionSyncReport[SyncInformationWithContext] =
-    entryOption(interaction).fold(InteractionSyncReport(Set.empty[SyncInformationWithContext], Set.empty))(entry =>
-      readable(interaction, "sync report")(entry.report(connection))(InteractionSyncReport(connection.destinations.toSet, Set.empty)))
+    entryOption(interaction).fold(InteractionSyncReport.disabled[SyncInformationWithContext])(entry =>
+      readable(interaction, "sync report")(entry.report(connection))(InteractionSyncReport(connection.destinations.toSet, Set.empty, Map.empty)))
 
   def withEntry[F <: InteractionFormat](entry: InteractionEntry[F]): InteractionInfo =
     copy(entries = entries.updated(entry.interaction.keyForSerialization, entry))

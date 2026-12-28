@@ -197,7 +197,7 @@ class InteractionReportersSpec extends EditorDomSuite {
   test("the sync summary is one snapshot shared by every view") {
     val owner = new ManualOwner
     try {
-      val source = Var(InteractionSyncReport(Set.empty[SyncInformationWithContext], Set.empty))
+      val source = Var(InteractionSyncReport.disabled[SyncInformationWithContext])
       val reporter = new SyncReporter(source.signal)
       val first = reporter.report.observe(using owner)
       val second = reporter.report.observe(using owner)

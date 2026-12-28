@@ -77,6 +77,10 @@ history (reset, back, forward, latest:
 [`AnswerHistory`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/AnswerHistory.scala) over
 `AnswerNavigation`): the shell ends the tabs' row with it (without tabs it stands above the editor), unless the
 editor shows it itself (`Editor.showsHistory`, Eva in its toolbar).
+Each step restores its answer at once (a MINOR `AnswerRestoredEvent`; the latest answer is always one step away). A
+preview of an earlier answer before taking it over is deliberately not offered: it would need a read-only mode for a
+foreign answer in every editor, and a TEMPORARY answer cannot stand in for it, since leaving a draft records it as a
+step.
 
 Tabs, collapsing, buttons and the editor layout are shared components with one look each:
 [controls and layout](../lookandfeel/controls-and-layout.md).
@@ -192,7 +196,7 @@ Feedback views derive everything from the history; nothing is stored separately:
   optional tests | check request or when it ran, from `GradingAction`), Tipp (with scaffolders: the chosen hint | the
   hints of every scaffolder | a request per scaffolder, from `ScaffoldingReport.hints` and `kind`), the rows a renderer
   adds (`RenderingInteractionLine.extraRows`, such as a programming line's Code row: downloads and upload | the link
-  to the exercise alone | open the editor), Sync (`InteractionSyncReport.summary`: the places and which confirmed |
+  to the exercise alone | open the editor), Sync (`InteractionSyncReport.summary`: the places and whether each confirmed, is pending or failed its last write |
   the settings | sync now) and Verlauf (copy and paste of the answer, `AnswerClipboard` | `AnswerHistory.stepper`). A result in short (`ResultButton`) lists its parts
   on hover or focus as `FeedbackEntryRow`s. Every copy (the link to an
   exercise, an answer) confirms itself on its button (`ConfirmingButton`: a check and "Copied" for two seconds, a warning where the
