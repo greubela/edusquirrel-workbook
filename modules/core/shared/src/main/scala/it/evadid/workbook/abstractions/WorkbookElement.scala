@@ -92,6 +92,12 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
 
   val defaultValue: InteractionStateType
 
+  /** How `answer` is shown where it stands apart from its editor, such as in the task's chat: by default its plain text
+    * ([[InteractionFormat.plainText]]), nothing for formats without one.
+    */
+  def answerContent(answer: InteractionStateType): Seq[it.evadid.workbook.elements.WorkbookContent] =
+    InteractionFormat.plainText(interactionFormat, answer).map(plain => it.evadid.workbook.elements.WorkbookContent.HardcodedContent(plain.text)).toSeq
+
   val gradingElements: Seq[WorkbookInteractionGrader[InteractionStateType, GradingInfoType]] = List()
   /** The scaffolders that write this interaction's hints, side by side; each records its hints under its own reference
     * ([[WorkbookInteractionScaffolder.reference]]); scaffolders with equal references are one.

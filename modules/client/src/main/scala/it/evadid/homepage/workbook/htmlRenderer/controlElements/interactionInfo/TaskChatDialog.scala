@@ -118,10 +118,10 @@ private[interactionInfo] object TaskChatDialog {
       case ChatEntry.Kind.Language(human, programming) =>
         card(view, UiIcon.Info, WorkbookLabel.TaskChat("Language"), entry.time, hidden, span(cls := "task-chat__text",
           (human.map(_.localeCode.toUpperCase) ++ programming.map(_.name)).mkString(" · ")))
-      case ChatEntry.Kind.State(_, step, steps, answer) =>
+      case ChatEntry.Kind.State(_, step, steps, _, shown) =>
         val name = if current then WorkbookLabel.TaskChat("CurrentAnswer") else WorkbookLabel.TaskChat("Answer")
         card(view, UiIcon.HistoryBack, name, entry.time, hidden,
-          answer.map(plain => if plain.language.isDefined then pre(cls := "task-chat__code", plain.text) else blockQuote(cls := "task-chat__quote", plain.text)),
+          shown.map(content),
           step.map(index => span(cls := "task-chat__note", child.text <-- view.label(WorkbookLabel.TaskChat("Step")).map(_.filledIn(Seq((index + 1).toString, steps.toString))))))
       case ChatEntry.Kind.Grading(summary) =>
         val required = summary.required

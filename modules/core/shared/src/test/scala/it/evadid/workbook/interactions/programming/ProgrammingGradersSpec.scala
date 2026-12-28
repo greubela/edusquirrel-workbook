@@ -99,4 +99,12 @@ class ProgrammingGradersSpec extends FunSuite {
     assert(plain("forward(10\nif").text.startsWith("(the workbook cannot read this draft"), plain("forward(10\nif").text)
     assert(plain("forward(10\nif").text.endsWith("forward(10\nif"))
   }
+
+  test("an answer apart from its editor is shown in the line's views of that answer, never of the current one") {
+    val exercise = ProgrammingExercise.recreateTurtleShape(ElementId("shown"), state, ShapeTarget.Drawing(target))
+    val answer = ProgrammingState.fromRaw("forward(20)", Python, ProgrammingExercise.defaultDependencies)
+    val views = exercise.answerContent(answer).collect { case derived: it.evadid.workbook.elements.WorkbookContent.DerivedContent => derived.view }
+    assert(views.nonEmpty)
+    assert(views.forall(view => view.programs.nonEmpty && view.programs.forall(_ == it.evadid.workbook.elements.ProgramSource.Fixed(answer))), views)
+  }
 }

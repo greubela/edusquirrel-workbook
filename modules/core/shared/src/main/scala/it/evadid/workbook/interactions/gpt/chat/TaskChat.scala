@@ -40,9 +40,10 @@ object ChatEntry {
     /** The languages the chat continues in: the learner's (of the replies, or of the page) and the program's. */
     case Language(human: Option[HumanLanguage], programming: Option[ProgrammingLanguage])
     /** An answer the following entries are about: its `step` among the written answers (0-based, of `steps`) where it is
-      * one, and its plain text where its format has one and its content is held.
+      * one, its plain text where its format has one and how the task shows it
+      * ([[it.evadid.workbook.abstractions.WorkbookInteractionElement.answerContent]]), where its content is held.
       */
-    case State(reference: StateReference, step: Option[Int], steps: Int, answer: Option[PlainAnswer])
+    case State(reference: StateReference, step: Option[Int], steps: Int, answer: Option[PlainAnswer], shown: Seq[WorkbookContent])
     /** The recorded results of the answer last shown. */
     case Grading(summary: GradingSummary)
     /** A hint of a scaffolder that is not the LLM's chat, such as a hint card. */
@@ -112,7 +113,7 @@ object TaskChat {
 
     def state(reference: StateReference, time: Instant, value: Option[InteractionFormat.State[F]]): ChatEntry =
       ChatEntry(Some(time), pWorkbook, ChatEntry.Kind.State(reference, Option(steps.lastIndexOf(reference)).filter(_ >= 0), steps.size,
-        value.flatMap(InteractionFormat.plainText(format, _))), ChatEntry.Audience.Learner)
+        value.flatMap(InteractionFormat.plainText(format, _)), value.toSeq.flatMap(interaction.answerContent)), ChatEntry.Audience.Learner)
 
     // What happened, each at its time with the answer it is about.
     val hints = history.taskHints.flatMap(record => record.outcome match {
@@ -134,8 +135,9 @@ object TaskChat {
       values.get(reference).flatMap(event => InteractionFormat.plainText(format, event.newState)).flatMap(_.language))
 
     def show(shown: Shown, time: Instant, reference: StateReference, entries: Seq[ChatEntry], spoken: HumanLanguage): Shown = {
-      val answer = Option.when(!shown.answer.contains(reference))(state(reference, values.get(reference).fold(time)(_.timestamp),
-        values.get(reference).map(_.newState)))
+      // The current answer is known also before it was written, such as the starting program.
+      val value = values.get(reference).map(_.newState).orElse(Option.when(reference == history.referenceOf(current))(current))
+      val answer = Option.when(!shown.answer.contains(reference))(state(reference, values.get(reference).fold(time)(_.timestamp), value))
       val spokenIn = languages(reference, entries, shown.languages.human.getOrElse(spoken))
       val language = Option.when(spokenIn != shown.languages)(ChatEntry(Some(time), pWorkbook, spokenIn, ChatEntry.Audience.Learner))
       Shown(shown.entries ++ answer ++ language ++ entries, Some(reference), spokenIn)
@@ -173,7 +175,7 @@ object TaskChat {
       case ChatEntry.Kind.SampleSolution(text) => Some("Sample solution (never reveal it): " + text.text(texts))
       case ChatEntry.Kind.Language(human, programming) =>
         Some(("Learner's language: " + human.fold("unknown")(_.name)) + programming.fold("")(value => "; programming language: " + value.name))
-      case ChatEntry.Kind.State(_, step, steps, answer) =>
+      case ChatEntry.Kind.State(_, step, steps, answer, _) =>
         val position = step.fold("")(index => s" (answer ${index + 1} of $steps)")
         Some(s"The learner's answer$position:\n" + answer.fold("(not available)")(_.text))
       case ChatEntry.Kind.Grading(summary) =>
