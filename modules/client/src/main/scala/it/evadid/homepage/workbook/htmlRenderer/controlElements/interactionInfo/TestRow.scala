@@ -27,7 +27,8 @@ private[interactionInfo] object TestRow {
 
   def apply[F <: InteractionFormat](view: InteractionFeedbackView[F]): InteractionRow =
     InteractionRow("test", view.grading.map(icon), WorkbookLabel.InteractionRow("Test"), summaryText(view, Group.Required), Val(None),
-      () => InteractionRow.Columns(column(view, Group.Required), column(view, Group.Optional), action(view)))
+      () => InteractionRow.Columns(column(view, Group.Required), column(view, Group.Optional), action(view)),
+      view.reporter.requestedCheckEnded)
 
   private[interactionInfo] def icon(summary: GradingSummary): UiIcon = {
     import GradingSummary.Level.*

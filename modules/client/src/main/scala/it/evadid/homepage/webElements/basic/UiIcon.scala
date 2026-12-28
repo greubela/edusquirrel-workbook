@@ -21,7 +21,7 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Upload extends UiIcon("upload")
   /** Copies a link, such as the one to a single exercise. */
   case Link extends UiIcon("link")
-  /** A copy confirmed ([[CopyButton]]). */
+  /** An action confirmed on its button, such as a copy ([[ConfirmingButton]]). */
   case Copied extends UiIcon("copied")
   /** Copies an answer to the clipboard. */
   case Copy extends UiIcon("copy")

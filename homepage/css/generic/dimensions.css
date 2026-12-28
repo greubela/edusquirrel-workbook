@@ -57,6 +57,8 @@
 
     --interaction-info-content-width: calc(var(--info-icons-dimension));
     --interaction-info-total-width: calc(var(--info-icons-dimension) + 2 * var(--space-element-left));
+    /* An interaction rail entry showing only its icon (interaction-scaffolding.css). */
+    --rail-entry-compact: 36px;
     --info-icons-dimension: calc(var(--space-element-left) * 2);
 
 

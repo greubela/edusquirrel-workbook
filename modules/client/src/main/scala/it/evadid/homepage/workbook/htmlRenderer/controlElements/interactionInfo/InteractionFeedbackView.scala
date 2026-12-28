@@ -32,7 +32,7 @@ import scala.util.Try
 /** Presentation model shared by an interaction's rows and side tabs; requests still belong to the interaction control. */
 private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFormat](
     val interaction: WorkbookInteractionElement[F],
-    reporter: GradingReporter,
+    val reporter: GradingReporter,
     val fullInfo: FullInfo,
     helper: LaminarRenderHelper
 ) {
