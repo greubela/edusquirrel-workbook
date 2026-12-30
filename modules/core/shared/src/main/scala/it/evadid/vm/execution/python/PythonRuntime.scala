@@ -18,8 +18,9 @@ import it.evadid.vm.execution.{ExecutionLimits, ProgramFile}
   *    `from Circle import Circle` finds what the file defines. A run that traces `lines` (a unit test's) or records
   *    `steps` (the debugger's) does so with one trace function, which also counts each executed line of the program's
   *    files and its tests ([[testsFile]]) against the budget, records each line as a step up to `steps`
-  *    and tells the run's `watchers` of the calls and returns of the program's code; any other run (a console's)
-  *    traces only calls, which costs next to nothing, so it counts no lines: its time limit stops it instead;
+  *    and tells the run's `watchers` of the calls and returns of the program's code; any other run (a console's, a
+  *    grader's) traces only calls, which costs next to nothing: it counts no lines but the calls of the program's own
+  *    functions, and its worker's time limit stops it ([[ExecutionLimits]]);
   *  - `Budget(steps, output, commands, calls)`, the counts a run may spend ([[ExecutionLimits]]: executed lines,
   *    characters written, recorded module calls, traced calls of the program's own functions); spending past one raises
   *    `LimitExceeded`, which also ends a run that catches it;
@@ -27,7 +28,7 @@ import it.evadid.vm.execution.{ExecutionLimits, ProgramFile}
   *    ([[PythonConsoleProgram.traceModule]]), with the calls of the program's own functions when `calls`
   *    ([[it.evadid.vm.execution.ProgramRunRequest.recordCalls]]);
   *    `Collected()` keeps every entry for the run's record ([[collectedEntries]]) but no calls of the program's own
-  *    functions, so that a test's run is bounded by its limits alone;
+  *    functions, so that a test's run, which traces its lines, is bounded by them;
   *  - `outcome(run, error)`, how a run ended: `{"outcome": "Completed"}`, `{"outcome": "LimitExceeded"}` (a budget,
   *    the recorded steps, memory or the recursion depth ran out) or `{"outcome": "Failed", "error": traceback}`.
   */
@@ -352,6 +353,9 @@ class Run:
             return
         if name.startswith("__") and name.endswith("__") and name != "__init__":
             return
+        self.budget.spend(3, 1)
+        if not self.report.calls:
+            return
         local = frame.f_locals
         parameters = list(code.co_varnames[:code.co_argcount + code.co_kwonlyargcount])
         owner = ""
@@ -362,7 +366,6 @@ class Run:
             owner = local["cls"].__name__
             parameters = parameters[1:]
         arguments = ", ".join(shown(local[parameter]) for parameter in parameters if parameter in local)
-        self.budget.spend(3, 1)
         self.flush()
         if name == "__init__" and owner:
             self.report.call("", owner + "(" + arguments + ")")
@@ -398,7 +401,7 @@ class Run:
         sys.stderr = Output(self, "Error", sys.stderr)
         if self.lines:
             sys.settrace(self.trace)
-        elif self.report.calls:
+        else:
             sys.setprofile(self.profile)
         return self
 

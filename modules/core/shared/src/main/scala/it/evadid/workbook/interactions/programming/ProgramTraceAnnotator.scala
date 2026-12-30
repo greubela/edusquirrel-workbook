@@ -6,7 +6,7 @@ import it.evadid.core.util.error.{FailureCause, SerializedException}
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{RunProgramRequest, RunProgramResult}
 import it.evadid.vm.execution.python.PythonConsoleProgram
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, IsolatedExecution}
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, ExecutionWorker, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramLogEntry, ProgramLogEvent, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
@@ -42,15 +42,14 @@ object ProgramTraceAnnotator {
   private[programming] def noWorker: FeedbackRun[ProgramRunRecord] = FeedbackRun(Future.failed(SerializedException.failed(FailureCause.Unavailable,
     "Programs run only where a worker of their own is available")), () => ())
 
-  /** Runs `state` as `run` asks in Pyodide ([[RunProgramRequest.python]]) on `isolated`, a worker of its own
-    * ([[ExecutionContextInformation.isolatedExecution]]) within the request's time limit, which stopping terminates and
-    * which is released before the result is known. The record holds the run's log after the notes on its start
+  /** Runs `state` as `run` asks in Pyodide ([[RunProgramRequest.python]]) on `worker` ([[ExecutionWorker]], a worker of its own or the
+    * shared one, [[it.evadid.vm.execution.ProgramStop]]) within the request's time limit; stopping releases the worker, and it is released before the result is known. The record holds the run's log after the notes on its start
     * ([[RunnableProgram.startNotes]]); parts go to `partial` as they arrive. A program that cannot start, raises an
     * error ([[failed]]), exceeds its limits or runs out of time ends the annotation with what it logged so far
     * ([[FeedbackRun.Ended]]), its log as the parts it sent; only a failure of the execution itself fails it.
     */
   private[programming] def runInPyodide(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation,
-      isolated: IsolatedExecution, partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = {
+      worker: ExecutionWorker, partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = {
         given ExecutionContext = execution.futureExecutionContext
 
         val asWritten = RunnableProgram.runsAsWritten(state)
@@ -68,7 +67,7 @@ object ProgramTraceAnnotator {
         val running = ExecutionOutcome.Cancelled
         // The notes are the first part, so that each part holds only what arrived since the one before.
         if notes.nonEmpty then partial(of(notes, running))
-        val ran = WorkerCommands.runProgram.sendCommandTo(isolated.client,
+        val ran = WorkerCommands.runProgram.sendCommandTo(worker.client,
           RunProgramRequest(state, run),
           progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, running)))).map(_.result).flatMap {
           case RunProgramResult.Unrunnable(reason) => Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Unrunnable(reason))))
@@ -79,7 +78,7 @@ object ProgramTraceAnnotator {
         }
         val result = ran.transform { outcome =>
           // The worker is released before the result is known.
-          isolated.close()
+          worker.release()
           outcome.recover {
             case ended: FeedbackRun.Ended[?] => throw ended
             case stopped: ExecutionTimedOut => throw FeedbackRun.Ended(of(Nil, ExecutionOutcome.TimedOut(timedOut(stopped.limit))))
@@ -89,7 +88,7 @@ object ProgramTraceAnnotator {
             }
           }
         }
-        FeedbackRun(result, isolated.close)
+        FeedbackRun(result, worker.release)
   }
 
   /** The reason recorded for a run stopped at its time limit. */

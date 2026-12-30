@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.homepage.control.singletons.PageWorkers
-import it.evadid.homepage.control.analysis.{SharedWorker, SharedWorkerCache}
+import it.evadid.distribution.clients.SharedWorkerExecutionClient
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.ConversionAnalysis
 import it.evadid.vm.state.ProgrammingState
@@ -18,7 +18,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * previews, warnings) and the [[ConversionAnalysis]] (Eva's language tabs, the structure editors' notes). Results
   * are shared by all consumers and remembered per request.
   */
-final class ProgramAnalyzer(worker: SharedWorker) {
+final class ProgramAnalyzer(worker: SharedWorkerExecutionClient) {
 
   private val results = SharedWorkerCache(WorkerCommands.programAnalysis, identity[WorkerCommands.ProgramAnalysisRequest], worker)
   private val conversions = SharedWorkerCache(WorkerCommands.conversionAnalysis, identity[WorkerCommands.ConversionAnalysisRequest], worker,

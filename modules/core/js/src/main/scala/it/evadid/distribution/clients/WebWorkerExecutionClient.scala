@@ -1,12 +1,12 @@
 package it.evadid.distribution.clients
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, ExecutionTimedOut}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionInterrupted, ExecutionProgress, ExecutionTimedOut}
 import it.evadid.core.util.error.{FailureCause, SerializedException}
 import it.evadid.distribution.command.CommandRegistry
 import it.evadid.facades.Workers
 import it.evadid.distribution.formats.ExecutionClientResponse
-import it.evadid.distribution.formats.WorkerExecutionProtocol.{Progress, Reply, Request, Response}
+import it.evadid.distribution.formats.WorkerExecutionProtocol.{Progress, Reply, Request, Response, Started}
 import it.evadid.core.util.logging.Logger
 import org.scalajs.dom
 import it.evadid.core.datastructures.state.State
@@ -19,20 +19,26 @@ import scala.concurrent.duration.{FiniteDuration, MILLISECONDS}
 /** A reusable ExecutionClient backed by a dedicated browser worker. The client creates its transport and hands it
   * its handlers at that moment, so no message can arrive before the client is ready to receive it. The worker answers
   * every request, a failure as a serialized error of that request (`WebWorkerBackendServer`); the time limit only ends
-  * a worker that no longer answers at all, such as one running a program that never yields.
+  * a worker that no longer answers at all, such as one running a program that never yields. A request's time counts
+  * from when the worker reports it started ([[WorkerExecutionProtocol.Started]]), so a request waiting behind others
+  * or for the worker's interpreter to load spends none. The request that runs past the limit fails with
+  * [[ExecutionTimedOut]]; the others still pending fail with [[ExecutionInterrupted]], as the worker is terminated.
   */
 final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutionClient.Connect,
     supportedCommands: Set[String], timeoutMilliseconds: Double) extends ExecutionClient {
   require(timeoutMilliseconds > 0 && timeoutMilliseconds.isFinite, "Worker timeout must be positive and finite")
 
-  private case class Pending(command: ExecutionCommand, promise: Promise[ExecutionClientResponse], timer: SetTimeoutHandle,
-      progress: ExecutionProgress)
+  private case class Pending(command: ExecutionCommand, promise: Promise[ExecutionClientResponse],
+      timer: Option[SetTimeoutHandle], progress: ExecutionProgress)
 
   /** Request numbering, in-flight requests and the reason the client stopped, changed only as one value. */
   private case class Requests(nextId: Long = 0, pending: Map[String, Pending] = Map.empty, stopped: Option[Throwable] = None)
 
   private val requests = State(Requests())
-  private val transport = connect(receive, stop)
+  private val transport = connect(receive, stop(_))
+
+  /** Whether the client still sends requests: it was neither closed nor stopped. */
+  def running: Boolean = requests.now().stopped.isEmpty
 
   override def canExecuteCommand(command: ExecutionCommand): Boolean =
     requests.now().stopped.isEmpty && supportedCommands.contains(command.name)
@@ -45,12 +51,8 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
       case None =>
         val id = (requests.now().nextId + 1).toString
         val promise = Promise[ExecutionClientResponse]()
-        // A worker that runs past the limit is terminated, which also stops a program that never ends.
-        val timer = setTimeout(timeoutMilliseconds) {
-          stop(ExecutionTimedOut(command.name, FiniteDuration(timeoutMilliseconds.toLong, MILLISECONDS)))
-        }
-        requests.update(current => current.copy(nextId = current.nextId + 1, pending = current.pending + (id -> Pending(command, promise, timer, progress))))
-        Try(transport.postMessage(JsonText.write(Request(id, command)))).failed.foreach(stop)
+        requests.update(current => current.copy(nextId = current.nextId + 1, pending = current.pending + (id -> Pending(command, promise, None, progress))))
+        Try(transport.postMessage(JsonText.write(Request(id, command)))).failed.foreach(stop(_))
         promise.future
     }
 
@@ -65,6 +67,7 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
     text.flatMap(raw => Try(JsonText.read[Reply](raw))) match {
       // Updates of a request still pending go to its progress; a failing receiver does not end the request.
       case Success(Progress(requestId, update)) => requests.now().pending.get(requestId).foreach(request => Try(request.progress.report(update)))
+      case Success(Started(requestId)) => started(requestId)
       case Success(reply: Response) =>
         requests.now().pending.get(reply.requestId).foreach { request =>
           finish(reply.requestId,
@@ -82,18 +85,40 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
     }
   }
 
+  /** The worker began `requestId`: its time limit starts. A worker that runs past it is terminated, which also stops a
+    * program that never ends.
+    */
+  private def started(requestId: String): Unit =
+    requests.now().pending.get(requestId).filter(_.timer.isEmpty).foreach { request =>
+      val timer = setTimeout(timeoutMilliseconds)(timedOut(requestId))
+      requests.update(current => current.copy(pending = current.pending.updated(requestId, request.copy(timer = Some(timer)))))
+      Try(request.progress.started())
+    }
+
+  private def timedOut(requestId: String): Unit =
+    requests.now().pending.get(requestId).foreach { request =>
+      finish(requestId, Failure(ExecutionTimedOut(request.command.name, FiniteDuration(timeoutMilliseconds.toLong, MILLISECONDS))))
+      stop(SerializedException("Worker stopped after a request ran out of time"), interrupted = true)
+    }
+
   private def finish(requestId: String, outcome: Try[ExecutionClientResponse]): Unit =
     requests.now().pending.get(requestId).foreach { request =>
       requests.update(current => current.copy(pending = current.pending - requestId))
-      clearTimeout(request.timer)
+      request.timer.foreach(clearTimeout)
       request.promise.tryComplete(outcome)
     }
 
-  private def stop(cause: Throwable): Unit = {
+  /** Stops the client for `cause`; its pending requests fail with it, or as [[ExecutionInterrupted]] when they are
+    * `interrupted` by another request's time-out.
+    */
+  private def stop(cause: Throwable, interrupted: Boolean = false): Unit = {
     val before = requests.now()
     if before.stopped.isEmpty then {
       requests.set(before.copy(pending = Map.empty, stopped = Some(cause)))
-      before.pending.values.foreach { request => clearTimeout(request.timer); request.promise.tryFailure(cause) }
+      before.pending.values.foreach { request =>
+        request.timer.foreach(clearTimeout)
+        request.promise.tryFailure(if interrupted then ExecutionInterrupted(request.command.name) else cause)
+      }
       // The transport is absent only if connecting itself reported a failure.
       Option(transport).foreach(created => Try(created.terminate()))
     }

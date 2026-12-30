@@ -37,7 +37,8 @@ the bundled npm packages, their versions and licence. To update it, bundle newer
 versions as one ES module exporting the names the facade reads (`CodeMirror.scala`),
 put it in a new dated `resources/programs/` folder with that header, and point the
 facade there. Python initializes Pyodide inside the command worker, which therefore
-starts as a module worker (`Workers.module`): Pyodide 314 and later load only as an ES
+starts as a module worker (`Workers.module`); the page's execution worker loads it at page start
+(`worker.loadPython`), so the first check does not wait for it: Pyodide 314 and later load only as an ES
 module (`pyodide.mjs`, imported by the facade) and refuse classic workers. To update
 Pyodide, change the version in `package.json` and the facade's CDN folder together; the
 browser tests serve the installed package under the version it names.

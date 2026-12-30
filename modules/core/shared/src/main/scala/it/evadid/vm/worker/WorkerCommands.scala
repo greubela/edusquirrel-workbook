@@ -21,6 +21,9 @@ object WorkerCommands {
 
   case class HealthResult(service: String, commands: Seq[String]) derives ReadWriter
 
+  /** Asks the worker to load its Python interpreter now, while the page is idle, rather than for its first job. */
+  case class LoadPythonRequest() derives ReadWriter
+
   case class ParseSnapXmlRequest(xml: String, tag: String) derives ReadWriter
 
   /** A program to analyse; its library calls bind to its own dependencies. `entry` is where its run starts, by default
@@ -109,6 +112,9 @@ object WorkerCommands {
       ujson.Obj("redacted" -> true, "codeLength" -> length.fold[ujson.Value](ujson.Null)(ujson.Num(_)))
     })
 
+  /** Loads the worker's Python interpreter ([[LoadPythonRequest]]); it answers whether it loaded. */
+  lazy val loadPython = ExecutionCommandFactory[LoadPythonRequest, Boolean]("worker.loadPython")
+
   /** A program run in Pyodide from its state ([[RunProgramRequest]]): prepared and run on the worker in one job. */
   lazy val runProgram = ExecutionCommandFactory[RunProgramRequest, RunProgramResult]("worker.runProgram")
 
@@ -120,5 +126,5 @@ object WorkerCommands {
 
   /** The program jobs; the worker also calculates QR codes ([[it.evadid.workbook.registry.Commands.worker]]). */
   lazy val all: Seq[ExecutionCommandFactory[?, ?]] = Seq(health, parseSnapXml, flowchart, programAnalysis, conversionAnalysis,
-    runPython, runProgram)
+    loadPython, runPython, runProgram)
 }

@@ -20,7 +20,7 @@ import it.evadid.homepage.control.singletons.{HomepageDefaults, PageWorkers}
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.sync.SyncConnection
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution}
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, ExecutionWorker}
 
 import scala.util.control.NonFatal
 import scala.concurrent.{ExecutionContext, Future}
@@ -137,7 +137,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
       override val user: Option[User] = info.userInfo.map(_.user)
 
-      override lazy val executor: ExecutionClient = ExecutionClient(List(workers.execution, defaults.backendExecutorWithCredentials(token)))
+      override lazy val executor: ExecutionClient = ExecutionClient(workers.execution.toList :+ defaults.backendExecutorWithCredentials(token))
 
       override val languageTexts: Option[ObservableValue[LanguageTexts]] = Some(languageTextsObservable)
 
@@ -150,7 +150,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
         programRuns.loadAsFuture((state, request))(using futureExecutionContext)
 
       /** A new workbook worker whose requests may take `timeout`, where the environment has workers. */
-      override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = workers.isolated(timeout)
+      override def isolatedExecution(timeout: FiniteDuration): Option[ExecutionWorker] = workers.isolated(timeout)
 
       /** The analysis the page's analysis worker shares with the editors and previews; computed here where no worker
         * answers (no `Worker` in the environment, a failed worker), as the result is the same.

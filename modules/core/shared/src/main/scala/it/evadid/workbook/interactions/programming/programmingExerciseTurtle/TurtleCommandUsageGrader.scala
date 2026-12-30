@@ -73,7 +73,7 @@ case class TurtleCommandUsageGrader(
         require(!malformed, "Command usage cannot be determined for an unsupported or unfinished program.")
         TurtleProgramAnalysis.usedCommandSites(program.expression, reached).count(_.name == canonicalCommand)
       }
-      case CommandUsageMeasure.CallsDuringExecution => ProgramRunAnnotator.read(evidence, ProgramRunRequest(entry, engine = ProgramEngine.PyodideOrStatic)).map { run =>
+      case CommandUsageMeasure.CallsDuringExecution => ProgramRunAnnotator.read(evidence, ProgramRunRequest.graded(entry)).map { run =>
         // A partial trace must never satisfy an execution limit.
         TurtleCommandExecutionInfo(run.completedTurtleCommands, Nil, ExecutionOutcome.Completed)
           .nrOfCommandExecutedIgnoreParameter(canonicalCommand)

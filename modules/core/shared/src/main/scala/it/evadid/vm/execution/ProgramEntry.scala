@@ -105,14 +105,25 @@ object ProgramValue {
   * them; such a run stops after `limits.maxCalls` of them; the static interpreter traces none, so its runs ignore it)
   * and what the reads of predefined modules answer (`inputs`, an Arduino pin's values in a unit test). `engine` says how
   * it runs ([[ProgramEngine]]), and `observe` that the run must give what only the interpreter observes
-  * ([[RunObservations]], for data and usage graders), which Pyodide cannot. All that ask for the same run share it
+  * ([[RunObservations]], for data and usage graders), which Pyodide cannot; `stop` how it ends besides completing,
+  * which decides where Pyodide runs it ([[ProgramStop]]). All that ask for the same run share it
   * ([[it.evadid.workbook.abstractions.annotation.AnnotationRequest.Run]]).
   */
 final case class ProgramRunRequest(entry: ProgramEntry = ProgramEntry.start, limits: ExecutionLimits = ExecutionLimits(),
     recordSteps: Boolean = false, recordCalls: Boolean = false, engine: ProgramEngine = ProgramEngine.Static,
-    observe: Boolean = false, inputs: ModuleInputs = ModuleInputs.none) derives ReadWriter {
+    observe: Boolean = false, inputs: ModuleInputs = ModuleInputs.none, stop: ProgramStop = ProgramStop.Manual) derives ReadWriter {
   /** This request as a run of `state` records it: its entry resolved ([[RunnableProgram.of]]), so that equal runs have
     * equal requests.
     */
   def resolved(state: ProgrammingState): ProgramRunRequest = RunnableProgram.of(state, entry).request(this)
+}
+
+object ProgramRunRequest {
+  /** The run a grader judges from `entry` by what it draws or calls, and a sample solution's that it compares with: in
+    * Pyodide where it can (a call runs on the interpreter, [[ProgramEngine.PyodideOrStatic]]), bounded by its limits on
+    * the shared worker ([[ProgramStop.Limits]], [[ExecutionLimits.shared]]). Graders that read observations run on the
+    * interpreter anyway and ask for their own runs.
+    */
+  def graded(entry: ProgramEntry = ProgramEntry.start): ProgramRunRequest =
+    ProgramRunRequest(entry, ExecutionLimits.shared, engine = ProgramEngine.PyodideOrStatic, stop = ProgramStop.Limits)
 }

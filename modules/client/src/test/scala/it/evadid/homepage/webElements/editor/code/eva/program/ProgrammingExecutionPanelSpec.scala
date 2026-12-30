@@ -25,7 +25,9 @@ import it.evadid.vm.execution.RunnableProgram
 import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorLabels
-import it.evadid.homepage.control.analysis.{LocalWorker, SharedWorker}
+import it.evadid.homepage.control.analysis.LocalWorker
+import it.evadid.distribution.clients.SharedWorkerExecutionClient
+import it.evadid.workbook.registry.Commands.given
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.core.datastructures.language.MessageText
@@ -34,7 +36,7 @@ import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepId, StructurePa
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.python.PythonTurtleCalls
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
-import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, IsolatedExecution, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, ExecutionWorker, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackSource, FeedbackState}
@@ -80,7 +82,9 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.entry))),
       WorkerCommands.runProgram.toReportingLocalExecutionClient((request, _, progress) =>
         WorkerCommands.runningProgram(request) { job =>
-          requests.update(_ :+ job);
+          requests.update(_ :+ job)
+          // Like the worker's Python job: it starts, and its time limit counts, once it runs.
+          progress.started()
           python(job, progress)
         })))
     val runWorkers = LocalWorker.Factory(executor)
@@ -92,10 +96,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
       override def preferredEngine: ProgramEngine = runner.now()
 
-      override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = {
+      override def isolatedExecution(timeout: FiniteDuration): Option[ExecutionWorker] = {
         // A worker stops at the run's time limit, or sooner where the test says so.
         val worker = runWorkers(workerTimeout.getOrElse(timeout).toMillis.toDouble)
-        Some(IsolatedExecution(worker, () => worker.close()))
+        Some(ExecutionWorker(worker, () => worker.close()))
       }
     }
     val interaction: WorkbookInteractionElement[F] = new WorkbookInteractionElement[F] {
@@ -128,7 +132,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     def panel(running: Signal[Consequence] = Val(Consequence.Unchanged), left: Signal[Option[Seq[StructurePath]]] = Val(Some(Nil)),
         forced: Signal[ProgrammingState] = answer, reveal: Option[Observer[StructurePath]] = None): Element =
       ProgrammingExecutionPanel(ProgramRunState.shown(ProgramRunState.of(forced, left, running,
-        ProgramAnalyzer(SharedWorker(() => analysisWorkers()))), evaLabels),
+        ProgramAnalyzer(SharedWorkerExecutionClient(() => analysisWorkers()))), evaLabels),
         labels, trace, reveal = reveal).getDomElement()
   }
 

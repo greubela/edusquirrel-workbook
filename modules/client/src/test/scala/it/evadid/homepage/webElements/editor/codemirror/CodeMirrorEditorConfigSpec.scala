@@ -6,11 +6,12 @@ import it.evadid.vm.conversion.FlowKind
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.analysis.FlowchartGutter
-import it.evadid.distribution.clients.WebWorkerExecutionClient
+import it.evadid.distribution.clients.{SharedWorkerExecutionClient, WebWorkerExecutionClient}
+import it.evadid.distribution.command.ExecutionTimedOut
 import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.formats.{ExecutionClientResponse, WorkerExecutionProtocol}
 import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps
-import it.evadid.homepage.control.analysis.{SharedWorker, SharedWorkerCache}
+import it.evadid.homepage.control.analysis.SharedWorkerCache
 import it.evadid.vm.worker.WorkerCommands
 import munit.FunSuite
 import org.scalajs.dom
@@ -26,7 +27,7 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
   private def chart(label: String) = FlowchartGutter.Chart(
     List(FlowchartGutter.Node(1, FlowKind.Process, 0, label)), Nil, List(1))
 
-  private class FakeWorker {
+  private class FakeWorker(timeoutMilliseconds: Double) {
     val sent = ListBuffer.empty[String]
     var terminated = false
     private val raw = js.Dynamic.literal(
@@ -37,12 +38,19 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
       terminate = (() => {
         terminated = true
       }): js.Function0[Unit])
-    val client = WebWorkerExecutionClient.fromWorker(raw.asInstanceOf[dom.Worker], timeoutMilliseconds = 1000)
+    val client = WebWorkerExecutionClient.fromWorker(raw.asInstanceOf[dom.Worker], timeoutMilliseconds)
 
     private def receive(response: ExecutionClientResponse, index: Int): Unit = {
       val request = read[WorkerExecutionProtocol.Request](sent(index))
       raw.selectDynamic("onmessage").asInstanceOf[js.Function1[dom.MessageEvent, Unit]](
         js.Dynamic.literal(data = write(WorkerExecutionProtocol.Response(request.requestId, response))).asInstanceOf[dom.MessageEvent])
+    }
+
+    /** The worker begins request `index`: its time limit starts. */
+    def start(index: Int = 0): Unit = {
+      val request = read[WorkerExecutionProtocol.Request](sent(index))
+      raw.selectDynamic("onmessage").asInstanceOf[js.Function1[dom.MessageEvent, Unit]](
+        js.Dynamic.literal(data = write[WorkerExecutionProtocol.Reply](WorkerExecutionProtocol.Started(request.requestId))).asInstanceOf[dom.MessageEvent])
     }
 
     def reply(result: FlowchartGutter.Chart, index: Int = 0): Unit = {
@@ -61,13 +69,13 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
 
   private def charts(workers: Workers, capacity: Int = 32) =
     SharedWorkerCache(WorkerCommands.flowchart, WorkerCommands.FlowchartRequest(Python, _: String),
-      SharedWorker(() => workers.create()), capacity)
+      SharedWorkerExecutionClient(() => workers.create()), capacity)
 
-  private class Workers {
+  private class Workers(timeoutMilliseconds: Double = 1000) {
     val created = ListBuffer.empty[FakeWorker]
 
     def create(): WebWorkerExecutionClient = {
-      val worker = new FakeWorker
+      val worker = new FakeWorker(timeoutMilliseconds)
       created += worker
       worker.client
     }
@@ -125,13 +133,35 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
     }.map(result => assertEquals(result, chart("retried")))
   }
 
+  private def send(worker: SharedWorkerExecutionClient, source: String): Future[FlowchartGutter.Chart] =
+    WorkerCommands.flowchart.sendCommandTo(worker, WorkerCommands.FlowchartRequest(Python, source)).map(_.result)
+
+  test("a request that another's time-out interrupts is sent again, to the replacement worker") {
+    val workers = new Workers(timeoutMilliseconds = 5)
+    val worker = SharedWorkerExecutionClient(() => workers.create())
+    val stuck = send(worker, "while True: pass")
+    val waiting = send(worker, "print(1)")
+    workers.created.head.start()
+    stuck.failed.flatMap { error =>
+      assert(error.isInstanceOf[ExecutionTimedOut], error)
+      assert(workers.created.head.terminated)
+      val resent = scala.concurrent.Promise[Unit]()
+      js.timers.setTimeout(0)(resent.success(()))
+      resent.future
+    }.flatMap { _ =>
+      assertEquals(workers.created.size, 2)
+      workers.created.last.reply(chart("again"))
+      waiting
+    }.map(result => assertEquals(result, chart("again")))
+  }
+
   test("a stopped worker is replaced by the next request") {
     val workers = new Workers
-    val worker = SharedWorker(() => workers.create())
-    val stopped = worker.send(WorkerCommands.flowchart, WorkerCommands.FlowchartRequest(Python, "print(1)")).failed
+    val worker = SharedWorkerExecutionClient(() => workers.create())
+    val stopped = send(worker, "print(1)").failed
     workers.created.head.client.close()
     stopped.flatMap { _ =>
-      val next = worker.send(WorkerCommands.flowchart, WorkerCommands.FlowchartRequest(Python, "print(2)"))
+      val next = send(worker, "print(2)")
       assertEquals(workers.created.size, 2)
       workers.created.last.reply(chart("fresh"))
       next

@@ -1,7 +1,7 @@
 package it.evadid.homepage.control.analysis
 
 import it.evadid.workbook.registry.Commands.given
-import it.evadid.distribution.clients.{ExecutionClient, WebWorkerExecutionClient}
+import it.evadid.distribution.clients.{ExecutionClient, SharedWorkerExecutionClient, WebWorkerExecutionClient}
 import it.evadid.distribution.command.ExecutionProgress
 import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.formats.{ExecutionClientResponse, WorkerExecutionProtocol}
@@ -32,8 +32,9 @@ final class LocalWorker(executor: ExecutionClient, timeoutMilliseconds: Double =
     postMessage = ((message: String) => {
       received += received.size.toString
       val request = read[WorkerExecutionProtocol.Request](message)
-      // Like the worker's server: progress is posted while the command runs, a failure is answered with its error.
-      val progress = ExecutionProgress(update => queue.execute(() => deliver(WorkerExecutionProtocol.Progress(request.requestId, update))))
+      // Like the worker's server: its start and progress are posted while the command runs, a failure is answered with its error.
+      val progress = ExecutionProgress(update => queue.execute(() => deliver(WorkerExecutionProtocol.Progress(request.requestId, update))),
+        () => queue.execute(() => deliver(WorkerExecutionProtocol.Started(request.requestId))))
       val arrived = Instant.now()
       executor.executeResponse(logger, request.command, progress).recover { case error =>
         ExecutionClientResponse.forError(ExecutionClientResponseTimestamps(arrived, arrived, Instant.now()), SerializedException(error), request.command)
@@ -58,7 +59,7 @@ object LocalWorker {
       WorkerCommands.conversionAnalysis.toLocalExecutionClient((request, _) =>
         Future(ProgrammingStateConverter.conversionAnalysis(request.state, request.targets)))))
     val workers = Factory(executor)
-    it.evadid.homepage.control.analysis.ProgramAnalyzer(SharedWorker(() => workers()))
+    it.evadid.homepage.control.analysis.ProgramAnalyzer(SharedWorkerExecutionClient(() => workers()))
   }
 
   /** Creates a fresh worker per call, as a superseded or failed request discards its worker. */
