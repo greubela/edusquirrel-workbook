@@ -7,7 +7,8 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.workbook.session.AllWorkbookInfo
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
-import it.evadid.workbook.session.user.AllUserInfo
+import it.evadid.workbook.session.user.{AccountStatus, AllUserInfo}
+import java.time.Instant
 import it.evadid.homepage.control.info.WorkbookUserDataAnalyzer
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlDropdownMenu, SessionCredentialsEditor}
@@ -21,6 +22,13 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
   /** Rarely needed entries (session connections, full reset) are hidden unless the menu is opened with Shift. */
   private val showsHiddenOptions: Var[Boolean] = Var(false)
   private val credentialsOpen = Var(false)
+  private val shareOpen = Var(false)
+
+  /** Whether the user holds a live login token, which sharing needs: an online account that is signed in. */
+  private val signedIn: Boolean = curUser.exists(info => AccountStatus.of(info, Instant.now()) match {
+    case AccountStatus.Registered | AccountStatus.Verified => true
+    case AccountStatus.Offline | AccountStatus.LoggedOut => false
+  })
 
 
   private val resetLabel: Signal[String] = fullInfo.signals.textSignal(WorkbookLabel.UserMenu("ResetAllData"))
@@ -68,6 +76,10 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
     Seq(HtmlDropdownMenu.menuLabel(fullInfo.signals.textSignal(workbook.loadedWorkbook.metadata.workbookTitle))) ++
       Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("DownloadEverything"), _ => downloadAll())).toSeq ++
       Seq(HtmlDropdownMenu.menuItem(fullInfo, "login/buttonLocalUpload", _ => uploadInput.ref.click())) ++
+      Option.when(signedIn)(HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("ShareWorkbook"), _ => {
+        closeMenu()
+        shareOpen.set(true)
+      })).toSeq ++
       Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(resetLabel, _ => resetAllData(), showsHiddenOptions.signal)).toSeq ++
       Seq(HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("CloseWorkbook"), _ => {
         fullInfo.workbookNavigationControl.changeWorkbook(None)
@@ -121,6 +133,8 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
       span(cls := "workbook-user-menu-icon", child.text <-- currentUserInitials),
       span(cls := "workbook-user-menu-caret", "▾")
     ),
+    child.maybe <-- shareOpen.signal.map(open => curWorkbook.filter(_ => open).map(workbook =>
+      WorkbookShareDialog(fullInfo, workbook.loadedWorkbook.workbookId, () => shareOpen.set(false)).element)),
     child.maybe <-- credentialsOpen.signal.map(open => Option.when(open)(SessionCredentialsEditor(fullInfo, () => credentialsOpen.set(false)).getDomElement())),
     child.maybe <-- isOpen.signal.map(open => Option.when(open)(menu.getDomElement()))
   )
