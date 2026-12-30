@@ -67,6 +67,9 @@ case class AssignmentInteraction(override val elementId: ElementId, instruction:
   override def wrongParts(state: AssignmentState): Set[Int] =
     expected.fold(Set.empty[Int])(AssignmentGrader.wrongAssignments(_, categories.size, state))
 
+  /** The wrong feedback of the `marked` items (as [[wrongParts]] marks them), in item order. */
+  def wrongFeedback(marked: Set[Int]): Seq[LanguageMapContentId] = items.indices.filter(marked).flatMap(items(_).wrongFeedback)
+
   /** The category of every item in `state`. */
   def categoriesOf(state: AssignmentState): Seq[Option[Int]] = clean(state).categoryByItem
 

@@ -25,7 +25,7 @@ final case class AssignmentBoard(fullInfo: FullInfo, interaction: AssignmentInte
   private val stateVar = fullInfo.interactions.boundVar(interaction, MINOR)
   private val current: Signal[AssignmentState] = stateVar.signal
   private val grading = fullInfo.reporters.reportersFor(interaction).grading
-  /** The items the grader judged wrong in the current answer, once it has judged it (the board grades every change). */
+  /** The items the grader judged wrong in the current answer, once it has judged it: after every change with immediate feedback, else on the check. */
   private val judged: Signal[Option[Set[Int]]] = grading.summary.combineWith(current).map((summary, state) =>
     Option.when(summary.entries.exists(_.executed))(interaction.wrongParts(state))).distinct
   private val wrong: Signal[Set[Int]] = judged.map(_.getOrElse(Set.empty))
@@ -123,11 +123,11 @@ final case class AssignmentBoard(fullInfo: FullInfo, interaction: AssignmentInte
         children <-- current.combineWith(next).map { (state, active) =>
           interaction.categoriesOf(state).zipWithIndex.collect { case (None, item) => item }.map(item => item -> active.contains(item))
         }.split(identity) { case ((item, isNext), _, _) =>
-          val movable = current.map(state => isNext && interaction.canAssign(state, item))
+          val movable = current.map(activeItem(_).contains(item))
           chip(item, movable.map(canMove => if !isNext then "sorting-item--upcoming" else if canMove then "sorting-item--active" else "sorting-item--waiting-reason"), movable)
         })),
     Option.when(!interaction.flow.immediateFeedback)(ul(cls := "sorting-wrong-feedback",
-      children <-- judged.map(_.toSeq.flatMap(_.toSeq.sorted.flatMap(interaction.items(_).wrongFeedback)))
+      children <-- judged.map(_.fold(Nil)(interaction.wrongFeedback))
         .map(_.map(feedback => li(child.text <-- text(feedback)))))),
     div(cls := "sorting-success-banner",
       cls("is-visible") <-- grading.summary.map(_.status.passed),
@@ -144,5 +144,5 @@ final case class AssignmentBoard(fullInfo: FullInfo, interaction: AssignmentInte
 
   /** The wrong feedback of the item placed last, once the grader marks it; only with immediate feedback. */
   private lazy val feedbackShown: Signal[Option[LanguageMapContentId]] =
-    if !interaction.flow.immediateFeedback then Val(None) else lastPlaced.signal.combineWith(wrong).map((item, marked) => item.filter(marked).flatMap(interaction.items(_).wrongFeedback)).distinct
+    if !interaction.flow.immediateFeedback then Val(None) else lastPlaced.signal.combineWith(wrong).map((item, marked) => interaction.wrongFeedback(item.filter(marked).toSet).headOption).distinct
 }

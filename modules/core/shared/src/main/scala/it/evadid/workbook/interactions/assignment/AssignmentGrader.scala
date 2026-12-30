@@ -19,13 +19,8 @@ case class AssignmentGrader(expected: Seq[Int], categoryCount: Int, immediate: B
   extends WorkbookInteractionGrader[AssignmentState, Int] derives ReadWriter {
   def persistedName: String = AssignmentGrader.codec.persistedName
 
-  // Without explanations the identity leaves them out, so saved checks of assignments authored before explanations
-  // existed still find their grader.
-  override protected def identityContent: ujson.Value = {
-    val identity = super.identityContent
-    if explanations.isEmpty then identity("parameters").obj.remove("explanations")
-    identity
-  }
+  // Explanations came later: without them a grader keeps its earlier identity.
+  override protected def identityContent: ujson.Value = identityWithoutEmpty("explanations")
 
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior =
