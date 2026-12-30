@@ -54,6 +54,8 @@
     "markdown": "Der Code definiert die Funktion `m_to_km(meter)`."
   },
   "checkConversions": "Die vier Umrechnungsfunktionen rechnen Beispielwerte richtig um.",
+  "checkListSum": "Das Programm gibt nur die Summe der Werte einer Liste mit mindestens fünf ganzen Zahlen aus.",
+  "checkListProduct": "Das Programm gibt nur das Produkt der Werte einer Liste mit mindestens fünf ganzen Zahlen aus.",
   "checkStops": "Eine Liste enthält genau die geforderten Haltestellen in der richtigen Reihenfolge.",
   "einstiegTitle": "Vom Assembler-Code zu Python: Ein erster Einstieg",
   "einstiegDescription": {

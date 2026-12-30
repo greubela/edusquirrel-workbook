@@ -54,6 +54,8 @@
     "markdown": "The code defines the function `m_to_km(meter)`."
   },
   "checkConversions": "The four conversion functions convert example values correctly.",
+  "checkListSum": "The program prints only the sum of the values of a list of at least five whole numbers.",
+  "checkListProduct": "The program prints only the product of the values of a list of at least five whole numbers.",
   "checkStops": "A list contains exactly the required stops in the right order.",
   "einstiegTitle": "From assembler code to Python: a first introduction",
   "einstiegDescription": {

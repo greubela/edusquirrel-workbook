@@ -178,6 +178,13 @@ object CreatePrimmPythonWorkbook {
     def polygon(side: Int, colors: Seq[String]): Draws =
       Draws("from turtle import *\n\n" + colors.map(color => s"pencolor(\"$color\")\nforward($side)\nright(${360 / colors.size})\n").mkString)
 
+    /** The program prints only `result`, a Python expression of `values`, for one of its lists of at least five whole
+      * numbers (`check<Name>`): the result of the learner's own list, which no fixed output can give.
+      */
+    def printsOfList(name: String, result: String): Passes =
+      Passes(name, s"""assert (printed := run_program()["output"].strip()) in [str($result) for values in list(globals().values())
+                     |    if type(values) is list and len(values) >= 5 and all(type(value) is int for value in values)]""".stripMargin)
+
     /** The program holds a list of strings equal to `stops`, whatever its name (`checkStops`). */
     def holdsStops(stops: Seq[String]): Passes = {
       val expected = stops.map(StringLiteral.quote).mkString("[", ", ", "]")
