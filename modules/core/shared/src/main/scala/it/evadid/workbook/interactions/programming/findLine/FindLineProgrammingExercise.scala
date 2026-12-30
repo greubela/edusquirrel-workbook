@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming.findLine
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.workbook.abstractions.InteractionFormat.FindLineInteractionFormat
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, WorkbookElement, WorkbookInteractionElement}
@@ -49,10 +51,11 @@ object FindLineProgrammingExercise {
         .withElementAddedAs("lineIndex", e.lineIndex)
         .withElementAddedAs("languages", e.languages)
 
-    override def finishDeserialization(e: WorkbookElementSerializable): FindLineProgrammingExercise =
-      FindLineProgrammingExercise(e.elementId,
-        e.getElementAs[ProgrammingState]("program"),
-        e.getElementAs[Int]("lineIndex"),
-        e.getElementAs[Seq[ProgrammingLanguage]]("languages"))
+    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, FindLineProgrammingExercise] =
+      for {
+        program <- e.getElementAs[ProgrammingState]("program")
+        lineIndex <- e.getElementAs[Int]("lineIndex")
+        languages <- e.getElementAs[Seq[ProgrammingLanguage]]("languages")
+      } yield FindLineProgrammingExercise(e.elementId, program, lineIndex, languages)
   }
 }

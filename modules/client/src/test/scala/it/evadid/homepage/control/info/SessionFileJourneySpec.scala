@@ -199,7 +199,10 @@ class SessionFileJourneySpec extends EditorDomSuite {
     }
     val obsoleteGraph = replacing(graph, "elements", ujson.Arr.from(definitions))
     val text = ujson.write(replacing(saved, "workbookInfo", replacing(info, "loadedWorkbook", obsoleteGraph)))
-    intercept[Exception](upickle.default.read[SessionData](text))
+    // The saved definition reads with the obsolete exercise as an unreadable element; the session continues in the
+    // current definition.
+    assert(it.evadid.workbook.elements.display.UnreadableElement.in(upickle.default.read[SessionData](text).workbookInfo.loadedWorkbook)
+      .exists(_.elementId.text == "monks-e1"))
 
     val second = client(None, None)
     second.userSessionControl.tryContinueWithSessionFile(uploaded(text)).map { _ =>

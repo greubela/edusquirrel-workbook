@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.plot
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.CoordinatePlotInteractionFormat
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
@@ -38,9 +40,13 @@ object CoordinatePlotInteraction {
       base.withElementAddedAs("title", e.title).withElementAddedAs("xLabel", e.xLabel).withElementAddedAs("yLabel", e.yLabel)
         .withElementAddedAs("xAxis", e.xAxis).withElementAddedAs("yAxis", e.yAxis)
 
-    override def finishDeserialization(e: WorkbookElementSerializable): CoordinatePlotInteraction =
-      CoordinatePlotInteraction(e.elementId, e.getElementAs[LanguageMapContentId]("title"),
-        e.getElementAs[LanguageMapContentId]("xLabel"), e.getElementAs[LanguageMapContentId]("yLabel"),
-        e.getElementAs[PlotAxis]("xAxis"), e.getElementAs[PlotAxis]("yAxis"))
+    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, CoordinatePlotInteraction] =
+      for {
+        title <- e.getElementAs[LanguageMapContentId]("title")
+        xLabel <- e.getElementAs[LanguageMapContentId]("xLabel")
+        yLabel <- e.getElementAs[LanguageMapContentId]("yLabel")
+        xAxis <- e.getElementAs[PlotAxis]("xAxis")
+        yAxis <- e.getElementAs[PlotAxis]("yAxis")
+      } yield CoordinatePlotInteraction(e.elementId, title, xLabel, yLabel, xAxis, yAxis)
   }
 }

@@ -30,12 +30,6 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Editor tutorial as a picture story**, explaining among others turtle commands (`penUp`, `setPosition`) through the class diagram, the flowchart and the reset button. | medium, content |
 | **Rework the monks workbook** (on hold, not used until then). Feedback to address: the Koch template `koch(270, 3)` does not match its text (three curves of depth 2); tower task 1 is hard to understand; some questions have answers that are a matter of definition; texts are written from the author's view and lack definitions (the English version did not help); stories part 2 are confusing and laborious; the Minecraft "next" button is hard to find; "The diagrams" did not work; tasks should be more stepwise, with more multiple-choice questions. | large, content |
 
-## Performance
-
-| To-do | Effort |
-| --- | --- |
-| **One shared preview IDE for Snap.** Static previews build a temporary IDE each ([Snap editor](../../architecture/snap-editor.md)). | 1 to 2 days |
-
 ## Other bugs and wishes
 
 | To-do | Effort |

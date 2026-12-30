@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
-import { assemblePages } from "./assemble-pages.mjs";
+import { assemblePages, redirect } from "./assemble-pages.mjs";
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), "edusquirrel-pages-"));
@@ -102,4 +102,8 @@ test("a linked output directory cannot replace another directory", t => {
   symlinkSync(join(root, "keep"), join(root, "_site"), process.platform === "win32" ? "junction" : "dir");
   assert.throws(() => assemblePages(root), /Refusing to replace linked output/);
   assert.equal(readFileSync(join(root, "keep/index.html"), "utf8"), "keep");
+});
+
+test("homepage/index.html is the redirect page to the catalogue", () => {
+  assert.equal(readFileSync(new URL("../../homepage/index.html", import.meta.url), "utf8"), redirect("workbook/"));
 });

@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.basic
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
@@ -91,14 +93,13 @@ object LabeledNumberInteraction {
         .withElementAddedAs("diff", infoElement.diff)
     }
 
-    override def finishDeserialization(element: WorkbookElementSerializable): LabeledNumberInteraction = {
-      LabeledNumberInteraction(element.elementId,
-        element.getElementAs[LanguageMapContentId]("numberLabel"),
-        element.getOptionalElementAs[NumberType]("numberType", NumberType.IntegerLike),
-        element.getOptionalElementAs("defaultNumber", "0"),
-        element.getOptionalElementAs[BigDecimal]("diff", BigDecimal(1))
-      )
-    }
+    override def finishDeserialization(element: WorkbookElementSerializable): Either[SerializedException, LabeledNumberInteraction] =
+      for {
+        numberLabel <- element.getElementAs[LanguageMapContentId]("numberLabel")
+        numberType <- element.getOptionalElementAs[NumberType]("numberType", NumberType.IntegerLike)
+        defaultNumber <- element.getOptionalElementAs("defaultNumber", "0")
+        diff <- element.getOptionalElementAs[BigDecimal]("diff", BigDecimal(1))
+      } yield LabeledNumberInteraction(element.elementId, numberLabel, numberType, defaultNumber, diff)
   }
 }
 

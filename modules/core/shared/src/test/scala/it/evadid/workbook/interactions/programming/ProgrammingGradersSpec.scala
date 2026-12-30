@@ -47,7 +47,7 @@ class ProgrammingGradersSpec extends FunSuite {
     assertEquals(exercise.defaultValue, state.updateDependencies(_ ++ exercise.defaultValue.availableDependencies))
     // Definitions use the consolidated model; persisted answers retain their live format.
     val encoded = ProgrammingExercise.factory.toSerializableElement(exercise)
-    assertEquals(ProgrammingExercise.factory.fromSerializedElement(encoded, Map.empty), exercise)
+    assertEquals(ProgrammingExercise.factory.fromSerializedElement(encoded, Map.empty), Right(exercise))
     assert(write(encoded).contains("availableGraders"))
   }
 

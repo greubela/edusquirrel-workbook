@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.blockchain
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
@@ -54,8 +56,11 @@ object Sha256Interaction {
     override def finishSerialization(base: WorkbookElementSerializable, e: Sha256Interaction): WorkbookElementSerializable =
       base.withElementAddedAs("title", e.title).withElementAddedAs("task", e.task).withElementAddedAs("initial", e.initial)
 
-    override def finishDeserialization(e: WorkbookElementSerializable): Sha256Interaction =
-      Sha256Interaction(e.elementId, e.getElementAs[LanguageMapContentId]("title"),
-        e.getElementAs[Sha256Task]("task"), e.getElementAs[Sha256Answer]("initial"))
+    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, Sha256Interaction] =
+      for {
+        title <- e.getElementAs[LanguageMapContentId]("title")
+        task <- e.getElementAs[Sha256Task]("task")
+        initial <- e.getElementAs[Sha256Answer]("initial")
+      } yield Sha256Interaction(e.elementId, title, task, initial)
   }
 }

@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements.structure
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
@@ -74,23 +76,17 @@ object WorkbookSection {
     override lazy val elementMapAndOrderForConstructorLike =
       constructorLayout("elementId", "metadata", "requiredBefore", "recommendedBefore", "content")
 
-    private def references(element: WorkbookElementSerializable, key: String) =
-      element.getElementsAs[WorkbookElementReference](key)
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]] =
+      WorkbookElementSerializable.all(List("content", "requiredBefore", "recommendedBefore").map(element.getElementsAs[WorkbookElementReference]))
+        .map(_.flatten.map(_.referencedId).toSet)
 
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] =
-      (references(element, "content") ++ references(element, "requiredBefore") ++ references(element, "recommendedBefore"))
-        .map(_.referencedId).toSet
-
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): WorkbookSection =
-      WorkbookSection(
-        element.elementId,
-        WorkbookSectionMetadata(
-          JsonText.read[LanguageMapContentId](element.allConstructorFields("metadata")("sectionTitle")),
-          element.getAndResolveWorkbookElements[WorkbookSection]("requiredBefore", parsedElements),
-          element.getAndResolveWorkbookElements[WorkbookSection]("recommendedBefore", parsedElements)
-        ),
-        element.getAndResolveWorkbookElements("content", parsedElements),
-      )
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, WorkbookSection] =
+      for {
+        metadata <- element.getElementAs[SectionTitle]("metadata")
+        requiredBefore <- element.getAndResolveWorkbookElements[WorkbookSection]("requiredBefore", parsedElements)
+        recommendedBefore <- element.getAndResolveWorkbookElements[WorkbookSection]("recommendedBefore", parsedElements)
+        content <- element.getAndResolveWorkbookElements[WorkbookElement]("content", parsedElements)
+      } yield WorkbookSection(element.elementId, WorkbookSectionMetadata(metadata.sectionTitle, requiredBefore, recommendedBefore), content)
 
     override def toSerializableElement(element: WorkbookSection): WorkbookElementSerializable =
       toFactoryBase(element)
@@ -99,6 +95,9 @@ object WorkbookSection {
         .withElementsAddedAs("recommendedBefore", element.metadata.sectionsRecommendedBefore.map(_.asRef))
         .withElementsAddedAs[WorkbookElementReference]("content", element.sectionContent.map(_.asRef))
   }
+
+  /** The title among a saved section's metadata; its dependencies are read as references beside it. */
+  private final case class SectionTitle(sectionTitle: LanguageMapContentId) derives Reader
 
   given ReadWriter[WorkbookSectionMetadata] = readwriter[ujson.Value].bimap[WorkbookSectionMetadata](
     obj => ujson.Obj(

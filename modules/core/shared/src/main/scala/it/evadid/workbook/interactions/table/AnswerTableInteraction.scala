@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.table
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
@@ -113,9 +115,13 @@ object AnswerTableInteraction {
         .withElementAddedAs("columnLabels", e.columnLabels).withElementAddedAs("rows", e.rows)
         .pipe(withRows => e.rowHeader.fold(withRows)(_ => withRows.withElementAddedAs("rowHeader", e.rowHeader)))
 
-    override def finishDeserialization(e: WorkbookElementSerializable): AnswerTableInteraction =
-      AnswerTableInteraction(e.elementId, e.getElementAs[LanguageMapContentId]("caption"),
-        e.getElementAs[Seq[LanguageMapContentId]]("rowLabels"), e.getElementAs[Seq[LanguageMapContentId]]("columnLabels"),
-        e.getElementAs[Seq[Seq[AnswerTableCell]]]("rows"), e.getOptionalElementAs[Option[LanguageMapContentId]]("rowHeader", None))
+    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, AnswerTableInteraction] =
+      for {
+        caption <- e.getElementAs[LanguageMapContentId]("caption")
+        rowLabels <- e.getElementAs[Seq[LanguageMapContentId]]("rowLabels")
+        columnLabels <- e.getElementAs[Seq[LanguageMapContentId]]("columnLabels")
+        rows <- e.getElementAs[Seq[Seq[AnswerTableCell]]]("rows")
+        rowHeader <- e.getOptionalElementAs[Option[LanguageMapContentId]]("rowHeader", None)
+      } yield AnswerTableInteraction(e.elementId, caption, rowLabels, columnLabels, rows, rowHeader)
   }
 }

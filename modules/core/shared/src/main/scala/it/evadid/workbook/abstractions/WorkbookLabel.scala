@@ -24,6 +24,8 @@ enum WorkbookLabel {
   case Settings
   /** The user's account page: its status and the next step it offers. */
   case Account
+  /** The note in place of an element that cannot be read ([[it.evadid.workbook.elements.display.UnreadableElement]]). */
+  case UnreadableElement
   /** The levels a workbook offers ([[it.evadid.workbook.elements.structure.WorkbookLevel]]) and their choice. */
   case Levels
 

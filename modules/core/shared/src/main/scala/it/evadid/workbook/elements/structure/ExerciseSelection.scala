@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements.structure
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookStructureElement, WorkbookStructuringType}
 import it.evadid.workbook.abstractions.WorkbookStructuringType.EXERCISE_SELECTION
@@ -54,16 +56,18 @@ object ExerciseSelection {
   val factory: WorkbookElementFactory[ExerciseSelection] = new WorkbookElementFactory[ExerciseSelection] {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "title", "required", "titles", "exercises")
 
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] =
-      element.getElementsAs[WorkbookElementReference]("exercises").map(_.referencedId).toSet
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]] =
+      element.getElementsAs[WorkbookElementReference]("exercises").map(_.map(_.referencedId).toSet)
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): ExerciseSelection = {
-      val titles = element.getElementsAs[LanguageMapContentId]("titles")
-      val exercises = element.getAndResolveWorkbookElements[ProgrammingExercise]("exercises", parsedElements)
-      require(titles.size == exercises.size, s"Exercise selection ${element.elementId} has ${titles.size} titles for ${exercises.size} exercises.")
-      ExerciseSelection(element.elementId, element.getElementAs[LanguageMapContentId]("title"), element.getElementAs[Int]("required"),
-        titles.zip(exercises).map(Choice.apply))
-    }
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, ExerciseSelection] =
+      for {
+        titles <- element.getElementsAs[LanguageMapContentId]("titles")
+        exercises <- element.getAndResolveWorkbookElements[ProgrammingExercise]("exercises", parsedElements)
+        _ <- Either.cond(titles.size == exercises.size, (),
+          SerializedException(s"Exercise selection ${element.elementId} has ${titles.size} titles for ${exercises.size} exercises."))
+        title <- element.getElementAs[LanguageMapContentId]("title")
+        required <- element.getElementAs[Int]("required")
+      } yield ExerciseSelection(element.elementId, title, required, titles.zip(exercises).map(Choice.apply))
 
     override def toSerializableElement(element: ExerciseSelection): WorkbookElementSerializable =
       toFactoryBase(element)

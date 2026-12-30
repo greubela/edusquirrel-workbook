@@ -4,6 +4,7 @@ import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.util.io.Serializer
 import upickle.ReadWriter
+import scala.util.Try
 
 object WorkbookElementReference {
   val serializer: Serializer[WorkbookElementReference] = Serializer.wrapped("ElementRef", new Serializer[WorkbookElementReference]() {
@@ -20,6 +21,10 @@ object WorkbookElementReference {
   })
 
   given ReadWriter[WorkbookElementReference] = serializer.uPickleReadWrite
+
+  /** The reference `text` writes, if it is one. */
+  def find(text: String): Option[WorkbookElementReference] =
+    Try(serializer.deserialize(text)).toOption
 
 }
 

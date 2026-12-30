@@ -4,7 +4,7 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer
 import it.evadid.core.util.io.ParsingContext
 import scala.reflect.ClassTag
-import scala.util.control.NonFatal
+import scala.util.Try
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import upickle.ReadWriter
@@ -12,6 +12,10 @@ import upickle.default.*
 import upickle.implicits.key
 
 object WorkbookElementSerializable {
+
+  /** The values of `results`, or the first of their failures. */
+  def all[T](results: Seq[Either[SerializedException, T]]): Either[SerializedException, Seq[T]] =
+    results.collectFirst { case Left(error) => error }.toLeft(results.collect { case Right(value) => value })
 
   def fromStringConstructorLike(str: String): WorkbookElementSerializable = {
     val read = ConstructorLikeSerializer.deserialize(str)
@@ -55,61 +59,51 @@ case class WorkbookElementSerializable(
 
   // Other
 
-  // Get Single
+  /** The value of field `elementKey`; missing or malformed, a failure naming the element and field. */
+  def getElementAs[T](elementKey: String)(implicit rw: Reader[T]): Either[SerializedException, T] =
+    allConstructorFields.get(elementKey).toRight(SerializedException(s"Key $elementKey not present in Element ${elementId}!"))
+      .flatMap(readField(elementKey, _))
 
-  def getElement(elementKey: String): String = allConstructorFields(elementKey).str
+  /** The value of field `elementKey`, `defaultValue` where the field is missing; malformed, a failure. */
+  def getOptionalElementAs[T](elementKey: String, defaultValue: T)(implicit rw: Reader[T]): Either[SerializedException, T] =
+    allConstructorFields.get(elementKey).fold(Right(defaultValue))(readField(elementKey, _))
 
-  def getElementAs[T](elementKey: String)(implicit rw: ReadWriter[T]): T = {
-    val elementValue = allConstructorFields.get(elementKey)
-    if (elementValue.isEmpty) {
-      throw SerializedException(s"Key $elementKey not present in Element ${elementId}!")
-    } else try {
-      readField(elementValue.get)
-    } catch case NonFatal(err) => {
-      throw SerializedException(s"Error parsing workbook element '$elementId' field '$elementKey': could not parse '${ParsingContext.preview(elementValue.get.toString)}' because: ${ParsingContext.reason(err)}", err)
-    }
-  }
-
-  def getOptionalElementAs[T](elementKey: String, defaultValue: T)(implicit rw: Reader[T]): T = {
-    val elementValue = allConstructorFields.get(elementKey)
-    if (elementValue.isEmpty) {
-      defaultValue
-    } else try {
-      readField(elementValue.get)
-    } catch case NonFatal(err) => {
-      throw SerializedException(s"Error parsing workbook element '$elementId' field '$elementKey': could not parse '${ParsingContext.preview(elementValue.get.toString)}' because: ${ParsingContext.reason(err)}", err)
-    }
-  }
+  def getElementsAs[T](elementKey: String)(implicit rw: Reader[T]): Either[SerializedException, Seq[T]] =
+    getElementAs[Seq[T]](elementKey)
 
   // Derived codecs read JSON null as null; a field never holds null.
-  private def readField[T: Reader](value: ujson.Value): T =
-    Option(JsonText.read[T](value)).getOrElse(throw IllegalArgumentException("null is not a value"))
+  private def readField[T: Reader](elementKey: String, value: ujson.Value): Either[SerializedException, T] =
+    Try(Option(JsonText.read[T](value)).getOrElse(throw IllegalArgumentException("null is not a value"))).toEither.left.map(err =>
+      SerializedException(s"Error parsing workbook element '$elementId' field '$elementKey': could not parse '${ParsingContext.preview(value.toString)}' because: ${ParsingContext.reason(err)}", err))
 
-  def getElementsAs[T](elementKey: String)(implicit rw: Reader[T]): Seq[T] = {
-    JsonText.read[Seq[T]](allConstructorFields(elementKey))
-  }
-
-  // Other
-
-  def getElementsAsSerializableElement(elementKey: String): Seq[WorkbookElementSerializable] = {
+  def getElementsAsSerializableElement(elementKey: String): Either[SerializedException, Seq[WorkbookElementSerializable]] =
     getElementsAs[WorkbookElementSerializable](elementKey)
+
+  /** The IDs of the elements this saved element references, found by the written form of a reference
+    * ([[WorkbookElementReference.serializer]]) whatever its type, also one no factory reads.
+    */
+  lazy val referencedIds: Set[ElementId] = {
+    def in(value: ujson.Value): Iterator[ElementId] = value match {
+      case ujson.Str(text) => WorkbookElementReference.find(text).iterator.map(_.referencedId)
+      case ujson.Arr(items) => items.iterator.flatMap(in)
+      case ujson.Obj(fields) => fields.valuesIterator.flatMap(in)
+      case _ => Iterator.empty
+    }
+    allConstructorFields.valuesIterator.flatMap(in).toSet
   }
 
-  private def resolveReference[T <: WorkbookElement](ref: WorkbookElementReference, parsedElements: Map[ElementId, WorkbookElement])(using expected: ClassTag[T]): T =
+  private def resolveReference[T <: WorkbookElement](ref: WorkbookElementReference, parsedElements: Map[ElementId, WorkbookElement])(using expected: ClassTag[T]): Either[SerializedException, T] =
     parsedElements.get(ref.referencedId) match {
-      case None => throw SerializedException(s"Cannot resolve required reference ${ref.referencedId} during construction!")
-      case Some(expected(element)) => element
-      case Some(other) => throw SerializedException(
-        s"Expected Type of WorkbookElement ${ref.referencedId} did not match (expected ${expected.runtimeClass.getSimpleName}, was ${other.getClass.getSimpleName})!")
+      case None => Left(SerializedException(s"Cannot resolve required reference ${ref.referencedId} during construction!"))
+      case Some(expected(element)) => Right(element)
+      case Some(other) => Left(SerializedException(
+        s"Expected Type of WorkbookElement ${ref.referencedId} did not match (expected ${expected.runtimeClass.getSimpleName}, was ${other.getClass.getSimpleName})!"))
     }
 
-  def getAndResolveWorkbookElement[T <: WorkbookElement: ClassTag](elementKey: String, parsedElements: Map[ElementId, WorkbookElement]): T = {
-    resolveReference(getElementAs[WorkbookElementReference](elementKey), parsedElements)
-  }
+  def getAndResolveWorkbookElement[T <: WorkbookElement: ClassTag](elementKey: String, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, T] =
+    getElementAs[WorkbookElementReference](elementKey).flatMap(resolveReference(_, parsedElements))
 
-  def getAndResolveWorkbookElements[T <: WorkbookElement: ClassTag](elementKey: String, parsedElements: Map[ElementId, WorkbookElement]): Seq[T] = {
-    val refs: Seq[WorkbookElementReference] = getElementsAs[WorkbookElementReference](elementKey)
-    refs.map(curRef => resolveReference[T](curRef, parsedElements))
-  }
+  def getAndResolveWorkbookElements[T <: WorkbookElement: ClassTag](elementKey: String, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, Seq[T]] =
+    getElementsAs[WorkbookElementReference](elementKey).flatMap(refs => WorkbookElementSerializable.all(refs.map(resolveReference[T](_, parsedElements))))
 
 }

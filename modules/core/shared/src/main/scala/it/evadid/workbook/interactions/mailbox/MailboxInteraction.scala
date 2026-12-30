@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.mailbox
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.workbook.abstractions.InteractionFormat.MailboxFormat
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookInteractionElement}
@@ -36,8 +38,12 @@ object MailboxInteraction {
         base.withElementAddedAs("mails", element.mails).withElementAddedAs("account", element.account)
           .withElementAddedAs("allowCompose", element.allowCompose).withElementAddedAs("imageDirectory", element.imageDirectory)
 
-      override def finishDeserialization(element: WorkbookElementSerializable): MailboxInteraction =
-        MailboxInteraction(element.elementId, element.getElementAs[Seq[Mail]]("mails"), element.getElementAs[String]("account"),
-          element.getElementAs[Boolean]("allowCompose"), element.getElementAs[Option[String]]("imageDirectory"))
+      override def finishDeserialization(element: WorkbookElementSerializable): Either[SerializedException, MailboxInteraction] =
+        for {
+          mails <- element.getElementAs[Seq[Mail]]("mails")
+          account <- element.getElementAs[String]("account")
+          allowCompose <- element.getElementAs[Boolean]("allowCompose")
+          imageDirectory <- element.getElementAs[Option[String]]("imageDirectory")
+        } yield MailboxInteraction(element.elementId, mails, account, allowCompose, imageDirectory)
     }
 }

@@ -27,7 +27,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
 
   override val workbookId: WorkbookId = WorkbookId("PlantWorkshop") // todo: Lang map should automatically prefix this
 
-  /** Beginners order a section's lines, advanced learners write its function of the shared sketch (decision E4). */
+  /** Beginners order a section's lines, advanced learners write its function of the shared sketch ([workbook levels](docs/architecture/workbook-levels.md)). */
   override val levels: LevelConfig = LevelConfig(Seq(WorkbookLevel.Entry, WorkbookLevel.Advanced), Some(WorkbookLevel.Entry))
 
   /** One checkbox per key, named `check-<key>` after its text (`componentArduino` gives `check-component-arduino`). */
@@ -131,7 +131,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
 
   private def key(name: String) = LanguageMapContentId(s"plantWorkshop/$name")
 
-  /** The one sketch advanced learners write in stages (docs/project/plant-workshop-stages/design.md, E2): each code
+  /** The one sketch advanced learners write in stages (docs/architecture/workbooks/plant-workshop.md): each code
     * section fills in one function; `loop()` puts them together at the end.
     */
   private val startingSketch: String =
