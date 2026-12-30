@@ -8,6 +8,7 @@ import it.evadid.homepage.webElements.editor.evacuation.grid.control.traits.Tile
 import it.evadid.homepage.webElements.editor.evacuation.grid.graphic.ImageConfigFactory
 import it.evadid.evacuation.evacuationGrid.model.Person
 import it.evadid.homepage.webElements.editor.evacuation.html.HtmlHelper
+import it.evadid.homepage.webElements.editor.evacuation.html.elements.EvaWebCanvas
 import org.scalajs.dom
 import org.scalajs.dom.document
 import org.scalajs.dom.Element
@@ -53,29 +54,14 @@ class ControllableHtmlFloorMap(spriteMap: SpriteMap, matrix: Matrix[Sprite], pTi
 
 
 
+  /** Dragging a tile chooses it as a click does; dropped on a floor canvas it is placed there ([[EvaWebCanvas.tileDrag]]). */
   private def enableDragAndDrop(tile: Element, tileDrawingInfo: TileDrawingInfo): Unit = {
-    /*
-        tile.setAttribute("draggable", "true")
-
-        tile.addEventListener("dragstart", (e: dom.DragEvent) => {
-          tileMapController.onTileDragStarted(e, tileDrawingInfo.pim)
-          e.dataTransfer.setData("tile", tileDrawingInfo.pim.cPos.toString)
-        })
-
-        tile.addEventListener("dragover", (e:dom.DragEvent) => {
-          tileMapController.onTileDragOver(e, tileDrawingInfo.pim)
-          e.preventDefault()
-        })
-
-        tile.addEventListener("dragend", (e: dom.DragEvent) => {
-          tileMapController.onTileDragEnded(e)
-        })
-
-        tile.addEventListener("drop", (e: dom.DragEvent) => {
-          tileMapController.onTileDragDropped(e, tileDrawingInfo.pim)
-          e.preventDefault()
-        })
-    */
+    tile.setAttribute("draggable", "true")
+    tile.addEventListener("dragstart", (e: dom.DragEvent) => {
+      handleMouseClicked(e, tileDrawingInfo.pim)
+      e.dataTransfer.setData(EvaWebCanvas.tileDrag, "")
+      e.dataTransfer.effectAllowed = dom.DataTransferEffectAllowedKind.copy
+    })
   }
 
 

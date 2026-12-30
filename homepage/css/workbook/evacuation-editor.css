@@ -33,6 +33,8 @@
 .eva-control #gridTileElement { display: grid; grid-template: 100% / 100%; width: max(var(--eva-tile-size), var(--evacuation-tile-min-size)); aspect-ratio: 1; overflow: hidden; cursor: pointer; }
 .eva-control #tileImg, .eva-control #tileOverlayImg { grid-column: 1; grid-row: 1; width: 100%; height: 100%; image-rendering: pixelated; }
 .eva-control #tileOverlayImg { z-index: 1; }
+/* The tile, not its images, is dragged (ControllableHtmlFloorMap). */
+.eva-control #gridTileElement img { pointer-events: none; }
 .evacuation-preview span { display: block; margin-top: var(--space-sm); color: var(--color-text-secondary); }
 
 .evacuation-error { color: var(--color-accent-error); }
