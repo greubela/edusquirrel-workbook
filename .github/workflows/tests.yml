@@ -157,7 +157,10 @@ jobs:
             project/*.sbt
             project/build.properties
             project/repositories
+      # The build caches below carry sbt's disk cache (see tools/dev/prune-sbt-disk-cache.sh).
       - uses: sbt/setup-sbt@v1
+        with:
+          disk-cache: false
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -168,11 +171,14 @@ jobs:
             target/out/jvm
             target/streams
             project/target
+            ~/.cache/sbt/v2
           key: ${{ runner.os }}-scala-jvm-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-${{ github.sha }}
           # The last fallback survives build-definition changes; Zinc recompiles what they invalidate.
           restore-keys: |
             ${{ runner.os }}-scala-jvm-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-
             ${{ runner.os }}-scala-jvm-build-
+      - name: Mark the build's start for pruning the disk cache
+        run: touch "$RUNNER_TEMP/build-started"
       - name: Compile on the restored build, cleaning it once if stale
         run: tools/dev/compile-restored-build.sh coreJVM/Test/compile server/Test/compile
       - name: Test the core, the server, accounts and both typed history layouts against MySQL
@@ -183,6 +189,8 @@ jobs:
         env:
           SQL_PORT: ${{ job.services.mysql.ports['3306'] }}
         run: node tools/dev/check-server-assembly.mjs
+      - name: Prune the disk cache before it is saved
+        run: tools/dev/prune-sbt-disk-cache.sh "$RUNNER_TEMP/build-started"
 
   scala-js:
     needs: plan
@@ -205,7 +213,10 @@ jobs:
             project/*.sbt
             project/build.properties
             project/repositories
+      # The build caches below carry sbt's disk cache (see tools/dev/prune-sbt-disk-cache.sh).
       - uses: sbt/setup-sbt@v1
+        with:
+          disk-cache: false
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -217,6 +228,7 @@ jobs:
             target/out/sjs1
             target/streams
             project/target
+            ~/.cache/sbt/v2
           key: ${{ runner.os }}-scala-js-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-${{ github.sha }}
           # The last fallback survives build-definition changes; Zinc recompiles what they invalidate.
           restore-keys: |
@@ -225,12 +237,16 @@ jobs:
       # Scala.js DOM suites require jsdom while constructing their fixtures.
       - name: Install Node test dependencies
         run: npm ci
+      - name: Mark the build's start for pruning the disk cache
+        run: touch "$RUNNER_TEMP/build-started"
       - name: Compile and link on the restored build, cleaning it once if stale
         run: tools/dev/compile-restored-build.sh coreJS/Test/fastLinkJS client/Test/fastLinkJS worker/Test/fastLinkJS
       # coreJS runs only its platform suites (modules/core/js); the JVM-only updates complete the dependency cache
       # this job saves.
       - name: Test the Scala.js modules
         run: sbt --server -batch -J-Xmx4G -Dsbt.supershell=false 'all coreJS/testFull client/testFull worker/testFull ; coreJVM/update ; server/update'
+      - name: Prune the disk cache before it is saved
+        run: tools/dev/prune-sbt-disk-cache.sh "$RUNNER_TEMP/build-started"
 
   # Builds the bundles for the browser checks alongside scala-js, so those checks
   # need not wait for every Scala test. scala-js alone saves the Scala.js build cache.
@@ -255,7 +271,10 @@ jobs:
             project/*.sbt
             project/build.properties
             project/repositories
+      # The build caches below carry sbt's disk cache (see tools/dev/prune-sbt-disk-cache.sh).
       - uses: sbt/setup-sbt@v1
+        with:
+          disk-cache: false
       - name: Restore incremental Scala.js build
         uses: actions/cache/restore@v5
         with:
@@ -263,6 +282,7 @@ jobs:
             target/out/sjs1
             target/streams
             project/target
+            ~/.cache/sbt/v2
           key: ${{ runner.os }}-scala-js-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-scala-js-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-
@@ -373,6 +393,8 @@ jobs:
 
       - name: Set up sbt
         uses: sbt/setup-sbt@v1
+        with:
+          disk-cache: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -388,6 +410,7 @@ jobs:
             target/out/sjs1
             target/streams
             project/target
+            ~/.cache/sbt/v2
           key: ${{ runner.os }}-scala-js-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-scala-js-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-
