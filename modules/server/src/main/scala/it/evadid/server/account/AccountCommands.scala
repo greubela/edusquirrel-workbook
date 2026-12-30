@@ -82,7 +82,9 @@ final class AccountCommands(database: => DatabaseConfigWithCredentials, tokens: 
     val changed = rows.updateUser(requested.user, requested.config)
     val after = rows.readUserInfoFromDb(requested.user.id)
     val notice = before.zip(after).filter((previous, current) => changed && previous.user.mail != current.user.mail)
-    (UpdateAccountResponse(changed, tokens.createToken(after.getOrElse(UserInDatabase(requested.user, requested.config)))), notice)
+    // Only the signed-in account itself may update (`OwnRecords`), so its row exists.
+    val stored = after.getOrElse(throw IllegalStateException(s"The signed-in account ${requested.user.id} is not stored."))
+    (UpdateAccountResponse(changed, tokens.createToken(stored)), notice)
   }.map { (response, notice) =>
     notice.foreach((previous, current) => Try(mail.send(MailChangeMail(previous.user.mail, current.user.mail, operator), logger,
       current.user.mail +: Option.when(current.teacherVerified)(operator).toSeq)).failed

@@ -87,6 +87,12 @@ object User {
 
   private val emailRegex = """^[a-zA-Z0-9\.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$""".r
 
+  /** A mail address as accounts store and compare it: trimmed and in lower case. */
+  def normalizedMail(mail: String): String = mail.trim.toLowerCase
+
+  /** `mail` normalized ([[normalizedMail]]) if it is a mail address. */
+  def validMail(mail: String): Option[String] = Option(mail).map(normalizedMail).filter(isEmail)
+
   def isEmail(mail: String): Boolean = mail match {
     case null => false
     case e if e.trim.isEmpty => false

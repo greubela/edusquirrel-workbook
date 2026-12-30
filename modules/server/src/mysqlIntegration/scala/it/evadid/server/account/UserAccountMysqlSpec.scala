@@ -383,8 +383,9 @@ class UserAccountMysqlSpec extends FunSuite {
       assertEquals(control.findUserWithMail(alice.mail).map(_.user.id), Some(alice.id))
       assertEquals(control.readUserInfoFromDb(bob.id).map(_.user), Some(bob))
     }
-    assert(!await(accounts.handleUpdateAccountCommand(UpdateAccountRequest(
-      AllUserInfo(User("Ghost", UserId("missing"), "ghost@example.invalid"), UserCredentials(signedBackendToken = None), config)), logger)).accountChanged)
+    assert(Await.ready(accounts.handleUpdateAccountCommand(UpdateAccountRequest(
+      AllUserInfo(User("Ghost", UserId("missing"), "ghost@example.invalid"), UserCredentials(signedBackendToken = None), config)), logger),
+      10.seconds).value.exists(_.isFailure), "an update of an account that is not stored issues no token")
   }
 
   test("concurrent registrations of one mail address create exactly one account") {

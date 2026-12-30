@@ -142,11 +142,7 @@ case class HtmlLoginElement(fullInfo: FullInfo) extends HtmlAppElement {
   private val onlineContinueBody: Seq[Element] = {
     val action = new LoginActionState
 
-    def validatedEmail(): String = {
-      val email = emailVar.now().trim.toLowerCase
-      if (!User.isEmail(email)) throw AuthenticationFailure("login/errorEmail")
-      email
-    }
+    def validatedEmail(): String = User.validMail(emailVar.now()).getOrElse(throw AuthenticationFailure("login/errorEmail"))
 
     (controls.emailInput(emailVar, "login/enterMail", identity.changeEmail) +: controls.codeLogin(validatedEmail, action)) :+
       controls.actionStatus(action)

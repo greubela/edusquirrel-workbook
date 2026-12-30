@@ -11,7 +11,7 @@ import java.time.Instant
 import scala.util.Try
 
 /** Reads and writes user accounts and login codes on one caller-owned connection. Mail addresses are unique and
-  * stored in lower case.
+  * stored normalized (`User.normalizedMail`).
   */
 final class AccountRows(connection: Connection, logger: Logger) {
 
@@ -22,20 +22,20 @@ final class AccountRows(connection: Connection, logger: Logger) {
   def transaction[A](run: => A): A = Database.transaction(connection)(run)
 
   def findUserWithMail(mail: String): Option[UserInDatabase] =
-    statements.query(selectUserByMail, normalizedMail(mail))(readUser).flatten.headOption
+    statements.query(selectUserByMail, User.normalizedMail(mail))(readUser).flatten.headOption
 
   def readUserInfoFromDb(userId: UserId): Option[UserInDatabase] =
     statements.query(selectUserById, userId.text)(readUser).flatten.headOption
 
   /** Inserts a new, mail-unverified account; false when its ID or mail address is already taken. */
   def insertUser(user: User, userConfig: UserConfig): Boolean =
-    statements.updateUnlessDuplicate(insertUserSql, user.id.text, user.name, normalizedMail(user.mail), userConfig.withoutCredentials.toJson)
+    statements.updateUnlessDuplicate(insertUserSql, user.id.text, user.name, User.normalizedMail(user.mail), userConfig.withoutCredentials.toJson)
 
   /** Updates an existing account; false when it does not exist or the new mail address belongs to another account.
     * A changed mail address is unverified again.
     */
   def updateUser(user: User, userConfig: UserConfig): Boolean =
-    statements.updateUnlessDuplicate(updateUserSql, normalizedMail(user.mail), user.name, normalizedMail(user.mail),
+    statements.updateUnlessDuplicate(updateUserSql, User.normalizedMail(user.mail), user.name, User.normalizedMail(user.mail),
       userConfig.withoutCredentials.toJson, user.id.text)
 
   /** Records that the account proved access to its current mail address, e.g. by logging in with a mailed code. */
@@ -86,7 +86,6 @@ final class AccountRows(connection: Connection, logger: Logger) {
 }
 
 object AccountRows {
-  def normalizedMail(mail: String): String = mail.trim.toLowerCase
 
   private val userColumns = "`id`, `name`, `mail`, `config`, `mailVerified`, `teacherVerified`"
   private val selectUserById = s"SELECT $userColumns FROM `user` WHERE `id` = ?"

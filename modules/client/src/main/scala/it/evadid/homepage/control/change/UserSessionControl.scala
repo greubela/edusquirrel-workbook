@@ -10,7 +10,7 @@ import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.session.user.UserCommands
-import it.evadid.workbook.session.user.UserCommands.{CreateAccountRequest, LoginRequest, LoginResponse, UpdateAccountRequest}
+import it.evadid.workbook.session.user.UserCommands.{CreateAccountRequest, LoginRequest, LoginResponse, TeacherVerificationRequest, UpdateAccountRequest}
 import it.evadid.homepage.control.info.WorkbookUserDataAnalyzer
 import it.evadid.homepage.control.model.*
 
@@ -60,7 +60,7 @@ final class UserSessionControl(val fullInfo: FullInfo) {
     }
 
   private def tryServerLoginWith(userMail: String, token: Either[SingleAccessToken, SignedToken], cachedCredentials: UserCredentials = UserCredentials()): Future[?] = {
-    val loginReq = LoginRequest(userMail.trim.toLowerCase, token)
+    val loginReq = LoginRequest(User.normalizedMail(userMail), token)
     val backend = token match {
       case Left(_) => fullInfo.backendExecutor
       case Right(signed) => fullInfo.defaults.backendExecutorWithCredentials(Some(signed))
@@ -170,48 +170,61 @@ final class UserSessionControl(val fullInfo: FullInfo) {
 
   /** Creates the account `profile` builds from the validated name and address and continues as it. */
   private def register(name: String, email: String, profile: (String, String) => AllUserInfo): Future[Unit] = {
-    val normalizedEmail = email.trim.toLowerCase
-    if (!User.isEmail(normalizedEmail)) Future.failed(AuthenticationFailure("login/errorEmail"))
-    else if (name.trim.isEmpty) Future.failed(AuthenticationFailure("login/errorName"))
-    else {
-      val info = profile(name.trim, normalizedEmail)
-      UserCommands.createAccountCommand
-        .sendCommandTo(fullInfo.backendExecutor, CreateAccountRequest(info.copy(credentials = UserCredentials())))
-        .flatMap { exInfo =>
-          val result = exInfo.result
-          result.token match {
-            case _ if !result.accountCreated =>
-              logger.logWarn("registration refused: account already exists")
-              Future.failed(AuthenticationFailure("login/errorAccountExists"))
-            case None => Future.failed(AuthenticationFailure("login/errorRegistration"))
-            case Some(token) =>
-              changeUser(Some(info.copy(user = token.info.user, credentials = info.credentials.copy(signedBackendToken = Some(token))))).map(_ => ())
+    User.validMail(email) match {
+      case None => Future.failed(AuthenticationFailure("login/errorEmail"))
+      case Some(_) if name.trim.isEmpty => Future.failed(AuthenticationFailure("login/errorName"))
+      case Some(normalizedEmail) =>
+        val info = profile(name.trim, normalizedEmail)
+        UserCommands.createAccountCommand
+          .sendCommandTo(fullInfo.backendExecutor, CreateAccountRequest(info.copy(credentials = UserCredentials())))
+          .flatMap { exInfo =>
+            val result = exInfo.result
+            result.token match {
+              case _ if !result.accountCreated =>
+                logger.logWarn("registration refused: account already exists")
+                Future.failed(AuthenticationFailure("login/errorAccountExists"))
+              case None => Future.failed(AuthenticationFailure("login/errorRegistration"))
+              case Some(token) =>
+                changeUser(Some(info.copy(user = token.info.user, credentials = info.credentials.copy(signedBackendToken = Some(token))))).map(_ => ())
+            }
+          }.recoverWith { case err =>
+            logger.logExceptionWarn("registration attempt failed", err)
+            Future.failed(err)
           }
-        }.recoverWith { case err =>
-          logger.logExceptionWarn("registration attempt failed", err)
-          Future.failed(err)
-        }
     }
   }
 
   /** Changes the signed-in account's mail address at once; the server keeps it unverified until a login with a code
     * sent to it, and announces the change to both addresses.
     */
-  def changeMail(email: String): Future[Unit] = {
-    val normalizedEmail = email.trim.toLowerCase
-    fullInfo.current.userInfo.flatMap(info => info.credentials.signedBackendToken.map(info -> _)) match {
-      case None => Future.failed(AuthenticationFailure("login/errorLogin"))
-      case Some(_) if !User.isEmail(normalizedEmail) => Future.failed(AuthenticationFailure("login/errorEmail"))
-      case Some((info, token)) =>
-        UserCommands.updateAccountCommand.sendCommandTo(fullInfo.defaults.backendExecutorWithCredentials(Some(token)),
-          UpdateAccountRequest(info.copy(user = info.user.copy(mail = normalizedEmail), credentials = UserCredentials()))).flatMap { exInfo =>
-          val result = exInfo.result
-          if !result.accountChanged then Future.failed(AuthenticationFailure(WorkbookLabel.Account("MailTaken").fullId))
-          else changeUser(Some(info.copy(user = result.token.info.user,
-            credentials = info.credentials.copy(signedBackendToken = Some(result.token))))).map(_ => ())
-        }
+  def changeMail(email: String): Future[Unit] = signedIn match {
+    case None => Future.failed(AuthenticationFailure("login/errorLogin"))
+    case Some((info, token)) => User.validMail(email).fold(Future.failed(AuthenticationFailure("login/errorEmail"))) { mail =>
+      UserCommands.updateAccountCommand.sendCommandTo(fullInfo.defaults.backendExecutorWithCredentials(Some(token)),
+        UpdateAccountRequest(info.copy(user = info.user.copy(mail = mail), credentials = UserCredentials()))).flatMap { exInfo =>
+        val result = exInfo.result
+        if !result.accountChanged then Future.failed(AuthenticationFailure(WorkbookLabel.Account("MailTaken").fullId))
+        else changeUser(Some(info.copy(user = result.token.info.user,
+          credentials = info.credentials.copy(signedBackendToken = Some(result.token))))).map(_ => ())
+      }
     }
   }
+
+  /** Asks to confirm the signed-in account as a teacher: `description` says how, `attachments` may support it; the
+    * server mails both to the operator with the account's address in CC.
+    */
+  def requestTeacherVerification(description: String, attachments: Seq[LoadedFile]): Future[Unit] = signedIn match {
+    case None => Future.failed(AuthenticationFailure("login/errorLogin"))
+    case Some(_) if description.trim.isEmpty => Future.failed(AuthenticationFailure(WorkbookLabel.Account("TeacherDescriptionRequired").fullId))
+    case Some((_, token)) =>
+      UserCommands.teacherVerificationCommand.sendCommandTo(fullInfo.defaults.backendExecutorWithCredentials(Some(token)),
+        TeacherVerificationRequest(description.trim, attachments.toList)).flatMap(response =>
+        if response.result.sent then Future.unit else Future.failed(AuthenticationFailure(WorkbookLabel.Account("TeacherRequestFailed").fullId)))
+  }
+
+  /** The page's user with their login token, if signed in. */
+  private def signedIn: Option[(AllUserInfo, SignedToken)] =
+    fullInfo.current.userInfo.flatMap(info => info.credentials.signedBackendToken.map(info -> _))
 
   /** Restores a local profile (also an anonymous one) or signs in an online account whose cached token the backend
     * accepts. Otherwise the login page stays, pre-filled with the cached name and email, and the cached login is cleared.

@@ -1,6 +1,6 @@
 package it.evadid.server.account
 
-import it.evadid.workbook.session.user.UserId
+import it.evadid.workbook.session.user.{User, UserId}
 import it.evadid.server.database.JdbcFakes.{fake, rows}
 import it.evadid.server.database.SqlStatements
 import it.evadid.core.util.logging.BasicLogger
@@ -60,6 +60,6 @@ class AccountRowsSpec extends FunSuite {
   }
 
   test("mail addresses are stored and looked up trimmed and in lower case") {
-    assertEquals(AccountRows.normalizedMail(" Alice@Example.Invalid "), "alice@example.invalid")
+    assertEquals(User.normalizedMail(" Alice@Example.Invalid "), "alice@example.invalid")
   }
 }

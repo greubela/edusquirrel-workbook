@@ -3,16 +3,14 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file.LoadedFile
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.homepage.control.change.AuthenticationFailure
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.HtmlButtonElement
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.workbook.abstractions.WorkbookLabel
-import it.evadid.workbook.session.user.{AccountStatus, AllUserInfo, User, UserCommands}
-import it.evadid.workbook.session.user.UserCommands.TeacherVerificationRequest
+import it.evadid.workbook.session.user.{AccountStatus, AllUserInfo, User}
 
 import java.time.Instant
-import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.ExecutionContext
 
 /** The user's account page, opened from the user menu ([[DropdownMenuControl]]): the account's status
   * ([[AccountStatus]]) and the step it offers next. An offline profile registers as an online account under its ID
@@ -84,13 +82,6 @@ final case class AccountPage(fullInfo: FullInfo) {
     val chooser = LaminarRenderHelper(fullInfo).fileUploadInput(fullInfo.loggerSystemInfo.uiAndDomLogger, "*/*", multiple = true,
       chosen => attachments.update(_ ++ chosen))
 
-    def send(): Future[Unit] =
-      if description.now().trim.isEmpty then Future.failed(AuthenticationFailure(messageKey("TeacherDescriptionRequired")))
-      else UserCommands.teacherVerificationCommand.sendCommandTo(
-        fullInfo.defaults.backendExecutorWithCredentials(fullInfo.current.userInfo.flatMap(_.credentials.signedBackendToken)),
-        TeacherVerificationRequest(description.now().trim, attachments.now().toList)).flatMap(response =>
-        if response.result.sent then Future.unit else Future.failed(AuthenticationFailure(messageKey("TeacherRequestFailed"))))
-
     section(account("Teacher"), Some(account("TeacherHint")),
       p(cls := "settings-page__warning", role := "note", child.text <-- account("TeacherWarning")),
       textArea(cls := "login-name-input", rows := 5, placeholder <-- account("TeacherDescription"), aria.label <-- account("TeacherDescription"),
@@ -99,7 +90,7 @@ final case class AccountPage(fullInfo: FullInfo) {
       HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.Account("ButtonAttach"), _ => chooser.ref.click()).getDomElement(),
       ul(children <-- attachments.signal.map(_.map(file => li(file.description.filenameWithExtension)))),
       controls.actionButton(messageKey("ButtonSendTeacherRequest"), action) {
-        action.run(send(), messageKey("TeacherRequestSent"), messageKey("TeacherRequestFailed"))
+        action.run(fullInfo.userSessionControl.requestTeacherVerification(description.now(), attachments.now()), messageKey("TeacherRequestSent"), messageKey("TeacherRequestFailed"))
       },
       controls.actionStatus(action))
   }
