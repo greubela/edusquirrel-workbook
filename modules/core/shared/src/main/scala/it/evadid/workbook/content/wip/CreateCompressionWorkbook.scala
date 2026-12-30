@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
-import it.evadid.workbook.elements.display.CollapsibleInstructionElement
+import it.evadid.workbook.elements.display.{CollapsibleInstructionElement, ColumnPanel}
 import it.evadid.workbook.interactions.compression.CompressionExperimentInteraction
 import it.evadid.workbook.interactions.slideshow.*
 import it.evadid.workbook.elements.structure.Workbook
@@ -74,6 +74,11 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
     case "details" => CollapsibleInstructionElement(ElementId(n.id), id(n.value), id(n.extra), initiallyCollapsed = false)
     case "ethics" => experiment(ElementId(n.id), "intro.ethicsQuestion", EthicalReflection())
     case "choice" => contentChoice(ElementId(n.id), id(n.value), n.extra.split('|').toList.map(id))
+    case "columns" =>
+      // `value` names the columns' texts, `extra` the labels of the arrows between them.
+      val texts = n.value.split('|').toList
+      ColumnPanel(ElementId(n.id), texts.map(key => contentDisplay(ElementId(s"${n.id}-${nameFromKey(key)}"), source(key))),
+        n.extra.split('|').toList.zipWithIndex.collect { case (label, index) if label.nonEmpty => index -> LanguageMapContentId(t(label)) }.toMap)
     case "compare" => experiment(ElementId(n.id), "final.task1.b.thenLabel", PreviousAnswer(ElementId("answer-intro")))
     case key => throw IllegalArgumentException(s"Unmapped source node: $key")
   }

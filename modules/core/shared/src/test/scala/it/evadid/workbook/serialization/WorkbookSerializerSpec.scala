@@ -12,7 +12,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.elements.display.TwoColumnPanel
+import it.evadid.workbook.elements.display.ColumnPanel
 import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook, WorkbookSection}
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
 import it.evadid.workbook.sync.UpdateImportance
@@ -37,7 +37,7 @@ class WorkbookSerializerSpec extends FunSuite {
   private def populatedDefinition: Workbook = {
     val prerequisite = WorkbookSection(ElementId("intro"), WorkbookSectionMetadata(LanguageMapContentId("section/intro")),
       Seq(TextInteraction(ElementId("intro-answer"))))
-    val panel = TwoColumnPanel(ElementId("panel"), TextInteraction(ElementId(" left/\"quoted\"\n学校 ")), TextInteraction(ElementId("right")))
+    val panel = ColumnPanel(ElementId("panel"), List(TextInteraction(ElementId(" left/\"quoted\"\n学校 ")), TextInteraction(ElementId("right"))))
     val exercise = ExerciseContainer(ElementId("exercise"), LanguageMapContentId("exercise/title"), Seq(panel))
     val section = WorkbookSection(ElementId("main"), WorkbookSectionMetadata(LanguageMapContentId("section/main"),
       Seq(prerequisite), Seq(prerequisite)), Seq(exercise))

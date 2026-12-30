@@ -5,7 +5,7 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource}
 import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 
 import it.evadid.vm.code.defining.BeCallableReference
-import it.evadid.workbook.elements.display.TwoColumnPanel
+import it.evadid.workbook.elements.display.ColumnPanel
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig}
 
@@ -207,8 +207,8 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
 
   test("parsing fails when references form a cycle") {
     val cyclicElements = List("first", "second").map { id =>
-      val other = it.evadid.workbook.serialization.WorkbookElementReference(ElementId(if (id == "first") "second" else "first"), Some("TwoColumnPanel"))
-      WorkbookElementSerializable(ElementId(id), "TwoColumnPanel", Map()).withElementAddedAs("left", other).withElementAddedAs("right", other)
+      val other = it.evadid.workbook.serialization.WorkbookElementReference(ElementId(if (id == "first") "second" else "first"), Some("ColumnPanel"))
+      WorkbookElementSerializable(ElementId(id), "ColumnPanel", Map()).withElementsAddedAs("columns", Seq(other, other)).withElementAddedAs("transitions", Map.empty[Int, String])
     }
 
     val error = intercept[SerializedException](WorkbookElementFactory.parseAll(cyclicElements))

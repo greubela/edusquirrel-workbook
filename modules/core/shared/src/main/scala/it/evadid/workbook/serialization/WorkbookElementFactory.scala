@@ -12,7 +12,7 @@ import it.evadid.core.util.io.serializer.{ConstructorLikeSerializer, Persisted, 
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
-import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, LabeledWorkbookElement, TwoColumnPanel, WorkbookSubmissionElement}
+import it.evadid.workbook.elements.display.{ColumnPanel, ContentDisplay, CollapsibleInstructionElement, LabeledWorkbookElement, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.qr.CreateQrCodeInteraction
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
 import it.evadid.workbook.elements.display.SketchDownload
@@ -123,7 +123,7 @@ object WorkbookElementFactory {
 
   /** Every element type; element classes are not sealed, so the list is kept here. */
   lazy val registry: PersistedNames[ElementType] = PersistedNames(List(
-    ElementType("TwoColumnPanel", TwoColumnPanel.factory),
+    ElementType("ColumnPanel", ColumnPanel.factory),
     ElementType("ExerciseGroup", ExerciseGroup.factory),
     ElementType("CompressionExperimentInteraction", CompressionExperimentInteraction.factory),
     ElementType("CreateQrCodeInteraction", CreateQrCodeInteraction.factory),

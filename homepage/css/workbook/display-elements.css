@@ -159,21 +159,41 @@
     gap: var(--space-lg);
 }
 
-.workbook-two-column-panel {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Columns share the width equally; a transition arrow is only as wide as its label. */
+.workbook-column-panel {
+    display: flex;
     gap: var(--space-lg);
     align-items: start;
 }
 
-.workbook-two-column-panel > div,
+.workbook-column-panel__column { flex: 1 1 0; }
+
+.workbook-column-panel__column,
 .workbook-exercise-group > div {
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
+.workbook-column-panel__transition {
+    align-self: center;
+    max-width: 10rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    color: var(--color-text-secondary);
+    font-weight: var(--font-weight-semibold);
+}
+
+.workbook-column-panel__arrow { font-size: 2em; line-height: 1; }
+
 @media (max-width: 640px) {
-    .workbook-two-column-panel {
-        grid-template-columns: minmax(0, 1fr);
+    .workbook-column-panel {
+        flex-direction: column;
+        align-items: stretch;
     }
+
+    .workbook-column-panel__transition { max-width: none; }
+
+    .workbook-column-panel__arrow { transform: rotate(90deg); }
 }
