@@ -20,7 +20,8 @@ requests, created on the first request (`prepare()` creates it ahead), replaced 
 and an interrupted request is sent once more, to the replacement. The execution worker claims a preheated worker
 ([pool configuration](browser-startup-loading.md#configuration)), loads Pyodide as soon as it is created
 (`worker.loadPython`, at page start), and runs unit tests and the runs graders and sample solutions ask for
-(`ProgramStop.Limits`) one at a time, each within `ExecutionLimits.shared`'s ten seconds. Command definitions and backend
+(`ProgramStop.Limits`) one at a time, each within `ExecutionLimits.shared`'s ten seconds. Without `Worker` (jsdom tests)
+the page has no execution worker, and graded runs draw statically. Command definitions and backend
 selection: [execution clients](execution-clients.md).
 
 ```scala

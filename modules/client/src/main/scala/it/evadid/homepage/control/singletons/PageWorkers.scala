@@ -18,15 +18,16 @@ final class PageWorkers {
 
   /** The feedback worker: unit tests and the runs graders and sample solutions ask for ([[ExecutionLimits.shared]]),
     * one at a time. Each worker claims the Scala.js startup pool rather than starting a second one and loads Python at
-    * once, so the first check need not wait for it; one that a run kept past the time limit is replaced.
+    * once, so the first check need not wait for it; one that a run kept past the time limit is replaced. None where the
+    * environment has no `Worker`: graded runs then draw statically.
     */
-  lazy val execution: SharedWorkerExecutionClient = SharedWorkerExecutionClient(() => {
+  val execution: Option[SharedWorkerExecutionClient] = Option.when(PageWorkers.available)(SharedWorkerExecutionClient(() => {
     val worker = WebWorkerExecutionClient.fromWorker(Workers.takeOrCreate(ClientRuntimeConfig.workerUrl),
       ExecutionLimits.shared.maxSeconds * 1000.0)
     WorkerCommands.loadPython.sendCommandTo(worker, WorkerCommands.LoadPythonRequest())
     worker
-  })
-  if PageWorkers.available then execution.prepare()
+  }))
+  execution.foreach(_.prepare())
 
   /** A new worker whose requests may take `timeout`, closing it terminates the worker; none where the environment has no
     * `Worker`.

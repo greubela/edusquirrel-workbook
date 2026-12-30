@@ -29,8 +29,7 @@ class PageWorkersSpec extends EditorDomSuite {
     try {
       val workers = PageWorkers()
       assertEquals(created.now(), 1, "the page claims or creates its execution worker as it starts")
-      val client = workers.execution
-      assert(client eq workers.execution)
+      val client = workers.execution.getOrElse(fail("a page with workers has an execution worker"))
       assert(client.canExecuteCommand(ExecutionCommand(WorkerCommands.health.name, ujson.Obj())))
       assertEquals(created.now(), 1, "one worker serves its requests")
       assert(posted.now().exists(_.contains(WorkerCommands.loadPython.name)), "the worker loads Python ahead of the first check")
@@ -38,5 +37,10 @@ class PageWorkersSpec extends EditorDomSuite {
       window.updateDynamic("EDUSQUIRREL_CLIENT_CONFIG")(previousConfig)
       root.updateDynamic("Worker")(previousWorker)
     }
+  }
+
+  test("without workers a page has no execution worker, so graded runs draw statically") {
+    assert(!PageWorkers.available, "the tests run without a Worker")
+    assertEquals(PageWorkers().execution, None)
   }
 }
