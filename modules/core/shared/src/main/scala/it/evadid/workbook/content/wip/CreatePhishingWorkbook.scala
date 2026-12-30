@@ -209,7 +209,7 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
           ExerciseGroup(eid(s, s"w3Find-mail-${index + 1}"), List(text(s, s"w3FindMail${index + 1}"),
             PhishingMailboxData.preview(eid(s, s"w3Find-mail-${index + 1}-preview"), mail))))),
         table(s, "w3Find", Some("w3Anchors"), List("w3ClickHere", "w3Discount", "w3Google"), List("w3HiddenUrl"),
-          PhishingMailboxData.linkTargets.map(url => List(EditableTableCell(Some(spellings(urlSpellings(url)))))))),
+          PhishingMailboxData.linkTargets.map(url => List(EditableTableCell(Some(AcceptedAnswer.spellings(urlSpellings(url)*))))))),
       written(s, "w3Goal"),
       measure(s))
   }
@@ -221,13 +221,13 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
     text(s, "domainsLead"), infoOf(s, "domains", "domainsBox", text(s, "domains"), text(s, "domainsUrlImage"),
       text(s, "domainsParts"), text(s, "domainsEnd")),
     task(s, "mainAddress", Nil, hasText = false, table(s, "mainAddress", Some("website"), List("urlPlanetarium", "urlDfb", "urlSparkasse"),
-      List("mainAddress"), List("planetarium.berlin", "fanshop.io", "suport.ru").map(domain => List(EditableTableCell(Some(spellings(List(domain)))))))),
-    task(s, "klarnaResearch", Nil, hasText = true, answer(s, "klarnaResearch", Some(TextCheck(spellings(urlSpellings("klarna.com")))))),
+      List("mainAddress"), List("planetarium.berlin", "fanshop.io", "suport.ru").map(domain => List(EditableTableCell(Some(AcceptedAnswer.spellings(domain))))))),
+    task(s, "klarnaResearch", Nil, hasText = true, answer(s, "klarnaResearch", Some(TextCheck(AcceptedAnswer.spellings(urlSpellings("klarna.com")*))))),
     written(s, "klarnaDifference"),
     info(s, "spoofing", "spoofingBox", "spoofing"),
     task(s, "trust", Nil, hasText = true, table(s, "trust", Some("emailOrUrl"),
       List("addrGoogle", "addrApple", "addrYoutube", "addrPaypal", "addrInstagram"), List("trustYesNo", "original"),
-      imitated.map(original => List(yesNo(Some(original.isEmpty)), EditableTableCell(Option.when(original.nonEmpty)(spellings(original))))))),
+      imitated.map(original => List(yesNo(Some(original.isEmpty)), EditableTableCell(Option.when(original.nonEmpty)(AcceptedAnswer.spellings(original*))))))),
     writtenWithText(s, "spoofWhy"))
 
   private def domainSpoofing = {
@@ -244,7 +244,7 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
       writtenWithText(s, "t2Name"),
       task(s, "t2Decode", List("t2DecodeLead"), hasText = true, answer(s, "t2Decode", Some(TextCheck(AcceptedAnswer.spellings("Passwort", "PASSWORT"))))),
       info(s, "unicode", "t2UnicodeBox", "t2Unicode"),
-      task(s, "t2Sentence", List("t2ConverterLead"), hasText = true, answer(s, "t2Sentence", Some(TextCheck(spellings(codePointSpellings(unicodeSentence)))))),
+      task(s, "t2Sentence", List("t2ConverterLead"), hasText = true, answer(s, "t2Sentence", Some(TextCheck(AcceptedAnswer.spellings(codePointSpellings(unicodeSentence)*))))),
       task(s, "t2Compare", List("t2CompareLead"), hasText = true,
         UnicodeComparisonInteraction(ElementId("phishing-unicode"), id("t2Converter"), UnicodeComparisonAnswer("goοɡle.com", "google.com")),
         answer(s, "t2Compare")),
@@ -379,8 +379,6 @@ object CreatePhishingWorkbook {
   val group = "phishingWorkbook"
 
   private def id(key: String) = LanguageMapContentId(s"$group/$key")
-
-  private def spellings(texts: Seq[String]): Seq[AcceptedAnswer] = AcceptedAnswer.spellings(texts*)
 
   private def numbers(count: Int): Seq[String] = (1 to count).map(i => s"row$i")
 

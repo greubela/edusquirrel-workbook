@@ -145,7 +145,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       solvedTask("miningPractice", "task", text("miningPractice") :: BlockchainInteraction(ElementId("blockchain-mining-lab"), id("powSimulatorTitle"), emptyChain, sourceZeros,
         MineChain(miningPracticeBlocks)) ::
         gradedAnswer("miningPractice", "miningPracticeChange") ++ gradedAnswer("miningPractice", "miningPracticeRepair") ++
-        List(text("miningPracticeAverage"), answerField("miningPracticeAverage", Some(TextCheck(averageAttempts)))) ++ answer("miningPracticeAnna")),
+        checkedAnswer("miningPracticeAverage", averageAttempts*) ++ answer("miningPracticeAnna")),
       story("powAnalogyBreaks"),
       solvedTask("pagesPerDay", "task", checkedAnswer("pagesPerDay", Number(BigDecimal("2.4"), BigDecimal("0.6")))),
       solvedTask("averageOnly", "task", gradedAnswer("averageOnly", "averageOnly")),

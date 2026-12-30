@@ -11,9 +11,10 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.grading.AcceptedAnswers
 import it.evadid.workbook.interactions.basic.TextInteraction
 
-/** A text answer; one that accepts a number shows how it reads what is typed ([[NumberReadingView]]); with LLM help ([[TextInteraction.llm]]) it notes below the field that an AI gives the feedback and
-  * names the field after the LLM's task. The workbook shows the question itself, as for any other answer. The shared
-  * feedback panel (results and hints) follows from [[AtomarLineRendering.basicLine]].
+/** A text answer; one that accepts a number shows how it reads what is typed ([[NumberReadingView]]); with LLM help
+  * ([[TextInteraction.llm]]) it notes below the field that an AI gives the feedback and names the field after the LLM's
+  * task. The workbook shows the question itself, as for any other answer. The shared feedback panel (results and hints)
+  * follows from [[AtomarLineRendering.basicLine]].
   */
 object HtmlSimpleTextInteractionRenderer extends LineBasedRenderingFactory[TextInteraction] {
 
