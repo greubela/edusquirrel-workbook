@@ -5,10 +5,10 @@ import it.evadid.workbook.abstractions.WorkbookStructuringType.LEVEL_VARIANTS
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 
-/** A task offered in one variant per level of the workbook (decision E4), e.g. ordering lines for beginners and writing
+/** A task offered in one variant per level of the workbook, e.g. ordering lines for beginners and writing
   * the code for advanced learners. Only the chosen level's variant is shown and counted; it has no answer of its own,
-  * and each variant keeps its own answers and histories (N2). It is one task with one number
-  * ([[WorkbookSection.tasks]]). See [the design](docs/project/workbook-levels/design.md).
+  * and each variant keeps its own answers and histories. It is one task with one number
+  * ([[WorkbookSection.tasks]]). See [workbook levels](docs/architecture/workbook-levels.md).
   */
 final case class LevelVariants(override val elementId: ElementId, variants: Seq[LevelVariants.Variant])
     extends WorkbookStructureElement[WorkbookElement] {

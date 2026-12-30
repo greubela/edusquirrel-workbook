@@ -14,17 +14,17 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
   `vm/analysis`) and `ProgramStep` (`vm/execution/python`) carry bare line numbers without a module.
 - **What a library call means per language.** `IntrinsicSpellings` and its themes are meant to be the one table of how
   Java and Python write a shared function, yet `binding/CallBinding.scala` and `binding/ParsedProgramBuilder.scala`
-  still decide about 14 cases by `language == Python` / `language == Java` (Python's `remove`, `pop`, `issubset`,
-  `str()`, `len` on text, Java's `String.repeat`, `this` vs `self`), and `IntrinsicSpellings.unsupportedCall` keeps
-  hard-coded sets. Direction: these cases become theme entries; spellings such as the self reference become a property
-  of the language or its writer.
+  still decide 9 cases by `language == Python` / `language == Java` (Python's `issubset` and set operations,
+  `str()`, `len` on text, `index_of`, negative slice bounds, Java's `String.repeat`), and
+  `IntrinsicSpellings.unsupportedCall` keeps hard-coded sets. Direction: these cases become theme entries or answers of
+  the [language profile](../../architecture/language-profile.md).
 - **Turtle segments and drawing comparison.** A drawn segment exists as `geometry.Line`, `TurtleGraphic.Movement`,
   `TurtleDrawingComparison.Segment`, the client's `LineToRender` and `RenderedLine`, and a private `Point` in
   `SvgToTurtleProgram`; a drawing as `TurtlePathBuilder` and as `TurtleGraphic`. Two algorithms compare drawings
   (`TurtleDrawingComparison`, `TurtleGradingLogic.compareLines`), line status exists twice (`TurtleLineStatus`, the
   client's `LineResult`), and geometric tolerances from 1e-6 to 1e-12 are spread over seven files. Needs a design.
-- **Translatable text.** Messages are `MessageText`; `GradingStatus.TestError` and `ScaffoldingStatus.ScaffoldingError` carry plain strings,
-  `ScaffoldingFeedback` a `LanguageMap`, and `ExecutionOutcome` (`Unrunnable`, `Failed`, `TimedOut`) string reasons.
+- **Translatable text.** Messages are `MessageText`, but `ExecutionOutcome` (`Unrunnable`, `Failed`, `TimedOut`) still
+  carries string reasons.
 - **Validation errors users see.** Core transitions report errors as `Either[String, …]` (mainly `workbook/authoring`
   and `vm/editing`); the workbook editor shows these English sentences as they are (`WorkbookEditorState`), while the
   block editor matches string codes (`BeProgramStructure.validName` returns `Left("taken")` / `Left("invalid")`, read

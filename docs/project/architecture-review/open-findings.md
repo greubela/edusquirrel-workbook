@@ -10,40 +10,25 @@ there. Check that a finding still holds before starting; remove it here once it 
 ## Recommended order
 
 1. Import check and package cycles (section 2): a cheap check first, then the cycles one by one.
-2. Language rules (section 1): the language-profile work.
+2. Language rules (section 1): the comparisons left outside the language profiles.
 3. One verdict pattern for interactions (section 4).
 4. Snap adaptations in one way (section 9).
-5. CSS base layer and status tokens (section 10), together with the open font-size scale.
+5. CSS base layer and status tokens (section 10), together with the open line-height scale
+   ([code-cleanup candidates](../code-cleanup/candidates.md)).
 6. One workbook register and one catalogue (section 12).
 
 ## 1. Language knowledge without one place
 
-Goes to the language-profile work (`docs/project/language-profile/`); listed so nothing is lost.
+The rules per programming language live in one `LanguageProfile` per language, reached through `LanguageProfile.of`
+([language profile](../../architecture/language-profile.md)); its open points are listed there. Still deciding by
+`language == …` outside the profiles (about 80 comparisons in core and client main code):
 
-- **Spellings of built-ins.** Beside `IntrinsicSpellings`, `JavaValues`/`PythonValues` write the same spellings by
-  `match`, `BeToArduino` hard-codes output, `abs`/`sqrt`/`max`/`min`, `random` and casts, `SnapReporters` writes list,
-  text and math operations by an if-chain, and `SnapBlockLowering`/`SnapUnsupported` recognise them again on reading.
-- **Language switches.** About 30 places decide by `match`/`if language == …` beside `Pipelines.TextReading`
-  (`ParsedProgram`, `SourceView`, `AtomarModules`, `SourceUses`, `MainEntry`, `ControlFlow`, `StructurePath`,
-  `MemberCompletion`, `CodeComponentEditorState`, `ProgramEntryPoint`, `StructureWriter.of`); what a header, import or
-  comment is, is decided four times. Runnable Python is built on three routes (`runnableModule`, `executionModule`,
-  `pythonForExecution`).
-- **Arduino copies Java.** Number model, number literals, widths (`promoted`), lexer, division and remainder, parts of
-  the writer; shared C-family rules live under Java names in `javacode` (`JavaTokens`, `JavaInputLimits`,
-  `JavaCountingLoops`, `JavaWholeDivision`, `NumericWidth`).
-- **Snap through Python names.** `SnapBlockCatalog.canonicalPythonName`/`primitiveByPythonName`,
-  `SnapExpressionSupport.pythonName(Of)` (also used by `UnitTestModule`, `BeProgramInterpreter`, `BeToSnap`), Python
-  strings in `SnapBlockLowering`, two operator↔selector tables.
-- **Unit tests depend on Snap.** `ProgrammingTestRunner` and `ProgrammingTestProgramObservation` take the turtle
-  operations from `SnapBlockCatalog.Primitives` instead of `TurtleOperations`, and tests are checked against Snap's
-  subset (`SnapExpressionSupport.validateSubset`): `dot`, `speed`, `write`, `reset`, arcs and `circle(r, extent)` stop a
-  test run although [turtle operations](../../architecture/turtle-operations.md) allows them.
-- **"Unsupported" decided twice.** Java in `JavaUnsupported` and `JavaToNeutral`, Python in `PythonUnsupported` and
-  `PythonToNeutral` (partly with different conditions, partly by exception); the AST rewrite and phase-change machinery
-  is copied for Python, Java and Arduino.
-- **Further rules in several places.** The name rule (`JavaTokens.isNamePart` allows `$`, `ArduinoLexer` keeps its own
-  keywords beside `SourceNames`), the number-text rule of `NumberText` in seven places, "the entry function is called
-  main" beside `EntryFunction`, `CodeLexer` named shared but Python's lexer with `python: Boolean`.
+- **Intrinsics:** `IntrinsicSpellings.unsupportedCall` (hard-coded Python and Java sets), `ReadIntrinsicCalls` (`pi`),
+  `ArduinoIntrinsics`, `ListIntrinsics` (length attribute or function).
+- **Binding:** the per-language call cases of `CallBinding` and `ParsedProgramBuilder`
+  ([code-cleanup candidates](../code-cleanup/candidates.md)).
+- **Further places:** `MemberCompletion`, `WritingSteps` (empty Python module), `KnownDependencies`,
+  `RunnableProgram`, `ElementTemplate` (start language).
 
 ## 2. Package boundaries and cycles
 

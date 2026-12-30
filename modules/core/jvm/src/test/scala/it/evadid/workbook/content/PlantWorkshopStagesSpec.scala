@@ -13,7 +13,7 @@ import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
 
-/** The plant workshop on levels and stages (docs/project/plant-workshop-stages/design.md): each code section offers
+/** The plant workshop on levels and stages (docs/architecture/workbooks/plant-workshop.md): each code section offers
   * ordering at the entry level and a stage of the one sketch at the advanced level; the stages' unit tests fail the
   * starting sketch and pass a solution, run in Python as Pyodide runs them (here a local CPython).
   */
