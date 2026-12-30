@@ -200,9 +200,6 @@ object DigitalWorkbookCatalog {
     Entry("python", "Maximilian Droste", "programs/20260223MaxDrostePrimm/img/turtle-beispielgrafik.jpg",
       Target.File("resources/programs/20260223MaxDrostePrimm/index.htm"), EntryKind.Standalone, ready(2026, 2, 23),
       topic(LowerSecondary)(Python, Turtle)),
-    Entry("compression-lab", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png",
-      Target.File("resources/programs/20260907Datenkompression/index.html"), EntryKind.Standalone, Maturity.InProgress,
-      topic(UpperSecondary)(Compression)),
 
     download("evacuation-pdf", "André Greubel", "img/art/mockup/Evakuierung.jpg", "20211110EvakuierungGitterautomat.pdf",
       ready(2021, 11, 10), topic(LowerSecondary)(Simulation)),

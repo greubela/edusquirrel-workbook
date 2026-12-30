@@ -114,7 +114,7 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
 object CreateCompressionWorkbook {
   val sampleText = CompressionSourceData.sampleText
   val imageResource = "workbookresources/compression/source-cat.jpg"
-  val screenshotResource = "programs/20260907Datenkompression/Material/Sektion 2/Screenshot.png"
+  val screenshotResource = "workbookresources/compression/Material/Sektion 2/Screenshot.png"
 
   /** The language-map key of a text of the original edition, named by its dotted path there:
     * `widget.rle.challenges.save50` is `sourceWidgetRleChallengesSave50`. */

@@ -8,7 +8,7 @@
   "capacity": "Speicherkapazität (MB)",
   "videoSummary": {"template": "Gesamtgröße: _ MB · Kapazität: _ MB. Das entspricht _ % der Karte. Auf die Karte passen etwa _ Videos dieser Länge und Qualität. 1 MB = 1.000.000 Byte; 8 Bit = 1 Byte."},
   "invalidNumber": "Gib eine gültige Zahl innerhalb des angegebenen Bereichs ein. Der letzte gültige Wert bleibt gespeichert.",
-  "rleSummary": {"template": "Original: _ Zeichen · RLE: _ Tupel × 2 = _ Zeichen."},
+  "rleSummary": {"template": "Original: _ Zeichen · RLE: _ Tupel × 2 = _ Zeichen · Ersparnis: _ %."},
   "decodedText": "Wiederhergestellter Text",
   "previousStep": "Schritt zurück",
   "nextStep": "Nächster Schritt",
@@ -148,7 +148,7 @@
     "html": "Die Überwachung der Zielperson wurde am Donnerstag fortgesetzt. Während der Überwachung der Zielperson wurden alle digitalen Daten erfasst. Die Erfassung der Daten erfolgte ohne richterlichen Beschluss. Da die Daten der Zielperson als streng geheim eingestuft sind, wurden die Daten direkt an die Zentrale übermittelt. Eine Löschung der Daten der Überwachung ist nicht vorgesehen."
   },
   "sourceLosslessTask4Cipher": {
-    "html": "966466ca36b02688656f8e1740dcbb2e8192346d9da6fbb0f68bcd170de7ac93b6a9d3d13fc4663c418f1d122c23a88c66361931c43cf0909003ff9285f2581c0470ff7a7d600e68a6a169b19604dcf7edeb73d9270351b636dc26af0435c241680b70d9db51a2e6125fe71659d9380ca72d3fb7d12f1791f3493a83f557523e4c27ce7100a25e05fd3839bdb58179ef9d13661d49bf95c59bce9488d9da2d75be62da9fc9839629e43f6db84e4df86d1b36605e4514a63cad930ad34d5f3e016f1fb3cf78d300bd076a35789707d303438f56b5c8787eb9f5de49c395351ae931739b2cbdeb26fcf78fbb3810751d74494cea96ba5b84a006636559c34f204340de4c37e08e717602d52cfaa823801f162707fe6f8837791623e049787d6e7dc8d5a8093f135a4a236308cf34e519ac208ad6e98ff760b982865aa41591403ebb388b1b54e72ed4986b1965c184677fa05e87f90094d8d3ab298fdc41aa5002ed673dab3089b9bf70d6e5fae7f3234ccf072a8f2ba9ebaec0ca71d77cb769fc3ee5c571e90ec0bc5223fa12949cbfec"
+    "html": "966466ca36b02688656f8e1740dcbb2e 8192346d9da6fbb0f68bcd170de7ac93 b6a9d3d13fc4663c418f1d122c23a88c 66361931c43cf0909003ff9285f2581c 0470ff7a7d600e68a6a169b19604dcf7 edeb73d9270351b636dc26af0435c241 680b70d9db51a2e6125fe71659d9380c a72d3fb7d12f1791f3493a83f557523e 4c27ce7100a25e05fd3839bdb58179ef 9d13661d49bf95c59bce9488d9da2d75 be62da9fc9839629e43f6db84e4df86d 1b36605e4514a63cad930ad34d5f3e01 6f1fb3cf78d300bd076a35789707d303 438f56b5c8787eb9f5de49c395351ae9 31739b2cbdeb26fcf78fbb3810751d74 494cea96ba5b84a006636559c34f2043 40de4c37e08e717602d52cfaa823801f 162707fe6f8837791623e049787d6e7d c8d5a8093f135a4a236308cf34e519ac 208ad6e98ff760b982865aa41591403e bb388b1b54e72ed4986b1965c184677f a05e87f90094d8d3ab298fdc41aa5002 ed673dab3089b9bf70d6e5fae7f3234c cf072a8f2ba9ebaec0ca71d77cb769fc 3ee5c571e90ec0bc5223fa12949cbfec"
   },
   "sourceLosslessTask4Question": {
     "html": "<p>a) Vergleiche den lesbaren und den verschlüsselten Text. Was fällt dir auf? Warum lässt sich der verschlüsselte Text mit RLE oder Wörterbuchkompression kaum verkleinern?</p>"
@@ -183,7 +183,7 @@
     "html": "Glh Üehuzdfkxqj ghu Clhoshuvrq zxugh iruwjhvhwcw. Zäkuhqg ghu Üehuzdfkxqj ghu Clhoshuvrq zxughq dooh Gdwhq huidvvw."
   },
   "sourceLosslessOptionalTask2Cipher": {
-    "html": "08041daee63236ce07da9873e9c237d8386fccfcb92d85f1b1c68da671383eac5b980bf9f96016c0f687cf73705a019a375ed5fe03068df6fd58f21c22f5b94b161bc13bc4abcdc1754a631ab5e8570f351b233bc2e84fb0c7fd262a3031991b50d0cc78a923e1edfbd921155f6526af8a26d63712912ed12bb6d80a783a3bfa"
+    "html": "08041daee63236ce07da9873e9c237d8 386fccfcb92d85f1b1c68da671383eac 5b980bf9f96016c0f687cf73705a019a 375ed5fe03068df6fd58f21c22f5b94b 161bc13bc4abcdc1754a631ab5e8570f 351b233bc2e84fb0c7fd262a3031991b 50d0cc78a923e1edfbd921155f6526af 8a26d63712912ed12bb6d80a783a3bfa"
   },
   "sourceLosslessOptionalTask2Question": {
     "html": "<p>a) Welche Strukturen sind im Klartext erkennbar? Inwiefern bleiben sie im zweiten Text erkennbar, und was passiert damit im dritten Text?</p>"
@@ -512,7 +512,7 @@
   "speed": "Schrittdauer (ms)",
   "tableExpand": "Ganze Tabelle anzeigen",
   "materialsDownloads": {
-    "html": "<p><a href=\"../../resources/programs/20260907Datenkompression/Material.zip\">Alle Materialien herunterladen (ZIP)</a> · <a href=\"../../resources/programs/20260907Datenkompression/Material/Sektion%203/Aufgabe%202/Geheimes_Dokument.docx\">Word-Datei mit Metadaten</a> · <a href=\"../../resources/programs/20260907Datenkompression/Material/Sektion%203/Aufgabe%203/kontakte.csv\">Kontakte CSV</a> · <a href=\"../../resources/programs/20260907Datenkompression/Material/Sektion%203/Aufgabe%203/kontakte.accdb\">Kontakte Access</a> · <a href=\"../../resources/programs/20260907Datenkompression/Material/Sektion%202/test.txt\">Text zum Screenshot</a></p>"
+    "html": "<p><a href=\"../../resources/workbookresources/compression/Material.zip\">Alle Materialien herunterladen (ZIP)</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%203/Aufgabe%202/Geheimes_Dokument.docx\">Word-Datei mit Metadaten</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%203/Aufgabe%203/kontakte.csv\">Kontakte CSV</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%203/Aufgabe%203/kontakte.accdb\">Kontakte Access</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%202/test.txt\">Text zum Screenshot</a></p>"
   },
   "simulationSummary": {"template": "Belegt: _ MB · Kapazität: _ MB · Fehlender Platz: _ MB."},
   "inspectorFormattedLetter": "<p>Sehr geehrte Damen und Herren,</p><p>hiermit möchten wir uns für die <strong>gute Zusammenarbeit</strong> bedanken.</p><p>Mit freundlichen Grüßen<br><em>Ihr Muster-Team</em></p>",
@@ -575,5 +575,5 @@
   "sourceLosslessTask3CSolution": "Lösungsvorschlag: Hier ist text bereits eine Liste von Wörtern (ohne Leerzeichen), z. B. nach dem Aufteilen am Leerzeichen.\n\ndef compress(text):\n    dictionary = []  # 2D-Array: z.B. [[Code, Wort], ...]\n    result = []\n    next_code = 1\n    for word in text:\n        gefunden = False\n        for eintrag in dictionary:\n            if eintrag[1] == word:\n                result.append(eintrag[0])  # bekannten Code speichern\n                gefunden = True\n                break\n        if not gefunden:\n            code = \"W\" + str(next_code)\n            dictionary.append([code, word])\n            result.append(word)  # Erstvorkommen: Wort selbst\n            next_code += 1\n    return result, dictionary\n\ndef decompress(data, dictionary):\n    result = \"\"\n    for item in data:\n        # item ist entweder noch das Wort oder ein Code wie \"W1\"\n        if isinstance(item, str) and item.startswith(\"W\") and item[1:].isdigit():\n            for eintrag in dictionary:\n                if eintrag[0] == item:\n                    result += eintrag[1] + \" \"\n                    break\n        else:\n            result += item + \" \"\n    return result.strip()",
   "sourceWidgetFilesystemFileTypesOverviewTitle": "Dateitypen im Paket",
   "sourceWidgetFilesystemSimulatorTutorialIntro": "Folge den Schritten. Ziel wie später: alles auf 16 GB, problematische Metadaten weg.",
-  "materialsLossy": {"html": "<p><a href=\"../../resources/programs/20260907Datenkompression/Material.zip\">Alle Materialien herunterladen (ZIP)</a> · <a href=\"../../resources/programs/20260907Datenkompression/Material/Sektion%202/test.txt\">test.txt</a> · <a href=\"../../resources/programs/20260907Datenkompression/Material/Sektion%202/Screenshot.png\">Screenshot.png</a></p>"}
+  "materialsLossy": {"html": "<p><a href=\"../../resources/workbookresources/compression/Material.zip\">Alle Materialien herunterladen (ZIP)</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%202/test.txt\">test.txt</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%202/Screenshot.png\">Screenshot.png</a></p>"}
 }

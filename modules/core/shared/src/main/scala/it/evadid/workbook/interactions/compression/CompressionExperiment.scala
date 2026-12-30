@@ -40,6 +40,9 @@ case class RunLengthText(text: String = "AAABBBCCDDDDDA") extends CompressionExp
 
   /** Each run is a tuple of a character and its count: two characters, as in the original edition. */
   def encodedCharacters: Int = runs.size * 2
+
+  /** The characters saved, in percent of the original; negative when the encoding is longer. */
+  def savedPercent: Int = if originalCharacters == 0 then 0 else math.round((originalCharacters - encodedCharacters) * 100.0 / originalCharacters).toInt
 }
 
 @key("DictionaryText")
@@ -287,14 +290,15 @@ object CompressionSimulation {
   val archiveOverhead: Long = 48L * 1024 * 1024
   val tools = List("convert", "lossless", "lossy", "archive")
 
-  /** Each file's share of the storage map's width: its share of the bytes, but at least a minimum (larger for groups)
-    * so that small files stay visible and clickable; the minimums take at most half of the width.
+  /** Each file's share of the storage map's width: a minimum (larger for groups) so that small files stay visible and
+    * clickable, plus its share of the bytes in the rest; the minimums together take at most half of the width.
     */
   def mapShares(files: Seq[SimulationFile]): Seq[Double] = {
     val total = math.max(1L, files.map(_.bytes).sum).toDouble
-    val limit = 0.5 / math.max(1, files.size)
-    val widened = files.map(f => math.max(f.bytes / total, math.min(if f.count > 1 then 0.14 else 0.04, limit * (if f.count > 1 then 3.5 else 1))))
-    widened.map(_ / widened.sum)
+    val wanted = files.map(f => if f.count > 1 then 0.14 else 0.04)
+    val minimums = wanted.map(_ * math.min(1.0, 0.5 / wanted.sum))
+    val rest = 1 - minimums.sum
+    files.zip(minimums).map((f, minimum) => minimum + rest * f.bytes / total)
   }
 
   /** The file extensions of the scenarios' file types, in the order of their explanations. */

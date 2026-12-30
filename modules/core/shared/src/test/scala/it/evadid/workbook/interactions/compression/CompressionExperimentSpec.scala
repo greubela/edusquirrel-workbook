@@ -22,6 +22,7 @@ class CompressionExperimentSpec extends munit.FunSuite {
     assertEquals(CompressionAlgorithms.runs("😀😀A"), List(CharacterRun("😀", 2), CharacterRun("A", 1)))
     assertEquals((RunLengthText("A" * 12).originalCharacters, RunLengthText("A" * 12).encodedCharacters), (12, 2))
     assertEquals((RunLengthText("ÄÄB").originalCharacters, RunLengthText("ÄÄB").encodedCharacters), (3, 4), "characters, not UTF-8 bytes")
+    assertEquals((RunLengthText("A" * 12).savedPercent, RunLengthText("ÄÄB").savedPercent, RunLengthText("").savedPercent), (83, -33, 0))
   }
   test("dictionary steps preserve spacing and punctuation and count the encoded characters") {
     val text = "Ein Wort,\nEin Wort,  [1]"
@@ -115,6 +116,9 @@ class CompressionExperimentSpec extends munit.FunSuite {
     val shares = CompressionSimulation.mapShares(List(a, b, SimulationFile("tiny.txt", 1, "text")))
     assertEqualsDouble(shares.sum, 1.0, 1e-9)
     assert(shares.last > 0.03, "a tiny file keeps a visible share of the map")
+    val many = CompressionSimulation.mapShares(List.fill(40)(SimulationFile("log.txt", 1, "text", count = 10)) :+ SimulationFile("big.mp4", 1000000, "video"))
+    assertEqualsDouble(many.sum, 1.0, 1e-9)
+    assert(many.init.forall(_ > 0.012), "the minimums share half of the width")
   }
   test("every experiment round-trips definitions and saved values on the shared registry") {
     val examples: List[CompressionExperiment] = List(VideoBudget(), RunLengthText("ää😀"), DictionaryText("Wort Wort", 2),

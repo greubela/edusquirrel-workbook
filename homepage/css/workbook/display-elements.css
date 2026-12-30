@@ -184,7 +184,7 @@
     font-weight: var(--font-weight-semibold);
 }
 
-.workbook-column-panel__arrow { font-size: 2em; line-height: 1; }
+.workbook-column-panel__arrow { font-size: var(--font-size-xl); line-height: 1; }
 
 @media (max-width: 640px) {
     .workbook-column-panel {
