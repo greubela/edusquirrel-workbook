@@ -1,11 +1,11 @@
 # PDF/ZIP workbook migration inventory
 
-Open work: what of the classic PDF/ZIP workbooks is not yet native. The inventory covers the downloads linked in `homepage/index.html`, plus the embroidery PDF linked by its workbook. ZIP contents were inspected without running their programs; PDF text was extracted locally with `pdftotext`. Page references below are physical PDF pages, not exercise numbering. Figures, open-ended responses and external tools need an authoring/visual review before declaring a complete migration.
+Open work: what of the classic PDF/ZIP workbooks is not yet native. The inventory covers the catalogue's downloads, plus the embroidery PDF linked by its workbook. ZIP contents were inspected without running their programs; PDF text was extracted locally with `pdftotext`. Page references below are physical PDF pages, not exercise numbering. Figures, open-ended responses and external tools need an authoring/visual review before declaring a complete migration.
 
 ## Intentional classic/digital coexistence
 
-Every classic PDF/ZIP stays downloadable, in the catalogue's section **Lokal oder zum Ausdrucken** (`EntryKind.Download`) and on
-the classic landing page `homepage/index.html` until it forwards to the catalogue. Titles keep both forms
+Every classic PDF/ZIP stays downloadable, in the catalogue's section **Lokal oder zum Ausdrucken** (`EntryKind.Download`).
+Titles keep both forms
 until content equivalence (tasks, explanations, figures, hints, teacher resources) has been reviewed; a working
 simulator or passing tests do not establish it. Until then do not replace classic links or call a migration finished.
 A native edition whose content review is open has the maturity `Experimental` (`DigitalWorkbookCatalog`); it becomes
