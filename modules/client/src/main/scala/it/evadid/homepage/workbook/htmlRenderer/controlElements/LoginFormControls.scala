@@ -36,7 +36,7 @@ private[controlElements] final class LoginFormControls(fullInfo: FullInfo)(using
     * by the button labelled `loginLabelId`, which continues as every login does
     * ([[it.evadid.homepage.control.change.UserSessionControl.tryLoginWith]]).
     */
-  def codeLogin(mail: () => String, action: LoginActionState, loginLabelId: String = "login/buttonRequestLogin"): Seq[Element] = {
+  def codeLogin(mail: () => String, action: LoginActionState, loginLabelId: String): Seq[Element] = {
     val code = Var("")
     Seq(
       actionButton("login/buttonRequestToken", action) {

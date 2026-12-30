@@ -144,7 +144,7 @@ case class HtmlLoginElement(fullInfo: FullInfo) extends HtmlAppElement {
 
     def validatedEmail(): String = User.validMail(emailVar.now()).getOrElse(throw AuthenticationFailure("login/errorEmail"))
 
-    (controls.emailInput(emailVar, "login/enterMail", identity.changeEmail) +: controls.codeLogin(validatedEmail, action)) :+
+    (controls.emailInput(emailVar, "login/enterMail", identity.changeEmail) +: controls.codeLogin(validatedEmail, action, "login/buttonRequestLogin")) :+
       controls.actionStatus(action)
   }
 

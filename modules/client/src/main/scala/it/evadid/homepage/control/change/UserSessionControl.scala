@@ -203,10 +203,10 @@ final class UserSessionControl(val fullInfo: FullInfo) {
       UserCommands.updateAccountCommand.sendCommandTo(fullInfo.defaults.backendExecutorWithCredentials(Some(token)),
         UpdateAccountRequest(info.copy(user = info.user.copy(mail = mail), credentials = UserCredentials()))).flatMap { exInfo =>
         val result = exInfo.result
-        result.token.filter(_ => result.accountChanged) match {
-          case None if result.token.isEmpty => Future.failed(AuthenticationFailure("login/errorLogin"))
-          case None => Future.failed(AuthenticationFailure(WorkbookLabel.Account("MailTaken").fullId))
-          case Some(issued) => changeUser(Some(info.copy(user = issued.info.user,
+        (result.accountChanged, result.token) match {
+          case (_, None) => Future.failed(AuthenticationFailure("login/errorLogin"))
+          case (false, Some(_)) => Future.failed(AuthenticationFailure(WorkbookLabel.Account("MailTaken").fullId))
+          case (true, Some(issued)) => changeUser(Some(info.copy(user = issued.info.user,
             credentials = info.credentials.copy(signedBackendToken = Some(issued))))).map(_ => ())
         }
       }

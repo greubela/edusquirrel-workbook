@@ -36,14 +36,14 @@ final case class AccountPage(fullInfo: FullInfo) {
 
   /** Name, mail address and status in one table; the status, and a confirmed teacher, as a badge with its icon. */
   private def status(profile: Shown): Element = {
-    def badge(modifier: String, icon: UiIcon, key: String) =
-      span(cls := s"account-page__badge account-page__badge--$modifier", icon.element, child.text <-- account(key))
+    def badge(tone: String, icon: UiIcon, key: String) =
+      span(cls := s"account-page__badge $tone", icon.element, child.text <-- account(key))
 
     val statusBadge = profile.status match {
-      case AccountStatus.Offline => badge("offline", UiIcon.SyncOff, "StatusOffline")
-      case AccountStatus.LoggedOut => badge("logged-out", UiIcon.AccountLoggedOut, "StatusLoggedOut")
-      case AccountStatus.Registered => badge("registered", UiIcon.AccountRegistered, "StatusRegistered")
-      case AccountStatus.Verified => badge("verified", UiIcon.AccountVerified, "StatusVerified")
+      case AccountStatus.Offline => badge("feedback-status--neutral", UiIcon.SyncOff, "StatusOffline")
+      case AccountStatus.LoggedOut => badge("feedback-status--incorrect", UiIcon.AccountLoggedOut, "StatusLoggedOut")
+      case AccountStatus.Registered => badge("feedback-status--partial", UiIcon.AccountRegistered, "StatusRegistered")
+      case AccountStatus.Verified => badge("feedback-status--correct", UiIcon.AccountVerified, "StatusVerified")
     }
     section(account("Status"), None,
       table(cls := "account-page__table",
@@ -51,7 +51,7 @@ final case class AccountPage(fullInfo: FullInfo) {
           th(child.text <-- text(LanguageMapContentId("login/enterMail"))), th(child.text <-- account("Status")))),
         tbody(tr(td(profile.user.name), td(profile.user.mail),
           td(div(cls := "account-page__badges", statusBadge,
-            Option.when(profile.teacher)(badge("teacher", UiIcon.AccountTeacher, "TeacherVerified"))))))))
+            Option.when(profile.teacher)(badge("account-page__badge--teacher", UiIcon.AccountTeacher, "TeacherVerified"))))))))
   }
 
   private def goOnline: Element = {
@@ -72,11 +72,11 @@ final case class AccountPage(fullInfo: FullInfo) {
       controls.actionStatus(action))
   }
 
-  /** The code login for `user`'s address under `heading`; `button` labels its last step where it is no login. */
-  private def codeLogin(user: User, heading: String, button: Option[String] = None): Element = {
+  /** The code login for `user`'s address under `heading`, its last step labelled `buttonLabelId`. */
+  private def codeLogin(user: User, heading: String, buttonLabelId: String): Element = {
     val action = new LoginActionState
-    val steps = button.fold(controls.codeLogin(() => user.mail, action))(key => controls.codeLogin(() => user.mail, action, messageKey(key)))
-    section(account(heading), Some(account(s"${heading}Hint")), steps :+ controls.actionStatus(action) *)
+    section(account(heading), Some(account(s"${heading}Hint")),
+      controls.codeLogin(() => user.mail, action, buttonLabelId) :+ controls.actionStatus(action) *)
   }
 
   private def changeMail(user: User): Element = {
@@ -122,8 +122,8 @@ final case class AccountPage(fullInfo: FullInfo) {
   private def sections(profile: Shown): Seq[Element] =
     status(profile) +: (profile.status match {
       case AccountStatus.Offline => Seq(goOnline)
-      case AccountStatus.LoggedOut => Seq(codeLogin(profile.user, "LogInAgain"))
-      case AccountStatus.Registered => Seq(codeLogin(profile.user, "Verify", Some("ButtonConfirmMail")), changeMail(profile.user))
+      case AccountStatus.LoggedOut => Seq(codeLogin(profile.user, "LogInAgain", "login/buttonRequestLogin"))
+      case AccountStatus.Registered => Seq(codeLogin(profile.user, "Verify", messageKey("ButtonConfirmMail")), changeMail(profile.user))
       case AccountStatus.Verified => changeMail(profile.user) +: Option.unless(profile.teacher)(teacherRequest).toSeq
     })
 
