@@ -160,6 +160,8 @@ object BeProgramInterpreter {
       /** Calls of module functions in program order; the counts bound each kind separately. */
       recorded: Vector[ModuleCommand] = Vector.empty,
       turtleCount: Int = 0,
+      /** How many lines of the input the program has read. */
+      linesRead: Int = 0,
       steps: Int = 0,
       callDepth: Int = 0,
       status: ExecutionOutcome = ExecutionOutcome.Completed,
@@ -534,6 +536,7 @@ object BeProgramInterpreter {
         val state = evaluated.observeCall(call.funcDef)
         if BeModules.System.owns(call.funcDef) then recordPrint(call, unresolved, state)
         else if BeModules.Arduino.owns(call.funcDef) then arduinoCall(call, unresolved, state)._2
+        else if call.funcDef.intrinsic.contains(BeIntrinsic.ReadLine) then readLine(call, unresolved, state)._2
         else userDefinition(call, state) match {
           case Some(definition) => invoke(definition, call.arguments.map(eval(_, state)), state)._2
           case None if TurtleOperations.queryOf(call.funcDef).nonEmpty => state
@@ -581,6 +584,19 @@ object BeProgramInterpreter {
       }
     }
 
+    /** Reads the next line of the input after writing the prompt of `call` (its argument resolved), recorded with
+      * `origin`, the call as the program holds it; past the last line the run fails, as Python's `input` does.
+      */
+    private def readLine(call: BeFunctionCall, origin: BeFunctionCall, state: State): (Value, State) = {
+      val prompt = call.arguments.map(shownText(_, state)).mkString
+      val prompted = if prompt.isEmpty then state
+      else state.copy(recorded = state.recorded :+ ModuleCommand.System(SystemCommand.PrintToOut(prompt)), origins = state.origins :+ origin)
+      inputs.line(state.linesRead) match {
+        case Some(line) => (Value.Text(line), prompted.copy(linesRead = state.linesRead + 1))
+        case None => (Value.Nothing, prompted.copy(status = ExecutionOutcome.Failed(ModuleInputs.endOfInput)))
+      }
+    }
+
     /** Where the turtle is after the drawing commands recorded so far, as a query reports it. */
     private def turtleCoordinate(query: TurtleQuery, state: State): Double = {
       val turtle = TurtlePathBuilder(Point(0.0, 0.0), state.recorded.toList.collect { case ModuleCommand.Turtle(command) => command })
@@ -622,6 +638,10 @@ object BeProgramInterpreter {
           val (resolved, evaluated) = resolveArguments(call, state)
           val (value, after) = arduinoCall(resolved, call, evaluated.observeCall(call.funcDef))
           (literal(value, BeDataType.Int), after)
+        case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ReadLine) =>
+          val (resolved, evaluated) = resolveArguments(call, state)
+          val (value, after) = readLine(resolved, call, evaluated.observeCall(call.funcDef))
+          (literal(value, BeDataType.String), after)
         case call: BeFunctionCall if TurtleOperations.queryOf(call.funcDef).nonEmpty =>
           (literal(Value.Num(turtleCoordinate(TurtleOperations.queryOf(call.funcDef).get, state)), BeDataType.Numeric),
             state.observeCall(call.funcDef))

@@ -14,7 +14,7 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
   */
 private[vm] object IntrinsicSpellings {
   val themes: Seq[IntrinsicTheme] = Seq(OperatorIntrinsics, MathIntrinsics, TextIntrinsics, ConversionIntrinsics, ListIntrinsics, SetIntrinsics, DictIntrinsics,
-    LibraryIntrinsics, TurtleIntrinsics, SystemIntrinsics, ArduinoIntrinsics)
+    LibraryIntrinsics, InputIntrinsics, TurtleIntrinsics, SystemIntrinsics, ArduinoIntrinsics)
 
   private val namedThemes: Seq[NamedIntrinsicTheme] = themes.collect { case theme: NamedIntrinsicTheme => theme }
 
@@ -29,7 +29,7 @@ private[vm] object IntrinsicSpellings {
 
   private val written: Seq[IntrinsicSpelling] = themes.flatMap(_.spellings)
 
-  private val unsupportedPython = Set("round", "chr", "ord", "isinstance", "type", "input", "sum", "sorted", "enumerate")
+  private val unsupportedPython = Set("round", "chr", "ord", "isinstance", "type", "sum", "sorted", "enumerate")
   private val unsupportedPythonModules = Set("math", "random")
   private val unsupportedJava = Set("System.out.printf", "System.err.printf", "String.format", "String.join",
     "Integer.toString", "Long.toString", "Double.toString", "Collections.sort", "java.util.Collections.sort")

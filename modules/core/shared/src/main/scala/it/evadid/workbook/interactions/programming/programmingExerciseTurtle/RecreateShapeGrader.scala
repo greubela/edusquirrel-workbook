@@ -21,12 +21,13 @@ import upickle.default.*
 import scala.concurrent.Future
 
 /** Compares what the answer draws from `entry` with `target`'s drawing as `comparison` says; a sample solution
-  * draws the target from the same entry, so a call such as `koch(90, 2)` is compared with the solution's call.
+  * draws the target from the same entry and the same input `lines`, so a call such as `koch(90, 2)` is compared with
+  * the solution's call.
   * `publicDescription` says what the test checks where several shape tests need telling apart.
   */
 case class RecreateShapeGrader(target: ShapeTarget, override val importance: GradingImportance, testId: String = "shape",
     comparison: ShapeComparison = ShapeComparison(), entry: ProgramEntry = ProgramEntry.start,
-    publicDescription: Option[LanguageMapContentId] = None)
+    publicDescription: Option[LanguageMapContentId] = None, lines: Seq[String] = Nil)
   extends ProgrammingTestGrader derives ReadWriter {
   def persistedName: String = RecreateShapeGrader.codec.persistedName
 
@@ -38,7 +39,8 @@ case class RecreateShapeGrader(target: ShapeTarget, override val importance: Gra
 
   // A sample solution holds runtime definitions (its libraries): the target is identified by its saved JSON instead.
   override protected def identityContent: ujson.Value = ujson.Obj("type" -> persistedName, "target" -> writeJs(target),
-    "importance" -> writeJs(importance), "testId" -> testId, "comparison" -> writeJs(comparison), "entry" -> writeJs(entry), "publicDescription" -> writeJs(publicDescription))
+    "importance" -> writeJs(importance), "testId" -> testId, "comparison" -> writeJs(comparison), "entry" -> writeJs(entry),
+    "publicDescription" -> writeJs(publicDescription), "lines" -> writeJs(lines))
 
   override protected def handleGrading(
       state: ProgrammingState,
@@ -58,12 +60,12 @@ case class RecreateShapeGrader(target: ShapeTarget, override val importance: Gra
   /** The run whose drawing is compared: the answer's run from [[entry]], judged like a sample solution's
     * ([[ProgramRunRequest.graded]]).
     */
-  lazy val run: ProgramRunRequest = ProgramRunRequest.graded(entry)
+  lazy val run: ProgramRunRequest = ProgramRunRequest.graded(entry, lines)
 
-  /** The drawing this test compares with: the target as drawn from [[entry]] ([[ShapeTarget.drawing]]); none for a free
-    * drawing.
+  /** The drawing this test compares with: the target as drawn from [[entry]] with [[lines]] ([[ShapeTarget.drawing]]);
+    * none for a free drawing.
     */
-  def targetDrawing(execution: ExecutionContextInformation): Option[Future[TurtleGraphic]] = target.drawing(execution, entry)
+  def targetDrawing(execution: ExecutionContextInformation): Option[Future[TurtleGraphic]] = target.drawing(execution, entry, lines)
 
   /** Grades after each change of at least MINOR importance, as the editor's comparison with the target is shown anyway:
     * it reads the static run the exercise records after such a change ([[it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.all]]), so only the

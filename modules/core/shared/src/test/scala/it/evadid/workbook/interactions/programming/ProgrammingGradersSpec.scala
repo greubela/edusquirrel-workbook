@@ -26,8 +26,8 @@ class ProgrammingGradersSpec extends FunSuite {
     assertEquals(read[ProgrammingGraders](encoded), group)
     assertEquals(readBinary[ProgrammingGraders](writeBinary(group)), group)
     assert(!encoded.contains("LlmChatScaffolder"))
-    assert(group.scaffolderFor(state).nonEmpty)
-    assert(ProgrammingGraders().scaffolderFor(state).isEmpty)
+    assert(group.scaffoldersFor(state).nonEmpty)
+    assert(ProgrammingGraders().scaffoldersFor(state).isEmpty)
   }
 
   test("recreate-shape retains its task grader keys, live format and hint conditions") {
@@ -86,7 +86,7 @@ class ProgrammingGradersSpec extends FunSuite {
 
   test("the chat's LLM reads the starting program and the sample solution, learners neither") {
     val solution = ProgrammingState.fromRaw("forward(10)\nforward(10)", Python, ProgrammingExercise.defaultDependencies)
-    val preface = ProgrammingGraders(hintTask = Some(task), sampleSolution = Some(solution)).scaffolderFor(state).toList.flatMap(_.chatPreface)
+    val preface = ProgrammingGraders(hintTask = Some(task), sampleSolution = Some(solution)).scaffoldersFor(state).flatMap(_.chatPreface)
     val kinds = preface.map(_.kind)
     assert(kinds.exists { case it.evadid.workbook.interactions.gpt.chat.ChatEntry.Kind.Template(code) => code.codeLanguage.contains(Python); case _ => false }, kinds)
     assert(kinds.exists { case _: it.evadid.workbook.interactions.gpt.chat.ChatEntry.Kind.SampleSolution => true; case _ => false }, kinds)

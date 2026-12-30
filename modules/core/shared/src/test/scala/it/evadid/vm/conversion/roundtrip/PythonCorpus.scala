@@ -107,7 +107,7 @@ object PythonCorpus {
     unsupported("ord", py("print(ord(\"A\"))"), "ord(\"A\")"),
     unsupported("isinstance", py("print(isinstance(1, int))"), "isinstance(1, int)"),
     unsupported("type", py("print(type(1))"), "type(1)"),
-    unsupported("input", py("x = input()", "print(x)"), "input()"),
+    supportedInternal("input", py("x = input()", "print(x)", "print(input(\"Tag:\"))")),
     unsupported("complex number", py("x = 3j"), "3j"),
     unsupported("ellipsis", py("x = ..."), "...")
   )

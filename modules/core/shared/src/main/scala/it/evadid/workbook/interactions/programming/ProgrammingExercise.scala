@@ -60,7 +60,7 @@ final case class ProgrammingExercise(
   override val scaffoldingElements = graders.copy(availableGraders = gradingElements.filterNot {
     case _: ProgrammingPermissionsGrader | _: ProtectedFunctionsGrader => true
     case _ => false
-  }).scaffolderFor(defaultValue).toList
+  }).scaffoldersFor(defaultValue)
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
   override val associatedFactory = ProgrammingExercise.factory
 

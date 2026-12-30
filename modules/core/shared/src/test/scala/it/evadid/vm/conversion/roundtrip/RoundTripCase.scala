@@ -6,7 +6,7 @@ package it.evadid.vm.conversion.roundtrip
   * listed fragment as a [[it.evadid.vm.code.errors.BeExpressionUnsupported]] part (its source contains the fragment), the
   * rest converting; `Unparsable` programs keep each fragment as a
   * [[it.evadid.vm.code.errors.BeExpressionUnparsable]] part. `external` says whether the real language runs the source as
-  * it is (false for programs that rely on the shared helpers, such as Python's `index_of`, or draw with the turtle).
+  * it is (false for programs that rely on the shared helpers, such as Python's `index_of`, draw with the turtle or read input).
   */
 final case class RoundTripCase(name: String, source: String, expected: RoundTripCase.Expected, external: Boolean = true, normalizedThroughJava: Option[String] = None)
 
