@@ -398,6 +398,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
           case TurtleLineStatus.EXPECTED_BUT_MISSING => LineResult.Missing
           case TurtleLineStatus.EXISTING_BUT_UNEXPECTED => LineResult.Unexpected
           case TurtleLineStatus.DUPLICATE => LineResult.Duplicate
+          case TurtleLineStatus.WRONG_COLOR => LineResult.WrongColor
         }
         assertEquals(rendered.result, result)
       }
