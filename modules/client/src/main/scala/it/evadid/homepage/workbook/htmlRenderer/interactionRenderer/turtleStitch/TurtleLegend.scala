@@ -2,7 +2,8 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitc
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.{LineResult, Scene}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.LineResult
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 /** What the layers of a drawing mean, centred below its board, each beside a swatch drawn as the board draws it. It
@@ -22,15 +23,15 @@ object TurtleLegend {
     case Upcoming extends Entry(InteractionEditorLabel.TurtleSteps("LegendUpcoming"), false, Some("turtle-line--upcoming"))
   }
 
-  private def drawn(scene: Scene, result: LineResult): Boolean = scene.lines.exists(line => !line.jump && line.result == result)
+  private def drawn(scene: TurtleScene, result: LineResult): Boolean = scene.lines.exists(line => !line.jump && line.result == result)
 
   /** The comparison's layers that `scene` shows. */
-  def comparison(scene: Scene): Seq[Entry] = Seq(
+  def comparison(scene: TurtleScene): Seq[Entry] = Seq(
     Entry.Correct -> drawn(scene, LineResult.Correct), Entry.Unexpected -> drawn(scene, LineResult.Unexpected),
     Entry.Missing -> drawn(scene, LineResult.Missing), Entry.Duplicate -> drawn(scene, LineResult.Duplicate)).collect { case (entry, true) => entry }
 
   /** The step replay's layers that `scene` shows. */
-  def steps(scene: Scene): Seq[Entry] = Seq(
+  def steps(scene: TurtleScene): Seq[Entry] = Seq(
     Entry.Template -> scene.template.nonEmpty, Entry.Drawn -> drawn(scene, LineResult.Neutral),
     Entry.Current -> drawn(scene, LineResult.Current), Entry.Upcoming -> drawn(scene, LineResult.Upcoming)).collect { case (entry, true) => entry }
 

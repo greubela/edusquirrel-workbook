@@ -1,10 +1,12 @@
 # Turtle drawings: layers, colours and hover
 
-How every turtle board looks, in previews, comparisons and step replays. What a board shows comes from its
+How every turtle drawing looks, in previews, comparisons and step replays. A drawing shows as a static image until a
+learner turns to it, then as an interactive board ([deferred previews](../architecture/deferred-previews.md#turtle-drawings-image-first-board-when-turned-to));
+both look the same without hover. What a board shows comes from its
 [derived content](../architecture/derived-content.md) view and scene.
 
 - **Layers**, from the bottom: grid (axis ticks, while hovered), template, pen-up travel, the drawing, its deviations,
-  later steps, the current step, the turtle (`TurtleJsxGraphRenderer.layer`; the current step lies above later steps
+  later steps, the current step, the turtle (`TurtleScene.layer`; the current step lies above later steps
   so a later step never hides it). A view's scene decides which layers it shows.
 - **Colours**, as CSS variables in one place (`--turtle-*`,
   `client-components.css`), each with a light and a dark editor variant: the template is a broad pale band; a

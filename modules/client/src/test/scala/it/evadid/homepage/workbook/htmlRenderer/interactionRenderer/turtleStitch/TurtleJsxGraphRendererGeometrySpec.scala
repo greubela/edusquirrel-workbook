@@ -5,6 +5,8 @@ import com.raquo.laminar.api.L
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.*
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.*
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import org.scalajs.dom
 import scala.collection.mutable.ListBuffer
@@ -101,14 +103,12 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
 
     def render(program: List[TurtleCommand[Double]], expected: List[LineToRender[Double]] = Nil, graphic: Option[TurtleGraphic] = None): Unit =
       withLibrary {
-        graphic match
-          case Some(value) => TurtleJsxGraphRenderer.render(container(), program, value)
-          case None => TurtleJsxGraphRenderer.render(container(), program, expected)
+        TurtleJsxGraphRenderer.board(container(), graphic.fold(buildScene(program, expected))(buildScene(program, _)), "Turtle drawing")
       }
 
-    def renderScene(scene: Scene, label: String): Unit =
+    def renderScene(scene: TurtleScene, label: String): Either[String, Shown] =
       withLibrary {
-        TurtleJsxGraphRenderer.render(container(), scene, label)
+        TurtleJsxGraphRenderer.board(container(), scene, label)
       }
 
     def ofKind(kind: String): List[Obj] = objects.filter(_.kind == kind).toList
@@ -157,9 +157,13 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     waited.future
   }
 
+  /** A learner turns to the drawings in `host`, as the pointer entering them does: their boards are built. */
+  private def turnTo(host: dom.Element): Unit =
+    host.querySelectorAll(".turtle-gradig-panel").foreach(_.dispatchEvent(new dom.Event("pointerenter")))
+
   test("a double click on the board and its reset button return it to its initial view") {
     val graph = new Graph
-    graph.renderScene(Scene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil), "Turtle")
+    graph.renderScene(TurtleScene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil), "Turtle")
     val initial = graph.bounds.toList
     val doubleClicks = graph.containerListeners.collect { case ("dblclick", listener) => listener }
     assertEquals(doubleClicks.size, 1)
@@ -168,9 +172,10 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
 
     val mountedGraph = new Graph
     withHost(mountedGraph) { host =>
-      val scene = Scene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil)
+      val scene = TurtleScene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil)
       val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, "Turtle", reset))
       drawn().map { _ =>
+        turnTo(host)
         try
           host.querySelector("button[aria-label='Reset view']").asInstanceOf[dom.html.Button].click()
           assertEquals(mountedGraph.boundingBoxes.map((box, keep) => (box.toList, keep)).toList, List((mountedGraph.bounds.toList, true)))
@@ -181,11 +186,11 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
 
   test("scene renderer preserves neutral lines and uses a nonempty accessible title; a new title keeps the board") {
     val graph = new Graph
-    val scene = Scene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil)
+    val scene = TurtleScene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil)
     graph.renderScene(scene, "square(25): your drawing")
     assertEquals(graph.title, "square(25): your drawing")
     assertEquals(graph.lines.head.attrs.cssClass.asInstanceOf[String], "turtle-line turtle-line--neutral")
-    graph.renderScene(Scene(Nil, Nil), "  ")
+    graph.renderScene(TurtleScene(Nil, Nil), "  ")
     assert(graph.title.trim.nonEmpty, "a blank caption falls back to a default title")
 
     // A title in another language (the user switched it) relabels the board instead of building a new one.
@@ -194,6 +199,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       val title = Var("Zielfigur")
       val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, title.signal, reset))
       drawn().map { _ =>
+        turnTo(host)
         try
           assertEquals(relabelled.title, "Zielfigur")
           title.set("Target shape")
@@ -207,7 +213,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
 
   test("heading arrows point along the turtle's heading") {
     for (heading, (dx, dy)) <- List(0.0 -> (1.0, 0.0), 90.0 -> (0.0, 1.0), 180.0 -> (-1.0, 0.0), 270.0 -> (0.0, -1.0)) do
-      val arrow = TurtleJsxGraphRenderer.headingArrow(Point(1.0, 2.0), heading, 10.0)
+      val arrow = headingArrow(Point(1.0, 2.0), heading, 10.0)
       point(arrow.head.head, 1.0 + 10.0 * dx, 2.0 + 10.0 * dy)
       assertEquals(arrow.head.head, arrow.head.last, "closed head")
       point(arrow.shaft._1, 1.0, 2.0)
@@ -222,7 +228,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     val others = List(line(20, LineResult.Neutral), line(30, LineResult.Neutral, jump = true), line(40, LineResult.Correct),
       line(50, LineResult.Unexpected), line(60, LineResult.Duplicate), line(70, LineResult.Missing), line(80, LineResult.Upcoming))
     // The current step comes first, so its strokes would lie beneath the others if creation decided.
-    val scene = Scene(current ++ others, Seq(RenderedAngle(Point(10.0, 0.0), 0.0, 90.0, 0, 1)), marker = Some(Point(20.0, 0.0)),
+    val scene = TurtleScene(current ++ others, Seq(RenderedAngle(Point(10.0, 0.0), 0.0, 90.0, 0, 1)), marker = Some(Point(20.0, 0.0)),
       texts = Seq(TurtleGraphic.Label(Point(0.0, 0.0), "Start")), heading = Some(0.0), template = Seq(line(0, LineResult.Neutral)))
     graph.renderScene(scene, "Turtle steps")
 
@@ -249,21 +255,28 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
 
   test("texts the turtle wrote are shown where it wrote them") {
     val graph = new Graph
-    val written = TurtleJsxGraphRenderer.buildScene(Seq(TurtleCommand.Forward(10.0), TurtleCommand.Write[Double]("Ende")), Nil)
+    val written = buildScene(Seq(TurtleCommand.Forward(10.0), TurtleCommand.Write[Double]("Ende")), Nil)
     graph.renderScene(written, "Your drawing")
     assertEquals(graph.ofKind("text").map(text => (graph.coords(text), text.parents(2).asInstanceOf[String])), List((Point(10.0, 0.0), "Ende")))
   }
 
-  test("mounting multiple scenes passes distinct DOM containers and frees their own boards") {
+  test("drawings show as images at once and build their own boards when turned to, in distinct containers freed on unmount") {
     val graph = new Graph
     withHost(graph) { host =>
       val mounted = L.render(host, L.div(
-        TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Target", reset),
-        TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Your drawing", reset)
+        TurtleJsxGraphRenderer.render(TurtleScene(Nil, Nil), "Target", reset),
+        TurtleJsxGraphRenderer.render(TurtleScene(Nil, Nil), "Your drawing", reset)
       ))
       drawn().map { _ =>
         try
-          assertEquals(graph.initialized.size, 2)
+          val panels = host.querySelectorAll(".turtle-gradig-panel")
+          assertEquals((0 until panels.length).map(panels(_).querySelectorAll("svg").length).toList, List(1, 1))
+          assertEquals(graph.initialized.size, 0, "no board before a learner turns to a drawing")
+          panels(0).dispatchEvent(new dom.Event("pointerenter"))
+          assertEquals(graph.initialized.map(_._1).toList, List(panels(0)))
+          panels(1).dispatchEvent(new dom.Event("focusin", js.Dynamic.literal(bubbles = true).asInstanceOf[dom.EventInit]))
+          panels(0).dispatchEvent(new dom.Event("pointerenter"))
+          assertEquals(graph.initialized.size, 2, "focus turns to a drawing too; a board is built once")
           assert(graph.initialized.head._1 ne graph.initialized.last._1)
           assert(graph.initialized.head._2 != graph.initialized.last._2)
           assertEquals(graph.freed.toList, Nil)
@@ -279,10 +292,11 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     withHost(graph) { host =>
       import L.*
       val shown = Var(true)
-      val scene = TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Target", reset)
+      val scene = TurtleJsxGraphRenderer.render(TurtleScene(Nil, Nil), "Target", reset)
       val mounted = L.render(host, div(child.maybe <-- shown.signal.map(value => Option.when(value)(scene))))
       val remounted = for {
         _ <- drawn()
+        _ = turnTo(host)
         _ = assertEquals(graph.initialized.size, 1)
         _ = shown.set(false)
         _ = assertEquals(graph.freed.toList, List(graph.initialized.head._2))
@@ -290,25 +304,29 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
         _ = assertEquals(graph.freed.size, 1)
         _ = shown.set(true)
         _ <- drawn()
+        _ = turnTo(host)
       } yield assertEquals(graph.initialized.size, 2)
       remounted.andThen(_ => mounted.unmount()).map(_ => assertEquals(graph.freed.toList, graph.initialized.map(_._2).toList))
     }
   }
 
-  test("a changing scene replaces the panel with a fresh board in its default view; equal scenes are kept") {
+  test("a changing scene replaces the panel, shown as an image until turned to, then on a fresh board in its default view; equal scenes are kept") {
     val graph = new Graph(batchUpdates = true)
     withHost(graph) { host =>
       import L.*
       val commands = Var(List(cmd("forward", 10), cmd("right", 90), cmd("forward", 10)))
       val expected = TurtleGraphic.TurtleGraphicProgram(commands.now())
-      val mounted = L.render(host, div(TurtleJsxGraphRenderer.renderStrokes(commands.signal, expected, reset)))
+      val mounted = L.render(host, div(TurtleJsxGraphRenderer.render(commands.signal.map(buildScene(_, expected, 1e-7, gradeJumps = false)), "Turtle drawing", reset)))
       val replaced = for {
         _ <- drawn()
+        _ = turnTo(host)
         _ = assertEquals(graph.initialized.size, 1)
         firstPanel = host.querySelector(".turtle-gradig-panel")
         _ = commands.set(List(cmd("forward", 5)))
         _ <- drawn()
       } yield {
+        assertEquals(graph.initialized.size, 1, "the new scene shows as an image")
+        turnTo(host)
         assertEquals(graph.initialized.size, 2, "a new board, initialized with the new scene's bounds")
         assertEquals(graph.freed.toList, graph.initialized.take(1).map(_._2).toList, "the previous board is released")
         assert(!(host.querySelector(".turtle-gradig-panel") eq firstPanel), "the whole panel is replaced")
@@ -324,9 +342,10 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     val graph = new Graph
     graph.rejectCreation = true
     withHost(graph) { host =>
-      val scene = Scene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil)
+      val scene = TurtleScene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil)
       val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, "Target", reset))
       drawn().map { _ =>
+        turnTo(host)
         try
           assert(host.textContent.contains("drawing preview is unavailable"))
           assertEquals(graph.freed.toList, graph.initialized.map(_._2).toList)
@@ -344,17 +363,18 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       Point(Double.MaxValue, 0.0) -> Point(Double.MaxValue, 1.0)
     ) do
       val graph = new Graph
-      val scene = Scene(List(RenderedLine(start, end, LineResult.Neutral, false)), Nil)
-      intercept[IllegalArgumentException](graph.renderScene(scene, "Your drawing"))
+      val scene = TurtleScene(List(RenderedLine(start, end, LineResult.Neutral, false)), Nil)
+      assert(graph.renderScene(scene, "Your drawing").isLeft)
       assertEquals(graph.initialized.size, 0)
   }
 
   test("invalid display bounds produce a warning rather than a mounted board") {
     val graph = new Graph
     withHost(graph) { host =>
-      val scene = Scene(List(RenderedLine(Point(0.0, 0.0), Point(Double.NaN, 0.0), LineResult.Neutral, false)), Nil)
+      val scene = TurtleScene(List(RenderedLine(Point(0.0, 0.0), Point(Double.NaN, 0.0), LineResult.Neutral, false)), Nil)
       val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, "Your drawing", reset))
       drawn().map { _ =>
+        turnTo(host)
         try
           assert(host.textContent.contains("outside the supported display range"))
           assertEquals(graph.initialized.size, 0)
