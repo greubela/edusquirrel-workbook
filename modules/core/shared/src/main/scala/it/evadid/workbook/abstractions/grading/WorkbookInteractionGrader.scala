@@ -36,7 +36,24 @@ trait WorkbookInteractionGrader[T, GA] {
   def persistedName: String
 
   /** The grader's persisted type and parameters; two graders of one type differ by their parameters. */
-  protected def identityContent: ujson.Value = this match {
+  protected def identityContent: ujson.Value = productIdentity
+
+  /** [[identityContent]] without the parameters named `added` while they are empty collections: graders saved before
+    * those parameters existed keep their identity, and so their saved checks.
+    */
+  protected final def identityWithoutEmpty(added: String*): ujson.Value = {
+    val identity = productIdentity
+    this match {
+      case product: Product => product.productElementNames.zip(product.productIterator).foreach {
+        case (name, value: IterableOnce[?]) if added.contains(name) && value.iterator.isEmpty => identity("parameters").obj.remove(name)
+        case _ => ()
+      }
+      case _ => ()
+    }
+    identity
+  }
+
+  private def productIdentity: ujson.Value = this match {
     case product: Product => ContentIdentity.typed(persistedName, product)
     case _ => throw IllegalArgumentException(s"$persistedName graders need an explicit identityContent")
   }

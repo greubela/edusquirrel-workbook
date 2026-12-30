@@ -16,7 +16,7 @@ import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, Wo
 import it.evadid.workbook.interactions.basic.*
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
-import it.evadid.workbook.interactions.assignment.AssignmentInteraction
+import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem}
 import it.evadid.workbook.elements.structure.*
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
@@ -174,14 +174,17 @@ trait WorkbookFactory {
       items.map((labelKey, correctFieldIndex, errorKey) =>
         (WorkbookContent(LanguageMapContentId(labelKey)), correctFieldIndex, LanguageMapContentId(errorKey))))
 
+  /** Items by their label, expected field, wrong feedback, reason prompt and optional explanation keys. */
   protected def sortingReasonExercise(
       id: ElementId,
       fieldKeys: Seq[String],
-      items: Seq[(String, Int, String, String)]
+      items: Seq[(String, Int, String, String, Option[String])],
+      immediateFeedback: Boolean = true
   ): AssignmentInteraction =
     AssignmentInteraction.sortingWithReason(id, fieldKeys.map(key => WorkbookContent(LanguageMapContentId(key))),
-      items.map((labelKey, correctFieldIndex, errorKey, reasonPromptKey) => (WorkbookContent(LanguageMapContentId(labelKey)),
-        correctFieldIndex, LanguageMapContentId(errorKey), LanguageMapContentId(reasonPromptKey))))
+      items.map((labelKey, correctFieldIndex, errorKey, reasonPromptKey, explanationKey) => (AssignmentItem(WorkbookContent(LanguageMapContentId(labelKey)),
+        Some(LanguageMapContentId(errorKey)), Some(LanguageMapContentId(reasonPromptKey)), explanationKey.map(LanguageMapContentId(_))),
+        correctFieldIndex)), immediateFeedback)
 
 
 }

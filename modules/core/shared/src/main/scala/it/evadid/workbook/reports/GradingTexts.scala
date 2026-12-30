@@ -80,9 +80,11 @@ object GradingTexts {
   def feedback(entry: GradingSummary.Entry): Option[GradingText] =
     if entry.hidden then None
     else (entry.grader, entry.result.flatMap(_.additionalData)) match {
-      // The text names the number of correct connections; the matching renderer marks the wrong ones.
+      // The text names the number of correct connections, the renderer marks the wrong ones; a correct answer with
+      // explanations shows them instead (AssignmentGrader), as all connections are correct then.
       case (grader: AssignmentGrader, Some(correct: Int)) =>
-        Some(GradingText.named(GradingTexts.entry(InteractionEditorLabel.MatchingEditor("GraderCount"), MessageArg.Number(correct), MessageArg.Number(grader.expected.size))))
+        entry.result.flatMap(_.feedbackInformation).map(GradingText.Written(_)).orElse(Some(GradingText.named(
+          GradingTexts.entry(InteractionEditorLabel.MatchingEditor("GraderCount"), MessageArg.Number(correct), MessageArg.Number(grader.expected.size)))))
       case (_: MailSortingGrader, Some(MailboxGradingInfo(sorting, _))) =>
         Some(GradingText.named(if sorting.completed then GradingTexts.entry(InteractionEditorLabel.MailEditor("SortingGraderCount"), MessageArg.Number(sorting.correct), MessageArg.Number(sorting.total))
         else GradingTexts.entry(InteractionEditorLabel.MailEditor("SortingGraderIncomplete"), MessageArg.Number(sorting.sorted), MessageArg.Number(sorting.total))))
