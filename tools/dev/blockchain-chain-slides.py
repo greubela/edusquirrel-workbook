@@ -190,6 +190,9 @@ def brace():
     return [f'<path d="{d}" fill="none" stroke="{C["note_stroke"]}" stroke-width="3"/>']
 
 
+CHAINS = {lang: mine(TEXT[lang]) for lang in TEXT}
+
+
 def slide(lang, step):
     """Step 0: block #00 and its fields; 1: its hash; 2-3: the next block and its link; 4: the whole chain."""
     L = {**TEXT[lang], "chain": CHAINS[lang]}
@@ -228,7 +231,6 @@ def slide(lang, step):
 
 if __name__ == "__main__":
     target = sys.argv[1]
-    CHAINS = {lang: mine(TEXT[lang]) for lang in TEXT}
     for lang in TEXT:
         for step in range(5):
             with open(f"{target}/chain-{lang}-{step + 1:02d}.svg", "w", encoding="utf-8") as f:
