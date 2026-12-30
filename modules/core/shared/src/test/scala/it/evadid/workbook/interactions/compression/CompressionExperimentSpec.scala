@@ -20,10 +20,10 @@ class CompressionExperimentSpec extends munit.FunSuite {
     for (text <- List("", "AAABBBCCDDDDDA", "😀😀üü\n\n  ", "A" * 12))
       assertEquals(CompressionAlgorithms.decodeRuns(CompressionAlgorithms.runs(text)), text)
     assertEquals(CompressionAlgorithms.runs("😀😀A"), List(CharacterRun("😀", 2), CharacterRun("A", 1)))
-    assertEquals(CompressionAlgorithms.runBytes(CompressionAlgorithms.runs("A" * 12)), 3)
-    assert(CompressionAlgorithms.runBytes(CompressionAlgorithms.runs("ABCDE")) > CompressionAlgorithms.utf8Bytes("ABCDE"))
+    assertEquals((RunLengthText("A" * 12).originalCharacters, RunLengthText("A" * 12).encodedCharacters), (12, 2))
+    assertEquals((RunLengthText("ÄÄB").originalCharacters, RunLengthText("ÄÄB").encodedCharacters), (3, 4), "characters, not UTF-8 bytes")
   }
-  test("dictionary steps preserve spacing and punctuation and include the dictionary cost") {
+  test("dictionary steps preserve spacing and punctuation and count the encoded characters") {
     val text = "Ein Wort,\nEin Wort,  [1]"
     val total = CompressionAlgorithms.wordCount(text)
     val full = CompressionAlgorithms.dictionary(text, total)
@@ -31,8 +31,9 @@ class CompressionExperimentSpec extends munit.FunSuite {
     assertEquals(CompressionAlgorithms.dictionary(text, 1).display, "Ein ")
     assertEquals(CompressionAlgorithms.dictionary(text, 3).display, "Ein Wort,\nW1 ")
     assertEquals(full.dictionary, List("Ein", "Wort,", "[1]"))
-    assert(full.modelBytes > 0)
-    assertEquals(CompressionAlgorithms.dictionary("", 0).modelBytes, 0)
+    assertEquals(full.display, "Ein Wort,\nW1 W2  [1]")
+    assertEquals(full.displayCharacters, 20)
+    assertEquals(CompressionAlgorithms.dictionary("", 0).displayCharacters, 0)
     intercept[IllegalArgumentException](DictionaryText(text, total + 1))
   }
   test("one password bit changes exactly one byte and can be restored") {

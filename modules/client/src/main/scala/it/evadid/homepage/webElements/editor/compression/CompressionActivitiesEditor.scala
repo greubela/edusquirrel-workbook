@@ -24,8 +24,9 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
   private def action(key: String)(run: => Unit): Element =
     HtmlButtonElement.withLabel(fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(key))), _ => run, Val(ButtonState())).getDomElement()
 
-  private def size(bytes: Long): String = if bytes >= 1024L * 1024 * 1024 then f"${bytes.toDouble / (1024L * 1024 * 1024)}%.2f GiB"
-  else if bytes >= 1024 * 1024 then f"${bytes.toDouble / (1024 * 1024)}%.2f MiB" else s"$bytes Bytes"
+  /** As in the original edition: steps of 1024, named GB, MB and KB. */
+  private def size(bytes: Long): String = if bytes >= 1024L * 1024 * 1024 then f"${bytes.toDouble / (1024L * 1024 * 1024)}%.1f GB"
+  else if bytes >= 1024 * 1024 then f"${bytes.toDouble / (1024 * 1024)}%.1f MB" else if bytes >= 1024 then f"${bytes.toDouble / 1024}%.1f KB" else s"$bytes Bytes"
 
   private def formattedDocument(v: FileInspection): Element = v.formattedContent match {
     case None => pre(cls := "compression-output", v.text)
@@ -54,7 +55,9 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
       p(cls := "compression-summary", span(text <-- fullInfo.signals.textSignal(CompressionWorkbook("fileSummary"), Seq(size(v.bytes), v.fileCount.toString, v.steps.toString))),
         span(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(if v.hasProblematicMetadata then "widget.filesystemSimulator.metadataYes" else "widget.filesystemSimulator.metadataNo"))))),
       treemap(v, editable),
-      div(cls := "compression-table-wrap", table(thead(tr(List("storageName", "fileBytes", "fileMetadata").map(key => th(text <-- fullInfo.signals.textSignal(CompressionWorkbook(key)))))),
+      detailsTag(onMountCallback(ctx => ctx.thisNode.ref.asInstanceOf[Dynamic].open = fileTableOpen.now()),
+        onToggle --> (event => fileTableOpen.set(event.target.asInstanceOf[Dynamic].open.asInstanceOf[Boolean])),
+        summaryTag(text <-- fullInfo.signals.textSignal(CompressionWorkbook("fileTableToggle"))), div(cls := "compression-table-wrap", table(thead(tr(List("storageName", "fileBytes", "fileMetadata").map(key => th(text <-- fullInfo.signals.textSignal(CompressionWorkbook(key)))))),
         tbody(v.files.zipWithIndex.map { (f, i) =>
           tr(
             td(if editable then button(typ := "button",
@@ -65,7 +68,7 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
               onClick --> (_ => answer.update(a => a.asInstanceOf[FileSimulation].click(i)))) else span(f.name)),
             td(size(f.bytes), if f.count > 1 then span(text <-- fullInfo.signals.textSignal(CompressionWorkbook("groupFileCount"), Seq(f.count.toString))) else span()),
             td(cls := (if f.problematic then "compression-error" else ""), f.metadata.mkString("; "), s" [${f.kind}]"))
-        }))),
+        })))),
       if v.error then p(role := "alert", cls := "compression-error", text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey("widget.filesystemSimulator.archiveMetadataError")))) else span(),
       if v.complete then p(role := "status", cls := "compression-success", text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey("widget.filesystemSimulator.success")), Seq(v.steps.toString))) else span())
 
@@ -167,7 +170,7 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
           p(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(s"widget.zipArchive.faq.$i.a")),
             if i == 1 then fullInfo.signals.textSignal(CompressionWorkbook("managementOverhead")).map(Seq(_))
             else Val(Seq(s"${v.payload} / ${v.payload + 320} Bytes")))))))
-      case _: FileSimulation => div(p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("modelAssumptions"))), p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("binaryUnits"))),
+      case _: FileSimulation => div(
         div(cls := "compression-controls", CompressionSimulation.tools.map { tool =>
           button(typ := "button",
             text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(s"widget.filesystemSimulator.tools.$tool.label"))),
@@ -189,7 +192,7 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
           disabled <-- answer.signal.map(a => a.asInstanceOf[FileSimulation].selected.size < 2),
           onClick --> (_ => answer.update(a => a.asInstanceOf[FileSimulation].archive))),
         child <-- answer.signal.map(a => fileView(a.asInstanceOf[FileSimulation], true)))
-      case v: FileOverview => div(p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("binaryUnits"))),
+      case v: FileOverview => div(
         label(span(text <-- fullInfo.signals.textSignal(CompressionWorkbook("storageScenario"))), select(
           value <-- answer.signal.map(_.asInstanceOf[FileOverview].selected.toString),
           v.scenarios.zipWithIndex.map((s, i) => option(value := i.toString, text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(s"widget.filesystemSimulator.scenarios.${s.scenario}"))))),
@@ -221,6 +224,9 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
   private def transferStep(v: TransferSimulation): TransferSimulation = v.copy(step = math.min(v.files.size * 4, v.step + 1))
 
   /** Plays the transfer automatically, a step every 250 ms, up to the last. */
+  /** Whether the file table of the storage scenarios is open; kept here because the view is rebuilt on every change. */
+  private val fileTableOpen = Var(false)
+
   private val transfer = Playback[CompressionExperiment](answer.signal, Val(250.millis), a => {
     val next = transferStep(a.asInstanceOf[TransferSimulation])
     answer.set(next)

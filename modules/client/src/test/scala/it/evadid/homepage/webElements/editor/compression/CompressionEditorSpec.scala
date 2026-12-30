@@ -156,13 +156,12 @@ class CompressionEditorSpec extends UiDomSuite {
     val canvas = FakeCanvas(2, 2, pixels)
     canvas.install()
     val (answer, element) = editor(ImageBlocks("pic.png", separateChannels = false, imageWidth = 2, imageHeight = 2,
-      comparison = Some(ImageFileComparison(100, 2000, Some(LanguageMapContentId("compressionWorkbook/compareNote"))))))
+      comparison = Some(ImageFileComparison(100, 2000))))
     val (_, missing) = editor(ImageBlocks("missing.png", imageWidth = 2, imageHeight = 2))
     mountedAsync(div(element, missing)) { root =>
       val List(first, second) = all(root, ".compression-editor"): @unchecked
       assertEquals(all(first, "input[type=range]").size, 1, "no separate colour block size")
-      assert(first.textContent.contains("test.txt: 100 Bytes · Screenshot.jpg: 2000 Bytes"))
-      assert(first.textContent.contains(text("compareNote")))
+      assert(first.textContent.contains("test.txt: 100 Bytes · Screenshot.png: 2000 Bytes"))
       (for {
         _ <- pollUntil(canvas.lastRaster.nonEmpty)
         _ = typeInto(one(first, "input[type=range]"), "1")

@@ -63,7 +63,6 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       textControl(_.asInstanceOf[RunLengthText].text, (a, text) => a.asInstanceOf[RunLengthText].copy(text = text)),
       pre(cls := "compression-output", text <-- answer.signal.map(a => CompressionAlgorithms.runs(a.asInstanceOf[RunLengthText].text)
         .map(r => s"(${r.symbol},${r.count})").mkString(" "))),
-      p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("rleCostNote"))),
       h3(text <-- fullInfo.signals.textSignal(CompressionWorkbook("decodedText"))), pre(cls := "compression-output", text <-- answer.signal.map(a =>
         CompressionAlgorithms.decodeRuns(CompressionAlgorithms.runs(a.asInstanceOf[RunLengthText].text)))))
     case _: DictionaryText => div(
@@ -106,7 +105,8 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
           tbody(shown.map((word, i) => tr(td(s"W${i + 1}"), td(word)))))),
           if shown.size < entries.size then p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("moreDictionaryEntries"), Seq((entries.size - shown.size).toString))) else span(),
           pre(cls := "compression-output", result.display), h3(text <-- fullInfo.signals.textSignal(CompressionWorkbook("decodedText"))), pre(cls := "compression-output", result.decoded),
-          p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("dictionaryCostNote"), Seq(result.modelBytes.toString))))
+          p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("dictionarySize"),
+            Seq(v.originalCharacters.toString, result.displayCharacters.toString))))
       })
     case v: TextBits => div(p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("bitsNote"))),
       div(cls := "compression-bit-grid",
@@ -126,8 +126,7 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       ))
     case v: ImageBlocks => div(
       if v.comparison.nonEmpty then div(
-        p(s"test.txt: ${v.comparison.get.textBytes} Bytes · Screenshot.jpg: ${v.comparison.get.imageBytes} Bytes"),
-        v.comparison.get.note.fold[Element](span())(note => p(text <-- fullInfo.signals.textSignal(note))),
+        p(s"test.txt: ${v.comparison.get.textBytes} Bytes · Screenshot.png: ${v.comparison.get.imageBytes} Bytes"),
         numberControl(CreateCompressionWorkbook.sourceKey("widget.textVsJpeg.zoomLabel"), _.asInstanceOf[ImageBlocks].zoom, (a, z) => a.asInstanceOf[ImageBlocks].copy(zoom = z.toInt), 100, 400)) else span(),
       div(cls := "compression-controls", blockControl("brightnessBlocks", _.asInstanceOf[ImageBlocks].luminanceBlock, (a, b) => {
         val v = a.asInstanceOf[ImageBlocks];
@@ -140,7 +139,6 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
         val textBytes = v.comparison.get.textBytes
         Seq(bytes.toString, textBytes.toString, (bytes - textBytes).toString)
       })) else span(),
-      p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("jpegModelNote"))),
       child <-- answer.signal.map(a => {
         val v = a.asInstanceOf[ImageBlocks];
         if v.comparison.nonEmpty then p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("estimatedSize"), Seq(v.estimatePercent.toString))) else if v.separateChannels then p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("estimatedSize"), Seq(v.estimatePercent.toString))) else p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("blockSizeSummary"), Seq((v.imageWidth * v.imageHeight * 24).toString, (v.sampleBytes * 8).toString, ((v.imageWidth * v.imageHeight * 3 - v.sampleBytes) * 8).toString)))

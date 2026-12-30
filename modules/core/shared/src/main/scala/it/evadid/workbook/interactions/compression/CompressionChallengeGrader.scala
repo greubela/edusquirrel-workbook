@@ -10,9 +10,9 @@ import upickle.default.*
   * learner changed the experiment afterwards. [[description]] names the goal's text in the compression language map.
   */
 enum CompressionChallenge(val description: LanguageMapContentId) derives ReadWriter {
-  /** A text of at least five characters whose runs take at most half its bytes. */
+  /** A text of at least five characters whose tuples take at most half its characters. */
   case RunLengthSave50 extends CompressionChallenge(LanguageMapContentId("compressionWorkbook/sourceWidgetRleChallengesSave50"))
-  /** A text of at least five characters whose runs take more bytes than the text. */
+  /** A text of at least five characters whose tuples take more characters than the text. */
   case RunLengthNegativeSaving extends CompressionChallenge(LanguageMapContentId("compressionWorkbook/sourceWidgetRleChallengesNegativeSaving"))
   /** A run of at least ten equal characters. */
   case RunLengthLongRun extends CompressionChallenge(LanguageMapContentId("compressionWorkbook/sourceWidgetRleChallengesLongRun"))
@@ -25,8 +25,8 @@ enum CompressionChallenge(val description: LanguageMapContentId) derives ReadWri
 
   /** Whether `state` meets the goal; a state of another experiment never does. */
   def isMet(state: CompressionExperiment): Boolean = (this, state) match {
-    case (RunLengthSave50, v: RunLengthText) => v.text.length >= 5 && v.encodedBytes <= v.originalBytes * 0.5
-    case (RunLengthNegativeSaving, v: RunLengthText) => v.text.length >= 5 && v.encodedBytes > v.originalBytes
+    case (RunLengthSave50, v: RunLengthText) => v.originalCharacters >= 5 && v.encodedCharacters <= v.originalCharacters * 0.5
+    case (RunLengthNegativeSaving, v: RunLengthText) => v.originalCharacters >= 5 && v.encodedCharacters > v.originalCharacters
     case (RunLengthLongRun, v: RunLengthText) => v.runs.exists(_.count >= 10)
     case (ImageSmallFile, v: ImageBlocks) => v.estimatePercent <= 20
     case (ImageFaceDetails, v: ImageBlocks) => v.luminanceBlock <= 4

@@ -50,7 +50,7 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
     case "widget-s2-blocksize" => experiment(ElementId(widget), "lossy.task4.title", ImageBlocks(CreateCompressionWorkbook.imageResource, separateChannels = false))
     case "widget-s2-text-vs-jpeg" => experiment(ElementId(widget), "lossy.task5.title", ImageBlocks(CreateCompressionWorkbook.screenshotResource,
       imageWidth = CompressionSourceData.screenshotWidth, imageHeight = CompressionSourceData.screenshotHeight, comparison = Some(ImageFileComparison(
-        CompressionSourceData.screenshotTextBytes, CompressionSourceData.screenshotBytes, Some(LanguageMapContentId(t("screenshotFormatNote")))))))
+        CompressionSourceData.screenshotTextBytes, CompressionSourceData.screenshotBytes))))
     case "widget-s2-lossy-closing" => sortingReasonExercise(ElementId(widget),
       List("optionLossy", "optionLossless", "optionNone").map(k => source(s"widget.lossyClosing.$k")),
       List(0, 0, 1, 2).zipWithIndex.map((correct, i) => (source(s"widget.lossyClosing.files.${i}.nativeLabel"), correct,
@@ -110,7 +110,7 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
 object CreateCompressionWorkbook {
   val sampleText = CompressionSourceData.sampleText
   val imageResource = "workbookresources/compression/source-cat.jpg"
-  val screenshotResource = "programs/20260907Datenkompression/Material/Sektion 2/Screenshot.jpg"
+  val screenshotResource = "programs/20260907Datenkompression/Material/Sektion 2/Screenshot.png"
 
   /** The language-map key of a text of the original edition, named by its dotted path there:
     * `widget.rle.challenges.save50` is `sourceWidgetRleChallengesSave50`. */

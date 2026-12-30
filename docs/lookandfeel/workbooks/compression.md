@@ -6,26 +6,18 @@ calculators, text/image experiments, file simulations). Its implementation and t
 
 ## Accuracy notes
 
-The original lesson text is retained. Explicit notes correct these source issues:
+The original lesson text is retained. Where the source was wrong, the text itself is corrected (decided case by
+case) instead of adding a note beside it; short hints that only defended the model ("no measured values") are dropped.
 
-- Base64 is encoding, not encryption. The original strings remain visible with
-  that correction, including in the optional encryption chapter.
-- Variable blocks and averaging illustrate information loss. Actual JPEG uses
-  fixed 8×8 transforms and quantization. Block and file-size estimates are teaching
-  models, not JPEG encoding or measured file sizes. Face/eye challenges use the
-  original parameter thresholds; learners must assess actual visibility.
-- ZIP usually compresses entries independently. Shared dictionaries across files
-  are available in solid 7z/RAR modes.
-- The storage scenarios use 16×1024³ bytes, correctly labeled **16 GiB**, and the
-  exact source compression factors with 48 MiB archive overhead. These are authored
-  assumptions, not measured compression rates. Format conversion can discard
-  formatting, image layers or working information.
-- Video/photo calculators consistently use decimal MB. The standalone calculators
-  mix binary and decimal assumptions for a “2 GB” card.
-- The supplied `Screenshot.jpg` actually contains PNG data, also in the original
-  embedded widget data. This is stated in the native screenshot experiment; its
-  projected size is a teaching estimate, not a generated JPEG.
-- The inspector's 13,460-byte DOCX is the original illustrative assumption, not the
-  measured size of the supplied material DOCX. The TXT size is measured as UTF-8.
-- RLE includes multi-digit counts and Unicode byte costs. The prose source's
-  simplified “two characters per tuple” is not used as a general byte calculation.
+- Base64 is encoding, not encryption. The encryption examples show real AES-128 ciphertext (and a Caesar shift of
+  three) as columns joined by labelled arrows.
+- Variable blocks and averaging illustrate information loss. Actual JPEG uses fixed 8×8 transforms and
+  quantization; the JPEG slides explain that. Face/eye challenges use the original parameter thresholds.
+- ZIP usually compresses entries independently. The ZIP introduction lists what an archive format does.
+- The storage scenarios keep the original arithmetic and labels: steps of 1024, named GB and MB, a 16 GB card,
+  the source compression factors and 48 MB archive overhead.
+- Video/photo calculators consistently use decimal MB.
+- The screenshot material is `Screenshot.png` (it always contained PNG data); the experiment uses its real size.
+- The inspector's 13,460-byte DOCX is the original's value for its letter document. The TXT size is measured as UTF-8.
+- RLE counts characters as the original does: two per tuple. The dictionary method counts the characters of the
+  compressed text.

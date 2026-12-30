@@ -31,14 +31,19 @@ case class RunLengthText(text: String = "AAABBBCCDDDDDA") extends CompressionExp
 
   def runs: Seq[CharacterRun] = CompressionAlgorithms.runs(text)
 
-  def originalBytes: Int = CompressionAlgorithms.utf8Bytes(text)
+  /** The text's length in characters, as the learner counts them. */
+  def originalCharacters: Int = UnicodeText.characters(text).size
 
-  def encodedBytes: Int = CompressionAlgorithms.runBytes(runs)
+  /** Each run is a tuple of a character and its count: two characters, as in the original edition. */
+  def encodedCharacters: Int = runs.size * 2
 }
 
 @key("DictionaryText")
 case class DictionaryText(text: String, step: Int = 0) extends CompressionExperiment derives ReadWriter {
   require(text.length <= 2000 && step >= 0 && step <= CompressionAlgorithms.wordCount(text))
+
+  /** The text's length in characters, as the learner counts them. */
+  def originalCharacters: Int = UnicodeText.characters(text).size
 }
 
 @key("TextBits")
@@ -68,7 +73,7 @@ case class ImageBlocks(imageResource: String, luminanceBlock: Int = 1, chromaBlo
   def estimatePercent: Int = math.round(100.0 * 16 / (luminanceBlock * chromaBlock + 15)).toInt
 }
 
-case class ImageFileComparison(textBytes: Int, imageBytes: Int, note: Option[LanguageMapContentId] = None) derives ReadWriter {
+case class ImageFileComparison(textBytes: Int, imageBytes: Int) derives ReadWriter {
   require(textBytes >= 0 && imageBytes > 0)
 }
 
@@ -81,9 +86,8 @@ case class DictionaryResult(dictionary: Seq[String], encoded: Seq[DictionaryToke
 
   def display: String = encoded.map(t => t.literal.getOrElse(s"W${t.reference.get}")).mkString
 
-  // Explicit teaching representation: UTF-8 words + NUL separators, bracketed decimal references.
-  def modelBytes: Int = dictionary.zipWithIndex.filter((_, i) => encoded.exists(_.reference.contains(i + 1))).map((w, _) => CompressionAlgorithms.utf8Bytes(w) + 1).sum +
-    encoded.map(t => t.literal.map(CompressionAlgorithms.utf8Bytes).getOrElse(t.reference.get.toString.length + 1)).sum
+  /** The encoded text's length in characters, references counted as written (`W12` is three). */
+  def displayCharacters: Int = UnicodeText.characters(display).size
 }
 
 object CompressionAlgorithms {
@@ -99,9 +103,6 @@ object CompressionAlgorithms {
   }.reverse
 
   def decodeRuns(runs: Seq[CharacterRun]): String = runs.map(r => r.symbol * r.count).mkString
-
-  // A symbol's UTF-8 bytes plus decimal count; punctuation in the displayed tuples is not counted.
-  def runBytes(runs: Seq[CharacterRun]): Int = runs.map(r => utf8Bytes(r.symbol) + r.count.toString.length).sum
 
   def tokens(text: String): Seq[String] = "\\S+|\\s+".r.findAllIn(text).toList
 
