@@ -9,7 +9,7 @@ number and the text references point to the generated numbers. Blue boxes (terms
 concepts, examples) are `TermLabel` elements ([text boxes](../workbook-boxes.md)) and the green story boxes are
 `StoryLabel` elements titled “Hütten-Geschichte”. The sentence starters of
 1.3 are hint cards (“Tipp: Satzanfang”). The payment flowchart (1.4) is marked as a
-`ToDo` box. The suggested solutions follow their task as `TeacherLabel` boxes
+`ToDo` box. The suggested solutions close their task as `TeacherLabel` boxes
 (“Lösungsvorschlag (Lehrkräfte)”), visible only in teacher mode; tasks without one in
 the source have none.
 
