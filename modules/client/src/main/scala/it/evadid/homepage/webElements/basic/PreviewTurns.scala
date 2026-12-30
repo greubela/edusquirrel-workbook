@@ -7,20 +7,24 @@ import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.js
 
-/** Turns for drawing previews (turtle boards, Snap images), so that a section full of them neither blocks the page
-  * nor waits for previews far below ([design](../../../../../../../../../docs/architecture/deferred-previews.md)): one preview draws
-  * per browser task, those near the visible area first, the others in idle time afterwards, so that the page ends up
-  * complete for printing and the browser's find.
+/** Turns for drawing previews (turtle images and boards, Snap images, shown code), so that a section full of them
+  * neither blocks the page nor waits for previews far below
+  * ([design](../../../../../../../../../docs/architecture/deferred-previews.md)): one preview draws per browser task,
+  * those in sight first, the others in idle time afterwards, so that the page ends up complete for printing and the
+  * browser's find. Work that only improves a preview already drawn (a turtle image becoming its board) takes idle turns
+  * while the preview is in sight ([[idleTurnFor]]).
   *
-  * Nearness comes from one shared `IntersectionObserver`, which also reports each preview's size, so that drawing
-  * needs no layout of its own. Without one (e.g. in jsdom) every preview counts as near.
+  * A preview is in sight when it is near the visible area and no open dialog covers it. Nearness comes from one shared
+  * `IntersectionObserver`, which also reports each preview's size, so that drawing needs no layout of its own. Without
+  * one (e.g. in jsdom) every preview counts as near.
   */
 object PreviewTurns {
 
   /** A preview's size in CSS pixels when its turn came; 0 where it is not laid out. */
   final case class Size(width: Double, height: Double)
 
-  private final class Waiting(val element: dom.Element, val turn: Promise[Size])
+  /** `improving`: the preview is drawn already; it waits for an idle turn while in sight ([[idleTurnFor]]). */
+  private final class Waiting(val element: dom.Element, val turn: Promise[Size], val improving: Boolean)
 
   private final case class Queue(waiting: Vector[Waiting] = Vector.empty, near: Set[dom.Element] = Set.empty,
       sizes: Map[dom.Element, Size] = Map.empty, scheduled: Boolean = false)
@@ -42,9 +46,19 @@ object PreviewTurns {
       }, js.Dynamic.literal(rootMargin = nearMargin).asInstanceOf[dom.IntersectionObserverInit])
     }
 
+  // A closed dialog uncovers the page behind it (`close` does not bubble, so it is caught on its way down).
+  dom.document.addEventListener("close", (_: dom.Event) => schedule(), useCapture = true)
+
   /** Completes with `element`'s size when it may draw; never while `owner` is killed first (e.g. it unmounted). */
-  def turnFor(element: dom.Element, owner: Owner): Future[Size] = {
-    val waiting = Waiting(element, Promise[Size]())
+  def turnFor(element: dom.Element, owner: Owner): Future[Size] = enqueue(element, owner, improving = false)
+
+  /** Completes with `element`'s size in idle time while it is in sight, for work that improves a preview already drawn;
+    * never while `owner` is killed first.
+    */
+  def idleTurnFor(element: dom.Element, owner: Owner): Future[Size] = enqueue(element, owner, improving = true)
+
+  private def enqueue(element: dom.Element, owner: Owner, improving: Boolean): Future[Size] = {
+    val waiting = Waiting(element, Promise[Size](), improving)
     queue.update(state => state.copy(waiting = state.waiting :+ waiting))
     observer.foreach(_.observe(element))
     new Subscription(owner, () => if !waiting.turn.isCompleted then leave(waiting))
@@ -53,37 +67,52 @@ object PreviewTurns {
     waiting.turn.future
   }
 
+  /** Removes `waiting`; its element stays observed while it waits for another turn (its image drawn, its board next). */
   private def leave(waiting: Waiting): Unit = {
-    observer.foreach(_.unobserve(waiting.element))
-    queue.update(state => state.copy(waiting = state.waiting.filterNot(_ eq waiting), near = state.near - waiting.element,
-      sizes = state.sizes - waiting.element))
-  }
-
-  /** Grants the next turn in a later task: a near preview in the next one, else one in idle time. Runs only in
-    * browser callbacks, outside Airstream transactions, so that the queue it reads is current.
-    */
-  private def schedule(): Unit = {
-    val state = queue.now()
-    if !state.scheduled && state.waiting.nonEmpty then {
-      queue.update(_.copy(scheduled = true))
-      if nearOne(state).isDefined then js.timers.setTimeout(0)(grant())
-      else idle(() => grant())
+    val rest = queue.now().waiting.filterNot(_ eq waiting)
+    if rest.exists(_.element eq waiting.element) then queue.update(_.copy(waiting = rest))
+    else {
+      observer.foreach(_.unobserve(waiting.element))
+      queue.update(state => state.copy(waiting = rest, near = state.near - waiting.element,
+        sizes = state.sizes - waiting.element))
     }
   }
 
-  private def nearOne(state: Queue): Option[Waiting] =
-    if observer.isEmpty then state.waiting.headOption else state.waiting.find(waiting => state.near(waiting.element))
+  /** Grants the next turn in a later task: a preview in sight in the next one, else one in idle time. Runs only in
+    * browser callbacks, outside Airstream transactions, so that the queue it reads is current. With only improvements
+    * out of sight waiting, nothing is scheduled until one comes into sight.
+    */
+  private def schedule(): Unit = {
+    val state = queue.now()
+    if !state.scheduled then
+      if next(state, idle = false).isDefined then {
+        queue.update(_.copy(scheduled = true))
+        js.timers.setTimeout(0)(grant(idle = false))
+      } else if next(state, idle = true).isDefined then {
+        queue.update(_.copy(scheduled = true))
+        IdleTask(() => grant(idle = true))
+      }
+  }
 
-  private def grant(): Unit = {
+  /** Who draws next: a preview in sight; in idle time also an improvement in sight, then a preview out of sight. */
+  private def next(state: Queue, idle: Boolean): Option[Waiting] = {
+    val (improving, drawing) = state.waiting.partition(_.improving)
+    val inSight = (waiting: Waiting) => (observer.isEmpty || state.near(waiting.element)) && !covered(waiting.element)
+    drawing.find(inSight).orElse(Option.when(idle)(improving.find(inSight).orElse(drawing.headOption)).flatten)
+  }
+
+  /** Whether an open dialog covers `element`: a modal dialog hides the page behind it. */
+  private def covered(element: dom.Element): Boolean =
+    dom.document.querySelectorAll("dialog[open]").exists(dialog => !dialog.contains(element))
+
+  private def grant(idle: Boolean): Unit = {
     val state = queue.now()
     queue.update(_.copy(scheduled = false))
-    nearOne(state).orElse(state.waiting.headOption).foreach { waiting =>
+    next(state, idle).foreach { waiting =>
       val size = state.sizes.getOrElse(waiting.element, Size(0, 0))
       leave(waiting)
       waiting.turn.trySuccess(size)
     }
     schedule()
   }
-
-  private def idle(run: () => Unit): Unit = IdleTask(run)
 }
