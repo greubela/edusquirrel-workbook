@@ -23,6 +23,10 @@ element there.
 - **Text fields**: one field per workbook language, with its kind (plain, Markdown) where several are allowed. Missing
   translations are marked; each change shows at once in the preview.
 - A refused change shows its reason until the next change succeeds.
+- **Unreadable elements.** A draft or file whose elements partly cannot be read opens anyway; the problem line names
+  the unreadable elements. Each shows, in the preview as in the workbook, as a note in the look of a to-do instruction
+  ("Element nicht lesbar"), with the reason and the saved JSON folded away. It can be moved and removed, not edited,
+  and is saved back unchanged.
 
 ## Template dialog
 

@@ -24,7 +24,7 @@ object WorkbookElementReference {
 
   /** The reference `text` writes, if it is one. */
   def find(text: String): Option[WorkbookElementReference] =
-    Option.when(text.startsWith("ElementRef(") && text.endsWith(")"))(text).flatMap(written => Try(serializer.deserialize(written)).toOption)
+    Try(serializer.deserialize(text)).toOption
 
 }
 

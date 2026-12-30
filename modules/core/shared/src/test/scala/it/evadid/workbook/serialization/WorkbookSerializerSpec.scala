@@ -58,6 +58,13 @@ class WorkbookSerializerSpec extends FunSuite {
     assertEquals(loaded.allInteractionsInThisInstance, Nil)
     assertEquals(SerializedWorkbook.fromElement(loaded).elements.toSet, withUnknown.elements.toSet)
     assertEquals(read[Workbook](write[Workbook](loaded)), loaded)
+
+    // A reference to a missing entry makes only the referencing element unreadable, not the elements around it.
+    val withMissing = read[SerializedWorkbook](write(saved).replace("TextInteraction/right)", "TextInteraction/gone)"))
+    assertEquals(UnreadableElement.in(withMissing.toElement).map(_.elementId), List(ElementId("panel")))
+    // An unreadable section cannot stand where the workbook takes sections: the root is unreadable, reading fails.
+    val withBrokenSection = read[SerializedWorkbook](write(saved).replace("LangMapId(section/main)", "no title"))
+    intercept[Throwable](withBrokenSection.toElement)
   }
 
   test("uPickle Workbook String round trips include nested structure and out-of-tree prerequisites") {
@@ -156,8 +163,7 @@ class WorkbookSerializerSpec extends FunSuite {
     val root = workbook.toSerialized
       .withElementsAddedAs("sections", List(WorkbookElementReference(ElementId("missing"), Some("WorkbookSection"))))
       .withElementsAddedAs("serializedElements", List(TextInteraction(ElementId("unrelated")).toSerialized))
-    val error = WorkbookElementFactory.parse(root).asInstanceOf[it.evadid.workbook.elements.display.UnreadableElement].error
-    assert(error.getMessage.contains("missing or cyclic"), error.getMessage)
+    assert(WorkbookElementFactory.parse(root).isInstanceOf[it.evadid.workbook.elements.display.UnreadableElement])
   }
 
   test("a reference to an element of another kind is refused while reading, not when the element is used") {

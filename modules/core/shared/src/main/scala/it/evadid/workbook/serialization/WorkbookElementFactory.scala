@@ -216,14 +216,33 @@ object WorkbookElementFactory {
     else {
       val pass = open.foldLeft(ParsePass(expandedIds = expandedRegistryIds))(parseStep(alreadyParsed, entries))
       val known = entries ++ pass.provided.map(element => element.elementId -> element)
-      val finished =
-        if (pass.stillOpen.nonEmpty && pass.finished.isEmpty && pass.provided.isEmpty)
-          pass.stillOpen.map(element => element.elementId -> unreadable(element, known, SerializedException(
-            s"References missing or cyclic elements (${element.referencedIds.filterNot(alreadyParsed.contains).map(_.text).mkString(", ")})"))).toMap
-        else pass.finished
-      val stillOpen = if finished eq pass.finished then pass.stillOpen else Vector.empty
-      parseAll(stillOpen ++ pass.provided, alreadyParsed ++ finished, known, pass.expandedIds)
+      if (pass.stillOpen.nonEmpty && pass.finished.isEmpty && pass.provided.isEmpty) {
+        val stuck = blocking(pass.stillOpen, alreadyParsed)
+        val unreadableOnes = pass.stillOpen.collect { case element if stuck.contains(element.elementId) =>
+          element.elementId -> unreadable(element, known, SerializedException(
+            s"References missing or cyclic elements (${stuck(element.elementId).map(_.text).mkString(", ")})"))
+        }
+        parseAll(pass.stillOpen.filterNot(element => stuck.contains(element.elementId)), alreadyParsed ++ unreadableOnes, known, pass.expandedIds)
+      } else parseAll(pass.stillOpen ++ pass.provided, alreadyParsed ++ pass.finished, known, pass.expandedIds)
     }
+
+  /** Among elements that wait for references that no pass reads, those that block the others, with the IDs they wait
+    * for: those that reference a missing entry, else the members of a cycle. The elements that only wait for them are
+    * read once they are unreadable, so that a placeholder spreads no further than its place requires.
+    */
+  private def blocking(waitingElements: Seq[WorkbookElementSerializable], alreadyParsed: Map[ElementId, WorkbookElement]): Map[ElementId, Set[ElementId]] = {
+    val waiting = waitingElements.map(element => element.elementId -> registry.find(element.elementType).toRight(())
+      .flatMap(_.factory.idsRequiredForDeserialization(element)).getOrElse(Set.empty[ElementId]).filterNot(alreadyParsed.contains)).toMap
+    @tailrec
+    def reaches(pending: List[ElementId], seen: Set[ElementId], target: ElementId): Boolean = pending match {
+      case Nil => false
+      case id :: _ if id == target => true
+      case id :: rest if seen.contains(id) => reaches(rest, seen, target)
+      case id :: rest => reaches(waiting.getOrElse(id, Set.empty).toList ++ rest, seen + id, target)
+    }
+    val missing = waiting.filter((_, ids) => ids.exists(id => !waiting.contains(id)))
+    if missing.nonEmpty then missing else waiting.filter((id, ids) => reaches(ids.toList, Set.empty, id))
+  }
 
   /** Provides an element's nested serializations the first time its ID is seen, then reads it if all its references are
     * read; an element that cannot be read becomes unreadable.
