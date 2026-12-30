@@ -104,12 +104,12 @@
 .feedback-test-description { font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
 .feedback-entry__meta { display: inline-flex; align-items: baseline; gap: var(--space-sm); margin-inline-start: auto; white-space: nowrap; }
 .feedback-entry__status { color: var(--tone); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); }
-.feedback-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.feedback-text { margin: 0; }
+/* Plain feedback keeps its line breaks; a hint only where it is plain text, as formatted hints are laid out by their markup. */
+.feedback-text, .feedback-hint-text .instruction-content--plain { white-space: pre-wrap; overflow-wrap: anywhere; }
 .feedback-date { color: var(--color-text-muted-light); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
 
 .feedback-hint-text { min-width: 0; line-height: 1.5; }
-/* A hint in plain text, e.g. from the LLM, keeps its line breaks; formatted hints are laid out by their markup. */
-.feedback-hint-text .instruction-content--plain { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Answer parts (options, table cells, statements, items) that a failed check found wrong. The mark ends
    with the next change of the answer (CheckReport.wrongParts). */
