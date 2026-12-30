@@ -38,8 +38,6 @@
   "compressionLabDescription": "Afprøv komprimeringsmetoder i det selvstændige læringstilbud.",
   "evacuationTitle": "Evakuering med gitterautomater",
   "evacuationDescription": "Opret grundplaner, sammenlign skabe og døre, og undersøg evakueringsmodellernes begrænsninger.",
-  "embroideryPreviewTitle": "Broderimaskine – interaktiv Turtle-forhåndsvisning",
-  "embroideryPreviewDescription": "Programmér mønstre direkte i editoren med forgreninger og rekursion. Ny udgave på tysk og engelsk.",
   "shapeOfTheDayTitle": "Dagens mønster",
   "shapeOfTheDayDescription": "Et nyt Turtle-mønster hver dag: Programmér Turtle, så den tegner det.",
   "toolsTitle": "Værktøjer og andet",

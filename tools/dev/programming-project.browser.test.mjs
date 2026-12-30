@@ -20,7 +20,7 @@ test('provided embroidery projects open read-only, calculate their output and re
     page.on('pageerror', error => errors.push(error.message));
     await routeSite(page.context(), root);
     await routeCodeMirrorBundle(page);
-    await page.goto(origin + '/homepage/workbook/embroidery-preview/');
+    await page.goto(origin + '/homepage/workbook/embroidery/');
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await chooseHumanLanguage(page, 'English');
     // Provided TurtleStitch projects are only in the chapter on stitching, the one before the last.

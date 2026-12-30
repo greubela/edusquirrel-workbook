@@ -23,7 +23,7 @@ object SitePages {
   private final case class Page(stylesheets: Seq[String], title: Option[String] = None, bodyClass: Option[String] = None,
       turtle: Boolean = false, preload: Boolean = true)
 
-  private val turtleWorkbooks = Set("monks", "embroidery", "embroidery-preview", "primm-python", SiteRoute.DesignWorkbook)
+  private val turtleWorkbooks = Set("monks", "embroidery", "primm-python", SiteRoute.DesignWorkbook)
 
   private def page(route: SiteRoute): Page = route match {
     case SiteRoute.Catalogue => Page(Seq(Workbook), title = Some("Digital workbooks · EduSquirrel"))

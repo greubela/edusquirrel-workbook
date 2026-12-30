@@ -90,7 +90,7 @@ policy allows by its hash), so the site works at `/`, `/edusquirrel/` or `/edusq
 | --- | --- |
 | [index.html](homepage/index.html) | Classic static catalogue, including PDF/ZIP editions |
 | `workbook/` | Laminar catalogue of available digital workbooks; browsing is public |
-| `workbook/<id>/` | A native workbook of [DigitalWorkbookCatalog](modules/core/shared/src/main/scala/it/evadid/workbook/content/DigitalWorkbookCatalog.scala), by its entry id: `evacuation`, `monks` (live for the GdP course), `embroidery`, `embroidery-preview`, `primm-python`, `compression`, `plant`, `blockchain`, `images`, `phishing` |
+| `workbook/<id>/` | A native workbook of [DigitalWorkbookCatalog](modules/core/shared/src/main/scala/it/evadid/workbook/content/DigitalWorkbookCatalog.scala), by its entry id: `evacuation`, `monks` (live for the GdP course), `embroidery`, `primm-python`, `compression`, `plant`, `blockchain`, `images`, `phishing` |
 | `workbook/design/` | Test workbook and interaction examples, including local evacuationGrid floor construction |
 | `editor/eva/` | Eva on its own, without workbook, task or login: one hidden free exercise (`CreateEvaEditorWorkbook`) runs, debugs and keeps the program in the browser's profile as in a workbook; `?workbook=<id>&exercise=…` opens one programming exercise of a workbook on its own (`SingleExercise`) |
 | `editor/evacuation/` | The evacuation workbook's simulation editor on its own (`CreateEvacuationEditorWorkbook`): build a floor, simulate and record runs |

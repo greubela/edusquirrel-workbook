@@ -38,8 +38,6 @@
   "compressionLabDescription": "Essaie des techniques de compression dans l’activité d’apprentissage autonome.",
   "evacuationTitle": "Évacuation avec des automates cellulaires",
   "evacuationDescription": "Construis des étages, compare des dispositions de casiers et de portes, et interroge les modèles d’évacuation.",
-  "embroideryPreviewTitle": "Machine à broder : aperçus de tortue interactifs",
-  "embroideryPreviewDescription": "Programme des motifs directement dans l’éditeur, y compris des conditions et de la récursivité. Nouvelle édition en allemand et en anglais.",
   "shapeOfTheDayTitle": "Motif du jour",
   "shapeOfTheDayDescription": "Chaque jour un nouveau motif de tortue : programme la tortue pour qu’elle le dessine.",
   "toolsTitle": "Outils et plus",
