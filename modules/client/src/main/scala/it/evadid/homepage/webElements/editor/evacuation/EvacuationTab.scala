@@ -55,16 +55,6 @@ object EvacuationTab {
   def iconButton(icon: UiIcon, caption: Signal[String], content: Modifier[HtmlElement]*): HtmlElement =
     button(typ := "button", icon.element, span(text <-- caption), content)
 
-  /** Buttons that change the state of a run, as icons named by their titles in the look of the answer's history
-    * ([[it.evadid.homepage.webElements.editor.AnswerHistory.buttons]]), grouped under `label`.
-    */
-  def states(label: Signal[String], buttons: HtmlElement*): HtmlElement =
-    div(cls := "answer-history", role := "group", aria.label <-- label, buttons)
-
-  /** One of the [[states]] buttons. */
-  def stateButton(icon: UiIcon, caption: Signal[String], content: Modifier[HtmlElement]*): HtmlElement =
-    button(typ := "button", title <-- caption, aria.label <-- caption, icon.element, content)
-
   /** Choice buttons side by side, one of them chosen, as a row of [[fields]]. */
   final case class Choices(buttons: Seq[HtmlElement])
 

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
+import it.evadid.homepage.webElements.editor.AnswerHistory
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import com.raquo.laminar.api.L.*
@@ -99,15 +100,15 @@ final class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlow
   /** The Simulate tab's playing controls: playing, the time and how far the evacuation is. The strategy, the speed and
     * starting over are the user's settings (`config`). */
   def controls: Element = div(cls := "evacuation-card evacuation-flow-player",
-    EvacuationTab.states(t("evacuationCardRun"),
-      EvacuationTab.stateButton(UiIcon.Reset, t("evacuationRestart"), disabled <-- ready.map(!_),
+    AnswerHistory.group(t("evacuationCardRun"),
+      AnswerHistory.button(UiIcon.Reset, t("evacuationRestart"), disabled <-- ready.map(!_),
         onClick --> (_ => {
           playback.pause();
           time.set(0)
         })),
-      EvacuationTab.stateButton(UiIcon.Run, t("evacuationPlay"),
+      AnswerHistory.button(UiIcon.Run, t("evacuationPlay"),
         disabled <-- ready.combineWith(playback.playing).map((isReady, isRunning) => !isReady || isRunning), onClick --> (_ => play())),
-      EvacuationTab.stateButton(UiIcon.Pause, t("evacuationPause"), disabled <-- playback.playing.map(!_), onClick --> (_ => playback.pause()))),
+      AnswerHistory.button(UiIcon.Pause, t("evacuationPause"), disabled <-- playback.playing.map(!_), onClick --> (_ => playback.pause()))),
     EvacuationTab.fields(t("evacuationFlowTime") -> input(typ := "range", minAttr := "0", stepAttr := "10", disabled <-- ready.map(!_),
         maxAttr <-- shown.map(_.fold("0")(_._2.durationInMs.toString)), value <-- time.signal.map(_.toString),
         onInput.mapToValue --> (value => value.toLongOption.foreach(ms => {
