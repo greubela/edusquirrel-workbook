@@ -5,7 +5,7 @@ import it.evadid.homepage.webElements.basic.Stepper
 import it.evadid.workbook.abstractions.{InteractionFormat, ScaffolderReference, WorkbookLabel}
 import it.evadid.workbook.reports.ScaffoldingReport
 
-/** The Tipp tab beside an editor ([[InteractionRows.sideTabs]]): the [[HintRow]] at full height. One scaffolder at a
+/** The Tipp tab beside an editor ([[InteractionRows.side]]): the [[HintRow]] at full height. One scaffolder at a
   * time (first the one of the latest hint), stepped through with a [[Stepper]] where there are several: every hint it gave, oldest first, each in the
   * workbook's hint box (a hint on an earlier answer says so), and below them its request.
   */

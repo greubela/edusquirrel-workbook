@@ -10,19 +10,19 @@ import it.evadid.homepage.webElements.editor.code.eva.EditorAppearance
   * `task` (such as a workbook task's instruction), then the task's tabs (`taskTabs`, such as a workbook interaction's
   * checks and hints), then the editor's own ([[Editor.sideTabs]], e.g. Eva's console), last the user's editor
   * `settings`. It knows no workbook: without tabs it shows the editor alone. The first tab after the task is selected
-  * initially (the task only without others), the editor's `sideTabRequests` select others; only the selected tab's
-  * content exists. The panel is an editor shell in the
+  * initially, the task without others and the settings only without any other; the editor's `sideTabRequests` select
+  * others; only the selected tab's content exists. The panel is an editor shell in the
   * editor's light or dark theme, so the task, feedback and the editor's tabs look like part of the editor. `history`,
   * the answer's history buttons ([[AnswerHistory]], E5), ends the tabs' row; without tabs it stands above the editor.
   */
 final case class EditorShell(editor: Editor[?], task: Option[HtmlTabElement[Any]], taskTabs: Seq[HtmlTabElement[Any]],
     settings: Option[HtmlTabElement[Any]], tabsLabel: Signal[String],
     history: Option[Element]) extends HtmlAppElement {
-  private val afterTask: Seq[HtmlTabElement[Any]] = taskTabs ++ editor.sideTabs ++ settings
+  private val beside: Seq[HtmlTabElement[Any]] = taskTabs ++ editor.sideTabs
 
-  private val tabs: Seq[HtmlTabElement[Any]] = task.toSeq ++ afterTask
+  private val tabs: Seq[HtmlTabElement[Any]] = task.toSeq ++ beside ++ settings
 
-  private val chosen = Var(afterTask.headOption.orElse(task))
+  private val chosen = Var(beside.headOption.orElse(task).orElse(settings))
 
   private val appearance = EditorAppearance()
 

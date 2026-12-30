@@ -15,7 +15,7 @@ import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
 import it.evadid.vm.execution.ProgramEntry
 import it.evadid.workbook.reports.GradingSummary
 
-/** The Test tab beside an editor ([[InteractionRows.sideTabs]]): the [[TestRow]] at full height.
+/** The Test tab beside an editor ([[InteractionRows.side]]): the [[TestRow]] at full height.
   *
   * On top every visible test as a dot in its tone, the required ones left and the optional ones right; a ring marks a
   * test with visualisations, the tab's selection bar the test shown below, and a click shows another. Below them the

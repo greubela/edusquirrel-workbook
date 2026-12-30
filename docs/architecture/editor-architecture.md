@@ -46,7 +46,7 @@ What every editor shares:
 [`EditorShell`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/EditorShell.scala) (in
 `webElements`, knows no workbook) lays out the editor beside its side panel: one tab row, first the task's tab, then all
 of the task's other tabs, then all of the editor's (`sideTabs`), last the editor settings; it opens on the first tab
-after the task. Without task and task tabs it shows only the editor's and the settings, so an editor is complete
+after the task, on the task without others and on the settings only without any other tab. Without task and task tabs it shows only the editor's and the settings, so an editor is complete
 standalone.
 
 In a workbook every fullscreen task editor opens through
@@ -54,7 +54,9 @@ In a workbook every fullscreen task editor opens through
 (usually via `AtomarLineRendering.editorCardLine`) with the task's
 [`TaskSidePanel`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/TaskSidePanel.scala):
 the Aufgabe tab with the instruction and the task's side cards as collapsible cards, then the interaction's Test and
-Tipp tabs, `SettingsSideTab` last. The shell also shows the answer's history, reset / back / forward / latest
+Tipp tabs, `SettingsSideTab` last. A task whose one view and one check belong together (find-line) shows the checks
+below its cards in the Aufgabe tab instead of a Test tab (`TaskSidePanel.Checks.InTask`); the Aufgabe tab then carries
+the overall result's dot. The shell also shows the answer's history, reset / back / forward / latest
 ([`AnswerHistory`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/AnswerHistory.scala)), at
 the end of the tabs' row, above the editor without tabs; Eva shows the same group in its toolbar instead. Every
 task editor offers the history unless its answer speaks against it.

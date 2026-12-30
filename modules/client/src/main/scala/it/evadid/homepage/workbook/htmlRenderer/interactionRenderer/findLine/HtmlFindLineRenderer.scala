@@ -33,7 +33,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * ([[it.evadid.workbook.interactions.programming.findLine.FindLineGrader]]).
   * The program shows in the workbook's programming language, chosen in its navigation, where the exercise offers it; written statements come from
   * [[WrittenStatements]], the same that grading reads. The program card also opens the program in a fullscreen editor
-  * ([[TaskEditorShell]]), whose side panel holds the drawing and the feedback.
+  * ([[TaskEditorShell]]), whose side panel holds the drawing and below it the check, in one tab ([[TaskSidePanel.Checks.InTask]]).
   */
 object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammingExercise] {
 
@@ -90,10 +90,10 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
         .map(shown => Some(DerivedContentView(DerivedContentView.Sources(fullInfo), shown, label(heading)))).toSignal(None)))
     }
 
-    /** The program over the whole screen beside the side panel: the drawing, hints and checks. */
+    /** The program over the whole screen beside the side panel: the drawing and the check below it. */
     def editor(): EditorShell = TaskEditorShell(FindLineEditor(answer, () => program(inEditor = true)),
       TaskSidePanel(fullInfo, e, None, fullInfo.reporters.reportersFor(e).grading, Seq(drawingCard()),
-        DerivedContentView.Sources(fullInfo)))
+        DerivedContentView.Sources(fullInfo), TaskSidePanel.Checks.InTask))
 
     AtomarLineRendering.cardLine(fullInfo, e, Seq(drawingCard(),
       ElementCard(fullInfo, WorkbookContent(InteractionEditorLabel.FindLineEditor("Program")), program(inEditor = false))))
