@@ -21,6 +21,9 @@ class MarkdownToHtmlSpec extends FunSuite {
       "<table><thead><tr><th>#</th><th><strong>Von</strong></th></tr></thead><tbody><tr><td>00</td><td>a | b</td></tr>" +
         "<tr><td>01</td><td></td></tr></tbody></table><p>after</p>")
     assertEquals(html("| no table |\nnext"), "<p>| no table | next</p>")
+    assertEquals(html("| a | b |\n| --- | --- |\n| 1 |\n| 1 | 2 | 3 |\n| x \\\\| y |"),
+      "<table><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td></td></tr><tr><td>1</td><td>2</td></tr>" +
+        "<tr><td>x \\</td><td>y</td></tr></tbody></table>")
   }
 
   test("lists retain indented continuation text and switch between ordered and unordered lists") {

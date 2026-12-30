@@ -76,21 +76,31 @@ final class MarkdownToHtml {
   }
 
   /** A table (GitHub style) starts with a row of `|`-separated header cells followed by a delimiter row such as
-    * `| --- | --- |`; it ends before the first line that does not start with `|`. Cells hold inline markup. */
+    * `| --- | --- |`; it ends before the first line that does not start with `|`. Cells hold inline markup; `\|` is a
+    * literal pipe. Body rows are padded with empty cells or cut to the header's width. */
   private def startsTable(lines: IndexedSeq[String], index: Int): Boolean =
     lines(index).trim.startsWith("|") && lines.lift(index + 1).exists(line => tableDelimiterRegex.matches(line.trim))
 
   private def parseTable(lines: IndexedSeq[String], startIndex: Int): (Int, String) = {
-    // Splits at pipes that are not escaped (`\|`); Scala.js regular expressions have no look-behind.
-    def cells(line: String): Seq[String] = {
-      val inner = line.trim.stripPrefix("|").stripSuffix("|")
-      val separators = inner.indices.filter(i => inner(i) == '|' && (i == 0 || inner(i - 1) != '\\'))
-      ((-1 +: separators) zip (separators :+ inner.length)).map((from, to) => inner.substring(from + 1, to).trim)
-    }
-    def row(line: String, tag: String): String = cells(line).map(cell => s"<$tag>${parseInline(cell)}</$tag>").mkString("<tr>", "", "</tr>")
+    val header = tableCells(lines(startIndex))
+    def row(cells: Seq[String], tag: String): String = cells.map(cell => s"<$tag>${parseInline(cell)}</$tag>").mkString("<tr>", "", "</tr>")
     val body = lines.view.drop(startIndex + 2).takeWhile(_.trim.startsWith("|")).toVector
-    val head = s"<thead>${row(lines(startIndex), "th")}</thead>"
-    (startIndex + 2 + body.size, s"<table>$head<tbody>${body.map(row(_, "td")).mkString}</tbody></table>")
+    val bodyRows = body.map(line => row(tableCells(line).padTo(header.size, "").take(header.size), "td"))
+    (startIndex + 2 + body.size, s"<table><thead>${row(header, "th")}</thead><tbody>${bodyRows.mkString}</tbody></table>")
+  }
+
+  /** The cells of a table row, split at pipes that a backslash does not escape. */
+  private def tableCells(line: String): Seq[String] = {
+    val inner = line.trim.stripPrefix("|")
+    @tailrec def split(index: Int, start: Int, cells: Vector[String]): Vector[String] =
+      if index >= inner.length then cells :+ inner.substring(start)
+      else inner.charAt(index) match {
+        case '\\' => split(index + 2, start, cells)
+        case '|' => split(index + 1, index + 1, cells :+ inner.substring(start, index))
+        case _ => split(index + 1, start, cells)
+      }
+    val cells = split(0, 0, Vector.empty)
+    (if line.trim.length > 1 && cells.last.trim.isEmpty then cells.init else cells).map(_.trim)
   }
 
   private def parseParagraph(lines: IndexedSeq[String], startIndex: Int): (Int, String) = {

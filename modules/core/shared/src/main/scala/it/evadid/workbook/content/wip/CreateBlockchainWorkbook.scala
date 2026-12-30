@@ -30,9 +30,12 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
 
   private def text(key: String): WorkbookElement = contentDisplay(ElementId(name(key)), lm(key))
 
-  /** The prompt `key` and the free text answering it, with the source's help cards `hints`. */
-  private def answer(key: String, hints: String*): List[WorkbookElement] =
-    List(text(key), TextInteraction(ElementId(name(key) + "-answer"), hintCards = hints.map(id)))
+  /** The free text answering prompt `key`, with an optional `check` and the source's help cards `hints`. */
+  private def answerField(key: String, check: Option[TextCheck] = None, hints: Seq[String] = Nil): WorkbookElement =
+    TextInteraction(ElementId(name(key) + "-answer"), check, hintCards = hints.map(id))
+
+  /** The prompt `key` followed by its answer field. */
+  private def answer(key: String, hints: String*): List[WorkbookElement] = List(text(key), answerField(key, hints = hints))
 
   /** A box of the source's `kind` (`entryTask`, `task` or `finalTask`), named after its number there. */
   private def task(number: String, kind: String, content: List[WorkbookElement]): WorkbookElement =
@@ -61,7 +64,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       task("2-1", "task", List(text("t21Task"), balanceTable)),
       task("2-2", "task", answer("t22Task")),
       task("2-3", "task", answer("t23Task", "t23Hint")),
-      task("2-4", "task", text("t24Task") :: text("t24Reminder") :: TextInteraction(ElementId(name("t24Task") + "-answer"), hintCards = List(id("t24Hint"))) :: Nil),
+      task("2-4", "task", text("t24Task") :: text("t24Reminder") :: answerField("t24Task", hints = List("t24Hint")) :: Nil),
       task("2-5", "task", answer("t25Task", "t25Hint")),
       task("2-6", "task", List(text("t26Task"), storageComparison)),
       task("2-7", "task", answer("t27Task", "t27Hint")),
@@ -72,7 +75,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       task("3-1", "task", answer("t31Task")),
       text("pseudonymLedger"),
       task("3-2", "task", List(text("t32Task"), text("t32Reminder"),
-        TextInteraction(ElementId(name("t32Task") + "-answer"), hintCards = List(id("t32Hint"))), timonEntries)),
+        answerField("t32Task", hints = List("t32Hint")), timonEntries)),
       task("3-3", "task", answer("t33Task", "t33Hint")),
       task("3-4", "task", List(text("t34Task"), text("t34Research"), bitcoinPrivacy)),
       task("3-5", "task", answer("t35Task")),
@@ -90,8 +93,8 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       text("shaIntro"), text("termCryptoHash"), text("termSha256"),
       task("4-5", "task", text("t45Task") :: Sha256Interaction(ElementId("blockchain-sha-compare"), id("shaCompareTitle")) ::
         answer("t45Text", "t45TextHint") ++ answer("t45Letters", "t45LettersHint") ++ answer("t45Similar")),
-      task("4-6", "task", List(text("t46Task"), TextInteraction(ElementId(name("t46Task") + "-answer"),
-        Some(TextCheck(List("2^256", "2**256", "2²⁵⁶", BigInt(2).pow(256).toString))), hintCards = List(id("t46Hint"))))),
+      task("4-6", "task", List(text("t46Task"), answerField("t46Task",
+        Some(TextCheck(List("2^256", "2**256", "2²⁵⁶", BigInt(2).pow(256).toString))), List("t46Hint")))),
       task("final-4", "finalTask", text("aa4Task") ::
         Sha256Interaction(ElementId("blockchain-sha-prefix-one"), id("shaPrefixOneTitle"), FindSha256Prefix(1)) :: answer("aa4Longer")),
       text("section4End"))),
@@ -109,7 +112,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       task("5-6", "task", answer("t56Task")),
       task("5-7", "task", text("t57Task") :: BlockchainInteraction(ElementId("blockchain-mining-lab"), id("powSimulatorTitle"), emptyChain, sourceZeros) ::
         answer("t57Change") ++ answer("t57Repair") ++
-        List(text("t57Average"), TextInteraction(ElementId(name("t57Average") + "-answer"), Some(TextCheck(averageAttempts)))) ++ answer("t57Anna")),
+        List(text("t57Average"), answerField("t57Average", Some(TextCheck(averageAttempts)))) ++ answer("t57Anna")),
       text("powAnalogyBreaks"),
       task("5-8", "task", answer("t58Task")),
       task("5-9", "task", answer("t59Task")),
@@ -165,9 +168,10 @@ object CreateBlockchainWorkbook {
   val sourceBalances: Map[String, BigInt] = TeachingLedger.calculate(participants.map(_ -> BigInt(10)).toMap, sourceTransfers)
     .fold(error => throw new IllegalArgumentException(s"Invalid source ledger: $error"), identity)
   /** Task 2.1 asks for Anna's and Tom's balances. */
+  private val balancePeople = List("Anna", "Tom")
   val balanceTable = AnswerTableInteraction(ElementId("blockchain-balances-anna-tom"), id("balanceTitle"),
-    List("Anna", "Tom").map(person => id(s"person$person")), List(id("balance")),
-    List("Anna", "Tom").map(person => List(EditableTableCell(Some(List(sourceBalances(person).toString))))))
+    balancePeople.map(person => id(s"person$person")), List(id("balance")),
+    balancePeople.map(person => List(EditableTableCell(Some(List(sourceBalances(person).toString))))))
   val storageComparison = AnswerTableInteraction(ElementId("blockchain-ledger-storage"), id("storageTitle"),
     List(id("proposalGuard"), id("proposalCopies")), List(id("advantages"), id("disadvantages")), List.fill(2)(List.fill(2)(EditableTableCell())),
     rowHeader = Some(id("proposal")), hintCards = List("t26Hint1", "t26Hint2", "t26Hint3").map(id))

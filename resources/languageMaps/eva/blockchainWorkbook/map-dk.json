@@ -268,5 +268,7 @@
   "miningExhausted": {"template": "Alle noncer afprøvet efter _ forsøg. Ændr blokkens data."},
   "shaPrefixGrader": {"template": "Hashen begynder med _ nul(ler)"},
   "collisionGrader": "To forskellige tal med samme hash",
-  "preimageGrader": {"template": "Et tal med hashen _"}
+  "preimageGrader": {"template": "Et tal med hashen _"},
+  "blockFits": {"template": "Grøn: hashen begynder med _ nuller."},
+  "blockMisses": {"template": "Rød: hashen begynder ikke med _ nuller."}
 }

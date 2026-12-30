@@ -42,6 +42,10 @@ case class BlockchainEditor(fullInfo: FullInfo, answer: Var[TeachingChain], rese
       text <-- LabelSelection(nonces(index).invalid, Seq("blockNonceInvalid"), (key => fullInfo.signals.textSignal(BlockchainWorkbook(key))))(Option.when(_)("blockNonceInvalid"))),
     dl(dt(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockPrevious"))), dd(code(cls := "blockchain-previous", text <-- answer.signal.map(_.previousHash(index)))),
       dt(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockHash"))), dd(code(cls := "blockchain-hash", text <-- answer.signal.map(_.hashes(index))))),
+    // The colour's meaning for screen readers.
+    p(cls := "sr-only", text <-- LabelSelection(answer.signal, Seq("blockFits", "blockMisses"),
+      (key => fullInfo.signals.textSignal(BlockchainWorkbook(key), Seq(zeros.toString))))(chain =>
+      Some(if chain.proofs(zeros)(index) then "blockFits" else "blockMisses"))),
     button(typ := "button", text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockMine")),
       disabled <-- mining.running.signal.combineWith(nonces(index).invalid).map(_ || _),
       onClick --> (_ => mining.start(index))))
