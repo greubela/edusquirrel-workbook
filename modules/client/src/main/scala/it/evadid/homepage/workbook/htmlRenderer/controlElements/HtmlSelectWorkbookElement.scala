@@ -72,11 +72,11 @@ case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement 
       onMountCallback(_ => dom.document.body.classList.add(HtmlSelectWorkbookElement.catalogShownClass)),
       onUnmountCallback(_ => dom.document.body.classList.remove(HtmlSelectWorkbookElement.catalogShownClass)),
       div(cls := "workbook-catalog-intro", p(text <-- textFor("workbookSelection/introduction"))),
-      DigitalWorkbookCatalog.sections(today).flatMap { (kind, entries) =>
+      DigitalWorkbookCatalog.sections(today).flatMap { (section, entries) =>
         Seq(
           div(cls := "workbook-catalog-heading",
-            h2(text <-- textFor(kind.titleKey)),
-            p(text <-- textFor(kind.descriptionKey))),
+            h2(text <-- textFor(section.titleKey)),
+            p(text <-- textFor(section.descriptionKey))),
           div(cls := "workbook-catalog-grid", entries.map(entry => card(entry, entry.status(today))))
         )
       },
