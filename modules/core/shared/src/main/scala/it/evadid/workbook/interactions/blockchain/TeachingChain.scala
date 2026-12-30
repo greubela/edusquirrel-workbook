@@ -12,6 +12,8 @@ case class TeachingBlock(data: String, nonce: Int = 0) derives ReadWriter {
   require(data.length <= TeachingChain.maxDataLength, "Block text is too long")
   require(nonce >= 0, "A teaching nonce must be nonnegative")
 
+  /** `tools/dev/blockchain-chain-slides.py` repeats this format to draw mined blocks on the workbook's chain slides, so
+    * that learners get the slides' hashes in the simulator; a change here must be repeated there. */
   def hash(index: Int, previousHash: String): String = {
     require(index >= 0 && previousHash.matches("[0-9a-f]{64}"), "Invalid block position or predecessor hash")
     val bytes = data.getBytes(StandardCharsets.UTF_8)
