@@ -62,66 +62,68 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
       else if (edit) floorCanvas(plan.signal.mapLazy(_.floorMap))
       else floorCanvas(playback.floor.signal)))
 
-  /** The Simulate tab: the run's settings, preparing and playing it, recording it and the recorded runs. */
-  private def simulation: Element = div(cls := "evacuation-panel evacuation-experiment",
-    div(cls := "evacuation-tools",
-      label(span(text <-- t("evacuationNeighbourhood")), select(
+  /** The Simulate tab, in cards: the run's settings, preparing and playing it, recording it and the recorded runs. */
+  private def simulation: Element = div(cls := "evacuation-panel",
+    EvacuationTab.card(fullInfo, "evacuationCardRunSettings", EvacuationTab.fields(
+      t("evacuationNeighbourhood") -> select(
         value <-- answer.signal.map(_.settings.neighbourhood.toString),
         option(value := "Four", text <-- t("evacuationFour")), option(value := "Eight", text <-- t("evacuationEight")),
         onChange.mapToValue --> (value => {
           resetPlayback();
           answer.update(e => e.copy(settings = e.settings.copy(
             neighbourhood = EvacuationNeighbourhood.valueOf(value))))
-        }))),
-      label(span(text <-- t("evacuationSpeed")), speed.withUncommittedMark(input(typ := "text",
-        onInput --> (_ => resetPlayback()), speed.binders), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted")))),
-      button(typ := "button", text <-- t("evacuationPrepare"),
-        disabled <-- speed.invalid,
-        onClick --> (_ => {
-          if (playback.prepare(answer.now())) {
-            error.set("");
-            editing.set(false)
-          } else error.set("evacuationRunLimit")
         })),
-      when(building)(button(typ := "button", text <-- t("evacuationEdit"),
-        onClick --> (_ => resetPlayback())))),
-    p(cls := "evacuation-error", role := "alert", text <-- LabelSelection.formatted(error.signal.combineWith(speed.invalid),
-      Seq("evacuationSpeedInvalid", "evacuationRunLimit"), (key => t(key)))((key, invalid) =>
-      if (invalid) Some("evacuationSpeedInvalid" -> Nil) else Option.when(key.nonEmpty)(key ->
-        Seq(EvacuationRun.maxCells.toString, EvacuationRun.maxPeople.toString)))),
-    child.maybe <-- editing.signal.map(edit => Option.unless(edit)(div(cls := "evacuation-playback",
+      t("evacuationSpeed") -> speed.withUncommittedMark(input(typ := "text",
+        onInput --> (_ => resetPlayback()), speed.binders), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted"))))),
+    EvacuationTab.card(fullInfo, "evacuationCardRun",
       div(cls := "evacuation-tools",
-        button(typ := "button", text <-- t("evacuationPrevious"), disabled <-- playback.step.signal.map(_ == 0), onClick --> (_ => playback.previous())),
-        button(typ := "button", text <-- t("evacuationNext"), disabled <-- playback.atEnd.signal, onClick --> (_ => playback.next())),
-        button(typ := "button", text <-- t("evacuationPlay"), disabled <-- playback.timer.playing.combineWith(playback.atEnd.signal).map(_ || _), onClick --> (_ => playback.play())),
-        button(typ := "button", text <-- t("evacuationPause"), disabled <-- playback.timer.playing.map(!_), onClick --> (_ => playback.pause())),
-        button(typ := "button", text <-- t("evacuationRestart"), onClick --> (_ => playback.reset()))),
-      p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(
-        playback.step.signal.combineWith(playback.floor.signal, playback.atEnd.signal, playback.run.signal),
-        "evacuationPlaying" +: EvacuationOutcome.values.toSeq.map(outcome => s"evacuation$outcome"), (key => t(key)))((step, floor, done, result) =>
-        Some(result.filter(_ => done).fold("evacuationPlaying")(run => s"evacuation${run.result.outcome}") -> Seq(step.toString, floor.persons.size.toString))))))),
-    div(cls := "evacuation-tools", label(span(text <-- t("evacuationRunLabel")),
-      input(typ := "text", maxLength := 80, value <-- labelDraft.signal, onInput.mapToValue --> labelDraft)),
-      button(typ := "button", text <-- t("evacuationRecord"),
+        button(typ := "button", text <-- t("evacuationPrepare"),
+          disabled <-- speed.invalid,
+          onClick --> (_ => {
+            if (playback.prepare(answer.now())) {
+              error.set("");
+              editing.set(false)
+            } else error.set("evacuationRunLimit")
+          })),
+        when(building)(button(typ := "button", text <-- t("evacuationEdit"),
+          onClick --> (_ => resetPlayback())))),
+      p(cls := "evacuation-error", role := "alert", text <-- LabelSelection.formatted(error.signal.combineWith(speed.invalid),
+        Seq("evacuationSpeedInvalid", "evacuationRunLimit"), (key => t(key)))((key, invalid) =>
+        if (invalid) Some("evacuationSpeedInvalid" -> Nil) else Option.when(key.nonEmpty)(key ->
+          Seq(EvacuationRun.maxCells.toString, EvacuationRun.maxPeople.toString)))),
+      child.maybe <-- editing.signal.map(edit => Option.unless(edit)(div(cls := "evacuation-card",
+        div(cls := "evacuation-tools",
+          button(typ := "button", text <-- t("evacuationPrevious"), disabled <-- playback.step.signal.map(_ == 0), onClick --> (_ => playback.previous())),
+          button(typ := "button", text <-- t("evacuationNext"), disabled <-- playback.atEnd.signal, onClick --> (_ => playback.next())),
+          button(typ := "button", text <-- t("evacuationPlay"), disabled <-- playback.timer.playing.combineWith(playback.atEnd.signal).map(_ || _), onClick --> (_ => playback.play())),
+          button(typ := "button", text <-- t("evacuationPause"), disabled <-- playback.timer.playing.map(!_), onClick --> (_ => playback.pause())),
+          button(typ := "button", text <-- t("evacuationRestart"), onClick --> (_ => playback.reset()))),
+        p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(
+          playback.step.signal.combineWith(playback.floor.signal, playback.atEnd.signal, playback.run.signal),
+          "evacuationPlaying" +: EvacuationOutcome.values.toSeq.map(outcome => s"evacuation$outcome"), (key => t(key)))((step, floor, done, result) =>
+          Some(result.filter(_ => done).fold("evacuationPlaying")(run => s"evacuation${run.result.outcome}") -> Seq(step.toString, floor.persons.size.toString)))))))),
+    EvacuationTab.card(fullInfo, "evacuationCardMeasurements",
+      EvacuationTab.fields(t("evacuationRunLabel") -> input(typ := "text", maxLength := 80, value <-- labelDraft.signal, onInput.mapToValue --> labelDraft)),
+      div(cls := "evacuation-tools", button(typ := "button", text <-- t("evacuationRecord"),
         disabled <-- playback.atEnd.signal.combineWith(labelDraft.signal, answer.signal)
           .map((done, label, value) => !done || label.trim.isEmpty || value.measurements.size >= EvacuationExperiment.maxMeasurements),
         onClick --> (_ => {
           answer.update(_.record(playback.measurement(labelDraft.now())));
           labelDraft.set("")
         }))),
-    div(cls := "evacuation-measurements", child <-- answer.signal.map(value => table(
-      thead(tr(List("evacuationRunLabel", "evacuationSetup", "evacuationSteps", "evacuationSeconds", "evacuationRemaining", "evacuationOutcome", "evacuationAction").map(key => th(text <-- t(key))))),
-      tbody(value.measurements.zipWithIndex.map((run, index) => tr(td(run.label), td(text <-- t("evacuationRunSetup").combineWith(t(if (run.settings.neighbourhood == EvacuationNeighbourhood.Four) "evacuationFour" else "evacuationEight"))
-        .map((template, neighbours) => template.filledIn(Seq(run.floor.cols.toString, run.floor.rows.toString, run.floor.peopleCount.toString, run.floor.exitCount.toString, neighbours, run.settings.speedMetresPerSecond.toString)))), td(run.steps.toString), td(f"${run.seconds}%.2f"),
-        td(run.remainingPeople.toString), td(text <-- t(s"evacuation${run.outcome}Name")),
-        td(button(typ := "button", text <-- t("evacuationRestoreRun"),
-          onClick --> (_ => {
-            resetPlayback();
-            answer.update(_.copy(floor = run.floor, settings = run.settings))
-          })),
-          button(typ := "button", text <-- t("evacuationRemoveRun"),
-            onClick --> (_ => answer.update(e => e.copy(measurements = e.measurements.patch(index, Nil, 1)))))))))))),
-    p(text <-- t("evacuationMeasurementsNote")))
+      div(cls := "evacuation-measurements", child <-- answer.signal.map(value => table(
+        thead(tr(List("evacuationRunLabel", "evacuationSetup", "evacuationSteps", "evacuationSeconds", "evacuationRemaining", "evacuationOutcome", "evacuationAction").map(key => th(text <-- t(key))))),
+        tbody(value.measurements.zipWithIndex.map((run, index) => tr(td(run.label), td(text <-- t("evacuationRunSetup").combineWith(t(if (run.settings.neighbourhood == EvacuationNeighbourhood.Four) "evacuationFour" else "evacuationEight"))
+          .map((template, neighbours) => template.filledIn(Seq(run.floor.cols.toString, run.floor.rows.toString, run.floor.peopleCount.toString, run.floor.exitCount.toString, neighbours, run.settings.speedMetresPerSecond.toString)))), td(run.steps.toString), td(f"${run.seconds}%.2f"),
+          td(run.remainingPeople.toString), td(text <-- t(s"evacuation${run.outcome}Name")),
+          td(button(typ := "button", text <-- t("evacuationRestoreRun"),
+            onClick --> (_ => {
+              resetPlayback();
+              answer.update(_.copy(floor = run.floor, settings = run.settings))
+            })),
+            button(typ := "button", text <-- t("evacuationRemoveRun"),
+              onClick --> (_ => answer.update(e => e.copy(measurements = e.measurements.patch(index, Nil, 1)))))))))))),
+        p(text <-- t("evacuationMeasurementsNote"))))
 
   override def sideTabs: Seq[HtmlTabElement[Any]] = Seq(
     EvacuationTab.Edit.in(fullInfo, mode)(floorEditing.controls),

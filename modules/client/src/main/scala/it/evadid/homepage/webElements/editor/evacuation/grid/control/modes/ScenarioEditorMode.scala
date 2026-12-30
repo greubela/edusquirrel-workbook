@@ -53,19 +53,27 @@ case class ScenarioEditorMode(
     overlays.toList
   }
 
+  /** The resizing controls and the tile selection together, as evacuationGrid's control area shows them. */
   def getControlElement: Element = {
-    val tileSize = spriteMap.spriteSize
+    val tile = resizeControls
+    tile.appendChild(tileSelection)
+    tile
+  }
 
+  /** The controls enlarging (left) and shrinking (right) the floor towards a direction. */
+  def resizeControls: Element = {
+    val tileSize = spriteMap.spriteSize
     val tile = document.createElement("div")
     tile.setAttribute("id", "map-editor-control")
-
     tile.appendChild(createAddControl(tileSize))
     tile.appendChild(createRemoveControl(tileSize))
-
-    selectionArea = SelectionSpriteArea(spriteMap.selectionDim.positions.map(pos => spriteMap.config.selectorSpriteAtPosition(pos, spriteMap)))
-
-    tile.appendChild(selectionArea.selectionFloorMap.floorMapElement)
     tile
+  }
+
+  /** The tiles and persons to choose from; a click into the floor places the chosen one. */
+  def tileSelection: Element = {
+    selectionArea = SelectionSpriteArea(spriteMap.selectionDim.positions.map(pos => spriteMap.config.selectorSpriteAtPosition(pos, spriteMap)))
+    selectionArea.selectionFloorMap.floorMapElement
   }
 
 

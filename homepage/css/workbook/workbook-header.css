@@ -320,7 +320,7 @@
     letter-spacing: 0.04em;
     color: var(--textcolor-colored-strong);
 }
-.settings-page__section h3 small, .settings-page__text small { font-size: var(--font-size-smaller); font-weight: var(--font-weight-regular); text-transform: none; letter-spacing: 0; color: var(--color-text-secondary); }
+.settings-page__section h3 small, .settings-page__text small, .settings-page__scope { font-size: var(--font-size-smaller); font-weight: var(--font-weight-regular); text-transform: none; letter-spacing: 0; color: var(--color-text-secondary); }
 .settings-page__section h3 small { margin-left: var(--space-sm); }
 .settings-page__row { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) 0; border-top: 1px solid var(--color-surface-subtle); }
 .settings-page__section h3 + .settings-page__row { border-top: none; }

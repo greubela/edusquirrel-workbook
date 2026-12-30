@@ -1,7 +1,10 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.ElementCard
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, UiIcon}
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.workbook.content.SimulatorMode
@@ -27,6 +30,17 @@ enum EvacuationTab(key: String, icon: UiIcon, part: Option[SimulatorMode]) {
 }
 
 object EvacuationTab {
+  /** A group of a tab's controls: a collapsible card titled with `key`, a text of the digital workbooks' language map,
+    * as the task's tab shows its cards ([[ElementCard]]).
+    */
+  def card(fullInfo: FullInfo, key: String, content: Modifier[HtmlElement]*): Element =
+    ElementCard(fullInfo, WorkbookContent(LanguageMapContentId(s"digitalWorkbooks/$key")), div(cls := "evacuation-card", content),
+      collapsible = true).getDomElement()
+
+  /** Captioned controls as a table: each caption beside its control. */
+  def fields(rows: (Signal[String], HtmlElement)*): Element =
+    div(cls := "evacuation-fields", rows.map((caption, control) => label(span(text <-- caption), control)))
+
   /** The help tab's content: `paragraphs`, texts of the digital workbooks' language map, each with its values. */
   def help(fullInfo: FullInfo, paragraphs: (String, Seq[String])*): Element =
     div(cls := "evacuation-panel", paragraphs.map((key, values) => p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(key), values))))

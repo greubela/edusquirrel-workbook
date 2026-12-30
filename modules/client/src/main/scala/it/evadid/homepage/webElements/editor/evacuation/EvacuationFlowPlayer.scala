@@ -96,14 +96,9 @@ final class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlow
       case (None, _) => EvacuationFlowCanvas.drawGraph(canvas, scenario.graph)
     }))
 
-  /** The Simulate tab's controls: the strategy, playing, the time and how far the evacuation is. Speed and starting over
-    * are set in the settings tab. */
-  def controls: Element = div(cls := "evacuation-flow-player",
-    div(cls := "evacuation-tools", role := "radiogroup", aria.label <-- t("evacuationFlowStrategy"),
-      EvacuationFlowStrategy.values.toSeq.map(option => label(cls := "evacuation-flow-checkbox",
-        input(typ := "radio", nameAttr := s"${interaction.elementId}-strategy", checked <-- strategy.signal.map(_ == option),
-          onChange.mapToChecked --> (isChecked => if (isChecked) strategy.set(option))),
-        span(text <-- t(option.textKey))))),
+  /** The Simulate tab's playing controls: playing, the time and how far the evacuation is. The strategy, the speed and
+    * starting over are the user's settings (`config`). */
+  def controls: Element = div(cls := "evacuation-card evacuation-flow-player",
     div(cls := "evacuation-tools",
       button(typ := "button", text <-- t("evacuationPlay"),
         disabled <-- ready.combineWith(playback.playing).map((isReady, isRunning) => !isReady || isRunning), onClick --> (_ => play())),
@@ -113,8 +108,7 @@ final class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlow
           playback.pause();
           time.set(0)
         }))),
-    label(cls := "evacuation-flow-time", span(text <-- t("evacuationFlowTime")),
-      input(typ := "range", minAttr := "0", stepAttr := "10", disabled <-- ready.map(!_),
+    EvacuationTab.fields(t("evacuationFlowTime") -> input(typ := "range", minAttr := "0", stepAttr := "10", disabled <-- ready.map(!_),
         maxAttr <-- shown.map(_.fold("0")(_._2.durationInMs.toString)), value <-- time.signal.map(_.toString),
         onInput.mapToValue --> (value => value.toLongOption.foreach(ms => {
           playback.pause();

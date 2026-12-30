@@ -2,6 +2,8 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import it.evadid.workbook.elements.structure.WorkbookLevel
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.ElementCard
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
 import it.evadid.vm.execution.ProgramEngine
 import it.evadid.workbook.session.user.UserConfig
@@ -34,9 +36,14 @@ final case class SettingsPage(fullInfo: FullInfo) {
   private def update(transition: UserConfig => UserConfig): Unit = fullInfo.state.updateConfig(transition)
 
 
-  private def section(heading: Signal[String], scope: Option[Signal[String]], rows: Modifier[HtmlElement]*): Element =
-    sectionTag(cls := "settings-page__section",
-      h3(child.text <-- heading, scope.map(note => small(child.text <-- note))), rows)
+  /** A group of settings: on the page a section under `heading`, in an editor's Settings tab a card titled so. */
+  private case class Section(heading: LanguageMapContentId, scope: Option[LanguageMapContentId], rows: Modifier[HtmlElement]*) {
+    def onPage: Element = sectionTag(cls := "settings-page__section",
+      h3(child.text <-- text(heading), scope.map(note => small(child.text <-- text(note)))), rows)
+
+    def asCard: Element = ElementCard(fullInfo, WorkbookContent(heading), div(cls := "settings-page__section",
+      scope.map(note => small(cls := "settings-page__scope", child.text <-- text(note))), rows), collapsible = true).getDomElement()
+  }
 
   private def row(title: Signal[String], hint: Option[Signal[String]], control: Modifier[HtmlElement]): Element =
     div(cls := "settings-page__row",
@@ -60,7 +67,7 @@ final case class SettingsPage(fullInfo: FullInfo) {
     LanguageSelectionLine.choice(name, preferred.map(_.isEmpty), () => choose(None), child.text <-- name)
   }
 
-  private def languages: Element = {
+  private def languages: Section = {
     val human = config.map(_.flatMap(_.preferredHumanLanguage))
     val programming = config.map(_.flatMap(_.preferredProgrammingLanguage))
 
@@ -72,7 +79,7 @@ final case class SettingsPage(fullInfo: FullInfo) {
 
     def preferLevel(choice: Option[WorkbookLevel]): Unit = update(_.copy(preferredLevel = choice))
 
-    section(text(WorkbookLabel.Settings("Language")), None,
+    Section(WorkbookLabel.Settings("Language"), None,
       row(text(WorkbookLabel.Settings("PreferredLanguage")), Some(text(WorkbookLabel.Settings("PreferredHint"))), div(cls := "select-language-line",
         none(human, preferHuman) +: AppLanguage.humanLanguages.map(language =>
           LanguageSelectionLine.flagChoice(language, human.map(_.contains(language)), () => preferHuman(Some(language)))))),
@@ -84,27 +91,27 @@ final case class SettingsPage(fullInfo: FullInfo) {
           LevelSelectionLine.choice(fullInfo, choice, level.map(_.contains(choice)), () => preferLevel(Some(choice)))))))
   }
 
-  private def editorSettings(editors: Var[FractionalCodeEditorConfig]): Element = {
+  private def editorSettings(editors: Var[FractionalCodeEditorConfig]): Section = {
 
     def shown(title: Signal[String], hint: Option[Signal[String]], value: Var[Boolean]) = switch(title, hint, value.signal, value.set)
 
-    section(text(WorkbookLabel.Settings("Editor")), Some(text(WorkbookLabel.Settings("EditorScope"))),
+    Section(WorkbookLabel.Settings("Editor"), Some(WorkbookLabel.Settings("EditorScope")),
       shown(text(InteractionEditorLabel.CodeComponentEditor("FlowchartGutter")), Some(text(WorkbookLabel.Settings("FlowchartHint"))), editors.flowchartShownVar),
       shown(text(InteractionEditorLabel.CodeComponentEditor("SilentWarnings")), Some(text(WorkbookLabel.Settings("SilentWarningsHint"))), editors.silentWarningsShownVar),
       shown(text(InteractionEditorLabel.ClassDiagram("PrivateMembers")), None, editors.privateMembersShownVar),
       shown(text(InteractionEditorLabel.ClassDiagram("StructureButtons")), None, editors.structureButtonsShownVar))
   }
 
-  private def running(editors: Var[FractionalCodeEditorConfig]): Element = {
+  private def running(editors: Var[FractionalCodeEditorConfig]): Section = {
     val labels = ProgrammingExecutionLabels.fromContent(id => fullInfo.signals.textSignal(id))
     val runner = editors.runnerVar
-    section(labels.runner, None,
+    Section(InteractionEditorLabel.ProgramExecution("Runner"), None,
       row(text(WorkbookLabel.Settings("Runner")), Some(text(WorkbookLabel.Settings("RunnerHint"))), choices(ProgramEngine.values.toSeq, runner, labels.runnerOf)))
   }
 
-  private def saving: Element = {
+  private def saving: Section = {
     val online = config.map(_.exists(_.isOnlineAccount))
-    section(text(WorkbookLabel.Settings("Saving")), Some(text(WorkbookLabel.Settings("SavingScope"))),
+    Section(WorkbookLabel.Settings("Saving"), Some(WorkbookLabel.Settings("SavingScope")),
       SyncDestinationDefinition.standard.map { destination =>
         val available = online.map(_ || !destination.isRemote)
         switch(text(destination.title), Some(available.flatMapSwitch(if _ then text(destination.hint) else text(WorkbookLabel.Settings("OnlineOnly")))),
@@ -114,34 +121,34 @@ final case class SettingsPage(fullInfo: FullInfo) {
         Option.when(nowhere)(p(cls := "settings-page__warning", role := "status", child.text <-- text(WorkbookLabel.Settings("NothingSaved"))))))
   }
 
-  private def teaching: Element =
-    section(text(WorkbookLabel.Settings("Teaching")), None,
+  private def teaching: Section =
+    Section(WorkbookLabel.Settings("Teaching"), None,
       switch(text(WorkbookLabel.Settings("TeacherMode")), Some(text(WorkbookLabel.Settings("TeacherModeHint"))),
         config.map(_.exists(_.teacherMode)), on => update(_.copy(teacherMode = on))))
 
   /** The evacuation simulators: how fast they play, whether the flow player starts over, and its first strategy. */
-  private def evacuation(simulators: Var[EvacuationEditorConfig]): Element = {
+  private def evacuation(simulators: Var[EvacuationEditorConfig]): Section = {
     val speed = simulators.playbackSpeedVar
     val strategy = simulators.strategyVar
-    section(text(WorkbookLabel.Settings("Evacuation")), Some(text(WorkbookLabel.Settings("EvacuationScope"))),
+    Section(WorkbookLabel.Settings("Evacuation"), Some(WorkbookLabel.Settings("EvacuationScope")),
       row(text(WorkbookLabel.Settings("PlaybackSpeed")), None, choices(EvacuationEditorConfig.speeds, speed, factor => Val(s"$factor×"))),
       switch(text(WorkbookLabel.Settings("Loop")), Some(text(WorkbookLabel.Settings("LoopHint"))), simulators.loopVar.signal, simulators.loopVar.set),
       row(text(WorkbookLabel.Settings("FlowStrategy")), None,
         choices(EvacuationFlowStrategy.values.toSeq, strategy, option => text(DigitalWorkbooks(option.textKey)))))
   }
 
-  /** The sections of `settings`, as an editor's Settings tab shows them ([[SettingsSideTab]]), on the editor's Var. */
+  /** The sections of `settings` as cards, as an editor's Settings tab shows them ([[SettingsSideTab]]), on the editor's Var. */
   def sectionsOf(settings: EditorSettings): Element = div(cls := "settings-page settings-page--editor",
-    div(cls := "settings-page__sections", settings match {
+    div(cls := "settings-page__sections", (settings match {
       case EditorSettings.Programming(editors) => Seq(editorSettings(editors), running(editors))
       case EditorSettings.Evacuation(simulators) => Seq(evacuation(simulators))
-    }))
+    }).map(_.asCard)))
 
   def element: Element = {
     val editors = fullInfo.homepage.structureEditorConfig
     div(cls := "settings-page",
       h2(cls := "settings-page__title", child.text <-- fullInfo.signals.textSignal(WorkbookLabel.UserMenu("Settings"))),
-      div(cls := "settings-page__sections", languages, editorSettings(editors), running(editors),
-        evacuation(fullInfo.homepage.evacuationConfig), saving, teaching))
+      div(cls := "settings-page__sections", Seq(languages, editorSettings(editors), running(editors),
+        evacuation(fullInfo.homepage.evacuationConfig), saving, teaching).map(_.onPage)))
   }
 }

@@ -47,34 +47,39 @@ final class EvaFloorEditing(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan]
       EvaFloorCanvas(current.spriteMap, current.floorMap.signal, current.overlays.signal, current.mode.mainAreaTileMapController))
   })
 
-  /** The Edit tab: enlarging and shrinking the floor and choosing the tile or person a click places. */
-  def controls: Element = div(cls := "eva-control", child <-- session.map(current =>
-    div(sized(current.spriteMap), foreignHtmlElement(current.mode.getControlElement.asInstanceOf[dom.html.Element]))))
+  /** The Edit tab: a card enlarging and shrinking the floor and one choosing the tile or person a click places. */
+  def controls: Element = div(cls := "evacuation-panel eva-control", child <-- session.map(current =>
+    div(cls := "evacuation-panel", sized(current.spriteMap),
+      EvacuationTab.card(fullInfo, "evacuationCardResize", foreignHtmlElement(current.mode.resizeControls.asInstanceOf[dom.html.Element])),
+      EvacuationTab.card(fullInfo, "evacuationCardPlaceTile", foreignHtmlElement(current.mode.tileSelection.asInstanceOf[dom.html.Element])))))
 
-  /** The Scenario tab: the floor as evacuationGrid's scenario text (Load reads it, Store writes it), its presets and the
-    * reset. The text box is the tab's own and starts from the floor.
+  /** The Scenario tab, in cards: presets to load, starting over, and the floor as evacuationGrid's scenario text (Load
+    * reads it, Store writes it). The text box is the tab's own and starts from the floor.
     */
   def scenario: Element = {
     val draft = Var(answer.now().scenario)
     // Decoding a large scenario takes a moment, so the status follows typing after a pause.
     val parsed = draft.signal.composeChanges(_.debounce(300)).map(EvacuationFloorPlan.fromScenario)
-    div(cls := "evacuation-panel eva-scenario-string",
-      label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationScenarioString"))),
-        textArea(rows := 5, spellCheck := false, value <-- draft.signal, onInput.mapToValue --> draft)),
-      p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(parsed,
-        Seq("evacuationScenarioSummary", "evacuationScenarioInvalid"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))(plan => Some(plan.fold(_ => "evacuationScenarioInvalid" -> Nil,
-        plan => "evacuationScenarioSummary" -> Seq(plan.cols.toString, plan.rows.toString, plan.peopleCount.toString, plan.exitCount.toString, plan.spriteMap.id.description))))),
-      div(cls := "evacuation-tools",
-        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationScenarioLoad")),
-          disabled <-- parsed.map(_.isFailure),
-          onClick --> (_ => EvacuationFloorPlan.fromScenario(draft.now()).foreach(plan => {
-            answer.set(plan);
-            draft.set(plan.scenario)
-          }))),
-        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationScenarioStore")), onClick --> (_ => draft.set(answer.now().scenario))),
-        reset.button(fullInfo.signals.textSignal(DigitalWorkbooks("evacuationReset")), after = () => draft.set(answer.now().scenario))),
-      p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationScenarioPresets"))),
-      div(cls := "eva-scenario-presets", ScenarioEditor.presets.map((key, scenario) =>
-        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks(key)), onClick --> (_ => draft.set(scenario))))))
+
+    def t(key: String): Signal[String] = fullInfo.signals.textSignal(DigitalWorkbooks(key))
+
+    def load(scenario: String): Unit = EvacuationFloorPlan.fromScenario(scenario).foreach(plan => {
+      answer.set(plan);
+      draft.set(plan.scenario)
+    })
+
+    div(cls := "evacuation-panel",
+      EvacuationTab.card(fullInfo, "evacuationCardPresets", div(cls := "evacuation-tools", ScenarioEditor.presets.map((key, scenario) =>
+        button(typ := "button", text <-- t(key), onClick --> (_ => load(scenario)))))),
+      EvacuationTab.card(fullInfo, "evacuationCardRestart", div(cls := "evacuation-tools",
+        reset.button(t("evacuationReset"), after = () => draft.set(answer.now().scenario)))),
+      EvacuationTab.card(fullInfo, "evacuationScenarioString",
+        textArea(rows := 5, spellCheck := false, aria.label <-- t("evacuationScenarioString"), value <-- draft.signal, onInput.mapToValue --> draft),
+        p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(parsed,
+          Seq("evacuationScenarioSummary", "evacuationScenarioInvalid"), t)(plan => Some(plan.fold(_ => "evacuationScenarioInvalid" -> Nil,
+          plan => "evacuationScenarioSummary" -> Seq(plan.cols.toString, plan.rows.toString, plan.peopleCount.toString, plan.exitCount.toString, plan.spriteMap.id.description))))),
+        div(cls := "evacuation-tools",
+          button(typ := "button", text <-- t("evacuationScenarioLoad"), disabled <-- parsed.map(_.isFailure), onClick --> (_ => load(draft.now()))),
+          button(typ := "button", text <-- t("evacuationScenarioStore"), onClick --> (_ => draft.set(answer.now().scenario))))))
   }
 }
