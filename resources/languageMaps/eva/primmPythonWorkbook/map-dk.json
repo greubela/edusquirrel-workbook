@@ -488,7 +488,7 @@
   "turtleForT2Title": "Analysér koden",
   "turtleForT2S0Task": "Angiv, hvilken slags værdi der kan gives i parenteserne til funktionen pencolor i linje 3.",
   "turtleForT2S0Hint0": "Overvej, hvilke andre værdier der blev brugt i denne funktion i de foregående arbejdsark.",
-  "turtleForT2S0Hint1": "Hvad skal ordet 'red' stå for?",
+  "turtleForT2S0Hint1": {"markdown": "Hvad skal værdien `\"red\"` stå for?"},
   "turtleForT2S0Explanation": {
     "markdown": "I parenteserne til funktionen `pencolor` i linje 3 kan man give navnet på en farve (på engelsk, f.eks. `'red'` for rød). Værdien angiver, hvilken farve turtlen skal tegne med."
   },

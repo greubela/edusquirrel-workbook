@@ -488,7 +488,7 @@
   "turtleForT2Title": "Aufgabe 3: Den Code analysieren",
   "turtleForT2S0Task": "Nennen Sie, welche Art von Wert in den Klammern der Funktion pencolor in Zeile 3 übergeben werden kann.",
   "turtleForT2S0Hint0": "Überlegen Sie, welche anderen Werte in den vorherigen Arbeitsblättern in dieser Funktion eingesetzt wurden.",
-  "turtleForT2S0Hint1": "Was soll der Begriff 'red' darstellen?",
+  "turtleForT2S0Hint1": {"markdown": "Was soll der Wert `\"red\"` darstellen?"},
   "turtleForT2S0Explanation": {
     "markdown": "In den Klammern der Funktion `pencolor` in Zeile 3 kann der Name einer Farbe (in Englisch, z. B. `'red'` für Rot) übergeben werden. Der Wert gibt an, welche Farbe die Turtle zum Zeichnen verwenden soll."
   },
