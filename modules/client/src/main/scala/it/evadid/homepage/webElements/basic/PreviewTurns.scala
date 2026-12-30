@@ -102,14 +102,15 @@ object PreviewTurns {
   /** Who draws next: a preview in sight; in idle time also an improvement in sight, then a preview out of sight. */
   private def next(state: Queue, idle: Boolean): Option[Waiting] = {
     val (improving, drawing) = state.waiting.partition(_.improving)
-    val dialogs = openDialogs()
-    val inSight = (waiting: Waiting) => (observer.isEmpty || state.near(waiting.element)) &&
-      !dialogs.exists(dialog => !dialog.contains(waiting.element))
+    val inSight = (waiting: Waiting) => (observer.isEmpty || state.near(waiting.element)) && !covered(waiting.element)
     drawing.find(inSight).orElse(Option.when(idle)(improving.find(inSight).orElse(drawing.headOption)).flatten)
   }
 
-  /** The open dialogs, each covering what it does not contain: the app opens its dialogs modally (`ModalDialog`). */
-  private def openDialogs(): Seq[dom.Element] = dom.document.querySelectorAll("dialog[open]").toSeq
+  /** Whether an open dialog of `element`'s document covers it: the app opens its dialogs modally (`ModalDialog`), hiding
+    * the page behind them. Read from the element's own document, which a turn can outlive in tests.
+    */
+  private def covered(element: dom.Element): Boolean =
+    element.ownerDocument.querySelectorAll("dialog[open]").exists(dialog => !dialog.contains(element))
 
   private def grant(idle: Boolean): Unit = {
     val state = queue.now()
