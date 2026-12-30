@@ -11,7 +11,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeTarget}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeTarget, TurtleDrawingPolicy}
 import it.evadid.workbook.abstractions.grading.GradingImportance
 import it.evadid.vm.execution.{ProgramEntry, ProgramValue}
 import it.evadid.vm.execution.turtle.TurtleGraphic
@@ -22,8 +22,8 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
+import it.evadid.workbook.interactions.basic.LabeledNumberInteraction
 import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
-import it.evadid.workbook.content.wip.EmbroideryPreviewTargets
 
 case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
@@ -44,6 +44,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
         thirdSection,
         fourthSection,
         fifthSection,
+        sixthSection,
         stitchSection,
         finalSection
       ),
@@ -56,9 +57,9 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     ProgrammingExercise.exploreProject(id, fileRelToResources)
   }
 
-  /** The pattern `shape` ([[EmbroideryPreviewTargets.shape]]) to program with own blocks and counting loops. */
+  /** The pattern `shape` ([[EmbroideryTargets.shape]]) to program with own blocks and counting loops. */
   private def countingPattern(id: String, shape: String): ProgrammingExercise =
-    ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle("").toSnapStructured, ShapeTarget.Drawing(EmbroideryPreviewTargets.shape(shape)),
+    ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle("").toSnapStructured, ShapeTarget.Drawing(EmbroideryTargets.shape(shape)),
       editorConfig = EmbroideryExplorations.editorConfig, graders = ProgrammingGraders(Seq(ProgramStructureGrader(
         ProgramStructureRequirement.UsesLoop, id + "-loop", key("repeatRequired")))),
       instructionText = Some(key("recreateShapeWithCountingTask")))
@@ -231,13 +232,13 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       "embroideryWorkbook/sec1Title",
       List(
         container(ElementId("first-shapes"), "embroideryWorkbook/firstShapesTitle", List(
-          contentDisplay(ElementId("square-commands-instructions"), "embroideryWorkbook/introSquareInstruction"),
+          prompt("square-commands-instructions", "introSquareInstruction"),
           squareExercise("embroidery-square-commands", "introSquareInstruction", withRepeat = false),
-          contentDisplay(ElementId("find-line-m-instructions"), "embroideryWorkbook/mFindLineInstruction"),
+          prompt("find-line-m-instructions", "mFindLineInstruction"),
           mFindLineExercise
         )),
         container(ElementId("square-two-ways"), "embroideryWorkbook/introSquareTitle", List(
-          contentDisplay(ElementId("square-repeat-instructions"), "embroideryWorkbook/introRepeatInstruction"),
+          prompt("square-repeat-instructions", "introRepeatInstruction"),
           squareExercise("embroidery-square-repeat", "introRepeatInstruction", withRepeat = true),
           polygonMatching,
           contentChoice(ElementId("embroidery-repeat-benefits"), key("repeatBenefitsQuestion"),
@@ -245,17 +246,26 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
               "repeatBenefitCount").map(key), allowMultiple = true, expected = Some(Seq(0, 1, 2, 4)))
         )),
         container(ElementId("diagonal-tower"), "embroideryWorkbook/diagonalTowerTitle", List(
-          contentDisplay(ElementId("diagonal-tower-instructions"), "embroideryWorkbook/diagonalTowerInstruction"), diagonalTowerExercise, spacingMatching)),
+          prompt("diagonal-tower-instructions", "diagonalTowerInstruction"), diagonalTowerExercise, spacingMatching)),
         container(ElementId("tower-outline"), "embroideryWorkbook/outlineTitle", List(
-          contentDisplay(ElementId("tower-outline-instructions"), "embroideryWorkbook/outlineInstruction"), outlineExercise, rotationMatching)),
+          prompt("tower-outline-instructions", "outlineInstruction"), outlineExercise, rotationMatching)),
         container(ElementId("square-flower"), "embroideryWorkbook/squareFlowerTitle", List(
-          contentDisplay(ElementId("square-flower-instructions"), "embroideryWorkbook/squareFlowerInstruction"), squareFlowerExercise)),
+          prompt("square-flower-instructions", "squareFlowerInstruction"), squareFlowerExercise)),
         flowerDeepening
       )
     )
   }
 
   private def key(name: String) = LanguageMapContentId("embroideryWorkbook/" + name)
+
+  private def prompt(id: String, name: String): WorkbookElement = contentDisplay(ElementId(id), "embroideryWorkbook/" + name)
+
+  private def answer(id: String): WorkbookElement = createTextInput(ElementId("embroidery-" + id))
+
+  /** A task to recreate `target`, typed in Python from `initialCode`, compared by its strokes. */
+  private def recreate(id: ElementId, target: TurtleGraphic, initialCode: String = ""): ProgrammingExercise =
+    ProgrammingExercise.recreateTurtleShape(id, ProgrammingState.fromRaw(initialCode, Python), ShapeTarget.Drawing(target),
+      comparisonPolicy = TurtleDrawingPolicy.Strokes, editorConfig = ProgrammingEditorConfig.embroidery)
 
   private def pythonTurtle(code: String): ProgrammingState =
     ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))
@@ -286,8 +296,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   /** A box `id` with an introduction (`<id>-intro`), a task (`<id>-task`) and the `exercise`. */
   private def taskContainer(id: String, title: String, introduction: String, task: String, exercise: ProgrammingExercise) =
     container(ElementId(id), "embroideryWorkbook/" + title, List(
-      contentDisplay(ElementId(id + "-intro"), "embroideryWorkbook/" + introduction),
-      contentDisplay(ElementId(id + "-task"), "embroideryWorkbook/" + task),
+      prompt(id + "-intro", introduction),
+      prompt(id + "-task", task),
       exercise))
 
   private val moves = Set("forward", "left", "right", "penup", "pendown")
@@ -339,7 +349,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
             fourSquares(25, 100))(heart),
           program(squareWithLength, fourSquares(25, 50, 75, 100))(heart), functionStructures, moves + "goto", newCommands = Set("goto"))),
         container(ElementId("find-drawing-statement"), "embroideryWorkbook/findLineTitle", List(
-          contentDisplay(ElementId("find-line-roof-instructions"), "embroideryWorkbook/findLineInstruction"),
+          prompt("find-line-roof-instructions", "findLineInstruction"),
           FindLineProgrammingExercise(ElementId("find-line-roof"), pythonTurtle(
             """from turtle import *
               |
@@ -399,13 +409,13 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           program(polygon("int"))(countedPolygons(4, "i + 1")), program(polygon("int"))(countedPolygons(9, "i + 2")), variableStructures, moves,
           newStructures = Set(ProgramStructure.ForLoop, ProgramStructure.Variables))),
         container(ElementId("counting-with-variables"), "embroideryWorkbook/magicTitle", List(
-          contentDisplay(ElementId("magic-polygons-instructions"), "embroideryWorkbook/magicTask"),
+          prompt("magic-polygons-instructions", "magicTask"),
           recreateFromSolution("embroidery-magic-polygons", "magicTask",
             program(polygon("float"))(magicPolygons(4, 4, "magic + 2")),
             program(polygon("float"))(magicPolygons(3, 5, "magic + magic")),
             variableStructures, moves))),
         container(ElementId("hexagon-spiral"), "embroideryWorkbook/hexagonSpiralTitle", List(
-          contentDisplay(ElementId("hexagon-spiral-instructions"), "embroideryWorkbook/hexagonSpiralInstruction"),
+          prompt("hexagon-spiral-instructions", "hexagonSpiralInstruction"),
           // A quarter along the side, 14 degrees and 90 % keep each hexagon's corners within about 0.5 % of a side
           // from the previous hexagon's sides (exactly: 13.9 degrees, 90.1 %).
           recreateFromSolution("embroidery-hexagon-spiral", "hexagonSpiralInstruction",
@@ -424,29 +434,29 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       List(
         container(ElementId("analyze-counting-repetitions"), "embroideryWorkbook/sec4Ex1Title", List(
 
-          contentDisplay(ElementId("counting-repetitions-intro"), "embroideryWorkbook/sec4Ex1Instr1"),
+          prompt("counting-repetitions-intro", "sec4Ex1Instr1"),
 
-          contentDisplay(ElementId("explore-counting-instructions"), "embroideryWorkbook/exploreFindLineTask"),
+          prompt("explore-counting-instructions", "exploreFindLineTask"),
           EmbroideryExplorations.explore("embroidery-explore-counting", EmbroideryExplorations.countedSquares(fixed = false), 9),
 
-          contentDisplay(ElementId("counting-blocks-question"), "embroideryWorkbook/sec4Ex1Instr2"),
+          prompt("counting-blocks-question", "sec4Ex1Instr2"),
           createTextInput(ElementId("text-counting-blocks")),
 
-          contentDisplay(ElementId("counting-error-question"), "embroideryWorkbook/sec4Ex1Instr3"),
+          prompt("counting-error-question", "sec4Ex1Instr3"),
           createTextInput(ElementId("text-counting-error")),
 
-          contentDisplay(ElementId("counting-fix-instructions"), "embroideryWorkbook/sec4Ex1Instr4"),
+          prompt("counting-fix-instructions", "sec4Ex1Instr4"),
           EmbroideryExplorations.change("embroidery-change-counting-fix", EmbroideryExplorations.countedSquares(fixed = false),
             EmbroideryExplorations.countedSquares(fixed = true), key("sec4Ex1Instr4")),
 
-          contentDisplay(ElementId("counting-benefit-question"), "embroideryWorkbook/sec4Ex1Instr6"),
+          prompt("counting-benefit-question", "sec4Ex1Instr6"),
           createTextInput(ElementId("text-counting-benefit")),
         )),
         container(ElementId("use-counting-repetitions"), "embroideryWorkbook/sec4Ex2Title", List(
-          contentDisplay(ElementId("houses-larger-instructions"), "embroideryWorkbook/recreateShapeWithCountingTask"),
+          prompt("houses-larger-instructions", "recreateShapeWithCountingTask"),
           countingPattern("embroidery-houses-larger", "houses_larger"),
 
-          contentDisplay(ElementId("circles-larger-instructions"), "embroideryWorkbook/recreateShapeWithCountingTask"),
+          prompt("circles-larger-instructions", "recreateShapeWithCountingTask"),
           countingPattern("embroidery-circles-larger", "circles_larger"),
         ))
       )
@@ -458,33 +468,84 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       "embroideryWorkbook/sec0Title",
       List(
         container(ElementId("workshop-aim"), "embroideryWorkbook/sec0Ex1Title", List(
-          contentDisplay(ElementId("workshop-goal"), "embroideryWorkbook/sec0Ex1Instr1"),
-          contentDisplay(ElementId("workshop-part-programming"), "embroideryWorkbook/sec0Ex1Instr2"),
-          contentDisplay(ElementId("workshop-part-embroidery"), "embroideryWorkbook/sec0Ex1Instr3"),
+          prompt("workshop-goal", "sec0Ex1Instr1"),
+          imageResources(ElementId("workshop-motivation-image"), key("fileMotivationBag")),
+          prompt("workshop-part-programming", "sec0Ex1Instr2"),
+          prompt("workshop-part-embroidery", "sec0Ex1Instr3"),
         ))
       ))
 
-  private lazy val fifthSection: WorkbookSection =
-    section(
-      ElementId("Section5"),
-      "embroideryWorkbook/sec5Title",
-      List(
-        container(ElementId("workbook-unfinished"), "embroideryWorkbook/sec5Ex1Title", List(
-          contentDisplay(ElementId("workbook-unfinished-notice"), "embroideryWorkbook/sec5Ex1Instr1"),
-        ))
-      ))
+  private lazy val fifthSection: WorkbookSection = section(ElementId("Section5"), "embroideryWorkbook/sec5Title", List(
+    container(ElementId("division-remainder"), "embroideryWorkbook/sec5Ex1Title", List(prompt("division-remainder-intro", "sec5ModuloIntro")) ++
+      (1 to 7).toList.map(i => numberInput(ElementId("embroidery-modulo-" + i), "embroideryWorkbook/sec5Modulo" + i,
+        LabeledNumberInteraction.NumberType.IntegerLike,
+        defaultValue = ""))),
+    container(ElementId("explore-conditionals"), "embroideryWorkbook/sec5Ex2Title", List(
+      prompt("condition-prediction-question", "sec5Predict"), answer("condition-prediction"),
+      prompt("condition-example-instructions", "sec5Example"), recreate(ElementId("embroidery-condition-example"), EmbroideryTargets.alternatingShapes,
+        EmbroideryTargets.conditionExample),
+      prompt("condition-explanation-question", "sec5Explain"), answer("condition-explanation"))),
+    container(ElementId("nested-conditionals"), "embroideryWorkbook/sec5NestedTitle", List(
+      prompt("nested-condition-prediction-question", "sec5NestedPredict"), answer("nested-condition-prediction"),
+      prompt("nested-condition-instructions", "sec5NestedRun"), recreate(ElementId("embroidery-nested-condition"), EmbroideryTargets.nestedShapes,
+        EmbroideryTargets.nestedExample),
+      prompt("nested-condition-explanation-question", "sec5NestedExplain"), answer("nested-condition-explanation"))),
+    container(ElementId("conditions-in-patterns"), "embroideryWorkbook/sec5Ex3Title", List(
+      prompt("alternate-instructions", "sec5Alternate"), recreate(ElementId("embroidery-alternate"), EmbroideryTargets.housePattern(2)),
+      prompt("every-fourth-instructions", "sec5EveryFourth"), recreate(ElementId("embroidery-every-fourth"), EmbroideryTargets.housePattern(4)),
+      prompt("condition-reflection-question", "sec5Reflect"), answer("condition-reflection")))
+  ))
 
-  /** Stitching needs TurtleStitch: the program keeps its stitch blocks and is downloaded and run there. */
+  private lazy val sixthSection: WorkbookSection = section(ElementId("Section6"), "embroideryWorkbook/sec6Title", List(
+    container(ElementId("block-calls-itself"), "embroideryWorkbook/sec6Ex1Title", List(
+      prompt("recursion-intro", "sec6Introduction"), prompt("koch-example-instructions", "sec6Run"),
+      recreate(ElementId("embroidery-koch-example"), EmbroideryTargets.koch(0, 50), EmbroideryTargets.kochExample),
+      prompt("koch-prediction-question", "sec6Predict"), answer("koch-prediction"))),
+    container(ElementId("koch-growing"), "embroideryWorkbook/sec6Ex2Title", List(prompt("koch-growing-intro", "sec6Levels")) ++ (0 to 3).toList.flatMap { depth =>
+      List(prompt(s"koch-growing-$depth-label", "kochLevel" + depth), recreate(ElementId("embroidery-koch-growing-" + depth),
+        EmbroideryTargets.koch(depth, 50 * math.pow(3, depth))))
+    }),
+    container(ElementId("koch-fixed"), "embroideryWorkbook/sec6Ex3Title", List(prompt("koch-fixed-intro", "sec6Length")) ++ (1 to 3).toList.flatMap { depth =>
+      List(prompt(s"koch-fixed-$depth-label", "kochLevel" + depth), recreate(ElementId("embroidery-koch-fixed-" + depth), EmbroideryTargets.koch(depth, 270)))
+    } ++ List(prompt("koch-length-explanation-question", "sec6LengthExplain"), answer("koch-length-explanation"))),
+    container(ElementId("koch-snowflake"), "embroideryWorkbook/sec6Ex4Title", List(prompt("koch-snowflake-intro", "sec6Snowflake")) ++ (0 to 3).toList.flatMap { depth =>
+      List(prompt(s"koch-snowflake-$depth-label", "kochLevel" + depth), recreate(ElementId("embroidery-snowflake-" + depth), EmbroideryTargets.snowflake(depth)))
+    }),
+    container(ElementId("branching-star"), "embroideryWorkbook/sec6Ex5Title", List(
+      prompt("branches-instructions", "sec6Branches"), recreate(ElementId("embroidery-branches"), EmbroideryTargets.branches),
+      prompt("recursion-termination-question", "sec6Termination"), answer("recursion-termination")))
+  ))
+
+  /** Stitching needs TurtleStitch: its programs keep their stitch blocks and are downloaded and run there. */
   private lazy val stitchSection: WorkbookSection =
     section(
       ElementId("SectionStitches"),
       "embroideryWorkbook/stitchSectionTitle",
       List(
+        container(ElementId("first-stitch-program"), "embroideryWorkbook/stitchFirstTitle", List(
+          prompt("stitches-intro", "stitchIntro"),
+          createExploreExerciseDownloadInteraction(ElementId("program-explore-simple-forward"), "simple_forward"),
+          prompt("first-stitch-program-instructions", "sec1Ex1Instr3"),
+          checklist(ElementId("check-first-stitch-program-run"), "embroideryWorkbook/confirmTaskDone"),
+          prompt("stitch-count-question", "sec1Ex1Instr4"),
+          createTextInput(ElementId("text-stitch-count")),
+          prompt("run-again-question", "sec1Ex1Instr5"),
+          createTextInput(ElementId("text-run-again")),
+        )),
+        container(ElementId("second-stitch-program"), "embroideryWorkbook/sec1Ex2Title", List(
+          prompt("second-stitch-program-instructions", "sec1Ex2Instr1"),
+          createExploreExerciseDownloadInteraction(ElementId("program-explore-reset-forward"), "reset_forward"),
+          prompt("second-program-difference-question", "sec1Ex2Instr2"),
+          createTextInput(ElementId("text-second-program-difference")),
+          prompt("run-stitch-length-question", "sec1Ex2Instr3"),
+          createTextInput(ElementId("text-run-stitch-length")),
+          prompt("cross-stitch-question", "sec1Ex2Instr4"),
+          createTextInput(ElementId("text-cross-stitch")),
+        )),
         container(ElementId("stitches-in-program"), "embroideryWorkbook/stitchTatamiTitle", List(
-          contentDisplay(ElementId("stitches-intro"), "embroideryWorkbook/stitchIntro"),
-          contentDisplay(ElementId("stitch-program-instructions"), "embroideryWorkbook/analyzeProgramTask"),
+          prompt("stitch-program-instructions", "analyzeProgramTask"),
           createExploreExerciseDownloadInteraction(ElementId("program-explore-stitch-parameters"), "parameter_error"),
-          contentDisplay(ElementId("green-part-question"), "embroideryWorkbook/sec4Ex1Instr5"),
+          prompt("green-part-question", "sec4Ex1Instr5"),
           createTextInput(ElementId("text-green-part")),
         ))
       ))
@@ -496,12 +557,13 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       List(
         container(ElementId("masterpiece"), "embroideryWorkbook/sec7Ex1Title",
           List(
-            contentDisplay(ElementId("masterpiece-intro"), "embroideryWorkbook/sec7Ex1Instr1"),
-            contentDisplay(ElementId("masterpiece-requirements-intro"), "embroideryWorkbook/sec7Ex1Instr2"),
-            contentDisplay(ElementId("masterpiece-requirements"), "embroideryWorkbook/sec7Ex1Instr3"),
-            contentDisplay(ElementId("masterpiece-embroidery-help"), "embroideryWorkbook/sec7Ex1Instr4"),
-            // Projects come from TurtleStitch and go back to it, so they travel as Snap projects.
-            ProgrammingExercise.freeDrawing(ElementId("program-masterpiece"), ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(SnapLanguage))),
+            prompt("masterpiece-intro", "sec7Ex1Instr1"),
+            prompt("masterpiece-requirements-intro", "sec7Ex1Instr2"),
+            prompt("masterpiece-requirements", "sec7Ex1Instr3"),
+            prompt("masterpiece-saved", "sec7Ex1Instr4"),
+            ProgrammingExercise.free(ElementId("program-masterpiece"), editorConfig = ProgrammingEditorConfig.embroidery),
+            prompt("masterpiece-reflection-question", "sec7DesignReflection"), answer("masterpiece-reflection"),
+            checklist(ElementId("embroidery-ready-to-stitch"), "embroideryWorkbook/sec7Ready"),
           ))
       ))
 
