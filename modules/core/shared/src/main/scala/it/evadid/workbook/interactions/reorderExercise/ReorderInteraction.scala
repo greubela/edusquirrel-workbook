@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.reorderExercise
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.ReorderInteractionFormat
@@ -56,10 +58,12 @@ object ReorderInteraction {
         .withElementAddedAs("hints", element.hints)
         .withElementAddedAs("orderConstraints", element.orderConstraints)
 
-    override def finishDeserialization(element: WorkbookElementSerializable): ReorderInteraction =
-      ReorderInteraction(element.elementId, element.getElementAs[Seq[WorkbookContent]]("items"),
-        element.getOptionalElementAs("seed", "0").toLongOption.getOrElse(0),
-        element.getOptionalElementAs[Seq[LanguageMapContentId]]("hints", Nil),
-        element.getOptionalElementAs[Seq[(Int, Int)]]("orderConstraints", Nil))
+    override def finishDeserialization(element: WorkbookElementSerializable): Either[SerializedException, ReorderInteraction] =
+      for {
+        items <- element.getElementAs[Seq[WorkbookContent]]("items")
+        seed <- element.getOptionalElementAs("seed", "0")
+        hints <- element.getOptionalElementAs[Seq[LanguageMapContentId]]("hints", Nil)
+        orderConstraints <- element.getOptionalElementAs[Seq[(Int, Int)]]("orderConstraints", Nil)
+      } yield ReorderInteraction(element.elementId, items, seed.toLongOption.getOrElse(0), hints, orderConstraints)
   }
 }

@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
-import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo}
 
 import it.evadid.workbook.session.AllWorkbookInfo
 import it.evadid.homepage.webElements.basic.{ModalDialog, UiIcon}
@@ -26,6 +26,7 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
       cls := "workbook-app-shell",
       dialogElement,
       settingsDialog,
+      accountDialog,
       mainTag(
         cls := "workbook-main", div(
           cls := "it/evadid/homepage/workbook",
@@ -144,8 +145,15 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
     fullscreenDialog(element.getDomElement(), () => fullInfo.displayControl.closeFullscreen(), element.dismissOnOutsideClick)))
 
   /** The user's settings page ([[SettingsPage]]) in the same kind of dialog, above a fullscreen element. */
-  private lazy val settingsDialog: Modifier[HtmlElement] = child.maybe <-- fullInfo.signals.display.map(_.settingsShown).distinct
-    .map(shown => Option.when(shown)(fullscreenDialog(SettingsPage(fullInfo).element, () => fullInfo.displayControl.showSettings(false))))
+  private lazy val settingsDialog: Modifier[HtmlElement] =
+    userPageDialog(_.settingsShown, SettingsPage(fullInfo).element, fullInfo.displayControl.showSettings(false))
+
+  /** The user's account page ([[AccountPage]]), like the settings page. */
+  private lazy val accountDialog: Modifier[HtmlElement] =
+    userPageDialog(_.accountShown, AccountPage(fullInfo).element, fullInfo.displayControl.showAccount(false))
+
+  private def userPageDialog(shown: AllDisplayInfo => Boolean, page: => Element, close: => Unit): Modifier[HtmlElement] =
+    child.maybe <-- fullInfo.signals.display.map(shown).distinct.map(open => Option.when(open)(fullscreenDialog(page, () => close)))
 
   private def fullscreenDialog(content: Element, close: () => Unit, dismissOnOutsideClick: Boolean = false): Element =
     dialogTag(

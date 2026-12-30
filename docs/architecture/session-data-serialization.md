@@ -23,6 +23,19 @@ def workbookToString(workbook: Workbook): String = write[Workbook](workbook)
 def workbookFromString(json: String): Workbook = read[Workbook](json)
 ```
 
+A definition is read as far as it can be, like a history is read event by event: an element that cannot be read
+(unknown type, malformed field, a reference to a missing entry, into a cycle or to an element of a type its place does
+not take) becomes an [`UnreadableElement`](../../modules/core/shared/src/main/scala/it/evadid/workbook/elements/display/UnreadableElement.scala)
+with its `SerializedException`. Where a place takes only a specific type (the workbook's sections, section
+prerequisites, a stage's exercise), the referencing element becomes unreadable in turn; an unreadable root fails the
+whole read. Factories report failures as `Either`, so the parser decides this in one place
+(`WorkbookElementFactory.parseAllAsMap`). An unreadable element keeps its saved entry and the entries it references
+(found by the written form of a reference, whatever its type) and `SerializedWorkbook.fromElement` writes them back
+unchanged, so that a saved definition looks as it did before it was opened and one migration covers both. It shows its
+saved JSON and holds no interactions; the workbook editor names such elements when it opens a draft. A session file
+whose saved definition holds unreadable elements continues in the current definition of its workbook where there is
+one (`SessionData.readFile`), like a file of the version deployed for the GdP course.
+
 A generic root uses `write[WorkbookElement]`/`read[WorkbookElement]`. This is the **definition** only; answers and
 feedback travel in `SessionData`, which holds each interaction's history and no credentials:
 

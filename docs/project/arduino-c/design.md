@@ -7,8 +7,8 @@ Goal: the plant workshop's code tasks become stages of one programming exercise
 read, run, tested and written like a Java or Python program. Today the workshop marks its snippets as
 `AppLanguage.C`, which is only a name (ordering snippets, syntax colours); no frontend reads it and no writer writes it.
 
-Follow-up designs in the same series: a workbook level ("Niveau", one variant per level of a task) and the plant
-workshop rebuilt on stages (`docs/project/plant-workshop-stages/`, written when they start).
+Built on it: [workbook levels](../../architecture/workbook-levels.md) ("Niveau", one variant per level of a task) and
+the [plant workshop on stages](../../architecture/workbooks/plant-workshop.md).
 
 ## Decisions
 

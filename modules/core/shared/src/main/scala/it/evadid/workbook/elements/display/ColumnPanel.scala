@@ -1,6 +1,7 @@
 package it.evadid.workbook.elements.display
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, WorkbookElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
@@ -28,12 +29,14 @@ object ColumnPanel {
   val factory: WorkbookElementFactory[ColumnPanel] = new WorkbookElementFactory[ColumnPanel] {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "columns", "transitions")
 
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] =
-      element.getElementsAs[WorkbookElementReference]("columns").map(_.referencedId).toSet
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]] =
+      element.getElementsAs[WorkbookElementReference]("columns").map(_.map(_.referencedId).toSet)
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): ColumnPanel =
-      ColumnPanel(element.elementId, element.getAndResolveWorkbookElements[WorkbookElement]("columns", parsedElements),
-        element.getElementAs[Map[Int, LanguageMapContentId]]("transitions"))
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, ColumnPanel] =
+      for {
+        columns <- element.getAndResolveWorkbookElements[WorkbookElement]("columns", parsedElements)
+        transitions <- element.getElementAs[Map[Int, LanguageMapContentId]]("transitions")
+      } yield ColumnPanel(element.elementId, columns, transitions)
 
     override def toSerializableElement(element: ColumnPanel): WorkbookElementSerializable =
       toFactoryBase(element).withElementsAddedAs[WorkbookElementReference]("columns", element.columns.map(_.asRef))

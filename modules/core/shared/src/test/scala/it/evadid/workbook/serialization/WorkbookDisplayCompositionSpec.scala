@@ -17,8 +17,8 @@ class WorkbookDisplayCompositionSpec extends FunSuite {
     assertEquals(panel.childrenOfThisElement, List(left, right))
     assertEquals(group.allChildrenFullSubtree, List(panel, left, right))
     assertEquals(group.allInteractionsInThisInstance, List(left, right))
-    assertEquals(ColumnPanel.factory.idsRequiredForDeserialization(panel.toSerialized), Set(ElementId("left"), ElementId("right")))
-    assertEquals(ExerciseGroup.factory.idsRequiredForDeserialization(group.toSerialized), Set(ElementId("columns")))
+    assertEquals(ColumnPanel.factory.idsRequiredForDeserialization(panel.toSerialized), Right(Set(ElementId("left"), ElementId("right"))))
+    assertEquals(ExerciseGroup.factory.idsRequiredForDeserialization(group.toSerialized), Right(Set(ElementId("columns"))))
   }
 
   test("a column panel keeps the labelled arrows between its columns and rejects one outside them") {
@@ -34,6 +34,6 @@ class WorkbookDisplayCompositionSpec extends FunSuite {
     val group = ExerciseGroup(ElementId("empty"), Nil)
     assertEquals(group.allChildrenFullSubtree, Nil)
     assertEquals(group.allInteractionsInThisInstance, Nil)
-    assertEquals(ExerciseGroup.factory.idsRequiredForDeserialization(group.toSerialized), Set.empty[ElementId])
+    assertEquals(ExerciseGroup.factory.idsRequiredForDeserialization(group.toSerialized), Right(Set.empty[ElementId]))
   }
 }

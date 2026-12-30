@@ -40,7 +40,11 @@ object ClientRuntimeConfig {
       }
     }.toMap
 
-  def current: Map[String, String] = defaults ++ supplied
+  /** The defaults with the page's settings or, as in [[load]], without them the ones it has read from `.env`. */
+  def current: Map[String, String] = defaults ++ Some(supplied).filter(_.nonEmpty).getOrElse(loaded)
+
+  /** The settings of a completed [[load]]; empty before it completes. */
+  private def loaded: Map[String, String] = pending.now().flatMap(_.value).flatMap(_.toOption).getOrElse(Map.empty)
 
   private[startup] def parseEnv(text: String): Map[String, String] = text.linesIterator.flatMap { line =>
     val trimmed = line.trim
@@ -71,10 +75,7 @@ object ClientRuntimeConfig {
         }.onComplete(result.tryComplete)
       result.future.onComplete(_ => clearTimeout(timeout))
     }
-    result.future.map { config =>
-      dom.window.asInstanceOf[js.Dynamic].updateDynamic("EDUSQUIRREL_CLIENT_CONFIG")(js.Dictionary(config.toSeq *))
-      config
-    }
+    result.future
   }
 
   /** The production backend, used unless `EDUSQUIRREL_BACKEND_URL` names another `http(s)://host[:port]`. */

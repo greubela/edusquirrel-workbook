@@ -56,9 +56,6 @@ object SiteRoute {
   /** The workbook for developers, which the catalogue does not list. */
   val DesignWorkbook = "design"
 
-  /** The static start page, relative to `homepage/`, which addresses that name no page lead to. */
-  val StartPage = "index.html"
-
   /** The factory of the workbook page `id`. */
   def workbookFactory(id: String): Option[WorkbookFactory] =
     if id == DesignWorkbook then Some(CreateTestWorkbook())
@@ -96,8 +93,8 @@ object SiteRoute {
     "ultrichdemo" -> Tool(SiteTool.FeedbackDemo))
 
   /** What the client does for `path` (below `homepage/`): start its page (`Right`), or go to another address relative to
-    * `homepage/` (`Left`), the page a former folder now has or else the start page.
+    * `homepage/` (`Left`), the page a former folder now has or else the catalogue.
     */
   def resolve(path: String): Either[String, SiteRoute] =
-    parse(path).toRight(formerFolders.get(path.stripSuffix("/")).fold(StartPage)(_.path))
+    parse(path).toRight(formerFolders.get(path.stripSuffix("/")).fold(Catalogue.path)(_.path))
 }

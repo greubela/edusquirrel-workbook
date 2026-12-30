@@ -106,9 +106,11 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
   private val samples: List[Sample[?, ?]] = List(
     Sample(UserCommands.loginCommand, UserCommands.LoginRequest(user.user.mail, Right(signed)),
       UserCommands.LoginResponse(userKnown = true, tokenValid = true, Some(user))),
-    Sample(UserCommands.updateAccountCommand, UserCommands.UpdateAccountRequest(user), UserCommands.UpdateAccountResponse(true, signed)),
+    Sample(UserCommands.updateAccountCommand, UserCommands.UpdateAccountRequest(user), UserCommands.UpdateAccountResponse(true, Some(signed))),
     Sample(UserCommands.createAccountCommand, UserCommands.CreateAccountRequest(user), UserCommands.CreateAccountResponse(true, Some(signed))),
     Sample(UserCommands.authMailCommand, UserCommands.AuthMailRequest(user.user.mail), MailCommands.SendMailResponse(Some(user.user), sent = true)),
+    Sample(UserCommands.teacherVerificationCommand, UserCommands.TeacherVerificationRequest("I teach at a school.", Nil),
+      MailCommands.SendMailResponse(None, sent = true)),
     Sample(SQLCommands.bulkStoreToDbCommand, SQLCommands.BulkStoreToDbRequest(Vector(key, usage.toSyncContext("other")),
       Vector(history, history), BackendDatabase, DatabaseHistoryFormat.BlobFormat), synced),
     Sample(SQLCommands.fetchHistoryInformationCommand, SQLCommands.FetchHistoryInformationRequest(HistoryRequest(Seq(

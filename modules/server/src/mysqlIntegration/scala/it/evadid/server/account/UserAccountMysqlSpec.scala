@@ -44,7 +44,7 @@ class UserAccountMysqlSpec extends FunSuite {
   private def normalized(user: User): User = user.copy(mail = user.mail.toLowerCase)
 
   private lazy val tokens = SignedTokens(MysqlTestDatabase.serverConfig.tokenSecret)
-  private lazy val accounts = AccountCommands(MysqlTestDatabase.config, tokens, MailSender(None))
+  private lazy val accounts = AccountCommands(MysqlTestDatabase.config, tokens, MailSender(None), "operator@example.invalid")
   private lazy val commandLog = CommandLogWriter(Some(MysqlTestDatabase.config))
 
   private def withDatabase[A](run: Connection => A): A = MysqlTestDatabase.withConnection(run)
@@ -53,6 +53,8 @@ class UserAccountMysqlSpec extends FunSuite {
     withDatabase(connection => run(AccountRows(connection, logger)))
 
   private def await[A](result: Future[A]): A = Await.result(result, 10.seconds)
+
+  private def mailVerified(control: AccountRows, id: UserId): Option[Boolean] = control.readUserInfoFromDb(id).map(_.mailVerified)
 
   private def logged(command: ExecutionCommand, received: Instant, user: Option[User], address: InetAddress): Option[Long] =
     await(commandLog.record(command, CommandAccess.RequestContext(received, address, user), logger))
@@ -95,8 +97,8 @@ class UserAccountMysqlSpec extends FunSuite {
       assertEquals(control.findUserWithMail("ALICE@EXAMPLE.INVALID"), Some(expected))
       assertEquals(control.readUserInfoFromDb(UserId("missing")), None)
       assertEquals(control.findUserWithMail("missing@example.invalid"), None)
-      assertEquals(control.isMailVerified(alice.id), Some(false))
-      assertEquals(control.isMailVerified(UserId("missing")), None)
+      assertEquals(mailVerified(control, alice.id), Some(false))
+      assertEquals(mailVerified(control, UserId("missing")), None)
     }
   }
 
@@ -161,15 +163,14 @@ class UserAccountMysqlSpec extends FunSuite {
     val response = await(accounts.handleUpdateAccountCommand(
       UpdateAccountRequest(AllUserInfo(changed, UserCredentials(signedBackendToken = None), settings)), logger))
     assert(response.accountChanged)
-    assertEquals(response.token.info.user, changed)
+    assertEquals(response.token.map(_.info.user), Some(normalized(changed)))
+    assert(!response.token.exists(_.info.mailVerified))
     queries { control =>
       assertEquals(control.findUserWithMail(alice.mail), None)
       assertEquals(control.readUserInfoFromDb(alice.id), Some(UserInDatabase(normalized(changed), settings)))
-      assertEquals(control.readUserInfoFromDb(bob.id), Some(UserInDatabase(bob, config)))
-      assertEquals(control.isMailVerified(alice.id), Some(false))
-      assertEquals(control.isMailVerified(bob.id), Some(true))
+      assertEquals(control.readUserInfoFromDb(bob.id), Some(UserInDatabase(bob, config, mailVerified = true)))
       assert(control.updateUser(bob.copy(name = "Bob renamed", mail = "BOB@example.invalid"), config))
-      assertEquals(control.isMailVerified(bob.id), Some(true))
+      assertEquals(mailVerified(control, bob.id), Some(true))
     }
   }
 
@@ -212,7 +213,7 @@ class UserAccountMysqlSpec extends FunSuite {
     queries(_.upsertToken(alice.id, token))
     assert(!login(alice.mail, token.copy(token = "wrong")).loginSucceeded)
     assert(!login(bob.mail, token).loginSucceeded)
-    assertEquals(queries(control => List(alice.id, bob.id).map(control.isMailVerified)), List(Some(false), Some(false)))
+    assertEquals(queries(control => List(alice.id, bob.id).map(mailVerified(control, _))), List(Some(false), Some(false)))
     val unknown = login("missing@example.invalid", token)
     assert(!unknown.userKnown)
     assert(!unknown.loginSucceeded)
@@ -220,8 +221,8 @@ class UserAccountMysqlSpec extends FunSuite {
     assert(response.loginSucceeded)
     assertEquals(response.allUserInfo.map(_.user), Some(normalized(alice)))
     assertEquals(response.allUserInfo.map(_.config), Some(config))
-    assert(response.allUserInfo.flatMap(_.credentials.signedBackendToken).exists(tokens.isTokenValid(logger, _)))
-    assertEquals(queries(control => List(alice.id, bob.id).map(control.isMailVerified)), List(Some(true), Some(false)))
+    assert(response.allUserInfo.flatMap(_.credentials.signedBackendToken).exists(token => tokens.isTokenValid(logger, token) && token.info.mailVerified))
+    assertEquals(queries(control => List(alice.id, bob.id).map(mailVerified(control, _))), List(Some(true), Some(false)))
 
     queries(_.upsertToken(alice.id, token.copy(expires = Instant.now().minus(Duration.ofDays(1)))))
     assert(!login(alice.mail, token).loginSucceeded)
@@ -235,9 +236,31 @@ class UserAccountMysqlSpec extends FunSuite {
       LoginRequest(mail, Right(token)), logger))
 
     assert(signedLogin(alice.mail).loginSucceeded)
-    assertEquals(queries(_.isMailVerified(alice.id)), Some(false))
+    assertEquals(queries(mailVerified(_, alice.id)), Some(false))
     assert(!signedLogin(bob.mail).loginSucceeded)
     assert(!signedLogin("missing@example.invalid").loginSucceeded)
+  }
+
+  test("tokens claim the stored verification; a mail change resets only the mail's, and only verified accounts ask to be teachers") {
+    val token = register().token.get
+    assert(!token.info.mailVerified && !token.info.teacherVerified)
+
+    def teacherRequest = accounts.requestTeacherVerification(TeacherVerificationRequest("I teach.", Nil), alice, logger)
+
+    assert(Await.ready(teacherRequest, 10.seconds).value.exists(_.isFailure))
+    withDatabase { connection =>
+      Using.resource(connection.createStatement())(_.executeUpdate(
+        "UPDATE `user` SET `mailVerified` = TRUE, `teacherVerified` = TRUE WHERE `id` = 'alice'"))
+    }
+    // A signed-token login issues a token with the current claims, e.g. after the operator confirmed a teacher.
+    val renewed = await(accounts.handleLoginCommand(LoginRequest(alice.mail, Right(token)), logger)).allUserInfo
+      .flatMap(_.credentials.signedBackendToken).get
+    assert(tokens.isTokenValid(logger, renewed))
+    assert(renewed.info.mailVerified && renewed.info.teacherVerified)
+    val moved = await(accounts.handleUpdateAccountCommand(UpdateAccountRequest(
+      AllUserInfo(alice.copy(mail = "moved@example.invalid"), UserCredentials(), config)), logger))
+    assert(moved.accountChanged)
+    assert(moved.token.exists(token => !token.info.mailVerified && token.info.teacherVerified))
   }
 
   test("malformed account settings do not block identity lookup or login and leave other settings intact") {
@@ -360,8 +383,9 @@ class UserAccountMysqlSpec extends FunSuite {
       assertEquals(control.findUserWithMail(alice.mail).map(_.user.id), Some(alice.id))
       assertEquals(control.readUserInfoFromDb(bob.id).map(_.user), Some(bob))
     }
-    assert(!await(accounts.handleUpdateAccountCommand(UpdateAccountRequest(
-      AllUserInfo(User("Ghost", UserId("missing"), "ghost@example.invalid"), UserCredentials(signedBackendToken = None), config)), logger)).accountChanged)
+    val ghost = await(accounts.handleUpdateAccountCommand(UpdateAccountRequest(
+      AllUserInfo(User("Ghost", UserId("missing"), "ghost@example.invalid"), UserCredentials(signedBackendToken = None), config)), logger))
+    assert(!ghost.accountChanged && ghost.token.isEmpty, "an update of an account that is not stored issues no token")
   }
 
   test("concurrent registrations of one mail address create exactly one account") {

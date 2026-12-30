@@ -196,3 +196,24 @@
 
     .workbook-column-panel__arrow { transform: rotate(90deg); }
 }
+
+/* --- Unreadable element (UnreadableElement): a to-do instruction whose saved entry is folded away --- */
+.unreadable-element__details summary { cursor: pointer; }
+
+.unreadable-element__reason {
+    margin: var(--space-sm) 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.unreadable-element__saved {
+    max-height: 20em;
+    overflow: auto;
+    margin: 0;
+    padding: var(--space-sm);
+    border-radius: var(--radius-sm);
+    background: var(--color-background-colored);
+    font-family: var(--font-family-code);
+    font-size: var(--font-size-sm);
+    white-space: pre-wrap;
+}

@@ -1,8 +1,8 @@
 # Interaction consolidation
 
 Open work: which interactions do the same thing in two ways, which are semantically their own, and which are unfinished.
-Maturity: the embroidery workbook chapters 1–4 and the monks (GdP) workbook are finished; the embroidery preview, the
-design workbook, the other catalogue workbooks, embroidery "Stiche" and chapter 7 are not.
+Maturity: the embroidery workbook chapters 1–4 and the monks (GdP) workbook are finished; embroidery chapters 5–7 with
+the stitching chapter, the design workbook and the other catalogue workbooks are not.
 
 ## Programming (the answer is a program)
 

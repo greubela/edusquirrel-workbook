@@ -6,40 +6,43 @@ import it.evadid.workbook.content.wip.{CreateBlockchainWorkbook, CreateCompressi
 
 import java.time.LocalDate
 
-/** Everything the start page (the catalogue, [[SiteRoute.Catalogue]]) offers: one section per [[EntryKind]], in its
-  * order, each entry as a card. Native entries also supply the factories of their workbook pages ([[SiteRoute.Workbook]],
-  * addressed by the entry's id).
+/** Everything the start page (the catalogue, [[SiteRoute.Catalogue]]) offers, each entry as a card in its [[Section]].
+  * Native entries also supply the factories of their workbook pages ([[SiteRoute.Workbook]], addressed by the entry's id).
   *
   * An entry holds four separate things: who and what it is (id, author, image; title and description by its id), what it
-  * is about ([[Topic]]), its [[EntryKind]] (its section) and its [[Maturity]] (its status), plus where its card leads
-  * ([[Target]]).
+  * is about ([[Topic]]), its [[EntryKind]] and its [[Maturity]] (its status; together they give its section), plus where
+  * its card leads ([[Target]]).
   */
 object DigitalWorkbookCatalog {
   case class NativeWorkbook(factory: () => WorkbookFactory)
 
-  /** What an entry is. The catalogue shows one section per kind, in this order; [[Native]] carries its workbook. */
+  /** What an entry is; [[Native]] carries its workbook. */
   enum EntryKind {
     case Native(workbook: NativeWorkbook)
     case Standalone
     case Download
     case Tool
     case Offer
-
-    /** The stem of its section's language-map keys: `digital` names `digitalTitle` and `digitalDescription`. */
-    private def section: String = this match {
-      case Native(_) => "digital"
-      case Standalone => "standalone"
-      case Download => "download"
-      case Tool => "tools"
-      case Offer => "offers"
-    }
-
-    def titleKey: String = s"workbookSelection/${section}Title"
-
-    def descriptionKey: String = s"workbookSelection/${section}Description"
   }
 
-  /** How finished an entry is; it orders the cards of a section: new, ready, in progress, experimental. */
+  /** A section of the catalogue, in this order. Finished digital workbooks come first, then the printable ones, then the
+    * digital workbooks still being migrated, so that what is ready is apart from what is not.
+    */
+  enum Section(stem: String) {
+    case ReadyWorkbooks extends Section("readyWorkbooks")
+    case Downloads extends Section("download")
+    case MigratingWorkbooks extends Section("migratingWorkbooks")
+    case Tools extends Section("tools")
+    case Offers extends Section("offers")
+
+    def titleKey: String = s"workbookSelection/${stem}Title"
+
+    def descriptionKey: String = s"workbookSelection/${stem}Description"
+  }
+
+  /** How finished an entry is; it places a digital workbook among the finished or the migrating ones, and orders the
+    * cards of a section: new, ready, in progress, experimental.
+    */
   enum Maturity {
     case Ready(since: LocalDate)
     case InProgress
@@ -94,9 +97,7 @@ object DigitalWorkbookCatalog {
   /** What an entry is about: whom it addresses and what it teaches. */
   case class Topic(audience: Seq[Audience], tags: Seq[Tag])
 
-  /** Where a card leads: a page of the client, a file below the site's root (both in the same tab), or another site (in
-    * a new tab).
-    */
+  /** Where a card leads: a page of the client, a file below the site's root, or another site. */
   enum Target {
     case Page(route: SiteRoute)
     case File(path: String)
@@ -108,15 +109,9 @@ object DigitalWorkbookCatalog {
       case File(path) => path
       case Web(url) => url
     }
-
-    /** Another site opens in a new tab; the site's own pages and files in the same one. */
-    def inNewTab: Boolean = this match {
-      case Web(_) => true
-      case Page(_) | File(_) => false
-    }
   }
 
-  /** What a card says about how it opens, beside its status: another site, or a file to download in a format. */
+  /** What a card says about how it opens, beside its status: in a new tab, or as a file to download in a format. */
   enum Opening {
     case External
     case Download(format: String)
@@ -146,8 +141,27 @@ object DigitalWorkbookCatalog {
       case Maturity.Experimental => Status.Experimental
     }
 
+    /** Digital workbooks, native or standalone, are finished or being migrated; every other kind is its own section. */
+    def section: Section = kind match {
+      case EntryKind.Native(_) | EntryKind.Standalone => maturity match {
+        case Maturity.Ready(_) => Section.ReadyWorkbooks
+        case Maturity.InProgress | Maturity.Experimental => Section.MigratingWorkbooks
+      }
+      case EntryKind.Download => Section.Downloads
+      case EntryKind.Tool => Section.Tools
+      case EntryKind.Offer => Section.Offers
+    }
+
+    /** Whatever is not part of this site's own workbooks and tools opens in a new tab: another site, and every standalone
+      * workbook, which has its own controls and storage even where it lies below the site's root.
+      */
+    def inNewTab: Boolean = kind == EntryKind.Standalone || (target match {
+      case Target.Web(_) => true
+      case Target.Page(_) | Target.File(_) => false
+    })
+
     def opening: Option[Opening] = (kind, target) match {
-      case (_, target) if target.inNewTab => Some(Opening.External)
+      case _ if inNewTab => Some(Opening.External)
       case (EntryKind.Download, Target.File(path)) => Some(Opening.Download(path.substring(path.lastIndexOf('.') + 1).toUpperCase))
       case _ => None
     }
@@ -260,12 +274,12 @@ object DigitalWorkbookCatalog {
       Maturity.InProgress, topic(Teachers)(Programming))
   )
 
-  /** The catalogue's sections on `today`: one per kind that has entries, in the kinds' order, each with its cards from new
-    * to experimental, and in the catalogue's order among equals.
+  /** The catalogue's sections on `today`: each [[Section]] that has entries, in its order, with its cards from new to
+    * experimental, and in the catalogue's order among equals.
     */
-  def sections(today: LocalDate): Seq[(EntryKind, Seq[Entry])] = {
-    val ordered = entries.sortBy(entry => (entry.kind.ordinal, entry.status(today).ordinal))
-    ordered.map(_.kind).distinctBy(_.ordinal).map(kind => kind -> ordered.filter(_.kind.ordinal == kind.ordinal))
+  def sections(today: LocalDate): Seq[(Section, Seq[Entry])] = {
+    val ordered = entries.sortBy(entry => (entry.section.ordinal, entry.status(today).ordinal))
+    Section.values.toSeq.map(section => section -> ordered.filter(_.section == section)).filter(_._2.nonEmpty)
   }
 
   /** The native workbook of the entry `id`. */

@@ -1,14 +1,17 @@
-"""Generates the call stack figure in section 1 of the monks workbook (German and English).
+"""Generates the call stack slides in section 1 of the monks workbook (German and English).
 
 Example: sortieren("7294") with the monks' selection sort; every frame is one monk.
+Slides 1-5 show the calls (the stack grows), slides 6-10 the returns (the stack shrinks); the caption of each
+slide in the language maps names the step. The ten slides must match `CallStackSlides` in `CreateMonksWorkbook` and the
+language-map keys `callStackImage01` to `callStackImage10`.
 Usage: python3 tools/dev/monks-callstack-figure.py resources/workbookresources/monks/callstack
 """
 import sys
 from html import escape
 
-W, H = 1000, 930
-# Rendered size of the figure; the drawing itself keeps the W x H coordinates of the viewBox.
-DISPLAY_W, DISPLAY_H = 720, 670
+W, H = 520, 345
+# Rendered size of a slide; the drawing itself keeps the W x H coordinates of the viewBox.
+DISPLAY_W, DISPLAY_H = 680, 451
 PANEL = 196
 X0 = 10
 FRAME_W, FRAME_H, SLOT = 182, 52, 56
@@ -27,24 +30,16 @@ TEXT = {
     "de": {
         "call": 'sortieren("{}")', "var": "groesste = '{}'", "ret_empty": 'return ""',
         "monk": ["1. Mönch", "2. Mönch", "3. Mönch", "4. Mönch"], "traveller": "Reisender",
-        "row1": "Hinweg: Jeder Aufruf legt einen neuen Rahmen oben auf den Aufrufstapel.",
-        "row2": "Rückweg: Der oberste Rahmen gibt sein Ergebnis zurück und verschwindet. Der Rahmen darunter rechnet weiter.",
-        "cap1": ["1. Aufruf", "2. Aufruf", "3. Aufruf", "4. Aufruf", "5. Aufruf: Abbruch"],
-        "cap2": ["1. Rückgabe", "2. Rückgabe", "3. Rückgabe", "4. Rückgabe", "Stapel leer"],
         "result": "Ergebnis", "result_sub": "des ersten Aufrufs",
-        "legend": ["aktiver Aufruf (oberster Rahmen)", "Abbruchbedingung: leeres Tablett",
-                   "wartender Aufruf: behält seine Karte groesste", "Rückgabewert"],
+        "legend": [["aktiver Aufruf", "(oberster Rahmen)"], ["Abbruchbedingung:", "leeres Tablett"],
+                   ["wartender Aufruf: behält", "seine Karte groesste"], ["Rückgabewert"]],
     },
     "en": {
         "call": 'sort("{}")', "var": "largest = '{}'", "ret_empty": 'return ""',
         "monk": ["Monk 1", "Monk 2", "Monk 3", "Monk 4"], "traveller": "Traveller",
-        "row1": "Way there: every call puts a new frame on top of the call stack.",
-        "row2": "Way back: the top frame returns its result and disappears. The frame below continues its work.",
-        "cap1": ["1st call", "2nd call", "3rd call", "4th call", "5th call: base case"],
-        "cap2": ["1st return", "2nd return", "3rd return", "4th return", "Stack empty"],
         "result": "Result", "result_sub": "of the first call",
-        "legend": ["active call (top frame)", "base case: empty tray",
-                   "waiting call: keeps its card largest", "return value"],
+        "legend": [["active call", "(top frame)"], ["base case:", "empty tray"],
+                   ["waiting call: keeps", "its card largest"], ["return value"]],
     },
 }
 
@@ -78,7 +73,8 @@ def frame(x, bottom, slot, line1, line2, tag, kind):
     return out, fy
 
 
-def figure(lang):
+def slide(lang, step):
+    """Step 0-4: the k-th call puts its frame on the stack; step 5-9: the stack hands its results back down."""
     L = TEXT[lang]
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{DISPLAY_W}" height="{DISPLAY_H}" role="img">',
            f'<rect x="0" y="0" width="{W}" height="{H}" rx="14" fill="{C["bg"]}"/>',
@@ -89,27 +85,18 @@ def figure(lang):
         cards, largest = CALLS[k]
         return frame(x, bottom, k, L["call"].format(cards), L["var"].format(largest), L["monk"][k], "wait")[0]
 
-    # Row 1: the stack grows.
-    out.append(t(X0, 36, L["row1"], 16, weight="bold"))
-    top, bottom = 56, 360
-    for k in range(5):
-        x = X0 + k * PANEL
-        out.append(bucket(x, top, bottom))
-        for j in range(k):
+    x, top, bottom = X0, 20, 330
+    out.append(bucket(x, top, bottom))
+    if step < 5:
+        for j in range(step):
             out += wait_frame(x, bottom, j)
-        if k < 4:
-            cards, largest = CALLS[k]
-            out += frame(x, bottom, k, L["call"].format(cards), L["var"].format(largest), L["monk"][k], "active")[0]
+        if step < 4:
+            cards, largest = CALLS[step]
+            out += frame(x, bottom, step, L["call"].format(cards), L["var"].format(largest), L["monk"][step], "active")[0]
         else:
-            out += frame(x, bottom, k, L["call"].format(""), L["ret_empty"], L["traveller"], "base")[0]
-        out.append(t(x + PANEL / 2, bottom + 26, L["cap1"][k], 13.5, anchor="middle", fill=C["muted"]))
-
-    # Row 2: the stack shrinks; every return value is handed to the frame below.
-    out.append(t(X0, 446, L["row2"], 16, weight="bold"))
-    top, bottom = 466, 770
-    for m in range(5):
-        x = X0 + m * PANEL
-        out.append(bucket(x, top, bottom))
+            out += frame(x, bottom, step, L["call"].format(""), L["ret_empty"], L["traveller"], "base")[0]
+    else:
+        m = step - 5
         receiver = 3 - m
         for j in range(max(receiver, 0)):
             out += wait_frame(x, bottom, j)
@@ -128,19 +115,20 @@ def figure(lang):
             out.append(t(x + PANEL / 2, cy - 22, L["result"], 15, anchor="middle", weight="bold"))
             out.append(t(x + PANEL / 2, cy - 4, L["result_sub"], 12.5, anchor="middle", fill=C["muted"]))
             out.append(t(x + PANEL / 2, cy + 30, '"9742"', 26, MONO, fill=C["ret"], weight="bold", anchor="middle"))
-        out.append(t(x + PANEL / 2, bottom + 26, L["cap2"][m], 13.5, anchor="middle", fill=C["muted"]))
 
-    # Legend.
-    ly = 850
-    swatches = [("active", C["active"], C["active_stroke"]), ("base", C["base"], C["base_stroke"]),
-                ("wait", C["frame"], C["frame_stroke"])]
-    positions = [(X0 + 10, ly), (X0 + 500, ly), (X0 + 10, ly + 36), (X0 + 500, ly + 36)]
-    for (kind, fill, stroke), (px, py), label in zip(swatches, positions, L["legend"]):
-        out.append(f'<rect x="{px}" y="{py - 15}" width="34" height="20" rx="4" fill="{fill}" stroke="{stroke}" stroke-width="2"/>')
-        out.append(t(px + 44, py, label, 14))
-    px, py = positions[3]
-    out.append(f'<line x1="{px}" y1="{py - 5}" x2="{px + 34}" y2="{py - 5}" stroke="{C["ret"]}" stroke-width="2.5" marker-end="url(#arrow)"/>')
-    out.append(t(px + 44, py, L["legend"][3], 14))
+    # Legend, right of the stack: every slide explains its colours.
+    lx, ly = X0 + PANEL + 30, 70
+    swatches = [(C["active"], C["active_stroke"]), (C["base"], C["base_stroke"]), (C["frame"], C["frame_stroke"])]
+    for i, label in enumerate(L["legend"]):
+        py = ly + i * 64
+        if i < 3:
+            fill, stroke = swatches[i]
+            out.append(f'<rect x="{lx}" y="{py - 15}" width="34" height="20" rx="4" fill="{fill}" stroke="{stroke}" stroke-width="2"/>')
+        else:
+            out.append(f'<line x1="{lx}" y1="{py - 5}" x2="{lx + 34}" y2="{py - 5}" stroke="{C["ret"]}" stroke-width="2.5" '
+                       'marker-end="url(#arrow)"/>')
+        for n, line in enumerate(label):
+            out.append(t(lx + 44, py + n * 19, line, 14))
 
     out.append("</svg>")
     return "\n".join(out) + "\n"
@@ -149,5 +137,6 @@ def figure(lang):
 if __name__ == "__main__":
     target = sys.argv[1]
     for lang in ("de", "en"):
-        with open(f"{target}/callstack-{lang}.svg", "w", encoding="utf-8") as f:
-            f.write(figure(lang))
+        for step in range(10):
+            with open(f"{target}/callstack-{lang}-{step + 1:02d}.svg", "w", encoding="utf-8") as f:
+                f.write(slide(lang, step))

@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.pixel
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
@@ -67,9 +69,13 @@ object BinaryPixelInteraction {
       base.withElementAddedAs("title", e.title).withElementAddedAs("initial", e.initial)
         .withElementAddedAs("expected", e.expected).withElementAddedAs("probes", e.probes).withElementAddedAs("presets", e.presets)
 
-    override def finishDeserialization(e: WorkbookElementSerializable): BinaryPixelInteraction =
-      BinaryPixelInteraction(e.elementId, e.getElementAs[LanguageMapContentId]("title"), e.getElementAs[BinaryPixelImage]("initial"),
-        e.getElementAs[Option[BinaryPixelImage]]("expected"), e.getElementAs[Seq[PixelThresholdProbe]]("probes"),
-        e.getElementAs[Seq[PixelPreset]]("presets"))
+    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, BinaryPixelInteraction] =
+      for {
+        title <- e.getElementAs[LanguageMapContentId]("title")
+        initial <- e.getElementAs[BinaryPixelImage]("initial")
+        expected <- e.getElementAs[Option[BinaryPixelImage]]("expected")
+        probes <- e.getElementAs[Seq[PixelThresholdProbe]]("probes")
+        presets <- e.getElementAs[Seq[PixelPreset]]("presets")
+      } yield BinaryPixelInteraction(e.elementId, title, initial, expected, probes, presets)
   }
 }

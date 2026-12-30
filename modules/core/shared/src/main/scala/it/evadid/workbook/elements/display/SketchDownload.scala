@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements.display
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement}
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
@@ -8,8 +10,8 @@ import upickle.default.ReadWriter
 import upickle.implicits.key
 
 /** A button that downloads an Arduino sketch as the file `name` (with the ending `.ino`, dated like every download)
-  * once the part it names is solved (decision P4): the learner's own program of a stage, or a fixed reference sketch. It has no answer.
-  * See [the design](docs/project/plant-workshop-stages/design.md).
+  * once the part it names is solved: the learner's own program of a stage, or a fixed reference sketch. It has no answer.
+  * See [the plant workshop](docs/architecture/workbooks/plant-workshop.md).
   */
 final case class SketchDownload(override val elementId: ElementId, label: LanguageMapContentId, name: String,
     source: SketchDownload.Source) extends WorkbookDisplayElement {
@@ -44,8 +46,11 @@ object SketchDownload {
       base.withElementAddedAs("label", element.label).withElementAdded("name", element.name)
         .withElementAddedAs("source", element.source)
 
-    override def finishDeserialization(element: WorkbookElementSerializable): SketchDownload =
-      SketchDownload(element.elementId, element.getElementAs[LanguageMapContentId]("label"), element.getElementAs[String]("name"),
-        element.getElementAs[Source]("source"))
+    override def finishDeserialization(element: WorkbookElementSerializable): Either[SerializedException, SketchDownload] =
+      for {
+        label <- element.getElementAs[LanguageMapContentId]("label")
+        name <- element.getElementAs[String]("name")
+        source <- element.getElementAs[Source]("source")
+      } yield SketchDownload(element.elementId, label, name, source)
   }
 }

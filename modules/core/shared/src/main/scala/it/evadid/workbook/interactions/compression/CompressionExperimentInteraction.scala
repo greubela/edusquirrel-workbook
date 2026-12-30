@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.compression
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.workbook.abstractions.InteractionFormat.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.scaffolding.HintCardScaffolder
@@ -44,8 +46,12 @@ object CompressionExperimentInteraction {
       base.withElementAddedAs("title", e.title).withElementAddedAs("initial", e.initial).withElementAddedAs("challenges", e.challenges)
         .withElementAddedAs("hintCards", e.hintCards)
 
-    override def finishDeserialization(e: WorkbookElementSerializable): CompressionExperimentInteraction =
-      CompressionExperimentInteraction(e.elementId, e.getElementAs[LanguageMapContentId]("title"), e.getElementAs[CompressionExperiment]("initial"),
-        e.getElementAs[Seq[CompressionChallenge]]("challenges"), e.getOptionalElementAs[Seq[LanguageMapContentId]]("hintCards", Nil))
+    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, CompressionExperimentInteraction] =
+      for {
+        title <- e.getElementAs[LanguageMapContentId]("title")
+        initial <- e.getElementAs[CompressionExperiment]("initial")
+        challenges <- e.getElementAs[Seq[CompressionChallenge]]("challenges")
+        hintCards <- e.getOptionalElementAs[Seq[LanguageMapContentId]]("hintCards", Nil)
+      } yield CompressionExperimentInteraction(e.elementId, title, initial, challenges, hintCards)
   }
 }

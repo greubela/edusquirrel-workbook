@@ -94,7 +94,7 @@ class GdpDeployedDataSpec extends FunSuite {
     }.toMap
   }
 
-  /** The plant workshop's toggles between ordering and free code are withdrawn (decision P5): their free code was a
+  /** The plant workshop's toggles between ordering and free code are withdrawn: their free code was a
     * fragment of one section, not the shared sketch of the stages; the orderings are their own interactions and stay.
     */
   test("deployed code task toggles are records of a withdrawn format, so that storage leaves them out") {

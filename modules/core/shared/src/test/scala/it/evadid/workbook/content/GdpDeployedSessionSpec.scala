@@ -8,6 +8,7 @@ import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.history.events.AnswerEvent
 import it.evadid.workbook.review.{ReviewDecisions, ReviewFacts, ReviewedSubmission, Submission}
 import it.evadid.workbook.session.SessionData
+import it.evadid.workbook.elements.display.{ContentDisplay, UnreadableElement}
 import it.evadid.core.util.io.JsonText
 import munit.FunSuite
 
@@ -48,6 +49,18 @@ class GdpDeployedSessionSpec extends FunSuite {
       saved.map(_(1)("historyJson")("events")("values").arr.count(event => !withdrawn(event("$type").str))).sum)
   }
 
+  test("a session whose saved definition holds an unreadable element continues in the current definition") {
+    import it.evadid.workbook.session.user.{User, UserId}
+    val current = monks.createEverything
+    val shown = current.loadedWorkbook.allChildrenFullSubtree.collectFirst { case display: ContentDisplay => display.elementId.text }
+      .getOrElse(fail("the Monks workbook shows no content"))
+    val written = JsonText.write(SessionData(java.time.Instant.EPOCH, Map.empty, User("", UserId("u"), ""), None, current))
+      .replace(s"ContentDisplay/$shown)", s"RemovedElement/$shown)")
+      .replace(s"\"elementId\":\"$shown\",\"$$type\":\"ContentDisplay\"", s"\"elementId\":\"$shown\",\"$$type\":\"RemovedElement\"")
+    assertEquals(UnreadableElement.in(SessionData.readFile(written, _ => None).get.workbookInfo.loadedWorkbook).map(_.elementId.text), List(shown))
+    assertEquals(SessionData.readFile(written, id => Option.when(id == monks.workbookId)(current)).get.workbookInfo.loadedWorkbook, current.loadedWorkbook)
+  }
+
   test("the Monks grading scheme reviews a deployed session: written before the update, the reviewer's criteria open") {
     val session = SessionData.readFile(json, id => Option.when(id == monks.workbookId)(monks.createEverything)).get
     val scheme = monks.reviewScheme.getOrElse(fail("the Monks workbook has no grading scheme"))
@@ -64,7 +77,8 @@ class GdpDeployedSessionSpec extends FunSuite {
     val current = SessionData.readFile(json, id => Option.when(id == monks.workbookId)(monks.createEverything)).get
     val written = JsonText.write(current)
     val stale = written.replaceFirst("\"ContentDisplay\"", "\"LanguageMapBasedWorkbookImageElement\"")
-    assert(stale != written && scala.util.Try(JsonText.read[SessionData](stale)).isFailure, "the stored definition does not read")
+    assert(stale != written && UnreadableElement.in(JsonText.read[SessionData](stale).workbookInfo.loadedWorkbook).nonEmpty,
+      "the stored definition holds an unreadable element")
     val continued = SessionData.readFile(stale, id => Option.when(id == monks.workbookId)(monks.createEverything))
       .getOrElse(fail("the session was not continued"))
     assertEquals(continued.workbookInfo.loadedWorkbook.workbookId, monks.workbookId)

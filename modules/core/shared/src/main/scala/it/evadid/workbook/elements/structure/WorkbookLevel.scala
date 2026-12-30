@@ -6,7 +6,7 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
-/** The levels a workbook can offer, one list for all workbooks (decision N3), so that a learner's preferred level
+/** The levels a workbook can offer, one list for all workbooks, so that a learner's preferred level
   * (`UserConfig.preferredLevel`) carries across workbooks. A task in [[LevelVariants]] shows the chosen level's variant.
   */
 enum WorkbookLevel derives ReadWriter {

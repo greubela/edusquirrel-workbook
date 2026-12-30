@@ -111,7 +111,7 @@ if [[ "$backend" != none ]]; then
     warn "the local backend uses $SQL_DATABASE on $SQL_HOST from server.env and sends real mail"
   else
     # Only the dev database: no mail, LLM key or SQL editor settings from the calling shell.
-    unset DB_FORMAT MAIL_EMAIL MAIL_PW MAIL_SMTP_HOST MAIL_SMTP_PORT SUBMISSION_ARCHIVE_MAIL OPENAI_API_KEY \
+    unset DB_FORMAT MAIL_EMAIL MAIL_PW MAIL_SMTP_HOST MAIL_SMTP_PORT SUBMISSION_ARCHIVE_MAIL TEACHER_VERIFICATION_MAIL OPENAI_API_KEY \
       SQL_EDITOR_DATABASES SQL_EDITOR_USER SQL_EDITOR_PW
     start_dev_database
     export SERVER_SECRET=local-dev

@@ -2,7 +2,7 @@
 @import url("../generic/dimensions.css");
 @import url("../generic/typography.css");
 
-/* Scoped to the Laminar catalogue; the classic landing page keeps its styles. */
+/* Scoped to the catalogue. */
 .workbook-catalog {
     box-sizing: border-box;
     width: min(var(--workarea-width), calc(100% - 2 * var(--space-lg)));
@@ -41,6 +41,7 @@
 .workbook-catalog-card { margin: 0; min-width: 0; }
 .workbook-catalog-link {
     box-sizing: border-box;
+    min-width: 0;
     justify-items: center;
     align-items: start;
     padding: var(--space-md);
@@ -55,8 +56,9 @@
 .workbook-catalog-link:hover, .workbook-catalog-link:focus-visible { background: var(--color-background-colored); }
 .workbook-catalog-link:focus-visible { outline: 3px solid var(--color-blue-6); outline-offset: 3px; }
 .workbook-catalog-link img { width: 100%; max-width: 230px; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-md); }
-.workbook-catalog-link h3 { margin: 0; font-size: var(--font-size-md); }
-.workbook-catalog-author, .workbook-catalog-description { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+/* Long German compounds break by syllable instead of widening the card past its column. */
+.workbook-catalog-link h3 { margin: 0; font-size: var(--font-size-md); hyphens: auto; overflow-wrap: break-word; }
+.workbook-catalog-author, .workbook-catalog-description { color: var(--color-text-secondary); font-size: var(--font-size-sm); overflow-wrap: break-word; }
 .workbook-catalog-topic { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-xs); }
 .workbook-catalog-chip {
     padding: var(--space-xs) var(--space-md);

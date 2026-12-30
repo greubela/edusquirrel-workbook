@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 345" width="680" height="451" role="img">
+<rect x="0" y="0" width="520" height="345" rx="14" fill="#ffffff"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#15803d"/></marker></defs>
+<path d="M 13 20 L 13 330 L 203 330 L 203 20" fill="none" stroke="#4b5563" stroke-width="3" stroke-linejoin="round"/>
+<rect x="17" y="268" width="182" height="52" rx="6" fill="#eef1f5" stroke="#7b8796" stroke-width="1.5"/>
+<text x="25" y="289" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="bold" fill="#1f2937" text-anchor="start">sortieren(&quot;7294&quot;)</text>
+<text x="25" y="310" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13.5" font-weight="normal" fill="#1f2937" text-anchor="start">groesste = &#x27;9&#x27;</text>
+<text x="191" y="310" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11" font-weight="normal" fill="#5b6472" text-anchor="end">1. Mönch</text>
+<rect x="17" y="212" width="182" height="52" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
+<text x="25" y="233" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="bold" fill="#1f2937" text-anchor="start">sortieren(&quot;724&quot;)</text>
+<text x="25" y="254" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13.5" font-weight="normal" fill="#15803d" text-anchor="start">&#x27;7&#x27; + &quot;42&quot; → &quot;742&quot;</text>
+<line x1="50" y1="172" x2="50" y2="208" stroke="#15803d" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="60" y="196" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="bold" fill="#15803d" text-anchor="start">&quot;42&quot;</text>
+<rect x="236" y="55" width="34" height="20" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+<text x="280" y="70" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f2937" text-anchor="start">aktiver Aufruf</text>
+<text x="280" y="89" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f2937" text-anchor="start">(oberster Rahmen)</text>
+<rect x="236" y="119" width="34" height="20" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+<text x="280" y="134" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f2937" text-anchor="start">Abbruchbedingung:</text>
+<text x="280" y="153" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f2937" text-anchor="start">leeres Tablett</text>
+<rect x="236" y="183" width="34" height="20" rx="4" fill="#eef1f5" stroke="#7b8796" stroke-width="2"/>
+<text x="280" y="198" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f2937" text-anchor="start">wartender Aufruf: behält</text>
+<text x="280" y="217" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f2937" text-anchor="start">seine Karte groesste</text>
+<line x1="236" y1="257" x2="270" y2="257" stroke="#15803d" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="280" y="262" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="normal" fill="#1f2937" text-anchor="start">Rückgabewert</text>
+</svg>
