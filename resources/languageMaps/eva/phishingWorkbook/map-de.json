@@ -313,7 +313,26 @@
   "w2GrandpaTitle": "Beschreibe, wie dein Opa zu dieser Einschätzung kommt.",
   "w2Box": "Der Anzeigename",
   "w2Explanation": {
-    "html": "<p>Der Anzeigename (auch Adressname) ist der frei wählbare Name, der im Absenderfeld einer E-Mail steht. Er steht meist vor der Mail-Adresse und kann jederzeit geändert werden.</p><p><img src=\"../../resources/workbookresources/phishing/heft/w2-anzeigename-mit-adresse.png\" alt=\"Anzeigename mit Adresse\"></p><p><img src=\"../../resources/workbookresources/phishing/heft/w2-anzeigename-ohne-adresse.png\" alt=\"Anzeigename ohne Adresse\"></p><p>Manche Mail-Programme zeigen standardmäßig im Postfach nur den Anzeigenamen an. Um Vertrauen zu schaffen, wählen Betrüger*innen einen Anzeigenamen, der seriös bzw. ähnlich zu seriösen Seiten klingt.</p>"
+    "html": "<p>Der Anzeigename (auch Adressname) ist der frei wählbare Name, der im Absenderfeld einer E-Mail steht. Er steht meist vor der Mail-Adresse und kann jederzeit geändert werden.</p>"
+  },
+  "w2ImageWithAddress": {
+    "image": "phishing/heft/w2-anzeigename-mit-adresse.png",
+    "caption": "Anzeigename mit Adresse",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "w2ImageWithoutAddress": {
+    "image": "phishing/heft/w2-anzeigename-ohne-adresse.png",
+    "caption": "Anzeigename ohne Adresse",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "w2ExplanationEnd": {
+    "html": "<p>Manche Mail-Programme zeigen standardmäßig im Postfach nur den Anzeigenamen an. Um Vertrauen zu schaffen, wählen Betrüger*innen einen Anzeigenamen, der seriös bzw. ähnlich zu seriösen Seiten klingt.</p>"
   },
   "w2WhyTitle": "Erkläre, warum die Anpassung des Absendernamens für Phishing genutzt wird.",
   "w2Why": "Worauf achten Betrüger*innen dabei?",
@@ -338,11 +357,27 @@
   },
   "w3HiddenBox": "Versteckte URLs",
   "w3Hidden": {
-    "html": "<p>Um zu verheimlichen, dass die URL in der E-Mail nicht zu einer seriösen Webseite führt, versuchen Angreifer*innen sie zu verstecken. Typische Methoden dafür sind:</p><ul><li><strong>Hyperlinks:</strong> Ein Hyperlink besteht aus einem Ankerelement und einer URL. Die kritische Ziel-URL kann hinter einem Button oder harmlosen Text platziert werden, der dich beim Klick auf eine Webseite weiterleitet.<br><img src=\"../../resources/workbookresources/phishing/heft/w3-button-anmelden.png\" alt=\"JETZT ANMELDEN\" style=\"height:2em\"><br><small><strong>Tipp:</strong> Die Ziel-Adresse eines Hyperlinks lässt sich häufig erkennen, indem man den Mauszeiger über das Element bewegt (ohne zu Klicken!).</small></li><li><strong>QR-Codes:</strong> URLs werden in QR-Codes eingebettet, sodass sie nicht sichtbar sind.<br><img src=\"../../resources/workbookresources/phishing/heft/w3-qr-code.png\" alt=\"QR-Code\" style=\"height:5em\"></li><li><strong>Umleitungen:</strong> Es werden Dienste genutzt, die URLs abkürzen oder auf andere Webseiten weiterleiten. Die Ziel-Adresse ist nicht sichtbar.<br><a href=\"https://bit.ly/3SA1hli\">https://bit.ly/3SA1hli</a></li></ul>"
+    "html": "<p>Um zu verheimlichen, dass die URL in der E-Mail nicht zu einer seriösen Webseite führt, versuchen Angreifer*innen sie zu verstecken. Typische Methoden dafür sind:</p><ul><li><strong>Hyperlinks:</strong> Ein Hyperlink besteht aus einem Ankerelement und einer URL. Die kritische Ziel-URL kann hinter einem Button oder harmlosen Text platziert werden, der dich beim Klick auf eine Webseite weiterleitet.<br><small><strong>Tipp:</strong> Die Ziel-Adresse eines Hyperlinks lässt sich häufig erkennen, indem man den Mauszeiger über das Element bewegt (ohne zu Klicken!).</small></li><li><strong>QR-Codes:</strong> URLs werden in QR-Codes eingebettet, sodass sie nicht sichtbar sind.</li><li><strong>Umleitungen:</strong> Es werden Dienste genutzt, die URLs abkürzen oder auf andere Webseiten weiterleiten. Die Ziel-Adresse ist nicht sichtbar.<br><a href=\"https://bit.ly/3SA1hli\">https://bit.ly/3SA1hli</a></li></ul>"
+  },
+  "w3ExampleButton": {
+    "image": "phishing/heft/w3-button-anmelden.png",
+    "caption": "Hyperlink hinter einem Button",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "w3ExampleQrCode": {
+    "image": "phishing/heft/w3-qr-code.png",
+    "caption": "URL in einem QR-Code",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "w3FindTitle": "Gib die verlinkten URLs an, die du in E-Mails gefunden hast.",
   "w3Find": {
-    "html": "<p><a href=\"https://www.freecodecamp.org/learn\">Klicke hier</a></p><p><a href=\"https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar\"><img src=\"../../resources/workbookresources/phishing/heft/w3-button-rabatt.png\" alt=\"JETZT RABATT AKTIVIEREN\" style=\"height:2.5em\"></a></p><p><a href=\"https://www.ecosia.org/\">www.google.de</a></p>"
+    "markdown": "[Klicke hier](https://www.freecodecamp.org/learn)\n\n[**JETZT RABATT AKTIVIEREN**](https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar)\n\n[www.google.de](https://www.ecosia.org/)"
   },
   "w3Anchors": "Verlinkungen",
   "w3ClickHere": "Klicke hier",
@@ -359,7 +394,21 @@
   "domainsBox": "Hintergrund: Domains und URLs",
   "domainsLead": "Diese Nachricht wurde von einer E-Mail gesendet, die auf den ersten Blick plausibel aussieht. Auch der darin enthaltene Link ergibt zunächst Sinn. Doch bei genauerem Hinsehen, fällt etwas auf. Die URL www.klarna.einloggen.ru zeigt auf eine russische Webseite, obwohl Klarna ein schwedisches Unternehmen ist. Um dies zu verstehen, benötigen wir zunächst etwas Wissen über Domains und URLs.",
   "domains": {
-    "html": "<p>Eine Domain bezeichnet den menschenlesbaren Namen eines Servers. Sie ist eindeutig, d.h. jeder Name kann nur einmal vergeben werden. Eine URL (Uniform Resource Locator) ist eine eindeutige Adresse, die auf eine konkrete Ressource im Internet (bspw. eine Webseite) verweist. Sie hat eine feste Struktur:</p><p><img src=\"../../resources/workbookresources/phishing/heft/url-aufbau.png\" alt=\"Aufbau einer URL\" style=\"max-width:100%\"></p><table><tbody><tr><th>Third-Level-Domain</th><td>Nähere Strukturierung des Servers</td><th>Top-Level-Domain</th><td>Länder-/Organisationscode</td></tr><tr><th>Second-Level-Domain</th><td>Name des Anbieters/ Servers</td><th>Pfad</th><td>Verweis auf konkrete Webseite</td></tr></tbody></table><p>Die eigentümerbestimmende Domain liest man rechts vom ersten „/“ bis zur Second-Level-Domain. Alles darüber hinaus ist die Subdomain und frei wählbar.</p><p>Auch E-Mail-Adressen besitzen eine Domain: <code>benutzername@domain</code></p><p><small>Für mehr Informationen, schaue hier: <a href=\"http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm\">http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm</a></small></p>"
+    "html": "<p>Eine Domain bezeichnet den menschenlesbaren Namen eines Servers. Sie ist eindeutig, d.h. jeder Name kann nur einmal vergeben werden. Eine URL (Uniform Resource Locator) ist eine eindeutige Adresse, die auf eine konkrete Ressource im Internet (bspw. eine Webseite) verweist. Sie hat eine feste Struktur:</p>"
+  },
+  "domainsUrlImage": {
+    "image": "phishing/heft/url-aufbau.png",
+    "caption": "Aufbau einer URL",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "domainsParts": {
+    "markdown": "| Teil | Bedeutung |\n| --- | --- |\n| Third-Level-Domain | Nähere Strukturierung des Servers |\n| Second-Level-Domain | Name des Anbieters/ Servers |\n| Top-Level-Domain | Länder-/Organisationscode |\n| Pfad | Verweis auf konkrete Webseite |"
+  },
+  "domainsEnd": {
+    "html": "<p>Die eigentümerbestimmende Domain liest man rechts vom ersten „/“ bis zur Second-Level-Domain. Alles darüber hinaus ist die Subdomain und frei wählbar.</p><p>Auch E-Mail-Adressen besitzen eine Domain: <code>benutzername@domain</code></p><p><small>Für mehr Informationen, schaue hier: <a href=\"http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm\">http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm</a></small></p>"
   },
   "mainAddressTitle": "Bestimme für jede URL die Hauptadresse.",
   "website": "Webseite",
@@ -390,7 +439,7 @@
   "spoofWhyTitle": "Erkläre, warum Betrüger*innen die Strategie „Domain-Spoofing“ verwenden.",
   "spoofWhy": "Welches Ziel verfolgen sie und warum soll es erfolgsversprechenend sein?",
   "t2LookalikeLead": {
-    "html": "<p>Viele Domain-Spoofing-Versuche kann man bei genauerer Betrachtung und mit Wissen über den Aufbau von Domains erkennen. Jedoch sind nicht alle so einfach zu durchschauen. Betrachten wir folgendes Beispiel:</p><table><tbody><tr><td>a) goοɡle.com</td><td>b) google.com</td></tr></tbody></table>"
+    "markdown": "Viele Domain-Spoofing-Versuche kann man bei genauerer Betrachtung und mit Wissen über den Aufbau von Domains erkennen. Jedoch sind nicht alle so einfach zu durchschauen. Betrachten wir folgendes Beispiel:\n\n- a) `goοɡle.com`\n- b) `google.com`"
   },
   "t2LookalikeTitle": "Fällt dir zwischen den Domains a) und b) ein Unterschied auf?",
   "t2Lookalike": {
@@ -399,7 +448,19 @@
   "t2CharactersBox": "Hintergrund: Zeichendarstellung im Computer",
   "t2CharactersLead": "Obwohl die beiden Domains auf den ersten Blick identisch aussehen, handelt es sich um unterschiedliche Texte. Doch wie kann das sein? Um dies zu verstehen, müssen wir die Darstellung von Zeichen im Computer genauer betrachten.",
   "t2Characters": {
-    "html": "<p>Vielleicht hast du schonmal gehört, dass ein Computer nur aus „Einsen und Nullen“ besteht. Er arbeitet mit nur mit Zahlen, die er im binären System als 1 für „an“ oder 0 für „aus“ speichert. Aus diesem Grund kennt er keine Buchstaben. Um trotzdem Wörter und Sätze darstellen zu können, bedient man sich einen Trick:</p><p>Man legt ein festes Zahlensystem fest, bei dem jeder Buchstabe und jedes Zeichen eine feste Zahl bekommt. Ein bekanntes System hierfür ist ASCII. Dadurch, dass jedes Zeichen einer eindeutigen Zahl zugeordnet wird, lassen sich Texte einheitlich darstellen und austauschen.</p><table><caption><strong>ASCII-Code</strong> (Ausschnitt)</caption><tbody><tr><th>A</th><td>65</td><th>J</th><td>74</td><th>S</th><td>83</td></tr><tr><th>B</th><td>66</td><th>K</th><td>75</td><th>T</th><td>84</td></tr><tr><th>C</th><td>67</td><th>L</th><td>76</td><th>U</th><td>85</td></tr><tr><th>D</th><td>68</td><th>M</th><td>77</td><th>V</th><td>86</td></tr><tr><th>E</th><td>69</td><th>N</th><td>78</td><th>W</th><td>87</td></tr><tr><th>F</th><td>70</td><th>O</th><td>79</td><th>X</th><td>88</td></tr><tr><th>G</th><td>71</td><th>P</th><td>80</td><th>Y</th><td>89</td></tr><tr><th>H</th><td>72</td><th>Q</th><td>81</td><th>Z</th><td>90</td></tr><tr><th>I</th><td>73</td><th>R</th><td>82</td><th>Leerzeichen</th><td>32</td></tr></tbody></table>"
+    "html": "<p>Vielleicht hast du schonmal gehört, dass ein Computer nur aus „Einsen und Nullen“ besteht. Er arbeitet mit nur mit Zahlen, die er im binären System als 1 für „an“ oder 0 für „aus“ speichert. Aus diesem Grund kennt er keine Buchstaben. Um trotzdem Wörter und Sätze darstellen zu können, bedient man sich einen Trick:</p><p>Man legt ein festes Zahlensystem fest, bei dem jeder Buchstabe und jedes Zeichen eine feste Zahl bekommt. Ein bekanntes System hierfür ist ASCII. Dadurch, dass jedes Zeichen einer eindeutigen Zahl zugeordnet wird, lassen sich Texte einheitlich darstellen und austauschen.</p>"
+  },
+  "t2CharactersCaption": {
+    "markdown": "**ASCII-Code** (Ausschnitt)"
+  },
+  "t2CharactersTable1": {
+    "markdown": "| Zeichen | Code |\n| --- | --- |\n| A | 65 |\n| B | 66 |\n| C | 67 |\n| D | 68 |\n| E | 69 |\n| F | 70 |\n| G | 71 |\n| H | 72 |\n| I | 73 |"
+  },
+  "t2CharactersTable2": {
+    "markdown": "| Zeichen | Code |\n| --- | --- |\n| J | 74 |\n| K | 75 |\n| L | 76 |\n| M | 77 |\n| N | 78 |\n| O | 79 |\n| P | 80 |\n| Q | 81 |\n| R | 82 |"
+  },
+  "t2CharactersTable3": {
+    "markdown": "| Zeichen | Code |\n| --- | --- |\n| S | 83 |\n| T | 84 |\n| U | 85 |\n| V | 86 |\n| W | 87 |\n| X | 88 |\n| Y | 89 |\n| Z | 90 |\n| Leerzeichen | 32 |"
   },
   "t2NameTitle": "Gib deinen Vornamen im ASCII-Code an.",
   "t2Name": "(Benutze nur Großbuchstaben)",

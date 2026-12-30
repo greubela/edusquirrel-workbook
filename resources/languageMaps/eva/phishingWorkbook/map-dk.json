@@ -313,7 +313,26 @@
   "w2GrandpaTitle": "Beskriv, hvordan din bedstefar kommer frem til denne vurdering.",
   "w2Box": "Visningsnavnet",
   "w2Explanation": {
-    "html": "<p>Visningsnavnet (også adressenavn) er det frit valgte navn, der står i afsenderfeltet i en e-mail. Det står oftest foran mailadressen og kan til enhver tid ændres.</p><p><img src=\"../../resources/workbookresources/phishing/heft/w2-anzeigename-mit-adresse.png\" alt=\"Visningsnavn med adresse\"></p><p><img src=\"../../resources/workbookresources/phishing/heft/w2-anzeigename-ohne-adresse.png\" alt=\"Visningsnavn uden adresse\"></p><p>Nogle mailprogrammer viser som standard kun visningsnavnet i indbakken. For at skabe tillid vælger svindlere et visningsnavn, der lyder seriøst eller ligner seriøse sider.</p>"
+    "html": "<p>Visningsnavnet (også adressenavn) er det frit valgte navn, der står i afsenderfeltet i en e-mail. Det står oftest foran mailadressen og kan til enhver tid ændres.</p>"
+  },
+  "w2ImageWithAddress": {
+    "image": "phishing/heft/w2-anzeigename-mit-adresse.png",
+    "caption": "Visningsnavn med adresse",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "w2ImageWithoutAddress": {
+    "image": "phishing/heft/w2-anzeigename-ohne-adresse.png",
+    "caption": "Visningsnavn uden adresse",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "w2ExplanationEnd": {
+    "html": "<p>Nogle mailprogrammer viser som standard kun visningsnavnet i indbakken. For at skabe tillid vælger svindlere et visningsnavn, der lyder seriøst eller ligner seriøse sider.</p>"
   },
   "w2WhyTitle": "Forklar, hvorfor ændring af afsendernavnet bruges til phishing.",
   "w2Why": "Hvad lægger svindlerne vægt på?",
@@ -338,11 +357,27 @@
   },
   "w3HiddenBox": "Skjulte URL'er",
   "w3Hidden": {
-    "html": "<p>For at skjule, at URL'en i e-mailen ikke fører til en seriøs hjemmeside, prøver angribere at gemme den. Typiske metoder til det er:</p><ul><li><strong>Hyperlinks:</strong> Et hyperlink består af et ankerelement og en URL. Den kritiske mål-URL kan placeres bag en knap eller en harmløs tekst, som sender dig videre til en hjemmeside, når du klikker.<br><img src=\"../../resources/workbookresources/phishing/heft/w3-button-anmelden.png\" alt=\"JETZT ANMELDEN\" style=\"height:2em\"><br><small><strong>Tip:</strong> Måladressen for et hyperlink kan ofte ses ved at føre musemarkøren hen over elementet (uden at klikke!).</small></li><li><strong>QR-koder:</strong> URL'er indlejres i QR-koder, så de ikke er synlige.<br><img src=\"../../resources/workbookresources/phishing/heft/w3-qr-code.png\" alt=\"QR-kode\" style=\"height:5em\"></li><li><strong>Omdirigeringer:</strong> Der bruges tjenester, som forkorter URL'er eller sender videre til andre hjemmesider. Måladressen er ikke synlig.<br><a href=\"https://bit.ly/3SA1hli\">https://bit.ly/3SA1hli</a></li></ul>"
+    "html": "<p>For at skjule, at URL'en i e-mailen ikke fører til en seriøs hjemmeside, prøver angribere at gemme den. Typiske metoder til det er:</p><ul><li><strong>Hyperlinks:</strong> Et hyperlink består af et ankerelement og en URL. Den kritiske mål-URL kan placeres bag en knap eller en harmløs tekst, som sender dig videre til en hjemmeside, når du klikker.<br><small><strong>Tip:</strong> Måladressen for et hyperlink kan ofte ses ved at føre musemarkøren hen over elementet (uden at klikke!).</small></li><li><strong>QR-koder:</strong> URL'er indlejres i QR-koder, så de ikke er synlige.</li><li><strong>Omdirigeringer:</strong> Der bruges tjenester, som forkorter URL'er eller sender videre til andre hjemmesider. Måladressen er ikke synlig.<br><a href=\"https://bit.ly/3SA1hli\">https://bit.ly/3SA1hli</a></li></ul>"
+  },
+  "w3ExampleButton": {
+    "image": "phishing/heft/w3-button-anmelden.png",
+    "caption": "Hyperlink bag en knap",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "w3ExampleQrCode": {
+    "image": "phishing/heft/w3-qr-code.png",
+    "caption": "URL i en QR-kode",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "w3FindTitle": "Angiv de linkede URL'er, som du har fundet i e-mails.",
   "w3Find": {
-    "html": "<p><a href=\"https://www.freecodecamp.org/learn\">Klik her</a></p><p><a href=\"https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar\"><img src=\"../../resources/workbookresources/phishing/heft/w3-button-rabatt.png\" alt=\"JETZT RABATT AKTIVIEREN\" style=\"height:2.5em\"></a></p><p><a href=\"https://www.ecosia.org/\">www.google.de</a></p>"
+    "markdown": "[Klik her](https://www.freecodecamp.org/learn)\n\n[**JETZT RABATT AKTIVIEREN**](https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar)\n\n[www.google.de](https://www.ecosia.org/)"
   },
   "w3Anchors": "Links",
   "w3ClickHere": "Klik her",
@@ -359,7 +394,21 @@
   "domainsBox": "Baggrund: domæner og URL'er",
   "domainsLead": "Denne besked blev sendt fra en e-mail, der ved første øjekast ser troværdig ud. Også linket i den giver først mening. Men ser man nærmere efter, falder noget i øjnene. URL'en www.klarna.einloggen.ru peger på en russisk hjemmeside, selvom Klarna er en svensk virksomhed. For at forstå det har vi først brug for lidt viden om domæner og URL'er.",
   "domains": {
-    "html": "<p>Et domæne betegner det menneskelæsbare navn på en server. Det er entydigt, dvs. hvert navn kan kun tildeles én gang. En URL (Uniform Resource Locator) er en entydig adresse, der henviser til en konkret ressource på internettet (f.eks. en hjemmeside). Den har en fast struktur:</p><p><img src=\"../../resources/workbookresources/phishing/heft/url-aufbau.png\" alt=\"En URL's opbygning\" style=\"max-width:100%\"></p><table><tbody><tr><th>Third-level-domæne</th><td>Nærmere strukturering af serveren</td><th>Top-level-domæne</th><td>Lande-/organisationskode</td></tr><tr><th>Second-level-domæne</th><td>Navnet på udbyderen/ serveren</td><th>Sti</th><td>Henvisning til en konkret webside</td></tr></tbody></table><p>Det domæne, der bestemmer ejeren, læses til højre fra den første „/“ til og med second-level-domænet. Alt derudover er subdomænet og kan vælges frit.</p><p>Også e-mailadresser har et domæne: <code>brugernavn@domæne</code></p><p><small>Mere information finder du her: <a href=\"http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm\">http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm</a></small></p>"
+    "html": "<p>Et domæne betegner det menneskelæsbare navn på en server. Det er entydigt, dvs. hvert navn kan kun tildeles én gang. En URL (Uniform Resource Locator) er en entydig adresse, der henviser til en konkret ressource på internettet (f.eks. en hjemmeside). Den har en fast struktur:</p>"
+  },
+  "domainsUrlImage": {
+    "image": "phishing/heft/url-aufbau.png",
+    "caption": "En URL's opbygning",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "domainsParts": {
+    "markdown": "| Del | Betydning |\n| --- | --- |\n| Third-level-domæne | Nærmere strukturering af serveren |\n| Second-level-domæne | Navnet på udbyderen/ serveren |\n| Top-level-domæne | Lande-/organisationskode |\n| Sti | Henvisning til en konkret webside |"
+  },
+  "domainsEnd": {
+    "html": "<p>Det domæne, der bestemmer ejeren, læses til højre fra den første „/“ til og med second-level-domænet. Alt derudover er subdomænet og kan vælges frit.</p><p>Også e-mailadresser har et domæne: <code>brugernavn@domæne</code></p><p><small>Mere information finder du her: <a href=\"http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm\">http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm</a></small></p>"
   },
   "mainAddressTitle": "Bestem hovedadressen for hver URL.",
   "website": "Hjemmeside",
@@ -390,7 +439,7 @@
   "spoofWhyTitle": "Forklar, hvorfor svindlere bruger strategien „domain-spoofing“.",
   "spoofWhy": "Hvilket mål forfølger de, og hvorfor skulle det være lovende?",
   "t2LookalikeLead": {
-    "html": "<p>Mange forsøg på domain-spoofing kan man genkende, hvis man ser nærmere efter og ved, hvordan domæner er opbygget. Men ikke alle er så lette at gennemskue. Lad os se på følgende eksempel:</p><table><tbody><tr><td>a) goοɡle.com</td><td>b) google.com</td></tr></tbody></table>"
+    "markdown": "Mange forsøg på domain-spoofing kan man genkende, hvis man ser nærmere efter og ved, hvordan domæner er opbygget. Men ikke alle er så lette at gennemskue. Lad os se på følgende eksempel:\n\n- a) `goοɡle.com`\n- b) `google.com`"
   },
   "t2LookalikeTitle": "Bemærker du en forskel mellem domænerne a) og b)?",
   "t2Lookalike": {
@@ -399,7 +448,19 @@
   "t2CharactersBox": "Baggrund: tegngengivelse i computeren",
   "t2CharactersLead": "Selvom de to domæner ved første øjekast ser ens ud, er der tale om forskellige tekster. Men hvordan kan det være? For at forstå det må vi se nærmere på, hvordan tegn gengives i computeren.",
   "t2Characters": {
-    "html": "<p>Måske har du hørt, at en computer kun består af „ettaller og nuller“. Den arbejder kun med tal, som den i det binære system gemmer som 1 for „tændt“ eller 0 for „slukket“. Derfor kender den ingen bogstaver. For alligevel at kunne gengive ord og sætninger bruger man et trick:</p><p>Man fastlægger et fast talsystem, hvor hvert bogstav og hvert tegn får et fast tal. Et kendt system til det er ASCII. Fordi hvert tegn tildeles et entydigt tal, kan tekster gengives og udveksles ensartet.</p><table><caption><strong>ASCII-kode</strong> (udsnit)</caption><tbody><tr><th>A</th><td>65</td><th>J</th><td>74</td><th>S</th><td>83</td></tr><tr><th>B</th><td>66</td><th>K</th><td>75</td><th>T</th><td>84</td></tr><tr><th>C</th><td>67</td><th>L</th><td>76</td><th>U</th><td>85</td></tr><tr><th>D</th><td>68</td><th>M</th><td>77</td><th>V</th><td>86</td></tr><tr><th>E</th><td>69</td><th>N</th><td>78</td><th>W</th><td>87</td></tr><tr><th>F</th><td>70</td><th>O</th><td>79</td><th>X</th><td>88</td></tr><tr><th>G</th><td>71</td><th>P</th><td>80</td><th>Y</th><td>89</td></tr><tr><th>H</th><td>72</td><th>Q</th><td>81</td><th>Z</th><td>90</td></tr><tr><th>I</th><td>73</td><th>R</th><td>82</td><th>Mellemrum</th><td>32</td></tr></tbody></table>"
+    "html": "<p>Måske har du hørt, at en computer kun består af „ettaller og nuller“. Den arbejder kun med tal, som den i det binære system gemmer som 1 for „tændt“ eller 0 for „slukket“. Derfor kender den ingen bogstaver. For alligevel at kunne gengive ord og sætninger bruger man et trick:</p><p>Man fastlægger et fast talsystem, hvor hvert bogstav og hvert tegn får et fast tal. Et kendt system til det er ASCII. Fordi hvert tegn tildeles et entydigt tal, kan tekster gengives og udveksles ensartet.</p>"
+  },
+  "t2CharactersCaption": {
+    "markdown": "**ASCII-kode** (udsnit)"
+  },
+  "t2CharactersTable1": {
+    "markdown": "| Tegn | Kode |\n| --- | --- |\n| A | 65 |\n| B | 66 |\n| C | 67 |\n| D | 68 |\n| E | 69 |\n| F | 70 |\n| G | 71 |\n| H | 72 |\n| I | 73 |"
+  },
+  "t2CharactersTable2": {
+    "markdown": "| Tegn | Kode |\n| --- | --- |\n| J | 74 |\n| K | 75 |\n| L | 76 |\n| M | 77 |\n| N | 78 |\n| O | 79 |\n| P | 80 |\n| Q | 81 |\n| R | 82 |"
+  },
+  "t2CharactersTable3": {
+    "markdown": "| Tegn | Kode |\n| --- | --- |\n| S | 83 |\n| T | 84 |\n| U | 85 |\n| V | 86 |\n| W | 87 |\n| X | 88 |\n| Y | 89 |\n| Z | 90 |\n| Mellemrum | 32 |"
   },
   "t2NameTitle": "Angiv dit fornavn i ASCII-kode.",
   "t2Name": "(Brug kun store bogstaver)",
