@@ -56,6 +56,16 @@ object WorkbookEvaEditor {
                                    (using InteractionFormat.State[F] =:= ProgrammingState): EvaEditor =
     EvaEditor(answer, Var(config), environment(fullInfo, exercise), language = Some(WorkbookLanguage(fullInfo.homepage.programmingLanguage, fullInfo.signals.availableProgrammingLanguages)))
 
+  /** Eva on `answer` alone, outside any exercise: nothing it does reaches the page's answers, their history or
+    * grading, e.g. a teacher trying out a learner's program ([[it.evadid.homepage.workbook.htmlRenderer.AnswerPreview.editor]]).
+    */
+  def detached(fullInfo: FullInfo, answer: Var[ProgrammingState], config: EvaEditorConfig): EvaEditor =
+    EvaEditor(answer, Var(config), EvaEditorEnvironment(fullInfo.loggerSystemInfo.uiAndDomLogger,
+      EvaEditorLabels.fromContent(fullInfo.signals.textSignal, fullInfo.signals.messages), fullInfo.signals.currentLanguage,
+      structureEditorConfig = fullInfo.homepage.structureEditorConfig,
+      openSettings = Some(Observer(_ => fullInfo.displayControl.showSettings(true)))),
+      language = Some(WorkbookLanguage(fullInfo.homepage.programmingLanguage, fullInfo.signals.availableProgrammingLanguages)))
+
   /** The exercise text shown in the editor's side panel. */
   def instruction(elementId: ElementId, text: LanguageMapContentId): ContentDisplay = ContentDisplay(ElementId(elementId.text + "-sidebar-instruction"), WorkbookContent(text))
 }

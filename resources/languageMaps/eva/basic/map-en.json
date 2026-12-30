@@ -246,6 +246,7 @@
   "ClassOverview-NotAnswered": "Not answered yet",
   "ClassOverview-NoShares": "Nobody has shared this workbook with you yet.",
   "ClassOverview-Failed": "The class's answers could not be loaded.",
+  "ClassOverview-OpenEditor": "Open in editor",
   "ExerciseSelection-Goal": {"template": "Solve at least _ of _"},
   "ExerciseSelection-Progress": {"template": "_ of _ done"},
   "ExerciseSelection-Reached": {"template": "Done, _ solved – any more are optional"},

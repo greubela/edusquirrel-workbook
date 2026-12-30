@@ -5,7 +5,7 @@ import com.raquo.laminar.codecs.StringAsIsCodec
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, HtmlTabElement, HtmlTabbedElement, Stepper, UiIcon}
+import it.evadid.homepage.webElements.basic.{ButtonState, FullscreenDialog, HtmlButtonElement, HtmlTabElement, HtmlTabbedElement, Stepper, UiIcon}
 import it.evadid.homepage.workbook.htmlRenderer.AnswerPreview
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.WorkbookJumpRail.Target
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement, WorkbookLabel}
@@ -80,11 +80,14 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
     case Some(Success(learners)) => content(learners)
   }
 
-  private def progress: Element = div(cls := "class-overview__panel", child <-- withClass(learners => table(cls := "class-overview__progress",
+  /** One row per learner and one column per section, headed by the section's number as in the section menu. */
+  private def progress: Element = div(cls := "class-overview__panel", child <-- withClass(learners => table(cls := "section-path class-overview__progress",
+    thead(tr(td(), workbook.sections.map(section =>
+      th(htmlAttr("scope", StringAsIsCodec) := "col", workbook.sectionNumbers(section.sectionId).toString)))),
     tbody(learners.map(learner => tr(
       th(htmlAttr("scope", StringAsIsCodec) := "row", learner.share.student.name),
-      td(div(cls := "section-path class-overview__path", workbook.sections.map(section => div(cls := "section-path__oval framed-choice",
-        SectionMenu.taskPoints(fullInfo, workbook, section, task => fullInfo.signals.level.map(learner.progress(task, _)), open)))))
+      workbook.sections.map(section => td(div(cls := "section-path__oval framed-choice",
+        SectionMenu.taskPoints(fullInfo, workbook, section, task => fullInfo.signals.level.map(learner.progress(task, _)), open))))
     )))
   )))
 
@@ -107,13 +110,19 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
     figCaption(cls := "class-overview__name", learner.share.student.name),
     parts.map(_.interaction).distinctBy(_.elementId).map(interaction => answerView(learner, interaction)))
 
+  /** The editor opened on a copy of a learner's answer, above the overview; closing it discards the copy. */
+  private val openedEditor = Var(Option.empty[() => HtmlAppElement])
+
   private def answerView[F <: InteractionFormat](learner: SharedAnswers, interaction: WorkbookInteractionElement[F]): Element = {
     val submitted = learner.submitted(interaction)
     val answer = submitted.report.answer
     if !submitted.report.interacted then p(cls := "class-overview__empty", child.text <-- text("NotAnswered"))
-    else AnswerPreview.of(fullInfo, interaction, answer).fold(
-      pre(cls := "class-overview__answer", AnswerText.of(answer, submitted.serialized(answer)).text))(views =>
-      div(cls := "class-overview__preview", views))
+    else div(cls := "class-overview__answer-views",
+      AnswerPreview.of(fullInfo, interaction, answer).fold(
+        pre(cls := "class-overview__answer", AnswerText.of(answer, submitted.serialized(answer)).text))(views =>
+        div(cls := "class-overview__preview", views)),
+      AnswerPreview.editor(fullInfo, interaction, answer).map(editor =>
+        HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.ClassOverview("OpenEditor"), _ => openedEditor.set(Some(editor))).getDomElement()))
   }
 
   private val tabbed = new HtmlTabbedElement[Unit, Tab](Val(Tab.values.toSeq), (), tab.signal.map(Some(_)), tab.set, text("Title"))
@@ -125,7 +134,8 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
         .map((title, workbookTitle) => s"$title · $workbookTitle")),
       HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.ClassOverview("Refresh"), _ => refresh(),
         reading.signal.map(busy => ButtonState(loading = busy))).getDomElement()),
-    tabbed.getDomElement())
+    tabbed.getDomElement(),
+    child.maybe <-- openedEditor.signal.map(_.map(editor => FullscreenDialog(editor().getDomElement(), () => openedEditor.set(None)))))
 
   override def getDomElement(): Element = element
 }

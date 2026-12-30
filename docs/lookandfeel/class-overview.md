@@ -1,0 +1,22 @@
+# Sharing a workbook and the class overview
+
+How sharing and the teacher's overview look. Data and access: [workbook shares](../architecture/workbook-shares.md).
+
+## Sharing (learners)
+
+- The user menu's workbook section offers "Heft-Daten freigeben" to a signed-in online account. A small dialog asks for
+  the teacher's mail address or user ID, shares with "Freigeben" and says what happened below the button (shared,
+  unknown account, not a confirmed teacher, own account).
+- The account page lists the account's shares of every workbook in a table (workbook, teacher with address) with an ×
+  per row that withdraws the share at once.
+
+## Class overview (teachers)
+
+- Confirmed teachers find "Klassenübersicht" in the same menu section. It opens in full screen with the workbook's
+  title, a refresh button ("Aktualisieren") and two tabs. Answers are read when it opens and on refresh only.
+- **Fortschritt:** a table with one row per learner, ordered by name, and one column per section headed by its number:
+  the name, then per section the oval of the section path with its task points, coloured by the learner's progress. A point opens its task in the other tab.
+- **Aufgaben:** one task at a time, chosen with the stepper (‹ task name (n/N) ›), and one tile per learner: the name on
+  top, the tile framed in the colour of the learner's progress on the task, below it each interaction's answer as the
+  workbook's overview shows it, or as text where no preview exists, or "Noch nicht bearbeitet". Where the answer has an editor (programs), "Im Editor
+  öffnen" opens a copy of it in full screen; nothing of it is saved.

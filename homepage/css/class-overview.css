@@ -1,5 +1,5 @@
 /* A teacher's class overview (ClassOverview) on the settings page's frame: a head with title and refresh button, then
-   the tabs. Progress: one row per learner, their name and the header's section path (workbook-header.css). Tasks: the
+   the tabs. Progress: one row per learner and one column per section, each cell the header's section oval (workbook-header.css). Tasks: the
    task stepper, then one tile per learner, framed like an exercise selection's card by the learner's progress. */
 .class-overview__head {
     display: flex;
@@ -15,25 +15,33 @@
     padding-top: var(--space-md);
 }
 
-.class-overview__progress {
+table.class-overview__progress {
+    display: table;
     border-collapse: collapse;
 }
 
+.class-overview__progress th,
+.class-overview__progress td {
+    padding: var(--space-xs) var(--space-sm);
+}
+
 .class-overview__progress th {
-    padding: var(--space-xs) var(--space-md) var(--space-xs) 0;
     font-weight: var(--font-weight-semibold);
-    text-align: left;
     white-space: nowrap;
 }
 
-.class-overview__progress tr + tr > * {
-    border-top: 1px solid var(--color-border-soft);
+.class-overview__progress th[scope="row"] {
+    padding-left: 0;
+    text-align: left;
 }
 
-.class-overview__path {
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    padding: var(--space-xs) 0;
+.class-overview__progress thead th {
+    color: var(--color-text-secondary);
+    text-align: center;
+}
+
+.class-overview__progress tbody tr > * {
+    border-top: 1px solid var(--color-border-soft);
 }
 
 .class-overview__tiles {
@@ -69,4 +77,19 @@
 .class-overview__empty {
     margin: 0;
     color: var(--color-text-secondary);
+}
+
+.class-overview__answer-views {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-xs);
+}
+
+.class-overview__answer-views > * {
+    align-self: stretch;
+}
+
+.class-overview__answer-views > button {
+    align-self: flex-start;
 }
