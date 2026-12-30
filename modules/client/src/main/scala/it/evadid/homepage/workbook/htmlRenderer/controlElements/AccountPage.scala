@@ -23,11 +23,6 @@ final case class AccountPage(fullInfo: FullInfo) {
 
   private def text(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
-  private def account(key: String): Signal[String] = text(WorkbookLabel.Account(key))
-
-  /** A message key of the account labels, as [[LoginActionState]] shows it. */
-  private def messageKey(key: String): String = WorkbookLabel.Account(key).fullId
-
   private val controls = LoginFormControls(fullInfo)
 
   private def section(heading: Signal[String], hint: Option[Signal[String]], content: Modifier[HtmlElement]*): Element =
@@ -36,56 +31,56 @@ final case class AccountPage(fullInfo: FullInfo) {
 
   /** Name, mail address and status in one table; the status, and a confirmed teacher, as a badge with its icon. */
   private def status(profile: Shown): Element = {
-    def badge(tone: String, icon: UiIcon, key: String) =
-      span(cls := s"account-page__badge $tone", icon.element, child.text <-- account(key))
+    def badge(tone: String, icon: UiIcon, label: LanguageMapContentId) =
+      span(cls := s"account-page__badge $tone", icon.element, child.text <-- text(label))
 
     val statusBadge = profile.status match {
-      case AccountStatus.Offline => badge("feedback-status--neutral", UiIcon.SyncOff, "StatusOffline")
-      case AccountStatus.LoggedOut => badge("feedback-status--incorrect", UiIcon.AccountLoggedOut, "StatusLoggedOut")
-      case AccountStatus.Registered => badge("feedback-status--partial", UiIcon.AccountRegistered, "StatusRegistered")
-      case AccountStatus.Verified => badge("feedback-status--correct", UiIcon.AccountVerified, "StatusVerified")
+      case AccountStatus.Offline => badge("feedback-status--neutral", UiIcon.SyncOff, WorkbookLabel.Account("StatusOffline"))
+      case AccountStatus.LoggedOut => badge("feedback-status--incorrect", UiIcon.AccountLoggedOut, WorkbookLabel.Account("StatusLoggedOut"))
+      case AccountStatus.Registered => badge("feedback-status--partial", UiIcon.AccountRegistered, WorkbookLabel.Account("StatusRegistered"))
+      case AccountStatus.Verified => badge("feedback-status--correct", UiIcon.AccountVerified, WorkbookLabel.Account("StatusVerified"))
     }
-    section(account("Status"), None,
+    section(text(WorkbookLabel.Account("Status")), None,
       table(cls := "account-page__table",
         thead(tr(th(child.text <-- text(LanguageMapContentId("login/insertNamePlaceholder"))),
-          th(child.text <-- text(LanguageMapContentId("login/enterMail"))), th(child.text <-- account("Status")))),
+          th(child.text <-- text(LanguageMapContentId("login/enterMail"))), th(child.text <-- text(WorkbookLabel.Account("Status"))))),
         tbody(tr(td(profile.user.name), td(profile.user.mail),
           td(div(cls := "account-page__badges", statusBadge,
-            Option.when(profile.teacher)(badge("account-page__badge--teacher", UiIcon.AccountTeacher, "TeacherVerified"))))))))
+            Option.when(profile.teacher)(badge("account-page__badge--teacher", UiIcon.AccountTeacher, WorkbookLabel.Account("TeacherVerified")))))))))
   }
 
   private def goOnline: Element = {
     val identity = new LoginIdentityState("", "")
     val syncToServer = Var(true)
     val action = new LoginActionState
-    section(account("GoOnline"), Some(account("GoOnlineHint")),
+    section(text(WorkbookLabel.Account("GoOnline")), Some(text(WorkbookLabel.Account("GoOnlineHint"))),
       controls.textInput(identity.name, "login/insertNamePlaceholder", identity.changeName),
       controls.emailInput(identity.email, "login/enterMail", identity.changeEmail),
       label(cls := "settings-page__row",
         input(typ := "checkbox", cls := "simple-boolean-editor__checkbox",
           controlled(checked <-- syncToServer.signal, onInput.mapToChecked --> syncToServer.writer)),
-        div(cls := "settings-page__text", span(child.text <-- account("SyncToServer")), small(child.text <-- account("SyncToServerHint")))),
-      controls.actionButton(messageKey("ButtonGoOnline"), action) {
+        div(cls := "settings-page__text", span(child.text <-- text(WorkbookLabel.Account("SyncToServer"))), small(child.text <-- text(WorkbookLabel.Account("SyncToServerHint"))))),
+      controls.actionButton(WorkbookLabel.Account("ButtonGoOnline").fullId, action) {
         action.run(fullInfo.userSessionControl.migrateToOnline(identity.name.now(), identity.email.now(), syncToServer.now()),
-          messageKey("StatusOnline"), "login/errorRegistration")
+          WorkbookLabel.Account("StatusOnline").fullId, "login/errorRegistration")
       },
       controls.actionStatus(action))
   }
 
-  /** The code login for `user`'s address under `heading`, its last step labelled `buttonLabelId`. */
-  private def codeLogin(user: User, heading: String, buttonLabelId: String): Element = {
+  /** The code login for `user`'s address under `heading` with `hint`, its last step labelled `buttonLabelId`. */
+  private def codeLogin(user: User, heading: LanguageMapContentId, hint: LanguageMapContentId, buttonLabelId: String): Element = {
     val action = new LoginActionState
-    section(account(heading), Some(account(s"${heading}Hint")),
+    section(text(heading), Some(text(hint)),
       controls.codeLogin(() => user.mail, action, buttonLabelId) :+ controls.actionStatus(action) *)
   }
 
   private def changeMail(user: User): Element = {
     val mail = Var(user.mail)
     val action = new LoginActionState
-    section(account("ChangeMail"), Some(account("ChangeMailHint")),
+    section(text(WorkbookLabel.Account("ChangeMail")), Some(text(WorkbookLabel.Account("ChangeMailHint"))),
       controls.emailInput(mail, "login/enterMail", mail.set),
-      controls.actionButton(messageKey("ButtonChangeMail"), action) {
-        action.run(fullInfo.userSessionControl.changeMail(mail.now()), messageKey("StatusMailChanged"), "login/errorLogin")
+      controls.actionButton(WorkbookLabel.Account("ButtonChangeMail").fullId, action) {
+        action.run(fullInfo.userSessionControl.changeMail(mail.now()), WorkbookLabel.Account("StatusMailChanged").fullId, "login/errorLogin")
       },
       controls.actionStatus(action))
   }
@@ -97,15 +92,15 @@ final case class AccountPage(fullInfo: FullInfo) {
     val chooser = LaminarRenderHelper(fullInfo).fileUploadInput(fullInfo.loggerSystemInfo.uiAndDomLogger, "*/*", multiple = true,
       chosen => attachments.update(_ ++ chosen))
 
-    section(account("Teacher"), Some(account("TeacherHint")),
-      p(cls := "settings-page__warning", role := "note", child.text <-- account("TeacherWarning")),
-      textArea(cls := "login-name-input", rows := 5, placeholder <-- account("TeacherDescription"), aria.label <-- account("TeacherDescription"),
+    section(text(WorkbookLabel.Account("Teacher")), Some(text(WorkbookLabel.Account("TeacherHint"))),
+      p(cls := "settings-page__warning", role := "note", child.text <-- text(WorkbookLabel.Account("TeacherWarning"))),
+      textArea(cls := "login-name-input", rows := 5, placeholder <-- text(WorkbookLabel.Account("TeacherDescription")), aria.label <-- text(WorkbookLabel.Account("TeacherDescription")),
         controlled(value <-- description.signal, onInput.mapToValue --> description.writer)),
       chooser,
       HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.Account("ButtonAttach"), _ => chooser.ref.click()).getDomElement(),
       ul(children <-- attachments.signal.map(_.map(file => li(file.description.filenameWithExtension)))),
-      controls.actionButton(messageKey("ButtonSendTeacherRequest"), action) {
-        action.run(fullInfo.userSessionControl.requestTeacherVerification(description.now(), attachments.now()), messageKey("TeacherRequestSent"), messageKey("TeacherRequestFailed"))
+      controls.actionButton(WorkbookLabel.Account("ButtonSendTeacherRequest").fullId, action) {
+        action.run(fullInfo.userSessionControl.requestTeacherVerification(description.now(), attachments.now()), WorkbookLabel.Account("TeacherRequestSent").fullId, WorkbookLabel.Account("TeacherRequestFailed").fullId)
       },
       controls.actionStatus(action))
   }
@@ -122,8 +117,8 @@ final case class AccountPage(fullInfo: FullInfo) {
   private def sections(profile: Shown): Seq[Element] =
     status(profile) +: (profile.status match {
       case AccountStatus.Offline => Seq(goOnline)
-      case AccountStatus.LoggedOut => Seq(codeLogin(profile.user, "LogInAgain", "login/buttonRequestLogin"))
-      case AccountStatus.Registered => Seq(codeLogin(profile.user, "Verify", messageKey("ButtonConfirmMail")), changeMail(profile.user))
+      case AccountStatus.LoggedOut => Seq(codeLogin(profile.user, WorkbookLabel.Account("LogInAgain"), WorkbookLabel.Account("LogInAgainHint"), "login/buttonRequestLogin"))
+      case AccountStatus.Registered => Seq(codeLogin(profile.user, WorkbookLabel.Account("Verify"), WorkbookLabel.Account("VerifyHint"), WorkbookLabel.Account("ButtonConfirmMail").fullId), changeMail(profile.user))
       case AccountStatus.Verified => changeMail(profile.user) +: Option.unless(profile.teacher)(teacherRequest).toSeq
     })
 
