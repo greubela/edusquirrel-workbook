@@ -1,22 +1,121 @@
 {
-  "cardStoryImage01": "monks/theater/monks-theater-01.jpg",
-  "cardStoryImage02": "monks/theater/monks-theater-02.jpg",
-  "cardStoryImage03": "monks/theater/monks-theater-03.jpg",
-  "cardStoryImage04": "monks/theater/monks-theater-04.jpg",
-  "cardStoryImage05": "monks/theater/monks-theater-05.jpg",
-  "cardStoryImage06": "monks/theater/monks-theater-06.jpg",
-  "cardStoryImage07": "monks/theater/monks-theater-07.jpg",
-  "cardStoryImage08": "monks/theater/monks-theater-08.jpg",
-  "cardStoryImage09": "monks/theater/monks-theater-09.jpg",
-  "cardStoryImage10": "monks/theater/monks-theater-10.jpg",
-  "cardStoryImage11": "monks/theater/monks-theater-11.jpg",
-  "cardStoryImage12": "monks/theater/monks-theater-12.jpg",
-  "cardStoryImage13": "monks/theater/monks-theater-13.jpg",
-  "towerStoryImage01": "monks/theater2/monks-tower-01.jpg",
-  "towerStoryImage02": "monks/theater2/monks-tower-02.jpg",
-  "towerStoryImage03": "monks/theater2/monks-tower-03.jpg",
-  "towerStoryImage04": "monks/theater2/monks-tower-04.jpg",
-  "kochImage0": "monks/koch/koch-0.svg",
-  "kochImage1": "monks/koch/koch-1.svg",
-  "kochImage2": "monks/koch/koch-2.svg"
+  "cardStoryImage01": {
+    "image": "monks/theater/monks-theater-01.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "cardStoryImage02": {
+    "image": "monks/theater/monks-theater-02.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "cardStoryImage03": {
+    "image": "monks/theater/monks-theater-03.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "cardStoryImage04": {
+    "image": "monks/theater/monks-theater-04.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "cardStoryImage05": {
+    "image": "monks/theater/monks-theater-05.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "cardStoryImage06": {
+    "image": "monks/theater/monks-theater-06.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "cardStoryImage07": {
+    "image": "monks/theater/monks-theater-07.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "cardStoryImage08": {
+    "image": "monks/theater/monks-theater-08.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "cardStoryImage09": {
+    "image": "monks/theater/monks-theater-09.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "cardStoryImage10": {
+    "image": "monks/theater/monks-theater-10.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "cardStoryImage11": {
+    "image": "monks/theater/monks-theater-11.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "cardStoryImage12": {
+    "image": "monks/theater/monks-theater-12.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "cardStoryImage13": {
+    "image": "monks/theater/monks-theater-13.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "towerStoryImage01": {
+    "image": "monks/theater2/monks-tower-01.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "towerStoryImage02": {
+    "image": "monks/theater2/monks-tower-02.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "towerStoryImage03": {
+    "image": "monks/theater2/monks-tower-03.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "towerStoryImage04": {
+    "image": "monks/theater2/monks-tower-04.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  }
 }

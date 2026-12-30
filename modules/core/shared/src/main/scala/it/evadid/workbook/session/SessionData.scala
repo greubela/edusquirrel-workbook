@@ -35,9 +35,11 @@ case class SessionData(
 }
 
 object SessionData {
-  /** A session file's `text`: the current format, else a file the version deployed for the GdP course wrote, continued
-    * in the current definition of its workbook (`workbook`, by its id; [[it.evadid.workbook.interactions.programming.GdpDeployedData.session]]).
-    * A saved definition with unreadable elements continues in the current one too, where there is one ([[continued]]).
+  /** A session file's `text`: the current format, else a file whose stored workbook definition does not read (the
+    * version deployed for the GdP course wrote it), continued in the current definition of its workbook (`workbook`,
+    * by its id; [[it.evadid.workbook.interactions.programming.GdpDeployedData.session]]). A saved definition with
+    * unreadable elements, such as an element type the registry does not know, continues in the current one too, where
+    * there is one ([[continued]]).
     * upickle reads a JSON `null` as a null reference: a file with one where a part is expected is not readable, so that
     * no null reaches its readers.
     */

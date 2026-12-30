@@ -1,15 +1,32 @@
 # Workbook catalogue and language-cache startup
 
-`homepage/workbook/` mounts the public Laminar catalogue. The shared
-`DigitalWorkbookCatalog` registry supplies the workbook factories of the native
-pages (`homepage/workbook/<entry id>/`, `SiteRoute`), keeping navigation and startup consistent. It also lists standalone
-editions, while PDF/ZIP materials remain in the classic catalogue. Selecting a
-workbook uses its normal login/local-session flow; the user menu returns to the
-catalogue. Labels react to German/English language changes.
+`homepage/workbook/` mounts the public Laminar catalogue, the start page. `DigitalWorkbookCatalog` is its one registry:
+every card the page shows, and the workbook factories of the native pages (`homepage/workbook/<entry id>/`, `SiteRoute`).
+Selecting a workbook uses its normal login/local-session flow; the user menu returns to the catalogue.
 
-An `inProgress` label tracks content review, independently of editor/backend
-availability. See [migration scope](../project/digital-workbook-migration.md) for remaining
-content and [startup loading](browser-startup-loading.md) for runtime preheating.
+An `Entry` keeps four things apart, and the card shows them in separate places:
+
+- **Identity:** id, author, image (a path below `resources/`: every preview image lies in the repository, so the page's
+  Content-Security-Policy needs no image hosts); title and description come from `workbookSelection/<id in camelCase>…`.
+- **Topic** (`Topic`): `Audience` and `Tag`, enums with one language-map key per value (`audience…`, `tag…`), shown as
+  chips. A new tag is a code change, so tags stay one spelling.
+- **Kind** (`EntryKind`): what the entry is (native workbook with its factory, standalone workbook, download, tool or
+  demo, offer of another provider).
+- **Maturity** (`Maturity`): `Ready(since)`, `InProgress` or `Experimental`; a ready entry always has its date, so there
+  is no "ready since unknown". The card's `Status` derives from it: ready entries count as new for `NewForDays`. Within a
+  section, cards go new → ready → in progress → experimental, and in catalogue order among equals.
+
+Kind and maturity give the entry's `Section`, one rule (`Entry.section`): digital workbooks, native or standalone, are
+finished (`Ready`) or being migrated (the rest); downloads, tools and offers each have their own section. The page shows
+the sections in the enum's order (`sections`): finished workbooks, to print, being migrated, tools, offers. A workbook
+moves up on its own once it gets `Ready(since)`.
+
+Where a card leads is a `Target`: a client page (`SiteRoute`), a file below the site's root, or another site. Another
+site and every standalone workbook (its own controls and storage, even below the site's root) open in a new tab
+(`Entry.inNewTab`) and show "external ↗"; downloads show "⤓ PDF/ZIP" (`Opening`). So ↗ always means a new tab.
+
+See [migration scope](../project/digital-workbook-migration.md) for remaining content and
+[startup loading](browser-startup-loading.md) for runtime preheating.
 
 ## Language cache
 

@@ -24,8 +24,15 @@
   "einstiegDescription": {
     "markdown": "Velkommen til Python!\n\nPython er et meget **højniveau-programmeringssprog**, det vil sige: Kommandoerne ligger meget tæt på naturligt sprog. Til sammenligning er assembler et programmeringssprog, der ligger tæt på et maskinsprog på processorniveau og arbejder med de grundlæggende kommandoer. Fordelen ved assembler er, at programmeringen er utroligt effektiv, fordi hver enkelt bit kan flyttes og behandles for sig.\n\nSom vi allerede har set i Johnny, er programmer i assembler yderst besværlige at skrive og kræver en dyb forståelse af de enkelte kommandoer og deres anvendelsesmuligheder. De er derfor uegnede som indgang til mere omfattende programmering.\n\nPå billedet ser du assemblerkode, som du allerede burde kende fra Johnny. I denne introduktionsøvelse skal du analysere en enkel Python-kode, der skal gøre præcis det samme."
   },
-  "einstiegImageCaption": {
-    "markdown": "Billede: [Pablo BD på Flickr.com \\[CC BY-SA 2.0\\]](https://www.osa.fu-berlin.de/informatik_lehramt/aufgaben/04_assembler/index.html), egen bearbejdning."
+  "einstiegImage": {
+    "image": "primmPython/01_python_maschinencode.jpg",
+    "caption": {
+      "markdown": "Billede: [Pablo BD på Flickr.com \\[CC BY-SA 2.0\\]](https://www.osa.fu-berlin.de/informatik_lehramt/aufgaben/04_assembler/index.html), egen bearbejdning."
+    },
+    "copyright": {
+      "licence": "cc",
+      "author": "Pablo BD"
+    }
   },
   "einstiegHelper0Title": {
     "markdown": "`a`"
@@ -134,8 +141,15 @@
   },
   "turtleEinstiegTitle": "Lav de første grafikker med Python Turtle",
   "turtleEinstiegDescription": "I det første arbejdsark lærte du grundlaget for Python og analyserede en enkel Python-kode. I denne vejledning skal vi arbejde med turtle-grafik i Python. Med den kan man lave grafik med enkle kommandoer. Sådan bliver koden direkte synlig.",
-  "turtleEinstiegImageCaption": {
-    "markdown": "Eksempel på et mønster lavet med Python Turtle. Billede: [Python-Lernen.de](https://www.python-lernen.de/python-turtle.htm)"
+  "turtleEinstiegImage": {
+    "image": "primmPython/turtle-beispielgrafik.jpg",
+    "caption": {
+      "markdown": "Eksempel på et mønster lavet med Python Turtle. Billede: [Python-Lernen.de](https://www.python-lernen.de/python-turtle.htm)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "Python-Lernen.de"
+    }
   },
   "turtleEinstiegHelper0Title": {
     "markdown": "`from turtle import *`"
@@ -231,8 +245,15 @@
   "turtleWhileDescription": {
     "markdown": "I dette arbejdsark skal vi arbejde med **løkker** i Python. Løkker gør det muligt at udføre bestemte kodeafsnit flere gange uden at skulle skrive dem igen og igen. Det er særligt nyttigt til at lave tilbagevendende mønstre.\n\nEn af de vigtigste løkketyper er **while**-løkken. Den indledes med nøgleordet `while`, efterfulgt af en **betingelse** og et kolon. Så længe betingelsen er opfyldt, gentages kommandoerne i den efterfølgende programblok. Den kode, der gentages, skal være indrykket.\n\nWhile-løkker er interessante, når antallet af gennemløb ikke ligger fast på forhånd. Løkken kører, så længe den angivne betingelse er sand.\n\nI hverdagssprog kan gentagelsesstrukturen formuleres sådan: *Så længe den følgende betingelse er opfyldt, udfør den efterfølgende programblok*."
   },
-  "turtleWhileImageCaption": {
-    "markdown": "En typisk rundkørsel. Billede: [Arne Müseler/Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Straßwalchen_kreisverkehr.jpg) (CC-BY-SA-3.0)"
+  "turtleWhileImage": {
+    "image": "primmPython/kreisverkehr.jpg",
+    "caption": {
+      "markdown": "En typisk rundkørsel. Billede: [Arne Müseler/Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Straßwalchen_kreisverkehr.jpg) (CC-BY-SA-3.0)"
+    },
+    "copyright": {
+      "licence": "cc",
+      "author": "Arne Müseler"
+    }
   },
   "turtleWhileHelper0Title": {
     "markdown": "`from turtle import *`"
@@ -388,8 +409,15 @@
   "turtleForDescription": {
     "markdown": "I det foregående arbejdsark lærte du, hvordan man kan gentage kode, så længe en betingelse er opfyldt. I dette arbejdsark skal vi arbejde med en anden vigtig type løkke: **for**-løkken. Den bruges altid, når vi allerede ved, hvor mange gange vi vil udføre et bestemt kodeafsnit.\n\nEt eksempel er at gå op ad trapper: Vi starter på gulvet foran det første trin og ved, at vi vil gå præcis ti trin op. I dette tilfælde kan vi bruge en **for**-løkke og fortælle den, at den skal udføre den følgende kode til at gå op ad trinene præcis ti gange."
   },
-  "turtleForImageCaption": {
-    "markdown": "En trappe. Foto: [Reuben Hustler](https://unsplash.com/de/@rhustler?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) på [Unsplash](https://unsplash.com/de/fotos/graue-betontreppe-mit-grauem-stahlgriff-mP2GF2D8H-4?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)"
+  "turtleForImage": {
+    "image": "primmPython/treppe.jpg",
+    "caption": {
+      "markdown": "En trappe. Foto: [Reuben Hustler](https://unsplash.com/de/@rhustler?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) på [Unsplash](https://unsplash.com/de/fotos/graue-betontreppe-mit-grauem-stahlgriff-mP2GF2D8H-4?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "Reuben Hustler"
+    }
   },
   "turtleForHelper0Title": {
     "markdown": "`from turtle import *`"
@@ -530,8 +558,15 @@
   "turtleVerzweigungenDescription": {
     "markdown": "Et vigtigt grundbegreb i programmering er muligheden for at skrive kode, der ikke altid eller kun under bestemte betingelser skal udføres. Sådanne programstrukturer kaldes ofte **forgreninger**.\n\nI programmeringssprog indledes forgreninger ofte med nøgleordet `if` (engelsk for 'hvis'). Derefter følger **betingelsen** for, hvornår den følgende kode skal udføres – præcis som ved `while`-løkken.\n\nDen kode, der kun skal udføres under bestemte betingelser, skrives derefter indrykket under `if`-sætningen.\n\nHvis man desuden vil have kode, der udføres, når betingelsen ikke er opfyldt, kan man bruge nøgleordet `else` (engelsk for 'ellers'). Også koden under `else`-sætningen skrives indrykket."
   },
-  "turtleVerzweigungenImageCaption": {
-    "markdown": "Nogle gange har man også i programmering brug for at kunne gå forskellige veje. Foto: [uudux.org](https://uudux.org/home-2-4/360_f_388001301_ek6xkbrbn5ldxeazvu2vsatbibxaz6m3/)"
+  "turtleVerzweigungenImage": {
+    "image": "primmPython/verzweigung.jpg",
+    "caption": {
+      "markdown": "Nogle gange har man også i programmering brug for at kunne gå forskellige veje. Foto: [uudux.org](https://uudux.org/home-2-4/360_f_388001301_ek6xkbrbn5ldxeazvu2vsatbibxaz6m3/)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "uudux.org"
+    }
   },
   "turtleVerzweigungenHelper0Title": {
     "markdown": "`goto(x, y)`"
@@ -699,8 +734,15 @@
   "verzweigungenDescription": {
     "markdown": "Præcis som for eksempel ved parkeringszoner i trafikken er der også i programmering nogle gange ikke kun én eller to muligheder, men flere forgreninger.\n\nFor at tilføje flere betingelser til en `if`-sætning bruger man i Python nøgleordet `elif` (forkortelse for *else if*)."
   },
-  "verzweigungenImageCaption": {
-    "markdown": "Betingelser findes ikke kun i programmering: Her suppleres bestemte færdselsregler med særtilfælde. Foto: Eckhard Stengel/IMAGO på [tz.de](https://www.tz.de/verbraucher/auto-fahrer-verkehr-stvo-falschparken-halteverbot-bussgeld-strafe-koblenz-fall-zr-93334068.html)"
+  "verzweigungenImage": {
+    "image": "primmPython/bedingungen.jpg",
+    "caption": {
+      "markdown": "Betingelser findes ikke kun i programmering: Her suppleres bestemte færdselsregler med særtilfælde. Foto: Eckhard Stengel/IMAGO på [tz.de](https://www.tz.de/verbraucher/auto-fahrer-verkehr-stvo-falschparken-halteverbot-bussgeld-strafe-koblenz-fall-zr-93334068.html)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "Eckhard Stengel/IMAGO"
+    }
   },
   "verzweigungenHelper0Title": {
     "markdown": "`input()`"
@@ -837,8 +879,15 @@
   "funktionenDescription": {
     "markdown": "I de hidtidige arbejdsark har vi skrevet kode, der udføres én gang og så har opfyldt sit formål. Vil man derimod bruge kode flere gange uden at skrive den forfra hver gang, kommer **funktioner** ind i billedet.\n\nFunktioner er kodeblokke, der udfører en bestemt opgave og kan **kaldes**, når der er brug for det. De hjælper med at gøre koden mere overskuelig og undgå gentagelser.\n\nFunktioner har endnu en fordel: De kan modtage **parametre**, altså inputværdier, som funktionen har brug for for at udføre sin opgave. Det gør funktionen mere fleksibel, og koden kan udføres med forskellige værdier."
   },
-  "funktionenImageCaption": {
-    "markdown": "Foto: [Kenny Eliason](https://unsplash.com/de/@heyquilia?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) på [Unsplash](https://unsplash.com/de/fotos/coca-cola-und-coca-cola-flaschen-im-schwarzen-automaten-C0V7dWFVnec?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)"
+  "funktionenImage": {
+    "image": "primmPython/automat.jpg",
+    "caption": {
+      "markdown": "Foto: [Kenny Eliason](https://unsplash.com/de/@heyquilia?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) på [Unsplash](https://unsplash.com/de/fotos/coca-cola-und-coca-cola-flaschen-im-schwarzen-automaten-C0V7dWFVnec?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "Kenny Eliason"
+    }
   },
   "funktionenHelper0Title": {
     "markdown": "`def`"
@@ -928,7 +977,14 @@
   "listenDescription": {
     "markdown": "Uanset om det gælder et tal, en tekst eller en pris i drikkevareautomaten: Hidtil har vi brugt variabler, der godt kan overskrives, men ikke kan gemme flere værdier på én gang. Uanset om det er tal, navne eller priser: I den virkelige verden klarer vi os sjældent med én enkelt værdi.\n\nI Python er der flere måder at gemme flere værdier i én variabel på: **lister** (arrays), **tupler**, **sets** og **dictionaries**.\n\nDen enkleste, samtidig mest kraftfulde og derfor nok mest brugte mulighed er **lister**. Lister kan gemme et vilkårligt antal værdier, som man kan tilgå via deres **indeks**.\n\n```python\nflixtrain = [\"wagen0\", \"wagen1\", \"wagen2\", \"wagen3\"]\n```"
   },
-  "listenImageCaption": "Lister i Python opfører sig ligesom tog med vogne – hvorfor, vil du se i koden.",
+  "listenImage": {
+    "image": "primmPython/flixtrain.jpg",
+    "caption": "Lister i Python opfører sig ligesom tog med vogne – hvorfor, vil du se i koden.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
   "listenHelper0Title": {
     "markdown": "`[4, 2, 6, 3]`"
   },

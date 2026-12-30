@@ -13,19 +13,28 @@ rejects malformed values.
   "intro": {"markdown": "Do **this** exercise"},
   "credits": {"html": "<a href=\"…\">Source</a>"},
   "progress": {"template": "Passed _ / _ tests"},
-  "tower": {"image": "monks/tower.png"},
+  "tower": {"image": "monks/tower.png", "caption": {"markdown": "*The tower*"},
+            "copyright": {"licence": "cc", "author": "ai"}},
   "caesar": {"code": {"Python": ["def shift(c, k):", "    …"], "JavaScript": "function shift(c, k) { … }"}}
 }
 ```
 
-- An object has exactly one key naming its kind; programming-language names are
-  case-insensitive, code is a string or an array of lines.
+- An object has exactly one key naming its kind, but for an image; programming-language
+  names are case-insensitive, code is a string or an array of lines.
 - `map-universal.json` holds entries that do not depend on the human language, such
   as code without comments. A language's own entry overrides them, also for a
   single programming language (a German Python variant with German comments).
 - A template's runs of underscores are filled in order by the caller's values.
 - An image is an absolute URL (`https:`, `data:`, …) or a path in the workbook
-  resources.
+  resources, with its copyright (`licence`: `cc` or `unknown`; `author`: a name, `ai`
+  or `unknown`) and optionally its caption (any text), which is shown below it and is
+  its alternative text. Every image in a workbook is such an entry, shown through a
+  `ContentDisplay` like any content. An image with a caption is written in each
+  language's map, since the caption is translated; one without can be universal.
+  Open question: captions referring to a text entry, so that a captioned image is
+  written once; this needs references between entries (the editor's download and
+  renames would follow them), so it waits until repeating path and copyright per
+  language becomes a burden.
 - Plain text is shown literally; use `markdown` for emphasis, inline code or code
   blocks, and `code` for programs (a Java-only program lists only `Java`).
 
@@ -109,7 +118,7 @@ a selection field, a key type and its `LanguageKey`.
   Templates (`_`) are the only syntax for values: never `{name}` or `.replace`.
 - [WorkbookContentView](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/displayRenderer/WorkbookContentView.scala)
   is the **only** pipeline that renders content blocks (`ContentDisplay`, choice
-  options, …): text in its format, images as an `HtmlImageElement`, code in a
+  options, …): text in its format, images as an `HtmlImageElement` (picture and caption), code in a
   `CodeView` whose tabs list the languages the entry has code for. Renderers call
   it with a content ID or `WorkbookContent` and never convert content themselves;
   a new content kind is added there. Short labels inside controls (legends, table

@@ -1,7 +1,7 @@
 package it.evadid.workbook.content
 
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookId, WorkbookInteractionElement}
-import it.evadid.workbook.elements.structure.WorkbookSection
+import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.reports.GradedPart
 import it.evadid.workbook.session.AllWorkbookInfo
@@ -77,11 +77,14 @@ object SingleExercise {
     if !workbooks(address.workbook) then None
     else workbookNamed(address.workbook, address.exerciseId).flatMap { (factory, page) =>
       val info = factory.createEverything
-      // An exercise of any level's variant opens on its own.
-      info.loadedWorkbook.partsOfAllLevels.collectFirst {
-        case (section, GradedPart(exercise: ProgrammingExercise, _, _))
-          if exercise.elementId == address.exerciseId && isOpen(address.workbook, exercise, today) =>
-          Found(info, page, section, exercise)
-      }
+      exerciseIn(info.loadedWorkbook, address, today).map((section, exercise) => Found(info, page, section, exercise))
+    }
+
+  /** The exercise `address` names in `workbook`, the workbook it names, with its section, if it opens by `today`. */
+  private[content] def exerciseIn(workbook: Workbook, address: Address, today: LocalDate): Option[(WorkbookSection, ProgrammingExercise)] =
+    // An exercise of any level's variant opens on its own.
+    workbook.partsOfAllLevels.collectFirst {
+      case (section, GradedPart(exercise: ProgrammingExercise, _, _))
+        if exercise.elementId == address.exerciseId && isOpen(address.workbook, exercise, today) => (section, exercise)
     }
 }

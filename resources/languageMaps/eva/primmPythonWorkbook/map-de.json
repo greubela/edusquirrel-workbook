@@ -24,8 +24,15 @@
   "einstiegDescription": {
     "markdown": "Willkommen zu Python!\n\nPython ist eine sehr **hohe Programmiersprache**, das heißt: Die Befehle sind sehr nah an der natürlichen Sprache. Im Vergleich dazu ist Assembler eine Programmiersprache, die nah an einer Maschinensprache auf der Prozessorebene ist und mit den grundlegenden Befehlen arbeitet. Der Vorteil von Assembler ist, dass die Programmierung unglaublich effizient ist, da jedes Bit einzeln verschoben und bearbeitet werden kann.\n\nWie wir im Johnny bereits gesehen haben, sind Programme mit Assembler äußerst umständlich zu schreiben und verlangen hohes Verständnis der einzelnen Befehle und derer Anwendungsmöglichkeiten. Für den Einstieg in die umfangreiche Programmierung sind sie daher ungeeignet.\n\nIm Bild siehst du Assembler-Code, den du aus Johnny bereits kennen solltest. In dieser Einführungs-Übung wirst du einen einfachen Python-Code analysieren, der genau dasselbe machen soll."
   },
-  "einstiegImageCaption": {
-    "markdown": "Bild: [Pablo BD auf Flickr.com \\[CC BY-SA 2.0\\]](https://www.osa.fu-berlin.de/informatik_lehramt/aufgaben/04_assembler/index.html), eigene Bearbeitung."
+  "einstiegImage": {
+    "image": "primmPython/01_python_maschinencode.jpg",
+    "caption": {
+      "markdown": "Bild: [Pablo BD auf Flickr.com \\[CC BY-SA 2.0\\]](https://www.osa.fu-berlin.de/informatik_lehramt/aufgaben/04_assembler/index.html), eigene Bearbeitung."
+    },
+    "copyright": {
+      "licence": "cc",
+      "author": "Pablo BD"
+    }
   },
   "einstiegHelper0Title": {
     "markdown": "`a`"
@@ -134,8 +141,15 @@
   },
   "turtleEinstiegTitle": "Mit Python Turtle erste Grafiken erstellen",
   "turtleEinstiegDescription": "Im ersten Arbeitsblatt haben Sie die Grundlagen von Python kennengelernt und einen einfachen Python-Code analysiert. In diesem Tutorial werden wir uns mit der Turtle-Grafik in Python beschäftigen. Mit dieser ist es möglich, über einfache Befehle Grafiken zu erstellen. So lässt sich Code direkt sichtbar machen.",
-  "turtleEinstiegImageCaption": {
-    "markdown": "Beispielhaftes Muster, das mit Python Turtle erzeugt wurde. Bild: [Python-Lernen.de](https://www.python-lernen.de/python-turtle.htm)"
+  "turtleEinstiegImage": {
+    "image": "primmPython/turtle-beispielgrafik.jpg",
+    "caption": {
+      "markdown": "Beispielhaftes Muster, das mit Python Turtle erzeugt wurde. Bild: [Python-Lernen.de](https://www.python-lernen.de/python-turtle.htm)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "Python-Lernen.de"
+    }
   },
   "turtleEinstiegHelper0Title": {
     "markdown": "`from turtle import *`"
@@ -231,8 +245,15 @@
   "turtleWhileDescription": {
     "markdown": "In diesem Arbeitsblatt werden wir uns mit **Schleifen** in Python beschäftigen. Schleifen ermöglichen es, bestimmte Codeabschnitte mehrfach auszuführen, ohne sie wiederholt schreiben zu müssen. Dies ist besonders nützlich, um wiederkehrende Muster zu erstellen.\n\nEine der wichtigsten Schleifentypen ist die **while**-Schleife. Diese wird mit dem Schlüsselwort `while` eingeleitet, gefolgt von einer **Bedingung** und einem Doppelpunkt. So lange die Bedingung erfüllt ist, werden die Befehle im nachfolgenden Programmblock wiederholt. Der sich wiederholende Code muss dabei eingerückt sein.\n\nWhile-Schleifen sind dann interessant, wenn die Anzahl Durchläufe nicht zum vornherein feststeht. Sie läuft solange, wie die angegebene Bedingung wahr ist.\n\nDie Wiederholstruktur kann umgangssprachlich so formuliert werden: *Solange die folgende Bedingung erfüllt ist, führe den nachfolgenden Programmblock aus*."
   },
-  "turtleWhileImageCaption": {
-    "markdown": "Ein  typischer Kreisverkehr. Bild: [Arne Müseler/Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Straßwalchen_kreisverkehr.jpg) (CC-BY-SA-3.0)"
+  "turtleWhileImage": {
+    "image": "primmPython/kreisverkehr.jpg",
+    "caption": {
+      "markdown": "Ein  typischer Kreisverkehr. Bild: [Arne Müseler/Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Straßwalchen_kreisverkehr.jpg) (CC-BY-SA-3.0)"
+    },
+    "copyright": {
+      "licence": "cc",
+      "author": "Arne Müseler"
+    }
   },
   "turtleWhileHelper0Title": {
     "markdown": "`from turtle import *`"
@@ -388,8 +409,15 @@
   "turtleForDescription": {
     "markdown": "Nachdem Sie im vorherigen Arbeitsblatt gelernt haben, wie man Code so lange wiederholen lassen kann, wie eine Bedingung erfüllt ist, werden wir uns in diesem Arbeitsblatt mit einer weiteren wichtigen Art von Schleifen beschäftigen: der **for**-Schleife. Diese kommt immer dann zum Einsatz, wenn wir bereits wissen, wie oft wir einen bestimmten Codeabschnitt ausführen möchten.\n\nEin Beispiel ist beispielsweise das Klettern von Treppenstufen: Wir starten auf dem Boden vor der ersten Stufe und wissen, dass wir genau zehn Stufen hinaufsteigen möchten. In diesem Fall können wir eine **for**-Schleife verwenden und ihr sagen, dass sie den folgenden Code zum Hinaufsteigen der Stufen genau zehn Mal ausführen soll."
   },
-  "turtleForImageCaption": {
-    "markdown": "Eine Treppe. Foto: [Reuben Hustler](https://unsplash.com/de/@rhustler?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) auf [Unsplash](https://unsplash.com/de/fotos/graue-betontreppe-mit-grauem-stahlgriff-mP2GF2D8H-4?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)"
+  "turtleForImage": {
+    "image": "primmPython/treppe.jpg",
+    "caption": {
+      "markdown": "Eine Treppe. Foto: [Reuben Hustler](https://unsplash.com/de/@rhustler?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) auf [Unsplash](https://unsplash.com/de/fotos/graue-betontreppe-mit-grauem-stahlgriff-mP2GF2D8H-4?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "Reuben Hustler"
+    }
   },
   "turtleForHelper0Title": {
     "markdown": "`from turtle import *`"
@@ -530,8 +558,15 @@
   "turtleVerzweigungenDescription": {
     "markdown": "Ein wichtiges Grundkonzept beim Programmieren ist die Möglichkeit, Code zu schreiben, der nicht immer oder nur unter bestimmten Bedingungen ausgeführt werden soll. Solche Programmierstrukturen nennt man auch häufig **Verzweigungen**.\n\nVerzweigungen werden in Programmiersprachen häufig mit dem Schlüsselwort `if` (englisch für 'wenn') eingeleitet. Anschließend folgt die **Bedingung**, wann der folgende Code ausgeführt werden soll – genau wie bei der `while`-Schleife.\n\nDer Code, der nur unter bestimmten Bedingungen ausgeführt werden soll, wird dann eingerückt unterhalb der `if`-Anweisung geschrieben.\n\nWill man zusätzlich noch Code bereitstellen, der immer dann ausgeführt wird, wenn die Bedingung nicht erfüllt ist, kann man das Schlüsselwort `else` (englisch für 'ansonsten') verwenden. Auch der Code unterhalb der `else`-Anweisung wird eingerückt geschrieben."
   },
-  "turtleVerzweigungenImageCaption": {
-    "markdown": "Manchmal benötigt man auch beim Programmieren die Option, verschiedene Wege zu gehen. Foto: [uudux.org](https://uudux.org/home-2-4/360_f_388001301_ek6xkbrbn5ldxeazvu2vsatbibxaz6m3/)"
+  "turtleVerzweigungenImage": {
+    "image": "primmPython/verzweigung.jpg",
+    "caption": {
+      "markdown": "Manchmal benötigt man auch beim Programmieren die Option, verschiedene Wege zu gehen. Foto: [uudux.org](https://uudux.org/home-2-4/360_f_388001301_ek6xkbrbn5ldxeazvu2vsatbibxaz6m3/)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "uudux.org"
+    }
   },
   "turtleVerzweigungenHelper0Title": {
     "markdown": "`goto(x, y)`"
@@ -699,8 +734,15 @@
   "verzweigungenDescription": {
     "markdown": "Genau wie beispielsweise bei Parkzonen im Straßenverkehr gibt es auch beim Programmieren manchmal nicht nur eine oder zwei Möglichkeiten, sondern verschiedene Verzweigungen.\n\nUm weitere Bedingungen zu einer `if`-Anweisung hinzuzufügen, verwendet man in Python das Schlüsselwort `elif` (Abkürzung für *else if*)."
   },
-  "verzweigungenImageCaption": {
-    "markdown": "Bedingungen gibt es nicht nur beim Programmieren: Hier werden bestimmte Verkehrsregeln um Besonderheiten ergänzt. Foto: Eckhard Stengel/IMAGO auf [tz.de](https://www.tz.de/verbraucher/auto-fahrer-verkehr-stvo-falschparken-halteverbot-bussgeld-strafe-koblenz-fall-zr-93334068.html)"
+  "verzweigungenImage": {
+    "image": "primmPython/bedingungen.jpg",
+    "caption": {
+      "markdown": "Bedingungen gibt es nicht nur beim Programmieren: Hier werden bestimmte Verkehrsregeln um Besonderheiten ergänzt. Foto: Eckhard Stengel/IMAGO auf [tz.de](https://www.tz.de/verbraucher/auto-fahrer-verkehr-stvo-falschparken-halteverbot-bussgeld-strafe-koblenz-fall-zr-93334068.html)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "Eckhard Stengel/IMAGO"
+    }
   },
   "verzweigungenHelper0Title": {
     "markdown": "`input()`"
@@ -837,8 +879,15 @@
   "funktionenDescription": {
     "markdown": "In den bisherigen Arbeitsblättern haben wir Code geschrieben, der einmal ausgeführt wird und dann seinen Zweck erfüllt hatte. Möchte man jedoch Code mehrfach verwenden, ohne ihn jedes Mal neu zu schreiben, kommen **Funktionen** ins Spiel.\n\nFunktionen sind Codeblöcke, die eine bestimmte Aufgabe erfüllen und bei Bedarf **aufgerufen** werden können. Sie helfen dabei, den Code übersichtlicher zu gestalten und Wiederholungen zu vermeiden.\n\nFunktionen haben noch einen Vorteil: Sie können **Parameter** entgegennehmen, also Eingabewerte, die die Funktion benötigt, um ihre Aufgabe zu erfüllen. Dadurch wird die Funktion flexibler und Code kann mit unterschiedlichen Werten ausgeführt werden."
   },
-  "funktionenImageCaption": {
-    "markdown": "Foto: [Kenny Eliason](https://unsplash.com/de/@heyquilia?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) auf [Unsplash](https://unsplash.com/de/fotos/coca-cola-und-coca-cola-flaschen-im-schwarzen-automaten-C0V7dWFVnec?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)"
+  "funktionenImage": {
+    "image": "primmPython/automat.jpg",
+    "caption": {
+      "markdown": "Foto: [Kenny Eliason](https://unsplash.com/de/@heyquilia?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) auf [Unsplash](https://unsplash.com/de/fotos/coca-cola-und-coca-cola-flaschen-im-schwarzen-automaten-C0V7dWFVnec?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "Kenny Eliason"
+    }
   },
   "funktionenHelper0Title": {
     "markdown": "`def`"
@@ -928,7 +977,14 @@
   "listenDescription": {
     "markdown": "Ob zum Speichern einer Zahl, eines Textes oder eines Preises im Getränkeautomaten: Bisher haben wir Variablen genutzt, die zwar überschrieben werden können, aber nicht mehrere Werte gleichzeitig speichern können. Ob nun Zahlen, Namen oder Preise: In der echten Welt kommen wir nur selten mit einem einzigen Wert aus.\n\nIn Python gibt es mehrere Möglichkeiten, um mehrere Werte in einer einzigen Variable zu speichern: **Listen** (Arrays), **Tupel**, **Sets** und **Dictionaries**.\n\nDie einfachste, gleichzeitig mächtigste und deshalb wohl am häufigsten genutzte Möglichkeit sind **Listen**. Listen können beliebig viele Werte speichern, die über ihren **Index** angesprochen werden können.\n\n```python\nflixtrain = [\"wagen0\", \"wagen1\", \"wagen2\", \"wagen3\"]\n```"
   },
-  "listenImageCaption": "Listen in Python verhalten sich ähnlich wie Züge mit Waggons – warum, das werden Sie im Code sehen.",
+  "listenImage": {
+    "image": "primmPython/flixtrain.jpg",
+    "caption": "Listen in Python verhalten sich ähnlich wie Züge mit Waggons – warum, das werden Sie im Code sehen.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
   "listenHelper0Title": {
     "markdown": "`[4, 2, 6, 3]`"
   },

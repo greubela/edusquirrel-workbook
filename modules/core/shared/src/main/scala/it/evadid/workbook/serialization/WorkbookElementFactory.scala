@@ -15,7 +15,6 @@ import it.evadid.core.util.io.ParsingContext
 import it.evadid.workbook.elements.display.UnreadableElement
 import scala.util.Try
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
-import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, LabeledWorkbookElement, TwoColumnPanel, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.qr.CreateQrCodeInteraction
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
@@ -163,8 +162,7 @@ object WorkbookElementFactory {
     ElementType("SqlCommandExercise", SqlCommandExercise.factory),
     ElementType("ProgrammingExercise", ProgrammingExercise.factory),
     ElementType("ProgrammingExerciseStage", ProgrammingExerciseStage.factory),
-    ElementType("FindLineProgrammingExercise", FindLineProgrammingExercise.factory),
-    ElementType("LanguageMapBasedWorkbookImageElement", LanguageMapBasedWorkbookImageElement.factory)
+    ElementType("FindLineProgrammingExercise", FindLineProgrammingExercise.factory)
   ))
 
   private lazy val byFactory: Map[WorkbookElementFactory[? <: WorkbookElement], ElementType] = registry.all.map(entry => entry.factory -> entry).toMap

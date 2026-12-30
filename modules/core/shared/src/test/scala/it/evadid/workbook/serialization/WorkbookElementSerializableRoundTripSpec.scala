@@ -5,7 +5,7 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource}
 import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 
 import it.evadid.vm.code.defining.BeCallableReference
-import it.evadid.workbook.elements.display.{ResourceLocation, TwoColumnPanel}
+import it.evadid.workbook.elements.display.TwoColumnPanel
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig}
 
@@ -37,7 +37,6 @@ import it.evadid.workbook.interactions.text.*
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}
 import it.evadid.core.util.error.SerializedException
 import munit.FunSuite
-import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.plot.{CoordinatePlotInteraction, PlotAxis}
 import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFlowInteraction, EvacuationSimulationInteraction}
@@ -51,7 +50,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       case grader: RecreateShapeGrader => grader
     }.get
 
-  import it.evadid.workbook.elements.display.{WorkbookImageElement, LabeledWorkbookElement}
+  import it.evadid.workbook.elements.display.LabeledWorkbookElement
   import LabeledWorkbookElement.{WorkbookLabel, HintLabel}
   import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection, ExerciseContainer, ExerciseSelection}
   import it.evadid.workbook.interactions.slideshow.Slideshow
@@ -190,12 +189,6 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       assert(error.msg.contains("because:"))
       assert(error.cause.nonEmpty)
     }
-  }
-
-  test("old image elements without description or copyright retain absent metadata") {
-    val image = WorkbookImageElement(ElementId("old-image"), content("image/source"), ResourceLocation.WorkbookResources)
-    val serialized = image.toSerialized
-    assertEquals(WorkbookElementFactory.parse(serialized.copy(allConstructorFields = serialized.allConstructorFields -- List("description", "copyright"))), image)
   }
 
   test("constructor format preserves element ids without unquoting or trimming") {
