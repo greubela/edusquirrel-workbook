@@ -30,6 +30,16 @@ only. The grid automaton (`evacuationGrid`, the original EVA2) keeps its algorit
 configuration and scenario cache in core; only its standalone page and canvas controls stay in
 the client.
 
+Both simulators also have a page of their own: `homepage/editor/evacuation-grid/` and
+`homepage/editor/evacuation-flow/` ([`SiteEditor`](../../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SiteRoute.scala)).
+Without a query a page shows the whole simulator on its free answer, an interaction of the hidden
+`CreateEvacuationEditorWorkbook`; `?mode=build` or `?mode=simulate` (`SimulatorMode`) shows only building or only
+simulating that same answer, so what is built in one is simulated in the other. A mode is part of the address, not a
+setting, so that a link always shows what it names. With `?workbook=<id>&exercise=<id>` the page shows that exercise
+beside its task instead ([`SingleExercise`](../../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SingleExercise.scala)):
+floor and simulation exercises on the grid page, flow exercises on the flow page; the exercise decides what it shows, so
+`mode` does not apply to it.
+
 Animation state is transient. Runs have finite budgets and retain
 explicit evacuated, blocked or step-limit outcomes. A blocked run must not be
 plotted as a successful evacuation. Later layout edits do not rewrite earlier

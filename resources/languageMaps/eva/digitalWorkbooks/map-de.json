@@ -318,6 +318,8 @@
   "evacuationFlowPreview": "Aktuelles Szenario",
   "evacuationFlowSummary": {"template": "_ Knoten · _ Personen · _ Ausgänge"},
   "evacuationFlowOpenPlayer": "Szenario-Player öffnen",
+  "evacuationFlowBuild": "Netz bauen",
+  "evacuationFlowSimulate": "Abspielen",
   "evacuationFlowEditorTitle": "Szenario-Editor (Graphenmodell)",
   "evacuationFlowEditorHelp": "Wähle ein Werkzeug und klicke in die Zeichenfläche. „Knoten setzen“ fügt einen Knoten hinzu. „Verbinden“ verbindet nacheinander angeklickte Knoten. Mit „Auswählen“ bearbeitest oder löschst du einen Knoten oder eine Verbindung.",
   "evacuationFlowTool": "Werkzeug",

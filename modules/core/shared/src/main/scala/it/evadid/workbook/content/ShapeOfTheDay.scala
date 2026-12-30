@@ -568,7 +568,7 @@ object ShapeOfTheDay {
 
   /** The Eva page's address of the exercise shown for `requested` ([[dayShown]]). */
   def addressFor(requested: Option[String], today: LocalDate): Option[SingleExercise.Address] =
-    dayShown(requested, today).flatMap(schedule.get).map(SingleExercise.Address(page, _))
+    dayShown(requested, today).flatMap(schedule.get).map(SingleExercise.Address(SiteEditor.Eva, page, _))
 
   /** The workbook holding only the exercise `elementId`, if a pattern has it. */
   def workbookWith(elementId: ElementId): Option[WorkbookFactory] = patternsById.get(elementId).map(Edition(_))

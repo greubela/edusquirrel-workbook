@@ -4,8 +4,12 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.util.browser.FetchFromRemote
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.homepage.ultrichdemo.UltrichDemoStartup
-import it.evadid.workbook.content.{SiteEditor, SiteRoute, SiteTool}
+import it.evadid.homepage.webElements.editorPage.{EvaEditorPage, EvacuationFlowPage, EvacuationGridPage}
+import it.evadid.workbook.content.{CreateEvaEditorWorkbook, CreateEvacuationEditorWorkbook, SimulatorMode, SiteEditor, SiteRoute, SiteTool}
 import org.scalajs.dom
+
+import scala.concurrent.{Future, Promise}
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 
 /** Starts the page the address names ([[SiteRoute]]) in `homepage/app.html`: what each page needs besides its content
@@ -31,7 +35,7 @@ object SitePages {
       Page(Seq(Workbook, "homepage/css/workbook/monks-workbook.css", JsxGraph), bodyClass = Some("monks-workbook"), turtle = true)
     case SiteRoute.Workbook(id) =>
       if turtleWorkbooks(id) then Page(Seq(Workbook, JsxGraph), turtle = true) else Page(Seq(Workbook))
-    case SiteRoute.Editor(SiteEditor.Eva | SiteEditor.Evacuation) =>
+    case SiteRoute.Editor(SiteEditor.Eva | SiteEditor.EvacuationGrid | SiteEditor.EvacuationFlow) =>
       Page(Seq(Workbook, "homepage/css/editor-page.css", JsxGraph), bodyClass = Some("editor-page-body"), turtle = true)
     case SiteRoute.Editor(SiteEditor.Workbook) =>
       Page(Seq(Workbook, "homepage/css/editor-page.css", "homepage/css/workbook-editor.css", JsxGraph), bodyClass = Some("editor-page-body"),
@@ -62,15 +66,19 @@ object SitePages {
       if shown.preload then HomepageStartupLogic.preheat(shown.turtle)
       shown.bodyClass.foreach(dom.document.body.classList.add)
       showTitle(shown.title)
-      shown.stylesheets.foreach(stylesheet)
-      launch(route)
+      // The page starts once its stylesheets are there, so that what it draws at once reads their colours (CssColors).
+      Future.sequence(shown.stylesheets.map(stylesheet)).foreach(_ => launch(route))
   }
 
   private def launch(route: SiteRoute): Unit = route match {
     case SiteRoute.Catalogue => HomepageStartupLogic.initHomepage(None)
     case SiteRoute.Workbook(id) => HomepageStartupLogic.initHomepage(SiteRoute.workbookFactory(id).map(_.createEverything))
-    case SiteRoute.Editor(SiteEditor.Eva) => EvaEditorPageStartup.init()
-    case SiteRoute.Editor(SiteEditor.Evacuation) => EvacuationEditorPageStartup.init()
+    case SiteRoute.Editor(SiteEditor.Eva) =>
+      EditorPageStartup.start(SiteEditor.Eva, CreateEvaEditorWorkbook.createEverything, EvaEditorPage(_, _))
+    case SiteRoute.Editor(SiteEditor.EvacuationGrid) => EditorPageStartup.start(SiteEditor.EvacuationGrid,
+      CreateEvacuationEditorWorkbook.createEverything, EvacuationGridPage(_, _, SimulatorMode.fromQuery(EditorPageStartup.parameter)))
+    case SiteRoute.Editor(SiteEditor.EvacuationFlow) => EditorPageStartup.start(SiteEditor.EvacuationFlow,
+      CreateEvacuationEditorWorkbook.createEverything, EvacuationFlowPage(_, _, SimulatorMode.fromQuery(EditorPageStartup.parameter)))
     case SiteRoute.Editor(SiteEditor.Workbook) => WorkbookEditorStartup.init()
     case SiteRoute.Tool(SiteTool.Review) => SubmissionReviewStartup.init()
     case SiteRoute.Tool(SiteTool.FeedbackDemo) => UltrichDemoStartup.init()
@@ -87,15 +95,20 @@ object SitePages {
     shown.foreach(dom.document.title = _)(using unsafeWindowOwner)
   }
 
-  /** Adds the stylesheet `href` (relative to the site's root) to the page. It blocks rendering until it is loaded, as a
-    * stylesheet of the document's own head does, so that the page never shows unstyled while it starts at once (where
-    * browsers know `blocking="render"`).
+  /** Adds the stylesheet `href` (relative to the site's root) to the page; completes once it is loaded or failed. It
+    * blocks rendering until then, as a stylesheet of the document's own head does, so that the page never shows unstyled
+    * (where browsers know `blocking="render"`).
     */
-  private def stylesheet(href: String): Unit = {
+  private def stylesheet(href: String): Future[Unit] = {
     val link = dom.document.createElement("link").asInstanceOf[dom.html.Link]
+    val loaded = Promise[Unit]()
+    // A stylesheet that fails to load leaves the page unstyled but still starts it.
+    link.addEventListener("load", (_: dom.Event) => loaded.trySuccess(()))
+    link.addEventListener("error", (_: dom.Event) => loaded.trySuccess(()))
     link.rel = "stylesheet"
     link.setAttribute("blocking", "render")
     link.href = url(href)
     dom.document.head.appendChild(link)
+    loaded.future
   }
 }

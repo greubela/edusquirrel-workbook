@@ -12,7 +12,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.evacuation.ScenarioEditor
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
-import it.evadid.workbook.interactions.evacuation.EvacuationConstructFloorInteraction
+import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFloorPlan}
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 
 case object EvacuationConstructFloorRenderer extends LineBasedRenderingFactory[EvacuationConstructFloorInteraction] {
@@ -25,6 +25,10 @@ case object EvacuationConstructFloorRenderer extends LineBasedRenderingFactory[E
         Seq("digitalWorkbooks/evacuationComplete", "digitalWorkbooks/evacuationIncomplete"), key => fullInfo.signals.textSignal(LanguageMapContentId(key)))(passed =>
         Some(if (passed) "digitalWorkbooks/evacuationComplete" else "digitalWorkbooks/evacuationIncomplete"))))
     AtomarLineRendering.editorCardLine(fullInfo, e, LanguageMapContentId("digitalWorkbooks/evacuationTitle"), preview,
-      () => ScenarioEditor(fullInfo, state, AnswerReset.of(fullInfo.interactions, e), e.requirements))
+      () => editor(fullInfo, e, state))
   }
+
+  /** The exercise's editor on its answer `state`, in the workbook's fullscreen and on its own page. */
+  def editor(fullInfo: FullInfo, e: EvacuationConstructFloorInteraction, state: Var[EvacuationFloorPlan]): ScenarioEditor =
+    ScenarioEditor(fullInfo, state, AnswerReset.of(fullInfo.interactions, e), e.requirements)
 }

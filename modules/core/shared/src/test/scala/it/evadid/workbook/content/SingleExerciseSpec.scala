@@ -3,7 +3,6 @@ package it.evadid.workbook.content
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.content.SingleExercise.Address
-import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import munit.FunSuite
 
 import java.time.LocalDate
@@ -17,35 +16,39 @@ class SingleExerciseSpec extends FunSuite {
     if page == ShapeOfTheDay.page then ShapeOfTheDay.schedule.values.toSeq.distinct.flatMap(ShapeOfTheDay.workbookWith)
     else Seq(SiteRoute.workbookFactory(page).getOrElse(fail(s"$page is not in the catalogue")))
 
-  test("every edited programming exercise of a listed workbook opens on its own by its address, nothing else does") {
+  test("every exercise of a listed workbook that has an editor page opens on its own there by its address, nothing else does") {
     SingleExercise.workbooks.foreach(page => workbooks(page).foreach { factory =>
       val workbook = factory.createWorkbook
       val workbookId = workbook.workbookId
-      val exercises = workbook.allInteractionsInThisInstance.collect { case exercise: ProgrammingExercise if !exercise.editorConfig.readOnly => exercise }
+      val exercises = workbook.allInteractionsInThisInstance.flatMap(SingleExercise.Opened.of)
       assert(exercises.nonEmpty, workbookId)
-      exercises.foreach { exercise =>
+      exercises.foreach { opened =>
+        val exercise = opened.interaction
         val address = SingleExercise.addressOf(workbookId, exercise, later).getOrElse(fail(exercise.elementId.text))
-        assertEquals(address, Address(page, exercise.elementId))
-        val found = SingleExercise.find(Address.fromQuery(Map("workbook" -> page, "exercise" -> exercise.elementId.text).get).get, later)
-        assertEquals(found.map(_.exercise), Some(exercise))
+        assertEquals(address, Address(opened.editor, page, exercise.elementId))
+        val found = SingleExercise.find(Address.fromQuery(opened.editor, Map("workbook" -> page, "exercise" -> exercise.elementId.text).get).get, later)
+        assertEquals(found.map(_.exercise), Some(opened))
+        SiteEditor.values.filterNot(_ == opened.editor).foreach(other =>
+          assertEquals(SingleExercise.find(address.copy(editor = other), later), None, s"${exercise.elementId.text} on $other"))
         assertEquals(found.map(_.workbook.loadedWorkbook.workbookId), Some(workbookId))
         assert(found.exists(_.section.allInteractionsInThisInstance.contains(exercise)), address)
       }
-      val other = workbook.allInteractionsInThisInstance.filterNot(exercises.contains)
+      val other = workbook.allInteractionsInThisInstance.filterNot(element => exercises.exists(_.interaction == element))
       other.foreach { element =>
-        assertEquals(SingleExercise.find(Address(page, element.elementId), later), None, element.elementId.text)
+        SiteEditor.values.foreach(editor =>
+          assertEquals(SingleExercise.find(Address(editor, page, element.elementId), later), None, element.elementId.text))
         assertEquals(SingleExercise.addressOf(workbookId, element, later), None, element.elementId.text)
       }
     })
-    assertEquals(SingleExercise.find(Address("monks", ElementId("unknown")), later), None)
-    assertEquals(SingleExercise.find(Address("plant", ElementId("anything")), later), None)
-    assertEquals(Address.fromQuery(Map("workbook" -> "monks").get), None)
+    assertEquals(SingleExercise.find(Address(SiteEditor.Eva, "monks", ElementId("unknown")), later), None)
+    assertEquals(SingleExercise.find(Address(SiteEditor.Eva, "plant", ElementId("anything")), later), None)
+    assertEquals(Address.fromQuery(SiteEditor.Eva, Map("workbook" -> "monks").get), None)
   }
 
   test("an exercise of the shape of the day opens only once its first day has come") {
     val (day, id) = ShapeOfTheDay.schedule.last
-    val address = Address(ShapeOfTheDay.page, id)
+    val address = Address(SiteEditor.Eva, ShapeOfTheDay.page, id)
     assertEquals(SingleExercise.find(address, day.minusDays(1)), None)
-    assertEquals(SingleExercise.find(address, day).map(_.exercise.elementId), Some(id))
+    assertEquals(SingleExercise.find(address, day).map(_.exercise.interaction.elementId), Some(id))
   }
 }
