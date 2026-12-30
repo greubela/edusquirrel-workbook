@@ -106,7 +106,9 @@ final case class AccountPage(fullInfo: FullInfo) {
       controls.actionStatus(action))
   }
 
-  /** What the page shows of a profile: its identity, status and whether it is a confirmed teacher. */
+  /** What the page shows of a profile: its identity, status and whether it is a confirmed teacher, which the page shows
+    * only for a verified mail address (docs/architecture/authentication.md).
+    */
   private case class Shown(user: User, status: AccountStatus, teacher: Boolean)
 
   private def shown(info: AllUserInfo): Shown = {
@@ -118,7 +120,7 @@ final case class AccountPage(fullInfo: FullInfo) {
   private def sections(profile: Shown): Seq[Element] =
     status(profile) +: (profile.status match {
       case AccountStatus.Offline => Seq(goOnline)
-      case AccountStatus.LoggedOut => Seq(codeLogin(profile.user, WorkbookLabel.Account("LogInAgain"), WorkbookLabel.Account("LogInAgainHint"), "login/buttonRequestLogin"))
+      case AccountStatus.LoggedOut => Seq(codeLogin(profile.user, WorkbookLabel.Account("LogInAgain"), WorkbookLabel.Account("LogInAgainHint"), LoginFormControls.LoginLabelId))
       case AccountStatus.Registered => Seq(codeLogin(profile.user, WorkbookLabel.Account("Verify"), WorkbookLabel.Account("VerifyHint"), WorkbookLabel.Account("ButtonConfirmMail").fullId), changeMail(profile.user))
       case AccountStatus.Verified => changeMail(profile.user) +: Option.unless(profile.teacher)(teacherRequest).toSeq
     })

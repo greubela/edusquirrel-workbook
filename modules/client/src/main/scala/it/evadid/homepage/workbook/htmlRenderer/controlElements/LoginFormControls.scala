@@ -58,3 +58,8 @@ private[controlElements] final class LoginFormControls(fullInfo: FullInfo)(using
       })
   }
 }
+
+private[controlElements] object LoginFormControls {
+  /** The label of the code login's last step where it logs in. */
+  val LoginLabelId = "login/buttonRequestLogin"
+}
