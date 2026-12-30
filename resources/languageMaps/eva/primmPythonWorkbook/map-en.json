@@ -24,8 +24,15 @@
   "einstiegDescription": {
     "markdown": "Welcome to Python!\n\nPython is a very **high-level programming language**, which means: its commands are very close to natural language. Assembler, by comparison, is a programming language close to a machine language at the processor level and works with the basic commands. The advantage of assembler is that programming is incredibly efficient, because every bit can be moved and processed individually.\n\nAs we have already seen in Johnny, programs in assembler are extremely tedious to write and require a deep understanding of the individual commands and how they can be used. They are therefore unsuitable for getting started with extensive programming.\n\nThe picture shows assembler code that you should already know from Johnny. In this introductory exercise you will analyse a simple Python program that is supposed to do exactly the same."
   },
-  "einstiegImageCaption": {
-    "markdown": "Picture: [Pablo BD on Flickr.com \\[CC BY-SA 2.0\\]](https://www.osa.fu-berlin.de/informatik_lehramt/aufgaben/04_assembler/index.html), edited."
+  "einstiegImage": {
+    "image": "primmPython/01_python_maschinencode.jpg",
+    "caption": {
+      "markdown": "Picture: [Pablo BD on Flickr.com \\[CC BY-SA 2.0\\]](https://www.osa.fu-berlin.de/informatik_lehramt/aufgaben/04_assembler/index.html), edited."
+    },
+    "copyright": {
+      "licence": "cc",
+      "author": "Pablo BD"
+    }
   },
   "einstiegHelper0Title": {
     "markdown": "`a`"
@@ -134,8 +141,15 @@
   },
   "turtleEinstiegTitle": "Creating first graphics with Python Turtle",
   "turtleEinstiegDescription": "In the first worksheet you learned the basics of Python and analysed a simple Python program. In this tutorial we will look at turtle graphics in Python. With them you can create graphics using simple commands, which makes code directly visible.",
-  "turtleEinstiegImageCaption": {
-    "markdown": "Example pattern created with Python Turtle. Picture: [Python-Lernen.de](https://www.python-lernen.de/python-turtle.htm)"
+  "turtleEinstiegImage": {
+    "image": "primmPython/turtle-beispielgrafik.jpg",
+    "caption": {
+      "markdown": "Example pattern created with Python Turtle. Picture: [Python-Lernen.de](https://www.python-lernen.de/python-turtle.htm)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "Python-Lernen.de"
+    }
   },
   "turtleEinstiegHelper0Title": {
     "markdown": "`from turtle import *`"
@@ -231,8 +245,15 @@
   "turtleWhileDescription": {
     "markdown": "In this worksheet we will look at **loops** in Python. Loops let you run certain sections of code several times without having to write them repeatedly. This is especially useful for creating recurring patterns.\n\nOne of the most important kinds of loop is the **while** loop. It starts with the keyword `while`, followed by a **condition** and a colon. As long as the condition holds, the commands in the following program block are repeated. The repeated code must be indented.\n\nWhile loops are interesting when the number of repetitions is not known in advance. The loop runs as long as the given condition is true.\n\nIn everyday language, the repetition structure can be phrased like this: *As long as the following condition holds, run the following program block*."
   },
-  "turtleWhileImageCaption": {
-    "markdown": "A typical roundabout. Picture: [Arne Müseler/Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Straßwalchen_kreisverkehr.jpg) (CC-BY-SA-3.0)"
+  "turtleWhileImage": {
+    "image": "primmPython/kreisverkehr.jpg",
+    "caption": {
+      "markdown": "A typical roundabout. Picture: [Arne Müseler/Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Straßwalchen_kreisverkehr.jpg) (CC-BY-SA-3.0)"
+    },
+    "copyright": {
+      "licence": "cc",
+      "author": "Arne Müseler"
+    }
   },
   "turtleWhileHelper0Title": {
     "markdown": "`from turtle import *`"
@@ -388,8 +409,15 @@
   "turtleForDescription": {
     "markdown": "In the previous worksheet you learned how to repeat code as long as a condition holds. In this worksheet we will look at another important kind of loop: the **for** loop. It is used whenever we already know how often we want to run a certain section of code.\n\nOne example is climbing stairs: we start on the floor in front of the first step and know that we want to climb exactly ten steps. In this case we can use a **for** loop and tell it to run the following code for climbing the steps exactly ten times."
   },
-  "turtleForImageCaption": {
-    "markdown": "A staircase. Photo: [Reuben Hustler](https://unsplash.com/de/@rhustler?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/de/fotos/graue-betontreppe-mit-grauem-stahlgriff-mP2GF2D8H-4?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)"
+  "turtleForImage": {
+    "image": "primmPython/treppe.jpg",
+    "caption": {
+      "markdown": "A staircase. Photo: [Reuben Hustler](https://unsplash.com/de/@rhustler?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/de/fotos/graue-betontreppe-mit-grauem-stahlgriff-mP2GF2D8H-4?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "Reuben Hustler"
+    }
   },
   "turtleForHelper0Title": {
     "markdown": "`from turtle import *`"
@@ -530,8 +558,15 @@
   "turtleVerzweigungenDescription": {
     "markdown": "An important basic concept in programming is the ability to write code that should not always run, or only under certain conditions. Such programming structures are often called **branches**.\n\nIn programming languages, branches often start with the keyword `if`. It is followed by the **condition** under which the following code should run – just like in the `while` loop.\n\nThe code that should only run under certain conditions is then written indented below the `if` statement.\n\nIf you also want to provide code that runs whenever the condition does not hold, you can use the keyword `else`. The code below the `else` statement is written indented as well."
   },
-  "turtleVerzweigungenImageCaption": {
-    "markdown": "Sometimes programming also needs the option to go different ways. Photo: [uudux.org](https://uudux.org/home-2-4/360_f_388001301_ek6xkbrbn5ldxeazvu2vsatbibxaz6m3/)"
+  "turtleVerzweigungenImage": {
+    "image": "primmPython/verzweigung.jpg",
+    "caption": {
+      "markdown": "Sometimes programming also needs the option to go different ways. Photo: [uudux.org](https://uudux.org/home-2-4/360_f_388001301_ek6xkbrbn5ldxeazvu2vsatbibxaz6m3/)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "uudux.org"
+    }
   },
   "turtleVerzweigungenHelper0Title": {
     "markdown": "`goto(x, y)`"
@@ -699,8 +734,15 @@
   "verzweigungenDescription": {
     "markdown": "Just as with parking zones in road traffic, for example, programming sometimes offers not just one or two possibilities but several branches.\n\nTo add further conditions to an `if` statement, Python uses the keyword `elif` (short for *else if*)."
   },
-  "verzweigungenImageCaption": {
-    "markdown": "Conditions do not only exist in programming: here, certain traffic rules are extended by special cases. Photo: Eckhard Stengel/IMAGO on [tz.de](https://www.tz.de/verbraucher/auto-fahrer-verkehr-stvo-falschparken-halteverbot-bussgeld-strafe-koblenz-fall-zr-93334068.html)"
+  "verzweigungenImage": {
+    "image": "primmPython/bedingungen.jpg",
+    "caption": {
+      "markdown": "Conditions do not only exist in programming: here, certain traffic rules are extended by special cases. Photo: Eckhard Stengel/IMAGO on [tz.de](https://www.tz.de/verbraucher/auto-fahrer-verkehr-stvo-falschparken-halteverbot-bussgeld-strafe-koblenz-fall-zr-93334068.html)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "Eckhard Stengel/IMAGO"
+    }
   },
   "verzweigungenHelper0Title": {
     "markdown": "`input()`"
@@ -837,8 +879,15 @@
   "funktionenDescription": {
     "markdown": "In the previous worksheets we wrote code that runs once and has then served its purpose. But if you want to use code several times without writing it anew each time, **functions** come into play.\n\nFunctions are blocks of code that perform a certain task and can be **called** when needed. They help to make code clearer and to avoid repetition.\n\nFunctions have another advantage: they can take **parameters**, that is, input values the function needs to perform its task. This makes the function more flexible, and code can be run with different values."
   },
-  "funktionenImageCaption": {
-    "markdown": "Photo: [Kenny Eliason](https://unsplash.com/de/@heyquilia?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/de/fotos/coca-cola-und-coca-cola-flaschen-im-schwarzen-automaten-C0V7dWFVnec?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)"
+  "funktionenImage": {
+    "image": "primmPython/automat.jpg",
+    "caption": {
+      "markdown": "Photo: [Kenny Eliason](https://unsplash.com/de/@heyquilia?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/de/fotos/coca-cola-und-coca-cola-flaschen-im-schwarzen-automaten-C0V7dWFVnec?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "Kenny Eliason"
+    }
   },
   "funktionenHelper0Title": {
     "markdown": "`def`"
@@ -928,7 +977,14 @@
   "listenDescription": {
     "markdown": "Whether storing a number, a text or a price in the drinks machine: so far we have used variables that can be overwritten but cannot store several values at once. Whether numbers, names or prices: in the real world we rarely get by with a single value.\n\nIn Python there are several ways to store several values in a single variable: **lists** (arrays), **tuples**, **sets** and **dictionaries**.\n\nThe simplest, at the same time most powerful and therefore probably most frequently used option are **lists**. Lists can store any number of values, which can be accessed by their **index**.\n\n```python\nflixtrain = [\"wagen0\", \"wagen1\", \"wagen2\", \"wagen3\"]\n```"
   },
-  "listenImageCaption": "Lists in Python behave similarly to trains with carriages – you will see why in the code.",
+  "listenImage": {
+    "image": "primmPython/flixtrain.jpg",
+    "caption": "Lists in Python behave similarly to trains with carriages – you will see why in the code.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
   "listenHelper0Title": {
     "markdown": "`[4, 2, 6, 3]`"
   },

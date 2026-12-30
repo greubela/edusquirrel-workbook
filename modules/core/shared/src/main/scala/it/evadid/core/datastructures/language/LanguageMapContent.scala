@@ -1,5 +1,6 @@
 package it.evadid.core.datastructures.language
 
+import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.util.error.SerializedException
 import upickle.default.*
@@ -33,12 +34,26 @@ object LanguageMapContent {
     def asString: String = code
   }
 
-  /** An image: an absolute URL, or a path relative to the workbook resources. */
-  final case class Image(source: String) extends LanguageMapContent {
+  /** An image: an absolute URL, or a path relative to the workbook resources, with its caption (shown below it and as
+    * its alternative text) and its copyright, which every image names ([[CopyrightInfo.unknownCopyrightInfo]] where
+    * it is not known).
+    */
+  final case class Image(source: String, caption: Option[Text], copyright: CopyrightInfo) extends LanguageMapContent {
     def asString: String = source
+  }
 
+  object Image {
     /** Whether `source` names its scheme (`https:`, `data:`, …) rather than a workbook resource. */
-    def isAbsolute: Boolean = source.matches("^[A-Za-z][A-Za-z0-9+.-]*:.*")
+    def isAbsolute(source: String): Boolean = source.matches("^[A-Za-z][A-Za-z0-9+.-]*:.*")
+
+    /** An image of `source` without caption, of unknown copyright. */
+    def untitled(source: String): Image = Image(source, None, CopyrightInfo.unknownCopyrightInfo)
+
+    /** `content` read as an image: other content as the source of an [[untitled]] one. */
+    def of(content: LanguageMapContent): Image = content match {
+      case image: Image => image
+      case other => untitled(other.asString)
+    }
   }
 
   def plain(text: String): Text = Text(text, TextFormat.Plain)
@@ -62,6 +77,8 @@ object LanguageMapContent {
     Seq("template" -> TextFormat.Template, "markdown" -> TextFormat.Markdown, "html" -> TextFormat.Html)
   private val codeKey = "code"
   private val imageKey = "image"
+  private val captionKey = "caption"
+  private val copyrightKey = "copyright"
 
   private def programmingLanguage(name: String): ProgrammingLanguage =
     AppLanguage.programmingLanguages.find(_.name.equalsIgnoreCase(name.trim))
@@ -75,23 +92,40 @@ object LanguageMapContent {
   }
 
   /** The contents of one authored value: `"text"`, `{"markdown": "…"}`, `{"html": "…"}`, `{"template": "…"}`,
-    * `{"image": "…"}` or `{"code": {"Python": "…", "Java": ["line", …]}}` (one content per programming language).
+    * `{"image": "…", "caption": text, "copyright": {"licence": …, "author": …}}` (the caption optional, see
+    * [[CopyrightInfo.readAuthored]]) or `{"code": {"Python": "…", "Java": ["line", …]}}` (one content per programming
+    * language).
     */
   def readAuthored(value: ujson.Value): Seq[LanguageMapContent] = value match {
     case ujson.Str(text) => Seq(plain(text))
+    case ujson.Obj(fields) if fields.keys.exists(_.equalsIgnoreCase(imageKey)) => Seq(image(fields.toMap))
     case ujson.Obj(fields) if fields.size == 1 =>
       val (key, inner) = fields.head
       if key.equalsIgnoreCase(codeKey) then inner match {
         case ujson.Obj(variants) if variants.nonEmpty =>
           variants.toSeq.map((language, code) => Code(programmingLanguage(language), codeText(code)))
         case other => throw SerializedException(s"'$codeKey' needs an object from programming language to code, not $other")
-      } else if key.equalsIgnoreCase(imageKey) then
-        Seq(Image(inner.strOpt.filter(_.trim.nonEmpty).getOrElse(throw SerializedException(s"'$imageKey' needs a URL or path"))))
-      else formatKeys.find(_._1.equalsIgnoreCase(key)) match {
+      } else formatKeys.find(_._1.equalsIgnoreCase(key)) match {
         case Some((_, format)) => Seq(Text(inner.strOpt.getOrElse(throw SerializedException(s"'$key' needs a string")), format))
         case None => throw SerializedException(s"Unknown content kind '$key' (use ${(formatKeys.map(_._1) :+ imageKey :+ codeKey).mkString(", ")})")
       }
     case other => throw SerializedException(s"A language-map value is a string or an object with one key, not $other")
+  }
+
+  /** An authored image: its source, optional caption (any text) and copyright. */
+  private def image(fields: Map[String, ujson.Value]): Image = {
+    def field(name: String): Option[ujson.Value] = fields.collectFirst { case (key, value) if key.equalsIgnoreCase(name) => value }
+    fields.keys.find(key => !Seq(imageKey, captionKey, copyrightKey).exists(_.equalsIgnoreCase(key))).foreach(key =>
+      throw SerializedException(s"An image has '$imageKey', '$captionKey' and '$copyrightKey', not '$key'"))
+    val source = field(imageKey).flatMap(_.strOpt).filter(_.trim.nonEmpty)
+      .getOrElse(throw SerializedException(s"'$imageKey' needs a URL or path"))
+    val caption = field(captionKey).map(value => readAuthored(value) match {
+      case Seq(text: Text) => text
+      case _ => throw SerializedException(s"'$captionKey' needs a text, not $value")
+    })
+    val copyright = field(copyrightKey).map(CopyrightInfo.readAuthored)
+      .getOrElse(throw SerializedException(s"'$imageKey' needs '$copyrightKey' (${CopyrightInfo.authoredForm})"))
+    Image(source, caption, copyright)
   }
 
   /** One content in the authored vocabulary of [[readAuthored]]. */
@@ -99,7 +133,8 @@ object LanguageMapContent {
     case Text(text, TextFormat.Plain) => ujson.Str(text)
     case Text(text, format) => ujson.Obj(formatKeys.find(_._2 == format).get._1 -> ujson.Str(text))
     case Code(language, code) => ujson.Obj(codeKey -> ujson.Obj(language.name -> ujson.Str(code)))
-    case Image(source) => ujson.Obj(imageKey -> ujson.Str(source))
+    case Image(source, caption, copyright) => ujson.Obj.from(Seq(imageKey -> ujson.Str(source)) ++
+      caption.map(text => captionKey -> writeAuthored(text)) :+ (copyrightKey -> CopyrightInfo.writeAuthored(copyright)))
   }
 
   given ReadWriter[LanguageMapContent] = readwriter[ujson.Value].bimap[LanguageMapContent](writeAuthored, value =>

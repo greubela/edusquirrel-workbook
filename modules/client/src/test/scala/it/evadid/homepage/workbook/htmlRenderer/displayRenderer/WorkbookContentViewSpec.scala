@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
+import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
 
 import it.evadid.workbook.abstractions.ElementId
@@ -55,7 +56,7 @@ class WorkbookContentViewSpec extends EditorDomSuite {
   }
 
   test("an image is shown as a workbook image") {
-    shown(Image("data:image/png;base64,iVBORw0KGgo=")) { view =>
+    shown(Image("data:image/png;base64,iVBORw0KGgo=", None, CopyrightInfo.unknownCopyrightInfo)) { view =>
       assert(view.querySelector(".workbook-image") != null, view.innerHTML)
       assertEquals(view.querySelectorAll(".instruction-content").length, 0)
     }
