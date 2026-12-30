@@ -6,7 +6,7 @@ import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, StateReference, WorkbookId}
 import it.evadid.workbook.interactions.assignment.AssignmentState
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteractionState
-import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
+import it.evadid.workbook.session.{AllWorkbookInfo, SessionData}
 import it.evadid.workbook.interactions.slideshow.SlideshowState
 import it.evadid.workbook.serialization.WorkbookElementReference
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
@@ -106,8 +106,7 @@ object GdpDeployedData {
         JsonText.read[Map[SyncContext, InteractionHistoryJson]](saved("knownUsageData")),
         JsonText.read[User](saved("userInfo")),
         JsonText.read[Option[UserConfig]](saved("userConfig")),
-        AllWorkbookInfo(current.loadedWorkbook, WorkbookConfig(section.flatMap(id => current.loadedWorkbook.sections.find(_.elementId == id))),
-          JsonText.read[Map[String, Double]](info("estimatedDurations"))))
+        current.continuing(section, JsonText.read[Map[String, Double]](info("estimatedDurations"))))
     }
   }.toOption.flatten
 

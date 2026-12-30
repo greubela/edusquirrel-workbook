@@ -55,9 +55,8 @@ object SessionData {
   private def continued(session: SessionData, workbook: WorkbookId => Option[AllWorkbookInfo]): SessionData = {
     val saved = session.workbookInfo
     if UnreadableElement.in(saved.loadedWorkbook).isEmpty then session
-    else workbook(saved.loadedWorkbook.workbookId).fold(session)(current => session.copy(workbookInfo = current.copy(
-      config = WorkbookConfig(saved.config.activeSection.flatMap(section => current.loadedWorkbook.sections.find(_.elementId == section.elementId))),
-      estimatedDurations = saved.estimatedDurations)))
+    else workbook(saved.loadedWorkbook.workbookId).fold(session)(current => session.copy(workbookInfo =
+      current.continuing(saved.config.activeSection.map(_.elementId), saved.estimatedDurations)))
   }
 
   private def complete(session: SessionData): SessionData = {
