@@ -32,7 +32,9 @@ whole read. Factories report failures as `Either`, so the parser decides this in
 (`WorkbookElementFactory.parseAllAsMap`). An unreadable element keeps its saved entry and the entries it references
 (found by the written form of a reference, whatever its type) and `SerializedWorkbook.fromElement` writes them back
 unchanged, so that a saved definition looks as it did before it was opened and one migration covers both. It shows its
-saved JSON and holds no interactions; the workbook editor names such elements when it opens a draft.
+saved JSON and holds no interactions; the workbook editor names such elements when it opens a draft. A session file
+whose saved definition holds unreadable elements continues in the current definition of its workbook where there is
+one (`SessionData.readFile`), like a file of the version deployed for the GdP course.
 
 A generic root uses `write[WorkbookElement]`/`read[WorkbookElement]`. This is the **definition** only; answers and
 feedback travel in `SessionData`, which holds each interaction's history and no credentials:
