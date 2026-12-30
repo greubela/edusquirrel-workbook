@@ -46,10 +46,13 @@ object LanguageMapContent {
     /** Whether `source` names its scheme (`https:`, `data:`, …) rather than a workbook resource. */
     def isAbsolute(source: String): Boolean = source.matches("^[A-Za-z][A-Za-z0-9+.-]*:.*")
 
-    /** `content` read as an image: other content as a source without caption, of unknown copyright. */
+    /** An image of `source` without caption, of unknown copyright. */
+    def untitled(source: String): Image = Image(source, None, CopyrightInfo.unknownCopyrightInfo)
+
+    /** `content` read as an image: other content as the source of an [[untitled]] one. */
     def of(content: LanguageMapContent): Image = content match {
       case image: Image => image
-      case other => Image(other.asString, None, CopyrightInfo.unknownCopyrightInfo)
+      case other => untitled(other.asString)
     }
   }
 

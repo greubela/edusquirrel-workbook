@@ -19,13 +19,14 @@ object CopyrightInfo {
 
   lazy val fromAi = CopyrightInfo(CC_LICENCE, AiGenerated())
 
-  sealed trait LicenceInfo(val licenceName: String, val licenceDescription: LanguageMap[HumanLanguage]) derives ReadWriter
+  /** `authoredName` names the licence in a language map ([[readAuthored]]). */
+  sealed trait LicenceInfo(val licenceName: String, val licenceDescription: LanguageMap[HumanLanguage], val authoredName: String) derives ReadWriter
 
   @key("UnknownLicence")
-  case object UnknownLicence extends LicenceInfo("Unknown Licence", LanguageMap.universalMap("[Unknown Licence]"))
+  case object UnknownLicence extends LicenceInfo("Unknown Licence", LanguageMap.universalMap("[Unknown Licence]"), "unknown")
 
   @key("CC_LICENCE")
-  case object CC_LICENCE extends LicenceInfo("CC Licence", LanguageMap.universalMap("[CC Licence]"))
+  case object CC_LICENCE extends LicenceInfo("CC Licence", LanguageMap.universalMap("[CC Licence]"), "cc")
 
   sealed trait AuthorInfo() derives ReadWriter {
     def getName: Option[String]
@@ -52,26 +53,21 @@ object CopyrightInfo {
 
   val unknownCopyrightInfo: CopyrightInfo = CopyrightInfo(UnknownLicence, UnknownAuthorInfo())
 
-  /** The authored name of `licence`. */
-  private def licenceName(licence: LicenceInfo): String = licence match {
-    case CC_LICENCE => "cc"
-    case UnknownLicence => "unknown"
-  }
-  private val licenceNames: Seq[(String, LicenceInfo)] = Seq(CC_LICENCE, UnknownLicence).map(licence => licenceName(licence) -> licence)
+  private val licences: Seq[LicenceInfo] = Seq(CC_LICENCE, UnknownLicence)
   /** Authored names of the authors that are no name. */
   private val unknownAuthor = "unknown"
   private val aiAuthor = "ai"
 
   /** How a copyright is authored in a language map, for messages. */
   val authoredForm: String =
-    s"""{"licence": ${licenceNames.map(_._1).mkString("\"", "\" | \"", "\"")}, "author": a name | "$aiAuthor" | "$unknownAuthor"}"""
+    s"""{"licence": ${licences.map(_.authoredName).mkString("\"", "\" | \"", "\"")}, "author": a name | "$aiAuthor" | "$unknownAuthor"}"""
 
   /** A copyright as a language map authors it ([[authoredForm]]). */
   def readAuthored(value: ujson.Value): CopyrightInfo = {
     def fail: Nothing = throw SerializedException(s"A copyright is $authoredForm, not $value")
-    val fields = value.objOpt.getOrElse(fail)
+    val fields = value.objOpt.getOrElse(fail).map((key, field) => key.toLowerCase -> field).toMap
     if fields.keySet != Set("licence", "author") then fail
-    val licence = fields("licence").strOpt.flatMap(name => licenceNames.find(_._1.equalsIgnoreCase(name.trim))).map(_._2).getOrElse(fail)
+    val licence = fields("licence").strOpt.flatMap(name => licences.find(_.authoredName.equalsIgnoreCase(name.trim))).getOrElse(fail)
     val author = fields("author").strOpt.map(_.trim).filter(_.nonEmpty).getOrElse(fail) match {
       case name if name.equalsIgnoreCase(unknownAuthor) => UnknownAuthorInfo()
       case name if name.equalsIgnoreCase(aiAuthor) => AiGenerated()
@@ -82,7 +78,7 @@ object CopyrightInfo {
 
   /** `copyright` in the authored form [[readAuthored]] reads. */
   def writeAuthored(copyright: CopyrightInfo): ujson.Value = ujson.Obj(
-    "licence" -> licenceName(copyright.licenceInfo),
+    "licence" -> copyright.licenceInfo.authoredName,
     "author" -> (copyright.authorInfo match {
       case UnknownAuthorInfo() => unknownAuthor
       case AiGenerated() => aiAuthor

@@ -39,7 +39,7 @@ signs in as the session's user if needed, opens the session's workbook (the open
 definition) and restores only histories whose context names that workbook, so element IDs reused across workbooks never
 mix. `restoreHistory` discards and logs a record with another format, an unreadable payload or a state the exercise
 rejects; invalid file JSON fails the import. Only the current schema is read, with one exception: a file whose stored
-definition no longer reads (an element type since removed, or the GdP version's) continues in the current definition
+definition does not read (an element type the registry does not know, or the GdP version's definition) continues in the current definition
 of its workbook, with its histories, user and configuration (`SessionData.readFile` through `GdpDeployedData.session`);
 a workbook without a current definition then fails.
 

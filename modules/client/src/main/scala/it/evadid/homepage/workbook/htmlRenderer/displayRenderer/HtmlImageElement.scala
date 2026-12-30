@@ -1,4 +1,4 @@
-package it.evadid.homepage.webElements.basic
+package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
 import it.evadid.workbook.abstractions.WorkbookLabel
 
@@ -8,8 +8,8 @@ import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapCo
 import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.*
+import it.evadid.homepage.webElements.basic.FullImage
 import it.evadid.homepage.webElements.basic.FullImage.*
-import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentView
 import it.evadid.workbook.elements.display.ResourceLocation
 
 import scala.concurrent.Future

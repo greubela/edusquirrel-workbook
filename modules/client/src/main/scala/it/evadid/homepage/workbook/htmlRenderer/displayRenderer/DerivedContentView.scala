@@ -4,7 +4,6 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.HtmlImageElement
 import it.evadid.homepage.webElements.editor.code.eva.CodeView
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorLabels
 import it.evadid.vm.conversion.Consequence

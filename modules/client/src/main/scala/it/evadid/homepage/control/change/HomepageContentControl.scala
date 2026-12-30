@@ -33,7 +33,6 @@ object HomepageContentControl {
       fromUrl(new URL(FetchFromRemote.resourceUrl(pathRelativeToResourceFolder.stripPrefix("/"))), copyrightInfo)
 
     def resolve(location: ResourceLocation, path: String): FileDescription = location match {
-      case ResourceLocation.TechnicalResources => relativeToTechnicalResources(path)
       case ResourceLocation.WorkbookResources => relativeToTechnicalResources("/workbookresources/" + path)
       case ResourceLocation.Absolute => fromUrl(URL(path))
     }

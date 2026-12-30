@@ -7,7 +7,6 @@ import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapCo
 import it.evadid.workbook.elements.{ContentView, DrawingSource, WorkbookContent}
 import it.evadid.core.util.text.MarkdownToHtml
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.HtmlImageElement
 import it.evadid.homepage.webElements.editor.code.eva.CodeView
 import it.evadid.homepage.webElements.editor.code.snap.SnapCodeEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown

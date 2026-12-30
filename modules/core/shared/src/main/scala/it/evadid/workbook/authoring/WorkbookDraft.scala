@@ -1,6 +1,5 @@
 package it.evadid.workbook.authoring
 
-import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.abstractions.{ElementId, WorkbookId}
 
@@ -92,7 +91,7 @@ enum TextKind {
     case Markdown => LanguageMapContent.Text(text, LanguageMapContent.TextFormat.Markdown)
     case Image => previous match {
       case Some(image: LanguageMapContent.Image) => image.copy(source = text)
-      case _ => LanguageMapContent.Image(text, None, CopyrightInfo.unknownCopyrightInfo)
+      case _ => LanguageMapContent.Image.untitled(text)
     }
   }
 

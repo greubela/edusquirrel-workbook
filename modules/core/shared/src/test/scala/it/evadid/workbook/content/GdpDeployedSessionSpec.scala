@@ -64,7 +64,7 @@ class GdpDeployedSessionSpec extends FunSuite {
     val current = SessionData.readFile(json, id => Option.when(id == monks.workbookId)(monks.createEverything)).get
     val written = JsonText.write(current)
     val stale = written.replaceFirst("\"ContentDisplay\"", "\"LanguageMapBasedWorkbookImageElement\"")
-    assert(stale != written && scala.util.Try(JsonText.read[SessionData](stale)).isFailure, "the stored definition no longer reads")
+    assert(stale != written && scala.util.Try(JsonText.read[SessionData](stale)).isFailure, "the stored definition does not read")
     val continued = SessionData.readFile(stale, id => Option.when(id == monks.workbookId)(monks.createEverything))
       .getOrElse(fail("the session was not continued"))
     assertEquals(continued.workbookInfo.loadedWorkbook.workbookId, monks.workbookId)

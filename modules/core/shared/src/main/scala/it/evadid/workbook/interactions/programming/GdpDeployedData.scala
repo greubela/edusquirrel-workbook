@@ -94,8 +94,8 @@ object GdpDeployedData {
   /** A session file `json` the deployed version wrote, continued in the current definition of its workbook (`workbook`,
     * by its id; that version served the Monks workbook, `MonksWorkbook`): its histories (whose answers and runs this exception reads), user, configuration, open section and
     * durations. The deployed copy of the workbook's definition is not read: it defined exercises by the libraries and
-    * test worlds of that version. A current file whose stored definition no longer reads (an element type since removed)
-    * continues the same way. `None` for any other file, or a workbook without a current definition.
+    * test worlds of that version. A current file whose stored definition does not read (an element type the registry
+    * does not know) continues the same way. `None` for any other file, or a workbook without a current definition.
     */
   def session(json: String, workbook: WorkbookId => Option[AllWorkbookInfo]): Option[SessionData] = Try {
     val saved = JsonText.parse(json)
