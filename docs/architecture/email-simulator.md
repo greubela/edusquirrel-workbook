@@ -26,6 +26,10 @@ mails it started with: one whose mails hold plain strings shows those strings.
 puts the simulator's reading pane and status line (`MailViewer`, shared with `MailboxEditor`) in a `ContentFrame`,
 which enlarges it. Pointing at a link shows its target as in the mailbox; nothing is saved.
 
+`MailSortingSolution(elementId, mails)` is a sorting exercise's model solution for teachers: each folder the mails are
+expected in, in the mailbox's order, with the subjects of its mails (`byFolder`). It reads the mails' `expectedFolder`,
+the answer `MailSortingGrader` checks, so the solution and the grading cannot differ.
+
 `MailboxFormat` saves `MailboxState`: the initial `mails` plus the chain of
 `MailboxEvent`s (open, mark unread, move, link hover, link click, attachment open,
 send). Folders, read status, sent messages and results are derived by replaying

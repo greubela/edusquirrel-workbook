@@ -38,7 +38,10 @@
   "startScenario": "Din bedstefar har været på ferie, og derfor har han ikke tændt sin computer i et stykke tid. Da du besøger ham, opdager du, at der har samlet sig en masse mails i hans indbakke. Nogle af dem ser vigtige ud og bør besvares snart. Din bedstefar siger altid med et smil, at han „ikke forstår sig på den teknik“, og han er altid meget langsom ved sin pc. Han beder dig om at rydde op i hans indbakke og markere de få beskeder, som han virkelig skal behandle. Fordi du ved, at det ville tage ham dage og dig kun få minutter, gør du det.",
   "startTaskTitle": "Gå din bedstefars e-mail-indbakke igennem.",
   "teacherNotes": {
-    "markdown": "**Forløb:** Vis først introduktionen, og lad eleverne sortere postkassen ovenfor. Derefter arbejder de med afsnit 1 til 4 i hæftet. De har kun brug for nogle af modulerne om advarselstegn, teknik og fordybelse; hæftet angiver hvilke.\n\n**Målgruppe:** 9. til 10. klasse. **Varighed:** ca. 6 lektioner à 45 minutter.\n\n**Løsningsforslag til postkassen** (efter emne)\n\nMarkeret:\n\n- „Sidste påmindelse: tilmelding til 45-års klassejubilæum“\n- „Super tilbud“\n- „Handling påkrævet for at holde din Too Good To Go-konto aktiv“\n- „Haster: din Riverty-faktura er forfalden“\n- „Anmodning om tilbagemelding på vores automatiske mail“\n\nPapirkurv:\n\n- „25% rabat på alle rejser til Grækenland.“\n- „De har vundet 200€“\n- „Sidste rykker - ubetalt faktura“\n- „Verificer deres konto!“\n- „Apple Week“\n- „En eksklusiv tak for Deres loyalitet“\n- „Påmindelse: tilmelding til sommerturneringen“\n- „Deres Netflix-abonnement udløber“\n\nArkiv:\n\n- „Din opsigelse af Joyn+“\n- „Deres tilmelding i webshoppen“"
+    "markdown": "**Forløb:** Vis først introduktionen, og lad eleverne sortere postkassen ovenfor. Derefter arbejder de med afsnit 1 til 4 i hæftet. De har kun brug for nogle af modulerne om advarselstegn, teknik og fordybelse; hæftet angiver hvilke.\n\n**Målgruppe:** 9. til 10. klasse. **Varighed:** ca. 6 lektioner à 45 minutter."
+  },
+  "teacherSolution": {
+    "markdown": "**Løsningsforslag til postkassen** (efter emne)"
   },
   "s1Title": "Hvad er phishing?",
   "s1Intro": {

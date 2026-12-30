@@ -19,7 +19,7 @@ import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookEl
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
-import it.evadid.workbook.elements.display.{MailPreview, SketchDownload}
+import it.evadid.workbook.elements.display.{MailPreview, MailSortingSolution, SketchDownload}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem}
 import upickle.default.*
@@ -130,6 +130,7 @@ object WorkbookElementSamples {
         Some(content("exercise/sort")), Seq(KnownDependencies.fetchText)),
       MailboxInteraction(ElementId("mailbox"), inbox, special, allowCompose = true, imageDirectory = Some(special)),
       MailPreview(ElementId("mail-preview"), inbox.head, special, imageDirectory = Some(special)),
+      MailSortingSolution(ElementId("mail-sorting-solution"), inbox),
       CreateQrCodeInteraction(ElementId("qr"), QrCodeRequirements(minBytes = 2, maxBytes = Some(200), requiredMask = Some(3)), QrCode.fromText(special).encoded),
       TextInteraction(ElementId("text-1")),
       TextInteraction(ElementId("text-feedback"), llm = Some(TextInteraction.LlmHelp(content("text/task"), Some(content("text/solution")),

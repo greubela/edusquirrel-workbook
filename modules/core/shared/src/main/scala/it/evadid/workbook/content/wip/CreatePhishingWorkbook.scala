@@ -103,7 +103,8 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
     val s = "start"
     section(s, text(s, "subtitle"), scenario(s, "startScenario"),
       box(s, "task", "startTaskTitle", text(s, "mailboxSteps"), PhishingMailboxData.mailbox(ElementId("phishing-original-mailbox")),
-        info(s, "teacher", "teacherTitle", "teacherNotes", TeacherLabel)))
+        labeledGroup(eid(s, "teacher-box"), group + "/teacherTitle",
+          List(text(s, "teacherNotes"), text(s, "teacherSolution"), PhishingMailboxData.sortingSolution(eid(s, "teacher-sorting"))), TeacherLabel)))
   }
 
   private def whatIsPhishing = {

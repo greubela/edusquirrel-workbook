@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.mailbox
 
 import it.evadid.workbook.abstractions.ElementId
+import it.evadid.workbook.elements.display.MailSortingSolution
 
 import it.evadid.workbook.abstractions.InteractionFormat.MailboxFormat
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
@@ -158,6 +159,12 @@ class MailSimulatorSpec extends FunSuite {
     val legacy = """{"mails":[{"id":"1","sender":"s@example.com","senderName":"Sender","subject":"Subject","body":"Body",""" +
       """"attachment":null,"timestamp":"date","expectedFolder":"trash"}],"mailEvents":[]}"""
     assertEquals(MailboxFormat.stateSerializer.deserialize(legacy).mails.map(_.subject), Seq(MailText.Written("Subject")))
+  }
+
+  test("the sorting solution lists each expected folder in mailbox order with its mails; unexpected mails are left out") {
+    val unsorted = mail.copy(id = "3", expectedFolder = None)
+    val solution = MailSortingSolution(ElementId("solution"), Seq(mail, unsorted, other))
+    assertEquals(solution.byFolder, Seq(MailFolder.MARKED -> Seq(other), MailFolder.TRASH -> Seq(mail)))
   }
 
   test("reply and forward preserve context without repeating subject prefixes") {
