@@ -134,7 +134,13 @@ const classes = node => (attribute(node, 'class') ?? '').split(/\s+/);
 /** Variants for other programming languages are dropped until the workbook offers them. */
 const otherLanguage = node => classes(node).some(name => name.startsWith('task-language-') && name !== 'task-language-python');
 const plainText = node => typeof node === 'string' ? node : otherLanguage(node) ? '' : node.children.map(plainText).join('');
-const needsHtml = node => typeof node !== 'string' && (['table', 'img', 'figure'].includes(node.tag) || node.children.some(needsHtml));
+const needsHtml = node => typeof node !== 'string' && (['img', 'figure'].includes(node.tag) || node.children.some(needsHtml));
+const elements = node => node.children.filter(child => typeof child !== 'string');
+/** The rows of a table, each its cells; cells standing outside a row (Max's grade table misses one `<tr>`) form a row. */
+const tableRows = node => elements(node).flatMap(child => ['thead', 'tbody'].includes(child.tag) ? tableRows(child) : [child])
+  .reduce((rows, child) => child.tag === 'tr' ? [...rows, elements(child)]
+    : rows.length && rows.at(-1).loose ? [...rows.slice(0, -1), Object.assign([...rows.at(-1), child], {loose: true})]
+    : [...rows, Object.assign([child], {loose: true})], []);
 
 function markdown(node, list = null) {
   if (typeof node === 'string') return node.replace(/\s*\n\s*/g, ' ');
@@ -154,6 +160,12 @@ function markdown(node, list = null) {
     case 'a': {
       const target = attribute(node, 'href') ?? '';
       return target.startsWith('http') ? `[${inner().replace(/[[\]]/g, '\\$&')}](${target})` : inner();
+    }
+    case 'table': {
+      const cell = node => markdown(node).trim().replace(/\|/g, '\\|');
+      const [head, ...body] = tableRows(node).map(row => `| ${row.map(cell).join(' | ')} |`);
+      const columns = tableRows(node)[0].length;
+      return `\n\n${[head, `|${' --- |'.repeat(columns)}`, ...body].join('\n')}\n\n`;
     }
     case 'ol': case 'ul':
       return '\n\n' + node.children.filter(child => typeof child !== 'string')
@@ -175,7 +187,7 @@ function htmlWithoutOtherLanguages(node) {
   return ['br', 'img', 'hr'].includes(node.tag) ? `<${node.tag}${attributes}>` : `<${node.tag}${attributes}>${inner}</${node.tag}>`;
 }
 
-/** A language-map value: Markdown, or HTML where the text holds tables or pictures. */
+/** A language-map value: Markdown, or HTML where the text holds pictures. */
 export function content(html) {
   const tree = parseHtml(html);
   if (needsHtml(tree)) return {html: htmlWithoutOtherLanguages(tree).trim()};
