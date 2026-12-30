@@ -78,15 +78,16 @@ timestamps; active periods are not recorded). Sheet navigation and `?ws=` become
 
 [`CreatePrimmPythonWorkbook`](../../modules/core/shared/src/main/scala/it/evadid/workbook/content/wip/CreatePrimmPythonWorkbook.scala)
 (`homepage/workbook/primm-python/`, catalogue entry `primm-python`) holds the eight sheets Max's `index.htm` loads, one
-section each. [import-primm-worksheets.mjs](../../tools/dev/import-primm-worksheets.mjs) generates the German map
-`primmPythonWorkbook`, the structure `PrimmPythonCourse` and the pictures in `workbookresources/primmPython/`, and lists
-every adaptation; change the importer, not its outputs. The English and Danish maps are translated by hand; program
-code, its names and outputs stay German.
+section each. The workbook is maintained in the internal format alone: the German map `primmPythonWorkbook`, the
+structure `PrimmPythonCourse` with the checks of the programming tasks, and the pictures in
+`workbookresources/primmPython/`. They were first imported from Max's worksheets; nothing reads the submodule any more.
+The submodule and the catalogue entries of the original pages stay until a full comparison of original and workbook
+has been accepted. The English and Danish maps are translated by hand; program code, its names and outputs stay German.
 
 - Every element stands in a box: the sheet's introduction (with the survey's ToDo), its program, then one box per
   task.
 - Texts stay word for word, as Markdown, except hints and tasks that do not fit their program (copied from another
-  task, or naming a line it lacks); the importer lists these `corrections` with their reasons. Every instruction to run code gets an editor starting from the sheet's
+  task, or naming a line it lacks), listed under [Corrections](#corrections-of-the-worksheets). Every instruction to run code gets an editor starting from the sheet's
   program (`mainloop()` dropped; starter code from a hint becomes the editor's start).
 - Free text → `TextInteraction`; checkable short text → `TextInteraction` with a `TextCheck`; choices →
   `contentChoice` with per-option `explanations`; code → Python `ProgrammingExercise`, showing the console beside the
@@ -100,6 +101,27 @@ code, its names and outputs stay German.
   weekday and says so).
 - Not migrated: Caesar and grades (`examples.htm`), `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by
   `index.htm`).
+
+#### Corrections of the worksheets
+
+Adaptations to the embedded editor: the instructions to run code in a Python interpreter or to copy it became the
+editor; „Sie finden in den Hinweisen eine Starthilfe“ became „Der Editor enthält bereits eine Starthilfe“, whose code
+(from Max's first hint, with `pendown()` indented in its loop) the editor starts from; „Sie finden alle Varianten in
+den Hinweisen“ went with the programming tasks' hints; `mainloop()` was dropped; `Verzweigungen` reads the fixed
+weekday `"Montag"` instead of `input("Gib hier einen Wochentag ein:")` (note `inputNote`), and its subtasks T2S0, T4S0–3
+and `funktionen` T3S3 carry the input ToDo.
+
+Texts that did not fit their program, replaced:
+
+- `turtleWhileT3S0Hint0/1`: copied from T3S1 (`laenge` + 10); the task asks about the colour green.
+- `turtleForT0S1Hint2`, `turtleVerzweigungenT0S0Hint2`: copied from `turtleWhileT0S1Hint2`; these programs have no
+  `laenge`.
+- `turtleForT3S2Hint0`: copied from `turtleWhileT3S2`; the task asks about `range(5,10)`.
+- `verzweigungenT2S5Task`, `Phrasing`, `Hint0–2`: copied from `turtleVerzweigungenT2S5` (`else` in line 11); the task
+  compares `if` in line 2 with `elif` in line 4.
+- `verzweigungenT2S0Hint0`: points to the note below the program, as the weekday is fixed.
+
+Added: the programming tasks' checks (`check…` texts), which the worksheets do not have.
 
 ## Evacuation: the original sports hall
 
