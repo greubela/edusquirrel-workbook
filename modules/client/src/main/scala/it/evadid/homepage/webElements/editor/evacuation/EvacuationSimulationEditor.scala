@@ -128,8 +128,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
   override def sideTabs: Seq[HtmlTabElement[Any]] = Seq(
     EvacuationTab.Edit.in(fullInfo, mode)(floorEditing.controls),
     EvacuationTab.Scenario.in(fullInfo, mode)(floorEditing.scenario),
-    EvacuationTab.Simulate.in(fullInfo, mode)(simulation),
-    EvacuationTab.Help.in(fullInfo, mode)(EvacuationTab.help(fullInfo, "evacuationRules" -> Nil))).flatten
+    EvacuationTab.Simulate.in(fullInfo, mode)(simulation)).flatten
 
   override def settings: Option[EditorSettings] = Some(EditorSettings.Evacuation(config))
 

@@ -15,7 +15,7 @@ that apparent source error is not duplicated as another activity.
 
 The grid and flow simulators show only the drawing area on the left. Everything else is in the side tabs: Edit (the
 tools and the selection), Scenario (load a preset, start over, the area and background, import and export as text),
-Simulate (the run's settings, preparing and playing a run, measurements) and Help (the task's rules and explanations),
+Simulate (the run's settings, preparing and playing a run, measurements), Help where there is something to explain (the floor task's requirements, the flow tools),
 then the settings. Each tab groups its controls in collapsible cards like the task tab, and captioned inputs stand as a
 table, caption beside input. Building shows Edit and Scenario, simulating shows Simulate. A tile can be dragged from
 "Place a tile" onto the floor; it lands where a click would place it.

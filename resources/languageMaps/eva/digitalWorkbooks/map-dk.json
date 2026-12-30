@@ -215,7 +215,6 @@
   "evacuationIncomplete": "Konstruktionskriterierne er endnu ikke opfyldt.",
   "evacuationExampleTask": "Brug EVA2's scenarieeditor til at konstruere en grundplan med vægge, mindst én udgang og én person. Du kan også indlæse et af EVA2's scenarier som tekst og ændre det. Disse kriterier kontrollerer kun konstruktionen, ikke evakueringssikkerheden.",
   "evacuationSimulationTitle": "Evakueringsforsøg",
-  "evacuationRules": "EVA2 finder ruter til nærmeste udgang med en fast rækkefølge for personer og veje. I hvert makrotrin flytter hver person sig én gang eller venter. Fire naboer tillader vandrette og lodrette bevægelser; otte tillader også diagonaler. Tidsestimatet regner også ved diagonale bevægelser med 0,5 m pr. skridt. Afspilningstempo og modeltid er forskellige.",
   "evacuationNeighbourhood": "Naboskab",
   "evacuationFour": "Fire naboer",
   "evacuationEight": "Otte naboer",

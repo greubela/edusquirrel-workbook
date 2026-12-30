@@ -215,7 +215,6 @@
   "evacuationIncomplete": "Konstruktionskriterien noch nicht erfüllt.",
   "evacuationExampleTask": "Konstruiere mit dem Szenario-Editor von EVA2 einen Grundriss mit Wänden, mindestens einem Ausgang und einer Person. Du kannst auch eines der EVA2-Szenarien als Text laden und verändern. Diese Kriterien prüfen nur die Konstruktion, nicht die Evakuierungssicherheit.",
   "evacuationSimulationTitle": "Evakuierungsexperiment",
-  "evacuationRules": "EVA2-Routing zum nächsten Ausgang mit stabiler Personen- und Wegreihenfolge; pro Makroschritt eine Bewegung oder Warten je Person. Vier Nachbarn erlauben orthogonale Bewegungen, acht zusätzlich diagonale. Die Zeitschätzung nimmt auch bei diagonalen Bewegungen 0,5 m pro Schritt an. Wiedergabetempo und Modellzeit sind verschieden.",
   "evacuationNeighbourhood": "Nachbarschaft",
   "evacuationFour": "Vier Nachbarn",
   "evacuationEight": "Acht Nachbarn",

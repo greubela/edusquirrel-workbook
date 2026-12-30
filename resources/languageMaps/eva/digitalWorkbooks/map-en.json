@@ -215,7 +215,6 @@
   "evacuationIncomplete": "Construction criteria not yet met.",
   "evacuationExampleTask": "Use EVA2's scenario editor to construct a floor with walls, at least one exit and one person. You can also load one of EVA2's scenarios as text and change it. These criteria check construction only, not evacuation safety.",
   "evacuationSimulationTitle": "Evacuation experiment",
-  "evacuationRules": "EVA2 closest-exit routing, stable person and route order; one move or wait per person per macro step. Four neighbours allow orthogonal moves; eight also allow diagonal moves. The time estimate assumes 0.5 m per step even for diagonals. Playback speed is separate from model time.",
   "evacuationNeighbourhood": "Neighbourhood",
   "evacuationFour": "Four neighbours",
   "evacuationEight": "Eight neighbours",
