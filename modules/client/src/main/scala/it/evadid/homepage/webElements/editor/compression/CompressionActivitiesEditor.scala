@@ -34,7 +34,9 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
     })
   }
 
-  private def fileView(v: FileSimulation, editable: Boolean): Element = {
+  /** The storage map of `v`: one area per file, proportional to its size and coloured by its kind, with the legend of
+    * the kinds it shows; clicking an area applies the chosen tool where `editable`. */
+  def treemap(v: FileSimulation, editable: Boolean): Element = {
     val widths = v.files.map(_.bytes.toDouble / v.bytes * 1000)
     val blocks = v.files.zip(widths.scanLeft(0.0)(_ + _)).zipWithIndex.map { case ((f, left), i) =>
       svg.g(svg.titleTag(s"${f.name}: ${size(f.bytes)}; ${f.metadata.mkString("; ")}"),
@@ -42,11 +44,16 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
         onClick --> (_ => if editable then answer.update(a => a.asInstanceOf[FileSimulation].click(i))))
     }
     div(
-      p(cls := "compression-summary", span(text <-- fullInfo.signals.textSignal(CompressionWorkbook("fileSummary"), Seq(size(v.bytes), v.fileCount.toString, v.steps.toString))),
-        span(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(if v.hasProblematicMetadata then "widget.filesystemSimulator.metadataYes" else "widget.filesystemSimulator.metadataNo"))))),
       div(role := "img", aria.label <-- fullInfo.signals.textSignal(CompressionWorkbook("storageMap")), svg.svg(svg.viewBox := "0 0 1000 120", svg.cls := "compression-treemap", blocks)),
       ul(cls := "compression-legend", v.files.map(_.kind).distinct.map(kind =>
-        li(cls := s"compression-kind-$kind", text <-- fullInfo.signals.textSignal(CompressionWorkbook(s"fileKind${kind.capitalize}"))))),
+        li(cls := s"compression-kind-$kind", text <-- fullInfo.signals.textSignal(CompressionWorkbook(s"fileKind${kind.capitalize}"))))))
+  }
+
+  private def fileView(v: FileSimulation, editable: Boolean): Element =
+    div(
+      p(cls := "compression-summary", span(text <-- fullInfo.signals.textSignal(CompressionWorkbook("fileSummary"), Seq(size(v.bytes), v.fileCount.toString, v.steps.toString))),
+        span(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(if v.hasProblematicMetadata then "widget.filesystemSimulator.metadataYes" else "widget.filesystemSimulator.metadataNo"))))),
+      treemap(v, editable),
       div(cls := "compression-table-wrap", table(thead(tr(List("storageName", "fileBytes", "fileMetadata").map(key => th(text <-- fullInfo.signals.textSignal(CompressionWorkbook(key)))))),
         tbody(v.files.zipWithIndex.map { (f, i) =>
           tr(
@@ -61,7 +68,6 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
         }))),
       if v.error then p(role := "alert", cls := "compression-error", text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey("widget.filesystemSimulator.archiveMetadataError")))) else span(),
       if v.complete then p(role := "status", cls := "compression-success", text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey("widget.filesystemSimulator.success")), Seq(v.steps.toString))) else span())
-  }
 
   override def getDomElement(): Element = {
     val content: Element = initial match {
