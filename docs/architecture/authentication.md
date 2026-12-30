@@ -30,10 +30,9 @@ the account page is
   expired during work; startup still shows the login page then), else `Registered` or `Verified` by the token's
   `mailVerified`. Being a confirmed teacher (`AccountStatus.isVerifiedTeacher`) is separate from the status; the account
   page shows it only for `Verified` accounts ("Confirmed (as teacher)"), so after a mail change a teacher sees
-  "Registered (Unconfirmed)" until the new address is confirmed. It alone unlocks the workbook's material for teachers
-  (`TeacherLabel` boxes, the task chat's "Alle Nachrichten"; `HomepageSignalInfo.verifiedTeacher`); there is no
-  teacher mode to switch on locally. The workbook still reaches every browser, so this hides the material, it does
-  not protect it.
+  "Registered (Unconfirmed)" until the new address is confirmed. It alone unlocks the material for teachers
+  (`HomepageSignalInfo.verifiedTeacher`; what it shows: [workbook boxes](../lookandfeel/workbook-boxes.md),
+  [task chat](../project/interaction-consolidation.md)).
 - **Account page.** Shows the status, derived when the page opens and whenever the profile changes (not on a timer), and its next step. An offline profile registers under its own ID with a name
   and address and may add the server destinations (`UserConfig.online`); the existing synchronization then sends the
   open workbook's answers and those of other workbooks when they are opened, there is no bulk upload. Logging in again
