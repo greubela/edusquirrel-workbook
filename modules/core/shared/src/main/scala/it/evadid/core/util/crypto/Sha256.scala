@@ -69,10 +69,4 @@ object Sha256 {
 
   /** Text is hashed as UTF-8 without trimming or Unicode normalization. */
   def text(value: String): String = hex(value.getBytes(StandardCharsets.UTF_8))
-
-  def differingBits(first: String, second: String): Int = {
-    val a = digest(first.getBytes(StandardCharsets.UTF_8))
-    val b = digest(second.getBytes(StandardCharsets.UTF_8))
-    a.indices.map(i => Integer.bitCount((a(i) ^ b(i)) & 255)).sum
-  }
 }

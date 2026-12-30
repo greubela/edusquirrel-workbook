@@ -68,7 +68,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     "PlantWorkshop" -> "plant-combined-reorder",
     "PlantWorkshop" -> "plant-wiring-slideshow-a",
     "workbookBlockchain" -> "blockchain-bitcoin-ledger",
-    "workbookBlockchain" -> "blockchain-four-zero-lab",
+    "workbookBlockchain" -> "blockchain-mining-lab",
     "workbookBlockchain" -> "blockchain-hash-collision",
     "workbookBlockchain" -> "blockchain-sha-compare",
     "workbookImageRecognition" -> "image-pixel-experiment",

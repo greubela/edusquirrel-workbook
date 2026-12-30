@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.workbook.abstractions.grading.AcceptedAnswers
+import it.evadid.workbook.abstractions.scaffolding.HintCardScaffolder
 import it.evadid.workbook.abstractions.InteractionFormat.AnswerTableInteractionFormat
 import upickle.default.*
 import scala.util.chaining.*
@@ -22,8 +23,6 @@ case class EditableTableCell(expected: Option[Seq[String]] = None, choices: Seq[
   require(choices.forall(s => s.nonEmpty && s == s.trim) && choices.distinct == choices, "Choices must be distinct nonempty values")
   require(expected.forall(xs => xs.nonEmpty && xs.forall(s => s.trim.nonEmpty && (choices.isEmpty || choices.contains(s.trim)))),
     "Expected answers must be nonempty and belong to the choices")
-
-  def accepts(value: String): Boolean = value.trim.nonEmpty && (choices.isEmpty || choices.contains(value.trim))
 
 }
 
@@ -42,16 +41,18 @@ enum TableEditProblem {
 }
 
 /** Learner values contain only editable cells, in row-major order. Fixed cells cannot be overwritten.
-  * `rowHeader` labels the column of row labels; without it the renderer uses a generic "row" label. */
+  * `rowHeader` labels the column of row labels; without it that header cell stays empty. `hintCards` are the
+  * author's hints, shown one after another ([[HintCardScaffolder]]). */
 case class AnswerTableInteraction(elementId: ElementId, caption: LanguageMapContentId,
     rowLabels: Seq[LanguageMapContentId], columnLabels: Seq[LanguageMapContentId], rows: Seq[Seq[AnswerTableCell]],
-    rowHeader: Option[LanguageMapContentId] = None)
+    rowHeader: Option[LanguageMapContentId] = None, hintCards: Seq[LanguageMapContentId] = Nil)
   extends WorkbookInteractionElement[AnswerTableInteractionFormat.type] {
 
   require(rowLabels.nonEmpty && columnLabels.nonEmpty && rows.size == rowLabels.size && rows.forall(_.size == columnLabels.size),
     "Table labels and rectangular cells must have matching dimensions")
   val editableCells: Seq[EditableTableCell] = rows.flatten.collect { case c: EditableTableCell => c }
   override val gradingElements = editableCells.zipWithIndex.flatMap((cell, index) => cell.expected.map(TableCellGrader(index, _)))
+  override val scaffoldingElements = Option.when(hintCards.nonEmpty)(HintCardScaffolder[TableAnswer, Unit, Unit](hintCards)).toSeq
   require(editableCells.nonEmpty, "An answer table requires an editable cell")
   override lazy val childrenOfThisElement = Nil
   override val defaultValue = TableAnswer(List.fill(editableCells.size)(""))
@@ -90,10 +91,6 @@ case class AnswerTableInteraction(elementId: ElementId, caption: LanguageMapCont
       if value.trim.nonEmpty && cell.expected.exists(expected => !AcceptedAnswers.accepts(expected, value)) => index
     }.toSet
 
-  /** Whether every editable cell of `answer` holds an accepted value; never for an answer of other dimensions. */
-  def isAnswered(answer: TableAnswer): Boolean =
-    answer.values.size == editableCells.size && editableCells.zip(answer.values).forall((cell, value) => cell.accepts(value))
-
 }
 
 object AnswerTableInteraction {
@@ -108,12 +105,13 @@ object AnswerTableInteraction {
   }
 
   val factory = new WorkbookElementFactory.SimpleWorkbookElementFactory[AnswerTableInteraction] {
-    override protected val constructorFieldOrder = List("elementId", "caption", "rowLabels", "columnLabels", "rows", "rowHeader")
+    override protected val constructorFieldOrder = List("elementId", "caption", "rowLabels", "columnLabels", "rows", "rowHeader", "hintCards")
 
     override def finishSerialization(base: WorkbookElementSerializable, e: AnswerTableInteraction): WorkbookElementSerializable =
       base.withElementAddedAs("caption", e.caption).withElementAddedAs("rowLabels", e.rowLabels)
         .withElementAddedAs("columnLabels", e.columnLabels).withElementAddedAs("rows", e.rows)
         .pipe(withRows => e.rowHeader.fold(withRows)(_ => withRows.withElementAddedAs("rowHeader", e.rowHeader)))
+        .pipe(withHeader => if e.hintCards.isEmpty then withHeader else withHeader.withElementAddedAs("hintCards", e.hintCards))
 
     override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, AnswerTableInteraction] =
       for {
@@ -122,6 +120,7 @@ object AnswerTableInteraction {
         columnLabels <- e.getElementAs[Seq[LanguageMapContentId]]("columnLabels")
         rows <- e.getElementAs[Seq[Seq[AnswerTableCell]]]("rows")
         rowHeader <- e.getOptionalElementAs[Option[LanguageMapContentId]]("rowHeader", None)
-      } yield AnswerTableInteraction(e.elementId, caption, rowLabels, columnLabels, rows, rowHeader)
+        hintCards <- e.getOptionalElementAs[Seq[LanguageMapContentId]]("hintCards", Nil)
+      } yield AnswerTableInteraction(e.elementId, caption, rowLabels, columnLabels, rows, rowHeader, hintCards)
   }
 }

@@ -7,7 +7,7 @@ the submission review. A renderer never decides correctness itself.
 | Interaction | Graded tasks (grader) | Ungraded tasks |
 | --- | --- | --- |
 | `Sha256Interaction` | `FindSha256Prefix(n)`: the first input's hash starts with `n` zeros (`Sha256PrefixGrader`) | `CompareSha256` |
-| `SquareMiddleHashInteraction` | `FindHashCollision` (`HashCollisionGrader`), `FindHashPreimage(target)` (`HashPreimageGrader`) | `ExploreSquareMiddleHash` |
+| `SquareMiddleHashInteraction` | `FindHashCollision` (`HashCollisionGrader`), `FindHashPreimage(target)` (`HashPreimageGrader`) | none |
 | `BinaryPixelInteraction` | with `expected`: image equals target (`PixelTargetGrader`) | without `expected` |
 
 1. **One grader per graded task, derived from the element** (like `FindLineProgrammingExercise.gradingElements`), not
@@ -15,7 +15,7 @@ the submission review. A renderer never decides correctness itself.
 2. **The rule lives in the grader**, which holds the check (as `FindLineGrader.isCorrect`); the shared trait
    [`ImmediateVerdictGrader`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/grading/ImmediateVerdictGrader.scala)
    turns it into a result. The graders are in `blockchain/HashGraders.scala` and `pixel/PixelTargetGrader.scala`. What
-   renderers show besides the verdict (computed hashes, invalid input, differing bits, matching pixel count, probe
+   renderers show besides the verdict (computed hashes, invalid input, matching pixel count, probe
    outputs) stays model logic.
 3. **Graders run on every change** (`RUN_ON_AT_LEAST_MINOR`; the editors write `MAJOR` updates), so the learner keeps
    the immediate verdict. The check button stays disabled, because every changed answer gets a result at once.

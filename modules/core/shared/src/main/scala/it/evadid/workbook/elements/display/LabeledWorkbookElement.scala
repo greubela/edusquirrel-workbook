@@ -55,6 +55,14 @@ object LabeledWorkbookElement {
   @key("HintLabel")
   case object HintLabel extends LabelType("instruction-hint")
 
+  /** A term, concept or worked example the learner should keep, as in a glossary box of a source workbook. */
+  @key("TermLabel")
+  case object TermLabel extends LabelType("instruction-term")
+
+  /** A passage of a workbook's running story, as in a story box of the source. */
+  @key("StoryLabel")
+  case object StoryLabel extends LabelType("instruction-story")
+
   /** Marks what a migrated workbook does not offer yet, so that it stays visible until it is done. */
   @key("TodoLabel")
   case object TodoLabel extends LabelType("instruction-todo")

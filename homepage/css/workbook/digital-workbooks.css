@@ -28,11 +28,12 @@
 .blockchain-editor .blockchain-block :is(input, textarea):focus-visible,
 .unicode-comparison .unicode-controls textarea:focus-visible { outline: 2px solid var(--color-accent-active); outline-offset: 2px; }
 
-/* Data and answer tables. */
-:is(.neuron-results, .answer-table, .hash-results, .coordinate-plot, .evacuation-measurements) table { width: 100%; border-collapse: collapse; }
+/* Data, answer and Markdown tables. */
+:is(.neuron-results, .answer-table, .hash-results, .coordinate-plot, .evacuation-measurements, .markdown-content) table { width: 100%; border-collapse: collapse; }
 :is(.neuron-results, .answer-table, .hash-results) caption { text-align: start; font-weight: var(--font-weight-semibold); margin-block: var(--space-sm); }
-:is(.neuron-results, .answer-table, .hash-results, .coordinate-plot, .evacuation-measurements, .unicode-tables) :is(th, td) { padding: var(--space-sm); border: 1px solid var(--color-border-soft); text-align: start; }
-:is(.neuron-results, .answer-table, .coordinate-plot) thead, .answer-table tbody th { background: var(--color-surface-muted); }
+:is(.neuron-results, .answer-table, .hash-results, .coordinate-plot, .evacuation-measurements, .unicode-tables, .markdown-content) :is(th, td) { padding: var(--space-sm); border: 1px solid var(--color-border-soft); text-align: start; }
+:is(.neuron-results, .answer-table, .coordinate-plot, .markdown-content) thead, .answer-table tbody th { background: var(--color-surface-muted); }
+.markdown-content table { margin-block: var(--space-sm); }
 
 .choice-interaction label { display: flex; align-items: start; gap: var(--space-sm); margin-block: var(--space-sm); cursor: pointer; }
 .choice-interaction input { flex: 0 0 auto; accent-color: var(--color-accent-active); }
@@ -54,7 +55,6 @@
 .answer-table caption { margin-block: var(--space-md); }
 /* Like choice options, row labels are plain text; use **Markdown** for emphasis. */
 .answer-table tbody th { font-weight: var(--font-weight-regular); }
-.answer-table__feedback { color: var(--color-text-secondary); }
 
 .pixel-canvases { display: flex; flex-wrap: wrap; gap: var(--space-xl); }
 .pixel-grid-scroll { max-width: 100%; overflow-x: auto; }
@@ -83,17 +83,24 @@ button.pixel-cell { cursor: pointer; }
 .blockchain-editor { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-lg); min-width: 0; overflow: auto; }
 .blockchain-editor h2, .blockchain-editor p { margin: 0; }
 .blockchain-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
-.blockchain-blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--blockchain-card-min-width)), 1fr)); gap: var(--space-lg); }
-.blockchain-block { min-width: 0; padding: var(--space-md); border: 2px solid var(--color-blockchain-invalid); border-radius: var(--radius-sm); }
-.blockchain-block--valid { border-color: var(--color-blockchain-valid); }
-.blockchain-block label { display: flex; flex-direction: column; gap: var(--space-sm); margin-block: var(--space-md); }
+/* Like the source's web page: blocks side by side in one row that scrolls sideways, each a form with its labels on the left. */
+.blockchain-blocks { display: flex; gap: var(--space-lg); overflow-x: auto; padding-bottom: var(--space-sm); }
+.blockchain-block { flex: 0 0 var(--blockchain-card-width); display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-sm) var(--space-md); align-items: center; align-content: start; padding: var(--space-md); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); }
+.blockchain-block--invalid { background: var(--color-blockchain-block-invalid); }
+.blockchain-block--valid { background: var(--color-blockchain-block-valid); }
+.blockchain-block h3 { grid-column: 1 / -1; margin: 0; font-size: var(--font-size-md); }
+.blockchain-block label, .blockchain-block dl { display: contents; }
+.blockchain-block :is(label > span, dt) { font-weight: var(--font-weight-semibold); justify-self: end; }
+.blockchain-block :is(label:has(textarea) > span) { align-self: start; padding-top: var(--space-sm); }
 .blockchain-editor .blockchain-block input, .blockchain-editor .blockchain-block textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: var(--space-sm); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); font: inherit; background: var(--color-surface-base); color: var(--color-text-primary); }
-.blockchain-editor .blockchain-block textarea { min-height: 7em; resize: vertical; }
+.blockchain-editor .blockchain-block textarea { min-height: 9em; resize: vertical; }
 .blockchain-editor .blockchain-block :is(input, textarea):focus-visible { outline: 2px solid var(--color-accent-active); outline-offset: 2px; }
-.blockchain-block dl { margin-block: var(--space-md); }
-.blockchain-block dt { font-weight: var(--font-weight-semibold); }
-.blockchain-block dd { margin: 0 0 var(--space-md); }
-.blockchain-block code { display: block; overflow-wrap: anywhere; }
+.blockchain-block dd { margin: 0; min-width: 0; }
+.blockchain-block code { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: var(--space-sm); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); background: var(--color-surface-muted); }
+.blockchain-block :is(.blockchain-error, .sr-only) { grid-column: 1 / -1; }
+.blockchain-block .blockchain-error:empty { display: none; }
+.blockchain-block button { grid-column: 2; justify-self: start; background: var(--color-accent-primary); border-color: var(--color-accent-primary); color: var(--color-text-inverse); }
+.blockchain-block button:hover:not(:disabled) { background: var(--color-accent-strong); }
 .blockchain-preview, .blockchain-mining-status { color: var(--color-text-secondary); }
 .blockchain-error { color: var(--color-accent-strong); }
 
