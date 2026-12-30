@@ -569,6 +569,10 @@ RUNTIME
         run.inputs[MODULE] = inputs
         return inputs
 
+    def printed(start=0):
+        # What the current run wrote to standard output from its collected entry `start` on, as one text.
+        return "".join(entry[1] for entry in collected.entries[start:] if entry[0] == "Output")
+
     def fresh_module(entry):
         # The namespace a run of the program starts in, from `entry` (a test invocation's packet): the recording stubs
         # bound by its prelude. The collected log is this run's.
@@ -609,6 +613,7 @@ RUNTIME
         if budget.exceeded():
             return result("error", "execution-limit")
         snapshot = tuple(tuple(command) for command in commands)
+        snapshot_output = printed()
         invocations = [0]
         owner_ranges = None
 
@@ -668,8 +673,11 @@ RUNTIME
             if name is not None:
                 suppress_observation()
             namespace = initialized_module(entry_of(name, arguments, pins=pins))
+            # A call's output, like its commands, is what the call itself makes, not the module's initialization.
+            output_start = 0
             if name is not None:
                 commands.clear()
+                output_start = len(collected.entries)
             function = namespace.get(shared_module["startup"] if name is None else name)
             if not callable(function) or len(arguments) != function.__code__.co_argcount:
                 if name is not None:
@@ -690,7 +698,8 @@ RUNTIME
             if name is None:
                 observe(commands)
             invocation_complete(captured, commands)
-            outcome = {"status": "Completed", "commands": [list(command) for command in commands], "value": value}
+            outcome = {"status": "Completed", "commands": [list(command) for command in commands], "value": value,
+                       "output": printed(output_start)}
             if trace_calls:
                 outcome["calls"] = calls
                 outcome["recursiveCallCount"] = recursive_count
@@ -718,7 +727,7 @@ RUNTIME
                 namespace[main["startup"]]()
             observe(commands)
             invocation_complete(captured, commands)
-            return {"status": "Completed", "commands": [list(command) for command in commands]}
+            return {"status": "Completed", "commands": [list(command) for command in commands], "output": printed()}
 
         def entry_argument(kind, text):
             if kind == "bool":
@@ -753,7 +762,7 @@ RUNTIME
             observe(recorded)
             if publish_invocation is True:
                 invocation_complete(captured_call, recorded)
-            return {"status": "Completed", "commands": [list(command) for command in recorded]}
+            return {"status": "Completed", "commands": [list(command) for command in recorded], "output": snapshot_output}
 
         namespace = {"run_function": run_function} if shared else student
         namespace["run_program"] = run_program
