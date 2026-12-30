@@ -20,6 +20,39 @@
   "inputNote": {
     "markdown": "*Bemærk:* Input med `input()` er endnu ikke muligt i editoren. Derfor står ugedagen fast i første linje. Ændr den dér for at prøve andre dage."
   },
+  "checkLoop": "Koden bruger en løkke.",
+  "checkSwapped": {
+    "markdown": "Til sidst gælder `zahl1 = 5` og `zahl2 = 10`."
+  },
+  "checkNegativeAmount": {
+    "markdown": "`berechne_preis` returnerer 0 ved en negativ mængde og beregner stadig positive mængder korrekt."
+  },
+  "checkDefinesZeigePreis": {
+    "markdown": "Koden definerer funktionen `zeige_preis(getraenk, menge)`."
+  },
+  "checkDefinesEinzahlen": {
+    "markdown": "Koden definerer funktionen `einzahlen(betrag)`."
+  },
+  "checkDefinesAbheben": {
+    "markdown": "Koden definerer funktionen `abheben(betrag)`."
+  },
+  "checkDefinesKontostandAnzeigen": {
+    "markdown": "Koden definerer funktionen `kontostand_anzeigen()`."
+  },
+  "checkDefinesCelsiusToFahrenheit": {
+    "markdown": "Koden definerer funktionen `celsius_to_fahrenheit(celsius)`."
+  },
+  "checkDefinesFahrenheitToCelsius": {
+    "markdown": "Koden definerer funktionen `fahrenheit_to_celsius(fahrenheit)`."
+  },
+  "checkDefinesKmToM": {
+    "markdown": "Koden definerer funktionen `km_to_m(kilometer)`."
+  },
+  "checkDefinesMToKm": {
+    "markdown": "Koden definerer funktionen `m_to_km(meter)`."
+  },
+  "checkConversions": "De fire omregningsfunktioner omregner eksempelværdier korrekt.",
+  "checkStops": "En liste indeholder præcis de krævede stationer i den rigtige rækkefølge.",
   "einstiegTitle": "Fra assemblerkode til Python: En første introduktion",
   "einstiegDescription": {
     "markdown": "Velkommen til Python!\n\nPython er et meget **højniveau-programmeringssprog**, det vil sige: Kommandoerne ligger meget tæt på naturligt sprog. Til sammenligning er assembler et programmeringssprog, der ligger tæt på et maskinsprog på processorniveau og arbejder med de grundlæggende kommandoer. Fordelen ved assembler er, at programmeringen er utroligt effektiv, fordi hver enkelt bit kan flyttes og behandles for sig.\n\nSom vi allerede har set i Johnny, er programmer i assembler yderst besværlige at skrive og kræver en dyb forståelse af de enkelte kommandoer og deres anvendelsesmuligheder. De er derfor uegnede som indgang til mere omfattende programmering.\n\nPå billedet ser du assemblerkode, som du allerede burde kende fra Johnny. I denne introduktionsøvelse skal du analysere en enkel Python-kode, der skal gøre præcis det samme."

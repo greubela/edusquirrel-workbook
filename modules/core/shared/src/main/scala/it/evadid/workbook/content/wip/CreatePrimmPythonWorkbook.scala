@@ -91,10 +91,13 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
     phrasing ++ answer ++ subtask.todos.map(todo(s, _))
   }
 
-  /** The embedded editor, starting from `start`; a task with an instruction offers the editor's AI hints for it. */
-  private def editor(sheet: PrimmSheet, id: String, start: String, task: Option[LanguageMapContentId]): ProgrammingExercise =
-    ProgrammingExercise(ElementId(id), ProgrammingState.fromRaw(start, Python).updateDependencies(_ ++ EditorConfig.allowedDependencies.toSet),
-      EditorConfig, ProgrammingGraders(hintTask = task), task, previews = sheet.preview)
+  /** The embedded editor, starting from `start`; a task with an instruction offers the editor's AI hints for it, and its
+    * checks, where it has any ([[PrimmPythonGraders]]). */
+  private def editor(sheet: PrimmSheet, id: String, start: String, task: Option[LanguageMapContentId]): ProgrammingExercise = {
+    val checks = PrimmPythonGraders.forTask(id)
+    ProgrammingExercise(ElementId(id), program(start), EditorConfig, ProgrammingGraders(checks.fold(Nil)(_.tests), hintTask = task,
+      sampleSolution = checks.flatMap(_.sampleSolution)), task, previews = sheet.preview)
+  }
 }
 
 object CreatePrimmPythonWorkbook {
@@ -102,6 +105,10 @@ object CreatePrimmPythonWorkbook {
 
   /** Python only for now; the programs are language states, so further editor languages need no new content. */
   val EditorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(Python))
+
+  /** `code` as a program of the course's editors, with the libraries they offer. */
+  def program(code: String): ProgrammingState =
+    ProgrammingState.fromRaw(code, Python).updateDependencies(_ ++ EditorConfig.allowedDependencies.toSet)
 
   /** `notes` are keys of texts shown below the program (where it differs from the original). */
   case class PrimmSheet(stem: String, program: String, helpers: Int, notes: Seq[String], tasks: Seq[PrimmTask]) {

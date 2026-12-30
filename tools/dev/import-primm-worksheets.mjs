@@ -249,6 +249,19 @@ export function importCourse() {
     todoSurvey: 'Die optionale Rückmeldung zu jeder Aufgabe (zwei Einschätzungen und Probleme) ist noch nicht umgesetzt.',
     todoInput: {markdown: 'Diese Teilaufgabe setzt Eingaben mit `input()` voraus, die der Editor noch nicht unterstützt.'},
     inputNote: {markdown: '*Hinweis:* Eingaben mit `input()` sind im Editor noch nicht möglich. Der Wochentag steht deshalb fest in der ersten Zeile. Ändern Sie ihn dort, um andere Tage auszuprobieren.'},
+    checkLoop: 'Der Code verwendet eine Schleife.',
+    checkSwapped: {markdown: 'Am Ende gilt `zahl1 = 5` und `zahl2 = 10`.'},
+    checkNegativeAmount: {markdown: '`berechne_preis` gibt bei negativer Menge 0 zurück und rechnet positive Mengen weiter richtig.'},
+    checkDefinesZeigePreis: {markdown: 'Der Code definiert die Funktion `zeige_preis(getraenk, menge)`.'},
+    checkDefinesEinzahlen: {markdown: 'Der Code definiert die Funktion `einzahlen(betrag)`.'},
+    checkDefinesAbheben: {markdown: 'Der Code definiert die Funktion `abheben(betrag)`.'},
+    checkDefinesKontostandAnzeigen: {markdown: 'Der Code definiert die Funktion `kontostand_anzeigen()`.'},
+    checkDefinesCelsiusToFahrenheit: {markdown: 'Der Code definiert die Funktion `celsius_to_fahrenheit(celsius)`.'},
+    checkDefinesFahrenheitToCelsius: {markdown: 'Der Code definiert die Funktion `fahrenheit_to_celsius(fahrenheit)`.'},
+    checkDefinesKmToM: {markdown: 'Der Code definiert die Funktion `km_to_m(kilometer)`.'},
+    checkDefinesMToKm: {markdown: 'Der Code definiert die Funktion `m_to_km(meter)`.'},
+    checkConversions: 'Die vier Umrechnungsfunktionen rechnen Beispielwerte richtig um.',
+    checkStops: 'Eine Liste enthält genau die geforderten Haltestellen in der richtigen Reihenfolge.',
   };
   /** Programs do not depend on the human language: they go to `map-universal.json`. Pictures carry their caption, so
     * they stay in the language's map. */

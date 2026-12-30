@@ -20,6 +20,39 @@
   "inputNote": {
     "markdown": "*Note:* Input with `input()` is not possible in the editor yet. That is why the weekday is fixed in the first line. Change it there to try other days."
   },
+  "checkLoop": "The code uses a loop.",
+  "checkSwapped": {
+    "markdown": "At the end, `zahl1 = 5` and `zahl2 = 10`."
+  },
+  "checkNegativeAmount": {
+    "markdown": "`berechne_preis` returns 0 for a negative amount and still calculates positive amounts correctly."
+  },
+  "checkDefinesZeigePreis": {
+    "markdown": "The code defines the function `zeige_preis(getraenk, menge)`."
+  },
+  "checkDefinesEinzahlen": {
+    "markdown": "The code defines the function `einzahlen(betrag)`."
+  },
+  "checkDefinesAbheben": {
+    "markdown": "The code defines the function `abheben(betrag)`."
+  },
+  "checkDefinesKontostandAnzeigen": {
+    "markdown": "The code defines the function `kontostand_anzeigen()`."
+  },
+  "checkDefinesCelsiusToFahrenheit": {
+    "markdown": "The code defines the function `celsius_to_fahrenheit(celsius)`."
+  },
+  "checkDefinesFahrenheitToCelsius": {
+    "markdown": "The code defines the function `fahrenheit_to_celsius(fahrenheit)`."
+  },
+  "checkDefinesKmToM": {
+    "markdown": "The code defines the function `km_to_m(kilometer)`."
+  },
+  "checkDefinesMToKm": {
+    "markdown": "The code defines the function `m_to_km(meter)`."
+  },
+  "checkConversions": "The four conversion functions convert example values correctly.",
+  "checkStops": "A list contains exactly the required stops in the right order.",
   "einstiegTitle": "From assembler code to Python: a first introduction",
   "einstiegDescription": {
     "markdown": "Welcome to Python!\n\nPython is a very **high-level programming language**, which means: its commands are very close to natural language. Assembler, by comparison, is a programming language close to a machine language at the processor level and works with the basic commands. The advantage of assembler is that programming is incredibly efficient, because every bit can be moved and processed individually.\n\nAs we have already seen in Johnny, programs in assembler are extremely tedious to write and require a deep understanding of the individual commands and how they can be used. They are therefore unsuitable for getting started with extensive programming.\n\nThe picture shows assembler code that you should already know from Johnny. In this introductory exercise you will analyse a simple Python program that is supposed to do exactly the same."
