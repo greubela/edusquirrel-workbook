@@ -244,7 +244,9 @@ class UserAccountMysqlSpec extends FunSuite {
   test("tokens claim the stored verification; a mail change resets only the mail's, and only verified accounts ask to be teachers") {
     val token = register().token.get
     assert(!token.info.mailVerified && !token.info.teacherVerified)
+
     def teacherRequest = accounts.requestTeacherVerification(TeacherVerificationRequest("I teach.", Nil), alice, logger)
+
     assert(Await.ready(teacherRequest, 10.seconds).value.exists(_.isFailure))
     withDatabase { connection =>
       Using.resource(connection.createStatement())(_.executeUpdate(

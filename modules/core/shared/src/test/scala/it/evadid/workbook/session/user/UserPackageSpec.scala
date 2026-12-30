@@ -68,10 +68,13 @@ class UserPackageSpec extends FunSuite {
   test("the account status follows the profile kind, the token's life and its verification claims") {
     val user = User("Ada", UserId("id"), "ada@example.org")
     val now = LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(ZoneOffset.UTC)
+
     def token(expires: Instant, mail: Boolean, teacher: Boolean) =
       Some(UserTokenInfo.SignedToken(UserTokenInfo(user, now.minusSeconds(60), expires, mail, teacher), "signed"))
+
     def info(online: Boolean, signed: Option[UserTokenInfo.SignedToken]) =
       AllUserInfo(user, UserCredentials(signedBackendToken = signed), UserConfig.defaults(isLocalAccount = !online))
+
     val live = now.plusSeconds(60)
     assertEquals(AccountStatus.of(info(online = false, token(live, mail = true, teacher = true)), now), AccountStatus.Offline)
     assertEquals(AccountStatus.of(info(online = true, None), now), AccountStatus.LoggedOut)
