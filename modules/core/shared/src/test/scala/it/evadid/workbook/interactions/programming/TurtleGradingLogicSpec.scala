@@ -200,4 +200,21 @@ class TurtleGradingLogicSpec extends FunSuite {
     assertEquals(shifted(0.25), Verdict.Correct)
     assertNotEquals(shifted(0.251), Verdict.Correct)
   }
+
+  test("colours count only where the target sets one; one colour has one meaning however it is written") {
+    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
+    def color(name: String) = TurtleCommand.Color(name)
+    // The first side may have any colour; the second must be red.
+    val target = graphic(cmd("forward", 10), cmd("left", 90), color("red"), cmd("forward", 10))
+    def statuses(actual: TurtleGraphic) = TurtleGraphicComparison(actual, target).difference.map(_.status)
+
+    assertEquals(statuses(graphic(color("blue"), cmd("forward", 10), cmd("left", 90), color("#ff0000"), cmd("forward", 10))),
+      List(CORRECT, CORRECT))
+    assertEquals(statuses(graphic(cmd("forward", 10), cmd("left", 90), cmd("forward", 10))), List(CORRECT, WRONG_COLOR))
+    assertEquals(TurtleGradingLogic.verdict(graphic(color("green"), cmd("forward", 10), cmd("left", 90), cmd("forward", 10)),
+      target, TurtleDrawingPolicy.Strokes), Verdict.PartiallyCorrect)
+    assertEquals(TurtleGradingLogic.assess(graphic(cmd("forward", 10), cmd("left", 90), color("rgb(255,0,0)"), cmd("forward", 5),
+      color("blue"), cmd("forward", 5)), target, TurtleDrawingPolicy.Coverage).map(_.difference.map(_.status)),
+      Right(List(CORRECT, WRONG_COLOR)))
+  }
 }

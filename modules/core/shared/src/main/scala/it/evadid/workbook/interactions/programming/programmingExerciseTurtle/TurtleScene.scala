@@ -35,7 +35,7 @@ object TurtleScene:
   }
 
   enum LineResult:
-    case Correct, Unexpected, Duplicate, Missing, Neutral
+    case Correct, Unexpected, Duplicate, WrongColor, Missing, Neutral
     /** Step-by-step replay: the segment drawn by the current step, and segments of later steps. */
     case Current, Upcoming
 
@@ -59,6 +59,7 @@ object TurtleScene:
       case TurtleLineStatus.EXPECTED_BUT_MISSING => LineResult.Missing
       case TurtleLineStatus.EXISTING_BUT_UNEXPECTED => LineResult.Unexpected
       case TurtleLineStatus.DUPLICATE => LineResult.Duplicate
+      case TurtleLineStatus.WRONG_COLOR => LineResult.WrongColor
     RenderedLine(graded.line.start, graded.line.end, result, graded.jump)
   }
 
@@ -117,7 +118,7 @@ object TurtleScene:
       case LineResult.Current => 4
       case _ if line.jump => 0
       case LineResult.Neutral | LineResult.Correct | LineResult.Missing => 1
-      case LineResult.Unexpected | LineResult.Duplicate => 2
+      case LineResult.Unexpected | LineResult.Duplicate | LineResult.WrongColor => 2
       case LineResult.Upcoming => 3)
 
   /** CSS classes of a rendered segment: its result and, for pen-up travel, the dashed jump style. */
@@ -126,6 +127,7 @@ object TurtleScene:
       case LineResult.Correct => "turtle-line--correct"
       case LineResult.Unexpected => "turtle-line--unexpected"
       case LineResult.Duplicate => "turtle-line--duplicate"
+      case LineResult.WrongColor => "turtle-line--wrong-color"
       case LineResult.Missing => "turtle-line--missing"
       case LineResult.Neutral => "turtle-line--neutral"
       case LineResult.Current => "turtle-line--current"

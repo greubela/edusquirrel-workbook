@@ -554,6 +554,7 @@
   "TurtleStitch-LegendCorrect": "korrekt",
   "TurtleStitch-LegendUnexpected": "ikke i forlægget",
   "TurtleStitch-LegendDuplicate": "tegnet to gange",
+  "TurtleStitch-LegendWrongColor": "forkert farve",
   "TurtleStitch-LegendMissing": "mangler stadig",
   "TurtleStitch-DrawingFailed": "Skildpaddetegningen kan ikke vises:",
   "ClassDiagram-ExpandClass": "Udvid klasse",

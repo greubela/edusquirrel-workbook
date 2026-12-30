@@ -5,7 +5,8 @@
 /* Shared client presentation. Keep geometry and runtime state in Scala. */
 
 /* Turtle drawings (docs/lookandfeel/turtle-drawings.md): the colours of every layer, in one place. A comparison
-   colours its lines by result (green correct, red not in the target, orange drawn twice); a missing line is the
+   colours its lines by result (green correct, red not in the target, orange drawn twice, pink in the place of a target
+   line but not in the colour it prescribes); a missing line is the
    dashed centre of the empty template band. The steps draw what is done in the step navigator's colour. */
 :root, .editor-appearance {
     --turtle-own: var(--color-text-primary);
@@ -15,6 +16,7 @@
     --turtle-correct: #2F855A;
     --turtle-unexpected: #C53030;
     --turtle-duplicate: #DD6B20;
+    --turtle-wrong-color: #B83280;
     --turtle-current: #6B46C1;
     --turtle-upcoming: #A0A7B4;
     --turtle-jump: #A0A7B4;
@@ -31,6 +33,7 @@
     --turtle-correct: #68D391;
     --turtle-unexpected: #FC8181;
     --turtle-duplicate: #F6AD55;
+    --turtle-wrong-color: #F687B3;
     --turtle-current: #B794F4;
     --turtle-upcoming: #6B7790;
     --turtle-jump: #6B7790;
@@ -56,6 +59,8 @@
 .turtle-gradig-panel .turtle-line--unexpected { stroke: var(--turtle-unexpected); }
 /* A stroke repeating a target line already drawn: its own colour, apart from strokes matching no target line. */
 .turtle-gradig-panel .turtle-line--duplicate { stroke: var(--turtle-duplicate); }
+/* A stroke in the right place whose colour the target prescribes otherwise. */
+.turtle-gradig-panel .turtle-line--wrong-color { stroke: var(--turtle-wrong-color); }
 /* Missing lines and later steps: a thin dashed line, what is still to come. */
 .turtle-gradig-panel .turtle-line--missing,
 .turtle-gradig-panel .turtle-line--upcoming {

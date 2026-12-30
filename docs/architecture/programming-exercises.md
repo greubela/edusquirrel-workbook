@@ -47,6 +47,12 @@ The target (`ShapeTarget`) is either a written drawing (`ShapeTarget.Drawing`) o
 sample solution as every other program runs, through the page's run service (`ExecutionContextInformation.run`,
 engine `PyodideOrStatic`, cached per page), so its drawing is known once that run ended.
 
+The comparison (`TurtleGradingLogic`) places lines by geometry. Colours count only where the target prescribes them:
+a target line drawn after its program set a pen colour (`TurtleGraphic.Movement.color`, read as `SnapInputCodec.parseColor`
+reads colours, so `"red"`, `"#ff0000"` and `rgb(255,0,0)` are one colour) must be drawn in that colour, else it is
+in the wrong colour (`WRONG_COLOR`, shown in its own colour). Lines drawn before any colour call may have any colour.
+Pen size, written texts and fill colours are not compared.
+
 The shape factory adds its independent `RecreateShapeGrader` and, when there is public
 task text, the optional hint task. Further shape tests go in `ProgrammingGraders`, each with its own entry, such as
 `polygon(7, 40)` against the sample solution's drawing of the same call; the first shape test is the exercise's shape,

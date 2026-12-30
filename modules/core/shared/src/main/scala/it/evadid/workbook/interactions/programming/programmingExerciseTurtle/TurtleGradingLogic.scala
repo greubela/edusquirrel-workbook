@@ -25,10 +25,17 @@ object TurtleGradingLogic {
 
   /** DUPLICATE: a piece drawn again over a target piece that an earlier stroke already matched; like an unexpected
     * stroke it keeps the drawing from being correct, but it is shown apart from strokes that match no target line.
+    * WRONG_COLOR: a piece in the place of a target piece whose color the target prescribes ([[colorMatches]]), drawn in
+    * another color.
     */
   enum TurtleLineStatus {
-    case CORRECT, EXPECTED_BUT_MISSING, EXISTING_BUT_UNEXPECTED, DUPLICATE
+    case CORRECT, EXPECTED_BUT_MISSING, EXISTING_BUT_UNEXPECTED, DUPLICATE, WRONG_COLOR
   }
+
+  /** Whether `drawn` has the color of `target`: a target prescribes the color it was drawn in once its program set one
+    * ([[Movement.color]]); before that, any color is right.
+    */
+  def colorMatches(drawn: Movement, target: Movement): Boolean = target.color.forall(drawn.color.contains)
 
   /** expectedIndex identifies the matched or missing target movement, including duplicates. */
   case class GradingLine(line: Line[Double], status: TurtleLineStatus, jump: Boolean = false,
@@ -46,9 +53,16 @@ object TurtleGradingLogic {
       val actualSegments = segments(linesOfActual)
       val missing = TurtleDrawingComparison.uncoveredSegments(expectedSegments, actualSegments, tolerance).toSet
       val extra = TurtleDrawingComparison.uncoveredSegments(actualSegments, expectedSegments, tolerance)
+      // A target line in a prescribed color is covered only by lines of that color.
+      val wrongColor = linesOfExpected.filterNot(_.jump).flatMap(_.color).distinct.flatMap { color =>
+        TurtleDrawingComparison.uncoveredSegments(segments(linesOfExpected.filter(_.color.contains(color))),
+          segments(linesOfActual.filter(_.color.contains(color))), tolerance)
+      }.toSet
       linesOfExpected.zipWithIndex.filterNot(_._1.jump).map { (movement, index) =>
-        GradingLine(movement.line, if missing.contains(Segment(movement.start, movement.end)) then
-          TurtleLineStatus.EXPECTED_BUT_MISSING else TurtleLineStatus.CORRECT, expectedIndex = Some(index))
+        val segment = Segment(movement.start, movement.end)
+        GradingLine(movement.line, if missing.contains(segment) then TurtleLineStatus.EXPECTED_BUT_MISSING
+          else if wrongColor.contains(segment) then TurtleLineStatus.WRONG_COLOR else TurtleLineStatus.CORRECT,
+          expectedIndex = Some(index))
       }.toList ++ extra.map(segment => GradingLine(Line(segment.from, segment.to), TurtleLineStatus.EXISTING_BUT_UNEXPECTED))
     } else compareLines(linesOfActual, linesOfExpected, tolerance, gradeJumps)
     lazy val verdict: Verdict = {
@@ -211,7 +225,8 @@ object TurtleGradingLogic {
   }
 
   /** Compares the drawings' canonical pieces ([[SegmentArrangement]]), so lines may be split differently at crossings,
-    * shared endpoints and collinear joins. Each target piece is drawn once: a further copy is a duplicate. Drawn lines
+    * shared endpoints and collinear joins. Each target piece is drawn once: a further copy is a duplicate. A piece in
+    * the place of a target piece is in the wrong color unless [[colorMatches]]. Drawn lines
     * are listed in drawing order, then the missing parts of target lines; consecutive pieces of one movement with the
     * same result form one line.
     */
@@ -239,7 +254,9 @@ object TurtleGradingLogic {
       (occurrences, Map.empty[Int, Seq[GradingLine]])) { case ((open, lines), ((movement, actualIndex), pieces)) =>
       val (left, results) = pieces.foldLeft((open, Vector.empty[PieceResult])) { case ((open, results), piece) =>
         open.get(key(piece, movement)) match {
-          case Some(index :: rest) => (open.updated(key(piece, movement), rest), results :+ PieceResult(piece, CORRECT, Some(index)))
+          case Some(index :: rest) =>
+            val status = if colorMatches(movement, expected(index)) then CORRECT else WRONG_COLOR
+            (open.updated(key(piece, movement), rest), results :+ PieceResult(piece, status, Some(index)))
           case Some(Nil) => (open, results :+ PieceResult(piece, DUPLICATE, None))
           case None => (open, results :+ PieceResult(piece, EXISTING_BUT_UNEXPECTED, None))
         }

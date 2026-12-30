@@ -554,6 +554,7 @@
   "TurtleStitch-LegendCorrect": "richtig",
   "TurtleStitch-LegendUnexpected": "nicht in der Vorlage",
   "TurtleStitch-LegendDuplicate": "doppelt gezeichnet",
+  "TurtleStitch-LegendWrongColor": "falsche Farbe",
   "TurtleStitch-LegendMissing": "fehlt noch",
   "TurtleStitch-DrawingFailed": "Die Turtle-Zeichnung kann nicht gezeigt werden:",
   "ClassDiagram-ExpandClass": "Klasse aufklappen",

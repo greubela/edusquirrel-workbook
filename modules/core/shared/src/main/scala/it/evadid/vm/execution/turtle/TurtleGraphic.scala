@@ -1,6 +1,8 @@
 package it.evadid.vm.execution.turtle
 
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.geometry.{Line, Point}
+import it.evadid.vm.conversion.snapcode.SnapInputCodec
 import it.evadid.vm.execution.turtle.SvgToTurtleProgram.convert
 import upickle.default.*
 import scala.collection.immutable.BitSet
@@ -37,7 +39,8 @@ object TurtleGraphic {
     TurtleGraphicProgram(res)
   }
 
-  case class Movement(start: Point[Double], end: Point[Double], jump: Boolean = false) derives ReadWriter {
+  /** A move of the turtle; `color` is the pen color the program set before it, none while it set none. */
+  case class Movement(start: Point[Double], end: Point[Double], jump: Boolean = false, color: Option[RGBColor] = None) {
     def line: Line[Double] = Line(start, end)
   }
 
@@ -62,6 +65,7 @@ object TurtleGraphic {
       position: Point[Double] = Point(0.0, 0.0),
       heading: Double = 0.0,
       penDown: Boolean = true,
+      color: Option[RGBColor] = None,
       movements: Vector[Movement] = Vector.empty,
       angles: Vector[Angle] = Vector.empty,
       labels: Vector[Label] = Vector.empty,
@@ -92,6 +96,8 @@ object TurtleGraphic {
         case ArcRight(radius, extent) => arc(radius, extent, left = false)
         case Dot(size) => dot(size)
         case Write(text) => copy(labels = labels :+ Label(position, text))
+        // A color the trace cannot read keeps the pen's color.
+        case Color(name) => copy(color = SnapInputCodec.parseColor(name).orElse(color))
         case _ => this
       }
     }
@@ -102,7 +108,7 @@ object TurtleGraphic {
       if end == position then (if isForward then this else withoutAngleReference)
       else {
         val index = movements.size
-        val moved = copy(position = end, movements = movements :+ Movement(position, end, !penDown))
+        val moved = copy(position = end, movements = movements :+ Movement(position, end, !penDown, color))
         if isForward then {
           val closedAngle = pendingAngle.filter(p => p.commanded && p.vertex == position && math.abs(p.degrees % 360.0) > 1e-7)
             .map(p => Angle(position, p.fromHeading, p.degrees, p.lineBefore, index))
@@ -145,7 +151,7 @@ object TurtleGraphic {
       val path = TurtlePathBuilder[Double]().goto(position.x, -position.y).clear().dot(size)
         .svgPathBuilder.furtherCommands.map(_.getPathDString()).mkString(" ")
       val (outline, _, _) = trace(convert(s"M ${position.x} ${position.y} $path"))
-      copy(movements = movements ++ outline.filterNot(_.jump)).withoutAngleReference
+      copy(movements = movements ++ outline.filterNot(_.jump).map(_.copy(color = color))).withoutAngleReference
     }
   }
 
