@@ -21,6 +21,9 @@ final class TextDraftEditor[F <: InteractionFormat](fullInfo: FullInfo, interact
     cls <-- config.map(_.inputCssClassStr(List("simple-text-editor-textarea"))),
     draft.binders)
 
+  /** What is typed in the field, committed or not. */
+  val typed: Signal[String] = draft.text
+
   /** The field with the uncommitted icon laid over its bottom right corner. */
   val element: HtmlElement = draft.withUncommittedMark(field, fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted")))
 }

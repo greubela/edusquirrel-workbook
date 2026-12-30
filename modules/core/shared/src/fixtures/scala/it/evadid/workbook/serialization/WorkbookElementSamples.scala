@@ -19,7 +19,7 @@ import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookEl
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
-import it.evadid.workbook.elements.display.{MailPreview, SketchDownload}
+import it.evadid.workbook.elements.display.{MailPreview, MailSortingSolution, SketchDownload}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem}
 import upickle.default.*
@@ -30,6 +30,8 @@ import it.evadid.workbook.abstractions.grading.GradingImportance.OPTIONAL_TEST
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer
+import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, SiPrefix}
 import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.blockchain.*
@@ -88,9 +90,11 @@ object WorkbookElementSamples {
       WorkbookContentChoiceInteraction(ElementId("choice"), ChoiceConfig(content("choice/prompt"), Some(true), FeedbackRunningBehavior.RUN_ALWAYS), Seq("choice/a", "choice/b").map(key => ChoiceOptionWorkbookContent(WorkbookContent(content(key)), None))),
       ThresholdNeuronInteraction(ElementId("neuron"), List(content("neuron/input")),
         List(NeuronExample(content("neuron/row"), List(1), true)), NeuronParameters(List(1), 1)),
-      AnswerTableInteraction(ElementId("table"), content("table/title"), List(content("table/row")),
+      AnswerTableInteraction(ElementId("table"), content("table/title"), List(content("table/row"), content("table/numberRow")),
         List(content("table/a"), content("table/b")), List(List(
-          FixedTableCell(content("table/given")), EditableTableCell(Some(List("table/zero", "table/one")), List(content("table/zero"), content("table/one")))))),
+          FixedTableCell(content("table/given")), EditableTableCell(Some(AcceptedAnswer.spellings("table/zero", "table/one")), List(content("table/zero"), content("table/one")))),
+          List(FixedTableCell(content("table/given")), EditableTableCell(Some(List(AcceptedAnswer.Number(BigDecimal("2.4"), BigDecimal("0.5"), Some(MeasureUnit(Some(SiPrefix.Kilo), BaseUnit.WattHour))),
+            AcceptedAnswer.Spelling("2^1"))))))),
       FlowChainInteraction(ElementId("flow-chain"), List(FlowChainPart.Fixed(WorkbookContent(content("flow/sender"))), FlowChainPart.Gap,
         FlowChainPart.Fixed(WorkbookContent(content("flow/bank"))), FlowChainPart.Gap), List(content("flow/hint"))),
       BinaryPixelInteraction(ElementId("pixels"), content("pixels/title"), BinaryPixelImage.blank(1, 2),
@@ -129,6 +133,7 @@ object WorkbookElementSamples {
         Some(content("exercise/sort")), Seq(KnownDependencies.fetchText)),
       MailboxInteraction(ElementId("mailbox"), inbox, special, allowCompose = true, imageDirectory = Some(special)),
       MailPreview(ElementId("mail-preview"), inbox.head, special, imageDirectory = Some(special)),
+      MailSortingSolution(ElementId("mail-sorting-solution"), ElementId("mailbox")),
       CreateQrCodeInteraction(ElementId("qr"), QrCodeRequirements(minBytes = 2, maxBytes = Some(200), requiredMask = Some(3)), QrCode.fromText(special).encoded),
       TextInteraction(ElementId("text-1")),
       TextInteraction(ElementId("text-feedback"), llm = Some(TextInteraction.LlmHelp(content("text/task"), Some(content("text/solution")),

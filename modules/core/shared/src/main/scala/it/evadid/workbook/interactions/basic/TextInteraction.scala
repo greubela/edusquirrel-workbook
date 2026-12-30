@@ -8,7 +8,7 @@ import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
-import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
+import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, HintCardScaffolder, WorkbookInteractionScaffolder}
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.gpt.{LlmChatScaffolder, TextInputLlmGrader}
@@ -39,9 +39,9 @@ case class TextInteraction(override val elementId: ElementId, check: Option[Text
 
 object TextInteraction {
 
-  /** The `accepted` spellings of a short answer and an optional `explanation` shown with every check's result. */
-  case class TextCheck(accepted: Seq[String], explanation: Option[LanguageMapContentId] = None) derives ReadWriter {
-    require(accepted.exists(_.trim.nonEmpty), "A checked text needs an accepted answer")
+  /** The `accepted` answers of a short answer and an optional `explanation` shown with every check's result. */
+  case class TextCheck(accepted: Seq[AcceptedAnswer], explanation: Option[LanguageMapContentId] = None) derives ReadWriter {
+    require(accepted.exists(_.isGiven), "A checked text needs an accepted answer")
   }
 
   /** What an LLM reads besides the answer: an instruction for it and example answers with the response each should get. */

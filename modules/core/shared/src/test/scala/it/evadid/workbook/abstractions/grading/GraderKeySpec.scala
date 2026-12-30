@@ -7,6 +7,8 @@ import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.slideshow.SlideshowGrader
+import it.evadid.workbook.interactions.table.TableCellGrader
+import it.evadid.core.datastructures.number.MeasureUnit
 import it.evadid.workbook.serialization.WorkbookElementReference
 import scala.collection.immutable.ListMap
 import upickle.default.*
@@ -25,6 +27,17 @@ class GraderKeySpec extends munit.FunSuite {
     assertEquals(exercise.copy(llm = exercise.llm.map(_.copy(criteria = List(second, first)))).gradingElements.map(_.key), List(keys(1), keys.head))
     val grader = exercise.gradingElements.collectFirst { case llm: TextInputLlmGrader => llm }.get
     assertEquals(read[TextInputLlmGrader](write(grader)).key, grader.key)
+  }
+
+  test("accepted spellings keep the saved form and key they had as plain texts; numbers add their own") {
+    val spelled = TableCellGrader(0, AcceptedAnswer.spellings("a", "b"))
+    val asTexts = ujson.Obj("type" -> "TableCellGrader", "parameters" -> ujson.Obj("index" -> ContentIdentity.json(0),
+      "expected" -> ContentIdentity.json(Seq("a", "b"))))
+    assertEquals(spelled.key, ContentIdentity.key(asTexts))
+    assertEquals(ujson.read(write(spelled)), ujson.Obj("index" -> 0, "expected" -> ujson.Arr("a", "b")))
+    val numbered = TableCellGrader(0, AcceptedAnswer.Number(BigDecimal("2.4"), BigDecimal("0.5"), MeasureUnit.parse("kWh")) +: spelled.expected)
+    assertEquals(read[TableCellGrader](write(numbered)), numbered)
+    assert(numbered.key != spelled.key)
   }
 
   test("map iteration order does not affect the content identity") {

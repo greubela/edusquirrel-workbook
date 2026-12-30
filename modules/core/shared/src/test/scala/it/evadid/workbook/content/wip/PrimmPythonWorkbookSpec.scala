@@ -4,7 +4,13 @@ import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.abstractions.grading.Verdict
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, RecreateShapeGrader}
+import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
+
+import scala.concurrent.ExecutionContext.Implicits.global
+import scala.concurrent.Future
 
 import it.evadid.core.util.io.TestFiles
 
@@ -50,5 +56,15 @@ class PrimmPythonWorkbookSpec extends FunSuite {
       Option.when(result.toOption.isEmpty || result.losesFunctionality)(s"$id: ${result.messages}")
     }
     assertEquals(failures, Nil)
+  }
+
+  test("a task's drawing and loop checks accept its sample solution") {
+    val exercises = workbook.allChildrenFullSubtree.collect { case exercise: ProgrammingExercise => exercise }
+    val checked = exercises.flatMap(exercise => exercise.graders.sampleSolution.toList.flatMap(solution =>
+      exercise.graders.availableGraders.collect { case grader: (RecreateShapeGrader | ProgramStructureGrader) => (exercise.elementId, grader, solution) }))
+    assert(checked.nonEmpty)
+    Future.traverse(checked) { (id, grader, solution) =>
+      grader.resultFor(solution, TestExecutionContext()).map(result => Option.when(!result.verdict.contains(Verdict.Correct))(s"$id ${grader.key}: $result"))
+    }.map(failures => assertEquals(failures.flatten, Nil))
   }
 }

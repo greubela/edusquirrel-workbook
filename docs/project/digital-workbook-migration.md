@@ -24,6 +24,7 @@ Mons Komputarius has no classic edition in this repository, so none is linked.
 | [Image recognition ZIP](../../resources/workbookpdfs/20260925Bilderkennung.zip): `Workbook_Teil1.pdf`, 8 pages; `Workbook_Teil2.pdf`, 10 pages | Hazard marking (part 1 p. 2), technology comparison and searching images, flowchart/algorithm discussion; pool decision/binary encoding/weights and threshold (part 1 pp. 6–8); pixel/hidden-neuron recognition, grid game and network extension (part 2 pp. 1–5), MNIST/generalization and advisory argument (pp. 6–9) | Text, choices, answer tables, binary pixel canvases and threshold-neuron interaction; robustness counterfactuals, generalization reflections and school-chatbot research/advice | Image hotspots/annotation; multilayer network editor; local grid-game state. Full source figures, early chapters and detailed network-design activities still need authoring. |
 | [Face recognition ZIP](../../resources/workbookpdfs/20251117ArbeitsheftGesichtserkennung.zip): PDF, 29 pages; Python working material | Compare embeddings (p. 6), color clusters (p. 7), k-nearest-neighbor votes/ties (pp. 11–13), k-means and unknown faces (pp. 14–16), algorithm implementation (pp. 17–20), vary k on LFW examples (pp. 22–24), evidence and reflection (pp. 25–29) | Text, code exercises for supported languages, choices | Scatter/cluster editor with saved labels; deterministic k-NN/k-means step simulator; distance/vote table; explicit unknown-class policy. ZIP includes Python scripts and packaged support files: do not import their dependencies into shared core. Real face detection/model downloads are unnecessary for the coordinate exercises. |
 | [Phishing ZIP](../../resources/workbookpdfs/20260907WorkbookPhishing.zip): main workbook, warning/technical/deepening modules; Python mailbox | Inspect sender and hidden URLs, sort messages, compare attempts and explain judgments; domain spoofs/Unicode, network transmission, psychology, spearphishing, malware and espionage | All learner tasks, texts and figures of the main workbook, the ten modules and the opening slide ([phishing](../lookandfeel/workbooks/phishing.md)), lesson plan and mailbox solution for teachers: mailbox, text fields, scales, matching, reorder, answer tables, Unicode comparison | Borders and spacing for tables written into texts (ASCII code, URL structure); content-equivalence review by the author. |
+| [Tracking ZIP](../../resources/workbookpdfs/20261012TrackingImNetz.zip): learner PDF, 45 pages; additional material, 7 pages | Advertising profiles from search histories (pp. 2–7), HTTP sessions and cookies (pp. 8–13), third-party cookies and the cost of websites (pp. 14–19), cookie banners, GDPR and dark patterns (pp. 20–25), fingerprinting (pp. 26–29), protection plan (pp. 30–37), reflection and glossary (pp. 38–43) | All learner tasks, texts and figures and the additional material ([tracking](../lookandfeel/workbooks/tracking.md)): text fields, tables with choices, matchings, scales, gap texts as choice tables | Underlining passages of a text in colours (persons B and C); content-equivalence review by the author. |
 | [Evacuation PDF](../../resources/workbookpdfs/20211110EvakuierungGitterautomat.pdf), 20 pages | Configure/run a grid automaton, record evacuation steps and convert to time (pp. 7–9); compare layouts, congestion and model realism (pp. 10–15) | Numeric/text inputs, saved floor construction and local simulation comparisons; locker/door experiments, budget selections and model critique | Exact source layouts, fuller palettes and source material; no new engine (see [Evacuation](#evacuation-the-original-sports-hall)). |
 | [Visual Novel PDF](../../resources/workbookpdfs/20250330ArbeitsheftVisualNovel.pdf), 19 pages | Scratch movement/variables/lists and code predictions (pp. 3–9); scene spreadsheet/CSV import with positions (pp. 10–11); data-structure comparison (pp. 12–14); nested scene tables/lists (pp. 15–16) | Text, single/multiple choices, existing programming editors for their supported subset | Structured scene-table editor with validated CSV import/export and scene preview; local project/file submission; list/nested-data inspector. Existing Snap turtle conversion does not support every Scratch story block or scene asset. |
 | [Embroidery PDF](../../resources/workbookpdfs/20250402StickmaschineArbeitsheft.pdf), 23 pages | Turtle primitives/coordinates (pp. 2–5), repetitions/pattern recreation (pp. 6–12), custom blocks/parameters (pp. 13–17), modulo table/conditions (pp. 18–20), recursion and creative design (pp. 21–23) | Existing turtle shape recreation, Eva/Snap editors, text/numeric inputs and answer tables | Further authored patterns and constraints; reliable execution/grading for recursion/custom blocks and design export. Existing visual previews do not imply complete automated pattern/command-limit grading. |
@@ -35,7 +36,7 @@ workbook factories live under `modules/core/shared/.../workbook/content/` and st
 `homepage/css/workbook/digital-workbooks.css`. Open research and judgments remain ungraded. What the adapted
 editions cover and where they deliberately differ from the source is in `lookandfeel/workbooks/` (for example
 [blockchain](../lookandfeel/workbooks/blockchain.md), [phishing](../lookandfeel/workbooks/phishing.md),
-[image recognition](../lookandfeel/workbooks/image-recognition.md) and [evacuation](../lookandfeel/workbooks/evacuation.md));
+[tracking](../lookandfeel/workbooks/tracking.md), [image recognition](../lookandfeel/workbooks/image-recognition.md) and [evacuation](../lookandfeel/workbooks/evacuation.md));
 their languages: [native editions](../lookandfeel/workbooks/native-editions.md).
 
 ## PRIMM worksheets (Python course, Caesar)
@@ -78,15 +79,15 @@ timestamps; active periods are not recorded). Sheet navigation and `?ws=` become
 
 [`CreatePrimmPythonWorkbook`](../../modules/core/shared/src/main/scala/it/evadid/workbook/content/wip/CreatePrimmPythonWorkbook.scala)
 (`homepage/workbook/primm-python/`, catalogue entry `primm-python`) holds the eight sheets Max's `index.htm` loads, one
-section each. [import-primm-worksheets.mjs](../../tools/dev/import-primm-worksheets.mjs) generates the German map
-`primmPythonWorkbook`, the structure `PrimmPythonCourse` and the pictures in `workbookresources/primmPython/`, and lists
-every adaptation; change the importer, not its outputs. The English and Danish maps are translated by hand; program
-code, its names and outputs stay German.
+section each. The workbook is maintained in the internal format alone: the German map `primmPythonWorkbook`, the
+structure `PrimmPythonCourse` with the checks of the programming tasks, and the pictures in
+`workbookresources/primmPython/`; none of them reads the submodule. The submodule and the catalogue entries of the original pages stay until a full comparison of original and workbook
+has been accepted. The English and Danish maps are translated by hand; program code, its names and outputs stay German.
 
 - Every element stands in a box: the sheet's introduction (with the survey's ToDo), its program, then one box per
   task.
 - Texts stay word for word, as Markdown, except hints and tasks that do not fit their program (copied from another
-  task, or naming a line it lacks); the importer lists these `corrections` with their reasons. Every instruction to run code gets an editor starting from the sheet's
+  task, or naming a line it lacks), listed under [Corrections](#corrections-of-the-worksheets). Every instruction to run code gets an editor starting from the sheet's
   program (`mainloop()` dropped; starter code from a hint becomes the editor's start).
 - Free text → `TextInteraction`; checkable short text → `TextInteraction` with a `TextCheck`; choices →
   `contentChoice` with per-option `explanations`; code → Python `ProgrammingExercise`, showing the console beside the
@@ -100,6 +101,27 @@ code, its names and outputs stay German.
   weekday and says so).
 - Not migrated: Caesar and grades (`examples.htm`), `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by
   `index.htm`).
+
+#### Corrections of the worksheets
+
+Adaptations to the embedded editor: the instructions to run code in a Python interpreter or to copy it became the
+editor; „Sie finden in den Hinweisen eine Starthilfe“ became „Der Editor enthält bereits eine Starthilfe“, whose code
+(from Max's first hint, with `pendown()` indented in its loop) the editor starts from; „Sie finden alle Varianten in
+den Hinweisen“ went with the programming tasks' hints; `mainloop()` was dropped; `Verzweigungen` reads the fixed
+weekday `"Montag"` instead of `input("Gib hier einen Wochentag ein:")` (note `inputNote`), and its subtasks T2S0, T4S0–3
+and `funktionen` T3S3 carry the input ToDo.
+
+Texts that did not fit their program, replaced:
+
+- `turtleWhileT3S0Hint0/1`: copied from T3S1 (`laenge` + 10); the task asks about the colour green.
+- `turtleForT0S1Hint2`, `turtleVerzweigungenT0S0Hint2`: copied from `turtleWhileT0S1Hint2`; these programs have no
+  `laenge`.
+- `turtleForT3S2Hint0`: copied from `turtleWhileT3S2`; the task asks about `range(5,10)`.
+- `verzweigungenT2S5Task`, `Phrasing`, `Hint0–2`: copied from `turtleVerzweigungenT2S5` (`else` in line 11); the task
+  compares `if` in line 2 with `elif` in line 4.
+- `verzweigungenT2S0Hint0`: points to the note below the program, as the weekday is fixed.
+
+Added: the programming tasks' checks (`check…` texts), which the worksheets do not have.
 
 ## Evacuation: the original sports hall
 
