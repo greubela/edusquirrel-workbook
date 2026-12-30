@@ -13,8 +13,8 @@ Programs are handled in two ways, independently of the editor language:
   startup run, `ProgramAnalysis.run` (`completedCommands`); no client component executes a program to draw. Graders
   judge the drawing of their own run (`ProgramRunRequest.graded`: Pyodide on the page's shared worker where it can
   run the request, else the interpreter), so the drawing a preview shows and the one a verdict judges may come from
-  different engines. Open question: whether the comparison of a recreate-shape exercise ("actual vs. target") should
-  show the graded run's drawing instead, so that what is shown and what is judged always agree.
+  different engines. The comparison of a recreate-shape exercise ("actual vs. target") also shows the static drawing:
+  it is there at once with each change, without waiting for a run.
 - **Console runs are one annotation format** (`ProgramRunFormat`, [runs](#runs)), whose request names the engine
   (`ProgramRunRequest.engine`: the interpreter on the BeExpression, Pyodide, or Pyodide else static); every run records
   a `ProgramRunRecord` with a typed log, whose module calls are stored compactly as `["Forward", 100]`
