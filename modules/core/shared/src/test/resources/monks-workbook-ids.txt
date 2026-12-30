@@ -17,6 +17,17 @@ monks-a3_history
 monks-a4-match_history
 monks-a2_history
 monks-an_history
+monks-callstack_history
+  ElementRef(ContentDisplay/monks-image-callstack-01)
+  ElementRef(ContentDisplay/monks-image-callstack-02)
+  ElementRef(ContentDisplay/monks-image-callstack-03)
+  ElementRef(ContentDisplay/monks-image-callstack-04)
+  ElementRef(ContentDisplay/monks-image-callstack-05)
+  ElementRef(ContentDisplay/monks-image-callstack-06)
+  ElementRef(ContentDisplay/monks-image-callstack-07)
+  ElementRef(ContentDisplay/monks-image-callstack-08)
+  ElementRef(ContentDisplay/monks-image-callstack-09)
+  ElementRef(ContentDisplay/monks-image-callstack-10)
 monks-a8b_history
 monks-a8c_history
 monks-a7_history

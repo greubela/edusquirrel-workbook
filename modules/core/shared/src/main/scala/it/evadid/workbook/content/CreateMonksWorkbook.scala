@@ -13,7 +13,7 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, Workb
 import it.evadid.workbook.abstractions.grading.GradingImportance
 import it.evadid.workbook.abstractions.grading.GradingImportance.{HIDDEN_TEST, REQUIRED_TEST}
 import it.evadid.vm.execution.{ProgramEntry, ProgramValue}
-import it.evadid.workbook.elements.display.WorkbookSubmissionElement
+import it.evadid.workbook.elements.display.{ContentDisplay, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
@@ -77,7 +77,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
 
   // ---- task builders: the task `id` is the element ID; its label stem determines the language-map keys
 
-  private def text(id: String, name: String): WorkbookElement = contentDisplay(ElementId(id), key(name))
+  private def text(id: String, name: String): ContentDisplay = contentDisplay(ElementId(id), key(name))
 
   private def prompt(id: String): WorkbookElement = text(s"monks-$id-prompt", stem(id) + "Prompt")
 
@@ -174,7 +174,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
           text("monks-java-code", "cardJavaCode"),
           choice("an", List(1), 4),
           text("call-stack-intro", "callStackIntro"),
-          text("monks-image-callstack", "callStackImage"),
+          Slideshow(ElementId("monks-callstack"), (1 to CallStackSlides).map(i => text(f"monks-image-callstack-$i%02d", f"callStackImage$i%02d"))),
           singleColumn("a8b", List("6")),
           choice("a8c", List(2), 4))),
         container(ElementId("monks-recursion-properties"), key("recursionPropertiesTitle"), List(
@@ -241,6 +241,9 @@ object CreateMonksWorkbook {
 
   val EditorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig()
     .copy(allowedLanguages = EditorLanguages)
+
+  /** The call stack slideshow of `sortieren("7294")`: five calls, then five returns (`tools/dev/monks-callstack-figure.py`). */
+  private val CallStackSlides = 10
 
   /** One slide: a key image plus the lines shown below it (dialogue prefixed with the speaker in the text, or a
     * short narration). Several beats of the story are aggregated into one slide so the stories stay short.

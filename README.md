@@ -35,7 +35,7 @@ Site assembly excludes `tmp/`.
 | Platform-specific code, worker execution or backend behavior | The corresponding core JS/JVM, worker or server module |
 | Files tests read (fixtures, saved snapshots) | The tested module's `src/test/resources/` (never published); not `resources/`, which the site publishes |
 | Test helper code shared by the JVM and Scala.js tests and the client tests (shape fixtures, `SvgPathParser`) | `modules/core/shared/src/fixtures/scala/` (Test sources of both core platforms; the client sees it through `test->test`) |
-| Pages and presentation | Addresses in `SiteRoute` and `SitePages` (one document, `homepage/app.html`), `homepage/css/` and catalogue presentation in `homepage/js/` |
+| Pages and presentation | Addresses in `SiteRoute` and `SitePages` (one document, `homepage/app.html`), `homepage/css/` |
 | Presentation styles and shared color/dimension tokens | Dedicated files in `homepage/css/`; static styles belong here rather than in Laminar |
 | Translated workbook text | `resources/languageMaps/eva/<workbook-group>/` |
 | Published classic PDF/ZIP editions | `resources/workbookpdfs/`; keep public catalogue links available during migration |
@@ -83,12 +83,12 @@ GitHub Pages: `404.html`; locally: [serve-site.mjs](tools/dev/serve-site.mjs) wi
 [SiteRoute](modules/core/shared/src/main/scala/it/evadid/workbook/content/SiteRoute.scala) turns the address into a
 page and a page into its address, in one place; [SitePages](modules/client/src/main/scala/it/evadid/homepage/control/startup/SitePages.scala)
 loads the page's stylesheets and starts it. The former page folders (`homepage/monksWorkbook/` and so on) lead to their
-page; any other address to the static start page. The document finds the site's root itself (an inline script the
+page; any other address to the catalogue. `index.html` forwards there too. The document finds the site's root itself (an inline script the
 policy allows by its hash), so the site works at `/`, `/edusquirrel/` or `/edusquirrel-workbook/` alike.
 
 | Address below `homepage/` | Content |
 | --- | --- |
-| [index.html](homepage/index.html) | Classic static catalogue, including PDF/ZIP editions |
+| [index.html](homepage/index.html) | Forwards to `workbook/`, keeping query and fragment |
 | `workbook/` | Laminar catalogue of available digital workbooks; browsing is public |
 | `workbook/<id>/` | A native workbook of [DigitalWorkbookCatalog](modules/core/shared/src/main/scala/it/evadid/workbook/content/DigitalWorkbookCatalog.scala), by its entry id: `evacuation`, `monks` (live for the GdP course), `embroidery`, `primm-python`, `compression`, `plant`, `blockchain`, `images`, `phishing` |
 | `workbook/design/` | Test workbook and interaction examples, including local evacuationGrid floor construction |
@@ -126,7 +126,7 @@ For the full local setup, [local-test.sh](deployment/local-test.sh) builds serve
 pages at `http://localhost:8000/homepage/` and the backend on port 9000 against a disposable database in Docker
 (`--pages-only` without backend, `--skip-build`, more in its header and the [deployment guide](docs/workflow/deployment.md#local-backend)).
 To serve only the repository's pages after a build, run `node tools/dev/serve-site.mjs` in the repository root (port
-8000). A plain file server such as `python -m http.server` shows the static start page but answers the page addresses
+8000). A plain file server such as `python -m http.server` answers the page addresses
 (`homepage/workbook/<id>/` and so on) with 404, because it does not deliver `app.html` for them. The npm `build` command runs `sbt buildJS`, updating both published browser artifacts. The client loads CodeMirror from the vendored `resources/programs/20261211CodeMirror/codemirror.js`, which no build regenerates ([update procedure](docs/architecture/browser-startup-loading.md#ownership)).
 
 Useful artifact tasks:

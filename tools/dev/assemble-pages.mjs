@@ -4,7 +4,8 @@ import { basename, dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { primmExamplesPage, primmFolder } from "./primm-examples.mjs";
 
-function redirect(target) {
+/** The page that forwards to `target`, keeping query and fragment; `homepage/index.html` is this page for `workbook/`. */
+export function redirect(target) {
   return `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><title>EduSquirrel</title></head>
