@@ -420,6 +420,24 @@
 /* Number fields keep the browser's spin buttons at their right edge clear. */
 .text-draft-field:has(> input[type="number"]) > .text-draft-field__uncommitted { right: 28px; }
 .text-draft-field__uncommitted > .ui-icon { width: 100%; height: 100%; }
+/* How a field that accepts a number reads what is typed (NumberReadingView): over a text field's bottom right corner,
+   left of the uncommitted icon, taking no space; below an answer table's cell input, right-aligned. */
+.number-reading {
+    color: var(--color-text-muted-light);
+    font-size: var(--font-size-sm);
+    pointer-events: none;
+    white-space: nowrap;
+}
+.number-reading[hidden] { display: none; }
+.text-draft-field > .number-reading {
+    position: absolute;
+    right: 34px;
+    bottom: 8px;
+}
+td > .number-reading {
+    display: block;
+    text-align: right;
+}
 /* Lines grown for the flowchart gutter centre their text (CodeMirrorFlowchartRendering); every other gutter beside
    them centres its elements alike. */
 .edusquirrel-code-mirror .cm-gutter:not(.cm-flowchart-gutter) .cm-gutterElement {
