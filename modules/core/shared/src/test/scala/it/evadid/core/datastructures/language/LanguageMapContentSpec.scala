@@ -1,14 +1,16 @@
 package it.evadid.core.datastructures.language
 
 import it.evadid.core.datastructures.file.CopyrightInfo
-import it.evadid.core.datastructures.language.AppLanguage.{Java, JavaScript, Python}
-import it.evadid.core.datastructures.language.LanguageMapContent.{Code, Image, Text, TextFormat}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, JavaScript, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.LanguageMapContent.{Code, Image, Text, TextFormat, Variant}
 import it.evadid.core.util.error.SerializedException
 import munit.FunSuite
 import upickle.default.*
 
 class LanguageMapContentSpec extends FunSuite {
-  private def authored(json: String) = LanguageMapContent.readAuthored(ujson.read(json))
+  private def variants(json: String) = LanguageMapContent.readAuthored(ujson.read(json))
+
+  private def authored(json: String) = variants(json).map(_.content)
 
   test("a string is plain text and an object names its format") {
     assertEquals(authored("\"Hi\""), Seq(Text("Hi", TextFormat.Plain)))
@@ -31,6 +33,20 @@ class LanguageMapContentSpec extends FunSuite {
       Seq(Code(Python, "print(1)"), Code(Java, "class A {\n}")))
   }
 
+  test("text per programming language names each variant's language, other for the languages it does not name") {
+    assertEquals(variants("""{"byProgrammingLanguage": {"snap": "green flag", "other": {"markdown": "`main`"}}}"""),
+      Seq(Variant(LanguageScope.Only(SnapLanguage), Text("green flag", TextFormat.Plain)),
+        Variant(LanguageScope.AllLanguages, Text("`main`", TextFormat.Markdown))))
+    assertEquals(variants("\"Hi\""), Seq(Variant(LanguageScope.AllLanguages, Text("Hi", TextFormat.Plain))))
+    assertEquals(variants("""{"code": {"Java": "x"}}"""), Seq(Variant(LanguageScope.Only(Java), Code(Java, "x"))))
+  }
+
+  test("the variants of one key are written as they are read") {
+    for json <- Seq("\"Hi\"", """{"code":{"Java":"x","Python":"y"}}""",
+      """{"byProgrammingLanguage":{"Java":"j","Snap":{"markdown":"*s*"},"other":"o"}}""") do
+      assertEquals(LanguageMapContent.writeAuthored(variants(json)), ujson.read(json))
+  }
+
   test("malformed values explain what is expected") {
     def message(json: String) = intercept[SerializedException](authored(json)).getMessage
 
@@ -44,6 +60,10 @@ class LanguageMapContentSpec extends FunSuite {
     assert(message("""{"image": "a.png", "copyright": {"licence": "gpl", "author": "ai"}}""").contains("A copyright is"))
     assert(message("""{"image": "a.png", "alt": "x", "copyright": {"licence": "cc", "author": "ai"}}""").contains("not 'alt'"))
     assert(message("3").contains("string or an object"))
+    assert(message("""{"byProgrammingLanguage": {"Klingon": "x"}}""").contains("Unknown programming language 'Klingon'"))
+    assert(message("""{"byProgrammingLanguage": "x"}""").contains("needs an object"))
+    assert(message("""{"byProgrammingLanguage": {"Java": {"code": {"Java": "x"}}}}""").contains("text or an image"))
+    assert(message("""{"byProgrammingLanguage": {"Java": {"byProgrammingLanguage": {"Java": "x"}}}}""").contains("text or an image"))
   }
 
   test("templates fill each run of underscores in order") {

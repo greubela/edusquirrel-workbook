@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.language.serialization.abstractions
 
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.util.io.Serializer
 import upickle.default.*
@@ -38,11 +38,15 @@ object ParsedTriples {
 
   val empty: ParsedTriples = ParsedTriples(Set.empty)
 
-  /** Saved per content ID as `[id, [[language, content], …]]`, with content in the authored vocabulary. */
+  /** Saved per content ID as `[id, [[language, programming language, content], …]]`, with content in the authored
+    * vocabulary; a cache in the earlier form without programming language fails to read and is refreshed.
+    */
   given rw: ReadWriter[ParsedTriples] =
-  readwriter[Seq[(LanguageMapContentId, Seq[(LanguageScope[HumanLanguage], LanguageMapContent)])]].bimap[ParsedTriples](
-    triples => triples.entries.groupBy(_.contentId).toSeq.map((id, group) => id -> group.toSeq.map(entry => entry.language -> entry.content)),
-    grouped => ParsedTriples(grouped.flatMap((id, contents) => contents.map((language, content) => LanguageMapEntry(id, language, content))).toSet))
+  readwriter[Seq[(LanguageMapContentId, Seq[(LanguageScope[HumanLanguage], LanguageScope[ProgrammingLanguage], LanguageMapContent)])]].bimap[ParsedTriples](
+    triples => triples.entries.groupBy(_.contentId).toSeq.map((id, group) =>
+      id -> group.toSeq.map(entry => (entry.language, entry.programmingLanguage, entry.content))),
+    grouped => ParsedTriples(grouped.flatMap((id, contents) => contents.map((language, programming, content) =>
+      LanguageMapEntry(id, language, programming, content))).toSet))
 
   val serializer: Serializer[ParsedTriples] = Serializer.fromUpickleJson(using rw)
 }

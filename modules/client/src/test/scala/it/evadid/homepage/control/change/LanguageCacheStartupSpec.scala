@@ -11,7 +11,7 @@ class LanguageCacheStartupSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   private val empty = ParsedTriples.empty
-  private val cached = ParsedTriples(Set(LanguageMapEntry(LanguageMapContentId("basic/hello"), LanguageScope.Only(AppLanguage.English), LanguageMapContent.plain("Hello"))))
+  private val cached = ParsedTriples(Set(LanguageMapEntry(LanguageMapContentId("basic/hello"), LanguageScope.Only(AppLanguage.English), LanguageScope.AllLanguages, LanguageMapContent.plain("Hello"))))
 
   private class Harness {
     val local = Promise[ParsedTriples]()

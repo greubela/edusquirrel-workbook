@@ -35,7 +35,7 @@ object TranslationCoverage {
   def of(triples: ParsedTriples, areas: Set[String]): Map[HumanLanguage, TranslationCoverage] = {
     val wanted = areas.map(_.toLowerCase)
     val written: Map[HumanLanguage, Set[LanguageMapContentId]] = triples.entries.toSeq.collect {
-      case LanguageMapEntry(id, LanguageScope.Only(language), _) if wanted.contains(id.languageMapId) => language -> id
+      case LanguageMapEntry(id, LanguageScope.Only(language), _, _) if wanted.contains(id.languageMapId) => language -> id
     }.groupMap(_._1)(_._2).view.mapValues(_.toSet).toMap
     val reference = written.getOrElse(LanguageSelection.defaultHuman, Set.empty)
     AppLanguage.humanLanguages.map(language =>

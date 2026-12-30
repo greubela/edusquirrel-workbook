@@ -38,7 +38,7 @@ object LanguageMapInputSource {
       availableFileSuffixes: Set[String])
 
   /** `map-universal.json` holds the entries that do not depend on the human language. */
-  private lazy val languageByEvaFileSuffix: Map[String, LanguageScope[HumanLanguage]] =
+  lazy val languageByEvaFileSuffix: Map[String, LanguageScope[HumanLanguage]] =
     humanLanguages.map(language => language.localeCode -> LanguageScope.Only(language)).toMap +
       ("universal" -> LanguageScope.AllLanguages)
 

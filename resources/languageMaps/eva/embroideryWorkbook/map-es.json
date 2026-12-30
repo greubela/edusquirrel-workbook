@@ -1,15 +1,27 @@
 {
   "functionsIntro": "En programación se pueden usar funciones o bloques para agrupar funcionalidad. Así los programas son más fáciles de leer.",
-  "squareFunctionTitle": "Un bloque para cuadrados",
-  "squareFunctionTask": "Reproduce el patrón sin cambiar “main”. Los cuadrados tienen lado 80.",
+  "squareFunctionTitle": {"byProgrammingLanguage": {
+    "Snap": "Un bloque para cuadrados",
+    "other": "Una función para cuadrados"
+  }},
+  "squareFunctionTask": {"byProgrammingLanguage": {
+    "Snap": "Reproduce el patrón sin cambiar el guion bajo la bandera verde. Los cuadrados tienen lado 80.",
+    "other": "Reproduce el patrón sin cambiar “main”. Los cuadrados tienen lado 80."
+  }},
   "parametersIntro": "Las funciones pueden tener parámetros. ¡Estos pueden cambiar lo que hace la función!",
   "squareParameterTitle": "Un corazón para cuadrados",
-  "squareParameterTask": "Reproduce el corazón sin cambiar “main”.",
+  "squareParameterTask": {"byProgrammingLanguage": {
+    "Snap": "Reproduce el corazón sin cambiar el guion bajo la bandera verde.",
+    "other": "Reproduce el corazón sin cambiar “main”."
+  }},
   "callsIntro": "¡En las funciones, la definición y la llamada tienen que encajar!",
   "findLineTitle": "Comprensión: encuentra la instrucción que dibuja una línea",
   "findLineInstruction": {"markdown": "¿Qué instrucción dibuja la **línea resaltada** del dibujo? Señala los bloques o las líneas del programa y haz clic en la instrucción. Después comprueba tu elección. El lenguaje de programación se elige arriba, en la navegación."},
   "squaresAndDotsTitle": "Cuadrados y octógonos",
-  "squaresAndDotsTask": "Escribe “main” para que se dibuje el patrón. Los cuadrados tienen lado 40 y los octógonos lado 10. Los octógonos y los cuadrados están cada uno a 60 pasos de la figura anterior.",
+  "squaresAndDotsTask": {"byProgrammingLanguage": {
+    "Snap": "Escribe el guion bajo la bandera verde para que se dibuje el patrón. Los cuadrados tienen lado 40 y los octógonos lado 10. Los octógonos y los cuadrados están cada uno a 60 pasos de la figura anterior.",
+    "other": "Escribe “main” para que se dibuje el patrón. Los cuadrados tienen lado 40 y los octógonos lado 10. Los octógonos y los cuadrados están cada uno a 60 pasos de la figura anterior."
+  }},
   "yourTurnIntro": "¡Ahora te toca a ti!",
   "polygonsTitle": "Polígonos",
   "polygonsTask": "Reproduce la figura. Todos los polígonos tienen lado 50 y se apoyan en el mismo lado de base, cada uno dentro del siguiente.",
@@ -67,7 +79,10 @@
   "repeatBenefitReadable": "El código es más fácil de leer.",
   "repeatBenefitSpeed": "El programa se ejecuta automáticamente más rápido.",
   "repeatBenefitCount": "Es fácil cambiar el número de repeticiones.",
-  "recreateShapeWithCountingTask": {"html": "Programa el patrón mostrado. Usa tus propios bloques y repeticiones con contador."},
+  "recreateShapeWithCountingTask": {"byProgrammingLanguage": {
+    "Snap": {"html": "Programa el patrón mostrado. Usa tus propios bloques y repeticiones con contador."},
+    "other": {"html": "Programa el patrón mostrado. Usa tus propias funciones y repeticiones con contador."}
+  }},
   "analyzeProgramTask": {"html": "Descarga el programa mostrado y ejecútalo en <a target=\"_blank\" href=\"https://www.turtlestitch.org/run\"> TurtleStitch </a>"},
   "exploreFindLineTask": {"html": "Mira el programa y su dibujo. ¿Qué instrucción dibuja la línea resaltada? Señala los bloques o las líneas del programa y haz clic en la instrucción."},
   "stitchSectionTitle": "Bordar con TurtleStitch",
@@ -97,7 +112,10 @@
   "sec4Title": "Sección 4: Repeticiones con contador",
   "sec4Ex1Title": "Analizar repeticiones con contadores",
   "sec4Ex1Instr1": {"html": "Al hacer repeticiones, también puedes contar cuántas veces ya se ha ejecutado la repetición."},
-  "sec4Ex1Instr2": {"html": "El programa 'cuenta' las repeticiones. Describe con qué bloques lo hace y cómo se usa ese conteo."},
+  "sec4Ex1Instr2": {"byProgrammingLanguage": {
+    "Snap": {"html": "El programa 'cuenta' las repeticiones. Describe con qué bloques lo hace y cómo se usa ese conteo."},
+    "other": {"html": "El programa 'cuenta' las repeticiones. Describe con qué instrucciones lo hace y cómo se usa ese conteo."}
+  }},
   "sec4Ex1Instr3": {"html": "El programa todavía no hace lo que debería. Describe el error."},
   "sec4Ex1Instr4": {"html": "Corrige el error."},
   "sec4Ex1Instr5": {"html": "Explica qué hace la parte verde del programa."},
@@ -106,7 +124,10 @@
   "sec5Title": "Sección 5 (opcional): Condicionales",
   "sec5Ex1Title": "División con resto",
   "sec6Title": "Sección 6 (opcional): Recursión",
-  "sec6Ex1Title": "Un bloque se llama a sí mismo",
+  "sec6Ex1Title": {"byProgrammingLanguage": {
+    "Snap": "Un bloque se llama a sí mismo",
+    "other": "Una función se llama a sí misma"
+  }},
   "sec6Ex1Instr1": "El cuaderno digital aún no está del todo terminado. Por favor, pide a una de las personas supervisoras el cuaderno impreso.",
   "sec7Title": "Sección 7: Cierre",
   "sec7Ex1Title": "Tu obra maestra",
@@ -114,7 +135,10 @@
   "sec7Ex1Instr2": {"html": "Para que el patrón pueda bordarse, debe cumplir las siguientes condiciones:"},
   "sec7Ex1Instr3": {"html": "<ol><li>Como máximo 20 × 20 cm sobre la tela.</li><li>Un solo color (negro, rojo, verde o azul).</li><li>Distancias de puntada adecuadas; la vista previa de la tortuga comprueba la geometría, no si se puede bordar.</li></ol>"},
   "sec7Ex1Instr4": {"html": "Tu programa se guarda en el cuaderno. Para bordarlo, pásalo a TurtleStitch y guarda allí el proyecto. Revisa la escala, la distancia de puntada y el formato de la máquina con una persona responsable antes de bordar."},
-  "sec5ModuloIntro": {"markdown": "`i módulo 2` (en Python: `i % 2`) es el resto al dividir i entre 2. Escribe el resto para i = 1 hasta 7. ¿Qué restos aparecen en los números pares e impares?"},
+  "sec5ModuloIntro": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "`i mod 2` es el resto al dividir i entre 2. Escribe el resto para i = 1 hasta 7. ¿Qué restos aparecen en los números pares e impares?"},
+    "other": {"markdown": "`i % 2` (se lee «i módulo 2») es el resto al dividir i entre 2. Escribe el resto para i = 1 hasta 7. ¿Qué restos aparecen en los números pares e impares?"}
+  }},
   "sec5Modulo1": "1 módulo 2 =",
   "sec5Modulo2": "2 módulo 2 =",
   "sec5Modulo3": "3 módulo 2 =",
@@ -123,16 +147,28 @@
   "sec5Modulo6": "6 módulo 2 =",
   "sec5Modulo7": "7 módulo 2 =",
   "sec5Ex2Title": "Explorar condicionales",
-  "sec5Predict": {"markdown": "Predice antes de ejecutar: un programa cuenta i de 1 a 6. Si `i % 2 == 0`, dibuja un triángulo; si no, dibuja un cuadrado. Después se mueve a la siguiente posición con el lápiz levantado. ¿Qué secuencia esperas?"},
-  "sec5Example": {"markdown": "Abre el editor y examina el programa dado. Dibuja seis figuras de lado 40, con puntos de inicio separados 80 pasos. Cambia la condición a `i % 2 == 1`. ¿Qué cambia? Después restablece el patrón original."},
-  "sec5Explain": {"markdown": "Explica qué hace `if … else …` y por qué `i % 2 == 0` reconoce los números pares. Compara el resultado con tu predicción."},
+  "sec5Predict": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Predice antes de ejecutar: un programa cuenta i de 1 a 6. Si `i mod 2 = 0`, dibuja un triángulo; si no, dibuja un cuadrado. Después se mueve a la siguiente posición con el lápiz levantado. ¿Qué secuencia esperas?"},
+    "other": {"markdown": "Predice antes de ejecutar: un programa cuenta i de 1 a 6. Si `i % 2 == 0`, dibuja un triángulo; si no, dibuja un cuadrado. Después se mueve a la siguiente posición con el lápiz levantado. ¿Qué secuencia esperas?"}
+  }},
+  "sec5Example": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Abre el editor y examina el programa dado. Dibuja seis figuras de lado 40, con puntos de inicio separados 80 pasos. Cambia la condición a `i mod 2 = 1`. ¿Qué cambia? Después restablece el patrón original."},
+    "other": {"markdown": "Abre el editor y examina el programa dado. Dibuja seis figuras de lado 40, con puntos de inicio separados 80 pasos. Cambia la condición a `i % 2 == 1`. ¿Qué cambia? Después restablece el patrón original."}
+  }},
+  "sec5Explain": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Explica qué hace `si … si no …` y por qué `i mod 2 = 0` reconoce los números pares. Compara el resultado con tu predicción."},
+    "other": {"markdown": "Explica qué hace `if … else …` y por qué `i % 2 == 0` reconoce los números pares. Compara el resultado con tu predicción."}
+  }},
   "sec5NestedTitle": "Condicionales anidados",
   "sec5NestedPredict": {"markdown": "El siguiente programa cuenta i de 0 a 10 y comprueba i módulo 3. Con resto 0 dibuja un triángulo; si no, una segunda condición comprueba si el resto es 1 para dibujar un cuadrado, o un triángulo para los demás restos. Predice la secuencia antes de ejecutarlo."},
   "sec5NestedRun": {"markdown": "Examina en el editor el programa dado de la tarea 4d del PDF. Las figuras tienen lado 25; los puntos de inicio están separados 50 pasos. Compara el resultado con tu predicción."},
   "sec5NestedExplain": {"markdown": "¿Por qué la segunda condición solo se comprueba dentro de la rama else? ¿Qué restos puede tener i módulo 3 y cuándo se ejecuta cada rama?"},
   "sec5Ex3Title": "Usar condiciones en patrones",
   "sec5Alternate": {"markdown": "Dibuja once figuras: las posiciones impares contienen una casa (cuadrado y tejado, ambos de lado 30); las posiciones pares contienen un triángulo equilátero apuntando hacia arriba de lado 60. Los puntos de inicio son x = 0, 80, …, 800 en y = 0. Usa un bucle y una condición."},
-  "sec5EveryFourth": {"markdown": "Cambia el patrón: solo cada cuarta figura es un triángulo grande; las demás son casas pequeñas. Usa `i % 4`. Mantén los mismos tamaños y puntos de inicio."},
+  "sec5EveryFourth": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Cambia el patrón: solo cada cuarta figura es un triángulo grande; las demás son casas pequeñas. Usa `i mod 4`. Mantén los mismos tamaños y puntos de inicio."},
+    "other": {"markdown": "Cambia el patrón: solo cada cuarta figura es un triángulo grande; las demás son casas pequeñas. Usa `i % 4`. Mantén los mismos tamaños y puntos de inicio."}
+  }},
   "sec5Reflect": {"markdown": "¿Qué condición elegiste? ¿Qué cambiarías para que solo cada tercera figura sea un triángulo?"},
   "sec6Introduction": {"markdown": "Recursión significa que una función se llama a sí misma. La función de Koch de la tarea 5a del PDF dibuja una línea de 50 pasos en el nivel 0. Si no, se llama a sí misma cuatro veces con `level - 1`, girando 60° a la izquierda, 120° a la derecha y 60° a la izquierda entre las llamadas. Los ángulos negativos de `turn` giran a la izquierda; los positivos, a la derecha."},
   "sec6Run": {"markdown": "Abre el editor, lee la función dada `koch(level)` y ejecútala en el nivel 0. Encuentra el caso base y las llamadas recursivas."},

@@ -58,25 +58,31 @@ object WorkbookEdits {
   def setText(draft: WorkbookDraft, id: LanguageMapContentId, language: LanguageScope[HumanLanguage], content: Option[LanguageMapContent]): WorkbookDraft = {
     val kept = draft.texts.entries.filterNot(entry => entry.contentId == id && entry.language == language &&
       entry.programmingLanguage == LanguageScope.AllLanguages)
-    draft.copy(texts = ParsedTriples(kept ++ content.map(LanguageMapEntry(id, language, _))))
+    draft.copy(texts = ParsedTriples(kept ++ content.map(LanguageMapEntry(id, language, LanguageScope.AllLanguages, _))))
   }
 
-  /** `id` as text of `kind`: each language's text kept (an image keeps its one address), the other kind's entries gone. */
+  /** `id` as text of `kind`: each language's text kept (an image keeps its one address), also each variant for a
+    * programming language, the other kind's entries gone.
+    */
   def setTextKind(draft: WorkbookDraft, id: LanguageMapContentId, kind: TextKind): WorkbookDraft = {
     val (own, others) = draft.texts.entries.partition(_.contentId == id)
+    val (general, specific) = own.partition(_.programmingLanguage == LanguageScope.AllLanguages)
+    val variants = specific.collect { case entry if !entry.content.isInstanceOf[LanguageMapContent.Code] =>
+      entry.copy(content = kind.content(entry.content.asString, Some(entry.content)))
+    }
     val languages = draft.languages.availableHumanLanguages.map(LanguageScope.Only(_))
-    val textOf = own.map(entry => entry.language -> entry.content.asString).toMap
+    val textOf = general.map(entry => entry.language -> entry.content.asString).toMap
     val first = textOf.values.headOption.getOrElse("")
     val entries =
-      if kind.universal then Set(LanguageMapEntry(id, LanguageScope.AllLanguages, kind.content(textOf.getOrElse(LanguageScope.AllLanguages, first), None)))
-      else languages.map(language => LanguageMapEntry(id, language, kind.content(textOf.getOrElse(language, textOf.getOrElse(LanguageScope.AllLanguages, "")), None))).toSet
-    draft.copy(texts = ParsedTriples(others ++ entries))
+      if kind.universal then Set(LanguageMapEntry(id, LanguageScope.AllLanguages, LanguageScope.AllLanguages, kind.content(textOf.getOrElse(LanguageScope.AllLanguages, first), None)))
+      else languages.map(language => LanguageMapEntry(id, language, LanguageScope.AllLanguages, kind.content(textOf.getOrElse(language, textOf.getOrElse(LanguageScope.AllLanguages, "")), None))).toSet
+    draft.copy(texts = ParsedTriples(others ++ entries ++ variants))
   }
 
   /** The code `id` shows in `language`, or none in it for `None`. */
   def setCode(draft: WorkbookDraft, id: LanguageMapContentId, language: ProgrammingLanguage, code: Option[String]): WorkbookDraft = {
     val kept = draft.texts.entries.filterNot(entry => entry.contentId == id && entry.programmingLanguage == LanguageScope.Only(language))
-    draft.copy(texts = ParsedTriples(kept ++ code.map(text => LanguageMapEntry(id, LanguageScope.AllLanguages, LanguageMapContent.Code(language, text)))))
+    draft.copy(texts = ParsedTriples(kept ++ code.map(text => LanguageMapEntry.code(id, LanguageScope.AllLanguages, LanguageMapContent.Code(language, text)))))
   }
 
   // ---- sections

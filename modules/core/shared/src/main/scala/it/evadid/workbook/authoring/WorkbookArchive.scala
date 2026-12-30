@@ -45,11 +45,8 @@ object WorkbookArchive {
         case LanguageScope.Only(human) => human.localeCode
         case LanguageScope.AllLanguages => UniversalSuffix
       }
-      val values = group.groupBy(_.contentId.entryKey).toSeq.sortBy(_._1).map { (key, contents) =>
-        val codes = contents.toSeq.map(_.content).collect { case LanguageMapContent.Code(lang, code) => lang.name -> ujson.Str(code) }
-        key -> (if codes.nonEmpty then ujson.Obj("code" -> ujson.Obj.from(codes.sortBy(_._1)))
-        else LanguageMapContent.writeAuthored(contents.head.content))
-      }
+      val values = group.groupBy(_.contentId.entryKey).toSeq.sortBy(_._1).map((key, contents) =>
+        key -> LanguageMapContent.writeAuthored(contents.toSeq.map(_.variant)))
       s"map-$suffix.json" -> JsonText.render(ujson.Obj.from(values), indent = 2)
     }.sortBy(_._1)
   }
@@ -79,7 +76,7 @@ object WorkbookArchive {
           val scope = if suffix == UniversalSuffix then Some(LanguageScope.AllLanguages)
           else humanLanguages.find(_.localeCode == suffix).map(LanguageScope.Only(_))
           scope.toSeq.flatMap(language => JsonText.parse(text).obj.toSeq.flatMap((key, value) =>
-            LanguageMapContent.readAuthored(value).map(LanguageMapEntry(LanguageMapContentId(group, key), language, _))))
+            LanguageMapEntry.authored(LanguageMapContentId(group, key), language, value)))
         case _ => Nil
       }
       WorkbookDraft(workbook, ParsedTriples(entries.toSet), group)

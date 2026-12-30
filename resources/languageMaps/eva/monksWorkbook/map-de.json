@@ -197,10 +197,22 @@
   "sec3Title": "Der Editor",
   "sec3Ex1Title": "Den Eva-Editor kennenlernen",
   "sec3Ex1Instr1": {"markdown": "Die folgende Übung ist als Vorbereitung gedacht, um den Editor kennenzulernen. Benutze die Programmiersprache deiner Wahl (Snap, Python oder Java), um die rechts gezeigte Figur nachzuprogrammieren!"},
-  "sec3Ex1Instr2": {"markdown": "Eigene Funktionen zu definieren wird ebenfalls unterstützt!\n\nSchreibe eine Methode `vieleck(ecken, laenge)`, die ein regelmäßiges Vieleck mit `ecken` Ecken und der Seitenlänge `laenge` zeichnet. Schreibe außerdem eine Methode `springe(weite)`, die die Turtle **ohne zu zeichnen** um `weite` in die aktuelle Blickrichtung bewegt."},
+  "sec3Ex1Instr2": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Eigene Blöcke zu bauen wird ebenfalls unterstützt!\n\nBaue einen Block `vieleck` mit den Eingaben `ecken` und `laenge`, der ein regelmäßiges Vieleck mit `ecken` Ecken und der Seitenlänge `laenge` zeichnet. Baue außerdem einen Block `springe` mit der Eingabe `weite`, der die Turtle **ohne zu zeichnen** um `weite` in die aktuelle Blickrichtung bewegt."},
+    "Java": {"markdown": "Eigene Methoden zu definieren wird ebenfalls unterstützt!\n\nSchreibe eine Methode `vieleck(ecken, laenge)`, die ein regelmäßiges Vieleck mit `ecken` Ecken und der Seitenlänge `laenge` zeichnet. Schreibe außerdem eine Methode `springe(weite)`, die die Turtle **ohne zu zeichnen** um `weite` in die aktuelle Blickrichtung bewegt."},
+    "other": {"markdown": "Eigene Funktionen zu definieren wird ebenfalls unterstützt!\n\nSchreibe eine Funktion `vieleck(ecken, laenge)`, die ein regelmäßiges Vieleck mit `ecken` Ecken und der Seitenlänge `laenge` zeichnet. Schreibe außerdem eine Funktion `springe(weite)`, die die Turtle **ohne zu zeichnen** um `weite` in die aktuelle Blickrichtung bewegt."}
+  }},
   "sec3Ex2Title": "Rekursiv programmieren",
-  "sec3Ex2Instr1": {"markdown": "Implementiere die Funktion `zeichneTurm(n)` rekursiv (ohne Schleife): Sie soll einen Turm aus `n` Steinen der Breite 40 zeichnen."},
-  "sec3Ex2Instr2": {"markdown": "Implementiere `zeichnePyramide(n)` rekursiv. Diese soll eine Pyramide der Seitenlänge `n*20` zeichnen. Verändere die `main`-Funktion nicht."},
+  "sec3Ex2Instr1": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Baue den Block `zeichneTurm` mit der Eingabe `n` rekursiv (ohne Schleife): Er soll einen Turm aus `n` Steinen der Breite 40 zeichnen."},
+    "Java": {"markdown": "Implementiere die Methode `zeichneTurm(n)` rekursiv (ohne Schleife): Sie soll einen Turm aus `n` Steinen der Breite 40 zeichnen."},
+    "other": {"markdown": "Implementiere die Funktion `zeichneTurm(n)` rekursiv (ohne Schleife): Sie soll einen Turm aus `n` Steinen der Breite 40 zeichnen."}
+  }},
+  "sec3Ex2Instr2": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Baue den Block `zeichnePyramide` mit der Eingabe `n` rekursiv. Er soll eine Pyramide der Seitenlänge `n*20` zeichnen. Verändere das Skript unter der grünen Fahne nicht."},
+    "Java": {"markdown": "Implementiere `zeichnePyramide(n)` rekursiv. Diese soll eine Pyramide der Seitenlänge `n*20` zeichnen. Verändere die `main`-Methode nicht."},
+    "other": {"markdown": "Implementiere `zeichnePyramide(n)` rekursiv. Diese soll eine Pyramide der Seitenlänge `n*20` zeichnen. Verändere die `main`-Funktion nicht."}
+  }},
   "sec3Ex2Instr3": {"markdown": "Korrigiere die Fehler im vorliegenden Programm!"},
   "sec3Ex2Instr4": {"markdown": "Alles klar? Gut, dann bist du bereit für die große Abschlussaufgabe!"},
   "sec4Title": "Die Flocke",
@@ -220,7 +232,11 @@
   "kochSegmentsColumn1": "Länge einer Strecke",
   "kochSegmentsRowHeader": "Rekursionstiefe",
   "sec4Ex2Title": "Die Koch'sche Schneeflocke!",
-  "sec4Ex2Instr1": {"markdown": "Schreibe die Methode `koch(double laenge, int tiefe)`. Sie soll eine Koch-Kurve der angegebenen Länge und Tiefe rekursiv zeichnen. Du kannst dafür eigene Hilfsmethoden verwenden. Zeichne in `main` mit `koch` die abgebildete Schneeflocke aus drei Kurven der Länge 270 und Tiefe 2."},
+  "sec4Ex2Instr1": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Baue den Block `koch` mit den Eingaben `laenge` und `tiefe`. Er soll eine Koch-Kurve der angegebenen Länge und Tiefe rekursiv zeichnen. Du kannst dafür eigene Hilfsblöcke verwenden. Zeichne im Skript unter der grünen Fahne mit `koch` die abgebildete Schneeflocke aus drei Kurven der Länge 270 und Tiefe 2."},
+    "Java": {"markdown": "Schreibe die Methode `koch(double laenge, int tiefe)`. Sie soll eine Koch-Kurve der angegebenen Länge und Tiefe rekursiv zeichnen. Du kannst dafür eigene Hilfsmethoden verwenden. Zeichne in `main` mit `koch` die abgebildete Schneeflocke aus drei Kurven der Länge 270 und Tiefe 2."},
+    "other": {"markdown": "Schreibe die Funktion `koch(laenge, tiefe)`. Sie soll eine Koch-Kurve der angegebenen Länge und Tiefe rekursiv zeichnen. Du kannst dafür eigene Hilfsfunktionen verwenden. Zeichne in `main` mit `koch` die abgebildete Schneeflocke aus drei Kurven der Länge 270 und Tiefe 2."}
+  }},
   "sec4KochBaseCheck": "Zeichnet koch(90, 0) eine gerade Strecke der Länge 90?",
   "sec4KochCurveCheck": "Zeichnet koch(135, 1) die passende Kurve?",
   "sec4KochStartupCheck": "Zeichnet dein Hauptprogramm die Schneeflocke mit koch?",

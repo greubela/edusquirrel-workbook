@@ -1,15 +1,27 @@
 {
   "functionsIntro": "En programmation, on peut utiliser des fonctions ou des blocs pour regrouper des fonctionnalités. Les programmes deviennent ainsi plus faciles à lire.",
-  "squareFunctionTitle": "Un bloc pour les carrés",
-  "squareFunctionTask": "Reproduis le motif sans modifier « main ». Les carrés ont un côté de 80.",
+  "squareFunctionTitle": {"byProgrammingLanguage": {
+    "Snap": "Un bloc pour les carrés",
+    "other": "Une fonction pour les carrés"
+  }},
+  "squareFunctionTask": {"byProgrammingLanguage": {
+    "Snap": "Reproduis le motif sans modifier le script sous le drapeau vert. Les carrés ont un côté de 80.",
+    "other": "Reproduis le motif sans modifier « main ». Les carrés ont un côté de 80."
+  }},
   "parametersIntro": "Les fonctions peuvent avoir des paramètres. Ils peuvent changer ce que fait la fonction !",
   "squareParameterTitle": "Un cœur pour les carrés",
-  "squareParameterTask": "Reproduis le cœur sans modifier « main ».",
+  "squareParameterTask": {"byProgrammingLanguage": {
+    "Snap": "Reproduis le cœur sans modifier le script sous le drapeau vert.",
+    "other": "Reproduis le cœur sans modifier « main »."
+  }},
   "callsIntro": "Avec les fonctions, la définition et l’appel doivent bien fonctionner ensemble !",
   "findLineTitle": "Compréhension : trouver l'instruction qui trace une ligne",
   "findLineInstruction": {"markdown": "Quelle instruction trace la **ligne mise en évidence** du dessin ? Pointe les blocs ou les lignes du programme et clique sur l'instruction. Vérifie ensuite ton choix. Tu choisis le langage de programmation en haut, dans la navigation."},
   "squaresAndDotsTitle": "Carrés et octogones",
-  "squaresAndDotsTask": "Écris « main » pour obtenir le motif. Les carrés ont un côté de 40, les octogones un côté de 10. Les octogones et les carrés sont chacun à 60 pas de la figure précédente.",
+  "squaresAndDotsTask": {"byProgrammingLanguage": {
+    "Snap": "Écris le script sous le drapeau vert pour obtenir le motif. Les carrés ont un côté de 40, les octogones un côté de 10. Les octogones et les carrés sont chacun à 60 pas de la figure précédente.",
+    "other": "Écris « main » pour obtenir le motif. Les carrés ont un côté de 40, les octogones un côté de 10. Les octogones et les carrés sont chacun à 60 pas de la figure précédente."
+  }},
   "yourTurnIntro": "À toi de jouer !",
   "polygonsTitle": "Polygones",
   "polygonsTask": "Reproduis la figure. Tous les polygones ont un côté de 50 et reposent sur le même côté de base, chacun à l’intérieur du suivant.",
@@ -67,7 +79,10 @@
   "repeatBenefitReadable": "Le code est plus facile à lire.",
   "repeatBenefitSpeed": "Le programme s’exécute automatiquement plus vite.",
   "repeatBenefitCount": "Le nombre de répétitions est facile à modifier.",
-  "recreateShapeWithCountingTask": {"html": "Programme le motif affiché. Utilise tes propres blocs et des répétitions avec compteur."},
+  "recreateShapeWithCountingTask": {"byProgrammingLanguage": {
+    "Snap": {"html": "Programme le motif affiché. Utilise tes propres blocs et des répétitions avec compteur."},
+    "other": {"html": "Programme le motif affiché. Utilise tes propres fonctions et des répétitions avec compteur."}
+  }},
   "analyzeProgramTask": {"html": "Téléchargez le programme affiché et exécutez-le dans <a target=\"_blank\" href=\"https://www.turtlestitch.org/run\"> TurtleStitch </a>"},
   "exploreFindLineTask": {"html": "Regarde le programme et son dessin. Quelle instruction dessine la ligne mise en évidence ? Pointe les blocs ou les lignes du programme et clique sur l'instruction."},
   "stitchSectionTitle": "Broder avec TurtleStitch",
@@ -97,7 +112,10 @@
   "sec4Title": "Section 4 : Repeats avec compteur",
   "sec4Ex1Title": "Analyser les répétitions avec des compteurs",
   "sec4Ex1Instr1": {"html": "Lorsque vous effectuez des répétitions, vous pouvez également compter combien de fois la répétition a déjà été effectuée."},
-  "sec4Ex1Instr2": {"html": "Le programme « compte » les répétitions. Décrivez avec quels blocs il effectue cela et comment le comptage est utilisé"},
+  "sec4Ex1Instr2": {"byProgrammingLanguage": {
+    "Snap": {"html": "Le programme « compte » les répétitions. Décrivez avec quels blocs il effectue cela et comment le comptage est utilisé"},
+    "other": {"html": "Le programme « compte » les répétitions. Décrivez avec quelles instructions il effectue cela et comment le comptage est utilisé"}
+  }},
   "sec4Ex1Instr3": {"html": "Le programme ne fait toujours pas ce qu'il est censé faire. Décrivez l'erreur."},
   "sec4Ex1Instr4": {"html": "Corrigez l'erreur."},
   "sec4Ex1Instr5": {"html": "Expliquez ce que fait la partie verte du programme."},
@@ -106,7 +124,10 @@
   "sec5Title": "Section 5 (facultatif) : Conditions",
   "sec5Ex1Title": "Division avec reste",
   "sec6Title": "Section 6 (Facultatif) : Récursivité",
-  "sec6Ex1Title": "Un bloc s’appelle lui-même",
+  "sec6Ex1Title": {"byProgrammingLanguage": {
+    "Snap": "Un bloc s’appelle lui-même",
+    "other": "Une fonction s’appelle elle-même"
+  }},
   "sec6Ex1Instr1": "Le cahier d’exercices numérique n’est pas encore tout à fait terminé. Veuillez demander à l’un des superviseurs le cahier d’exercices imprimé.",
   "sec7Title": "Section 7 : Conclusion",
   "sec1Ex1Instr1Scaffolding": "L’exercice montre aussi une image de blocs de code dans Snap avec des commandes de déplacement inspirées de la tortue. Le but de cet exercice est que l’apprenant comprenne que le programme décrit le déplacement d’une figure. Ce premier programme est très simple (le résultat est une ligne), mais ne donne surtout pas le résultat à l’élève !",
@@ -116,7 +137,10 @@
   "sec7Ex1Instr3": {"html": "<ol><li>Au maximum 20 × 20 cm sur le tissu.</li><li>Une seule couleur (noir, rouge, vert ou bleu).</li><li>Des écarts de points adaptés ; l’aperçu de la tortue vérifie la géométrie, pas l’aptitude à la broderie.</li></ol>"},
   "sec7Ex1Instr4": {"html": "Votre programme est enregistré dans le cahier. Pour la broderie, transférez-le dans TurtleStitch et enregistrez-y le projet. Vérifiez l’échelle, l’écart des points et le format de la machine avec un encadrant avant de broder."},
   "downloadWorkbookButton": "Télécharger le cahier",
-  "sec5ModuloIntro": {"markdown": "`i modulo 2` (en Python : `i % 2`) est le reste de la division de i par 2. Saisissez le reste pour i = 1 à 7. Quels restes apparaissent pour les nombres pairs et impairs ?"},
+  "sec5ModuloIntro": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "`i mod 2` est le reste de la division de i par 2. Saisissez le reste pour i = 1 à 7. Quels restes apparaissent pour les nombres pairs et impairs ?"},
+    "other": {"markdown": "`i % 2` (lu « i modulo 2 ») est le reste de la division de i par 2. Saisissez le reste pour i = 1 à 7. Quels restes apparaissent pour les nombres pairs et impairs ?"}
+  }},
   "sec5Modulo1": "1 modulo 2 =",
   "sec5Modulo2": "2 modulo 2 =",
   "sec5Modulo3": "3 modulo 2 =",
@@ -125,16 +149,28 @@
   "sec5Modulo6": "6 modulo 2 =",
   "sec5Modulo7": "7 modulo 2 =",
   "sec5Ex2Title": "Explorer les conditions",
-  "sec5Predict": {"markdown": "Prédisez avant d’exécuter : un programme compte i de 1 à 6. Si `i % 2 == 0`, il dessine un triangle ; sinon, il dessine un carré. Il se déplace ensuite à la position suivante, stylo levé. Quelle suite attendez-vous ?"},
-  "sec5Example": {"markdown": "Ouvrez l’éditeur et examinez le programme fourni. Il dessine six formes de côté 40, dont les points de départ sont espacés de 80 pas. Changez la condition en `i % 2 == 1`. Qu’est-ce qui change ? Rétablissez ensuite le motif d’origine."},
-  "sec5Explain": {"markdown": "Expliquez ce que fait `if … else …` et pourquoi `i % 2 == 0` reconnaît les nombres pairs. Comparez le résultat avec votre prédiction."},
+  "sec5Predict": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Prédisez avant d’exécuter : un programme compte i de 1 à 6. Si `i mod 2 = 0`, il dessine un triangle ; sinon, il dessine un carré. Il se déplace ensuite à la position suivante, stylo levé. Quelle suite attendez-vous ?"},
+    "other": {"markdown": "Prédisez avant d’exécuter : un programme compte i de 1 à 6. Si `i % 2 == 0`, il dessine un triangle ; sinon, il dessine un carré. Il se déplace ensuite à la position suivante, stylo levé. Quelle suite attendez-vous ?"}
+  }},
+  "sec5Example": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Ouvrez l’éditeur et examinez le programme fourni. Il dessine six formes de côté 40, dont les points de départ sont espacés de 80 pas. Changez la condition en `i mod 2 = 1`. Qu’est-ce qui change ? Rétablissez ensuite le motif d’origine."},
+    "other": {"markdown": "Ouvrez l’éditeur et examinez le programme fourni. Il dessine six formes de côté 40, dont les points de départ sont espacés de 80 pas. Changez la condition en `i % 2 == 1`. Qu’est-ce qui change ? Rétablissez ensuite le motif d’origine."}
+  }},
+  "sec5Explain": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Expliquez ce que fait `si … sinon …` et pourquoi `i mod 2 = 0` reconnaît les nombres pairs. Comparez le résultat avec votre prédiction."},
+    "other": {"markdown": "Expliquez ce que fait `if … else …` et pourquoi `i % 2 == 0` reconnaît les nombres pairs. Comparez le résultat avec votre prédiction."}
+  }},
   "sec5NestedTitle": "Conditions imbriquées",
   "sec5NestedPredict": {"markdown": "Le programme suivant compte i de 0 à 10 et teste i modulo 3. Le reste 0 dessine un triangle ; sinon, une deuxième condition teste le reste 1 pour dessiner un carré, ou un triangle pour les autres restes. Prédisez la suite avant de l’exécuter."},
   "sec5NestedRun": {"markdown": "Examinez dans l’éditeur le programme fourni de la tâche 4d du PDF. Les formes ont un côté de 25 ; les points de départ sont espacés de 50 pas. Comparez le résultat avec votre prédiction."},
   "sec5NestedExplain": {"markdown": "Pourquoi la deuxième condition n’est-elle testée que dans la branche else ? Quels restes i modulo 3 peut-il avoir, et quand chaque branche s’exécute-t-elle ?"},
   "sec5Ex3Title": "Utiliser des conditions dans les motifs",
   "sec5Alternate": {"markdown": "Dessinez onze formes : les positions impaires contiennent une maison (carré et toit, tous deux de côté 30) ; les positions paires contiennent un triangle équilatéral pointant vers le haut, de côté 60. Les points de départ sont x = 0, 80, …, 800 en y = 0. Utilisez une boucle et une condition."},
-  "sec5EveryFourth": {"markdown": "Modifiez le motif : seule une forme sur quatre est un grand triangle ; les autres sont de petites maisons. Utilisez `i % 4`. Gardez les mêmes tailles et points de départ."},
+  "sec5EveryFourth": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Modifiez le motif : seule une forme sur quatre est un grand triangle ; les autres sont de petites maisons. Utilisez `i mod 4`. Gardez les mêmes tailles et points de départ."},
+    "other": {"markdown": "Modifiez le motif : seule une forme sur quatre est un grand triangle ; les autres sont de petites maisons. Utilisez `i % 4`. Gardez les mêmes tailles et points de départ."}
+  }},
   "sec5Reflect": {"markdown": "Quelle condition avez-vous choisie ? Que changeriez-vous pour qu’une forme sur trois seulement soit un triangle ?"},
   "sec6Introduction": {"markdown": "La récursivité signifie qu’une fonction s’appelle elle-même. La fonction de Koch de la tâche 5a du PDF dessine une ligne de 50 pas au niveau 0. Sinon, elle s’appelle quatre fois avec `level - 1`, en tournant de 60° à gauche, 120° à droite et 60° à gauche entre les appels. Les angles `turn` négatifs tournent à gauche ; les positifs à droite."},
   "sec6Run": {"markdown": "Ouvrez l’éditeur, lisez la fonction fournie `koch(level)` et exécutez-la au niveau 0. Trouvez le cas de base et les appels récursifs."},

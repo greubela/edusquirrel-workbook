@@ -197,10 +197,22 @@
   "sec3Title": "Editoren",
   "sec3Ex1Title": "Lær Eva-editoren at kende",
   "sec3Ex1Instr1": {"markdown": "Den følgende opgave er tænkt som forberedelse, så du lærer editoren at kende. Brug det programmeringssprog, du foretrækker (Snap, Python eller Java), til at programmere figuren, der vises til højre!"},
-  "sec3Ex1Instr2": {"markdown": "Det er også muligt at definere egne funktioner!\n\nSkriv en metode `vieleck(ecken, laenge)` (polygon), der tegner en regulær polygon med `ecken` hjørner og sidelængden `laenge`. Skriv desuden en metode `springe(weite)` (spring), der flytter skildpadden `weite` frem i dens aktuelle retning **uden at tegne**."},
+  "sec3Ex1Instr2": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Det er også muligt at bygge egne blokke!\n\nByg en blok `vieleck` (polygon) med inputtene `ecken` og `laenge`, der tegner en regulær polygon med `ecken` hjørner og sidelængden `laenge`. Byg desuden en blok `springe` (spring) med inputtet `weite`, der flytter skildpadden `weite` frem i dens aktuelle retning **uden at tegne**."},
+    "Java": {"markdown": "Det er også muligt at definere egne metoder!\n\nSkriv en metode `vieleck(ecken, laenge)` (polygon), der tegner en regulær polygon med `ecken` hjørner og sidelængden `laenge`. Skriv desuden en metode `springe(weite)` (spring), der flytter skildpadden `weite` frem i dens aktuelle retning **uden at tegne**."},
+    "other": {"markdown": "Det er også muligt at definere egne funktioner!\n\nSkriv en funktion `vieleck(ecken, laenge)` (polygon), der tegner en regulær polygon med `ecken` hjørner og sidelængden `laenge`. Skriv desuden en funktion `springe(weite)` (spring), der flytter skildpadden `weite` frem i dens aktuelle retning **uden at tegne**."}
+  }},
   "sec3Ex2Title": "Programmér rekursivt",
-  "sec3Ex2Instr1": {"markdown": "Implementér funktionen `zeichneTurm(n)` (tegn tårn) rekursivt (uden løkke): Den skal tegne et tårn af `n` klodser med bredden 40."},
-  "sec3Ex2Instr2": {"markdown": "Implementér `zeichnePyramide(n)` (tegn pyramide) rekursivt. Den skal tegne en pyramide med sidelængden `n*20`. Ændr ikke `main`-funktionen."},
+  "sec3Ex2Instr1": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Byg blokken `zeichneTurm` (tegn tårn) med inputtet `n` rekursivt (uden løkke): Den skal tegne et tårn af `n` klodser med bredden 40."},
+    "Java": {"markdown": "Implementér metoden `zeichneTurm(n)` (tegn tårn) rekursivt (uden løkke): Den skal tegne et tårn af `n` klodser med bredden 40."},
+    "other": {"markdown": "Implementér funktionen `zeichneTurm(n)` (tegn tårn) rekursivt (uden løkke): Den skal tegne et tårn af `n` klodser med bredden 40."}
+  }},
+  "sec3Ex2Instr2": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Byg blokken `zeichnePyramide` (tegn pyramide) med inputtet `n` rekursivt. Den skal tegne en pyramide med sidelængden `n*20`. Ændr ikke scriptet under det grønne flag."},
+    "Java": {"markdown": "Implementér `zeichnePyramide(n)` (tegn pyramide) rekursivt. Den skal tegne en pyramide med sidelængden `n*20`. Ændr ikke `main`-metoden."},
+    "other": {"markdown": "Implementér `zeichnePyramide(n)` (tegn pyramide) rekursivt. Den skal tegne en pyramide med sidelængden `n*20`. Ændr ikke `main`-funktionen."}
+  }},
   "sec3Ex2Instr3": {"markdown": "Ret fejlene i det givne program!"},
   "sec3Ex2Instr4": {"markdown": "Alt klart? Godt, så er du klar til den store afsluttende opgave!"},
   "sec4Title": "Snefnugget",
@@ -220,7 +232,11 @@
   "kochSegmentsColumn1": "Længde af ét linjestykke",
   "kochSegmentsRowHeader": "Rekursionsdybde",
   "sec4Ex2Title": "Kochs snefnug!",
-  "sec4Ex2Instr1": {"markdown": "Skriv metoden `koch(double laenge, int tiefe)`, så den tegner en Koch-kurve rekursivt med den angivne længde og dybde. Du må gerne bruge dine egne hjælpemetoder. Brug `koch` i `main` til at tegne det viste snefnug af tre kurver med længden 270 og dybden 2."},
+  "sec4Ex2Instr1": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Byg blokken `koch` med inputtene `laenge` og `tiefe`, så den tegner en Koch-kurve rekursivt med den angivne længde og dybde. Du må gerne bruge dine egne hjælpeblokke. Brug `koch` i scriptet under det grønne flag til at tegne det viste snefnug af tre kurver med længden 270 og dybden 2."},
+    "Java": {"markdown": "Skriv metoden `koch(double laenge, int tiefe)`, så den tegner en Koch-kurve rekursivt med den angivne længde og dybde. Du må gerne bruge dine egne hjælpemetoder. Brug `koch` i `main` til at tegne det viste snefnug af tre kurver med længden 270 og dybden 2."},
+    "other": {"markdown": "Skriv funktionen `koch(laenge, tiefe)`, så den tegner en Koch-kurve rekursivt med den angivne længde og dybde. Du må gerne bruge dine egne hjælpefunktioner. Brug `koch` i `main` til at tegne det viste snefnug af tre kurver med længden 270 og dybden 2."}
+  }},
   "sec4KochBaseCheck": "Tegner koch(90, 0) en lige linje med længden 90?",
   "sec4KochCurveCheck": "Tegner koch(135, 1) den forventede kurve?",
   "sec4KochStartupCheck": "Bruger dit hovedprogram koch til at tegne snefnugget?",
