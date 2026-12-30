@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.elements.display.MailSortingSolution
 import it.evadid.workbook.content.test.CreateTestWorkbook
 import munit.FunSuite
 import it.evadid.workbook.elements.structure.Workbook
@@ -17,6 +18,12 @@ class WorkbookDefinitionsSpec extends FunSuite {
   }
 
   factories.foreach { (name, factory) =>
+    test(s"$name workbook's mail-sorting solutions each find their mailbox") {
+      val workbook = factory().createWorkbook
+      val unresolved = workbook.allChildrenFullSubtree.collect { case solution: MailSortingSolution if solution.mailboxIn(workbook).isEmpty => solution.elementId }
+      assertEquals(unresolved, Nil, workbook.workbookId)
+    }
+
     test(s"$name workbook definition has unique IDs and round-trips every format, re-serializing to identical JSON") {
       val workbook = factory().createWorkbook
       val ids = workbook.allChildrenFullSubtree.map(_.elementId)
