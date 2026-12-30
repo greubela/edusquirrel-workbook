@@ -12,9 +12,9 @@ application's global state. A saved floor (`EvacuationFloorPlan`) is evacuationG
 string; evacuationGrid's floor model (`EvaFloorMap`, `FloorMapIO`) and sprite map definitions
 (`SpriteMapDefinitions`) live in the shared core, so that answers are decoded and
 validated without the browser. `EvaFloorEditing` edits a floor answer with evacuationGrid's parts: the main canvas,
-the extension/removal controls and sprite selection, and the "Scenario as String" with its presets; `ScenarioEditor`
-and `EvacuationSimulationEditor` show them. A tile dragged from the sprite selection onto the floor is placed where it is dropped, as
-choosing it and clicking there would (`EvaWebCanvas.tileDrag`). The
+the extension/removal controls, the selection of tiles to place, and the "Scenario as String" with its presets;
+`ScenarioEditor` and `EvacuationSimulationEditor` show them. A tile dragged from the selection with `PointerDrag` and
+released over the floor is placed by the floor canvas's own click at that point, as choosing it and clicking there would. The
 workbook ships evacuationGrid's images for the `default16` and `topdown32` sprite maps in
 `resources/workbookresources/evacuation/evacuationGrid/`.
 

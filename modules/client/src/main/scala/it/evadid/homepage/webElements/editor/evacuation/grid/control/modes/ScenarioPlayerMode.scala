@@ -7,24 +7,15 @@ import it.evadid.evacuation.core.graphic.sprites.traits.OverlaySprite
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.{Evacuation, EvacuationMetaData, EvacuationStep}
 import it.evadid.evacuation.evacuationGrid.configuration.ui.{PersonDrawingInformation, ShowMovementOption}
 import it.evadid.homepage.webElements.editor.evacuation.grid.control.traits.TileMapController
-import it.evadid.homepage.webElements.editor.evacuation.grid.control.{EvacuationGridControl, EvacuationGridControlMode}
-import it.evadid.homepage.webElements.editor.evacuation.grid.graphic.controllerHTML.SimulationPlayerHtmlFactory
+import it.evadid.homepage.webElements.editor.evacuation.grid.control.EvacuationGridControlMode
 import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
-import it.evadid.homepage.webElements.editor.evacuation.grid.model.ProgramState
-import it.evadid.homepage.webElements.editor.evacuation.html.EvaHtmlFactory
-import org.scalajs.dom.Element
 
 import scala.collection.mutable
 import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 
 case class ScenarioPlayerMode(enteringState: EvaFloorMap, evacuationSimulation: Evacuation, evacuationMetaData: EvacuationMetaData,
-    writeFloor: EvaFloorMap => Unit = floor => ProgramState.instance.floorMap.set(floor),
-    showAnimations: () => Boolean = () => ProgramState.instance.config.showAnimations.value,
-    movementOption: () => Int = () => ProgramState.instance.config.showMovementOption.value,
-    redraw: () => Unit = () => EvacuationGridControl.requestRedrawTiles(),
-    onFailure: () => Unit = () => EvacuationGridControl.setNewControlMode(ScenarioEditorMode())) extends EvacuationGridControlMode {
-
-  private var currentStateInfo: Option[Element] = None
+    writeFloor: EvaFloorMap => Unit, showAnimations: () => Boolean, movementOption: () => Int, redraw: () => Unit,
+    onFailure: () => Unit) extends EvacuationGridControlMode {
 
   def currentStateIndex: Int = currentState
 
@@ -36,13 +27,6 @@ case class ScenarioPlayerMode(enteringState: EvaFloorMap, evacuationSimulation: 
   private def updateCurrentSimulationState(): Unit = {
     writeFloor(evacuationSimulation.states(currentState))
     drawingInformation = calcDrawingInformation()
-    updateCurrentStateInfo()
-  }
-
-  def updateCurrentStateInfo(): Unit = {
-    val stateAtStepBegin = evacuationSimulation.stepBeginOfState(currentState) //evacuationSimulation.get.steps(evacuationSimulation.get.stepNr(currentState.get))
-    val microStepInStep = (currentState - stateAtStepBegin)
-    currentStateInfo.foreach(_.textContent = "Step " + evacuationSimulation.steps.distinct.count(i => i > 0 && i <= currentState) + ":" + (microStepInStep + 1) + " (Global MicroStep " + (currentState + 1) + ")")
   }
 
   override def onEnteringMode(): Unit = {
@@ -124,15 +108,6 @@ case class ScenarioPlayerMode(enteringState: EvaFloorMap, evacuationSimulation: 
   }
 
 
-  override def getControlElement: Element = {
-    val label = EvaHtmlFactory.createLabel("Empty")
-    currentStateInfo = Some(label)
-    val element = SimulationPlayerHtmlFactory.createControlElement(this, label) //RadioButtonHandler.getRadioButtonElement)
-    updateCurrentStateInfo()
-    element
-  }
-
-
   override def mainAreaTileMapController: TileMapController = new TileMapController() {
 
     override def onMouseEnteringTileMap(onTile: PositionInMatrix): Unit = {
@@ -178,24 +153,3 @@ case class ScenarioPlayerMode(enteringState: EvaFloorMap, evacuationSimulation: 
 
 
 }
-
-object ScenarioPlayerMode {
-
-  private implicit val context: ExecutionContextExecutor = ExecutionContext.global
-
-  def apply(): ScenarioPlayerMode = {
-
-    val enteringState = ProgramState.instance.floorMap.now()
-
-    val config = ProgramState.instance.config
-    val timeStart: Long = System.nanoTime()
-    val evacuationSimulation = EvacuationStep.calculateEvacuation(enteringState, config.neighbourhood.value, config.strategy.value)
-    val diffInMs = (System.nanoTime() - timeStart) / 1000000
-    val evacuationMetaData = EvacuationMetaData(evacuationSimulation, diffInMs, config.neighbourhood.selected.toPrint, config.strategy.selected.toPrint)
-
-    new ScenarioPlayerMode(enteringState, evacuationSimulation, evacuationMetaData)
-  }
-
-
-}
-

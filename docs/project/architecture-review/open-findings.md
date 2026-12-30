@@ -122,8 +122,8 @@ layer order and the engine rules, then resolve the cycles.
 
 ## 6. State
 
-- The live evacuation floor editor and playback run on legacy grid classes with `var` state and singleton defaults
-  (`ScenarioEditorMode`, `ControllableHtmlFloorMap`, `ScenarioPlayerMode`).
+- The live evacuation floor editor and playback run on legacy grid classes with `var` state (`ScenarioEditorMode`,
+  `ScenarioPlayerMode`).
 - `Var`s used as cells, read with `now()` and never observed (`HomepageStartupLogic.preheatingStarted`,
   `ClientRuntimeConfig.pending`, `BlockchainMiningController`, `WorkbookJumpRail.lastJump`, hover vars, CodeMirror
   runtime, several vars per Snap session against [Snap editor](../../architecture/snap-editor.md)).

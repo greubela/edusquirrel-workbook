@@ -38,20 +38,6 @@ class EvaWebCanvas(width: Double, height: Double) extends EvaCanvas[Canvas] {
     canvas.onmousemove = event => relayPosition(event)(_.onMouseMoved(_, _))
     canvas.onmouseenter = event => relayPosition(event)(_.onMouseEntered(_, _))
     canvas.onmouseleave = event => relayPosition(event)(_.onMouseExited(_, _))
-    // A dragged tile (EvaWebCanvas.tileDrag) is a pointer that clicks where it is dropped and then leaves; other drags
-    // are not taken.
-    def draggingTile(event: dom.DragEvent): Boolean = event.dataTransfer != null && event.dataTransfer.types.toSeq.contains(EvaWebCanvas.tileDrag)
-    canvas.addEventListener("dragover", (event: dom.DragEvent) => if (draggingTile(event)) {
-      event.preventDefault()
-      relayPosition(event)(_.onMouseMoved(_, _))
-    })
-    canvas.addEventListener("dragleave", (event: dom.DragEvent) => if (draggingTile(event)) relayPosition(event)(_.onMouseExited(_, _)))
-    canvas.addEventListener("drop", (event: dom.DragEvent) => if (draggingTile(event)) {
-      event.preventDefault()
-      relayPosition(event)(_.onMouseClicked(_, _, true))
-      relayPosition(event)(_.onMouseExited(_, _))
-    })
-
     (canvas, ctx)
   }
 
@@ -206,8 +192,4 @@ class EvaWebCanvas(width: Double, height: Double) extends EvaCanvas[Canvas] {
     ctx.stroke()
     ctx.lineWidth = oldStroke
   }
-}
-object EvaWebCanvas {
-  /** The drag data type of a tile dragged from a tile selection; a canvas takes its drop as a click. */
-  val tileDrag: String = "application/x-eva-tile"
 }
