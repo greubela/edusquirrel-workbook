@@ -2,6 +2,7 @@ package it.evadid.workbook.content.wip
 
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German}
 import it.evadid.core.datastructures.language.LanguageConfig
+import it.evadid.workbook.content.NativeEditionFactory
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
@@ -22,9 +23,9 @@ import it.evadid.workbook.session.user.{User, UserId}
 case class CreateTrackingWorkbook() extends NativeEditionFactory {
   import CreateTrackingWorkbook.*
 
-  override protected val group: String = "trackingWorkbook"
+  override protected def group: String = "trackingWorkbook"
 
-  override protected val idPrefix: String = "tracking"
+  override protected def idPrefix: String = "tracking"
 
   override val workbookId: WorkbookId = WorkbookId("workbookTracking")
 
@@ -46,7 +47,7 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
 
   /** The chapter's opening box, the scene its tasks start from. */
   private def intro(scope: String, key: String): WorkbookElement =
-    labeledInstruction(eid(scope, s"$key-box"), group + "/introTitle", group + "/" + key, StoryLabel)
+    info(scope, key, "introTitle", key, StoryLabel)
 
   /** A task box: a short title over the task's text `name` (which opens with the original task sentence), after the
     * texts `lead` that the original puts before it. */
@@ -79,7 +80,7 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
   private def yourData = {
     val s = "s1"
     def marking(person: String) = task(s, s"s1Mark$person", Nil, text(s, s"s1Queries$person"),
-      labeledInstruction(eid(s, s"todo-$person"), group + "/todoTitle", group + "/todoUnderline", TodoLabel))
+      info(s, s"todo-$person", "todoTitle", "todoUnderline", TodoLabel))
     def profiling(person: String) = task(s, s"s1Profile$person", Nil,
       profile(s, s"s1Profile$person"), textAs(s, s"s1Profile$person-legend", "certaintyLegend"))
     section(s,
@@ -130,7 +131,7 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
     val sites = List("domMusiknews", "domSchuhshop", "domApotheke", "domRezeptewelt")
     section(s,
       intro(s, "s3Intro"),
-      labeledInstruction(eid(s, "example-box"), group + "/exampleTitle", group + "/s3Example", TermLabel),
+      info(s, "example", "exampleTitle", "s3Example"),
       written(s, "s3Free"),
       text(s, "s3ModelsLead"),
       task(s, "s3Models", Nil, AnswerTableInteraction(eid(s, "s3Models-table"), id("s3ModelsTitle"),
@@ -220,8 +221,8 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
 
   private def protection = {
     val s = "s6"
-    def measure(i: Int) = labeledInstruction(eid(s, s"measure$i-box"), group + s"/measure${i}Title", group + s"/measure$i", TermLabel)
-    def person(name: String, key: String) = labeledInstruction(eid(s, s"$name-box"), group + "/" + name, group + "/" + key, StoryLabel)
+    def measure(i: Int) = info(s, s"measure$i", s"measure${i}Title", s"measure$i")
+    def person(name: String, key: String) = info(s, name, name, key, StoryLabel)
     val measures = List("rateBanner", "rateDelete", "ratePrivate", "rateOnClose", "rateBlock")
     section(s,
       text(s, "s6Lead"), person("mira", "s6Mira"), person("lio", "s6Lio"), person("han", "s6Han"),

@@ -2,6 +2,7 @@ package it.evadid.workbook.content.wip
 
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German}
 import it.evadid.core.datastructures.language.LanguageConfig
+import it.evadid.workbook.content.NativeEditionFactory
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.elements.display.{ColumnPanel, MailSortingSolution}
@@ -24,9 +25,9 @@ import it.evadid.workbook.session.user.{User, UserId}
 case class CreatePhishingWorkbook() extends NativeEditionFactory {
   import CreatePhishingWorkbook.*
 
-  override protected val group: String = "phishingWorkbook"
+  override protected def group: String = "phishingWorkbook"
 
-  override protected val idPrefix: String = "phishing"
+  override protected def idPrefix: String = "phishing"
 
   override val workbookId: WorkbookId = WorkbookId("workbookPhishing")
 

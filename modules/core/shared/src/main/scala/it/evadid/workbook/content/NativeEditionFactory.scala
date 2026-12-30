@@ -1,8 +1,7 @@
-package it.evadid.workbook.content.wip
+package it.evadid.workbook.content
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
-import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, TermLabel}
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem, AssignmentLayout}
