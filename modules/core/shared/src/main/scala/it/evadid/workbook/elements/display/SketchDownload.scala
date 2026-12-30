@@ -8,8 +8,8 @@ import upickle.default.ReadWriter
 import upickle.implicits.key
 
 /** A button that downloads an Arduino sketch as the file `name` (with the ending `.ino`, dated like every download)
-  * once the part it names is solved (decision P4): the learner's own program of a stage, or a fixed reference sketch. It has no answer.
-  * See [the design](docs/project/plant-workshop-stages/design.md).
+  * once the part it names is solved: the learner's own program of a stage, or a fixed reference sketch. It has no answer.
+  * See [the plant workshop](docs/architecture/workbooks/plant-workshop.md).
   */
 final case class SketchDownload(override val elementId: ElementId, label: LanguageMapContentId, name: String,
     source: SketchDownload.Source) extends WorkbookDisplayElement {
