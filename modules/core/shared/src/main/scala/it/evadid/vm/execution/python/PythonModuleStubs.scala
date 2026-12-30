@@ -4,13 +4,13 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.vm.execution.{ProgramLine, ProgramLogEntry}
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations}
 import it.evadid.vm.conversion.ExecutionRecording
-import it.evadid.vm.modules.{ArduinoCommand, ModuleCommand}
+import it.evadid.vm.modules.{ArduinoCommand, ModuleCommand, RobotCommand}
 import it.evadid.vm.naming.BeEntityName
 import upickle.default.*
 
 /** What the recording stubs of execution Python ([[it.evadid.vm.conversion.ExecutionRecording]]) report when a program
   * runs in Pyodide: each call as a [[PythonModuleStubs.Recorded]] call, which reads as the command the interpreter
-  * records for the same call (a turtle's, [[TurtleCommand.fromCall]], or the Arduino library's, [[ArduinoCommand]]), so
+  * records for the same call (a turtle's, [[TurtleCommand.fromCall]], the Arduino library's, [[ArduinoCommand]], or the robot's, [[RobotCommand]]), so
   * both engines log the same typed commands.
   */
 object PythonModuleStubs {
@@ -21,12 +21,16 @@ object PythonModuleStubs {
     */
   final case class Recorded(call: String, numbers: Seq[Double] = Nil, texts: Seq[String] = Nil, at: Option[ProgramLine] = None,
       answered: Option[Double] = None) derives ReadWriter {
-    def command: ModuleCommand = arduinoOperation.fold(ModuleCommand.Turtle(TurtleCommand.fromCall(BeEntityName.fromCodeString(call), numbers, texts))) {
-      operation => ModuleCommand.Arduino(ArduinoCommand(operation, numbers, answered))
+    def command: ModuleCommand = (operation(ExecutionRecording.arduinoCall), operation(ExecutionRecording.robotCall)) match {
+      case (Some(arduino), _) => ModuleCommand.Arduino(ArduinoCommand(arduino, numbers, answered))
+      // A query's answer arrives as 1 or 0, as the runtime records only numbers.
+      case (_, Some(robot)) => ModuleCommand.Robot(RobotCommand(robot, answered.map(_ != 0)))
+      case _ => ModuleCommand.Turtle(TurtleCommand.fromCall(BeEntityName.fromCodeString(call), numbers, texts))
     }
 
-    private def arduinoOperation: Option[String] =
-      Option.when(call.startsWith(ExecutionRecording.arduinoCall("")))(call.drop(ExecutionRecording.arduinoCall("").length))
+    /** The operation `call` names when the stubs of a module report calls as `reported(operation)`. */
+    private def operation(reported: String => String): Option[String] =
+      Option.when(call.startsWith(reported("")))(call.drop(reported("").length))
   }
 
   /** The log entry of a call a stub reported as `json`. */

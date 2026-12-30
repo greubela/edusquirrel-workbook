@@ -4,7 +4,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.layer.SourceIdentity
 import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.modules.{ArduinoCommand, ModuleCommand, SystemCommand}
+import it.evadid.vm.modules.{ArduinoCommand, ModuleCommand, RobotCommand, SystemCommand}
 import it.evadid.vm.state.ProgrammingState
 
 import java.time.Instant
@@ -49,7 +49,7 @@ object ProgramRun {
     execution.recorded.zipWithIndex.collect {
       case (command@ModuleCommand.System(text), at) if text.text.nonEmpty =>
         ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command, execution.origins.lift(at).flatMap(siteOf)))
-      case (command@(_: ModuleCommand.Turtle | _: ModuleCommand.Arduino), at) =>
+      case (command@(_: ModuleCommand.Turtle | _: ModuleCommand.Arduino | _: ModuleCommand.Robot), at) =>
         ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command, execution.origins.lift(at).flatMap(siteOf)))
     }.toVector
 
@@ -62,6 +62,9 @@ object ProgramRun {
   /** An Arduino command as a console shows it: `pinMode(13, 1)`, a read with what it answered, `analogRead(14) = 300`. */
   private[vm] def call(command: ArduinoCommand): String =
     s"${command.operation}(${command.arguments.map(NumberText(_)).mkString(", ")})" + command.answered.fold("")(value => s" = ${NumberText(value)}")
+
+  /** A robot command as a console shows it: `move()`, a query with what it answered, `is_wall() = true`. */
+  private[vm] def call(command: RobotCommand): String = s"${command.operation}()" + command.answered.fold("")(answer => s" = $answer")
 
   private def text(value: String): String = "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
 }

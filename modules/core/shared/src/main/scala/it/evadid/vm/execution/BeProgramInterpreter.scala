@@ -14,9 +14,10 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectExpression, BeUseValue}
 import it.evadid.vm.conversion.snapcode.{SnapControlFlow, SnapExpressionSupport}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.modules.{ArduinoCommand, ArduinoFunctionality, BeModule, BeModules, DictFunctionality, ListFunctionality, ModuleCommand, SetFunctionality, SystemCommand, SystemFunctionality}
+import it.evadid.vm.modules.{ArduinoCommand, ArduinoFunctionality, BeModule, BeModules, RobotCommand, RobotFunctionality, DictFunctionality, ListFunctionality, ModuleCommand, SetFunctionality, SystemCommand, SystemFunctionality}
 import it.evadid.vm.execution.data.ListCommand
 import it.evadid.vm.execution.turtle.TurtleCommandSites
+import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, NumericLiteral, StringLiteral}
 import it.evadid.vm.types.BeDataType.{AnyType, DictType, ListType, SetType}
 
@@ -77,7 +78,7 @@ object BeProgramInterpreter {
   def run(expression: BeExpression, entry: ProgramEntry = ProgramEntry.start,
       limits: ExecutionLimits = ExecutionLimits(), isCancelled: () => Boolean = () => false,
       inputs: ModuleInputs = ModuleInputs.none): ProgramExecution = {
-    val initial = State.initial(expression)
+    val initial = State.initial(expression).copy(robot = inputs.world(RobotFunctionality.moduleName))
     val run = Run(limits, isCancelled, inputs)
     val finished = guarded(initial) {
       entry match {
@@ -179,7 +180,10 @@ object BeProgramInterpreter {
       executedCalls: Map[BeCallableReference, Int] = Map.empty,
 
       /** The call of the run expression that issued each command of [[recorded]], in order. */
-      origins: Vector[BeExpression] = Vector.empty) {
+      origins: Vector[BeExpression] = Vector.empty,
+
+      /** The robot's world after the robot commands recorded so far, if the run was given one. */
+      robot: Option[RobotWorld] = None) {
     def observeCall(definition: BeDefineFunction): State = {
       val reference = BeCallableReference.of(definition)
       if !running then this else copy(executedCalls = executedCalls.updated(reference, executedCalls.getOrElse(reference, 0) + 1))
@@ -534,6 +538,7 @@ object BeProgramInterpreter {
         val state = evaluated.observeCall(call.funcDef)
         if BeModules.System.owns(call.funcDef) then recordPrint(call, unresolved, state)
         else if BeModules.Arduino.owns(call.funcDef) then arduinoCall(call, unresolved, state)._2
+        else if BeModules.Robot.owns(call.funcDef) then robotCall(call, unresolved, state)._2
         else userDefinition(call, state) match {
           case Some(definition) => invoke(definition, call.arguments.map(eval(_, state)), state)._2
           case None if TurtleOperations.queryOf(call.funcDef).nonEmpty => state
@@ -581,6 +586,32 @@ object BeProgramInterpreter {
       }
     }
 
+    /** Runs the robot operation `call` calls on the run's world ([[RobotWorld]], whose rules decide): an action that the
+      * world refuses stops the run with the world's reason; an action and a query are recorded with `origin`, the call
+      * as the program holds it, a query with its answer.
+      */
+    private def robotCall(call: BeFunctionCall, origin: BeFunctionCall, state: State): (Value, State) = {
+      import RobotFunctionality.Kind
+      val operation = RobotFunctionality.operation(call.funcDef).get
+
+      def recorded(command: RobotCommand, world: RobotWorld) =
+        if state.recorded.count(_.isInstanceOf[ModuleCommand.Robot]) >= limits.maxCommands then state.copy(status = ExecutionOutcome.LimitExceeded)
+        else state.copy(recorded = state.recorded :+ ModuleCommand.Robot(command), origins = state.origins :+ origin, robot = Some(world))
+
+      state.robot match {
+        case None => (Value.Nothing, state.copy(status = ExecutionOutcome.Failed(RobotWorld.noWorld)))
+        case Some(world) => operation.kind match {
+          case Kind.Does(action) => world.apply(action) match {
+            case Left(reason) => (Value.Nothing, state.copy(status = ExecutionOutcome.Failed(reason)))
+            case Right(next) => (Value.Nothing, recorded(RobotCommand(operation.canonical), next))
+          }
+          case Kind.Asks(query) =>
+            val answer = world.answer(query)
+            (truth(answer), recorded(RobotCommand(operation.canonical, Some(answer)), world))
+        }
+      }
+    }
+
     /** Where the turtle is after the drawing commands recorded so far, as a query reports it. */
     private def turtleCoordinate(query: TurtleQuery, state: State): Double = {
       val turtle = TurtlePathBuilder(Point(0.0, 0.0), state.recorded.toList.collect { case ModuleCommand.Turtle(command) => command })
@@ -622,6 +653,10 @@ object BeProgramInterpreter {
           val (resolved, evaluated) = resolveArguments(call, state)
           val (value, after) = arduinoCall(resolved, call, evaluated.observeCall(call.funcDef))
           (literal(value, BeDataType.Int), after)
+        case call: BeFunctionCall if BeModules.Robot.owns(call.funcDef) =>
+          val (resolved, evaluated) = resolveArguments(call, state)
+          val (value, after) = robotCall(resolved, call, evaluated.observeCall(call.funcDef))
+          (literal(value, BeDataType.Boolean), after)
         case call: BeFunctionCall if TurtleOperations.queryOf(call.funcDef).nonEmpty =>
           (literal(Value.Num(turtleCoordinate(TurtleOperations.queryOf(call.funcDef).get, state)), BeDataType.Numeric),
             state.observeCall(call.funcDef))
