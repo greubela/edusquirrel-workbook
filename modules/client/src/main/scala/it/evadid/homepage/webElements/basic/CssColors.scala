@@ -1,12 +1,11 @@
 package it.evadid.homepage.webElements.basic
 
-import it.evadid.core.datastructures.color.{RGBColor, WebColor}
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.evacuation.shared.traits.graphic.EvacuationPalette
 import it.evadid.vm.blocks.BlockPalette
 import org.scalajs.dom
 
-import scala.util.Try
 
 /** Colours of `colors.css` for drawings that cannot refer to its variables, such as an SVG drawn into an image. */
 object CssColors {
@@ -23,7 +22,7 @@ object CssColors {
     val style = dom.window.getComputedStyle(dom.document.documentElement)
     token => {
       val value = style.getPropertyValue(s"--$prefix$token").trim
-      Try(WebColor(value).toRGB).getOrElse {
+      RGBColor.parse(value).getOrElse {
         logger.logWarn(s"colors.css defines no colour --$prefix$token (found '$value')")
         RGBColor.black
       }

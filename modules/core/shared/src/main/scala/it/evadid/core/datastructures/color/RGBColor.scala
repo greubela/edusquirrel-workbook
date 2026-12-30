@@ -34,6 +34,25 @@ case class RGBColor(red: Int, green: Int, blue: Int, alpha: Int = 255) extends A
 
 object RGBColor {
 
+  /** The one reading of a color text: a channel list `r,g,b[,a]` (channels 0–255, fractions rounded; alpha 0–1 as Snap
+    * writes it, a value above 1 read as 0–255, opaque without it) or a web color (a name, `#rgb`, `#rrggbb`, `rgb(...)`).
+    */
+  def parse(text: String): Option[RGBColor] = {
+    val value = text.trim
+    if value.isEmpty then None
+    else channels(value).orElse(scala.util.Try(WebColor(value).toRGB).toOption)
+  }
+
+  private def channels(text: String): Option[RGBColor] = {
+    val parts = text.split(",", -1).toVector.map(_.trim.toDoubleOption)
+    if (parts.length != 3 && parts.length != 4) || parts.exists(_.isEmpty) then None
+    else
+      val nums = parts.flatten
+      val Vector(red, green, blue) = nums.take(3).map(n => math.round(n).toInt)
+      val alpha = nums.lift(3).fold(255)(a => if a <= 1.0 then math.round(a * 255.0).toInt else math.round(a).toInt)
+      Option.when(Vector(red, green, blue, alpha).forall(c => c >= 0 && c <= 255))(RGBColor(red, green, blue, alpha))
+  }
+
   def fromPureSixDigitHex(sixDigitHex: String): RGBColor = {
     val r = Integer.parseInt(sixDigitHex.substring(0, 2), 16)
     val g = Integer.parseInt(sixDigitHex.substring(2, 4), 16)

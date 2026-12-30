@@ -40,4 +40,15 @@ class ColorPackageSpec extends FunSuite {
     assertEqualsDouble(RGBColor.getColorGradientHSB(magenta, orange, 0.5).hue, 0, 1e-6)
     assertEqualsDouble(RGBColor.getColorGradientHSB(magenta, orange, 0.5, incHue = false).hue, 0.5, 1e-6)
   }
+  test("color text is read as a channel list with or without alpha, or as a web color") {
+    assertEquals(RGBColor.parse("1,2,3"), Some(RGBColor(1, 2, 3)))
+    assertEquals(RGBColor.parse("1,2,3,1"), Some(RGBColor(1, 2, 3)))
+    assertEquals(RGBColor.parse(" 0, 128, 0, 0.5 "), Some(RGBColor(0, 128, 0, 128)))
+    assertEquals(RGBColor.parse("0,128,0,200"), Some(RGBColor(0, 128, 0, 200)))
+    assertEquals(RGBColor.parse("145.35,26.6,206,1"), Some(RGBColor(145, 27, 206)))
+    List("red", "#ff0000", "#f00", "rgb(255,0,0)").foreach(text => assertEquals(RGBColor.parse(text), Some(RGBColor(255, 0, 0)), text))
+    List("", "1,2", "1,2,3,4,5", "1,x,2", "1,x,2,3", "1,,2,3", "0,300,0", "-1,0,0", "not a colour").foreach { text =>
+      assertEquals(RGBColor.parse(text), None, text)
+    }
+  }
 }

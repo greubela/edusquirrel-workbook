@@ -177,7 +177,7 @@ object SnapScalaModel {
 
     def sublistIDs: Option[Boolean] = element.boolean("sublistIDs")
 
-    def color: Option[RGBColor] = element.attribute("color").flatMap(SnapColor.parse)
+    def color: Option[RGBColor] = element.attribute("color").flatMap(RGBColor.parse)
 
     def width: Option[Double] = element.number("width")
 
@@ -196,7 +196,7 @@ object SnapScalaModel {
 
   @key("Sprite")
   final case class Sprite(element: Element) extends SnapElement derives ReadWriter {
-    def color: Option[RGBColor] = element.attribute("color").flatMap(SnapColor.parse)
+    def color: Option[RGBColor] = element.attribute("color").flatMap(RGBColor.parse)
 
     def index: Option[Int] = element.integer("idx")
 
@@ -420,7 +420,7 @@ object SnapScalaModel {
 
   @key("Color")
   final case class Color(element: Element) extends SnapElement derives ReadWriter {
-    def value: Option[RGBColor] = SnapColor.parse(text)
+    def value: Option[RGBColor] = RGBColor.parse(text)
   }
 
   @key("OptionValue")

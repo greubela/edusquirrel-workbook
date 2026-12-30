@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.snapcode
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.core.datastructures.color.RGBColor
-import it.evadid.vm.state.snap.{SnapColor, SnapScalaModel}
+import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.{BlockInputDefinition, BlockLike, BoolLiteral, ColorLiteral, Comment, Costume, CustomBlockCall, CustomBlockDefinition, Dispatch, InputValue, ListLiteral, Literal, NestedBlock, NestedScript, PrimitiveBlock, Project, Scene, Script, Sound, Sprite, Stage, Variable}
 import it.evadid.vm.state.snap.SnapVocabulary.{BlockCategory, BlockType}
 import scala.util.Try
@@ -310,7 +310,7 @@ private[vm] object TurtleStitchModelMapper {
     children(node).map(child => child.name -> child.text).toMap
 
   private def colorOr(value: Option[String], default: RGBColor): RGBColor =
-    value.flatMap(SnapColor.parse).getOrElse(default)
+    value.flatMap(RGBColor.parse).getOrElse(default)
 
   private def childrenNamed(parent: Option[Node], name: String): List[Node] =
     parent.toList.flatMap(children).filter(_.name == name)

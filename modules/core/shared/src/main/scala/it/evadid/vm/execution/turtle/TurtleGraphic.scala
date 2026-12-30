@@ -2,7 +2,6 @@ package it.evadid.vm.execution.turtle
 
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.geometry.{Line, Point}
-import it.evadid.vm.conversion.snapcode.SnapInputCodec
 import it.evadid.vm.execution.turtle.SvgToTurtleProgram.convert
 import upickle.default.*
 import scala.collection.immutable.BitSet
@@ -97,7 +96,7 @@ object TurtleGraphic {
         case Dot(size) => dot(size)
         case Write(text) => copy(labels = labels :+ Label(position, text))
         // A color the trace cannot read prescribes none, as before the first color call.
-        case Color(name) => copy(color = SnapInputCodec.parseColor(name))
+        case Color(name) => copy(color = RGBColor.parse(name))
         case _ => this
       }
     }
