@@ -104,6 +104,6 @@ test("a linked output directory cannot replace another directory", t => {
   assert.equal(readFileSync(join(root, "keep/index.html"), "utf8"), "keep");
 });
 
-test("the start page is the redirect page to the catalogue", () => {
+test("homepage/index.html is the redirect page to the catalogue", () => {
   assert.equal(readFileSync(new URL("../../homepage/index.html", import.meta.url), "utf8"), redirect("workbook/"));
 });
