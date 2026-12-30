@@ -286,6 +286,7 @@
   "shaPrefixGrader": {"template": "Hashen begynder med _ nul(ler)"},
   "collisionGrader": "To forskellige tal med samme hash",
   "preimageGrader": {"template": "Et tal med hashen _"},
+  "minedChainGrader": {"template": "Blok 1 til _ indeholder data, og alle blokke er gyldige"},
   "blockFits": {"template": "Grøn: hashen begynder med _ nuller."},
   "blockMisses": {"template": "Rød: hashen begynder ikke med _ nuller."},
   "storyTitle": "Hyttehistorie",

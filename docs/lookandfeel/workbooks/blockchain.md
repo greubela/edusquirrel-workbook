@@ -27,6 +27,9 @@ zeros, green blocks when their hash fits and red otherwise. “Mine” searches 
 until a nonce fits, every nonce is tried, the learner stops it or the chain changes.
 The simulator demonstrates proof of work; it does not implement a wallet, Bitcoin
 header serialization, signature verification or network consensus.
+In 5.5 the simulator is for trying out and ungraded. In 5.7 a test checks that blocks 1 to 4 hold
+data and all blocks are valid (`MineChain`, `MinedChainGrader`); it does not check the
+transactions' wording, which the learners write freely.
 
 Source corrections kept minimal in wording:
 

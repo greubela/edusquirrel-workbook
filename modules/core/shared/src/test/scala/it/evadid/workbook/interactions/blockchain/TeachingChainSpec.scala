@@ -76,10 +76,21 @@ class TeachingChainSpec extends FunSuite {
     for ((index, zeros, start, attempts) <- List((3, 1, 0, 1), (0, 0, 0, 1), (0, 5, 0, 1), (0, 1, -1, 1), (0, 1, 0, 0), (0, 1, 0, 1001)))
       intercept[IllegalArgumentException](mined.mine(index, zeros, start, attempts))
   }
-  test("exercise grading and persistence enforce the configured block count") {
-    val e = BlockchainInteraction(ElementId("chain"), LanguageMapContentId("test/chain"), mined)
-    assert(e.isCorrect(mined))
-    assert(!e.isCorrect(TeachingChain(List(mined.blocks.head))))
+  test("a mining task grades filled, mined blocks; exploring is ungraded") {
+    val grader = MinedChainGrader(1, 1)
+    assert(grader.isCorrect(mined))
+    assert(!MinedChainGrader(1, 2).isCorrect(mined), "unmined for two zeros")
+    val blank = TeachingChain(List(TeachingBlock(" ")))
+    val minedBlank = blank.update(0, TeachingBlock(" ", blank.mine(0, 1, 0, 1000).nonce))
+    assertEquals(minedBlank.validPrefixLength(1), 1)
+    assert(!MinedChainGrader(1, 1).isCorrect(minedBlank), "a blank block holds no data")
+    assert(!MinedChainGrader(4, 1).isCorrect(mined))
+    assertEquals(BlockchainInteraction(ElementId("chain"), LanguageMapContentId("test/chain"), mined).gradingElements, Nil)
+    assertEquals(BlockchainInteraction(ElementId("chain"), LanguageMapContentId("test/chain"), mined, 2, MineChain(3)).gradingElements,
+      List(MinedChainGrader(3, 2)))
+  }
+  test("persistence enforces the configured block count and keeps the task") {
+    val e = BlockchainInteraction(ElementId("chain"), LanguageMapContentId("test/chain"), mined, 1, MineChain(2))
     intercept[IllegalArgumentException](e.validateState(e.interactionFormat.stateSerializer.deserialize(write(TeachingChain(List(mined.blocks.head))))))
     intercept[IllegalArgumentException](e.validateState(TeachingChain(List(mined.blocks.head))))
     val edited = mined.update(0, TeachingBlock("draft text\n🌍", 42))

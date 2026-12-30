@@ -8,6 +8,7 @@ the submission review. A renderer never decides correctness itself.
 | --- | --- | --- |
 | `Sha256Interaction` | `FindSha256Prefix(n)`: the first input's hash starts with `n` zeros (`Sha256PrefixGrader`) | `CompareSha256` |
 | `SquareMiddleHashInteraction` | `FindHashCollision` (`HashCollisionGrader`), `FindHashPreimage(target)` (`HashPreimageGrader`) | none |
+| `BlockchainInteraction` | `MineChain(n)`: blocks 1 to `n` hold data and every block is valid (`MinedChainGrader`) | `ExploreChain` |
 | `BinaryPixelInteraction` | with `expected`: image equals target (`PixelTargetGrader`) | without `expected` |
 
 1. **One grader per graded task, derived from the element** (like `FindLineProgrammingExercise.gradingElements`), not
