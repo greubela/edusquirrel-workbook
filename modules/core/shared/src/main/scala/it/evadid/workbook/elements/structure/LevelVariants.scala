@@ -1,14 +1,16 @@
 package it.evadid.workbook.elements.structure
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookStructureElement, WorkbookStructuringType}
 import it.evadid.workbook.abstractions.WorkbookStructuringType.LEVEL_VARIANTS
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 
-/** A task offered in one variant per level of the workbook (decision E4), e.g. ordering lines for beginners and writing
+/** A task offered in one variant per level of the workbook, e.g. ordering lines for beginners and writing
   * the code for advanced learners. Only the chosen level's variant is shown and counted; it has no answer of its own,
-  * and each variant keeps its own answers and histories (N2). It is one task with one number
-  * ([[WorkbookSection.tasks]]). See [the design](docs/project/workbook-levels/design.md).
+  * and each variant keeps its own answers and histories. It is one task with one number
+  * ([[WorkbookSection.tasks]]). See [workbook levels](docs/architecture/workbook-levels.md).
   */
 final case class LevelVariants(override val elementId: ElementId, variants: Seq[LevelVariants.Variant])
     extends WorkbookStructureElement[WorkbookElement] {
@@ -34,15 +36,16 @@ object LevelVariants {
   val factory: WorkbookElementFactory[LevelVariants] = new WorkbookElementFactory[LevelVariants] {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "levels", "variants")
 
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] =
-      element.getElementsAs[WorkbookElementReference]("variants").map(_.referencedId).toSet
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]] =
+      element.getElementsAs[WorkbookElementReference]("variants").map(_.map(_.referencedId).toSet)
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): LevelVariants = {
-      val levels = element.getElementsAs[WorkbookLevel]("levels")
-      val elements = element.getAndResolveWorkbookElements[WorkbookElement]("variants", parsedElements)
-      require(levels.size == elements.size, s"Level variants ${element.elementId} have ${levels.size} levels for ${elements.size} variants.")
-      LevelVariants(element.elementId, levels.zip(elements).map(Variant.apply))
-    }
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, LevelVariants] =
+      for {
+        levels <- element.getElementsAs[WorkbookLevel]("levels")
+        elements <- element.getAndResolveWorkbookElements[WorkbookElement]("variants", parsedElements)
+        _ <- Either.cond(levels.size == elements.size, (),
+          SerializedException(s"Level variants ${element.elementId} have ${levels.size} levels for ${elements.size} variants."))
+      } yield LevelVariants(element.elementId, levels.zip(elements).map(Variant.apply))
 
     override def toSerializableElement(element: LevelVariants): WorkbookElementSerializable =
       toFactoryBase(element)

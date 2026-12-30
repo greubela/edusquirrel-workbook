@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.blockchain
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.workbook.abstractions.InteractionFormat.SquareMiddleHashInteractionFormat
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -58,8 +60,11 @@ object SquareMiddleHashInteraction {
     override def finishSerialization(base: WorkbookElementSerializable, e: SquareMiddleHashInteraction): WorkbookElementSerializable =
       base.withElementAddedAs("title", e.title).withElementAddedAs("task", e.task).withElementAddedAs("initial", e.initial)
 
-    override def finishDeserialization(e: WorkbookElementSerializable): SquareMiddleHashInteraction =
-      SquareMiddleHashInteraction(e.elementId, e.getElementAs[LanguageMapContentId]("title"),
-        e.getElementAs[SquareMiddleHashTask]("task"), e.getElementAs[SquareMiddleHashAnswer]("initial"))
+    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, SquareMiddleHashInteraction] =
+      for {
+        title <- e.getElementAs[LanguageMapContentId]("title")
+        task <- e.getElementAs[SquareMiddleHashTask]("task")
+        initial <- e.getElementAs[SquareMiddleHashAnswer]("initial")
+      } yield SquareMiddleHashInteraction(e.elementId, title, task, initial)
   }
 }

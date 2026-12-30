@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements.structure
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -11,11 +13,14 @@ object ExerciseContainer {
   val factory: WorkbookElementFactory[ExerciseContainer] = new WorkbookElementFactory[ExerciseContainer] {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "title", "content")
 
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] =
-      element.getElementsAs[WorkbookElementReference]("content").map(_.referencedId).toSet
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]] =
+      element.getElementsAs[WorkbookElementReference]("content").map(_.map(_.referencedId).toSet)
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): ExerciseContainer =
-      ExerciseContainer(element.elementId, element.getElementAs[LanguageMapContentId]("title"), element.getAndResolveWorkbookElements("content", parsedElements))
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, ExerciseContainer] =
+      for {
+        title <- element.getElementAs[LanguageMapContentId]("title")
+        content <- element.getAndResolveWorkbookElements[WorkbookElement]("content", parsedElements)
+      } yield ExerciseContainer(element.elementId, title, content)
 
     override def toSerializableElement(element: ExerciseContainer): WorkbookElementSerializable =
       toFactoryBase(element).withElementAddedAs("title", element.containerTitle).withElementsAddedAs[WorkbookElementReference]("content", element.containerContent.map(_.asRef))

@@ -59,41 +59,41 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
   }
 
 
-  private val userNameOrNobodySignal: Signal[String] =
-    fullInfo.signals.user.map(_.map(_.user.name)).combineWith(fullInfo.signals.textSignal(WorkbookLabel.UserMenu("NoUserLoggedIn")))
-      .map((name, nobody) => name.getOrElse(nobody))
-
-  private val menu: HtmlDropdownMenu = HtmlDropdownMenu(isOpen,
-    createDefaultMenu() ++ createSessionMenu() //++ createDemoMenu()
-  )
-
-  private def createDefaultMenu(): Seq[HtmlAppElement] = List(
-    HtmlDropdownMenu.menuItem(fullInfo, "workbookSelection/backToCatalogue", _ => {
-      fullInfo.workbookNavigationControl.changeWorkbook(None)
-      closeMenu()
-    })
-  )
-
-
   private val uploadInput: ReactiveHtmlElement[HTMLInputElement] = laminarHelper(fullInfo).sessionFileUploadInput(logger, loadedFile => fullInfo.userSessionControl.tryContinueWithSessionFile(loadedFile))
 
-  private def createSessionMenu(): Seq[HtmlAppElement] =
-    List(
-      HtmlDropdownMenu.menuLabel(userNameOrNobodySignal),
-      HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("DownloadEverything"), _ => downloadAll())
-    ) ++ Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(resetLabel, _ => resetAllData(), showsHiddenOptions.signal)).toSeq ++ List(
-      HtmlDropdownMenu.menuItem(fullInfo, "login/buttonLocalUpload", _ => uploadInput.ref.click())
-    ) ++ Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("Settings"), _ => {
+  /** The open workbook's entries under its title; without a workbook there is no such section. Downloading and resetting
+    * need a user, uploading signs in as the file's user.
+    */
+  private def workbookSection(workbook: AllWorkbookInfo): Seq[HtmlAppElement] =
+    Seq(HtmlDropdownMenu.menuLabel(fullInfo.signals.textSignal(workbook.loadedWorkbook.metadata.workbookTitle))) ++
+      Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("DownloadEverything"), _ => downloadAll())).toSeq ++
+      Seq(HtmlDropdownMenu.menuItem(fullInfo, "login/buttonLocalUpload", _ => uploadInput.ref.click())) ++
+      Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(resetLabel, _ => resetAllData(), showsHiddenOptions.signal)).toSeq ++
+      Seq(HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("CloseWorkbook"), _ => {
+        fullInfo.workbookNavigationControl.changeWorkbook(None)
+        closeMenu()
+      }))
+
+  /** The signed-in user's entries under their name; without a user there is no such section. */
+  private def userSection(user: AllUserInfo): Seq[HtmlAppElement] = Seq(
+    HtmlDropdownMenu.menuLabel(Val(user.user.name)),
+    HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("Account"), _ => {
+      closeMenu()
+      fullInfo.displayControl.showAccount(true)
+    }),
+    HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("Settings"), _ => {
       closeMenu()
       fullInfo.displayControl.showSettings(true)
-    })).toSeq ++ List(
-      HtmlDropdownMenu.menuItem(Val("Session connections"), _ => {
-        closeMenu();
-        credentialsOpen.set(true)
-      }, showsHiddenOptions.signal),
-      HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("Logout"), _ => logout())
-    )
+    }),
+    HtmlDropdownMenu.menuItem(Val("Session connections"), _ => {
+      closeMenu()
+      credentialsOpen.set(true)
+    }, showsHiddenOptions.signal),
+    HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("Logout"), _ => logout()))
 
+  private val entries: Seq[HtmlAppElement] = curWorkbook.toSeq.flatMap(workbookSection) ++ curUser.toSeq.flatMap(userSection)
+
+  private val menu: HtmlDropdownMenu = HtmlDropdownMenu(isOpen, entries)
 
 
   /*private def createDemoMenu(): Seq[HtmlAppElement] = {
@@ -105,6 +105,8 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
 
   private val domElement: Element = div(
     cls := "workbook-user-menu",
+    // Without a workbook and a user the menu has no entries, so it shows no button either.
+    hidden := entries.isEmpty,
     uploadInput,
     div(
       cls := "workbook-user-menu-button",

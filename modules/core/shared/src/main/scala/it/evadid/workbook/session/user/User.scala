@@ -44,9 +44,11 @@ object User {
     def apply(token: String): SingleAccessToken = SingleAccessToken(token, Instant.now())
   }
 
-  case class UserInDatabase(user: User, config: UserConfig) derives ReadWriter {
-
-  }
+  /** An account as the backend database stores it: identity, settings and whether it proved access to its mail
+    * address (`mailVerified`) and was confirmed as a teacher (`teacherVerified`, set by hand).
+    */
+  case class UserInDatabase(user: User, config: UserConfig, mailVerified: Boolean = false,
+      teacherVerified: Boolean = false) derives ReadWriter
 
   def deriveNameFromMail(mail: String): Option[String] = {
     val parts = mail.split("@")
@@ -84,6 +86,12 @@ object User {
   }
 
   private val emailRegex = """^[a-zA-Z0-9\.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$""".r
+
+  /** A mail address as accounts store and compare it: trimmed and in lower case. */
+  def normalizedMail(mail: String): String = mail.trim.toLowerCase
+
+  /** `mail` normalized ([[normalizedMail]]) if it is a mail address. */
+  def validMail(mail: String): Option[String] = Option(mail).map(normalizedMail).filter(isEmail)
 
   def isEmail(mail: String): Boolean = mail match {
     case null => false

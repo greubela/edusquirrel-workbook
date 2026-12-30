@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.compression
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.workbook.abstractions.InteractionFormat.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
@@ -33,7 +35,10 @@ object CompressionExperimentInteraction {
     override def finishSerialization(base: WorkbookElementSerializable, e: CompressionExperimentInteraction): WorkbookElementSerializable =
       base.withElementAddedAs("title", e.title).withElementAddedAs("initial", e.initial)
 
-    override def finishDeserialization(e: WorkbookElementSerializable): CompressionExperimentInteraction =
-      CompressionExperimentInteraction(e.elementId, e.getElementAs[LanguageMapContentId]("title"), e.getElementAs[CompressionExperiment]("initial"))
+    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, CompressionExperimentInteraction] =
+      for {
+        title <- e.getElementAs[LanguageMapContentId]("title")
+        initial <- e.getElementAs[CompressionExperiment]("initial")
+      } yield CompressionExperimentInteraction(e.elementId, title, initial)
   }
 }

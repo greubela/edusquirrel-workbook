@@ -2,7 +2,8 @@ package it.evadid.server.account
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
-import it.evadid.workbook.session.user.{User, UserTokenInfo}
+import it.evadid.workbook.session.user.UserTokenInfo
+import it.evadid.workbook.session.user.User.UserInDatabase
 import it.evadid.core.util.io.Serializer
 import it.evadid.core.util.logging.Logger
 import pdi.jwt.*
@@ -37,9 +38,11 @@ final class SignedTokens(secret: String) {
         false
     }
 
-  def createToken(user: User): SignedToken = {
+  /** A token for `account` valid for a year, claiming its verification as stored now. */
+  def createToken(account: UserInDatabase): SignedToken = {
     val now = Instant.now()
-    val tokenInfo = UserTokenInfo(user, now, now.atOffset(ZoneOffset.UTC).plusYears(1).toInstant)
+    val tokenInfo = UserTokenInfo(account.user, now, now.atOffset(ZoneOffset.UTC).plusYears(1).toInstant,
+      account.mailVerified, account.teacherVerified)
     SignedToken(tokenInfo, JwtJson.encode(tokenInfo.toJson, secret, algorithm))
   }
 

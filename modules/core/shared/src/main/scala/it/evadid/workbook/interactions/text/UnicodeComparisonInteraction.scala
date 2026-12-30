@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.text
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.UnicodeComparisonInteractionFormat
 import it.evadid.workbook.abstractions.{ElementId, WorkbookInteractionElement}
@@ -30,7 +32,10 @@ object UnicodeComparisonInteraction {
     override def finishSerialization(base: WorkbookElementSerializable, e: UnicodeComparisonInteraction): WorkbookElementSerializable =
       base.withElementAddedAs("title", e.title).withElementAddedAs("initial", e.initial)
 
-    override def finishDeserialization(e: WorkbookElementSerializable): UnicodeComparisonInteraction =
-      UnicodeComparisonInteraction(e.elementId, e.getElementAs[LanguageMapContentId]("title"), e.getElementAs[UnicodeComparisonAnswer]("initial"))
+    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, UnicodeComparisonInteraction] =
+      for {
+        title <- e.getElementAs[LanguageMapContentId]("title")
+        initial <- e.getElementAs[UnicodeComparisonAnswer]("initial")
+      } yield UnicodeComparisonInteraction(e.elementId, title, initial)
   }
 }

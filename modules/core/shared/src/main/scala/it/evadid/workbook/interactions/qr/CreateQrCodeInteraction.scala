@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.qr
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
@@ -51,9 +53,10 @@ object CreateQrCodeInteraction {
       override def finishSerialization(base: WorkbookElementSerializable, element: CreateQrCodeInteraction): WorkbookElementSerializable =
         base.withElementAddedAs("requirements", element.requirements).withElementAddedAs("initialCode", element.initialCode)
 
-      override def finishDeserialization(element: WorkbookElementSerializable): CreateQrCodeInteraction =
-        CreateQrCodeInteraction(element.elementId,
-          element.getOptionalElementAs[QrCodeRequirements]("requirements", QrCodeRequirements()),
-          element.getOptionalElementAs[QrCode]("initialCode", QrCode.empty))
+      override def finishDeserialization(element: WorkbookElementSerializable): Either[SerializedException, CreateQrCodeInteraction] =
+        for {
+          requirements <- element.getOptionalElementAs[QrCodeRequirements]("requirements", QrCodeRequirements())
+          initialCode <- element.getOptionalElementAs[QrCode]("initialCode", QrCode.empty)
+        } yield CreateQrCodeInteraction(element.elementId, requirements, initialCode)
     }
 }

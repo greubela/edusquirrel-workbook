@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements.display
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -20,8 +22,8 @@ object LabeledWorkbookElement {
   lazy val factory: WorkbookElementFactory[LabeledWorkbookElement[WorkbookElement]] = new WorkbookElementFactory[LabeledWorkbookElement[WorkbookElement]]() {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "baseElement", "label")
 
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] =
-      Set(element.getElementAs[WorkbookElementReference]("baseElement").referencedId)
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]] =
+      element.getElementAs[WorkbookElementReference]("baseElement").map(ref => Set(ref.referencedId))
 
     override def toSerializableElement(element: LabeledWorkbookElement[WorkbookElement]): WorkbookElementSerializable = {
       toFactoryBase(element)
@@ -29,14 +31,11 @@ object LabeledWorkbookElement {
         .withElementAddedAs[WorkbookLabel]("label", element.label)
     }
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): LabeledWorkbookElement[WorkbookElement] = {
-
-      LabeledWorkbookElement(
-        element.elementId,
-        element.getAndResolveWorkbookElement[WorkbookElement]("baseElement", parsedElements),
-        element.getElementAs[WorkbookLabel]("label")
-      )
-    }
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, LabeledWorkbookElement[WorkbookElement]] =
+      for {
+        base <- element.getAndResolveWorkbookElement[WorkbookElement]("baseElement", parsedElements)
+        label <- element.getElementAs[WorkbookLabel]("label")
+      } yield LabeledWorkbookElement(element.elementId, base, label)
   }
 
   @key("WorkbookLabel")

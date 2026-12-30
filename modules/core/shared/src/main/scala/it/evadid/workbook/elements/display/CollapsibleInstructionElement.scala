@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements.display
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
 import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, WorkbookElement}
@@ -29,13 +31,12 @@ object CollapsibleInstructionElement {
       toFactoryBase(element).withElementAddedAs("titleLabel", element.titleLabel).withElementAddedAs("bodyContent", element.bodyContent)
         .withElementAddedAs("initiallyCollapsed", element.initiallyCollapsed)
 
-    override def fromSerializedElement(f: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): CollapsibleInstructionElement = {
-      CollapsibleInstructionElement(
-        f.elementId,
-        f.getElementAs[LanguageMapContentId]("titleLabel"),
-        f.getElementAs[LanguageMapContentId]("bodyContent"),
-        f.getOptionalElementAs[Boolean]("initiallyCollapsed", true))
-    }
+    override def fromSerializedElement(f: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, CollapsibleInstructionElement] =
+      for {
+        title <- f.getElementAs[LanguageMapContentId]("titleLabel")
+        body <- f.getElementAs[LanguageMapContentId]("bodyContent")
+        collapsed <- f.getOptionalElementAs[Boolean]("initiallyCollapsed", true)
+      } yield CollapsibleInstructionElement(f.elementId, title, body, collapsed)
   }
 
 }

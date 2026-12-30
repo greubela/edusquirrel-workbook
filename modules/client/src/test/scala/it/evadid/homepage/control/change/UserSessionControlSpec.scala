@@ -97,7 +97,7 @@ class UserSessionControlSpec extends EditorDomSuite {
     backend.answer(UserCommands.updateAccountCommand) { request =>
       // The fake backend is global: a delayed account save from an earlier suite's page can arrive here too.
       if (request.allUserInfo.user == student.user) updates.update(_ :+ request)
-      Future.successful(UpdateAccountResponse(true, signed(request.allUserInfo.user)))
+      Future.successful(UpdateAccountResponse(true, Some(signed(request.allUserInfo.user))))
     }
     val online = student.copy(credentials = UserCredentials(signedBackendToken = Some(signed(student.user))))
     val changed = FractionalCodeEditorConfig(FractionalEditorMode.Uml, UmlDisplayConfig(shouldShowPrivateMembers = true),
@@ -129,7 +129,8 @@ class UserSessionControlSpec extends EditorDomSuite {
     dom.window.localStorage.setItem("edusquirrel-alluserinfo", write(SavedUserPreferences(student.user, student.config)))
     for {
       unknown <- failure(control.tryLoginWith(" Ada@School.example", token))
-      _ = assertEquals(dom.window.localStorage.getItem("edusquirrel-alluserinfo"), null, "a failed login forgets the saved login")
+      _ = assert(dom.window.localStorage.getItem("edusquirrel-alluserinfo") != null,
+        "a mistyped code keeps the saved profile; only a failed automatic login clears it")
       invalid <- failure(control.tryLoginWith("ada@school.example", token))
       missing <- failure(control.tryLoginWith("ada@school.example", token))
       _ <- control.tryLoginWith("ada@school.example", token)
