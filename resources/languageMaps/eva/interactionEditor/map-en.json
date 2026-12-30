@@ -554,6 +554,7 @@
   "TurtleStitch-LegendCorrect": "correct",
   "TurtleStitch-LegendUnexpected": "not in the target",
   "TurtleStitch-LegendDuplicate": "drawn twice",
+  "TurtleStitch-LegendWrongColor": "wrong colour",
   "TurtleStitch-LegendMissing": "still missing",
   "TurtleStitch-DrawingFailed": "Error while trying to draw turtle:",
   "ClassDiagram-ExpandClass": "Expand class",

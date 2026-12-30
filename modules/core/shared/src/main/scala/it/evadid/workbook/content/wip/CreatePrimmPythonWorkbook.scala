@@ -19,7 +19,7 @@ import it.evadid.vm.types.StringLiteral
 import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 import it.evadid.workbook.interactions.programming.ProgrammingTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeTarget}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeComparison, ShapeTarget}
 
 /** The PRIMM Python course by Maximilian Droste, one section per worksheet: [[PrimmPythonCourse]] holds its structure and
   * the language map `primmPythonWorkbook` its texts, both maintained here; see
@@ -109,7 +109,8 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
 
   /** The test of `check` in the editor `id`; its key names the editor and the check. */
   private def grader(id: String, check: PrimmCheck): ProgrammingTestGrader = check match {
-    case PrimmCheck.Draws(solution) => RecreateShapeGrader(ShapeTarget.SampleSolution(program(solution)), REQUIRED_TEST, s"$id-shape")
+    case PrimmCheck.Draws(solution) =>
+      RecreateShapeGrader(ShapeTarget.SampleSolution(program(solution)), REQUIRED_TEST, s"$id-shape", ShapeComparison(colors = true))
     case PrimmCheck.UsesLoop => ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, s"$id-loop", lm("checkLoop"))
     case PrimmCheck.Defines(function, parameters*) => ProgramStructureGrader(ProgramStructureRequirement.DefinesFunction(function, parameters),
       s"$id-defines-$function", lm(s"checkDefines${function.split('_').map(_.capitalize).mkString}"))
@@ -160,7 +161,7 @@ object CreatePrimmPythonWorkbook {
     * the origin), which the editor shows as the target.
     */
   enum PrimmCheck {
-    /** The program draws what `solution` draws. */
+    /** The program draws what `solution` draws, in the colours `solution` sets. */
     case Draws(solution: String)
     /** The program uses a loop (`checkLoop`). */
     case UsesLoop

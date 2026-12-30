@@ -19,7 +19,7 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, ShapeTarget, TurtleDrawingPolicy}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{LineMatching, RecreateShapeGrader, ShapeComparison, ShapeTarget}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
@@ -115,10 +115,10 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
   /** Editor task: the `lead` text followed by a Java turtle editor whose drawing is compared with the sample
     * solution. The lead is also the instruction in the editor's side panel, so both always show the same task. */
   private def editorTask(id: String, lead: String, tests: List[ProgrammingTestGrader] = Nil,
-      policy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes): List[WorkbookElement] =
+      comparison: ShapeComparison = ShapeComparison()): List[WorkbookElement] =
     List(text(s"monks-$id-instructions", lead), ProgrammingExercise.recreateTurtleShape(
       ElementId("monks-" + id), ProgrammingStateTextBased.fromRaw(EditorCode(id), Java), ShapeTarget.Drawing(editorTarget(id)),
-      comparisonPolicy = policy, editorConfig = EditorConfig,
+      comparison = comparison, editorConfig = EditorConfig,
       graders = ProgrammingGraders(tests), instructionText = Some(lm(lead))))
 
   private def snowflakeTests: List[ProgrammingTestGrader] = {
@@ -128,7 +128,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
     def curveShape(id: String, length: Double, depth: Int, description: Option[String] = None,
         importance: GradingImportance = REQUIRED_TEST): RecreateShapeGrader =
       RecreateShapeGrader(ShapeTarget.Drawing(TurtleGraphic(Sketch.koch(length, depth))), importance, s"monks-k4-$id",
-        TurtleDrawingPolicy.Coverage, call(length, depth), description.map(lm))
+        ShapeComparison(LineMatching.Covered()), call(length, depth), description.map(lm))
     // A call test of the recursion: koch(length, depth) calls koch 1 + 4 + … + 4^depth times, each a third as long
     // and one level less deep than the call it is in, down to depth 0. `length` divides by 3 exactly that far.
     def curveCalls(id: String, length: Int, depth: Int, description: Option[String] = None,
@@ -214,7 +214,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
             table("k1", List("kochSegmentsColumn0", "kochSegmentsColumn1"),
               List(List("1", "270"), List("4", "90"), List("16", "30"), List("64", "10")), "kochSegmentsRowHeader"))),
         container(ElementId("koch-snowflake"), key("sec4Ex2Title"),
-          editorTask("k4", "sec4Ex2Instr1", snowflakeTests, TurtleDrawingPolicy.Coverage) ++ List(text("monks-farewell", "sec4Ex2Instr2"))))),
+          editorTask("k4", "sec4Ex2Instr1", snowflakeTests, ShapeComparison(LineMatching.Covered())) ++ List(text("monks-farewell", "sec4Ex2Instr2"))))),
 
       section(ElementId("finishTitle"), key("finishTitle"), List[WorkbookElement](
         container(ElementId("monks-conclusion"), key("closingTitle"), List(text("monks-closing", "closingText"))),

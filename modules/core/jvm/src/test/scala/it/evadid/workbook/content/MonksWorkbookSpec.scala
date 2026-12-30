@@ -15,7 +15,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleDrawingPolicy}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{LineMatching, RecreateShapeGrader, ShapeComparison}
 import it.evadid.vm.state.{ProgramFixtures, ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 import it.evadid.core.util.io.{JsonText, Snapshots, TestFiles}
 import it.evadid.vm.execution.unittest.CPythonRuntime
@@ -162,7 +162,7 @@ class MonksWorkbookSpec extends FunSuite {
     val snowflake = tasks.find(_.elementId == ElementId("monks-k4")).get
     val checks = snowflake.gradingElements.collect { case test: ProgrammingUnitTestGrader => test }
     val (hidden, visible) = checks.partition(_.importance == HIDDEN_TEST)
-    assertEquals(shapeGrader(snowflake).comparisonPolicy, TurtleDrawingPolicy.Coverage)
+    assertEquals(shapeGrader(snowflake).comparison, ShapeComparison(LineMatching.Covered()))
     // The single curves are shape tests of a call, each against its curve; the last one is private.
     val curves = snowflake.shapeGraders.drop(1)
     assertEquals(curves.map(_.testId).toList, List("monks-k4-base", "monks-k4-curve", "monks-k4-transfer"))
@@ -180,7 +180,7 @@ class MonksWorkbookSpec extends FunSuite {
     assertEquals(checks.map(_.entry).collect { case call: ProgramEntry.Call => call.written.getOrElse("") }.toList,
       List("koch(135.0, 3)", "koch(162.0, 4)"))
     assert(hidden.forall(_.publicDescription.isEmpty))
-    assert(tasks.filterNot(_ == snowflake).forall(task => !task.gradingElements.exists(_.isInstanceOf[ProgrammingUnitTestGrader]) && shapeGrader(task).comparisonPolicy == TurtleDrawingPolicy.Strokes))
+    assert(tasks.filterNot(_ == snowflake).forall(task => !task.gradingElements.exists(_.isInstanceOf[ProgrammingUnitTestGrader]) && shapeGrader(task).comparison == ShapeComparison()))
   }
 
   test("the snowflake starts with a koch method drawing one straight line, called by main with 270 and depth 3") {

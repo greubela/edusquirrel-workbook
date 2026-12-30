@@ -90,7 +90,7 @@ class WorkbookContentViewSpec extends EditorDomSuite {
       sources.drawing(DrawingSource.TargetOf(ElementId("source"), "source-grader")) match {
         case Some(DerivedContentView.ResolvedDrawing.Graphic(graphic, policy, entry)) =>
           assertEquals(graphic.value.map(_.get), Some(square))
-          assertEquals((policy, entry), exercise.shapeGraders.headOption.map(grader => (grader.comparisonPolicy, grader.entry)).get)
+          assertEquals((policy, entry), exercise.shapeGraders.headOption.map(grader => (grader.comparison, grader.entry)).get)
         case other => fail(s"expected the target graphic, got $other")
       }
       owner.killSubscriptions()
