@@ -26,9 +26,9 @@ case class RenderingWithLabel(fullInfo: FullInfo, workbookElement: LabeledWorkbo
   }
 
   /** The box; one for teachers only ([[it.evadid.workbook.elements.display.LabeledWorkbookElement.LabelType.teachersOnly]])
-    * is hidden outside the teacher mode. */
+    * is hidden unless the account is a confirmed teacher. */
   override lazy val render: HtmlElement = {
     val box = RenderingDisplayLine(workbookElement, elementsWithoutContainer, s"$cssLabel exercise-instruction").render
-    if label.labelType.teachersOnly then box.amend(hidden <-- fullInfo.signals.teacherMode.map(!_)) else box
+    if label.labelType.teachersOnly then box.amend(hidden <-- fullInfo.signals.verifiedTeacher.map(!_)) else box
   }
 }

@@ -10,8 +10,9 @@ import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.*
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.basic.TextInteraction
 
-/** A text answer; with LLM help ([[TextInteraction.llm]]) it shows its task above the field and notes that an AI gives
-  * the feedback. The shared feedback panel (results and hints) follows from [[AtomarLineRendering.basicLine]].
+/** A text answer; with LLM help ([[TextInteraction.llm]]) it notes below the field that an AI gives the feedback and
+  * names the field after the LLM's task. The workbook shows the question itself, as for any other answer. The shared
+  * feedback panel (results and hints) follows from [[AtomarLineRendering.basicLine]].
   */
 object HtmlSimpleTextInteractionRenderer extends LineBasedRenderingFactory[TextInteraction] {
 
@@ -22,10 +23,8 @@ object HtmlSimpleTextInteractionRenderer extends LineBasedRenderingFactory[TextI
     workbookElement.llm match {
       case None => AtomarLineRendering.basicLine(fullInfo, workbookElement, editor.element, "simple-text-editor")
       case Some(help) =>
-        val task = fullInfo.signals.textSignal(help.task)
-        editor.field.amend(aria.label <-- task)
+        editor.field.amend(aria.label <-- fullInfo.signals.textSignal(help.task))
         AtomarLineRendering.basicLine(fullInfo, workbookElement, div(cls := "text-input-feedback",
-          p(cls := "text-input-feedback__task", child.text <-- task),
           editor.element,
           p(cls := "interaction-scaffolding__notice", child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("AiGradingNotice")))))
     }

@@ -33,7 +33,7 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.qr.CreateQrC
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.*
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
-import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.HtmlSketchDownloadRenderer
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{HtmlMailPreviewRenderer, HtmlSketchDownloadRenderer}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.slideshow.Slideshow
 import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection, LevelVariants}
@@ -126,6 +126,7 @@ object HtmlRenderFactory {
       case c: CollapsibleInstructionElement => Some(fullInfo => HtmlCollapsibleInstructionRenderer.renderWorkbookElement(fullInfo, c))
       case s: WorkbookSubmissionElement => Some(fullInfo => HtmlWorkbookSubmissionRenderer.renderWorkbookElement(fullInfo, s))
       case d: SketchDownload => Some(fullInfo => HtmlSketchDownloadRenderer.renderWorkbookElement(fullInfo, d))
+      case m: MailPreview => Some(fullInfo => HtmlMailPreviewRenderer.renderWorkbookElement(fullInfo, m))
       case u: UnreadableElement => Some(fullInfo => HtmlUnreadableElementRenderer.renderWorkbookElement(fullInfo, u))
       // interactions
       case e: CompressionExperimentInteraction => Some(fullInfo => CompressionExperimentRenderer.renderWorkbookElement(fullInfo, e))
