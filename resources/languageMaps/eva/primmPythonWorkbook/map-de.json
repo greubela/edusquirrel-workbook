@@ -20,9 +20,9 @@
     "markdown": "*Hinweis:* Eingaben mit `input()` sind im Editor noch nicht möglich. Der Wochentag steht deshalb fest in der ersten Zeile. Ändern Sie ihn dort, um andere Tage auszuprobieren."
   },
   "checkLoop": "Der Code verwendet eine Schleife.",
-  "checkDifference": "Das Programm gibt die Differenz 5 aus.",
-  "checkProduct": "Das Programm gibt das Produkt 50 aus.",
-  "checkQuotient": "Das Programm gibt den Quotienten 7.0 aus.",
+  "checkDifference": "Das Programm gibt nur die Differenz 5 aus.",
+  "checkProduct": "Das Programm gibt nur das Produkt 50 aus.",
+  "checkQuotient": "Das Programm gibt nur den Quotienten 7.0 aus.",
   "checkSwapped": {
     "markdown": "Am Ende gilt `zahl1 = 5` und `zahl2 = 10`."
   },

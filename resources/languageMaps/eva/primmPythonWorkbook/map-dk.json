@@ -20,9 +20,9 @@
     "markdown": "*Bemærk:* Input med `input()` er endnu ikke muligt i editoren. Derfor står ugedagen fast i første linje. Ændr den dér for at prøve andre dage."
   },
   "checkLoop": "Koden bruger en løkke.",
-  "checkDifference": "Programmet udskriver differensen 5.",
-  "checkProduct": "Programmet udskriver produktet 50.",
-  "checkQuotient": "Programmet udskriver kvotienten 7.0.",
+  "checkDifference": "Programmet udskriver kun differensen 5.",
+  "checkProduct": "Programmet udskriver kun produktet 50.",
+  "checkQuotient": "Programmet udskriver kun kvotienten 7.0.",
   "checkSwapped": {
     "markdown": "Til sidst gælder `zahl1 = 5` og `zahl2 = 10`."
   },

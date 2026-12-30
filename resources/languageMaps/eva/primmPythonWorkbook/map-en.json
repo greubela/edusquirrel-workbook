@@ -20,9 +20,9 @@
     "markdown": "*Note:* Input with `input()` is not possible in the editor yet. That is why the weekday is fixed in the first line. Change it there to try other days."
   },
   "checkLoop": "The code uses a loop.",
-  "checkDifference": "The program prints the difference 5.",
-  "checkProduct": "The program prints the product 50.",
-  "checkQuotient": "The program prints the quotient 7.0.",
+  "checkDifference": "The program prints only the difference 5.",
+  "checkProduct": "The program prints only the product 50.",
+  "checkQuotient": "The program prints only the quotient 7.0.",
   "checkSwapped": {
     "markdown": "At the end, `zahl1 = 5` and `zahl2 = 10`."
   },
