@@ -11,7 +11,6 @@
   "programTitle": "Program",
   "codeHelpersTitle": "Explanations of the code",
   "runEditorTitle": "Run the code",
-  "todoTitle": "ToDo",
   "surveyTitle": {
     "markdown": "**Feedback on the task**"
   },
@@ -23,12 +22,6 @@
   "surveyScale2": "o",
   "surveyScale3": "+",
   "surveyScale4": "++",
-  "todoInput": {
-    "markdown": "This subtask requires input with `input()`, which the editor does not support yet."
-  },
-  "inputNote": {
-    "markdown": "*Note:* Input with `input()` is not possible in the editor yet. That is why the weekday is fixed in the first line. Change it there to try other days."
-  },
   "checkLoop": "The code uses a loop.",
   "checkSwapped": {
     "markdown": "At the end, `zahl1 = 5` and `zahl2 = 10`."
@@ -61,6 +54,8 @@
     "markdown": "The code defines the function `m_to_km(meter)`."
   },
   "checkConversions": "The four conversion functions convert example values correctly.",
+  "checkWeekdays": "Each of the seven weekdays leads to its own output.",
+  "checkGrades": "The grade points 15, 8 and 2 are printed as “sehr gut”, “befriedigend” and “mangelhaft”.",
   "checkStops": "A list contains exactly the required stops in the right order.",
   "einstiegTitle": "From assembler code to Python: a first introduction",
   "einstiegDescription": {
@@ -993,7 +988,7 @@
   "verzweigungenT2S0Task": {
     "markdown": "Give the name of the function that asks users for input."
   },
-  "verzweigungenT2S0Hint0": "Read the note below the program again.",
+  "verzweigungenT2S0Hint0": "Look at the first line of the code.",
   "verzweigungenT2S0Explanation": {
     "markdown": "The function `input()` is used to ask users for input."
   },

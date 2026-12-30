@@ -607,6 +607,7 @@
   "Message-Intrinsic-DictSize": "ordbogens størrelse",
   "Message-Intrinsic-DictValues": "ordbogens værdier",
   "Message-Intrinsic-FetchText": "tekst fra en webadresse",
+  "Message-Intrinsic-ReadLine": "næste linje i inputtet",
   "Message-Intrinsic-Arduino": "Arduino-funktion",
   "Message-Intrinsic-ListAppend": "tilføj til liste",
   "Message-Intrinsic-ListContains": "liste indeholder",

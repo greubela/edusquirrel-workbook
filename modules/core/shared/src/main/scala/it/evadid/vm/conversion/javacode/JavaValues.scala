@@ -105,6 +105,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     case Some(BeIntrinsic.Pi) => "Math.PI"
     case Some(BeIntrinsic.Arduino) if ArduinoFunctionality.operation(call.funcDef).exists(_.isConstant) => ArduinoFunctionality.qualified(call.funcDef).get
     case Some(BeIntrinsic.RoundHalfUp) => s"(int) Math.round(${value(call.arguments.head, scope)})"
+    case Some(BeIntrinsic.ReadLine) => s"WorkbookInput.readLine(${value(call.arguments.head, scope)})"
     case Some(BeIntrinsic.RandomInteger) => s"WorkbookRandom.between(${call.arguments.map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
     case _ if ListFunctionality.isListOperation(call.funcDef) => listOperation(call, scope)
     case _ if SetFunctionality.isSetOperation(call.funcDef) || DictFunctionality.isDictOperation(call.funcDef) => setOrDictOperation(call, scope)

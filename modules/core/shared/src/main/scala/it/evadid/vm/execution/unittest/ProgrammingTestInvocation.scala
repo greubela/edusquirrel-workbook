@@ -58,15 +58,20 @@ object ProgrammingTestInvocation {
     }
   } yield inputs
 
+  /** The input's lines a test gave, `["Montag", ...]`: none where malformed. */
+  private def lines(report: ujson.Value): Option[Vector[String]] =
+    Option(report).flatMap(_.arrOpt).filter(lines => lines != null && lines.size <= 256)
+      .flatMap(lines => lines.foldLeft(Option(Vector.empty[String]))((done, line) => for {found <- done; text <- line.strOpt} yield found :+ text))
+
   /** The invocation the harness reported, `{"target": name | null, "arguments": [...]}`, with `"main": name` for a run
-    * from a main method the test chose (resolved by `mains`) and `"pins": {...}` for the inputs it gave: none for a
-    * malformed report.
+    * from a main method the test chose (resolved by `mains`), `"pins": {...}` for the pins and `"lines": [...]` for the
+    * input it gave: none for a malformed report.
     */
   private[evadid] def fromReport(report: ujson.Value, includeCommandComparison: Boolean = false,
       mains: String => Option[StructurePath] = _ => None): Option[ProgrammingTestInvocation] = Try {
     for {
       fields <- Option(report).flatMap(_.objOpt).filter(fields => fields != null &&
-        fields.keySet.toSet -- Set("commandComparison", "main", "pins") == Set("target", "arguments"))
+        fields.keySet.toSet -- Set("commandComparison", "main", "pins", "lines") == Set("target", "arguments"))
       target <- fields("target") match {
         case ujson.Null => Some(None)
         case ujson.Str(name) if Try(FunctionReference(name)).isSuccess => Some(Some(FunctionReference(name)))
@@ -86,7 +91,8 @@ object ProgrammingTestInvocation {
       }
       comparison = Option.when(includeCommandComparison)(fields.get("commandComparison")
         .flatMap(ProgrammingTestCommandComparison.fromReport)).flatten
-      inputs <- fields.get("pins").fold(Option(ModuleInputs.none))(pins)
+      pinned <- fields.get("pins").fold(Option(ModuleInputs.none))(pins)
+      inputs <- fields.get("lines").fold(Option(pinned))(lines(_).map(read => pinned.copy(lines = read)))
       invocation <- Try(ProgrammingTestInvocation(entry, comparison, inputs)).toOption
       bounded <- Option.when(report.render().length <= 4096)(invocation)
     } yield bounded

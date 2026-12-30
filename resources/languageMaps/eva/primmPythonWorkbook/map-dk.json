@@ -11,7 +11,6 @@
   "programTitle": "Program",
   "codeHelpersTitle": "Forklaringer til koden",
   "runEditorTitle": "Kør koden",
-  "todoTitle": "ToDo",
   "surveyTitle": {
     "markdown": "**Feedback på opgaven**"
   },
@@ -23,12 +22,6 @@
   "surveyScale2": "o",
   "surveyScale3": "+",
   "surveyScale4": "++",
-  "todoInput": {
-    "markdown": "Denne delopgave kræver input med `input()`, som editoren endnu ikke understøtter."
-  },
-  "inputNote": {
-    "markdown": "*Bemærk:* Input med `input()` er endnu ikke muligt i editoren. Derfor står ugedagen fast i første linje. Ændr den dér for at prøve andre dage."
-  },
   "checkLoop": "Koden bruger en løkke.",
   "checkSwapped": {
     "markdown": "Til sidst gælder `zahl1 = 5` og `zahl2 = 10`."
@@ -61,6 +54,8 @@
     "markdown": "Koden definerer funktionen `m_to_km(meter)`."
   },
   "checkConversions": "De fire omregningsfunktioner omregner eksempelværdier korrekt.",
+  "checkWeekdays": "Hver af de syv ugedage giver sit eget output.",
+  "checkGrades": "Karakterpointene 15, 8 og 2 udskrives som „sehr gut“, „befriedigend“ og „mangelhaft“.",
   "checkStops": "En liste indeholder præcis de krævede stationer i den rigtige rækkefølge.",
   "einstiegTitle": "Fra assemblerkode til Python: En første introduktion",
   "einstiegDescription": {
@@ -993,7 +988,7 @@
   "verzweigungenT2S0Task": {
     "markdown": "Angiv navnet på den funktion, der beder brugeren om input."
   },
-  "verzweigungenT2S0Hint0": "Læs bemærkningen under programmet igen.",
+  "verzweigungenT2S0Hint0": "Se på den første linje i koden.",
   "verzweigungenT2S0Explanation": {
     "markdown": "Funktionen `input()` bruges til at bede brugeren om input."
   },

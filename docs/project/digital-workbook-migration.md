@@ -65,7 +65,9 @@ them. The optional per-task survey (two 5-point items, problems) maps to `Assign
 
 Programs: the course uses `print`, `input`, loops, `def`, lists, `random.randint` and turtle (`forward`, `left`/`right`,
 `penup`/`pendown`, `pencolor`, `pensize`, `goto`, `dot`, `speed`, `write`, `mainloop`). Not representable in
-`BeExpression` yet, hence unsupported: `input` (12 uses; `IntrinsicSpellings`) and `mainloop`; turtle `write` is a
+`BeExpression` yet, hence unsupported: `mainloop`. `input` is the intrinsic `ReadLine` (Java `Scanner.nextLine`,
+Snap "ask and wait"); only graders give a run input lines (`run_program(lines=[…])`), other runs read none, and reading
+past the last line fails as in CPython. Turtle `write` is a
 drawing command (`TurtleCommand.Write`, shown as text, not compared as geometry), list slices without a step are
 the list intrinsic `ListSlice`, and `xs.remove(v)` and `xs.pop()` are removals at a computed position. Task
 texts name line numbers and function names per language (`shift_character`/`shiftCharacter`); with Java or Snap
@@ -96,7 +98,6 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
 - Max's sentence starters (`<subtask>Phrasing`) and staged hints (`<subtask>Hint<n>`) are a subtask's hint cards,
   the sentence starters first, as they reveal least; the next one is asked for at once, without the original's 10 s
   wait.
-- `TodoLabel`s mark tasks that need `input()` (`Verzweigungen` reads a fixed weekday and says so).
 - Not migrated: Caesar and grades (`examples.htm`), `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by
   `index.htm`).
 

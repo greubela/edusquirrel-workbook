@@ -138,13 +138,17 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
 }
 
 object ProgrammingUnitTestGrader {
-  /** The test that the program, run from its entry, prints `expected` (trailing line breaks aside); a failure shows the
-    * expected and the printed text as the failed comparison.
+  /** The test that the program, run from its entry with the input `lines` (none by default), prints `expected`
+    * (trailing line breaks aside); a failure shows the expected and the printed text as the failed comparison. A test
+    * with input runs the shared program, as the program does not run before such a test.
     */
   def printing(testId: String, expected: String, importance: GradingImportance = GradingImportance.REQUIRED_TEST,
-      publicDescription: Option[LanguageMapContentId] = None): ProgrammingUnitTestGrader =
+      publicDescription: Option[LanguageMapContentId] = None, lines: Seq[String] = Nil): ProgrammingUnitTestGrader = {
+    val input = Option.when(lines.nonEmpty)(lines.map(StringLiteral.quote).mkString("lines=[", ", ", "]")).getOrElse("")
     ProgrammingUnitTestGrader(testId,
-      s"""assert run_program()["output"].rstrip("\\n") == ${StringLiteral.quote(expected)}.rstrip("\\n")""", importance, publicDescription)
+      s"""assert run_program($input)["output"].rstrip("\\n") == ${StringLiteral.quote(expected)}.rstrip("\\n")""", importance, publicDescription,
+      sharedProgram = lines.nonEmpty)
+  }
 
   /** What a test asks of the drawing of its one run besides its assertions. What a call draws is a shape test's
     * ([[it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader]] with its entry).

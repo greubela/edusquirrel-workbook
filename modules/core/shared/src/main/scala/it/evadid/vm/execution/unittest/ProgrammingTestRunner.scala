@@ -569,6 +569,17 @@ RUNTIME
         run.inputs[MODULE] = inputs
         return inputs
 
+    def use_lines(lines):
+        # The input's lines Python's input() reads in the next run (ModuleInputs.lines), in order.
+        run.inputs.pop(runtime.LINES, None)
+        run.lines_read = 0
+        if lines is None:
+            return None
+        if type(lines) not in (list, tuple) or len(lines) > 256 or any(type(line) is not str or len(line) > 1024 for line in lines):
+            raise ProgramExecutionError()
+        run.inputs[runtime.LINES] = list(lines)
+        return list(lines)
+
     def printed(start=0):
         # What the current run wrote to standard output from its collected entry `start` on, as one text: the harness's
         # counterpart of ProgramLogEvent.text, here because a test reads it in Python.
@@ -581,13 +592,15 @@ RUNTIME
         last_run.update(started=True, entry=entry, error=None)
         return run.namespace()
 
-    def entry_of(target, arguments, main=None, pins=None):
+    def entry_of(target, arguments, main=None, pins=None, lines=None):
         try:
             packet = {"target": target, "arguments": [invocation_scalar(value) for value in arguments]}
             if main is not None:
                 packet["main"] = main
             if pins:
                 packet["pins"] = pins
+            if lines:
+                packet["lines"] = lines
             return packet
         except Exception:
             return None
@@ -662,18 +675,21 @@ RUNTIME
             finally:
                 run.watchers.remove(watch_call)
 
-        def shared_call(name, arguments, captured, trace_calls, pins):
+        def shared_call(name, arguments, captured, trace_calls, pins, lines):
             nonlocal owner_ranges
             if type(arguments) not in (list, tuple) or type(trace_calls) is not bool:
                 raise ProgramExecutionError()
             pins = use_pins(pins)
+            lines = use_lines(lines)
             if captured is not None and pins:
                 captured["packet"]["pins"] = pins
+            if captured is not None and lines:
+                captured["packet"]["lines"] = lines
             if name is not None and name not in shared_module["functions"]:
                 raise AssertionError()
             if name is not None:
                 suppress_observation()
-            namespace = initialized_module(entry_of(name, arguments, pins=pins))
+            namespace = initialized_module(entry_of(name, arguments, pins=pins, lines=lines))
             # A call's output, like its commands, is what the call itself makes, not the module's initialization.
             output_start = 0
             if name is not None:
@@ -706,21 +722,24 @@ RUNTIME
                 outcome["recursiveCallCount"] = recursive_count
             return outcome
 
-        def run_function(name, arguments=(), *, trace_calls=False, pins=None):
+        def run_function(name, arguments=(), *, trace_calls=False, pins=None, lines=None):
             captured = invocation_begin(name, arguments) if publish_invocation is True else None
             if type(name) is not str:
                 raise ProgramExecutionError()
-            return shared_call(name, arguments, captured, trace_calls, pins)
+            return shared_call(name, arguments, captured, trace_calls, pins, lines)
 
-        def started_main(name, captured, pins):
+        def started_main(name, captured, pins, lines):
             if type(name) is not str or name not in mains:
                 raise ProgramExecutionError()
             main = mains[name]
             code = run.compiled(main["files"])
             pins = use_pins(pins)
+            lines = use_lines(lines)
             if captured is not None and pins:
                 captured["packet"]["pins"] = pins
-            namespace = fresh_module(entry_of(None, (), name, pins))
+            if captured is not None and lines:
+                captured["packet"]["lines"] = lines
+            namespace = fresh_module(entry_of(None, (), name, pins, lines))
             commands.clear()
             invocations[0] += 1
             run.execute(code, namespace)
@@ -739,7 +758,7 @@ RUNTIME
                 return float(text)
             return [int(value) for value in text.split(",") if value]
 
-        def run_program(main=None, *, trace_calls=False, pins=None):
+        def run_program(main=None, *, trace_calls=False, pins=None, lines=None):
             # Without a main, the program starts at the test's entry: a main method or a call of its function.
             if main is None and default_entry is not None:
                 if default_entry.get("function") is not None:
@@ -747,17 +766,17 @@ RUNTIME
                         raise ProgramExecutionError()
                     return run_function(default_entry["function"],
                                         [entry_argument(kind, text) for kind, text in default_entry["arguments"]],
-                                        trace_calls=trace_calls, pins=pins)
+                                        trace_calls=trace_calls, pins=pins, lines=lines)
                 main = default_entry["main"]
             captured_call = invocation_begin(None, (), main) if publish_invocation is True else None
             if main is not None:
                 if trace_calls is not False:
                     raise ProgramExecutionError()
-                return started_main(main, captured_call, pins)
+                return started_main(main, captured_call, pins, lines)
             if shared:
-                return shared_call(None, (), captured_call, trace_calls, pins)
+                return shared_call(None, (), captured_call, trace_calls, pins, lines)
             # The program ran before the tests, without inputs.
-            if trace_calls is not False or pins is not None:
+            if trace_calls is not False or pins is not None or lines is not None:
                 raise ProgramExecutionError()
             recorded = snapshot
             observe(recorded)

@@ -11,7 +11,6 @@
   "programTitle": "Programm",
   "codeHelpersTitle": "Erklärungen zum Code",
   "runEditorTitle": "Code ausführen",
-  "todoTitle": "ToDo",
   "surveyTitle": {
     "markdown": "**Feedback zur Aufgabe**"
   },
@@ -23,12 +22,6 @@
   "surveyScale2": "o",
   "surveyScale3": "+",
   "surveyScale4": "++",
-  "todoInput": {
-    "markdown": "Diese Teilaufgabe setzt Eingaben mit `input()` voraus, die der Editor noch nicht unterstützt."
-  },
-  "inputNote": {
-    "markdown": "*Hinweis:* Eingaben mit `input()` sind im Editor noch nicht möglich. Der Wochentag steht deshalb fest in der ersten Zeile. Ändern Sie ihn dort, um andere Tage auszuprobieren."
-  },
   "checkLoop": "Der Code verwendet eine Schleife.",
   "checkSwapped": {
     "markdown": "Am Ende gilt `zahl1 = 5` und `zahl2 = 10`."
@@ -61,6 +54,8 @@
     "markdown": "Der Code definiert die Funktion `m_to_km(meter)`."
   },
   "checkConversions": "Die vier Umrechnungsfunktionen rechnen Beispielwerte richtig um.",
+  "checkWeekdays": "Jeder der sieben Wochentage führt zu einer eigenen Ausgabe.",
+  "checkGrades": "Die Notenpunkte 15, 8 und 2 werden als „sehr gut“, „befriedigend“ und „mangelhaft“ ausgegeben.",
   "checkStops": "Eine Liste enthält genau die geforderten Haltestellen in der richtigen Reihenfolge.",
   "einstiegTitle": "Vom Assembler-Code zu Python: Ein erster Einstieg",
   "einstiegDescription": {
@@ -993,7 +988,7 @@
   "verzweigungenT2S0Task": {
     "markdown": "Nennen Sie den Namen der Funktion, mit der Eingaben von Benutzer*innen abgefragt werden können."
   },
-  "verzweigungenT2S0Hint0": "Lesen Sie den Hinweis unter dem Programm noch einmal durch.",
+  "verzweigungenT2S0Hint0": "Gucken Sie sich die erste Zeile des Codes an.",
   "verzweigungenT2S0Explanation": {
     "markdown": "Die Funktion `input()` wird verwendet, um Eingaben von Benutzer*innen abzufragen."
   },
