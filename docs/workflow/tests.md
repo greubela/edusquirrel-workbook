@@ -87,7 +87,10 @@ single files also run with `node --test`. Launch Chromium once per file and give
 
 [tests.yml](../../.github/workflows/tests.yml) runs each suite once: `scala-jvm` the core tests, the server, its MySQL
 integration and the assembly check; `scala-js` the Scala.js modules; browser bundles link in their own job and the
-Chromium suites run in three shards (`WORKBOOK_TEST_SHARD=i/n`). The required `tests` status gates everything. On
+Chromium suites run in three shards (`WORKBOOK_TEST_SHARD=i/n`). The required `tests` status gates everything.
+The sbt jobs restore their incremental build from another commit's cache together with sbt's disk cache
+(`~/.cache/sbt/v2`): `target/out` links Zinc's analyses, classes and jars into it, so without it Zinc compiles
+everything again. [prune-sbt-disk-cache.sh](../../tools/dev/prune-sbt-disk-cache.sh) keeps it to one build's size. On
 `main`, `core-coverage` reruns the core tests instrumented, beside the Pages build.
 
 ## Browser tests in agent containers

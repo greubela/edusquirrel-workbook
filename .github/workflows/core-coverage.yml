@@ -32,7 +32,10 @@ jobs:
             project/*.sbt
             project/build.properties
             project/repositories
+      # Coverage compiles instrumented from scratch; it neither needs nor feeds a disk cache.
       - uses: sbt/setup-sbt@v1
+        with:
+          disk-cache: false
       # Instrumented classes must not enter the ordinary incremental build caches.
       - name: Test and enforce core branch coverage
         run: sbt --server -batch -J-Xmx4G -Dsbt.supershell=false 'project coreJVM ; coverage ; testFull ; coverageReport'
