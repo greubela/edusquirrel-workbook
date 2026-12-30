@@ -9,6 +9,8 @@
 .instruction-hint { --instruction-accent: var(--color-text-muted-light); }
 .instruction-safety { --instruction-accent: var(--color-accent-error); }
 .instruction-todo { --instruction-accent: var(--color-accent-warning); }
+.instruction-story { --instruction-accent: var(--color-accent-success); }
+.instruction-term { --instruction-accent: var(--color-accent-strong); }
 
 .exercise-instruction {
     border-left: var(--space-sm) solid var(--instruction-accent);

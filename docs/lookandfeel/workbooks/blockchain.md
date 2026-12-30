@@ -5,16 +5,18 @@ Remaining source content: [migration inventory](../../project/digital-workbook-m
 The workbook follows the learner PDF task by task, with the source's wording, tables
 and help cards (as hint cards on text answers and tables). Task numbers come from
 `Workbook.taskNumbers`, so boxes without an answer field (text-only tasks) carry no
-number and the text references point to the generated numbers. Term boxes
-(“📖 Begriff”) and story boxes are text with a bold heading. Open items are marked as
-`ToDo` boxes in the workbook: sentence starters inside an answer field (1.3) and the
-payment flowchart (1.4).
+number and the text references point to the generated numbers. Blue boxes (terms,
+concepts, examples) are `TermLabel` elements and the green story boxes are
+`StoryLabel` elements titled “Hütten-Geschichte”. Open items are marked as `ToDo`
+boxes in the workbook: sentence starters inside an answer field (1.3) and the payment
+flowchart (1.4).
 
-The blockchain editor mirrors the source's website: one chain of five empty blocks,
-four leading zeros, green blocks when their hash fits and red otherwise. “Mine”
-searches in chunks until a nonce fits, every nonce is tried, the learner stops it or
-the chain changes. The simulator demonstrates proof of work; it does not implement a
-wallet, Bitcoin header serialization, signature verification or network consensus.
+The blockchain editor mirrors the source's website: one row of five empty blocks that
+scrolls sideways, each a form (nonce, data, previous, hash, “Mine”), four leading
+zeros, green blocks when their hash fits and red otherwise. “Mine” searches in chunks
+until a nonce fits, every nonce is tried, the learner stops it or the chain changes.
+The simulator demonstrates proof of work; it does not implement a wallet, Bitcoin
+header serialization, signature verification or network consensus.
 
 Source corrections kept minimal in wording:
 

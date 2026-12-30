@@ -24,8 +24,6 @@ case class EditableTableCell(expected: Option[Seq[String]] = None, choices: Seq[
   require(expected.forall(xs => xs.nonEmpty && xs.forall(s => s.trim.nonEmpty && (choices.isEmpty || choices.contains(s.trim)))),
     "Expected answers must be nonempty and belong to the choices")
 
-  def accepts(value: String): Boolean = value.trim.nonEmpty && (choices.isEmpty || choices.contains(value.trim))
-
 }
 
 case class TableAnswer(values: Seq[String]) derives ReadWriter
@@ -43,7 +41,7 @@ enum TableEditProblem {
 }
 
 /** Learner values contain only editable cells, in row-major order. Fixed cells cannot be overwritten.
-  * `rowHeader` labels the column of row labels; without it the renderer uses a generic "row" label. `hintCards` are the
+  * `rowHeader` labels the column of row labels; without it that header cell stays empty. `hintCards` are the
   * author's hints, shown one after another ([[HintCardScaffolder]]). */
 case class AnswerTableInteraction(elementId: ElementId, caption: LanguageMapContentId,
     rowLabels: Seq[LanguageMapContentId], columnLabels: Seq[LanguageMapContentId], rows: Seq[Seq[AnswerTableCell]],
@@ -92,10 +90,6 @@ case class AnswerTableInteraction(elementId: ElementId, caption: LanguageMapCont
     editableCells.zip(answer.values).zipWithIndex.collect { case ((cell, value), index)
       if value.trim.nonEmpty && cell.expected.exists(expected => !AcceptedAnswers.accepts(expected, value)) => index
     }.toSet
-
-  /** Whether every editable cell of `answer` holds an accepted value; never for an answer of other dimensions. */
-  def isAnswered(answer: TableAnswer): Boolean =
-    answer.values.size == editableCells.size && editableCells.zip(answer.values).forall((cell, value) => cell.accepts(value))
 
 }
 

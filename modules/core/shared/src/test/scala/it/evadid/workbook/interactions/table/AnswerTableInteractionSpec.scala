@@ -48,20 +48,15 @@ class AnswerTableInteractionSpec extends FunSuite {
     assertEquals(table.update(updated, 1, 1, text).map(_.values.last), Right(text))
   }
   test("grading counts only expected cells and accepts trimmed alternatives case sensitively") {
-    assert(!table.isAnswered(TableAnswer(List("1", "hello", "   "))))
-    assert(table.isAnswered(TableAnswer(List("1", "hello", "reflection"))))
-    assert(!table.isAnswered(TableAnswer(List("2", "hello", "reflection"))))
     assertEquals(table.gradingElements.size, 2)
     Future.traverse(Seq(table.defaultValue, TableAnswer(Seq("1", " hi ", "")), TableAnswer(Seq("1", "hello", "")),
       TableAnswer(Seq("1", "HELLO", "reflection"))))(correctCells).map(counts => assertEquals(counts, Seq(0, 2, 2, 1)))
   }
-  test("ungraded tables require all cells but do not invent correctness") {
+  test("ungraded tables do not invent correctness") {
     val reflection = table.copy(rows = List(
       List(FixedTableCell(id("given")), EditableTableCell()),
       List(EditableTableCell(), EditableTableCell())))
     assert(reflection.gradingElements.isEmpty)
-    assert(!reflection.isAnswered(reflection.defaultValue))
-    assert(reflection.isAnswered(TableAnswer(List("a", "b", "c"))))
   }
   test("invalid dimensions, empty tables and invalid cell definitions fail early") {
     intercept[IllegalArgumentException](table.copy(rowLabels = Nil))
@@ -74,10 +69,9 @@ class AnswerTableInteractionSpec extends FunSuite {
     for (expected <- List(Nil, List(" "), List("2")))
       intercept[IllegalArgumentException](EditableTableCell(Some(expected), List("0", "1")))
   }
-  test("wrong stored dimensions cannot be updated, answered, saved or restored") {
+  test("wrong stored dimensions cannot be updated, saved or restored") {
     val invalid = TableAnswer(List("1"))
     assertEquals(table.update(invalid, 0, 1, "1"), Left(TableEditProblem.DimensionMismatch))
-    assert(!table.isAnswered(invalid))
     intercept[IllegalArgumentException](table.validateState(invalid))
     intercept[IllegalArgumentException](table.validateState(table.interactionFormat.stateSerializer.deserialize(write(invalid))))
   }

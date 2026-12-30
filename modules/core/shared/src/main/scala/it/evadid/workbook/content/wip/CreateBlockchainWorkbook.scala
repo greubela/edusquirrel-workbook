@@ -7,7 +7,7 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.WorkbookFactory
-import it.evadid.workbook.elements.display.LabeledWorkbookElement.TodoLabel
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel, TodoLabel}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.blockchain.*
@@ -41,6 +41,12 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
   private def task(number: String, kind: String, content: List[WorkbookElement]): WorkbookElement =
     container(ElementId(s"blockchain-task-$number"), lm(kind), content)
 
+  /** A blue box of the source (term, concept or example): its title `<key>Title` above the text `key`. */
+  private def term(key: String): WorkbookElement = labeledInstruction(ElementId(name(key)), lm(key + "Title"), lm(key), TermLabel)
+
+  /** A story box of the source: a passage of the hut points story. */
+  private def story(key: String): WorkbookElement = labeledInstruction(ElementId(name(key)), lm("storyTitle"), lm(key), StoryLabel)
+
   private def todo(key: String): WorkbookElement = labeledInstruction(ElementId(name(key)), lm("todoTitle"), lm(key), TodoLabel)
 
   private def chapter(sectionKey: String, content: List[WorkbookElement]) = section(ElementId(name(sectionKey)), lm(sectionKey), content)
@@ -57,10 +63,10 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       text("moneyQuestion"), text("moneyText"),
       task("1-4", "task", text("t14Task") :: answer("t14How") ++ answer("t14Flow", "t14Hint1", "t14Hint2") :+ todo("todoFlowchart")),
       task("1-5", "task", List(text("t15Task"), paymentComparison)),
-      text("thirdPartyText"), text("termThirdParty"), text("thirdPartyExample"),
+      text("thirdPartyText"), term("termThirdParty"), term("thirdPartyExample"),
       task("final-1", "finalTask", List(text("aa1Task"), paymentArguments)),
       text("section1End"))),
-    chapter("ledgerTitle", List(text("ledgerSubtitle"), text("ledgerIntro"), text("ledgerStory"), text("termLedger"),
+    chapter("ledgerTitle", List(text("ledgerSubtitle"), text("ledgerIntro"), story("ledgerStory"), term("termLedger"),
       task("2-1", "task", List(text("t21Task"), balanceTable)),
       task("2-2", "task", answer("t22Task")),
       task("2-3", "task", answer("t23Task", "t23Hint")),
@@ -71,7 +77,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       task("2-8", "task", List(text("t28Task"))),
       task("final-2", "finalTask", List(text("aa2Task"), bitcoinLedger)),
       text("section2End"))),
-    chapter("privacyTitle", List(text("privacySubtitle"), text("privacyStory"),
+    chapter("privacyTitle", List(text("privacySubtitle"), story("privacyStory"),
       task("3-1", "task", answer("t31Task")),
       text("pseudonymLedger"),
       task("3-2", "task", List(text("t32Task"), text("t32Reminder"),
@@ -82,7 +88,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       task("3-6", "task", answer("t36Task")),
       task("final-3", "finalTask", List(text("aa3Task"))),
       text("section3End"))),
-    chapter("hashTitle", List(text("hashSubtitle"), text("hashIntro"), text("termHash"), text("hashSimpler"), text("squareMiddleExample"),
+    chapter("hashTitle", List(text("hashSubtitle"), text("hashIntro"), term("termHash"), text("hashSimpler"), term("squareMiddleExample"),
       task("4-1", "task", answer("t41Task")),
       task("4-2", "task", List(text("t42Task"), hashTable)),
       task("4-3", "task", List(text("t43Task"),
@@ -90,7 +96,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       task("4-4", "task", text("t44Task") :: List("22", "77").map(target =>
         SquareMiddleHashInteraction(ElementId(s"blockchain-hash-preimage-$target"), id(s"preimage${target}Title"), FindHashPreimage(target))) ++
         answer("t44Approach")),
-      text("shaIntro"), text("termCryptoHash"), text("termSha256"),
+      text("shaIntro"), term("termCryptoHash"), term("termSha256"),
       task("4-5", "task", text("t45Task") :: Sha256Interaction(ElementId("blockchain-sha-compare"), id("shaCompareTitle")) ::
         answer("t45Text", "t45TextHint") ++ answer("t45Letters", "t45LettersHint") ++ answer("t45Similar")),
       task("4-6", "task", List(text("t46Task"), answerField("t46Task",
@@ -98,25 +104,25 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       task("final-4", "finalTask", text("aa4Task") ::
         Sha256Interaction(ElementId("blockchain-sha-prefix-one"), id("shaPrefixOneTitle"), FindSha256Prefix(1)) :: answer("aa4Longer")),
       text("section4End"))),
-    chapter("powTitle", List(text("powSubtitle"), text("powStory"),
+    chapter("powTitle", List(text("powSubtitle"), story("powStory"),
       task("5-1", "task", text("t51Task") :: answer("t51Problem") ++ answer("t51Other")),
       task("5-2", "task", answer("t52Task")),
-      text("powProblem"), text("conceptPow"), text("powAnalogy"), text("powBlocksStory"),
+      text("powProblem"), term("conceptPow"), text("powAnalogy"), story("powBlocksStory"),
       task("5-3", "task", answer("t53Task")),
-      text("powStructure"), text("chainFigure"), text("termBlockchain"),
+      story("powStructure"), text("chainFigure"), term("termBlockchain"),
       task("5-4", "task", answer("t54Task")),
-      text("nonceIntro"), text("termNonce"),
+      text("nonceIntro"), term("termNonce"), story("nonceRule"),
       task("5-5", "task", text("t55Task") :: BlockchainInteraction(ElementId("blockchain-simulation"), id("powSimulatorTitle"), emptyChain, sourceZeros) ::
         answer("t55Fields") ++ answer("t55Changes") ++ answer("t55Colors") ++ answer("t55Mine")),
-      text("miningIntro"), text("termMining"),
+      text("miningIntro"), term("termMining"),
       task("5-6", "task", answer("t56Task")),
       task("5-7", "task", text("t57Task") :: BlockchainInteraction(ElementId("blockchain-mining-lab"), id("powSimulatorTitle"), emptyChain, sourceZeros) ::
         answer("t57Change") ++ answer("t57Repair") ++
         List(text("t57Average"), answerField("t57Average", Some(TextCheck(averageAttempts)))) ++ answer("t57Anna")),
-      text("powAnalogyBreaks"),
+      story("powAnalogyBreaks"),
       task("5-8", "task", answer("t58Task")),
       task("5-9", "task", answer("t59Task")),
-      text("longestRule"),
+      story("longestRule"),
       task("5-10", "task", answer("t510Task")),
       task("5-11", "task", answer("t511Task")),
       text("powSummary"),
@@ -124,7 +130,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       text("section5End"))),
     chapter("energyTitle", List(
       task("6-1", "task", text("t61Task") :: answer("t61Latest") ++ answer("t61Genesis")),
-      text("termReward"),
+      term("termReward"),
       task("6-2", "task", answer("t62Task") ++ (text("coinbaseHint") :: answer("t62Difference")) ++ answer("t62Exact")),
       task("6-3", "task", answer("t63Task")),
       text("miningEnergy"),

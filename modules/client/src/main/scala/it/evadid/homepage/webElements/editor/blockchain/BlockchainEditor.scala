@@ -26,20 +26,21 @@ case class BlockchainEditor(fullInfo: FullInfo, answer: Var[TeachingChain], rese
 
 
   private def blockCard(index: Int): Element = {
-    // As on the source's web page, a block is green when its own hash meets the rule and red otherwise.
+    // As on the source's web page: fields in the order block, nonce, data, previous, hash; a block is green when its own
+    // hash meets the rule and red otherwise.
     val fits = answer.signal.map(_.proofs(zeros)(index))
     articleTag(
       cls := "blockchain-block",
       cls <-- fits.map(if _ then "blockchain-block--valid" else "blockchain-block--invalid"),
       h3(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockNumber"), Seq(index.toString))),
+      label(span(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockNonce"))), nonces(index).withUncommittedMark(input(typ := "text", maxLength := 10,
+        onInput --> (_ => mining.cancel()), nonces(index).binders), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted")))),
       label(span(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockData"))), textArea(maxLength := TeachingChain.maxDataLength,
         controlled(value <-- answer.signal.map(_.blocks(index).data),
           onInput.mapToValue --> (value => {
             mining.cancel()
             answer.update(chain => chain.update(index, chain.blocks(index).copy(data = value)))
           })))),
-      label(span(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockNonce"))), nonces(index).withUncommittedMark(input(typ := "text", maxLength := 10,
-        onInput --> (_ => mining.cancel()), nonces(index).binders), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted")))),
       p(cls := "blockchain-error", role := "alert",
         text <-- LabelSelection(nonces(index).invalid, Seq("blockNonceInvalid"), (key => fullInfo.signals.textSignal(BlockchainWorkbook(key))))(Option.when(_)("blockNonceInvalid"))),
       dl(dt(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockPrevious"))), dd(code(cls := "blockchain-previous", text <-- answer.signal.map(_.previousHash(index)))),
