@@ -30,6 +30,9 @@ enum EvacuationTab(key: String, icon: UiIcon, part: Option[SimulatorMode]) {
 }
 
 object EvacuationTab {
+  /** A text of the digital workbooks' language map, as the simulators' controls show it. */
+  def textOf(fullInfo: FullInfo, key: String): Signal[String] = fullInfo.signals.textSignal(DigitalWorkbooks(key))
+
   /** A group of a tab's controls: a collapsible card titled with `key`, a text of the digital workbooks' language map,
     * as the task's tab shows its cards ([[ElementCard]]).
     */

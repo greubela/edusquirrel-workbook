@@ -32,7 +32,7 @@ final class EvaFloorEditing(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan]
   }
 
   private val session: Signal[Session] = answer.signal.map(_.spriteMap.id).distinct
-    .map(id => open(EvaSpriteMaps.load(id, ScenarioEditor.resourceRoot(fullInfo)).get))
+    .map(id => open(ScenarioEditor.spriteMap(fullInfo, id)))
 
   private def sized(spriteMap: EvaSpriteMap): Modifier[HtmlElement] =
     styleAttr := s"--eva-tile-size: ${spriteMap.spriteSize}px; --eva-selection-cols: ${spriteMap.id.desiredColsInSelection}"
@@ -61,7 +61,7 @@ final class EvaFloorEditing(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan]
     // Decoding a large scenario takes a moment, so the status follows typing after a pause.
     val parsed = draft.signal.composeChanges(_.debounce(300)).map(EvacuationFloorPlan.fromScenario)
 
-    def t(key: String): Signal[String] = fullInfo.signals.textSignal(DigitalWorkbooks(key))
+    def t(key: String): Signal[String] = EvacuationTab.textOf(fullInfo, key)
 
     def load(scenario: String): Unit = EvacuationFloorPlan.fromScenario(scenario).foreach(plan => {
       answer.set(plan);

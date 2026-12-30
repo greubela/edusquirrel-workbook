@@ -33,7 +33,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
   private val error = Var("")
   private val playback = new EvacuationPlayback(config.signal.map(_.playbackSpeed))
 
-  private def t(key: String): Signal[String] = fullInfo.signals.textSignal(DigitalWorkbooks(key))
+  private def t(key: String): Signal[String] = EvacuationTab.textOf(fullInfo, key)
 
   private def resetPlayback(): Unit = {
     playback.clear();
@@ -44,7 +44,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
   /** The floor of the answer drawn in its sprite map, as `floor` shows it. */
   private def floorCanvas(floor: StrictSignal[it.evadid.evacuation.evacuationGrid.model.EvaFloorMap]): Element =
     div(child <-- answer.signal.map(_.floor.spriteMap.id).distinct.map(id => EvaFloorCanvas(
-      EvaSpriteMaps.load(id, ScenarioEditor.resourceRoot(fullInfo)).get, floor, Val(Nil), TileMapController.noopController)))
+      ScenarioEditor.spriteMap(fullInfo, id), floor, Val(Nil), TileMapController.noopController)))
 
   override def getDomElement(): Element = div(cls := "evacuation-editor",
     onMountCallback(ctx => {

@@ -85,7 +85,7 @@ final class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlow
 
   private val ready: Signal[Boolean] = shown.map(_.isDefined)
 
-  private def t(key: String): Signal[String] = fullInfo.signals.textSignal(DigitalWorkbooks(key))
+  private def t(key: String): Signal[String] = EvacuationTab.textOf(fullInfo, key)
 
   /** The scenario as it evacuates; it runs the player while it is shown. */
   def canvas: Element = div(cls := "evacuation-flow-main",

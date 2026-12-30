@@ -8,7 +8,7 @@ import it.evadid.workbook.abstractions.ElementId
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
-import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig, User, UserConfig}
+import it.evadid.workbook.session.user.{EvacuationEditorConfig, FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig, User, UserConfig}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
@@ -22,6 +22,7 @@ import upickle.default.*
 
 import java.time.Instant
 import it.evadid.core.util.io.Snapshots
+import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
 import java.nio.charset.StandardCharsets
 
 /** Saved user configurations, session files and reviews, compared with reference files like [[PersistedHistorySnapshotSpec]].
@@ -31,11 +32,12 @@ class PersistedRecordSnapshotSpec extends munit.FunSuite {
   private val directory = "modules/core/shared/src/test/resources/persisted-records"
   private val time = Instant.parse("2026-11-28T12:00:00Z")
 
-  /** Every part of the format written: the structure editors' configuration and the preferred languages differ from
-    * their defaults.
+  /** Every part of the format written: the structure editors' and the evacuation simulators' configuration and the
+    * preferred languages differ from their defaults.
     */
   private val config = UserConfig.defaults(isLocalAccount = false).copy(structureEditorConfig =
     FractionalCodeEditorConfig(FractionalEditorMode.Uml, UmlDisplayConfig(shouldShowPrivateMembers = true), showFlowchartGutter = false),
+    evacuationConfig = EvacuationEditorConfig(playbackSpeed = 5, loop = true, strategy = EvacuationFlowStrategy.values.last),
     preferredHumanLanguage = Some(AppLanguage.German), preferredProgrammingLanguage = Some(AppLanguage.Java))
   private val session = {
     val answer = TextInteraction(ElementId("answer"))

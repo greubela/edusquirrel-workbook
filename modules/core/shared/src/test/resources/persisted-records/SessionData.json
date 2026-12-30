@@ -63,6 +63,11 @@
       },
       "showFlowchartGutter": false
     },
+    "evacuationConfig": {
+      "playbackSpeed": 5,
+      "loop": true,
+      "strategy": "MultipleGoal50"
+    },
     "preferredHumanLanguage": "German",
     "preferredProgrammingLanguage": "Java"
   },

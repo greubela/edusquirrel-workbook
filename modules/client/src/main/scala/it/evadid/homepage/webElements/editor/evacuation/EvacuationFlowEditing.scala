@@ -142,7 +142,7 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
       case None => p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowNothingSelected")))
     })))
 
-  private def t(key: String): Signal[String] = fullInfo.signals.textSignal(DigitalWorkbooks(key))
+  private def t(key: String): Signal[String] = EvacuationTab.textOf(fullInfo, key)
 
   /** The Scenario tab, in cards: presets, starting over, the area, the background image and the text form. */
   def scenario: Element = div(cls := "evacuation-panel",

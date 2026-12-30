@@ -27,7 +27,7 @@ final case class EvacuationFlowSimulator(fullInfo: FullInfo, interaction: Evacua
   /** The player of the network as it was prepared; none while building. */
   private val player = Var(Option.unless(building)(prepared))
 
-  private def t(key: String): Signal[String] = fullInfo.signals.textSignal(DigitalWorkbooks(key))
+  private def t(key: String): Signal[String] = EvacuationTab.textOf(fullInfo, key)
 
   override def getDomElement(): Element = div(cls := "evacuation-editor",
     answer.signal.changes --> (_ => player.set(Option.unless(building)(prepared))),

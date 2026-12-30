@@ -5,6 +5,7 @@ import it.evadid.homepage.webElements.basic.HtmlTabElement
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.evacuation.evacuationGrid.model.DefaultFloors
+import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps, SpriteMapResourceIdentifier}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.workbook.elements.display.ResourceLocation
 import it.evadid.workbook.interactions.evacuation.{EvacuationFloorPlan, EvacuationFloorRequirements}
@@ -33,6 +34,11 @@ object ScenarioEditor {
   /** Where the workbook serves evacuationGrid's images (`img/tiles`, `img/icons`). */
   def resourceRoot(fullInfo: FullInfo): String =
     fullInfo.contentControl.fileFactory.resolve(ResourceLocation.WorkbookResources, "evacuation/evacuationGrid/").asUrlString
+
+  /** The sprite map `id` with the workbook's images. A floor plan names only sprite maps defined in core (`SpriteMapDefinitions`),
+    * so loading one cannot fail.
+    */
+  def spriteMap(fullInfo: FullInfo, id: SpriteMapResourceIdentifier): EvaSpriteMap = EvaSpriteMaps.load(id, resourceRoot(fullInfo)).get
 
   /** evacuationGrid's scenario manager presets that fit the workbook's floor size, by their label's text key. */
   val presets: Seq[(String, String)] = List(

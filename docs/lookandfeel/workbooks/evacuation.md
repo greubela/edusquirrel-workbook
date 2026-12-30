@@ -10,3 +10,12 @@ Construction criteria do not certify reachability or real-world safety. Original
 geometry, source diagrams/newspaper material and full equivalence remain to be
 reviewed. PDF page 15 repeats locker-gap instructions under a speed heading;
 that apparent source error is not duplicated as another activity.
+
+## Simulator pages
+
+The grid and flow simulators show only the drawing area on the left. Everything else is in the side tabs: Edit (the
+tools and the selection), Scenario (load a preset, start over, the area and background, import and export as text),
+Simulate (the run's settings, preparing and playing a run, measurements) and Help (the task's rules and explanations),
+then the settings. Each tab groups its controls in collapsible cards like the task tab, and captioned inputs stand as a
+table, caption beside input. Building shows Edit and Scenario, simulating shows Simulate. A tile can be dragged from
+"Place a tile" onto the floor; it lands where a click would place it.
