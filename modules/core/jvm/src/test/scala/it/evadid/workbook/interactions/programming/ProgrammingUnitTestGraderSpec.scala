@@ -122,6 +122,22 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     }
   }
 
+  test("a test reads what a run printed: as written, from a call, and in the shared Java program") {
+    val greeting = ProgrammingState.fromRaw("def greet(name):\n    print(\"Hallo\", name)\n\nprint(\"Start\")\ngreet(\"Max\")\n", Python)
+    val printing = ProgrammingUnitTestGrader.printing("greeting", "Start\nHallo Max")
+    for {
+      whole <- printing.gradeState(greeting, python)
+      wrong <- ProgrammingUnitTestGrader.printing("greeting", "Hallo Max").gradeState(greeting, python)
+      call <- status("""assert run_function("greet", ["Ana"])["output"] == "Hallo Ana\n"""", greeting.toJavaState)
+      shared <- status("""assert run_program()["output"] == "Start\nHallo Max\n"""", greeting.toJavaState)
+    } yield {
+      assertEquals(whole.verdict, Verdict.Correct)
+      assertEquals(wrong.verdict, Verdict.Incorrect)
+      assert(wrong.data.flatMap(_.comparison).isDefined, "a failure shows what was expected and what was printed")
+      assertEquals((call, shared), (Verdict.Correct, Verdict.Correct))
+    }
+  }
+
   test("a Java answer's methods can be invoked by name with arguments") {
     val java = ProgrammingState.fromRaw("class Drawing {\n    static void side(double length) {\n        Turtle.forward(length);\n        Turtle.turnRight(90);\n    }\n" +
       "    public static void main(String[] args) {\n        for (int i = 0; i < 4; i++) {\n            side(20);\n        }\n    }\n}\n", Java, KnownDependencies.libraries)

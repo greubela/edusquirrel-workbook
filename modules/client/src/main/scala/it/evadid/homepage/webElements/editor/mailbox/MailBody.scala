@@ -3,7 +3,6 @@ package it.evadid.homepage.webElements.editor.mailbox
 import com.raquo.laminar.api.L.*
 import org.scalajs.dom
 import scala.scalajs.js
-import it.evadid.workbook.interactions.mailbox.Mail
 
 /** Rebuild an inert HTML fragment. No supplied attributes, URLs or active content reach the document. */
 object MailBody {
@@ -18,15 +17,17 @@ object MailBody {
     template.content.asInstanceOf[dom.DocumentFragment]
   }
 
-  def plainText(mail: Mail): String = if (mail.bodyHtml) fragment(mail.body).textContent else mail.body
+  /** A mail's `body` as plain text; `html` says whether it is HTML ([[it.evadid.workbook.interactions.mailbox.Mail.bodyHtml]]). */
+  def plainText(body: String, html: Boolean): String = if (html) fragment(body).textContent else body
 
   /** Links report their destination to `point` while pointed at or focused, to `leave` afterwards and to `follow`
     * when clicked; following is only simulated. `imageUrl` locates an allowed image, or is `None` without image directory.
     */
-  def render(mail: Mail, imageUrl: String => Option[String], point: String => Unit, leave: () => Unit, follow: String => Unit): Element = div(
-    cls := "mail-body", cls("mail-body--plain") := !mail.bodyHtml,
+  def render(body: String, html: Boolean, imageUrl: String => Option[String], point: String => Unit, leave: () => Unit,
+      follow: String => Unit): Element = div(
+    cls := "mail-body", cls("mail-body--plain") := !html,
     onMountCallback { ctx =>
-      if (!mail.bodyHtml) ctx.thisNode.ref.textContent = mail.body
+      if (!html) ctx.thisNode.ref.textContent = body
       else {
         def append(source: dom.Node, target: dom.Node): Unit = {
           if (source.nodeType == 3) target.appendChild(dom.document.createTextNode(source.textContent))
@@ -71,7 +72,7 @@ object MailBody {
           }
         }
 
-        val inert = fragment(mail.body)
+        val inert = fragment(body)
         (0 until inert.childNodes.length).foreach(index => append(inert.childNodes(index), ctx.thisNode.ref))
       }
     }

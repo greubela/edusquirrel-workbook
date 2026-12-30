@@ -7,7 +7,6 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, LabelSelection}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.workbook.elements.display.ResourceLocation
 import it.evadid.workbook.interactions.mailbox.*
 import java.util.UUID
 
@@ -23,15 +22,12 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, an
 
   private def labelText(label: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(label)
 
-  private def imageUrl(src: String): Option[String] = interaction.imageDirectory.map(directory =>
-    fullInfo.contentControl.fileFactory.resolve(ResourceLocation.WorkbookResources, directory + src).asUrlString)
-
   override def getDomElement(): Element = div(cls := "mail-simulator",
     onUnmountCallback(_ => {
       leaveLink();
       cancelDraft()
     }), completedHovers --> recordHover,
-    toolbar, div(cls := "mail-workspace", folderList, mailList, readingPane), statusLine)
+    toolbar, div(cls := "mail-workspace", folderList, mailList, readingPane), MailViewer.statusLine(fullInfo, controller))
 
   override def dismissOnOutsideClick: Boolean = false
 
@@ -44,16 +40,20 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, an
   private def moveAction(label: LanguageMapContentId, target: MailFolder): Element =
     action(label, folder.signal.combineWith(hasSelection).map((f, s) => s && f != target))(moveSelected(target))
 
-  private def draftAction(label: LanguageMapContentId, draftOf: Mail => MailDraft): Element =
-    action(label, hasSelection.map(_ && allowCompose))(selectedNow.foreach(m => beginDraft(draftOf(m))))
+  /** Begins a draft from the selected message as it reads now ([[MailViewer.textsNow]]), with its body as plain text. */
+  private def draftAction(label: LanguageMapContentId, draftOf: (Mail, MailTexts, String) => MailDraft): Element =
+    action(label, hasSelection.map(_ && allowCompose))(selectedNow.foreach { m =>
+      val shown = MailViewer.textsNow(fullInfo, m)
+      beginDraft(draftOf(m, shown, MailBody.plainText(shown.body, m.bodyHtml)))
+    })
 
   private def toolbar: Element = headerTag(cls := "mail-toolbar",
     action(Label.Compose, Val(allowCompose))(beginDraft(MailDraft())),
     div(cls := "mail-folder-summary",
       strong(text <-- LabelSelection(folder.signal, MailFolder.values.toSeq, (f: MailFolder) => labelText(f.label))(Some(_))),
       span(text <-- mails.combineWith(labelText(Label.MessageCount)).map((ms, label) => label.filledIn(Seq(ms.size.toString))))),
-    draftAction(Label.Reply, m => MailDraft.reply(m, MailBody.plainText(m))),
-    draftAction(Label.Forward, m => MailDraft.forward(m, MailBody.plainText(m))),
+    draftAction(Label.Reply, MailDraft.reply),
+    draftAction(Label.Forward, MailDraft.forward),
     moveAction(Label.Mark, MailFolder.MARKED),
     moveAction(Label.Archive, MailFolder.ARCHIVE),
     moveAction(Label.Delete, MailFolder.TRASH),
@@ -73,8 +73,8 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, an
         typ := "button", cls := "mail-list-item", cls("is-unread") := !current.isRead(m),
         cls("answer-part--wrong") := misplaced(m.id),
         cls("is-selected") := chosen.contains(m.id), aria.pressed := chosen.contains(m.id).toString,
-        span(cls := "mail-sender", (if (current.isRead(m)) "" else "● ") + m.senderName),
-        span(m.subject), timeTag(m.timestamp), onClick --> (_ => selectMail(m.id))))
+        span(cls := "mail-sender", (if (current.isRead(m)) "" else "● "), child.text <-- MailViewer.texts(fullInfo, m).map(_.senderName)),
+        span(child.text <-- MailViewer.texts(fullInfo, m).map(_.subject)), timeTag(m.timestamp), onClick --> (_ => selectMail(m.id))))
     })
 
   private def readingPane: Element = div(cls := "mail-reading-pane",
@@ -84,12 +84,7 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, an
 
   private def viewer(mail: Option[Mail]): Element = mail match {
     case None => div(cls := "mail-viewer", h2(text <-- labelText(Label.NoSelection)), p(text <-- labelText(Label.ChooseMail)))
-    case Some(m) => div(cls := "mail-viewer",
-      headerTag(h2(m.subject), p(strong(m.senderName), " <", m.sender, ">"), p(m.timestamp),
-        p(text <-- labelText(Label.To), " ", (if (m.recipients.isEmpty) List(interaction.account) else m.recipients).mkString(", "))),
-      MailBody.render(m, imageUrl, pointAtLink(m, _), () => leaveLink(), followLink(m, _)),
-      m.attachment.map(a => button(typ := "button", cls := "mail-attachment", text <-- labelText(Label.Attachment), " ", a,
-        onClick --> (_ => openAttachment(m, a)))).toList)
+    case Some(m) => MailViewer(fullInfo, controller, m, interaction.account, interaction.imageDirectory)
   }
 
   private def draftField(label: LanguageMapContentId, initial: String, multiline: Boolean)(update: (MailDraft, String) => MailDraft): Element = {
@@ -107,9 +102,6 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, an
     div(button(typ := "submit", text <-- labelText(Label.Send)),
       button(typ := "button", text <-- labelText(Label.Cancel), onClick --> (_ => cancelDraft()))))
 
-  private def statusLine: Element = footerTag(cls := "mail-status", role := "status", aria.live := "polite",
-    span("🌐 ", text <-- hoverUrl.signal),
-    span(text <-- LabelSelection(notice.signal, MailNotice.all, (n: MailNotice) => labelText(n.label))(Some(_))))
 }
 
 object MailboxEditor {

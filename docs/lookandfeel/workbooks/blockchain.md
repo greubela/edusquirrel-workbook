@@ -10,8 +10,18 @@ concepts, examples) are `TermLabel` elements ([text boxes](../workbook-boxes.md)
 `StoryLabel` elements titled “Hütten-Geschichte”. The sentence starters of
 1.3 are hint cards (“Tipp: Satzanfang”). The payment flowchart (1.4) is a
 [flowchart chain](../flow-chain.md) from “Ich (Sender)” to “Empfänger”. The suggested solutions close their task as `TeacherLabel` boxes
-(“Lösungsvorschlag (Lehrkräfte)”), visible only in teacher mode; tasks without one in
+(“Lösungsvorschlag (Lehrkräfte)”), visible only to confirmed teachers; tasks without one in
 the source have none.
+
+Free text answers of tasks with a suggested solution are graded by an LLM on request
+(`TextInteraction.llm`): each field sends its question, the task's suggested solution and
+the task's criterion (`<task>Criterion`, one per task; for tasks with parts a, b, c it
+covers every part and the question tells which one the field answers). The criteria say
+what an answer must contain and accept every fitting wording or own example. Fields
+without LLM grading: numeric answers (with a fixed check or ungraded), personal or live
+answers (how the learner paid, the current block and its reward), parts the suggested
+solution does not cover (the approach in 4.4, 5.5 d, the Anna question in 5.7, the
+51 % guess) and the answer tables.
 
 The source's figure of four linked blocks (section 5) is a slideshow that builds it step by step: block #00 with
 notes on its fields, its hash over the whole block, then each next block with the link from the hash to its previous
@@ -27,6 +37,9 @@ zeros, green blocks when their hash fits and red otherwise. “Mine” searches 
 until a nonce fits, every nonce is tried, the learner stops it or the chain changes.
 The simulator demonstrates proof of work; it does not implement a wallet, Bitcoin
 header serialization, signature verification or network consensus.
+In 5.5 the simulator is for trying out and ungraded. In 5.7 a test checks that the first four blocks (#00 to #03) hold
+data and all blocks are valid (`MineChain`, `MinedChainGrader`); it does not check the
+transactions' wording, which the learners write freely.
 
 Source corrections kept minimal in wording:
 

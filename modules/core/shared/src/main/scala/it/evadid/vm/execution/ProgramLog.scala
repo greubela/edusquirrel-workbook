@@ -117,7 +117,9 @@ object ProgramLogEvent {
   /** The entry `message` of `kind` ([[ProgramLogEntry.of]]) logged `at`. */
   def apply(at: Instant, kind: ProgramLogKind, message: String): ProgramLogEvent = ProgramLogEvent(at, ProgramLogEntry.of(kind, message))
 
-  /** Everything a log holds of `kind`, concatenated: the program's standard output or error stream. */
+  /** Everything a log holds of `kind`, concatenated: the program's standard output or error stream. The unit-test
+    * harness concatenates a run's output again in Python, for its tests (`printed` in [[it.evadid.vm.execution.unittest.ProgrammingTestRunner]]).
+    */
   def text(log: Seq[ProgramLogEvent], kind: ProgramLogKind): String =
     log.iterator.filter(_.kind == kind).map(_.message).mkString
 
