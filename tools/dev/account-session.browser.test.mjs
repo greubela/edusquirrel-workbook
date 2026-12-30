@@ -283,8 +283,8 @@ describe('account session', {concurrency:true}, () => {
     });
   });
 
-  // The class overview's page opens its workbook, restores the cached login and, for a confirmed teacher only, reads the
-  // class's answers from the backend; ClassOverview, SharedAnswers and the share commands are tested in sbt.
+  // The class overview's page opens its workbook (German by default), restores the cached login, switches to the
+  // teacher's preferred language and, for a confirmed teacher only, reads the class's answers from the backend; ClassOverview, SharedAnswers and the share commands are tested in sbt.
   describe('class overview page', {concurrency:false}, () => {
     const teacher = {name:'Teacher', id:'class-teacher', mail:'teacher@example.test'};
     const learners = ['Ada', 'Ben'].map((name, index) => ({name, id:`learner-${index}`, mail:`learner-${index}@example.test`}));
@@ -292,7 +292,7 @@ describe('account session', {concurrency:true}, () => {
       mailVerified:true,teacherVerified:true},tokenStringWithSignature:'fixture-token'};
     const profile = {user:teacher,credentials:{signedBackendToken:token,singleAccessToken:null,llmApiConfig:null,databaseConfig:null},
       config:{syncDestinations:[{syncDestination:{$type:'SyncDestinationBasedOnHistoryDatabase',format:'RelationalFormat',buffered:false,
-        databaseConfig:{$type:'BackendDatabase'}}}],isOnlineAccount:true}};
+        databaseConfig:{$type:'BackendDatabase'}}}],isOnlineAccount:true,preferredHumanLanguage:'English'}};
     const classRequests = [];
     let page, errors, close;
     before(async () => {
@@ -313,9 +313,8 @@ describe('account session', {concurrency:true}, () => {
     });
     after(() => close?.());
 
-    test('a confirmed teacher sees each learner who shared the workbook, in both tabs', async () => {
+    test('a confirmed teacher sees each learner who shared the workbook, in both tabs and their preferred language', async () => {
       await page.goto(origin + '/homepage/tool/class-overview/?workbook=monks');
-      await page.locator('.editor-page__bar [aria-label="English"]').click();
       for (const learner of learners) await page.getByRole('rowheader', {name:learner.name}).waitFor();
       assert.ok(classRequests.length >= 1, 'the page asks the backend for the class answers');
       await page.getByRole('tab', {name:'Tasks'}).click();
