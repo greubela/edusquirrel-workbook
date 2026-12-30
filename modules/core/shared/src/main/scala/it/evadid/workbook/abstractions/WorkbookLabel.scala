@@ -22,6 +22,8 @@ enum WorkbookLabel {
   case ExerciseSelection
   /** The user's settings page. */
   case Settings
+  /** The note in place of an element that cannot be read ([[it.evadid.workbook.elements.display.UnreadableElement]]). */
+  case UnreadableElement
   /** The levels a workbook offers ([[it.evadid.workbook.elements.structure.WorkbookLevel]]) and their choice. */
   case Levels
 
