@@ -2,8 +2,6 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.StringAsIsCodec
-import it.evadid.workbook.session.user.AccountStatus
-import java.time.Instant
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -33,8 +31,7 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
   private given ExecutionContext = ExecutionContext.global
 
   /** Whether the user is a confirmed teacher; the server reads a class's answers only for one. */
-  private val teacher: Signal[Boolean] =
-    fullInfo.signals.user.map(_.exists(AccountStatus.isVerifiedTeacher(_, Instant.now()))).distinct
+  private val teacher: Signal[Boolean] = fullInfo.signals.verifiedTeacher
 
   private def text(label: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(label)
 

@@ -48,7 +48,7 @@ object AnswerView {
       AtomarLineRendering.basicLine(fullInfo, element, content(fullInfo, element, view, Some(TaskEditorShell.of(fullInfo, element, _))),
         view match {
           case Inline(_, lineClass, _) => lineClass
-          case Card(_, _, _) => "element-card-grid"
+          case Card(_, _, _) => AtomarLineRendering.CardLineClass
         })
     }
   }

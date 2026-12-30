@@ -1,4 +1,4 @@
-/* A teacher's class overview (ClassOverview) on the settings page's frame: a head with title and refresh button
+/* A teacher's class overview (ClassOverview) on its own page, styled with the settings page's classes: a head with title and refresh button
    (modal-dialog.css; the button is a feedback action, interaction-feedback.css), then the tabs. Progress: one row per
    learner and one column per section, each cell the header's section oval (workbook-header.css). Tasks: the task
    stepper (Stepper, interaction-scaffolding.css), then one element card per learner, framed by the learner's progress. */

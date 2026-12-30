@@ -12,7 +12,7 @@ object ClassOverviewAddress {
   def href(workbookId: WorkbookId): Option[String] = DigitalWorkbookCatalog.entryOf(workbookId).map(entry =>
     s"${SiteRoute.Tool(SiteTool.ClassOverview).href}?${SingleExercise.WorkbookParameter}=${entry.id}")
 
-  /** The workbook the page's query names (`parameter` reads one of its parameters). */
-  def workbook(parameter: String => Option[String]): Option[WorkbookFactory] =
-    parameter(SingleExercise.WorkbookParameter).map(_.trim).filter(_.nonEmpty).flatMap(SiteRoute.workbookFactory)
+  /** The workbook the page's query names (`parameter` reads one of its parameters): its catalogue id and factory. */
+  def workbook(parameter: String => Option[String]): Option[(String, WorkbookFactory)] =
+    parameter(SingleExercise.WorkbookParameter).map(_.trim).filter(_.nonEmpty).flatMap(id => SiteRoute.workbookFactory(id).map(id -> _))
 }

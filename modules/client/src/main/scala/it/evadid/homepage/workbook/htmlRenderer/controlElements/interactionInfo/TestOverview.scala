@@ -18,6 +18,10 @@ object TestOverview {
   def shown(interaction: WorkbookInteractionElement[? <: InteractionFormat], summary: GradingSummary): Seq[GradingSummary.Entry] =
     summary.entries.filterNot(_.hidden).sortBy(entry => (entry.optional, interaction.testViews(entry.grader).visualisations.isEmpty))
 
+  /** The test `entry`'s title as core names it ([[GradingTexts.title]]) in `grading`, in the current language. */
+  def testTitle(fullInfo: FullInfo, grading: Signal[GradingSummary], entry: GradingSummary.Entry): Signal[String] =
+    grading.map(summary => GradingTexts.title(summary, entry)).flatMapSwitch(fullInfo.signals.messageSignal)
+
   /** The tests chosen from: the key of the test shown and how another is chosen. */
   final case class Choice(current: Signal[Option[String]], choose: String => Unit)
 
@@ -26,7 +30,7 @@ object TestOverview {
     def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
     def dot(entry: GradingSummary.Entry): Element = {
-      val name = grading.map(summary => GradingTexts.title(summary, entry)).flatMapSwitch(fullInfo.signals.messageSignal)
+      val name = testTitle(fullInfo, grading, entry)
       val look = Seq(cls := s"test-overview__dot feedback-status--${entry.tone.css}",
         cls("test-overview__dot--views") := interaction.testViews(entry.grader).visualisations.nonEmpty,
         title <-- name.combineWith(label(entry.statusLabel)).map((test, status) => s"$test: $status"), aria.label <-- name)

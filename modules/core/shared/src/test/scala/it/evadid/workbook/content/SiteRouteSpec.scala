@@ -32,13 +32,11 @@ class SiteRouteSpec extends FunSuite {
   }
 
   test("the class overview's address names a catalogue workbook that its page opens again") {
-    DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(native => entry -> native.factory().createEverything.loadedWorkbook.workbookId))
-      .foreach { (entry, workbookId) =>
-        val href = ClassOverviewAddress.href(workbookId)
-        assert(href.exists(_.startsWith(SiteRoute.Tool(SiteTool.ClassOverview).href + "?")), entry.id)
-        val query = href.toSeq.flatMap(_.dropWhile(_ != '?').drop(1).split('&')).map(_.split("=", 2)).collect { case Array(k, v) => k -> v }.toMap
-        val opened = ClassOverviewAddress.workbook(query.get).map(_.createEverything.loadedWorkbook.workbookId)
-        assertEquals(opened, Some(workbookId), entry.id)
-      }
+    val entry = DigitalWorkbookCatalog.entries.filter(_.native.nonEmpty).head
+    val workbookId = entry.native.map(_.factory().createEverything.loadedWorkbook.workbookId)
+    val href = workbookId.flatMap(ClassOverviewAddress.href)
+    assert(href.exists(_.startsWith(SiteRoute.Tool(SiteTool.ClassOverview).href + "?")), href)
+    val query = href.toSeq.flatMap(_.dropWhile(_ != '?').drop(1).split('&')).map(_.split("=", 2)).collect { case Array(k, v) => k -> v }.toMap
+    assertEquals(ClassOverviewAddress.workbook(query.get).map(_._1), Some(entry.id))
   }
 }

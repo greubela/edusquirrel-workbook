@@ -5,7 +5,7 @@ import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.homepage.webElements.basic.FullscreenDialog
 import it.evadid.homepage.webElements.editorPage.EditorPage
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.ClassOverview
-import it.evadid.workbook.content.{ClassOverviewAddress, SiteRoute, SingleExercise}
+import it.evadid.workbook.content.{ClassOverviewAddress, SiteRoute}
 import org.scalajs.dom
 
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -19,10 +19,9 @@ object ClassOverviewStartup {
   def init(): Unit = {
     val fullInfo = HtmlFullWorkbookApp.fullInfo
     val logger = fullInfo.loggerSystemInfo.contentControlLogger
-    val name = EditorPageStartup.parameter(SingleExercise.WorkbookParameter).map(_.trim)
-    ClassOverviewAddress.workbook(EditorPageStartup.parameter).zip(name) match {
+    ClassOverviewAddress.workbook(EditorPageStartup.parameter) match {
       case None => dom.window.location.replace(SitePages.url(SiteRoute.Catalogue.href))
-      case Some((factory, id)) =>
+      case Some((id, factory)) =>
         val workbook = factory.createEverything
         fullInfo.workbookNavigationControl.changeWorkbook(Some(workbook))
         HomepageStartupLogic.renderElementIntoApp(logger, EditorPage(fullInfo, SiteRoute.Workbook(id).href,
