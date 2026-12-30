@@ -135,7 +135,8 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
         gradedAnswer("simulationQuestions", "simulationQuestionsFields") ++ gradedAnswer("simulationQuestions", "simulationQuestionsChanges") ++ gradedAnswer("simulationQuestions", "simulationQuestionsColors") ++ answer("simulationQuestionsMine")),
       text("miningIntro"), term("termMining"),
       solvedTask("miningAndHashes", "task", gradedAnswer("miningAndHashes", "miningAndHashes")),
-      solvedTask("miningPractice", "task", text("miningPractice") :: BlockchainInteraction(ElementId("blockchain-mining-lab"), id("powSimulatorTitle"), emptyChain, sourceZeros) ::
+      solvedTask("miningPractice", "task", text("miningPractice") :: BlockchainInteraction(ElementId("blockchain-mining-lab"), id("powSimulatorTitle"), emptyChain, sourceZeros,
+        MineChain(miningPracticeBlocks)) ::
         gradedAnswer("miningPractice", "miningPracticeChange") ++ gradedAnswer("miningPractice", "miningPracticeRepair") ++
         List(text("miningPracticeAverage"), answerField("miningPracticeAverage", Some(TextCheck(averageAttempts)))) ++ answer("miningPracticeAnna")),
       story("powAnalogyBreaks"),
@@ -177,6 +178,8 @@ object CreateBlockchainWorkbook {
 
   /** The source's rule: a block is valid when its hash starts with four zeros. */
   val sourceZeros = 4
+  /** Task 5.7 enters the first seven hut point transactions into the first four blocks. */
+  val miningPracticeBlocks = 4
   /** Like the source's web simulation, the blocks start empty: the learners enter the hut points themselves. */
   val emptyChain: TeachingChain = TeachingChain(List.fill(5)(TeachingBlock("")))
   /** 16⁴ hashes, in the spellings a learner may use. */

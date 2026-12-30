@@ -286,6 +286,7 @@
   "shaPrefixGrader": {"template": "The hash starts with _ zero(s)"},
   "collisionGrader": "Two different numbers with the same hash",
   "preimageGrader": {"template": "A number with the hash _"},
+  "minedChainGrader": {"template": "The first _ blocks contain data and all blocks are valid"},
   "blockFits": {"template": "Green: the hash starts with _ zeros."},
   "blockMisses": {"template": "Red: the hash does not start with _ zeros."},
   "storyTitle": "Hut story",
