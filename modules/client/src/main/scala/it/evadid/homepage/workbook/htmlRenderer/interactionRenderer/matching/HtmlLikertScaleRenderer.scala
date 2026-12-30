@@ -7,18 +7,17 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
+import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView, InlineMarkdown}
+import it.evadid.workbook.interactions.assignment.AssignmentState
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
-import it.evadid.workbook.sync.UpdateImportance
 
 /** Survey matrix: one row per statement, one radio button per scale point. On wide screens the scale labels
   * form a shared header row; on narrow screens every row shows its own labels (see `.likert-*` CSS).
   */
 object HtmlLikertScaleRenderer {
 
-  def rendering(fullInfo: FullInfo, e: AssignmentInteraction): AtomarLineRendering = {
-    val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
+  def view(fullInfo: FullInfo, e: AssignmentInteraction, answer: AnswerBinding[AssignmentState]): AnswerView = {
+    val state = answer.answer
     val clearLabel = fullInfo.signals.textSignal(InteractionEditorLabel.LikertScale("Clear"))
 
     def rating(row: Int): Signal[Option[Int]] =
@@ -31,7 +30,7 @@ object HtmlLikertScaleRenderer {
           InlineMarkdown.element(fullInfo.signals.textSignal(statement))),
         e.categories.zipWithIndex.map { (point, column) =>
           label(cls := "likert-option",
-            input(typ := "radio", nameAttr := s"${e.elementId}-$row",
+            input(typ := "radio", nameAttr := answer.radioGroup(s"${e.elementId}-$row"),
               checked <-- rating(row).map(_.contains(column)),
               onChange.mapToChecked.filter(identity) --> (_ => state.update(e.assign(_, row, Some(column))))),
             span(cls := "likert-option__label", text <-- fullInfo.signals.textSignal(point)))
@@ -51,6 +50,6 @@ object HtmlLikertScaleRenderer {
         e.categories.map(point => span(cls := "likert-header__point", text <-- fullInfo.signals.textSignal(point))),
         span()),
       rows)
-    AtomarLineRendering.basicLine(fullInfo, e, content)
+    AnswerView.Inline(content)
   }
 }

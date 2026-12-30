@@ -8,21 +8,19 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.editor.blockchain.BlockchainEditor
-import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
+import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
+import it.evadid.workbook.abstractions.InteractionFormat.{BlockchainInteractionFormat, State}
 import it.evadid.workbook.interactions.blockchain.BlockchainInteraction
-import it.evadid.workbook.sync.UpdateImportance.MAJOR
 
-case object BlockchainRenderer extends LineBasedRenderingFactory[BlockchainInteraction] {
-  override protected def createRendering(fullInfo: FullInfo, e: BlockchainInteraction): AtomarLineRendering = {
-    val state = fullInfo.interactions.boundVar(e, MAJOR)
+case object BlockchainRenderer extends AnswerView.Factory[BlockchainInteractionFormat.type, BlockchainInteraction] {
+  override def answerView(fullInfo: FullInfo, e: BlockchainInteraction, answer: AnswerBinding[State[BlockchainInteractionFormat.type]]): AnswerView = {
+    val state = answer.answer
     val summary = p(cls := "blockchain-preview", role := "status",
       text <-- state.signal.map(_.validPrefixLength(e.difficultyZeros))
         .combineWith(fullInfo.signals.textSignal(LanguageMapContentId("blockchainWorkbook/blockProgress")))
         .map((count, template) => template.filledIn(Seq(count.toString, e.initial.blocks.size.toString, e.difficultyZeros.toString))))
-    AtomarLineRendering.editorCardLine(fullInfo, e, e.title, summary,
-      () => BlockchainEditor(fullInfo, state, AnswerReset.of(fullInfo.interactions, e), e.difficultyZeros))
+    AnswerView.Card(e.title, summary,
+      () => BlockchainEditor(fullInfo, state, answer.reset, e.difficultyZeros))
   }
 }

@@ -4,14 +4,13 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.homepage.webElements.editor.config.TextEditorConfig
-import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 
-/** A text answer's field: what is typed is a [[TextDraft]] of the answer of `interaction`, marked as uncommitted by an
-  * icon in the field's bottom right corner while it differs from the answer.
+/** A text answer's field: what is typed is `draft` of the answer, marked as uncommitted by an icon in the field's
+  * bottom right corner while it differs from the answer.
   */
-final class TextDraftEditor[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F],
-    config: Signal[TextEditorConfig] = Val(TextEditorConfig.defaultConfig))(using text: InteractionFormat.State[F] =:= String) {
-  private[editor] val draft = TextDraft.ofAnswer(fullInfo.interactions, interaction, text(_), (_, typed) => text.flip(typed))
+final class TextDraftEditor(fullInfo: FullInfo, private[editor] val draft: TextDraft[Unit],
+    config: Signal[TextEditorConfig] = Val(TextEditorConfig.defaultConfig)) {
 
   /** The text area itself, for attributes such as its label. */
   val field: TextArea = textArea(

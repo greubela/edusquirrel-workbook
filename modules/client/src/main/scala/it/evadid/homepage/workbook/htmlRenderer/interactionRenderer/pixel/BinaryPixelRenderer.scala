@@ -2,28 +2,25 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.pixel
 
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
-import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.basic.LabelSelection
 import com.raquo.laminar.codecs.StringAsIsCodec
 import com.raquo.laminar.keys.HtmlAttr
-import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
+import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
+import it.evadid.workbook.abstractions.InteractionFormat.{BinaryPixelInteractionFormat, State}
 import it.evadid.workbook.interactions.pixel.BinaryPixelInteraction
 import it.evadid.workbook.interactions.pixel.*
-import it.evadid.workbook.sync.UpdateImportance
 
-case object BinaryPixelRenderer extends LineBasedRenderingFactory[BinaryPixelInteraction] {
+case object BinaryPixelRenderer extends AnswerView.Factory[BinaryPixelInteractionFormat.type, BinaryPixelInteraction] {
   private val headerScope = new HtmlAttr[String]("scope", StringAsIsCodec)
 
-  override protected def createRendering(fullInfo: FullInfo, e: BinaryPixelInteraction): AtomarLineRendering = {
-    val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
+  override def answerView(fullInfo: FullInfo, e: BinaryPixelInteraction, answer: AnswerBinding[State[BinaryPixelInteractionFormat.type]]): AnswerView = {
+    val state = answer.answer
 
     def grid(image: Signal[BinaryPixelImage], editable: Boolean): Element = div(cls := "pixel-grid-scroll", table(
       cls := "pixel-grid", caption(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(if editable then "pixelCanvas" else "pixelTarget"))),
@@ -46,7 +43,7 @@ case object BinaryPixelRenderer extends LineBasedRenderingFactory[BinaryPixelInt
       p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("pixelHelp"))),
       div(cls := "pixel-canvases", grid(state.signal, true), e.expected.toList.map(target => grid(Val(target), false))),
       div(cls := "pixel-actions",
-        AnswerReset.of(fullInfo.interactions, e).button(fullInfo.signals.textSignal(DigitalWorkbooks("pixelReset"))),
+        answer.reset.button(fullInfo.signals.textSignal(DigitalWorkbooks("pixelReset"))),
         e.presets.map(preset => button(typ := "button",
           text <-- fullInfo.signals.textSignal(preset.label), onClick --> (_ => state.set(preset.image))))),
       e.probes.map(probe => p(cls := "pixel-probe", role := "status", aria.live := "polite",
@@ -61,6 +58,6 @@ case object BinaryPixelRenderer extends LineBasedRenderingFactory[BinaryPixelInt
           case None => "pixelUngraded" -> Nil
         })))
     )
-    AtomarLineRendering.basicLine(fullInfo, e, dom)
+    AnswerView.Inline(dom)
   }
 }

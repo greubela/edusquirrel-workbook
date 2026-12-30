@@ -103,26 +103,33 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
     )
   }
 
-  /** A learner's tile: their name, framed by their progress on the task, above the previews of its interactions. */
+  /** A learner's tile: their name, framed by their progress on the task, above the previews of the interactions they
+    * answered, or a note that they answered none.
+    */
   private def tile(learner: SharedAnswers, parts: Seq[GradedPart[? <: InteractionFormat]], level: WorkbookLevel,
-      target: Target): Element = figure(cls := "class-overview__tile",
-    cls(learner.progress(target.element, level).cssClass.toSeq),
-    figCaption(cls := "class-overview__name", learner.share.student.name),
-    parts.map(_.interaction).distinctBy(_.elementId).map(interaction => answerView(learner, interaction)))
+      target: Target): Element = {
+    val answered = parts.map(_.interaction).distinctBy(_.elementId).filter(learner.submitted(_).report.interacted)
+    figure(cls := "class-overview__tile",
+      cls(learner.progress(target.element, level).cssClass.toSeq),
+      figCaption(cls := "class-overview__name", learner.share.student.name),
+      if answered.isEmpty then p(cls := "class-overview__empty", child.text <-- text("NotAnswered"))
+      else answered.map(interaction => answerView(learner, interaction)))
+  }
 
   /** The editor opened on a copy of a learner's answer, above the overview; closing it discards the copy. */
   private val openedEditor = Var(Option.empty[() => HtmlAppElement])
 
+  /** A learner's answer as the workbook shows it, else as text. */
   private def answerView[F <: InteractionFormat](learner: SharedAnswers, interaction: WorkbookInteractionElement[F]): Element = {
     val submitted = learner.submitted(interaction)
     val answer = submitted.report.answer
-    if !submitted.report.interacted then p(cls := "class-overview__empty", child.text <-- text("NotAnswered"))
-    else div(cls := "class-overview__answer-views",
-      AnswerPreview.of(fullInfo, interaction, answer).fold(
-        pre(cls := "class-overview__answer", AnswerText.of(answer, submitted.serialized(answer)).text))(views =>
-        div(cls := "class-overview__preview", views)),
-      AnswerPreview.editor(fullInfo, interaction, answer).map(editor =>
-        HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.ClassOverview("OpenEditor"), _ => openedEditor.set(Some(editor))).getDomElement()))
+    AnswerPreview.of(fullInfo, interaction, answer).fold(div(cls := "class-overview__answer-views",
+      pre(cls := "class-overview__answer", AnswerText.of(answer, submitted.serialized(answer)).text))) { preview =>
+      div(cls := "class-overview__answer-views",
+        div(cls := "class-overview__preview", preview.content),
+        preview.editor.map(editor =>
+          HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.ClassOverview("OpenEditor"), _ => openedEditor.set(Some(editor))).getDomElement()))
+    }
   }
 
   private val tabbed = new HtmlTabbedElement[Unit, Tab](Val(Tab.values.toSeq), (), tab.signal.map(Some(_)), tab.set, text("Title"))

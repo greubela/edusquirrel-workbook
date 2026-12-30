@@ -32,9 +32,10 @@ answers of everyone who shared that workbook with them. Look and behavior: [clas
 ([`DropdownMenuControl`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/DropdownMenuControl.scala))
 offers sharing to signed-in online accounts (`WorkbookShareDialog`) and the class overview to confirmed teachers
 (`ClassOverview`, shown in full screen); the account page lists and revokes shares. Section points take their progress
-as a parameter (`SectionMenu.taskPoints`), answers their preview from `AnswerPreview`, shared with the submission review.
+as a parameter (`SectionMenu.taskPoints`), answers their preview from `AnswerPreview` (the renderers' own views on a copy, see
+[renderer boundary](workbook-interaction-architecture.md#renderer-and-editor-boundary)), shared with the submission review.
 
 ## Open
 
 - Learners who synchronize only to the blob layout are not read.
-- Previews exist only for programs of editable exercises; other answers show as text.
+- Assignment boards, slideshows and find-line exercises have no view of a copy; their answers show as text.

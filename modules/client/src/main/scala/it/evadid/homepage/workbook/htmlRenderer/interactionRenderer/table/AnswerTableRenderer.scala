@@ -9,19 +9,18 @@ import it.evadid.homepage.control.model.FullInfo
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.StringAsIsCodec
 import com.raquo.laminar.keys.HtmlAttr
-import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
+import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
+import it.evadid.workbook.abstractions.InteractionFormat.{AnswerTableInteractionFormat, State}
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.table.*
-import it.evadid.workbook.sync.UpdateImportance
 
-case object AnswerTableRenderer extends LineBasedRenderingFactory[AnswerTableInteraction] {
+case object AnswerTableRenderer extends AnswerView.Factory[AnswerTableInteractionFormat.type, AnswerTableInteraction] {
   private val headerScope = new HtmlAttr[String]("scope", StringAsIsCodec)
 
-  override protected def createRendering(fullInfo: FullInfo, e: AnswerTableInteraction): AtomarLineRendering = {
-    val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
+  override def answerView(fullInfo: FullInfo, e: AnswerTableInteraction, answer: AnswerBinding[State[AnswerTableInteractionFormat.type]]): AnswerView = {
+    val state = answer.answer
     // Cells that a failed check found wrong are marked until the answer changes.
-    val wrong = fullInfo.reporters.reportersFor(e).grading.checks.map(_.wrongParts).distinct
+    val wrong = answer.wrongParts
 
     // A value the cell refuses leaves the answer as it was.
     def write(row: Int, column: Int)(value: String): Unit = state.update(current => e.update(current, row, column, value).getOrElse(current))
@@ -53,6 +52,6 @@ case object AnswerTableRenderer extends LineBasedRenderingFactory[AnswerTableInt
           cells.zipWithIndex.map((config, column) => cell(row, column, config)))))
       ))
     )
-    AtomarLineRendering.basicLine(fullInfo, e, dom)
+    AnswerView.Inline(dom)
   }
 }

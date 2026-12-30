@@ -57,7 +57,7 @@ object WorkbookEvaEditor {
     EvaEditor(answer, Var(config), environment(fullInfo, exercise), language = Some(WorkbookLanguage(fullInfo.homepage.programmingLanguage, fullInfo.signals.availableProgrammingLanguages)))
 
   /** Eva on `answer` alone, outside any exercise: nothing it does reaches the page's answers, their history or
-    * grading, e.g. a teacher trying out a learner's program ([[it.evadid.homepage.workbook.htmlRenderer.AnswerPreview.editor]]).
+    * grading, e.g. a teacher trying out a learner's program ([[it.evadid.homepage.workbook.htmlRenderer.AnswerPreview]]).
     */
   def detached(fullInfo: FullInfo, answer: Var[ProgrammingState], config: EvaEditorConfig): EvaEditor =
     EvaEditor(answer, Var(config), EvaEditorEnvironment(fullInfo.loggerSystemInfo.uiAndDomLogger,

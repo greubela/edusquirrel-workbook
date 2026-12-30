@@ -1,0 +1,85 @@
+package it.evadid.homepage.workbook.htmlRenderer
+
+import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.editor.AnswerReset
+import it.evadid.homepage.webElements.editor.abstractions.Editor
+import it.evadid.homepage.webElements.editor.commits.TextDraft
+import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
+import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.TaskEditorShell
+import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.control.InteractionSignals.*
+import it.evadid.workbook.sync.UpdateImportance
+
+/** How an interaction shows an answer, built on an [[AnswerBinding]]: the workbook line binds it to the page's answers,
+  * the class overview to a copy of a learner's answer that nothing saves ([[AnswerPreview]]).
+  */
+enum AnswerView {
+  /** Controls shown in the line itself; `lineClass` styles the line around them. With an `editor`, its button follows
+    * the controls, for more room than the line gives.
+    */
+  case Inline(content: DomElementCollection, lineClass: String = "", editor: Option[() => Editor[?]] = None)
+
+  /** A card headed `headline` with `preview`, whose button opens `editor` in full screen. */
+  case Card(headline: LanguageMapContentId, preview: DomElementCollection, editor: () => Editor[?])
+}
+
+object AnswerView {
+  /** A renderer whose line is its [[AnswerView]] on the page's answer to the interaction: inline controls as a basic
+    * line, a card as an editor card line. Renderers of interactions whose answer has a view of its own implement this.
+    */
+  trait Factory[F <: InteractionFormat, T <: WorkbookInteractionElement[F]] extends LineBasedRenderingFactory[T] {
+    /** How much a change of the answer matters for syncing it. */
+    protected def importance: UpdateImportance = UpdateImportance.MAJOR
+
+    def answerView(fullInfo: FullInfo, element: T, answer: AnswerBinding[InteractionFormat.State[F]]): AnswerView
+
+    /** Whether [[answerView]] shows any answer: false where the view works only on the page's answer, as views judged
+      * by the page's grading do.
+      */
+    def showsAnyAnswer(element: T): Boolean = true
+
+    override protected def createRendering(fullInfo: FullInfo, element: T): AtomarLineRendering =
+      answerView(fullInfo, element, AnswerBinding.page(fullInfo, element, importance)) match {
+        case Inline(content, lineClass, None) => AtomarLineRendering.basicLine(fullInfo, element, content, lineClass)
+        case Inline(content, lineClass, Some(editor)) => AtomarLineRendering.basicLine(fullInfo, element,
+          div(children <-- content.allElementsSignal,
+            AtomarLineRendering.editorActions(fullInfo, element, () => TaskEditorShell.of(fullInfo, element, editor()))), lineClass)
+        case Card(headline, preview, editor) => AtomarLineRendering.editorCardLine(fullInfo, element, headline, preview, editor)
+      }
+  }
+}
+
+/** What an answer view works on: the answer (`answer`), the parts its last check found wrong (`wrongParts`, see
+  * [[WorkbookInteractionElement.wrongParts]]), Reset back to the exercise's start (`reset`) and drafts of text inside the
+  * answer (`textDraft`). The page binds them to its answers and their history ([[page]]); a copy keeps them to itself
+  * ([[copy]]).
+  */
+final case class AnswerBinding[S](answer: Var[S], wrongParts: Signal[Set[Int]], reset: AnswerReset,
+    textDraft: (S => String, (S, String) => S) => TextDraft[Unit]) {
+  /** The name of a radio group `base` of this view: several views of one interaction (the class overview's tiles) each
+    * need their own group.
+    */
+  def radioGroup(base: String): String = s"$base-${System.identityHashCode(this)}"
+}
+
+object AnswerBinding {
+  /** The page's answer to `interaction`, changes recorded with `importance`. */
+  def page[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F],
+      importance: UpdateImportance): AnswerBinding[InteractionFormat.State[F]] =
+    AnswerBinding(fullInfo.interactions.boundVar(interaction, importance),
+      fullInfo.reporters.reportersFor(interaction).grading.checks.map(_.wrongParts).distinct,
+      AnswerReset.of(fullInfo.interactions, interaction),
+      (get, set) => TextDraft.ofAnswer(fullInfo.interactions, interaction, get, set))
+
+  /** A copy starting at `start` that nothing saves: no check marks it, Reset returns to `interaction`'s start. */
+  def copy[F <: InteractionFormat](interaction: WorkbookInteractionElement[F],
+      start: InteractionFormat.State[F]): AnswerBinding[InteractionFormat.State[F]] = {
+    val answer = Var(start)
+    AnswerBinding(answer, Val(Set.empty), AnswerReset.toValue(answer, interaction.defaultValue),
+      (get, set) => TextDraft(() => (), _ => Some(get(answer.now())), answer.signal, (_, typed, _) => answer.update(set(_, typed)),
+        EventStream.empty))
+  }
+}

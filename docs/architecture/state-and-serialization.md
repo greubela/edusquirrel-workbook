@@ -58,8 +58,8 @@ val canRun = answer.signal.map(_.nonEmpty)
 `State.biMap`) compose in the Var's transaction queue; releasing the owner detaches observations. Core `State`
 transitions are synchronous.
 
-A renderer obtains a bound `Var` with `fullInfo.interactions.boundVar(element, importance)` (see the
-[QR example](workbook-interaction-architecture.md#renderer-and-editor-boundary)). It is a deduplicated view of the
+A renderer obtains a bound `Var` with `fullInfo.interactions.boundVar(element, importance)`, usually through
+`AnswerBinding.page` (see the [renderer boundary](workbook-interaction-architecture.md#renderer-and-editor-boundary)). It is a deduplicated view of the
 page's answers: it reads the element's current answer, records each write as a user change and observes only while its
 signal has observers, so creating one per mount leaks nothing. Pass the same `Var` to the editor and observe its signal
 for previews; prefer `text <--`, `child <--`, `children <--` and mount-owned subscriptions:

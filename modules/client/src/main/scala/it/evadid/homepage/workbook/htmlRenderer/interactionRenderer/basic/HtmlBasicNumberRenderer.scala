@@ -6,18 +6,21 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
-import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
+import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
+import it.evadid.workbook.abstractions.InteractionFormat.{TextInteractionFormat, State}
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.*
 import it.evadid.homepage.webElements.basic.NumberSpinner
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction
 import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom.HTMLLabelElement
 
-object HtmlBasicNumberRenderer extends LineBasedRenderingFactory[LabeledNumberInteraction] {
+object HtmlBasicNumberRenderer extends AnswerView.Factory[TextInteractionFormat.type, LabeledNumberInteraction] {
+  // Each typed digit is a minor change.
+  override protected def importance: UpdateImportance = UpdateImportance.MINOR
 
-  override protected def createRendering(fullInfo: FullInfo, lni: LabeledNumberInteraction): AtomarLineRendering = {
+  override def answerView(fullInfo: FullInfo, lni: LabeledNumberInteraction, answer: AnswerBinding[State[TextInteractionFormat.type]]): AnswerView = {
 
-    val numberVar: Var[String] = fullInfo.interactions.boundVar(lni, UpdateImportance.MINOR)
+    val numberVar = answer.answer
 
     val dom: ReactiveHtmlElement[HTMLLabelElement] =
       label(
@@ -39,7 +42,7 @@ object HtmlBasicNumberRenderer extends LineBasedRenderingFactory[LabeledNumberIn
         )
       )
 
-    AtomarLineRendering.basicLine(fullInfo, lni, dom, "simple-number-editor")
+    AnswerView.Inline(dom, "simple-number-editor")
 
   }
 }

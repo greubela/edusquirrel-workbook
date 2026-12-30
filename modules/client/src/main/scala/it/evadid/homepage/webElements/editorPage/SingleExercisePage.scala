@@ -6,6 +6,7 @@ import it.evadid.homepage.webElements.editor.EditorShell
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.evacuation.{EvacuationConstructFloorRenderer, EvacuationFlowRenderer, EvacuationSimulationRenderer}
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.TaskEditorShell
+import it.evadid.homepage.workbook.htmlRenderer.AnswerBinding
 import it.evadid.workbook.content.SingleExercise.{Found, Opened}
 import it.evadid.workbook.content.SiteRoute
 import it.evadid.workbook.control.InteractionSignals.*
@@ -31,11 +32,11 @@ object SingleExercisePage {
     exercise match {
       case Opened.Programming(e) => HtmlProgrammingExerciseRenderer.editor(fullInfo, e, answers.boundVar(e, UpdateImportance.MAJOR))
       case Opened.EvacuationFloor(e) =>
-        TaskEditorShell.of(fullInfo, e, EvacuationConstructFloorRenderer.editor(fullInfo, e, answers.boundVar(e, UpdateImportance.MAJOR)))
+        TaskEditorShell.of(fullInfo, e, EvacuationConstructFloorRenderer.editor(fullInfo, e, AnswerBinding.page(fullInfo, e, UpdateImportance.MAJOR)))
       case Opened.EvacuationSimulation(e) =>
-        TaskEditorShell.of(fullInfo, e, EvacuationSimulationRenderer.editor(fullInfo, e, answers.boundVar(e, UpdateImportance.MAJOR)))
+        TaskEditorShell.of(fullInfo, e, EvacuationSimulationRenderer.editor(fullInfo, e, AnswerBinding.page(fullInfo, e, UpdateImportance.MAJOR)))
       case Opened.EvacuationFlow(e) =>
-        TaskEditorShell.of(fullInfo, e, EvacuationFlowRenderer.editor(fullInfo, e, answers.boundVar(e, UpdateImportance.MAJOR), None))
+        TaskEditorShell.of(fullInfo, e, EvacuationFlowRenderer.editor(fullInfo, e, AnswerBinding.page(fullInfo, e, UpdateImportance.MAJOR), None))
     }
   }
 }

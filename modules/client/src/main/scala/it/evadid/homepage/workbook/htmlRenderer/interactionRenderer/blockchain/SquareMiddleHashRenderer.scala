@@ -1,7 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.blockchain
 
 import it.evadid.workbook.abstractions.WorkbookContentLabel.BlockchainWorkbook
-import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.workbook.control.InteractionSignals.*
 
@@ -9,18 +8,17 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.LabelSelection
-import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
+import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
+import it.evadid.workbook.abstractions.InteractionFormat.{SquareMiddleHashInteractionFormat, State}
 import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.interactions.blockchain.SquareMiddleHash
-import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
-case object SquareMiddleHashRenderer extends LineBasedRenderingFactory[SquareMiddleHashInteraction] {
-  override protected def createRendering(fullInfo: FullInfo, e: SquareMiddleHashInteraction): AtomarLineRendering = {
+case object SquareMiddleHashRenderer extends AnswerView.Factory[SquareMiddleHashInteractionFormat.type, SquareMiddleHashInteraction] {
+  override def answerView(fullInfo: FullInfo, e: SquareMiddleHashInteraction, answer: AnswerBinding[State[SquareMiddleHashInteractionFormat.type]]): AnswerView = {
     // Each number is a draft of its part of the answer; the calculation and its verdict follow what is typed.
-    def draftOf(first: Boolean): TextDraft[Unit] = TextDraft.ofAnswer(fullInfo.interactions, e, a => if first then a.first else a.second,
+    def draftOf(first: Boolean): TextDraft[Unit] = answer.textDraft(a => if first then a.first else a.second,
       (a, typed) => if first then a.copy(first = typed) else a.copy(second = typed))
     val drafts = Map(true -> draftOf(true), false -> draftOf(false))
     val typed: Signal[SquareMiddleHashAnswer] = drafts(true).text.combineWith(drafts(false).text).map(SquareMiddleHashAnswer(_, _))
@@ -43,7 +41,7 @@ case object SquareMiddleHashRenderer extends LineBasedRenderingFactory[SquareMid
       p(text <-- fullInfo.signals.textSignal(BlockchainWorkbook(taskKey), Seq(target))),
       div(cls := "hash-controls", numberField(true),
         Option.when(!e.task.isInstanceOf[FindHashPreimage])(numberField(false)),
-        AnswerReset.of(fullInfo.interactions, e).button(fullInfo.signals.textSignal(BlockchainWorkbook("reset")))),
+        answer.reset.button(fullInfo.signals.textSignal(BlockchainWorkbook("reset")))),
       div(cls := "hash-results", table(
         caption(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("calculation"))),
         thead(tr(th(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("input"))), th(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("square"))), th(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("hash"))))),
@@ -57,6 +55,6 @@ case object SquareMiddleHashRenderer extends LineBasedRenderingFactory[SquareMid
         text <-- LabelSelection(typed, Seq("invalid"), (key => fullInfo.signals.textSignal(BlockchainWorkbook(key))))(a =>
           Option.when(e.results(a).exists(_.isEmpty))("invalid")))
     )
-    AtomarLineRendering.basicLine(fullInfo, e, dom)
+    AnswerView.Inline(dom)
   }
 }

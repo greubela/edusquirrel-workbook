@@ -32,26 +32,24 @@ initializes the answer; it is not another live state. See [state and serializati
 
 ## Renderer and editor boundary
 
-The renderer registers with `HtmlRenderFactory`, binds the interaction's saved
-state and supplies that binding to its controls, preview and optional editor.
+The renderer registers with `HtmlRenderFactory` and builds the interaction's view on an
+[`AnswerBinding`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/AnswerView.scala): the answer
+`Var`, the parts its last check found wrong, Reset and text drafts. As an `AnswerView.Factory` it returns an `AnswerView`,
+controls inline (`Inline`, optionally with an editor button) or a card with preview and editor (`Card`); the factory
+makes the line from it. The page binds the view to its answers (`AnswerBinding.page`); the class overview and the
+submission review bind it to a copy of another person's answer that nothing saves (`AnswerBinding.copy`, through
+`AnswerPreview` and `HtmlRenderFactory.answerViewOf`), so every interaction shows such an answer as the workbook does.
+Renderers read nothing of the page's answers beside the binding. Exceptions: programs (`AnswerPreview` opens a detached
+Eva, since the page's Eva writes partial answers into the page), the assignment board (judged by the page's grading as
+items are placed, `showsAnyAnswer` is false), slideshows and find-line exercises, whose answers show as text there.
 For example, the [QR renderer](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/qr/CreateQrCodeInteractionRenderer.scala)
 shares one value between preview and fullscreen editor:
 
 ```scala
-import com.raquo.laminar.api.L.*
-import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.editor.qr.{QrCodeEditor, QrCodeView}
-import it.evadid.workbook.interactions.qr.CreateQrCodeInteraction
-import it.evadid.workbook.sync.UpdateImportance
-
-def qrControls(fullInfo: FullInfo, element: CreateQrCodeInteraction): Element = {
-  val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
-  div(
-    QrCodeView.preview(fullInfo, answer.signal, element.requirements),
-    button("Edit", onClick --> (_ =>
-      fullInfo.displayControl.setFullscreen(QrCodeEditor(fullInfo, answer, element.requirements))))
-  )
-}
+override def answerView(fullInfo: FullInfo, element: CreateQrCodeInteraction,
+    answer: AnswerBinding[State[QrCodeInteractionFormat.type]]): AnswerView =
+  AnswerView.Card(InteractionEditorLabel.QrEditor("Title"), QrCodeView.preview(fullInfo, answer.answer.signal, element.requirements),
+    () => QrCodeEditor(fullInfo, answer.answer, element.requirements))
 ```
 
 Renderers, editors and UI elements receive the page's `FullInfo` as an explicit

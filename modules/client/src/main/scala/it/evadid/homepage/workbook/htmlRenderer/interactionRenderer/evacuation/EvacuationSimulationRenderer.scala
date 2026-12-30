@@ -8,22 +8,21 @@ import it.evadid.homepage.control.model.FullInfo
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.evacuation.EvacuationSimulationEditor
-import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
+import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
+import it.evadid.workbook.abstractions.InteractionFormat.{EvacuationExperimentFormat, State}
 import it.evadid.workbook.interactions.evacuation.{EvacuationExperiment, EvacuationSimulationInteraction}
-import it.evadid.workbook.sync.UpdateImportance.MAJOR
 
-case object EvacuationSimulationRenderer extends LineBasedRenderingFactory[EvacuationSimulationInteraction] {
-  override protected def createRendering(fullInfo: FullInfo, e: EvacuationSimulationInteraction): AtomarLineRendering = {
-    val state = fullInfo.interactions.boundVar(e, MAJOR)
+case object EvacuationSimulationRenderer extends AnswerView.Factory[EvacuationExperimentFormat.type, EvacuationSimulationInteraction] {
+  override def answerView(fullInfo: FullInfo, e: EvacuationSimulationInteraction, answer: AnswerBinding[State[EvacuationExperimentFormat.type]]): AnswerView = {
+    val state = answer.answer
     val preview = p(cls := "evacuation-simulation-preview", role := "status",
       text <-- state.signal.combineWith(fullInfo.signals.textSignal(LanguageMapContentId("digitalWorkbooks/evacuationSimulationPreview")))
         .map((value, template) => template.filledIn(Seq(value.floor.peopleCount.toString, value.floor.exitCount.toString, value.measurements.size.toString))))
-    AtomarLineRendering.editorCardLine(fullInfo, e, LanguageMapContentId("digitalWorkbooks/evacuationSimulationTitle"), preview,
-      () => editor(fullInfo, e, state))
+    AnswerView.Card(LanguageMapContentId("digitalWorkbooks/evacuationSimulationTitle"), preview,
+      () => editor(fullInfo, e, answer))
   }
 
-  /** The exercise's editor on its answer `state`, in the workbook's fullscreen and on its own page. */
-  def editor(fullInfo: FullInfo, e: EvacuationSimulationInteraction, state: Var[EvacuationExperiment]): EvacuationSimulationEditor =
-    EvacuationSimulationEditor(fullInfo, state, e.initial)
+  /** The exercise's editor on its `answer`, in the workbook's fullscreen and on its own page. */
+  def editor(fullInfo: FullInfo, e: EvacuationSimulationInteraction, answer: AnswerBinding[EvacuationExperiment]): EvacuationSimulationEditor =
+    EvacuationSimulationEditor(fullInfo, answer.answer, e.initial)
 }

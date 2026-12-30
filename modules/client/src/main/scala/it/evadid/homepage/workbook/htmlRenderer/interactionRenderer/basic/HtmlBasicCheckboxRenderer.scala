@@ -6,16 +6,16 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
-import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
+import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
+import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, State}
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.*
 import it.evadid.workbook.interactions.basic.LabeledCheckboxInteraction
-import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom.HTMLLabelElement
 
-object HtmlBasicCheckboxRenderer extends LineBasedRenderingFactory[LabeledCheckboxInteraction] {
+object HtmlBasicCheckboxRenderer extends AnswerView.Factory[LabeledCheckboxInteractionFormat.type, LabeledCheckboxInteraction] {
 
-  override protected def createRendering(fullInfo: FullInfo, lci: LabeledCheckboxInteraction): AtomarLineRendering = {
-    val checkboxVar: Var[Boolean] = fullInfo.interactions.boundVar(lci, UpdateImportance.MAJOR)
+  override def answerView(fullInfo: FullInfo, lci: LabeledCheckboxInteraction, answer: AnswerBinding[State[LabeledCheckboxInteractionFormat.type]]): AnswerView = {
+    val checkboxVar = answer.answer
 
     val dom: ReactiveHtmlElement[HTMLLabelElement] =
       label(
@@ -34,7 +34,7 @@ object HtmlBasicCheckboxRenderer extends LineBasedRenderingFactory[LabeledCheckb
         )
       )
 
-    AtomarLineRendering.basicLine(fullInfo, lci, dom, "simple-boolean-editor")
+    AnswerView.Inline(dom, "simple-boolean-editor")
   }
 
 }
