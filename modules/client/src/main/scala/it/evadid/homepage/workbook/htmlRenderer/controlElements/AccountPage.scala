@@ -29,7 +29,7 @@ final case class AccountPage(fullInfo: FullInfo) {
     sectionTag(cls := "settings-page__section", h3(child.text <-- heading),
       hint.map(note => p(cls := "settings-page__text", small(child.text <-- note))), div(cls := "settings-page__form", content))
 
-  /** Name, mail address and status in one table; the status, and a confirmed teacher, as a badge with its icon. */
+  /** Name, mail address and status in one table; the status as a badge with its icon. */
   private def status(profile: Shown): Element = {
     def badge(tone: String, icon: UiIcon, label: LanguageMapContentId) =
       span(cls := s"account-page__badge $tone", icon.element, child.text <-- text(label))
@@ -38,6 +38,8 @@ final case class AccountPage(fullInfo: FullInfo) {
       case AccountStatus.Offline => badge("feedback-status--neutral", UiIcon.SyncOff, WorkbookLabel.Account("StatusOffline"))
       case AccountStatus.LoggedOut => badge("feedback-status--incorrect", UiIcon.AccountLoggedOut, WorkbookLabel.Account("StatusLoggedOut"))
       case AccountStatus.Registered => badge("feedback-status--partial", UiIcon.AccountRegistered, WorkbookLabel.Account("StatusRegistered"))
+      case AccountStatus.Verified if profile.teacher =>
+        badge("account-page__badge--teacher", UiIcon.AccountTeacher, WorkbookLabel.Account("TeacherVerified"))
       case AccountStatus.Verified => badge("feedback-status--correct", UiIcon.AccountVerified, WorkbookLabel.Account("StatusVerified"))
     }
     section(text(WorkbookLabel.Account("Status")), None,
@@ -45,8 +47,7 @@ final case class AccountPage(fullInfo: FullInfo) {
         thead(tr(th(child.text <-- text(LanguageMapContentId("login/insertNamePlaceholder"))),
           th(child.text <-- text(LanguageMapContentId("login/enterMail"))), th(child.text <-- text(WorkbookLabel.Account("Status"))))),
         tbody(tr(td(profile.user.name), td(profile.user.mail),
-          td(div(cls := "account-page__badges", statusBadge,
-            Option.when(profile.teacher)(badge("account-page__badge--teacher", UiIcon.AccountTeacher, WorkbookLabel.Account("TeacherVerified")))))))))
+          td(statusBadge)))))
   }
 
   private def goOnline: Element = {

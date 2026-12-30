@@ -340,7 +340,6 @@ label.settings-page__row { cursor: pointer; }
 .account-page__table { width: 100%; border-collapse: collapse; margin-bottom: var(--space-sm); }
 .account-page__table th { text-align: left; font-size: var(--font-size-smaller); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); padding: 0 var(--space-md) var(--space-xs) 0; }
 .account-page__table td { padding: var(--space-xs) var(--space-md) var(--space-xs) 0; vertical-align: middle; }
-.account-page__badges { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .account-page__badge { display: inline-flex; align-items: center; gap: var(--space-xs); padding: var(--space-xs) var(--space-md) var(--space-xs) var(--space-sm); border-radius: var(--radius-pill); font-weight: var(--font-weight-semibold); background: var(--tone-surface); color: var(--tone); }
 .account-page__badge .ui-icon { width: 1.4em; height: 1.4em; }
 .account-page__badge--teacher { --tone: var(--color-surface-base); --tone-surface: var(--color-accent-primary); }
