@@ -1,6 +1,6 @@
 package it.evadid.core.util.time
 
-import java.time.{Instant, LocalDateTime, ZoneId, ZoneOffset}
+import java.time.{Instant, LocalDate, LocalDateTime, ZoneId, ZoneOffset}
 import java.time.format.DateTimeFormatter
 import scala.util.Try
 
@@ -23,6 +23,7 @@ object InfoUtil {
   private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
   private val logFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
   private val fullFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
+  private val dateFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
   def datetimeFormattedForLog(dateTime: Option[Instant]): String = dateTime.map(datetimeFormattedForLog).getOrElse("[no time]")
 
@@ -62,6 +63,9 @@ object InfoUtil {
     * the scenario's own mails), lists and tooltips.
     */
   def datetimeFormattedInFull(dateTime: Instant = Instant.now()): String = localDateTime(dateTime).format(fullFormat)
+
+  /** A calendar day in full (for example `27.12.2026`). */
+  def dateFormattedInFull(date: LocalDate): String = date.format(dateFormat)
 
 
   /** How long before `now` something happened (`since`), as a reader counts it: under a minute, in whole minutes below

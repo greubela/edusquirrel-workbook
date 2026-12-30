@@ -49,11 +49,45 @@
 .workbook-catalog-link:hover, .workbook-catalog-link:focus-visible { background: var(--color-background-colored); }
 .workbook-catalog-link:focus-visible { outline: 3px solid var(--color-blue-6); outline-offset: 3px; }
 .workbook-catalog-link img { width: 100%; max-width: 230px; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-md); }
-.workbook-catalog-caption { text-align: center; }
+.workbook-catalog-caption { width: 100%; text-align: center; }
 .workbook-catalog-caption h3 { margin: 0 0 var(--space-sm); font-size: var(--font-size-md); }
 .workbook-catalog-author, .workbook-catalog-description { color: var(--color-text-secondary); font-size: var(--font-size-md); }
 .workbook-catalog-description { padding: var(--space-md) 0; }
-.workbook-catalog-status { display: inline-block; font-size: var(--font-size-xs); padding: var(--space-sm); border-radius: var(--radius-sm); background: var(--color-surface-muted); }
+/* Topic: whom the entry addresses, then what it teaches; one chip style, the audience as its variant. */
+.workbook-catalog-topic { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm); margin-top: auto; }
+.workbook-catalog-chip {
+    padding: var(--space-xs) var(--space-md);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-muted);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+.workbook-catalog-chip-audience { background: var(--color-catalog-audience); color: var(--color-catalog-audience-text); }
+/* Footer: the status, and how the card opens where that is not the usual page in the same tab. */
+.workbook-catalog-footer {
+    align-self: stretch;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-sm);
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--color-surface-muted);
+}
+.workbook-catalog-status {
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+}
+.workbook-catalog-status-new { background: var(--color-catalog-status-new); color: var(--color-catalog-status-new-text); }
+.workbook-catalog-status-in-progress { background: var(--color-catalog-status-in-progress); color: var(--color-catalog-status-in-progress-text); }
+.workbook-catalog-status-experimental {
+    background: none;
+    color: var(--color-catalog-status-experimental-text);
+    outline: 1px dashed var(--color-catalog-status-experimental-border);
+}
+.workbook-catalog-opening { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .workbook-catalog-owner { padding: var(--space-lg); border-radius: var(--radius-md); background: var(--color-surface-muted); color: var(--color-text-secondary); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
 @media (max-width: 640px) {
     .workbook-catalog { width: calc(100% - 2 * var(--space-md)); }

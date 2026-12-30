@@ -59,6 +59,7 @@ object DigitalWorkbookCatalog {
     case Primary extends Audience("primary")
     case LowerSecondary extends Audience("lowerSecondary")
     case UpperSecondary extends Audience("upperSecondary")
+    case University extends Audience("university")
     case Teachers extends Audience("teachers")
   }
 
@@ -100,6 +101,12 @@ object DigitalWorkbookCatalog {
       case File(path) => path
       case Web(url) => url
     }
+
+    /** Another site opens in a new tab; the site's own pages and files in the same one. */
+    def inNewTab: Boolean = this match {
+      case Web(_) => true
+      case Page(_) | File(_) => false
+    }
   }
 
   /** What a card says about how it opens, beside its status: another site, or a file to download in a format. */
@@ -108,7 +115,7 @@ object DigitalWorkbookCatalog {
     case Download(format: String)
   }
 
-  /** `image` is an `https://` address or a path relative to `resources/`. */
+  /** `image` is a path relative to `resources/`: every preview image lies in the repository. */
   case class Entry(id: String, author: String, image: String, target: Target, kind: EntryKind, maturity: Maturity,
       about: Topic) {
     /** The entry's language-map keys are its ID in camelCase: `compression-lab` names `compressionLabTitle`. */
@@ -133,7 +140,7 @@ object DigitalWorkbookCatalog {
     }
 
     def opening: Option[Opening] = (kind, target) match {
-      case (_, Target.Web(_)) => Some(Opening.External)
+      case (_, target) if target.inNewTab => Some(Opening.External)
       case (EntryKind.Download, Target.File(path)) => Some(Opening.Download(path.substring(path.lastIndexOf('.') + 1).toUpperCase))
       case _ => None
     }
@@ -153,8 +160,8 @@ object DigitalWorkbookCatalog {
   private def download(id: String, author: String, image: String, file: String, since: Maturity, about: Topic): Entry =
     Entry(id, author, image, Target.File(s"resources/workbookpdfs/$file"), EntryKind.Download, since, about)
 
-  private def offer(id: String, author: String, image: String, url: String, about: Topic): Entry =
-    Entry(id, author, image, Target.Web(url), EntryKind.Offer, ready(2026, 4, 22), about)
+  private def offer(id: String, author: String, image: String, url: String, maturity: Maturity, about: Topic): Entry =
+    Entry(id, author, image, Target.Web(url), EntryKind.Offer, maturity, about)
 
   val entries: Seq[Entry] = List(
     workbook("plant", "Yanneck Dimitrov", "img/art/mockup/pflanzengiessen.jpg", () => CreatePlantworkshopWorkbook(),
@@ -178,10 +185,10 @@ object DigitalWorkbookCatalog {
     workbook("phishing", "Marvin Kretschmer", "img/art/mockup/Phishing.png", CreatePhishingWorkbook.apply,
       Maturity.Experimental, audience(LowerSecondary)(Security)),
 
-    Entry("scratch", "Hoang Tang Griep", "https://tanghoang.github.io/arbeitsheft-digital-scratch/assets/moving_rohr-B41RzHuV.gif",
+    Entry("scratch", "Hoang Tang Griep", "img/art/mockup/scratch-flappy.gif",
       Target.Web("https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"), EntryKind.Standalone,
       ready(2026, 4, 22), audience(LowerSecondary)(Scratch)),
-    Entry("qr", "Lucas Reisig", "https://evadid.it/LucasQR/qr_example.png", Target.Web("https://evadid.it/LucasQR/"),
+    Entry("qr", "Lucas Reisig", "img/art/mockup/qr-example.png", Target.Web("https://evadid.it/LucasQR/"),
       EntryKind.Standalone, ready(2026, 4, 22), audience(LowerSecondary)(Encoding)),
     Entry("caesar", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp",
       Target.File("resources/programs/20260223MaxDrostePrimm/examples.htm"), EntryKind.Standalone, ready(2026, 2, 23),
@@ -218,41 +225,38 @@ object DigitalWorkbookCatalog {
       EntryKind.Tool, Maturity.InProgress, audience(Teachers)()),
     Entry("shape-of-the-day", "André Greubel", "img/art/mockup/shape-of-the-day.png", Target.Page(SiteRoute.ShapeOfTheDay),
       EntryKind.Tool, Maturity.InProgress, audience(LowerSecondary)(Turtle)),
-    Entry("block-editor", "André Greubel", "img/art/mockup/BlockEditor.png", Target.Page(SiteRoute.Workbook(SiteRoute.DesignWorkbook)),
+    Entry("workbook-features", "André Greubel", "img/art/mockup/BlockEditor.png", Target.Page(SiteRoute.Workbook(SiteRoute.DesignWorkbook)),
       EntryKind.Tool, Maturity.Experimental, audience(Teachers)(Programming)),
     Entry("feedback-demo", "Ultrich Edima Edima", "img/art/mockup/testdemo.jpg", Target.Page(SiteRoute.Tool(SiteTool.FeedbackDemo)),
-      EntryKind.Tool, Maturity.Experimental, audience(Teachers)(Python)),
+      EntryKind.Tool, Maturity.Experimental, audience(Teachers)(Programming)),
     Entry("netvisard", "Daniela Andres", "img/art/mockup/netvisard.png", Target.Web("https://evadid.it/Netvisard/"),
       EntryKind.Tool, Maturity.Experimental, audience(UpperSecondary)(Ai)),
-    Entry("eva2", "André Greubel", "img/art/mockup/eva2.png", Target.Web("https://evadid.it/eva2/"),
-      EntryKind.Tool, Maturity.Experimental, audience(LowerSecondary)(Simulation)),
-    Entry("mathworld", "", "img/art/mockup/schulgarten.png", Target.File("resources/programs/20260907MathworldMain/dist/index.html"),
+    Entry("mathworld", "Stephan Schreck", "img/art/mockup/schulgarten.png", Target.File("resources/programs/20260907MathworldMain/dist/index.html"),
       EntryKind.Tool, Maturity.Experimental, audience(Primary)(Mathematics)),
-    Entry("github", "Das ganze Team", "img/art/mockup/github.png", Target.Web("https://github.com/greubela/edusquirrel-workbook"),
-      EntryKind.Tool, Maturity.InProgress, audience(Teachers)(Programming)),
 
-    offer("blockly-games", "Google", "https://blockly.games/index/title.svg", "https://blockly.games/",
+    offer("blockly-games", "Google", "img/art/mockup/blockly-games.svg", "https://blockly.games/", ready(2026, 4, 22),
       audience(LowerSecondary)(Programming)),
-    offer("robot-karol", "Robot Karol Online", "img/art/mockup/RobotCarolOnline.png", "https://karol.arrrg.de/",
+    offer("robot-karol", "Robot Karol Online", "img/art/mockup/RobotCarolOnline.png", "https://karol.arrrg.de/", ready(2026, 9, 18),
       audience(LowerSecondary)(Programming)),
-    offer("biber", "BWINF", "img/art/mockup/Biber.jpg", "https://bwinf.de/biber/downloads/",
+    offer("biber", "BWINF", "img/art/mockup/Biber.jpg", "https://bwinf.de/biber/downloads/", ready(2026, 4, 22),
       audience(Primary, LowerSecondary)(Programming)),
-    offer("roberta", "Fraunhofer IAIS", "https://roberta-home.de/fileadmin/template/Roberta_Initiative.svg",
-      "https://roberta-home.de/lehrkraefte/roberta-materialien", audience(LowerSecondary)(PhysicalComputing)),
+    offer("roberta", "Fraunhofer IAIS", "img/art/mockup/roberta.svg",
+      "https://roberta-home.de/lehrkraefte/roberta-materialien", ready(2026, 4, 22), audience(LowerSecondary)(PhysicalComputing)),
     offer("inf-schule", "Bildungsserver RLP",
-      "https://bildung.rlp.de/_assets/4ff400fafd2a76661de1f5ec4e7f5dc8/Images/Logos/Informatik-Logo-3.svg",
-      "https://bildung.rlp.de/informatik/materialien", audience(LowerSecondary, UpperSecondary)(Programming)),
-    offer("cs-unplugged", "University of Canterbury", "img/art/mockup/unplugged.png", "https://www.csunplugged.org/en/",
+      "img/art/mockup/inf-schule.svg", "https://bildung.rlp.de/informatik/materialien", ready(2026, 4, 22), audience(LowerSecondary, UpperSecondary)(Programming)),
+    offer("cs-unplugged", "University of Canterbury", "img/art/mockup/unplugged.png", "https://www.csunplugged.org/en/", ready(2026, 4, 22),
       audience(Primary)(Unplugged)),
-    offer("ai-unplugged", "AI Unplugged", "img/art/mockup/aiaffen.jpg", "https://www.aiunplugged.org/",
+    offer("ai-unplugged", "AI Unplugged", "img/art/mockup/aiaffen.jpg", "https://www.aiunplugged.org/", ready(2026, 4, 22),
       audience(LowerSecondary)(Ai, Unplugged)),
     offer("ai-kit", "Universität Würzburg",
-      "https://www.informatik.uni-wuerzburg.de/fileadmin/_processed_/1/3/csm_Grundschul_269c832e6f.png",
-      "https://www.informatik.uni-wuerzburg.de/didaktik/aktivitaeten/ki-experimentiersatz/", audience(Primary)(Ai, Unplugged)),
+      "img/art/mockup/ki-experimentiersatz.png",
+      "https://www.informatik.uni-wuerzburg.de/didaktik/aktivitaeten/ki-experimentiersatz/", ready(2026, 9, 7), audience(Primary)(Ai, Unplugged)),
     offer("spioncamp", "Universität Wuppertal", "img/art/mockup/spioncamp.jpg",
-      "https://ddi.uni-wuppertal.de/web/website/materialien/spioncamp.html", audience(LowerSecondary)(Security)),
-    offer("informatikzentrale", "Informatikzentrale", "https://netzwerke.hauptquartier.eu/_images_site/logo-hq-web-200x200.gif",
-      "https://www.informatikzentrale.de/top-materialien-informatikunterricht.html", audience(UpperSecondary)(Programming))
+      "https://ddi.uni-wuppertal.de/web/website/materialien/spioncamp.html", ready(2026, 4, 22), audience(LowerSecondary)(Security)),
+    offer("informatikzentrale", "Informatikzentrale", "img/art/mockup/informatikzentrale.gif",
+      "https://www.informatikzentrale.de/top-materialien-informatikunterricht.html", ready(2026, 4, 22), audience(UpperSecondary)(Programming)),
+    offer("github", "Das ganze Team", "img/art/mockup/github.png", "https://github.com/greubela/edusquirrel-workbook",
+      Maturity.InProgress, audience(Teachers)(Programming))
   )
 
   /** The catalogue's sections on `today`: one per kind that has entries, in the kinds' order, each with its cards from new
