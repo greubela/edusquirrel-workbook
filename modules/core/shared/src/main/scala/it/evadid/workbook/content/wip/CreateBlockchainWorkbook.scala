@@ -15,7 +15,7 @@ import it.evadid.workbook.interactions.slideshow.Slideshow
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.{Number, Spelling}
-import it.evadid.core.datastructures.number.MeasureUnit
+import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, SiPrefix}
 import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.ContentDisplay
@@ -154,7 +154,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       solvedTask("difficulty", "task", text("difficulty") :: answer("difficultyOld") ++ answer("difficultyPopularity") ++ answer("difficultyEnergy")),
       solvedTask("throughput", "task", text("throughput") :: checkedAnswer("throughputPerSecond", Number(7, 1)) ++ answer("throughputProblem")),
       task("speedClaim", "task", List(text("speedClaim"))),
-      solvedTask("transactionEnergy", "task", text("transactionEnergy") :: checkedAnswer("transactionEnergyEstimate", Number(820, 80, MeasureUnit.parse("kWh"))) ++ answer("transactionEnergyEveryday") ++ answer("transactionEnergyClassic")),
+      solvedTask("transactionEnergy", "task", text("transactionEnergy") :: checkedAnswer("transactionEnergyEstimate", Number(820, 80, Some(MeasureUnit(Some(SiPrefix.Kilo), BaseUnit.WattHour)))) ++ answer("transactionEnergyEveryday") ++ answer("transactionEnergyClassic")),
       task("energyJustified", "finalTask", answer("energyJustified")))),
     chapter("summaryTitle", List(text("summary"), text("outlook")))
   ), User("Till Favier", UserId("author-blockchain-till-favier"), ""))

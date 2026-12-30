@@ -15,6 +15,7 @@ import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.types.StringLiteral
 import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 import it.evadid.workbook.interactions.programming.ProgrammingTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
@@ -176,7 +177,7 @@ object CreatePrimmPythonWorkbook {
 
     /** The program holds a list of strings equal to `stops`, whatever its name (`checkStops`). */
     def holdsStops(stops: Seq[String]): Passes = {
-      val expected = stops.map(stop => "\"" + stop + "\"").mkString("[", ", ", "]")
+      val expected = stops.map(StringLiteral.quote).mkString("[", ", ", "]")
       Passes("stops", s"assert any(value == $expected for value in list(globals().values()) if type(value) is list)")
     }
   }

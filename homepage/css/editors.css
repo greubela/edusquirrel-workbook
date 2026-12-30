@@ -399,16 +399,18 @@
 /* A text field whose draft is not committed yet (TextDraft) shows an icon in the colour of uncommitted code over its
    bottom right corner; it takes no space, so nothing moves when it appears. */
 .text-draft-field {
+    --text-draft-mark-inset: 8px;
+    --text-draft-mark-size: 18px;
     position: relative;
     display: grid;
     min-width: 0;
 }
 .text-draft-field__uncommitted {
     position: absolute;
-    right: 8px;
-    bottom: 8px;
-    width: 18px;
-    height: 18px;
+    right: var(--text-draft-mark-inset);
+    bottom: var(--text-draft-mark-inset);
+    width: var(--text-draft-mark-size);
+    height: var(--text-draft-mark-size);
     padding: var(--space-xs);
     box-sizing: border-box;
     border-radius: 50%;
@@ -431,8 +433,8 @@
 .number-reading[hidden] { display: none; }
 .text-draft-field > .number-reading {
     position: absolute;
-    right: 34px;
-    bottom: 8px;
+    right: calc(2 * var(--text-draft-mark-inset) + var(--text-draft-mark-size));
+    bottom: var(--text-draft-mark-inset);
 }
 td > .number-reading {
     display: block;

@@ -13,6 +13,12 @@ enum AcceptedAnswer {
     * another unit of the same quantity is converted, one of another quantity counts as written in `unit`). */
   case Number(value: BigDecimal, tolerance: BigDecimal = 0, unit: Option[MeasureUnit] = None)
 
+  /** Whether this names an answer at all: a spelling that is not blank, or any number. */
+  def isGiven: Boolean = this match {
+    case Spelling(text) => text.trim.nonEmpty
+    case _: Number => true
+  }
+
   def accepts(answer: String): Boolean = this match {
     case Spelling(text) => text.trim == answer.trim
     case Number(value, tolerance, unit) =>

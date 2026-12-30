@@ -41,10 +41,7 @@ object TextInteraction {
 
   /** The `accepted` answers of a short answer and an optional `explanation` shown with every check's result. */
   case class TextCheck(accepted: Seq[AcceptedAnswer], explanation: Option[LanguageMapContentId] = None) derives ReadWriter {
-    require(accepted.exists {
-      case AcceptedAnswer.Spelling(text) => text.trim.nonEmpty
-      case _: AcceptedAnswer.Number => true
-    }, "A checked text needs an accepted answer")
+    require(accepted.exists(_.isGiven), "A checked text needs an accepted answer")
   }
 
   /** What an LLM reads besides the answer: an instruction for it and example answers with the response each should get. */

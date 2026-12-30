@@ -80,8 +80,7 @@ timestamps; active periods are not recorded). Sheet navigation and `?ws=` become
 (`homepage/workbook/primm-python/`, catalogue entry `primm-python`) holds the eight sheets Max's `index.htm` loads, one
 section each. The workbook is maintained in the internal format alone: the German map `primmPythonWorkbook`, the
 structure `PrimmPythonCourse` with the checks of the programming tasks, and the pictures in
-`workbookresources/primmPython/`. They were first imported from Max's worksheets; nothing reads the submodule any more.
-The submodule and the catalogue entries of the original pages stay until a full comparison of original and workbook
+`workbookresources/primmPython/`; none of them reads the submodule. The submodule and the catalogue entries of the original pages stay until a full comparison of original and workbook
 has been accepted. The English and Danish maps are translated by hand; program code, its names and outputs stay German.
 
 - Every element stands in a box: the sheet's introduction (with the survey's ToDo), its program, then one box per

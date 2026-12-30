@@ -25,10 +25,10 @@ case class FixedTableCell(content: LanguageMapContentId) extends AnswerTableCell
 case class EditableTableCell(expected: Option[Seq[AcceptedAnswer]] = None, choices: Seq[LanguageMapContentId] = Nil)
   extends AnswerTableCell derives ReadWriter {
   require(choices.distinct == choices, "Choices must be distinct")
-  require(expected.forall(xs => xs.nonEmpty && xs.forall {
-    case AcceptedAnswer.Spelling(text) => text.trim.nonEmpty && (choices.isEmpty || choiceValues.contains(text.trim))
+  require(expected.forall(xs => xs.nonEmpty && xs.forall(answer => answer.isGiven && (answer match {
+    case AcceptedAnswer.Spelling(text) => choices.isEmpty || choiceValues.contains(text.trim)
     case _: AcceptedAnswer.Number => choices.isEmpty
-  }), "Expected answers must be nonempty and belong to the choices")
+  }))), "Expected answers must be nonempty and belong to the choices")
 
   /** The values the learner can choose, as stored. */
   def choiceValues: Seq[String] = choices.map(EditableTableCell.choiceValue)
