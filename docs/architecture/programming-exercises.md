@@ -50,7 +50,7 @@ engine `PyodideOrStatic`, cached per page), so its drawing is known once that ru
 The comparison (`TurtleGradingLogic`) places lines by geometry. Colours count only where the target prescribes them:
 a target line drawn after its program set a pen colour (`TurtleGraphic.Movement.color`, read as `SnapInputCodec.parseColor`
 reads colours, so `"red"`, `"#ff0000"` and `rgb(255,0,0)` are one colour) must be drawn in that colour, else it is
-in the wrong colour (`WRONG_COLOR`, shown in its own colour). Lines drawn before any colour call may have any colour.
+in the wrong colour (`WRONG_COLOR`, shown in its own colour). Lines drawn before any colour call, or after one the trace cannot read, may have any colour.
 Pen size, written texts and fill colours are not compared.
 
 The shape factory adds its independent `RecreateShapeGrader` and, when there is public

@@ -53,10 +53,10 @@ object TurtleGradingLogic {
       val actualSegments = segments(linesOfActual)
       val missing = TurtleDrawingComparison.uncoveredSegments(expectedSegments, actualSegments, tolerance).toSet
       val extra = TurtleDrawingComparison.uncoveredSegments(actualSegments, expectedSegments, tolerance)
-      // A target line in a prescribed color is covered only by lines of that color.
-      val wrongColor = linesOfExpected.filterNot(_.jump).flatMap(_.color).distinct.flatMap { color =>
-        TurtleDrawingComparison.uncoveredSegments(segments(linesOfExpected.filter(_.color.contains(color))),
-          segments(linesOfActual.filter(_.color.contains(color))), tolerance)
+      // A target line is covered in its color only by the lines whose color matches it ([[colorMatches]]).
+      val wrongColor = linesOfExpected.filterNot(_.jump).flatMap { target =>
+        TurtleDrawingComparison.uncoveredSegments(segments(List(target)),
+          segments(linesOfActual.filter(colorMatches(_, target))), tolerance)
       }.toSet
       linesOfExpected.zipWithIndex.filterNot(_._1.jump).map { (movement, index) =>
         val segment = Segment(movement.start, movement.end)

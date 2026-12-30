@@ -96,8 +96,8 @@ object TurtleGraphic {
         case ArcRight(radius, extent) => arc(radius, extent, left = false)
         case Dot(size) => dot(size)
         case Write(text) => copy(labels = labels :+ Label(position, text))
-        // A color the trace cannot read keeps the pen's color.
-        case Color(name) => copy(color = SnapInputCodec.parseColor(name).orElse(color))
+        // A color the trace cannot read prescribes none, as before the first color call.
+        case Color(name) => copy(color = SnapInputCodec.parseColor(name))
         case _ => this
       }
     }
