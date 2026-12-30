@@ -181,8 +181,8 @@ and main code only tests use (`successOrThrow`, `HtmlTabbedElement.selectable`, 
 
 ## 12. Infrastructure and embedded programs
 
-- Two workbook catalogues (static `homepage/index.html`, Laminar `DigitalWorkbookCatalog`) and no workbook register:
-  catalogue, `SiteRoute.formerFolders`, `SingleExercise` and the design workbook map name ↔ id ↔ factory each.
+- No workbook register: `DigitalWorkbookCatalog`, `SiteRoute.formerFolders`, `SingleExercise` and the design
+  workbook map name ↔ id ↔ factory each.
 - MathWorld (React/TS/Vite) is built in every CI run but not by the webspace deploy; the standalone pages load
   `structure-editor.css` and with it the platform's global rules.
 - `CompressionExperiment` repeats the rules of the JS original with a different metadata rule; its generators depend on

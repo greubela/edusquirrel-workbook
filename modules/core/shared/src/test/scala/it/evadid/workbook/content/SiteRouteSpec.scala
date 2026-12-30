@@ -20,7 +20,7 @@ class SiteRouteSpec extends FunSuite {
     DigitalWorkbookCatalog.entries.filter(_.native.nonEmpty).foreach(entry => assertEquals(entry.target.href, SiteRoute.Workbook(entry.id).href))
   }
 
-  test("former page folders lead to their page; other paths to the start page") {
+  test("former page folders lead to their page; other paths to the catalogue") {
     assertEquals(SiteRoute.resolve("monksWorkbook/"), Left("workbook/monks/"))
     assertEquals(SiteRoute.resolve("evaEditor"), Left("editor/eva/"))
     SiteRoute.formerFolders.foreach { (folder, route) =>
@@ -28,6 +28,6 @@ class SiteRouteSpec extends FunSuite {
       assertEquals(SiteRoute.parse(route.path), Some(route))
     }
     Seq("", "workbook/unknown/", "editor/", "editor/unknown/", "tool/review/more/", "app.html")
-      .foreach(path => assertEquals(SiteRoute.resolve(path), Left(SiteRoute.StartPage), path))
+      .foreach(path => assertEquals(SiteRoute.resolve(path), Left(SiteRoute.Catalogue.path), path))
   }
 }
