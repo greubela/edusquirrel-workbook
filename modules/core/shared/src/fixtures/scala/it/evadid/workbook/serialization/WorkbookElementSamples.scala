@@ -19,7 +19,7 @@ import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookEl
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
-import it.evadid.workbook.elements.display.SketchDownload
+import it.evadid.workbook.elements.display.{MailPreview, SketchDownload}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem}
 import upickle.default.*
@@ -78,7 +78,7 @@ object WorkbookElementSamples {
     val section = WorkbookSection(ElementId("section"), WorkbookSection.WorkbookSectionMetadata(content("section/title")), List(input))
     val workbook = Workbook(WorkbookId("workbook"), Workbook.WorkbookMetadata(Set.empty, Set.empty, content("workbook/title"), LanguageConfig(List(AppLanguage.English))), List(section))
     val special = " Quotes: \"hello\"; backslash: \\; newline:\nGrüße )({} "
-    val inbox = Seq(Mail("mail", "sender@example.test", special, special, special, Some(special), "2026-10-08", expectedFolder = Some(MailFolder.ARCHIVE)))
+    val inbox = Seq(Mail("mail", "sender@example.test", MailText.Written(special), MailText.Entry(content("mail/subject")), MailText.Written(special), Some(special), "2026-10-08", expectedFolder = Some(MailFolder.ARCHIVE)))
     List(
       CompressionExperimentInteraction(ElementId("compression"), content("compression/title"),
         RunLengthText(special)),
@@ -128,6 +128,7 @@ object WorkbookElementSamples {
         SortingMethod.BubbleSort, Seq(Python), Seq(ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, "sort-loop", content("test/loop"))),
         Some(content("exercise/sort")), Seq(KnownDependencies.fetchText)),
       MailboxInteraction(ElementId("mailbox"), inbox, special, allowCompose = true, imageDirectory = Some(special)),
+      MailPreview(ElementId("mail-preview"), inbox.head, special, imageDirectory = Some(special)),
       CreateQrCodeInteraction(ElementId("qr"), QrCodeRequirements(minBytes = 2, maxBytes = Some(200), requiredMask = Some(3)), QrCode.fromText(special).encoded),
       TextInteraction(ElementId("text-1")),
       TextInteraction(ElementId("text-feedback"), llm = Some(TextInteraction.LlmHelp(content("text/task"), Some(content("text/solution")),

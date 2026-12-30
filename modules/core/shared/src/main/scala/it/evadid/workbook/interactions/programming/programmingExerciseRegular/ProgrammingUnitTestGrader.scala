@@ -15,6 +15,7 @@ import it.evadid.vm.execution.unittest.{BeTestResult, ProgramTest, ProgramTestRu
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.types.StringLiteral
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader.DrawingTest
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgramTestAnnotator, ProgrammingTestGrader}
@@ -137,6 +138,14 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
 }
 
 object ProgrammingUnitTestGrader {
+  /** The test that the program, run from its entry, prints `expected` (trailing line breaks aside); a failure shows the
+    * expected and the printed text as the failed comparison.
+    */
+  def printing(testId: String, expected: String, importance: GradingImportance = GradingImportance.REQUIRED_TEST,
+      publicDescription: Option[LanguageMapContentId] = None): ProgrammingUnitTestGrader =
+    ProgrammingUnitTestGrader(testId,
+      s"""assert run_program()["output"].rstrip("\\n") == ${StringLiteral.quote(expected)}.rstrip("\\n")""", importance, publicDescription)
+
   /** What a test asks of the drawing of its one run besides its assertions. What a call draws is a shape test's
     * ([[it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader]] with its entry).
     */

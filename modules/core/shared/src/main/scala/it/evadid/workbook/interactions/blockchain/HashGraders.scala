@@ -40,3 +40,16 @@ final case class HashPreimageGrader(target: String) extends ImmediateVerdictGrad
 object HashPreimageGrader {
   lazy val codec: WorkbookInteractionGrader.Codec[HashPreimageGrader] = WorkbookInteractionGrader.codec("HashPreimageGrader")
 }
+
+/** The first `filledBlocks` blocks hold data and every block's hash starts with `zeros` zeros ([[MineChain]]). */
+final case class MinedChainGrader(filledBlocks: Int, zeros: Int) extends ImmediateVerdictGrader[TeachingChain] derives ReadWriter {
+  def persistedName: String = MinedChainGrader.codec.persistedName
+
+  def isCorrect(answer: TeachingChain): Boolean =
+    answer.blocks.take(filledBlocks).forall(_.data.trim.nonEmpty) &&
+      answer.validPrefixLength(zeros) == answer.blocks.size
+}
+
+object MinedChainGrader {
+  lazy val codec: WorkbookInteractionGrader.Codec[MinedChainGrader] = WorkbookInteractionGrader.codec("MinedChainGrader")
+}

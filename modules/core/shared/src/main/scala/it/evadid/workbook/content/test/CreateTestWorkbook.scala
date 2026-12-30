@@ -134,6 +134,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     section(ElementId("text-feedback-demo"), "testWorkbook/sec7", List(
       container(ElementId("text-feedback-demo-box"), "testWorkbook/sec7cont1", List(
+        ContentDisplay(ElementId("demo-feedback-1-task"), WorkbookContent(instr)),
         TextInteraction(ElementId("demo-feedback-1"), llm = Some(LlmHelp(instr, Some(solut), Some(scaffData), List(gradeData1)))))
       )))
   }

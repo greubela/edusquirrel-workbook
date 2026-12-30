@@ -74,7 +74,8 @@ permission check and protected functions judge the whole program. What a call dr
 its entry; how a run from an entry calls the program's functions is a unit test made by
 `ProgrammingUnitTestGrader.calls`: the number of calls of one function and its first calls with their arguments, from
 the calls the harness traces (`trace_calls=True`). The snowflake checks its recursion so: `koch(135, 3)` calls `koch`
-85 times, first `koch(135, 3)`, `koch(45, 2)`, `koch(15, 1)`, `koch(5, 0)`. A sample solution runs from the test's entry too
+85 times, first `koch(135, 3)`, `koch(45, 2)`, `koch(15, 1)`, `koch(5, 0)`. What a run from the start prints is a unit test made by
+`ProgrammingUnitTestGrader.printing` ([program output](program-execution-interface.md)). A sample solution runs from the test's entry too
 (`ShapeTarget.drawing`). Additional checks go in `ProgrammingGraders`, rather
 than subtype-specific test-suite or structure-test constructor fields:
 

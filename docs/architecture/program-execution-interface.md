@@ -201,7 +201,9 @@ it.
 A unit test is a driver, not an entry. Its `run_program()`, `run_program(main="Game.main")` and
 `run_function(name, args)` make entries; `run_program()` starts at the test's own entry (`ProgramTest.entry`, from
 `ProgrammingTestGrader.entry`): the program's start, a main method, or a call, which needs the shared program; `pins={"A0": [300, 700]}` on either gives the run the Arduino library's inputs
-(`ModuleInputs`, a single number standing for a sequence of one). The harness reports the entry of a failed assertion as
+(`ModuleInputs`, a single number standing for a sequence of one). Each run's result holds `"output"`, what that run wrote
+to standard output (a call's, like its commands, without the module's initialization), so a test checks printed text as `run_program()["output"] == "…"`
+(`ProgrammingUnitTestGrader.printing`). The harness reports the entry of a failed assertion as
 `ProgrammingTestInvocation(entry: ProgramEntry, …)`. A main method is named as code calls it (`MainEntry.name`) and
 resolved by `RunnableProgram` like any startup entry: the test module carries the program run from each main
 (`TestModule.mains`), and a name the program lacks is `Unrunnable`. The request to
