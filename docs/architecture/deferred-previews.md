@@ -37,6 +37,7 @@ the same view, and its reset button appears with it. A new scene shows as an ima
   [`TurtleScene`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/TurtleScene.scala)
   with the same bounds (`displayBounds`, `fitToRatio`), layers and CSS classes; the image leaves out what the board
   shows only while explored (angle sectors, the axes' ticks and numbers, labels near the pointer).
+- **Without JSXGraph** (it failed to load) a drawing stays an image: whole, only not explorable.
 - **No image cache**: writing an image costs less than caching it would save.
 
 ## Open

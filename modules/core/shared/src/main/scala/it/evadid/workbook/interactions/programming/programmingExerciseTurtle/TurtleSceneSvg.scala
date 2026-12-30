@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
 import it.evadid.core.datastructures.geometry.Point
+import it.evadid.core.util.text.Markup
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.{Layer, layer, lineClasses, toBoard}
 
 /** A [[TurtleScene]] as a static SVG image: what the interactive board shows before anyone hovers, focuses or enlarges
@@ -37,10 +38,11 @@ object TurtleSceneSvg:
 
       /** `content` at `at` (pixels), moved by `dx` and `dy` pixels. */
       def text(at: Point[Double], content: String, classes: String, dx: Double = 0, dy: Double = 0): String =
-        s"""<text class="$classes" x="${number(at.x + dx)}" y="${number(at.y + dy)}" dominant-baseline="middle">${escaped(content)}</text>"""
+        s"""<text class="$classes" x="${number(at.x + dx)}" y="${number(at.y + dy)}" dominant-baseline="middle">${Markup.escape(content)}</text>"""
 
-      // Each axis runs through the origin across the whole view, its arrow and name at its positive end, as on the
-      // board (whose names sit at the same offsets); the board's ticks and numbers show only while it is explored.
+      // Each axis runs through the origin across the whole view, its arrow and name at its positive end; the board's
+      // ticks and numbers show only while it is explored. The board places a name relative to its own label anchor
+      // (`TurtleJsxGraphRenderer.board`), so these offsets are the image's own, chosen to put the names where the board does.
       val arrow = (right - left) / 40
       val xAxis = Option.when(bottom < 0 && 0 < top)(List(
         segment(Point(left, 0), Point(right, 0), "turtle-axis"),
@@ -60,13 +62,13 @@ object TurtleSceneSvg:
         position <- scene.marker.toList
         direction <- scene.heading.toList
         shown <- {
-          val drawn = TurtleScene.headingArrow(toBoard(position), direction, (right - left) / 12.0)
+          val drawn = TurtleScene.headingArrow(toBoard(position), direction, bounds)
           List(segment(drawn.shaft._1, drawn.shaft._2, "turtle-heading"), polygon(drawn.head, "turtle-heading-head"))
         }
       } yield Layer.Heading -> shown
       val marker = scene.marker.toList.map { position =>
         val at = pixel(toBoard(position))
-        Layer.Marker -> s"""<circle class="turtle-marker" cx="${number(at.x)}" cy="${number(at.y)}" r="5"/>"""
+        Layer.Marker -> s"""<circle class="turtle-marker" cx="${number(at.x)}" cy="${number(at.y)}" r="${TurtleScene.MarkerRadius}"/>"""
       }
 
       // A stable sort keeps the scene's order within a layer, as the board stacks by creation there.
@@ -76,13 +78,3 @@ object TurtleSceneSvg:
     }
 
   private def number(value: Double): String = TurtleScene.format(math.rint(value * 100) / 100)
-
-  private def escaped(content: String): String =
-    content.flatMap {
-      case '&' => "&amp;"
-      case '<' => "&lt;"
-      case '>' => "&gt;"
-      case '"' => "&quot;"
-      case '\'' => "&#39;"
-      case other => other.toString
-    }

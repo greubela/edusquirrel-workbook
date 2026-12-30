@@ -52,6 +52,8 @@ object TurtleJsxGraphRenderer:
     val board = Var(Option.empty[Shown])
     // Whether a learner turned to the drawing: pointed at it, focused, scrolled or touched it, or enlarged its frame.
     val turnedTo = Var(false)
+    // Whether the panel shows why it cannot draw the scene, in place of image and board.
+    val unavailable = Var(false)
     val turnTo = (_: dom.Event) => if !turnedTo.now() then turnedTo.set(true)
     val titles = title.map(boardTitle).distinct
     val reset = button(typ := "button", cls := "turtle-board__reset", aria.label <-- resetText, L.title <-- resetText,
@@ -63,12 +65,17 @@ object TurtleJsxGraphRenderer:
       onDblClick.stopPropagation --> (_ => ()),
       onClick --> (_ => board.now().foreach(_.resetView())))
 
+    def fail(container: dom.html.Div, message: String): Unit = {
+      unavailable.set(true)
+      showError(container, message)
+    }
+
     def drawImage(container: dom.html.Div, size: PreviewTurns.Size): Unit =
-      if board.now().isEmpty then TurtleSceneSvg.svg(scene, size.width, size.height) match {
+      if board.now().isEmpty && !unavailable.now() then TurtleSceneSvg.svg(scene, size.width, size.height) match {
         case Right(image) =>
           container.insertAdjacentHTML("beforeend", image)
           container.setAttribute("aria-busy", "false")
-        case Left(_) => showError(container, OutsideRange)
+        case Left(_) => fail(container, OutsideRange)
       }
 
     def show(container: dom.html.Div, title: String): Unit =
@@ -80,7 +87,7 @@ object TurtleJsxGraphRenderer:
           Option(container.closest(".content-frame")).flatMap(frame => Option(frame.querySelector(s":scope > .${ContentFrame.ControlsClass}")))
             .fold(container.appendChild(reset.ref))(controls => controls.insertBefore(reset.ref, controls.firstChild))
           container.setAttribute("aria-busy", "false")
-        case Left(message) => showError(container, message)
+        case Left(message) => fail(container, message)
       }
 
     div(
@@ -99,8 +106,9 @@ object TurtleJsxGraphRenderer:
       onMountBind(context => Signal.fromFuture(PreviewTurns.turnFor(context.thisNode.ref, context.owner))(using JSExecutionContext.queue) -->
         (_.foreach(drawImage(context.thisNode.ref, _)))),
       onMountBind(context => turnedTo.signal.flatMapSwitch(if _ then libraryLoaded else Val(Loadable.Pending)).combineWith(titles) --> {
-        case (Loadable.Ready(_), text) => if board.now().isEmpty then show(context.thisNode.ref, text)
-        case (Loadable.Failed(_), _) => showError(context.thisNode.ref, Unavailable)
+        case (Loadable.Ready(_), text) => if board.now().isEmpty && !unavailable.now() then show(context.thisNode.ref, text)
+        // Without the library the drawing stays an image, which shows it whole, only without exploring it.
+        case (Loadable.Failed(_), _) => ()
         case (Loadable.Pending, _) => ()
       }),
       onUnmountCallback { _ =>
@@ -144,7 +152,8 @@ object TurtleJsxGraphRenderer:
       container.classList.add("turtle-gradig-panel")
 
       // SVG tick labels avoid a forced HTML layout for each label on every board update. Their class lets the page show
-      // them only while the board is hovered or focused; the axes' names stay visible.
+      // them only while the board is hovered or focused; the axes' names stay visible. The static image places its
+      // names to match (`TurtleSceneSvg`), with offsets of its own since JSXGraph anchors these labels its own way.
       def axisOptions(name: String, labelOffset: js.Array[Int]) = js.Dynamic.literal(name = name, withLabel = true,
         label = js.Dynamic.literal(position = "rt", offset = labelOffset, display = "internal", cssClass = "turtle-axis-name",
           highlightCssClass = "turtle-axis-name"),
@@ -232,7 +241,7 @@ object TurtleJsxGraphRenderer:
     }.toMap
 
     for (position <- scene.marker; heading <- scene.heading) {
-      val arrow = headingArrow(toBoard(position), heading, (bounds(2) - bounds(0)) / 12.0)
+      val arrow = headingArrow(toBoard(position), heading, bounds)
       board.create("segment", js.Array(js.Array(arrow.shaft._1.x, arrow.shaft._1.y), js.Array(arrow.shaft._2.x, arrow.shaft._2.y)),
         js.Dynamic.literal(fixed = true, withLabel = false, cssClass = "turtle-heading", highlightCssClass = "turtle-heading",
           layer = Layer.Heading, point1 = js.Dynamic.literal(visible = false), point2 = js.Dynamic.literal(visible = false)))
@@ -243,7 +252,7 @@ object TurtleJsxGraphRenderer:
 
     scene.marker.foreach { position =>
       board.create("point", js.Array(position.x, -position.y), js.Dynamic.literal(
-        name = "", fixed = true, showInfobox = false, withLabel = false, size = 5, layer = Layer.Marker,
+        name = "", fixed = true, showInfobox = false, withLabel = false, size = MarkerRadius, layer = Layer.Marker,
         cssClass = "turtle-marker", highlightCssClass = "turtle-marker"))
     }
 

@@ -39,7 +39,7 @@ class TurtleSceneSvgSpec extends FunSuite {
       "turtle-line--current", "turtle-text").map(svg.indexOf)
     assert(stacked.forall(_ >= 0) && stacked == stacked.sorted, clues(stacked, svg))
 
-    assert(svg.contains(">&lt;b&gt;&quot;Tom&quot; &amp; &#39;Jerry&#39;&lt;/b&gt;</text>"), svg)
+    assert(svg.contains(">&lt;b&gt;&quot;Tom&quot; &amp; &apos;Jerry&apos;&lt;/b&gt;</text>"), svg)
     assert(!svg.contains("<b>"))
   }
 

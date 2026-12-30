@@ -132,8 +132,17 @@ object TurtleScene:
       case LineResult.Upcoming => "turtle-line--upcoming"
     s"turtle-line $resultClass" + (if line.jump then " turtle-line--jump" else "")
 
+  /** The radius, in pixels, of the dot showing the turtle's position. */
+  val MarkerRadius = 5
+
   /** The turtle's heading arrow in view coordinates: a shaft from the turtle to the base of a filled head. */
   final case class HeadingArrow(shaft: (Point[Double], Point[Double]), head: List[Point[Double]])
+
+  /** The turtle's heading arrow from `position` (view coordinates) towards `heading` (degrees, counterclockwise), in a view
+    * of `bounds` (left, top, right, bottom): a twelfth of the view's width long.
+    */
+  def headingArrow(position: Point[Double], heading: Double, bounds: Array[Double]): HeadingArrow =
+    headingArrow(position, heading, (bounds(2) - bounds(0)) / 12.0)
 
   /** An arrow of `length` from `position` (view coordinates) towards `heading` (degrees, counterclockwise). */
   def headingArrow(position: Point[Double], heading: Double, length: Double): HeadingArrow =
