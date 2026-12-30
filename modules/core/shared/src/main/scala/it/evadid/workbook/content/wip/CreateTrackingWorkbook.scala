@@ -1,16 +1,14 @@
 package it.evadid.workbook.content.wip
 
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German}
-import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
+import it.evadid.core.datastructures.language.LanguageConfig
+import it.evadid.workbook.content.NativeEditionFactory
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
-import it.evadid.workbook.content.WorkbookFactory
-import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, StoryLabel, TermLabel, TodoLabel}
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel, TodoLabel}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
-import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem, AssignmentLayout}
-import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.session.user.{User, UserId}
@@ -18,48 +16,43 @@ import it.evadid.workbook.session.user.{User, UserId}
 /** Marisa Breßler's workbook "Tracking im Netz" (`2026-08-30_Arbeitsheft Tracking.pdf` and its additional material),
   * word for word in the language map `trackingWorkbook`. Its seven chapters are sections, followed by the glossary.
   * Every box of the original is a box: an information box keeps its title, a task box has a short title and its text
-  * opens with the task sentence, after the text leading to it. Element IDs are `tracking-<scope>-<name>`, the scope
-  * naming the chapter (`s1` … `s7`), boxes ending in `-box`. What differs from the original:
+  * opens with the task sentence, after the text leading to it. The scope of an element ID
+  * names the chapter (`s1` … `s7`). What differs from the original:
   * [tracking workbook](docs/lookandfeel/workbooks/tracking.md).
   */
-case class CreateTrackingWorkbook() extends WorkbookFactory {
+case class CreateTrackingWorkbook() extends NativeEditionFactory {
   import CreateTrackingWorkbook.*
+
+  override protected def group: String = "trackingWorkbook"
+
+  override protected def idPrefix: String = "tracking"
 
   override val workbookId: WorkbookId = WorkbookId("workbookTracking")
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German))
 
-  /** `tracking-<scope>-<name>`, without repeating the scope that most keys start with. */
-  private def eid(scope: String, name: String) =
-    ElementId(s"tracking-$scope-${nameFromKey(name).stripPrefix(s"$scope-")}")
-
-  private def text(scope: String, key: String): WorkbookElement = textAs(scope, key, key)
-
   /** The text `key` under the name `name`, for a text shown more than once in a chapter. */
   private def textAs(scope: String, name: String, key: String): WorkbookElement = contentDisplay(eid(scope, name), group + "/" + key)
 
-  private def box(scope: String, name: String, title: String, elements: WorkbookElement*): WorkbookElement =
-    container(eid(scope, s"$name-box"), group + "/" + title, elements)
+  /** A rating by the faces of the original, from good to poor. */
+  private val rating: EditableTableCell =
+    EditableTableCell.choice(List("ratingGood", "ratingMedium", "ratingPoor").map(id))
 
-  /** An information box of the original: the text `key` under the heading `<key>Title`, coloured by `label`. */
-  private def info(scope: String, key: String, label: LabelType = TermLabel): WorkbookElement =
-    labeledInstruction(eid(scope, s"$key-box"), group + "/" + s"${key}Title", group + "/" + key, label)
+  /** The original's three faces of certainty, from sure to unsure. */
+  private val certainty: EditableTableCell =
+    EditableTableCell.choice(List("certaintyHigh", "certaintyMedium", "certaintyLow").map(id))
 
-  /** An information box whose text is followed by pictures: `parts` in order under `title`. */
-  private def infoOf(scope: String, name: String, title: String, label: LabelType, parts: WorkbookElement*): WorkbookElement =
-    labeledGroup(eid(scope, s"$name-box"), group + "/" + title, parts, label)
+  /** A term box of the original: the text `key` under the heading `<key>Title`. */
+  private def term(scope: String, key: String): WorkbookElement = info(scope, key, s"${key}Title", key)
 
   /** The chapter's opening box, the scene its tasks start from. */
   private def intro(scope: String, key: String): WorkbookElement =
-    labeledInstruction(eid(scope, s"$key-box"), group + "/introTitle", group + "/" + key, StoryLabel)
+    info(scope, key, "introTitle", key, StoryLabel)
 
   /** A task box: a short title over the task's text `name` (which opens with the original task sentence), after the
     * texts `lead` that the original puts before it. */
   private def task(scope: String, name: String, lead: Seq[String], elements: WorkbookElement*): WorkbookElement =
     box(scope, name, s"${name}Title", (lead.map(text(scope, _)) ++ (text(scope, name) +: elements))*)
-
-  private def answer(scope: String, name: String, check: Option[TextCheck] = None, hints: Seq[String] = Nil): WorkbookElement =
-    TextInteraction(eid(scope, s"$name-answer"), check, hintCards = hints.map(id))
 
   /** A task answered in free text. */
   private def written(scope: String, name: String, lead: String*): WorkbookElement =
@@ -68,23 +61,6 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
   /** Questions of one task, each followed by its answer. */
   private def questions(scope: String, keys: String*): Seq[WorkbookElement] =
     keys.flatMap(key => List(text(scope, key), answer(scope, key)))
-
-  /** A table captioned by its box's title. */
-  private def table(scope: String, name: String, rowHeader: Option[String], rows: Seq[String], columns: Seq[String],
-      cells: Seq[Seq[AnswerTableCell]] = Nil): AnswerTableInteraction =
-    AnswerTableInteraction(eid(scope, s"$name-table"), id(s"${name}Title"), rows.map(id), columns.map(id),
-      if cells.isEmpty then rows.map(_ => columns.map(_ => EditableTableCell())) else cells, rowHeader.map(id))
-
-  /** Each statement rated on the same categories, graded where `expected` is given. */
-  private def scale(scope: String, name: String, statements: Seq[String], categories: Seq[String],
-      expected: Option[Seq[Int]]): AssignmentInteraction =
-    AssignmentInteraction(eid(scope, s"$name-scale"), None, statements.map(key => AssignmentItem(WorkbookContent(id(key)))),
-      categories.map(key => WorkbookContent(id(key))), expected, layout = AssignmentLayout.Scale)
-
-  /** Terms connected with descriptions by lines; `expected` names each term's description. */
-  private def matching(scope: String, name: String, items: Seq[String], categories: Seq[String], expected: Seq[Int]): AssignmentInteraction =
-    AssignmentInteraction.matching(eid(scope, s"$name-matching"), None, items.map(key => WorkbookContent(id(key))),
-      categories.map(key => WorkbookContent(id(key))), Some(expected))
 
   /** A gap text's gaps connected with the given `words`; `expected` is the right word of each gap. */
   private def gaps(scope: String, name: String, words: Seq[String], expected: Seq[String]): AssignmentInteraction =
@@ -104,7 +80,7 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
   private def yourData = {
     val s = "s1"
     def marking(person: String) = task(s, s"s1Mark$person", Nil, text(s, s"s1Queries$person"),
-      labeledInstruction(eid(s, s"todo-$person"), group + "/todoTitle", group + "/todoUnderline", TodoLabel))
+      info(s, s"todo-$person", "todoTitle", "todoUnderline", TodoLabel))
     def profiling(person: String) = task(s, s"s1Profile$person", Nil,
       profile(s, s"s1Profile$person"), textAs(s, s"s1Profile$person-legend", "certaintyLegend"))
     section(s,
@@ -126,22 +102,22 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
       text(s, "s2ClientServer"),
       task(s, "s2Match", Nil, matching(s, "s2Match",
         List("termClient", "termServer", "termRequest", "termResponse", "termHttp"), (1 to 5).map(i => s"s2Desc$i"), List(2, 0, 4, 1, 3))),
-      info(s, "s2State"),
+      term(s, "s2State"),
       written(s, "s2Assign"),
       text(s, "s2Stateless"),
       task(s, "s2Problems", Nil, answer(s, "s2Problems", hints = List("s2ProblemsHint"))),
-      info(s, "s2Session"),
+      term(s, "s2Session"),
       written(s, "s2Extend"),
-      info(s, "s2Cookie"),
+      term(s, "s2Cookie"),
       task(s, "s2Gaps", Nil, gaps(s, "s2Gaps", cookieWords,
         List("wordCookie", "wordBrowser", "wordStores", "wordSends", "wordSession", "wordStorage"))),
-      info(s, "s2PartsBox"),
+      term(s, "s2PartsBox"),
       task(s, "s2Parts", Nil, table(s, "s2Parts", Some("part"),
         List("partNameValue", "partDomain", "partPath", "partLifetime", "partSecurity"), List("explanation", "examples"))),
       task(s, "s2Purpose", Nil, matching(s, "s2Purpose",
         List("cookieBasket", "cookieLogin", "cookieLanguage", "cookieAnalytics", "cookieFont"),
         List("purposeLanguage", "purposeLogin", "purposeAnalytics", "purposeFont", "purposeBasket"), List(4, 1, 0, 2, 3))),
-      info(s, "s2Storage"),
+      term(s, "s2Storage"),
       task(s, "s2Where", Nil, table(s, "s2Where", Some("cookie"), List("cookieFont", "cookieBasket"),
         List("storedClient", "storedServer"))),
       task(s, "s2Wiki", Nil, table(s, "s2Wiki", Some("nr"), numbers(3), List("cookie", "serverStorageNeeded", "purposeGuess"),
@@ -155,7 +131,7 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
     val sites = List("domMusiknews", "domSchuhshop", "domApotheke", "domRezeptewelt")
     section(s,
       intro(s, "s3Intro"),
-      labeledInstruction(eid(s, "example-box"), group + "/exampleTitle", group + "/s3Example", TermLabel),
+      info(s, "example", "exampleTitle", "s3Example"),
       written(s, "s3Free"),
       text(s, "s3ModelsLead"),
       task(s, "s3Models", Nil, AnswerTableInteraction(eid(s, "s3Models-table"), id("s3ModelsTitle"),
@@ -168,7 +144,7 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
         text(s, "s3UsersResult"), answer(s, "s3Users", Some(TextCheck(List(Number(10000)), Some(id("s3UsersExplanation")))))),
       written(s, "s3Pay", "s3PayLead"),
       written(s, "s3Choose"),
-      info(s, "s3Tracking"),
+      term(s, "s3Tracking"),
       task(s, "s3Domains", List("s3DomainsLead"), table(s, "s3Domains", Some("domain"),
         List("domMusiknews", "domWerbung24", "domLogin", "domAnalytics", "domVideoplayer"), List("belongsDirectly", "possiblePurpose"),
         List(true, false, true, false, false).map(own => List(yesNo(Some(own)), EditableTableCell())))),
@@ -196,15 +172,15 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
       task(s, "s4Necessary", List("s4NecessaryLead"), table(s, "s4Necessary", Some("cookie"),
         List("cLogin", "cAnalysis", "cLanguage", "cBasket", "cProfile"), List("assessment", "reason"),
         List.fill(5)(List(EditableTableCell.choice(List(id("ratherNecessary"), id("ratherNotNecessary"))), EditableTableCell())))),
-      info(s, "s4Kinds"),
+      term(s, "s4Kinds"),
       task(s, "s4Banners", List("s4BannersLead", "s4BannerA", "s4BannerB", "s4BannerC"),
         table(s, "s4Banners", None, criteria, List("bannerA", "bannerB", "bannerC"), criteria.map(_ => List.fill(3)(mark())))),
       task(s, "s4Fair", Nil, questions(s, "s4Fairest", "s4Problematic")*),
-      info(s, "s4Gdpr"),
+      term(s, "s4Gdpr"),
       task(s, "s4Requirements", Nil, matching(s, "s4Requirements", (1 to 4).map(i => s"s4Req$i"),
         List("informed", "voluntary", "active", "revocable"), List(1, 0, 2, 3))),
       task(s, "s4Court", List("s4CourtLead"), answer(s, "s4Court"), text(s, "s4CourtInfo")),
-      info(s, "s4Dark"),
+      term(s, "s4Dark"),
       task(s, "s4Steps", Nil, text(s, "s4DarkPattern1"), answer(s, "s4Step1"),
         text(s, "s4AfterHere"), text(s, "s4DarkPattern2"), answer(s, "s4Step2"),
         text(s, "s4AfterNext"), text(s, "s4DarkPattern3"), answer(s, "s4Step3")),
@@ -223,7 +199,7 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
       task(s, "s5Match", List("s5Visits"), table(s, "s5Match", Some("visitDay2"), numbers(4), List("visitDay1", "reason"),
         List("D", "C", "A", "B").map(visit => List(EditableTableCell.choice("ABCD".map(v => id(s"visit$v")), Some(id(s"visit$visit"))),
           EditableTableCell())))),
-      info(s, "s5Frequencies"),
+      term(s, "s5Frequencies"),
       task(s, "s5Questions", Nil,
         text(s, "s5Q1"), answer(s, "s5Q1", Some(TextCheck(AcceptedAnswer.spellings("Chrome")))),
         text(s, "s5Q2"), answer(s, "s5Q2", Some(TextCheck(AcceptedAnswer.spellings("375 x 812", "375x812", "375 × 812", "375×812")))),
@@ -231,7 +207,7 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
         text(s, "s5Q4"), answer(s, "s5Q4")),
       task(s, "s5Calc", Nil, text(s, "s5CalcResult"), answer(s, "s5Calc", Some(TextCheck(List(Number(1)))))),
       written(s, "s5More"),
-      info(s, "s5Fingerprinting"),
+      term(s, "s5Fingerprinting"),
       task(s, "s5Gaps", Nil, gaps(s, "s5Gaps", fingerprintWords,
         List("wordFeatures", "wordFingerprint", "wordCompared", "wordRecognise"))),
       task(s, "s5Cross", Nil, table(s, "s5Cross", Some("statement"), (1 to 6).map(i => s"s5Cross$i"),
@@ -245,8 +221,8 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
 
   private def protection = {
     val s = "s6"
-    def measure(i: Int) = labeledInstruction(eid(s, s"measure$i-box"), group + s"/measure${i}Title", group + s"/measure$i", TermLabel)
-    def person(name: String, key: String) = labeledInstruction(eid(s, s"$name-box"), group + "/" + name, group + "/" + key, StoryLabel)
+    def measure(i: Int) = info(s, s"measure$i", s"measure${i}Title", s"measure$i")
+    def person(name: String, key: String) = info(s, name, name, key, StoryLabel)
     val measures = List("rateBanner", "rateDelete", "ratePrivate", "rateOnClose", "rateBlock")
     section(s,
       text(s, "s6Lead"), person("mira", "s6Mira"), person("lio", "s6Lio"), person("han", "s6Han"),
@@ -270,7 +246,7 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
       text(s, "s6Extra"),
       task(s, "s6Terms", Nil, matching(s, "s6Terms", (1 to 4).map(i => s"s6Way$i"),
         List("standardisation", "randomisation", "standardBrowser", "reduction"), List(3, 0, 2, 1))),
-      info(s, "s6Perfect"),
+      term(s, "s6Perfect"),
       task(s, "s6Disadvantages", Nil, scale(s, "s6Disadvantages", (1 to 4).map(i => s"s6Con$i"),
         List("reduction", "standardisation", "randomisation"), Some(List(1, 2, 1, 0)))),
       written(s, "s6Test"),
@@ -288,27 +264,6 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
 }
 
 object CreateTrackingWorkbook {
-  val group = "trackingWorkbook"
-
-  private def id(key: String) = LanguageMapContentId(s"$group/$key")
-
-  private def numbers(count: Int): Seq[String] = (1 to count).map(i => s"row$i")
-
-  private def yesNo(expected: Option[Boolean] = None): EditableTableCell =
-    EditableTableCell.choice(List(id("yes"), id("no")), expected.map(yes => id(if yes then "yes" else "no")))
-
-  /** A tick box of the original: ticked or not, right where `expected` is given. */
-  private def mark(expected: Option[Boolean] = None): EditableTableCell =
-    EditableTableCell.choice(List(id("checkMark"), id("crossMark")), expected.map(ticked => id(if ticked then "checkMark" else "crossMark")))
-
-  /** A rating by the faces of the original, from good to poor. */
-  private val rating: EditableTableCell =
-    EditableTableCell.choice(List("ratingGood", "ratingMedium", "ratingPoor").map(id))
-
-  /** The original's three faces of certainty, from sure to unsure. */
-  private val certainty: EditableTableCell =
-    EditableTableCell.choice(List("certaintyHigh", "certaintyMedium", "certaintyLow").map(id))
-
   private val profileCategories = List("interests", "purchases", "situation", "ageGroup", "residence", "problems")
 
   private val cookieWords = List("wordBrowser", "wordCookie", "wordSends", "wordSession", "wordStorage", "wordStores")
