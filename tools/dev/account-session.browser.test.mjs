@@ -317,8 +317,8 @@ describe('account session', {concurrency:true}, () => {
       await page.goto(origin + '/homepage/tool/class-overview/?workbook=monks');
       for (const learner of learners) await page.getByRole('rowheader', {name:learner.name}).waitFor();
       assert.ok(classRequests.length >= 1, 'the page asks the backend for the class answers');
-      await page.getByRole('tab', {name:'Tasks'}).click();
-      for (const learner of learners) await page.locator('.class-overview__tile', {hasText:learner.name}).getByText('Not answered yet').waitFor();
+      await page.getByRole('tab', {name:basic['ClassOverview-TabTasks']}).click();
+      for (const learner of learners) await page.locator('.class-overview__tile', {hasText:learner.name}).getByText(basic['ClassOverview-NotAnswered']).waitFor();
       assert.deepEqual(errors, []);
     });
   });
