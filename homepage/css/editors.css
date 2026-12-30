@@ -436,6 +436,7 @@
 }
 td > .number-reading {
     display: block;
+    margin-top: var(--space-xs);
     text-align: right;
 }
 /* Lines grown for the flowchart gutter centre their text (CodeMirrorFlowchartRendering); every other gutter beside
