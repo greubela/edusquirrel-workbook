@@ -79,7 +79,8 @@ object WorkbookContentView {
   private def text(content: LanguageMapContent): Element = content match {
     case LanguageMapContent.Text(text, TextFormat.Markdown) => html("instruction-content markdown-content", MarkdownToHtml.transform(text))
     case LanguageMapContent.Text(text, TextFormat.Html) => html("instruction-content", text)
-    case other => div(cls := "instruction-content", other.asString)
+    // Plain text is marked, so a view can keep its line breaks (e.g. a hint, `.feedback-hint-text`).
+    case other => div(cls := "instruction-content instruction-content--plain", other.asString)
   }
 
   /** Text in one line in its declared format: Markdown without its block structure, HTML as authored, other text
