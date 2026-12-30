@@ -6,10 +6,12 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.session.user.AllUserInfo
+import it.evadid.workbook.session.user.{AccountStatus, AllUserInfo}
 import it.evadid.homepage.control.model.*
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
 import it.evadid.workbook.elements.structure.WorkbookSection
+
+import java.time.Instant
 
 case class HomepageSignalInfo(fullInfo: FullInfo) {
 
@@ -24,8 +26,12 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
 
   lazy val user: StrictSignal[Option[AllUserInfo]] = baseSignal.mapLazy(_.userInfo)
 
-  /** Whether the user works in the teacher mode ([[it.evadid.workbook.session.user.UserConfig.teacherMode]]). */
-  lazy val teacherMode: Signal[Boolean] = user.map(_.exists(_.config.teacherMode)).distinct
+  /** Whether the signed-in account is a confirmed teacher ([[AccountStatus.isVerifiedTeacher]]), which unlocks the
+    * workbook's material for teachers. Evaluated when the user's information changes, as on the account page, not
+    * when a login token expires during work.
+    */
+  lazy val verifiedTeacher: Signal[Boolean] =
+    user.map(_.exists(AccountStatus.isVerifiedTeacher(_, Instant.now()))).distinct
 
   /** The languages the open workbook offers; the default human languages without a workbook. */
   lazy val languageConfig: StrictSignal[LanguageConfig] = baseSignal.mapLazy(_.workbookInfo.fold(

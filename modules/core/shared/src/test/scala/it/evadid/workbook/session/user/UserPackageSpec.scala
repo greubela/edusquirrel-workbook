@@ -2,6 +2,7 @@ package it.evadid.workbook.session.user
 
 
 import it.evadid.workbook.session.user.UserId
+import it.evadid.workbook.elements.structure.WorkbookLevel
 import munit.FunSuite
 import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
 import upickle.default.*
@@ -89,7 +90,7 @@ class UserPackageSpec extends FunSuite {
   }
 
   test("an offline profile goes online keeping its settings, adding the server destinations only when asked") {
-    val local = UserConfig.defaults(isLocalAccount = true).copy(teacherMode = true)
+    val local = UserConfig.defaults(isLocalAccount = true).copy(preferredLevel = Some(WorkbookLevel.Advanced))
     val kept = local.online(syncToServer = false)
     assertEquals(kept, local.copy(isOnlineAccount = true))
     val synced = local.online(syncToServer = true)
