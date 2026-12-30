@@ -76,8 +76,9 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
   private def subtaskElements(sheet: PrimmSheet, id: String, s: String, subtask: PrimmSubtask): List[WorkbookElement] = {
     val task = lm(s"${s}Task")
     val hints = Option.when(subtask.phrasing)(lm(s"${s}Phrasing")).toList ++ List.tabulate(subtask.hints)(index => lm(s"${s}Hint$index"))
-    // The task's text, with its picture below it where it has one.
-    val taskText = text(s"${s}Task") :: Option.when(subtask.image)(text(s"${s}Image")).toList
+    // The task's picture, below its text, or above the choice that shows the text as its question.
+    val image = Option.when(subtask.image)(text(s"${s}Image")).toList
+    val taskText = text(s"${s}Task") :: image
     val answer: List[WorkbookElement] = subtask.answer match {
       case PrimmAnswer.Instruction(runsProgram) => taskText ++ Option.when(runsProgram)(editor(sheet, id, sheet.program, None))
       case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
@@ -85,8 +86,8 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
         taskText :+ TextInteraction(ElementId(id), Some(TextCheck(accepted, Option.when(explained)(lm(s"${s}Explanation")))),
           hintCards = hints)
       case PrimmAnswer.Choice(options, correct, explained) =>
-        List(contentChoice(ElementId(id), task, List.tabulate(options)(index => lm(s"${s}Option$index")), expected = Some(correct),
-          explanations = explained.map(index => index -> lm(s"${s}Explanation$index")).toMap, hintCards = hints))
+        image :+ contentChoice(ElementId(id), task, List.tabulate(options)(index => lm(s"${s}Option$index")), expected = Some(correct),
+          explanations = explained.map(index => index -> lm(s"${s}Explanation$index")).toMap, hintCards = hints)
       case PrimmAnswer.Code(start) => taskText :+ editor(sheet, id, start, Some(task))
     }
     answer ++ subtask.todos.map(todo(s, _))

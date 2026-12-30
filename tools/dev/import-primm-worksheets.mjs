@@ -332,7 +332,7 @@ export function importCourse() {
           const file = attribute(picture, 'src')?.replace(/^img\//, '');
           if (!file) throw new Error(`A picture without a source in ${s}`);
           const caption = attribute(picture, 'alt');
-          put(`${s}Image`, imageEntry(file, caption ? caption : undefined, unknownCopyright));
+          put(`${s}Image`, imageEntry(file, caption ? decode(caption) : undefined, unknownCopyright));
         });
         if (subtask.phrasingHelpers?.length)
           put(`${s}Phrasing`, {markdown: subtask.phrasingHelpers.map(helper => `- ${markdown(parseHtml(helper)).trim()}`).join('\n')});
