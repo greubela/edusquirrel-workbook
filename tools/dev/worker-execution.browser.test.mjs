@@ -236,7 +236,7 @@ test('the unit-test runner script runs in Pyodide and publishes the failed invoc
   // The script binds the shared Python runtime where it says RUNTIME (PythonRuntime.bound, with the names it defines).
   const runtimeSource = await fs.readFile(path.join(root, 'modules/core/shared/src/main/scala/it/evadid/vm/execution/python/PythonRuntime.scala'), 'utf8');
   const names = {PROGRAM: '<workbook>', TESTS: '<workbook-tests>', PRELUDE: '<eva-prelude>', RECORD: '_eva_record',
-    INPUTS: '_eva_inputs', MAX_ENTRIES: 2000, MAX_ITEMS: 50, MAX_ITEM_DEPTH: 3, MAX_VALUE_LENGTH: 200};
+    INPUTS: '_eva_inputs', LINES: '_lines', END_OF_INPUT: 'EOF when reading a line', MAX_ENTRIES: 2000, MAX_ITEMS: 50, MAX_ITEM_DEPTH: 3, MAX_VALUE_LENGTH: 200};
   const runtime = ['runtime = __import__("types").ModuleType("_eva_runtime")', `runtime.__dict__.update(${JSON.stringify(names)})`,
     `exec(compile(${JSON.stringify(runtimeSource.match(/private val source: String =\s*"""([\s\S]*?\n)"""/)[1])}, "<eva-runtime>", "exec"), runtime.__dict__)`]
     .map(line => `    ${line}\n`).join('');
