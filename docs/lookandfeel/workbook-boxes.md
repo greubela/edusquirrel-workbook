@@ -10,14 +10,14 @@ Tasks themselves are task boxes (containers), not text boxes.
 
 | Label type | Use it for | Colour | Typical heading |
 | --- | --- | --- | --- |
-| `TermLabel` | A term, concept or worked example to keep: the glossary or definition boxes of printed workbooks | blue | "📖 Begriff: Hashfunktion", "Beispiel" |
-| `StoryLabel` | A passage of the workbook's running story or scenario that the tasks refer to | green | the story's name, e.g. "Hütten-Geschichte" |
+| `TermLabel` | A term, concept or worked example to keep: the glossary or definition boxes of printed workbooks | dark grey | "📖 Begriff: Hashfunktion", "Beispiel" |
+| `StoryLabel` | A passage of the workbook's running story or scenario that the tasks refer to | dark green | the story's name, e.g. "Hütten-Geschichte" |
 | `GoalLabel` | What the learner can do after a part | green | |
 | `TaskLabel` | An instruction that frames several steps, e.g. a checklist | blue | |
 | `HintLabel` | A general tip or explanation visible to everyone | grey | "Hinweis" |
 | `SafetyLabel` | A warning about risk to people or devices | red | "Achtung" |
 | `TodoLabel` | Content a migrated workbook does not offer yet | yellow | "ToDo" |
-| `TeacherLabel` | Material for teachers, such as the lesson plan or a suggested solution; shown only in the teacher mode, which anyone can switch on, so it is no protection | light blue | "Für Lehrkräfte", "Lösungsvorschlag (Lehrkräfte)" |
+| `TeacherLabel` | Material for teachers, such as the lesson plan or a suggested solution; shown only in the teacher mode, which anyone can switch on, so it is no protection | dark ochre | "Für Lehrkräfte", "Lösungsvorschlag (Lehrkräfte)" |
 
 - **One type per purpose.** Pick the type by what the text does for the learner, not by
   the colour of the source; a new purpose gets a new label type with a colour from
@@ -25,8 +25,5 @@ Tasks themselves are task boxes (containers), not text boxes.
 - **Short headings.** The heading names the box's content ("Begriff: Nonce"), so a
   learner who scrolls back finds a term by its heading.
 - **Task-specific help is not a box.** Tips, sentence starters and partial solutions for
-  one task are hint cards on its answer, so that the learner chooses when to see them.
-
-Open question: `TermLabel` and `TaskLabel` share the blue family, `StoryLabel` and
-`GoalLabel` the green one. No workbook uses both of a pair yet; a workbook that does
-needs distinct colours.
+  one task are hint cards on its answer, so that the learner chooses when to see them.- **Distinct colours.** Every type has a colour of its own, so that boxes of different
+  types stay apart when they stand next to each other.

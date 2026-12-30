@@ -9,9 +9,9 @@
 .instruction-hint { --instruction-accent: var(--color-text-muted-light); }
 .instruction-safety { --instruction-accent: var(--color-accent-error); }
 .instruction-todo { --instruction-accent: var(--color-accent-warning); }
-.instruction-story { --instruction-accent: var(--color-accent-success); }
-.instruction-term { --instruction-accent: var(--color-accent-strong); }
-.instruction-teacher { --instruction-accent: var(--color-accent-active); }
+.instruction-story { --instruction-accent: var(--color-green-7); }
+.instruction-term { --instruction-accent: var(--color-gray-12); }
+.instruction-teacher { --instruction-accent: var(--color-yellow-11); }
 
 .exercise-instruction[hidden] { display: none; }
 

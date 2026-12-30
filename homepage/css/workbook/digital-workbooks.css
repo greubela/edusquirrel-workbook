@@ -14,7 +14,7 @@
 .answer-table .answer-table__scroll :is(input, select),
 .square-middle-hash .hash-controls input,
 .sha256-interaction .hash-controls textarea,
-.blockchain-editor .blockchain-block :is(input, textarea),
+.blockchain-editor .blockchain-block :is(input, textarea, code),
 .unicode-comparison .unicode-controls textarea { box-sizing: border-box; width: 100%; font: inherit; padding: var(--space-sm); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); background: var(--color-surface-base); color: var(--color-text-primary); }
 .answer-table .answer-table__scroll :is(input, select) { min-width: var(--answer-table-control-min-width); }
 .square-middle-hash .hash-controls input,
@@ -91,12 +91,10 @@ button.pixel-cell { cursor: pointer; }
 .blockchain-block h3 { grid-column: 1 / -1; margin: 0; font-size: var(--font-size-md); }
 .blockchain-block label, .blockchain-block dl { display: contents; }
 .blockchain-block :is(label > span, dt) { font-weight: var(--font-weight-semibold); justify-self: end; }
-.blockchain-block :is(label:has(textarea) > span) { align-self: start; padding-top: var(--space-sm); }
-.blockchain-editor .blockchain-block input, .blockchain-editor .blockchain-block textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: var(--space-sm); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); font: inherit; background: var(--color-surface-base); color: var(--color-text-primary); }
+.blockchain-block label:has(textarea) > span { align-self: start; padding-top: var(--space-sm); }
 .blockchain-editor .blockchain-block textarea { min-height: 9em; resize: vertical; }
-.blockchain-editor .blockchain-block :is(input, textarea):focus-visible { outline: 2px solid var(--color-accent-active); outline-offset: 2px; }
 .blockchain-block dd { margin: 0; min-width: 0; }
-.blockchain-block code { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: var(--space-sm); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); background: var(--color-surface-muted); }
+.blockchain-editor .blockchain-block code { display: block; font-family: var(--font-family-code); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: var(--color-surface-muted); }
 .blockchain-block :is(.blockchain-error, .sr-only) { grid-column: 1 / -1; }
 .blockchain-block .blockchain-error:empty { display: none; }
 .blockchain-block button { grid-column: 2; justify-self: start; background: var(--color-accent-primary); border-color: var(--color-accent-primary); color: var(--color-text-inverse); }
