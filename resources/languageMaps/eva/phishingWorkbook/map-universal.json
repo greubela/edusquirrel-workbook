@@ -20,20 +20,6 @@
       "author": "unknown"
     }
   },
-  "w2WithAddress": {
-    "image": "phishing/heft/w2-anzeigename-mit-adresse.png",
-    "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
-    }
-  },
-  "w2WithoutAddress": {
-    "image": "phishing/heft/w2-anzeigename-ohne-adresse.png",
-    "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
-    }
-  },
   "w3Mail": {
     "image": "phishing/heft/w3-mail-telekom.png",
     "copyright": {
@@ -43,13 +29,6 @@
   },
   "klarnaMail": {
     "image": "phishing/heft/w4-mail-klarna.png",
-    "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
-    }
-  },
-  "urlStructure": {
-    "image": "phishing/heft/url-aufbau.png",
     "copyright": {
       "licence": "unknown",
       "author": "unknown"

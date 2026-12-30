@@ -73,7 +73,7 @@
   "s1TrueFalseTitle": "Decide whether the statements shown are true or false. Tick.",
   "s1Statement1": "In phishing, an attacker gains access to the victim's computer by hacking.",
   "s1Statement2": "Phishing is a rare form of cybercrime.",
-  "s1Statement3": "A classic phishing message only becomes dangerous once you enter data on the fake website.",
+  "s1Statement3": "In a classic phishing attack, the fraudsters as a rule only get your data once you enter it on the fake website.",
   "s1Statement4": "Phishers are after not only passwords but also other login and bank details.",
   "s1Statement5": "Anyone who never sends passwords by message cannot become a victim of phishing",
   "s1ProcessBox": "How phishing works",
@@ -99,7 +99,7 @@
   "s1SimpleFeaturesBox": "Simple features of phishing",
   "s1SimpleFeaturesLead": "Many phishing messages give themselves away through typical features:",
   "s1SimpleFeatures": {
-    "html": "<table><thead><tr><th>Feature</th><th>Description</th></tr></thead><tbody><tr><td>impersonal greeting</td><td>Because the message is sent to as many people as possible, general greetings such as “Dear customer” are used at the beginning.</td></tr><tr><td>unusual senders</td><td>Because the mail comes from a fraudster, it has a different sender name and e-mail address, e.g. “gewinnspiel@gmx.de”</td></tr><tr><td>suspicious links</td><td>The links also lead to websites with odd names, e.g. “lotto123.ru/gewinn”</td></tr><tr><td>request to disclose sensitive data</td><td>In the e-mail or on the website you are asked to give sensitive data such as a password or account number.</td></tr><tr><td>emotional pressure</td><td>To make the victims act, the messages often build up pressure: “account locked” or “collect your prize”</td></tr><tr><td>spelling and grammar mistakes</td><td>Phishing messages are often translated from other languages. That is why language mistakes can be a sign of fraudulent messages.</td></tr></tbody></table>"
+    "markdown": "| Feature | Description |\n| --- | --- |\n| impersonal greeting | Because the message is sent to as many people as possible, general greetings such as “Dear customer” are used at the beginning. |\n| unusual senders | Because the mail comes from a fraudster, it has a different sender name and e-mail address, e.g. “gewinnspiel@gmx.de” |\n| suspicious links | The links also lead to websites with odd names, e.g. “lotto123.ru/gewinn” |\n| request to disclose sensitive data | In the e-mail or on the website you are asked to give sensitive data such as a password or account number. |\n| emotional pressure | To make the victims act, the messages often build up pressure: “account locked” or “collect your prize” |\n| spelling and grammar mistakes | Phishing messages are often translated from other languages. That is why language mistakes can be a sign of fraudulent messages. |"
   },
   "s1MatchTitle": "Match the features to the elements of the e-mail.",
   "s1MatchMail": {
@@ -278,7 +278,7 @@
   "s6ReactionsTitle": "Describe how your grandma and you each react to the message.",
   "s6Reactions": "Think about what causes the different descriptions.",
   "s6IgnoranceLead": {
-    "markdown": "Recently we have found out a lot about different methods and tricks of phishing attackers and learned how to recognize them.\n\nThink back to **section 2**. There you learned that phishing is a special form of cyber attack. It was claimed that the success of a phishing attack also depends on the knowledge of the targeted people."
+    "markdown": "Recently we have found out a lot about different methods and tricks of phishing attackers and learned how to recognize them.\n\nThink back to **section 3**. There you learned that phishing is a special form of cyber attack. It was claimed that the success of a phishing attack also depends on the knowledge of the targeted people."
   },
   "s6IgnoranceTitle": "Explain in your own words why the victim's ignorance contributes to the success of phishing attacks.",
   "s6Knowledge": {
@@ -304,7 +304,7 @@
   "w1Title": "Warning sign 1: Look and feel",
   "w1RealTitle": "Guess why some people perceive this message as “real”.",
   "w1Box": "“Look and feel”",
-  "w1Explanation": "For a phishing attack to succeed, the victim has to believe the message. Only then do they really give their data. That is why the fraudsters try to build up by imitating well-known and reputable senders. For this they often copy the look and the “feel” of the original: they use similar structures, colours, images, dialog windows or wording for their e-mails and websites. This is supposed to make the pages look deceptively real.",
+  "w1Explanation": "For a phishing attack to succeed, the victim has to believe the message. Only then do they really give their data. That is why the fraudsters try to build up trust by imitating well-known and reputable senders. For this they often copy the look and the “feel” of the original: they use similar structures, colours, images, dialog windows or wording for their e-mails and websites. This is supposed to make the pages look deceptively real.",
   "w1HowTitle": "Explain how the “look and feel” trick was used in the message.",
   "w1GoalTitle": "Explain for what purpose phishers use the “look and feel” trick.",
   "w1UnforgeableTitle": "Name two features of a (phishing) e-mail that cannot be faked by visual design alone.",
@@ -312,8 +312,9 @@
   "w2Grandpa": "When you saw it, you immediately recognized it as phishing. Your grandpa then says: “But it comes from Check 24. It must be real.”",
   "w2GrandpaTitle": "Describe how your grandpa arrives at this assessment.",
   "w2Box": "The display name",
-  "w2Explanation": "The display name (also address name) is the freely chosen name in the sender field of an e-mail. It usually comes before the mail address and can be changed at any time.",
-  "w2Programs": "Some mail programs show only the display name in the inbox by default. To create trust, fraudsters choose a display name that sounds reputable or similar to reputable sites.",
+  "w2Explanation": {
+    "html": "<p>The display name (also address name) is the freely chosen name in the sender field of an e-mail. It usually comes before the mail address and can be changed at any time.</p><p><img src=\"../../resources/workbookresources/phishing/heft/w2-anzeigename-mit-adresse.png\" alt=\"Display name with address\"></p><p><img src=\"../../resources/workbookresources/phishing/heft/w2-anzeigename-ohne-adresse.png\" alt=\"Display name without address\"></p><p>Some mail programs show only the display name in the inbox by default. To create trust, fraudsters choose a display name that sounds reputable or similar to reputable sites.</p>"
+  },
   "w2WhyTitle": "Explain why changing the sender name is used for phishing.",
   "w2Why": "What do fraudsters pay attention to?",
   "w2TryLead": "Changing the display name is not hard. Try it yourself:",
@@ -357,9 +358,8 @@
   },
   "domainsBox": "Background: domains and URLs",
   "domainsLead": "This message was sent from an e-mail address that looks plausible at first glance. The link it contains also makes sense at first. But on closer inspection something stands out. The URL www.klarna.einloggen.ru points to a Russian website, although Klarna is a Swedish company. To understand this, we first need some knowledge about domains and URLs.",
-  "domains": "A domain is the human-readable name of a server. It is unique, i.e. each name can only be assigned once. A URL (Uniform Resource Locator) is a unique address that points to a specific resource on the internet (e.g. a website). It has a fixed structure:",
-  "domainParts": {
-    "html": "<table><tbody><tr><th>Third-level domain</th><td>Further structuring of the server</td><th>Top-level domain</th><td>Country/ organization code</td></tr><tr><th>Second-level domain</th><td>Name of the provider/ server</td><th>Path</th><td>Reference to a specific web page</td></tr></tbody></table><p>The domain that determines the owner is read to the right of the first “/” up to the second-level domain. Everything beyond that is the subdomain and can be chosen freely.</p><p>E-mail addresses have a domain too: <code>username@domain</code></p><p><small>For more information, look here: <a href=\"http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm\">http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm</a></small></p>"
+  "domains": {
+    "html": "<p>A domain is the human-readable name of a server. It is unique, i.e. each name can only be assigned once. A URL (Uniform Resource Locator) is a unique address that points to a specific resource on the internet (e.g. a website). It has a fixed structure:</p><p><img src=\"../../resources/workbookresources/phishing/heft/url-aufbau.png\" alt=\"Structure of a URL\" style=\"max-width:100%\"></p><table><tbody><tr><th>Third-level domain</th><td>Further structuring of the server</td><th>Top-level domain</th><td>Country/ organization code</td></tr><tr><th>Second-level domain</th><td>Name of the provider/ server</td><th>Path</th><td>Reference to a specific web page</td></tr></tbody></table><p>The domain that determines the owner is read to the right of the first “/” up to the second-level domain. Everything beyond that is the subdomain and can be chosen freely.</p><p>E-mail addresses have a domain too: <code>username@domain</code></p><p><small>For more information, look here: <a href=\"http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm\">http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm</a></small></p>"
   },
   "mainAddressTitle": "Determine the main address of each URL.",
   "website": "Website",
@@ -404,7 +404,7 @@
   "t2NameTitle": "Give your first name in ASCII code.",
   "t2Name": "(Use capital letters only)",
   "t2DecodeLead": {
-    "markdown": "Here is an extended ASCII list with all characters and the corresponding numbers.\n\n[https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table](https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table)\n\n(Hint: As indicated, numbers can be represented in different number systems. Our “everyday” number system is called the decimal or base-ten system. That is because we use ten digits, namely 0 to 0.)"
+    "markdown": "Here is an extended ASCII list with all characters and the corresponding numbers.\n\n[https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table](https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table)\n\n(Hint: As indicated, numbers can be represented in different number systems. Our “everyday” number system is called the decimal or base-ten system. That is because we use ten digits, namely 0 to 9.)"
   },
   "t2DecodeTitle": "Determine the word shown in ASCII code by assigning the corresponding character to each number.",
   "t2Decode": {
@@ -493,7 +493,7 @@
     }
   },
   "t1UrlTelekon": "http://www.telekon.net/tarife/internet-tarife-young",
-  "t1UrlDuden": "https:// https://www.duden.de/schreibassistent",
+  "t1UrlDuden": "https://www.duden.de/schreibassistent",
   "t1Url3": "URL 3",
   "t1Url4": "URL 4",
   "t1Encrypted": "encrypted",
@@ -504,10 +504,7 @@
     "markdown": "However, there is a problem: encrypted network communication can be set up not only on reputable but also on fraudulent websites. Man-in-the-middle attacks can be prevented, but that is no use if the website itself belongs to a phisher who pretends to be your bank, for example.\n\nTo be sure whether a page is safe, you need proof not only that but also **with whom** you are communicating in encrypted form. There is a solution for this:"
   },
   "t1Certificates": {
-    "markdown": "Digital certificates (also SSL certificates) serve to confirm the identity of people or organizations on the internet and to enable a secure connection. They are a kind of “digital ID card” for a website. It contains various information:\n\n- Information about the owner\n- Public key (used for encryption)\n- Period of validity\n- Signature of a certification authority\n\nAn SSL certificate is issued and signed by a certification authority independent of the website. Browsers know trustworthy certification authorities and check their seals. If the seal is not known or the domain¹ of the website does not match the certificate, the browser issues a warning or aborts the connection.\n\nPotential fraudsters cannot get a valid certificate for an existing domain of someone else, because certification authorities check whether the applicant really owns it.\n\nA certificate is valid for all subpages and subdomains of a domain:  \n(e.g. google.com *and* google.com/login and mail.google.com)\n\nYou can have your browser show you this. In Firefox, for example, it works like this:  \nClick the padlock symbol → Connection secure → More information → View certificate"
-  },
-  "t1DomainFootnote": {
-    "markdown": "¹ A domain is the human-readable name of a server and the “main address” of a website. For more information see “Warning 4: Domain spoofing” (p.1) or research yourself."
+    "markdown": "Digital certificates (also SSL certificates) serve to confirm the identity of people or organizations on the internet and to enable a secure connection. They are a kind of “digital ID card” for a website. It contains various information:\n\n- Information about the owner\n- Public key (used for encryption)\n- Period of validity\n- Signature of a certification authority\n\nAn SSL certificate is issued and signed by a certification authority independent of the website. Browsers know trustworthy certification authorities and check their seals. If the seal is not known or the domain¹ of the website does not match the certificate, the browser issues a warning or aborts the connection.\n\nPotential fraudsters cannot get a valid certificate for an existing domain of someone else, because certification authorities check whether the applicant really owns it.\n\nA certificate is valid for all subpages and subdomains of a domain:  \n(e.g. google.com *and* google.com/login and mail.google.com)\n\nYou can have your browser show you this. In Firefox, for example, it works like this:  \nClick the padlock symbol → Connection secure → More information → View certificate\n\n¹ A domain is the human-readable name of a server and the “main address” of a website. For more information see “Warning sign 4: Domain spoofing” or research yourself."
   },
   "t1PaypalTitle": "Open the website www.paypal.com and look at its certificate.",
   "t1Paypal": {
@@ -558,7 +555,7 @@
   },
   "v1Title": "Going deeper 1: Psychological background",
   "v1NoticeTitle": "Describe what is striking about this message:",
-  "v1MethodLead": "In section 2 we learned that phishing is not a typical cyber attack that tries to steal your sensitive data through technical means:",
+  "v1MethodLead": "In section 3 we learned that phishing is not a typical cyber attack that tries to steal your sensitive data through technical means:",
   "v1MethodTitle": "Name the method with which phishers try to obtain your sensitive data, and explain it.",
   "v1ScenariosLead": "In this module we want to look at how exactly phishers try to put pressure on their victims. But first:",
   "v1ScenariosTitle": "Think of two scenarios meant to make victims follow the requests in a phishing mail.",

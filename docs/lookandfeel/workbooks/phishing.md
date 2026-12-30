@@ -13,8 +13,10 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
   module table of section 4 lists them (warning signs 1–4, technical aspects 1–2, going deeper 1–4), followed by the
   main workbook's sections 5 and 6. Warning sign 4 and technical aspect 2 begin with the same tasks and use the same
   language-map entries.
-- Every box of the original is a box: an information box keeps its title; a task box is titled by the task's first
-  sentence, and the rest of the task follows inside. Text leading to a box opens that box. Numbering follows the
+- Every box of the original is a box. An information box is a text with a heading (`labeledInstruction`): scenarios
+  are stories (`StoryLabel`), background and definitions are terms (`TermLabel`), „Hinweis“ is a hint and „Achtung“ a
+  safety note; pictures that stand in such a box follow it or sit in its text. A task box is titled by the task's first
+  sentence, and the rest of the task follows inside; text leading to a task opens it. Numbering follows the
   workbook-wide rule (sections from 0, `N.M` for boxes with an interaction), so the original's own numbers are left
   out; a reference to a task number follows the native numbering.
 
@@ -23,13 +25,14 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
 - The mailbox runs in the page (sections 0, 1 and 5) instead of `E-Mail-Postfach.py`; going deeper 1 offers the
   practice mailbox for writing one's own phishing mail.
 - Answer lines become text fields, tick boxes become scales (one row per statement) or checkboxes, and tables keep
-  their rows and columns. A table is captioned by its box's title. Fixed answers are graded: the order in 1.3, the
+  their rows and columns. A table is captioned by its box's title. Fixed answers are graded: the true/false statements in 1.2, the order in 1.3, the
   matching in 1.6, credential kinds, social-engineering attacks, main addresses, trust in addresses, the decoded word,
-  encryption of the URLs, file risks and malware kinds. Statement scales without one clear answer are not graded.
+  encryption of the URLs, file risks and malware kinds.
+  Statement 3 of 1.2 says „in aller Regel“, so that it has one clear answer.
 - The e-mail picture of 1.6 has numbered boxes where the original has blank ones, so features can be matched to them.
 - Links the original names as accompanying material open the real targets (warning sign 3). The converter of technical
   aspect 2 runs in the page with the two domains filled in.
 - Yes/no choices in tables are `ja`/`nein` in every language: table choices are not translated.
-- Original spelling, including slips, is kept.
+- Clear spelling and grammar slips of the original are corrected in all languages.
 - Section 0 has a to-do box for teachers: the lesson plan (`Übersicht.txt`) and the simulator's model solution have no
   place yet.

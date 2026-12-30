@@ -73,7 +73,7 @@
   "s1TrueFalseTitle": "Bestem, om de viste udsagn er sande eller falske. Sæt kryds.",
   "s1Statement1": "Ved phishing skaffer en angriber sig adgang til offerets computer ved hjælp af hacking.",
   "s1Statement2": "Phishing er en sjælden form for cyberkriminalitet.",
-  "s1Statement3": "En klassisk phishing-besked bliver først farlig, når man indtaster data på den falske hjemmeside.",
+  "s1Statement3": "Ved et klassisk phishing-angreb får svindlerne som regel først fat i dine data, når du indtaster dem på den falske hjemmeside.",
   "s1Statement4": "Phishere er ikke kun ude efter adgangskoder, men også efter andre login- og kontooplysninger.",
   "s1Statement5": "Den, der aldrig sender adgangskoder i en besked, kan ikke blive offer for phishing",
   "s1ProcessBox": "Forløbet af phishing",
@@ -99,7 +99,7 @@
   "s1SimpleFeaturesBox": "Enkle kendetegn på phishing",
   "s1SimpleFeaturesLead": "Mange phishing-beskeder afslører sig selv gennem typiske kendetegn:",
   "s1SimpleFeatures": {
-    "html": "<table><thead><tr><th>Kendetegn</th><th>Beskrivelse</th></tr></thead><tbody><tr><td>upersonlig tiltale</td><td>Da beskeden sendes til så mange mennesker som muligt, bruges der i begyndelsen generelle tiltaler som „Kære kunde“.</td></tr><tr><td>usædvanlige afsendere</td><td>Da mailen kommer fra en svindler, har den et andet afsendernavn og en anden e-mailadresse, f.eks. „gewinnspiel@gmx.de“</td></tr><tr><td>mistænkelige links</td><td>Også linkene fører til hjemmesider med mærkelige navne, f.eks. „lotto123.ru/gewinn“</td></tr><tr><td>opfordring til at oplyse følsomme data</td><td>I e-mailen eller på hjemmesiden bliver man bedt om at angive følsomme data som adgangskode eller kontonummer.</td></tr><tr><td>følelsesmæssigt pres</td><td>For at få ofrene til at handle, bygges der ofte pres op i beskederne: „Konto spærret“ eller „Hent din gevinst“</td></tr><tr><td>stave- og grammatikfejl</td><td>Phishing-beskeder er ofte oversat fra andre sprog. Derfor kan sproglige fejl være et tegn på svigagtige beskeder.</td></tr></tbody></table>"
+    "markdown": "| Kendetegn | Beskrivelse |\n| --- | --- |\n| upersonlig tiltale | Da beskeden sendes til så mange mennesker som muligt, bruges der i begyndelsen generelle tiltaler som „Kære kunde“. |\n| usædvanlige afsendere | Da mailen kommer fra en svindler, har den et andet afsendernavn og en anden e-mailadresse, f.eks. „gewinnspiel@gmx.de“ |\n| mistænkelige links | Også linkene fører til hjemmesider med mærkelige navne, f.eks. „lotto123.ru/gewinn“ |\n| opfordring til at oplyse følsomme data | I e-mailen eller på hjemmesiden bliver man bedt om at angive følsomme data som adgangskode eller kontonummer. |\n| følelsesmæssigt pres | For at få ofrene til at handle, bygges der ofte pres op i beskederne: „Konto spærret“ eller „Hent din gevinst“ |\n| stave- og grammatikfejl | Phishing-beskeder er ofte oversat fra andre sprog. Derfor kan sproglige fejl være et tegn på svigagtige beskeder. |"
   },
   "s1MatchTitle": "Tilordn kendetegnene til e-mailens elementer.",
   "s1MatchMail": {
@@ -278,7 +278,7 @@
   "s6ReactionsTitle": "Beskriv, hvordan din bedstemor og du hver især reagerer på beskeden.",
   "s6Reactions": "Overvej, hvad der forårsager den forskellige beskrivelse.",
   "s6IgnoranceLead": {
-    "markdown": "Vi har for nylig lært meget om forskellige metoder og tricks, som phishing-angribere bruger, og hvordan man kan genkende dem.\n\nTænk tilbage på **afsnit 2**. Der lærte du, at phishing er en særlig form for cyberangreb. Der blev det påstået, at succesen af et phishing-angreb også afhænger af målpersonernes viden."
+    "markdown": "Vi har for nylig lært meget om forskellige metoder og tricks, som phishing-angribere bruger, og hvordan man kan genkende dem.\n\nTænk tilbage på **afsnit 3**. Der lærte du, at phishing er en særlig form for cyberangreb. Der blev det påstået, at succesen af et phishing-angreb også afhænger af målpersonernes viden."
   },
   "s6IgnoranceTitle": "Forklar med dine egne ord, hvorfor offerets uvidenhed bidrager til, at phishing-angreb lykkes.",
   "s6Knowledge": {
@@ -304,7 +304,7 @@
   "w1Title": "Advarselstegn 1: Look and feel",
   "w1RealTitle": "Gæt, hvorfor nogle opfatter denne besked som „ægte“.",
   "w1Box": "„Look and feel“",
-  "w1Explanation": "For at et phishing-angreb lykkes, skal offeret tro på beskeden. Så giver de virkelig deres data. Derfor forsøger svindlerne at opbygge ved at efterligne kendte og seriøse afsendere. Til det kopierer de ofte originalens udseende og „følelse“: De bruger lignende strukturer, farver, billeder, dialogvinduer eller formuleringer i deres e-mails og hjemmesider. Det skal få siderne til at se skuffende ægte ud.",
+  "w1Explanation": "For at et phishing-angreb lykkes, skal offeret tro på beskeden. Så giver de virkelig deres data. Derfor forsøger svindlerne at opbygge tillid ved at efterligne kendte og seriøse afsendere. Til det kopierer de ofte originalens udseende og „følelse“: De bruger lignende strukturer, farver, billeder, dialogvinduer eller formuleringer i deres e-mails og hjemmesider. Det skal få siderne til at se skuffende ægte ud.",
   "w1HowTitle": "Uddyb, hvordan tricket „look and feel“ er brugt i beskeden.",
   "w1GoalTitle": "Forklar, med hvilket mål phishere bruger tricket „look and feel“.",
   "w1UnforgeableTitle": "Nævn to kendetegn ved en (phishing-)e-mail, som ikke kan forfalskes ved rent visuelt design.",
@@ -312,8 +312,9 @@
   "w2Grandpa": "Da du så den, genkendte du den straks som phishing. Din bedstefar siger så: „Men den kommer jo fra Check 24. Den må være ægte.“",
   "w2GrandpaTitle": "Beskriv, hvordan din bedstefar kommer frem til denne vurdering.",
   "w2Box": "Visningsnavnet",
-  "w2Explanation": "Visningsnavnet (også adressenavn) er det frit valgte navn, der står i afsenderfeltet i en e-mail. Det står oftest foran mailadressen og kan til enhver tid ændres.",
-  "w2Programs": "Nogle mailprogrammer viser som standard kun visningsnavnet i indbakken. For at skabe tillid vælger svindlere et visningsnavn, der lyder seriøst eller ligner seriøse sider.",
+  "w2Explanation": {
+    "html": "<p>Visningsnavnet (også adressenavn) er det frit valgte navn, der står i afsenderfeltet i en e-mail. Det står oftest foran mailadressen og kan til enhver tid ændres.</p><p><img src=\"../../resources/workbookresources/phishing/heft/w2-anzeigename-mit-adresse.png\" alt=\"Visningsnavn med adresse\"></p><p><img src=\"../../resources/workbookresources/phishing/heft/w2-anzeigename-ohne-adresse.png\" alt=\"Visningsnavn uden adresse\"></p><p>Nogle mailprogrammer viser som standard kun visningsnavnet i indbakken. For at skabe tillid vælger svindlere et visningsnavn, der lyder seriøst eller ligner seriøse sider.</p>"
+  },
   "w2WhyTitle": "Forklar, hvorfor ændring af afsendernavnet bruges til phishing.",
   "w2Why": "Hvad lægger svindlerne vægt på?",
   "w2TryLead": "Det er ikke svært at ændre visningsnavnet. Prøv det selv:",
@@ -357,9 +358,8 @@
   },
   "domainsBox": "Baggrund: domæner og URL'er",
   "domainsLead": "Denne besked blev sendt fra en e-mail, der ved første øjekast ser troværdig ud. Også linket i den giver først mening. Men ser man nærmere efter, falder noget i øjnene. URL'en www.klarna.einloggen.ru peger på en russisk hjemmeside, selvom Klarna er en svensk virksomhed. For at forstå det har vi først brug for lidt viden om domæner og URL'er.",
-  "domains": "Et domæne betegner det menneskelæsbare navn på en server. Det er entydigt, dvs. hvert navn kan kun tildeles én gang. En URL (Uniform Resource Locator) er en entydig adresse, der henviser til en konkret ressource på internettet (f.eks. en hjemmeside). Den har en fast struktur:",
-  "domainParts": {
-    "html": "<table><tbody><tr><th>Third-level-domæne</th><td>Nærmere strukturering af serveren</td><th>Top-level-domæne</th><td>Lande-/organisationskode</td></tr><tr><th>Second-level-domæne</th><td>Navnet på udbyderen/ serveren</td><th>Sti</th><td>Henvisning til en konkret webside</td></tr></tbody></table><p>Det domæne, der bestemmer ejeren, læses til højre fra den første „/“ til og med second-level-domænet. Alt derudover er subdomænet og kan vælges frit.</p><p>Også e-mailadresser har et domæne: <code>brugernavn@domæne</code></p><p><small>Mere information finder du her: <a href=\"http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm\">http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm</a></small></p>"
+  "domains": {
+    "html": "<p>Et domæne betegner det menneskelæsbare navn på en server. Det er entydigt, dvs. hvert navn kan kun tildeles én gang. En URL (Uniform Resource Locator) er en entydig adresse, der henviser til en konkret ressource på internettet (f.eks. en hjemmeside). Den har en fast struktur:</p><p><img src=\"../../resources/workbookresources/phishing/heft/url-aufbau.png\" alt=\"En URL's opbygning\" style=\"max-width:100%\"></p><table><tbody><tr><th>Third-level-domæne</th><td>Nærmere strukturering af serveren</td><th>Top-level-domæne</th><td>Lande-/organisationskode</td></tr><tr><th>Second-level-domæne</th><td>Navnet på udbyderen/ serveren</td><th>Sti</th><td>Henvisning til en konkret webside</td></tr></tbody></table><p>Det domæne, der bestemmer ejeren, læses til højre fra den første „/“ til og med second-level-domænet. Alt derudover er subdomænet og kan vælges frit.</p><p>Også e-mailadresser har et domæne: <code>brugernavn@domæne</code></p><p><small>Mere information finder du her: <a href=\"http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm\">http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm</a></small></p>"
   },
   "mainAddressTitle": "Bestem hovedadressen for hver URL.",
   "website": "Hjemmeside",
@@ -404,7 +404,7 @@
   "t2NameTitle": "Angiv dit fornavn i ASCII-kode.",
   "t2Name": "(Brug kun store bogstaver)",
   "t2DecodeLead": {
-    "markdown": "Her er en udvidet ASCII-liste med alle tegn og de tilsvarende tal.\n\n[https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table](https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table)\n\n(Bemærk: Som antydet kan man skrive tal i forskellige talsystemer. Vores „hverdags“-talsystem hedder decimal- eller titalssystemet. Det skyldes, at vi bruger ti cifre, nemlig 0 til 0.)"
+    "markdown": "Her er en udvidet ASCII-liste med alle tegn og de tilsvarende tal.\n\n[https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table](https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table)\n\n(Bemærk: Som antydet kan man skrive tal i forskellige talsystemer. Vores „hverdags“-talsystem hedder decimal- eller titalssystemet. Det skyldes, at vi bruger ti cifre, nemlig 0 til 9.)"
   },
   "t2DecodeTitle": "Bestem det ord, der er vist i ASCII-kode, ved at tilordne hvert tal det tilsvarende tegn.",
   "t2Decode": {
@@ -493,7 +493,7 @@
     }
   },
   "t1UrlTelekon": "http://www.telekon.net/tarife/internet-tarife-young",
-  "t1UrlDuden": "https:// https://www.duden.de/schreibassistent",
+  "t1UrlDuden": "https://www.duden.de/schreibassistent",
   "t1Url3": "URL 3",
   "t1Url4": "URL 4",
   "t1Encrypted": "krypteret",
@@ -504,10 +504,7 @@
     "markdown": "Der er dog et problem: Krypteret netværkskommunikation kan ikke kun være sat op på seriøse, men også på svigagtige hjemmesider. Man-in-the-middle-angreb kan ganske vist forhindres, men det hjælper ikke, hvis selve hjemmesiden tilhører en phisher, der f.eks. udgiver sig for at være din bank.\n\nFor at være sikker på, om en side er sikker, har man ikke kun brug for et bevis for, at, men også **med hvem** man kommunikerer krypteret. Til det findes der en løsning:"
   },
   "t1Certificates": {
-    "markdown": "Digitale certifikater (også SSL-certifikater) bruges til at bekræfte identiteten af personer eller organisationer på internettet og til at muliggøre en sikker forbindelse. De er en slags „digitalt id-kort“ for en hjemmeside. Det indeholder forskellige oplysninger:\n\n- Oplysninger om indehaveren\n- Offentlig nøgle (bruges til kryptering)\n- Gyldighedsperiode\n- Underskrift fra en certificeringsmyndighed\n\nEt SSL-certifikat udstedes og underskrives af en certificeringsmyndighed, der er uafhængig af hjemmesiden. Browsere kender troværdige certificeringsmyndigheder og kontrollerer deres segl. Hvis seglet ikke er kendt, eller hjemmesidens domæne¹ ikke passer til certifikatet, udsender browseren en advarsel eller afbryder forbindelsen.\n\nPotentielle svindlere kan ikke få et gyldigt certifikat for et eksisterende fremmed domæne, fordi certificeringsmyndigheder kontrollerer, om ansøgeren virkelig ejer det.\n\nEt certifikat gælder for alle undersider og subdomæner af et domæne:  \n(f.eks. google.com *og* google.com/login og mail.google.com)\n\nDu kan få det vist i browseren. I Firefox gør man f.eks. sådan:  \nKlik på hængelås-symbolet → Forbindelsen er sikker → Flere oplysninger → Vis certifikat"
-  },
-  "t1DomainFootnote": {
-    "markdown": "¹ Et domæne er det menneskelæsbare navn på en server og en hjemmesides „hovedadresse“. Mere information finder du i „Advarsel 4: Domain-spoofing“ (s.1), eller undersøg det selv."
+    "markdown": "Digitale certifikater (også SSL-certifikater) bruges til at bekræfte identiteten af personer eller organisationer på internettet og til at muliggøre en sikker forbindelse. De er en slags „digitalt id-kort“ for en hjemmeside. Det indeholder forskellige oplysninger:\n\n- Oplysninger om indehaveren\n- Offentlig nøgle (bruges til kryptering)\n- Gyldighedsperiode\n- Underskrift fra en certificeringsmyndighed\n\nEt SSL-certifikat udstedes og underskrives af en certificeringsmyndighed, der er uafhængig af hjemmesiden. Browsere kender troværdige certificeringsmyndigheder og kontrollerer deres segl. Hvis seglet ikke er kendt, eller hjemmesidens domæne¹ ikke passer til certifikatet, udsender browseren en advarsel eller afbryder forbindelsen.\n\nPotentielle svindlere kan ikke få et gyldigt certifikat for et eksisterende fremmed domæne, fordi certificeringsmyndigheder kontrollerer, om ansøgeren virkelig ejer det.\n\nEt certifikat gælder for alle undersider og subdomæner af et domæne:  \n(f.eks. google.com *og* google.com/login og mail.google.com)\n\nDu kan få det vist i browseren. I Firefox gør man f.eks. sådan:  \nKlik på hængelås-symbolet → Forbindelsen er sikker → Flere oplysninger → Vis certifikat\n\n¹ Et domæne er det menneskelæsbare navn på en server og en hjemmesides „hovedadresse“. Mere information finder du i „Advarselstegn 4: Domain-spoofing“, eller undersøg det selv."
   },
   "t1PaypalTitle": "Åbn hjemmesiden www.paypal.com, og se på dens certifikat.",
   "t1Paypal": {
@@ -558,7 +555,7 @@
   },
   "v1Title": "Fordybelse 1: Psykologisk baggrund",
   "v1NoticeTitle": "Beskriv, hvad der er påfaldende ved denne besked:",
-  "v1MethodLead": "I afsnit 2 lærte vi, at phishing ikke er et typisk cyberangreb, der forsøger at stjæle dine følsomme data med tekniske midler:",
+  "v1MethodLead": "I afsnit 3 lærte vi, at phishing ikke er et typisk cyberangreb, der forsøger at stjæle dine følsomme data med tekniske midler:",
   "v1MethodTitle": "Nævn den metode, som phishere bruger til at få fat i dine følsomme data, og uddyb den.",
   "v1ScenariosLead": "I dette modul vil vi se på, hvordan phishere helt præcist prøver at lægge pres på deres ofre. Men først:",
   "v1ScenariosTitle": "Find på to scenarier, der skal få ofre til at følge opfordringerne i en phishing-mail.",
