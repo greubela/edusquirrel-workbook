@@ -50,7 +50,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
   private def resetPlayback(): Unit = {
     playback.clear();
     error.set("")
-    if (modes.now() == SimulatorMode.Simulate && !playback.prepare(answer.now())) error.set("evacuationRunLimit")
+    if (modes.chosen.now() == SimulatorMode.Simulate && !playback.prepare(answer.now())) error.set("evacuationRunLimit")
   }
 
   /** The floor of the answer drawn in its sprite map, as `floor` shows it. */

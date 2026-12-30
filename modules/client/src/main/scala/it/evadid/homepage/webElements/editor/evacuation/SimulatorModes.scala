@@ -16,10 +16,7 @@ final class SimulatorModes(fullInfo: FullInfo, only: Option[SimulatorMode]) {
   private val current = Var(only.getOrElse(SimulatorMode.Build))
 
   /** The chosen mode: at first building, or the only one; the tabs choose it. */
-  val chosen: Signal[SimulatorMode] = current.signal
-
-  /** The mode chosen now. */
-  def now(): SimulatorMode = current.now()
+  val chosen: StrictSignal[SimulatorMode] = current.signal
 
   private def icon(mode: SimulatorMode): UiIcon = mode match {
     case SimulatorMode.Build => UiIcon.Edit
