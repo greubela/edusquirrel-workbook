@@ -44,12 +44,13 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     Option.when(element.shapeGraders.nonEmpty)(
       InteractionEditorLabel.TurtleStitch("RecreateShapeInstruction")))
 
-  /** What the overview line shows of `answer`, without the button opening the editor: the program in the exercise's
-    * languages and its previews; the grading page shows submitted answers with it.
+  /** What the overview line shows of `answer`, as cards ([[AtomarLineRendering.cardLineContent]]): the program card,
+    * opening `editor` where given, and the previews. The grading page and the class overview show answers with it.
     */
-  private[homepage] def answerPreview(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState]): Seq[Element] =
-    ProgrammingExerciseLine.programView(fullInfo, answer, config(element)) +:
-      previewCards(fullInfo, element, answer, element.overviewPreviews).map(_.getDomElement())
+  private[homepage] def answerPreview(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState],
+      editor: Option[() => HtmlAppElement]): Element =
+    AtomarLineRendering.cardLineContent(element, ProgrammingExerciseLine.programCard(fullInfo, answer, config(element), editor) +:
+      previewCards(fullInfo, element, answer, element.overviewPreviews))
 
   private[homepage] def editor(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): EditorShell =
     ProgrammingExerciseLine.editor(fullInfo, GradedPart.whole(element), answer, config(element), task(element),

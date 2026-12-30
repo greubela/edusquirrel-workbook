@@ -66,7 +66,7 @@ private[interactionInfo] object TaskChatDialog {
     val entries = view.chat.combineWith(shownAll).map((chat, all) => if all then chat.entries else chat.forLearner.entries)
 
     dialogTag(cls := "modal-dialog task-chat", aria.labelledBy := titleId, ModalDialog.whileMounted(close),
-      div(cls := "task-chat__head",
+      div(cls := "modal-dialog__head",
         h2(idAttr := titleId, cls := "modal-dialog__title", child.text <-- view.label(WorkbookLabel.InteractionRow("AskAi"))),
         child.maybe <-- view.fullInfo.signals.verifiedTeacher.map(Option.when(_)(L.label(cls := "task-chat__switch",
           input(typ := "checkbox", controlled(checked <-- everything.signal, onInput.mapToChecked --> everything.writer)),

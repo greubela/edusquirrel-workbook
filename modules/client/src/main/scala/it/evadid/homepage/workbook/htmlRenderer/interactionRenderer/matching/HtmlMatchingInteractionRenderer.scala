@@ -8,11 +8,10 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
+import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView, InlineMarkdown}
+import it.evadid.workbook.interactions.assignment.AssignmentState
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
-import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
 
 /** Two columns of items; a connection line joins a left item with its chosen right item.
@@ -69,15 +68,15 @@ object HtmlMatchingInteractionRenderer {
     Point(event.clientX - origin.left, event.clientY - origin.top)
   }
 
-  def rendering(fullInfo: FullInfo, e: AssignmentInteraction): AtomarLineRendering = {
-    val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
+  def view(fullInfo: FullInfo, e: AssignmentInteraction, answer: AnswerBinding[AssignmentState]): AnswerView = {
+    val state = answer.answer
     val selected = Var(Option.empty[End])
     val drag = Var(Option.empty[Drag])
     val dropTarget = Var(Option.empty[End])
     val board = Var(Option.empty[dom.html.Element])
     val layoutTick = Var(0)
     // Statements that a failed check found wrongly connected are marked until the answer changes.
-    val wrong = fullInfo.reporters.reportersFor(e).grading.checks.map(_.wrongParts).distinct
+    val wrong = answer.wrongParts
 
     def connectionOf(leftIndex: Int): Signal[Option[Int]] =
       state.signal.map(answer => e.categoryOf(answer, leftIndex)).distinct
@@ -247,6 +246,6 @@ object HtmlMatchingInteractionRenderer {
         div(cls := "matching-gap", aria.hidden := true),
         div(cls := "matching-column matching-column--right", rightItems),
         lines))
-    AtomarLineRendering.basicLine(fullInfo, e, content)
+    AnswerView.Inline(content)
   }
 }

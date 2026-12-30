@@ -13,6 +13,7 @@ reads the configuration, checks the backend database and serves the routes.
 | `http` | [HttpApi](../../modules/server/src/main/scala/it/evadid/server/http/HttpApi.scala): `/executeCommand` (size limit, CORS), `/health` and the failure envelope |
 | `commands` | [BackendCommandHandler](../../modules/server/src/main/scala/it/evadid/server/commands/BackendCommandHandler.scala) with its handler table, [CommandAccess](../../modules/server/src/main/scala/it/evadid/server/commands/CommandAccess.scala) rules and the background `CommandLogWriter` |
 | `account` | Signed login tokens, registration/login/update (`AccountCommands`), account rows and the login mail |
+| `share` | Workbook shares with teachers and the class's latest answers ([workbook shares](workbook-shares.md)) |
 | `events.mail`, `events.llm`, `events.submission` | Outbound SMTP and LLM calls; session submissions with their summary, mails and rate limit |
 | `sqlEditor` | Learner SQL on allow-listed teaching databases |
 | `database` | `Database` (the only way to open connections, plus transactions), `SqlStatements`, `SqlFailure` |

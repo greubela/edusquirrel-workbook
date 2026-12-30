@@ -3,8 +3,6 @@
    middle; entries only teachers see dashed. */
 .task-chat { width: min(480px, calc(100% - 24px)); gap: var(--space-lg); padding: var(--space-lg); overflow: hidden; }
 .task-chat .modal-dialog__title { font-size: var(--font-size-lg); }
-.task-chat__head { display: flex; align-items: center; gap: var(--space-lg); }
-.task-chat__head .modal-dialog__title { flex: 1; }
 .task-chat__switch { display: flex; align-items: center; gap: var(--space-sm); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
 
 .task-chat__history {

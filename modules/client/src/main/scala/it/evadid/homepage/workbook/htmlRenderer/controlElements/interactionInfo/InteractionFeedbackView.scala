@@ -64,8 +64,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   def languageSelection: Signal[LanguageSelection] = fullInfo.signals.languageSelection
 
   /** The entry's title and feedback as core names them ([[GradingTexts]]), in the current language. */
-  def title(entry: GradingSummary.Entry): Signal[String] =
-    grading.map(summary => GradingTexts.title(summary, entry)).flatMapSwitch(fullInfo.signals.messageSignal)
+  def title(entry: GradingSummary.Entry): Signal[String] = TestOverview.testTitle(fullInfo, grading, entry)
 
   def feedback(entry: GradingSummary.Entry): Option[Signal[String]] =
     GradingTexts.feedback(entry).map(text => fullInfo.signals.texts.map(text.in).distinct)

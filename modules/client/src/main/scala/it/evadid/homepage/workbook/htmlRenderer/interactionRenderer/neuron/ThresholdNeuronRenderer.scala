@@ -6,22 +6,20 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.homepage.webElements.editor.neuron.ThresholdNeuronEditor
-import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
+import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
+import it.evadid.workbook.abstractions.InteractionFormat.{ThresholdNeuronInteractionFormat, State}
 import it.evadid.workbook.interactions.neuron.ThresholdNeuronInteraction
-import it.evadid.workbook.sync.UpdateImportance
 
-case object ThresholdNeuronRenderer extends LineBasedRenderingFactory[ThresholdNeuronInteraction] {
-  override protected def createRendering(fullInfo: FullInfo, e: ThresholdNeuronInteraction): AtomarLineRendering = {
-    val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
+case object ThresholdNeuronRenderer extends AnswerView.Factory[ThresholdNeuronInteractionFormat.type, ThresholdNeuronInteraction] {
+  override def answerView(fullInfo: FullInfo, e: ThresholdNeuronInteraction, answer: AnswerBinding[State[ThresholdNeuronInteractionFormat.type]]): AnswerView = {
+    val state = answer.answer
     val summary = p(cls := "neuron-preview", role := "status", text <-- state.signal.map(p => e.matches(p).count(identity))
       .combineWith(fullInfo.signals.textSignal(LanguageMapContentId("digitalWorkbooks/neuronProgress")))
       .map((count, text) => text.filledIn(Seq(count.toString, e.examples.size.toString))))
-    AtomarLineRendering.editorCardLine(fullInfo, e, LanguageMapContentId("digitalWorkbooks/neuronTitle"), summary,
-      () => ThresholdNeuronEditor(fullInfo, state, e.inputLabels, e.examples, AnswerReset.of(fullInfo.interactions, e)))
+    AnswerView.Card(LanguageMapContentId("digitalWorkbooks/neuronTitle"), summary,
+      () => ThresholdNeuronEditor(fullInfo, state, e.inputLabels, e.examples, answer.reset))
   }
 }

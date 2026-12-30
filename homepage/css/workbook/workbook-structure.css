@@ -718,7 +718,7 @@ dialog {
     gap: var(--space-xs);
 }
 
-.test-overview button.test-overview__dot:is(*, :hover, :focus) {
+.test-overview .test-overview__dot:is(*, :hover, :focus) {
     width: 14px;
     min-width: 0;
     height: 14px;
@@ -729,22 +729,25 @@ dialog {
     border-radius: 50%;
     background: var(--tone, var(--feedback-neutral));
     box-shadow: none;
-    cursor: pointer;
 }
 
 /* Not yet checked: light, so the checked tests' colours stand out. */
-.test-overview button.test-overview__dot.feedback-status--neutral:is(*, :hover, :focus) {
+.test-overview .test-overview__dot.feedback-status--neutral:is(*, :hover, :focus) {
     background: color-mix(in srgb, var(--tone) 35%, transparent);
 }
 
-.test-overview button.test-overview__dot--views:is(*, :hover, :focus) {
+.test-overview .test-overview__dot--views:is(*, :hover, :focus) {
     outline: 2px solid var(--tone, var(--feedback-neutral));
     outline-offset: 2px;
 }
 
-.test-overview button.test-overview__dot {
+.test-overview .test-overview__dot {
+    display: block;
     position: relative;
 }
+
+/* Dots of the Test tab choose the test shown; elsewhere they only show. */
+.test-overview button.test-overview__dot { cursor: pointer; }
 
 /* The test shown below: a bar under its dot, as under the selected tab. */
 .test-overview button.test-overview__dot[aria-pressed="true"]::after {

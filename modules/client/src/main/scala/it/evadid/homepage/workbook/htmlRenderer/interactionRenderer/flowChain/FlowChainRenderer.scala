@@ -4,23 +4,21 @@ import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{PointerDrag, UiIcon}
-import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
+import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
+import it.evadid.workbook.abstractions.InteractionFormat.{FlowChainInteractionFormat, State}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentView
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.flowChain.{FlowChainAnswer, FlowChainInteraction, FlowChainPart, StationPosition}
-import it.evadid.workbook.sync.UpdateImportance
-import org.scalajs.dom
 
 /** A chain of boxes joined by arrows that wraps like text: the task's fixed boxes, and in each gap its stations (a text
   * field each, with a remove button) followed by a button adding one. A station is dragged by its frame to any place
   * in any gap.
   */
-case object FlowChainRenderer extends LineBasedRenderingFactory[FlowChainInteraction] {
+case object FlowChainRenderer extends AnswerView.Factory[FlowChainInteractionFormat.type, FlowChainInteraction] {
 
-  override protected def createRendering(fullInfo: FullInfo, e: FlowChainInteraction): AtomarLineRendering = {
-    val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
+  override def answerView(fullInfo: FullInfo, e: FlowChainInteraction, answer: AnswerBinding[State[FlowChainInteractionFormat.type]]): AnswerView = {
+    val state = answer.answer
     val drag = PointerDrag[StationPosition]()
 
     // An edit the chain refuses leaves the answer as it was.
@@ -77,6 +75,6 @@ case object FlowChainRenderer extends LineBasedRenderingFactory[FlowChainInterac
           link(div(cls := "flow-chain__box flow-chain__fixed", WorkbookContentView(fullInfo, content, inline = true)), Val(position == 0))
         case (FlowChainPart.Gap, position) => gap(e.gapsBefore(position), position == 0)
       })
-    AtomarLineRendering.basicLine(fullInfo, e, view)
+    AnswerView.Inline(view)
   }
 }

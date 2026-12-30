@@ -7,6 +7,7 @@ import it.evadid.workbook.interactions.qr.QrCommands
 import it.evadid.workbook.interactions.sql.SqlEditorCommands
 import it.evadid.workbook.session.{MailCommands, SubmissionCommands}
 import it.evadid.workbook.session.user.UserCommands
+import it.evadid.workbook.session.share.WorkbookShareCommands
 import it.evadid.workbook.sync.SQLCommands
 
 /** Every command the app sends to its backend or worker. Each is declared next to its domain; this is the one list
@@ -21,7 +22,7 @@ object Commands {
     UserCommands.teacherVerificationCommand,
     SQLCommands.bulkStoreToDbCommand, SQLCommands.fetchHistoryInformationCommand, SQLCommands.deleteHistoryEventsCommand,
     MailCommands.sendMailCommand, SubmissionCommands.submitSessionCommand, LLMCommands.messageHistoryCompletionCommand,
-    SqlEditorCommands.execute)
+    SqlEditorCommands.execute) ++ WorkbookShareCommands.all
 
   given registry: CommandRegistry = CommandRegistry(backend, worker)
 }

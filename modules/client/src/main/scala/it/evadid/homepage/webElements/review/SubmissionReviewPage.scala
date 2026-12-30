@@ -10,9 +10,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.review.SubmissionReviewState.Labels
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.LanguageSelectionLine
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
-import it.evadid.workbook.interactions.programming.ProgrammingExercise
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.homepage.workbook.htmlRenderer.AnswerPreview
 import it.evadid.workbook.review.{InteractionReview, ReviewCriterion, ReviewDecisions, ReviewPosition, ReviewSheet, ReviewedSubmission}
 
 /** The grading page for teachers ([[SubmissionReviewState]]): load session files or ZIP archives of them, step through
@@ -130,14 +128,12 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
     }
   )
 
-  /** The answer as the workbook's overview shows it, where that needs no answer state of the page: programs that
-    * could be read. Other answers are only read as text.
-    */
-  private def preview(answer: InteractionReview[?]): Option[Seq[Element]] = (answer.interaction, answer.answer) match {
-    case (exercise: ProgrammingExercise, program: ProgrammingState) if answer.history.isSuccess && !exercise.editorConfig.readOnly =>
-      Some(HtmlProgrammingExerciseRenderer.answerPreview(fullInfo, exercise, Val(program)))
-    case _ => None
-  }
+  /** The answer's preview ([[AnswerPreview]]); none for a history that could not be read. */
+  private def preview(answer: InteractionReview[?]): Option[Seq[Element]] =
+    answer match {
+      case readable: InteractionReview[f] if readable.history.isSuccess => AnswerPreview.of(fullInfo, readable.interaction, readable.answer, editable = false).map(Seq(_))
+      case _ => None
+    }
 
   private def details(key: String, criterion: ReviewCriterion): Div = {
     val reviewed = state.submissions.signal.map(_.find(_.key == key))

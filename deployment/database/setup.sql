@@ -33,6 +33,18 @@ CREATE TABLE `loginTokens` (
   `tokenExpires` VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   CONSTRAINT `loginTokens_user` FOREIGN KEY (`userId`) REFERENCES `user` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+-- A learner's permission for a confirmed teacher to read the answers of one workbook (`workbook_id`, the history
+-- `scenario_id`). `since` is ISO 8601 UTC text with nine fractional digits.
+CREATE TABLE `workbookShare` (
+  `studentId` VARCHAR(128) NOT NULL,
+  `teacherId` VARCHAR(128) NOT NULL,
+  `workbookId` VARCHAR(128) NOT NULL,
+  `since` VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  PRIMARY KEY (`studentId`, `teacherId`, `workbookId`),
+  KEY `workbookShare_byTeacher` (`teacherId`, `workbookId`),
+  CONSTRAINT `workbookShare_student` FOREIGN KEY (`studentId`) REFERENCES `user` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `workbookShare_teacher` FOREIGN KEY (`teacherId`) REFERENCES `user` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
 INSERT INTO `user` (`id`, `name`, `mail`, `config`)
 VALUES ('user-unknown', 'Anonymous', 'info@eva-did.it', '{"syncDestinations":[],"isOnlineAccount":false}');
 

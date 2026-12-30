@@ -21,4 +21,10 @@ object TaskEditorShell {
   def of[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F], editor: Editor[?]): EditorShell =
     apply(editor, TaskSidePanel(fullInfo, interaction, None, fullInfo.reporters.reportersFor(interaction).grading, Nil, DerivedContentView.Sources(fullInfo),
       TaskSidePanel.Checks.OwnTab))
+
+  /** `editor` on a copy of another person's answer: only the editor settings beside it, since the page's hints,
+    * checks and history belong to the page's own answer.
+    */
+  def detached(fullInfo: FullInfo, editor: Editor[?]): EditorShell =
+    EditorShell(editor, None, Nil, SettingsSideTab.of(fullInfo, editor), fullInfo.signals.textSignal(InteractionEditorLabel.Editor("SidePanelTabs")), None)
 }
