@@ -6,7 +6,7 @@ import scala.util.matching.Regex
 
 final class MarkdownToHtml {
 
-  private val specialChars: Set[Char] = Set('\\', '`', '*', '_', '{', '}', '[', ']', '(', ')', '#', '+', '-', '.', '!')
+  private val specialChars: Set[Char] = Set('\\', '|', '`', '*', '_', '{', '}', '[', ']', '(', ')', '#', '+', '-', '.', '!')
 
   def transform(markdown: String): String = {
     val lines = markdown.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1).toVector
@@ -32,6 +32,7 @@ final class MarkdownToHtml {
         (index + 1, s"<h$level>${parseInline(content.trim)}</h$level>")
       case _ if trimmed.startsWith(">") => parseBlockQuote(lines, index)
       case _ if isListLine(trimmed) => parseList(lines, index)
+      case _ if startsTable(lines, index) => parseTable(lines, index)
       case _ => parseParagraph(lines, index)
     }
   }
@@ -72,6 +73,24 @@ final class MarkdownToHtml {
 
     val (next, items) = collect(startIndex, Vector.empty)
     (next, items.map(item => s"<li>$item</li>").mkString(s"<$tag>", "", s"</$tag>"))
+  }
+
+  /** A table (GitHub style) starts with a row of `|`-separated header cells followed by a delimiter row such as
+    * `| --- | --- |`; it ends before the first line that does not start with `|`. Cells hold inline markup. */
+  private def startsTable(lines: IndexedSeq[String], index: Int): Boolean =
+    lines(index).trim.startsWith("|") && lines.lift(index + 1).exists(line => tableDelimiterRegex.matches(line.trim))
+
+  private def parseTable(lines: IndexedSeq[String], startIndex: Int): (Int, String) = {
+    // Splits at pipes that are not escaped (`\|`); Scala.js regular expressions have no look-behind.
+    def cells(line: String): Seq[String] = {
+      val inner = line.trim.stripPrefix("|").stripSuffix("|")
+      val separators = inner.indices.filter(i => inner(i) == '|' && (i == 0 || inner(i - 1) != '\\'))
+      ((-1 +: separators) zip (separators :+ inner.length)).map((from, to) => inner.substring(from + 1, to).trim)
+    }
+    def row(line: String, tag: String): String = cells(line).map(cell => s"<$tag>${parseInline(cell)}</$tag>").mkString("<tr>", "", "</tr>")
+    val body = lines.view.drop(startIndex + 2).takeWhile(_.trim.startsWith("|")).toVector
+    val head = s"<thead>${row(lines(startIndex), "th")}</thead>"
+    (startIndex + 2 + body.size, s"<table>$head<tbody>${body.map(row(_, "td")).mkString}</tbody></table>")
   }
 
   private def parseParagraph(lines: IndexedSeq[String], startIndex: Int): (Int, String) = {
@@ -177,6 +196,7 @@ final class MarkdownToHtml {
   private val orderedListRegex: Regex = "^\\d+\\.\\s+(.+)$".r
 
   private val imageRegex: Regex = "!\\[([^\\]]*)\\]\\(([^\\s\\)]+)(\\s+\"([^\"]+)\")?\\)".r
+  private val tableDelimiterRegex: Regex = "^\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)*\\|?$".r
   private val linkRegex: Regex = "\\[([^\\]]+)\\]\\(([^\\s\\)]+)(\\s+\"([^\"]+)\")?\\)".r
   private val strongEmRegex: Regex = "(\\*\\*\\*|___)(.+?)\\1".r
   private val strongRegex: Regex = "(\\*\\*|__)(.+?)\\1".r

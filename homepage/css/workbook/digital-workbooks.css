@@ -28,11 +28,12 @@
 .blockchain-editor .blockchain-block :is(input, textarea):focus-visible,
 .unicode-comparison .unicode-controls textarea:focus-visible { outline: 2px solid var(--color-accent-active); outline-offset: 2px; }
 
-/* Data and answer tables. */
-:is(.neuron-results, .answer-table, .hash-results, .coordinate-plot, .evacuation-measurements) table { width: 100%; border-collapse: collapse; }
+/* Data, answer and Markdown tables. */
+:is(.neuron-results, .answer-table, .hash-results, .coordinate-plot, .evacuation-measurements, .markdown-content) table { width: 100%; border-collapse: collapse; }
 :is(.neuron-results, .answer-table, .hash-results) caption { text-align: start; font-weight: var(--font-weight-semibold); margin-block: var(--space-sm); }
-:is(.neuron-results, .answer-table, .hash-results, .coordinate-plot, .evacuation-measurements, .unicode-tables) :is(th, td) { padding: var(--space-sm); border: 1px solid var(--color-border-soft); text-align: start; }
-:is(.neuron-results, .answer-table, .coordinate-plot) thead, .answer-table tbody th { background: var(--color-surface-muted); }
+:is(.neuron-results, .answer-table, .hash-results, .coordinate-plot, .evacuation-measurements, .unicode-tables, .markdown-content) :is(th, td) { padding: var(--space-sm); border: 1px solid var(--color-border-soft); text-align: start; }
+:is(.neuron-results, .answer-table, .coordinate-plot, .markdown-content) thead, .answer-table tbody th { background: var(--color-surface-muted); }
+.markdown-content table { margin-block: var(--space-sm); }
 
 .choice-interaction label { display: flex; align-items: start; gap: var(--space-sm); margin-block: var(--space-sm); cursor: pointer; }
 .choice-interaction input { flex: 0 0 auto; accent-color: var(--color-accent-active); }
@@ -84,8 +85,9 @@ button.pixel-cell { cursor: pointer; }
 .blockchain-editor h2, .blockchain-editor p { margin: 0; }
 .blockchain-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .blockchain-blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--blockchain-card-min-width)), 1fr)); gap: var(--space-lg); }
-.blockchain-block { min-width: 0; padding: var(--space-md); border: 2px solid var(--color-blockchain-invalid); border-radius: var(--radius-sm); }
-.blockchain-block--valid { border-color: var(--color-blockchain-valid); }
+.blockchain-block { min-width: 0; padding: var(--space-md); border-radius: var(--radius-sm); }
+.blockchain-block--invalid { background: var(--color-blockchain-block-invalid); }
+.blockchain-block--valid { background: var(--color-blockchain-block-valid); }
 .blockchain-block label { display: flex; flex-direction: column; gap: var(--space-sm); margin-block: var(--space-md); }
 .blockchain-editor .blockchain-block input, .blockchain-editor .blockchain-block textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: var(--space-sm); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); font: inherit; background: var(--color-surface-base); color: var(--color-text-primary); }
 .blockchain-editor .blockchain-block textarea { min-height: 7em; resize: vertical; }

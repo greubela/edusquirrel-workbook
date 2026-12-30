@@ -27,7 +27,8 @@ case class BlockchainEditor(fullInfo: FullInfo, answer: Var[TeachingChain], rese
 
   private def blockCard(index: Int): Element = articleTag(
     cls := "blockchain-block",
-    cls <-- answer.signal.map(chain => if chain.validPrefixLength(zeros) > index then "blockchain-block--valid" else "blockchain-block--invalid"),
+    // As on the source's web page, a block is green when its own hash meets the rule and red otherwise.
+    cls <-- answer.signal.map(chain => if chain.proofs(zeros)(index) then "blockchain-block--valid" else "blockchain-block--invalid"),
     h3(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockNumber"), Seq(index.toString))),
     label(span(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockData"))), textArea(maxLength := TeachingChain.maxDataLength,
       controlled(value <-- answer.signal.map(_.blocks(index).data),
@@ -41,9 +42,6 @@ case class BlockchainEditor(fullInfo: FullInfo, answer: Var[TeachingChain], rese
       text <-- LabelSelection(nonces(index).invalid, Seq("blockNonceInvalid"), (key => fullInfo.signals.textSignal(BlockchainWorkbook(key))))(Option.when(_)("blockNonceInvalid"))),
     dl(dt(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockPrevious"))), dd(code(cls := "blockchain-previous", text <-- answer.signal.map(_.previousHash(index)))),
       dt(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockHash"))), dd(code(cls := "blockchain-hash", text <-- answer.signal.map(_.hashes(index))))),
-    p(cls := "blockchain-block-status", role := "status", text <-- LabelSelection(answer.signal, Seq("blockValid", "blockBlocked", "blockInvalid"),
-      (key => fullInfo.signals.textSignal(BlockchainWorkbook(key))))(chain => Some(if chain.validPrefixLength(zeros) > index then "blockValid"
-    else if chain.proofs(zeros)(index) then "blockBlocked" else "blockInvalid"))),
     button(typ := "button", text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockMine")),
       disabled <-- mining.running.signal.combineWith(nonces(index).invalid).map(_ || _),
       onClick --> (_ => mining.start(index))))
@@ -51,7 +49,6 @@ case class BlockchainEditor(fullInfo: FullInfo, answer: Var[TeachingChain], rese
   override def getDomElement(): Element = div(cls := "blockchain-editor",
     onUnmountCallback(_ => mining.cancel()),
     h2(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockEditorTitle"))),
-    p(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockEditorExplanation"), Seq(zeros.toString))),
     div(cls := "blockchain-actions",
       reset.button(fullInfo.signals.textSignal(BlockchainWorkbook("blockReset")), before = () => mining.cancel()),
       button(typ := "button", text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockStop")), disabled <-- mining.running.signal.map(!_),

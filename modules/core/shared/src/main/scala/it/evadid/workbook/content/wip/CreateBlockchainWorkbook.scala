@@ -2,165 +2,188 @@ package it.evadid.workbook.content.wip
 
 import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.abstractions.WorkbookId
-import it.evadid.workbook.abstractions.ElementId
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.WorkbookFactory
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.TodoLabel
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.elements.structure.Workbook
 
-/** Adaptation of learner activities through p. 29; content-equivalence review remains outstanding. */
+/** The learner edition of Till Favier's Bitcoin workbook (`20260908WorkbookBitcoin.zip`), adopted one to one: one
+  * section per chapter of the source (its introductory tasks are section 0, so the task numbers match the source's),
+  * one box per task, the source's texts word for word and its help cards as hint cards. The external web tools are
+  * replaced by the SHA-256 and blockchain interactions; what the platform does not offer yet is marked by ToDo elements.
+  * See [the workbook notes](docs/lookandfeel/workbooks/blockchain.md).
+  */
 case class CreateBlockchainWorkbook() extends WorkbookFactory {
+
+  import CreateBlockchainWorkbook.*
+
   override val workbookId = WorkbookId("workbookBlockchain")
 
-  private def id(key: String) = LanguageMapContentId(s"blockchainWorkbook/$key")
+  private def name(key: String): String = "blockchain-" + nameFromKey(key)
 
-  private def reflections(keys: String*) = reflectionPrompts("blockchainWorkbook", "blockchain", keys)
+  private def text(key: String): WorkbookElement = contentDisplay(ElementId(name(key)), lm(key))
 
-  override def createWorkbook: Workbook = workbook("blockchainWorkbook/title", List(
-    section(ElementId("blockchain-introduction"), "blockchainWorkbook/introTitle", List(container(ElementId("blockchain-claims-research"), "blockchainWorkbook/introTitle", List(
-      contentDisplay(ElementId("blockchain-video-task"), "blockchainWorkbook/videoTask"), createTextInput(ElementId("blockchain-video-summary")),
-      contentDisplay(ElementId("blockchain-video-opinion-question"), "blockchainWorkbook/videoOpinion"), createTextInput(ElementId("blockchain-video-opinion")),
-      contentDisplay(ElementId("blockchain-claims-task"), "blockchainWorkbook/claimsTask"), CreateBlockchainWorkbook.claimsTable
-    )))),
-    section(ElementId("blockchain-trust"), "blockchainWorkbook/trustTitle", List(container(ElementId("blockchain-whom-to-trust"), "blockchainWorkbook/trustTitle",
-      reflections("photoStorage", "cloudFailure", "cloudLikelihood", "cloudTrust", "paymentRoute") ++ List(
-        contentDisplay(ElementId("payment-comparison-task"), "blockchainWorkbook/paymentComparisonTask"), CreateBlockchainWorkbook.paymentComparison
-      ) ++ reflections("thirdPartyTask") ++ List(
-        contentDisplay(ElementId("payment-arguments-task"), "blockchainWorkbook/paymentArgumentsTask"), CreateBlockchainWorkbook.paymentArguments
-      )))),
-    section(ElementId("blockchain-ledger"), "blockchainWorkbook/ledgerTitle", List(container(ElementId("blockchain-keeping-ledger"), "blockchainWorkbook/ledgerTitle", List(
-      contentDisplay(ElementId("ledger-history"), "blockchainWorkbook/ledgerHistory"),
-      contentDisplay(ElementId("ledger-balance-task"), "blockchainWorkbook/balanceTask"), CreateBlockchainWorkbook.balanceTable
-    ) ++ reflections("derivedBalances") ++ List(
-      contentChoice(ElementId("blockchain-ledger-overspend"), id("overspendTask"), List(id("transferYes"), id("transferNo")), expected = Some(List(1)))
-    ) ++ reflections("overspendReason", "ledgerFraud", "signedLedger") ++ List(
-      contentDisplay(ElementId("ledger-storage-task"), "blockchainWorkbook/storageTask"), CreateBlockchainWorkbook.storageComparison
-    ) ++ reflections("ledgerTrust", "decentralizedReassessment") ++ List(
-      contentDisplay(ElementId("bitcoin-ledger-task"), "blockchainWorkbook/bitcoinLedgerTask"), CreateBlockchainWorkbook.bitcoinLedger
-    )))),
-    section(ElementId("blockchain-privacy"), "blockchainWorkbook/privacyTitle", List(container(ElementId("blockchain-pseudonyms"), "blockchainWorkbook/privacyTitle", List(
-      contentDisplay(ElementId("pseudonym-history"), "blockchainWorkbook/pseudonymHistory")
-    ) ++ reflections("pseudonymOpinion", "timonEntry", "identityLeak") ++ List(
-      contentDisplay(ElementId("bitcoin-privacy-task"), "blockchainWorkbook/bitcoinPrivacyTask"), CreateBlockchainWorkbook.bitcoinPrivacy
-    ) ++ reflections("bitcoinIdentity", "bankPrivacy", "anonymousReassessment")))),
-    section(ElementId("blockchain-square-middle"), "blockchainWorkbook/hashTitle", List(container(ElementId("square-middle-hashing"), "blockchainWorkbook/hashTitle", List(
-      contentDisplay(ElementId("square-middle-hash-explanation"), "blockchainWorkbook/hashExplanation"),
-      contentDisplay(ElementId("hash-boundary-question"), "blockchainWorkbook/boundaryTask"), createTextInput(ElementId("blockchain-hash-boundary")),
-      SquareMiddleHashInteraction(ElementId("blockchain-hash-explore"), LanguageMapContentId("blockchainWorkbook/exploreTitle"),
-        initial = SquareMiddleHashAnswer("57", "23")),
-      contentDisplay(ElementId("hash-table-task"), "blockchainWorkbook/hashTableTask"), CreateBlockchainWorkbook.hashTable,
-      SquareMiddleHashInteraction(ElementId("blockchain-hash-collision"), LanguageMapContentId("blockchainWorkbook/collisionTitle"), FindHashCollision()),
-      SquareMiddleHashInteraction(ElementId("blockchain-hash-preimage-22"), LanguageMapContentId("blockchainWorkbook/preimage22Title"), FindHashPreimage("22")),
-      SquareMiddleHashInteraction(ElementId("blockchain-hash-preimage-77"), LanguageMapContentId("blockchainWorkbook/preimage77Title"), FindHashPreimage("77")),
-      contentDisplay(ElementId("hash-reflection-question"), "blockchainWorkbook/hashReflection"), createTextInput(ElementId("blockchain-hash-reflection"))
-    )))),
-    section(ElementId("blockchain-sha256"), "blockchainWorkbook/shaTitle", List(container(ElementId("sha256-hashing"), "blockchainWorkbook/shaTitle", List(
-      contentDisplay(ElementId("sha256-explanation"), "blockchainWorkbook/shaExplanation"),
-      Sha256Interaction(ElementId("blockchain-sha-compare"), id("shaCompareTitle"), initial = Sha256Answer("Informatik", "informatik"))
-    ) ++ reflections("shaTextEncoding", "shaHexadecimal", "shaAvalanche") ++ List(
-      contentDisplay(ElementId("sha256-space-task"), "blockchainWorkbook/shaSpaceTask"), CreateBlockchainWorkbook.hashSpaceTable,
-      Sha256Interaction(ElementId("blockchain-sha-prefix-one"), id("shaPrefixOneTitle"), FindSha256Prefix(1))
-    ) ++ reflections("shaDifficultyReflection") ++ List(
-      instructionCollapsibleHint(ElementId("sha256-difficulty-hint"), "blockchainWorkbook/shaDifficultyHintTitle", "blockchainWorkbook/shaDifficultyHint"),
-      Sha256Interaction(ElementId("blockchain-sha-prefix-two"), id("shaPrefixTwoTitle"), FindSha256Prefix(2))
-    )))),
-    section(ElementId("blockchain-proof-of-work"), "blockchainWorkbook/powTitle", List(container(ElementId("linked-blocks-proof-of-work"), "blockchainWorkbook/powTitle",
-      reflections("powConflictingCopies", "powOtherConflict", "powProposals") ++ List(
-        contentDisplay(ElementId("proof-of-work-explanation"), "blockchainWorkbook/powExplanation"), CreateBlockchainWorkbook.sourceChainInteraction
-      ) ++ reflections("powBlockCapacity", "powGenesis", "powReadOnlyFields", "powPropagation", "powColors", "powMining", "powPrefixConnection",
-        "powTamper", "powRepair") ++ List(
-        contentDisplay(ElementId("proof-of-work-expected-task"), "blockchainWorkbook/powExpectedTask"), CreateBlockchainWorkbook.miningArithmetic,
-        instructionCollapsibleHint(ElementId("proof-of-work-expected-hint"), "blockchainWorkbook/powExpectedHintTitle", "blockchainWorkbook/powExpectedHint"),
-        contentDisplay(ElementId("proof-of-work-four-zeros-task"), "blockchainWorkbook/powFourZerosTask"),
-        BlockchainInteraction(ElementId("blockchain-four-zero-lab"), id("powFourZerosTitle"), CreateBlockchainWorkbook.sourceChain, 4)
-      ) ++ reflections("powAverage", "powLongest", "powRewrite", "powAttackGuess", "powAttackResearch")
-    ))),
-    section(ElementId("blockchain-energy"), "blockchainWorkbook/energyTitle", List(container(ElementId("mining-resource-costs"), "blockchainWorkbook/energyTitle", List(
-      contentDisplay(ElementId("energy-explorer-task"), "blockchainWorkbook/energyExplorerTask"), CreateBlockchainWorkbook.blockResearch
-    ) ++ reflections("energyRewardChange", "energyFees", "energyIncentive") ++ List(
-      contentDisplay(ElementId("energy-historical-task"), "blockchainWorkbook/energyHistoricalTask"), CreateBlockchainWorkbook.resourceConversions
-    ) ++ reflections("energyElectricityComparison", "energyCarbonComparison", "energyWaterComparison", "energyDifficultyOld",
-      "energyPopularity", "energyCostEffect") ++ List(
-      contentDisplay(ElementId("energy-arithmetic-task"), "blockchainWorkbook/energyArithmeticTask"), CreateBlockchainWorkbook.energyArithmetic
-    ) ++ reflections("energyThroughputProblem", "energySpeedReassessment", "energyEverydayComparison", "energyPaymentResearch")))),
-    section(ElementId("blockchain-conclusion"), "blockchainWorkbook/conclusionTitle", List(container(ElementId("blockchain-reassess-claims"), "blockchainWorkbook/conclusionTitle", List(
-      contentDisplay(ElementId("blockchain-final-claims-task"), "blockchainWorkbook/finalClaimsTask"), CreateBlockchainWorkbook.finalClaims
-    ) ++ reflections("energyFinalJudgment") ++ List(contentDisplay(ElementId("blockchain-outlook"), "blockchainWorkbook/outlook")))))
+  /** The prompt `key` and the free text answering it, with the source's help cards `hints`. */
+  private def answer(key: String, hints: String*): List[WorkbookElement] =
+    List(text(key), TextInteraction(ElementId(name(key) + "-answer"), hintCards = hints.map(id)))
+
+  /** A box of the source's `kind` (`entryTask`, `task` or `finalTask`), named after its number there. */
+  private def task(number: String, kind: String, content: List[WorkbookElement]): WorkbookElement =
+    container(ElementId(s"blockchain-task-$number"), lm(kind), content)
+
+  private def todo(key: String): WorkbookElement = labeledInstruction(ElementId(name(key)), lm("todoTitle"), lm(key), TodoLabel)
+
+  private def chapter(sectionKey: String, content: List[WorkbookElement]) = section(ElementId(name(sectionKey)), lm(sectionKey), content)
+
+  override def createWorkbook: Workbook = workbook(lm("title"), List(
+    chapter("introTitle", List(
+      task("e-1", "entryTask", text("e1Task") :: answer("e1Core") ++ answer("e1Convincing")),
+      text("claimsIntro"),
+      task("e-2", "entryTask", List(text("e2Task"), claimsTable)))),
+    chapter("trustTitle", List(text("trustSubtitle"),
+      task("1-1", "task", answer("t11Task", "t11Hint")),
+      task("1-2", "task", text("t12Task") :: answer("t12Photos") ++ answer("t12Realistic")),
+      task("1-3", "task", text("t13Task") :: answer("t13Trust") ++ answer("t13Advantages") :+ todo("todoSentenceStarters")),
+      text("moneyQuestion"), text("moneyText"),
+      task("1-4", "task", text("t14Task") :: answer("t14How") ++ answer("t14Flow", "t14Hint1", "t14Hint2") :+ todo("todoFlowchart")),
+      task("1-5", "task", List(text("t15Task"), paymentComparison)),
+      text("thirdPartyText"), text("termThirdParty"), text("thirdPartyExample"),
+      task("final-1", "finalTask", List(text("aa1Task"), paymentArguments)),
+      text("section1End"))),
+    chapter("ledgerTitle", List(text("ledgerSubtitle"), text("ledgerIntro"), text("ledgerStory"), text("termLedger"),
+      task("2-1", "task", List(text("t21Task"), balanceTable)),
+      task("2-2", "task", answer("t22Task")),
+      task("2-3", "task", answer("t23Task", "t23Hint")),
+      task("2-4", "task", text("t24Task") :: text("t24Reminder") :: TextInteraction(ElementId(name("t24Task") + "-answer"), hintCards = List(id("t24Hint"))) :: Nil),
+      task("2-5", "task", answer("t25Task", "t25Hint")),
+      task("2-6", "task", List(text("t26Task"), storageComparison)),
+      task("2-7", "task", answer("t27Task", "t27Hint")),
+      task("2-8", "task", List(text("t28Task"))),
+      task("final-2", "finalTask", List(text("aa2Task"), bitcoinLedger)),
+      text("section2End"))),
+    chapter("privacyTitle", List(text("privacySubtitle"), text("privacyStory"),
+      task("3-1", "task", answer("t31Task")),
+      text("pseudonymLedger"),
+      task("3-2", "task", List(text("t32Task"), text("t32Reminder"),
+        TextInteraction(ElementId(name("t32Task") + "-answer"), hintCards = List(id("t32Hint"))), timonEntries)),
+      task("3-3", "task", answer("t33Task", "t33Hint")),
+      task("3-4", "task", List(text("t34Task"), text("t34Research"), bitcoinPrivacy)),
+      task("3-5", "task", answer("t35Task")),
+      task("3-6", "task", answer("t36Task")),
+      task("final-3", "finalTask", List(text("aa3Task"))),
+      text("section3End"))),
+    chapter("hashTitle", List(text("hashSubtitle"), text("hashIntro"), text("termHash"), text("hashSimpler"), text("squareMiddleExample"),
+      task("4-1", "task", answer("t41Task")),
+      task("4-2", "task", List(text("t42Task"), hashTable)),
+      task("4-3", "task", List(text("t43Task"),
+        SquareMiddleHashInteraction(ElementId("blockchain-hash-collision"), id("collisionTitle"), FindHashCollision()))),
+      task("4-4", "task", text("t44Task") :: List("22", "77").map(target =>
+        SquareMiddleHashInteraction(ElementId(s"blockchain-hash-preimage-$target"), id(s"preimage${target}Title"), FindHashPreimage(target))) ++
+        answer("t44Approach")),
+      text("shaIntro"), text("termCryptoHash"), text("termSha256"),
+      task("4-5", "task", text("t45Task") :: Sha256Interaction(ElementId("blockchain-sha-compare"), id("shaCompareTitle")) ::
+        answer("t45Text", "t45TextHint") ++ answer("t45Letters", "t45LettersHint") ++ answer("t45Similar")),
+      task("4-6", "task", List(text("t46Task"), TextInteraction(ElementId(name("t46Task") + "-answer"),
+        Some(TextCheck(List("2^256", "2**256", "2²⁵⁶", BigInt(2).pow(256).toString))), hintCards = List(id("t46Hint"))))),
+      task("final-4", "finalTask", text("aa4Task") ::
+        Sha256Interaction(ElementId("blockchain-sha-prefix-one"), id("shaPrefixOneTitle"), FindSha256Prefix(1)) :: answer("aa4Longer")),
+      text("section4End"))),
+    chapter("powTitle", List(text("powSubtitle"), text("powStory"),
+      task("5-1", "task", text("t51Task") :: answer("t51Problem") ++ answer("t51Other")),
+      task("5-2", "task", answer("t52Task")),
+      text("powProblem"), text("conceptPow"), text("powAnalogy"), text("powBlocksStory"),
+      task("5-3", "task", answer("t53Task")),
+      text("powStructure"), text("chainFigure"), text("termBlockchain"),
+      task("5-4", "task", answer("t54Task")),
+      text("nonceIntro"), text("termNonce"),
+      task("5-5", "task", text("t55Task") :: BlockchainInteraction(ElementId("blockchain-simulation"), id("powSimulatorTitle"), emptyChain, sourceZeros) ::
+        answer("t55Fields") ++ answer("t55Changes") ++ answer("t55Colors") ++ answer("t55Mine")),
+      text("miningIntro"), text("termMining"),
+      task("5-6", "task", answer("t56Task")),
+      task("5-7", "task", text("t57Task") :: BlockchainInteraction(ElementId("blockchain-mining-lab"), id("powSimulatorTitle"), emptyChain, sourceZeros) ::
+        answer("t57Change") ++ answer("t57Repair") ++
+        List(text("t57Average"), TextInteraction(ElementId(name("t57Average") + "-answer"), Some(TextCheck(averageAttempts)))) ++ answer("t57Anna")),
+      text("powAnalogyBreaks"),
+      task("5-8", "task", answer("t58Task")),
+      task("5-9", "task", answer("t59Task")),
+      text("longestRule"),
+      task("5-10", "task", answer("t510Task")),
+      task("5-11", "task", answer("t511Task")),
+      text("powSummary"),
+      task("final-5", "finalTask", text("aa5Task") :: answer("aa5Guess") ++ answer("aa5Research")),
+      text("section5End"))),
+    chapter("energyTitle", List(
+      task("6-1", "task", text("t61Task") :: answer("t61Latest") ++ answer("t61Genesis")),
+      text("termReward"),
+      task("6-2", "task", answer("t62Task") ++ (text("coinbaseHint") :: answer("t62Difference")) ++ answer("t62Exact")),
+      task("6-3", "task", answer("t63Task")),
+      text("miningEnergy"),
+      task("6-4", "task", text("t64Task") :: answer("t64Electricity") ++ answer("t64Carbon") ++ answer("t64Water")),
+      task("6-5", "task", text("t65Task") :: answer("t65Old") ++ answer("t65Popularity") ++ answer("t65Energy")),
+      task("6-6", "task", text("t66Task") :: answer("t66PerSecond") ++ answer("t66Problem")),
+      task("6-7", "task", List(text("t67Task"))),
+      task("6-8", "task", text("t68Task") :: answer("t68PerTransaction") ++ answer("t68Everyday") ++ answer("t68Classic")),
+      task("final-6", "finalTask", answer("aa6Task")))),
+    chapter("summaryTitle", List(text("summary"), text("outlook")))
   ), User("Till Favier", UserId("author-blockchain-till-favier"), ""))
 }
 
 object CreateBlockchainWorkbook {
-  private def id(key: String) = LanguageMapContentId(s"blockchainWorkbook/$key")
+  private def lm(key: String): String = s"blockchainWorkbook/$key"
 
-  val claimsTable = AnswerTableInteraction(ElementId("blockchain-claims"), id("claimsTitle"),
-    List(id("claim1"), id("claim2"), id("claim3"), id("own1"), id("own2")),
-    List(id("claim"), id("explanation"), id("assessment")),
-    List("anonymous", "fast", "decentralized").map(key =>
-      List(FixedTableCell(id(key)), EditableTableCell(), EditableTableCell())) ++
-      List.fill(2)(List.fill(3)(EditableTableCell())))
-  val sourceInputs: Seq[Int] = List(42, 99, 13)
-  val hashSpaceTable = AnswerTableInteraction(ElementId("blockchain-sha-space"), id("shaSpaceTitle"),
-    List(id("sha256Bits")), List(id("shaPossibleOutputs")),
-    List(List(EditableTableCell(Some(List("2^256", "2**256", "2²⁵⁶", BigInt(2).pow(256).toString))))))
+  private def id(key: String): LanguageMapContentId = LanguageMapContentId(lm(key))
+
+  /** The source's rule: a block is valid when its hash starts with four zeros. */
+  val sourceZeros = 4
+  /** Like the source's web simulation, the blocks start empty: the learners enter the hut points themselves. */
+  val emptyChain: TeachingChain = TeachingChain(List.fill(5)(TeachingBlock("")))
+  /** 16⁴ hashes, in the spellings a learner may use. */
+  val averageAttempts: Seq[String] = List("65536", "65.536", "65 536", "16^4", "2^16")
+
+  val claimsTable = AnswerTableInteraction(ElementId("blockchain-claims-table"), id("claimsTitle"),
+    List("anonymous", "fast", "decentralized", "ownClaim", "ownClaim").map(id),
+    List("claimExplanation", "claimResearch", "claimLater").map(id),
+    List.fill(5)(List.fill(3)(EditableTableCell())), rowHeader = Some(id("claim")))
+  val paymentComparison = AnswerTableInteraction(ElementId("blockchain-payment-comparison"), id("paymentComparisonTitle"),
+    List(id("cash"), id("onlinePayment")), List(id("advantages"), id("disadvantages")), List.fill(2)(List.fill(2)(EditableTableCell())),
+    hintCards = List(id("t15Hint")))
+  /** The source's example, buyer protection, is filled in. */
+  val paymentArguments = AnswerTableInteraction(ElementId("blockchain-third-party-aspects"), id("paymentArgumentsTitle"),
+    List("buyerProtection", "privacy", "singleFailure", "terms", "forgottenPin").map(id), List(id("thirdPartyRating"), id("reason")),
+    List(FixedTableCell(id("advantage")), FixedTableCell(id("buyerProtectionReason"))) :: List.fill(4)(List.fill(2)(EditableTableCell())))
   val participants = List("Anna", "Lukas", "Sara", "Tom")
   val sourceTransfers = List(
     LedgerTransfer("Anna", "Lukas", 4), LedgerTransfer("Lukas", "Sara", 6), LedgerTransfer("Sara", "Tom", 2),
     LedgerTransfer("Anna", "Tom", 5), LedgerTransfer("Anna", "Sara", 1), LedgerTransfer("Tom", "Lukas", 12))
-  private val pseudonyms = Map("Anna" -> "Krümelmonster", "Lukas" -> "Elmo", "Sara" -> "Oskar", "Tom" -> "Bert")
-  val sourceRecords: Seq[String] = "00: Krümelmonster, Elmo, Oskar und Bert erhalten je 10 HP." ::
-    sourceTransfers.zipWithIndex.map((transfer, index) =>
-      s"0${index + 1}: ${pseudonyms(transfer.sender)} → ${pseudonyms(transfer.recipient)}: ${transfer.amount} HP")
-  val sourceChain = TeachingChain(sourceRecords.grouped(2).map(records => TeachingBlock(records.mkString("\n"))).toList)
-  val sourceChainInteraction = BlockchainInteraction(ElementId("blockchain-source-chain"), id("powSimulatorTitle"), sourceChain)
-  val miningArithmetic = AnswerTableInteraction(ElementId("blockchain-mining-arithmetic"), id("powExpectedTitle"),
-    List(id("powFourZeroAttempts"), id("powGroupPages")), List(id("powExpectedValue")), List(
-      List(EditableTableCell(Some(List("65536", "65,536", "65 536", "16^4", "2^16")))),
-      List(EditableTableCell(Some(List("2.44140625", "2,44140625", "160000/65536", "625/256"))))))
-  val energyScenario = MiningEnergyEstimate(MiningEnergyEstimate.terawattHoursToKilowattHours(BigDecimal(173)), 4000, 600)
-
-  private def decimalAnswer(value: BigDecimal): EditableTableCell = {
-    val rounded = MiningEnergyEstimate.rounded(value)
-    EditableTableCell(Some(List(rounded, rounded.replace('.', ','))))
-  }
-
-  val resourceConversions = AnswerTableInteraction(ElementId("blockchain-resource-conversions"), id("energyConversionTitle"),
-    List(id("energyTwh"), id("energyMegatonnes"), id("energyWaterVolume")), List(id("energyConverted")), List(
-      List(EditableTableCell(Some(List(MiningEnergyEstimate.terawattHoursToKilowattHours(BigDecimal(173)).toBigInt.toString)))),
-      List(EditableTableCell(Some(List(MiningEnergyEstimate.megatonnesToKilograms(BigDecimal(86)).toBigInt.toString)))),
-      List(EditableTableCell(Some(List(MiningEnergyEstimate.cubicKilometresToLitres(BigDecimal("1.65")).toBigInt.toString))))))
-  val energyArithmetic = AnswerTableInteraction(ElementId("blockchain-energy-arithmetic"), id("energyArithmeticTitle"),
-    List(id("energyBlocksYear"), id("energyTransactionsYear"), id("energyTransactionsSecond"), id("energyAllocation")),
-    List(id("energyValue")), List(
-      List(EditableTableCell(Some(List(energyScenario.blocksPerYear.toBigInt.toString)))),
-      List(EditableTableCell(Some(List(energyScenario.transactionsPerYear.toBigInt.toString)))),
-      List(decimalAnswer(energyScenario.transactionsPerSecond)), List(decimalAnswer(energyScenario.allocatedKilowattHoursPerTransaction))))
-  val blockResearch = AnswerTableInteraction.editable(ElementId("blockchain-block-research"), "blockchainWorkbook", "energyResearchTitle", List("energyLatest", "energyGenesis"),
-    List("energyHeight", "energyHashZeros", "energyReward", "energyTransactions", "energySourceDate"))
-  val finalClaims = AnswerTableInteraction.editable(ElementId("blockchain-final-claims"), "blockchainWorkbook", "finalClaimsTitle",
-    List("anonymous", "fast", "decentralized", "own1", "own2"), List("finalAssessment", "finalEvidence"))
   val sourceBalances: Map[String, BigInt] = TeachingLedger.calculate(participants.map(_ -> BigInt(10)).toMap, sourceTransfers)
     .fold(error => throw new IllegalArgumentException(s"Invalid source ledger: $error"), identity)
-  val balanceTable = AnswerTableInteraction(ElementId("blockchain-ledger-balances"), id("balanceTitle"),
-    participants.map(name => id(s"person$name")), List(id("balance")),
-    participants.map(name => List(EditableTableCell(Some(List(sourceBalances(name).toString))))))
-
-  val paymentComparison = AnswerTableInteraction.editable(ElementId("blockchain-payment-comparison"), "blockchainWorkbook", "paymentComparisonTitle",
-    List("cash", "onlinePayment"), List("advantages", "disadvantages"))
-  val paymentArguments = AnswerTableInteraction.editable(ElementId("blockchain-payment-arguments"), "blockchainWorkbook", "paymentArgumentsTitle",
-    List("buyerProtection", "privacy", "singleFailure", "terms", "forgottenPin"), List("effect", "reason"))
-  val storageComparison = AnswerTableInteraction.editable(ElementId("blockchain-ledger-storage"), "blockchainWorkbook", "storageTitle",
-    List("centralLedger", "distributedLedger"), List("advantages", "disadvantages"))
-  val bitcoinLedger = AnswerTableInteraction.editable(ElementId("blockchain-bitcoin-ledger"), "blockchainWorkbook", "bitcoinLedgerTitle",
-    List("signing", "storing"), List("bitcoinExplanation"))
-  val bitcoinPrivacy = AnswerTableInteraction.editable(ElementId("blockchain-bitcoin-privacy"), "blockchainWorkbook", "bitcoinPrivacyTitle",
-    List("pseudonyms", "acquiring"), List("bitcoinExplanation"))
+  /** Task 2.1 asks for Anna's and Tom's balances. */
+  val balanceTable = AnswerTableInteraction(ElementId("blockchain-balances-anna-tom"), id("balanceTitle"),
+    List("Anna", "Tom").map(person => id(s"person$person")), List(id("balance")),
+    List("Anna", "Tom").map(person => List(EditableTableCell(Some(List(sourceBalances(person).toString))))))
+  val storageComparison = AnswerTableInteraction(ElementId("blockchain-ledger-storage"), id("storageTitle"),
+    List(id("proposalGuard"), id("proposalCopies")), List(id("advantages"), id("disadvantages")), List.fill(2)(List.fill(2)(EditableTableCell())),
+    rowHeader = Some(id("proposal")), hintCards = List("t26Hint1", "t26Hint2", "t26Hint3").map(id))
+  val bitcoinLedger = AnswerTableInteraction(ElementId("blockchain-bitcoin-ledger"), id("bitcoinLedgerTitle"),
+    List(id("signing"), id("storing")), List(id("hutPoints"), id("bitcoin")),
+    List("signingHut", "storingHut").map(key => List(FixedTableCell(id(key)), EditableTableCell())), hintCards = List(id("aa2Hint")))
+  val timonEntries = AnswerTableInteraction(ElementId("blockchain-timon-entries"), id("timonTitle"),
+    List(id("entry07"), id("entry08")), List(id("from"), id("to"), id("points")), List.fill(2)(List.fill(3)(EditableTableCell())))
+  val bitcoinPrivacy = AnswerTableInteraction(ElementId("blockchain-bitcoin-privacy"), id("bitcoinPrivacyTitle"),
+    List(id("anonymizing"), id("acquiring")), List(id("hutPoints"), id("bitcoin")),
+    List("anonymizingHut", "acquiringHut").map(key => List(FixedTableCell(id(key)), EditableTableCell())), hintCards = List(id("t34Hint")))
+  val sourceInputs: Seq[Int] = List(42, 99, 13)
   val hashTable = AnswerTableInteraction(ElementId("blockchain-hash-table"), id("hashTableTitle"),
     sourceInputs.map(n => id(s"number$n")), List(id("square"), id("hash")),
     sourceInputs.map(n => {
       val result = SquareMiddleHash.calculate(BigInt(n))
       List(EditableTableCell(Some(List(result.square.toString))), EditableTableCell(Some(List(result.hash))))
-    }))
+    }), rowHeader = Some(id("inputNumber")))
 }

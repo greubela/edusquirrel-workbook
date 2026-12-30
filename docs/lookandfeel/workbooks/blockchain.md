@@ -2,24 +2,23 @@
 
 Remaining source content: [migration inventory](../../project/digital-workbook-migration.md).
 
-The first native adaptation covers the learner activities through source page 29:
-trust and ledgers, pseudonyms, square-middle/SHA-256 experiments, linked blocks,
-mining/tampering, energy and final judgments. Initial claims and final assessments
-are saved separately.
+The workbook follows the learner PDF task by task, with the source's wording, tables
+and help cards (as hint cards on text answers and tables). Task numbers come from
+`Workbook.taskNumbers`, so boxes without an answer field (text-only tasks) carry no
+number and the text references point to the generated numbers. Term boxes
+(“📖 Begriff”) and story boxes are text with a bold heading. Open items are marked as
+`ToDo` boxes in the workbook: sentence starters inside an answer field (1.3) and the
+payment flowchart (1.4).
 
-The shared models use exact arithmetic and explicit teaching assumptions. Mining
-runs in bounded batches, yields to the UI and cancels on edits or close. The
-simulator demonstrates proof of work; it does not implement a wallet, Bitcoin
-header serialization, signature verification or network consensus. Research
-questions record sources/dates rather than hard-code changing network facts.
+The blockchain editor mirrors the source's website: one chain of five empty blocks,
+four leading zeros, green blocks when their hash fits and red otherwise. “Mine”
+searches in chunks until a nonce fits, every nonce is tried, the learner stops it or
+the chain changes. The simulator demonstrates proof of work; it does not implement a
+wallet, Bitcoin header serialization, signature verification or network consensus.
 
-Important source corrections are retained in the lesson:
+Source corrections kept minimal in wording:
 
-- The square-middle solution sheet's 35/45 collision is incorrect; 35 and 65
-  produce the same middle-digit hash under the stated rule.
-- SHA-256 preimages are computationally infeasible, not mathematically impossible.
-  Single-hash text experiments differ from Bitcoin block hashing.
-- Longest-chain reasoning assumes equal difficulty; Bitcoin compares cumulative
-  work. Addresses and signatures have different roles.
-- The source's energy period is inconsistent. Classroom estimates state their
-  assumptions, and allocated energy per transaction is not marginal energy cost.
+- SHA-256 preimages are practically, not mathematically, impossible to compute.
+- The help card for 2.3 refers to Anna's balance, which the task is about.
+- A wallet address, not a signature, is the Bitcoin pseudonym (3.5).
+- The energy task (6.8) states that the 173 TWh are a yearly figure.
