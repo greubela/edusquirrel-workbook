@@ -442,7 +442,7 @@
   "spoofWhyTitle": "Erkläre, warum Betrüger*innen die Strategie „Domain-Spoofing“ verwenden.",
   "spoofWhy": "Welches Ziel verfolgen sie und warum soll es erfolgsversprechenend sein?",
   "t2LookalikeLead": {
-    "markdown": "Viele Domain-Spoofing-Versuche kann man bei genauerer Betrachtung und mit Wissen über den Aufbau von Domains erkennen. Jedoch sind nicht alle so einfach zu durchschauen. Betrachten wir folgendes Beispiel:\n\n- a) `goοɡle.com`\n- b) `google.com`"
+    "markdown": "Viele Domain-Spoofing-Versuche kann man bei genauerer Betrachtung und mit Wissen über den Aufbau von Domains erkennen. Jedoch sind nicht alle so einfach zu durchschauen. Betrachten wir folgendes Beispiel:\n\na) `goοɡle.com`\n\nb) `google.com`"
   },
   "t2LookalikeTitle": "Fällt dir zwischen den Domains a) und b) ein Unterschied auf?",
   "t2Lookalike": {

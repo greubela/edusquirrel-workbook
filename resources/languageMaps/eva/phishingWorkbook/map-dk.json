@@ -442,7 +442,7 @@
   "spoofWhyTitle": "Forklar, hvorfor svindlere bruger strategien „domain-spoofing“.",
   "spoofWhy": "Hvilket mål forfølger de, og hvorfor skulle det være lovende?",
   "t2LookalikeLead": {
-    "markdown": "Mange forsøg på domain-spoofing kan man genkende, hvis man ser nærmere efter og ved, hvordan domæner er opbygget. Men ikke alle er så lette at gennemskue. Lad os se på følgende eksempel:\n\n- a) `goοɡle.com`\n- b) `google.com`"
+    "markdown": "Mange forsøg på domain-spoofing kan man genkende, hvis man ser nærmere efter og ved, hvordan domæner er opbygget. Men ikke alle er så lette at gennemskue. Lad os se på følgende eksempel:\n\na) `goοɡle.com`\n\nb) `google.com`"
   },
   "t2LookalikeTitle": "Bemærker du en forskel mellem domænerne a) og b)?",
   "t2Lookalike": {

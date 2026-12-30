@@ -442,7 +442,7 @@
   "spoofWhyTitle": "Explain why fraudsters use the “domain spoofing” strategy.",
   "spoofWhy": "What goal do they pursue and why is it supposed to be promising?",
   "t2LookalikeLead": {
-    "markdown": "Many domain spoofing attempts can be recognized on closer inspection and with knowledge of how domains are structured. However, not all of them are that easy to see through. Let us look at the following example:\n\n- a) `goοɡle.com`\n- b) `google.com`"
+    "markdown": "Many domain spoofing attempts can be recognized on closer inspection and with knowledge of how domains are structured. However, not all of them are that easy to see through. Let us look at the following example:\n\na) `goοɡle.com`\n\nb) `google.com`"
   },
   "t2LookalikeTitle": "Do you notice a difference between the domains a) and b)?",
   "t2Lookalike": {
