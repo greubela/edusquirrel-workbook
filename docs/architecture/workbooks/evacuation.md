@@ -1,7 +1,7 @@
 # Evacuation workbook: simulators and editors
 
 The workbook reuses the existing simulators instead of a new engine. Teaching assumptions of its layouts:
-[evacuation workbook](../../lookandfeel/workbooks/evacuation.md); the verified sports-hall scenario still to come:
+[evacuation workbook](../../lookandfeel/workbooks/evacuation.md); the source's sports hall:
 [migration inventory](../../project/digital-workbook-migration.md#evacuation-the-original-sports-hall).
 
 The evacuationGrid engine lives in `it.evadid.evacuation.evacuationGrid` (core), with its browser parts in

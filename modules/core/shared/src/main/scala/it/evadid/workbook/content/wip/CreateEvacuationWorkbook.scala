@@ -11,6 +11,7 @@ import it.evadid.workbook.interactions.evacuation.*
 import it.evadid.workbook.interactions.plot.CoordinatePlotInteraction
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.plot.PlotAxis
+import it.evadid.evacuation.evacuationGrid.model.DefaultFloors
 
 /** Partial adaptation of the original grid-automaton PDF. The classic PDF remains available. */
 case class CreateEvacuationWorkbook() extends WorkbookFactory {
@@ -52,8 +53,9 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
     section(ElementId("evacuation-lockers"), "digitalWorkbooks/evacuationLockersTitle", List(
       container(ElementId("evacuation-lockers-or-gaps"), "digitalWorkbooks/evacuationLockersTitle", List(
         contentDisplay(ElementId("evacuation-lockers-layout-provenance"), "digitalWorkbooks/evacuationLayoutProvenance"),
+        contentDisplay(ElementId("evacuation-lockers-figure"), "digitalWorkbooks/evacuationLockersFigure"),
         contentDisplay(ElementId("evacuation-lockers-prediction-question"), "digitalWorkbooks/evacuationLockersPrediction"), createTextInput(ElementId("evacuation-lockers-prediction")),
-        EvacuationSimulationInteraction(ElementId("evacuation-lockers-experiment"), EvacuationExperiment(CreateEvacuationWorkbook.lockerHall)),
+        EvacuationSimulationInteraction(ElementId("evacuation-lockers-experiment"), EvacuationExperiment(CreateEvacuationWorkbook.sportsHall)),
         contentDisplay(ElementId("evacuation-lockers-results-task"), "digitalWorkbooks/evacuationLockersResults"), createTextInput(ElementId("evacuation-lockers-results")),
         contentDisplay(ElementId("evacuation-gaps-prediction-question"), "digitalWorkbooks/evacuationGapsPrediction"), createTextInput(ElementId("evacuation-gaps-prediction")),
         contentDisplay(ElementId("evacuation-gaps-results-task"), "digitalWorkbooks/evacuationGapsResults"), createTextInput(ElementId("evacuation-gaps-results")))))),
@@ -63,7 +65,7 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
         contentDisplay(ElementId("evacuation-door-prediction-question"), "digitalWorkbooks/evacuationDoorPrediction"), createTextInput(ElementId("evacuation-door-prediction")),
         doorPlot("evacuation-door-prediction-plot", "evacuationDoorPredictionPlot"),
         relationship("evacuation-door-prediction-relationship", "plotPredictedRelationship"),
-        EvacuationSimulationInteraction(ElementId("evacuation-door-experiment"), EvacuationExperiment(CreateEvacuationWorkbook.narrowDoorHall)),
+        EvacuationSimulationInteraction(ElementId("evacuation-door-experiment"), EvacuationExperiment(CreateEvacuationWorkbook.sportsHall)),
         contentDisplay(ElementId("evacuation-door-results-task"), "digitalWorkbooks/evacuationDoorResults"), createTextInput(ElementId("evacuation-door-results")),
         doorPlot("evacuation-door-observation-plot", "evacuationDoorObservationPlot"),
         relationship("evacuation-door-observation-relationship", "plotObservedRelationship"))))),
@@ -85,7 +87,7 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
 }
 
 object CreateEvacuationWorkbook {
-  // Authored comparison layouts drawn with evacuationGrid's default sprites: source PDF sports-hall geometry is not yet reproduced.
+  // Authored layouts drawn with evacuationGrid's default sprites, except the sports hall.
 
   /** A walled room; `open` cells of the border are floor instead of wall. */
   private def room(cols: Int, rows: Int, exits: Set[(Int, Int)], walls: Set[(Int, Int)], people: Set[(Int, Int)],
@@ -97,15 +99,13 @@ object CreateEvacuationWorkbook {
       else '.').mkString) *)
 
   // The rooms are built when first used, not when the catalogue first names this factory (every workbook page does).
-  // Narrow corridor: deterministic one-person-wide bottleneck, not a reconstruction of the PDF sports hall.
+  // Narrow corridor: deterministic one-person-wide bottleneck.
   lazy val corridor = room(7, 3, Set((6, 1)), Set.empty, Set((0, 1), (1, 1), (2, 1), (3, 1)), open = Set((0, 1)))
 
-  lazy val lockerHall = room(11, 9, Set((10, 4), (10, 5)),
-    Set((4, 3), (6, 3), (4, 5), (6, 5)),
-    Set((1, 2), (2, 2), (1, 4), (2, 4), (1, 6), (2, 6)))
-  lazy val narrowDoorHall = room(11, 9, Set((10, 4)),
-    Set((4, 3), (6, 3), (4, 5), (6, 5)),
-    Set((1, 2), (2, 2), (1, 4), (2, 4), (1, 6), (2, 6)))
+  /** The source PDF's sports hall (pp. 7–15): its locker corridor is the figure on p. 11, and 41 steps at 1 m/s give the
+    * 20 s the PDF marks for the current door on p. 13. Its door is 1.0 m (two cells) instead of the PDF's 1.2 m. */
+  // A constant preset: decoding it can only fail if DefaultFloors breaks, which the run spec catches.
+  lazy val sportsHall = EvacuationFloorPlan.fromScenario(DefaultFloors.dfSportsHall40).get
   lazy val diagonalRoom = room(7, 7, Set((5, 5)), Set.empty, Set((1, 1)))
 
   // Stable selection IDs; the translated labels contain the quotation's costs (PDF p. 16).
