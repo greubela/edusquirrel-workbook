@@ -15,8 +15,10 @@ validated without the browser. `EvaFloorEditing` edits a floor answer with evacu
 the extension/removal controls, the selection of tiles to place, and the "Scenario as String" with its presets;
 `ScenarioEditor` and `EvacuationSimulationEditor` show them. A tile dragged from the selection with `PointerDrag` and
 released over the floor is placed by the floor canvas's own click at that point, as choosing it and clicking there would. The
-workbook ships evacuationGrid's images for the `default16` and `topdown32` sprite maps in
-`resources/workbookresources/evacuation/evacuationGrid/`.
+workbook ships the images of all evacuationGrid's sprite maps (`SpriteMapResourceIdentifier`) in
+`resources/workbookresources/evacuation/evacuationGrid/`. A floor's tiles are its layout's (`SpriteMapDefinitions`), so an
+answer names its layout's sprite map from `EvacuationFloorPlan.spriteMaps`, and `EvaFloorCanvas` draws it in any sprite map
+of that layout: the one chosen in the user's `EvacuationEditorConfig`, else the largest that fits the area's width.
 
 The flow network (`evacuationFlow`, the original EVA1: routers holding people, exits,
 connections with a width and a travel time; `modules/core/shared/.../evacuation/evacuationFlow/`)
