@@ -15,7 +15,7 @@ there. Check that a finding still holds before starting; remove it here once it 
 4. Snap adaptations in one way (section 9).
 5. CSS base layer and status tokens (section 10), together with the open line-height scale
    ([code-cleanup candidates](../code-cleanup/candidates.md)).
-6. One workbook register and one catalogue (section 12).
+6. One workbook register (section 12).
 
 ## 1. Language knowledge without one place
 
