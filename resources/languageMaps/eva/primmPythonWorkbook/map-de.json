@@ -23,6 +23,9 @@
   "surveyScale3": "+",
   "surveyScale4": "++",
   "checkLoop": "Der Code verwendet eine Schleife.",
+  "checkDifference": "Das Programm gibt nur die Differenz 5 aus.",
+  "checkProduct": "Das Programm gibt nur das Produkt 50 aus.",
+  "checkQuotient": "Das Programm gibt nur den Quotienten 7.0 aus.",
   "checkSwapped": {
     "markdown": "Am Ende gilt `zahl1 = 5` und `zahl2 = 10`."
   },
@@ -56,6 +59,8 @@
   "checkConversions": "Die vier Umrechnungsfunktionen rechnen Beispielwerte richtig um.",
   "checkWeekdays": "Jeder der sieben Wochentage führt zu einer eigenen Ausgabe.",
   "checkGrades": "Die Notenpunkte 15, 8 und 2 werden als „sehr gut“, „befriedigend“ und „mangelhaft“ ausgegeben.",
+  "checkListSum": "Das Programm gibt nur die Summe der Werte einer Liste mit mindestens fünf ganzen Zahlen aus.",
+  "checkListProduct": "Das Programm gibt nur das Produkt der Werte einer Liste mit mindestens fünf ganzen Zahlen aus.",
   "checkStops": "Eine Liste enthält genau die geforderten Haltestellen in der richtigen Reihenfolge.",
   "einstiegTitle": "Vom Assembler-Code zu Python: Ein erster Einstieg",
   "einstiegDescription": {

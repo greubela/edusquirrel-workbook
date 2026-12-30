@@ -23,6 +23,9 @@
   "surveyScale3": "+",
   "surveyScale4": "++",
   "checkLoop": "Koden bruger en løkke.",
+  "checkDifference": "Programmet udskriver kun differensen 5.",
+  "checkProduct": "Programmet udskriver kun produktet 50.",
+  "checkQuotient": "Programmet udskriver kun kvotienten 7.0.",
   "checkSwapped": {
     "markdown": "Til sidst gælder `zahl1 = 5` og `zahl2 = 10`."
   },
@@ -56,6 +59,8 @@
   "checkConversions": "De fire omregningsfunktioner omregner eksempelværdier korrekt.",
   "checkWeekdays": "Hver af de syv ugedage giver sit eget output.",
   "checkGrades": "Karakterpointene 15, 8 og 2 udskrives som „sehr gut“, „befriedigend“ og „mangelhaft“.",
+  "checkListSum": "Programmet udskriver kun summen af værdierne i en liste med mindst fem heltal.",
+  "checkListProduct": "Programmet udskriver kun produktet af værdierne i en liste med mindst fem heltal.",
   "checkStops": "En liste indeholder præcis de krævede stationer i den rigtige rækkefølge.",
   "einstiegTitle": "Fra assemblerkode til Python: En første introduktion",
   "einstiegDescription": {

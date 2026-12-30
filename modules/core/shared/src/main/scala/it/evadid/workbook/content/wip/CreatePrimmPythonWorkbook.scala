@@ -123,6 +123,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
     case PrimmCheck.Passes(name, code) => ProgrammingUnitTestGrader(s"$id-$name", code, publicDescription = Some(lm(s"check${name.capitalize}")))
     case PrimmCheck.Reads(name, code) =>
       ProgrammingUnitTestGrader(s"$id-$name", code, publicDescription = Some(lm(s"check${name.capitalize}")), sharedProgram = true)
+    case PrimmCheck.Prints(name, expected) => ProgrammingUnitTestGrader.printing(s"$id-$name", expected, publicDescription = Some(lm(s"check${name.capitalize}")))
   }
 }
 
@@ -177,6 +178,8 @@ object CreatePrimmPythonWorkbook {
     case Passes(name: String, code: String)
     /** The Python test `code` passes, which runs the program with input lines (`run_program(lines=[…])`, `check<Name>`). */
     case Reads(name: String, code: String)
+    /** The program prints `expected` ([[ProgrammingUnitTestGrader.printing]], `check<Name>`). */
+    case Prints(name: String, expected: String)
   }
 
   object PrimmCheck {
@@ -184,10 +187,26 @@ object CreatePrimmPythonWorkbook {
     def polygon(side: Int, colors: Seq[String]): Draws =
       Draws("from turtle import *\n\n" + colors.map(color => s"pencolor(\"$color\")\nforward($side)\nright(${360 / colors.size})\n").mkString)
 
-    /** The program holds a list of strings equal to `stops`, whatever its name (`checkStops`). */
-    def holdsStops(stops: Seq[String]): Passes = {
-      val expected = stops.map(StringLiteral.quote).mkString("[", ", ", "]")
-      Passes("stops", s"assert any(value == $expected for value in list(globals().values()) if type(value) is list)")
+    /** The program prints only `result`, a Python expression of one of its lists `values` of at least five whole
+      * numbers and of Python's `builtins` (`check<Name>`). Its expected output depends on the learner's list, so it is
+      * a test of its own rather than [[ProgrammingUnitTestGrader.printing]], whose output check (trailing line breaks
+      * aside) it repeats.
+      */
+    def printsOfList(name: String, result: String): Passes = {
+      val wholeNumbers = "builtins.len(values) >= 5 and builtins.all(builtins.type(value) is builtins.int for value in values)"
+      Passes(name, s"""assert ${programLists("values", wholeNumbers)}
+                      |assert run_program()["output"].rstrip("\\n") in ${programLists(s"builtins.str($result)", wholeNumbers)}""".stripMargin)
     }
+
+    /** The program holds a list of strings equal to `stops`, whatever its name (`checkStops`). */
+    def holdsStops(stops: Seq[String]): Passes =
+      Passes("stops", s"assert ${programLists("values", s"values == ${stops.map(StringLiteral.quote).mkString("[", ", ", "]")}")}")
+
+    /** A Python list of `element` for each list `values` among the program's globals that meets `condition`; both
+      * reach Python's built-in functions as `builtins`, which the learner's names (`sum = 0`, `list = [...]`) may hide.
+      */
+    private def programLists(element: String, condition: String): String =
+      s"""[$element for builtins in [__import__("builtins")] for values in builtins.list(builtins.globals().values())
+         |    if builtins.type(values) is builtins.list and $condition]""".stripMargin
   }
 }

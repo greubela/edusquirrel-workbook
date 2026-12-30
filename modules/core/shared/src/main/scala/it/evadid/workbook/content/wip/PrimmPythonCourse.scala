@@ -31,9 +31,9 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 2),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 2),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 2),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Prints("difference", "5"))), phrasing = false, hints = 2),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Prints("product", "50"))), phrasing = false, hints = 2),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Prints("quotient", "7.0"))), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Passes("swapped", "assert zahl1 == 5 and zahl2 == 10"))), phrasing = false, hints = 2)))))
     },
     {
@@ -236,8 +236,8 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.holdsStops(renamed))), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.printsOfList("listSum", "builtins.sum(values)"))), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.printsOfList("listProduct", "__import__(\"math\").prod(values)"))), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 3)))))
