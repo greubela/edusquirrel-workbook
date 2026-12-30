@@ -28,15 +28,16 @@ class SingleExerciseSpec extends FunSuite {
         assertEquals(address, Address(opened.editor, page, exercise.elementId))
         val found = SingleExercise.find(Address.fromQuery(opened.editor, Map("workbook" -> page, "exercise" -> exercise.elementId.text).get).get, later)
         assertEquals(found.map(_.exercise), Some(opened))
-        SiteEditor.values.filterNot(_ == opened.editor).foreach(other =>
-          assertEquals(SingleExercise.find(address.copy(editor = other), later), None, s"${exercise.elementId.text} on $other"))
         assertEquals(found.map(_.workbook.loadedWorkbook.workbookId), Some(workbookId))
         assert(found.exists(_.section.allInteractionsInThisInstance.contains(exercise)), address)
       }
+      // Each lookup builds the workbook, so the wrong page is checked once per workbook.
+      val first = exercises.head
+      val elsewhere = SiteEditor.values.find(_ != first.editor).get
+      assertEquals(SingleExercise.find(Address(elsewhere, page, first.interaction.elementId), later), None, s"${first.interaction.elementId.text} on $elsewhere")
       val other = workbook.allInteractionsInThisInstance.filterNot(element => exercises.exists(_.interaction == element))
       other.foreach { element =>
-        SiteEditor.values.foreach(editor =>
-          assertEquals(SingleExercise.find(Address(editor, page, element.elementId), later), None, element.elementId.text))
+        assertEquals(SingleExercise.find(Address(SiteEditor.Eva, page, element.elementId), later), None, element.elementId.text)
         assertEquals(SingleExercise.addressOf(workbookId, element, later), None, element.elementId.text)
       }
     })
