@@ -5,9 +5,9 @@ import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapConten
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.elements.display.{ColumnPanel, LabeledWorkbookElement}
-import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, LabelType, SafetyLabel, StoryLabel, TeacherLabel, TermLabel, WorkbookLabel}
-import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook, WorkbookSection}
+import it.evadid.workbook.elements.display.ColumnPanel
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, LabelType, SafetyLabel, StoryLabel, TeacherLabel, TermLabel}
+import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem, AssignmentLayout}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
@@ -47,8 +47,7 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
 
   /** An information box whose text has pictures, tables or columns between its parts: `parts` in order under `title`. */
   private def infoOf(scope: String, name: String, title: String, parts: WorkbookElement*): WorkbookElement =
-    LabeledWorkbookElement(eid(scope, s"$name-box"), ExerciseGroup(eid(scope, s"$name-body"), parts),
-      WorkbookLabel(id(title), TermLabel))
+    labeledGroup(eid(scope, s"$name-box"), group + "/" + title, parts, TermLabel)
 
   /** The entries `keys` side by side. */
   private def columns(scope: String, name: String, keys: String*): WorkbookElement =

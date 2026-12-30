@@ -127,6 +127,12 @@ trait WorkbookFactory {
     keys.toList.flatMap(key => List(contentDisplay(ElementId(s"$idPrefix-$key-prompt"), s"$languageMapId/$key"),
       createTextInput(ElementId(s"$idPrefix-$key"))))
 
+  /** A labelled box of several parts, e.g. a text with a picture or table between its paragraphs; the parts are the
+    * group `<id>-body`.
+    */
+  protected def labeledGroup(id: ElementId, titleMapId: String, parts: Seq[WorkbookElement], labelType: LabelType): LabeledWorkbookElement[WorkbookElement] =
+    LabeledWorkbookElement(id, ExerciseGroup(ElementId(s"${id.text}-body"), parts), WorkbookLabel(LanguageMapContentId(titleMapId), labelType))
+
   /** A labelled text; the text itself is `<id>-body`. */
   protected def labeledInstruction(id: ElementId, titleMapId: String, bodyMapId: String, labelType: LabelType): LabeledWorkbookElement[WorkbookElement] = {
     val instruction: WorkbookElement = contentDisplay(ElementId(s"${id.text}-body"), bodyMapId)

@@ -557,7 +557,7 @@
     "markdown": "Write code that draws a square using a `for` loop. The square is to be drawn in blue, with a side length of 100 and a pen size of 2."
   },
   "turtleForT4S1Task": {
-    "html": "Write code that uses a <code>for</code> loop to create an ever-growing square spiral as in the picture. The <code>pencolor</code> was set to <code>magenta</code>, the first side is 10 pixels long, the longest side should be no longer than 220 pixels and the length should grow by 10 pixels each time. Use the hints below the task to be given parts of the solution."
+    "markdown": "Write code that uses a `for` loop to create an ever-growing square spiral as in the picture. The `pencolor` was set to `magenta`, the first side is 10 pixels long, the longest side should be no longer than 220 pixels and the length should grow by 10 pixels each time. Use the hints below the task to be given parts of the solution."
   },
   "turtleForT4S1Image": {
     "image": "primmPython/turtle-schleife-spirale-for.png",
@@ -744,7 +744,7 @@
   },
   "turtleVerzweigungenT5Title": "Extra tasks",
   "turtleVerzweigungenT5S0Task": {
-    "html": "Write code that draws random dots similar to the picture. Each dot is to be green if the sum of its x and y coordinates is less than 0, and red otherwise. Use the library <code>from random import *</code> and the function <code>randint()</code> as well as a simple for loop. <i>Note: The editor already contains a starting point.</i>"
+    "markdown": "Write code that draws random dots similar to the picture. Each dot is to be green if the sum of its x and y coordinates is less than 0, and red otherwise. Use the library `from random import *` and the function `randint()` as well as a simple for loop. *Note: The editor already contains a starting point.*"
   },
   "turtleVerzweigungenT5S0Image": {
     "image": "primmPython/turtle-ifelse-zufallspunkte.png",
@@ -755,7 +755,7 @@
     }
   },
   "turtleVerzweigungenT5S1Task": {
-    "html": "Write code that creates the following picture. Use two nested <code>for</code> loops and a branch. <i>Note: The editor already contains a starting point.</i>"
+    "markdown": "Write code that creates the following picture. Use two nested `for` loops and a branch. *Note: The editor already contains a starting point.*"
   },
   "turtleVerzweigungenT5S1Image": {
     "image": "primmPython/turtle-ifelse-punkte.png",

@@ -39,7 +39,7 @@ final case class AccountPage(fullInfo: FullInfo) {
       case AccountStatus.LoggedOut => badge("feedback-status--incorrect", UiIcon.AccountLoggedOut, WorkbookLabel.Account("StatusLoggedOut"))
       case AccountStatus.Registered => badge("feedback-status--partial", UiIcon.AccountRegistered, WorkbookLabel.Account("StatusRegistered"))
       case AccountStatus.Verified if profile.teacher =>
-        badge("account-page__badge--teacher", UiIcon.AccountTeacher, WorkbookLabel.Account("TeacherVerified"))
+        badge("account-page__teacher-badge", UiIcon.AccountTeacher, WorkbookLabel.Account("TeacherVerified"))
       case AccountStatus.Verified => badge("feedback-status--correct", UiIcon.AccountVerified, WorkbookLabel.Account("StatusVerified"))
     }
     section(text(WorkbookLabel.Account("Status")), None,

@@ -175,6 +175,14 @@ function htmlWithoutOtherLanguages(node) {
   return ['br', 'img', 'hr'].includes(node.tag) ? `<${node.tag}${attributes}>` : `<${node.tag}${attributes}>${inner}</${node.tag}>`;
 }
 
+const unknownCopyright = {licence: 'unknown', author: 'unknown'};
+
+/** The image entry of the course's picture `file`, which it copies to the workbook resources. */
+function imageEntry(file, caption, copyright) {
+  copyImage(file);
+  return {image: `${imageDirectory}/${file}`, ...(caption === undefined ? {} : {caption}), copyright};
+}
+
 /** A language-map value: Markdown, or HTML where the text holds tables or pictures (a task's picture is an image
   * entry of its own). */
 export function content(html) {
@@ -264,10 +272,8 @@ export function importCourse() {
     const program = withFixedInput(stem, withoutMainloop(sheet.code.python));
     put(`${stem}Title`, sheet.title);
     put(`${stem}Description`, content(sheet.description));
-    const image = sheet.image.replace(/^img\//, '');
-    copyImage(image);
-    put(`${stem}Image`, {image: `${imageDirectory}/${image}`, caption: content(sheet.imageDescription),
-      copyright: copyrights[stem] ?? {licence: 'unknown', author: 'unknown'}});
+    put(`${stem}Image`, imageEntry(sheet.image.replace(/^img\//, ''), content(sheet.imageDescription),
+      copyrights[stem] ?? unknownCopyright));
     put(`${stem}Program`, {code: {Python: program.replace(/\n$/, '')}});
     const helpers = (sheet.codeHelpers.python ?? []).filter(helper => !/mainloop/.test(helper.title));
     helpers.forEach((helper, index) => {
@@ -294,11 +300,11 @@ export function importCourse() {
         const pictures = [...text.matchAll(/<img\b[^>]*>/g)].map(match => match[0]);
         if (pictures.length > 1) throw new Error(`More than one picture in ${s}`);
         put(`${s}Task`, content(text.replace(/<img\b[^>]*>/g, '')));
-        pictures.forEach(picture => {
-          const file = /src\s*=\s*(["'])img\/(.*?)\1/.exec(picture)[2];
-          const caption = /alt\s*=\s*(["'])(.*?)\1/.exec(picture)?.[2];
-          copyImage(file);
-          put(`${s}Image`, {image: `${imageDirectory}/${file}`, ...(caption ? {caption} : {}), copyright: {licence: 'unknown', author: 'unknown'}});
+        pictures.map(picture => parseHtml(picture).children[0]).forEach(picture => {
+          const file = attribute(picture, 'src')?.replace(/^img\//, '');
+          if (!file) throw new Error(`A picture without a source in ${s}`);
+          const caption = attribute(picture, 'alt');
+          put(`${s}Image`, imageEntry(file, caption ? caption : undefined, unknownCopyright));
         });
         if (subtask.phrasingHelpers?.length)
           put(`${s}Phrasing`, {markdown: subtask.phrasingHelpers.map(helper => `- ${markdown(parseHtml(helper)).trim()}`).join('\n')});

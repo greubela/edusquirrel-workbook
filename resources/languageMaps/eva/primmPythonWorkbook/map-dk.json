@@ -557,7 +557,7 @@
     "markdown": "Skriv kode, der tegner et kvadrat ved hjælp af en `for`-løkke. Kvadratet skal tegnes med blå farve og have en sidelængde på 100 og en penstørrelse på 2."
   },
   "turtleForT4S1Task": {
-    "html": "Skriv kode, der ved hjælp af en <code>for</code>-løkke laver en stadigt voksende kvadratisk spiral som på billedet. <code>pencolor</code> er sat til <code>magenta</code>, den første side er 10 pixels lang, den længste side må ikke være længere end 220 pixels, og længden skal hver gang vokse med 10 pixels. Brug hintene under opgaven for at få dele af løsningen."
+    "markdown": "Skriv kode, der ved hjælp af en `for`-løkke laver en stadigt voksende kvadratisk spiral som på billedet. `pencolor` er sat til `magenta`, den første side er 10 pixels lang, den længste side må ikke være længere end 220 pixels, og længden skal hver gang vokse med 10 pixels. Brug hintene under opgaven for at få dele af løsningen."
   },
   "turtleForT4S1Image": {
     "image": "primmPython/turtle-schleife-spirale-for.png",
@@ -744,7 +744,7 @@
   },
   "turtleVerzweigungenT5Title": "Ekstraopgaver",
   "turtleVerzweigungenT5S0Task": {
-    "html": "Skriv kode, der tegner tilfældige prikker som på billedet. Hver prik skal være grøn, hvis summen af dens x- og y-koordinat er mindre end 0, og ellers rød. Brug biblioteket <code>from random import *</code> og funktionen <code>randint()</code> samt en enkel for-løkke. <i>Bemærk: Editoren indeholder allerede en starthjælp.</i>"
+    "markdown": "Skriv kode, der tegner tilfældige prikker som på billedet. Hver prik skal være grøn, hvis summen af dens x- og y-koordinat er mindre end 0, og ellers rød. Brug biblioteket `from random import *` og funktionen `randint()` samt en enkel for-løkke. *Bemærk: Editoren indeholder allerede en starthjælp.*"
   },
   "turtleVerzweigungenT5S0Image": {
     "image": "primmPython/turtle-ifelse-zufallspunkte.png",
@@ -755,7 +755,7 @@
     }
   },
   "turtleVerzweigungenT5S1Task": {
-    "html": "Skriv kode, der laver følgende billede. Brug to indlejrede <code>for</code>-løkker og en forgrening. <i>Bemærk: Editoren indeholder allerede en starthjælp.</i>"
+    "markdown": "Skriv kode, der laver følgende billede. Brug to indlejrede `for`-løkker og en forgrening. *Bemærk: Editoren indeholder allerede en starthjælp.*"
   },
   "turtleVerzweigungenT5S1Image": {
     "image": "primmPython/turtle-ifelse-punkte.png",

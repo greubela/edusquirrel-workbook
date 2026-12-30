@@ -342,7 +342,7 @@ label.settings-page__row { cursor: pointer; }
 .account-page__table { width: 100%; border-collapse: collapse; margin-bottom: var(--space-sm); }
 .account-page__table th { text-align: left; font-size: var(--font-size-smaller); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); padding: 0 var(--space-md) var(--space-xs) 0; }
 .account-page__table td { padding: var(--space-xs) var(--space-md) var(--space-xs) 0; vertical-align: middle; }
-.account-page__badge--teacher { --tone-surface: var(--color-accent-primary); --tone: var(--color-surface-base); }
+.account-page__teacher-badge { --tone-surface: var(--color-accent-primary); --tone: var(--color-surface-base); }
 .settings-page__warning {
     margin: var(--space-sm) 0;
     padding: var(--space-sm) var(--space-md);
