@@ -40,6 +40,8 @@
   "evacuationDescription": "Erstelle Grundrisse, vergleiche Spinde und Türen und hinterfrage Evakuierungsmodelle.",
   "embroideryPreviewTitle": "Stickmaschine – interaktive Turtle-Vorschau",
   "embroideryPreviewDescription": "Programmiere Muster direkt im Editor, mit Fallunterscheidungen und Rekursion. Neue Fassung auf Deutsch und Englisch.",
+  "shapeOfTheDayTitle": "Muster des Tages",
+  "shapeOfTheDayDescription": "Jeden Tag ein neues Turtle-Muster: Programmiere die Turtle so, dass sie es nachzeichnet.",
   "toolsTitle": "Werkzeuge",
   "toolsDescription": "Für Lehrkräfte und Autor:innen: eigene Arbeitshefte erstellen und bearbeiten.",
   "tool": "Werkzeug · in Arbeit",

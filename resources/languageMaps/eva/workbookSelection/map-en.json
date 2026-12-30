@@ -40,6 +40,8 @@
   "evacuationDescription": "Construct floors, compare locker and door layouts, and question evacuation models.",
   "embroideryPreviewTitle": "Embroidery machine – interactive turtle previews",
   "embroideryPreviewDescription": "Program patterns directly in the editor, including conditionals and recursion. New edition in German and English.",
+  "shapeOfTheDayTitle": "Shape of the day",
+  "shapeOfTheDayDescription": "A new turtle pattern every day: program the turtle so that it draws it.",
   "toolsTitle": "Tools",
   "toolsDescription": "For teachers and authors: create and edit workbooks of your own.",
   "tool": "Tool · in development",
