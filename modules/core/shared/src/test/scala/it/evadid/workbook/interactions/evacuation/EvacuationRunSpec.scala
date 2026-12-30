@@ -20,17 +20,23 @@ class EvacuationRunSpec extends FunSuite {
   private def run(plan: EvacuationFloorPlan, neighbourhood: EvacuationNeighbourhood = EvacuationNeighbourhood.Four): EvacuationRun =
     EvacuationRun.of(EvacuationExperiment(plan, EvacuationSettings(neighbourhood))).get
 
-  test("workbook comparison presets are bounded, repeatable and evacuate without discarding people") {
-    val baseline = CreateEvacuationWorkbook.lockerHall
-    val removed = edited(baseline, Nil, List((6, 3), (6, 5)))
-    val filledGaps = edited(baseline, List((5, 3), (5, 5)), Nil)
-    for (plan <- List(baseline, removed, filledGaps, CreateEvacuationWorkbook.narrowDoorHall)) {
-      val simulated = run(plan)
+  test("the sports hall preset is the source's scenario and its locker and door variants evacuate repeatably") {
+    val hall = CreateEvacuationWorkbook.sportsHall
+    assertEquals((hall.cols, hall.rows, hall.peopleCount, hall.exitCount), (43, 16, 40, 4))
+    def cells(xs: Range, ys: Seq[Int]) = for (x <- xs; y <- ys) yield (x, y)
+    val withoutLockers = edited(hall, Nil, cells(24 to 27, List(6, 9)))
+    val closedGaps = edited(hall, cells(28 to 29, List(6, 9)), Nil)
+    val wideDoor = edited(hall, Nil, List((36, 6), (36, 9)))
+    val narrowDoor = edited(hall, List((36, 7)), Nil)
+    val runs = List(hall, withoutLockers, closedGaps, wideDoor, narrowDoor).map(plan => plan -> run(plan)).toMap
+    for ((plan, simulated) <- runs) {
       assertEquals(simulated, run(plan))
       assertEquals(simulated.result.outcome, EvacuationOutcome.Evacuated)
-      assert(simulated.result.steps < EvacuationExperiment.maxSteps)
       for (map <- simulated.simulation.states) assertEquals(map.persons.map(_.pos).size, map.persons.size)
     }
+    // The step count that identifies the source's scenario (see the migration inventory).
+    assertEquals(runs(hall).result.steps, 41)
+    assert(runs(narrowDoor).result.steps > runs(hall).result.steps)
   }
   test("a corridor evacuates in physical movement steps without an extra exit-removal step") {
     val simulated = run(corridor)

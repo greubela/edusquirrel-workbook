@@ -101,10 +101,8 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
     // The header's content box: its padding keeps room for controls beside it, such as a dialog's close button. A
     // list that grows to fill the room the header leaves beside other controls (Eva's toolbar) has it as its width.
     val room = Option(list.parentElement).fold(list.clientWidth.toDouble) { header =>
-      val style = dom.window.getComputedStyle(header)
       if dom.window.getComputedStyle(list).getPropertyValue("flex-grow") != "0" then list.clientWidth.toDouble
-      else header.clientWidth - style.paddingLeft.stripSuffix("px").toDoubleOption.getOrElse(0.0) -
-        style.paddingRight.stripSuffix("px").toDoubleOption.getOrElse(0.0)
+      else ElementSize.contentWidth(header)
     }
     compactBelow.now() match {
       case None if list.scrollWidth > list.clientWidth + 1 => compactBelow.set(Some(list.scrollWidth.toDouble))
@@ -114,12 +112,7 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
   }
 
   private def watchWidth(list: dom.html.Element, owner: Owner): Unit =
-    if scalajs.js.typeOf(scalajs.js.Dynamic.global.ResizeObserver) == "function" then {
-      val observer = new dom.ResizeObserver((_, _) => fitCaptions(list))
-      observer.observe(list)
-      Option(list.parentElement).foreach(observer.observe)
-      new Subscription(owner, () => observer.disconnect())
-    }
+    ElementSize.observe(owner, list +: Option(list.parentElement).toSeq*)(() => fitCaptions(list))
 
   /** The tab list. The focused tab holds the tab stop; otherwise the selected one, otherwise the first. */
   def tabList: Element = {

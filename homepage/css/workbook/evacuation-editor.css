@@ -20,11 +20,10 @@
 /* evacuationGrid's scenario editor: the main area (canvas floor map) on the left, its control area in the Edit tab, as in
    evacuationGrid (#eva-main, #eva-control). --eva-tile-size and --eva-selection-cols come from the sprite map. */
 .eva-scenario-editor { min-height: 0; }
-.eva-main { overflow: auto; max-height: 70vh; min-width: 0; padding: var(--space-sm); background: var(--color-evacuation-main); border-radius: var(--radius-editor-shell); }
-/* Sprites are shown at least --evacuation-tile-min-size wide; evacuationGrid maps the pointer back to canvas pixels. */
+.eva-main { overflow: auto; scrollbar-gutter: stable; max-height: 70vh; min-width: 0; padding: var(--space-sm); background: var(--color-evacuation-main); border-radius: var(--radius-editor-shell); }
+/* Sprites are shown at their sprite map's size, which EvaFloorCanvas chooses to fit the width. */
 .eva-main canvas { display: block; margin: auto; image-rendering: pixelated;
-  width: calc(var(--eva-cols) * max(var(--eva-tile-size), var(--evacuation-tile-min-size)));
-  height: calc(var(--eva-rows) * max(var(--eva-tile-size), var(--evacuation-tile-min-size))); }
+  width: calc(var(--eva-cols) * var(--eva-tile-size)); height: calc(var(--eva-rows) * var(--eva-tile-size)); }
 .eva-scenario-editor .eva-main canvas { cursor: pointer; }
 .eva-control { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; overflow: auto; }
 .eva-control #map-editor-control { display: grid; grid-template-areas: "extension-a extension-b"; gap: var(--space-sm); justify-items: center; }

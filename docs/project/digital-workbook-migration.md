@@ -25,7 +25,7 @@ Mons Komputarius has no classic edition in this repository, so none is linked.
 | [Face recognition ZIP](../../resources/workbookpdfs/20251117ArbeitsheftGesichtserkennung.zip): PDF, 29 pages; Python working material | Compare embeddings (p. 6), color clusters (p. 7), k-nearest-neighbor votes/ties (pp. 11–13), k-means and unknown faces (pp. 14–16), algorithm implementation (pp. 17–20), vary k on LFW examples (pp. 22–24), evidence and reflection (pp. 25–29) | Text, code exercises for supported languages, choices | Scatter/cluster editor with saved labels; deterministic k-NN/k-means step simulator; distance/vote table; explicit unknown-class policy. ZIP includes Python scripts and packaged support files: do not import their dependencies into shared core. Real face detection/model downloads are unnecessary for the coordinate exercises. |
 | [Phishing ZIP](../../resources/workbookpdfs/20260907WorkbookPhishing.zip): main workbook, warning/technical/deepening modules; Python mailbox | Inspect sender and hidden URLs, sort messages, compare attempts and explain judgments; domain spoofs/Unicode, network transmission, psychology, spearphishing, malware and espionage | All learner tasks, texts and figures of the main workbook, the ten modules and the opening slide ([phishing](../lookandfeel/workbooks/phishing.md)), lesson plan and mailbox solution for teachers: mailbox, text fields, scales, matching, reorder, answer tables, Unicode comparison | Borders and spacing for tables written into texts (ASCII code, URL structure); content-equivalence review by the author. |
 | [Tracking ZIP](../../resources/workbookpdfs/20261012TrackingImNetz.zip): learner PDF, 45 pages; additional material, 7 pages | Advertising profiles from search histories (pp. 2–7), HTTP sessions and cookies (pp. 8–13), third-party cookies and the cost of websites (pp. 14–19), cookie banners, GDPR and dark patterns (pp. 20–25), fingerprinting (pp. 26–29), protection plan (pp. 30–37), reflection and glossary (pp. 38–43) | All learner tasks, texts and figures and the additional material ([tracking](../lookandfeel/workbooks/tracking.md)): text fields, tables with choices, matchings, scales, gap texts as choice tables | Underlining passages of a text in colours (persons B and C); content-equivalence review by the author. |
-| [Evacuation PDF](../../resources/workbookpdfs/20211110EvakuierungGitterautomat.pdf), 20 pages | Configure/run a grid automaton, record evacuation steps and convert to time (pp. 7–9); compare layouts, congestion and model realism (pp. 10–15) | Numeric/text inputs, saved floor construction and local simulation comparisons; locker/door experiments, budget selections and model critique | Exact source layouts, fuller palettes and source material; no new engine (see [Evacuation](#evacuation-the-original-sports-hall)). |
+| [Evacuation PDF](../../resources/workbookpdfs/20211110EvakuierungGitterautomat.pdf), 20 pages | Configure/run a grid automaton, record evacuation steps and convert to time (pp. 7–9); compare layouts, congestion and model realism (pp. 10–15) | Numeric/text inputs, saved floor construction and local simulation comparisons; locker/door experiments, budget selections and model critique | Missing source picture (p. 6 III) (see [Evacuation](#evacuation-the-original-sports-hall)). |
 | [Visual Novel PDF](../../resources/workbookpdfs/20250330ArbeitsheftVisualNovel.pdf), 19 pages | Scratch movement/variables/lists and code predictions (pp. 3–9); scene spreadsheet/CSV import with positions (pp. 10–11); data-structure comparison (pp. 12–14); nested scene tables/lists (pp. 15–16) | Text, single/multiple choices, existing programming editors for their supported subset | Structured scene-table editor with validated CSV import/export and scene preview; local project/file submission; list/nested-data inspector. Existing Snap turtle conversion does not support every Scratch story block or scene asset. |
 | [Embroidery PDF](../../resources/workbookpdfs/20250402StickmaschineArbeitsheft.pdf), 23 pages | Turtle primitives/coordinates (pp. 2–5), repetitions/pattern recreation (pp. 6–12), custom blocks/parameters (pp. 13–17), modulo table/conditions (pp. 18–20), recursion and creative design (pp. 21–23) | Existing turtle shape recreation, Eva/Snap editors, text/numeric inputs and answer tables | Further authored patterns and constraints; reliable execution/grading for recursion/custom blocks and design export. Existing visual previews do not imply complete automated pattern/command-limit grading. |
 
@@ -125,26 +125,13 @@ Added: the programming tasks' checks (`check…` texts), which the worksheets do
 
 ## Evacuation: the original sports hall
 
-The simulator and its workbook editors: [evacuation architecture](../architecture/workbooks/evacuation.md); teaching
-assumptions of the layouts: [evacuation workbook](../lookandfeel/workbooks/evacuation.md).
+The simulator and its workbook editors: [evacuation architecture](../architecture/workbooks/evacuation.md); how the
+edition follows the PDF: [evacuation workbook](../lookandfeel/workbooks/evacuation.md).
 
-**Next step.** Page 7 of the
-[PDF](../../resources/workbookpdfs/20211110EvakuierungGitterautomat.pdf) loads a sports-hall scenario from a separate
-WueCampus text that the PDF does not contain. Replace the authored 11 × 9 locker room only with a verified adaptation:
-
-1. Compare the PDF's sports-hall figures with the native scenarios in `DefaultFloors` (`dfSportsHall40/70/120`,
-   `tdSportsHall40`; their names prove no equivalence) and record dimensions, exits, lockers, occupants and movement
-   properties; find the original load code where the figures do not settle them.
-2. Check the fit: `EvacuationFloorPlan` saves evacuationGrid scenario strings (`default16`, `topdown32`, at most
-   64 × 64 cells); never flatten obstacles, widen doors or change movement properties silently.
-3. Add verified presets in `CreateEvacuationWorkbook` through `EvacuationSimulationInteraction`; keep interaction and
-   answer ids, and never overwrite a saved answer by changing a default.
-4. Bring the source figures and instructions into the locker and door tasks (images in
-   `resources/workbookresources/evacuation/`, text in the language maps); explain the 0.5 m grid against the PDF's
-   1.2 m door and invent no reference time.
-5. Tests: geometry of the confirmed scenario, round trips of old and new floor answers, deterministic playback, stable
-   activity ids; browser checks for editing, comparison runs and reload. Keep the classic PDF link until a page-by-page
-   equivalence review passes.
+Pages 8–14 start from the PDF's sports hall, `DefaultFloors.dfSportsHall40` (`CreateEvacuationWorkbook.sportsHall`):
+its locker corridor is the figure on p. 11 (four lockers, the dividing wall, the narrowing door), and it evacuates in
+41 steps, 20.5 s at the default 1 m/s, the 20 s the PDF marks for the current door on p. 13. The WueCampus load code
+itself is not available; its 40 people are inferred from that time (`dfSportsHall120` takes 79 steps).
 
 **To do: export a flow run.** The original flow network simulator (eva1) could download a run as an Excel file.
 Nothing of it is in this repository; port it once the old code is found, or else offer the run as CSV (time and people

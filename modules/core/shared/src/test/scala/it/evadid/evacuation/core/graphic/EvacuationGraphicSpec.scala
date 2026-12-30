@@ -35,12 +35,19 @@ class EvacuationGraphicSpec extends FunSuite {
     assertEquals(FloorSpriteProperties.open.reachableFrom(origin).size, 9)
   }
   test("sprite identifiers resolve supported layouts and reject unknown combinations") {
-    for (id <- SpriteMapResourceIdentifier.availableSpriteMaps) {
+    for (id <- SpriteMapResourceIdentifier.values) {
       assertEquals(SpriteMapResourceIdentifier.getFrom(id.id), Some(id))
-      assertEquals(SpriteMapResourceIdentifier.getFrom(id.layout, id.size), Some(id))
       assertEquals(id.desiredColsInSelection, if (id.layout == "default") 9 else 7)
     }
     for (invalid <- List("", "unknown32", "default", "default999", "topdownx")) assertEquals(SpriteMapResourceIdentifier.getFrom(invalid), None)
+  }
+  test("the fitting sprite map is the largest of the layout within the width, else its smallest") {
+    import SpriteMapResourceIdentifier.*
+    assertEquals(fitting("default", 43, 890), Some(default16))
+    assertEquals(fitting("default", 8, 890), Some(default32))
+    assertEquals(fitting("topdown", 43, 890), Some(topdown16))
+    assertEquals(fitting("default", 64, 10), Some(default1))
+    assertEquals(fitting("unknown", 8, 890), None)
   }
   test("concrete sprite codecs preserve frame lists, properties and direction maps") {
     val frame = FrameData("floor")
