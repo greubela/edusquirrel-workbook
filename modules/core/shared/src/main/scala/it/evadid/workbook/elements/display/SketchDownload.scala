@@ -28,7 +28,7 @@ object SketchDownload {
       */
     @key("OwnProgram")
     case OwnProgram(stage: ElementId)
-    /** The fixed `sketch`, once the graded part `part` is solved (P3: the ordering of a beginner's variant). */
+    /** The fixed `sketch`, once the graded part `part` is solved. */
     @key("Reference")
     case Reference(sketch: String, part: ElementId)
 

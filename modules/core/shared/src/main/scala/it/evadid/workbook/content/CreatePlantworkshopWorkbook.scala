@@ -208,16 +208,20 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         labeledInstruction(ElementId(s"$id-write-instructions"), "plantWorkshop/instructionTitle", written.instructionText.fullId, TaskLabel),
         written)))))
 
-  /** The section's download per level (P3, P4): the reference sketch once the ordering is solved, else the own sketch
-    * once the stage is.
+  /** The section's download per level, each button enabled once its level's part is solved
+    * ([plant workshop](docs/architecture/workbooks/plant-workshop.md)).
     */
-  private def download(id: String, labelKey: String, name: String, reference: String, reorder: ReorderInteraction,
-      written: ProgrammingExerciseStage): LevelVariants =
+  private def download(id: String, labelKey: String, name: String, entry: SketchDownload.Source,
+      advanced: SketchDownload.Source): LevelVariants =
     LevelVariants(ElementId(id), Seq(
-      LevelVariants.Variant(WorkbookLevel.Entry, SketchDownload(ElementId(s"$id-reference"), LanguageMapContentId(labelKey), name,
-        SketchDownload.Source.Reference(reference, reorder.elementId))),
-      LevelVariants.Variant(WorkbookLevel.Advanced, SketchDownload(ElementId(s"$id-own"), LanguageMapContentId(labelKey), name,
-        SketchDownload.Source.OwnProgram(written.elementId)))))
+      LevelVariants.Variant(WorkbookLevel.Entry, SketchDownload(ElementId(s"$id-entry"), LanguageMapContentId(labelKey), name, entry)),
+      LevelVariants.Variant(WorkbookLevel.Advanced, SketchDownload(ElementId(s"$id-advanced"), LanguageMapContentId(labelKey), name, advanced))))
+
+  /** The download of a section before the last: the section's reference sketch at both levels. */
+  private def referenceDownload(id: String, labelKey: String, name: String, reference: String, reorder: ReorderInteraction,
+      written: ProgrammingExerciseStage): LevelVariants =
+    download(id, labelKey, name, SketchDownload.Source.Reference(reference, reorder.elementId),
+      SketchDownload.Source.Reference(reference, written.elementId))
 
   private val sensorExploreSketch: String =
     """|/*
@@ -383,7 +387,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       List(
         labeledInstruction(ElementId("sensor-read-upload-safety"), "plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
         contentDisplay(ElementId("sensor-read-upload-steps"), "plantWorkshop/section2DownloadSteps"),
-        download("plant-section2-download", "plantWorkshop/section2DownloadButton", "sensor-auslesen", sensorExploreSketch, reorder, written)
+        referenceDownload("plant-section2-download", "plantWorkshop/section2DownloadButton", "sensor-auslesen", sensorExploreSketch, reorder, written)
       )
     )
 
@@ -450,7 +454,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       List(
         labeledInstruction(ElementId("pump-upload-safety"), "plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
         contentDisplay(ElementId("pump-upload-steps"), "plantWorkshop/section4DownloadSteps"),
-        download("plant-section4-download", "plantWorkshop/section4DownloadButton", "pumpe-test", pumpTestSketch, reorder, written)
+        referenceDownload("plant-section4-download", "plantWorkshop/section4DownloadButton", "pumpe-test", pumpTestSketch, reorder, written)
       )
     )
 
@@ -525,7 +529,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       List(
         labeledInstruction(ElementId("moisture-upload-safety"), "plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
         contentDisplay(ElementId("moisture-upload-steps"), "plantWorkshop/section3DownloadSteps"),
-        download("plant-section3-download", "plantWorkshop/section3DownloadButton", "feuchtigkeit-messen", moistureTestSketch, reorder, written)
+        referenceDownload("plant-section3-download", "plantWorkshop/section3DownloadButton", "feuchtigkeit-messen", moistureTestSketch, reorder, written)
       )
     )
 
@@ -608,7 +612,8 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       List(
         labeledInstruction(ElementId("watering-upload-safety"), "plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
         contentDisplay(ElementId("watering-upload-steps"), "plantWorkshop/section6DownloadSteps"),
-        download("plant-section5-download", "plantWorkshop/section6DownloadButton", "plantworkshop", combinedSketch, reorder, written)
+        download("plant-section5-download", "plantWorkshop/section6DownloadButton", "plantworkshop",
+          SketchDownload.Source.Reference(combinedSketch, reorder.elementId), SketchDownload.Source.OwnProgram(written.elementId))
       )
     )
 
