@@ -19,7 +19,7 @@ class LanguageSerializationSpec extends FunSuite {
   private val id = LanguageMapContentId("lesson", "hello")
 
   private def text(language: LanguageScope[HumanLanguage], value: String, contentId: LanguageMapContentId = id) =
-    LanguageMapEntry(contentId, language, LanguageMapContent.plain(value))
+    LanguageMapEntry(contentId, language, LanguageScope.AllLanguages, LanguageMapContent.plain(value))
 
   private val regular = text(LanguageScope.Only(English), "Hello")
   private val universal = text(LanguageScope.AllLanguages, "fallback")
@@ -165,14 +165,14 @@ class LanguageSerializationSpec extends FunSuite {
     collection.loadAllTriples(BasicLogger()).map(result => assertEquals(result, ParsedTriples(Set(regular))))
   }
   test("parsed triples preserve text and code through their codec") {
-    val code = LanguageMapEntry(id, LanguageScope.Only(German), LanguageMapContent.Code(Java, "\"Hi\"\n\\ 🌳"))
+    val code = LanguageMapEntry.code(id, LanguageScope.Only(German), LanguageMapContent.Code(Java, "\"Hi\"\n\\ 🌳"))
     val triples = ParsedTriples(Set(regular, universal, code))
     assertEquals(read[ParsedTriples](write(triples)), triples)
     assertEquals(triples.size, 3)
     assert(triples.toString.contains("3 entries"))
   }
   test("triples are saved grouped by content ID in the authored vocabulary") {
-    assertEquals(ujson.read(write(ParsedTriples(Set(universal)))), ujson.read("""[["LangMapId(lesson/hello)",[["AllLanguages","fallback"]]]]"""))
+    assertEquals(ujson.read(write(ParsedTriples(Set(universal)))), ujson.read("""[["LangMapId(lesson/hello)",[["AllLanguages","AllLanguages","fallback"]]]]"""))
   }
   test("translation maps combine specific entries with language-independent fallbacks") {
     val onlyRegular = LanguageMapContentId("lesson", "regular")
@@ -186,9 +186,18 @@ class LanguageSerializationSpec extends FunSuite {
     assertEquals(maps(onlyRegular).withSecond(Python).contentIn(German).map(_.asString), None)
     assertEquals(empty.languageMaps, Map.empty)
   }
+  test("text per programming language reaches its language's lookup and round-trips through the cache") {
+    val snap = LanguageMapEntry(id, LanguageScope.Only(German), LanguageScope.Only(SnapLanguage), LanguageMapContent.plain("Fahne"))
+    val triples = ParsedTriples(Set(text(LanguageScope.Only(German), "main"), snap))
+    val map = triples.languageMaps(id)
+    assertEquals(map.resolveText(LanguageSelection(German, SnapLanguage)), "Fahne")
+    assertEquals(map.resolveText(LanguageSelection(German, Java)), "main")
+    assertEquals(read[ParsedTriples](write(triples)), triples)
+    intercept[SerializedException](LanguageMapEntry.authored(id, LanguageScope.AllLanguages, ujson.read("""{"byProgrammingLanguage": {"Snap": "x"}}""")))
+  }
   test("refresh replaces cached content for the same key without losing other languages, keys or code variants") {
-    val python = LanguageMapEntry(id, LanguageScope.Only(English), LanguageMapContent.Code(Python, "old"))
-    val java = LanguageMapEntry(id, LanguageScope.Only(English), LanguageMapContent.Code(Java, "kept"))
+    val python = LanguageMapEntry.code(id, LanguageScope.Only(English), LanguageMapContent.Code(Python, "old"))
+    val java = LanguageMapEntry.code(id, LanguageScope.Only(English), LanguageMapContent.Code(Java, "kept"))
     val old = ParsedTriples(Set(regular, text(LanguageScope.Only(German), "Hallo"), universal, python, java))
     val fresh = ParsedTriples(Set(text(LanguageScope.Only(English), "Updated"), python.copy(content = LanguageMapContent.Code(Python, "new"))))
     val replaced = old.withOverrides(fresh)

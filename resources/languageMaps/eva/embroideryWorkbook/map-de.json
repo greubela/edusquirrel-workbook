@@ -1,15 +1,27 @@
 {
   "functionsIntro": "In der Programmierung kann man Funktionen bzw. Blöcke benutzen, um Funktionalität zusammenzufassen. Das macht Programme einfacher lesbar.",
-  "squareFunctionTitle": "Ein Block für Quadrate",
-  "squareFunctionTask": "Zeichne das Muster nach, ohne „main“ zu ändern. Die Quadrate haben die Seitenlänge 80.",
+  "squareFunctionTitle": {"byProgrammingLanguage": {
+    "Snap": "Ein Block für Quadrate",
+    "other": "Eine Funktion für Quadrate"
+  }},
+  "squareFunctionTask": {"byProgrammingLanguage": {
+    "Snap": "Zeichne das Muster nach, ohne das Skript unter der grünen Fahne zu ändern. Die Quadrate haben die Seitenlänge 80.",
+    "other": "Zeichne das Muster nach, ohne „main“ zu ändern. Die Quadrate haben die Seitenlänge 80."
+  }},
   "parametersIntro": "Funktionen können Parameter haben. Diese können beeinflussen, was die Funktion tut!",
   "squareParameterTitle": "Ein Herz für Vierecke",
-  "squareParameterTask": "Zeichne das Herz nach, ohne „main“ zu ändern.",
+  "squareParameterTask": {"byProgrammingLanguage": {
+    "Snap": "Zeichne das Herz nach, ohne das Skript unter der grünen Fahne zu ändern.",
+    "other": "Zeichne das Herz nach, ohne „main“ zu ändern."
+  }},
   "callsIntro": "Bei Funktionen kommt es auf das richtige Zusammenspiel von Definition und Aufruf an!",
   "findLineTitle": "Verständnis: die Anweisung finden, die eine Linie zeichnet",
   "findLineInstruction": {"markdown": "Welche Anweisung zeichnet die **hervorgehobene Linie** der Zeichnung? Zeige auf die Blöcke oder Zeilen des Programms und klicke die Anweisung an. Prüfe dann deine Wahl. Die Programmiersprache wählst du oben in der Navigation."},
   "squaresAndDotsTitle": "Quadrate und Achtecke",
-  "squaresAndDotsTask": "Schreibe „main“ so, dass das Muster entsteht. Die Quadrate haben die Seitenlänge 40, die Achtecke die Seitenlänge 10. Die Achtecke und Quadrate sind jeweils 60 Schritte von der vorherigen Figur entfernt.",
+  "squaresAndDotsTask": {"byProgrammingLanguage": {
+    "Snap": "Schreibe das Skript unter der grünen Fahne so, dass das Muster entsteht. Die Quadrate haben die Seitenlänge 40, die Achtecke die Seitenlänge 10. Die Achtecke und Quadrate sind jeweils 60 Schritte von der vorherigen Figur entfernt.",
+    "other": "Schreibe „main“ so, dass das Muster entsteht. Die Quadrate haben die Seitenlänge 40, die Achtecke die Seitenlänge 10. Die Achtecke und Quadrate sind jeweils 60 Schritte von der vorherigen Figur entfernt."
+  }},
   "yourTurnIntro": "Jetzt bist du dran!",
   "polygonsTitle": "Vielecke",
   "polygonsTask": "Zeichne die Figur nach. Alle Vielecke haben die Seitenlänge 50 und stehen auf derselben Grundseite, jedes im nächsten.",
@@ -75,7 +87,10 @@
   "sec5Title": "Fallunterscheidungen",
   "sec6Title": "Rekursion",
   "sec7Title": "Abschluss",
-  "recreateShapeWithCountingTask": {"html": "Programmiere das gezeigte Muster. Benutze eigene Blöcke und mitzählende Wiederholungen."},
+  "recreateShapeWithCountingTask": {"byProgrammingLanguage": {
+    "Snap": {"html": "Programmiere das gezeigte Muster. Benutze eigene Blöcke und mitzählende Wiederholungen."},
+    "other": {"html": "Programmiere das gezeigte Muster. Benutze eigene Funktionen und mitzählende Wiederholungen."}
+  }},
   "analyzeProgramTask": {"html": "Lade das gezeigte Programm herunter und führe es in <a target=\"_blank\" href=\"https://www.turtlestitch.org/run\"> TurtleStitch </a> aus"},
   "exploreFindLineTask": {"html": "Sieh dir das Programm und seine Zeichnung an. Welche Anweisung zeichnet die hervorgehobene Linie? Zeige auf die Blöcke oder Zeilen des Programms und klicke die Anweisung an."},
   "stitchSectionTitle": "Sticken mit TurtleStitch",
@@ -101,14 +116,20 @@
   "sec1Ex2Instr4": {"html": "Entferne den Befehl Laufstich und ersetze ihn mit einem Kreuzstich-Befehl. Ändere auch in diesem Befehl die Zahlen und beschreibe, wie sich das Ergebnis hierdurch verändert."},
   "sec4Ex1Title": "Wiederholungen mit Zähler analysieren",
   "sec4Ex1Instr1": {"html": "Bei Wiederholungen kann man auch mitzählen lassen, wie oft die Wiederholung schon ausgeführt wurde."},
-  "sec4Ex1Instr2": {"html": "Das Programm 'zählt' bei den Wiederholungen mit. Beschreibe, mit welchen Blöcken es das tut und wie das Mitzählen verwendet wird"},
+  "sec4Ex1Instr2": {"byProgrammingLanguage": {
+    "Snap": {"html": "Das Programm 'zählt' bei den Wiederholungen mit. Beschreibe, mit welchen Blöcken es das tut und wie das Mitzählen verwendet wird"},
+    "other": {"html": "Das Programm 'zählt' bei den Wiederholungen mit. Beschreibe, mit welchen Anweisungen es das tut und wie das Mitzählen verwendet wird"}
+  }},
   "sec4Ex1Instr3": {"html": "Das Programm macht noch nicht das, was es soll. Beschreibe den Fehler."},
   "sec4Ex1Instr4": {"html": "Behebe den Fehler."},
   "sec4Ex1Instr5": {"html": "Erkläre, was der grüne Teil des Programms macht."},
   "sec4Ex1Instr6": {"html": "Beschreibe, warum man mit dem Mitzählen das Programm schöner schreiben kann als wenn man nicht mitzählt."},
   "sec4Ex2Title": "Wiederholungen mit Zähler benutzen",
   "sec5Ex1Title": "Teilen mit Rest",
-  "sec6Ex1Title": "Ein Block ruft sich selbst auf",
+  "sec6Ex1Title": {"byProgrammingLanguage": {
+    "Snap": "Ein Block ruft sich selbst auf",
+    "other": "Eine Funktion ruft sich selbst auf"
+  }},
   "sec6Ex1Instr1": "Das digitale Arbeitsheft ist noch nicht ganz fertig. Frage bitte einen der Betreuenden nach dem ausgedruckten Arbeitsheft.",
   "sec7Ex1Title": "Dein Meisterwerk",
   "sec7Ex1Instr1": {"html": "Jetzt ist deine Kreativität gefragt (PDF-Aufgabe 6): Entwirf dein eigenes einfarbiges Muster im Editor. Nutze Wiederholungen, eigene Funktionen, Parameter und bei Bedarf Bedingungen oder Rekursion. Es gibt hier kein vorgegebenes Zielmuster."},
@@ -116,7 +137,10 @@
   "sec7Ex1Instr3": {"html": "<ol><li>Maximal 20 × 20 cm auf dem Stoff.</li><li>Nur eine Farbe (schwarz, rot, grün oder blau).</li><li>Geeignete Stichabstände; die Turtle-Vorschau prüft die Geometrie, nicht die Stickbarkeit.</li></ol>"},
   "sec7Ex1Instr4": {"html": "Dein Programm wird im Arbeitsheft gespeichert. Übertrage es für die Fertigung nach TurtleStitch, speichere dort das Projekt und lasse Maßstab, Stichabstände und Maschinenformat gemeinsam mit einer betreuenden Person prüfen, bevor ihr stickt."},
   "downloadWorkbookButton": "Arbeitsheft herunterladen",
-  "sec5ModuloIntro": {"markdown": "`i modulo 2` (in Python: `i % 2`) ist der Rest beim Teilen von i durch 2. Trage für i = 1 bis 7 jeweils den Rest ein. Welche Reste sind bei geraden und bei ungeraden Zahlen möglich?"},
+  "sec5ModuloIntro": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "`i mod 2` ist der Rest beim Teilen von i durch 2. Trage für i = 1 bis 7 jeweils den Rest ein. Welche Reste sind bei geraden und bei ungeraden Zahlen möglich?"},
+    "other": {"markdown": "`i % 2` (gesprochen „i modulo 2“) ist der Rest beim Teilen von i durch 2. Trage für i = 1 bis 7 jeweils den Rest ein. Welche Reste sind bei geraden und bei ungeraden Zahlen möglich?"}
+  }},
   "sec5Modulo1": "1 modulo 2 =",
   "sec5Modulo2": "2 modulo 2 =",
   "sec5Modulo3": "3 modulo 2 =",
@@ -125,16 +149,28 @@
   "sec5Modulo6": "6 modulo 2 =",
   "sec5Modulo7": "7 modulo 2 =",
   "sec5Ex2Title": "Fallunterscheidungen untersuchen",
-  "sec5Predict": {"markdown": "Vermutung vor dem Ausführen: Ein Programm zählt i von 1 bis 6. Falls `i % 2 == 0`, zeichnet es ein Dreieck, sonst ein Quadrat. Danach geht es mit Stift hoch zur nächsten Position. Welche Reihenfolge erwartest du?"},
-  "sec5Example": {"markdown": "Öffne den Editor und untersuche das vorgegebene Programm. Es zeichnet sechs Formen mit Seitenlänge 40 und Abstand 80 zwischen den Startpunkten. Ändere die Bedingung auf `i % 2 == 1`. Was ändert sich? Stelle danach das ursprüngliche Muster wieder her."},
-  "sec5Explain": {"markdown": "Erkläre in eigenen Worten, was `falls … sonst …` macht und warum `i % 2 == 0` gerade Zahlen erkennt. Vergleiche das Ergebnis mit deiner Vermutung."},
+  "sec5Predict": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Vermutung vor dem Ausführen: Ein Programm zählt i von 1 bis 6. Falls `i mod 2 = 0`, zeichnet es ein Dreieck, sonst ein Quadrat. Danach geht es mit Stift hoch zur nächsten Position. Welche Reihenfolge erwartest du?"},
+    "other": {"markdown": "Vermutung vor dem Ausführen: Ein Programm zählt i von 1 bis 6. Falls `i % 2 == 0`, zeichnet es ein Dreieck, sonst ein Quadrat. Danach geht es mit Stift hoch zur nächsten Position. Welche Reihenfolge erwartest du?"}
+  }},
+  "sec5Example": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Öffne den Editor und untersuche das vorgegebene Programm. Es zeichnet sechs Formen mit Seitenlänge 40 und Abstand 80 zwischen den Startpunkten. Ändere die Bedingung auf `i mod 2 = 1`. Was ändert sich? Stelle danach das ursprüngliche Muster wieder her."},
+    "other": {"markdown": "Öffne den Editor und untersuche das vorgegebene Programm. Es zeichnet sechs Formen mit Seitenlänge 40 und Abstand 80 zwischen den Startpunkten. Ändere die Bedingung auf `i % 2 == 1`. Was ändert sich? Stelle danach das ursprüngliche Muster wieder her."}
+  }},
+  "sec5Explain": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Erkläre in eigenen Worten, was `falls … sonst …` macht und warum `i mod 2 = 0` gerade Zahlen erkennt. Vergleiche das Ergebnis mit deiner Vermutung."},
+    "other": {"markdown": "Erkläre in eigenen Worten, was `if … else …` macht und warum `i % 2 == 0` gerade Zahlen erkennt. Vergleiche das Ergebnis mit deiner Vermutung."}
+  }},
   "sec5NestedTitle": "Verschachtelte Fallunterscheidungen",
   "sec5NestedPredict": {"markdown": "Das nächste Programm zählt i von 0 bis 10 und untersucht i modulo 3. Bei Rest 0 zeichnet es ein Dreieck, sonst prüft es eine zweite Bedingung: Bei Rest 1 zeichnet es ein Quadrat, sonst ein Dreieck. Welche Formen erwartest du? Beschreibe zuerst deine Vermutung."},
   "sec5NestedRun": {"markdown": "Untersuche das vorgegebene Programm aus PDF-Aufgabe 4d im Editor. Die Formen haben Seitenlänge 25; Startpunkte liegen 50 Schritte auseinander. Vergleiche das Ergebnis mit deiner Vermutung."},
   "sec5NestedExplain": {"markdown": "Warum wird die zweite Bedingung nur im sonst-Zweig geprüft? Welche Reste kann i modulo 3 haben, und wann wird welcher Zweig ausgeführt?"},
   "sec5Ex3Title": "Bedingungen für Muster verwenden",
   "sec5Alternate": {"markdown": "Programmiere elf Formen: An den ungeraden Positionen steht ein Haus (Quadrat und Dach, jeweils Seitenlänge 30), an den geraden Positionen ein nach oben gerichtetes gleichseitiges Dreieck mit Seitenlänge 60. Die Startpunkte liegen bei x = 0, 80, …, 800 auf y = 0. Nutze eine Schleife und eine Bedingung."},
-  "sec5EveryFourth": {"markdown": "Ändere das Muster: Nur jede vierte Form ist ein großes Dreieck, alle anderen sind kleine Häuser. Nutze `i % 4`. Größen und Startpunkte bleiben wie zuvor."},
+  "sec5EveryFourth": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Ändere das Muster: Nur jede vierte Form ist ein großes Dreieck, alle anderen sind kleine Häuser. Nutze `i mod 4`. Größen und Startpunkte bleiben wie zuvor."},
+    "other": {"markdown": "Ändere das Muster: Nur jede vierte Form ist ein großes Dreieck, alle anderen sind kleine Häuser. Nutze `i % 4`. Größen und Startpunkte bleiben wie zuvor."}
+  }},
   "sec5Reflect": {"markdown": "Welche Bedingung hast du gewählt? Was müsstest du ändern, damit nur jede dritte Form ein Dreieck wird?"},
   "sec6Introduction": {"markdown": "Rekursion bedeutet, dass eine Funktion sich selbst aufruft. Die Koch-Funktion aus PDF-Aufgabe 5a zeichnet bei Level 0 eine Linie mit 50 Schritten. Sonst ruft sie sich viermal mit `level - 1` auf; dazwischen dreht sie links 60°, rechts 120° und links 60°. Negative `turn`-Winkel bedeuten links, positive rechts."},
   "sec6Run": {"markdown": "Öffne den Editor, lies die vorgegebene Funktion `koch(level)` und führe sie für Level 0 aus. Finde den Basisfall und die Selbstaufrufe."},

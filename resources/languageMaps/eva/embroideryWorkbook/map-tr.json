@@ -1,15 +1,27 @@
 {
   "functionsIntro": "Programlamada işlevleri bir araya toplamak için fonksiyonlar veya bloklar kullanılabilir. Bu, programları daha okunaklı yapar.",
-  "squareFunctionTitle": "Kareler için bir blok",
-  "squareFunctionTask": "“main”i değiştirmeden deseni yeniden çiz. Karelerin kenar uzunluğu 80.",
+  "squareFunctionTitle": {"byProgrammingLanguage": {
+    "Snap": "Kareler için bir blok",
+    "other": "Kareler için bir fonksiyon"
+  }},
+  "squareFunctionTask": {"byProgrammingLanguage": {
+    "Snap": "yeşil bayrak altındaki betiği değiştirmeden deseni yeniden çiz. Karelerin kenar uzunluğu 80.",
+    "other": "“main”i değiştirmeden deseni yeniden çiz. Karelerin kenar uzunluğu 80."
+  }},
   "parametersIntro": "Fonksiyonların parametreleri olabilir. Bunlar fonksiyonun ne yaptığını değiştirebilir!",
   "squareParameterTitle": "Kareler için bir kalp",
-  "squareParameterTask": "“main”i değiştirmeden kalbi yeniden çiz.",
+  "squareParameterTask": {"byProgrammingLanguage": {
+    "Snap": "yeşil bayrak altındaki betiği değiştirmeden kalbi yeniden çiz.",
+    "other": "“main”i değiştirmeden kalbi yeniden çiz."
+  }},
   "callsIntro": "Fonksiyonlarda tanım ile çağrının birbirine uyması önemlidir!",
   "findLineTitle": "Anlama: bir çizgiyi çizen komutu bul",
   "findLineInstruction": {"markdown": "Çizimdeki **vurgulanan çizgiyi** hangi komut çiziyor? Programın bloklarını veya satırlarını göster ve komuta tıkla. Ardından seçimini kontrol et. Programlama dilini yukarıda, gezinme alanında seçersin."},
   "squaresAndDotsTitle": "Kareler ve sekizgenler",
-  "squaresAndDotsTask": "Deseni oluşturacak şekilde “main”i yaz. Karelerin kenar uzunluğu 40, sekizgenlerin kenar uzunluğu 10. Sekizgenler ve kareler bir önceki şekilden her biri 60 adım uzaktadır.",
+  "squaresAndDotsTask": {"byProgrammingLanguage": {
+    "Snap": "Deseni oluşturacak şekilde yeşil bayrak altındaki betiği yaz. Karelerin kenar uzunluğu 40, sekizgenlerin kenar uzunluğu 10. Sekizgenler ve kareler bir önceki şekilden her biri 60 adım uzaktadır.",
+    "other": "Deseni oluşturacak şekilde “main”i yaz. Karelerin kenar uzunluğu 40, sekizgenlerin kenar uzunluğu 10. Sekizgenler ve kareler bir önceki şekilden her biri 60 adım uzaktadır."
+  }},
   "yourTurnIntro": "Şimdi sıra sende!",
   "polygonsTitle": "Çokgenler",
   "polygonsTask": "Şekli yeniden çiz. Bütün çokgenlerin kenar uzunluğu 50 ve hepsi aynı taban kenarının üzerinde, her biri bir sonrakinin içinde duruyor.",
@@ -67,7 +79,10 @@
   "repeatBenefitReadable": "Kod daha kolay okunur.",
   "repeatBenefitSpeed": "Program otomatik olarak daha hızlı çalışır.",
   "repeatBenefitCount": "Tekrar sayısını değiştirmek kolaydır.",
-  "recreateShapeWithCountingTask": {"html": "Gösterilen deseni programla. Kendi bloklarını ve sayan tekrarları kullan."},
+  "recreateShapeWithCountingTask": {"byProgrammingLanguage": {
+    "Snap": {"html": "Gösterilen deseni programla. Kendi bloklarını ve sayan tekrarları kullan."},
+    "other": {"html": "Gösterilen deseni programla. Kendi fonksiyonlarını ve sayan tekrarları kullan."}
+  }},
   "analyzeProgramTask": {"html": "Gösterilen programı indirin ve <a target=\"_blank\" href=\"https://www.turtlestitch.org/run\"> TurtleStitch </a> konumunda çalıştırın."},
   "exploreFindLineTask": {"html": "Programa ve çizimine bak. Vurgulanan çizgiyi hangi komut çiziyor? Programın bloklarını veya satırlarını göster ve komuta tıkla."},
   "stitchSectionTitle": "TurtleStitch ile nakış",
@@ -97,7 +112,10 @@
   "sec4Title": "Bölüm 4: Sayaçlı Repeats",
   "sec4Ex1Title": "Tekrarları sayaçlarla analiz edin",
   "sec4Ex1Instr1": {"html": "Tekrarlar yaparken, tekrarın kaç kez yapıldığını da sayabilirsiniz."},
-  "sec4Ex1Instr2": {"html": "Program tekrarları 'sayar'. Bunu hangi bloklarla yaptığını ve saymanın nasıl kullanıldığını açıklayın"},
+  "sec4Ex1Instr2": {"byProgrammingLanguage": {
+    "Snap": {"html": "Program tekrarları 'sayar'. Bunu hangi bloklarla yaptığını ve saymanın nasıl kullanıldığını açıklayın"},
+    "other": {"html": "Program tekrarları 'sayar'. Bunu hangi komutlarla yaptığını ve saymanın nasıl kullanıldığını açıklayın"}
+  }},
   "sec4Ex1Instr3": {"html": "Program hala yapması gerekeni yapmıyor. Hatayı açıklayın."},
   "sec4Ex1Instr4": {"html": "Hatayı düzeltin."},
   "sec4Ex1Instr5": {"html": "Programın yeşil kısmının ne işe yaradığını açıklayın."},
@@ -106,7 +124,10 @@
   "sec5Title": "Bölüm 5 (İsteğe bağlı): Koşullar",
   "sec5Ex1Title": "Kalanlı bölme",
   "sec6Title": "Bölüm 6 (İsteğe Bağlı): Yineleme",
-  "sec6Ex1Title": "Kendini çağıran blok",
+  "sec6Ex1Title": {"byProgrammingLanguage": {
+    "Snap": "Kendini çağıran blok",
+    "other": "Kendini çağıran fonksiyon"
+  }},
   "sec6Ex1Instr1": "Dijital çalışma kitabı henüz tam olarak bitmedi. Lütfen sorumlulardan birinden basılı çalışma kitabını isteyiniz.",
   "sec7Title": "Bölüm 7: Sonuç",
   "sec7Ex1Title": "Başyapıtınız",
@@ -114,7 +135,10 @@
   "sec7Ex1Instr2": {"html": "Desenin nakış olabilmesi için aşağıdaki özellikleri karşılaması gerekir:"},
   "sec7Ex1Instr3": {"html": "<ol><li>Kumaş üzerinde en fazla 20 × 20 cm.</li><li>Yalnızca bir renk (siyah, kırmızı, yeşil veya mavi).</li><li>Uygun dikiş aralıkları; kaplumbağa önizlemesi işlemeye uygunluğu değil, geometriyi kontrol eder.</li></ol>"},
   "sec7Ex1Instr4": {"html": "Programınız çalışma kitabına kaydedilir. İşleme için onu TurtleStitch'e aktarın ve projeyi orada kaydedin. İşlemeden önce ölçeği, dikiş aralıklarını ve makine formatını bir sorumluyla birlikte kontrol edin."},
-  "sec5ModuloIntro": {"markdown": "`i mod 2` (Python'da: `i % 2`), i'nin 2'ye bölümünden kalandır. i = 1'den 7'ye kadar kalanı girin. Çift ve tek sayılarda hangi kalanlar çıkıyor?"},
+  "sec5ModuloIntro": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "`i mod 2`, i'nin 2'ye bölümünden kalandır. i = 1'den 7'ye kadar kalanı girin. Çift ve tek sayılarda hangi kalanlar çıkıyor?"},
+    "other": {"markdown": "`i % 2` (“i mod 2” diye okunur), i'nin 2'ye bölümünden kalandır. i = 1'den 7'ye kadar kalanı girin. Çift ve tek sayılarda hangi kalanlar çıkıyor?"}
+  }},
   "sec5Modulo1": "1 mod 2 =",
   "sec5Modulo2": "2 mod 2 =",
   "sec5Modulo3": "3 mod 2 =",
@@ -123,16 +147,28 @@
   "sec5Modulo6": "6 mod 2 =",
   "sec5Modulo7": "7 mod 2 =",
   "sec5Ex2Title": "Koşulları keşfedin",
-  "sec5Predict": {"markdown": "Çalıştırmadan önce tahmin edin: Bir program i'yi 1'den 6'ya kadar sayar. `i % 2 == 0` ise üçgen, değilse kare çizer. Ardından kalem kalkık olarak bir sonraki konuma geçer. Nasıl bir sıra bekliyorsunuz?"},
-  "sec5Example": {"markdown": "Düzenleyiciyi açın ve verilen programı inceleyin. Kenar uzunluğu 40 olan altı şekil çizer; başlangıç noktaları 80 adım aralıklıdır. Koşulu `i % 2 == 1` olarak değiştirin. Ne değişiyor? Sonra özgün deseni geri getirin."},
-  "sec5Explain": {"markdown": "`if … else …` yapısının ne yaptığını ve `i % 2 == 0` ifadesinin neden çift sayıları tanıdığını açıklayın. Sonucu tahmininizle karşılaştırın."},
+  "sec5Predict": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Çalıştırmadan önce tahmin edin: Bir program i'yi 1'den 6'ya kadar sayar. `i mod 2 = 0` ise üçgen, değilse kare çizer. Ardından kalem kalkık olarak bir sonraki konuma geçer. Nasıl bir sıra bekliyorsunuz?"},
+    "other": {"markdown": "Çalıştırmadan önce tahmin edin: Bir program i'yi 1'den 6'ya kadar sayar. `i % 2 == 0` ise üçgen, değilse kare çizer. Ardından kalem kalkık olarak bir sonraki konuma geçer. Nasıl bir sıra bekliyorsunuz?"}
+  }},
+  "sec5Example": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Düzenleyiciyi açın ve verilen programı inceleyin. Kenar uzunluğu 40 olan altı şekil çizer; başlangıç noktaları 80 adım aralıklıdır. Koşulu `i mod 2 = 1` olarak değiştirin. Ne değişiyor? Sonra özgün deseni geri getirin."},
+    "other": {"markdown": "Düzenleyiciyi açın ve verilen programı inceleyin. Kenar uzunluğu 40 olan altı şekil çizer; başlangıç noktaları 80 adım aralıklıdır. Koşulu `i % 2 == 1` olarak değiştirin. Ne değişiyor? Sonra özgün deseni geri getirin."}
+  }},
+  "sec5Explain": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "`eğer … ise … değilse …` yapısının ne yaptığını ve `i mod 2 = 0` ifadesinin neden çift sayıları tanıdığını açıklayın. Sonucu tahmininizle karşılaştırın."},
+    "other": {"markdown": "`if … else …` yapısının ne yaptığını ve `i % 2 == 0` ifadesinin neden çift sayıları tanıdığını açıklayın. Sonucu tahmininizle karşılaştırın."}
+  }},
   "sec5NestedTitle": "İç içe koşullar",
   "sec5NestedPredict": {"markdown": "Sonraki program i'yi 0'dan 10'a kadar sayar ve i mod 3'ü kontrol eder. Kalan 0 ise üçgen çizer; değilse ikinci bir koşul kalanın 1 olup olmadığını kontrol eder ve kare çizer, diğer kalanlarda üçgen çizer. Çalıştırmadan önce sırayı tahmin edin."},
   "sec5NestedRun": {"markdown": "PDF'teki 4d görevinin verilen programını düzenleyicide inceleyin. Şekillerin kenar uzunluğu 25'tir; başlangıç noktaları 50 adım aralıklıdır. Sonucu tahmininizle karşılaştırın."},
   "sec5NestedExplain": {"markdown": "İkinci koşul neden yalnızca else dalının içinde kontrol ediliyor? i mod 3 hangi kalanları alabilir ve her dal ne zaman çalışır?"},
   "sec5Ex3Title": "Desenlerde koşul kullanın",
   "sec5Alternate": {"markdown": "On bir şekil çizin: tek konumlarda bir ev (kare ve çatı, ikisinin de kenarı 30); çift konumlarda kenarı 60 olan, ucu yukarı bakan bir eşkenar üçgen. Başlangıç noktaları y = 0'da x = 0, 80, …, 800'dür. Bir döngü ve bir koşul kullanın."},
-  "sec5EveryFourth": {"markdown": "Deseni değiştirin: yalnızca her dördüncü şekil büyük bir üçgen olsun; diğerleri küçük evler. `i % 4` kullanın. Boyutları ve başlangıç noktalarını aynı bırakın."},
+  "sec5EveryFourth": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Deseni değiştirin: yalnızca her dördüncü şekil büyük bir üçgen olsun; diğerleri küçük evler. `i mod 4` kullanın. Boyutları ve başlangıç noktalarını aynı bırakın."},
+    "other": {"markdown": "Deseni değiştirin: yalnızca her dördüncü şekil büyük bir üçgen olsun; diğerleri küçük evler. `i % 4` kullanın. Boyutları ve başlangıç noktalarını aynı bırakın."}
+  }},
   "sec5Reflect": {"markdown": "Hangi koşulu seçtiniz? Yalnızca her üçüncü şeklin üçgen olması için neyi değiştirirdiniz?"},
   "sec6Introduction": {"markdown": "Özyineleme, bir fonksiyonun kendini çağırması demektir. PDF'teki 5a görevindeki Koch fonksiyonu 0. seviyede 50 adımlık bir çizgi çizer. Aksi halde kendini `level - 1` ile dört kez çağırır ve çağrılar arasında 60° sola, 120° sağa ve 60° sola döner. Negatif `turn` açıları sola, pozitif açılar sağa döndürür."},
   "sec6Run": {"markdown": "Düzenleyiciyi açın, verilen `koch(level)` fonksiyonunu okuyun ve 0. seviyede çalıştırın. Temel durumu ve özyinelemeli çağrıları bulun."},

@@ -1,15 +1,27 @@
 {
   "functionsIntro": "In programming, you can use functions or blocks to group functionality together. This makes programs easier to read.",
-  "squareFunctionTitle": "A block for squares",
-  "squareFunctionTask": "Recreate the pattern without changing “main”. The squares have side length 80.",
+  "squareFunctionTitle": {"byProgrammingLanguage": {
+    "Snap": "A block for squares",
+    "other": "A function for squares"
+  }},
+  "squareFunctionTask": {"byProgrammingLanguage": {
+    "Snap": "Recreate the pattern without changing the script under the green flag. The squares have side length 80.",
+    "other": "Recreate the pattern without changing “main”. The squares have side length 80."
+  }},
   "parametersIntro": "Functions can have parameters. They can change what the function does!",
   "squareParameterTitle": "A heart for squares",
-  "squareParameterTask": "Recreate the heart without changing “main”.",
+  "squareParameterTask": {"byProgrammingLanguage": {
+    "Snap": "Recreate the heart without changing the script under the green flag.",
+    "other": "Recreate the heart without changing “main”."
+  }},
   "callsIntro": "With functions, definition and call have to work together correctly!",
   "findLineTitle": "Comprehension: find the statement that draws a line",
   "findLineInstruction": {"markdown": "Which statement draws the **highlighted line** of the drawing? Point at the blocks or lines of the program and click the statement. Then check your choice. You choose the programming language at the top, in the navigation."},
   "squaresAndDotsTitle": "Squares and octagons",
-  "squaresAndDotsTask": "Write “main” so that it draws the pattern. The squares have side length 40, the octagons side length 10. Each octagon and square is 60 steps away from the previous figure.",
+  "squaresAndDotsTask": {"byProgrammingLanguage": {
+    "Snap": "Write the script under the green flag so that it draws the pattern. The squares have side length 40, the octagons side length 10. Each octagon and square is 60 steps away from the previous figure.",
+    "other": "Write “main” so that it draws the pattern. The squares have side length 40, the octagons side length 10. Each octagon and square is 60 steps away from the previous figure."
+  }},
   "yourTurnIntro": "Now it’s your turn!",
   "polygonsTitle": "Polygons",
   "polygonsTask": "Recreate the figure. All polygons have side length 50 and stand on the same base side, each inside the next.",
@@ -75,7 +87,10 @@
   "sec5Title": "Conditional Statements",
   "sec6Title": "Recursion",
   "sec7Title": "Conclusion",
-  "recreateShapeWithCountingTask": {"html": "Program the pattern shown. Use your own blocks and counting repetitions."},
+  "recreateShapeWithCountingTask": {"byProgrammingLanguage": {
+    "Snap": {"html": "Program the pattern shown. Use your own blocks and counting repetitions."},
+    "other": {"html": "Program the pattern shown. Use your own functions and counting repetitions."}
+  }},
   "analyzeProgramTask": {"html": "Download the program shown and run it in <a target=\"_blank\" href=\"https://www.turtlestitch.org/run\"> TurtleStitch </a>"},
   "exploreFindLineTask": {"html": "Look at the program and its drawing. Which statement draws the highlighted line? Point at the blocks or lines of the program and click the statement."},
   "stitchSectionTitle": "Stitching with TurtleStitch",
@@ -101,14 +116,20 @@
   "sec1Ex2Instr4": {"html": "Remove the Run Stitch command and replace it with a Cross Stitch command. Change the numbers in this command too and describe how this changes the result."},
   "sec4Ex1Title": "Analyze repetitions with counters",
   "sec4Ex1Instr1": {"html": "When doing repetitions, you can also count how many times the repetition has already been carried out."},
-  "sec4Ex1Instr2": {"html": "The program 'counts' the repetitions. Describe which blocks it does this with and how counting is used"},
+  "sec4Ex1Instr2": {"byProgrammingLanguage": {
+    "Snap": {"html": "The program 'counts' the repetitions. Describe which blocks it does this with and how counting is used"},
+    "other": {"html": "The program 'counts' the repetitions. Describe which statements it does this with and how counting is used"}
+  }},
   "sec4Ex1Instr3": {"html": "The program still doesn't do what it's supposed to do. Describe the error."},
   "sec4Ex1Instr4": {"html": "Fix the error."},
   "sec4Ex1Instr5": {"html": "Explain what the green part of the program does."},
   "sec4Ex1Instr6": {"html": "Describe why you can write the program more beautifully by counting than if you don't count."},
   "sec4Ex2Title": "Use repetitions with counters",
   "sec5Ex1Title": "Division with a remainder",
-  "sec6Ex1Title": "A block calls itself",
+  "sec6Ex1Title": {"byProgrammingLanguage": {
+    "Snap": "A block calls itself",
+    "other": "A function calls itself"
+  }},
   "sec6Ex1Instr1": "The digital workbook is not quite finished yet. Please ask one of the supervisors for the printed workbook.",
   "sec7Ex1Title": "Your masterpiece",
   "sec7Ex1Instr1": {"html": "Now use your creativity (PDF task 6): design your own single-colour pattern in the editor. Use loops, functions, parameters and, where helpful, conditions or recursion. This task has no prescribed target pattern."},
@@ -116,7 +137,10 @@
   "sec7Ex1Instr3": {"html": "<ol><li>At most 20 × 20 cm on the fabric.</li><li>One colour only (black, red, green or blue).</li><li>Suitable stitch spacing; the turtle preview checks geometry, not embroidery suitability.</li></ol>"},
   "sec7Ex1Instr4": {"html": "Your program is saved in the workbook. For production, transfer it to TurtleStitch and save the project there. Check scale, stitch spacing and the machine format with a supervisor before embroidering."},
   "downloadWorkbookButton": "Download",
-  "sec5ModuloIntro": {"markdown": "`i modulo 2` (in Python: `i % 2`) is the remainder when dividing i by 2. Enter the remainder for i = 1 through 7. Which remainders occur for even and odd numbers?"},
+  "sec5ModuloIntro": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "`i mod 2` is the remainder when dividing i by 2. Enter the remainder for i = 1 through 7. Which remainders occur for even and odd numbers?"},
+    "other": {"markdown": "`i % 2` (read “i modulo 2”) is the remainder when dividing i by 2. Enter the remainder for i = 1 through 7. Which remainders occur for even and odd numbers?"}
+  }},
   "sec5Modulo1": "1 modulo 2 =",
   "sec5Modulo2": "2 modulo 2 =",
   "sec5Modulo3": "3 modulo 2 =",
@@ -125,16 +149,28 @@
   "sec5Modulo6": "6 modulo 2 =",
   "sec5Modulo7": "7 modulo 2 =",
   "sec5Ex2Title": "Explore conditionals",
-  "sec5Predict": {"markdown": "Predict before running: a program counts i from 1 to 6. If `i % 2 == 0`, it draws a triangle; otherwise it draws a square. It then moves to the next position with the pen up. What sequence do you expect?"},
-  "sec5Example": {"markdown": "Open the editor and inspect the supplied program. It draws six shapes with side length 40, with starting points 80 steps apart. Change the condition to `i % 2 == 1`. What changes? Then restore the original pattern."},
-  "sec5Explain": {"markdown": "Explain what `if … else …` does and why `i % 2 == 0` recognizes even numbers. Compare the result with your prediction."},
+  "sec5Predict": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Predict before running: a program counts i from 1 to 6. If `i mod 2 = 0`, it draws a triangle; otherwise it draws a square. It then moves to the next position with the pen up. What sequence do you expect?"},
+    "other": {"markdown": "Predict before running: a program counts i from 1 to 6. If `i % 2 == 0`, it draws a triangle; otherwise it draws a square. It then moves to the next position with the pen up. What sequence do you expect?"}
+  }},
+  "sec5Example": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Open the editor and inspect the supplied program. It draws six shapes with side length 40, with starting points 80 steps apart. Change the condition to `i mod 2 = 1`. What changes? Then restore the original pattern."},
+    "other": {"markdown": "Open the editor and inspect the supplied program. It draws six shapes with side length 40, with starting points 80 steps apart. Change the condition to `i % 2 == 1`. What changes? Then restore the original pattern."}
+  }},
+  "sec5Explain": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Explain what `if … else …` does and why `i mod 2 = 0` recognizes even numbers. Compare the result with your prediction."},
+    "other": {"markdown": "Explain what `if … else …` does and why `i % 2 == 0` recognizes even numbers. Compare the result with your prediction."}
+  }},
   "sec5NestedTitle": "Nested conditionals",
   "sec5NestedPredict": {"markdown": "The next program counts i from 0 to 10 and checks i modulo 3. Remainder 0 draws a triangle; otherwise a second condition checks for remainder 1 to draw a square, or a triangle for other remainders. Predict the sequence before running it."},
   "sec5NestedRun": {"markdown": "Inspect the supplied program from PDF task 4d in the editor. Shapes have side length 25; starting points are 50 steps apart. Compare the result with your prediction."},
   "sec5NestedExplain": {"markdown": "Why is the second condition checked only inside the else branch? Which remainders can i modulo 3 have, and when does each branch run?"},
   "sec5Ex3Title": "Use conditions in patterns",
   "sec5Alternate": {"markdown": "Draw eleven shapes: odd positions contain a house (square and roof, both side length 30); even positions contain an upward-pointing equilateral triangle of side length 60. Starting points are x = 0, 80, …, 800 at y = 0. Use a loop and a condition."},
-  "sec5EveryFourth": {"markdown": "Change the pattern: only every fourth shape is a large triangle; the others are small houses. Use `i % 4`. Keep the same sizes and starting points."},
+  "sec5EveryFourth": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Change the pattern: only every fourth shape is a large triangle; the others are small houses. Use `i mod 4`. Keep the same sizes and starting points."},
+    "other": {"markdown": "Change the pattern: only every fourth shape is a large triangle; the others are small houses. Use `i % 4`. Keep the same sizes and starting points."}
+  }},
   "sec5Reflect": {"markdown": "Which condition did you choose? What would you change so that only every third shape is a triangle?"},
   "sec6Introduction": {"markdown": "Recursion means that a function calls itself. The Koch function from PDF task 5a draws a 50-step line at level 0. Otherwise it calls itself four times with `level - 1`, turning left 60°, right 120° and left 60° between calls. Negative `turn` angles turn left; positive angles turn right."},
   "sec6Run": {"markdown": "Open the editor, read the supplied `koch(level)` function and run it at level 0. Find the base case and recursive calls."},

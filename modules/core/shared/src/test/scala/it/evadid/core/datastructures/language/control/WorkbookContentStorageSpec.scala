@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.language.serialization.abstractions.{Langua
 
 class WorkbookContentStorageSpec extends FunSuite {
   private def entry(id: LanguageMapContentId, language: LanguageScope[HumanLanguage], text: String) =
-    LanguageMapEntry(id, language, LanguageMapContent.plain(text))
+    LanguageMapEntry(id, language, LanguageScope.AllLanguages, LanguageMapContent.plain(text))
 
   private def in(language: HumanLanguage) = LanguageSelection(language, Python)
 

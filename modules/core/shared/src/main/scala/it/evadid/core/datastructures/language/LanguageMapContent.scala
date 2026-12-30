@@ -91,23 +91,48 @@ object LanguageMapContent {
     case other => throw SerializedException(s"Code is a string or an array of lines, not $other")
   }
 
+  /** Text per programming language: `{"byProgrammingLanguage": {"Snap": value, "other": value}}`. */
+  private val byProgrammingLanguageKey = "byProgrammingLanguage"
+  /** The variant of a [[byProgrammingLanguageKey]] value for every programming language it does not name. */
+  private val otherLanguagesKey = "other"
+
   /** The contents of one authored value: `"text"`, `{"markdown": "…"}`, `{"html": "…"}`, `{"template": "…"}`,
     * `{"image": "…", "caption": text, "copyright": {"licence": …, "author": …}}` (the caption optional, see
-    * [[CopyrightInfo.readAuthored]]) or `{"code": {"Python": "…", "Java": ["line", …]}}` (one content per programming
-    * language).
+    * [[CopyrightInfo.readAuthored]]), `{"code": {"Python": "…", "Java": ["line", …]}}` (one content per programming
+    * language) or `{"byProgrammingLanguage": {"Snap": value, "other": value}}` (a text or image value per programming
+    * language, `other` for the languages it does not name).
     */
-  def readAuthored(value: ujson.Value): Seq[LanguageMapContent] = value match {
-    case ujson.Str(text) => Seq(plain(text))
-    case ujson.Obj(fields) if fields.keys.exists(_.equalsIgnoreCase(imageKey)) => Seq(image(fields.toMap))
+  def readAuthored(value: ujson.Value): Seq[LanguageMap.Entry[ProgrammingLanguage]] = value match {
+    case ujson.Obj(fields) if fields.size == 1 && fields.head._1.equalsIgnoreCase(byProgrammingLanguageKey) => fields.head._2 match {
+      case ujson.Obj(variants) if variants.nonEmpty => variants.toSeq.map { (language, inner) =>
+        val scope = if language.equalsIgnoreCase(otherLanguagesKey) then LanguageScope.AllLanguages else LanguageScope.Only(programmingLanguage(language))
+        readAuthored(inner) match {
+          case Seq(LanguageMap.Entry(LanguageScope.AllLanguages, content: (Text | Image))) => LanguageMap.Entry[ProgrammingLanguage](scope, content)
+          case _ => throw SerializedException(s"A variant of '$byProgrammingLanguageKey' is a text or an image, not $inner")
+        }
+      }
+      case other => throw SerializedException(s"'$byProgrammingLanguageKey' needs an object from programming language (or '$otherLanguagesKey') to a value, not $other")
+    }
+    case _ => readSingle(value)
+  }
+
+  /** One value without variants per programming language: code has one content per language, others are for all. */
+  private def readSingle(value: ujson.Value): Seq[LanguageMap.Entry[ProgrammingLanguage]] = value match {
+    case ujson.Str(text) => Seq(LanguageMap.Entry[ProgrammingLanguage](LanguageScope.AllLanguages, plain(text)))
+    case ujson.Obj(fields) if fields.keys.exists(_.equalsIgnoreCase(imageKey)) => Seq(LanguageMap.Entry[ProgrammingLanguage](LanguageScope.AllLanguages, image(fields.toMap)))
     case ujson.Obj(fields) if fields.size == 1 =>
       val (key, inner) = fields.head
       if key.equalsIgnoreCase(codeKey) then inner match {
         case ujson.Obj(variants) if variants.nonEmpty =>
-          variants.toSeq.map((language, code) => Code(programmingLanguage(language), codeText(code)))
+          variants.toSeq.map { (language, code) =>
+            val parsed = programmingLanguage(language)
+            LanguageMap.Entry[ProgrammingLanguage](LanguageScope.Only(parsed), Code(parsed, codeText(code)))
+          }
         case other => throw SerializedException(s"'$codeKey' needs an object from programming language to code, not $other")
       } else formatKeys.find(_._1.equalsIgnoreCase(key)) match {
-        case Some((_, format)) => Seq(Text(inner.strOpt.getOrElse(throw SerializedException(s"'$key' needs a string")), format))
-        case None => throw SerializedException(s"Unknown content kind '$key' (use ${(formatKeys.map(_._1) :+ imageKey :+ codeKey).mkString(", ")})")
+        case Some((_, format)) => Seq(LanguageMap.Entry[ProgrammingLanguage](LanguageScope.AllLanguages,
+          Text(inner.strOpt.getOrElse(throw SerializedException(s"'$key' needs a string")), format)))
+        case None => throw SerializedException(s"Unknown content kind '$key' (use ${(formatKeys.map(_._1) :+ imageKey :+ codeKey :+ byProgrammingLanguageKey).mkString(", ")})")
       }
     case other => throw SerializedException(s"A language-map value is a string or an object with one key, not $other")
   }
@@ -119,8 +144,8 @@ object LanguageMapContent {
       throw SerializedException(s"An image has '$imageKey', '$captionKey' and '$copyrightKey', not '$key'"))
     val source = field(imageKey).flatMap(_.strOpt).filter(_.trim.nonEmpty)
       .getOrElse(throw SerializedException(s"'$imageKey' needs a URL or path"))
-    val caption = field(captionKey).map(value => readAuthored(value) match {
-      case Seq(text: Text) => text
+    val caption = field(captionKey).map(value => readSingle(value) match {
+      case Seq(LanguageMap.Entry(_, text: Text)) => text
       case _ => throw SerializedException(s"'$captionKey' needs a text, not $value")
     })
     val copyright = field(copyrightKey).map(CopyrightInfo.readAuthored)
@@ -137,8 +162,23 @@ object LanguageMapContent {
       caption.map(text => captionKey -> writeAuthored(text)) :+ (copyrightKey -> CopyrightInfo.writeAuthored(copyright)))
   }
 
+  /** The variants of one key in one human language as one authored value, as [[readAuthored]] reads it back: code
+    * together under `code`, a text for every programming language as itself, other texts under `byProgrammingLanguage`.
+    */
+  def writeAuthored(variants: Seq[LanguageMap.Entry[ProgrammingLanguage]]): ujson.Value = {
+    val codes = variants.collect { case LanguageMap.Entry(_, Code(language, code)) => language.name -> ujson.Str(code) }
+    if codes.nonEmpty then ujson.Obj(codeKey -> ujson.Obj.from(codes.sortBy(_._1)))
+    else variants match {
+      case Seq(LanguageMap.Entry(LanguageScope.AllLanguages, content)) => writeAuthored(content)
+      case _ => ujson.Obj(byProgrammingLanguageKey -> ujson.Obj.from(variants.map(variant => variant.scope match {
+        case LanguageScope.Only(language) => language.name -> writeAuthored(variant.content)
+        case LanguageScope.AllLanguages => otherLanguagesKey -> writeAuthored(variant.content)
+      }).sortBy((name, _) => (name == otherLanguagesKey, name))))
+    }
+  }
+
   given ReadWriter[LanguageMapContent] = readwriter[ujson.Value].bimap[LanguageMapContent](writeAuthored, value =>
-    readAuthored(value) match {
+    readSingle(value).map(_.content) match {
       case Seq(content) => content
       case contents => throw SerializedException(s"One language-map content expected, found ${contents.size}")
     })

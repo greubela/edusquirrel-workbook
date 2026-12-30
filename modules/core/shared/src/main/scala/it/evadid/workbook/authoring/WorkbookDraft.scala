@@ -137,5 +137,5 @@ object Placeholders {
 
   /** `placeholder` as plain text of `id` in each of `languages`. */
   def texts(id: LanguageMapContentId, languages: Seq[HumanLanguage], placeholder: Placeholder): Set[LanguageMapEntry] =
-    languages.map(language => LanguageMapEntry(id, LanguageScope.Only(language), LanguageMapContent.plain(placeholder.in(language)))).toSet
+    languages.map(language => LanguageMapEntry(id, LanguageScope.Only(language), LanguageScope.AllLanguages, LanguageMapContent.plain(placeholder.in(language)))).toSet
 }

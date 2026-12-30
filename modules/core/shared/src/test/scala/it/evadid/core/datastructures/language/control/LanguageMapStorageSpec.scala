@@ -14,7 +14,7 @@ class LanguageMapStorageSpec extends FunSuite {
 
   test("storage builds the maps of its triples without logging translations") {
     def text(contentId: LanguageMapContentId, language: HumanLanguage, value: String) =
-      LanguageMapEntry(contentId, LanguageScope.Only(language), LanguageMapContent.plain(value))
+      LanguageMapEntry(contentId, LanguageScope.Only(language), LanguageScope.AllLanguages, LanguageMapContent.plain(value))
 
     val entries = Set(text(id, English, "private English text"), text(id, German, "private German text"),
       text(LanguageMapContentId("test", "other"), English, "private other text"))
@@ -29,7 +29,7 @@ class LanguageMapStorageSpec extends FunSuite {
   }
 
   test("loading triples that change no entry keeps the triples and their maps") {
-    val entries = Set(LanguageMapEntry(id, LanguageScope.Only(English), LanguageMapContent.plain("text")))
+    val entries = Set(LanguageMapEntry(id, LanguageScope.Only(English), LanguageScope.AllLanguages, LanguageMapContent.plain("text")))
     val storage = LanguageMapStorage.empty.withLoadedTriples(BasicLogger(), Set.empty, ParsedTriples(entries))
     val reloaded = storage.withLoadedTriples(BasicLogger(), Set.empty, ParsedTriples(entries))
     assert(reloaded.parsedTriples eq storage.parsedTriples)
@@ -50,9 +50,9 @@ class LanguageMapStorageSpec extends FunSuite {
   }
 
   test("text and code under one ID are found") {
-    val code = LanguageMapEntry(id, LanguageScope.AllLanguages, LanguageMapContent.Code(Java, "x"))
-    val text = LanguageMapEntry(id, LanguageScope.Only(English), LanguageMapContent.plain("x"))
-    val other = LanguageMapEntry(LanguageMapContentId("test", "other"), LanguageScope.Only(English), LanguageMapContent.plain("x"))
+    val code = LanguageMapEntry.code(id, LanguageScope.AllLanguages, LanguageMapContent.Code(Java, "x"))
+    val text = LanguageMapEntry(id, LanguageScope.Only(English), LanguageScope.AllLanguages, LanguageMapContent.plain("x"))
+    val other = LanguageMapEntry(LanguageMapContentId("test", "other"), LanguageScope.Only(English), LanguageScope.AllLanguages, LanguageMapContent.plain("x"))
     assertEquals(ParsedTriples(Set(code, text, other)).mixedKindIds, Set(id))
   }
 }

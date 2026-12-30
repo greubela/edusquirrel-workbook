@@ -18,7 +18,7 @@ object InteractionEditorTexts {
   private def contents(human: HumanLanguage): Map[String, LanguageMapContent.Text] = read.getOrElseUpdate(human,
     ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
         .readFileSync(s"resources/languageMaps/eva/interactionEditor/map-${human.localeCode}.json", "utf8").asInstanceOf[String]).obj
-      .toMap.flatMap((key, value) => LanguageMapContent.readAuthored(value).collect {
+      .toMap.flatMap((key, value) => LanguageMapContent.readAuthored(value).map(_.content).collect {
         case text: LanguageMapContent.Text if text.text.nonEmpty => key.toLowerCase -> text
       }))
 

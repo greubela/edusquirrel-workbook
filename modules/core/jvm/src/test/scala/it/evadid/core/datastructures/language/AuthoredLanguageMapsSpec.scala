@@ -1,5 +1,7 @@
 package it.evadid.core.datastructures.language
 
+import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource
+import it.evadid.core.datastructures.language.serialization.abstractions.LanguageMapEntry
 import it.evadid.vm.blocks.BlockKeywords
 import munit.FunSuite
 
@@ -14,6 +16,10 @@ class AuthoredLanguageMapsSpec extends FunSuite {
   private lazy val files: Seq[Path] =
     Files.walk(root).iterator.asScala.filter(_.getFileName.toString.matches("map-.*\\.json")).toSeq.sorted
 
+  /** The human language of a map file, as the site reads it. */
+  private def scopeOf(file: Path): LanguageScope[AppLanguage.HumanLanguage] =
+    LanguageMapInputSource.languageByEvaFileSuffix(file.getFileName.toString.stripPrefix("map-").stripSuffix(".json"))
+
   test("published language maps exist") {
     assert(files.nonEmpty, s"no language maps below $root")
   }
@@ -22,7 +28,7 @@ class AuthoredLanguageMapsSpec extends FunSuite {
     val problems = files.flatMap { file =>
       Try(ujson.read(Files.readString(file)).obj.toSeq).fold(
         error => Seq(s"${root.relativize(file)}: ${error.getMessage}"),
-        _.flatMap((key, value) => Try(LanguageMapContent.readAuthored(value)).failed.toOption
+        _.flatMap((key, value) => Try(LanguageMapEntry.authored(LanguageMapContentId(file.getParent.getFileName.toString, key), scopeOf(file), value)).failed.toOption
           .map(error => s"${root.relativize(file)} '$key': ${error.getMessage}")))
     }
     assert(problems.isEmpty, problems.mkString("\n"))
@@ -50,13 +56,15 @@ class AuthoredLanguageMapsSpec extends FunSuite {
   }
 
   test("every template has English's number of value places in every language, and no text names its values") {
-    def texts(file: Path): Map[String, LanguageMapContent.Text] = ujson.read(Files.readString(file)).obj.toMap
-      .flatMap((key, value) => LanguageMapContent.readAuthored(value).collect { case text: LanguageMapContent.Text => key -> text })
+    // Each variant per programming language is a text of its own.
+    def texts(file: Path): Map[(String, LanguageScope[AppLanguage.ProgrammingLanguage]), LanguageMapContent.Text] =
+      ujson.read(Files.readString(file)).obj.toMap.flatMap((key, value) =>
+        LanguageMapContent.readAuthored(value).collect { case LanguageMap.Entry(scope, text: LanguageMapContent.Text) => (key, scope) -> text })
 
     val problems = files.groupBy(_.getParent).toSeq.flatMap { (group, maps) =>
       val english = maps.find(_.getFileName.toString == "map-en.json").map(texts).getOrElse(Map.empty)
       maps.flatMap(file => texts(file).toSeq.flatMap { (key, text) =>
-        val at = s"${root.relativize(file)} '$key'"
+        val at = s"${root.relativize(file)} '${key._1}' (${key._2})"
         Option.when("\\{\\w+\\}".r.findFirstIn(text.text).nonEmpty)(s"$at: values go into places (_), not {names}") ++
           english.get(key).filter(other => other.format == LanguageMapContent.TextFormat.Template &&
               LanguageMapContent.places(other.text) != (if text.format == LanguageMapContent.TextFormat.Template then LanguageMapContent.places(text.text) else 0))

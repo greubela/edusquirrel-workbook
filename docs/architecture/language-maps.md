@@ -15,7 +15,9 @@ rejects malformed values.
   "progress": {"template": "Passed _ / _ tests"},
   "tower": {"image": "monks/tower.png", "caption": {"markdown": "*The tower*"},
             "copyright": {"licence": "cc", "author": "ai"}},
-  "caesar": {"code": {"Python": ["def shift(c, k):", "    …"], "JavaScript": "function shift(c, k) { … }"}}
+  "caesar": {"code": {"Python": ["def shift(c, k):", "    …"], "JavaScript": "function shift(c, k) { … }"}},
+  "keepMain": {"byProgrammingLanguage": {"Snap": "Leave the green flag script as it is.",
+               "other": {"markdown": "Leave `main` as it is."}}}
 }
 ```
 
@@ -24,6 +26,15 @@ rejects malformed values.
 - `map-universal.json` holds entries that do not depend on the human language, such
   as code without comments. A language's own entry overrides them, also for a
   single programming language (a German Python variant with German comments).
+- Text that depends on the programming language (`main` or the green flag, blocks or
+  functions, `i % 2` or `i mod 2`) lists a variant per programming language under
+  `byProgrammingLanguage`; each variant is an ordinary text or image value, and `other`
+  covers the languages it does not name. A language without its own variant and without
+  `other` falls back like code: English for the same programming language first, then
+  Python. Variants are translated text, so they live in each human language's map; the
+  universal map rejects them. Wording: Snap says green flag script and blocks
+  (`i mod 2 = 0`, its own `if … else …` words), Python says functions and `main`, Java
+  methods and `main`; texts that read the same everywhere stay one value.
 - A template's runs of underscores are filled in order by the caller's values.
 - An image is an absolute URL (`https:`, `data:`, …) or a path in the workbook
   resources, with its copyright (`licence`: `cc` or `unknown`; `author`: a name, `ai`
@@ -83,8 +94,12 @@ German, English and Danish and that every entry is named.
 is text (`Plain`, `Template`, `Markdown`, `Html`), an image or code for one programming
 language; its JSON is the authored vocabulary above. Files are read into
 [ParsedTriples](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/serialization/abstractions/ParsedTriples.scala)
-of `LanguageMapEntry(contentId, LanguageScope, content)`; later sources replace
-entries with the same content ID, human-language scope and programming language.
+of `LanguageMapEntry(contentId, human LanguageScope, programming LanguageScope, content)`
+(`LanguageMapEntry.authored` reads one authored value; code is for its own language, text
+for its variant's language or all of them); later sources replace entries with the same
+content ID, human-language scope and programming-language scope.
+`LanguageMapContent.writeAuthored` writes one key's entries of a human language back as one
+value, so the workbook editor's download keeps variants it does not edit.
 
 [LanguageMap\[K\]](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageMap.scala)
 is a list of scoped entries. A [LanguageScope](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageScope.scala)
