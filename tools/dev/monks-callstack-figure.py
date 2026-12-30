@@ -2,7 +2,8 @@
 
 Example: sortieren("7294") with the monks' selection sort; every frame is one monk.
 Slides 1-5 show the calls (the stack grows), slides 6-10 the returns (the stack shrinks); the caption of each
-slide in the language maps names the step.
+slide in the language maps names the step. The ten slides must match `CallStackSlides` in `CreateMonksWorkbook` and the
+language-map keys `callStackImage01` to `callStackImage10`.
 Usage: python3 tools/dev/monks-callstack-figure.py resources/workbookresources/monks/callstack
 """
 import sys
