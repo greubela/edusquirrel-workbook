@@ -18,11 +18,11 @@ case class Mail(id: String, sender: String, senderName: MailText, subject: MailT
     recipients: Seq[String] = Nil) derives ReadWriter {
   /** The texts this mail shows where `entry` reads a language-map entry. */
   def textsWith(entry: LanguageMapContentId => String): MailTexts = {
-    def read(text: MailText): String = text match {
+    def shown(text: MailText): String = text match {
       case MailText.Entry(id) => entry(id)
       case MailText.Written(written) => written
     }
-    MailTexts(read(senderName), read(subject), read(body))
+    MailTexts(shown(senderName), shown(subject), shown(body))
   }
 }
 
