@@ -85,7 +85,8 @@ code, its names and outputs stay German.
 
 - Every element stands in a box: the sheet's introduction (with the survey's ToDo), its program, then one box per
   task.
-- Texts stay word for word, as Markdown. Every instruction to run code gets an editor starting from the sheet's
+- Texts stay word for word, as Markdown, except hints and tasks that do not fit their program (copied from another
+  task, or naming a line it lacks); the importer lists these `corrections` with their reasons. Every instruction to run code gets an editor starting from the sheet's
   program (`mainloop()` dropped; starter code from a hint becomes the editor's start).
 - Free text → `TextInteraction`; checkable short text → `TextInteraction` with a `TextCheck`; choices →
   `contentChoice` with per-option `explanations`; code → Python `ProgrammingExercise`, showing the console beside the

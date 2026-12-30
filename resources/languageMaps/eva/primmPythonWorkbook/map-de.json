@@ -368,11 +368,9 @@
     "markdown": "Beschreiben Sie die Auswirkungen auf die grafische Ausgabe, wenn in der Funktion `pencolor` in Zeile 3 der Wert \"green\" angegeben wird."
   },
   "turtleWhileT3S0Hint0": {
-    "markdown": "Überlegen Sie, wie sich die Erhöhung der Variable `laenge` um 10 anstatt um 2 auf die Bedingung der Schleife auswirkt."
+    "markdown": "Überlegen Sie, wofür die Funktion `pencolor()` in Zeile 3 zuständig ist."
   },
-  "turtleWhileT3S0Hint1": {
-    "markdown": "Denken Sie daran, dass die Schleife so lange ausgeführt wird, wie die Bedingung `laenge < 200` erfüllt ist."
-  },
+  "turtleWhileT3S0Hint1": "Ändert sich durch die neue Farbe auch die Form der Zeichnung, also die Länge und Richtung der Linien?",
   "turtleWhileT3S1Task": {
     "markdown": "Erklären Sie, inwiefern sich die Anzahl der Schleifendurchläufe verändern würde, wenn in Zeile 9 die Variable `laenge` um 10 erhöht wird."
   },
@@ -479,7 +477,7 @@
   "turtleForT0S1Hint0": "Gehen Sie Zeile für Zeile durch den Code und versuchen Sie, die Funktion der Zeile in Paint zu zeichnen.",
   "turtleForT0S1Hint1": "Betrachten Sie die Befehle im Code und überlegen Sie, welche Bewegungen die Turtle ausführt.",
   "turtleForT0S1Hint2": {
-    "markdown": "Achten Sie besonders auf die Schleife und wie sich die Variable `laenge` verändert."
+    "markdown": "Achten Sie besonders auf die Schleife und darauf, was `write(i)` bei jedem Durchlauf schreibt."
   },
   "turtleForT1Title": "Aufgabe 2: Den Code ausführen",
   "turtleForT1S0Task": "Führen Sie den Code aus.",
@@ -535,7 +533,7 @@
     "markdown": "Stellen Sie eine Vermutung auf, wie sich die grafische Ausgabe verändert, wenn in Zeile 6 die Funktion `range(10)` auf `range(5,10)` geändert wird."
   },
   "turtleForT3S2Hint0": {
-    "markdown": "Überlegen Sie, wie sich die Erhöhung der Variable `laenge` um 10 anstatt um 2 auf die grafische Ausgabe auswirkt."
+    "markdown": "Überlegen Sie, welche Werte die Variable `i` bei `range(5,10)` annimmt, wie oft die Schleife dadurch durchlaufen wird und welche Zahlen `write(i)` schreibt."
   },
   "turtleForT3S3Task": "Führen Sie die vorherige Änderung durch und überprüfen Sie Ihre Vorhersage, indem Sie den Code ausführen. Beschreiben Sie anschließend, ob Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleForT3S3Phrasing": {
@@ -604,7 +602,7 @@
   "turtleVerzweigungenT0S0Hint0": "Gehen Sie Zeile für Zeile durch den Code und versuchen Sie, die Funktion der Zeile in Paint zu zeichnen.",
   "turtleVerzweigungenT0S0Hint1": "Betrachten Sie die Befehle im Code und überlegen Sie, welche Bewegungen die Turtle ausführt.",
   "turtleVerzweigungenT0S0Hint2": {
-    "markdown": "Achten Sie besonders auf die Schleife und wie sich die Variable `laenge` verändert."
+    "markdown": "Achten Sie besonders auf die Schleife und darauf, wie die Bedingung in Zeile 8 bei jedem Durchlauf die Stiftfarbe festlegt."
   },
   "turtleVerzweigungenT1Title": "Aufgabe 2: Den Code ausführen",
   "turtleVerzweigungenT1S0Task": "Führen Sie den Code aus.",
@@ -797,7 +795,7 @@
   "verzweigungenT2S0Task": {
     "markdown": "Nennen Sie den Namen der Funktion, mit der Eingaben von Benutzer*innen abgefragt werden können."
   },
-  "verzweigungenT2S0Hint0": "Gucken Sie sich die erste Zeile des Codes an.",
+  "verzweigungenT2S0Hint0": "Lesen Sie den Hinweis unter dem Programm noch einmal durch.",
   "verzweigungenT2S0Explanation": {
     "markdown": "Die Funktion `input()` wird verwendet, um Eingaben von Benutzer*innen abzufragen."
   },
@@ -829,17 +827,19 @@
     "markdown": "Die Funktion `print()` wird verwendet, um Ausgaben auf der Konsole anzuzeigen."
   },
   "verzweigungenT2S5Task": {
-    "markdown": "Beschreiben Sie den Unterschied zwischen der `if`-Anweisung in Zeile 2 und der `elif`-Anweisung in Zeile 5."
+    "markdown": "Beschreiben Sie den Unterschied zwischen der `if`-Anweisung in Zeile 2 und der `elif`-Anweisung in Zeile 4."
   },
   "verzweigungenT2S5Phrasing": {
-    "markdown": "- Der Code in Zeile 11 wird nur dann ausgeführt, wenn ...\n- Ermöglicht wird dies durch die das Schlüsselwort ... in Zeile ..."
+    "markdown": "- Die `if`-Anweisung in Zeile 2 prüft ...\n- Die `elif`-Anweisung in Zeile 4 wird nur dann geprüft, wenn ..."
   },
-  "verzweigungenT2S5Hint0": "Überlegen Sie, unter welchen Bedingungen der Code darüber ausgeführt wird.",
+  "verzweigungenT2S5Hint0": {
+    "markdown": "Überlegen Sie, wann die Bedingung in Zeile 4 überhaupt geprüft wird."
+  },
   "verzweigungenT2S5Hint1": {
-    "markdown": "Denken Sie daran, dass der Code in Zeile 11 unter der `else`-Anweisung eingerückt ist."
+    "markdown": "Was passiert mit der `elif`-Anweisung, wenn die Bedingung der `if`-Anweisung in Zeile 2 schon erfüllt ist?"
   },
   "verzweigungenT2S5Hint2": {
-    "markdown": "Wofür könnte das Schlüsselwort `else` stehen?"
+    "markdown": "Das Schlüsselwort `elif` ist eine Abkürzung. Aus welchen beiden Schlüsselwörtern könnte es zusammengesetzt sein?"
   },
   "verzweigungenT2S6Task": {
     "markdown": "Vergleichen Sie den ursprünglichen Code mit dem folgenden Code. Was wurde hier anders programmiert? Würde der Code anders funktionieren oder gleiche Ergebnisse ausgeben? Begründen Sie Ihre Antwort.  \n  \n\n```python\na = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelse:\n    if a == \"Freitag\":\n        print(\"Fast Wochenende!\")\n    else:\n        print(\"Noch ein Arbeitstag.\")\n```"

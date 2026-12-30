@@ -226,6 +226,28 @@ const withFixedInput = (stem, code) => {
 /** Instructions to run or test code get an editor, starting from the worksheet's program. */
 const runsCode = text => /ausführen|Führen Sie den Code|Testen Sie/.test(text);
 
+/** Texts of the worksheets that do not fit their program (copied from another task, or naming a line or input the
+  * program does not have here), replaced by texts that do; the English and Danish maps follow by hand. */
+const corrections = {
+  // Hints copied from turtleWhileT3S1 (`laenge` + 10); the task asks about the colour "green".
+  turtleWhileT3S0Hint0: {markdown: 'Überlegen Sie, wofür die Funktion `pencolor()` in Zeile 3 zuständig ist.'},
+  turtleWhileT3S0Hint1: 'Ändert sich durch die neue Farbe auch die Form der Zeichnung, also die Länge und Richtung der Linien?',
+  // These programs have no variable `laenge` (copied from turtleWhileT0S1Hint2).
+  turtleForT0S1Hint2: {markdown: 'Achten Sie besonders auf die Schleife und darauf, was `write(i)` bei jedem Durchlauf schreibt.'},
+  turtleVerzweigungenT0S0Hint2: {markdown: 'Achten Sie besonders auf die Schleife und darauf, wie die Bedingung in Zeile 8 bei jedem Durchlauf die Stiftfarbe festlegt.'},
+  // Hint copied from turtleWhileT3S2 (`laenge` + 10); the task asks about `range(5,10)`.
+  turtleForT3S2Hint0: {markdown: 'Überlegen Sie, welche Werte die Variable `i` bei `range(5,10)` annimmt, wie oft die Schleife dadurch durchlaufen wird und welche Zahlen `write(i)` schreibt.'},
+  // The task compares `if` with `elif`, which stands in line 4; hints and sentence starters were copied from
+  // turtleVerzweigungenT2S5 (`else` in line 11).
+  verzweigungenT2S5Task: {markdown: 'Beschreiben Sie den Unterschied zwischen der `if`-Anweisung in Zeile 2 und der `elif`-Anweisung in Zeile 4.'},
+  verzweigungenT2S5Phrasing: {markdown: '- Die `if`-Anweisung in Zeile 2 prüft ...\n- Die `elif`-Anweisung in Zeile 4 wird nur dann geprüft, wenn ...'},
+  verzweigungenT2S5Hint0: {markdown: 'Überlegen Sie, wann die Bedingung in Zeile 4 überhaupt geprüft wird.'},
+  verzweigungenT2S5Hint1: {markdown: 'Was passiert mit der `elif`-Anweisung, wenn die Bedingung der `if`-Anweisung in Zeile 2 schon erfüllt ist?'},
+  verzweigungenT2S5Hint2: {markdown: 'Das Schlüsselwort `elif` ist eine Abkürzung. Aus welchen beiden Schlüsselwörtern könnte es zusammengesetzt sein?'},
+  // The first line reads a fixed weekday here instead of `input()` (`fixedInputs`); the note below the program names it.
+  verzweigungenT2S0Hint0: 'Lesen Sie den Hinweis unter dem Programm noch einmal durch.',
+};
+
 // ---- generation
 
 /** The copyright of each sheet's picture, as its caption credits it (the worksheets name it only in the caption). */
@@ -264,8 +286,9 @@ export function importCourse() {
   /** Programs do not depend on the human language: they go to `map-universal.json`. Pictures carry their caption, so
     * they stay in the language's map. */
   const universal = {};
-  const put = (key, value) => {
+  const put = (key, original) => {
     if (Object.hasOwn(map, key) || Object.hasOwn(universal, key)) throw new Error(`Duplicate key ${key}`);
+    const value = corrections[key] ?? original;
     if (value?.code) universal[key] = value;
     else map[key] = value;
   };
@@ -339,6 +362,8 @@ export function importCourse() {
         ${tasks.join(',\n        ')}))
     }`;
   });
+  const unused = Object.keys(corrections).filter(key => !Object.hasOwn(map, key));
+  if (unused.length) throw new Error(`Corrections of unknown texts: ${unused.join(', ')}`);
   return {map, universal, scala: scalaSheets};
 }
 
