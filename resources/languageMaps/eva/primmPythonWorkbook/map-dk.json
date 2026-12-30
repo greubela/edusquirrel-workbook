@@ -116,6 +116,9 @@
   "einstiegT0S2Task": {
     "markdown": "Angiv, hvad du forventer, at koden udskriver med værdierne `a = 24` og `b = 18`."
   },
+  "einstiegT0S2Explanation": {
+    "markdown": "Hvis variablerne `a` og `b` sættes til `24` og `18`, giver additionen værdien `42`, som gemmes i variablen `c` og udskrives til sidst."
+  },
   "einstiegT1Title": "Kør koden",
   "einstiegT1S0Task": "Kør koden.",
   "einstiegT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",

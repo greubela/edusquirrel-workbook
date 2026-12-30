@@ -116,6 +116,9 @@
   "einstiegT0S2Task": {
     "markdown": "State the expected output of the code with the values `a = 24` and `b = 18`."
   },
+  "einstiegT0S2Explanation": {
+    "markdown": "If the variables `a` and `b` are set to `24` and `18`, the addition gives the value `42`, which is stored in the variable `c` and printed at the end."
+  },
   "einstiegT1Title": "Run the code",
   "einstiegT1S0Task": "Run the code.",
   "einstiegT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",

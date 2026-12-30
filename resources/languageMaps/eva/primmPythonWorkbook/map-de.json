@@ -96,7 +96,7 @@
   "einstiegT0S0Hint1": {
     "markdown": "Ein möglicher Start: *Der Code definiert zu Beginn zwei Variablen, denen Zahlen als Werte zugewiesen werden. Zuerst wird der Variable...*"
   },
-  "einstiegT0S1Task": "Nennen Sie die erwartete Ausgabe des Codes..",
+  "einstiegT0S1Task": "Nennen Sie die erwartete Ausgabe des Codes.",
   "einstiegT0S1Option0": "5",
   "einstiegT0S1Explanation0": {
     "markdown": "Im Code werden die Werte `5` und `7` zuerst den Variablen `a` und `b` zugewiesen. Anschließend werden die beiden Werte addiert und das Ergebnis in der Variable `c` gespeichert. Die Ausgabe ist daher nicht `5`, sondern das Ergebnis der Addition."
@@ -115,6 +115,9 @@
   },
   "einstiegT0S2Task": {
     "markdown": "Nennen Sie die erwartete Ausgabe des Codes mit den Werten `a = 24` und `b = 18`."
+  },
+  "einstiegT0S2Explanation": {
+    "markdown": "Wenn die Werte der Variablen `a` und `b` auf `24` bzw. `18` gesetzt werden, ergibt die Addition den Wert `42`, der in der Variable `c` gespeichert und am Ende ausgegeben wird."
   },
   "einstiegT1Title": "Aufgabe 2: Den Code ausführen",
   "einstiegT1S0Task": "Führen Sie den Code aus.",

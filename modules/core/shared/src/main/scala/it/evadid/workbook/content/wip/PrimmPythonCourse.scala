@@ -17,7 +17,7 @@ object PrimmPythonCourse {
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 2, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Choice(4, Seq(2), Set(0, 1, 2, 3)), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, todos = Seq()))),
+          PrimmSubtask(PrimmAnswer.Checked(Seq("42"), explained = true), phrasing = false, hints = 0, todos = Seq()))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, todos = Seq()))),
