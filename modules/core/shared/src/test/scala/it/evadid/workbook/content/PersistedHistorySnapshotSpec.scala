@@ -45,8 +45,8 @@ class PersistedHistorySnapshotSpec extends FunSuite {
 
   private def id(n: Int) = EventId(f"00000000-0000-4000-8000-$n%012d")
 
-  private lazy val workbooks = CreateTestWorkbook() +: DigitalWorkbookCatalog.entries.flatMap(_.native.map(_.factory()))
-  private lazy val published = workbooks.flatMap(_.createWorkbook.allInteractionsInThisInstance)
+  private lazy val workbooks = (CreateTestWorkbook() +: DigitalWorkbookCatalog.entries.flatMap(_.native.map(_.factory()))).map(_.createWorkbook)
+  private lazy val published = workbooks.flatMap(_.allInteractionsInThisInstance)
   // Schema samples must not change when an authored questionnaire gains or loses statements.
   private val fixedSamples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] = Seq(
     AssignmentInteraction.likert(ElementId("snapshot-survey"), None,
@@ -79,12 +79,14 @@ class PersistedHistorySnapshotSpec extends FunSuite {
   private lazy val samples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =
     fixedSamples ++ sampleElements.map(sampleElement)
 
-  /** The only element `element` of the only workbook `workbook`. */
+  /** The only interaction `element` of the only workbook `workbook`. */
   private def sampleElement(workbook: String, element: String): WorkbookInteractionElement[? <: InteractionFormat] =
-    workbooks.filter(_.workbookId == WorkbookId(workbook))
-      .flatMap(_.createWorkbook.allInteractionsInThisInstance.filter(_.elementId == ElementId(element))) match {
-      case Seq(only) => only
-      case found => fail(s"$workbook has ${found.size} interactions $element, expected one")
+    workbooks.filter(_.workbookId == WorkbookId(workbook)) match {
+      case Seq(only) => only.allInteractionsInThisInstance.filter(_.elementId == ElementId(element)) match {
+          case Seq(interaction) => interaction
+          case found => fail(s"$workbook has ${found.size} interactions $element, expected one")
+        }
+      case found => fail(s"${found.size} workbooks $workbook, expected one")
     }
 
   /** An answer, a grading start and result, and a hint for `interaction`'s default answer, with fixed IDs and times. */
