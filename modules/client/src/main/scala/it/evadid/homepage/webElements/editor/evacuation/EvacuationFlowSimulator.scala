@@ -22,12 +22,12 @@ final case class EvacuationFlowSimulator(fullInfo: FullInfo, interaction: Evacua
   /** The player of the network as it was prepared; none while building. */
   private val player = Var(Option.empty[EvacuationFlowPlayer])
 
-  private def prepare(): Unit = player.set(Option.when(modes.chosen.now() == SimulatorMode.Simulate)(
+  private def prepare(): Unit = player.set(Option.when(modes.now() == SimulatorMode.Simulate)(
     EvacuationFlowPlayer(fullInfo, interaction, answer.now(), config)))
 
   override def getDomElement(): Element = div(cls := "evacuation-editor",
     answer.signal.changes --> (_ => prepare()),
-    modes.chosen.signal.distinct --> (_ => prepare()),
+    modes.chosen.distinct --> (_ => prepare()),
     modes.area {
       case SimulatorMode.Build => editing.canvas
       case SimulatorMode.Simulate => div(child.maybe <-- player.signal.map(_.map(_.canvas)))

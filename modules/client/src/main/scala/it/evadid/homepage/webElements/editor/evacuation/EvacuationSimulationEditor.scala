@@ -31,7 +31,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
   private val floorEditing = EvaFloorEditing(fullInfo, plan, AnswerReset.toValue(plan, initial.floor))
   private val speed = TextDraft.ofValue[EvacuationExperiment, Double](answer, _.settings.speedMetresPerSecond,
     (e, value) => e.copy(settings = e.settings.copy(speedMetresPerSecond = value)), _.toString, EvacuationSettings.parseSpeed)
-  private val speedField = input(typ := "text", onInput --> (_ => resetPlayback()), speed.binders)
+  private val speedField = input(typ := "text", speed.binders)
   private val labelDraft = Var("")
   private val error = Var("")
   private val playback = new EvacuationPlayback(config.signal.map(_.playbackSpeed))
@@ -44,11 +44,13 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
 
   private def t(key: String): Signal[String] = EvacuationTab.textOf(fullInfo, key)
 
-  /** Drops the run; while simulating, runs the floor with its settings as they are now. */
+  /** Drops the run; while simulating, runs the floor with its settings as they are now. The one place that runs it:
+    * on choosing a mode and on each change of the floor or its settings.
+    */
   private def resetPlayback(): Unit = {
     playback.clear();
     error.set("")
-    if (modes.chosen.now() == SimulatorMode.Simulate && !playback.prepare(answer.now())) error.set("evacuationRunLimit")
+    if (modes.now() == SimulatorMode.Simulate && !playback.prepare(answer.now())) error.set("evacuationRunLimit")
   }
 
   /** The floor of the answer drawn in its sprite map, as `floor` shows it. */
@@ -58,16 +60,10 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
 
   override def getDomElement(): Element = div(cls := "evacuation-editor",
     onMountCallback(ctx => {
-      plan.signal.changes.foreach(floor => if (answer.now().floor != floor) {
-        resetPlayback();
-        answer.update(_.copy(floor = floor))
-      })(using ctx.owner)
-      answer.signal.changes.foreach(value => {
-        if (plan.now() != value.floor) plan.set(value.floor)
-        if (playback.ready.now() && playback.run.now().exists(run => run.result.floor != value.floor || run.result.settings != value.settings)) resetPlayback()
-      })(using ctx.owner)
+      plan.signal.changes.foreach(floor => if (answer.now().floor != floor) answer.update(_.copy(floor = floor)))(using ctx.owner)
+      answer.signal.changes.foreach(value => if (plan.now() != value.floor) plan.set(value.floor))(using ctx.owner)
     }), playback.timer.binder,
-    modes.chosen.signal.distinct --> (_ => resetPlayback()),
+    answer.signal.map(value => (value.floor, value.settings)).distinct.combineWith(modes.chosen.distinct) --> (_ => resetPlayback()),
     modes.area {
       case SimulatorMode.Build => floorEditing.canvas
       case SimulatorMode.Simulate => div(child <-- playback.ready.signal.distinct.map(ready =>
@@ -79,12 +75,8 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
     EvacuationTab.card(fullInfo, "evacuationCardRunSettings", EvacuationTab.fields(
       t("evacuationNeighbourhood") -> EvacuationTab.Choices(EvacuationNeighbourhood.values.toSeq.map(neighbourhood =>
         LanguageSelectionLine.choice(t(s"evacuation$neighbourhood"), answer.signal.map(_.settings.neighbourhood == neighbourhood).distinct,
-          () => {
-            resetPlayback();
-            answer.update(e => e.copy(settings = e.settings.copy(neighbourhood = neighbourhood)))
-          }, title <-- t(s"evacuation$neighbourhood"), neighbourhoodIcon(neighbourhood).element))),
+          () => answer.update(e => e.copy(settings = e.settings.copy(neighbourhood = neighbourhood))), title <-- t(s"evacuation$neighbourhood"), neighbourhoodIcon(neighbourhood).element))),
       t("evacuationSpeed") -> speed.withUncommittedMark(NumberSpinner(speedField, up => {
-          resetPlayback();
           speed.typed(LabeledNumberInteraction.step(speedField.ref.value, if (up) EvacuationSettings.speedStep else -EvacuationSettings.speedStep,
             LabeledNumberInteraction.NumberType.FractionLike));
           speed.flush()
@@ -120,10 +112,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
           .map((template, neighbours) => template.filledIn(Seq(run.floor.cols.toString, run.floor.rows.toString, run.floor.peopleCount.toString, run.floor.exitCount.toString, neighbours, run.settings.speedMetresPerSecond.toString)))), td(run.steps.toString), td(f"${run.seconds}%.2f"),
           td(run.remainingPeople.toString), td(text <-- t(s"evacuation${run.outcome}Name")),
           td(button(typ := "button", text <-- t("evacuationRestoreRun"),
-            onClick --> (_ => {
-              resetPlayback();
-              answer.update(_.copy(floor = run.floor, settings = run.settings))
-            })),
+            onClick --> (_ => answer.update(_.copy(floor = run.floor, settings = run.settings)))),
             button(typ := "button", text <-- t("evacuationRemoveRun"),
               onClick --> (_ => answer.update(e => e.copy(measurements = e.measurements.patch(index, Nil, 1)))))))))))),
         p(text <-- t("evacuationMeasurementsNote"))))

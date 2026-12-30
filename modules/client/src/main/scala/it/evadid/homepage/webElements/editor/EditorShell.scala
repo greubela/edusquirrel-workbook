@@ -31,8 +31,8 @@ final case class EditorShell(editor: Editor[?], task: Option[HtmlTabElement[Any]
     */
   private val chosen = Var(Option.empty[HtmlTabElement[Any]])
 
-  private val selected: Signal[Option[HtmlTabElement[Any]]] = chosen.signal.combineWith(beside).map((choice, others) =>
-    choice.filter(tab => (task.toSeq ++ others ++ settings).contains(tab)).orElse(others.headOption).orElse(task).orElse(settings))
+  private val selected: Signal[Option[HtmlTabElement[Any]]] = chosen.signal.combineWith(tabs, beside).map((choice, all, others) =>
+    choice.filter(all.contains).orElse(others.headOption).orElse(task).orElse(settings))
 
   private val appearance = EditorAppearance()
 

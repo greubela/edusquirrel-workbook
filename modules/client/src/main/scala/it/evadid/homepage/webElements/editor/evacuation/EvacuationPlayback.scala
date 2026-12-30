@@ -42,12 +42,13 @@ class EvacuationPlayback(speed: Signal[Int]) {
     clear()
     EvacuationRun.of(value).exists { prepared =>
       run.set(Some(prepared))
-      val mode = ScenarioPlayerMode(value.floor.floorMap, prepared.simulation,
+      // The mode reports its own state: preparing may run inside a transaction, where `player` still holds the old mode.
+      lazy val mode: ScenarioPlayerMode = ScenarioPlayerMode(value.floor.floorMap, prepared.simulation,
         EvacuationMetaData(prepared.simulation, 0, prepared.neighbourhood.name, EvacuationRun.strategyName),
-        next => player.now().foreach { current =>
+        next => {
           floor.set(next)
-          step.set(prepared.stepsUntil(current.currentStateIndex))
-          atEnd.set(prepared.isLastState(current.currentStateIndex))
+          step.set(prepared.stepsUntil(mode.currentStateIndex))
+          atEnd.set(prepared.isLastState(mode.currentStateIndex))
         },
         () => false, () => ShowMovementOption.SHOW_NO_MOVEMENTS, () => (), () => ())
       player.set(Some(mode))
