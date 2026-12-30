@@ -40,8 +40,8 @@ object ClientRuntimeConfig {
       }
     }.toMap
 
-  /** The defaults, then what [[load]] has read so far, then what the page supplies now. */
-  def current: Map[String, String] = defaults ++ loaded ++ supplied
+  /** The defaults with the page's settings or, as in [[load]], without them the ones it has read from `.env`. */
+  def current: Map[String, String] = defaults ++ Some(supplied).filter(_.nonEmpty).getOrElse(loaded)
 
   /** The settings of a completed [[load]]; empty before it completes. */
   private def loaded: Map[String, String] = pending.now().flatMap(_.value).flatMap(_.toOption).getOrElse(Map.empty)
