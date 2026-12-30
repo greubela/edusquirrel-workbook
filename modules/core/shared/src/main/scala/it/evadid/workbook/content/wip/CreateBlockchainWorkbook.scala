@@ -44,7 +44,11 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
     * criterion `<taskKey>Criterion` against the task's suggested solution. One criterion covers all parts of a task; the
     * prompt tells the LLM which part the field answers. */
   private def gradedAnswer(taskKey: String, key: String, hints: String*): List[WorkbookElement] =
-    List(text(key), answerField(key, hints = hints, llm = Some(llmGrading(taskKey, key))))
+    List(text(key), gradedField(taskKey, key, hints*))
+
+  /** The answer field of `gradedAnswer`, for prompts with more than their text before the field. */
+  private def gradedField(taskKey: String, key: String, hints: String*): WorkbookElement =
+    answerField(key, hints = hints, llm = Some(llmGrading(taskKey, key)))
 
   /** A box of the source's `kind` (`entryTask`, `task` or `finalTask`), named after its topic `key` (as its texts are), so
     * that the task keeps its identity when reused elsewhere. */
@@ -82,7 +86,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       solvedTask("hutBalances", "task", List(text("hutBalances"), balanceTable)),
       solvedTask("implicitTotals", "task", gradedAnswer("implicitTotals", "implicitTotals")),
       solvedTask("overspending", "task", gradedAnswer("overspending", "overspending", "overspendingHint")),
-      solvedTask("ledgerCheating", "task", text("ledgerCheating") :: text("ledgerCheatingReminder") :: answerField("ledgerCheating", hints = List("ledgerCheatingHint"), llm = Some(llmGrading("ledgerCheating", "ledgerCheating"))) :: Nil),
+      solvedTask("ledgerCheating", "task", text("ledgerCheating") :: text("ledgerCheatingReminder") :: gradedField("ledgerCheating", "ledgerCheating", "ledgerCheatingHint") :: Nil),
       solvedTask("signedCheating", "task", gradedAnswer("signedCheating", "signedCheating", "signedCheatingHint")),
       solvedTask("ledgerProposals", "task", List(text("ledgerProposals"), storageComparison)),
       task("centralOrDecentral", "task", answer("centralOrDecentral", "centralOrDecentralHint")),
@@ -93,7 +97,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       task("pseudonymSense", "task", answer("pseudonymSense")),
       text("pseudonymLedger"),
       solvedTask("timonJoins", "task", List(text("timonJoins"), text("timonJoinsReminder"),
-        answerField("timonJoins", hints = List("timonJoinsHint"), llm = Some(llmGrading("timonJoins", "timonJoins"))), timonEntries)),
+        gradedField("timonJoins", "timonJoins", "timonJoinsHint"), timonEntries)),
       solvedTask("timonAnonymity", "task", gradedAnswer("timonAnonymity", "timonAnonymity", "timonAnonymityHint")),
       solvedTask("bitcoinPseudonyms", "task", List(text("bitcoinPseudonyms"), text("bitcoinPseudonymsResearch"), bitcoinPrivacy)),
       solvedTask("walletAnonymity", "task", gradedAnswer("walletAnonymity", "walletAnonymity")),

@@ -18,7 +18,7 @@ Free text answers of tasks with a suggested solution are graded by an LLM on req
 the task's criterion (`<task>Criterion`, one per task; for tasks with parts a, b, c it
 covers every part and the question tells which one the field answers). The criteria say
 what an answer must contain and accept every fitting wording or own example. Fields
-without LLM grading: answers with a fixed check (numbers, powers), personal or live
+without LLM grading: numeric answers (with a fixed check or ungraded), personal or live
 answers (how the learner paid, the current block and its reward), parts the suggested
 solution does not cover (the approach in 4.4, 5.5 d, the Anna question in 5.7, the
 51 % guess) and the answer tables.
