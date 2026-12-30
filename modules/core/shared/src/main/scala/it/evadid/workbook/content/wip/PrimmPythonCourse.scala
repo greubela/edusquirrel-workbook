@@ -31,10 +31,10 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, todos = Seq()))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Passes("swapped", "assert zahl1 == 5 and zahl2 == 10"))), phrasing = false, hints = 0, todos = Seq())))))
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 2, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 2, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 2, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Passes("swapped", "assert zahl1 == 5 and zahl2 == 10"))), phrasing = false, hints = 2, todos = Seq())))))
     },
     {
       val program = "from turtle import *\n\npencolor(\"red\")\nforward(100)\nright(90)\npencolor(\"blue\")\nforward(100)\nright(90)\npencolor(\"green\")\nforward(100)\nright(90)\npencolor(\"yellow\")\nforward(100)\nright(90)\n"
@@ -55,11 +55,11 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, todos = Seq()))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.polygon(100, Seq("red", "green", "blue")))), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.polygon(50, Seq("red", "orange", "yellow", "green", "blue", "violet")))), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.polygon(75, Seq("red", "orange", "yellow", "green", "blue", "indigo", "violet", "pink")))), phrasing = false, hints = 0, todos = Seq())))))
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 1, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.polygon(100, Seq("red", "green", "blue")))), phrasing = false, hints = 1, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.polygon(50, Seq("red", "orange", "yellow", "green", "blue", "violet")))), phrasing = false, hints = 1, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 1, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.polygon(75, Seq("red", "orange", "yellow", "green", "blue", "indigo", "violet", "pink")))), phrasing = false, hints = 1, todos = Seq())))))
     },
     {
       val program = "from turtle import *\n\npencolor(\"blue\")\n\nlaenge = 5\nwhile laenge < 200:\n    forward(laenge)\n    right(90)\n    laenge = laenge + 2\n"
@@ -81,12 +81,12 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()))),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 3, todos = Seq()))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq(), image = true)))))
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 1, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 1, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 1, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 3, todos = Seq(), image = true)))))
     },
     {
       val program = "from turtle import *\n\npencolor(\"red\")\npensize(3)\n\nfor i in range(10):\n    left(90)\n    forward(15)\n    write(i)\n    right(90)\n    forward(15)\n"
@@ -106,15 +106,15 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2, todos = Seq()))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws(program.replace("range(10)", "range(2)")))), phrasing = false, hints = 0, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws(program.replace("range(10)", "range(2)")))), phrasing = false, hints = 2, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()))),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 1, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 2, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 3, todos = Seq()))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws("from turtle import *\n\npencolor(\"blue\")\npensize(2)\nfor i in range(4):\n    forward(100)\n    right(90)\n"), PrimmCheck.UsesLoop)), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws("from turtle import *\n\npencolor(\"magenta\")\nfor laenge in range(10, 221, 10):\n    forward(laenge)\n    right(90)\n"), PrimmCheck.UsesLoop)), phrasing = false, hints = 0, todos = Seq(), image = true)))))
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws("from turtle import *\n\npencolor(\"blue\")\npensize(2)\nfor i in range(4):\n    forward(100)\n    right(90)\n"), PrimmCheck.UsesLoop)), phrasing = false, hints = 1, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws("from turtle import *\n\npencolor(\"magenta\")\nfor laenge in range(10, 221, 10):\n    forward(laenge)\n    right(90)\n"), PrimmCheck.UsesLoop)), phrasing = false, hints = 5, todos = Seq(), image = true)))))
     },
     {
       val program = "from turtle import *\npenup()\ngoto(-200, -200)\npensize(5)\npendown()\n\nfor i in range(10):\n    if i % 2 == 0:\n        pencolor(\"red\")\n    else:\n        pencolor(\"green\")\n\n    forward(40)\n    left(90)\n    forward(40)\n    right(90)\n"
@@ -133,19 +133,19 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3, todos = Seq()))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 3, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 2, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()))),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 5, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 3, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 4, todos = Seq()))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code("from turtle import *\n\nfor i in range(4):\n    # Fügen Sie hier Ihre Bedingung ein\n    \n    forward(100)\n    right(90)\n"), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq(), image = true))),
+          PrimmSubtask(PrimmAnswer.Code("from turtle import *\n\nfor i in range(4):\n    # Fügen Sie hier Ihre Bedingung ein\n    \n    forward(100)\n    right(90)\n"), phrasing = false, hints = 2, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 1, todos = Seq(), image = true))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Code("from turtle import *\nfrom random import *\npenup()\nspeed(1000)\n\nfor i in range(100):\n    x = randint(-300, 300)\n    y = randint(-300, 300)\n    goto(x, y)\n\n    #...\n"), phrasing = false, hints = 0, todos = Seq(), image = true),
-          PrimmSubtask(PrimmAnswer.Code("from turtle import *\n\nfor i in range(-200, 200, 20):\n    for j in range(-200, 200, 20):\n        goto(i, j)\n        #Fügen Sie hier Ihre Bedingung ein\n        pendown()\n        dot(15)\n        penup()\n"), phrasing = false, hints = 0, todos = Seq(), image = true)))))
+          PrimmSubtask(PrimmAnswer.Code("from turtle import *\n\nfor i in range(-200, 200, 20):\n    for j in range(-200, 200, 20):\n        goto(i, j)\n        #Fügen Sie hier Ihre Bedingung ein\n        pendown()\n        dot(15)\n        penup()\n"), phrasing = false, hints = 1, todos = Seq(), image = true)))))
     },
     {
       val program = "a = \"Montag\"\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelif a == \"Freitag\":\n    print(\"Fast Wochenende!\")\nelse:\n    print(\"Noch ein Arbeitstag.\")\n"
@@ -165,13 +165,13 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1, todos = Seq()))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 2, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3, todos = Seq()))),
         PrimmTask(description = false, helpers = 1, Seq(
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq("todoInput")),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq("todoInput")),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq("todoInput")),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq("todoInput"))))))
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 1, todos = Seq("todoInput")),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 2, todos = Seq("todoInput")),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 1, todos = Seq("todoInput"))))))
     },
     {
       val program = "def berechne_preis(getraenk, menge):\n    if getraenk == \"wasser\":\n        preis = 1.00\n    elif getraenk == \"saft\":\n        preis = 1.50\n    elif getraenk == \"cola\":\n        preis = 2.00\n    else:\n        preis = 0\n\n    return preis * menge\n\nprint(berechne_preis(\"wasser\", 2))\nprint(berechne_preis(\"saft\", 1))\nprint(berechne_preis(\"cola\", 3))\n"
@@ -191,10 +191,10 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1, todos = Seq()))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Passes("negativeAmount", "assert berechne_preis(\"wasser\", -2) == 0\nassert berechne_preis(\"saft\", 2) == 3"))), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Defines("zeige_preis", "getraenk", "menge"))), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq("todoInput")))),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 2, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Passes("negativeAmount", "assert berechne_preis(\"wasser\", -2) == 0\nassert berechne_preis(\"saft\", 2) == 3"))), phrasing = false, hints = 3, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Defines("zeige_preis", "getraenk", "menge"))), phrasing = false, hints = 2, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 3, todos = Seq("todoInput")))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Defines("einzahlen", "betrag"), PrimmCheck.Defines("abheben", "betrag"), PrimmCheck.Defines("kontostand_anzeigen"))), phrasing = false, hints = 0, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(
@@ -235,6 +235,6 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq())))))
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 3, todos = Seq())))))
     })
 }

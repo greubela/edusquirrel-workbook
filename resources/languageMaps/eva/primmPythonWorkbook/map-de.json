@@ -12,7 +12,17 @@
   "codeHelpersTitle": "Erklärungen zum Code",
   "runEditorTitle": "Code ausführen",
   "todoTitle": "ToDo",
-  "todoSurvey": "Die optionale Rückmeldung zu jeder Aufgabe (zwei Einschätzungen und Probleme) ist noch nicht umgesetzt.",
+  "surveyTitle": {
+    "markdown": "**Feedback zur Aufgabe**"
+  },
+  "surveyLiked": "Wie hat Ihnen die Aufgabe gefallen? (-- = gar nicht gut, ++ = sehr gut)",
+  "surveyConfident": "Wie sicher sind Sie sich, dass Ihre Antwort korrekt ist? (-- = unsicher, ++ = sicher)",
+  "surveyProblems": "Gab es Probleme beim Bearbeiten der Aufgabe? Hier können Sie Feedback zur Aufgabe hinterlassen.",
+  "surveyScale0": "--",
+  "surveyScale1": "-",
+  "surveyScale2": "o",
+  "surveyScale3": "+",
+  "surveyScale4": "++",
   "todoInput": {
     "markdown": "Diese Teilaufgabe setzt Eingaben mit `input()` voraus, die der Editor noch nicht unterstützt."
   },
@@ -165,14 +175,30 @@
   "einstiegT4S0Task": {
     "markdown": "Schreiben Sie nun Code, der die Zahlen `x = 10` und `y = 5` voneinander subtrahiert."
   },
+  "einstiegT4S0Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie die Rechenoperation an.",
+  "einstiegT4S0Hint1": {
+    "markdown": "Verwenden Sie den Minus-Operator `-` für die Subtraktion."
+  },
   "einstiegT4S1Task": {
     "markdown": "Schreiben Sie nun Code, der die Zahlen `zahl1 = 10` und `zahl2 = 5` miteinander multipliziert."
+  },
+  "einstiegT4S1Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie die Rechenoperation an.",
+  "einstiegT4S1Hint1": {
+    "markdown": "Verwenden Sie den Mal-Operator `*` für die Multiplikation."
   },
   "einstiegT4S2Task": {
     "markdown": "Schreiben Sie nun Code, der die Zahlen `dividend = 49` und `divisor = 7` miteinander dividiert."
   },
+  "einstiegT4S2Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie die Rechenoperation an.",
+  "einstiegT4S2Hint1": {
+    "markdown": "Verwenden Sie den Divisions-Operator `/` für die Division."
+  },
   "einstiegT4S3Task": {
     "markdown": "Schreiben Sie nun Code, der zuerst die zwei Variablen `zahl1 = 10` und `zahl2 = 5` speichert. Anschließend sollen die Werte in den beiden Variablen getauscht werden, so dass `zahl1 = 5` und `zahl2 = 10` wird. Sie dürfen dabei nicht noch einmal die Zahlenwerte direkt verwenden, sondern müssen mit den Variablen arbeiten."
+  },
+  "einstiegT4S3Hint0": "Überlegen Sie, wie Sie eine dritte Variable verwenden können, um die Werte zu tauschen.",
+  "einstiegT4S3Hint1": {
+    "markdown": "Speichern Sie den Wert von `zahl1` zuerst in einer dritten Variable, bevor Sie `zahl1` den Wert von `zahl2` zuweisen."
   },
   "turtleEinstiegTitle": "Mit Python Turtle erste Grafiken erstellen",
   "turtleEinstiegDescription": "Im ersten Arbeitsblatt haben Sie die Grundlagen von Python kennengelernt und einen einfachen Python-Code analysiert. In diesem Tutorial werden wir uns mit der Turtle-Grafik in Python beschäftigen. Mit dieser ist es möglich, über einfache Befehle Grafiken zu erstellen. So lässt sich Code direkt sichtbar machen.",
@@ -272,10 +298,17 @@
   },
   "turtleEinstiegT4Title": "Aufgabe 5: Neuen Code schreiben",
   "turtleEinstiegT4S0Task": "Schreiben Sie nun Code, der die gleiche Grafik zeichnet wie der ursprüngliche Code, aber die Farben in umgekehrter Reihenfolge verwendet (also zuerst gelb, dann grün, dann blau, dann rot).",
+  "turtleEinstiegT4S0Hint0": {
+    "markdown": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie die Farbnamen in den `pencolor()`-Funktionen an."
+  },
   "turtleEinstiegT4S1Task": "Schreiben Sie nun Code, der statt der vier Seiten eines Quadrats die drei Seiten eines Dreiecks zeichnet. Verwenden Sie dabei die Farben rot, grün und blau.",
+  "turtleEinstiegT4S1Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie diesen an.",
   "turtleEinstiegT4S2Task": "Schreiben Sie nun Code, der statt der vier Seiten eines Quadrats die sechs Seiten eines Sechsecks zeichnet. Verwenden Sie dabei die Farben rot, orange, gelb, grün, blau und violett. Außerdem soll die Seitenlänge 50 Pixel betragen.",
+  "turtleEinstiegT4S2Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie diesen an.",
   "turtleEinstiegT4S3Task": "Passen Sie den Code aus der vorherigen Aufgabe so an, dass Sie die Seitenlänge nur noch an einer einzigen Stelle im Code ändern müssen, falls Sie die Seitenlänge anpassen möchten.",
+  "turtleEinstiegT4S3Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie diesen an.",
   "turtleEinstiegT4S4Task": "Schreiben Sie nun Code, der statt der vier Seiten eines Quadrats die acht Seiten eines Achtecks zeichnet. Verwenden Sie dabei die Farben rot, orange, gelb, grün, blau, indigo, violett und pink. Außerdem soll die Seitenlänge 75 Pixel betragen.",
+  "turtleEinstiegT4S4Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie diesen an.",
   "turtleWhileTitle": "Immer wieder dasselbe Spiel: Wenn sich Code wiederholen soll",
   "turtleWhileDescription": {
     "markdown": "In diesem Arbeitsblatt werden wir uns mit **Schleifen** in Python beschäftigen. Schleifen ermöglichen es, bestimmte Codeabschnitte mehrfach auszuführen, ohne sie wiederholt schreiben zu müssen. Dies ist besonders nützlich, um wiederkehrende Muster zu erstellen.\n\nEine der wichtigsten Schleifentypen ist die **while**-Schleife. Diese wird mit dem Schlüsselwort `while` eingeleitet, gefolgt von einer **Bedingung** und einem Doppelpunkt. So lange die Bedingung erfüllt ist, werden die Befehle im nachfolgenden Programmblock wiederholt. Der sich wiederholende Code muss dabei eingerückt sein.\n\nWhile-Schleifen sind dann interessant, wenn die Anzahl Durchläufe nicht zum vornherein feststeht. Sie läuft solange, wie die angegebene Bedingung wahr ist.\n\nDie Wiederholstruktur kann umgangssprachlich so formuliert werden: *Solange die folgende Bedingung erfüllt ist, führe den nachfolgenden Programmblock aus*."
@@ -431,10 +464,22 @@
   "turtleWhileT3S5Task": {
     "markdown": "Verändern Sie den ursprünglichen Code so, dass in der Bedingung der Schleife in Zeile 6 die Variable der Vergleichsoperator größer als (`>`) verwendet wird. Das Endergebnis soll dabei unverändert bleiben."
   },
+  "turtleWhileT3S5Hint0": "Die Reihenfolge, in der die Zielgrafik gezeichnet wird, ändert sich durch diese Anpassung.",
+  "turtleWhileT3S5Hint1": {
+    "markdown": "Passen Sie den Anfangswert der Variable `laenge` sowie die Erhöhung in Zeile 9 entsprechend an."
+  },
+  "turtleWhileT3S5Hint2": {
+    "markdown": "Greifen Sie statt auf eine Addition auf eine Subtraktion der Variable `laenge` zurück."
+  },
   "turtleWhileT4Title": "Aufgabe 5: Neuen Code schreiben",
   "turtleWhileT4S0Task": "Schreiben Sie Code, der ein ähnliches Muster wie in den vorherigen Aufgaben für ein Dreieck erzeugt.",
+  "turtleWhileT4S0Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie unter anderem den Winkel an.",
   "turtleWhileT4S1Task": "Schreiben Sie Code, der ein ähnliches Muster wie in den vorherigen Aufgaben für ein Sechseck erzeugt.",
+  "turtleWhileT4S1Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie unter anderem den Winkel an.",
   "turtleWhileT4S2Task": "Schreiben Sie Code, der die Turtle in einer Endlosschleife im Kreis laufen lässt.",
+  "turtleWhileT4S2Hint0": {
+    "markdown": "Eine Endlosschleife kann mit einer `while`-Schleife erzeugt werden, deren Bedingung immer wahr ist, z. B. `while True:`."
+  },
   "turtleWhileT4S3Task": "Schreiben Sie Code, der das folgende Bildmuster erzeugt:",
   "turtleWhileT4S3Image": {
     "image": "primmPython/turtle-schleife-dreiecke.png",
@@ -443,6 +488,9 @@
       "author": "unknown"
     }
   },
+  "turtleWhileT4S3Hint0": "Die Turtle zeichnet regelmässige Dreiecke, wobei das erste Dreieck die Seitenlänge s = 300 hat, das zweite 290, das dritte 280, und so weiter.",
+  "turtleWhileT4S3Hint1": "Nach jedem Dreieck folgt eine Drehung um 10° nach rechts.",
+  "turtleWhileT4S3Hint2": "Das Programm beendet das Zeichnen, wenn die Seitenlänge kleiner als 10 ist.",
   "turtleForTitle": "Stufe für Stufe: Wenn Code genau weiß, wie oft er sich wiederholt",
   "turtleForDescription": {
     "markdown": "Nachdem Sie im vorherigen Arbeitsblatt gelernt haben, wie man Code so lange wiederholen lassen kann, wie eine Bedingung erfüllt ist, werden wir uns in diesem Arbeitsblatt mit einer weiteren wichtigen Art von Schleifen beschäftigen: der **for**-Schleife. Diese kommt immer dann zum Einsatz, wenn wir bereits wissen, wie oft wir einen bestimmten Codeabschnitt ausführen möchten.\n\nEin Beispiel ist beispielsweise das Klettern von Treppenstufen: Wir starten auf dem Boden vor der ersten Stufe und wissen, dass wir genau zehn Stufen hinaufsteigen möchten. In diesem Fall können wir eine **for**-Schleife verwenden und ihr sagen, dass sie den folgenden Code zum Hinaufsteigen der Stufen genau zehn Mal ausführen soll."
@@ -570,6 +618,10 @@
   },
   "turtleForT3S0Hint0": "Überlegen Sie, wie sich die Änderung des Endwerts auf die Anzahl der gezeichneten Formen auswirkt.",
   "turtleForT3S1Task": "Passen Sie den Code so an, dass die Schleife in Zeile 6 nur zwei Mal ausgeführt wird, und führen Sie den Code anschließend aus, um Ihre Vorhersage zu überprüfen.",
+  "turtleForT3S1Hint0": {
+    "markdown": "Ändern Sie einen Wert in der Funktion `range` in Zeile 6."
+  },
+  "turtleForT3S1Hint1": "Führen Sie den Code erneut aus, um die grafische Ausgabe zu überprüfen.",
   "turtleForT3S2Task": {
     "markdown": "Stellen Sie eine Vermutung auf, wie sich die grafische Ausgabe verändert, wenn in Zeile 6 die Funktion `range(10)` auf `range(5,10)` geändert wird."
   },
@@ -581,13 +633,30 @@
     "markdown": "- Meine Vorhersage war korrekt, weil ...\n- Meine Vorhersage war nicht korrekt, weil ..."
   },
   "turtleForT3S4Task": "Passen Sie den Code so an, dass die Aufzählungen an den Treppenstufen an der ersten Stufe bei 3 beginnt und bei 8 endet.",
+  "turtleForT3S4Hint0": {
+    "markdown": "Passen Sie die Funktion `range` in Zeile 6 entsprechend an."
+  },
   "turtleForT3S5Task": "Verändern Sie den ursprünglichen Code so, dass die Stufen absteigend gezeichnet werden. Es sollen wieder zehn Stufen gezeichnet werden, die entsprechend aufsteigen nummeriert werden.",
+  "turtleForT3S5Hint0": "Sie können die Richtungen der Bewegungsbefehle ändern, um die Stufen absteigend zu zeichnen.",
+  "turtleForT3S5Hint1": "Damit die Zahlen sichtbar bleiben, macht es Sinn, die Turtle zuerst vorwärts laufen zu lassen, dann den Text zu schreiben und anschließend die Drehung vorzunehmen.",
   "turtleForT3S6Task": {
     "markdown": "(Zusatzaufgabe) Verändern Sie den ursprünglichen Code so, dass die Stufen nicht nur absteigend gezeichnet werden, sondern auch absteigend beschriftet werden. Sie müssen dafür in der `range`-Funktion einen dritten Parameter angeben, der die Schrittweite bestimmt."
+  },
+  "turtleForT3S6Hint0": {
+    "markdown": "Der Standardwert für die Schrittweite in der `range`-Funktion ist 1. Überlegen Sie, wie Sie den Wert ändern müssen, damit er nicht aufsteigend zählt, sondern absteigend."
+  },
+  "turtleForT3S6Hint1": {
+    "markdown": "Eine mögliche Lösung ist die Angabe eines negativen Werts als dritten Parameter in der `range`-Funktion."
+  },
+  "turtleForT3S6Hint2": {
+    "markdown": "Beispiel: `range(10, 0, -1)` zählt von 10 bis 1 absteigend."
   },
   "turtleForT4Title": "Aufgabe 5: Neuen Code schreiben",
   "turtleForT4S0Task": {
     "markdown": "Schreiben Sie Code, der mithilfe einer `for`-Schleife ein Quadrat zeichnet. Das Quadrat soll in der Farbe Blau gezeichnet werden, eine Seitenlänge von 100 und eine Stiftgröße von 2 haben."
+  },
+  "turtleForT4S0Hint0": {
+    "markdown": "Nutzen Sie die Ihre bisherigen Lösungen aus den vorherigen Arbeitsblättern mit der `while`-Schleife als Vorlage."
   },
   "turtleForT4S1Task": {
     "markdown": "Schreiben Sie Code, der mithilfe einer `for`-Schleife eine immer größer werdende quadratische Spirale wie auf dem Bild erzeugt. Die `pencolor` wurde auf `magenta` gesetzt, die erste Seitenlänge ist 10 Pixel lang, die längste Seitenlänge soll nicht größer als 220 Pixel lang sein und die Länge soll immer 10 Pixel länger werden. Greifen Sie auf die Tipps unter der Aufgabe zurück, um sich Lösungsteile vorgeben zu lassen."
@@ -599,6 +668,17 @@
       "licence": "unknown",
       "author": "unknown"
     }
+  },
+  "turtleForT4S1Hint0": {
+    "markdown": "Geben sie in der `range`-Funktion drei Parameter an: den Startwert (10), den Endwert (220) und die Schrittweite (10)."
+  },
+  "turtleForT4S1Hint1": "Innerhalb der Schleife soll die Turtle sich immer um 90 Grad nach rechts drehen.",
+  "turtleForT4S1Hint2": "Innerhalb der Schleife soll die Turtle die aktuelle Seitenlänge vorwärts gehen.",
+  "turtleForT4S1Hint3": {
+    "markdown": "Die aktuelle Seitenlänge kann durch die Variable `i` repräsentiert werden."
+  },
+  "turtleForT4S1Hint4": {
+    "markdown": "Ein möglicher Anfang des Codes könnte so aussehen:\n\n```python\nfrom turtle import *\n\npencolor(\"magenta\")\npensize(2)\n\nfor i in range(10, 220, 10):\n    # Hier kommen die Bewegungsbefehle der Turtle hin\n```"
   },
   "turtleVerzweigungenTitle": "Wenn Code nicht immer gelten soll: Verzweigungen und Bedingungen",
   "turtleVerzweigungenDescription": {
@@ -737,6 +817,13 @@
   "turtleVerzweigungenT3S0Task": {
     "markdown": "Passen Sie den Code so an, dass die Turtle nur dann rot zeichnet, wenn der Wert von `i` durch 3 teilbar ist. In allen anderen Fällen soll die Turtle grün zeichnen."
   },
+  "turtleVerzweigungenT3S0Hint0": "Ändern Sie einen Wert in der Bedingung.",
+  "turtleVerzweigungenT3S0Hint1": {
+    "markdown": "Die Bedingung finden Sie hinter dem Stichwort `if`."
+  },
+  "turtleVerzweigungenT3S0Hint2": {
+    "markdown": "Der Modulo-Operator `%` kann Ihnen dabei helfen, zu überprüfen, ob eine Zahl durch eine andere Zahl teilbar ist."
+  },
   "turtleVerzweigungenT3S1Task": {
     "markdown": "Stellen Sie eine Vermutung auf, wie sich die grafische Ausgabe verändert, wenn in der Bedingung geprüft wird, ob der Wert in der Variable `i` kleiner als 5 ist, anstatt ob er durch 2 teilbar ist."
   },
@@ -749,22 +836,60 @@
   "turtleVerzweigungenT3S2Task": {
     "markdown": "Passen Sie den Code so an, dass in der Bedingung geprüft wird, ob der Wert in der Variable `i` kleiner als 5 ist."
   },
+  "turtleVerzweigungenT3S2Hint0": "Passen Sie den Code in der Bedingung an.",
+  "turtleVerzweigungenT3S2Hint1": {
+    "markdown": "Ob eine Zahl kleiner als 5 ist, können Sie mit dem Vergleichsoperator `<` überprüfen."
+  },
   "turtleVerzweigungenT3S3Task": "Führen Sie den Code nun aus und überprüfen Sie Ihre Vorhersage. Beschreiben Sie anschließend, ob Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleVerzweigungenT3S3Phrasing": {
     "markdown": "- Meine Vorhersage war korrekt, weil ...\n- Meine Vorhersage war nicht korrekt, weil ..."
   },
   "turtleVerzweigungenT3S4Task": {
-    "markdown": "Verändern Sie den ursprünglichen Code so, dass nur dann rot gezeichnet wird, wenn der Wert der Variable `i` nicht durch zwei teilbar ist. *Hinweis: Es gibt explizit mehrere Möglichkeiten, dies zu erreichen.*"
+    "markdown": "Verändern Sie den ursprünglichen Code so, dass nur dann rot gezeichnet wird, wenn der Wert der Variable `i` nicht durch zwei teilbar ist. *Hinweis: Es gibt explizit mehrere Möglichkeiten, dies zu erreichen. Sie finden alle Varianten in den Hinweisen.*"
+  },
+  "turtleVerzweigungenT3S4Hint0": "Überlegen Sie, wie Sie die Bedingung anpassen können, um das Gegenteil der ursprünglichen Bedingung zu überprüfen.",
+  "turtleVerzweigungenT3S4Hint1": {
+    "markdown": "Eine Möglichkeit ist die Verwendung des Ungleichheitsoperators `!=`."
+  },
+  "turtleVerzweigungenT3S4Hint2": {
+    "markdown": "Eine andere Möglichkeit ist die Verwendung des Operators `not` vor der ursprünglichen Bedingung."
+  },
+  "turtleVerzweigungenT3S4Hint3": {
+    "markdown": "Eine dritte Möglichkeit ist die Verwendung des Modulo-Operators `%` mit dem Wert 1."
+  },
+  "turtleVerzweigungenT3S4Hint4": {
+    "markdown": "Eine vierte Möglichkeit ist das Austauschen der Anweisungen unter `if` und `else`."
   },
   "turtleVerzweigungenT3S5Task": {
     "markdown": "Verändern Sie den ursprünglichen Code so, dass nur dann rot gezeichnet wird, wenn der Wert der Variable `i` sowohl durch zwei als auch durch drei teilbar ist. Sie können mehrere Bedingungen durch den Operator `and` verknüpfen. *Beispiel: Falls i kleiner als 10 und teilbar durch zwei sein soll, kann `if i < 10 and i % 2 == 0:`* als Bedingung genutzt werden"
   },
+  "turtleVerzweigungenT3S5Hint0": "Überlegen Sie, wie Sie die Bedingung anpassen können, um beide Teilbarkeitsprüfungen zu integrieren.",
+  "turtleVerzweigungenT3S5Hint1": {
+    "markdown": "Nutzen Sie den logischen Operator `and`, um beide Bedingungen zu verknüpfen."
+  },
+  "turtleVerzweigungenT3S5Hint2": {
+    "markdown": "Die Bedingung könnte so aussehen: `if i % ... == 0 and i % ... == 0:`"
+  },
   "turtleVerzweigungenT3S6Task": {
     "markdown": "Ergänzen Sie den ursprünglichen Code so, dass die Turtle bei durch zwei teilbaren Werten von `i` rot zeichnet, bei durch drei teilbaren Werten von `i` blau zeichnet und in allen anderen Fällen grün zeichnet."
+  },
+  "turtleVerzweigungenT3S6Hint0": "An welcher Stelle im Code könnten Sie eine weitere Bedingung ergänzen? Wann ist die Zahl definitiv nicht durch zwei teilbar?",
+  "turtleVerzweigungenT3S6Hint1": {
+    "markdown": "Nutzen Sie eine weitere `if`-Anweisung innerhalb der `else`-Anweisung."
+  },
+  "turtleVerzweigungenT3S6Hint2": {
+    "markdown": "Achten Sie auf die Einrückungen, wenn Sie eine neue `if`-Anweisung ergänzen."
+  },
+  "turtleVerzweigungenT3S6Hint3": {
+    "markdown": "Die neue Bedingung könnte so aussehen: `if i % 3 == 0:`"
   },
   "turtleVerzweigungenT4Title": "Aufgabe 5: Neuen Code schreiben",
   "turtleVerzweigungenT4S0Task": {
     "markdown": "Schreiben Sie Code, der mithilfe einer `for`-Schleife ein Quadrat zeichnet. Dabei sollen die ungeraden Seiten des Quadrats rot und die geraden Seiten grün sein. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
+  },
+  "turtleVerzweigungenT4S0Hint0": "Ergänzen Sie in der Starthilfe eine Bedingung, die überprüft, ob die Seite gerade oder ungerade ist.",
+  "turtleVerzweigungenT4S0Hint1": {
+    "markdown": "Nutzen Sie den Modulo-Operator `%`, um zu überprüfen, ob die Zahl in der Variable `i` gerade oder ungerade ist."
   },
   "turtleVerzweigungenT4S1Task": "Schreiben Sie Code, der mithilfe einer beliebigen Schleife eine Spirale zeichnet. Dabei soll die Spirale bei Seitenlängen unter 100 Pixel blau sein, ansonsten orange.",
   "turtleVerzweigungenT4S1Image": {
@@ -775,6 +900,7 @@
       "author": "unknown"
     }
   },
+  "turtleVerzweigungenT4S1Hint0": "Nutzen Sie die Ihre bisherigen Lösungen aus den vorherigen Arbeitsblättern und ergänzen Sie diese um eine Verzweigung.",
   "turtleVerzweigungenT5Title": "Zusatzaufgaben",
   "turtleVerzweigungenT5S0Task": {
     "markdown": "Schreiben Sie Code, der ähnlich wie im Bild zufällige Punkte zeichnet. Dabei soll jeder Punkt grün sein, wenn die Summe seiner x- und y-Koordinate kleiner als 0 ist, ansonsten rot. Nutzen Sie die Bibliothek `from random import *` und die Funktion `randint()` sowie eine einfache for-Schleife. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
@@ -798,6 +924,7 @@
       "author": "unknown"
     }
   },
+  "turtleVerzweigungenT5S1Hint0": "Ergänzen Sie in der Starthilfe eine Bedingung, die überprüft, ob die Summe von i und j kleiner oder größer als 0 ist.",
   "verzweigungenTitle": "Wenn es nicht nur eine Option gibt: Komplexe Verzweigungen in Python",
   "verzweigungenDescription": {
     "markdown": "Genau wie beispielsweise bei Parkzonen im Straßenverkehr gibt es auch beim Programmieren manchmal nicht nur eine oder zwei Möglichkeiten, sondern verschiedene Verzweigungen.\n\nUm weitere Bedingungen zu einer `if`-Anweisung hinzuzufügen, verwendet man in Python das Schlüsselwort `elif` (Abkürzung für *else if*)."
@@ -921,6 +1048,12 @@
   "verzweigungenT2S6Hint0": "Überlegen Sie, wie viele Bedingungen in beiden Codes überprüft werden.",
   "verzweigungenT3Title": "Aufgabe 4: Den Code verändern",
   "verzweigungenT3S0Task": "Ergänzen Sie den Code um weitere Verzweigungen, so dass für jeden Wochentag eine eigene Ausgabe erscheint.",
+  "verzweigungenT3S0Hint0": {
+    "markdown": "Kopieren Sie die `elif`-Anweisung und passen Sie die Bedingung und die Ausgabe entsprechend an."
+  },
+  "verzweigungenT3S0Hint1": {
+    "markdown": "Eine zusätzliche `elif`-Anweisung könnte so aussehen: `elif a == \"Montag\":`"
+  },
   "verzweigungenT3S1Task": {
     "markdown": "Aktuell wird die Eingabe der Nutzer*innen in der Variable `a` gespeichert. Beschreiben Sie einen Vor- und Nachteil dieser Variablenbenennung und geben Sie einen Vorschlag für einen besseren Namen an."
   },
@@ -939,11 +1072,21 @@
     "markdown": "Schreiben Sie ein Programm, das eine Eingabe fordert, in der Notenpunkte eingegeben werden soll (Zahlenwerte zwischen 0 und 15). Über die Ausgabe sollen diese Notenpunkte in den Namen der Note (z. B. \"befriedigend (plus), befriedigend, befriedigend (minus)\") umgewandelt werden. Nutzen Sie die Tabelle auf der rechten Seite als Hilfe. Tipp: Nutzen Sie die Funktion int(), um eine Eingabe aus der input-Funktion in eine Zahl umzuwandeln, z. B. `notenpunkte = int(input(\"Notenpunkte: \"))`"
   },
   "verzweigungenT4S1Task": "Passen Sie den Code aus der vorherigen Ausgabe so an, dass sichergestellt wird, dass die Eingabe tatsächlich nur eine Zahl zwischen 0 und 15 ist. Lassen Sie ansonsten eine Fehlermeldung ausgeben.",
+  "verzweigungenT4S1Hint0": "Nutzen Sie die Ihre bisherigen Lösungen aus den vorherigen Arbeitsblättern und ergänzen Sie diese um eine Verzweigung.",
   "verzweigungenT4S2Task": {
     "markdown": "Passen Sie den Code aus der vorherigen Ausgabe so an, dass nach der Ausgabe wieder nach der Eingabe gefragt wird. Dies können Sie mit einer `while`-Schleife ermöglichen, die immer wieder ausgeführt wird, bis die Nutzer*innen eine bestimmte Eingabe machen (z. B. `exit`)."
   },
+  "verzweigungenT4S2Hint0": {
+    "markdown": "Der Schleifenkopf könnte so aussehen: `while True:`"
+  },
+  "verzweigungenT4S2Hint1": {
+    "markdown": "Nutzen Sie das Schlüsselwort `break`, um die Schleife zu beenden, wenn die Nutzer*innen `exit` eingeben."
+  },
   "verzweigungenT4S3Task": {
     "markdown": "*Zusatzaufgabe:* Ergänzen Sie das Programm so, dass es zuerst eine Eingabe der maximal erreichbaren BE bzw. Punkte aus einer Klausur abfragt, dann die erreichten BE bzw. Punkte und anschließend anhand dieser Punktzahl die Notenpunkte berechnet."
+  },
+  "verzweigungenT4S3Hint0": {
+    "markdown": "Die Formel zur Berechnung der erreichten Prozentzahl lautet: `(erreichte_punkte / maximale_punkte) * 100`"
   },
   "funktionenTitle": "Den gleichen Code nochmal: Funktionen am Beispiel eines Getränkeautomaten",
   "funktionenDescription": {
@@ -1029,12 +1172,38 @@
   "funktionenT2S5Hint0": "Überlegen Sie, welche Art von Werten in den jeweiligen Variablen gespeichert werden (z. B. Text, Zahlen, Wahrheitswerte).",
   "funktionenT3Title": "Aufgabe 4: Den Code verändern",
   "funktionenT3S0Task": "Ergänzen Sie den Code um mindestens drei weitere Getränke oder Snacks.",
+  "funktionenT3S0Hint0": {
+    "markdown": "Kopieren Sie die `elif`-Anweisung und passen Sie die Bedingung und die Ausgabe entsprechend an."
+  },
+  "funktionenT3S0Hint1": {
+    "markdown": "Eine zusätzliche `elif`-Anweisung könnte so aussehen: `elif getraenk == \"Energy\":`"
+  },
   "funktionenT3S1Task": "Aktuell lassen sich noch negative Mengen angeben. Ergänzen Sie den Code um eine Überprüfung, sodass nur positive Mengen akzeptiert werden. Lassen Sie ansonsten einen Preis von 0 Euro zurückgeben.",
+  "funktionenT3S1Hint0": {
+    "markdown": "Nutzen Sie eine `if`-Anweisung, um zu überprüfen, ob die Menge negativ ist."
+  },
+  "funktionenT3S1Hint1": {
+    "markdown": "Die Überprüfung könnte so aussehen: `if menge < 0:`"
+  },
+  "funktionenT3S1Hint2": "Die Überprüfung muss vor der Berechnung des Preises stattfinden.",
   "funktionenT3S2Task": {
     "markdown": "Ergänzen Sie den Code um eine zweite Funktion mit dem Namen `zeige_preis(getraenk, menge)`, in der die Funktion berechne_preis aufgerufen wird und zusätzlich zum Preis auch eine kurze Zusammenfassung der Bestellung zurückgegeben wird, z. B. *2 Mal Wasser kosten 2 Euro*. Lassen Sie die Zusammenfassung mit dem `print`-Befehl zurückgeben, z. B. `print(menge, \" Mal \", getraenk, \" kosten \", preis, ” Euro.\")`."
   },
+  "funktionenT3S2Hint0": {
+    "markdown": "Nutzen Sie die Funktion `berechne_preis` innerhalb der neuen Funktion, um den Preis zu berechnen."
+  },
+  "funktionenT3S2Hint1": "Sie können die Parameter der neuen Funktion direkt in den Aufruf der alten Funktion übergeben.",
   "funktionenT3S3Task": {
     "markdown": "*Zusatzaufgabe*: Ergänzen Sie den Code so, dass der User durchgehend nach einem Getränk und der Menge gefragt wird, bis er das Programm beendet. Nutzen Sie dazu eine Endlosschleife. Geben Sie dem User vor der Eingabe eine Übersicht über alle verfügbaren Getränke. Aufgerufen werden soll die Funktion `zeige_preis`, die Sie in der vorherigen Aufgabe erstellt haben."
+  },
+  "funktionenT3S3Hint0": {
+    "markdown": "Nutzen Sie eine `while`-Schleife, um den Code immer wieder auszuführen."
+  },
+  "funktionenT3S3Hint1": {
+    "markdown": "Nutzen Sie das Schlüsselwort `break`, um die Schleife zu beenden, wenn der User eine bestimmte Eingabe macht (z. B. `'exit'`)."
+  },
+  "funktionenT3S3Hint2": {
+    "markdown": "Fragen Sie den User mit der `input`-Funktion nach dem Getränk und der Menge."
   },
   "funktionenT4Title": "Aufgabe 5: Neuen Code schreiben",
   "funktionenT4S0Task": {
@@ -1176,5 +1345,14 @@
   },
   "listenT4S4Task": {
     "markdown": "Programmieren Sie ein einfaches kleines Spiel *NumberGuesser*. Das Programm soll am Anfang eine Zufallszahl von 0 bis 100 erzeugen. Spielziel ist es, die Zahl zu erraten. Nach jedem Rateversuch soll ausgegeben werden, ob die Zahl über oder unter dem geratenen Wert liegt. Speichern Sie die geratene Zahlen in einer Liste und lassen Sie eine Zählvariable mitlaufen, welche die Anzahl der Versuche zählt. Sobald die Zahl korrekt erraten wurde, lasse ein Ergebnis ausgeben wie z.B. *Du hast die Zahl 37 korrekt erraten. Du hast 3 Versuche gebraucht. Deine Versuche waren 50, 40, 37.*"
+  },
+  "listenT4S4Hint0": {
+    "markdown": "Nutzen Sie die Funktion `import random` und `random.randint(0, 100)`, um eine Zufallszahl zu erzeugen."
+  },
+  "listenT4S4Hint1": {
+    "markdown": "Nutzen Sie eine `while`-Schleife, um den Spieler so lange raten zu lassen, bis die Zahl korrekt erraten wurde."
+  },
+  "listenT4S4Hint2": {
+    "markdown": "Nutzen Sie die Methode `append()`, um die geratene Zahl in der Liste zu speichern."
   }
 }

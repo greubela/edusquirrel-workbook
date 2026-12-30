@@ -11,6 +11,7 @@ import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.TodoLabel
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
@@ -64,7 +65,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
     val stem = sheet.stem
     val introduction = container(ElementId(s"primm-${nameFromKey(stem)}-introduction-box"), key("introductionTitle"), List(
       text(s"${stem}Description"),
-      contentDisplay(ElementId(s"primm-$stem-image"), key(s"${stem}Image")), todo(stem, "todoSurvey")))
+      contentDisplay(ElementId(s"primm-$stem-image"), key(s"${stem}Image"))))
     val program = container(ElementId(s"primm-${nameFromKey(stem)}-program-box"), key("programTitle"), text(s"${stem}Program") :: sheet.notes.map(text).toList :::
       List.tabulate(sheet.helpers)(index => collapsible(s"${stem}Helper${index}Title", s"${stem}Helper${index}Text")))
     val tasks = sheet.tasks.zipWithIndex.map((task, index) => taskContainer(sheet, task, index))
@@ -76,8 +77,17 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
     val lead = Option.when(task.description)(text(s"${t}Description")).toList ++
       List.tabulate(task.helpers)(index => collapsible(s"${t}Helper${index}Title", s"${t}Helper${index}Text"))
     container(ElementId("primm-" + nameFromKey(t)), key(s"${t}Title"), lead ++ task.subtasks.zipWithIndex.flatMap((subtask, index) =>
-      subtaskElements(sheet, s"primm-${sheet.stem}-t$taskIndex-s$index", s"${t}S$index", subtask)))
+      subtaskElements(sheet, s"primm-${sheet.stem}-t$taskIndex-s$index", s"${t}S$index", subtask)) ++
+      survey(s"primm-${sheet.stem}-t$taskIndex-survey"))
   }
+
+  /** The worksheets' optional feedback after each task: two ratings on five points and a text for problems. */
+  private def survey(id: String): List[WorkbookElement] = List(
+    contentDisplay(ElementId(s"$id-title"), key("surveyTitle")),
+    AssignmentInteraction.likert(ElementId(id), None, List(lm("surveyLiked"), lm("surveyConfident")),
+      List.tabulate(5)(index => lm(s"surveyScale$index"))),
+    contentDisplay(ElementId(s"$id-problems-prompt"), key("surveyProblems")),
+    TextInteraction(ElementId(s"$id-problems")))
 
   private def subtaskElements(sheet: PrimmSheet, id: String, s: String, subtask: PrimmSubtask): List[WorkbookElement] = {
     val task = lm(s"${s}Task")
@@ -86,7 +96,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
     val image = Option.when(subtask.image)(text(s"${s}Image")).toList
     val taskText = text(s"${s}Task") :: image
     val answer: List[WorkbookElement] = subtask.answer match {
-      case PrimmAnswer.Instruction(runsProgram) => taskText ++ Option.when(runsProgram)(editor(sheet, id, sheet.program, None, Nil))
+      case PrimmAnswer.Instruction(runsProgram) => taskText ++ Option.when(runsProgram)(editor(sheet, id, sheet.program, None, Nil, Nil))
       case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
       case PrimmAnswer.Checked(accepted, explained) =>
         taskText :+ TextInteraction(ElementId(id), Some(TextCheck(AcceptedAnswer.spellings(accepted*), Option.when(explained)(lm(s"${s}Explanation")))),
@@ -94,17 +104,19 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
       case PrimmAnswer.Choice(options, correct, explained) =>
         image :+ contentChoice(ElementId(id), task, List.tabulate(options)(index => lm(s"${s}Option$index")), expected = Some(correct),
           explanations = explained.map(index => index -> lm(s"${s}Explanation$index")).toMap, hintCards = hints)
-      case PrimmAnswer.Code(start, checks) => taskText :+ editor(sheet, id, start, Some(task), checks)
+      case PrimmAnswer.Code(start, checks) => taskText :+ editor(sheet, id, start, Some(task), checks, hints)
     }
     answer ++ subtask.todos.map(todo(s, _))
   }
 
-  /** The embedded editor, starting from `start`; a task with an instruction offers the editor's AI hints for it and
-    * `checks` as its tests. A drawing to recreate is also the task's sample solution for the hints. */
-  private def editor(sheet: PrimmSheet, id: String, start: String, task: Option[LanguageMapContentId], checks: Seq[PrimmCheck]): ProgrammingExercise = {
+  /** The embedded editor, starting from `start`; a task with an instruction offers the editor's AI hints for it beside
+    * the worksheet's hint cards `hints`, and `checks` as its tests. A drawing to recreate is also the task's sample
+    * solution for the hints. */
+  private def editor(sheet: PrimmSheet, id: String, start: String, task: Option[LanguageMapContentId], checks: Seq[PrimmCheck],
+      hints: Seq[LanguageMapContentId]): ProgrammingExercise = {
     val sampleSolution = checks.collectFirst { case PrimmCheck.Draws(solution) => program(solution) }
     ProgrammingExercise(ElementId(id), program(start), EditorConfig, ProgrammingGraders(checks.map(grader(id, _)), hintTask = task,
-      sampleSolution = sampleSolution), task, previews = sheet.preview)
+      sampleSolution = sampleSolution, hintCards = hints), task, previews = sheet.preview)
   }
 
   /** The test of `check` in the editor `id`; its key names the editor and the check. */

@@ -12,7 +12,17 @@
   "codeHelpersTitle": "Forklaringer til koden",
   "runEditorTitle": "Kør koden",
   "todoTitle": "ToDo",
-  "todoSurvey": "Den valgfrie tilbagemelding til hver opgave (to vurderinger og problemer) er endnu ikke implementeret.",
+  "surveyTitle": {
+    "markdown": "**Feedback på opgaven**"
+  },
+  "surveyLiked": "Hvordan kunne du lide opgaven? (-- = slet ikke, ++ = rigtig godt)",
+  "surveyConfident": "Hvor sikker er du på, at dit svar er korrekt? (-- = usikker, ++ = sikker)",
+  "surveyProblems": "Var der problemer, mens du arbejdede med opgaven? Her kan du give feedback på opgaven.",
+  "surveyScale0": "--",
+  "surveyScale1": "-",
+  "surveyScale2": "o",
+  "surveyScale3": "+",
+  "surveyScale4": "++",
   "todoInput": {
     "markdown": "Denne delopgave kræver input med `input()`, som editoren endnu ikke understøtter."
   },
@@ -165,14 +175,30 @@
   "einstiegT4S0Task": {
     "markdown": "Skriv nu kode, der trækker tallene `x = 10` og `y = 5` fra hinanden."
   },
+  "einstiegT4S0Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas regneoperationen.",
+  "einstiegT4S0Hint1": {
+    "markdown": "Brug minusoperatoren `-` til subtraktion."
+  },
   "einstiegT4S1Task": {
     "markdown": "Skriv nu kode, der ganger tallene `zahl1 = 10` og `zahl2 = 5` med hinanden."
+  },
+  "einstiegT4S1Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas regneoperationen.",
+  "einstiegT4S1Hint1": {
+    "markdown": "Brug gangeoperatoren `*` til multiplikation."
   },
   "einstiegT4S2Task": {
     "markdown": "Skriv nu kode, der dividerer tallene `dividend = 49` og `divisor = 7`."
   },
+  "einstiegT4S2Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas regneoperationen.",
+  "einstiegT4S2Hint1": {
+    "markdown": "Brug divisionsoperatoren `/` til division."
+  },
   "einstiegT4S3Task": {
     "markdown": "Skriv nu kode, der først gemmer de to variabler `zahl1 = 10` og `zahl2 = 5`. Derefter skal værdierne i de to variabler byttes om, så `zahl1 = 5` og `zahl2 = 10`. Du må ikke bruge tallene direkte igen, men skal arbejde med variablerne."
+  },
+  "einstiegT4S3Hint0": "Overvej, hvordan du kan bruge en tredje variabel til at bytte værdierne.",
+  "einstiegT4S3Hint1": {
+    "markdown": "Gem først værdien af `zahl1` i en tredje variabel, før du giver `zahl1` værdien af `zahl2`."
   },
   "turtleEinstiegTitle": "Lav de første grafikker med Python Turtle",
   "turtleEinstiegDescription": "I det første arbejdsark lærte du grundlaget for Python og analyserede en enkel Python-kode. I denne vejledning skal vi arbejde med turtle-grafik i Python. Med den kan man lave grafik med enkle kommandoer. Sådan bliver koden direkte synlig.",
@@ -272,10 +298,17 @@
   },
   "turtleEinstiegT4Title": "Skriv ny kode",
   "turtleEinstiegT4S0Task": "Skriv nu kode, der tegner den samme grafik som den oprindelige kode, men bruger farverne i omvendt rækkefølge (altså først gul, så grøn, så blå, så rød).",
+  "turtleEinstiegT4S0Hint0": {
+    "markdown": "Kopiér strukturen fra den oprindelige kode, og tilpas farvenavnene i `pencolor()`-funktionerne."
+  },
   "turtleEinstiegT4S1Task": "Skriv nu kode, der tegner de tre sider af en trekant i stedet for de fire sider af et kvadrat. Brug farverne rød, grøn og blå.",
+  "turtleEinstiegT4S1Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas den.",
   "turtleEinstiegT4S2Task": "Skriv nu kode, der tegner de seks sider af en sekskant i stedet for de fire sider af et kvadrat. Brug farverne rød, orange, gul, grøn, blå og violet. Sidelængden skal desuden være 50 pixels.",
+  "turtleEinstiegT4S2Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas den.",
   "turtleEinstiegT4S3Task": "Tilpas koden fra den foregående opgave, så du kun skal ændre sidelængden ét sted i koden, hvis du vil justere den.",
+  "turtleEinstiegT4S3Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas den.",
   "turtleEinstiegT4S4Task": "Skriv nu kode, der tegner de otte sider af en ottekant i stedet for de fire sider af et kvadrat. Brug farverne rød, orange, gul, grøn, blå, indigo, violet og pink. Sidelængden skal desuden være 75 pixels.",
+  "turtleEinstiegT4S4Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas den.",
   "turtleWhileTitle": "Det samme igen og igen: Når kode skal gentages",
   "turtleWhileDescription": {
     "markdown": "I dette arbejdsark skal vi arbejde med **løkker** i Python. Løkker gør det muligt at udføre bestemte kodeafsnit flere gange uden at skulle skrive dem igen og igen. Det er særligt nyttigt til at lave tilbagevendende mønstre.\n\nEn af de vigtigste løkketyper er **while**-løkken. Den indledes med nøgleordet `while`, efterfulgt af en **betingelse** og et kolon. Så længe betingelsen er opfyldt, gentages kommandoerne i den efterfølgende programblok. Den kode, der gentages, skal være indrykket.\n\nWhile-løkker er interessante, når antallet af gennemløb ikke ligger fast på forhånd. Løkken kører, så længe den angivne betingelse er sand.\n\nI hverdagssprog kan gentagelsesstrukturen formuleres sådan: *Så længe den følgende betingelse er opfyldt, udfør den efterfølgende programblok*."
@@ -403,7 +436,9 @@
   "turtleWhileT3S0Task": {
     "markdown": "Beskriv virkningen på grafikken, hvis værdien \"green\" angives i funktionen `pencolor` i linje 3."
   },
-  "turtleWhileT3S0Hint0": {"markdown": "Overvej, hvad funktionen `pencolor()` i linje 3 bruges til."},
+  "turtleWhileT3S0Hint0": {
+    "markdown": "Overvej, hvad funktionen `pencolor()` i linje 3 bruges til."
+  },
   "turtleWhileT3S0Hint1": "Ændrer den nye farve også tegningens form, altså linjernes længde og retning?",
   "turtleWhileT3S1Task": {
     "markdown": "Forklar, hvordan antallet af gennemløb ville ændre sig, hvis variablen `laenge` øges med 10 i linje 9."
@@ -429,10 +464,22 @@
   "turtleWhileT3S5Task": {
     "markdown": "Ændr den oprindelige kode, så løkkens betingelse i linje 6 bruger sammenligningsoperatoren større end (`>`). Slutresultatet skal forblive uændret."
   },
+  "turtleWhileT3S5Hint0": "Denne ændring ændrer rækkefølgen, som målgrafikken tegnes i.",
+  "turtleWhileT3S5Hint1": {
+    "markdown": "Tilpas startværdien af variablen `laenge` og forøgelsen i linje 9 tilsvarende."
+  },
+  "turtleWhileT3S5Hint2": {
+    "markdown": "Brug en subtraktion fra variablen `laenge` i stedet for en addition."
+  },
   "turtleWhileT4Title": "Skriv ny kode",
   "turtleWhileT4S0Task": "Skriv kode, der laver et lignende mønster som i de foregående opgaver for en trekant.",
+  "turtleWhileT4S0Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas blandt andet vinklen.",
   "turtleWhileT4S1Task": "Skriv kode, der laver et lignende mønster som i de foregående opgaver for en sekskant.",
+  "turtleWhileT4S1Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas blandt andet vinklen.",
   "turtleWhileT4S2Task": "Skriv kode, der lader turtlen gå rundt i en cirkel i en uendelig løkke.",
+  "turtleWhileT4S2Hint0": {
+    "markdown": "En uendelig løkke kan laves med en `while`-løkke, hvis betingelse altid er sand, f.eks. `while True:`."
+  },
   "turtleWhileT4S3Task": "Skriv kode, der laver følgende mønster:",
   "turtleWhileT4S3Image": {
     "image": "primmPython/turtle-schleife-dreiecke.png",
@@ -441,6 +488,9 @@
       "author": "unknown"
     }
   },
+  "turtleWhileT4S3Hint0": "Turtlen tegner ligesidede trekanter: den første trekant har sidelængden s = 300, den anden 290, den tredje 280 og så videre.",
+  "turtleWhileT4S3Hint1": "Efter hver trekant drejer turtlen 10° til højre.",
+  "turtleWhileT4S3Hint2": "Programmet holder op med at tegne, når sidelængden er mindre end 10.",
   "turtleForTitle": "Trin for trin: Når koden ved præcis, hvor mange gange den gentages",
   "turtleForDescription": {
     "markdown": "I det foregående arbejdsark lærte du, hvordan man kan gentage kode, så længe en betingelse er opfyldt. I dette arbejdsark skal vi arbejde med en anden vigtig type løkke: **for**-løkken. Den bruges altid, når vi allerede ved, hvor mange gange vi vil udføre et bestemt kodeafsnit.\n\nEt eksempel er at gå op ad trapper: Vi starter på gulvet foran det første trin og ved, at vi vil gå præcis ti trin op. I dette tilfælde kan vi bruge en **for**-løkke og fortælle den, at den skal udføre den følgende kode til at gå op ad trinene præcis ti gange."
@@ -515,7 +565,9 @@
   },
   "turtleForT0S1Hint0": "Gå koden igennem linje for linje, og prøv at tegne, hvad hver linje gør, i Paint.",
   "turtleForT0S1Hint1": "Se på kommandoerne i koden, og overvej, hvilke bevægelser turtlen udfører.",
-  "turtleForT0S1Hint2": {"markdown": "Læg især mærke til løkken, og til hvad `write(i)` skriver i hvert gennemløb."},
+  "turtleForT0S1Hint2": {
+    "markdown": "Læg især mærke til løkken, og til hvad `write(i)` skriver i hvert gennemløb."
+  },
   "turtleForT1Title": "Kør koden",
   "turtleForT1S0Task": "Kør koden.",
   "turtleForT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
@@ -566,22 +618,45 @@
   },
   "turtleForT3S0Hint0": "Overvej, hvordan ændringen af slutværdien påvirker antallet af tegnede figurer.",
   "turtleForT3S1Task": "Tilpas koden, så løkken i linje 6 kun udføres to gange, og kør derefter koden for at kontrollere din forudsigelse.",
+  "turtleForT3S1Hint0": {
+    "markdown": "Ændr en værdi i funktionen `range` i linje 6."
+  },
+  "turtleForT3S1Hint1": "Kør koden igen for at kontrollere grafikken.",
   "turtleForT3S2Task": {
     "markdown": "Kom med et bud på, hvordan grafikken ændrer sig, hvis funktionen `range(10)` i linje 6 ændres til `range(5,10)`."
   },
-  "turtleForT3S2Hint0": {"markdown": "Overvej, hvilke værdier variablen `i` får med `range(5,10)`, hvor mange gange løkken derfor gennemløbes, og hvilke tal `write(i)` skriver."},
+  "turtleForT3S2Hint0": {
+    "markdown": "Overvej, hvilke værdier variablen `i` får med `range(5,10)`, hvor mange gange løkken derfor gennemløbes, og hvilke tal `write(i)` skriver."
+  },
   "turtleForT3S3Task": "Foretag den foregående ændring, og kontrollér din forudsigelse ved at køre koden. Beskriv derefter, om din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleForT3S3Phrasing": {
     "markdown": "- Min forudsigelse var korrekt, fordi ...\n- Min forudsigelse var ikke korrekt, fordi ..."
   },
   "turtleForT3S4Task": "Tilpas koden, så nummereringen af trappetrinene begynder ved 3 på det første trin og slutter ved 8.",
+  "turtleForT3S4Hint0": {
+    "markdown": "Tilpas funktionen `range` i linje 6 tilsvarende."
+  },
   "turtleForT3S5Task": "Ændr den oprindelige kode, så trinene tegnes nedadgående. Der skal igen tegnes ti trin, som nummereres i stigende rækkefølge.",
+  "turtleForT3S5Hint0": "Du kan ændre retningerne i bevægelseskommandoerne for at tegne trinene nedad.",
+  "turtleForT3S5Hint1": "For at tallene forbliver synlige, giver det mening først at lade turtlen gå fremad, derefter skrive teksten og først derefter dreje.",
   "turtleForT3S6Task": {
     "markdown": "(Ekstraopgave) Ændr den oprindelige kode, så trinene ikke kun tegnes nedadgående, men også nummereres i faldende rækkefølge. Til det skal du angive en tredje parameter i funktionen `range`, som bestemmer skridtlængden."
+  },
+  "turtleForT3S6Hint0": {
+    "markdown": "Standardværdien for skridtlængden i `range`-funktionen er 1. Overvej, hvordan du skal ændre værdien, så der ikke tælles opad, men nedad."
+  },
+  "turtleForT3S6Hint1": {
+    "markdown": "En mulig løsning er at angive en negativ værdi som tredje parameter i `range`-funktionen."
+  },
+  "turtleForT3S6Hint2": {
+    "markdown": "Eksempel: `range(10, 0, -1)` tæller nedad fra 10 til 1."
   },
   "turtleForT4Title": "Skriv ny kode",
   "turtleForT4S0Task": {
     "markdown": "Skriv kode, der tegner et kvadrat ved hjælp af en `for`-løkke. Kvadratet skal tegnes med blå farve og have en sidelængde på 100 og en penstørrelse på 2."
+  },
+  "turtleForT4S0Hint0": {
+    "markdown": "Brug dine løsninger med `while`-løkken fra de tidligere arbejdsark som skabelon."
   },
   "turtleForT4S1Task": {
     "markdown": "Skriv kode, der ved hjælp af en `for`-løkke laver en stadigt voksende kvadratisk spiral som på billedet. `pencolor` er sat til `magenta`, den første side er 10 pixels lang, den længste side må ikke være længere end 220 pixels, og længden skal hver gang vokse med 10 pixels. Brug hintene under opgaven for at få dele af løsningen."
@@ -593,6 +668,17 @@
       "licence": "unknown",
       "author": "unknown"
     }
+  },
+  "turtleForT4S1Hint0": {
+    "markdown": "Angiv tre parametre i `range`-funktionen: startværdien (10), slutværdien (220) og skridtlængden (10)."
+  },
+  "turtleForT4S1Hint1": "Inde i løkken skal turtlen altid dreje 90 grader til højre.",
+  "turtleForT4S1Hint2": "Inde i løkken skal turtlen gå den aktuelle sidelængde fremad.",
+  "turtleForT4S1Hint3": {
+    "markdown": "Den aktuelle sidelængde kan repræsenteres af variablen `i`."
+  },
+  "turtleForT4S1Hint4": {
+    "markdown": "En mulig begyndelse på koden kunne se sådan ud:\n\n```python\nfrom turtle import *\n\npencolor(\"magenta\")\npensize(2)\n\nfor i in range(10, 220, 10):\n    # Her kommer turtlens bevægelseskommandoer\n```"
   },
   "turtleVerzweigungenTitle": "Når kode ikke altid skal gælde: forgreninger og betingelser",
   "turtleVerzweigungenDescription": {
@@ -644,7 +730,9 @@
   },
   "turtleVerzweigungenT0S0Hint0": "Gå koden igennem linje for linje, og prøv at tegne, hvad hver linje gør, i Paint.",
   "turtleVerzweigungenT0S0Hint1": "Se på kommandoerne i koden, og overvej, hvilke bevægelser turtlen udfører.",
-  "turtleVerzweigungenT0S0Hint2": {"markdown": "Læg især mærke til løkken, og til hvordan betingelsen i linje 8 bestemmer pennens farve i hvert gennemløb."},
+  "turtleVerzweigungenT0S0Hint2": {
+    "markdown": "Læg især mærke til løkken, og til hvordan betingelsen i linje 8 bestemmer pennens farve i hvert gennemløb."
+  },
   "turtleVerzweigungenT1Title": "Kør koden",
   "turtleVerzweigungenT1S0Task": "Kør koden.",
   "turtleVerzweigungenT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
@@ -729,6 +817,13 @@
   "turtleVerzweigungenT3S0Task": {
     "markdown": "Tilpas koden, så turtlen kun tegner med rød, hvis værdien af `i` kan deles med 3. I alle andre tilfælde skal turtlen tegne med grøn."
   },
+  "turtleVerzweigungenT3S0Hint0": "Ændr en værdi i betingelsen.",
+  "turtleVerzweigungenT3S0Hint1": {
+    "markdown": "Du finder betingelsen efter nøgleordet `if`."
+  },
+  "turtleVerzweigungenT3S0Hint2": {
+    "markdown": "Modulo-operatoren `%` kan hjælpe dig med at kontrollere, om et tal kan deles med et andet tal."
+  },
   "turtleVerzweigungenT3S1Task": {
     "markdown": "Kom med et bud på, hvordan grafikken ændrer sig, hvis betingelsen kontrollerer, om værdien i variablen `i` er mindre end 5, i stedet for om den kan deles med 2."
   },
@@ -741,22 +836,60 @@
   "turtleVerzweigungenT3S2Task": {
     "markdown": "Tilpas koden, så betingelsen kontrollerer, om værdien i variablen `i` er mindre end 5."
   },
+  "turtleVerzweigungenT3S2Hint0": "Tilpas koden i betingelsen.",
+  "turtleVerzweigungenT3S2Hint1": {
+    "markdown": "Du kan kontrollere, om et tal er mindre end 5, med sammenligningsoperatoren `<`."
+  },
   "turtleVerzweigungenT3S3Task": "Kør nu koden, og kontrollér din forudsigelse. Beskriv derefter, om din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleVerzweigungenT3S3Phrasing": {
     "markdown": "- Min forudsigelse var korrekt, fordi ...\n- Min forudsigelse var ikke korrekt, fordi ..."
   },
   "turtleVerzweigungenT3S4Task": {
-    "markdown": "Ændr den oprindelige kode, så der kun tegnes med rød, hvis værdien af variablen `i` ikke kan deles med to. *Bemærk: Der er udtrykkeligt flere måder at opnå dette på.*"
+    "markdown": "Ændr den oprindelige kode, så der kun tegnes med rød, hvis værdien af variablen `i` ikke kan deles med to. *Bemærk: Der er udtrykkeligt flere måder at opnå dette på. Du finder alle varianter i hjælpekortene.*"
+  },
+  "turtleVerzweigungenT3S4Hint0": "Overvej, hvordan du kan tilpasse betingelsen, så den kontrollerer det modsatte af den oprindelige betingelse.",
+  "turtleVerzweigungenT3S4Hint1": {
+    "markdown": "En mulighed er at bruge ulighedsoperatoren `!=`."
+  },
+  "turtleVerzweigungenT3S4Hint2": {
+    "markdown": "En anden mulighed er at sætte operatoren `not` foran den oprindelige betingelse."
+  },
+  "turtleVerzweigungenT3S4Hint3": {
+    "markdown": "En tredje mulighed er at bruge modulo-operatoren `%` med værdien 1."
+  },
+  "turtleVerzweigungenT3S4Hint4": {
+    "markdown": "En fjerde mulighed er at bytte om på sætningerne under `if` og `else`."
   },
   "turtleVerzweigungenT3S5Task": {
     "markdown": "Ændr den oprindelige kode, så der kun tegnes med rød, hvis værdien af variablen `i` kan deles med både to og tre. Du kan kombinere flere betingelser med operatoren `and`. *Eksempel: Hvis i skal være mindre end 10 og kunne deles med to, kan `if i < 10 and i % 2 == 0:`* bruges som betingelse"
   },
+  "turtleVerzweigungenT3S5Hint0": "Overvej, hvordan du kan tilpasse betingelsen, så den indeholder begge delelighedstjek.",
+  "turtleVerzweigungenT3S5Hint1": {
+    "markdown": "Brug den logiske operator `and` til at forbinde begge betingelser."
+  },
+  "turtleVerzweigungenT3S5Hint2": {
+    "markdown": "Betingelsen kunne se sådan ud: `if i % ... == 0 and i % ... == 0:`"
+  },
   "turtleVerzweigungenT3S6Task": {
     "markdown": "Udvid den oprindelige kode, så turtlen tegner med rød for værdier af `i`, der kan deles med to, med blå for værdier af `i`, der kan deles med tre, og med grøn i alle andre tilfælde."
+  },
+  "turtleVerzweigungenT3S6Hint0": "Hvor i koden kunne du tilføje endnu en betingelse? Hvornår kan tallet med sikkerhed ikke deles med to?",
+  "turtleVerzweigungenT3S6Hint1": {
+    "markdown": "Brug endnu en `if`-sætning inde i `else`-sætningen."
+  },
+  "turtleVerzweigungenT3S6Hint2": {
+    "markdown": "Vær opmærksom på indrykningen, når du tilføjer en ny `if`-sætning."
+  },
+  "turtleVerzweigungenT3S6Hint3": {
+    "markdown": "Den nye betingelse kunne se sådan ud: `if i % 3 == 0:`"
   },
   "turtleVerzweigungenT4Title": "Skriv ny kode",
   "turtleVerzweigungenT4S0Task": {
     "markdown": "Skriv kode, der tegner et kvadrat ved hjælp af en `for`-løkke. Kvadratets ulige sider skal være røde og de lige sider grønne. *Bemærk: Editoren indeholder allerede en starthjælp.*"
+  },
+  "turtleVerzweigungenT4S0Hint0": "Tilføj en betingelse i starthjælpen, der kontrollerer, om siden er lige eller ulige.",
+  "turtleVerzweigungenT4S0Hint1": {
+    "markdown": "Brug modulo-operatoren `%` til at kontrollere, om tallet i variablen `i` er lige eller ulige."
   },
   "turtleVerzweigungenT4S1Task": "Skriv kode, der tegner en spiral ved hjælp af en vilkårlig løkke. Spiralen skal være blå ved sidelængder under 100 pixels og ellers orange.",
   "turtleVerzweigungenT4S1Image": {
@@ -767,6 +900,7 @@
       "author": "unknown"
     }
   },
+  "turtleVerzweigungenT4S1Hint0": "Brug dine løsninger fra de tidligere arbejdsark, og tilføj en forgrening til dem.",
   "turtleVerzweigungenT5Title": "Ekstraopgaver",
   "turtleVerzweigungenT5S0Task": {
     "markdown": "Skriv kode, der tegner tilfældige prikker som på billedet. Hver prik skal være grøn, hvis summen af dens x- og y-koordinat er mindre end 0, og ellers rød. Brug biblioteket `from random import *` og funktionen `randint()` samt en enkel for-løkke. *Bemærk: Editoren indeholder allerede en starthjælp.*"
@@ -790,6 +924,7 @@
       "author": "unknown"
     }
   },
+  "turtleVerzweigungenT5S1Hint0": "Tilføj en betingelse i starthjælpen, der kontrollerer, om summen af i og j er mindre eller større end 0.",
   "verzweigungenTitle": "Når der ikke kun er én mulighed: Komplekse forgreninger i Python",
   "verzweigungenDescription": {
     "markdown": "Præcis som for eksempel ved parkeringszoner i trafikken er der også i programmering nogle gange ikke kun én eller to muligheder, men flere forgreninger.\n\nFor at tilføje flere betingelser til en `if`-sætning bruger man i Python nøgleordet `elif` (forkortelse for *else if*)."
@@ -889,11 +1024,21 @@
   "verzweigungenT2S4Explanation": {
     "markdown": "Funktionen `print()` bruges til at vise udskrifter på konsollen."
   },
-  "verzweigungenT2S5Task": {"markdown": "Beskriv forskellen mellem `if`-sætningen i linje 2 og `elif`-sætningen i linje 4."},
-  "verzweigungenT2S5Phrasing": {"markdown": "- `if`-sætningen i linje 2 tjekker ...\n- `elif`-sætningen i linje 4 tjekkes kun, hvis ..."},
-  "verzweigungenT2S5Hint0": {"markdown": "Overvej, hvornår betingelsen i linje 4 overhovedet bliver tjekket."},
-  "verzweigungenT2S5Hint1": {"markdown": "Hvad sker der med `elif`-sætningen, hvis betingelsen i `if`-sætningen i linje 2 allerede er opfyldt?"},
-  "verzweigungenT2S5Hint2": {"markdown": "Hvad kunne nøgleordet `elif` stå for?"},
+  "verzweigungenT2S5Task": {
+    "markdown": "Beskriv forskellen mellem `if`-sætningen i linje 2 og `elif`-sætningen i linje 4."
+  },
+  "verzweigungenT2S5Phrasing": {
+    "markdown": "- `if`-sætningen i linje 2 tjekker ...\n- `elif`-sætningen i linje 4 tjekkes kun, hvis ..."
+  },
+  "verzweigungenT2S5Hint0": {
+    "markdown": "Overvej, hvornår betingelsen i linje 4 overhovedet bliver tjekket."
+  },
+  "verzweigungenT2S5Hint1": {
+    "markdown": "Hvad sker der med `elif`-sætningen, hvis betingelsen i `if`-sætningen i linje 2 allerede er opfyldt?"
+  },
+  "verzweigungenT2S5Hint2": {
+    "markdown": "Hvad kunne nøgleordet `elif` stå for?"
+  },
   "verzweigungenT2S6Task": {
     "markdown": "Sammenlign den oprindelige kode med følgende kode. Hvad er programmeret anderledes her? Ville koden virke anderledes eller give de samme resultater? Begrund dit svar.  \n  \n\n```python\na = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelse:\n    if a == \"Freitag\":\n        print(\"Fast Wochenende!\")\n    else:\n        print(\"Noch ein Arbeitstag.\")\n```"
   },
@@ -903,6 +1048,12 @@
   "verzweigungenT2S6Hint0": "Overvej, hvor mange betingelser der kontrolleres i begge koder.",
   "verzweigungenT3Title": "Ændr koden",
   "verzweigungenT3S0Task": "Udvid koden med flere forgreninger, så hver ugedag får sin egen udskrift.",
+  "verzweigungenT3S0Hint0": {
+    "markdown": "Kopiér `elif`-sætningen, og tilpas betingelsen og udskriften tilsvarende."
+  },
+  "verzweigungenT3S0Hint1": {
+    "markdown": "En ekstra `elif`-sætning kunne se sådan ud: `elif a == \"Montag\":`"
+  },
   "verzweigungenT3S1Task": {
     "markdown": "Lige nu gemmes brugerens input i variablen `a`. Beskriv en fordel og en ulempe ved dette variabelnavn, og foreslå et bedre navn."
   },
@@ -921,11 +1072,21 @@
     "markdown": "Skriv et program, der beder om et input, hvor der skal indtastes karakterpoint (tal mellem 0 og 15). Udskriften skal omsætte disse point til karakterens navn (f.eks. \"tilfredsstillende (plus), tilfredsstillende, tilfredsstillende (minus)\"). Brug tabellen til højre som hjælp. Tip: Brug funktionen int() til at omdanne et input fra input-funktionen til et tal, f.eks. `notenpunkte = int(input(\"Notenpunkte: \"))`"
   },
   "verzweigungenT4S1Task": "Tilpas koden fra den foregående opgave, så det sikres, at inputtet faktisk kun er et tal mellem 0 og 15. Udskriv ellers en fejlmeddelelse.",
+  "verzweigungenT4S1Hint0": "Brug dine løsninger fra de tidligere arbejdsark, og tilføj en forgrening til dem.",
   "verzweigungenT4S2Task": {
     "markdown": "Tilpas koden fra den foregående opgave, så der igen spørges om input efter udskriften. Det kan du gøre med en `while`-løkke, der udføres igen og igen, indtil brugeren laver et bestemt input (f.eks. `exit`)."
   },
+  "verzweigungenT4S2Hint0": {
+    "markdown": "Løkkehovedet kunne se sådan ud: `while True:`"
+  },
+  "verzweigungenT4S2Hint1": {
+    "markdown": "Brug nøgleordet `break` til at afslutte løkken, når brugerne skriver `exit`."
+  },
   "verzweigungenT4S3Task": {
     "markdown": "*Ekstraopgave:* Udvid programmet, så det først spørger om det maksimale antal point, der kan opnås i en prøve, derefter om de opnåede point og til sidst beregner karakterpointene ud fra denne pointsum."
+  },
+  "verzweigungenT4S3Hint0": {
+    "markdown": "Formlen til at beregne den opnåede procentdel er: `(erreichte_punkte / maximale_punkte) * 100`"
   },
   "funktionenTitle": "Den samme kode igen: Funktioner med en drikkevareautomat som eksempel",
   "funktionenDescription": {
@@ -1011,12 +1172,38 @@
   "funktionenT2S5Hint0": "Overvej, hvilken type værdier der gemmes i de enkelte variabler (f.eks. tekst, tal, sandhedsværdier).",
   "funktionenT3Title": "Ændr koden",
   "funktionenT3S0Task": "Udvid koden med mindst tre flere drikkevarer eller snacks.",
+  "funktionenT3S0Hint0": {
+    "markdown": "Kopiér `elif`-sætningen, og tilpas betingelsen og udskriften tilsvarende."
+  },
+  "funktionenT3S0Hint1": {
+    "markdown": "En ekstra `elif`-sætning kunne se sådan ud: `elif getraenk == \"Energy\":`"
+  },
   "funktionenT3S1Task": "Lige nu kan man stadig angive negative mængder. Udvid koden med en kontrol, så kun positive mængder accepteres. Returnér ellers en pris på 0 euro.",
+  "funktionenT3S1Hint0": {
+    "markdown": "Brug en `if`-sætning til at kontrollere, om mængden er negativ."
+  },
+  "funktionenT3S1Hint1": {
+    "markdown": "Kontrollen kunne se sådan ud: `if menge < 0:`"
+  },
+  "funktionenT3S1Hint2": "Kontrollen skal ske, før prisen beregnes.",
   "funktionenT3S2Task": {
     "markdown": "Udvid koden med en anden funktion med navnet `zeige_preis(getraenk, menge)` (vis pris), som kalder funktionen berechne_preis og ud over prisen også returnerer en kort opsummering af bestillingen, f.eks. *2 gange vand koster 2 euro*. Udskriv opsummeringen med kommandoen `print`, f.eks. `print(menge, \" Mal \", getraenk, \" kosten \", preis, ” Euro.\")`."
   },
+  "funktionenT3S2Hint0": {
+    "markdown": "Brug funktionen `berechne_preis` inde i den nye funktion til at beregne prisen."
+  },
+  "funktionenT3S2Hint1": "Du kan give den nye funktions parametre direkte videre i kaldet af den gamle funktion.",
   "funktionenT3S3Task": {
     "markdown": "*Ekstraopgave*: Udvid koden, så brugeren hele tiden bliver spurgt om en drik og mængden, indtil brugeren afslutter programmet. Brug en uendelig løkke til det. Giv brugeren en oversigt over alle tilgængelige drikkevarer før inputtet. Den funktion, der skal kaldes, er `zeige_preis`, som du lavede i den foregående opgave."
+  },
+  "funktionenT3S3Hint0": {
+    "markdown": "Brug en `while`-løkke til at køre koden igen og igen."
+  },
+  "funktionenT3S3Hint1": {
+    "markdown": "Brug nøgleordet `break` til at afslutte løkken, når brugeren skriver noget bestemt (f.eks. `'exit'`)."
+  },
+  "funktionenT3S3Hint2": {
+    "markdown": "Spørg brugeren om drikken og mængden med `input`-funktionen."
   },
   "funktionenT4Title": "Skriv ny kode",
   "funktionenT4S0Task": {
@@ -1158,5 +1345,14 @@
   },
   "listenT4S4Task": {
     "markdown": "Programmér et enkelt lille spil *NumberGuesser*. Programmet skal i starten lave et tilfældigt tal fra 0 til 100. Målet med spillet er at gætte tallet. Efter hvert gæt skal programmet udskrive, om tallet ligger over eller under den gættede værdi. Gem de gættede tal i en liste, og lad en tællevariabel tælle antallet af forsøg. Så snart tallet er gættet korrekt, skal der udskrives et resultat som f.eks. *Du har gættet tallet 37 korrekt. Du brugte 3 forsøg. Dine forsøg var 50, 40, 37.*"
+  },
+  "listenT4S4Hint0": {
+    "markdown": "Brug `import random` og `random.randint(0, 100)` til at lave et tilfældigt tal."
+  },
+  "listenT4S4Hint1": {
+    "markdown": "Brug en `while`-løkke til at lade spilleren gætte, indtil tallet er gættet rigtigt."
+  },
+  "listenT4S4Hint2": {
+    "markdown": "Brug metoden `append()` til at gemme det gættede tal i listen."
   }
 }
