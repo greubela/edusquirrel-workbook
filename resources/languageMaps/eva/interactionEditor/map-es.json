@@ -102,7 +102,6 @@
   "NumberReading-ReadAs": {"template": "leído como: _"},
   "NumberReading-Approximately": {"template": "aprox. _"},
   "NumberReading-DecimalMark": ",",
-  "NumberReading-ThousandsSeparator": ".",
   "NumberReading-UnitMetre": "metros",
   "NumberReading-UnitGram": "gramos",
   "NumberReading-UnitTonne": "toneladas",

@@ -65,7 +65,9 @@ final case class ReadNumber(value: BigDecimal, approximate: Boolean, unit: Optio
 
 object ReadNumber {
   private val approximateMarks = List("ca.", "ca", "circa", "approx.", "approx", "≈", "~")
-  private val digitMarks = Set(' ', '.', ',', '\'', '’')
+  /** Spaces (also no-break and narrow ones, as the field shows numbers) and apostrophes group digits. */
+  private val groupMarks = Set(' ', '\u00a0', '\u202f', '\'', '’')
+  private val digitMarks = groupMarks ++ Set('.', ',')
 
   /** The number `text` holds, if it is one: an optional mark of approximation (`ca.`, `≈`, `~`, `approx.`), the number
     * and an optional word or unit after it. Spaces and apostrophes group digits. Where both `.` and `,` occur, the
@@ -82,7 +84,7 @@ object ReadNumber {
     val digits = run.take(run.lastIndexWhere(_.isDigit) + 1)
     val after = unsigned.drop(digits.length).trim
     if digits.headOption.exists(_.isDigit) && after.forall(c => c.isLetter || c == '%' || c == '€') then
-      decimal(digits.filterNot(c => c == ' ' || c == '\'' || c == '’')).map(value =>
+      decimal(digits.filterNot(groupMarks.contains)).map(value =>
         ReadNumber(if sign == "-" then -value else value, mark.nonEmpty, Option(after).filter(_.nonEmpty).flatMap(MeasureUnit.parse)))
     else None
   }

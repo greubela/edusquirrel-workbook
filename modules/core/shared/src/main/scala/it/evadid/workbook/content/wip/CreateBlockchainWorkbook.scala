@@ -7,7 +7,7 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.WorkbookFactory
-import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TeacherLabel, TermLabel, TodoLabel}
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TeacherLabel, TermLabel}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.blockchain.*
@@ -15,13 +15,15 @@ import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.{Number, Spelling}
 import it.evadid.core.datastructures.number.MeasureUnit
+import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.structure.Workbook
 
 /** The learner edition of Till Favier's Bitcoin workbook (`20260908WorkbookBitcoin.zip`), adopted one to one: one
   * section per chapter of the source (its introductory tasks are section 0, so the task numbers match the source's),
   * one box per task, the source's texts word for word, its help cards as hint cards and its suggested solutions as
-  * teacher boxes. The external web tools are replaced by the SHA-256 and blockchain interactions; what the platform
-  * does not offer yet is marked by ToDo elements.
+  * teacher boxes. The external web tools are replaced by the SHA-256 and blockchain interactions, the payment flowchart
+  * by a flowchart chain.
   * See [the workbook notes](docs/lookandfeel/workbooks/blockchain.md).
   */
 case class CreateBlockchainWorkbook() extends WorkbookFactory {
@@ -60,8 +62,6 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
   /** A story box of the source: a passage of the hut points story. */
   private def story(key: String): WorkbookElement = labeledInstruction(ElementId(name(key)), lm("storyTitle"), lm(key), StoryLabel)
 
-  private def todo(key: String): WorkbookElement = labeledInstruction(ElementId(name(key)), lm("todoTitle"), lm(key), TodoLabel)
-
   private def chapter(sectionKey: String, content: List[WorkbookElement]) = section(ElementId(name(sectionKey)), lm(sectionKey), content)
 
   override def createWorkbook: Workbook = workbook(lm("title"), List(
@@ -74,7 +74,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       task("cloudBankruptcy", "task", text("cloudBankruptcy") :: answer("cloudBankruptcyPhotos") ++ answer("cloudBankruptcyRealistic")),
       task("cloudTrust", "task", answer("cloudTrust", "cloudTrustReliance", "cloudTrustAdvantages")),
       text("moneyQuestion"), text("moneyText"),
-      solvedTask("lastPayment", "task", text("lastPayment") :: answer("lastPaymentHow") ++ answer("lastPaymentFlow", "lastPaymentHint1", "lastPaymentHint2") :+ todo("todoFlowchart")),
+      solvedTask("lastPayment", "task", text("lastPayment") :: answer("lastPaymentHow") ++ List(text("lastPaymentFlow"), paymentFlow)),
       solvedTask("cashOrOnline", "task", List(text("cashOrOnline"), paymentComparison)),
       text("thirdPartyText"), term("termThirdParty"), term("thirdPartyExample"),
       solvedTask("thirdPartyProsCons", "finalTask", List(text("thirdPartyProsCons"), paymentArguments)),
@@ -169,6 +169,10 @@ object CreateBlockchainWorkbook {
   /** 16⁴ hashes, as a number or a power. */
   val averageAttempts: Seq[AcceptedAnswer] = Number(65536) +: AcceptedAnswer.spellings("16^4", "2^16")
 
+  /** The source's flowchart: from the payer through the providers the learner enters to the recipient. */
+  val paymentFlow = FlowChainInteraction(ElementId("blockchain-last-payment-flow-chain"),
+    List(FlowChainPart.Fixed(WorkbookContent(id("paymentSender"))), FlowChainPart.Gap, FlowChainPart.Fixed(WorkbookContent(id("paymentRecipient")))),
+    List(id("lastPaymentHint1"), id("lastPaymentHint2")))
   val claimsTable = AnswerTableInteraction(ElementId("blockchain-claims-table"), id("claimsTitle"),
     List("anonymous", "fast", "decentralized", "ownClaim", "ownClaim").map(id),
     List("claimExplanation", "claimResearch", "claimLater").map(id),

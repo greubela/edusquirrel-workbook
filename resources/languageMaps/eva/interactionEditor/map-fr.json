@@ -855,7 +855,6 @@
   "NumberReading-ReadAs": {"template": "lu comme : _"},
   "NumberReading-Approximately": {"template": "env. _"},
   "NumberReading-DecimalMark": ",",
-  "NumberReading-ThousandsSeparator": " ",
   "NumberReading-UnitMetre": "mètres",
   "NumberReading-UnitGram": "grammes",
   "NumberReading-UnitTonne": "tonnes",

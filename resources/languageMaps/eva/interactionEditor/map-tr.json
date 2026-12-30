@@ -102,7 +102,6 @@
   "NumberReading-ReadAs": {"template": "okunan: _"},
   "NumberReading-Approximately": {"template": "yaklaşık _"},
   "NumberReading-DecimalMark": ",",
-  "NumberReading-ThousandsSeparator": ".",
   "NumberReading-UnitMetre": "metre",
   "NumberReading-UnitGram": "gram",
   "NumberReading-UnitTonne": "ton",

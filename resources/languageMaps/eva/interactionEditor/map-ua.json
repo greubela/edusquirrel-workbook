@@ -102,7 +102,6 @@
   "NumberReading-ReadAs": {"template": "прочитано як: _"},
   "NumberReading-Approximately": {"template": "прибл. _"},
   "NumberReading-DecimalMark": ",",
-  "NumberReading-ThousandsSeparator": " ",
   "NumberReading-UnitMetre": "метрів",
   "NumberReading-UnitGram": "грамів",
   "NumberReading-UnitTonne": "тонн",

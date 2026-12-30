@@ -6,11 +6,16 @@ import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, ReadNumber, 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 /** How a field that accepts a number shows the learner the number it read ([[ReadNumber]]), in the learner's language:
-  * „gelesen als: ca. 100.500,5 Tonnen“. Marks, separators and the names of units and prefixes are entries
+  * „gelesen als: ca. 100 500,5 Tonnen“. The decimal mark and the names of units and prefixes are entries
   * `NumberReading-…` of the `interactionEditor` map; a prefixed unit's name is its prefix's name followed by its own
   * (Kilo + wattstunden).
   */
 object NumberReading {
+  /** Digits are grouped by a narrow no-break space in every language: [[ReadNumber]] reads spaces as grouping, while a
+    * `.` or `,` once in a number is its decimal mark, so a shown number typed back in reads the same.
+    */
+  private val groupSeparator = "\u202f"
+
   def text(read: ReadNumber, texts: LanguageTexts): String = {
     val number = (formatted(read.value, texts) +: read.unit.map(unitName(_, texts)).toList).mkString(" ")
     val shown = if read.approximate then texts.text(InteractionEditorLabel.NumberReading("Approximately"), List(number)) else number
@@ -24,7 +29,7 @@ object NumberReading {
       case Array(w, f) => (w, Some(f))
       case parts => (parts.head, None)
     }
-    val grouped = whole.reverse.grouped(3).map(_.reverse).toList.reverse.mkString(texts.text(InteractionEditorLabel.NumberReading("ThousandsSeparator")))
+    val grouped = whole.reverse.grouped(3).map(_.reverse).toList.reverse.mkString(groupSeparator)
     sign + grouped + fraction.fold("")(texts.text(InteractionEditorLabel.NumberReading("DecimalMark")) + _)
   }
 

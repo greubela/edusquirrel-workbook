@@ -57,7 +57,7 @@ case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement 
         ),
         div(
           cls := "workbook-catalog-footer",
-          span(cls := s"workbook-catalog-status workbook-catalog-status-$statusVariant", text <-- statusText),
+          span(cls := s"status-badge workbook-catalog-status workbook-catalog-status-$statusVariant", text <-- statusText),
           entry.opening.map(opening => span(cls := "workbook-catalog-opening", text <-- openingLabel(opening)))
         )
       )

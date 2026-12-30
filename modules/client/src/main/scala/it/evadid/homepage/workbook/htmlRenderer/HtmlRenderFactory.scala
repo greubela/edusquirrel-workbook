@@ -43,6 +43,8 @@ import it.evadid.workbook.interactions.neuron.ThresholdNeuronInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.choice.WorkbookContentChoiceInteractionRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.neuron.ThresholdNeuronRenderer
 import it.evadid.workbook.interactions.table.AnswerTableInteraction
+import it.evadid.workbook.interactions.flowChain.FlowChainInteraction
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.flowChain.FlowChainRenderer
 import it.evadid.workbook.interactions.plot.CoordinatePlotInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.plot.CoordinatePlotRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.table.AnswerTableRenderer
@@ -136,6 +138,7 @@ object HtmlRenderFactory {
       case h: UnicodeComparisonInteraction => Some(fullInfo => UnicodeComparisonRenderer.renderWorkbookElement(fullInfo, h))
       case p: BinaryPixelInteraction => Some(fullInfo => BinaryPixelRenderer.renderWorkbookElement(fullInfo, p))
       case t: AnswerTableInteraction => Some(fullInfo => AnswerTableRenderer.renderWorkbookElement(fullInfo, t))
+      case c: FlowChainInteraction => Some(fullInfo => FlowChainRenderer.renderWorkbookElement(fullInfo, c))
       case p: CoordinatePlotInteraction => Some(fullInfo => CoordinatePlotRenderer.renderWorkbookElement(fullInfo, p))
       case c: WorkbookContentChoiceInteraction => Some(fullInfo => WorkbookContentChoiceInteractionRenderer.renderWorkbookElement(fullInfo, c))
       case n: ThresholdNeuronInteraction => Some(fullInfo => ThresholdNeuronRenderer.renderWorkbookElement(fullInfo, n))

@@ -32,5 +32,5 @@ object AccountStatus {
     info.config.isOnlineAccount && liveToken(info, now).exists(_.info.teacherVerified)
 
   private def liveToken(info: AllUserInfo, now: Instant): Option[SignedToken] =
-    info.credentials.signedBackendToken.filter(_.info.expiresAt.isAfter(now))
+    info.credentials.signedBackendToken.filter(_.authorization.isValidAt(now))
 }

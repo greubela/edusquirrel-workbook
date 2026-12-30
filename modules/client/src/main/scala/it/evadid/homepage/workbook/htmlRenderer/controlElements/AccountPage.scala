@@ -32,14 +32,14 @@ final case class AccountPage(fullInfo: FullInfo) {
   /** Name, mail address and status in one table; the status as a badge with its icon. */
   private def status(profile: Shown): Element = {
     def badge(tone: String, icon: UiIcon, label: LanguageMapContentId) =
-      span(cls := s"account-page__badge $tone", icon.element, child.text <-- text(label))
+      span(cls := s"status-badge $tone", icon.element, child.text <-- text(label))
 
     val statusBadge = profile.status match {
       case AccountStatus.Offline => badge("feedback-status--neutral", UiIcon.SyncOff, WorkbookLabel.Account("StatusOffline"))
       case AccountStatus.LoggedOut => badge("feedback-status--incorrect", UiIcon.AccountLoggedOut, WorkbookLabel.Account("StatusLoggedOut"))
       case AccountStatus.Registered => badge("feedback-status--partial", UiIcon.AccountRegistered, WorkbookLabel.Account("StatusRegistered"))
       case AccountStatus.Verified if profile.teacher =>
-        badge("account-page__badge--teacher", UiIcon.AccountTeacher, WorkbookLabel.Account("TeacherVerified"))
+        badge("account-page__teacher-badge", UiIcon.AccountTeacher, WorkbookLabel.Account("TeacherVerified"))
       case AccountStatus.Verified => badge("feedback-status--correct", UiIcon.AccountVerified, WorkbookLabel.Account("StatusVerified"))
     }
     section(text(WorkbookLabel.Account("Status")), None,

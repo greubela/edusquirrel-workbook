@@ -32,6 +32,7 @@ import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.core.datastructures.number.MeasureUnit
+import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader, SortingMethod}
@@ -95,6 +96,8 @@ object WorkbookElementSamples {
           FixedTableCell(content("table/given")), EditableTableCell(Some(AcceptedAnswer.spellings("table/zero", "table/one")), List(content("table/zero"), content("table/one")))),
           List(FixedTableCell(content("table/given")), EditableTableCell(Some(List(AcceptedAnswer.Number(BigDecimal("2.4"), BigDecimal("0.5"), MeasureUnit.parse("kWh")),
             AcceptedAnswer.Spelling("2^1"))))))),
+      FlowChainInteraction(ElementId("flow-chain"), List(FlowChainPart.Fixed(WorkbookContent(content("flow/sender"))), FlowChainPart.Gap,
+        FlowChainPart.Fixed(WorkbookContent(content("flow/bank"))), FlowChainPart.Gap), List(content("flow/hint"))),
       BinaryPixelInteraction(ElementId("pixels"), content("pixels/title"), BinaryPixelImage.blank(1, 2),
         Some(BinaryPixelImage.fromRows(List("01"))),
         List(PixelThresholdProbe(content("pixels/probe"), List(PixelPosition(0, 1)), 1)),

@@ -33,6 +33,7 @@ import scala.annotation.tailrec
 import it.evadid.workbook.interactions.choice.*
 import it.evadid.workbook.interactions.neuron.ThresholdNeuronInteraction
 import it.evadid.workbook.interactions.table.AnswerTableInteraction
+import it.evadid.workbook.interactions.flowChain.FlowChainInteraction
 import it.evadid.workbook.interactions.plot.CoordinatePlotInteraction
 import it.evadid.workbook.interactions.pixel.BinaryPixelInteraction
 import it.evadid.workbook.interactions.blockchain.SquareMiddleHashInteraction
@@ -133,6 +134,7 @@ object WorkbookElementFactory {
     ElementType("MailboxInteraction", MailboxInteraction.factory),
     ElementType("WorkbookContentChoiceInteraction", WorkbookContentChoiceInteraction.factory),
     ElementType("AnswerTableInteraction", AnswerTableInteraction.factory),
+    ElementType("FlowChainInteraction", FlowChainInteraction.factory),
     ElementType("CoordinatePlotInteraction", CoordinatePlotInteraction.factory),
     ElementType("BinaryPixelInteraction", BinaryPixelInteraction.factory),
     ElementType("SquareMiddleHashInteraction", SquareMiddleHashInteraction.factory),
