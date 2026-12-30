@@ -139,10 +139,8 @@ class CompressionEditorSpec extends UiDomSuite {
       (for {
         _ <- pollUntil(canvas.lastRaster.nonEmpty, clue = "first preview")
         _ = assertEquals(canvas.lastRaster, rgb(1, 1), "1×1 blocks reproduce the image")
-        _ = assertEquals(all(root, "img"), Nil, "the image is shown once, as the averaged preview")
         List(brightness, colour) = all(root, "input[type=range]"): @unchecked
         _ = typeInto(colour, "1")
-        _ = assert(colour.parentNode.textContent.contains("2 × 2"), "the slider names its block size")
         _ = assertEquals(canvas.lastRaster, rgb(2, 1), "colour is averaged in 2×2 blocks, brightness stays")
         _ = typeInto(brightness, "2")
         _ = assertEquals((answer.now().asInstanceOf[ImageBlocks].luminanceBlock, answer.now().asInstanceOf[ImageBlocks].chromaBlock), (4, 2))

@@ -514,9 +514,9 @@
   "materialsDownloads": {
     "html": "<p><a href=\"../../resources/workbookresources/compression/Material.zip\">Alle Materialien herunterladen (ZIP)</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%203/Aufgabe%202/Geheimes_Dokument.docx\">Word-Datei mit Metadaten</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%203/Aufgabe%203/kontakte.csv\">Kontakte CSV</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%203/Aufgabe%203/kontakte.accdb\">Kontakte Access</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%202/test.txt\">Text zum Screenshot</a></p>"
   },
-  "simulationSummary": {"template": "Belegt: _ MB · Kapazität: _ MB · Fehlender Platz: _ MB."},
+  "simulationSummary": {"template": "Belegt: _ · Kapazität: _ · Fehlender Platz: _."},
   "inspectorFormattedLetter": "<p>Sehr geehrte Damen und Herren,</p><p>hiermit möchten wir uns für die <strong>gute Zusammenarbeit</strong> bedanken.</p><p>Mit freundlichen Grüßen<br><em>Ihr Muster-Team</em></p>",
-  "fileSummary": {"template": "Belegt: _ / 16 GB · _ Dateien · Schritte: _ · Problematische Metadaten: "},
+  "fileSummary": {"template": "Belegt: _ / _ · _ Dateien · Schritte: _ · Problematische Metadaten: "},
   "fileBytes": "Größe",
   "fileMetadata": "Metadaten / Dateityp",
   "groupFileCount": {"template": " (_ Dateien)"},

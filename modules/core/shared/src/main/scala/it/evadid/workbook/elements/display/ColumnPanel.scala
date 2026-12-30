@@ -36,7 +36,10 @@ object ColumnPanel {
       for {
         columns <- element.getAndResolveWorkbookElements[WorkbookElement]("columns", parsedElements)
         transitions <- element.getElementAs[Map[Int, LanguageMapContentId]]("transitions")
-      } yield ColumnPanel(element.elementId, columns, transitions)
+        panel <- Either.cond(columns.nonEmpty && transitions.keys.forall(i => i >= 0 && i < columns.size - 1),
+          ColumnPanel(element.elementId, columns, transitions),
+          SerializedException(s"The column panel ${element.elementId} needs columns and transitions between them"))
+      } yield panel
 
     override def toSerializableElement(element: ColumnPanel): WorkbookElementSerializable =
       toFactoryBase(element).withElementsAddedAs[WorkbookElementReference]("columns", element.columns.map(_.asRef))

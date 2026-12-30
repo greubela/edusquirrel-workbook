@@ -5,23 +5,24 @@ import it.evadid.workbook.abstractions.{FeedbackEntity, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.grading.{AnswersInHistoryGrader, GradingImportance, WorkbookInteractionGrader}
 import it.evadid.workbook.elements.WorkbookContent
 import upickle.default.*
+import upickle.implicits.key
 
 /** A goal the learner reaches once while experimenting: some state the history recorded meets it, even if the
   * learner changed the experiment afterwards. [[description]] names the goal's text in the compression language map.
   */
 enum CompressionChallenge(val description: LanguageMapContentId) derives ReadWriter {
   /** A text of at least five characters whose tuples take at most half its characters. */
-  case RunLengthSave50 extends CompressionChallenge(LanguageMapContentId("compressionWorkbook/sourceWidgetRleChallengesSave50"))
+  @key("RunLengthSave50") case RunLengthSave50 extends CompressionChallenge(CompressionText.source("widget.rle.challenges.save50"))
   /** A text of at least five characters whose tuples take more characters than the text. */
-  case RunLengthNegativeSaving extends CompressionChallenge(LanguageMapContentId("compressionWorkbook/sourceWidgetRleChallengesNegativeSaving"))
+  @key("RunLengthNegativeSaving") case RunLengthNegativeSaving extends CompressionChallenge(CompressionText.source("widget.rle.challenges.negativeSaving"))
   /** A run of at least ten equal characters. */
-  case RunLengthLongRun extends CompressionChallenge(LanguageMapContentId("compressionWorkbook/sourceWidgetRleChallengesLongRun"))
+  @key("RunLengthLongRun") case RunLengthLongRun extends CompressionChallenge(CompressionText.source("widget.rle.challenges.longRun"))
   /** The estimated file is at most a fifth of the original. */
-  case ImageSmallFile extends CompressionChallenge(LanguageMapContentId("compressionWorkbook/sourceLossyTask3Challenge1"))
+  @key("ImageSmallFile") case ImageSmallFile extends CompressionChallenge(CompressionText.source("lossy.task3.challenge1"))
   /** Brightness blocks of at most 4 × 4 pixels keep the face recognisable. */
-  case ImageFaceDetails extends CompressionChallenge(LanguageMapContentId("compressionWorkbook/sourceLossyTask3Challenge2"))
+  @key("ImageFaceDetails") case ImageFaceDetails extends CompressionChallenge(CompressionText.source("lossy.task3.challenge2"))
   /** Colour blocks of at most 32 × 32 pixels keep the eye colour recognisable. */
-  case ImageEyeColour extends CompressionChallenge(LanguageMapContentId("compressionWorkbook/sourceLossyTask3Challenge3"))
+  @key("ImageEyeColour") case ImageEyeColour extends CompressionChallenge(CompressionText.source("lossy.task3.challenge3"))
 
   /** Whether `state` meets the goal; a state of another experiment never does. */
   def isMet(state: CompressionExperiment): Boolean = (this, state) match {

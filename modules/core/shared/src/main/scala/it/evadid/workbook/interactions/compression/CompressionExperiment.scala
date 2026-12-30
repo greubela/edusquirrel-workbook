@@ -38,7 +38,7 @@ case class RunLengthText(text: String = "AAABBBCCDDDDDA") extends CompressionExp
   /** The text's length in characters, as the learner counts them. */
   def originalCharacters: Int = UnicodeText.characters(text).size
 
-  /** Each run is a tuple of a character and its count: two characters, as in the original edition. */
+  /** Each run is a tuple of a character and its count, counted as two characters. */
   def encodedCharacters: Int = runs.size * 2
 
   /** The characters saved, in percent of the original; negative when the encoding is longer. */
@@ -300,6 +300,12 @@ object CompressionSimulation {
     val rest = 1 - minimums.sum
     files.zip(minimums).map((f, minimum) => minimum + rest * f.bytes / total)
   }
+
+  /** A size in steps of 1024, named GB, MB and KB, with one decimal. */
+  def sizeLabel(bytes: Long): String =
+    if bytes >= 1024L * 1024 * 1024 then f"${bytes.toDouble / (1024L * 1024 * 1024)}%.1f GB"
+    else if bytes >= 1024 * 1024 then f"${bytes.toDouble / (1024 * 1024)}%.1f MB"
+    else if bytes >= 1024 then f"${bytes.toDouble / 1024}%.1f KB" else s"$bytes Bytes"
 
   /** The file extensions of the scenarios' file types, in the order of their explanations. */
   val fileTypeExtensions: Seq[String] = List(".mp4", ".txt", ".csv", ".docx", ".raw", ".tiff", ".psd", ".enc + .7z / .zip / .rar")

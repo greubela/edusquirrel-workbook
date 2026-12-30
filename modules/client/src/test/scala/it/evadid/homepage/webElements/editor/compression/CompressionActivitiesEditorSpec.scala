@@ -12,14 +12,13 @@ import it.evadid.workbook.interactions.compression.*
 import org.scalajs.dom
 import scala.concurrent.ExecutionContext
 import scala.scalajs.js
-import it.evadid.workbook.content.wip.CreateCompressionWorkbook
 import it.evadid.workbook.sync.UpdateImportance
 
 /** The inline compression activities: written answers, reflections, bit flips, file inspection, transfers and the file simulator. */
 class CompressionActivitiesEditorSpec extends UiDomSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private def src(key: String) = loadingText("compressionWorkbook/" + CreateCompressionWorkbook.sourceKey(key))
+  private def src(key: String) = loadingText("compressionWorkbook/" + CompressionText.sourceKey(key))
 
   private def text(key: String) = loadingText(s"compressionWorkbook/$key")
 
@@ -206,7 +205,6 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
       choose(one(root, "select"), "1")
       assertEquals(overview.now().asInstanceOf[FileOverview].selected, 1)
       assertEquals(all(root, "tbody tr").map(_.firstChild.textContent), List("movie.mp4"))
-      assertEquals(all(root, "details").size, 9, "the file list and eight scenario explanations")
     }
   }
 

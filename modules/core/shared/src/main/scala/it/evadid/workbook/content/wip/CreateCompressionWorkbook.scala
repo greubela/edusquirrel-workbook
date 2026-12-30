@@ -23,7 +23,7 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
 
   private def t(key: String): String = s"compressionWorkbook/$key"
 
-  private def source(key: String): String = t(CreateCompressionWorkbook.sourceKey(key))
+  private def source(key: String): String = t(CompressionText.sourceKey(key))
 
   private def id(key: String): LanguageMapContentId = LanguageMapContentId(source(key))
 
@@ -64,7 +64,7 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
     case key => throw IllegalArgumentException(s"Unmapped compression activity: $key")
   }
 
-  /** A text is named by its block and its key in the original edition: some texts, such as a challenge's title, recur
+  /** A text is named by its block and its dotted key: some texts, such as a challenge's title, recur
     * in several blocks. */
   private def element(block: CompressionSourceContent.Block, n: CompressionSourceContent.Node): WorkbookElement = n.kind match {
     case "text" => contentDisplay(ElementId(s"${nameFromKey(block.title)}-${nameFromKey(n.value)}"), source(n.value))
@@ -72,14 +72,16 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
     case "answer" => CompressionExperimentInteraction(ElementId(n.id), id("common.answerPlaceholder"), WrittenAnswer(
       if n.value.isEmpty then "" else CompressionSourceData.skeletons(n.value), n.value.nonEmpty), hintCards = n.extra.split('|').toList.filter(_.nonEmpty).map(id))
     case "widget" => activity(n.id)
+    case "materials" => contentDisplay(ElementId(n.id), t(n.value))
     case "hint" => CollapsibleInstructionElement(ElementId(n.id), id("common.showHint"), id(n.value))
     case "details" => CollapsibleInstructionElement(ElementId(n.id), id(n.value), id(n.extra), initiallyCollapsed = false)
     case "ethics" => experiment(ElementId(n.id), "intro.ethicsQuestion", EthicalReflection())
     case "choice" => contentChoice(ElementId(n.id), id(n.value), n.extra.split('|').toList.map(id))
     case "columns" =>
       // `value` names each column's text and its heading (`text:heading`), `extra` the labels of the arrows between them.
-      val columns = n.value.split('|').toList.map(_.split(':').toList).collect { case List(key, heading) =>
-        labeledInstruction(ElementId(s"${n.id}-${nameFromKey(key)}"), t(heading), source(key), HintLabel)
+      val columns = n.value.split('|').toList.map(_.split(':').toList).map {
+        case List(key, heading) => labeledInstruction(ElementId(s"${n.id}-${nameFromKey(key)}"), t(heading), source(key), HintLabel)
+        case malformed => throw IllegalArgumentException(s"Column of ${n.id} is not `text:heading`: ${malformed.mkString(":")}")
       }
       ColumnPanel(ElementId(n.id), columns,
         n.extra.split('|').toList.zipWithIndex.collect { case (label, index) if label.nonEmpty => index -> LanguageMapContentId(t(label)) }.toMap)
@@ -98,14 +100,10 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
     else groups.lastOption.fold(Vector(s.title -> pending)) { case (title, blocks) => groups.init :+ (title -> (blocks ++ pending)) }
   }
 
-  /** The material downloads shown before the tasks that use them, by the first node of the block they precede. */
-  private val materialLinks = Map("source-text-98" -> "materialsLossy", "source-text-109" -> "materialsDownloads")
-
   override lazy val createWorkbook: Workbook = workbook(t("workbookTitle"), CompressionSourceContent.sections.map { s =>
     section(ElementId(s.id), source(s.title), tasks(s).map { (title, blocks) =>
       container(ElementId(nameFromKey(title)), source(title), blocks.flatMap { b =>
-        val downloads = b.nodes.headOption.flatMap(first => materialLinks.get(first.id).map(key => contentDisplay(ElementId(s"materials-${first.id}"), t(key)))).toList
-        downloads ++ b.nodes.filterNot(n => n.kind == "text" && n.value == b.title).map(element(b, _))
+        b.nodes.filterNot(n => n.kind == "text" && n.value == b.title).map(element(b, _))
       })
     })
   }, User.YanneckDimitrov)
@@ -115,8 +113,4 @@ object CreateCompressionWorkbook {
   val sampleText = CompressionSourceData.sampleText
   val imageResource = "workbookresources/compression/source-cat.jpg"
   val screenshotResource = "workbookresources/compression/Material/Sektion 2/Screenshot.png"
-
-  /** The language-map key of a text of the original edition, named by its dotted path there:
-    * `widget.rle.challenges.save50` is `sourceWidgetRleChallengesSave50`. */
-  def sourceKey(path: String): String = "source" + path.split('.').map(_.capitalize).mkString
 }

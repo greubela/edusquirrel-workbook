@@ -23,7 +23,7 @@ object CompressionExperimentView {
       case v: DictionaryText => ("dictionarySummary", Seq(v.step.toString, CompressionAlgorithms.wordCount(v.text).toString))
       case v: TextBits => ("bitsSummary", Seq(v.original, v.changed.map(c => if c.isControl then '\uFFFD' else c).mkString))
       case v: ImageBlocks => ("imageSummary", Seq(v.luminanceBlock.toString, v.luminanceBlock.toString, v.chromaBlock.toString, v.chromaBlock.toString, v.sampleBytes.toString))
-      case v: FileSimulation => ("simulationSummary", Seq(f"${v.bytes.toDouble / (1024 * 1024)}%.0f", "16384", f"${math.max(0L, v.bytes - CompressionSimulation.capacity).toDouble / (1024 * 1024)}%.0f"))
+      case v: FileSimulation => ("simulationSummary", Seq(v.bytes, CompressionSimulation.capacity, math.max(0L, v.bytes - CompressionSimulation.capacity)).map(CompressionSimulation.sizeLabel))
       case _ => ("", Seq.empty[String])
     }
     Option.when(key.nonEmpty)(key -> fields)

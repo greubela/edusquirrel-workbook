@@ -2,7 +2,6 @@ package it.evadid.homepage.webElements.editor.compression
 
 import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.workbook.abstractions.WorkbookContentLabel.CompressionWorkbook
-import it.evadid.workbook.content.wip.CreateCompressionWorkbook
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
@@ -127,7 +126,7 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
     case v: ImageBlocks => div(
       if v.comparison.nonEmpty then div(
         p(s"test.txt: ${v.comparison.get.textBytes} Bytes · Screenshot.png: ${v.comparison.get.imageBytes} Bytes"),
-        numberControl(CreateCompressionWorkbook.sourceKey("widget.textVsJpeg.zoomLabel"), _.asInstanceOf[ImageBlocks].zoom, (a, z) => a.asInstanceOf[ImageBlocks].copy(zoom = z.toInt), 100, 400)) else span(),
+        numberControl(CompressionText.sourceKey("widget.textVsJpeg.zoomLabel"), _.asInstanceOf[ImageBlocks].zoom, (a, z) => a.asInstanceOf[ImageBlocks].copy(zoom = z.toInt), 100, 400)) else span(),
       div(cls := "compression-controls", blockControl("brightnessBlocks", _.asInstanceOf[ImageBlocks].luminanceBlock, (a, b) => {
         val v = a.asInstanceOf[ImageBlocks];
         v.copy(luminanceBlock = b, chromaBlock = if v.separateChannels then v.chromaBlock else b)
@@ -141,7 +140,7 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       })) else span(),
       child <-- answer.signal.map(a => {
         val v = a.asInstanceOf[ImageBlocks];
-        if v.comparison.nonEmpty then p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("estimatedSize"), Seq(v.estimatePercent.toString))) else if v.separateChannels then p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("estimatedSize"), Seq(v.estimatePercent.toString))) else p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("blockSizeSummary"), Seq((v.imageWidth * v.imageHeight * 24).toString, (v.sampleBytes * 8).toString, ((v.imageWidth * v.imageHeight * 3 - v.sampleBytes) * 8).toString)))
+        if v.comparison.nonEmpty || v.separateChannels then p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("estimatedSize"), Seq(v.estimatePercent.toString))) else p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("blockSizeSummary"), Seq((v.imageWidth * v.imageHeight * 24).toString, (v.sampleBytes * 8).toString, ((v.imageWidth * v.imageHeight * 3 - v.sampleBytes) * 8).toString)))
       }))
     case _ => activities.getDomElement()
   }

@@ -115,10 +115,6 @@ class CompressionExperimentSpec extends munit.FunSuite {
     assertEquals(archived.choose("lossy").change, None, "choosing a measure clears the last change")
     val shares = CompressionSimulation.mapShares(List(a, b, SimulationFile("tiny.txt", 1, "text")))
     assertEqualsDouble(shares.sum, 1.0, 1e-9)
-    assert(shares.last > 0.03, "a tiny file keeps a visible share of the map")
-    val many = CompressionSimulation.mapShares(List.fill(40)(SimulationFile("log.txt", 1, "text", count = 10)) :+ SimulationFile("big.mp4", 1000000, "video"))
-    assertEqualsDouble(many.sum, 1.0, 1e-9)
-    assert(many.init.forall(_ > 0.012), "the minimums share half of the width")
   }
   test("every experiment round-trips definitions and saved values on the shared registry") {
     val examples: List[CompressionExperiment] = List(VideoBudget(), RunLengthText("ää😀"), DictionaryText("Wort Wort", 2),

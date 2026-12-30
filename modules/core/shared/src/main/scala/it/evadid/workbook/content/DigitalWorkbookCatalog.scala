@@ -120,7 +120,7 @@ object DigitalWorkbookCatalog {
   /** `image` is a path relative to `resources/`: every preview image lies in the repository. */
   case class Entry(id: String, author: String, image: String, target: Target, kind: EntryKind, maturity: Maturity,
       about: Topic) {
-    /** The entry's language-map keys are its ID in camelCase: `compression-lab` names `compressionLabTitle`. */
+    /** The entry's language-map keys are its ID in camelCase: `shape-of-the-day` names `shapeOfTheDayTitle`. */
     private def keyStem: String = id.split('-').toList match {
       case first :: rest => (first :: rest.map(_.capitalize)).mkString
       case Nil => id

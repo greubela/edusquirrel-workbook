@@ -14,7 +14,7 @@ import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.TaskEditorShell
 import it.evadid.workbook.interactions.compression.*
 import it.evadid.workbook.sync.UpdateImportance
 
-/** Where an experiment is worked on, following the original edition: written answers and most experiments in the line;
+/** Where an experiment is worked on: written answers and most experiments in the line;
   * the run-length and image-block experiments in the line and, with more room, in the fullscreen editor; the storage
   * simulators only in the fullscreen editor, behind a card. Line and fullscreen are one view ([[CompressionEditor]])
   * built anew for each place, on the same answer.
@@ -32,7 +32,7 @@ case object CompressionExperimentRenderer extends LineBasedRenderingFactory[Comp
         AtomarLineRendering.editorCardLine(fullInfo, e, e.title,
           div(cls := "compression-preview", p(role := "status", text <-- CompressionExperimentView.summary(fullInfo, state.signal)),
             child.maybe <-- state.signal.map {
-              case files: FileSimulation => Some(CompressionActivitiesEditor(fullInfo, state, e.initial).treemap(files, editable = false))
+              case files: FileSimulation => Some(CompressionActivitiesEditor.treemap(fullInfo, state, files, editable = false))
               case _ => None
             }),
           () => editor())

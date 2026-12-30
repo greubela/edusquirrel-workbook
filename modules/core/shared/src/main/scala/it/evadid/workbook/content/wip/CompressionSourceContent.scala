@@ -1,7 +1,7 @@
 package it.evadid.workbook.content.wip
 
-/** The chapters of the compression workbook: its texts by their key in the original edition (see
-  * [[CreateCompressionWorkbook.sourceKey]]), its activities and answers. */
+/** The chapters of the compression workbook: its texts by their dotted key (see
+  * [[CompressionText.sourceKey]]), its activities and answers. */
 object CompressionSourceContent {
   case class Node(kind: String, id: String, value: String = "", extra: String = "")
 
@@ -140,6 +140,7 @@ object CompressionSourceContent {
         Node("text", "source-text-97", "lossy.task4.b.text", ""),
         Node("answer", "answer-s2-3b", "", ""))),
       Block("lossy.task5.title", List(
+        Node("materials", "materials-lossy", "materialsLossy"),
         Node("text", "source-text-98", "lossy.task5.title", "p"),
         Node("text", "source-text-99", "lossy.task5.intro", ""),
         Node("hint", "hint-s2-4a", "lossy.task5.a.hint", ""),
@@ -160,6 +161,7 @@ object CompressionSourceContent {
         Node("answer", "answer-s2-cb-s3", "", ""))))),
     Section("filetypes", "filetypes.heading", List(
       Block("filetypes.heading", List(
+        Node("materials", "materials-downloads", "materialsDownloads"),
         Node("text", "source-text-109", "filetypes.sectionOpener", ""))),
       Block("filetypes.heading", List(
         Node("text", "source-text-110", "filetypes.intro.p1", ""))),
