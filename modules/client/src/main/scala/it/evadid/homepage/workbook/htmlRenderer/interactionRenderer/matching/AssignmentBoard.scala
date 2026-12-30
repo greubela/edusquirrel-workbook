@@ -116,7 +116,8 @@ final case class AssignmentBoard(fullInfo: FullInfo, interaction: AssignmentInte
         disabled <-- next.map(_.nonEmpty),
         onClick --> (_ => grading.requestGrading())))),
     div(cls := s"sorting-fields sorting-fields--cols-$gridColumns", (0 until fieldCount).map(renderField)),
-    div(cls := "sorting-source",
+    // Once every item is placed, nothing is left to show here.
+    div(cls := "sorting-source", hidden <-- next.map(_.isEmpty),
       div(cls := "sorting-source__label", child.text <-- text(InteractionEditorLabel.SortingEditor("CurrentTerm"))),
       child.maybe <-- waiting.map(_.map(renderReasonForm)),
       div(cls := "sorting-source__items",
