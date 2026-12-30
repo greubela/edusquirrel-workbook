@@ -20,11 +20,11 @@ class MailboxEditorSpec extends UiDomSuite {
       """<div style="font-size:10pt; background: red">Please <a href="https://bank.example.invalid/login">sign in</a> now.</div>""" +
       """<img src="pics/logo.png" alt="Bank logo"><img src="https://tracker.invalid/p.gif" alt="tracking pixel">""" +
       """<section>kept text</section><a>no target</a>"""
-  private val phishing = Mail("m1", "security@bank.example.invalid", "Bank Security", "Account locked", htmlBody,
+  private val phishing = Mail("m1", "security@bank.example.invalid", MailText.Written("Bank Security"), MailText.Written("Account locked"), MailText.Written(htmlBody),
     None, "2026-01-02 09:00", expectedFolder = Some(MailFolder.TRASH), bodyHtml = true)
-  private val invoice = Mail("m2", "anna@school.example", "Anna", "Invoice", "See the attached invoice.\nAnna",
+  private val invoice = Mail("m2", "anna@school.example", MailText.Written("Anna"), MailText.Written("Invoice"), MailText.Written("See the attached invoice.\nAnna"),
     Some("invoice.pdf"), "2026-01-03 10:00", expectedFolder = Some(MailFolder.ARCHIVE), recipients = Seq("me@school.example"))
-  private val note = Mail("m3", "ben@school.example", "Ben", "Re: Lunch", "Noon?", None, "2026-01-04 11:00", MailFolder.ARCHIVE)
+  private val note = Mail("m3", "ben@school.example", MailText.Written("Ben"), MailText.Written("Re: Lunch"), MailText.Written("Noon?"), None, "2026-01-04 11:00", MailFolder.ARCHIVE)
 
   private def mailbox(mails: Mail*) = Var(MailboxState.initial(mails))
 
@@ -105,7 +105,7 @@ class MailboxEditorSpec extends UiDomSuite {
         Seq("https://bank.example.invalid/login"), "the clicked destination is recorded")
       click(all(body, "button.mail-link")(1))
       assertEquals(all(body, "button.mail-link")(1).getAttribute("title"), "")
-      val quoted = MailBody.plainText(phishing)
+      val quoted = MailBody.plainText(htmlBody, html = true)
       assert(quoted.contains("Dear customer,") && quoted.contains("Please sign in now."), "replies quote the text without markup")
       assert(!quoted.contains("<"), quoted)
     }
@@ -174,7 +174,7 @@ class MailboxEditorSpec extends UiDomSuite {
       dispatch(compose, "submit")
       val sent = state.now().mailsIn(MailFolder.SENT)
       assertEquals(sent.map(m => (m.subject, m.body, m.recipients, m.sender)),
-        List(("Question", "Is the bank mail real?", Seq("teacher@school.example"), "me@school.example")))
+        List((MailText.Written("Question"), MailText.Written("Is the bank mail real?"), Seq("teacher@school.example"), "me@school.example")))
       assertEquals(folderButton(root, MailFolder.SENT).getAttribute("aria-pressed"), "true")
       assertEquals(one(root, ".mail-viewer h2").textContent, "Question")
       assert(one(root, ".mail-status").textContent.contains(loadingText("interactionEditor/MailEditor-SentLocally")))

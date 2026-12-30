@@ -38,7 +38,7 @@
   "startScenario": "Your grandpa was on holiday, so he has not switched on his computer for a while. When you visit him, you notice that a lot of mails have piled up in his inbox. Some of them seem important and should be answered soon. Your grandpa always says with a smile that he “doesn't know his way around this technology” and is always very slow at his PC. He asks you to tidy up his inbox and to flag the few messages he really has to deal with. Because you know it would take him days and you only a few minutes, you do it.",
   "startTaskTitle": "Work on your grandpa's e-mail inbox.",
   "teacherNotes": {
-    "markdown": "**Procedure:** First show the introduction and let the learners sort the mailbox above. Then they work through sections 1 to 4 of the workbook. They need only some of the modules on warning signs, technology and further topics; the workbook says which.\n\n**Target group:** upper lower-secondary level (grades 9 to 10). **Duration:** about 6 lessons of 45 minutes.\n\n**Model solution for the mailbox** (by subject)\n\nMarked:\n\n- „Letzte Erinnerung: Anmeldung 45 Jahre Klassentreffen“\n- „Super Angebot“\n- „Aktion erforderlich, um deinen Too Good To Go-Account aktiv zu halten“\n- „Dringend: deine Riverty Rechnung ist überfällig“\n- „Bitte um Rückmeldung zu unserer automatischen Mail“\n\nTrash:\n\n- „25% Rabatt auf alle Reisen nach Griechenland.“\n- „Sie haben 200€ gewonnen“\n- „Letzte Mahnung - offene Rechnung“\n- „Verifizieren Sie ihr Konto!“\n- „Apple Week“\n- „Exklusives Dankeschön für Ihre Treue“\n- „Erinnerung: Anmeldung Sommer-Turnier“\n- „Ihr Netflix-Abo läuft ab“\n\nArchive:\n\n- „Deine Joyn+ Kündigung“\n- „Ihre Anmeldung am Webshop“"
+    "markdown": "**Procedure:** First show the introduction and let the learners sort the mailbox above. Then they work through sections 1 to 4 of the workbook. They need only some of the modules on warning signs, technology and further topics; the workbook says which.\n\n**Target group:** upper lower-secondary level (grades 9 to 10). **Duration:** about 6 lessons of 45 minutes.\n\n**Model solution for the mailbox** (by subject)\n\nMarked:\n\n- “Last reminder: registration for our 45-year class reunion”\n- “Great offer”\n- “Action required to keep your Too Good To Go account active”\n- “Urgent: your Riverty invoice is overdue”\n- “Please give feedback on our automatic e-mail”\n\nTrash:\n\n- “25% off all trips to Greece.”\n- “You have won €200”\n- “Final reminder - unpaid invoice”\n- “Verify you account!”\n- “Apple Week”\n- “An exclusive thank-you for your loyalty”\n- “Reminder: registration for the summer tournament”\n- “Your Netflix subscription is expiring”\n\nArchive:\n\n- “Your Joyn+ cancellation”\n- “Your registration at the web shop”"
   },
   "s1Title": "What is phishing?",
   "s1Intro": {
@@ -376,16 +376,21 @@
     }
   },
   "w3FindTitle": "Give the linked URLs you found in the e-mails.",
+  "w3FindMail1": {
+    "markdown": "**E-mail 1**"
+  },
+  "w3FindMail2": {
+    "markdown": "**E-mail 2**"
+  },
+  "w3FindMail3": {
+    "markdown": "**E-mail 3**"
+  },
   "w3Anchors": "Links",
-  "w3ClickHere": {
-    "markdown": "[Click here](https://www.freecodecamp.org/learn)"
-  },
+  "w3ClickHere": "E-mail 1: Click here",
   "w3Discount": {
-    "markdown": "[**JETZT RABATT AKTIVIEREN**](https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar)"
+    "markdown": "E-mail 2: **JETZT RABATT AKTIVIEREN**"
   },
-  "w3Google": {
-    "markdown": "[www.google.de](https://www.ecosia.org/)"
-  },
+  "w3Google": "E-mail 3: www.google.de",
   "w3HiddenUrl": "Hidden URL",
   "w3GoalTitle": "Explain for what purpose fraudsters use this trick?",
   "w4Title": "Warning sign 4: Domain spoofing",
