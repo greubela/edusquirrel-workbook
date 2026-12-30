@@ -75,7 +75,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
 
   private def subtaskElements(sheet: PrimmSheet, id: String, s: String, subtask: PrimmSubtask): List[WorkbookElement] = {
     val task = lm(s"${s}Task")
-    val hints = List.tabulate(subtask.hints)(index => lm(s"${s}Hint$index"))
+    val hints = Option.when(subtask.phrasing)(lm(s"${s}Phrasing")).toList ++ List.tabulate(subtask.hints)(index => lm(s"${s}Hint$index"))
     val answer: List[WorkbookElement] = subtask.answer match {
       case PrimmAnswer.Instruction(runsProgram) => text(s"${s}Task") :: Option.when(runsProgram)(editor(sheet, id, sheet.program, None)).toList
       case PrimmAnswer.Text => List(text(s"${s}Task"), TextInteraction(ElementId(id), hintCards = hints))
@@ -87,8 +87,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
           explanations = explained.map(index => index -> lm(s"${s}Explanation$index")).toMap, hintCards = hints))
       case PrimmAnswer.Code(start) => List(text(s"${s}Task"), editor(sheet, id, start, Some(task)))
     }
-    val phrasing = Option.when(subtask.phrasing)(collapsible("phrasingTitle", s"${s}Phrasing")).toList
-    phrasing ++ answer ++ subtask.todos.map(todo(s, _))
+    answer ++ subtask.todos.map(todo(s, _))
   }
 
   /** The embedded editor, starting from `start`; a task with an instruction offers the editor's AI hints for it. */
@@ -113,8 +112,9 @@ object CreatePrimmPythonWorkbook {
 
   case class PrimmTask(description: Boolean, helpers: Int, subtasks: Seq[PrimmSubtask])
 
-  /** `hints` is the number of Max's staged hints (`<key>Hint<index>`), shown as hint cards; `todos` are keys of what the
-    * subtask lacks compared with the original (input).
+  /** `phrasing` adds Max's sentence starters (`<key>Phrasing`) and `hints` is the number of his staged hints
+    * (`<key>Hint<index>`), all shown as hint cards, the sentence starters first; `todos` are keys of what the subtask
+    * lacks compared with the original (input).
     */
   case class PrimmSubtask(answer: PrimmAnswer, phrasing: Boolean, hints: Int, todos: Seq[String])
 

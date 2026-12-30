@@ -134,7 +134,19 @@ const classes = node => (attribute(node, 'class') ?? '').split(/\s+/);
 /** Variants for other programming languages are dropped until the workbook offers them. */
 const otherLanguage = node => classes(node).some(name => name.startsWith('task-language-') && name !== 'task-language-python');
 const plainText = node => typeof node === 'string' ? node : otherLanguage(node) ? '' : node.children.map(plainText).join('');
-const needsHtml = node => typeof node !== 'string' && (['table', 'img', 'figure'].includes(node.tag) || node.children.some(needsHtml));
+const elements = node => node.children.filter(child => typeof child !== 'string');
+/** The rows of a table, each its cells; cells standing outside a row (Max's grade table misses one `<tr>`) form a row. */
+const tableRows = node => elements(node).flatMap(child => ['thead', 'tbody'].includes(child.tag) ? tableRows(child) : [child])
+  .reduce((rows, child) => child.tag === 'tr' ? [...rows, elements(child)]
+    : rows.length && rows.at(-1).loose ? [...rows.slice(0, -1), Object.assign([...rows.at(-1), child], {loose: true})]
+    : [...rows, Object.assign([child], {loose: true})], []);
+/** Markdown expresses a table only with one header row on top and no row headers below it. */
+const markdownTable = node => {
+  const [head, ...body] = tableRows(node);
+  return !!head && head.every(cell => cell.tag === 'th') && body.every(row => row.every(cell => cell.tag === 'td'));
+};
+const needsHtml = node => typeof node !== 'string' &&
+  (['img', 'figure'].includes(node.tag) || (node.tag === 'table' && !markdownTable(node)) || node.children.some(needsHtml));
 
 function markdown(node, list = null) {
   if (typeof node === 'string') return node.replace(/\s*\n\s*/g, ' ');
@@ -154,6 +166,12 @@ function markdown(node, list = null) {
     case 'a': {
       const target = attribute(node, 'href') ?? '';
       return target.startsWith('http') ? `[${inner().replace(/[[\]]/g, '\\$&')}](${target})` : inner();
+    }
+    case 'table': {
+      const cell = node => markdown(node).trim().replace(/\|/g, '\\|');
+      const [head, ...body] = tableRows(node).map(row => `| ${row.map(cell).join(' | ')} |`);
+      const columns = tableRows(node)[0].length;
+      return `\n\n${[head, `|${' --- |'.repeat(columns)}`, ...body].join('\n')}\n\n`;
     }
     case 'ol': case 'ul':
       return '\n\n' + node.children.filter(child => typeof child !== 'string')
@@ -175,7 +193,7 @@ function htmlWithoutOtherLanguages(node) {
   return ['br', 'img', 'hr'].includes(node.tag) ? `<${node.tag}${attributes}>` : `<${node.tag}${attributes}>${inner}</${node.tag}>`;
 }
 
-/** A language-map value: Markdown, or HTML where the text holds tables or pictures. */
+/** A language-map value: Markdown, or HTML where the text holds pictures or tables Markdown cannot express. */
 export function content(html) {
   const tree = parseHtml(html);
   if (needsHtml(tree)) return {html: htmlWithoutOtherLanguages(tree).trim()};
@@ -214,6 +232,28 @@ const withFixedInput = (stem, code) => {
 /** Instructions to run or test code get an editor, starting from the worksheet's program. */
 const runsCode = text => /ausführen|Führen Sie den Code|Testen Sie/.test(text);
 
+/** Texts of the worksheets that do not fit their program (copied from another task, or naming a line or input the
+  * program does not have here), replaced by texts that do; the English and Danish maps follow by hand. */
+const corrections = {
+  // Hints copied from turtleWhileT3S1 (`laenge` + 10); the task asks about the colour "green".
+  turtleWhileT3S0Hint0: {markdown: 'Überlegen Sie, wofür die Funktion `pencolor()` in Zeile 3 zuständig ist.'},
+  turtleWhileT3S0Hint1: 'Ändert sich durch die neue Farbe auch die Form der Zeichnung, also die Länge und Richtung der Linien?',
+  // These programs have no variable `laenge` (copied from turtleWhileT0S1Hint2).
+  turtleForT0S1Hint2: {markdown: 'Achten Sie besonders auf die Schleife und darauf, was `write(i)` bei jedem Durchlauf schreibt.'},
+  turtleVerzweigungenT0S0Hint2: {markdown: 'Achten Sie besonders auf die Schleife und darauf, wie die Bedingung in Zeile 8 bei jedem Durchlauf die Stiftfarbe festlegt.'},
+  // Hint copied from turtleWhileT3S2 (`laenge` + 10); the task asks about `range(5,10)`.
+  turtleForT3S2Hint0: {markdown: 'Überlegen Sie, welche Werte die Variable `i` bei `range(5,10)` annimmt, wie oft die Schleife dadurch durchlaufen wird und welche Zahlen `write(i)` schreibt.'},
+  // The task compares `if` with `elif`, which stands in line 4; hints and sentence starters were copied from
+  // turtleVerzweigungenT2S5 (`else` in line 11).
+  verzweigungenT2S5Task: {markdown: 'Beschreiben Sie den Unterschied zwischen der `if`-Anweisung in Zeile 2 und der `elif`-Anweisung in Zeile 4.'},
+  verzweigungenT2S5Phrasing: {markdown: '- Die `if`-Anweisung in Zeile 2 prüft ...\n- Die `elif`-Anweisung in Zeile 4 wird nur dann geprüft, wenn ...'},
+  verzweigungenT2S5Hint0: {markdown: 'Überlegen Sie, wann die Bedingung in Zeile 4 überhaupt geprüft wird.'},
+  verzweigungenT2S5Hint1: {markdown: 'Was passiert mit der `elif`-Anweisung, wenn die Bedingung der `if`-Anweisung in Zeile 2 schon erfüllt ist?'},
+  verzweigungenT2S5Hint2: {markdown: 'Wofür könnte das Schlüsselwort `elif` stehen?'},
+  // The first line reads a fixed weekday here instead of `input()` (`fixedInputs`); the note below the program names it.
+  verzweigungenT2S0Hint0: 'Lesen Sie den Hinweis unter dem Programm noch einmal durch.',
+};
+
 // ---- generation
 
 /** The copyright of each sheet's picture, as its caption credits it (the worksheets name it only in the caption). */
@@ -243,7 +283,6 @@ export function importCourse() {
     introductionTitle: 'Einführung',
     programTitle: 'Programm',
     codeHelpersTitle: 'Erklärungen zum Code',
-    phrasingTitle: 'Formulierungshilfen',
     runEditorTitle: 'Code ausführen',
     todoTitle: 'ToDo',
     todoSurvey: 'Die optionale Rückmeldung zu jeder Aufgabe (zwei Einschätzungen und Probleme) ist noch nicht umgesetzt.',
@@ -253,8 +292,9 @@ export function importCourse() {
   /** Programs do not depend on the human language: they go to `map-universal.json`. Pictures carry their caption, so
     * they stay in the language's map. */
   const universal = {};
-  const put = (key, value) => {
+  const put = (key, original) => {
     if (Object.hasOwn(map, key) || Object.hasOwn(universal, key)) throw new Error(`Duplicate key ${key}`);
+    const value = corrections[key] ?? original;
     if (value?.code) universal[key] = value;
     else map[key] = value;
   };
@@ -328,6 +368,8 @@ export function importCourse() {
         ${tasks.join(',\n        ')}))
     }`;
   });
+  const unused = Object.keys(corrections).filter(key => !Object.hasOwn(map, key));
+  if (unused.length) throw new Error(`Corrections of unknown texts: ${unused.join(', ')}`);
   return {map, universal, scala: scalaSheets};
 }
 
