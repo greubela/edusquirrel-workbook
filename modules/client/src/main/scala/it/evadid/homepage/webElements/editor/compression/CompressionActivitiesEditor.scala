@@ -38,13 +38,15 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
     val widths = v.files.map(_.bytes.toDouble / v.bytes * 1000)
     val blocks = v.files.zip(widths.scanLeft(0.0)(_ + _)).zipWithIndex.map { case ((f, left), i) =>
       svg.g(svg.titleTag(s"${f.name}: ${size(f.bytes)}; ${f.metadata.mkString("; ")}"),
-        svg.rect(svg.x := left.toString, svg.y := "0", svg.width := widths(i).toString, svg.height := "120", svg.cls := s"compression-area compression-area-${i % 4}"),
+        svg.rect(svg.x := left.toString, svg.y := "0", svg.width := widths(i).toString, svg.height := "120", svg.cls := s"compression-area compression-kind-${f.kind}"),
         onClick --> (_ => if editable then answer.update(a => a.asInstanceOf[FileSimulation].click(i))))
     }
     div(
       p(cls := "compression-summary", span(text <-- fullInfo.signals.textSignal(CompressionWorkbook("fileSummary"), Seq(size(v.bytes), v.fileCount.toString, v.steps.toString))),
         span(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(if v.hasProblematicMetadata then "widget.filesystemSimulator.metadataYes" else "widget.filesystemSimulator.metadataNo"))))),
       div(role := "img", aria.label <-- fullInfo.signals.textSignal(CompressionWorkbook("storageMap")), svg.svg(svg.viewBox := "0 0 1000 120", svg.cls := "compression-treemap", blocks)),
+      ul(cls := "compression-legend", v.files.map(_.kind).distinct.map(kind =>
+        li(cls := s"compression-kind-$kind", text <-- fullInfo.signals.textSignal(CompressionWorkbook(s"fileKind${kind.capitalize}"))))),
       div(cls := "compression-table-wrap", table(thead(tr(List("storageName", "fileBytes", "fileMetadata").map(key => th(text <-- fullInfo.signals.textSignal(CompressionWorkbook(key)))))),
         tbody(v.files.zipWithIndex.map { (f, i) =>
           tr(

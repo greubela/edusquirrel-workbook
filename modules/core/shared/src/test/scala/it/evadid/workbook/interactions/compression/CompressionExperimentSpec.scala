@@ -57,14 +57,6 @@ class CompressionExperimentSpec extends munit.FunSuite {
     assertEquals(ImageBlocks("image.jpg", 64, 64).sampleBytes, 450)
     intercept[IllegalArgumentException](ImageBlocks("image.jpg", 3))
   }
-  test("an uncompressed archive adds bytes but may save or cost time depending on overhead") {
-    val archive = ArchiveBudget()
-    assertEquals(archive.archiveBytes - archive.payloadBytes, 320L)
-    assert(archive.archiveSeconds < archive.individualSeconds)
-    val freeOpening = archive.copy(openMilliseconds = 0)
-    assert(freeOpening.archiveSeconds > freeOpening.individualSeconds)
-    assertEquals(archive.copy(fileCount = 10000, bytesPerFile = 10000000).payloadBytes, 100000000000L)
-  }
   test("RLE challenges are sticky and photo capacity is decimal") {
     val first = RunLengthText().edit("A" * 12)
     assertEquals(first.achieved, List(0, 2))
@@ -115,11 +107,9 @@ class CompressionExperimentSpec extends munit.FunSuite {
   }
   test("every experiment round-trips definitions and saved values on the shared registry") {
     val examples: List[CompressionExperiment] = List(VideoBudget(), RunLengthText("ää😀"), DictionaryText("Wort Wort", 2),
-      TextBits(flippedBit = Some(2)), ImageBlocks("programs/photo.jpg", 2, 4), ArchiveBudget(),
+      TextBits(flippedBit = Some(2)), ImageBlocks("programs/photo.jpg", 2, 4),
       WrittenAnswer("def encode(text):", true), EthicalReflection(Some(2), "Unsicher"), PhotoBudget(), BitComparison(), FileInspection("Sample text", expanded = List("docProps/core.xml")), TransferSimulation(List("a.txt" -> "ä"), 2),
-      FileSimulation("test", List(SimulationFile("a.txt", 1000, "text"))), PreviousAnswer(ElementId("answer-intro")),
-      StorageStudy(List(StoragePackage(LanguageMapContentId("compressionWorkbook/label"),
-        List(StorageFile("name", 40000, LanguageMapContentId("compressionWorkbook/info")))))))
+      FileSimulation("test", List(SimulationFile("a.txt", 1000, "text"))), PreviousAnswer(ElementId("answer-intro")))
     for (value <- examples) {
       val exercise = CompressionExperimentInteraction(ElementId("experiment"), LanguageMapContentId("compressionWorkbook/title"), value)
       for (serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike))

@@ -16,7 +16,7 @@ object DigitalWorkbookCatalog {
   /** `target` is the card's link: an `https://` address, or a path relative to the site's root. */
   case class Entry(id: String, author: String, image: String, target: String,
       native: Option[NativeWorkbook] = None, inProgress: Boolean = false) {
-    /** The entry's language-map keys are its ID in camelCase: `compression-lab` names `compressionLabTitle`. */
+    /** The entry's language-map keys are its ID in camelCase: `primm-python` names `primmPythonTitle`. */
     private def keyStem: String = id.split('-').toList match {
       case first :: rest => (first :: rest.map(_.capitalize)).mkString;
       case Nil => id
@@ -46,8 +46,7 @@ object DigitalWorkbookCatalog {
     Entry("caesar", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp", "resources/programs/20260223MaxDrostePrimm/examples.htm"),
     Entry("qr", "Lucas Reisig", "https://evadid.it/LucasQR/qr_example.png", "https://evadid.it/LucasQR/"),
     workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg", CreatePrimmPythonWorkbook.apply),
-    Entry("python", "Maximilian Droste", "programs/20260223MaxDrostePrimm/img/turtle-beispielgrafik.jpg", "resources/programs/20260223MaxDrostePrimm/index.htm"),
-    Entry("compression-lab", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", "resources/programs/20260907Datenkompression/index.html")
+    Entry("python", "Maximilian Droste", "programs/20260223MaxDrostePrimm/img/turtle-beispielgrafik.jpg", "resources/programs/20260223MaxDrostePrimm/index.htm")
   )
 
   /** Tools for teachers and authors and other pages beside the workbooks, shown in a section of their own after them. */

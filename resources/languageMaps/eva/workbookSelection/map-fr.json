@@ -34,8 +34,6 @@
   "pythonDescription": "Apprends Python avec des exemples de tortue et des activités PRIMM.",
   "primmPythonTitle": "Débuter en Python avec PRIMM (numérique)",
   "primmPythonDescription": "Le cours Python de Max avec un éditeur : prédire, exécuter, examiner, modifier et écrire du code.",
-  "compressionLabTitle": "Compression de données : laboratoire d’apprentissage interactif",
-  "compressionLabDescription": "Essaie des techniques de compression dans l’activité d’apprentissage autonome.",
   "evacuationTitle": "Évacuation avec des automates cellulaires",
   "evacuationDescription": "Construis des étages, compare des dispositions de casiers et de portes, et interroge les modèles d’évacuation.",
   "embroideryPreviewTitle": "Machine à broder : aperçus de tortue interactifs",

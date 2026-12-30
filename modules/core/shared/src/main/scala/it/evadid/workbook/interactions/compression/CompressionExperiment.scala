@@ -80,41 +80,6 @@ case class ImageFileComparison(textBytes: Int, imageBytes: Int, note: Option[Lan
   require(textBytes >= 0 && imageBytes > 0)
 }
 
-@key("ArchiveBudget")
-case class ArchiveBudget(fileCount: Int = 10, bytesPerFile: Int = 1024, archiveOverhead: Int = 320,
-    openMilliseconds: Int = 100, bytesPerSecond: Int = 1024)
-  extends CompressionExperiment derives ReadWriter {
-  require(fileCount >= 1 && fileCount <= 10000 && bytesPerFile >= 1 && bytesPerFile <= 10000000)
-  require(archiveOverhead >= 0 && archiveOverhead <= 10000000 && openMilliseconds >= 0 && openMilliseconds <= 10000)
-  require(bytesPerSecond >= 1 && bytesPerSecond <= 1000000000)
-
-  def payloadBytes: Long = fileCount.toLong * bytesPerFile
-
-  def archiveBytes: Long = payloadBytes + archiveOverhead
-
-  def individualSeconds: Double = payloadBytes.toDouble / bytesPerSecond + fileCount * openMilliseconds / 1000.0
-
-  def archiveSeconds: Double = archiveBytes.toDouble / bytesPerSecond + openMilliseconds / 1000.0
-}
-
-case class StorageFile(name: String, megabytes: Int, information: LanguageMapContentId) derives ReadWriter {
-  require(name.nonEmpty && megabytes >= 1)
-}
-
-case class StoragePackage(label: LanguageMapContentId, files: Seq[StorageFile]) derives ReadWriter {
-  require(files.nonEmpty && files.size <= 100)
-
-  def megabytes: Long = files.map(_.megabytes.toLong).sum
-}
-
-@key("StorageStudy")
-case class StorageStudy(packages: Seq[StoragePackage], selected: Int = 0, capacityMB: Int = 32000)
-  extends CompressionExperiment derives ReadWriter {
-  require(packages.nonEmpty && packages.size <= 10 && selected >= 0 && selected < packages.size && capacityMB > 0)
-
-  def current: StoragePackage = packages(selected)
-}
-
 case class CharacterRun(symbol: String, count: Int) derives upickle.default.ReadWriter
 
 case class DictionaryToken(literal: Option[String], reference: Option[Int]) derives upickle.default.ReadWriter

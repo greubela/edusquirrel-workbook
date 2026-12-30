@@ -2,7 +2,7 @@ package it.evadid.workbook.content.wip
 
 import it.evadid.workbook.interactions.compression.*
 
-/** Exact authored datasets, generated offline from the retained original. */
+/** The authored datasets of the compression workbook: sample texts, files and storage scenarios. */
 object CompressionSourceData {
   val screenshotWidth = 2548
   val screenshotHeight = 1285

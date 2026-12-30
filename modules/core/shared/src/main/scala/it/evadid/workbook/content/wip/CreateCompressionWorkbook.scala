@@ -19,7 +19,7 @@ import it.evadid.workbook.interactions.compression.*
 
 /** Native reconstruction of every chapter and activity in the retained standalone workbook. */
 case class CreateCompressionWorkbook() extends WorkbookFactory {
-  override val languages: LanguageConfig = LanguageConfig(List(German, English))
+  override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish))
   override val workbookId = WorkbookId("CompressionWorkbook")
 
   private def t(key: String): String = s"compressionWorkbook/$key"
@@ -75,17 +75,30 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
       if n.value.isEmpty then "" else CompressionSourceData.skeletons(n.value), n.value.nonEmpty))
     case "widget" => activity(n.id)
     case "hint" => CollapsibleInstructionElement(ElementId(n.id), id("common.showHint"), id(n.value))
+    case "details" => CollapsibleInstructionElement(ElementId(n.id), id(n.value), id(n.extra), initiallyCollapsed = false)
     case "ethics" => experiment(ElementId(n.id), "intro.ethicsQuestion", EthicalReflection())
     case "choice" => contentChoice(ElementId(n.id), id(n.value), n.extra.split('|').toList.map(id))
     case "compare" => experiment(ElementId(n.id), "final.task1.b.thenLabel", PreviousAnswer(ElementId("answer-intro")))
     case key => throw IllegalArgumentException(s"Unmapped source node: $key")
   }
 
+  /** A section's blocks by task: the untitled blocks (openers and bridging texts) lead into the task after them, those
+    * at the end of a section close the task before them, and a section without tasks is one box under its own title. */
+  private def tasks(s: CompressionSourceContent.Section): Seq[(String, Seq[CompressionSourceContent.Block])] = {
+    val (groups, pending) = s.blocks.foldLeft((Vector.empty[(String, Seq[CompressionSourceContent.Block])], Vector.empty[CompressionSourceContent.Block])) {
+      case ((groups, pending), b) if b.title == s.title => (groups, pending :+ b)
+      case ((groups, pending), b) => (groups :+ (b.title -> (pending :+ b)), Vector.empty)
+    }
+    if pending.isEmpty then groups
+    else groups.lastOption.fold(Vector(s.title -> pending)) { case (title, blocks) => groups.init :+ (title -> (blocks ++ pending)) }
+  }
+
   override lazy val createWorkbook: Workbook = workbook(t("workbookTitle"), CompressionSourceContent.sections.map { s =>
-    section(ElementId(s.id), source(s.title), s.blocks.flatMap { b =>
-      val downloads = if s.id == "filetypes" && b == s.blocks.head then List(contentDisplay(ElementId("materials-downloads"), t("materialsDownloads"))) else Nil
-      val content = downloads ++ b.nodes.filterNot(n => n.kind == "text" && n.value == b.title).map(element(b, _))
-      if b.title == s.title then content else List(container(ElementId(nameFromKey(b.title)), source(b.title), content))
+    section(ElementId(s.id), source(s.title), tasks(s).map { (title, blocks) =>
+      container(ElementId(nameFromKey(title)), source(title), blocks.flatMap { b =>
+        val downloads = if s.id == "filetypes" && b == s.blocks.head then List(contentDisplay(ElementId("materials-downloads"), t("materialsDownloads"))) else Nil
+        downloads ++ b.nodes.filterNot(n => n.kind == "text" && n.value == b.title).map(element(b, _))
+      })
     })
   }, User.YanneckDimitrov)
 }
@@ -96,6 +109,6 @@ object CreateCompressionWorkbook {
   val screenshotResource = "programs/20260907Datenkompression/Material/Sektion 2/Screenshot.jpg"
 
   /** The language-map key of a text of the original edition, named by its dotted path there:
-    * `widget.rle.challenges.save50` is `sourceWidgetRleChallengesSave50` (as `sync-compression-source.mjs` writes it). */
+    * `widget.rle.challenges.save50` is `sourceWidgetRleChallengesSave50`. */
   def sourceKey(path: String): String = "source" + path.split('.').map(_.capitalize).mkString
 }
