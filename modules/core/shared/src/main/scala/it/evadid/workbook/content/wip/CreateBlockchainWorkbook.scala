@@ -60,7 +60,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
     chapter("trustTitle", List(text("trustSubtitle"),
       task("photoStorage", "task", answer("photoStorage", "photoStorageHint")),
       task("cloudBankruptcy", "task", text("cloudBankruptcy") :: answer("cloudBankruptcyPhotos") ++ answer("cloudBankruptcyRealistic")),
-      task("cloudTrust", "task", text("cloudTrust") :: answer("cloudTrustReliance") ++ answer("cloudTrustAdvantages") :+ todo("todoSentenceStarters")),
+      task("cloudTrust", "task", answer("cloudTrust", "cloudTrustReliance", "cloudTrustAdvantages")),
       text("moneyQuestion"), text("moneyText"),
       task("lastPayment", "task", text("lastPayment") :: answer("lastPaymentHow") ++ answer("lastPaymentFlow", "lastPaymentHint1", "lastPaymentHint2") :+ todo("todoFlowchart")),
       task("cashOrOnline", "task", List(text("cashOrOnline"), paymentComparison)),
