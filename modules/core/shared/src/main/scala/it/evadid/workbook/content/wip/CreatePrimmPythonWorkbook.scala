@@ -21,11 +21,11 @@ import it.evadid.vm.state.ProgrammingState
   * per worksheet. [[PrimmPythonCourse]] and the language map `primmPythonWorkbook` are generated from the worksheets by
   * `tools/dev/import-primm-worksheets.mjs`; see [the migration notes](docs/project/digital-workbook-migration.md).
   *
-  * A worksheet shows its program with explanations of its parts, then its tasks in PRIMM order. Running code happens
-  * in the embedded editor, starting from the worksheet's program; programming tasks offer the editor's AI hints. Beside
-  * the program, the line shows the turtle drawing on turtle worksheets and the console on the others.
-  * Max's staged hints of a text or choice task are its hint cards, shown one after another. What the platform does not
-  * offer yet (the per-task survey, input) is marked by ToDo elements. Element
+  * Everything stands in a box: a worksheet shows its introduction, its program with explanations of its parts, then
+  * its tasks in PRIMM order. Running code happens in the embedded editor, starting from the worksheet's program;
+  * programming tasks offer the editor's AI hints. Beside the program, the line shows the turtle drawing on turtle
+  * worksheets and the console on the others. Max's staged hints of a text or choice task are its hint cards, shown one
+  * after another. What the platform does not offer yet (the per-task survey, input) is marked by ToDo elements. Element
   * IDs follow the worksheet stem and the task and subtask positions (`primm-turtleFor-t2-s1`).
   */
 case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
@@ -52,19 +52,21 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
     labeledInstruction(ElementId(s"primm-${nameFromKey(scope)}-${nameFromKey(body)}"), key("todoTitle"), key(body), TodoLabel)
 
   override def createWorkbook: Workbook = workbook(key("workbookTitle"),
-    section(ElementId("primm-overview"), key("overviewSection"), List(text("overviewText"), text("credits"))) +:
+    section(ElementId("primm-overview"), key("overviewSection"),
+      List(container(ElementId("primm-overview-box"), key("overviewSection"), List(text("overviewText"), text("credits"))))) +:
       PrimmPythonCourse.sheets.map(sheetSection), User.Anonymous)
 
   private def sheetSection(sheet: PrimmSheet): WorkbookSection = {
     val stem = sheet.stem
-    val introduction = List(text(s"${stem}Description"),
+    val introduction = container(ElementId(s"primm-${nameFromKey(stem)}-introduction-box"), key("introductionTitle"), List(
+      text(s"${stem}Description"),
       LanguageMapBasedWorkbookImageElement(ElementId(s"primm-$stem-image"), lm(s"${stem}Image"), ResourceLocation.WorkbookResources,
         Some(lm(s"${stem}ImageCaption"))),
-      text(s"${stem}ImageCaption"))
+      text(s"${stem}ImageCaption"), todo(stem, "todoSurvey")))
     val program = container(ElementId(s"primm-${nameFromKey(stem)}-program-box"), key("programTitle"), text(s"${stem}Program") :: sheet.notes.map(text).toList :::
       List.tabulate(sheet.helpers)(index => collapsible(s"${stem}Helper${index}Title", s"${stem}Helper${index}Text")))
     val tasks = sheet.tasks.zipWithIndex.map((task, index) => taskContainer(sheet, task, index))
-    section(ElementId(s"primm-$stem"), key(s"${stem}Title"), introduction ++ (program +: tasks) :+ todo(stem, "todoSurvey"))
+    section(ElementId(s"primm-$stem"), key(s"${stem}Title"), introduction +: program +: tasks)
   }
 
   private def taskContainer(sheet: PrimmSheet, task: PrimmTask, taskIndex: Int): WorkbookElement = {

@@ -85,6 +85,8 @@ section each. [import-primm-worksheets.mjs](../../tools/dev/import-primm-workshe
 every adaptation; change the importer, not its outputs. The English and Danish maps are translated by hand; program
 code, its names and outputs stay German.
 
+- Every element stands in a box: the sheet's introduction (with the survey's ToDo), its program, then one box per
+  task.
 - Texts stay word for word, as Markdown. Every instruction to run code gets an editor starting from the sheet's
   program (`mainloop()` dropped; starter code from a hint becomes the editor's start).
 - Free text → `TextInteraction`; checkable short text → `TextInteraction` with a `TextCheck`; choices →
