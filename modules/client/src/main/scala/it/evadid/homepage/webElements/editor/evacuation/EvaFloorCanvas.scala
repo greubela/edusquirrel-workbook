@@ -7,6 +7,7 @@ import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, SpriteMapResou
 import it.evadid.evacuation.core.graphic.sprites.BasicOverlaySprite
 import it.evadid.evacuation.core.graphic.sprites.traits.{OverlaySprite, Sprite}
 import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.basic.ElementSize
 import it.evadid.homepage.webElements.editor.evacuation.grid.control.floorMaps.ControllableCanvasFloorMap
 import it.evadid.homepage.webElements.editor.evacuation.grid.control.traits.TileMapController
 import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
@@ -27,17 +28,11 @@ object EvaFloorCanvas {
     (spriteMap.sprites.map(_.frameData) :+ BasicOverlaySprite.whiteOverlay.frameData).distinct
       .map(frame => EvaImage.fromPath(spriteMap.getFullSpritePath(frame)))
 
-  /** The width inside `area`'s padding, whenever it changes; the area keeps room for its scrollbar (`scrollbar-gutter`), so a
-    * scrollbar that a sprite map brings does not change the width that chose it. */
+  /** Sets `width` to `area`'s width inside its padding whenever it changes; the area keeps room for its scrollbar
+    * (`scrollbar-gutter`), so a scrollbar that a sprite map brings does not change the width that chose it. */
   private def observeWidth(area: dom.html.Element, width: Var[Option[Double]], owner: Owner): Unit = {
-    def update(): Unit = {
-      val style = dom.window.getComputedStyle(area)
-      def pixels(length: String): Double = length.stripSuffix("px").toDoubleOption.getOrElse(0d)
-      width.set(Some(area.clientWidth - pixels(style.paddingLeft) - pixels(style.paddingRight)))
-    }
-    val observer = new dom.ResizeObserver((_, _) => update())
-    observer.observe(area)
-    new Subscription(owner, () => observer.disconnect())
+    def update(): Unit = width.set(Some(ElementSize.contentWidth(area)))
+    ElementSize.observe(owner, area)(() => update())
     update()
   }
 

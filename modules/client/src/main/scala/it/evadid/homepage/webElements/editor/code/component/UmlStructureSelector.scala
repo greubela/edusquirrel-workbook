@@ -7,6 +7,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import com.raquo.laminar.api.L.*
 import com.raquo.airstream.ownership.{Owner, Subscription}
 import com.raquo.laminar.codecs.StringAsIsCodec
+import it.evadid.homepage.webElements.basic.ElementSize
 import org.scalajs.dom
 import scala.scalajs.js
 import java.util.UUID
@@ -70,11 +71,7 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
   }
 
   private def watch(node: dom.Element, owner: Owner): Unit = {
-    if js.typeOf(js.Dynamic.global.ResizeObserver) == "function" then {
-      val observer = new dom.ResizeObserver((_, _) => measure())
-      observer.observe(node)
-      new Subscription(owner, () => observer.disconnect())
-    }
+    ElementSize.observe(owner, node)(() => measure())
     measure()
   }
 
