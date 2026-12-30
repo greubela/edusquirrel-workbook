@@ -11,9 +11,11 @@ import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, T
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.{ContentForLlmInteraction, LlmHelp, TextCheck}
 import it.evadid.workbook.interactions.blockchain.*
+import it.evadid.workbook.interactions.slideshow.Slideshow
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
 import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.structure.Workbook
 
 /** The learner edition of Till Favier's Bitcoin workbook (`20260908WorkbookBitcoin.zip`), adopted one to one: one
@@ -31,7 +33,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
 
   private def name(key: String): String = "blockchain-" + nameFromKey(key)
 
-  private def text(key: String): WorkbookElement = contentDisplay(ElementId(name(key)), lm(key))
+  private def text(key: String): ContentDisplay = contentDisplay(ElementId(name(key)), lm(key))
 
   /** The free text answering prompt `key`, with an optional `check` or `llm` grading and the source's help cards `hints`. */
   private def answerField(key: String, check: Option[TextCheck] = None, hints: Seq[String] = Nil, llm: Option[LlmHelp] = None): WorkbookElement =
@@ -125,7 +127,8 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       solvedTask("copiesProposals", "task", gradedAnswer("copiesProposals", "copiesProposals")),
       text("powProblem"), term("conceptPow"), text("powAnalogy"), story("powBlocksStory"),
       solvedTask("bitcoinBlockSize", "task", answer("bitcoinBlockSize")),
-      story("powStructure"), text("chainFigure"), term("termBlockchain"),
+      story("powStructure"), Slideshow(ElementId("blockchain-chain-slides"), (1 to ChainSlides).map(i => text(f"chainSlide$i%02d"))),
+      term("termBlockchain"),
       solvedTask("genesisPrevious", "task", gradedAnswer("genesisPrevious", "genesisPrevious")),
       text("nonceIntro"), term("termNonce"), story("nonceRule"),
       solvedTask("simulationQuestions", "task", text("simulationQuestions") :: BlockchainInteraction(ElementId("blockchain-simulation"), id("powSimulatorTitle"), emptyChain, sourceZeros) ::
@@ -168,6 +171,9 @@ object CreateBlockchainWorkbook {
   /** The LLM grading of the prompt `key` in the solved task `taskKey`, see `gradedAnswer`. */
   private def llmGrading(taskKey: String, key: String): LlmHelp =
     LlmHelp(id(key), Some(id(taskKey + "Solution")), criteria = List(ContentForLlmInteraction(id(taskKey + "Criterion"), Map.empty)))
+
+  /** The slides that build the source's chain figure block by block (`tools/dev/blockchain-chain-slides.py`). */
+  private val ChainSlides = 5
 
   /** The source's rule: a block is valid when its hash starts with four zeros. */
   val sourceZeros = 4
