@@ -554,7 +554,7 @@ RUNTIME
     def use_pins(pins):
         # The values the Arduino library's reads answer in the next run (ModuleInputs): a pin's name and its values in
         # order, a single number standing for a sequence of one.
-        run.inputs.clear()
+        run.inputs.pop(MODULE, None)
         if pins is None:
             return None
         if type(pins) is not dict or len(pins) > 32:
@@ -571,6 +571,8 @@ RUNTIME
 
     def use_lines(lines):
         # The input's lines Python's input() reads in the next run (ModuleInputs.lines), in order.
+        # At most 256 lines of at most 1024 characters; ProgrammingTestInvocation.lines reads the report within the same
+        # bounds, the harness checking here as the test's values are untrusted.
         run.inputs.pop(runtime.LINES, None)
         run.lines_read = 0
         if lines is None:

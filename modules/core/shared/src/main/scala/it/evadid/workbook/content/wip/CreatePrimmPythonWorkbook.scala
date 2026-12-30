@@ -122,7 +122,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
       s"$id-defines-$function", lm(s"checkDefines${function.split('_').map(_.capitalize).mkString}"))
     case PrimmCheck.Passes(name, code) => ProgrammingUnitTestGrader(s"$id-$name", code, publicDescription = Some(lm(s"check${name.capitalize}")))
     case PrimmCheck.Reads(name, code) =>
-      ProgrammingUnitTestGrader(s"$id-$name", code, publicDescription = Some(lm(s"check${name.capitalize}")), sharedProgram = true)
+      ProgrammingUnitTestGrader.reading(s"$id-$name", code, publicDescription = Some(lm(s"check${name.capitalize}")))
   }
 }
 

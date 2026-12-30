@@ -38,11 +38,9 @@ case class RecreateShapeGrader(target: ShapeTarget, override val importance: Gra
   override val annotators: Seq[WorkbookInteractionAnnotator[ProgrammingState, ?]] = List(ProgramRunAnnotator())
 
   // A sample solution holds runtime definitions (its libraries): the target is identified by its saved JSON instead.
-  // A test without input keeps the identity it had before tests had input.
-  override protected def identityContent: ujson.Value = ujson.Obj.from(Seq[(String, ujson.Value)]("type" -> persistedName,
-    "target" -> writeJs(target), "importance" -> writeJs(importance), "testId" -> testId,
-    "comparison" -> writeJs(comparison), "entry" -> writeJs(entry), "publicDescription" -> writeJs(publicDescription)) ++
-    Option.when(lines.nonEmpty)("lines" -> writeJs(lines)))
+  override protected def identityContent: ujson.Value = ujson.Obj("type" -> persistedName, "target" -> writeJs(target),
+    "importance" -> writeJs(importance), "testId" -> testId, "comparison" -> writeJs(comparison), "entry" -> writeJs(entry),
+    "publicDescription" -> writeJs(publicDescription), "lines" -> writeJs(lines))
 
   override protected def handleGrading(
       state: ProgrammingState,

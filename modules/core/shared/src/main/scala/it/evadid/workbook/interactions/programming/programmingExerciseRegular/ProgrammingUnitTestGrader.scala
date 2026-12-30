@@ -139,16 +139,22 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
 
 object ProgrammingUnitTestGrader {
   /** The test that the program, run from its entry with the input `lines` (none by default), prints `expected`
-    * (trailing line breaks aside); a failure shows the expected and the printed text as the failed comparison. A test
-    * with input runs the shared program, as the program does not run before such a test.
+    * (trailing line breaks aside); a failure shows the expected and the printed text as the failed comparison.
     */
   def printing(testId: String, expected: String, importance: GradingImportance = GradingImportance.REQUIRED_TEST,
       publicDescription: Option[LanguageMapContentId] = None, lines: Seq[String] = Nil): ProgrammingUnitTestGrader = {
     val input = Option.when(lines.nonEmpty)(lines.map(StringLiteral.quote).mkString("lines=[", ", ", "]")).getOrElse("")
-    ProgrammingUnitTestGrader(testId,
-      s"""assert run_program($input)["output"].rstrip("\\n") == ${StringLiteral.quote(expected)}.rstrip("\\n")""", importance, publicDescription,
-      sharedProgram = lines.nonEmpty)
+    val code = s"""assert run_program($input)["output"].rstrip("\\n") == ${StringLiteral.quote(expected)}.rstrip("\\n")"""
+    if lines.nonEmpty then reading(testId, code, importance, publicDescription)
+    else ProgrammingUnitTestGrader(testId, code, importance, publicDescription)
   }
+
+  /** The test `pythonTestCode` that runs the program with input lines (`run_program(lines=[…])`). It runs the shared
+    * program, as the program runs before an unshared test without input.
+    */
+  def reading(testId: String, pythonTestCode: String, importance: GradingImportance = GradingImportance.REQUIRED_TEST,
+      publicDescription: Option[LanguageMapContentId] = None): ProgrammingUnitTestGrader =
+    ProgrammingUnitTestGrader(testId, pythonTestCode, importance, publicDescription, sharedProgram = true)
 
   /** What a test asks of the drawing of its one run besides its assertions. What a call draws is a shape test's
     * ([[it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader]] with its entry).

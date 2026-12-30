@@ -58,10 +58,13 @@ object ProgrammingTestInvocation {
     }
   } yield inputs
 
-  /** The input's lines a test gave, `["Montag", ...]`: none where malformed. */
+  /** The input's lines a test gave, `["Montag", ...]`: none where malformed or beyond the harness's bounds (at most 256
+    * lines of at most 1024 characters, which its `use_lines` checks too, as it runs the test's untrusted values).
+    */
   private def lines(report: ujson.Value): Option[Vector[String]] =
     Option(report).flatMap(_.arrOpt).filter(lines => lines != null && lines.size <= 256)
-      .flatMap(lines => lines.foldLeft(Option(Vector.empty[String]))((done, line) => for {found <- done; text <- line.strOpt} yield found :+ text))
+      .flatMap(lines => lines.foldLeft(Option(Vector.empty[String]))((done, line) =>
+        for {found <- done; text <- line.strOpt.filter(_.length <= 1024)} yield found :+ text))
 
   /** The invocation the harness reported, `{"target": name | null, "arguments": [...]}`, with `"main": name` for a run
     * from a main method the test chose (resolved by `mains`), `"pins": {...}` for the pins and `"lines": [...]` for the
