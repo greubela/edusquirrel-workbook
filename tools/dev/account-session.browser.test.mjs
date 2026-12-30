@@ -283,6 +283,47 @@ describe('account session', {concurrency:true}, () => {
     });
   });
 
+  // The class overview's page opens its workbook, restores the cached login and, for a confirmed teacher only, reads the
+  // class's answers from the backend; ClassOverview, SharedAnswers and the share commands are tested in sbt.
+  describe('class overview page', {concurrency:false}, () => {
+    const teacher = {name:'Teacher', id:'class-teacher', mail:'teacher@example.test'};
+    const learners = ['Ada', 'Ben'].map((name, index) => ({name, id:`learner-${index}`, mail:`learner-${index}@example.test`}));
+    const token = {info:{user:teacher,createdAt:'2026-01-01T00:00:00.000000000Z',expiresAt:'2099-01-01T00:00:00.000000000Z',
+      mailVerified:true,teacherVerified:true},tokenStringWithSignature:'fixture-token'};
+    const profile = {user:teacher,credentials:{signedBackendToken:token,singleAccessToken:null,llmApiConfig:null,databaseConfig:null},
+      config:{syncDestinations:[{syncDestination:{$type:'SyncDestinationBasedOnHistoryDatabase',format:'RelationalFormat',buffered:false,
+        databaseConfig:{$type:'BackendDatabase'}}}],isOnlineAccount:true}};
+    const classRequests = [];
+    let page, errors, close;
+    before(async () => {
+      ({page, errors, close} = await openPage({execute: command => {
+        switch (command.name) {
+          case 'login-command': return {userKnown:true,tokenValid:true,allUserInfo:profile};
+          case 'fetch-history-information-request': return {historyOnlyLatest:[],full:[],metadataOnly:[],cursors:[]};
+          case 'sync-histories-to-db-request': return syncSuccess();
+          case 'class-answers-request':
+            classRequests.push(command.json);
+            return {shares:learners.map(student => ({workbookId:'MonksWorkbook',student,teacher,since:'2026-12-30T10:00:00.000000000Z'})),
+              latest:{historyOnlyLatest:[],full:[],metadataOnly:[],cursors:[]}};
+          default: return undefined;
+        }
+      }}));
+      await page.goto(origin + '/seed');
+      await putRecords(page, 'EvaDidCacheDb', 'cache', [{id:'edusquirrel-session', value:JSON.stringify(profile)}]);
+    });
+    after(() => close?.());
+
+    test('a confirmed teacher sees each learner who shared the workbook, in both tabs', async () => {
+      await page.goto(origin + '/homepage/tool/class-overview/?workbook=monks');
+      await page.locator('.editor-page__bar [aria-label="English"]').click();
+      for (const learner of learners) await page.getByRole('rowheader', {name:learner.name}).waitFor();
+      assert.ok(classRequests.length >= 1, 'the page asks the backend for the class answers');
+      await page.getByRole('tab', {name:'Tasks'}).click();
+      for (const learner of learners) await page.locator('.class-overview__tile', {hasText:learner.name}).getByText('Not answered yet').waitFor();
+      assert.deepEqual(errors, []);
+    });
+  });
+
   // What leaving the page needs a real browser for: a reload or a closed tab ends the page before the browser's
   // asynchronous IndexedDB write can run. Without a server, only the browser itself keeps the answer.
   describe('leaving the page right after typing', {concurrency:false}, () => {
