@@ -134,8 +134,8 @@ dialog {
 
 }
 
-/* Texts placed between task boxes in a section line up with the boxes: as wide as a box with its padding, a term's
-   bar included. */
+/* Texts placed between task boxes in a section line up with the boxes: as wide as a box (.container-exercise: the
+   work area and its --space-lg padding on each side), a term's bar included. */
 .workbook-body > .display-element {
     box-sizing: border-box;
     max-width: calc(var(--workarea-width) + 2 * var(--space-lg));

@@ -75,7 +75,6 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
 
   private def subtaskElements(sheet: PrimmSheet, id: String, s: String, subtask: PrimmSubtask): List[WorkbookElement] = {
     val task = lm(s"${s}Task")
-    // Sentence starters reveal least, so they are the first card.
     val hints = Option.when(subtask.phrasing)(lm(s"${s}Phrasing")).toList ++ List.tabulate(subtask.hints)(index => lm(s"${s}Hint$index"))
     val answer: List[WorkbookElement] = subtask.answer match {
       case PrimmAnswer.Instruction(runsProgram) => text(s"${s}Task") :: Option.when(runsProgram)(editor(sheet, id, sheet.program, None)).toList
