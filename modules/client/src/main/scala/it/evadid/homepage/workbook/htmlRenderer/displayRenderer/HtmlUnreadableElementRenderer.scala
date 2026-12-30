@@ -12,15 +12,13 @@ import it.evadid.workbook.elements.display.UnreadableElement
   * saved entry, folded away.
   */
 object HtmlUnreadableElementRenderer extends LineBasedRenderingFactory[UnreadableElement] {
-  private def label(fullInfo: FullInfo, key: String) = fullInfo.signals.textSignal(WorkbookLabel.UnreadableElement(key))
-
   override protected def createRendering(fullInfo: FullInfo, element: UnreadableElement): AtomarLineRendering =
     AtomarLineRendering.basicLine(fullInfo, element, List(
-      h3(cls := "labeled_container_label", text <-- label(fullInfo, "Title")),
+      h3(cls := "labeled_container_label", text <-- fullInfo.signals.textSignal(WorkbookLabel.UnreadableElement("Title"))),
       div(cls := "labeled_container_content",
-        p(text <-- label(fullInfo, "Text")),
+        p(text <-- fullInfo.signals.textSignal(WorkbookLabel.UnreadableElement("Text"))),
         detailsTag(cls := "unreadable-element__details",
-          summaryTag(text <-- label(fullInfo, "Saved")),
+          summaryTag(text <-- fullInfo.signals.textSignal(WorkbookLabel.UnreadableElement("Saved"))),
           p(cls := "unreadable-element__reason", SerializedException.messageOf(element.error)),
           pre(cls := "unreadable-element__saved", element.savedJson)))),
       "instruction-todo exercise-instruction unreadable-element")
