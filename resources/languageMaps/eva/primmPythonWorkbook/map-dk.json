@@ -20,6 +20,9 @@
     "markdown": "*Bemærk:* Input med `input()` er endnu ikke muligt i editoren. Derfor står ugedagen fast i første linje. Ændr den dér for at prøve andre dage."
   },
   "checkLoop": "Koden bruger en løkke.",
+  "checkDifference": "Programmet udskriver kun differensen 5.",
+  "checkProduct": "Programmet udskriver kun produktet 50.",
+  "checkQuotient": "Programmet udskriver kun kvotienten 7.0.",
   "checkSwapped": {
     "markdown": "Til sidst gælder `zahl1 = 5` og `zahl2 = 10`."
   },
@@ -51,6 +54,8 @@
     "markdown": "Koden definerer funktionen `m_to_km(meter)`."
   },
   "checkConversions": "De fire omregningsfunktioner omregner eksempelværdier korrekt.",
+  "checkListSum": "Programmet udskriver kun summen af værdierne i en liste med mindst fem heltal.",
+  "checkListProduct": "Programmet udskriver kun produktet af værdierne i en liste med mindst fem heltal.",
   "checkStops": "En liste indeholder præcis de krævede stationer i den rigtige rækkefølge.",
   "einstiegTitle": "Fra assemblerkode til Python: En første introduktion",
   "einstiegDescription": {

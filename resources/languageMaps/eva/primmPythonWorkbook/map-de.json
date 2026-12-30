@@ -20,6 +20,9 @@
     "markdown": "*Hinweis:* Eingaben mit `input()` sind im Editor noch nicht möglich. Der Wochentag steht deshalb fest in der ersten Zeile. Ändern Sie ihn dort, um andere Tage auszuprobieren."
   },
   "checkLoop": "Der Code verwendet eine Schleife.",
+  "checkDifference": "Das Programm gibt nur die Differenz 5 aus.",
+  "checkProduct": "Das Programm gibt nur das Produkt 50 aus.",
+  "checkQuotient": "Das Programm gibt nur den Quotienten 7.0 aus.",
   "checkSwapped": {
     "markdown": "Am Ende gilt `zahl1 = 5` und `zahl2 = 10`."
   },
@@ -51,6 +54,8 @@
     "markdown": "Der Code definiert die Funktion `m_to_km(meter)`."
   },
   "checkConversions": "Die vier Umrechnungsfunktionen rechnen Beispielwerte richtig um.",
+  "checkListSum": "Das Programm gibt nur die Summe der Werte einer Liste mit mindestens fünf ganzen Zahlen aus.",
+  "checkListProduct": "Das Programm gibt nur das Produkt der Werte einer Liste mit mindestens fünf ganzen Zahlen aus.",
   "checkStops": "Eine Liste enthält genau die geforderten Haltestellen in der richtigen Reihenfolge.",
   "einstiegTitle": "Vom Assembler-Code zu Python: Ein erster Einstieg",
   "einstiegDescription": {
