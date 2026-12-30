@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.assignment
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.AssignmentInteractionFormat
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement, WorkbookInteractionElement}
@@ -135,13 +137,14 @@ object AssignmentInteraction {
         .withElementAddedAs("flow", e.flow)
         .withElementAddedAs("layout", e.layout)
 
-    override def finishDeserialization(e: WorkbookElementSerializable): AssignmentInteraction =
-      AssignmentInteraction(e.elementId,
-        e.getElementAs[Option[LanguageMapContentId]]("instruction"),
-        e.getElementAs[Seq[AssignmentItem]]("items"),
-        e.getElementAs[Seq[WorkbookContent]]("categories"),
-        e.getElementAs[Option[Seq[Int]]]("expected"),
-        e.getElementAs[AssignmentFlow]("flow"),
-        e.getElementAs[AssignmentLayout]("layout"))
+    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, AssignmentInteraction] =
+      for {
+        instruction <- e.getElementAs[Option[LanguageMapContentId]]("instruction")
+        items <- e.getElementAs[Seq[AssignmentItem]]("items")
+        categories <- e.getElementAs[Seq[WorkbookContent]]("categories")
+        expected <- e.getElementAs[Option[Seq[Int]]]("expected")
+        flow <- e.getElementAs[AssignmentFlow]("flow")
+        layout <- e.getElementAs[AssignmentLayout]("layout")
+      } yield AssignmentInteraction(e.elementId, instruction, items, categories, expected, flow, layout)
   }
 }

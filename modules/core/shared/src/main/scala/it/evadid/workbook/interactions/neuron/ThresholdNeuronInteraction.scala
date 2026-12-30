@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.neuron
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
@@ -56,8 +58,11 @@ object ThresholdNeuronInteraction {
     override def finishSerialization(base: WorkbookElementSerializable, e: ThresholdNeuronInteraction): WorkbookElementSerializable =
       base.withElementAddedAs("inputLabels", e.inputLabels).withElementAddedAs("examples", e.examples).withElementAddedAs("initial", e.initial)
 
-    override def finishDeserialization(e: WorkbookElementSerializable): ThresholdNeuronInteraction =
-      ThresholdNeuronInteraction(e.elementId, e.getElementAs[Seq[LanguageMapContentId]]("inputLabels"),
-        e.getElementAs[Seq[NeuronExample]]("examples"), e.getElementAs[NeuronParameters]("initial"))
+    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, ThresholdNeuronInteraction] =
+      for {
+        inputLabels <- e.getElementAs[Seq[LanguageMapContentId]]("inputLabels")
+        examples <- e.getElementAs[Seq[NeuronExample]]("examples")
+        initial <- e.getElementAs[NeuronParameters]("initial")
+      } yield ThresholdNeuronInteraction(e.elementId, inputLabels, examples, initial)
   }
 }

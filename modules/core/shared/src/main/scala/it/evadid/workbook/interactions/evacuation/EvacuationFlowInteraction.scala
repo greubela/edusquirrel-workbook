@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.evacuation
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.evacuation.core.io.instances.eva.evacuationFlow.{EvaFlowGraphBase64Converter, EvaGraphFlowJsonConverter}
 import it.evadid.evacuation.evacuationFlow.model.evagraph.EvaGraphModel
 import it.evadid.workbook.abstractions.InteractionFormat.EvacuationFlowInteractionFormat
@@ -73,8 +75,10 @@ object EvacuationFlowInteraction {
     override def finishSerialization(base: WorkbookElementSerializable, e: EvacuationFlowInteraction): WorkbookElementSerializable =
       base.withElementAddedAs("initial", e.initial)
 
-    override def finishDeserialization(e: WorkbookElementSerializable): EvacuationFlowInteraction =
-      EvacuationFlowInteraction(e.elementId, e.getElementAs[EvacuationFlowScenario]("initial"))
+    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, EvacuationFlowInteraction] =
+      for {
+        initial <- e.getElementAs[EvacuationFlowScenario]("initial")
+      } yield EvacuationFlowInteraction(e.elementId, initial)
   }
 
 }

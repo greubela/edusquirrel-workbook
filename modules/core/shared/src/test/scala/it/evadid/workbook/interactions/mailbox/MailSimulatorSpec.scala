@@ -162,7 +162,7 @@ class MailSimulatorSpec extends FunSuite {
       MailboxInteraction(ElementId("practice"), Nil, "c@d.com", allowCompose = true, imageDirectory = Some("phishing/pics/")))
     for (element <- elements)
       assertEquals(WorkbookElementFactory.serializerRefBasedJson.deserialize(WorkbookElementFactory.serializerRefBasedJson.serialize(element)), element)
-    intercept[SerializedException](WorkbookElementFactory.parse(WorkbookElementSerializable(ElementId("mail"), "MailboxInteraction", Map.empty)))
+    assert(WorkbookElementFactory.parse(WorkbookElementSerializable(ElementId("mail"), "MailboxInteraction", Map.empty)).isInstanceOf[it.evadid.workbook.elements.display.UnreadableElement])
   }
 
   test("only a mailbox with exercise messages is graded: sorting is required, checking links is optional") {

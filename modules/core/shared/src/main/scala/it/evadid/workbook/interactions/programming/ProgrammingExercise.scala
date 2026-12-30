@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgramDataTestGrader
 import it.evadid.vm.execution.ProgramEntry
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
@@ -205,14 +207,15 @@ object ProgrammingExercise {
         .withElementAddedAs("providedProject", element.providedProject)
         .withElementAddedAs("previews", element.previews)
 
-    override def finishDeserialization(element: WorkbookElementSerializable): ProgrammingExercise =
-      ProgrammingExercise(element.elementId,
-        element.getElementAs[ProgrammingState]("initProgram"),
-        element.getElementAs[ProgrammingEditorConfig]("editorConfig"),
-        element.getElementAs[ProgrammingGraders]("graders"),
-        element.getElementAs[Option[LanguageMapContentId]]("instructionText"),
-        element.getElementAs[Option[ExerciseDataView]]("dataView"),
-        element.getElementAs[Option[String]]("providedProject"),
-        element.getElementAs[ExercisePreviews]("previews"))
+    override def finishDeserialization(element: WorkbookElementSerializable): Either[SerializedException, ProgrammingExercise] =
+      for {
+        initProgram <- element.getElementAs[ProgrammingState]("initProgram")
+        editorConfig <- element.getElementAs[ProgrammingEditorConfig]("editorConfig")
+        graders <- element.getElementAs[ProgrammingGraders]("graders")
+        instructionText <- element.getElementAs[Option[LanguageMapContentId]]("instructionText")
+        dataView <- element.getElementAs[Option[ExerciseDataView]]("dataView")
+        providedProject <- element.getElementAs[Option[String]]("providedProject")
+        previews <- element.getElementAs[ExercisePreviews]("previews")
+      } yield ProgrammingExercise(element.elementId, initProgram, editorConfig, graders, instructionText, dataView, providedProject, previews)
   }
 }

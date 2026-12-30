@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.basic
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.workbook.interactions.gpt.chat.TaskBriefing
 import it.evadid.workbook.elements.WorkbookContent
 
@@ -64,8 +66,11 @@ object TextInteraction {
       if element.hintCards.isEmpty then helped else helped.withElementAddedAs("hintCards", element.hintCards)
     }
 
-    override def finishDeserialization(element: WorkbookElementSerializable): TextInteraction =
-      TextInteraction(element.elementId, element.getOptionalElementAs[Option[TextCheck]]("check", None),
-        element.getOptionalElementAs[Option[LlmHelp]]("llm", None), element.getOptionalElementAs[Seq[LanguageMapContentId]]("hintCards", Nil))
+    override def finishDeserialization(element: WorkbookElementSerializable): Either[SerializedException, TextInteraction] =
+      for {
+        check <- element.getOptionalElementAs[Option[TextCheck]]("check", None)
+        llm <- element.getOptionalElementAs[Option[LlmHelp]]("llm", None)
+        hintCards <- element.getOptionalElementAs[Seq[LanguageMapContentId]]("hintCards", Nil)
+      } yield TextInteraction(element.elementId, check, llm, hintCards)
   }
 }
