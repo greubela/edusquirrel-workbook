@@ -30,8 +30,6 @@
   "pythonDescription": "Learn Python with turtle examples and PRIMM activities.",
   "primmPythonTitle": "Getting started with Python using PRIMM (digital)",
   "primmPythonDescription": "Max's Python course with an editor: predict, run, investigate, modify and write code.",
-  "compressionLabTitle": "Data compression: interactive learning lab",
-  "compressionLabDescription": "Try compression techniques in the standalone learning activity.",
   "evacuationTitle": "Evacuation with grid automata",
   "evacuationDescription": "Construct floors, compare locker and door layouts, and question evacuation models.",
   "shapeOfTheDayTitle": "Shape of the day",

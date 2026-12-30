@@ -22,29 +22,35 @@ case class VideoBudget(bitrateMbps: Double = 5, durationSeconds: Int = 300, copi
 
   def megabytes: Double = bitrateMbps * durationSeconds * copies / 8
 
-  def fits: Boolean = megabytes <= capacityMB
+  /** The share of the card all copies take, in percent; above 100 they do not fit. */
+  def percentOfCapacity: Double = megabytes / capacityMB * 100
+
+  /** How many videos of this length and quality fit on the card. */
+  def videosThatFit: Int = math.floor(capacityMB / (bitrateMbps * durationSeconds / 8)).toInt
 }
 
 @key("RunLengthText")
-case class RunLengthText(text: String = "AAABBBCCDDDDDA", achieved: Seq[Int] = Nil) extends CompressionExperiment derives ReadWriter {
-  require(text.length <= 2000 && achieved.distinct == achieved && achieved.forall(i => i >= 0 && i < 3))
+case class RunLengthText(text: String = "AAABBBCCDDDDDA") extends CompressionExperiment derives ReadWriter {
+  require(text.length <= 2000)
 
-  def challenges: Seq[Boolean] = {
-    val r = CompressionAlgorithms.runs(text);
-    val original = CompressionAlgorithms.utf8Bytes(text);
-    val encoded = CompressionAlgorithms.runBytes(r)
-    List(text.length >= 5 && encoded <= original * 0.5, text.length >= 5 && encoded > original, r.exists(_.count >= 10))
-  }
+  def runs: Seq[CharacterRun] = CompressionAlgorithms.runs(text)
 
-  def edit(next: String): RunLengthText = {
-    val v = copy(text = next);
-    v.copy(achieved = (achieved ++ v.challenges.zipWithIndex.collect { case (true, i) => i }).distinct.sorted)
-  }
+  /** The text's length in characters, as the learner counts them. */
+  def originalCharacters: Int = UnicodeText.characters(text).size
+
+  /** Each run is a tuple of a character and its count, counted as two characters. */
+  def encodedCharacters: Int = runs.size * 2
+
+  /** The characters saved, in percent of the original; negative when the encoding is longer. */
+  def savedPercent: Int = if originalCharacters == 0 then 0 else math.round((originalCharacters - encodedCharacters) * 100.0 / originalCharacters).toInt
 }
 
 @key("DictionaryText")
 case class DictionaryText(text: String, step: Int = 0) extends CompressionExperiment derives ReadWriter {
   require(text.length <= 2000 && step >= 0 && step <= CompressionAlgorithms.wordCount(text))
+
+  /** The text's length in characters, as the learner counts them. */
+  def originalCharacters: Int = UnicodeText.characters(text).size
 }
 
 @key("TextBits")
@@ -72,47 +78,10 @@ case class ImageBlocks(imageResource: String, luminanceBlock: Int = 1, chromaBlo
   def sampleBytes: Int = samples(luminanceBlock) + 2 * samples(chromaBlock)
 
   def estimatePercent: Int = math.round(100.0 * 16 / (luminanceBlock * chromaBlock + 15)).toInt
-
-  def challenges: Seq[Boolean] = List(estimatePercent <= 20, luminanceBlock <= 4, chromaBlock <= 32)
 }
 
-case class ImageFileComparison(textBytes: Int, imageBytes: Int, note: Option[LanguageMapContentId] = None) derives ReadWriter {
+case class ImageFileComparison(textBytes: Int, imageBytes: Int) derives ReadWriter {
   require(textBytes >= 0 && imageBytes > 0)
-}
-
-@key("ArchiveBudget")
-case class ArchiveBudget(fileCount: Int = 10, bytesPerFile: Int = 1024, archiveOverhead: Int = 320,
-    openMilliseconds: Int = 100, bytesPerSecond: Int = 1024)
-  extends CompressionExperiment derives ReadWriter {
-  require(fileCount >= 1 && fileCount <= 10000 && bytesPerFile >= 1 && bytesPerFile <= 10000000)
-  require(archiveOverhead >= 0 && archiveOverhead <= 10000000 && openMilliseconds >= 0 && openMilliseconds <= 10000)
-  require(bytesPerSecond >= 1 && bytesPerSecond <= 1000000000)
-
-  def payloadBytes: Long = fileCount.toLong * bytesPerFile
-
-  def archiveBytes: Long = payloadBytes + archiveOverhead
-
-  def individualSeconds: Double = payloadBytes.toDouble / bytesPerSecond + fileCount * openMilliseconds / 1000.0
-
-  def archiveSeconds: Double = archiveBytes.toDouble / bytesPerSecond + openMilliseconds / 1000.0
-}
-
-case class StorageFile(name: String, megabytes: Int, information: LanguageMapContentId) derives ReadWriter {
-  require(name.nonEmpty && megabytes >= 1)
-}
-
-case class StoragePackage(label: LanguageMapContentId, files: Seq[StorageFile]) derives ReadWriter {
-  require(files.nonEmpty && files.size <= 100)
-
-  def megabytes: Long = files.map(_.megabytes.toLong).sum
-}
-
-@key("StorageStudy")
-case class StorageStudy(packages: Seq[StoragePackage], selected: Int = 0, capacityMB: Int = 32000)
-  extends CompressionExperiment derives ReadWriter {
-  require(packages.nonEmpty && packages.size <= 10 && selected >= 0 && selected < packages.size && capacityMB > 0)
-
-  def current: StoragePackage = packages(selected)
 }
 
 case class CharacterRun(symbol: String, count: Int) derives upickle.default.ReadWriter
@@ -124,9 +93,8 @@ case class DictionaryResult(dictionary: Seq[String], encoded: Seq[DictionaryToke
 
   def display: String = encoded.map(t => t.literal.getOrElse(s"W${t.reference.get}")).mkString
 
-  // Explicit teaching representation: UTF-8 words + NUL separators, bracketed decimal references.
-  def modelBytes: Int = dictionary.zipWithIndex.filter((_, i) => encoded.exists(_.reference.contains(i + 1))).map((w, _) => CompressionAlgorithms.utf8Bytes(w) + 1).sum +
-    encoded.map(t => t.literal.map(CompressionAlgorithms.utf8Bytes).getOrElse(t.reference.get.toString.length + 1)).sum
+  /** The encoded text's length in characters, references counted as written (`W12` is three). */
+  def displayCharacters: Int = UnicodeText.characters(display).size
 }
 
 object CompressionAlgorithms {
@@ -142,9 +110,6 @@ object CompressionAlgorithms {
   }.reverse
 
   def decodeRuns(runs: Seq[CharacterRun]): String = runs.map(r => r.symbol * r.count).mkString
-
-  // A symbol's UTF-8 bytes plus decimal count; punctuation in the displayed tuples is not counted.
-  def runBytes(runs: Seq[CharacterRun]): Int = runs.map(r => utf8Bytes(r.symbol) + r.count.toString.length).sum
 
   def tokens(text: String): Seq[String] = "\\S+|\\s+".r.findAllIn(text).toList
 
@@ -262,10 +227,14 @@ case class SimulationFile(name: String, bytes: Long, kind: String, metadata: Seq
   def problematic: Boolean = metadata.exists(CompressionSimulation.problematic)
 }
 
+/** What one measure did: the bytes it saved (negative when the files grew) and whether it removed problematic metadata. */
+case class FileChange(savedBytes: Long, removedMetadata: Boolean) derives ReadWriter
+
 @key("FileSimulation")
 case class FileSimulation(scenario: String, files: Seq[SimulationFile], tutorial: Boolean = false,
     tool: String = "", selected: Seq[Int] = Nil, steps: Int = 0, hovered: Boolean = false,
-    chosenTool: Boolean = false, clickedFile: Boolean = false, error: Boolean = false) extends CompressionExperiment derives ReadWriter {
+    chosenTool: Boolean = false, clickedFile: Boolean = false, error: Boolean = false,
+    change: Option[FileChange] = None) extends CompressionExperiment derives ReadWriter {
   require(files.nonEmpty && files.size <= 100 && steps >= 0)
   require(("" :: CompressionSimulation.tools).contains(tool))
   require(selected.distinct == selected && selected.forall(i => i >= 0 && i < files.size))
@@ -280,30 +249,34 @@ case class FileSimulation(scenario: String, files: Seq[SimulationFile], tutorial
 
   def choose(next: String): FileSimulation = {
     require(CompressionSimulation.tools.contains(next))
-    copy(tool = next, selected = Nil, chosenTool = true, error = false)
+    copy(tool = next, selected = Nil, chosenTool = true, error = false, change = None)
   }
 
   def click(index: Int): FileSimulation = {
     require(index >= 0 && index < files.size)
     if tool.isEmpty then this
-    else if tool == "archive" then copy(selected = if selected.contains(index) then selected.filterNot(_ == index) else selected :+ index, clickedFile = true, error = false)
-    else copy(files = files.updated(index, CompressionSimulation.applyTool(files(index), tool)), steps = steps + 1, clickedFile = true, error = false)
+    else if tool == "archive" then copy(selected = if selected.contains(index) then selected.filterNot(_ == index) else selected :+ index, clickedFile = true, error = false, change = None)
+    else changed(copy(files = files.updated(index, CompressionSimulation.applyTool(files(index), tool)), steps = steps + 1, clickedFile = true, error = false))
   }
 
   def archive: FileSimulation = {
     if selected.size < 2 then this
     else {
       val picked = selected.map(files)
-      if picked.exists(_.problematic) then copy(error = true)
+      if picked.exists(_.problematic) then copy(error = true, change = None)
       else {
         val count = picked.map(_.count).sum
         val name = if count > picked.size then s"logs_${count}_dateien.rar" else s"paket_${count}_dateien.rar"
         val bytes = math.round(picked.map(f => f.bytes * archivedFraction(f)).sum + CompressionSimulation.archiveOverhead)
-        copy(files = files.zipWithIndex.filterNot(f => selected.contains(f._2)).map(_._1) :+ SimulationFile(name, bytes, "archive", count = count),
-          selected = Nil, steps = steps + 1, error = false)
+        changed(copy(files = files.zipWithIndex.filterNot(f => selected.contains(f._2)).map(_._1) :+ SimulationFile(name, bytes, "archive", count = count),
+          selected = Nil, steps = steps + 1, error = false))
       }
     }
   }
+
+  /** The step from this state to `next`, recorded on `next` so the learner sees what the last measure did. */
+  private def changed(next: FileSimulation): FileSimulation =
+    next.copy(change = Some(FileChange(bytes - next.bytes, files.count(_.problematic) > next.files.count(_.problematic))))
 
   /** Text compresses well in an archive; video, encrypted data and JPEG images hardly at all. */
   private def archivedFraction(file: SimulationFile): Double =
@@ -316,6 +289,28 @@ object CompressionSimulation {
   val capacity: Long = 16L * 1024 * 1024 * 1024
   val archiveOverhead: Long = 48L * 1024 * 1024
   val tools = List("convert", "lossless", "lossy", "archive")
+
+  /** Each file's share of the storage map's width: a minimum (larger for groups) so that small files stay visible and
+    * clickable, plus its share of the bytes in the rest; the minimums together take at most half of the width.
+    */
+  def mapShares(files: Seq[SimulationFile]): Seq[Double] = {
+    val total = math.max(1L, files.map(_.bytes).sum).toDouble
+    val wanted = files.map(f => if f.count > 1 then 0.14 else 0.04)
+    val minimums = wanted.map(_ * math.min(1.0, 0.5 / wanted.sum))
+    val rest = 1 - minimums.sum
+    files.zip(minimums).map((f, minimum) => minimum + rest * f.bytes / total)
+  }
+
+  /** A size in steps of 1024, named GB, MB and KB, with one decimal unless it is whole. */
+  def sizeLabel(bytes: Long): String = {
+    def scaled(unit: Long, name: String) = f"${bytes.toDouble / unit}%.1f".stripSuffix(".0") + s" $name"
+    if bytes >= 1024L * 1024 * 1024 then scaled(1024L * 1024 * 1024, "GB")
+    else if bytes >= 1024 * 1024 then scaled(1024 * 1024, "MB")
+    else if bytes >= 1024 then scaled(1024, "KB") else s"$bytes Bytes"
+  }
+
+  /** The file extensions of the scenarios' file types, in the order of their explanations. */
+  val fileTypeExtensions: Seq[String] = List(".mp4", ".txt", ".csv", ".docx", ".raw", ".tiff", ".psd", ".enc + .7z / .zip / .rar")
 
   def problematic(value: String): Boolean = {
     val s = value.toLowerCase

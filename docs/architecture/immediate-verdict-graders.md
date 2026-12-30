@@ -26,3 +26,15 @@ the submission review. A renderer never decides correctness itself.
    `WorkbookInteractionGrader.registry` and `PersistedNamesSpec`. Their descriptions in `InteractionFeedbackView`
    come from the interactions' own language maps (`blockchainWorkbook`, `digitalWorkbooks`).
 6. Grading results are persisted with the answer history.
+
+## Reached once: graders that read the history
+
+A goal the learner has to reach once while experimenting (the compression challenges, every slide of a slideshow)
+is an [`AnswersInHistoryGrader`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/grading/AnswersInHistoryGrader.scala),
+not an immediate verdict: each condition is met when the graded answer or a recorded one satisfies it, so the answer
+holds only raw data and "reached once" needs no field of its own.
+
+**Open design question: distinct states.** A task like "find three different states such that …" needs each condition
+met by a *different* recorded answer. `AnswersInHistoryGrader` lets one answer meet several conditions, so it covers
+such a task only partly. Supporting it would take an option in the trait that assigns every condition its own answer
+(a small matching search, in one place, without a new type); it is left out until a task needs it.

@@ -8,7 +8,7 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource}
 import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 
 import it.evadid.vm.code.defining.BeCallableReference
-import it.evadid.workbook.elements.display.TwoColumnPanel
+import it.evadid.workbook.elements.display.ColumnPanel
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig}
 
@@ -111,7 +111,7 @@ object WorkbookElementSamples {
       LevelVariants(ElementId("levels"), List(LevelVariants.Variant(WorkbookLevel.Entry, image),
         LevelVariants.Variant(WorkbookLevel.Advanced, ExerciseContainer(ElementId("levels-advanced"), content("container/title"), List(input))))),
       LabeledWorkbookElement(ElementId("labeled"), input, WorkbookLabel(content("label/hint"), HintLabel)),
-      TwoColumnPanel(ElementId("columns"), image, input),
+      ColumnPanel(ElementId("columns"), List(image, input)),
       ExerciseGroup(ElementId("group"), List(image, input)),
       image, Slideshow(ElementId("slideshow"), List(image)),
       ProgrammingExercise.exploreProject(ElementId("turtle-explore"), special),

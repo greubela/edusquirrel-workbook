@@ -11,7 +11,7 @@ This allows servers to exchange histories for workbooks they do not know ([inter
 | [`SessionData`](../../modules/core/shared/src/main/scala/it/evadid/workbook/session/SessionData.scala) | Save time, user identity, public user configuration, workbook definition and `Map[SyncContext, InteractionHistoryJson]` |
 | `WorkbookUserDataAnalyzer` / `UserSessionControl` | Export/download and login/import orchestration |
 
-Element classes never derive their own codec: `Workbook`, `WorkbookSection` and `TwoColumnPanel` delegate to the
+Element classes never derive their own codec: `Workbook`, `WorkbookSection` and `ColumnPanel` delegate to the
 `WorkbookElement` graph codec, so nested elements and prerequisites travel with the root, and the concrete reader checks
 the root kind.
 

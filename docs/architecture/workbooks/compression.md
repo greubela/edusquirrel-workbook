@@ -1,37 +1,41 @@
-# Compression workbook: two implementations
+# Compression workbook
 
-The catalogue offers the native workbook at `homepage/workbook/compression/` and
-retains the standalone workbook at `resources/programs/20260907Datenkompression/`.
-The standalone files, scripts and materials stay as they were published. Lesson content and its corrections of the
-source: [compression lesson content](../../lookandfeel/workbooks/compression.md).
+The catalogue offers the workbook at `homepage/workbook/compression/`. Lesson content and accuracy notes:
+[compression lesson content](../../lookandfeel/workbooks/compression.md).
 
 ## Structure and state
 
-The native edition rebuilds the seven source chapters with the shared workbook application, language maps and
-interaction history: written questions, capacity calculators, text/image experiments and file simulations; materials
-stay downloadable from their original paths. Models, algorithms and the interaction live in
+The workbook builds its seven chapters with the shared workbook application, language maps and
+interaction history: written questions, capacity calculators, text/image experiments and file simulations. Materials and
+the illustrations are in `resources/workbookresources/compression/`; a task that uses materials starts
+with a `materials` node that shows their download links. Models, algorithms and the interaction live in
 [`interactions/compression`](../../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/compression), browser
 controls (and browser image APIs) in
 [`editor/compression`](../../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/compression); the factory
 supplies text and scenarios, editors never read workbook content.
 
-Written answers render inline, experiments in the fullscreen dialog. Accepted values survive navigation and reload,
+Experiments work in the workbook line. The run-length and image-block experiments also open
+the same view in the fullscreen editor (one state, two views); the storage simulators show a card with their storage
+map and open the fullscreen editor. An experiment's challenges (run-length text 2.2, "Was nimmt das Auge wahr?" 4.3) are
+`CompressionChallengeGrader`s, one per `CompressionChallenge`: an `AnswersInHistoryGrader` whose single condition is
+met once some recorded state reached it, so the experiment's state holds only its settings and the verdict appears in
+the shared feedback (rail and side panel), not in the editor. Written answers can carry the author's hint cards
+(`hintCards`, shown through the shared `HintCardScaffolder`). A storage simulator records what its last measure did
+(`FileChange`: bytes saved, metadata removed) on the state it produces, so the summary names it until the next measure. Accepted values survive navigation and reload,
 invalid numeric drafts stay local, playback stops on unmount and the slideshow position derives from the history. The
 workbook ID is `CompressionWorkbook`.
 
 ## Maintenance and validation
 
-`tools/dev/sync-compression-source.mjs` generates the native content, scenario constants, language entries (only those
-the workbook reads, in their declared formats) and the embedded photo from the retained source; reviewed annotations
-are in `resources/workbookresources/compression/source-corrections.json`. `generate-compression-slides.mjs` renders the
-six static illustrations offline with the original canvas functions; the native client loads no original widget script
-or iframe. `generate-compression-parity.mjs` creates fixtures from the original storage operations, which the shared
-JVM/JS tests compare against. Content and layout changes are reviewed against the retained sources.
+The native content (`CompressionSourceContent`, `CompressionSourceData`) and its language maps are maintained by hand;
+their keys are dotted paths (`CompressionText.sourceKey`), which challenges use as well. Within a task, texts that
+follow each other form one HTML entry (paragraphs, quotes, lists); untitled openers and bridges join the task they lead
+into, and technical terms are `<abbr title="…">`. The six JPEG illustrations are static images.
+`OriginalCompressionFixtures` holds recorded reference storage operations; the shared JVM/JS tests
+check that the native simulation reproduces them, so a change to the simulation rules must keep them or replace them
+deliberately.
 
 ```sh
-node tools/dev/sync-compression-source.mjs
-node tools/dev/generate-compression-parity.mjs
-node tools/dev/generate-compression-slides.mjs
 sbt 'coreJVM/testOnly *CompressionExperimentSpec'
 sbt 'coreJVM/testOnly *WorkbookDefinitionsSpec'
 npm run test:static
