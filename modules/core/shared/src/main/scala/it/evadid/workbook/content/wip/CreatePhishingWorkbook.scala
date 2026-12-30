@@ -1,80 +1,368 @@
 package it.evadid.workbook.content.wip
 
-import it.evadid.workbook.session.user.UserId
-import it.evadid.workbook.abstractions.WorkbookId
-import it.evadid.workbook.abstractions.ElementId
-
-import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.session.user.User
+import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German}
+import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.content.WorkbookFactory
+import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.TodoLabel
+import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
+import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem, AssignmentLayout}
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
+import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.table.*
-import it.evadid.workbook.interactions.text.*
-import it.evadid.workbook.elements.structure.Workbook
+import it.evadid.workbook.interactions.text.{UnicodeComparisonAnswer, UnicodeComparisonInteraction}
+import it.evadid.workbook.session.user.{User, UserId}
 
-/** Partial adaptation: mailbox, warning signs, Unicode/domain analysis and malware exercises. */
+/** Marvin Kretschmer's phishing workbook: the teacher's opening slide with the mail simulator, the six sections of
+  * `WorkbookPhishing.pdf` and its ten modules, word for word in the language map `phishingWorkbook`. The modules follow
+  * section 4, which asks learners to choose some of them. Every box of the original is a box here: an information
+  * box keeps its title, a task box is titled by the task's first sentence, and the text leading to a box opens it.
+  * Element IDs are `phishing-<scope>-<name>`, the scope naming the section or module (`s1`, `w3`, `t2`, …), boxes ending
+  * in `-box`. What differs from the original: [phishing workbook](docs/lookandfeel/workbooks/phishing.md).
+  */
 case class CreatePhishingWorkbook() extends WorkbookFactory {
-  override def workbookId: WorkbookId = WorkbookId("workbookPhishing")
+  import CreatePhishingWorkbook.*
 
-  private def reflections(keys: String*) = reflectionPrompts("digitalWorkbooks", "phishing", keys)
+  override val workbookId: WorkbookId = WorkbookId("workbookPhishing")
 
-  override def createWorkbook: Workbook = workbook("digitalWorkbooks/phishingWorkbookTitle", List(
-    section(ElementId("phishing-mailbox"), "digitalWorkbooks/phishingMailboxSectionTitle", List(
-      container(ElementId("grandpa-inbox"), "digitalWorkbooks/phishingMailboxExerciseTitle", List(
-        contentDisplay(ElementId("grandpa-inbox-instructions"), "digitalWorkbooks/phishingMailboxInstructions"),
-        PhishingMailboxData.mailbox(ElementId("phishing-original-mailbox"))
-      )),
-      container(ElementId("write-emails-simulation"), "digitalWorkbooks/phishingMailboxPracticeTitle", List(
-        contentDisplay(ElementId("grandpa-inbox-practice"), "digitalWorkbooks/phishingMailboxPracticeInstructions"),
-        PhishingMailboxData.practiceMailbox(ElementId("phishing-local-practice"))
-      ))
-    )),
-    section(ElementId("phishing-warning-signs"), "digitalWorkbooks/phishingWarningTitle", List(container(ElementId("phishing-warning-signs-box"), "digitalWorkbooks/phishingWarningTitle", List(
-      contentDisplay(ElementId("phishing-warning-task"), "digitalWorkbooks/phishingWarningTask"), CreatePhishingWorkbook.warningEvidence
-    ) ++ reflections("phishingLookFeel", "phishingSender", "phishingHiddenLink", "phishingIndependentCheck")))),
-    section(ElementId("phishing-domains-unicode"), "digitalWorkbooks/phishingDomainTitle", List(container(ElementId("phishing-domains-lookalikes"), "digitalWorkbooks/phishingDomainTitle", List(
-      contentDisplay(ElementId("phishing-domain-explanation"), "digitalWorkbooks/phishingDomainExplanation"), CreatePhishingWorkbook.domainParts,
-      contentDisplay(ElementId("phishing-judgment-task"), "digitalWorkbooks/phishingJudgmentTask"), CreatePhishingWorkbook.domainJudgments,
-      CreatePhishingWorkbook.unicodeComparison,
-      contentDisplay(ElementId("phishing-unicode-task"), "digitalWorkbooks/phishingUnicodeTask"), CreatePhishingWorkbook.unicodeCodes
-    ) ++ reflections("phishingUnicodeReason", "phishingUnicodeMitigation")))),
-    section(ElementId("phishing-attachments"), "digitalWorkbooks/phishingAttachmentTitle", List(container(ElementId("phishing-attachments-malware"), "digitalWorkbooks/phishingAttachmentTitle", List(
-      contentDisplay(ElementId("phishing-attachment-explanation"), "digitalWorkbooks/phishingAttachmentExplanation"), CreatePhishingWorkbook.attachmentRisk,
-      contentDisplay(ElementId("phishing-malware-task"), "digitalWorkbooks/phishingMalwareTask"), CreatePhishingWorkbook.malwareTypes
-    ) ++ reflections("phishingMalwareDifference", "phishingAttachmentResponse")))),
-    section(ElementId("phishing-checklist"), "digitalWorkbooks/phishingChecklistTitle", List(container(ElementId("anti-phishing-checklist"), "digitalWorkbooks/phishingChecklistTitle", List(
-      contentDisplay(ElementId("anti-phishing-checklist-task"), "digitalWorkbooks/phishingChecklistTask"), CreatePhishingWorkbook.checklist
-    ) ++ reflections("phishingUncertain", "phishingFinalReassessment"))))
-  ), User("Marvin Kretschmer", UserId("author-phishing-marvin-kretschmer"), ""))
+  override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German))
+
+  /** `phishing-<scope>-<name>`, without repeating the scope that most keys start with. */
+  private def eid(scope: String, name: String) =
+    ElementId(s"phishing-$scope-${nameFromKey(name).stripPrefix(s"$scope-")}")
+
+  private def text(scope: String, key: String): WorkbookElement = contentDisplay(eid(scope, key), group + "/" + key)
+
+  private def box(scope: String, name: String, title: String, elements: WorkbookElement*): WorkbookElement =
+    container(eid(scope, s"$name-box"), group + "/" + title, elements)
+
+  /** A box titled by `<name>Title`, showing `lead` keys before and the task text `<name>` (where the original has
+    * more than one sentence) after the title. */
+  private def task(scope: String, name: String, lead: Seq[String], hasText: Boolean, elements: WorkbookElement*): WorkbookElement =
+    box(scope, name, s"${name}Title", (lead.map(text(scope, _)) ++ Option.when(hasText)(text(scope, name)) ++ elements)*)
+
+  private def answer(scope: String, name: String, check: Option[TextCheck] = None): WorkbookElement =
+    TextInteraction(eid(scope, s"$name-answer"), check)
+
+  /** A task answered in free text. */
+  private def written(scope: String, name: String, lead: String*): WorkbookElement =
+    task(scope, name, lead, hasText = false, answer(scope, name))
+
+  private def writtenWithText(scope: String, name: String, lead: String*): WorkbookElement =
+    task(scope, name, lead, hasText = true, answer(scope, name))
+
+  /** The closing box of a module: how it helped to recognize phishing. */
+  private def measure(scope: String): WorkbookElement =
+    box(scope, "measure", "measure", text(scope, "measureTask"), answer(scope, "measure"))
+
+  private def mailLead(scope: String, image: String): Seq[WorkbookElement] = List(text(scope, "mailLead"), text(scope, image))
+
+  /** A table captioned by its box's title; without `rowHeader`, the row labels' column has the default heading. */
+  private def table(scope: String, name: String, rowHeader: Option[String], rows: Seq[String], columns: Seq[String],
+      cells: Seq[Seq[AnswerTableCell]] = Nil): AnswerTableInteraction =
+    AnswerTableInteraction(eid(scope, s"$name-table"), id(s"${name}Title"), rows.map(id), columns.map(id),
+      if cells.isEmpty then rows.map(_ => columns.map(_ => EditableTableCell())) else cells, rowHeader.map(id))
+
+  /** Each statement rated on the same categories, graded where `expected` is given. */
+  private def scale(scope: String, name: String, statements: Seq[String], categories: Seq[String],
+      expected: Option[Seq[Int]]): AssignmentInteraction =
+    AssignmentInteraction(eid(scope, s"$name-scale"), None, statements.map(key => AssignmentItem(WorkbookContent(id(key)))),
+      categories.map(key => WorkbookContent(id(key))), expected, layout = AssignmentLayout.Scale)
+
+  private def mailbox(scope: String, name: String, mailboxId: ElementId, lead: String*): WorkbookElement =
+    box(scope, name, "mailboxAgainTitle", (lead.map(text(scope, _)) ++ List(text(scope, "mailboxSteps"),
+      PhishingMailboxData.mailbox(mailboxId), text(scope, "mailboxCount"), answer(scope, s"$name-count")))*)
+
+  override def createWorkbook: Workbook = workbook(group + "/title", List(start, whatIsPhishing, dangers, whyItWorks,
+    methods, lookAndFeel, displayName, hiddenUrls, domainSpoofing, network, unicodeSpoofing, psychology, spearPhishing,
+    malware, espionage, unmasking, checklist), User("Marvin Kretschmer", UserId("author-phishing-marvin-kretschmer"), ""))
+
+  private def section(name: String, elements: WorkbookElement*): WorkbookSection =
+    section(ElementId(s"phishing-${nameFromKey(name)}"), group + "/" + s"${name}Title", elements)
+
+  private def start = {
+    val s = "start"
+    section(s, text(s, "subtitle"), box(s, "scenario", "scenario", text(s, "startScenario")),
+      box(s, "task", "startTaskTitle", text(s, "mailboxSteps"), PhishingMailboxData.mailbox(ElementId("phishing-original-mailbox")),
+        labeledInstruction(eid(s, "teacher-todo"), group + "/teacherTodoTitle", group + "/teacherTodo", TodoLabel)))
+  }
+
+  private def whatIsPhishing = {
+    val s = "s1"
+    section(s,
+      task(s, "s1Count", List("s1Intro"), hasText = false, answer(s, "s1Count")),
+      box(s, "what", "s1WhatBox", text(s, "s1What"), text(s, "s1ExampleLead"), text(s, "exampleMail"), text(s, "exampleWebsite")),
+      task(s, "s1TrueFalse", Nil, hasText = false,
+        scale(s, "s1TrueFalse", (1 to 5).map(i => s"s1Statement$i"), List("true", "false"), None)),
+      box(s, "process", "s1ProcessBox", text(s, "s1ProcessLead"), text(s, "s1Process")),
+      task(s, "s1Order", List("s1OrderLead"), hasText = false,
+        ReorderInteraction.texts(eid(s, "s1Order-reorder"), (1 to 5).map(i => id(s"s1Step$i")), seed = 3)),
+      task(s, "s1Features", List("s1FeaturesLead"), hasText = true,
+        table(s, "s1Features", Some("nr"), numbers(3), List("s1OwnFeature"))),
+      task(s, "s1Subjects", Nil, hasText = false, table(s, "s1Subjects", Some("nr"), numbers(3), List("s1Subject"))),
+      box(s, "simple-features", "s1SimpleFeaturesBox", text(s, "s1SimpleFeaturesLead"), text(s, "s1SimpleFeatures")),
+      task(s, "s1Match", Nil, hasText = false, text(s, "s1MatchMail"),
+        AssignmentInteraction.matching(eid(s, "s1Match-matching"), None, features.map(key => WorkbookContent(id(key))),
+          (1 to 6).map(i => WorkbookContent(id(s"box$i"))), Some(featureBoxes))),
+      mailbox(s, "s1Again", ElementId("phishing-s1-mailbox"), "s1AgainLead"),
+      box(s, "outlook", "s1WhatBox", text(s, "s1Outlook")))
+  }
+
+  private def dangers = {
+    val s = "s2"
+    section(s,
+      box(s, "scenario", "scenario", text(s, "s2Julian")),
+      writtenWithText(s, "s2Perspective"),
+      box(s, "danger", "s2DangerBox", text(s, "s2Danger")),
+      writtenWithText(s, "s2Crimes"),
+      box(s, "credentials", "s2CredentialsBox", text(s, "s2Credentials")),
+      task(s, "s2Methods", Nil, hasText = false,
+        scale(s, "s2Methods", List("s2Password", "s2Fingerprint", "s2AppConfirmation", "s2CardPin", "s2CardAtm"),
+          List("knowledge", "ownership", "inherence"), Some(List(0, 2, 1, 0, 1))), text(s, "s2AppFootnote")),
+      task(s, "s2MoreMethods", Nil, hasText = true,
+        table(s, "s2MoreMethods", None, List("s2Method1", "s2Method2"), List("s2Method", "s2CredentialType"))),
+      task(s, "s2Phishable", Nil, hasText = true,
+        table(s, "s2Phishable", Some("s2Credential"), List("s2Password", "s2BankCard", "s2App", "s2CardPin"), List("s2Obtainable", "s2Why"),
+          List.fill(4)(List(yesNo(), EditableTableCell())))),
+      task(s, "s2Compare", Nil, hasText = true, table(s, "s2Compare", Some("credentialKind"), List("knowledge", "ownership"), List("explanation"))),
+      task(s, "s2Reuse", Nil, hasText = true, table(s, "s2Reuse", Some("credentialKind"), List("knowledge", "ownership"), List("explanation"))),
+      writtenWithText(s, "s2TwoFactor"),
+      written(s, "s2TwoFactorSafety"),
+      written(s, "s2TwoFactorSetup"))
+  }
+
+  private def whyItWorks = {
+    val s = "s3"
+    section(s,
+      written(s, "s3Guess", "s3Lead"),
+      box(s, "social", "s3SocialBox", text(s, "s3Social")),
+      writtenWithText(s, "s3Goal"),
+      task(s, "s3Attacks", Nil, hasText = false,
+        scale(s, "s3Attacks", (1 to 4).map(i => s"s3Attack$i"), List("yes", "no"), Some(List(0, 1, 1, 0)))),
+      writtenWithText(s, "s3Special"),
+      box(s, "hint", "s3HintBox", text(s, "s3Hint")),
+      writtenWithText(s, "s3Definition", "s3DefinitionLead"),
+      box(s, "scenario", "scenario", text(s, "s3MatsLead"), text(s, "s3Mats")),
+      writtenWithText(s, "s3Answer"))
+  }
+
+  private def methods = {
+    val s = "s4"
+    def done(key: String) = checklist(eid(s, s"done-$key"), group + "/" + key)
+    section(s, task(s, "s4Modules", List("s4Lead"), hasText = true,
+      text(s, "s4Warnings"), done("s4LookFeel"), done("s4Sender"), done("s4HiddenLinks"), done("s4Spoofing1"),
+      text(s, "s4Technical"), done("s4Network"), done("s4Spoofing2"),
+      text(s, "s4Deepening"), done("s4Psychology"), done("s4Spear"), done("s4Malware"), done("s4Politics"),
+      text(s, "s4Footnote")))
+  }
+
+  private def lookAndFeel = {
+    val s = "w1"
+    section(s,
+      task(s, "w1Real", Nil, hasText = false, (mailLead(s, "w1Mail") :+ answer(s, "w1Real"))*),
+      box(s, "explanation", "w1Box", text(s, "w1Explanation")),
+      written(s, "w1How"), written(s, "w1Goal"), written(s, "w1Unforgeable"),
+      measure(s))
+  }
+
+  private def displayName = {
+    val s = "w2"
+    section(s,
+      task(s, "w2Grandpa", Nil, hasText = false, (mailLead(s, "w2Mail") ++ List(text(s, "w2Grandpa"), answer(s, "w2Grandpa")))*),
+      box(s, "explanation", "w2Box", text(s, "w2Explanation"), text(s, "w2WithAddress"), text(s, "w2WithoutAddress"), text(s, "w2Programs")),
+      writtenWithText(s, "w2Why"),
+      task(s, "w2Try", List("w2TryLead"), hasText = true),
+      writtenWithText(s, "w2Experience"),
+      measure(s))
+  }
+
+  private def hiddenUrls = {
+    val s = "w3"
+    section(s,
+      task(s, "w3Feature", Nil, hasText = false, (mailLead(s, "w3Mail") ++ List(text(s, "w3Lead"), text(s, "w3Feature"),
+        answer(s, "w3Feature")))*),
+      box(s, "links", "w3LinksBox", text(s, "w3Links")),
+      box(s, "hidden", "w3HiddenBox", text(s, "w3Hidden")),
+      task(s, "w3Find", Nil, hasText = true,
+        table(s, "w3Find", Some("w3Anchors"), List("w3ClickHere", "w3Discount", "w3Google"), List("w3HiddenUrl"))),
+      written(s, "w3Goal"),
+      measure(s))
+  }
+
+  /** The beginning shared by "Warnzeichen 4" and its extended version "Technische Aspekte 2"; learners do only one. */
+  private def spoofingBasics(s: String): Seq[WorkbookElement] = List(
+    task(s, "spoofSuspicious", Nil, hasText = false, (mailLead(s, "klarnaMail") ++ List(text(s, "spoofSuspicious"),
+      answer(s, "spoofSuspicious")))*),
+    box(s, "domains", "domainsBox", text(s, "domainsLead"), text(s, "domains"), text(s, "urlStructure"), text(s, "domainParts")),
+    task(s, "mainAddress", Nil, hasText = false, table(s, "mainAddress", Some("website"), List("urlPlanetarium", "urlDfb", "urlSparkasse"),
+      List("mainAddress"), List("planetarium.berlin", "fanshop.io", "suport.ru").map(domain => List(EditableTableCell(Some(List(domain))))))),
+    writtenWithText(s, "klarnaResearch"),
+    written(s, "klarnaDifference"),
+    box(s, "spoofing", "spoofingBox", text(s, "spoofing")),
+    task(s, "trust", Nil, hasText = true, table(s, "trust", Some("emailOrUrl"),
+      List("addrGoogle", "addrApple", "addrYoutube", "addrPaypal", "addrInstagram"), List("trustYesNo", "original"),
+      List(false, true, false, true, false).map(trusted => List(yesNo(Some(trusted)), EditableTableCell())))),
+    writtenWithText(s, "spoofWhy"))
+
+  private def domainSpoofing = {
+    val s = "w4"
+    section(s, (spoofingBasics(s) :+ measure(s))*)
+  }
+
+  private def unicodeSpoofing = {
+    val s = "t2"
+    section(s, (spoofingBasics(s) ++ List(
+      writtenWithText(s, "t2Lookalike", "t2LookalikeLead"),
+      box(s, "characters", "t2CharactersBox", text(s, "t2CharactersLead"), text(s, "t2Characters")),
+      writtenWithText(s, "t2Name"),
+      task(s, "t2Decode", List("t2DecodeLead"), hasText = true, answer(s, "t2Decode", Some(TextCheck(List("Passwort", "PASSWORT"))))),
+      box(s, "unicode", "t2UnicodeBox", text(s, "t2Unicode")),
+      writtenWithText(s, "t2Sentence", "t2ConverterLead"),
+      task(s, "t2Compare", List("t2CompareLead"), hasText = true,
+        UnicodeComparisonInteraction(ElementId("phishing-unicode"), id("t2Converter"), UnicodeComparisonAnswer("goοɡle.com", "google.com")),
+        answer(s, "t2Compare")),
+      writtenWithText(s, "t2Relate"),
+      box(s, "homograph", "t2HomographBox", text(s, "t2Homograph")),
+      writtenWithText(s, "t2Statement"),
+      task(s, "t2UrlTrust", Nil, hasText = true, table(s, "t2UrlTrust", Some("urls"),
+        List("urlPaypalCyrillic", "urlGoogle", "urlAmazon", "urlEbayCyrillic"), List("trustYesNo", "reason"),
+        List(false, true, false, false).map(trusted => List(yesNo(Some(trusted)), EditableTableCell())))),
+      measure(s)))*)
+  }
+
+  private def network = {
+    val s = "t1"
+    section(s,
+      task(s, "t1Open", List("t1Lead"), hasText = true, text(s, "t1QrCode"), answer(s, "t1Open")),
+      box(s, "http", "t1HttpBox", text(s, "t1HttpLead"), text(s, "t1Http")),
+      writtenWithText(s, "t1Exchange"),
+      writtenWithText(s, "t1Valuable"),
+      box(s, "mitm", "t1MitmBox", text(s, "t1Mitm")),
+      written(s, "t1Insecure"),
+      box(s, "https", "t1HttpsBox", text(s, "t1Https")),
+      task(s, "t1Encrypted", Nil, hasText = false, text(s, "t1AddressBar3"), text(s, "t1AddressBar4"),
+        scale(s, "t1Encrypted", List("t1UrlTelekon", "t1UrlDuden", "t1Url3", "t1Url4"), List("t1Encrypted", "t1NotEncrypted"),
+          Some(List(1, 0, 0, 1)))),
+      written(s, "t1Safer"),
+      box(s, "certificates", "t1CertificatesBox", text(s, "t1CertificatesLead"), text(s, "t1Certificates"), text(s, "t1DomainFootnote")),
+      task(s, "t1Paypal", Nil, hasText = true, table(s, "t1Paypal", None,
+        List("t1DomainName", "t1Owner", "t1ValidUntil", "t1Authority", "t1MoreInfo"), List("t1Certificate"))),
+      box(s, "scenario", "scenario", text(s, "t1RomyLead"), text(s, "t1Romy"), text(s, "t1RomyWebsite"), text(s, "t1RomyCertificate")),
+      writtenWithText(s, "t1RomyTrust"),
+      writtenWithText(s, "t1Youtube", "t1YoutubeLead"),
+      box(s, "san", "t1SanBox", text(s, "t1San")),
+      writtenWithText(s, "t1SanGuess"),
+      task(s, "t1SanCheck", Nil, hasText = true, table(s, "t1SanCheck", Some("domain"),
+        List("t1Kids", "t1Adults", "t1Messenger", "t1PaypalPay"), List("mainDomain", "trustShort", "reason"),
+        List(FixedTableCell(id("t1KidsDomain")), FixedTableCell(id("t1KidsTrust")), FixedTableCell(id("t1KidsReason"))) ::
+          List.fill(3)(List(EditableTableCell(), yesNo(), EditableTableCell())))),
+      box(s, "caution", "t1CautionBox", text(s, "t1Caution")),
+      measure(s))
+  }
+
+  private def psychology = {
+    val s = "v1"
+    section(s,
+      task(s, "v1Notice", Nil, hasText = false, (mailLead(s, "v1Mail") :+ answer(s, "v1Notice"))*),
+      written(s, "v1Method", "v1MethodLead"),
+      writtenWithText(s, "v1Scenarios", "v1ScenariosLead"),
+      box(s, "levers", "v1LeversBox", text(s, "v1Levers")),
+      task(s, "v1Analyse", Nil, hasText = true, table(s, "v1Analyse", Some("v1Message"),
+        List("v1Message1", "v1Message2", "v1Message3"), List("v1Lever", "explanation"))),
+      written(s, "v1Pause"),
+      task(s, "v1Own", Nil, hasText = true, PhishingMailboxData.practiceMailbox(eid(s, "v1Own-mailbox")), text(s, "v1OwnLevers"),
+        answer(s, "v1Own")),
+      measure(s))
+  }
+
+  private def spearPhishing = {
+    val s = "v2"
+    section(s,
+      task(s, "v2Address", Nil, hasText = false, (mailLead(s, "tournamentMail") :+ answer(s, "v2Address"))*),
+      box(s, "spear", "v2SpearBox", text(s, "v2Spear")),
+      writtenWithText(s, "v2Known"),
+      task(s, "v2Compare", Nil, hasText = true, table(s, "v2Compare", Some("nr"), List("row1Dot", "row2Dot", "row3Dot"),
+        List("v2Feature", "v2Classic", "v2SpearColumn"))),
+      box(s, "company", "v2CompanyBox", text(s, "v2Company")),
+      written(s, "v2Danger"),
+      task(s, "v2Classic", Nil, hasText = false, text(s, "v2ClassicTask"), answer(s, "v2Classic")),
+      measure(s))
+  }
+
+  private def malware = {
+    val s = "v3"
+    section(s,
+      task(s, "v3Request", Nil, hasText = false, (mailLead(s, "tournamentMail") :+ answer(s, "v3Request"))*),
+      written(s, "v3Deviation"),
+      box(s, "malware", "v3MalwareBox", text(s, "v3MalwareLead"), text(s, "v3Malware")),
+      task(s, "v3Risk", Nil, hasText = true, table(s, "v3Risk", Some("v3FileName"),
+        List("v3FileJpg", "v3FileExe", "v3FileZip", "v3FileDocx", "v3FileDocm", "v3FilePdf"), List("v3Risky", "v3HowToTell"),
+        List(false, true, true, false, true, false).map(risky =>
+          List(EditableTableCell(Some(List(if risky then "✓" else "X")), List("✓", "X")), EditableTableCell())))),
+      task(s, "v3Types", Nil, hasText = true, AnswerTableInteraction(ElementId("phishing-malware-types"), id("v3TypesTitle"),
+        List("v3Jamal", "v3Frida", "v3Chris").map(id), List(id("v3MalwareType")),
+        List("Adware", "Ransomware", "Spyware").map(kind => List(EditableTableCell(Some(List(kind)), malwareKinds))),
+        Some(id("v3Observation")))),
+      writtenWithText(s, "v3Difference"),
+      written(s, "v3Visit"),
+      measure(s))
+  }
+
+  private def espionage = {
+    val s = "v4"
+    section(s,
+      task(s, "v4Research", List("v4Lead", "v4Tagesschau", "v4Zeit", "v4Taz"), hasText = true, answer(s, "v4Research")),
+      task(s, "v4Properties", List("v4BsiLead"), hasText = false, text(s, "v4BsiMessage1"), text(s, "v4BsiMessage2"),
+        text(s, "v4BsiSource"), table(s, "v4Properties", Some("v1Message"), List("v4Message1", "v4Message2"), List("row1Dot", "row2Dot", "row3Dot"))),
+      written(s, "v4Politician", "v4DebateLead", "v4Lindholz", "v4Quote"),
+      task(s, "v4Discuss", Nil, hasText = false, table(s, "v4Discuss", Some("nr"), numbers(3), List("v4Pro", "v4Contra")),
+        text(s, "v4DiscussHint")),
+      written(s, "v4Position"))
+  }
+
+  private def unmasking = {
+    val s = "s5"
+    section(s,
+      mailbox(s, "s5Again", ElementId("phishing-s5-mailbox"), "s5Lead"),
+      task(s, "s5Compare", Nil, hasText = true, table(s, "s5Compare", None, List("s5Correct"),
+        List("s5Attempt1", "s5Attempt2", "s5Attempt3")), answer(s, "s5Compare")),
+      writtenWithText(s, "s5Revisit"),
+      box(s, "caution", "s5CautionBox", text(s, "s5Caution")),
+      box(s, "contact", "s5ContactBox", text(s, "s5ContactLead"), text(s, "s5Contact")),
+      written(s, "s5Actions"),
+      written(s, "s5Strategy"))
+  }
+
+  private def checklist = {
+    val s = "s6"
+    section(s,
+      box(s, "scenario", "scenario", text(s, "s6Grandma"), text(s, "s6GrandmaMail")),
+      written(s, "s6Features"),
+      writtenWithText(s, "s6Reactions"),
+      written(s, "s6Ignorance", "s6IgnoranceLead"),
+      task(s, "s6Flyer", List("s6Knowledge"), hasText = true),
+      box(s, "template", "s6TemplateTitle",
+        text(s, "s6Careful"), answer(s, "s6Careful"),
+        text(s, "s6Check"), table(s, "s6Check", Some("nr"), numbers(5), List("s6Measure", "s6Description", "s6Reason")),
+        text(s, "s6Unsure"), answer(s, "s6Unsure")))
+  }
 }
 
 object CreatePhishingWorkbook {
-  private def id(key: String) = LanguageMapContentId(s"digitalWorkbooks/$key")
+  val group = "phishingWorkbook"
 
-  val warningEvidence = AnswerTableInteraction.editable(ElementId("phishing-warning-evidence"), "digitalWorkbooks", "phishingWarningTable",
-    List("phishingAppearance", "phishingDisplayName", "phishingLink", "phishingDomain"),
-    List("phishingObservation", "phishingRequestedAction", "phishingCheck"))
-  // These three source examples use simple suffixes; this is not a public-suffix resolver.
-  val domainParts = AnswerTableInteraction(ElementId("phishing-domain-parts"), id("phishingDomainTable"),
-    List("phishingPlanetarium", "phishingDfb", "phishingSparkasse").map(id),
-    List(id("phishingHostname"), id("phishingRegisteredDomain")),
-    List(("www.planetarium.berlin", "planetarium.berlin"), ("www.dfb.fanshop.io", "fanshop.io"),
-      ("www.sparkasse.de.suport.ru", "suport.ru")).map((host, domain) =>
-      List(EditableTableCell(Some(List(host))), EditableTableCell(Some(List(domain))))))
-  val domainJudgments = AnswerTableInteraction.editable(ElementId("phishing-domain-judgments"), "digitalWorkbooks", "phishingJudgmentTable",
-    List("phishingGoogleSpoof", "phishingApple", "phishingYoutubeSpoof", "phishingPaypal", "phishingInstagramSpoof"),
-    List("phishingJudgment", "phishingEvidence"))
-  val unicodeComparison = UnicodeComparisonInteraction(ElementId("phishing-unicode"), id("phishingUnicodeTitle"),
-    UnicodeComparisonAnswer("paypal.com", "payраI.com")) // Cyrillic р/а and Latin capital I, as in T2.
-  val unicodeCodes = AnswerTableInteraction(ElementId("phishing-unicode-codes"), id("phishingCodeTable"),
-    List("phishingCodeA", "phishingCodeLowerA", "phishingCodeEszett", "phishingCodeNet", "phishingCodeEmoji").map(id),
-    List(id("phishingCodeSequence")), List("65", "97", "223", "1053 1077 1090", "127757").map(code => List(EditableTableCell(Some(List(code))))))
-  val attachmentRisk = AnswerTableInteraction.editable(ElementId("phishing-attachment-risk"), "digitalWorkbooks", "phishingAttachmentTable",
-    List("phishingFileJpg", "phishingFileExe", "phishingFileZip", "phishingFileDocx", "phishingFileDocm", "phishingFilePdf"),
-    List("phishingExtension", "phishingPossibleRisk", "phishingEvidence"))
-  val malwareTypes = AnswerTableInteraction(ElementId("phishing-malware-types"), id("phishingMalwareTable"),
-    List("phishingAdwareObservation", "phishingRansomObservation", "phishingSpyObservation").map(id),
-    List(id("phishingMalwareType")), List("Adware", "Ransomware", "Spyware").map(kind =>
-      List(EditableTableCell(Some(List(kind)), List("Adware", "Keylogger", "Spyware", "Ransomware")))))
-  val checklist = AnswerTableInteraction.editable(ElementId("phishing-final-checklist"), "digitalWorkbooks", "phishingChecklistTable",
-    (1 to 5).map(i => s"phishingMeasure$i").toList, List("phishingMeasure", "phishingDescription", "phishingReason"))
+  private def id(key: String) = LanguageMapContentId(s"$group/$key")
+
+  private def numbers(count: Int): Seq[String] = (1 to count).map(i => s"row$i")
+
+  private def yesNo(expected: Option[Boolean] = None): EditableTableCell =
+    EditableTableCell(expected.map(yes => List(if yes then "ja" else "nein")), List("ja", "nein"))
+
+  private val malwareKinds = List("Adware", "Keylogger", "Spyware", "Ransomware")
+
+  /** The features of 1.5 and the box each points to in the picture. */
+  private val features = List("featureImpersonal", "featureSender", "featureLinks", "featureData", "featurePressure", "featureSpelling")
+  private val featureBoxes = List(1, 0, 3, 5, 4, 2)
 }

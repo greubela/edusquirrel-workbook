@@ -15,7 +15,7 @@ the editor under the client `webElements/editor/mailbox/` package and the render
 Styles belong in `homepage/css/workbook/email-simulator.css`. Labels are
 `MailEditor` entries of the [interaction-editor map](language-maps.md#interaction-editor-labels),
 named through typed `label`s on `MailFolder`, `MailDraftError` and `MailNotice`;
-the phishing edition's texts live in `digitalWorkbooks`.
+the phishing edition's texts live in `phishingWorkbook`, those of the test workbook's mailbox in `digitalWorkbooks`.
 
 `MailboxFormat` saves `MailboxState`: the initial `mails` plus the chain of
 `MailboxEvent`s (open, mark unread, move, link hover, link click, attachment open,

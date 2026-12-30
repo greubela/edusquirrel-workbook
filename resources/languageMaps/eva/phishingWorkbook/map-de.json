@@ -1,0 +1,731 @@
+{
+  "title": "Phishing enttarnen!",
+  "subtitle": "Wie Betrüger*innen versuchen, an dein Passwort zu kommen und wie du das verhindern kannst.",
+  "scenario": "Szenario",
+  "measure": "Maßnahme",
+  "measureTask": {
+    "markdown": "**Erkläre**, inwieweit dir dieses Modul bei der Erkennung von Phishing geholfen hat. Worauf sollte man bei der Beurteilung von E-Mails bzw. Webseiten achten und warum?"
+  },
+  "mailLead": "Diese Mail ist eine Phishing-Nachricht aus dem Postfach deines Opas:",
+  "yes": "ja",
+  "no": "nein",
+  "true": "wahr",
+  "false": "falsch",
+  "nr": "Nr.",
+  "row1": "1",
+  "row2": "2",
+  "row3": "3",
+  "row4": "4",
+  "row5": "5",
+  "row1Dot": "1.",
+  "row2Dot": "2.",
+  "row3Dot": "3.",
+  "mailboxSteps": {
+    "html": "<ul><li>Siehe dir jede Mail im Postfach an und sortiere sie.</li><li><strong>Bestimme</strong>, ob du die Nachricht markieren, archivieren oder löschen möchtest.<ul><li>Markieren: Die Nachricht ist wichtig und sollte von deinem Opa später bearbeitet bzw. beantwortet werden</li><li>Archivieren: Die Nachricht muss nicht direkt beantwortet werden, aber könnte später interessant sein („reine Informationen“).</li><li>Löschen: Die Nachricht ist unnötig/ „Spam“ und kann gelöscht werden.</li></ul></li></ul>"
+  },
+  "mailboxCount": {
+    "markdown": "**Notiere** anschließend, wie viele Nachrichten du korrekt eingeschätzt hast:"
+  },
+  "mailboxAgainTitle": "Bearbeite das E-Mail-Postfach von deinem Opa erneut.",
+  "explanation": "Erklärung",
+  "credentialKind": "Credential-Art",
+  "knowledge": "Wissen",
+  "ownership": "Besitz",
+  "inherence": "Sein",
+  "trustYesNo": "Vertrauen? (ja/ nein)",
+  "teacherTodoTitle": "To-Do",
+  "startTitle": "Einstieg",
+  "startScenario": "Dein Opa war im Urlaub, weshalb er seit einer Weile seinen Computer nicht angemacht hat. Als du bei ihm zu Besuch bist, bemerkst du, dass sich eine Menge an Mails in seinem Postfach angesammelt haben. Dabei scheinen einige wichtig zu sein und sollten zeitnahe beantwortet werden. Dein Opa sagt immer lächelnd, dass er sich „nicht mit dieser Technik auskennt“ und ist an seinem PC immer sehr langsam. Er bittet dich darum, sein Postfach aufzuräumen und die wenigen Nachrichten zu markieren, die er wirklich bearbeiten muss. Weil du weißt, dass es bei ihm Tage und bei dir nur wenige Minuten dauern würde, machst du es.",
+  "startTaskTitle": "Bearbeite das E-Mail-Postfach von deinem Opa.",
+  "teacherTodo": {
+    "markdown": "Für Lehrkräfte gibt es im Heft noch keinen Ort für den Ablaufplan aus `Übersicht.txt` (Einstiegsfolie zeigen, Simulator, Heft, Module bereitlegen; Zielgruppe 9.–10. Klasse, ca. 6 × 45 Minuten) und für die Musterlösung des Simulators."
+  },
+  "s1Title": "Was ist Phishing?",
+  "s1Intro": {
+    "markdown": "Wie du gesehen hast, haben sich in dem Postfach deines Opas einige Mails versteckt, die Täuschungsversuche enthalten haben. Diese Art von Täuschungsversuchen nennt man auch als **Phishing.** Wenn man auf diese reinfällt, kann dies sehr gefährlich werden.\n\nIn diesem Heft wirst du lernen, was Phishing ist, wie man solche Phishing-Nachrichten erkennen und sich davor schützen kann. Doch zunächst:"
+  },
+  "s1CountTitle": "Notiere, wie viele Nachrichten du im Postfach korrekt eingeschätzt hast:",
+  "s1WhatBox": "Was ist Phishing?",
+  "s1What": {
+    "markdown": "Der Begriff ***Phishing*** leitet sich aus den Wörtern „Passwort“ und „fishing“ (angeln) ab. Es meint so viel wie „angeln nach Passwörtern“. Es ist eine Masche von Betrüger\\*innen, die versuchen durch bspw. gefälschte E-Mails an persönliche und sensible Daten wie Zugangsdaten, Passwörter oder Kontodaten zu gelangen. Sie versuchen dabei die Opfer dazu zu bringen, ihre Daten selbst auf einer ebenfalls gefälschten Webseite einzugeben, um diese dann missbräuchlich zu verwenden.\n\nPhishing ist eine Form von Cyberkriminalität. 62% der Deutschen haben schon mal wissentlich eine Phishing Nachricht erhalten."
+  },
+  "s1ExampleLead": "Hier ist ein Beispiel einer E-Mail und Webseite eine Phishing-Angriffes:",
+  "exampleMail": {
+    "image": "phishing/heft/beispiel-mail-office365.png",
+    "caption": {
+      "markdown": "Quelle: [https://ap-verlag.de/clickandbuilds/WordPress/MyCMS4/wp-content/uploads/2018/02/screenshot-20180209_Retarus-PI_Office365Phishing.jpg](https://ap-verlag.de/clickandbuilds/WordPress/MyCMS4/wp-content/uploads/2018/02/screenshot-20180209_Retarus-PI_Office365Phishing.jpg) (letzter Zugriff: 28.08.2026)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "exampleWebsite": {
+    "image": "phishing/heft/beispiel-webseite-office365.png",
+    "caption": {
+      "markdown": "Quelle: [https://www.msvu.ca/wp-content/uploads/2020/05/LoginExample2jpg.jpg](https://www.msvu.ca/wp-content/uploads/2020/05/LoginExample2jpg.jpg) (letzter Zugriff: 28.08.2026)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s1TrueFalseTitle": "Bestimme, ob die dargestellten Aussagen wahr oder falsch sind. Kreuze an.",
+  "s1Statement1": "Beim Phishing verschafft sich ein Angreifer durch Hacking Zugriff auf den Computer des Opfers.",
+  "s1Statement2": "Phishing ist eine seltene Form von Cyberkriminalität.",
+  "s1Statement3": "Eine klassische Phishing-Nachricht ist erst dann gefährlich, wenn man auf der gefälschten Webseite Daten eingibt.",
+  "s1Statement4": "Phisher haben es nicht nur auf Passwörter, sondern auch auf andere Zugangs- und Kontodaten abgesehen.",
+  "s1Statement5": "Wer niemals Passwörter per Nachricht versendet, kann kein Opfer von Phishing werden",
+  "s1ProcessBox": "Ablauf Phishing",
+  "s1ProcessLead": "Ein klassischer Phishing-Angriff folgt meistens einem bestimmten Muster:",
+  "s1Process": {
+    "markdown": "**1. Massenversand**\n\nBetrüger\\*innen versenden gefälschte E-Mail-Nachrichten an unzählige von Adressen, in der Hoffnung, dass ein Opfer darauf reinfällt.\n\n**2. Vertrauen herstellen**\n\nMit den gefälschten E-Mails wird versucht, durch ihr Aussehen und ihre Ansprache, Vertrauen bei den Empfängern herzustellen. Darin wird das Opfer zu einer Handlung aufgefordert.\n\n**3. Weiterleitung**\n\nDie Nachricht enthält einen Link, der zu einer gefälschten Webseite führt.\n\n**4. Daten erhalten**\n\nAuf der Webseite befindet sich ein Formular, in dem die Opfer sensible Daten wie Nutzernamen, Passwörter oder Kreditkartennummern eingeben soll. Diese werden direkt an die Betrüger\\*innen gesendet.\n\n**5. Ausführung**\n\nDie Betrüger\\*innen verwenden die erhaltenden Daten für ihre (meist) kriminellen Ziele, bspw. Betrug oder Identitätsdiebstahl."
+  },
+  "s1OrderLead": "Im Folgenden sind die Schritte eines Phishing-Angriffs in einem realistischen Szenario beschrieben.",
+  "s1OrderTitle": "Ordne die Schritte eines Phishing-Angriffs in die richtige Reihenfolge (1-5).",
+  "s1Step1": "Falk erhält eine Nachricht, dass er in einem Gewinnspiel 1.000€ gewonnen hat.",
+  "s1Step2": "Ihm wird mitgeteilt, dass es eine häufige Verlosung ist, bei der schon viele Menschen gewonnen haben.",
+  "s1Step3": "Durch einen Klick auf einen Link wird er auf eine Webseite weitergeleitet, auf der er seine persönlichen Daten und Kontodaten zur Überweisung angeben soll.",
+  "s1Step4": "Falk gibt seine Daten ein und überlegt sich, was er von dem Gewinn kaufen wird.",
+  "s1Step5": "Am nächsten Tag sieht Falk, dass ihm 2.500€ vom Konto abgebucht worden sind",
+  "s1FeaturesLead": "Aber es gibt eine gute Nachricht: Damit ein Phishing-Angriff funktioniert, muss das Opfer aktiv darauf reinfallen. Das kann verhindert werden, wenn man sie sicher erkennen kann.",
+  "s1FeaturesTitle": "Erinnere dich daran, wie du das E-Mail-Postfach deines Opas bearbeitet hast.",
+  "s1Features": {
+    "markdown": "**Benenne** stichpunktartig, woran du betrügerische Nachrichten erkannt hast (min. 3).\n\n(**Hinweis**: Hierfür kannst du dir gerne die Mails aus dem Postfach im Einstieg erneut ansehen.)"
+  },
+  "s1OwnFeature": "(eigenes) Erkennungsmerkmal",
+  "s1SubjectsTitle": "Benenne je genanntem Erkennungsmerkmal den Betreff einer E-Mail aus dem Postfach, die dieses Merkmal aufweist.",
+  "s1Subject": "Betreff einer E-Mail mit (eigenem) Erkennungsmerkmal",
+  "s1SimpleFeaturesBox": "Einfache Phishing-Erkennungsmerkmale",
+  "s1SimpleFeaturesLead": "Viele Phishing-Nachrichten verraten sich durch typische Merkmale:",
+  "s1SimpleFeatures": {
+    "html": "<table><thead><tr><th>Merkmal</th><th>Beschreibung</th></tr></thead><tbody><tr><td>unpersönliche Ansprache</td><td>Da die Nachricht an möglichst viele Menschen versendet wird, werden zu Beginn allgemeine Anreden wie „Liebe/r Kunde/in“ gewählt.</td></tr><tr><td>ungewohnte Absender</td><td>Da die Mail von einem Betrüger kommt, hat die einen anderen Absender-Namen und E-Mail-Adresse, z.B. „gewinnspiel@gmx.de“</td></tr><tr><td>verdächtige Links</td><td>Auch die Links führen nicht zu Webseiten mit komischen Namen, z.B. „lotto123.ru/gewinn“</td></tr><tr><td>Aufforderung zur Preisgabe sensibler Daten</td><td>In der E-Mail bzw. auf der Webseite wird man aufgefordert, sensible Daten wie Passwort oder Kontonummer anzugeben.</td></tr><tr><td>emotionaler Druck</td><td>Um die Opfer zum Handeln zu bewegen, wird in den Nachrichten oft Druck aufgebaut: „Konto gesperrt“ oder „Gewinn abholen“</td></tr><tr><td>Rechtschreib- und Grammatikfehler</td><td>Häufig werden Phishing-Nachrichten aus anderen Sprachen übersetzt. Deshalb können sprachliche Fehler ein Indiz für betrügerische Nachrichten sein.</td></tr></tbody></table>"
+  },
+  "s1MatchTitle": "Ordne die Merkmale den Elementen der E-Mail zu.",
+  "s1MatchMail": {
+    "image": "phishing/heft/mail-merkmale.png",
+    "caption": "Die Kästen 1 bis 6 zeigen auf Elemente der E-Mail.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "featureImpersonal": "unpersönliche Ansprache",
+  "featureSender": "ungewohnte Absender",
+  "featureLinks": "verdächtige Links",
+  "featureData": "Aufforderung zur Preisgabe sensibler Daten",
+  "featurePressure": "emotionaler Druck",
+  "featureSpelling": "Rechtschreib- und Grammatikfehler",
+  "box1": "Kasten 1",
+  "box2": "Kasten 2",
+  "box3": "Kasten 3",
+  "box4": "Kasten 4",
+  "box5": "Kasten 5",
+  "box6": "Kasten 6",
+  "s1AgainLead": "Du hast nun etwas über betrügerische Phishing-Nachrichten gelernt und erste Erkennungsmerkmale kennengelernt. Es ist an der Zeit dein Wissen zu testen und erneut das Postfach deines Opas aufzuräumen.",
+  "s1Outlook": {
+    "markdown": "Leider sind nicht alle Phishing-Nachrichten so einfach zu erkennen, wie die Nachrichten aus dem Postfach deines Opas. Phisher haben sich mit der Zeit immer ausgeklügeltere Methoden ausgedacht, um Menschen zu täuschen. Dabei können die Folgen verheerend sein.\n\nIm weiteren Verlauf des Heftes wirst du mehr über Phishing-Angriffe erfahren und lernen, wie du auch ausgeklügeltere Phishing-Nachrichten erkennen kannst."
+  },
+  "s2Title": "Warum ist Phishing gefährlich?",
+  "s2Julian": {
+    "markdown": "Julian hat in seinem Lieblingsspiels eine Nachricht erhalten. Darin steht, dass er ein seltenes Item gewonnen hat. Dafür müsste es sich nur kurz auf einer Seite einloggen. Er tut es und gibt sein Nutzernamen und Passwort ein. Jedoch kommt das Item nicht an. Julian denkt, dass es einfach etwas länger dauert.\n\nAm nächsten Tag kommt er in seinen Account nicht mehr rein. Das Passwort wurde geändert. Außerdem wurden von seinem verknüpften Konto 120€ für Spielwährung abgebucht und an einem anderen Account weitergegeben. Seine Freunde sagen ihm, dass sie von Julians Account das gleiche Angebot bekommen.\n\nEr versteht nicht, wie das passieren konnte."
+  },
+  "s2PerspectiveTitle": "Beschreibe aus Sicht der Betrüger*innen, was Julian passiert ist.",
+  "s2Perspective": {
+    "markdown": "Wie sind sie vorgegangen? (**Hinweis**: Orientiere dich am typischen Ablauf eines Phishing-Angriffes)"
+  },
+  "s2DangerBox": "Gefahren durch Phishing",
+  "s2Danger": {
+    "markdown": "Phishing stellt eine Form der Cyberkriminalität dar und ist eine Straftat. Die Angreifer versuchen an sensible Daten zu gelangen, um diese zu missbrauchen. Ist ein Phishing-Angriff erfolgreich, drohen dem Opfer große Schäden. Ein häufiges Verbrechen in Folge von Phishing ist **Identitätsdiebstahl.** Hier nutzen die Betrüger\\*innen deine Daten aus, um in deinem Namen aufzutreten, bspw. um Konten zu eröffnen oder deinen Kontakten zu schreiben. Weiter begehen die Betrüger\\*innen **Computerbetrug,** wenn sie die Daten verwenden, um z.B. unbefugte Einkäufe zu tätigen oder Abonnements und Verträge abzuschließen."
+  },
+  "s2CrimesTitle": "Beschreibe, wie und mit welchem Ziel die Betrüger*innen Julian’s Daten verwendet haben.",
+  "s2Crimes": {
+    "markdown": "**Erläutere,** welche Straftaten sie dabei begangen haben."
+  },
+  "s2CredentialsBox": "Credentials und Authentifizierungsmethoden",
+  "s2Credentials": {
+    "markdown": "Wir besitzen bei verschiedenen Online-Diensten Konten. Diese enthalten häufig personenbezogene Daten von uns. Damit nicht eine beliebige Person Zugriff auf diese Daten hat, wollen Online-Dienste einen Nachweis, dass wir wirklich wir sind. Diese Nachweise heißen ***Credentials***. Sie dienen der Bestätigung der Identität. Dabei nennt man die Überprüfung von Credentials ***Authentifizierung.*** Die häufigste Form von Credentials im Internet sind **Passwörter.**\n\nMan kann zwischen verschiedenen **Arten von Credentials** unterscheiden, z.B.\n\n- **Wissen** („*knowledge*“) – Etwas, dass die Person weiß, also im Kopf hat\n- **Besitz** („*ownership*“) – Etwas, dass die Person physisch besitzt\n- **Sein** („*inherence*“) – Etwas, dass die Person auszeichnet (z.B. ein körperliches Merkmal)"
+  },
+  "s2MethodsTitle": "Ordne die folgenden Authentifizierungsmethoden den verschiedenen Arten von Credentials zu. Kreuze an.",
+  "s2Password": "Passwort",
+  "s2Fingerprint": "Fingerabdruck",
+  "s2AppConfirmation": "Bestätigung per App¹",
+  "s2CardPin": "PIN der Bankkarte",
+  "s2CardAtm": "Bankkarte am Geldautomaten",
+  "s2AppFootnote": {
+    "markdown": "¹ *Bestätigung per App:* Hier wird eine Benachrichtigung an ein Mobilgerät (z.B. Handy) gesendet. Auf diesem Gerät muss dann die Anmeldung bestätigt werden, z.B. „Warst du das? Ja/ Nein“"
+  },
+  "s2MoreMethodsTitle": "Gebe zwei weitere Authentifizierungsmethoden an.",
+  "s2MoreMethods": {
+    "markdown": "(Falls dir keine einfallen, **recherchiere**.)\n\n**Beschreibe**, was geprüft wird. **Erkläre**, welche Art von Credential es ist und warum."
+  },
+  "s2Method1": "Methode 1",
+  "s2Method2": "Methode 2",
+  "s2Method": "Methode",
+  "s2CredentialType": "Art von Credential",
+  "s2PhishableTitle": "Bestimme für die genannten Credentials, ob Phisher diese durch eine gefälschte Anmeldeseite erlangen werden können, um dauerhaften Zugriff auf das Konto zu erhalten.",
+  "s2Phishable": {
+    "markdown": "**Begründe** deine Einschätzung stichpunktartig."
+  },
+  "s2Credential": "Credential",
+  "s2BankCard": "Bankkarte",
+  "s2App": "Bestätigung per App",
+  "s2Obtainable": "Kann erlangt werden (ja/nein)",
+  "s2Why": "Warum (nicht)?",
+  "s2CompareTitle": "Vergleiche Credentials des Wissens mit Credentials des Besitzes.",
+  "s2Compare": "Sind diese leicht oder schwer durch Phisher zu erlangen?",
+  "s2ReuseTitle": "Inwieweit ist es gefährlich, für verschiedene Konten das gleiche Credential zu verwenden?",
+  "s2Reuse": {
+    "markdown": "**Vergleiche** Credentials des Wissens mit Credentials des Besitzes."
+  },
+  "s2TwoFactorTitle": "Recherchiere den Begriff „Zwei-Faktor-Authentifizierung“ (2FA).",
+  "s2TwoFactor": {
+    "markdown": "**Beschreibe,** was dieses Verfahren auszeichnet. Verwende den Begriff *Credential.*"
+  },
+  "s2TwoFactorSafetyTitle": "Erkläre warum diese Art der Authentifizierung in Bezug auf Phishing für mehr Sicherheit sorgt.",
+  "s2TwoFactorSetupTitle": "Erkläre worauf bei der Einrichtung von 2FA geachtet werden sollte, um besonders effektiv gegen Phishing zu sein.",
+  "s3Title": "Warum funktioniert Phishing?",
+  "s3Lead": "Jetzt stellt sich aber eine wichtige Frage: Wenn das Phänomen Phishing und deren Gefahren bekannt sind, warum fallen dann immer noch Menschen auf diese Art des Cyber-Angriffs rein?",
+  "s3GuessTitle": "Notiere eine kurze, begründete Vermutung.",
+  "s3SocialBox": "Social Engineering",
+  "s3Social": {
+    "markdown": "Bei Cyberangriffen wird sich unerlaubt Zugriff auf Computersysteme verschafft. Klassischerweise werden hier bspw. Sicherheitslücken in der Software ausgenutzt. Jedoch sind Systeme heutzutage häufig gut geschützt, was technische Angriffe erschwert. Aus diesem Grund greifen Phishing-Betrüger\\*innen nicht die Technik, sondern den Menschen an.\n\nHierfür wird sog. ***Social Engineering*** angewendet. Das beschreibt zwischenmenschliches Beeinflussen mit dem Ziel, bei Personen ein bestimmtes Verhalten hervorzurufen. Das machen sie, indem sie z.B. Druck auf die Opfer ausüben. Ziel ist es, die zu unüberlegten Handlungen zu bewegen."
+  },
+  "s3GoalTitle": "Beschreibe, mit welchem konkreten Ziel Social Engineering bei Phishing-Angriffen eingesetzt wird.",
+  "s3Goal": "Zu welcher Handlung sollen die Opfer bewegt werden?",
+  "s3AttacksTitle": "Bestimme, bei welchen der Angriffe es sich um Social Engineering handelt.",
+  "s3Attack1": "Eine gefälschte Gewinn-Nachricht sagt, man solle seine Zugangsdaten angeben.",
+  "s3Attack2": "Ein Hacker nutzt eine Sicherheitslücke im Server einer Firma aus.",
+  "s3Attack3": "Ein Programm probiert automatisch viele Passwörter aus.",
+  "s3Attack4": "Ein Anrufer gibt sich als IT-Support aus und fragt nach dem Passwort.",
+  "s3SpecialTitle": "Erkläre, warum Phishing eine besondere Form des Cyberangriffes darstellt.",
+  "s3Special": "Inwiefern unterscheidet es sich von anderen Formen von Cyberangriffen?",
+  "s3HintBox": "Hinweis",
+  "s3Hint": {
+    "html": "<p>Seriöse Unternehmen fordern ihre Kunden <u>niemals</u> per E-Mail zur Eingabe vertraulicher Informationen auf.</p>"
+  },
+  "s3DefinitionLead": "Fassen wir nun zusammen, was wir über Phishing als Cyber-Angriff gelernt haben.",
+  "s3DefinitionTitle": "Formuliere eine zusammenfassende Definition für den Begriff Phishing.",
+  "s3Definition": {
+    "markdown": "Verwende dabei die Begriffe *Cyber-Angriff*, *Credentials* und *Social Engineering*."
+  },
+  "s3MatsLead": "Kommen wir nun nochmal zurück zum Fall von Julian:",
+  "s3Mats": {
+    "markdown": "Julian konnte den Betrug bei der Spieleplattform melden und hat seinen Account wiederbekommen. Seitdem ist er sehr vorsichtig und versucht auch, seine Freunde zu warnen. Seinen Kumpel Mats konnte er nicht überzeugen. Als er ihm von dem Vorfall berichtet, sagt er nur:\n\n„Man muss auch nicht zu vorsichtig sein. Ja, in deinem Fall ist es blöd gelaufen, aber du hast deinen Account ja wieder. Aber wenn die Nachricht echt gewesen wäre, wäre das echt cool. Die Chance will man doch nicht verpassen!“"
+  },
+  "s3AnswerTitle": "Schreibe eine kurze Antwort aus der Perspektive von Julian.",
+  "s3Answer": {
+    "markdown": "**Begründe,** warum Mats Einstellung potenziell gefährlich und Datensicherheit wichtig ist."
+  },
+  "s4Title": "Die Methoden der Phisher",
+  "s4Lead": {
+    "markdown": "Viele Betrüger\\*innen geben sich große Mühe, dass ihre Phishing-Angriffe nicht direkt als Täuschung erkannt werden. Dafür benutzen sie eine Reihe an Tricks, um die Nachrichten und Webseiten möglichst echt aussehen zu lassen.\n\nAber keine Sorge! Wenn man diese Tricks kennt und weiß, worauf man achten muss, lassen sich viele Phishing-Angriffe gut erkennen.\n\nIn diesem Abschnitt lernst du, welche Tricks die Betrüger\\*innen verwenden und wie du ihre Nachrichten und Webseiten trotzdem enttarnen kannst.\n\nIm weiteren Verlauf des Heftes gibt es mehrere, unterschiedliche Module. Jedes behandelt einen anderen Aspekt von Phishing. Dabei sind diese unterschiedlich lang und in verschiedene Bereiche gegliedert."
+  },
+  "s4ModulesTitle": "Bearbeite Module zur Erkennung von Phishing deiner Wahl.",
+  "s4Modules": {
+    "markdown": "Dabei sollst du mindestens folgende Anzahl Module abschließen:\n\n- Mind. 2 Module aus dem Bereich „Warnzeichen“\n- Mind. 1 Modul aus dem Bereich „Technische Aspekte“\n- Mind. 2 Module aus dem Bereich „Vertiefung“"
+  },
+  "s4Warnings": {
+    "markdown": "**Warnzeichen**"
+  },
+  "s4Technical": {
+    "markdown": "**Technische Aspekte**"
+  },
+  "s4Deepening": {
+    "markdown": "**Vertiefung**"
+  },
+  "s4LookFeel": "look and feel",
+  "s4Sender": "Absenderadresse",
+  "s4HiddenLinks": "Versteckte Links",
+  "s4Spoofing1": "Domain-Spoofing 1*",
+  "s4Network": "Netzwerkübertragung und Zertifikate",
+  "s4Spoofing2": "Domain-Spoofing 2*",
+  "s4Psychology": "Psychologische Vertiefung",
+  "s4Spear": "Spear-Phishing",
+  "s4Malware": "Schadsoftware",
+  "s4Politics": "Phishing in der Politik",
+  "s4Footnote": {
+    "markdown": "*Domain-Spoofing 2 stellt eine erweiterte Version von Domain-Spoofing 1 dar. Bearbeite nur eines dieser Module!\n\n**Hake** nach jeder Bearbeitung das entsprechende Modul in der Tabelle ab.\n\n**Die Module folgen als eigene Abschnitte. Wenn du fertig bist, geht das Arbeitsheft im Abschnitt „Phishing entlarven“ weiter!**"
+  },
+  "s5Title": "Phishing entlarven",
+  "s5Lead": {
+    "markdown": "Sehr gut! Du hast nun eine Reihe an Tricks von Phishing-Betrüger\\*innen kennengelernt. Nun hast du das Werkzeug zu einem\\*r richtigen Phishing-Detektiv\\*in.\n\nLass uns dein neues Wissen direkt testen:"
+  },
+  "s5CompareTitle": "Vergleiche die Anzahl der richtig eingeordneten Nachrichten aus deinen vorherigen Versuchen.",
+  "s5Compare": {
+    "markdown": "**Beschreibe**, ob du eine Veränderung festgestellt hast."
+  },
+  "s5Correct": "richtig eingeordnet",
+  "s5Attempt1": "Versuch 1",
+  "s5Attempt2": "Versuch 2",
+  "s5Attempt3": "Versuch 3",
+  "s5RevisitTitle": "Betrachte deine Stichpunkte zur intuitiven Erkennung von Phishing aus 1.4.",
+  "s5Revisit": {
+    "markdown": "**Ordne** deine Stichpunkte mit deinem neuen Wissen **ein**.\n\n**Begründe** (fachsprachlich), ob es sich um geeignete Strategien zur Erkennung von Phishing handelt."
+  },
+  "s5CautionBox": "Achtung",
+  "s5Caution": "Wenn man auf diese Merkmale achtet, hat man gute Voraussetzungen, sich vor vielen Phishing-Angriffen zu schützen. Dennoch entwickeln sich die Methoden der Betrüger*innen immer weiter. Bleibe daher weiterhin vorsichtig, wenn dir eine Nachricht komisch vorkommt, auch wenn du keine bekannten Merkmale feststellst.",
+  "s5ContactBox": "An das Unternehmen/ die Person wenden",
+  "s5ContactLead": "Nicht immer sind die Merkmale offensichtlich. Manchmal ist man sich auch nach umfangreicher Prüfung nicht sicher, ob es sich um eine seriöse oder betrügerische Nachricht handelt.",
+  "s5Contact": "Digitale Kommunikation birgt viele potenzielle Gefahren. Manchmal ist die sicherste Möglichkeit bei Unsicherheit, die Nachricht nicht zu beantworten und sich direkt an die „vermeintlichen“ Absender auf einen analogen Weg zu wenden – selbst wenn es dringend ist.",
+  "s5ActionsTitle": "Beschreibe mögliche konkrete Handlungen, die man tun kann, wenn man nicht sicher ist, ob es sich um eine seriöse Nachricht handelt.",
+  "s5StrategyTitle": "Erläutere, warum es bei den von dir beschriebenen Handlungen um eine geeignete Strategie im Umgang mit Phishing handelt.",
+  "s6Title": "Anti-Phishing-Checkliste",
+  "s6Grandma": {
+    "markdown": "Deine Oma hat eine Nachricht von ihrer Bank erhalten mit der Aufforderung, ihr Online-Konto erneut zu verifizieren. Da sie nicht weiß, was das bedeutet, bittet sie dich das zu machen. Als du die Nachricht siehst, bemerkst du sofort, dass es Phishing ist.\n\nAls du deine Oma darauf ansprichst, sagt sie nur: „Aber meine Bank schreibt mir doch öfter. Das sieht aus wie immer. Woher soll ich das wissen?“"
+  },
+  "s6FeaturesTitle": "Nenne mindeste 3 Merkmale, an denen deine Oma erkannt haben könnte, dass es sich bei der Nachricht um einen Phishing-Angriff handelt.",
+  "s6ReactionsTitle": "Beschreibe, wie deine Oma und du jeweils auf die Nachricht reagieren.",
+  "s6Reactions": "Überlege, was die unterschiedliche Beschreibung verursacht.",
+  "s6IgnoranceLead": {
+    "markdown": "Wir haben zuletzt viel über verschiedene Methoden und Tricks von Phishing-Angreifern erfahren und gelernt, wie man diese erkennen kann.\n\nErinnere dich an **Abschnitt 2** zurück. Dort hast du erfahren, dass Phishing eine besondere Form von Cyberangriff ist. Dabei wurde behauptet, dass der Erfolg eines Phishing-Angriffs auch von dem Wissen der Zielpersonen abhängt."
+  },
+  "s6IgnoranceTitle": "Erkläre in eigenen Worten, warum die Unwissenheit des Opfers zum Erfolg von Phishing-Angriffen beträgt.",
+  "s6Knowledge": {
+    "markdown": "Um die Gefahr von Phishing-Angriffen zu verringern, spielt Aufklärung eine zentrale Rolle. Um sie sicher zu erkennen, benötigt man drei Arten von Wissen:\n\n- **Wissen, dass es Phishing überhaupt gibt**  \n  Wer die Gefahren und Methoden von Internetbetrüger\\*innen nicht kennt, ist auch weniger achtsam.\n- **Grundwissen über Computersysteme**  \n  z.B. wie Domains und E-Mails aufgebaut sind. Nur damit lassen sich echte und gefälschte Absender auseinanderhalten.\n- **Grundwissen über Sicherheitsindikatoren**  \n  Damit sind typische Anzeichen für Echtheit gemeint. Dazu gehört z.B., dass Unternehmen nie sensible Daten per E-Mail abfragen oder „https“ eine verschlüsselte Verbindung anzeigt.\n\nDa wir nun bereits einiges über Phishing sowie die dahinterliegenden Methoden und Gefahren wissen, werden wir nun zum Schutz davor beitragen. Dazu gestalten wir zum Abschluss einen aufklärenden Flyer:"
+  },
+  "s6FlyerTitle": "Gestaltet eine Anti-Phishing-Checklist als Flyer.",
+  "s6Flyer": {
+    "html": "<p>Der Flyer soll 3 Aspekte beinhalten:</p><ol><li><strong>Erklärt,</strong> bei welcher Art von Nachrichten man besonders vorsichtig sein sollte und warum.</li><li><strong>Erklärt</strong> Maßnahmen, mit denen man überprüfen kann, ob es sich um eine Phishing Nachricht handelt. Je Maßnahme soll …<ol type=\"a\"><li>eine ansprechende Überschrift gewählt werden.</li><li>die Maßnahme kurz <strong>beschrieben</strong> werden.</li><li><strong>begründet</strong> werden, warum diese Maßnahme „wirksam“ ist.<br>(Wählt die für euch <u>5 hilfreichsten Maßnahmen</u> aus.)</li></ol></li><li><strong>Erklärt,</strong> was man tun kann, wenn man sich nicht sicher ist.</li></ol><p>Der Flyer ist für Personen, die sich nicht mit Phishing auseinandergesetzt haben. Daher sollten die Maßnahmen sowie deren Begründungen möglichst <u>verständlich</u> sein.</p><p>Diese Aufgabe soll als <strong>Gruppe</strong> bearbeitet werden. Such dir <strong>bis zu 2 weitere Mitschüler*innen,</strong> die genauso weit in der Bearbeitung des Arbeitsheftes sind wie du. Diskutiert gemeinsam mögliche Antworten und klärt euch gegenseitig auf, falls ihr nicht die gleichen Module bearbeitet habt.</p><p>(Wenn du noch etwas Zeit überbrücken musst, kannst du bereits mit der Planung des Flyers beginnen oder weitere kurze Module bearbeiten.)</p><p>Verwendet zur Gestaltung des Flyers die <strong>Vorlage im nächsten Kasten.</strong></p>"
+  },
+  "s6TemplateTitle": "Anti-Phishing-Checkliste",
+  "s6Careful": {
+    "markdown": "**Bei dieser Art von Nachricht sollte ich vorsichtig sein:**"
+  },
+  "s6Check": {
+    "markdown": "**So kann ich überprüfen, ob eine verdächtige Nachricht tatsächlich Phishing ist:**"
+  },
+  "s6Measure": "Maßnahme",
+  "s6Description": "Beschreibung",
+  "s6Reason": "Begründung",
+  "s6Unsure": {
+    "markdown": "**Was kann ich tun, wenn ich mir dennoch unsicher bin?**"
+  },
+  "w1Title": "Warnzeichen 1: Look and feel",
+  "w1RealTitle": "Vermute, warum diese Nachricht von manchen als „echt“ wahrgenommen wird.",
+  "w1Box": "„look and feel“",
+  "w1Explanation": "Damit ein Phishing-Angriff gelingt, muss das Opfer der Nachricht glauben. So geben sie wirklich ihre Daten an. Deshalb versuchen die Betrüger*innen aufzubauen, indem sie bekannte und seriöse Absender nachahmen. Dafür kopieren sie häufig das Aussehen und das „Gefühl“ des Originals: Sie verwenden für ihre E-Mails und Webseiten ähnliche Strukturen, Farben, Bilder, Dialogfenster oder auch Formulierungen. Dadurch sollen die Seiten täuschend echt aussehen.",
+  "w1HowTitle": "Erläutere, wie der Trick „look and feel“ in der Nachricht angewendet wurde.",
+  "w1GoalTitle": "Erkläre, mit welchem Ziel Phisher*innen den Trick „look and feel“ anwenden.",
+  "w1UnforgeableTitle": "Nenne zwei Merkmale einer (Phishing-)E-Mail, die sich nicht durch reine optische Gestaltung fälschen lassen.",
+  "w2Title": "Warnzeichen 2: Anzeigename",
+  "w2Grandpa": "Als du sie gesehen hast, hast du sie sofort als Phishing erkannt. Dein Opa sagt daraufhin: „Aber sie kommt doch von Check 24. Sie muss echt sein.“",
+  "w2GrandpaTitle": "Beschreibe, wie dein Opa zu dieser Einschätzung kommt.",
+  "w2Box": "Der Anzeigename",
+  "w2Explanation": "Der Anzeigename (auch Adressname) ist der frei wählbare Name, der im Absenderfeld einer E-Mail steht. Er steht meist vor der Mail-Adresse und kann jederzeit geändert werden.",
+  "w2Programs": "Manche Mail-Programme zeigen standardmäßig im Postfach nur den Anzeigenamen an. Um Vertrauen zu schaffen, wählen Betrüger*innen einen Anzeigenamen, der seriös bzw. ähnlich zu seriösen Seiten klingt.",
+  "w2WhyTitle": "Erkläre, warum die Anpassung des Absendernamens für Phishing genutzt wird.",
+  "w2Why": "Worauf achten Betrüger*innen dabei?",
+  "w2TryLead": "Das Ändern des Anzeigenamens ist nicht schwer. Probiere es selbst aus:",
+  "w2TryTitle": "Erstelle eine E-Mail mit „gefälschtem“ Anzeigenamen.",
+  "w2Try": {
+    "html": "<ul><li><strong>Öffne</strong> ein E-Mail-Programm deiner Wahl.</li><li><strong>Ändere</strong> deinen Anzeigenamen<ul><li>Achtung: das ist von Programm zu Programm unterschiedlich.<br><strong>Recherchiere,</strong> wie du das in deinem Mailprogramm tun kannst.</li></ul></li><li><strong>Sende</strong> eine E-Mail an dich selbst oder einen*r Mitschüler*in.</li><li><strong>Betrachte</strong> die Nachricht: Welcher Name wird angezeigt? Kannst du die Absender-E-Mail sehen?</li><li><strong>Setze deinen Anzeigenamen wieder zurück.</strong></li></ul>"
+  },
+  "w2ExperienceTitle": "Wie schwer war die Umsetzung des Tricks?",
+  "w2Experience": {
+    "markdown": "**Beschreibe** deine Erfahrung aus dem Experiment. **Erläutere**, was diese für Phishing-Angriffe bedeuten."
+  },
+  "w3Title": "Warnzeichen 3: Versteckte URLs",
+  "w3Lead": {
+    "markdown": "In **Abschnitt 1** hast du gelernt, dass das Vorhandensein von *seltsamen Links* ein Indiz für Phishing-Nachrichten ist."
+  },
+  "w3FeatureTitle": "Beschreibe, warum dieses Erkennungsmerkmal hier nicht greift.",
+  "w3Feature": "Wie leiten die Betrüger*innen hier die Opfer auf ihre gefälschte Webseite?",
+  "w3LinksBox": "Hintergrund: URLs und Links",
+  "w3Links": {
+    "markdown": "Alltagssprachlich werden Links häufig synonym zu URLs verwendet. Jedoch sind sie inhaltlich nicht gleich:\n\n**URL** (Uniform Resource Locator) ist eine eindeutige Adresse, die auf eine konkrete Ressource im Internet (bspw. eine Webseite) verweist.\n\n**Hyperlinks** (kurz Links) bestehen aus einem Ankerelement und einer URL. Beim Klick auf das Ankerelement, wird die Webseite der im Ankerelement beinhalteten URL geöffnet."
+  },
+  "w3HiddenBox": "Versteckte URLs",
+  "w3Hidden": {
+    "html": "<p>Um zu verheimlichen, dass die URL in der E-Mail nicht zu einer seriösen Webseite führet, versuchen Angreifer*innen sie zu verstecken. Typische Methoden dafür sind:</p><ul><li><strong>Hyperlinks:</strong> Ein Hyperlink besteht aus einem Ankerelement und einer URL. Die kritische Ziel-URL kann hinter einem Button oder harmlosen Text platziert werden, der dich beim Klick auf eine Webseite weiterleitet.<br><img src=\"../../resources/workbookresources/phishing/heft/w3-button-anmelden.png\" alt=\"JETZT ANMELDEN\" style=\"height:2em\"><br><small><strong>Tipp:</strong> Die Ziel-Adresse eines Hyperlinks lässt sich häufig erkennen, indem man den Mauszeiger über das Element bewegt (ohne zu Klicken!).</small></li><li><strong>QR-Codes:</strong> URLs werden in QR-Codes eingebettet, sodass er nicht sichtbar ist.<br><img src=\"../../resources/workbookresources/phishing/heft/w3-qr-code.png\" alt=\"QR-Code\" style=\"height:5em\"></li><li><strong>Umleitungen:</strong> Es werden Dienste genutzt, die URLs abkürzen oder auf andere Webseiten weiterleiten. Die Ziel-Adresse ist nicht sichtbar.<br><a href=\"https://bit.ly/3SA1hli\">https://bit.ly/3SA1hli</a></li></ul>"
+  },
+  "w3FindTitle": "Gebe die verlinkten URLs an, die du in E-Mails gefunden hast.",
+  "w3Find": {
+    "html": "<p><a href=\"https://www.freecodecamp.org/learn\">Klicke hier</a></p><p><a href=\"https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar\"><img src=\"../../resources/workbookresources/phishing/heft/w3-button-rabatt.png\" alt=\"JETZT RABATT AKTIVIEREN\" style=\"height:2.5em\"></a></p><p><a href=\"https://www.ecosia.org/\">www.google.de</a></p>"
+  },
+  "w3Anchors": "Verlinkungen",
+  "w3ClickHere": "Klicke hier",
+  "w3Discount": "JETZT RABATT AKTIVIEREN",
+  "w3Google": "www.google.de",
+  "w3HiddenUrl": "Versteckte URL",
+  "w3GoalTitle": "Erkläre, mit welchem Ziel Betrüger*innen diesen Trick anwenden?",
+  "w4Title": "Warnzeichen 4: Domain-Spoofing",
+  "t2Title": "Technische Aspekte 2: Domain-Spoofing",
+  "spoofSuspiciousTitle": "Warum ist diese Nachricht verdächtig?",
+  "spoofSuspicious": {
+    "markdown": "**Notiere** eine **Vermutung**."
+  },
+  "domainsBox": "Hintergrund: Domains und URLs",
+  "domainsLead": "Diese Nachricht wurde von einer E-Mail gesendet, die auf den ersten Blick plausibel aussieht. Auch der darin enthaltene Link ergibt zunächst Sinn. Doch bei genauerem Hinsehen, fällt etwas auf. Die URL www.klarna.einloggen.ru zeigt auf eine russische Webseite, obwohl Klarna ein schwedisches Unternehmen ist. Um dies zu verstehen, benötigen wir zunächst etwas Wissen über Domains und URLs.",
+  "domains": "Eine Domain bezeichnet den menschenlesbaren Namen eines Servers. Sie ist eindeutig, d.h. jeder Name kann nur einmal vergeben werden. Eine URL (Uniform Resource Locator) ist eine eindeutige Adresse, die auf eine konkrete Ressource im Internet (bspw. eine Webseite) verweist. Sie hat eine feste Struktur:",
+  "domainParts": {
+    "html": "<table><tbody><tr><th>Third-Level-Domain</th><td>Nähere Strukturierung des Servers</td><th>Top-Level-Domain</th><td>Länder-/Organisationscode</td></tr><tr><th>Second-Level-Domain</th><td>Name des Anbieters/ Servers</td><th>Pfad</th><td>Verweis auf konkrete Webseite</td></tr></tbody></table><p>Die eigentümerbestimmende Domain liest man rechts vom ersten „/“ bis zur Second-Level-Domain. Alles darüber hinaus ist die Subdomain und frei wählbar.</p><p>Auch E-Mail-Adressen besitzen eine Domain: <code>benutzername@domain</code></p><p><small>Für mehr Informationen, schaue hier: <a href=\"http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm\">http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm</a></small></p>"
+  },
+  "mainAddressTitle": "Bestimme für jede URL die Hauptadresse.",
+  "website": "Webseite",
+  "mainAddress": "Hauptadresse",
+  "urlPlanetarium": "www.planetarium.berlin/zeiss-grossplanetarium/geschichte",
+  "urlDfb": "www.dfb.fanshop.io/login",
+  "urlSparkasse": "www.sparkasse.de.suport.ru/verifizieren",
+  "klarnaResearchTitle": "Recherchiere nach dem Unternehmen Klarna.",
+  "klarnaResearch": {
+    "markdown": "**Gebe** die Hauptadresse **an**."
+  },
+  "klarnaDifferenceTitle": "Beschreibe wie sich die URL aus der Mail von der Klarna-Domain unterscheidet.",
+  "spoofingBox": "Domain-Spoofing",
+  "spoofing": {
+    "markdown": "Domain-Spoofing beschreibt eine Art der Täuschung, bei der Betrüger\\*innen versuchen, die Domain eines seriösen Unternehmens zu imitieren. Hierfür gibt es zwei typische Angriffspunkte:\n\n- **URL-Spoofing**  \n  Hier wird die URL ähnlich zu einer seriösen Webseite benannt. Dies kann durch ähnliche Zeichen (z.B. „I“ und „1“) oder Schreibweisen passieren. Auch kann der seriöse Name als Teil der Second- oder Third-Level-Domain verwendet werden.  \n  `beispielbamk.de` `sicher-beispielbank.com` `beispielbank.de.konto.net`\n- **E-Mail-Spoofing**  \n  Hier wird die E-Mail eines seriösen Unternehmens nachgeahmt. Auch dies kann durch ähnliche Zeichen (z.B. „I“ und „1“) oder Schreibweisen passieren. Dazu kann der seriöse Name im Benutzernamen, als Teil der Second- oder der Third-Level-Domain verwendet werden.  \n  `beispielbank@kontakt.io` `kontakt@beispielbank.konto.net`"
+  },
+  "trustTitle": "Bestimme, ob du den gegebenen E-Mails/URLs vertrauen kannst.",
+  "trust": {
+    "markdown": "Falls nein, **gebe an**, welche E-Mails/URLs vermutlich nachgeahmt werden sollten."
+  },
+  "emailOrUrl": "E-Mail/ URL",
+  "original": "Original",
+  "addrGoogle": "info@google.com.ru",
+  "addrApple": "no-reply@email.apple.com",
+  "addrYoutube": "www.youtoobe-login.co",
+  "addrPaypal": "www.paypal.com",
+  "addrInstagram": "www.instgram.com",
+  "spoofWhyTitle": "Erkläre, warum Betrüger*innen die Strategie „Domain-Spoofing“ verwenden.",
+  "spoofWhy": "Welches Ziel verfolgen sie und warum soll es erfolgsversprechenend sein?",
+  "t2LookalikeLead": {
+    "html": "<p>Viele Domain-Spoofing-Versuche kann man bei genauerer Betrachtung und mit Wissen über den Aufbau von Domains erkennen. Jedoch sind nicht alle so einfach zu durchschauen. Betrachten wir folgendes Beispiel:</p><table><tbody><tr><td>a) goοɡle.com</td><td>b) google.com</td></tr></tbody></table>"
+  },
+  "t2LookalikeTitle": "Fällt dir zwischen den Domains a) und b) ein Unterschied auf?",
+  "t2Lookalike": {
+    "markdown": "**Beschreibe** deinen Eindruck."
+  },
+  "t2CharactersBox": "Hintergrund: Zeichendarstellung im Computer",
+  "t2CharactersLead": "Obwohl die beiden Domains auf den ersten Blick identisch aussehen, handelt es sich um unterschiedliche Texte. Doch wie kann das sein? Um dies zu verstehen, müssen wir die Darstellung von Zeichen im Computer genauer betrachten.",
+  "t2Characters": {
+    "html": "<p>Vielleicht hast du schonmal gehört, dass ein Computer nur aus „Einsen und Nullen“ besteht. Er arbeitet mit nur mit Zahlen, die er im binären System als 1 für „an“ oder 0 für „aus“ speichert. Aus diesem Grund kennt er keine Buchstaben. Um trotzdem Wörter und Sätze darstellen zu können, bedient man sich einen Trick:</p><p>Man legt ein festes Zahlensystem fest, bei dem jeder Buchstabe und jedes Zeichen eine feste Zahl bekommt. Ein bekanntes System hierfür ist ASCII. Dadurch, dass jedes Zeichen einer eindeutigen Zahl zugeordnet wird, lassen sich Texte einheitlich darstellen und austauschen.</p><table><caption><strong>ASCII-Code</strong> (Ausschnitt)</caption><tbody><tr><th>A</th><td>65</td><th>J</th><td>74</td><th>S</th><td>83</td></tr><tr><th>B</th><td>66</td><th>K</th><td>75</td><th>T</th><td>84</td></tr><tr><th>C</th><td>67</td><th>L</th><td>76</td><th>U</th><td>85</td></tr><tr><th>D</th><td>68</td><th>M</th><td>77</td><th>V</th><td>86</td></tr><tr><th>E</th><td>69</td><th>N</th><td>78</td><th>W</th><td>87</td></tr><tr><th>F</th><td>70</td><th>O</th><td>79</td><th>X</th><td>88</td></tr><tr><th>G</th><td>71</td><th>P</th><td>80</td><th>Y</th><td>89</td></tr><tr><th>H</th><td>72</td><th>Q</th><td>81</td><th>Z</th><td>90</td></tr><tr><th>I</th><td>73</td><th>R</th><td>82</td><th>Leerzeichen</th><td>32</td></tr></tbody></table>"
+  },
+  "t2NameTitle": "Gebe deinen Vornamen im ASCII-Code an.",
+  "t2Name": "(Benutze nur Großbuchstaben)",
+  "t2DecodeLead": {
+    "markdown": "Hier ist eine erweiterte ASCII-Liste mit allen Zeichen und den entsprechenden Zahlen.\n\n[https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table](https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table)\n\n(Hinweis: Wie angedeutet kann man Zahlen in verschiedenen Zahlensystemen darstellen. Unser „alltägliches“ Zahlensystem heißt Dezimal- oder auch Zehnersystem. Das liegt daran, dass wir zehn Ziffern, nämlich 0 bis 0, verwenden.)"
+  },
+  "t2DecodeTitle": "Bestimme das im ASCII-Code dargestellte Wort, indem du den Zahlen das entsprechende Zeichen zuordnest.",
+  "t2Decode": {
+    "markdown": "**80     97     115     115     119     111     114     116**"
+  },
+  "t2UnicodeBox": "Hintergrund: erweiterte Zeichendarstellung",
+  "t2Unicode": {
+    "markdown": "Der ASCII-Code zur Darstellung von Zeichen ist im 7-Bit-System entwickelt worden. Aus diesem Grund besitzt er eine natürliche Grenze von 128 verschiedenen Zeichen. Während das ausreicht, um europäische Sprachen mit lateinischen Buchstaben darzustellen, sind dies nicht genug, um weitere Sprachen wie Russisch, Chinesisch oder Arabisch, die andere Zeichen verwenden, abzubilden.\n\nAus diesem wurde ein weiteres System entwickelt, um mehr Zeichen zu berücksichtigen: der Unicode-Standard. Dieser umfasst weit mehr Zeichen und kann bspw. kyrillische Buchstaben, Symbole und Emojis abbilden."
+  },
+  "t2ConverterLead": {
+    "markdown": "Neben den gezeigten Tabellen zur Umwandlung von Zahlen in Zeichen gibt es auch Converter-Programme, die dies automatisch tun:\n\n[https://www.webtoolpanel.com/de/developer-tools/ascii-converter](https://www.webtoolpanel.com/de/developer-tools/ascii-converter)\n\n(Achtung: Da ASCII umgangssprachlich bekannter ist und die ASCII-Codes im Unicode übereinstimmen, werden solche Umwandlungsprogramme häufig fälschlicherweise „ASCII-Converter“ genannt. Dabei deckt dieses Programm alle Zeichen des Unicodes ab.)"
+  },
+  "t2SentenceTitle": "Bestimme wie der Satz im Unicode dargestellt wird.",
+  "t2Sentence": {
+    "markdown": "**Nein heißt Нет**"
+  },
+  "t2CompareLead": "Auch wenn dieses erweiterte Zeichensystem eine inklusive und internationale Form der digitalen Kommunikation ermöglicht, kann es zugleich für Phishing missbraucht werden. Kommen wir zurück zu unserem Beispiel der Domains a) und b):",
+  "t2CompareTitle": "Lasse dir die Domains a) und b) durch den Converter in Zahlen umwandeln und vergleiche diese miteinander.",
+  "t2Compare": {
+    "markdown": "**Beschreibe** deine Beobachtung.\n\n**Hinweis:** Der Converter unten enthält die Domains a) und b) bereits."
+  },
+  "t2Converter": "Converter: Zeichen und ihre Zahlen",
+  "t2RelateTitle": "Setze deine Beobachtung mit Domain-Spoofing in Beziehung.",
+  "t2Relate": "Sind beide Domains vertrauenswürdig?",
+  "t2HomographBox": "Homographen-Angriffe",
+  "t2Homograph": {
+    "markdown": "Diese fortgeschrittene Variante von Domain-Spoofing nennt man auch Homographen-Angriffe. Sie machen sich für Täuschung sogenannte Homoglyphen (griech. *homós = „gleich“*) zunutze, also Zeichen, die wie andere Unicode-Zeichen aussehen. Hierzu werden bspw. kyrillische Buchstaben verwendet. So sollen Domains nachgeahmt werden, ohne dass diese visuell erkannt werden kann."
+  },
+  "t2StatementTitle": "Erkläre folgende Aussage.",
+  "t2Statement": {
+    "markdown": "*„Domain-Spoofing kann man nicht immer mit dem bloßen Auge erkennen!“*"
+  },
+  "t2UrlTrustTitle": "Bestimme, ob du den gegebenen E-Mails/URLs vertrauen kannst.",
+  "t2UrlTrust": {
+    "markdown": "Falls nein, **begründe**.\n\n**Hinweis:** Kopiere die URLs aus der Tabelle in den Converter, um sie zu prüfen."
+  },
+  "urls": "URLs",
+  "reason": "Begründung",
+  "urlPaypalCyrillic": "payраI.com",
+  "urlGoogle": "google.com",
+  "urlAmazon": "arnazon.de",
+  "urlEbayCyrillic": "ebay.сom",
+  "t1Title": "Technische Aspekte 1: Netzwerkübertragung und Zertifikate",
+  "t1Lead": "Eine zentrale Strategie von Phishing-Angriffen ist es, dich auf manipulierte Webseiten zu schicken, damit du dort deine sensiblen Daten eingibst und sie damit dem Betrüger unbemerkt überlässt. Um dich vor unsicheren Webseiten zu bewahren, verfügen viele Internet-Browser über Schutzfunktionen:",
+  "t1OpenTitle": "Öffne die folgende Webseite und beobachte deinen Browser.",
+  "t1Open": {
+    "markdown": "**Beschreibe**, wie dein Browser dich vor ihr warnt. (Du musst das Quiz nicht bearbeiten)\n\n[http://www.paul-orzessek.de/einbuergerungstest/test.htm](http://www.paul-orzessek.de/einbuergerungstest/test.htm)"
+  },
+  "t1HttpBox": "Hintergrund: HTTP und Netzwerkübertragung",
+  "t1HttpLead": "Doch woran erkennt dein Browser das? Das kann er u.a. an dem Beginn der URL erkennen. Das hängt damit zusammen, wie die Webseiten-Daten versendet werden.",
+  "t1Http": {
+    "markdown": "Jede Webseiten-Adresse beginnt mit **http**. Das steht für ***H**ypertext **T**ransfer **P**rotocol* und beschreibt den Standard im Internet zur Übertragung von Daten. Es regelt, wie und in welcher Form dein Browser die Daten der Webseiten (Aufbau und Inhalt) von einem Server anfordert und erhält und zurücksendet."
+  },
+  "t1ExchangeTitle": "Nenne drei Informationen, die du aus dieser Datenübertragung erkennen kannst, und beschreibe kurz, was sie bedeuten.",
+  "t1Exchange": {
+    "markdown": "Hier ist ein beispielhafter Datenaustausch, den ein Browser an einen Server sendet:\n\n```\nGET /login http/1.1\nHost: www.meine-bank.com\nAccept: text/html, application/xml\nAccept-Language: de-DE, en-us\nAccept-Encoding: gzip, deflate\nUser-Agent: Mozilla/5.0\nContent-Length: 85\nCookie: sitzung=76bjvj45hjb\nConnection: keep-alive\n\nCsrf_token=ks729dQ786UnH133wZ&user=peter.schmidt&\npassword=Liebe123!&stay_logged_in=on\n```"
+  },
+  "t1ValuableTitle": "Welche der Informationen könnte für einen Betrüger wertvoll sein?",
+  "t1Valuable": {
+    "markdown": "**Begründe.**"
+  },
+  "t1MitmBox": "Man-in-the-Middle-Angriffe",
+  "t1Mitm": {
+    "markdown": "Standard-HTTP besitzt eine zentrale Schwäche: Alle Daten werden im **Klartext** übertragen. Sie sind also durch den Menschen lesbar. Auf dem Weg zwischen deinem Gerät und dem Server gehen die Daten durch viele Zwischenstationen – WLAN, Router, Netze – die alle das HTTP mitlesen können.\n\nDiese Schwäche können sich Betrüger\\*innen zunutze machen. Bei sogenannten **Man-in-the-Middle-Angriffen** („Mann in der Mitte“) schaltet sich ein Angreifer zwischen dich und einen Server. Dabei kann er die Daten nicht nur **mitlesen**, sondern auch unterwegs verändern, ohne dass du oder der Server es merken."
+  },
+  "t1InsecureTitle": "Beschreibe, warum dein Browser Webseiten, welche die Daten über Standard-HTTP übertragen, als „nicht sicher“ markiert.",
+  "t1HttpsBox": "HTTPS",
+  "t1Https": {
+    "markdown": "Um diese Art des Angriffes zu verhindern, wird heutzutage meist eine erweiterte Form des Standard-HTTP verwendet: https. Das „s“ steht für „Secure“ und bedeutet, dass die Datenübertragung verschlüsselt ist. Ein\\*e Mitleser\\*in sieht statt des Klartextes eine komplexe, unlesbare Zeichenkette. Gute Verschlüsselungen sind stark, sodass sich der Klartext auch mit viel Rechenleistung von Unbefugten praktisch nicht wiederherstellen lässt. Ob eine Webseite verschlüsselt ist, wird dir in deinem Browser auch durch ein Symbol angezeigt."
+  },
+  "t1EncryptedTitle": "Gebe an, ob die Webseite der gegebenen URLs verschlüsselt sind.",
+  "t1AddressBar3": {
+    "image": "phishing/heft/t1-adresszeile-lieferando.png",
+    "caption": "URL 3",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "t1AddressBar4": {
+    "image": "phishing/heft/t1-adresszeile-neverssl.png",
+    "caption": "URL 4",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "t1UrlTelekon": "http://www.telekon.net/tarife/internet-tarife-young",
+  "t1UrlDuden": "https:// https://www.duden.de/schreibassistent",
+  "t1Url3": "URL 3",
+  "t1Url4": "URL 4",
+  "t1Encrypted": "verschlüsselt",
+  "t1NotEncrypted": "Nicht verschlüsselt",
+  "t1SaferTitle": "Erkläre, warum die Eingabe von sensiblen Daten bei Seiten mit https:// sicherer ist als bei Seiten mit einfachem http://.",
+  "t1CertificatesBox": "Digitale Zertifikate",
+  "t1CertificatesLead": {
+    "markdown": "Jedoch gibt es hierbei ein Problem: Eine verschlüsselte Netzwerkkommunikation kann nicht nur bei seriösen, sondern auch bei betrügerischen Webseiten eingerichtet sein. Zwar können Man-in-the-Middle-Angriffe verhindert werden, jedoch bringt das nichts, wenn die Webseite an sich von einem Phisher ist, der sich z.B. als deine Bank ausgibt.\n\nUm sicherzugehen, ob eine Seite sicher ist, benötigt man nicht nur einen Beweis dafür, ob sondern auch **mit wem** man verschlüsselt kommuniziert. Hierfür gibt es eine Lösung:"
+  },
+  "t1Certificates": {
+    "markdown": "Digitale Zertifikate (auch SSL-Zertifikate) dienen dazu, die Identität von Personen oder Organisationen im Internet zu bestätigen und eine sichere Verbindung zu ermöglichen. Sie sind eine Art „digitaler Ausweis“ für eine Webseite. Es beinhaltet verschiedene Informationen:\n\n- Informationen über den Inhaber\n- Öffentlicher Schlüssel (dient der Verschlüsselung)\n- Gültigkeitsdauer\n- Signatur einer Zertifizierungsstelle\n\nEin SSL-Zertifikat wird von einer von der Webseite unabhängigen Zertifizierungsstelle ausgestellt und signiert. Browser kennen vertrauenswürdige Zertifizierungsstellen und kontrollieren deren Siegel. Wenn das Siegel nicht bekannt ist oder die Domain¹ der Webseite nicht zum Zertifikat passt, stellt der Browser eine Warnung aus oder bricht die Verbindung ab.\n\nPotenzielle Betrüger\\*innen können kein gültiges Zertifikat für eine bestehende fremde Domain erhalten, weil Zertifizierungsstellen prüfen, ob der Antragssteller diese wirklich besitzt.\n\nEin Zertifikat gilt für alle Unterwebseiten und Subdomains einer Domain:  \n(z.B. google.com *und* google.com/login und mail.google.com)\n\nDu kannst dir diese im Browser anzeigen lassen. Das geht z.B. bei Firefox so:  \nKlicke auf das Schloss-Symbol → Verbindung sicher → Mehr Webseiten-Informationen → Zertifikat anzeigen"
+  },
+  "t1DomainFootnote": {
+    "markdown": "¹ Eine Domain ist der menschenlesbare Name eines Servers und für eine Webseite die „Hauptadresse“. Für mehr Informationen siehe „Warnung 4: Domain-Spoofing“ (S.1) oder recherchiere selbst."
+  },
+  "t1PaypalTitle": "Öffne die Webseite www.paypal.com und betrachte dessen Zertifikat.",
+  "t1Paypal": {
+    "markdown": "[www.paypal.com](http://www.paypal.com/)\n\n**Gebe** folgende Informationen aus dem Zertifikat **an**. **Nenne** zwei weitere relevante Informationen aus dem Zertifikat."
+  },
+  "t1DomainName": "Name der Domain",
+  "t1Owner": "Name des Inhabers",
+  "t1ValidUntil": "Ende der Gültigkeit",
+  "t1Authority": "Name der Zertifizierungsstelle",
+  "t1MoreInfo": "Weitere Informationen",
+  "t1Certificate": "Zertifikat",
+  "t1RomyLead": "Zertifikate ermöglichen es, die Echtheit einer Webseite zu überprüfen:",
+  "t1Romy": "Romy hat einen Link zu einer Seite bekommen, um sich zu verifizieren. Sie ist sich der Gefahr von Phishing bewusst und unsicher, ob sie der Webseite vertrauen kann. Um die Echtheit zu prüfen, öffnet sie das SSL-Zertifikat der Seite.",
+  "t1RomyTrustTitle": "Begründe, ob Romy der Webseite vertrauen kann.",
+  "t1RomyTrust": {
+    "markdown": "(**Tipp**: Wenn du dir bei einer Seite unsicher bist, kannst du das Zertifikat mit dir bekannten Webseiten des Unternehmens vergleichen.)"
+  },
+  "t1YoutubeLead": "Große Organisationen betreiben häufig mehrere Webseiten unter verschiedenen Namen. Statt für jede Webseite ein eigenes Zertifikat ausstellen zu lassen, werden daher oft mehrere Domains in einem Zertifikat zusammengefasst. Lass uns das überprüfen:",
+  "t1YoutubeTitle": "Öffne die Webseite www.youtube.com und betrachte dessen Zertifikat.",
+  "t1Youtube": {
+    "markdown": "[www.youtube.com](http://www.youtube.com/)\n\n**Gebe an**, welche Hauptdomain genannt wird. **Nenne** zwei weitere Domains aus dem Zertifikat."
+  },
+  "t1SanBox": "Hauptdomain und SAN",
+  "t1San": {
+    "markdown": "Ein Zertifikat kann für mehrere Webseiten (bzw. Domains) gleichzeitig gültig sein. Dabei hat jedes Zertifikat eine Hauptdomain (auch *Inhabername* oder Common Name). Zusätzlich kann es eine Liste weiterer gültiger Domains beinhalten. Diese weiteren Domains nennt man auch **SAN** („**S**ubject **A**lternative **N**ames“)."
+  },
+  "t1SanGuessTitle": "Wie kann der Fakt, dass ein Zertifikat alternative Webseiten-Namen eines Unternehmens beinhaltet, uns dabei helfen, eine unbekannte Webseite zu verifizieren?",
+  "t1SanGuess": {
+    "markdown": "**Notiere** eine **Vermutung.**"
+  },
+  "t1SanCheckTitle": "Begründe, ob du den folgenden URLs vertrauen kannst.",
+  "t1SanCheck": {
+    "html": "<p>Wende dafür folgendes Schema an:</p><ol><li>Überlege, zu welcher Hauptdomain sie gehören könnte.</li><li>Öffne die Hauptdomain und öffne das Zertifikat.</li><li>Prüfe, ob die Domain in der SAN-Liste genannt wird:<ul><li>Ja: Du kannst ihr vermutlich vertrauen.</li><li>Nein: Du kannst ihr vermutlich nicht vertrauen</li></ul></li></ol>"
+  },
+  "domain": "Domain",
+  "mainDomain": "Hauptdomain",
+  "trustShort": "Vertrauen (ja/ nein)",
+  "t1Kids": "youtubekids.com",
+  "t1KidsDomain": "google.com",
+  "t1KidsTrust": "Ja",
+  "t1KidsReason": "Die URL wird als alternative Webseite benannt.",
+  "t1Adults": "youtubeadults.com",
+  "t1Messenger": "messenger.com",
+  "t1PaypalPay": "paypal-bezahlen.com",
+  "t1CautionBox": "⚠️ Achtung",
+  "t1Caution": {
+    "markdown": "Auch wenn diese Methode dabei helfen kann, fragliche Webseiten zu verifizieren, so gilt dies nicht notwendig umgekehrt. Nur weil eine Domain nicht in der SAN-Liste steht, bedeutet das nicht, dass man ihr nicht vertrauen kann.\n\nManche Unternehmen haben für jeden Service ein separates Zertifikat:  \nBeispiel Meta Platforms: instagram.com und whatsapp.com haben eigene Zertifikate"
+  },
+  "v1Title": "Vertiefung 1: Psychologische Hintergründe",
+  "v1NoticeTitle": "Beschreibe, was an dieser Nachricht auffällig ist:",
+  "v1MethodLead": "In Abschnitt 2 haben wir gelernt, dass Phishing kein typischer Cyber-Angriff ist, der durch technische Maßnahmen deine sensiblen Daten zu stehlen versucht:",
+  "v1MethodTitle": "Nenne die Methode, mit der Phisher versuchen, deine sensiblen Daten zu erhalten, und erläutere sie.",
+  "v1ScenariosLead": "In diesem Modul wollen wir uns ansehen, wie genau Phisher*innen versuchen, Druck auf ihre Opfer aufzubauen. Doch zunächst:",
+  "v1ScenariosTitle": "Überlege dir zwei Szenarien, die Opfer dazu bewegen sollen, den Aufforderungen in einer Phishing-Mail zu folgen.",
+  "v1Scenarios": {
+    "markdown": "**Erkläre,** warum Druck aufgebaut wird."
+  },
+  "v1LeversBox": "Social Engineering – psychologische Hintergründe",
+  "v1Levers": {
+    "markdown": "Wir haben gelernt, dass Phisher versuchen, ihre Opfer durch Social Engineering zu manipulieren, sodass sie ihre Daten selbst preisgeben. Um besonders gut Druck aufzubauen, nutzen sie menschliche Denk- und Verhaltensmuster aus, um das Opfer zu einer unüberlegten Handlung zu bewegen. Dafür gibt es typische „psychologische Hebel“:\n\n- **Autorität** – Wir befolgen häufig Anweisungen, die von vermeintlichen Autoritäten kommen (z.B. Bank, Polizei).\n- **Angst** – Schocknachrichten wie „Kontosperrung“ erzeugen Angst, die unser rationales Denken ausschaltet.\n- **Zeitdruck** – Unter Druck treffen Menschen schnelle Entscheidungen und hinterfragen weniger (z.B. „Kontosperrung in 24 Stunden“)\n- **Neugier** - Ein verlockendes Angebot oder Gewinn verleitet uns auf einen Link zu klicken, ohne genauer zu prüfen."
+  },
+  "v1AnalyseTitle": "Analysiere die folgenden Nachrichten.",
+  "v1Analyse": {
+    "markdown": "**Bestimme,** welche(r) psychologische(n) Hebel ausgenutzt werden. **Erkläre,** wie diese(r) zu einer unüberlegten Handlung bewegen soll:"
+  },
+  "v1Message": "Nachricht",
+  "v1Lever": "psychologischer Hebel",
+  "v1Message1": "Kein Zweite Chance. Dieser exklusive Deal neigt sich dem Ende zu. Sehen Sie sich unser Angebot des besten Dash-Cams an und nutzen Sie Ihren 65%-Rabatt-Deal.",
+  "v1Message2": "Die in ihrem Konto hinterlegte Zahlungsmethode konnte nicht verifiziert werden. Aktualisieren sie diese jetzt, um ihren Cloud-Zugriff zu erhalten. Sie haben 24 Stunden Zeit. Sonst werden alle Ihre Daten und Fotos gelöscht",
+  "v1Message3": "Im Rahmen einer Verkehrskontrolle wurde ein Verstoß auf Ihren Namen registriert. Die zuständige Behörde fordert sie auf, das fällig Bußgeld zu begleichen. Bei ausbleibender Zahlung wird ein Mahnverfahren eingeleitet.",
+  "v1PauseTitle": "Erkläre warum „kurz Innehalten“ eine wirksame Strategie gegen Social Engineering ist.",
+  "v1OwnTitle": "Überlege dir selbst ein Szenario.",
+  "v1Own": {
+    "markdown": "**Gestalte** eine Nachricht für einen einfachen Phishing-Angriff. Achte darauf, dass die zentralen Merkmale vorhanden sind, damit sie zum typischen Phishing-Ablauf passt (siehe Abschnitt 1). Versuche, möglichst viele psychologische Hebel anzuwenden"
+  },
+  "v1OwnLevers": {
+    "markdown": "**Gebe an,** welche psychologischen Hebel du verwendet hast.\n\nPsychologische Hebel:"
+  },
+  "v2Title": "Vertiefung 2: Spear-Phishing",
+  "v2AddressTitle": "Erkläre, warum sich die Ansprache dieser Phishing-Nachricht von dir bisher bekannten unterscheidet.",
+  "v2SpearBox": "Spear-Phishing",
+  "v2Spear": {
+    "markdown": "Spear-Phishing beschreibt eine Form des Phishings, die sich gezielt gegen konkrete Personen(-gruppen), Firmen oder Organisationen richtet. Es wird kein allgemeiner Köder breit verteilt und gehofft, dass irgendjemand anbeißt. Stattdessen werden hier personalisierte Nachrichten verfasst, die auf die Zielpersonen zugeschnitten sind.\n\nHierfür recherchieren die Angreifer\\*innen Informationen über das Ziel, bspw. über öffentliche Webseiten, soziale Netzwerke oder frühere Daten-Leaks. Diese Anpassung soll das Opfer dazu verleiten, die Nachricht als vertrauenswürdig zu bewerten."
+  },
+  "v2KnownTitle": "Betrachte die oben dargestellte Phishing-Nachricht erneut.",
+  "v2Known": {
+    "markdown": "**Nenne** mindestens drei Informationen, die die Betrüger\\*innen über deinen Opa gewusst haben müssen."
+  },
+  "v2CompareTitle": "Vergleiche Spear-Phishing mit „klassischem“ Phishing.",
+  "v2Compare": "Gebe drei Merkmale an, in denen sich die Cyber-Angriffe unterscheiden.",
+  "v2Feature": "Merkmal",
+  "v2Classic": "Klassisches Phishing",
+  "v2SpearColumn": "Spear-Phishing",
+  "v2CompanyBox": "Spear-Phishing in Unternehmen",
+  "v2Company": {
+    "markdown": "Der Aufwand von Spear-Phishing ist im Vergleich hoch. Die Angreifer recherchieren häufig Wochen bis Monate um genug Informationen zu sammeln und den Erfolg zu erhöhen. Deshalb werden häufig Opfer ausgesucht, bei denen ein hoher Gewinn zu erwarten ist, bspw. bei Unternehmen.\n\nEin bekannter Fall dafür ereignete sich 2016 beim deutschen Kabelhersteller Leoni. Hier gaben sich die Betrüger\\*innen als „Mitarbeiter mit besonderen Befugnissen“ aus und veranlassten, dass 40 Millionen Euro aus Auslandskonten transferiert wurden.\n\n(Hier ist ein Artikel, falls du mehr über den Fall erfahren willst: [https://www.handelsblatt.com/unternehmen/industrie/leoni-trickdiebe-erleichtern-zulieferer-um-millionen/14019400.html](https://www.handelsblatt.com/unternehmen/industrie/leoni-trickdiebe-erleichtern-zulieferer-um-millionen/14019400.html))"
+  },
+  "v2DangerTitle": "Begründe, warum Spear-Phishing gefährlicher als „klassisches“ Phishing ist.",
+  "v2ClassicTitle": "Wenn Spear-Phishing viel effektiver ist, warum wenden Betrüger*innen dann überhaupt noch „klassisches“ Phishing an?",
+  "v2ClassicTask": {
+    "markdown": "**Erläutere.**"
+  },
+  "v3Title": "Vertiefung 3: Schadsoftware",
+  "v3RequestTitle": "Beschreibe, wozu dein Opa in der Phishing-Nachricht aufgefordert wurde.",
+  "v3DeviationTitle": "Erkläre, inwieweit diese Nachricht vom dir bekannten typischen Ablauf von Phishing-Angriffen abweicht.",
+  "v3MalwareBox": "Schadsoftware",
+  "v3MalwareLead": {
+    "markdown": "Phishing-Betrüger\\*innen setzen nämlich nicht ausschließlich darauf, dass du deine sensiblen Daten selbst preisgibst. Manche Betrüger\\*innen greifen zu härteren Mitteln und versenden sogenannter **Schadsoftware.**"
+  },
+  "v3Malware": {
+    "markdown": "Schadsoftware (auch Malware) sind bösartige Programme, die fremde Computer infizieren und dort Schaden anrichten. Häufig kommen sie unbemerkt auf das Gerät, z.B. durch das Öffnen von manipulierten Datei-Anhängen oder Webseiten. Es gibt verschiedene Arten von Schadsoftware, die unterschiedliche Ziele verfolgen:\n\n- **Adware** zeigt auf den infizierten Geräten unerwünschte Werbung\n- **Keylogger** liest Tastatureingaben (auch Passwörter) mit.\n- **Spyware** sammelt Daten vom infizierten Gerät und sendet sie an den Hersteller. Auch kann auf Geräte-Funktionen wie das Mikrofon, die Kamera oder den Standort zugegriffen werden.\n- **Ransomware** sperrt den kompletten Zugriff auf das System und fordert Lösegeld.\n\nPhishing kann hierbei eingesetzt werden, um Malware auf ein Zielgerät zu transportieren. Dabei kann sie bspw. auf eine Webseite verweisen, die beim Öffnen Malware installiert. Eine andere Strategie ist es, Schadsoftware an Phishing-Nachrichten anzuhängen. Diese Dateitypen sind dabei besonders riskant:\n\n- **Ausführbare Programme**: .exe ; .bat ; .com ; .vbs  \n  → sie führen beim Öffnen Code aus\n- **Archive**: .zip ; .rar  \n  → sie können gefährliche Dateien enthalten\n- **Office-Dokumente mit Makros**: .docm , .xlsm , .pptm  \n  → sie haben Makros (kleine Programme), die im Dokument stecken\n\nAngreifer\\*innen versuchen ihre Schadsoftware zu tarnen. Ein Trick sind doppelte Dateiendungen. Dabei werden „weniger riskante“ Endungen in den Dateinamen geschrieben, sodass sie sicher wirken. Jedoch zählt nur die letzte Endung.\n\n***virus.pdf.exe***"
+  },
+  "v3RiskTitle": "Bestimme, ob die Dateien als riskant sind.",
+  "v3Risk": {
+    "markdown": "Falls ja, **begründe.**"
+  },
+  "v3FileName": "Dateiname",
+  "v3Risky": "riskant (✓/X)",
+  "v3HowToTell": "Woran erkennbar?",
+  "v3FileJpg": "Klassenfoto.jpg",
+  "v3FileExe": "Anmeldeformular.pdf.exe",
+  "v3FileZip": "update_wichtig.zip",
+  "v3FileDocx": "Abstimmungsergebnis.docx",
+  "v3FileDocm": "Bewerbung.docm",
+  "v3FilePdf": "Hausaufgaben.pdf",
+  "v3TypesTitle": "Es werden verschiedene Beobachtungen beschrieben.",
+  "v3Types": {
+    "markdown": "**Bestimme**, welche Art von Schadsoftware dahintersteckt."
+  },
+  "v3Observation": "Beobachtung",
+  "v3MalwareType": "Art der Schadsoftware",
+  "v3Jamal": "Bei Jamal öffnen sich beim Surfen ständig Werbe-Pop-ups, obwohl er nichts angeklickt hat.",
+  "v3Frida": "Frida kann plötzlich keine Dokumente auf seinem Rechner öffnen. Auf dem Bildschirm steht, er solle 500€ überweisen oder alle Daten sind weg.",
+  "v3Chris": "Chris‘ Laptop ist zurzeit seltsam. Manchmal zeigt er, dass die Kamera an ist, obwohl Chris sie nicht benutzt.",
+  "v3DifferenceTitle": "Vergleiche klassisches Phishing mit dem Versenden von Schadsoftware.",
+  "v3Difference": "Was ist der zentrale Unterschied?",
+  "v3VisitTitle": "Erkläre, warum es gefährlich sein kann, eine verlinkte Webseite aus einer Phishing-Nachricht zu besuchen, auch wenn du keine sensiblen Daten angibst.",
+  "v4Title": "Vertiefung 4: Spionage*",
+  "v4Lead": {
+    "markdown": "Moderne Phishing-Angriffe nutzen nicht nur neue Kommunikationswege, sondern verfolgen zum Teil auch neue Ziele. Auch sind Privatpersonen und Unternehmen nicht die einzigen Opfer. So gab es **2026** einen **Phishing-Skandal** bzgl. des Instant-Messengers **Signal**:"
+  },
+  "v4Tagesschau": {
+    "image": "phishing/heft/v4-tagesschau.png",
+    "caption": {
+      "markdown": "Quelle: [https://www.tagesschau.de/inland/innenpolitik/ermittlungen-bundesanwaltschaft-signal-100.html](https://www.tagesschau.de/inland/innenpolitik/ermittlungen-bundesanwaltschaft-signal-100.html) (letzter Zugriff: 20.06.2026)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "v4Zeit": {
+    "image": "phishing/heft/v4-zeit.png",
+    "caption": {
+      "markdown": "Quelle: [https://www.zeit.de/wirtschaft/2026-04/phishing-signal-messenger-politiker-julia-kloeckner](https://www.zeit.de/wirtschaft/2026-04/phishing-signal-messenger-politiker-julia-kloeckner) (letzter Zugriff: 20.06.2026)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "v4Taz": {
+    "image": "phishing/heft/v4-taz.png",
+    "caption": {
+      "markdown": "Quelle: [https://taz.de/Signal-Angriffe-im-Regierungsviertel/!6175352/](https://taz.de/Signal-Angriffe-im-Regierungsviertel/!6175352/) (letzter Zugriff: 20.06.2026)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "v4ResearchTitle": "Recherchiere zu dem Signal-Skandal.",
+  "v4Research": {
+    "markdown": "**Beschreibe kurz** (1-2 Sätze) was vorgefallen ist.¹\n\n¹ Falls du Probleme mit der Recherche hast, ist hier ein Artikel: [https://www.zdfheute.de/politik/signal-hack-phishing-russland-spd-kloeckner-100.html](https://www.zdfheute.de/politik/signal-hack-phishing-russland-spd-kloeckner-100.html) (letzter Zugriff: 20.06.2026)"
+  },
+  "v4BsiLead": "Das Bundesamt für Sicherheit in der Informationstechnik (BSI) veröffentlichte zur Aufklärung typische Nachrichten, die während der Phishing-Welle versendet wurden.",
+  "v4PropertiesTitle": "Gebe je drei Eigenschaften dieser Nachrichten an, die typisch für einen Phishing-Angriff sind.",
+  "v4BsiMessage1": {
+    "image": "phishing/heft/v4-bsi-nachricht-1.png",
+    "caption": "Nachricht 1",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "v4BsiMessage2": {
+    "image": "phishing/heft/v4-bsi-nachricht-2.png",
+    "caption": "Nachricht 2",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "v4BsiSource": {
+    "markdown": "Quelle: [https://www.bsi.bund.de/DE/Themen/Unternehmen-und-Organisationen/Informationen-und-Empfehlungen/Empfehlungen-nach-Angriffszielen/Signal-Support/signal-support_node.html](https://www.bsi.bund.de/DE/Themen/Unternehmen-und-Organisationen/Informationen-und-Empfehlungen/Empfehlungen-nach-Angriffszielen/Signal-Support/signal-support_node.html) (20.06.2026)"
+  },
+  "v4Message1": "Nachricht 1",
+  "v4Message2": "Nachricht 2",
+  "v4DebateLead": "Als Reaktion auf diese Phishing-Welle auf Politiker*innen wurde diskutiert, wie man sich vor solchen Cyberangriffen in Zukunft schützen kann:",
+  "v4Lindholz": {
+    "image": "phishing/heft/v4-lindholz.jpg",
+    "caption": {
+      "markdown": "Quelle: [Link](https://www.bundestag.de/resource/image/1052820/3x4/564/752/1bf92bed5f3353caca267fce69fc958b/E5E22B3EF72464CBFF4978C0BDFAD8BB/lindholz_andrea_gross.png)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "v4Quote": {
+    "markdown": "> *„Wir sollten über ein Signal-Verbot auf Dienstgeräten von Abgeordneten und Bundestagsmitarbeitern nachdenken.“*\n>\n> Andrea Lindholz (CSU), Bundestagsvizepräsidentin\n\nAus dieser Aussage lässt sich folgende Problemfrage ableiten:\n\n***„Inwieweit stellt ein Verbot des Messengers „Signal“ auf Dienstgeräten von Abgeordneten und Mitarbeitenden des Bundestages eine geeignete Strategie zum Schutz vor Phishing dar?“***"
+  },
+  "v4PoliticianTitle": "Erläutere, warum ein gehacktes Signal-Konto einer*s Politiker*in gefährlicher ist als das einer Privatperson.",
+  "v4DiscussTitle": "Erörtere die Problemfrage, indem du Gründe dafür und dagegen sammelst.",
+  "v4Pro": "Pro",
+  "v4Contra": "Contra",
+  "v4DiscussHint": {
+    "markdown": "**Hinweis:** Versuche zunächst eigenständig Gründe zu entwickeln. Solltest du nicht weiterkommen, kannst du gerne dazu recherchieren."
+  },
+  "v4PositionTitle": "Nehme begründet Stellung zu der Frage, inwieweit ein Verbot des Messengers „Signal“ auf Dienstgeräten von Abgeordneten und Mitarbeitenden des Bundestages eine geeignete Strategie zum Schutz vor Phishing darstellt."
+}

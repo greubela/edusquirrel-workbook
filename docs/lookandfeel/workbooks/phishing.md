@@ -1,10 +1,41 @@
-# Phishing workbook: warning signs, domains and attachments
+# Phishing workbook: the original edition, box by box
 
-Remaining source content: [migration inventory](../../project/digital-workbook-migration.md).
+The native edition is Marvin Kretschmer's `WorkbookPhishing.pdf`, its ten modules and the teacher's opening slide
+(`resources/workbookresources/phishing/Arbeitsheft_Phishing/`), word for word in the language map `phishingWorkbook`
+(`CreatePhishingWorkbook`). English and Danish are translations of the German original. The pictures are cut from the
+PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content:
+[migration inventory](../../project/digital-workbook-migration.md).
 
-The edition combines the [mail simulator](../../architecture/email-simulator.md) with warning-sign
-evidence, domain/Unicode analysis, attachment risks and the final checklist.
-Domain and file-risk judgments require human reasoning. The domain examples do
-not implement a public-suffix resolver or certify a URL as safe. Unicode analysis
-preserves the original code points, including malformed UTF-16, without
-normalizing away the evidence. Non-Latin characters are not inherently suspicious.
+## Structure
+
+- Section 0 is the opening slide: the scenario and the [mail simulator](../../architecture/email-simulator.md).
+- Sections 1 to 4 follow the main workbook. The ten modules come next as sections of their own, in the order the
+  module table of section 4 lists them (warning signs 1–4, technical aspects 1–2, going deeper 1–4), followed by the
+  main workbook's sections 5 and 6. Warning sign 4 and technical aspect 2 begin with the same tasks and use the same
+  language-map entries.
+- Every box of the original is a box: an information box keeps its title; a task box is titled by the task's first
+  sentence, and the rest of the task follows inside. Text leading to a box opens that box. Numbering follows the
+  workbook-wide rule (sections from 0, `N.M` for boxes with an interaction), so the original's own numbers are left
+  out; a reference to a task number follows the native numbering.
+
+## Adaptations
+
+- The mailbox runs in the page (sections 0, 1 and 5) instead of `E-Mail-Postfach.py`; going deeper 1 offers the
+  practice mailbox for writing one's own phishing mail.
+- Answer lines become text fields, tick boxes become scales (one row per statement) or checkboxes, and tables keep
+  their rows and columns. A table is captioned by its box's title. Fixed answers are graded: the order in 1.3, the
+  matching in 1.6, credential kinds, social-engineering attacks, main addresses, trust in addresses, the decoded word,
+  encryption of the URLs, file risks and malware kinds. Statement scales without one clear answer are not graded.
+- The e-mail picture of 1.6 has numbered boxes where the original has blank ones, so features can be matched to them.
+- Links the original names as accompanying material open the real targets (warning sign 3). The converter of technical
+  aspect 2 runs in the page with the two domains filled in.
+- Yes/no choices in tables are `ja`/`nein` in every language: table choices are not translated.
+- Original spelling, including slips, is kept.
+
+## To-do
+
+- The teacher's lesson plan (`Übersicht.txt`) and the simulator's model solution have no place yet; a to-do box in
+  section 0 says so.
+- Tables written into texts (ASCII code, URL structure) have no borders or spacing.
+- Unicode analysis preserves the original code points, including malformed UTF-16, without normalizing away the
+  evidence. Non-Latin characters are not inherently suspicious.

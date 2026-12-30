@@ -1,0 +1,93 @@
+{
+  "s6GrandmaMail": {
+    "image": "phishing/heft/oma-sparkasse-mail.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "w1Mail": {
+    "image": "phishing/heft/w1-mail-postbank.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "w2Mail": {
+    "image": "phishing/heft/w2-mail-check24.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "w2WithAddress": {
+    "image": "phishing/heft/w2-anzeigename-mit-adresse.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "w2WithoutAddress": {
+    "image": "phishing/heft/w2-anzeigename-ohne-adresse.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "w3Mail": {
+    "image": "phishing/heft/w3-mail-telekom.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "klarnaMail": {
+    "image": "phishing/heft/w4-mail-klarna.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "urlStructure": {
+    "image": "phishing/heft/url-aufbau.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "t1QrCode": {
+    "image": "phishing/heft/t1-qr-code.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "t1RomyWebsite": {
+    "image": "phishing/heft/t1-romy-webseite.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "t1RomyCertificate": {
+    "image": "phishing/heft/t1-romy-zertifikat.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "v1Mail": {
+    "image": "phishing/heft/v1-mail-klarna-mahnung.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "tournamentMail": {
+    "image": "phishing/heft/v2-mail-turnier.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  }
+}
