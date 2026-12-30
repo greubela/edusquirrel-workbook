@@ -231,7 +231,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.holdsStops(renamed))), phrasing = false, hints = 0, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1, todos = Seq()))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.printsOfList("listSum", "sum(values)"))), phrasing = false, hints = 0, todos = Seq()),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.printsOfList("listSum", "builtins.sum(values)"))), phrasing = false, hints = 0, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.printsOfList("listProduct", "__import__(\"math\").prod(values)"))), phrasing = false, hints = 0, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
