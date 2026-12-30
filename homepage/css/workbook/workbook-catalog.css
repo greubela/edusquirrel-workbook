@@ -2,7 +2,7 @@
 @import url("../generic/dimensions.css");
 @import url("../generic/typography.css");
 
-/* Scoped to the Laminar catalogue; the classic landing page keeps its styles. */
+/* Scoped to the catalogue. */
 .workbook-catalog {
     box-sizing: border-box;
     width: min(var(--workarea-width), calc(100% - 2 * var(--space-lg)));

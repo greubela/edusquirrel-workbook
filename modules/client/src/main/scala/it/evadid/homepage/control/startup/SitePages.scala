@@ -10,7 +10,7 @@ import org.scalajs.dom
 
 /** Starts the page the address names ([[SiteRoute]]) in `homepage/app.html`: what each page needs besides its content
   * (its stylesheets, a class on `body`, its tab title, whether it preloads Snap and JSXGraph) and its startup. An address
-  * that names no page goes on to the page a former folder now has, or to the start page.
+  * that names no page goes on to the page a former folder now has, or to the catalogue.
   */
 object SitePages {
   /** The stylesheets every workbook page and editor uses, relative to the site's root. */

@@ -83,7 +83,7 @@ GitHub Pages: `404.html`; locally: [serve-site.mjs](tools/dev/serve-site.mjs) wi
 [SiteRoute](modules/core/shared/src/main/scala/it/evadid/workbook/content/SiteRoute.scala) turns the address into a
 page and a page into its address, in one place; [SitePages](modules/client/src/main/scala/it/evadid/homepage/control/startup/SitePages.scala)
 loads the page's stylesheets and starts it. The former page folders (`homepage/monksWorkbook/` and so on) lead to their
-page; any other address to `index.html`, which forwards to the catalogue. The document finds the site's root itself (an inline script the
+page; any other address to the catalogue. `index.html` forwards there too. The document finds the site's root itself (an inline script the
 policy allows by its hash), so the site works at `/`, `/edusquirrel/` or `/edusquirrel-workbook/` alike.
 
 | Address below `homepage/` | Content |
