@@ -11,7 +11,7 @@
 .evacuation-fields input[type="checkbox"] { justify-self: start; margin-inline: 0; }
 .evacuation-panel textarea { box-sizing: border-box; width: 100%; font-family: var(--font-family-code); word-break: break-all; }
 .evacuation-tools { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
-.evacuation-tools button[aria-pressed="true"] { background: var(--color-background-colored); border-color: var(--color-focus); }
+.evacuation-tools button[aria-pressed="true"], .eva-tile[aria-checked="true"] { background: var(--color-background-colored); border-color: var(--color-focus); }
 /* evacuationGrid's scenario editor: the main area (canvas floor map) on the left, its control area in the Edit tab, as in
    evacuationGrid (#eva-main, #eva-control). --eva-tile-size and --eva-selection-cols come from the sprite map. */
 .eva-scenario-editor { min-height: 0; }
@@ -29,10 +29,7 @@
 .eva-control .map-editor-control-button { width: var(--evacuation-control-button-size); height: var(--evacuation-control-button-size); padding: var(--space-xs); box-sizing: border-box; cursor: pointer; }
 .eva-control .map-editor-control-button:hover { background: var(--color-evacuation-control-button-hover); }
 .eva-tile-selection { display: grid; grid-template-columns: repeat(var(--eva-selection-cols), max(var(--eva-tile-size), var(--evacuation-tile-min-size))); gap: var(--space-xs); width: min-content; max-width: 100%; overflow: auto; padding: var(--space-xs); background: var(--color-surface-base); border: 1px solid var(--color-border-soft); border-radius: var(--radius-xs); }
-.eva-tile { aspect-ratio: 1; border: 2px solid transparent; border-radius: var(--radius-xs); }
-.eva-tile:hover { border-color: var(--color-border-soft); }
-.eva-tile[aria-checked="true"] { border-color: var(--color-focus); background: var(--color-background-colored); }
-.eva-tile:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.eva-tile { aspect-ratio: 1; border: var(--space-borders) solid transparent; border-radius: var(--radius-xs); }
 .eva-tile img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .evacuation-preview span { display: block; margin-top: var(--space-sm); color: var(--color-text-secondary); }
 

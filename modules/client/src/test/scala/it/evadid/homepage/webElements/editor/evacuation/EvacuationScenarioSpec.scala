@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
 import it.evadid.evacuation.core.datastructures.matrix.*
+import it.evadid.evacuation.core.graphic.sprites.traits.Sprite
 import it.evadid.homepage.webElements.editor.evacuation.grid.control.modes.ScenarioEditorMode
 import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
 import it.evadid.workbook.interactions.evacuation.*
@@ -27,34 +28,34 @@ class EvacuationScenarioSpec extends FunSuite {
   test("injected evacuationGrid mode edits only its own floor, toggles persons and paints any sprite") {
     var first = floor("..", "..")
     val other = floor("..", "..")
-    val mode = ScenarioEditorMode(() => first, updated => first = updated, () => sprites, () => ())
+    var selected: Option[Sprite] = None
+    val mode = ScenarioEditorMode(() => first, updated => first = updated, () => sprites, () => (), () => selected)
     val pos = first.floorMatrix.dim.positions.head
 
     def click(): Unit = mode.mainAreaTileMapController.onMouseClickingOnTile(pos)
 
-    mode.selectSprite(person);
+    selected = Some(person)
     click()
     assertEquals(plan(first), EvacuationFloorPlan.sketched("P.", ".."))
     click();
     assertEquals(first.persons.size, 0)
-    mode.selectSprite(wall);
+    selected = Some(wall)
     click()
     assertEquals(plan(first), EvacuationFloorPlan.sketched("#.", ".."))
-    mode.selectSprite(exit);
+    selected = Some(exit)
     click()
     assertEquals(plan(first).exitCount, 1)
     assertEquals(plan(other), EvacuationFloorPlan.sketched("..", ".."))
-    mode.onLeavingMode();
-    mode.selectSprite(wall);
-    mode.onLeavingMode();
+    selected = None
     click()
     assertEquals(plan(first).exitCount, 1)
   }
   test("locked injected mode refuses painting and resizing, and the dimension limit is enforced") {
     var current = floor("..", "..")
     var locked = true
-    val mode = ScenarioEditorMode(() => current, updated => current = updated, () => sprites, () => (), () => !locked, Some(3))
-    mode.selectSprite(exit)
+    var selected: Option[Sprite] = None
+    val mode = ScenarioEditorMode(() => current, updated => current = updated, () => sprites, () => (), () => selected, () => !locked, Some(3))
+    selected = Some(exit)
     mode.mainAreaTileMapController.onMouseClickingOnTile(current.floorMatrix.dim.positions.head)
     mode.handleExtend(true, true, false, false)
     mode.handleShrink(true, true, false, false)
@@ -85,7 +86,8 @@ class EvacuationScenarioSpec extends FunSuite {
   test("injected hover redraws locally and stale or out-of-range clicks are ignored") {
     var current = floor("..", "..")
     var redraws = 0
-    val mode = ScenarioEditorMode(() => current, updated => current = updated, () => sprites, () => redraws += 1)
+    var selected: Option[Sprite] = None
+    val mode = ScenarioEditorMode(() => current, updated => current = updated, () => sprites, () => redraws += 1, () => selected)
     val oldPos = current.floorMatrix.dim.positions.head
     val controller = mode.mainAreaTileMapController
     controller.onMouseEnteringTileMap(oldPos)
@@ -94,7 +96,7 @@ class EvacuationScenarioSpec extends FunSuite {
     controller.onMouseLeavingTileMap(oldPos)
     assertEquals(redraws, 2)
     assertEquals(mode.getOverlays().size, 0)
-    mode.selectSprite(exit)
+    selected = Some(exit)
     mode.handleExtend(false, false, true, false)
     controller.onMouseClickingOnTile(oldPos)
     controller.onMouseClickingOnTile(MatrixPosition(-1, 0).in(current.floorMatrix.dim))

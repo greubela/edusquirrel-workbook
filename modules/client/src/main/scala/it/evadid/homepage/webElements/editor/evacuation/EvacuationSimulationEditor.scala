@@ -57,7 +57,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
         if (playback.ready.now() && playback.run.now().exists(run => run.result.floor != value.floor || run.result.settings != value.settings)) resetPlayback()
       })(using ctx.owner)
     }), playback.timer.binder,
-    child <-- editing.signal.map(edit =>
+    child <-- editing.signal.distinct.map(edit =>
       if (edit && building) floorEditing.canvas
       else if (edit) floorCanvas(plan.signal.mapLazy(_.floorMap))
       else floorCanvas(playback.floor.signal)))

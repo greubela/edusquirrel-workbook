@@ -20,24 +20,22 @@ import org.scalajs.dom
   * session per sprite map, as evacuationGrid reloads its controls when the sprite map changes, shared by the parts.
   */
 final class EvaFloorEditing(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], reset: AnswerReset) {
-  /** `chosen` is the index of the tile or person in the sprite map's selection that a click places. */
-  private final case class Session(spriteMap: EvaSpriteMap, floorMap: Var[EvaFloorMap], overlays: Var[List[(PositionInMatrix, OverlaySprite)]],
-      mode: ScenarioEditorMode, chosen: Var[Option[Int]]) {
-    /** The tiles and persons to choose from, in the order of evacuationGrid's selection. */
-    val selection: Seq[Sprite] = spriteMap.selectionDim.positions.map(position => spriteMap.config.selectorSpriteAtPosition(position, spriteMap))
-
-    def choose(index: Int): Unit = selection.lift(index).foreach(sprite => {
-      chosen.set(Some(index))
-      mode.selectSprite(sprite)
-    })
+  /** `selection` holds the tiles and persons to choose from, in the order of evacuationGrid's selection; `chosen` is
+    * the index of the one a click places, which `mode` reads.
+    */
+  private final case class Session(spriteMap: EvaSpriteMap, selection: Seq[Sprite], chosen: Var[Option[Int]], floorMap: Var[EvaFloorMap],
+      overlays: Var[List[(PositionInMatrix, OverlaySprite)]], mode: ScenarioEditorMode) {
+    def choose(index: Int): Unit = if (selection.isDefinedAt(index)) chosen.set(Some(index))
   }
 
   private def open(spriteMap: EvaSpriteMap): Session = {
+    val selection = spriteMap.selectionDim.positions.map(position => spriteMap.config.selectorSpriteAtPosition(position, spriteMap))
+    val chosen = Var(Option.empty[Int])
     val floorMap = Var(answer.now().floorMap)
     val overlays = Var(List.empty[(PositionInMatrix, OverlaySprite)])
     lazy val mode: ScenarioEditorMode = ScenarioEditorMode(() => floorMap.now(), floorMap.set, () => spriteMap,
-      () => overlays.set(mode.getOverlays()), maxDimension = Some(EvacuationFloorPlan.maxDimension))
-    Session(spriteMap, floorMap, overlays, mode, Var(None))
+      () => overlays.set(mode.getOverlays()), () => chosen.now().flatMap(selection.lift), maxDimension = Some(EvacuationFloorPlan.maxDimension))
+    Session(spriteMap, selection, chosen, floorMap, overlays, mode)
   }
 
   private val session: Signal[Session] = answer.signal.map(_.spriteMap.id).distinct
@@ -50,7 +48,7 @@ final class EvaFloorEditing(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan]
   def canvas: Element = div(cls := "eva-floor-editing", child <-- session.map { current =>
     val id = current.spriteMap.id
     div(cls := "eva-scenario-editor", sized(current.spriteMap),
-      onMountUnmountCallback(_ => current.mode.onEnteringMode(), _ => current.mode.onLeavingMode()),
+      onMountUnmountCallback(_ => current.mode.onEnteringMode(), _ => { current.mode.onLeavingMode(); current.chosen.set(None) }),
       current.floorMap.signal.changes --> (floor => if (!floor.sameLayout(answer.now().floorMap)) answer.set(EvacuationFloorPlan.of(current.spriteMap, floor))),
       answer.signal.changes --> (plan => if (plan.spriteMap.id == id && !plan.floorMap.sameLayout(current.floorMap.now())) current.floorMap.set(plan.floorMap)),
       EvaFloorCanvas(current.spriteMap, current.floorMap.signal, current.overlays.signal, current.mode.mainAreaTileMapController))

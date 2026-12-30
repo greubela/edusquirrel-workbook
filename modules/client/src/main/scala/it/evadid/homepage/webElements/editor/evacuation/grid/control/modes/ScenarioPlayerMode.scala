@@ -4,14 +4,13 @@ import it.evadid.evacuation.core.datastructures.matrix.Direction
 import it.evadid.evacuation.core.datastructures.matrix.PositionInMatrix
 import it.evadid.evacuation.core.graphic.sprites.BasicOverlaySprite
 import it.evadid.evacuation.core.graphic.sprites.traits.OverlaySprite
-import it.evadid.evacuation.evacuationGrid.algorithm.escaping.{Evacuation, EvacuationMetaData, EvacuationStep}
+import it.evadid.evacuation.evacuationGrid.algorithm.escaping.{Evacuation, EvacuationMetaData}
 import it.evadid.evacuation.evacuationGrid.configuration.ui.{PersonDrawingInformation, ShowMovementOption}
 import it.evadid.homepage.webElements.editor.evacuation.grid.control.traits.TileMapController
 import it.evadid.homepage.webElements.editor.evacuation.grid.control.EvacuationGridControlMode
 import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
 
 import scala.collection.mutable
-import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 
 case class ScenarioPlayerMode(enteringState: EvaFloorMap, evacuationSimulation: Evacuation, evacuationMetaData: EvacuationMetaData,
     writeFloor: EvaFloorMap => Unit, showAnimations: () => Boolean, movementOption: () => Int, redraw: () => Unit,

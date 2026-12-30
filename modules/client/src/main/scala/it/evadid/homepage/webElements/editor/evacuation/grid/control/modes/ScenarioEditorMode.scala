@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.evacuation.grid.control.modes
 
-import it.evadid.evacuation.core.datastructures.matrix.{Matrix, PositionInMatrix}
+import it.evadid.evacuation.core.datastructures.matrix.PositionInMatrix
 import it.evadid.evacuation.core.graphic.sprites.BasicOverlaySprite
 import it.evadid.evacuation.core.graphic.sprites.traits.{FloorSprite, OverlaySprite, PersonSprite, Sprite}
 import it.evadid.homepage.webElements.editor.evacuation.grid.control._
@@ -18,6 +18,7 @@ case class ScenarioEditorMode(
     writeFloor: EvaFloorMap => Unit,
     readSprites: () => EvaSpriteMap,
     redraw: () => Unit,
+    selectedTile: () => Option[Sprite],
     canEdit: () => Boolean = () => true,
     maxDimension: Option[Int] = None) extends EvacuationGridControlMode {
 
@@ -27,8 +28,6 @@ case class ScenarioEditorMode(
 
   private def persons = readFloor().persons
 
-  def selectSprite(sprite: Sprite): Unit = selectedTile = Some(sprite)
-
 
   private var overlays: List[(PositionInMatrix, OverlaySprite)] = List()
 
@@ -36,7 +35,6 @@ case class ScenarioEditorMode(
 
   override def onLeavingMode(): Unit = {
     overlays = List()
-    selectedTile = Option.empty
   }
 
   override def getOverlays(): List[(PositionInMatrix, OverlaySprite)] = {
@@ -53,17 +51,14 @@ case class ScenarioEditorMode(
     tile
   }
 
-  private var selectedTile: Option[Sprite] = Option.empty
-
   def mainAreaTileMapController: TileMapController = TileMapController.from(new SimpleTileMapController {
 
     override def onOver(pos: PositionInMatrix): Unit = {
-      overlays = if (selectedTile.isEmpty) List((pos, BasicOverlaySprite.whiteOverlay))
-      else List((pos, BasicOverlaySprite.whiteOverlay), (pos, OverlaySprite.fromSprite(selectedTile.get)))
+      overlays = (pos, BasicOverlaySprite.whiteOverlay) :: selectedTile().map(sprite => (pos, OverlaySprite.fromSprite(sprite))).toList
       redraw()
     }
 
-    override def onClick(pos: PositionInMatrix): Unit = if (canEdit() && pos.isInRange && pos.dim == floorMatrix.dim) selectedTile match {
+    override def onClick(pos: PositionInMatrix): Unit = if (canEdit() && pos.isInRange && pos.dim == floorMatrix.dim) selectedTile() match {
       case None => ()
       case Some(sprite: FloorSprite) =>
         val newState = EvaFloorMap(floorMatrix.replace(pos, sprite), persons)
