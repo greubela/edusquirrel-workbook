@@ -3,7 +3,6 @@ package it.evadid.workbook.content
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.abstractions.ExecutionContextInformation
-import it.evadid.workbook.content.test.CreateEmbroideryPreviewWorkbook
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.abstractions.grading.Verdict
@@ -15,7 +14,7 @@ import scala.concurrent.{ExecutionContext, Future}
 class EmbroideryExplorationsSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private val workbooks = Seq(CreateEmbroideryWorkbook(), CreateEmbroideryPreviewWorkbook()).map(_.createWorkbook)
+  private val workbooks = Seq(CreateEmbroideryWorkbook().createWorkbook)
 
   private def exercises(id: String => Boolean) = workbooks.flatMap(_.allInteractionsInThisInstance).collect {
     case exercise: ProgrammingExercise if id(exercise.elementId.text) => exercise
@@ -24,7 +23,7 @@ class EmbroideryExplorationsSpec extends FunSuite {
   /** The changes of explored programs and the fixed error. */
   private val changes = exercises(_.contains("-change-"))
 
-  test("both workbooks explore programs as find-line exercises whose highlighted line the program draws") {
+  test("the workbook explores programs as find-line exercises whose highlighted line the program draws") {
     val explored = workbooks.flatMap(_.allInteractionsInThisInstance).collect { case exercise: FindLineProgrammingExercise => exercise }
     assert(explored.nonEmpty)
     explored.foreach(exercise => assert(exercise.lineIndex <

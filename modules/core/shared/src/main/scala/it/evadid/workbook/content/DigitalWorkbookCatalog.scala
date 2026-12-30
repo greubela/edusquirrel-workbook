@@ -2,7 +2,6 @@ package it.evadid.workbook.content
 
 import it.evadid.workbook.abstractions.WorkbookId
 
-import it.evadid.workbook.content.test.CreateEmbroideryPreviewWorkbook
 import it.evadid.workbook.content.wip.{CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook}
 
 import java.time.LocalDate
@@ -170,8 +169,6 @@ object DigitalWorkbookCatalog {
       Maturity.InProgress, audience(UpperSecondary)(Recursion, Turtle)),
     workbook("embroidery", "André Greubel", "img/art/mockup/Stickmaschine.png", CreateEmbroideryWorkbook.apply,
       Maturity.InProgress, audience(LowerSecondary)(Turtle, PhysicalComputing)),
-    workbook("embroidery-preview", "André Greubel", "img/art/mockup/Stickmaschine.png", CreateEmbroideryPreviewWorkbook.apply,
-      Maturity.Experimental, audience(LowerSecondary)(Turtle, PhysicalComputing)),
     workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg",
       CreatePrimmPythonWorkbook.apply, Maturity.InProgress, audience(LowerSecondary)(Python, Turtle)),
     workbook("evacuation", "André Greubel", "img/art/mockup/Evakuierung.jpg", CreateEvacuationWorkbook.apply,

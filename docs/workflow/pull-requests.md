@@ -22,17 +22,9 @@ How to prepare, open and finish a pull request.
 
 ## Screenshots for UI changes
 
-A pull request that changes what users see (pages, editors, dialogs, styles, texts) shows screenshots in its
-description: before → after, or at least after. Take them with Playwright at `deviceScaleFactor: 2`, cropped to the
-changed area (`locator.screenshot()`); take "before" from a build of the base branch.
+A pull request that changes what users see (pages, editors, dialogs, styles, texts) is presented with screenshots in
+the chat, not in the pull request: before → after, or at least after. Show them before reporting the pull request
+ready for review, so that the user sees them before merging. Take them with Playwright at `deviceScaleFactor: 2`,
+cropped to the changed area (`locator.screenshot()`); take "before" from a build of the base branch. Attach them to
+the chat message; commit none to the branch.
 
-GitHub has no API for uploading images into a description, so agents that cannot drag and drop publish them through the
-branch:
-
-1. Commit the PNGs (small, cropped) to `tmp/pr-screenshots/<branch-topic>/` and push.
-2. Embed them by the commit's SHA, which keeps the link stable after the files are gone:
-   `![after](https://raw.githubusercontent.com/greubela/edusquirrel-workbook/<sha>/tmp/pr-screenshots/<branch-topic>/after.png)`.
-   Where embedded images arrive as plain text (cloud sessions), list the same URLs bare, one per line; if even those
-   arrive as code, name the commit's SHA.
-3. Delete the directory in the next commit, so the merged tree holds no screenshots; the pull request keeps the commit
-   reachable.
