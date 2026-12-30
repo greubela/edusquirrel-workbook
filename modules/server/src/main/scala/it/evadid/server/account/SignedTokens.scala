@@ -21,11 +21,12 @@ final class SignedTokens(secret: String) {
     JwtJson.decodeJson(givenToken.tokenStringWithSignature, secret, Seq(algorithm)) match {
       case Success(jsonClaims) => try {
         val parsedUserInfo = JsonText.read[UserTokenInfo](jsonClaims.toString)
-        if parsedUserInfo.expiresAt.isBefore(Instant.now()) then {
-          logger.logWarn(s"Dismissed token because it expired at ${parsedUserInfo.expiresAt}!")
-          false
-        } else if parsedUserInfo != givenToken.info then {
+        // The claims must match the signed ones first, so the expiry checked below is the signed one.
+        if parsedUserInfo != givenToken.info then {
           logger.logWarn("Dismissed token because claimed info does not match actual info")
+          false
+        } else if !givenToken.authorization.isValidAt(Instant.now()) then {
+          logger.logWarn(s"Dismissed token because it expired at ${parsedUserInfo.expiresAt}!")
           false
         } else true
       } catch {
