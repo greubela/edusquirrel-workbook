@@ -18,6 +18,7 @@ object Commands {
 
   lazy val backend: Seq[ExecutionCommandFactory[?, ?]] = List(
     UserCommands.loginCommand, UserCommands.updateAccountCommand, UserCommands.createAccountCommand, UserCommands.authMailCommand,
+    UserCommands.teacherVerificationCommand,
     SQLCommands.bulkStoreToDbCommand, SQLCommands.fetchHistoryInformationCommand, SQLCommands.deleteHistoryEventsCommand,
     MailCommands.sendMailCommand, SubmissionCommands.submitSessionCommand, LLMCommands.messageHistoryCompletionCommand,
     SqlEditorCommands.execute)

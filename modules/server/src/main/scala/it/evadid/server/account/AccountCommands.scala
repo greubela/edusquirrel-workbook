@@ -15,9 +15,12 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.security.MessageDigest
 import java.time.Instant
 import scala.concurrent.Future
+import scala.util.Try
 
-/** Registration, login and account updates on the backend database. */
-final class AccountCommands(database: => DatabaseConfigWithCredentials, tokens: SignedTokens, mail: MailSender) {
+/** Registration, login and account updates on the backend database. `operator` receives teacher verification
+  * requests and is named in account notices.
+  */
+final class AccountCommands(database: => DatabaseConfigWithCredentials, tokens: SignedTokens, mail: MailSender, operator: String) {
 
   import AccountCommands.*
 
@@ -42,13 +45,15 @@ final class AccountCommands(database: => DatabaseConfigWithCredentials, tokens: 
       LoginResponse(userKnown = true, tokenValid = true,
         Some(AllUserInfo(found.user, UserCredentials(signedBackendToken = Some(token)), found.config)))
 
+    // Every accepted login issues a new token, so its claims follow the stored verification.
     (request.accessToken, account) match {
       case (Left(code), Some(found)) if acceptsLoginCode(rows.getTokenFromDb(found.user.id), code, logger) =>
         // Only the mailed code proves access to the address; signed-token logins leave the flag unchanged.
         rows.markMailVerified(found.user.id)
-        accepted(found, tokens.createToken(found.user))
+        val verified = found.copy(mailVerified = true)
+        accepted(verified, tokens.createToken(verified))
       case (Right(signed), Some(found)) if found.user.id == signed.info.user.id && tokens.isTokenValid(logger, signed) =>
-        accepted(found, signed)
+        accepted(found, tokens.createToken(found))
       case _ => LoginResponse(account.isDefined, tokenValid = false, None)
     }
   }
@@ -64,13 +69,36 @@ final class AccountCommands(database: => DatabaseConfigWithCredentials, tokens: 
         case None => rows.insertUser(user, request.userInfo.config)
       }
     }
-    CreateAccountResponse(created, Option.when(created)(tokens.createToken(user)))
+    CreateAccountResponse(created, Option.when(created)(tokens.createToken(UserInDatabase(user, request.userInfo.config))))
   }
 
+  /** Updates name, address and settings. A changed address is unverified again (teacher confirmation stays) and is
+    * announced to the previous and the new address, for a confirmed teacher also to `operator`; a failed notice does
+    * not undo the change.
+    */
   def handleUpdateAccountCommand(request: UpdateAccountRequest, logger: Logger): Future[UpdateAccountResponse] = withAccounts(logger) { rows =>
-    val changed = rows.updateUser(request.allUserInfo.user, request.allUserInfo.config)
-    UpdateAccountResponse(changed, tokens.createToken(request.allUserInfo.user))
-  }
+    val requested = request.allUserInfo
+    val before = rows.readUserInfoFromDb(requested.user.id)
+    val changed = rows.updateUser(requested.user, requested.config)
+    val after = rows.readUserInfoFromDb(requested.user.id)
+    val notice = before.zip(after).filter((previous, current) => changed && previous.user.mail != current.user.mail)
+    (UpdateAccountResponse(changed, after.map(tokens.createToken)), notice)
+  }.map { (response, notice) =>
+    notice.foreach((previous, current) => Try(mail.send(MailChangeMail(previous.user.mail, current.user.mail, operator), logger,
+      current.user.mail +: Option.when(current.teacherVerified)(operator).toSeq)).failed
+      .foreach(error => logger.logExceptionWarn("Could not announce a changed mail address", error)))
+    response
+  }(using BlockingExecution.context)
+
+  /** Mails `request` to `operator`, with the account's address in CC; only an account that verified its address may
+    * ask.
+    */
+  def requestTeacherVerification(request: TeacherVerificationRequest, account: User, logger: Logger): Future[SendMailResponse] =
+    withAccounts(logger)(_.readUserInfoFromDb(account.id)).map {
+      case Some(stored) if stored.mailVerified =>
+        mail.send(TeacherVerificationMail(operator, stored.user, request), logger, Seq(stored.user.mail))
+      case _ => throw IllegalStateException("Only an account with a verified mail address can ask for teacher verification.")
+    }(using BlockingExecution.context)
 }
 
 object AccountCommands {
