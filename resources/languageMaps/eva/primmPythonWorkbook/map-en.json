@@ -822,7 +822,7 @@
   "verzweigungenT2S5Phrasing": {"markdown": "- The `if` statement in line 2 checks ...\n- The `elif` statement in line 4 is only checked if ..."},
   "verzweigungenT2S5Hint0": {"markdown": "Think about when the condition in line 4 is checked at all."},
   "verzweigungenT2S5Hint1": {"markdown": "What happens to the `elif` statement if the condition of the `if` statement in line 2 already holds?"},
-  "verzweigungenT2S5Hint2": {"markdown": "The keyword `elif` is an abbreviation. Which two keywords could it be made of?"},
+  "verzweigungenT2S5Hint2": {"markdown": "What could the keyword `elif` stand for?"},
   "verzweigungenT2S6Task": {
     "markdown": "Compare the original code with the following code. What was programmed differently here? Would the code work differently or give the same results? Justify your answer.  \n  \n\n```python\na = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelse:\n    if a == \"Freitag\":\n        print(\"Fast Wochenende!\")\n    else:\n        print(\"Noch ein Arbeitstag.\")\n```"
   },

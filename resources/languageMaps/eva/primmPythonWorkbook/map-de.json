@@ -839,7 +839,7 @@
     "markdown": "Was passiert mit der `elif`-Anweisung, wenn die Bedingung der `if`-Anweisung in Zeile 2 schon erfüllt ist?"
   },
   "verzweigungenT2S5Hint2": {
-    "markdown": "Das Schlüsselwort `elif` ist eine Abkürzung. Aus welchen beiden Schlüsselwörtern könnte es zusammengesetzt sein?"
+    "markdown": "Wofür könnte das Schlüsselwort `elif` stehen?"
   },
   "verzweigungenT2S6Task": {
     "markdown": "Vergleichen Sie den ursprünglichen Code mit dem folgenden Code. Was wurde hier anders programmiert? Würde der Code anders funktionieren oder gleiche Ergebnisse ausgeben? Begründen Sie Ihre Antwort.  \n  \n\n```python\na = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelse:\n    if a == \"Freitag\":\n        print(\"Fast Wochenende!\")\n    else:\n        print(\"Noch ein Arbeitstag.\")\n```"

@@ -822,7 +822,7 @@
   "verzweigungenT2S5Phrasing": {"markdown": "- `if`-sætningen i linje 2 tjekker ...\n- `elif`-sætningen i linje 4 tjekkes kun, hvis ..."},
   "verzweigungenT2S5Hint0": {"markdown": "Overvej, hvornår betingelsen i linje 4 overhovedet bliver tjekket."},
   "verzweigungenT2S5Hint1": {"markdown": "Hvad sker der med `elif`-sætningen, hvis betingelsen i `if`-sætningen i linje 2 allerede er opfyldt?"},
-  "verzweigungenT2S5Hint2": {"markdown": "Nøgleordet `elif` er en forkortelse. Hvilke to nøgleord kunne det være sat sammen af?"},
+  "verzweigungenT2S5Hint2": {"markdown": "Hvad kunne nøgleordet `elif` stå for?"},
   "verzweigungenT2S6Task": {
     "markdown": "Sammenlign den oprindelige kode med følgende kode. Hvad er programmeret anderledes her? Ville koden virke anderledes eller give de samme resultater? Begrund dit svar.  \n  \n\n```python\na = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelse:\n    if a == \"Freitag\":\n        print(\"Fast Wochenende!\")\n    else:\n        print(\"Noch ein Arbeitstag.\")\n```"
   },

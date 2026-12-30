@@ -243,7 +243,7 @@ const corrections = {
   verzweigungenT2S5Phrasing: {markdown: '- Die `if`-Anweisung in Zeile 2 prüft ...\n- Die `elif`-Anweisung in Zeile 4 wird nur dann geprüft, wenn ...'},
   verzweigungenT2S5Hint0: {markdown: 'Überlegen Sie, wann die Bedingung in Zeile 4 überhaupt geprüft wird.'},
   verzweigungenT2S5Hint1: {markdown: 'Was passiert mit der `elif`-Anweisung, wenn die Bedingung der `if`-Anweisung in Zeile 2 schon erfüllt ist?'},
-  verzweigungenT2S5Hint2: {markdown: 'Das Schlüsselwort `elif` ist eine Abkürzung. Aus welchen beiden Schlüsselwörtern könnte es zusammengesetzt sein?'},
+  verzweigungenT2S5Hint2: {markdown: 'Wofür könnte das Schlüsselwort `elif` stehen?'},
   // The first line reads a fixed weekday here instead of `input()` (`fixedInputs`); the note below the program names it.
   verzweigungenT2S0Hint0: 'Lesen Sie den Hinweis unter dem Programm noch einmal durch.',
 };
