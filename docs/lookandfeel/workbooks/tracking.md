@@ -12,8 +12,8 @@ PDFs into `resources/workbookresources/tracking/heft/`; their texts stay German.
   name the chapter by its topic ("aus dem ersten Kapitel"), not by a number.
 - Every box of the original is a box. A chapter's opening box is a story (`StoryLabel`, heading „Einstieg“), as are
   the three young people of chapter 6; definition boxes and protective measures are terms (`TermLabel`, heading
-  „Begriff: …“ or the measure's name). A task box is titled by the task's first sentence, and the rest of the task
-  follows inside; text leading to a task opens it. The original's letters a), b), … are left out.
+  „Begriff: …“ or the measure's name). A task box has a short title naming its topic; its text opens with the task sentence of the original
+  (a task, not a title), after the text leading to it. The original's letters a), b), … are left out.
 - Pictures of the additional material stand in the task that names them, below its text ("Screenshot unten").
 
 ## Adaptations
@@ -26,7 +26,7 @@ PDFs into `resources/workbookresources/tracking/heft/`; their texts stay German.
   steps 2–4, true or false about the first banner, the visits of the two days, the three frequency questions with a
   single answer, the feature combination, cookies or fingerprinting, and the drawbacks of the fingerprinting
   protection. Judgements (necessary cookies, banner criteria, own research) stay ungraded.
-- A gap text keeps its sentences with numbered gaps; a table below offers the given terms for each gap.
+- A gap text keeps its sentences with numbered gaps; below, each gap is connected with one of the given terms.
 - The mind map on cookies is a table with one row per branch. The example of person A is a picture of the
   underlined search history and a Markdown table.
 - Underlining in colours (persons B and C) is not offered yet; a to-do box asks learners to note the passages in the

@@ -16,13 +16,9 @@
   "ageGroup": "Altersgruppe",
   "residence": "Wohnort",
   "problems": "Probleme",
-  "fillTable": "Fülle die Tabelle.",
-  "calculate": "Berechne.",
   "calculation": "Rechnung:",
-  "answerQuestions": "Beantworte die Fragen.",
   "cookie": "Cookie",
   "reason": "Begründung",
-  "gapTerm": "Begriff",
   "gap1": "Lücke 1",
   "gap2": "Lücke 2",
   "gap3": "Lücke 3",
@@ -37,9 +33,9 @@
   "s1Intro": {
     "markdown": "Wonach hast du in letzter Zeit im Internet gesucht? Und was hast du dabei über dich verraten? Suchmaschinen analysieren deine Suchanfragen, um herauszufinden, wer du bist, und dir besonders passende Werbung zu zeigen.\n\nSchlüpfe du nun in diesem Kapitel selber in die Rolle einer Suchmaschine. Analysiere Schritt für Schritt die Suchanfragen deiner Nutzer:innen und wähle passende Werbeanzeigen für sie aus."
   },
-  "s1InfoTitle": "Stell dir vor, du möchtest einer Person besonders passende Werbung zeigen.",
+  "s1InfoTitle": "Passende Werbung",
   "s1Info": {
-    "markdown": "**Nenne** drei Informationen über die Person, die dir dabei besonders gut helfen könnten."
+    "markdown": "Stell dir vor, du möchtest einer Person besonders passende Werbung zeigen. **Nenne** drei Informationen über die Person, die dir dabei besonders gut helfen könnten."
   },
   "information": "Information",
   "s1ExampleTitle": "Beispiel: Person A",
@@ -50,25 +46,19 @@
     "markdown": "| Kategorie | Vermutung(en) | Sicherheit |\n| --- | --- | --- |\n| Interessen | Aktivismus, veganes Essen, Nachhaltigkeit | 🙁 |\n| Kaufabsichten | Möbel, Laptop, Secondhand-Kleidung | 🙂 |\n| Lebenssituation | Studentin an der HU Berlin im ersten Semester, gerade umgezogen | 😀 |\n| Altersgruppe | 18–22 | 🙁 |\n| Wohnort | Berlin, eventuell Friedrichshain | 😀 |\n| Probleme | wenig Geld, Heimweh | 😀 |"
   },
   "certaintyLegend": "😀 sicher · 🙂 eher sicher · 🙁 unsicher",
-  "s1MarkBTitle": "Lies dir die gegebenen Suchanfragen von Person B genau durch.",
-  "s1ProfileBTitle": "Erstelle für Person B ein Werbeprofil in der gegebenen Tabelle.",
-  "s1MarkCTitle": "Lies dir die gegebenen Suchanfragen von Person C genau durch.",
-  "s1ProfileCTitle": "Erstelle für Person C ein Werbeprofil in der gegebenen Tabelle.",
-  "s1Mark": {
-    "markdown": "**Unterstreiche** in unterschiedlichen Farben mindestens zehn Stellen, an denen du Informationen zu Interessen, Kaufabsichten, Lebenssituation, Altersgruppe, Wohnort und Problemen findest."
-  },
-  "s1Profile": {
-    "markdown": "Schreibe zu jeder Kategorie mindestens eine Vermutung auf und gib zu jeder Vermutung an, wie sicher du dir bist."
-  },
+  "s1MarkBTitle": "Suchanfragen von Person B",
+  "s1ProfileBTitle": "Werbeprofil von Person B",
+  "s1MarkCTitle": "Suchanfragen von Person C",
+  "s1ProfileCTitle": "Werbeprofil von Person C",
   "s1QueriesB": {
     "markdown": "**Person B:**\n\n- Teilzeit und Vollzeit Gehalt Unterschied\n- Bauernhof Kinder Urlaub Wochenende\n- Internet langsam auf dem Land Lösung\n- Schulranzen Vergleich Grundschule\n- Wann Blumenkohl anpflanzen\n- Rezepte für Shabbat-Dinner\n- Wie Homeoffice mit Kind organisieren\n- schnelles Abendessen nach der Arbeit\n- Synagoge in der Nähe von Hofgeismar\n- Tipps gegen Schlafmangel"
   },
   "s1QueriesC": {
     "markdown": "**Person C:**\n\n- Sneaker unter 80 Euro\n- Minecraft Server kostenlos erstellen\n- Praktikum Bewerbung Vorlage Schüler\n- Mathe Klassenarbeit Parabeln Übungen\n- Pickel schnell loswerden\n- Wie sage ich meinen Eltern schlechte Note\n- Kino Programm Freitag\n- Bin ich trans?\n- Youtube Kanal starten Tipps\n- Queerer Jugendclub Freiburg"
   },
-  "s1AdsTitle": "Der Suchmaschine stehen verschiedene Werbeanzeigen zur Verfügung.",
+  "s1AdsTitle": "Werbeanzeigen zuordnen",
   "s1Ads": {
-    "markdown": "**Wähle** für jede Anzeige, welcher Person (A, B oder C) du sie zeigen würdest, indem du die passenden Buchstaben in die Tabelle schreibst. Falls eine Anzeige für mehrere Personen passt, kannst du auch mehrere Buchstaben aufschreiben."
+    "markdown": "Der Suchmaschine stehen verschiedene Werbeanzeigen zur Verfügung. **Wähle** für jede Anzeige, welcher Person (A, B oder C) du sie zeigen würdest, indem du die passenden Buchstaben in die Tabelle schreibst. Falls eine Anzeige für mehrere Personen passt, kannst du auch mehrere Buchstaben aufschreiben."
   },
   "ad": "Anzeige",
   "persons": "Person(en)",
@@ -81,8 +71,8 @@
   "ad7": "„Wenn das Lernen gerade nicht läuft“",
   "ad8": "„Food-Taxi“",
   "ad9": "„Color Space Freiburg“",
-  "s1ReasonsTitle": "Begründe beispielhaft für die beiden genannten Anzeigen deine Zuordnungen.",
-  "s1HideTitle": "Lies den Informationstext und beantworte anschließend die Fragen.",
+  "s1ReasonsTitle": "Zuordnungen begründen",
+  "s1HideTitle": "Ein Beispiel aus Amsterdam",
   "s1HideText": {
     "markdown": "**Nichts zu verbergen?**\n\nAmsterdam gilt seit jeher als Musterbeispiel gelungener Stadtplanung. Bereits 1851 begann die Stadt, systematisch Daten der Bevölkerung zu erheben, um optimal ihre Ressourcen zu verteilen. Fürs „Bevolkingsregister“ gaben die Einwohner bereitwillig Beziehungsstatus, Beruf und Religionszugehörigkeit an. 1936 stieg man sogar auf die Datenerfassung mit einem hochmodernen Lochkartensystem um. 1939 aktualisierte eine Volkszählung das Stadtregister nochmals.\n\nIm Mai 1940 rissen die einmarschierten deutschen Besatzer das Register an sich und ermittelten anhand dieses Datenschatzes in wenigen Tagen fast alle jüdischen Einwohner. Ein Großteil der rund 100 000 Amsterdamer Juden wurde ins Vernichtungslager Auschwitz deportiert. Von einem Tag auf den anderen entschied ein Marker im Big-Data-Pool über Leben und Tod. Zuvor hatte 90 Jahre lang niemand etwas zu verbergen gehabt – schließlich diente die Erfassung ja dem Wohl aller.\n\n*Quelle: c't magazin, Ausgabe 17/2015 (Erscheinungsjahr: 2015).*"
   },
@@ -117,26 +107,26 @@
   "s2State": {
     "markdown": "Die Kommunikation zwischen Client und Server ist je nach Protokoll entweder **zustandslos** oder **zustandsbehaftet**.\n\nBei einer **zustandsbehafteten** Kommunikation kennt der Server den gesamten bisherigen Kommunikationsverlauf. Jede Nachricht wird in Verbindung mit allen vorherigen Nachrichten behandelt.\n\nBei einer **zustandslosen** Kommunikation wird jede Anfrage einzeln betrachtet. Der Server merkt sich nicht automatisch, welche früheren Anfragen zum selben Client gehören.\n\nHTTP, das Protokoll, das verwendet wird, um Websites zu laden, ist **zustandslos**."
   },
-  "s2AssignTitle": "Denke an die Suchanfragen aus dem ersten Kapitel und beantworte die Frage.",
+  "s2AssignTitle": "Suchanfragen zuordnen",
   "s2Assign": {
-    "markdown": "**Begründe** deine Antwort.\n\n**Person A, B und C stellen Suchanfragen an den gleichen Server. Kann der Server eindeutig zuordnen, welche Suchanfrage von welcher Person kommt, um Werbeprofile zu erstellen?**"
+    "markdown": "Denke an die Suchanfragen aus dem ersten Kapitel und beantworte die Frage. **Begründe** deine Antwort.\n\n**Person A, B und C stellen Suchanfragen an den gleichen Server. Kann der Server eindeutig zuordnen, welche Suchanfrage von welcher Person kommt, um Werbeprofile zu erstellen?**"
   },
-  "s2ProblemsTitle": "Beschreibe mindestens eine weitere Situation, in der Probleme auftreten können, weil HTTP zustandslos ist.",
-  "s2Problems": "Falls du nicht weiterkommst, findest du einen Hinweis.",
+  "s2ProblemsTitle": "Probleme durch Zustandslosigkeit",
+  "s2Problems": "Beschreibe mindestens eine weitere Situation, in der Probleme auftreten können, weil HTTP zustandslos ist. Falls du nicht weiterkommst, findest du einen Hinweis.",
   "s2ProblemsHint": "Beispielsituationen: Warenkorb beim Online-Shopping, Login auf Websites",
   "s2SessionTitle": "Begriff: Sitzung",
   "s2Session": {
     "markdown": "Eine Verbindung zwischen einem bestimmten Server und einem bestimmten Client wird als eine **Sitzung** (auf Englisch *session*) bezeichnet.\n\nUm Nutzer:innen über verschiedene Anfragen hinweg wiederzuerkennen, muss der Server jede Anfrage einer Sitzung zuordnen können."
   },
-  "s2ExtendTitle": "Beschreibe, wie man das HTTP-Protokoll ergänzen könnte, um Sitzungen nachzuverfolgen.",
-  "s2Extend": "Was müsste in der Anfrage stehen? Was müsste vom Client oder vom Server gespeichert werden?",
+  "s2ExtendTitle": "HTTP ergänzen",
+  "s2Extend": "Beschreibe, wie man das HTTP-Protokoll ergänzen könnte, um Sitzungen nachzuverfolgen. Was müsste in der Anfrage stehen? Was müsste vom Client oder vom Server gespeichert werden?",
   "s2CookieTitle": "Begriff: Cookie",
   "s2Cookie": {
     "markdown": "Ein **Cookie** ist eine kleine Information, die der Browser speichern kann. Ein Server kann ein Cookie an den Browser senden.\n\nBei späteren passenden Anfragen sendet der Browser das Cookie wieder zurück."
   },
-  "s2GapsTitle": "Fülle die Lücken in der Beispielsituation mit den vorgegebenen Begriffen.",
+  "s2GapsTitle": "Lückentext: Cookies",
   "s2Gaps": {
-    "markdown": "**Begriffe:** Browser, Cookie, sendet, Sitzung, Speicher, speichert\n\n1. Du rufst in deinem Browser www.news.de auf.\n2. Der Server antwortet und bittet den Browser, ein **[1]** mit dem Inhalt „sitzungs_id = 8472“ und eins mit dem Inhalt „sprache = de“ zu speichern.\n3. Der **[2]** akzeptiert die Cookies und **[3]** sie in seiner Cookie-Datenbank.\n4. Du rufst eine weitere Seite von www.news.de auf.\n5. Der Browser **[4]** die Cookies mit der Anfrage mit.\n6. Der Server erkennt direkt die Spracheinstellung und sendet die Seite auf Deutsch. Er erkennt auch, dass die Anfrage zur **[5]** mit der Nummer 8472 gehört.\n7. Der Server schaut in seinem **[6]**, was bisher in Sitzung 8472 passiert ist, und antwortet entsprechend."
+    "markdown": "Fülle die Lücken in der Beispielsituation mit den vorgegebenen Begriffen.\n\n**Begriffe:** Browser, Cookie, sendet, Sitzung, Speicher, speichert\n\n1. Du rufst in deinem Browser www.news.de auf.\n2. Der Server antwortet und bittet den Browser, ein **[1]** mit dem Inhalt „sitzungs_id = 8472“ und eins mit dem Inhalt „sprache = de“ zu speichern.\n3. Der **[2]** akzeptiert die Cookies und **[3]** sie in seiner Cookie-Datenbank.\n4. Du rufst eine weitere Seite von www.news.de auf.\n5. Der Browser **[4]** die Cookies mit der Anfrage mit.\n6. Der Server erkennt direkt die Spracheinstellung und sendet die Seite auf Deutsch. Er erkennt auch, dass die Anfrage zur **[5]** mit der Nummer 8472 gehört.\n7. Der Server schaut in seinem **[6]**, was bisher in Sitzung 8472 passiert ist, und antwortet entsprechend."
   },
   "wordBrowser": "Browser",
   "wordCookie": "Cookie",
@@ -148,9 +138,9 @@
   "s2PartsBox": {
     "markdown": "Ein Cookie wird vom Server mit dem **Set-Cookie**-Befehl im Browser gespeichert. Es besteht immer mindestens aus einem **Namen** und einem **Wert**. Diese geben an, wofür das Cookie da ist und welche Information in ihm gespeichert ist. Oft handelt es sich hierbei um die Kennziffer einer Sitzung. Es können aber auch andere Informationen, wie Spracheinstellungen, sein.\n\nZusätzlich kann ein Cookie weitere Eigenschaften haben. Diese Eigenschaften bestimmen zum Beispiel, für welche Website (**Domain**) das Cookie gilt und für welche Bereiche bzw. Pfade (**Paths**) der Website.\n\nDer Server kann auch festlegen, wie lange das Cookie vom Browser gespeichert wird (**Max-Age** oder **Expires**).\n\nCookies besitzen mehrere optionale Sicherheitseigenschaften. Eine davon ist **Secure**. Ist diese Eigenschaft gesetzt, schickt der Browser das Cookie nur über eine verschlüsselte Verbindung an den Server. Eine weitere Sicherheitseigenschaft ist **SameSite**. Sie bestimmt, ob ein Cookie auch bei Anfragen mitgeschickt wird, die von einer anderen Website ausgelöst werden. Hierzu lernst du im nächsten Kapitel mehr."
   },
-  "s2PartsTitle": "Lies den Text über die Bestandteile eines Cookies und fülle die Tabelle.",
+  "s2PartsTitle": "Bestandteile eines Cookies erklären",
   "s2Parts": {
-    "markdown": "**Beispiel:**\n\n`Set-Cookie: einkauf_id=34; Domain=shop.de; Path=/artikel; Max-Age=3600; Secure; SameSite=None`"
+    "markdown": "Lies den Text über die Bestandteile eines Cookies und fülle die Tabelle.\n\n**Beispiel:**\n\n`Set-Cookie: einkauf_id=34; Domain=shop.de; Path=/artikel; Max-Age=3600; Secure; SameSite=None`"
   },
   "part": "Bestandteil",
   "explanation": "Erklärung",
@@ -160,9 +150,9 @@
   "partPath": "Pfad",
   "partLifetime": "Lebensdauer",
   "partSecurity": "Sicherheitsattribute",
-  "s2PurposeTitle": "Cookies können verschiedene Arten von Informationen enthalten.",
+  "s2PurposeTitle": "Zwecke von Cookies",
   "s2Purpose": {
-    "markdown": "**Verbinde** jedes Cookie mit seinem Zweck."
+    "markdown": "Cookies können verschiedene Arten von Informationen enthalten. **Verbinde** jedes Cookie mit seinem Zweck."
   },
   "cookieBasket": "warenkorb_id=8472",
   "cookieLanguage": "sprache=de",
@@ -175,16 +165,16 @@
   "s2Storage": {
     "markdown": "Bei einigen Cookies sind alle Informationen direkt in Name und Wert gespeichert.\n\nAndere enthalten nur eine Referenz zu einem Speicherort auf dem Server."
   },
-  "s2WhereTitle": "Beschreibe für die Cookies „fontSize=large“ und „warenkorb_id=8472“ jeweils, welche Daten auf dem Server und welche beim Client gespeichert werden.",
+  "s2WhereTitle": "Daten auf Server und Client",
   "storedClient": "Gespeichert auf Client",
   "storedServer": "Gespeichert auf Server",
-  "s2WikiTitle": "Öffne deinen Browser und besuche einen beliebigen Artikel auf wikipedia.org.",
+  "s2WikiTitle": "Cookies auf wikipedia.org",
   "s2Wiki": {
-    "markdown": "**Untersuche** mithilfe der Tastenkombination Strg + Umschalt + I (Windows / Linux) bzw. Command + Option + I (Mac) die gesetzten Cookies und fülle die Tabelle für drei der Cookies.\n\nDu hast gerade keinen Computer zur Verfügung? Dann nutze den Screenshot unten."
+    "markdown": "Öffne deinen Browser und besuche einen beliebigen Artikel auf wikipedia.org. **Untersuche** mithilfe der Tastenkombination Strg + Umschalt + I (Windows / Linux) bzw. Command + Option + I (Mac) die gesetzten Cookies und fülle die Tabelle für drei der Cookies.\n\nDu hast gerade keinen Computer zur Verfügung? Dann nutze den Screenshot unten."
   },
   "serverStorageNeeded": "Speicher im Server benötigt?",
   "purposeGuess": "Vermutung über Zweck des Cookies",
-  "s2MindmapTitle": "Vervollständige die Mind-Map über Cookies mit dem, was du bisher gelernt hast.",
+  "s2MindmapTitle": "Mind-Map: Cookies",
   "mindWhat": "Das ist ein Cookie:",
   "mindWhy": "Deshalb braucht man Cookies:",
   "mindSend": "So wird ein Cookie gesendet:",
@@ -200,7 +190,7 @@
   "s3Example": {
     "markdown": "Die Website bezahlt Mitarbeitende für Programmierung, Texte, Redaktion, Videos und vieles mehr. Sie muss für Server und Technik und die Domain der Website zahlen. So entstehen monatliche Kosten von etwa 7.200 €."
   },
-  "s3FreeTitle": "Ergänze den Satz: Die Website ist für Nutzer:innen kostenlos, aber …",
+  "s3FreeTitle": "Kostenlos, aber …",
   "s3ModelsLead": {
     "markdown": "Der Betreiber der Website überlegt, wie er die Kosten decken kann. Es kommen drei Modelle in Frage.\n\n1. **Abo-Modell:** Jede:r Nutzer:in zahlt 5 € im Monat.\n2. **Spenden-Modell:** Nutzer:innen können freiwillig Geld geben.\n3. **Werbe-Modell:** Unternehmen zahlen dafür, dass Anzeigen auf der Website erscheinen."
   },
@@ -223,8 +213,8 @@
   "s3PayLead": {
     "markdown": "Das Werbeunternehmen bietet der Website 40 % mehr Geld pro Anzeige, wenn es sich bei der Anzeige um personalisierte Werbung handelt, die zu den Interessen der einzelnen Nutzer:innen passt."
   },
-  "s3PayTitle": "Begründe, warum das Unternehmen der Website für personalisierte Werbung mehr zahlt.",
-  "s3ChooseTitle": "Begründe, ob du dich für das Abo- oder Werbemodell entscheiden würdest, wenn es deine Website wäre.",
+  "s3PayTitle": "Personalisierte Werbung",
+  "s3ChooseTitle": "Abo- oder Werbemodell?",
   "s3TrackingTitle": "Begriff: Tracking",
   "s3Tracking": {
     "markdown": "Damit das Werbeunternehmen den Nutzer:innen von Websites personalisierte Werbung zeigen kann, muss das Unternehmen die Nutzer:innen auf verschiedenen Websites wiedererkennen und Profile über sie erstellen. Dies wird auch **Tracking** genannt. Doch wie funktioniert das?"
@@ -232,9 +222,9 @@
   "s3DomainsLead": {
     "markdown": "Du besuchst musiknews.de. Auf der Seite werden aber auch Inhalte anderer Anbieter von deren Servern geladen."
   },
-  "s3DomainsTitle": "Entscheide, welche Domains direkt zur besuchten Website gehören und wer ein Drittanbieter ist.",
+  "s3DomainsTitle": "Domains einer Website",
   "s3Domains": {
-    "markdown": "Gib eine Vermutung für den Zweck der Domains an."
+    "markdown": "Entscheide, welche Domains direkt zur besuchten Website gehören und wer ein Drittanbieter ist. Gib eine Vermutung für den Zweck der Domains an."
   },
   "domain": "Domain",
   "belongsDirectly": "Gehört direkt zur Website?",
@@ -251,14 +241,14 @@
   "embeddedThirdParty": "Eingebundener Drittanbieter",
   "sentCookie": "Mitgesendetes Cookie",
   "thirdPartyRecognises": "Was kann der Drittanbieter erkennen?",
-  "s3ExplainTitle": "Erkläre anhand des obigen Beispiels, wie Third-Party-Cookies Tracking über mehrere Websites hinweg ermöglichen.",
-  "s3ArgsTitle": "Sammle Argumente, die für und die gegen die folgende Aussage sprechen.",
+  "s3ExplainTitle": "Third-Party-Cookies erklären",
+  "s3ArgsTitle": "Argumente sammeln",
   "s3Args": {
-    "markdown": "**„Personalisierte Werbung ist ein angemessener Preis dafür, dass die Nutzung von Websites kein Geld kostet.“**"
+    "markdown": "Sammle Argumente, die für und die gegen die folgende Aussage sprechen. **„Personalisierte Werbung ist ein angemessener Preis dafür, dass die Nutzung von Websites kein Geld kostet.“**"
   },
   "pro": "Dafür",
   "contra": "Dagegen",
-  "s3PositionTitle": "Nimm Stellung zur obigen Aussage.",
+  "s3PositionTitle": "Stellung nehmen",
   "s4Title": "Die DSGVO und das Cookie-Banner: Der Kampf um deine Daten",
   "s4Intro": {
     "markdown": "Du recherchierst für ein Referat. Dabei öffnest du eine Website. Bevor du weitermachen kannst, wird die Website von einem Banner verdeckt:"
@@ -266,7 +256,7 @@
   "s4IntroEnd": {
     "markdown": "Du willst eigentlich nur weiter zur Website. Was klickst du? Und wie frei triffst du diese Entscheidung wirklich?"
   },
-  "s4DescribeTitle": "Beschreibe das Cookie-Banner, indem du die Fragen beantwortest.",
+  "s4DescribeTitle": "Ein Cookie-Banner beschreiben",
   "s4Describe1": {
     "markdown": "**Welche Cookies werden für die Funktion der Website genannt?**"
   },
@@ -279,20 +269,20 @@
   "s4Describe4": {
     "markdown": "**Welche Entscheidungsmöglichkeit fehlt oder ist schwieriger zu finden?**"
   },
-  "s4TrueFalseTitle": "Wahr oder falsch? Kreuze an.",
+  "s4TrueFalseTitle": "Wahr oder falsch?",
   "true": "wahr",
   "false": "falsch",
   "s4Statement1": "Das Banner informiert über verschiedene Cookie-Zwecke.",
   "s4Statement2": "Man kann sofort alle Cookies akzeptieren.",
   "s4Statement3": "Man kann sofort alle nicht notwendigen Cookies ablehnen.",
   "s4Statement4": "Die Auswahl wirkt gleich einfach für Zustimmung und Ablehnung.",
-  "s4EasierTitle": "Ergänze den Satz: Das Banner macht das Akzeptieren leichter als das Ablehnen, weil …",
+  "s4EasierTitle": "Akzeptieren oder ablehnen",
   "s4NecessaryLead": {
     "markdown": "Eine Website, die du besuchst, möchte die folgenden Cookies setzen:\n\n| Cookie | Zweck |\n| --- | --- |\n| login_session=421 | erkennt, dass man eingeloggt ist |\n| sprache=de | merkt sich die Spracheinstellung |\n| seitenanalyse=5H9 | misst, welche Seiten wie oft und wie lange besucht werden |\n| warenkorb_id=925 | speichert den Warenkorb |\n| werbeprofil=r83c | erstellt ein Profil für personalisierte Werbung |"
   },
-  "s4NecessaryTitle": "Entscheide, ob die Cookies notwendig sind.",
+  "s4NecessaryTitle": "Notwendige Cookies?",
   "s4Necessary": {
-    "markdown": "**Begründe** deine Entscheidung."
+    "markdown": "Entscheide, ob die Cookies notwendig sind. **Begründe** deine Entscheidung."
   },
   "assessment": "Einschätzung",
   "ratherNecessary": "eher notwendig",
@@ -308,7 +298,7 @@
   "s4BannersLead": {
     "markdown": "Auf drei verschiedenen Websites werden dir Cookie-Banner gezeigt. Schaue sie dir genau an."
   },
-  "s4BannersTitle": "Beurteile jeweils, ob die Cookie-Banner die gegebenen Kriterien erfüllen.",
+  "s4BannersTitle": "Cookie-Banner beurteilen",
   "bannerA": "Banner A",
   "bannerB": "Banner B",
   "bannerC": "Banner C",
@@ -316,14 +306,14 @@
   "criterionPreselected": "Nicht notwendige Cookies sind nicht vorausgewählt.",
   "criterionPurposes": "Die Zwecke werden verständlich genannt.",
   "criterionChoice": "Man kann eine echte Auswahl treffen.",
-  "s4FairTitle": "Vervollständige die Sätze.",
+  "s4FairTitle": "Fair oder problematisch?",
   "s4Fairest": "Am fairsten wirkt Banner ___, weil ___.",
   "s4Problematic": "Problematisch wirkt Banner ___, weil ___.",
   "s4GdprTitle": "Begriff: DSGVO",
   "s4Gdpr": {
     "markdown": "Die **Datenschutz-Grundverordnung (DSGVO)** ist ein Gesetz, das festlegt, unter welchen Bedingungen Daten über Personen gesammelt und verarbeitet werden dürfen.\n\nDie DSGVO legt fest, dass die Zustimmung zu einer Verarbeitung personenbezogener Daten **informiert**, **freiwillig**, **aktiv** und **widerrufbar** sein muss."
   },
-  "s4RequirementsTitle": "Ordne die vier Aussagen den vier Anforderungen der DSGVO zu.",
+  "s4RequirementsTitle": "Anforderungen der DSGVO",
   "s4Req1": "Zustimmen und ablehnen muss gleich einfach sein. Wenn ich ablehne, muss ich die Website trotzdem nutzen können. Niemand darf mich zum Zustimmen zwingen.",
   "s4Req2": "Ich muss wissen, wofür meine Daten genutzt werden.",
   "s4Req3": "Ich muss etwas tun, um zuzustimmen, zum Beispiel durch einen Klick.",
@@ -335,7 +325,7 @@
   "s4CourtLead": {
     "markdown": "Ein Datenschutzverein klagt gegen eine Website. Die Website zeigt beim Öffnen eine Liste mit Werbe-Cookies. Die Häkchen sind schon gesetzt. Wenn Nutzer:innen nichts ändern und auf „Weiter“ klicken oder wenn sie das Cookie-Banner einfach schließen, wird ihre Zustimmung zu Werbe-Cookies gespeichert."
   },
-  "s4CourtTitle": "Beurteile begründet, ob die Website die Regeln der DSGVO einhält.",
+  "s4CourtTitle": "Ein Gerichtsfall",
   "s4CourtInfo": {
     "markdown": "**Zusatzinfo:** Dieses Beispiel basiert auf dem echten Gerichtsfall gegen das Unternehmen Planet49 aus den Jahren 2013 bis 2020. Mehr dazu kannst du in [diesem Artikel](https://www.spiegel.de/netzwelt/web/bgh-urteil-zu-cookies-nutzer-muessen-aktiv-zustimmen-und-klicken-a-dc52cba9-6934-48e2-8083-7171c33287e3) erfahren."
   },
@@ -343,19 +333,19 @@
   "s4Dark": {
     "markdown": "Einige Cookie-Banner nutzen Tricks in der Gestaltung, um eine Zustimmung zu optionalen Cookies wahrscheinlicher zu machen. Diese Tricks werden auch **Dark Patterns** genannt."
   },
-  "s4StepsTitle": "Betrachte die folgenden Cookie-Banner, die nacheinander auf einer Website angezeigt werden.",
+  "s4StepsTitle": "Cookie-Banner Schritt für Schritt",
   "s4Steps": {
-    "markdown": "**Beschreibe** in jedem Schritt, welche Dark Patterns dir auffallen."
+    "markdown": "Betrachte die folgenden Cookie-Banner, die nacheinander auf einer Website angezeigt werden. **Beschreibe** in jedem Schritt, welche Dark Patterns dir auffallen."
   },
   "s4AfterHere": "Nach einem Klick auf „hier“:",
   "s4AfterNext": "Nach einem Klick auf „Weiter“:",
-  "s4ResearchTitle": "Rufe fünf verschiedene Websites auf.",
+  "s4ResearchTitle": "Cookie-Banner untersuchen",
   "s4Research": {
-    "markdown": "**Untersuche** auf jeder Website das angezeigte Cookie-Banner nach den DSGVO-Kriterien und fülle die Tabelle mit deinen Ergebnissen.\n\nDu hast gerade keinen Computer zur Verfügung? Dann nutze die Screenshots unten."
+    "markdown": "Rufe fünf verschiedene Websites auf. **Untersuche** auf jeder Website das angezeigte Cookie-Banner nach den DSGVO-Kriterien und fülle die Tabelle mit deinen Ergebnissen.\n\nDu hast gerade keinen Computer zur Verfügung? Dann nutze die Screenshots unten."
   },
   "website": "Website",
   "darkPatternsUsed": "verwendete Dark Patterns",
-  "s4JudgeTitle": "Begründe, welches der Cookie-Banner, die du gesehen hast, du am fairsten fandest und welches am problematischsten.",
+  "s4JudgeTitle": "Das fairste und das problematischste Banner",
   "s5Title": "Fingerprinting: Kannst du auch ohne Cookies erkannt werden? (Zusatz)",
   "s5Intro": {
     "markdown": "Du bist ein Werbeanbieter. Vier Personen besuchen eine Website, auf der deine Werbung gezeigt wird. Alle vier haben in ihren Browsern die Cookies deaktiviert. Trotzdem sieht der Server einige technische Merkmale der Browser."
@@ -363,9 +353,9 @@
   "s5Visits": {
     "markdown": "| Besuch | Browser | Sprache | Bildschirmgröße | Zeitzone | Installierte Schriftarten |\n| --- | --- | --- | --- | --- | --- |\n| A | Chrome | Deutsch | 1920 x 1080 | Berlin | Arial, Calibri |\n| B | Firefox | Deutsch | 1366 x 768 | Berlin | Arial, Calibri |\n| C | Safari | Deutsch | 1440 x 900 | Berlin | Arial, Helvetica |\n| D | Firefox | Englisch | 2560 x 1440 | London | Arial, Calibri, Aptos |\n\nAm nächsten Tag bekommt die Seite wieder vier Besuche:\n\n| Besuch | Browser | Sprache | Bildschirmgröße | Zeitzone | Installierte Schriftarten |\n| --- | --- | --- | --- | --- | --- |\n| 1 | Firefox | Englisch | 2560 x 1440 | New York | Arial, Calibri, Aptos |\n| 2 | Safari | Deutsch | 1440 x 900 | Berlin | Arial, Helvetica |\n| 3 | Chrome | Deutsch | 1920 x 1080 | Berlin | Arial, Calibri, Verdana |\n| 4 | Firefox | Türkisch | 1366 x 768 | Berlin | Arial, Calibri |"
   },
-  "s5MatchTitle": "Ordne zu.",
+  "s5MatchTitle": "Besuche zuordnen",
   "s5Match": {
-    "markdown": "Welcher Besuch vom ersten Tag könnte zu welchem Besuch vom zweiten Tag gehören?"
+    "markdown": "Ordne zu. Welcher Besuch vom ersten Tag könnte zu welchem Besuch vom zweiten Tag gehören?"
   },
   "visitDay1": "Besuch Tag 1",
   "visitDay2": "Besuch Tag 2",
@@ -386,25 +376,25 @@
     "markdown": "**Welches einzelne Merkmal wäre am besten geeignet, um Nutzer:innen wiederzuerkennen?**"
   },
   "s5Calc": {
-    "markdown": "Ein Besucher der Website nutzt Firefox an einem Bildschirm mit der Größe 1440 x 900 und sein Laptop ist auf Türkisch gestellt. Angenommen, die Merkmale sind voneinander unabhängig: Ungefähr wie viele der 1.000 Besucher:innen haben genau diese Kombination von Merkmalen?"
+    "markdown": "Berechne. Ein Besucher der Website nutzt Firefox an einem Bildschirm mit der Größe 1440 x 900 und sein Laptop ist auf Türkisch gestellt. Angenommen, die Merkmale sind voneinander unabhängig: Ungefähr wie viele der 1.000 Besucher:innen haben genau diese Kombination von Merkmalen?"
   },
   "s5CalcResult": "Die Kombination dieser Merkmale kommt ungefähr ___-mal vor.",
-  "s5MoreTitle": "Ergänze den Satz: Je mehr Merkmale kombiniert werden, desto …",
+  "s5MoreTitle": "Mehr Merkmale",
   "s5FingerprintingTitle": "Begriff: Fingerprinting",
   "s5Fingerprinting": {
     "markdown": "Beim sogenannten **Fingerprinting** wird kein Cookie benötigt, das im Browser gespeichert wird. Stattdessen werden viele technische Merkmale des Browsers und Geräts gesammelt. Aus der Kombination dieser Merkmale entsteht eine Art digitaler Fingerabdruck. Dieser kann helfen, denselben Browser später wiederzuerkennen.\n\nNeben den Merkmalen wie Browser, Browsererweiterungen, Bildschirmgröße, Sprache und Schriftarten werden von Websites oft lautlose Geräusche wiedergegeben oder unsichtbare Bilder generiert. Bei jedem Gerät unterscheiden sich die Ergebnisse minimal und liefern so gut identifizierbare Merkmale."
   },
-  "s5GapsTitle": "Fülle die Lücken.",
+  "s5GapsTitle": "Lückentext: Fingerprinting",
   "s5Gaps": {
-    "markdown": "**Begriffe:** Fingerabdruck, Merkmale, verglichen, wiedererkennen\n\nEine Website erfasst technische **[1]** des Browsers. Aus mehreren Merkmalen wird ein digitaler **[2]** gebildet. Beim nächsten Besuch werden die Merkmale mit den bisherigen Besuchen **[3]**. Falls die Kombination einer schon erfassten Kombination ähnelt, kann die Website den Browser **[4]**."
+    "markdown": "Fülle die Lücken.\n\n**Begriffe:** Fingerabdruck, Merkmale, verglichen, wiedererkennen\n\nEine Website erfasst technische **[1]** des Browsers. Aus mehreren Merkmalen wird ein digitaler **[2]** gebildet. Beim nächsten Besuch werden die Merkmale mit den bisherigen Besuchen **[3]**. Falls die Kombination einer schon erfassten Kombination ähnelt, kann die Website den Browser **[4]**."
   },
   "wordFingerprint": "Fingerabdruck",
   "wordFeatures": "Merkmale",
   "wordCompared": "verglichen",
   "wordRecognise": "wiedererkennen",
-  "s5CrossTitle": "Beschreibt die Aussage das Tracking mit Cookies, durch Fingerprinting oder beides?",
+  "s5CrossTitle": "Cookies oder Fingerprinting?",
   "s5Cross": {
-    "markdown": "**Kreuze an.**"
+    "markdown": "Beschreibt die Aussage das Tracking mit Cookies, durch Fingerprinting oder beides? **Kreuze an.**"
   },
   "statement": "Aussage",
   "fingerprinting": "Fingerprinting",
@@ -414,9 +404,9 @@
   "s5Cross4": "Kann genutzt werden, um Nutzer:innen über mehrere Websites hinweg wiederzuerkennen.",
   "s5Cross5": "Der Browser sendet bei passenden Anfragen eine gespeicherte ID wieder mit.",
   "s5Cross6": "Die Wiedererkennung entsteht eher durch einen Vergleich als durch das Zurücksenden einer gespeicherten Nummer.",
-  "s5CompareTitle": "Vergleiche das Tracking durch Fingerprinting mit dem Tracking mittels Cookies.",
+  "s5CompareTitle": "Fingerprinting und Cookies vergleichen",
   "s5Compare": {
-    "markdown": "Fülle dazu die folgende Tabelle."
+    "markdown": "Vergleiche das Tracking durch Fingerprinting mit dem Tracking mittels Cookies. Fülle dazu die folgende Tabelle."
   },
   "basicIdea": "Grundidee",
   "storageLocation": "Speicherort",
@@ -426,9 +416,9 @@
   "s5FriendLead": {
     "markdown": "Dein Freund öffnet eine Website. Das Cookie-Banner erscheint und er klickt „Alle ablehnen“. Er schaut in den Speicher seines Browsers und ihm wird gezeigt, dass keine Cookies gespeichert sind. Dein Freund sagt: „Sehr gut! Jetzt weiß die Website nicht, wer ich bin.“"
   },
-  "s5FriendTitle": "Beurteile die Aussage deines Freundes.",
+  "s5FriendTitle": "Die Aussage deines Freundes",
   "s5Friend": {
-    "markdown": "Was würdest du ihm antworten?"
+    "markdown": "Beurteile die Aussage deines Freundes. Was würdest du ihm antworten?"
   },
   "s6Title": "Dein Schutzplan: Wie kannst du deine Privatsphäre schützen?",
   "s6Lead": "Drei Jugendliche erzählen von ihrem Verhalten im Internet:",
@@ -441,9 +431,9 @@
   "s6Han": {
     "markdown": "Han erzählt: „Ich will ja eigentlich nicht, dass Werbefirmen alles über mich wissen. Ich will aber auch nicht, dass Websites schlechter funktionieren oder ich jedes Mal alles neu einstellen muss. Mir wäre eine Lösung wichtig, die im Alltag nicht zu viel Aufwand macht, aber trotzdem viel bringt.“"
   },
-  "s6BehaviourTitle": "Beschreibe für alle drei Jugendlichen, welche ihrer Verhaltensweisen dazu führen, dass sie getrackt werden können.",
+  "s6BehaviourTitle": "Wodurch werden sie getrackt?",
   "s6Behaviour": {
-    "markdown": "**Beschreibe** auch, welche Bedingungen Schutzmaßnahmen gegen Tracking erfüllen müssten, damit die Jugendlichen bereit wären, sie umzusetzen."
+    "markdown": "Beschreibe für alle drei Jugendlichen, welche ihrer Verhaltensweisen dazu führen, dass sie getrackt werden können. **Beschreibe** auch, welche Bedingungen Schutzmaßnahmen gegen Tracking erfüllen müssten, damit die Jugendlichen bereit wären, sie umzusetzen."
   },
   "measure1Title": "Schutzmaßnahme 1",
   "measure2Title": "Schutzmaßnahme 2",
@@ -452,26 +442,26 @@
   "measure1": {
     "markdown": "Eine Möglichkeit, sich gegen Tracking zu wehren, ist, bei allen Cookie-Bannern bewusst nicht notwendige Cookies abzulehnen."
   },
-  "s6GameTitle": "Suche auf www.verbraucherzentrale.de nach „Dark Patterns-Spiel“ und spiele das Spiel.",
+  "s6GameTitle": "Das Dark-Patterns-Spiel",
   "s6Game": {
-    "markdown": "[Hier geht es direkt zum Spiel.](https://www.verbraucherzentrale.de/bildung/digitale-welt/dark-patternsspiel-wer-zustimmt-verliert-73000) Versuche, dir so wenige Daten entlocken zu lassen wie möglich.\n\nDu hast gerade keinen Computer, kein Tablet und kein Smartphone zur Verfügung? Dann überspringe die Aufgabe oder hole sie später nach."
+    "markdown": "Suche auf www.verbraucherzentrale.de nach „Dark Patterns-Spiel“ und spiele das Spiel. [Hier geht es direkt zum Spiel.](https://www.verbraucherzentrale.de/bildung/digitale-welt/dark-patternsspiel-wer-zustimmt-verliert-73000) Versuche, dir so wenige Daten entlocken zu lassen wie möglich.\n\nDu hast gerade keinen Computer, kein Tablet und kein Smartphone zur Verfügung? Dann überspringe die Aufgabe oder hole sie später nach."
   },
-  "s6DisadvantageTitle": "Nenne einen Nachteil dieser Schutzmaßnahme.",
+  "s6DisadvantageTitle": "Ein Nachteil von Maßnahme 1",
   "measure2": {
     "markdown": "Cookies werden im Browser gespeichert. Wenn gespeicherte Cookies gelöscht werden, kann der Server Nutzer:innen beim nächsten Besuch nicht mehr über dieselbe Cookie-ID wiedererkennen und müsste eine neue Cookie-ID vergeben.\n\nDiese Maßnahme wirkt aber nur nachträglich und muss regelmäßig wiederholt werden. Außerdem können Anbieter fortgeschrittene Methoden nutzen, um gelöschte Cookies wiederherzustellen und weiterzunutzen."
   },
-  "s6DeleteTitle": "Öffne die Einstellungen deines Browsers und finde die Möglichkeit, alle gespeicherten Cookies zu löschen.",
+  "s6DeleteTitle": "Cookies löschen",
   "s6Delete": {
-    "markdown": "Lösche, falls du möchtest, einmal alle gespeicherten Cookies. Falls du die Einstellung nicht findest, nutze die Beispielanleitung unten zur Orientierung.\n\nDu hast gerade keinen Computer zur Verfügung? Dann schau dir jetzt die Anleitung unten an, damit du deine Cookies später löschen kannst."
+    "markdown": "Öffne die Einstellungen deines Browsers und finde die Möglichkeit, alle gespeicherten Cookies zu löschen. Lösche, falls du möchtest, einmal alle gespeicherten Cookies. Falls du die Einstellung nicht findest, nutze die Beispielanleitung unten zur Orientierung.\n\nDu hast gerade keinen Computer zur Verfügung? Dann schau dir jetzt die Anleitung unten an, damit du deine Cookies später löschen kannst."
   },
-  "s6Compare12Title": "Vergleiche Maßnahme 2 mit Maßnahme 1: Welche Vor- und Nachteile hat Maßnahme 2, die Maßnahme 1 nicht hat?",
+  "s6Compare12Title": "Maßnahme 2 und 1 vergleichen",
   "measure3": {
     "markdown": "Die meisten Browser können so eingestellt werden, dass Cookies beim Schließen des Browsers gelöscht werden.\n\nEinen ähnlichen Effekt hat das Nutzen von privaten Browser-Fenstern, die nach dem Schließen Cookies und Browserverlauf löschen."
   },
-  "s6Compare23Title": "Beschreibe, welche Nachteile von Schutzmaßnahme 2 durch Schutzmaßnahme 3 behoben werden und welche Nachteile erhalten bleiben.",
-  "s6SettingTitle": "Suche die beschriebene Einstellung in deinem Browser und aktiviere sie.",
+  "s6Compare23Title": "Maßnahme 3 und 2 vergleichen",
+  "s6SettingTitle": "Cookies automatisch löschen",
   "s6Setting": {
-    "markdown": "Du hast gerade keinen Computer zur Verfügung? Dann schau dir jetzt die Anleitung unten an, damit du deine Cookies später automatisch löschen lassen kannst."
+    "markdown": "Suche die beschriebene Einstellung in deinem Browser und aktiviere sie. Du hast gerade keinen Computer zur Verfügung? Dann schau dir jetzt die Anleitung unten an, damit du deine Cookies später automatisch löschen lassen kannst."
   },
   "measure4": {
     "markdown": "Third-Party-Cookies werden von Drittanbietern gesetzt, deren Inhalte in eine Website eingebunden sind. Wenn derselbe Drittanbieter auf mehreren Websites eingebunden ist, kann er Nutzer:innen oder zumindest den Browser über mehrere Websites wiedererkennen. Eine Schutzmaßnahme ist deshalb, Third-Party-Cookies im Browser zu blockieren. Das verhindert seitenübergreifende Wiedererkennung über Cookies."
@@ -482,13 +472,13 @@
   "s6Q2": {
     "markdown": "**Welches Tracking bleibt weiterhin möglich? Beschreibe eine Beispielsituation.**"
   },
-  "s6CheckTitle": "In einigen Browsern ist diese Maßnahme die Standardeinstellung, in anderen nicht.",
+  "s6CheckTitle": "Dein Browser",
   "s6Check": {
-    "markdown": "**Prüfe**, ob dein Browser aktuell Third-Party-Cookies zulässt oder blockiert, und fülle die Lücke.\n\nDu hast gerade keinen Computer da? Dann überspringe die Aufgabe oder hole sie später nach.\n\nIn meinem Browser sind Third-Party-Cookies ___."
+    "markdown": "In einigen Browsern ist diese Maßnahme die Standardeinstellung, in anderen nicht. **Prüfe**, ob dein Browser aktuell Third-Party-Cookies zulässt oder blockiert, und fülle die Lücke.\n\nDu hast gerade keinen Computer da? Dann überspringe die Aufgabe oder hole sie später nach.\n\nIn meinem Browser sind Third-Party-Cookies ___."
   },
-  "s6RateTitle": "Bewerte die Schutzmaßnahmen nach den Kriterien Wirksamkeit, Aufwand und Alltagstauglichkeit.",
+  "s6RateTitle": "Schutzmaßnahmen bewerten",
   "s6Rate": {
-    "markdown": "**Wirksamkeit:** Wie stark schränkt die Maßnahme cookiebasiertes Tracking ein?\n\n**Aufwand:** Muss ich regelmäßig aktiv etwas tun oder reicht eine Einstellung?\n\n**Alltagstauglichkeit:** Würde ich diese Maßnahme realistisch dauerhaft nutzen?"
+    "markdown": "Bewerte die Schutzmaßnahmen nach den Kriterien Wirksamkeit, Aufwand und Alltagstauglichkeit.\n\n**Wirksamkeit:** Wie stark schränkt die Maßnahme cookiebasiertes Tracking ein?\n\n**Aufwand:** Muss ich regelmäßig aktiv etwas tun oder reicht eine Einstellung?\n\n**Alltagstauglichkeit:** Würde ich diese Maßnahme realistisch dauerhaft nutzen?"
   },
   "measure": "Maßnahme",
   "effectiveness": "Wirksamkeit",
@@ -499,18 +489,18 @@
   "ratePrivate": "Private Browser-Fenster nutzen",
   "rateOnClose": "Cookies beim Schließen löschen lassen",
   "rateBlock": "Third-Party-Cookies blockieren",
-  "s6RecommendTitle": "Lies erneut die Aussagen der drei Jugendlichen am Anfang dieses Kapitels.",
+  "s6RecommendTitle": "Empfehlungen für die drei",
   "s6Recommend": {
-    "markdown": "**Entscheide**, welche Schutzmaßnahme(n) du ihnen jeweils empfehlen würdest. **Begründe** deine Entscheidungen."
+    "markdown": "Lies erneut die Aussagen der drei Jugendlichen am Anfang dieses Kapitels. **Entscheide**, welche Schutzmaßnahme(n) du ihnen jeweils empfehlen würdest. **Begründe** deine Entscheidungen."
   },
-  "s6PlanTitle": "Erstelle deinen persönlichen Datenschutzplan.",
+  "s6PlanTitle": "Dein Datenschutzplan",
   "s6Plan": {
-    "markdown": "Wähle dazu mindestens eine der Schutzmaßnahmen, die gut zu deinem Nutzungsverhalten passen, und beschreibe, wie du sie im Alltag umsetzen wirst.\n\n*Um mich vor Tracking zu schützen, werde ich …*"
+    "markdown": "Erstelle deinen persönlichen Datenschutzplan. Wähle dazu mindestens eine der Schutzmaßnahmen, die gut zu deinem Nutzungsverhalten passen, und beschreibe, wie du sie im Alltag umsetzen wirst.\n\n*Um mich vor Tracking zu schützen, werde ich …*"
   },
   "s6Extra": {
     "markdown": "**Zusatz für alle, die das Kapitel zum Fingerprinting bearbeitet haben:**"
   },
-  "s6TermsTitle": "Ordne die Möglichkeiten, sich vor Fingerprinting zu schützen, den passenden Fachbegriffen zu.",
+  "s6TermsTitle": "Schutz vor Fingerprinting",
   "s6Way1": "Einschränkung von bestimmten Funktionalitäten von Websites, um weniger Browser-Merkmale zur Verfügung zu stellen. Dazu gehört JavaScript oder das Erstellen von Grafiken und Tönen.",
   "s6Way2": "Den Browser möglichst wenig außergewöhnlich machen, indem Standardeinstellungen verwendet werden, weniger Erweiterungen installiert werden und ungewöhnliche Spracheinstellungen und Schriftarten vermieden werden.",
   "s6Way3": "Einen Browser verwenden, der die an den Server zurückgemeldeten Merkmale vereinheitlicht.",
@@ -523,27 +513,27 @@
   "s6Perfect": {
     "markdown": "Reduziert man die Browser-Merkmale, indem man JavaScript oder das Erstellen von Grafiken und Tönen einschränkt, verliert man dadurch teilweise gewünschte Funktionen von Websites.\n\nWenn man seinen Browser standardisiert, verliert man die Möglichkeit, gewünschte individuelle Einstellungen vorzunehmen oder Browser-Erweiterungen zu installieren.\n\nMeldet der Browser falsche, standardisierte Merkmale an den Server, wie es der Tor- und der Mullvad-Browser tun, dann kann es zu Darstellungsfehlern und unerwartetem Verhalten von Websites kommen.\n\nUnd selbst die zufälligen Merkmale, die beispielsweise der Brave-Browser an Server zurückmeldet, sind nicht perfekt und können durch gezielte Attacken zurückverfolgt werden. So bleibt der Schutz gegen Tracking ein Katz-und-Maus-Spiel zwischen Nutzer:innen und Werbeanbietern."
   },
-  "s6DisadvantagesTitle": "Wähle für jeden Nachteil, zu welcher der Schutzmaßnahmen er gehört.",
+  "s6DisadvantagesTitle": "Nachteile der Schutzmaßnahmen",
   "s6Con1": "Gewünschte Sondereinstellungen sind nicht mehr möglich",
   "s6Con2": "Anfällig gegenüber gezielten Attacken",
   "s6Con3": "Websites könnten falsch dargestellt werden oder sich anders verhalten als erwartet",
   "s6Con4": "Gewünschte Funktionen von Websites könnten eingeschränkt sein",
-  "s6TestTitle": "Prüfe, wie gut du aktuell gegen Fingerprinting geschützt bist.",
+  "s6TestTitle": "Ein Fingerprinting-Test",
   "s6Test": {
-    "markdown": "Nutze dafür den Test unter [coveryourtracks.eff.org](https://coveryourtracks.eff.org). Lass dir die Ergebnisse falls nötig von deinem Browser übersetzen. Halte deine Ergebnisse unten fest.\n\nDu hast gerade keinen Computer zur Verfügung? Dann überspringe diese Aufgabe oder hole sie später nach."
+    "markdown": "Prüfe, wie gut du aktuell gegen Fingerprinting geschützt bist. Nutze dafür den Test unter [coveryourtracks.eff.org](https://coveryourtracks.eff.org). Lass dir die Ergebnisse falls nötig von deinem Browser übersetzen. Halte deine Ergebnisse unten fest.\n\nDu hast gerade keinen Computer zur Verfügung? Dann überspringe diese Aufgabe oder hole sie später nach."
   },
-  "s6ChooseTitle": "Entscheide dich für eine der unten aufgeführten Schutzmaßnahmen, die zu deiner Situation passt, und begründe deine Entscheidung.",
+  "s6ChooseTitle": "Deine Maßnahme",
   "s6Choose": {
-    "markdown": "**Möchtest und darfst du deinen Standardbrowser wechseln?**\n\n- **JA?** Dann installiere dir …\n  - … den Brave-Browser für Schutz durch Randomisierung.\n  - … den Mullvad-Browser für Schutz durch Standardisierung.\n  - … den Tor-Browser für Schutz durch Standardisierung und Schutz deiner IP-Adresse, wenn dir Anonymität wichtiger ist als Geschwindigkeit.\n- **NEIN?** Welchen Browser nutzt du aktuell?\n  - **Firefox?** Dann stelle in den Einstellungen den Tracking-Schutz auf „streng“.\n  - **Safari?** Dann aktiviere in den Einstellungen den erweiterten Tracking- und Identifizierungsschutz für alle Browsing-Aktivitäten.\n  - **Chrome oder Edge?** Möchtest und darfst du Erweiterungen installieren?\n    - **JA?** Dann installiere dir beispielsweise uBlock Origin für den Edge-Browser. Das ist eine Browser-Erweiterung, die versucht, bekannte Tracking-Skripte zu blockieren. Für Chrome kannst du dir einen Fingerprinting Spoofer installieren, der deinen Fingerprint randomisiert.\n    - **NEIN?** Dann bleibt dein Schutz gegen Fingerprinting begrenzt und du kannst dich nur gegen Tracking mithilfe von Cookies schützen."
+    "markdown": "Entscheide dich für eine der unten aufgeführten Schutzmaßnahmen, die zu deiner Situation passt, und begründe deine Entscheidung. **Möchtest und darfst du deinen Standardbrowser wechseln?**\n\n- **JA?** Dann installiere dir …\n  - … den Brave-Browser für Schutz durch Randomisierung.\n  - … den Mullvad-Browser für Schutz durch Standardisierung.\n  - … den Tor-Browser für Schutz durch Standardisierung und Schutz deiner IP-Adresse, wenn dir Anonymität wichtiger ist als Geschwindigkeit.\n- **NEIN?** Welchen Browser nutzt du aktuell?\n  - **Firefox?** Dann stelle in den Einstellungen den Tracking-Schutz auf „streng“.\n  - **Safari?** Dann aktiviere in den Einstellungen den erweiterten Tracking- und Identifizierungsschutz für alle Browsing-Aktivitäten.\n  - **Chrome oder Edge?** Möchtest und darfst du Erweiterungen installieren?\n    - **JA?** Dann installiere dir beispielsweise uBlock Origin für den Edge-Browser. Das ist eine Browser-Erweiterung, die versucht, bekannte Tracking-Skripte zu blockieren. Für Chrome kannst du dir einen Fingerprinting Spoofer installieren, der deinen Fingerprint randomisiert.\n    - **NEIN?** Dann bleibt dein Schutz gegen Fingerprinting begrenzt und du kannst dich nur gegen Tracking mithilfe von Cookies schützen."
   },
-  "s6DoTitle": "Setze deine gewählte Maßnahme direkt um.",
+  "s6DoTitle": "Umsetzen",
   "s6Do": {
-    "markdown": "Du hast gerade keinen Computer zur Verfügung? Dann mache dir einen Plan, die Maßnahme später umzusetzen, und halte deinen Plan hier fest."
+    "markdown": "Setze deine gewählte Maßnahme direkt um. Du hast gerade keinen Computer zur Verfügung? Dann mache dir einen Plan, die Maßnahme später umzusetzen, und halte deinen Plan hier fest."
   },
   "s7Title": "Abschluss und Reflexion",
-  "s7ReflectTitle": "Beantworte die Reflexionsfragen.",
+  "s7ReflectTitle": "Reflexion",
   "s7Reflect": {
-    "markdown": "**Begründe** deine Antworten."
+    "markdown": "Beantworte die Reflexionsfragen. **Begründe** deine Antworten."
   },
   "s7Q1": {
     "markdown": "**Was hat sich durch dieses Heft an deiner Sicht auf das Internet verändert?**"
@@ -680,5 +670,51 @@
       "licence": "unknown",
       "author": "unknown"
     }
-  }
+  },
+  "s1MarkB": {
+    "markdown": "Lies dir die gegebenen Suchanfragen von Person B genau durch. **Unterstreiche** in unterschiedlichen Farben mindestens zehn Stellen, an denen du Informationen zu Interessen, Kaufabsichten, Lebenssituation, Altersgruppe, Wohnort und Problemen findest."
+  },
+  "s1MarkC": {
+    "markdown": "Lies dir die gegebenen Suchanfragen von Person C genau durch. **Unterstreiche** in unterschiedlichen Farben mindestens zehn Stellen, an denen du Informationen zu Interessen, Kaufabsichten, Lebenssituation, Altersgruppe, Wohnort und Problemen findest."
+  },
+  "s1ProfileB": {
+    "markdown": "Erstelle für Person B ein Werbeprofil in der gegebenen Tabelle. Schreibe zu jeder Kategorie mindestens eine Vermutung auf und gib zu jeder Vermutung an, wie sicher du dir bist."
+  },
+  "s1ProfileC": {
+    "markdown": "Erstelle für Person C ein Werbeprofil in der gegebenen Tabelle. Schreibe zu jeder Kategorie mindestens eine Vermutung auf und gib zu jeder Vermutung an, wie sicher du dir bist."
+  },
+  "s1Reasons": "Begründe beispielhaft für die beiden genannten Anzeigen deine Zuordnungen.",
+  "s1Hide": "Lies den Informationstext und beantworte anschließend die Fragen.",
+  "s2Where": "Beschreibe für die Cookies „fontSize=large“ und „warenkorb_id=8472“ jeweils, welche Daten auf dem Server und welche beim Client gespeichert werden.",
+  "s2Mindmap": "Vervollständige die Mind-Map über Cookies mit dem, was du bisher gelernt hast.",
+  "s3Free": "Ergänze den Satz: Die Website ist für Nutzer:innen kostenlos, aber …",
+  "s3ModelsTitle": "Finanzierungsmodelle",
+  "s3Models": "Fülle die Tabelle.",
+  "s3CalcTitle": "Die Kosten decken",
+  "s3Calc": "Berechne.",
+  "s3Pay": "Begründe, warum das Unternehmen der Website für personalisierte Werbung mehr zahlt.",
+  "s3Choose": "Begründe, ob du dich für das Abo- oder Werbemodell entscheiden würdest, wenn es deine Website wäre.",
+  "s3TrackTitle": "Tracking über mehrere Websites",
+  "s3Track": "Fülle die Tabelle.",
+  "s3Explain": "Erkläre anhand des obigen Beispiels, wie Third-Party-Cookies Tracking über mehrere Websites hinweg ermöglichen.",
+  "s3Position": "Nimm Stellung zur obigen Aussage.",
+  "s4Describe": "Beschreibe das Cookie-Banner, indem du die Fragen beantwortest.",
+  "s4TrueFalse": "Wahr oder falsch? Kreuze an.",
+  "s4Easier": "Ergänze den Satz: Das Banner macht das Akzeptieren leichter als das Ablehnen, weil …",
+  "s4Banners": "Beurteile jeweils, ob die Cookie-Banner die gegebenen Kriterien erfüllen.",
+  "s4Fair": "Vervollständige die Sätze.",
+  "s4Requirements": "Ordne die vier Aussagen den vier Anforderungen der DSGVO zu.",
+  "s4Court": "Beurteile begründet, ob die Website die Regeln der DSGVO einhält.",
+  "s4Judge": "Begründe, welches der Cookie-Banner, die du gesehen hast, du am fairsten fandest und welches am problematischsten.",
+  "s5QuestionsTitle": "Häufigkeiten der Merkmale",
+  "s5Questions": "Beantworte die Fragen.",
+  "s5CalcTitle": "Eine Kombination berechnen",
+  "s5More": "Ergänze den Satz: Je mehr Merkmale kombiniert werden, desto …",
+  "s6Disadvantage": "Nenne einen Nachteil dieser Schutzmaßnahme.",
+  "s6Compare12": "Vergleiche Maßnahme 2 mit Maßnahme 1: Welche Vor- und Nachteile hat Maßnahme 2, die Maßnahme 1 nicht hat?",
+  "s6Compare23": "Beschreibe, welche Nachteile von Schutzmaßnahme 2 durch Schutzmaßnahme 3 behoben werden und welche Nachteile erhalten bleiben.",
+  "s6QuestionsTitle": "Was Maßnahme 4 verhindert",
+  "s6Questions": "Beantworte die Fragen.",
+  "s6Terms": "Ordne die Möglichkeiten, sich vor Fingerprinting zu schützen, den passenden Fachbegriffen zu.",
+  "s6Disadvantages": "Wähle für jeden Nachteil, zu welcher der Schutzmaßnahmen er gehört."
 }
