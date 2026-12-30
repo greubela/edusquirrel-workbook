@@ -364,5 +364,8 @@
   "evacuationFlowStrategyMultipleGoal50": "Multiple goals (50 %)",
   "evacuationFlowLoop": "Restart animation",
   "evacuationFlowFailed": {"template": "The simulation failed: _"},
-  "pixelTargetGrader": "The image matches the target"
+  "pixelTargetGrader": "The image matches the target",
+  "unreadableTitle": "Unreadable element",
+  "unreadableText": "This part of the workbook cannot be shown. Saving keeps it unchanged.",
+  "unreadableSaved": "Saved content"
 }

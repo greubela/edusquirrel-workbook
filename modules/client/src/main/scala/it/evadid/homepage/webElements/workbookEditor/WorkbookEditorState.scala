@@ -106,7 +106,7 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
     history.set(DraftHistory(next))
     chosenSection.set(None)
     selection.set(None)
-    problem.set(None)
+    problem.set(next.unreadableNote)
   }
 
   /** Starts a new, empty workbook (the current one can be undone only by opening it again). */

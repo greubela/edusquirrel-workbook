@@ -7,6 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, German, Huma
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContent, LanguageMapContentId, LanguageScope}
 import it.evadid.workbook.session.user.User
+import it.evadid.workbook.elements.display.UnreadableElement
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import upickle.default.*
@@ -33,8 +34,17 @@ final case class WorkbookDraft(workbook: Workbook, texts: ParsedTriples, textGro
   /** The kind of text `id` holds, from its entries (plain text where it has none). */
   def textKind(id: LanguageMapContentId): TextKind = TextKind.of(entries(id).map(_.content))
 
-  /** Element ids in use, so that new ones differ (answers are stored by element id). */
-  lazy val usedIds: Set[ElementId] = (workbook +: workbook.allChildrenFullSubtree).map(_.elementId).toSet
+  /** Element ids in use, so that new ones differ (answers are stored by element id), also those of the entries an
+    * unreadable element keeps.
+    */
+  lazy val usedIds: Set[ElementId] = (workbook +: workbook.allChildrenFullSubtree).flatMap {
+    case unreadable: UnreadableElement => unreadable.savedIds
+    case element => Set(element.elementId)
+  }.toSet
+
+  /** The note an opened draft shows where some of its elements cannot be read ([[UnreadableElement]]). */
+  def unreadableNote: Option[String] = Option(UnreadableElement.in(workbook)).filter(_.nonEmpty).map(found =>
+    s"${found.size} element(s) cannot be read and are kept unchanged when saving: ${found.map(_.elementId.text).mkString(", ")}.")
 
   /** A new element id `<workbook>-<stem>-<n>`, `n` the smallest number not in use. */
   def newId(stem: String): ElementId =

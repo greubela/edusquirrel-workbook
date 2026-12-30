@@ -126,6 +126,7 @@ object HtmlRenderFactory {
       case s: WorkbookSubmissionElement => Some(fullInfo => HtmlWorkbookSubmissionRenderer.renderWorkbookElement(fullInfo, s))
       case i: WorkbookImageElement => Some(fullInfo => HtmlProxyAppElementRenderer.renderWorkbookElement(fullInfo, i, HtmlImageElement(fullInfo, i)))
       case d: SketchDownload => Some(fullInfo => HtmlSketchDownloadRenderer.renderWorkbookElement(fullInfo, d))
+      case u: UnreadableElement => Some(fullInfo => HtmlUnreadableElementRenderer.renderWorkbookElement(fullInfo, u))
       // interactions
       case e: CompressionExperimentInteraction => Some(fullInfo => CompressionExperimentRenderer.renderWorkbookElement(fullInfo, e))
       case h: SquareMiddleHashInteraction => Some(fullInfo => SquareMiddleHashRenderer.renderWorkbookElement(fullInfo, h))

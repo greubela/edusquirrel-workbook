@@ -364,5 +364,8 @@
   "evacuationFlowStrategyMultipleGoal50": "Mehrere Ausgänge (50 %)",
   "evacuationFlowLoop": "Animation wiederholen",
   "evacuationFlowFailed": {"template": "Die Simulation ist fehlgeschlagen: _"},
-  "pixelTargetGrader": "Das Bild stimmt mit dem Zielbild überein"
+  "pixelTargetGrader": "Das Bild stimmt mit dem Zielbild überein",
+  "unreadableTitle": "Element nicht lesbar",
+  "unreadableText": "Dieser Teil des Hefts kann nicht angezeigt werden. Beim Speichern bleibt er unverändert erhalten.",
+  "unreadableSaved": "Gespeicherter Inhalt"
 }

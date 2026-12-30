@@ -11,6 +11,9 @@ import it.evadid.core.util.io.Serializer
 import it.evadid.core.util.io.serializer.{ConstructorLikeSerializer, Persisted, PersistedNames}
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
 import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.io.ParsingContext
+import it.evadid.workbook.elements.display.UnreadableElement
+import scala.util.Try
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, LabeledWorkbookElement, TwoColumnPanel, WorkbookSubmissionElement}
@@ -166,24 +169,33 @@ object WorkbookElementFactory {
 
   private lazy val byFactory: Map[WorkbookElementFactory[? <: WorkbookElement], ElementType] = registry.all.map(entry => entry.factory -> entry).toMap
 
-  /** The persisted type name of `element`, taken from the registry. */
-  def persistedNameOf(element: WorkbookElement): String =
-    byFactory.get(element.associatedFactory).map(_.persistedName)
+  /** The persisted type name of `element`, taken from the registry; an unreadable element's is the one it was saved as. */
+  def persistedNameOf(element: WorkbookElement): String = element match {
+    case unreadable: UnreadableElement => unreadable.entry.elementType
+    case _ => byFactory.get(element.associatedFactory).map(_.persistedName)
       .getOrElse(throw SerializedException(s"No persisted type registered for WorkbookElement ${element.elementId}"))
+  }
 
   private[workbook] def factoryFor(elementType: String): WorkbookElementFactory[? <: WorkbookElement] = registry.read(elementType).factory
 
-  def parse(element: WorkbookElementSerializable, knownElements: Map[ElementId, WorkbookElement] = Map()): WorkbookElement = {
-    parseAll(List(element), knownElements).head
-  }
+  /** `element` read, an [[UnreadableElement]] where it cannot be ([[parseAll]]). */
+  def parse(element: WorkbookElementSerializable, knownElements: Map[ElementId, WorkbookElement] = Map()): WorkbookElement =
+    parseAllAsMap(List(element), knownElements)(element.elementId)
 
+  /** The elements of `elementsInOrder`, read in that order ([[parseAllAsMap]]). */
   def parseAll(elementsInOrder: Seq[WorkbookElementSerializable], knownElements: Map[ElementId, WorkbookElement] = Map()): Seq[WorkbookElement] = {
-    parseAll(elementsInOrder, elementsInOrder, knownElements, Set.empty[ElementId])._1
+    val parsed = parseAllAsMap(elementsInOrder, knownElements)
+    elementsInOrder.map(element => parsed(element.elementId))
   }
 
-  def parseAllAsMap(elementsInOrder: Seq[WorkbookElementSerializable], knownElements: Map[ElementId, WorkbookElement] = Map()): Map[ElementId, WorkbookElement] = {
-    parseAll(elementsInOrder, elementsInOrder, knownElements, Set.empty[ElementId])._2
-  }
+  /** Every element of `elementsInOrder` and of the serializations nested in them, by ID; an element is read once the
+    * elements it references are. Reading goes as far as it can: an element that cannot be read becomes an
+    * [[UnreadableElement]] with its failure: an unknown type, a malformed field, a reference to a missing entry or into
+    * a cycle, or one to an element of a type its place does not take, such as an unreadable one where a section or
+    * exercise belongs.
+    */
+  def parseAllAsMap(elementsInOrder: Seq[WorkbookElementSerializable], knownElements: Map[ElementId, WorkbookElement] = Map()): Map[ElementId, WorkbookElement] =
+    parseAll(elementsInOrder, knownElements, elementsInOrder.map(element => element.elementId -> element).toMap, Set.empty[ElementId])
 
   /** The outcome of one pass over the open elements. */
   private final case class ParsePass(
@@ -195,42 +207,69 @@ object WorkbookElementFactory {
 
   @tailrec
   private def parseAll(
-      elementsInOrder: Seq[WorkbookElementSerializable],
       open: Seq[WorkbookElementSerializable],
       alreadyParsed: Map[ElementId, WorkbookElement],
+      entries: Map[ElementId, WorkbookElementSerializable],
       expandedRegistryIds: Set[ElementId]
-  ): (Seq[WorkbookElement], Map[ElementId, WorkbookElement]) = {
-    if (open.isEmpty) {
-      val notYetParsed = elementsInOrder.filter(el => !alreadyParsed.contains(el.elementId))
-      if (notYetParsed.nonEmpty) throw SerializedException(s"Open is empty but ${notYetParsed} elements were not parsed yet (${notYetParsed.map(_.elementId)}")
-      else {
-        val resList = elementsInOrder.map(el => alreadyParsed(el.elementId))
-        val resMap = alreadyParsed ++ resList.map(el => el.elementId -> el).toMap
-        (resList, resMap)
-      }
-    } else {
-      val pass = open.foldLeft(ParsePass(expandedIds = expandedRegistryIds))(parseStep(alreadyParsed))
-      if (pass.stillOpen.nonEmpty && pass.finished.isEmpty && pass.provided.isEmpty) {
-        throw SerializedException(s"Iteration with no progress, likely because of a cyclic dependency, stop parsing! (still open: ${open.map(_.elementId)})")
-      } else {
-        parseAll(elementsInOrder, pass.stillOpen.toList ++ pass.provided, alreadyParsed ++ pass.finished, pass.expandedIds)
-      }
+  ): Map[ElementId, WorkbookElement] =
+    if (open.isEmpty) alreadyParsed
+    else {
+      val pass = open.foldLeft(ParsePass(expandedIds = expandedRegistryIds))(parseStep(alreadyParsed, entries))
+      val known = entries ++ pass.provided.map(element => element.elementId -> element)
+      val finished =
+        if (pass.stillOpen.nonEmpty && pass.finished.isEmpty && pass.provided.isEmpty)
+          pass.stillOpen.map(element => element.elementId -> unreadable(element, known, SerializedException(
+            s"References missing or cyclic elements (${element.referencedIds.filterNot(alreadyParsed.contains).map(_.text).mkString(", ")})"))).toMap
+        else pass.finished
+      val stillOpen = if finished eq pass.finished then pass.stillOpen else Vector.empty
+      parseAll(stillOpen ++ pass.provided, alreadyParsed ++ finished, known, pass.expandedIds)
+    }
+
+  /** Provides an element's nested serializations the first time its ID is seen, then reads it if all its references are
+    * read; an element that cannot be read becomes unreadable.
+    */
+  private def parseStep(alreadyParsed: Map[ElementId, WorkbookElement], entries: Map[ElementId, WorkbookElementSerializable])(
+      pass: ParsePass, element: WorkbookElementSerializable): ParsePass = {
+    val read = for {
+      factory <- registry.find(element.elementType).map(_.factory)
+        .toRight(SerializedException(s"Unknown element type '${element.elementType}'"))
+      nested <- if pass.expandedIds.contains(element.elementId) then Right(Nil)
+        else WorkbookElementSerializable.all(factory.serializedElementKeysThatContainOtherSerializations(element).toSeq
+          .map(element.getElementsAsSerializableElement)).map(_.flatten)
+      required <- factory.idsRequiredForDeserialization(element)
+      parsed <- if required.forall(alreadyParsed.contains) then constructed(factory, element, alreadyParsed).map(Some(_)) else Right(None)
+    } yield (nested, parsed)
+    read match {
+      case Left(error) => pass.copy(finished = pass.finished + (element.elementId -> unreadable(element, entries, error)))
+      case Right((nested, parsed)) =>
+        val expanded = pass.copy(provided = pass.provided ++ nested, expandedIds = pass.expandedIds + element.elementId)
+        parsed.fold(expanded.copy(stillOpen = expanded.stillOpen :+ element))(done =>
+          expanded.copy(finished = expanded.finished + (done.elementId -> done)))
     }
   }
 
-  /** Provides an element's nested serializations the first time its ID is seen, then parses it if all its references are resolved. */
-  private def parseStep(alreadyParsed: Map[ElementId, WorkbookElement])(pass: ParsePass, element: WorkbookElementSerializable): ParsePass = {
-    val factory = factoryFor(element.elementType)
-    val expanded =
-      if pass.expandedIds.contains(element.elementId) then pass
-      else pass.copy(
-        provided = pass.provided ++ factory.serializedElementKeysThatContainOtherSerializations(element).toSeq
-          .flatMap(key => element.getElementsAsSerializableElement(key).fold(error => throw error, identity)),
-        expandedIds = pass.expandedIds + element.elementId)
-    if (factory.idsRequiredForDeserialization(element).fold(error => throw error, identity).forall(alreadyParsed.contains)) {
-      val parsed: WorkbookElement = factory.fromSerializedElement(element, alreadyParsed).fold(error => throw error, identity)
-      expanded.copy(finished = expanded.finished + (parsed.elementId -> parsed))
-    } else expanded.copy(stillOpen = expanded.stillOpen :+ element)
+  /** `element` read by `factory`. A constructor guards its invariants by throwing; for saved data that is a reason it
+    * cannot be read like any other.
+    */
+  private def constructed(factory: WorkbookElementFactory[? <: WorkbookElement], element: WorkbookElementSerializable,
+      alreadyParsed: Map[ElementId, WorkbookElement]): Either[SerializedException, WorkbookElement] =
+    Try(factory.fromSerializedElement(element, alreadyParsed)).toEither.left
+      .map(error => SerializedException(s"Cannot construct workbook element '${element.elementId}': ${ParsingContext.reason(error)}", error))
+      .flatten
+
+  /** `element` unreadable for `error`, with the saved entries it references, those they reference in turn included. */
+  private def unreadable(element: WorkbookElementSerializable, entries: Map[ElementId, WorkbookElementSerializable],
+      error: SerializedException): UnreadableElement = {
+    @tailrec
+    def reached(pending: List[ElementId], found: Map[ElementId, WorkbookElementSerializable]): Seq[WorkbookElementSerializable] = pending match {
+      case Nil => found.values.toSeq
+      case id :: rest if id == element.elementId || found.contains(id) => reached(rest, found)
+      case id :: rest => entries.get(id) match {
+        case Some(entry) => reached(entry.referencedIds.toList ++ rest, found.updated(id, entry))
+        case None => reached(rest, found)
+      }
+    }
+    UnreadableElement(element, reached(element.referencedIds.toList, Map.empty))(error)
   }
 }
 

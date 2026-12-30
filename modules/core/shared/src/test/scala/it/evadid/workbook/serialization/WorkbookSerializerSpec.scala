@@ -45,6 +45,21 @@ class WorkbookSerializerSpec extends FunSuite {
     workbook.copy(sections = Seq(section))
   }
 
+  test("a workbook reads as far as it can and writes an unreadable element back as it was saved") {
+    import it.evadid.workbook.elements.display.UnreadableElement
+    val saved = SerializedWorkbook.fromElement(populatedDefinition)
+    // An element of a type no factory reads, which alone references the panel and, through it, its columns.
+    val withUnknown = read[SerializedWorkbook](write(saved).replace("ExerciseContainer", "RemovedContainer"))
+    val loaded = withUnknown.toElement.asInstanceOf[Workbook]
+    val unreadable = UnreadableElement.in(loaded)
+    assertEquals(unreadable.map(_.elementId), List(ElementId("exercise")))
+    assert(unreadable.head.error.getMessage.contains("RemovedContainer"))
+    assertEquals(unreadable.head.savedIds, Set("exercise", "panel", " left/\"quoted\"\n学校 ", "right").map(ElementId(_)))
+    assertEquals(loaded.allInteractionsInThisInstance, Nil)
+    assertEquals(SerializedWorkbook.fromElement(loaded).elements.toSet, withUnknown.elements.toSet)
+    assertEquals(read[Workbook](write[Workbook](loaded)), loaded)
+  }
+
   test("uPickle Workbook String round trips include nested structure and out-of-tree prerequisites") {
     val original = populatedDefinition
     val json: String = write[Workbook](original)
@@ -141,8 +156,8 @@ class WorkbookSerializerSpec extends FunSuite {
     val root = workbook.toSerialized
       .withElementsAddedAs("sections", List(WorkbookElementReference(ElementId("missing"), Some("WorkbookSection"))))
       .withElementsAddedAs("serializedElements", List(TextInteraction(ElementId("unrelated")).toSerialized))
-    val error = intercept[SerializedException](WorkbookElementFactory.parse(root))
-    assert(error.getMessage.contains("no progress"))
+    val error = WorkbookElementFactory.parse(root).asInstanceOf[it.evadid.workbook.elements.display.UnreadableElement].error
+    assert(error.getMessage.contains("missing or cyclic"), error.getMessage)
   }
 
   test("a reference to an element of another kind is refused while reading, not when the element is used") {
@@ -150,7 +165,7 @@ class WorkbookSerializerSpec extends FunSuite {
     val root = workbook.toSerialized
       .withElementsAddedAs("sections", List(WorkbookElementReference(ElementId("text"), Some("WorkbookSection"))))
       .withElementsAddedAs("serializedElements", List(TextInteraction(ElementId("text")).toSerialized))
-    val error = intercept[SerializedException](WorkbookElementFactory.parse(root))
+    val error = WorkbookElementFactory.parse(root).asInstanceOf[it.evadid.workbook.elements.display.UnreadableElement].error
     assert(error.getMessage.contains("did not match"), error.getMessage)
   }
 

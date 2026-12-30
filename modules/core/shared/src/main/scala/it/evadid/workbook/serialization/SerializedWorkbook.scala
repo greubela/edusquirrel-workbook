@@ -1,18 +1,30 @@
 package it.evadid.workbook.serialization
 
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
+import it.evadid.workbook.elements.display.UnreadableElement
 import it.evadid.workbook.elements.structure.WorkbookSection
 import upickle.default.*
 
 /** A root reference plus the serialized definitions needed to reconstruct its workbook graph. */
 case class SerializedWorkbook(rootId: ElementId, elements: Seq[WorkbookElementSerializable]) derives ReadWriter {
-  def toElement: WorkbookElement = WorkbookElementFactory.parseAllAsMap(elements).getOrElse(rootId,
-    throw new IllegalArgumentException(s"Missing workbook root: $rootId"))
+  /** The root, read as far as it can be ([[WorkbookElementFactory.parseAllAsMap]]); a missing or unreadable root fails. */
+  def toElement: WorkbookElement = WorkbookElementFactory.parseAllAsMap(elements).get(rootId) match {
+    case Some(unreadable: UnreadableElement) => throw unreadable.error
+    case Some(root) => root
+    case None => throw new IllegalArgumentException(s"Missing workbook root: $rootId")
+  }
 }
 
 object SerializedWorkbook {
-  def fromElement(element: WorkbookElement): SerializedWorkbook =
-    SerializedWorkbook(element.elementId, collect(List(element), Map.empty).valuesIterator.map(_.toSerialized).toSeq)
+  /** `element` and the elements it reaches, each once; an unreadable element's saved entries are written back beside
+    * them where no element reached has their ID.
+    */
+  def fromElement(element: WorkbookElement): SerializedWorkbook = {
+    val reached = collect(List(element), Map.empty)
+    val kept = reached.valuesIterator.collect { case unreadable: UnreadableElement => unreadable.referenced }.flatten
+      .filterNot(entry => reached.contains(entry.elementId)).toSeq.distinctBy(_.elementId)
+    SerializedWorkbook(element.elementId, reached.valuesIterator.map(_.toSerialized).toSeq ++ kept)
+  }
 
   private def collect(pending: Seq[WorkbookElement], known: Map[ElementId, WorkbookElement]): Map[ElementId, WorkbookElement] = pending match {
     case Seq() => known

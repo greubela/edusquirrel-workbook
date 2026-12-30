@@ -184,7 +184,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       val invalidShape = ujson.Obj.from(checks.head.obj.toMap.updated("comparisonPolicy", policy))
       val fields = ujson.Obj.from(group.obj.toMap.updated("availableGraders", ujson.Arr.from(invalidShape +: checks.tail)))
       val invalid = original.toSerialized.withMapAdded(Map("graders" -> fields))
-      val error = intercept[SerializedException](WorkbookElementFactory.parse(invalid))
+      val error = WorkbookElementFactory.parse(invalid).asInstanceOf[it.evadid.workbook.elements.display.UnreadableElement].error
       assert(error.msg.contains("turtle-invalid-policy"))
       assert(error.msg.contains("graders"))
       assert(error.msg.contains("because:"))
@@ -212,13 +212,13 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
     assert(elements.forall(element => element.toSerialized.elementType == WorkbookElementFactory.persistedNameOf(element)))
   }
 
-  test("parsing fails when references form a cycle") {
+  test("elements whose references form a cycle are unreadable") {
     val cyclicElements = List("first", "second").map { id =>
       val other = it.evadid.workbook.serialization.WorkbookElementReference(ElementId(if (id == "first") "second" else "first"), Some("TwoColumnPanel"))
       WorkbookElementSerializable(ElementId(id), "TwoColumnPanel", Map()).withElementAddedAs("left", other).withElementAddedAs("right", other)
     }
 
-    val error = intercept[SerializedException](WorkbookElementFactory.parseAll(cyclicElements))
-    assert(error.getMessage.contains("cyclic dependency"))
+    val read = WorkbookElementFactory.parseAll(cyclicElements)
+    assertEquals(read.map(_.asInstanceOf[it.evadid.workbook.elements.display.UnreadableElement].entry), cyclicElements)
   }
 }

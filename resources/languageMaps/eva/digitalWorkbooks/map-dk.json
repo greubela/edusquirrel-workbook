@@ -364,5 +364,8 @@
   "evacuationFlowStrategyMultipleGoal50": "Flere udgange (50 %)",
   "evacuationFlowLoop": "Gentag animation",
   "evacuationFlowFailed": {"template": "Simuleringen mislykkedes: _"},
-  "pixelTargetGrader": "Billedet stemmer overens med målbilledet"
+  "pixelTargetGrader": "Billedet stemmer overens med målbilledet",
+  "unreadableTitle": "Element kan ikke læses",
+  "unreadableText": "Denne del af hæftet kan ikke vises. Når der gemmes, bevares den uændret.",
+  "unreadableSaved": "Gemt indhold"
 }
