@@ -349,10 +349,12 @@ dialog {
     display: none;
 }
 
+/* The sizes inside follow the frame's own height (capped at 900px), less its header and padding. */
 .content-frame:popover-open {
-    --preview-max-height: calc(100dvh - 32px - 4rem);
-    --content-preview-height: calc(100dvh - 32px - 4rem);
-    --turtle-preview-size: calc(min(1100px - 2rem, 100vw - 64px, 100dvh - 32px - 11rem));
+    --enlarged-frame-height: min(900px, calc(100dvh - 32px));
+    --preview-max-height: calc(var(--enlarged-frame-height) - 4rem);
+    --content-preview-height: calc(var(--enlarged-frame-height) - 4rem);
+    --turtle-preview-size: calc(min(1100px - 2rem, 100vw - 64px, var(--enlarged-frame-height) - 11rem));
     position: fixed;
     inset: 0;
     display: flex;
@@ -361,7 +363,7 @@ dialog {
     gap: var(--space-sm);
     width: min(1100px, calc(100vw - 32px));
     max-width: none;
-    height: min(900px, calc(100dvh - 32px));
+    height: var(--enlarged-frame-height);
     max-height: none;
     margin: auto;
     padding: var(--space-md);
