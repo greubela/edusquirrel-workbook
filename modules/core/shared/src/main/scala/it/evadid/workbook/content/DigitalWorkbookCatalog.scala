@@ -40,7 +40,6 @@ object DigitalWorkbookCatalog {
     workbook("monks", "André Greubel", "img/art/mockup/monks-workbook.png", CreateMonksWorkbook.apply),
     workbook("embroidery", "André Greubel", "img/art/mockup/Stickmaschine.png", CreateEmbroideryWorkbook.apply),
     workbook("embroidery-preview", "André Greubel", "img/art/mockup/Stickmaschine.png", CreateEmbroideryPreviewWorkbook.apply),
-    Entry("shape-of-the-day", "André Greubel", "img/art/mockup/shape-of-the-day.png", SiteRoute.ShapeOfTheDay.href),
     workbook("compression", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", CreateCompressionWorkbook.apply),
     workbook("phishing", "Marvin Kretschmer", "img/art/mockup/Phishing.png", CreatePhishingWorkbook.apply),
     Entry("scratch", "Hoang Tang Griep", "https://tanghoang.github.io/arbeitsheft-digital-scratch/assets/moving_rohr-B41RzHuV.gif", "https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"),
@@ -51,9 +50,11 @@ object DigitalWorkbookCatalog {
     Entry("compression-lab", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", "resources/programs/20260907Datenkompression/index.html")
   )
 
-  /** Tools for teachers and authors, shown in a section of their own after the workbooks. */
+  /** Tools for teachers and authors and other pages beside the workbooks, shown in a section of their own after them. */
   val tools: Seq[Entry] = List(
-    Entry("workbook-editor", "André Greubel", "img/art/mockup/workbook-editor.webp", SiteRoute.Editor(SiteEditor.Workbook).href)
+    Entry("workbook-editor", "André Greubel", "img/art/mockup/workbook-editor.webp", SiteRoute.Editor(SiteEditor.Workbook).href),
+    Entry("review", "André Greubel", "img/art/mockup/review.webp", SiteRoute.Tool(SiteTool.Review).href),
+    Entry("shape-of-the-day", "André Greubel", "img/art/mockup/shape-of-the-day.png", SiteRoute.ShapeOfTheDay.href)
   )
 
   /** The native workbook of the entry `id`. */

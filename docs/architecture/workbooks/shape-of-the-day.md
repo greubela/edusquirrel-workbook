@@ -7,7 +7,7 @@ Eva page of that day's exercise, `homepage/editor/eva/?workbook=shape-of-the-day
 From there on the exercise behaves like any single exercise of a workbook: task, target, hints and checks, its answer
 kept under the hidden workbook `ShapeOfTheDay` like a workbook answer.
 Both start pages link it: the static `homepage/index.html` with a card, and the catalogue (`homepage/workbook/`) with
-an entry of `DigitalWorkbookCatalog` among the standalone offerings.
+an entry of `DigitalWorkbookCatalog.tools` (section "Werkzeuge und Sonstiges").
 
 ## Rules
 

@@ -42,9 +42,11 @@
   "embroideryPreviewDescription": "Program patterns directly in the editor, including conditionals and recursion. New edition in German and English.",
   "shapeOfTheDayTitle": "Shape of the day",
   "shapeOfTheDayDescription": "A new turtle pattern every day: program the turtle so that it draws it.",
-  "toolsTitle": "Tools",
-  "toolsDescription": "For teachers and authors: create and edit workbooks of your own.",
-  "tool": "Tool · in development",
+  "toolsTitle": "Tools and more",
+  "toolsDescription": "For teachers and authors: create workbooks and grade submissions. Plus a new pattern to program every day.",
+  "tool": "In development",
   "workbookEditorTitle": "Workbook editor",
-  "workbookEditorDescription": "Create a workbook of your own or edit a copy of an existing one, with a preview and download as a ZIP."
+  "workbookEditorDescription": "Create a workbook of your own or edit a copy of an existing one, with a preview and download as a ZIP.",
+  "reviewTitle": "Grading mode",
+  "reviewDescription": "Upload your class's submissions, let everything checkable be checked automatically and mark the rest yourself."
 }
