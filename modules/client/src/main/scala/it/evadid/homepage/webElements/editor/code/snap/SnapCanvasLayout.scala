@@ -2,9 +2,8 @@ package it.evadid.homepage.webElements.editor.code.snap
 
 import com.raquo.airstream.state.Var
 import org.scalajs.dom
+import it.evadid.homepage.webElements.basic.ElementSize
 import org.scalajs.dom.html.Canvas
-
-import scala.scalajs.js
 
 /** Sizes the editor canvas to its container and follows container resizes.
   *
@@ -41,16 +40,13 @@ private[snap] final class SnapCanvasLayout(mounted: () => Option[(Canvas, SnapCo
   def observe(canvas: Canvas): Unit = {
     disconnect()
     Option(canvas.parentElement).foreach { parent =>
-      val callback: js.Function0[Unit] = () => fitAfterResize()
-      val observer = js.Dynamic.newInstance(js.Dynamic.global.ResizeObserver)(callback).asInstanceOf[dom.ResizeObserver]
-      observer.observe(parent)
-      handles.update(_.copy(observer = Some(observer)))
+      handles.update(_.copy(stopObserving = Some(ElementSize.observing(parent)(() => fitAfterResize()))))
     }
   }
 
   def disconnect(): Unit = {
     val current = handles.now()
-    current.observer.foreach(_.disconnect())
+    current.stopObserving.foreach(stop => stop())
     if current.frame != 0 then dom.window.cancelAnimationFrame(current.frame)
     if current.debounce != 0 then dom.window.clearTimeout(current.debounce)
     handles.set(Handles())
@@ -60,7 +56,7 @@ private[snap] final class SnapCanvasLayout(mounted: () => Option[(Canvas, SnapCo
 private[snap] object SnapCanvasLayout {
   private val FitDebounceMs = 32.0
 
-  private final case class Handles(observer: Option[dom.ResizeObserver] = None, frame: Int = 0, debounce: Int = 0)
+  private final case class Handles(stopObserving: Option[() => Unit] = None, frame: Int = 0, debounce: Int = 0)
 
   /** Gives the canvas its container's size; true when the bitmap changed (and thus was cleared).
     *
