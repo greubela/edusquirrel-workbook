@@ -1,5 +1,6 @@
 package it.evadid.workbook.reports
 
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.AssignmentInteractionFormat
@@ -67,7 +68,7 @@ class CheckReportSpec extends FunSuite {
     assertEquals(choice.wrongParts(selected), Set(2))
 
     val table = AnswerTableInteraction(ElementId("table"), id("caption"), Seq(id("r1"), id("r2"), id("r3")), Seq(id("c")),
-      Seq(Seq(EditableTableCell(Some(Seq("1")))), Seq(EditableTableCell(Some(Seq("2")))), Seq(EditableTableCell(Some(Seq("3"))))))
+      Seq("1", "2", "3").map(value => Seq(EditableTableCell(Some(AcceptedAnswer.spellings(value))))))
     assertEquals(table.wrongParts(TableAnswer(Seq(" 1 ", "", "4"))), Set(2))
 
     val reorder = ReorderInteraction.texts(ElementId("reorder"), Seq("a", "b", "c", "d", "e").map(id))

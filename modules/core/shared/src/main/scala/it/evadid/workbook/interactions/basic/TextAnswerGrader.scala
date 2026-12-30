@@ -9,11 +9,13 @@ import upickle.default.ReadWriter
 
 import scala.concurrent.Future
 
-/** Checks a text on request against its accepted spellings ([[AcceptedAnswers]]); the check's explanation, if any, is
+/** Checks a text on request against its accepted answers ([[AcceptedAnswers]]); the check's explanation, if any, is
   * the feedback whether the text is right or wrong.
   */
 case class TextAnswerGrader(check: TextCheck) extends WorkbookInteractionGrader[String, MessengerModel] derives ReadWriter {
   def persistedName: String = TextAnswerGrader.codec.persistedName
+
+  override protected def identityContent: ujson.Value = AcceptedAnswer.withSpellingsAsTexts(super.identityContent)
 
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY

@@ -160,6 +160,12 @@ class MailSimulatorSpec extends FunSuite {
     assertEquals(MailboxFormat.stateSerializer.deserialize(legacy).mails.map(_.subject), Seq(MailText.Written("Subject")))
   }
 
+  test("the solution puts each exercise mail under its expected folder only, folders in the mailbox's order") {
+    val unsorted = mail.copy(id = "3", expectedFolder = None)
+    val solution = MailboxInteraction(ElementId("box"), Seq(mail, unsorted, other), "me@example.com").solution
+    assertEquals(solution, Seq(MailFolder.MARKED -> Seq(other), MailFolder.TRASH -> Seq(mail)))
+  }
+
   test("reply and forward preserve context without repeating subject prefixes") {
     val attached = mail.copy(attachment = Some("invoice.pdf.exe"))
     val reply = MailDraft.reply(attached, MailTexts("Sender", "Re: Hello", "Body"), "quoted")

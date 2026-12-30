@@ -22,6 +22,12 @@ case class MailboxInteraction(elementId: ElementId, mails: Seq[Mail], account: S
   override val gradingElements: Seq[WorkbookInteractionGrader[InteractionStateType, GradingInfoType]] =
     if (mails.exists(_.expectedFolder.isDefined)) List(MailSortingGrader(), MailLinkCheckGrader()) else Nil
 
+  /** The answer of the sorting exercise: each folder mails are expected in, in the mailbox's order, with the mails
+    * expected there in their order.
+    */
+  def solution: Seq[(MailFolder, Seq[Mail])] =
+    MailFolder.values.toSeq.map(folder => folder -> mails.filter(_.expectedFolder.contains(folder))).filter(_._2.nonEmpty)
+
   /** Indices of the exercise messages lying in a wrong folder; unsorted messages are no mistakes. */
   override def wrongParts(state: MailboxState): Set[Int] = mails.zipWithIndex.collect {
     case (mail, index) if mail.expectedFolder.exists(expected =>

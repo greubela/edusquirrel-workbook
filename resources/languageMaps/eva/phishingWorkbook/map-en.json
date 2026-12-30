@@ -38,7 +38,10 @@
   "startScenario": "Your grandpa was on holiday, so he has not switched on his computer for a while. When you visit him, you notice that a lot of mails have piled up in his inbox. Some of them seem important and should be answered soon. Your grandpa always says with a smile that he “doesn't know his way around this technology” and is always very slow at his PC. He asks you to tidy up his inbox and to flag the few messages he really has to deal with. Because you know it would take him days and you only a few minutes, you do it.",
   "startTaskTitle": "Work on your grandpa's e-mail inbox.",
   "teacherNotes": {
-    "markdown": "**Procedure:** First show the introduction and let the learners sort the mailbox above. Then they work through sections 1 to 4 of the workbook. They need only some of the modules on warning signs, technology and further topics; the workbook says which.\n\n**Target group:** upper lower-secondary level (grades 9 to 10). **Duration:** about 6 lessons of 45 minutes.\n\n**Model solution for the mailbox** (by subject)\n\nMarked:\n\n- “Last reminder: registration for our 45-year class reunion”\n- “Great offer”\n- “Action required to keep your Too Good To Go account active”\n- “Urgent: your Riverty invoice is overdue”\n- “Please give feedback on our automatic e-mail”\n\nTrash:\n\n- “25% off all trips to Greece.”\n- “You have won €200”\n- “Final reminder - unpaid invoice”\n- “Verify you account!”\n- “Apple Week”\n- “An exclusive thank-you for your loyalty”\n- “Reminder: registration for the summer tournament”\n- “Your Netflix subscription is expiring”\n\nArchive:\n\n- “Your Joyn+ cancellation”\n- “Your registration at the web shop”"
+    "markdown": "**Procedure:** First show the introduction and let the learners sort the mailbox above. Then they work through sections 1 to 4 of the workbook. They need only some of the modules on warning signs, technology and further topics; the workbook says which.\n\n**Target group:** upper lower-secondary level (grades 9 to 10). **Duration:** about 6 lessons of 45 minutes."
+  },
+  "teacherSolution": {
+    "markdown": "**Model solution for the mailbox** (by subject)"
   },
   "s1Title": "What is phishing?",
   "s1Intro": {

@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapConten
 import it.evadid.workbook.elements.{ContentView, ProgramSource, WorkbookContent}
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.session.user.User
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.TodoLabel
@@ -14,10 +15,15 @@ import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.types.StringLiteral
+import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
+import it.evadid.workbook.interactions.programming.ProgrammingTestGrader
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeTarget}
 
-/** The PRIMM Python course by Maximilian Droste (Git submodule `resources/programs/20260223MaxDrostePrimm`), one section
-  * per worksheet. [[PrimmPythonCourse]] and the language map `primmPythonWorkbook` are generated from the worksheets by
-  * `tools/dev/import-primm-worksheets.mjs`; see [the migration notes](docs/project/digital-workbook-migration.md).
+/** The PRIMM Python course by Maximilian Droste, one section per worksheet: [[PrimmPythonCourse]] holds its structure and
+  * the language map `primmPythonWorkbook` its texts, both maintained here; see
+  * [the migration notes](docs/project/digital-workbook-migration.md).
   *
   * Everything stands in a box: a worksheet shows its introduction, its program with explanations of its parts, then
   * its tasks in PRIMM order. Running code happens in the embedded editor, starting from the worksheet's program;
@@ -80,23 +86,35 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
     val image = Option.when(subtask.image)(text(s"${s}Image")).toList
     val taskText = text(s"${s}Task") :: image
     val answer: List[WorkbookElement] = subtask.answer match {
-      case PrimmAnswer.Instruction(runsProgram) => taskText ++ Option.when(runsProgram)(editor(sheet, id, sheet.program, None))
+      case PrimmAnswer.Instruction(runsProgram) => taskText ++ Option.when(runsProgram)(editor(sheet, id, sheet.program, None, Nil))
       case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
       case PrimmAnswer.Checked(accepted, explained) =>
-        taskText :+ TextInteraction(ElementId(id), Some(TextCheck(accepted, Option.when(explained)(lm(s"${s}Explanation")))),
+        taskText :+ TextInteraction(ElementId(id), Some(TextCheck(AcceptedAnswer.spellings(accepted*), Option.when(explained)(lm(s"${s}Explanation")))),
           hintCards = hints)
       case PrimmAnswer.Choice(options, correct, explained) =>
         image :+ contentChoice(ElementId(id), task, List.tabulate(options)(index => lm(s"${s}Option$index")), expected = Some(correct),
           explanations = explained.map(index => index -> lm(s"${s}Explanation$index")).toMap, hintCards = hints)
-      case PrimmAnswer.Code(start) => taskText :+ editor(sheet, id, start, Some(task))
+      case PrimmAnswer.Code(start, checks) => taskText :+ editor(sheet, id, start, Some(task), checks)
     }
     answer ++ subtask.todos.map(todo(s, _))
   }
 
-  /** The embedded editor, starting from `start`; a task with an instruction offers the editor's AI hints for it. */
-  private def editor(sheet: PrimmSheet, id: String, start: String, task: Option[LanguageMapContentId]): ProgrammingExercise =
-    ProgrammingExercise(ElementId(id), ProgrammingState.fromRaw(start, Python).updateDependencies(_ ++ EditorConfig.allowedDependencies.toSet),
-      EditorConfig, ProgrammingGraders(hintTask = task), task, previews = sheet.preview)
+  /** The embedded editor, starting from `start`; a task with an instruction offers the editor's AI hints for it and
+    * `checks` as its tests. A drawing to recreate is also the task's sample solution for the hints. */
+  private def editor(sheet: PrimmSheet, id: String, start: String, task: Option[LanguageMapContentId], checks: Seq[PrimmCheck]): ProgrammingExercise = {
+    val sampleSolution = checks.collectFirst { case PrimmCheck.Draws(solution) => program(solution) }
+    ProgrammingExercise(ElementId(id), program(start), EditorConfig, ProgrammingGraders(checks.map(grader(id, _)), hintTask = task,
+      sampleSolution = sampleSolution), task, previews = sheet.preview)
+  }
+
+  /** The test of `check` in the editor `id`; its key names the editor and the check. */
+  private def grader(id: String, check: PrimmCheck): ProgrammingTestGrader = check match {
+    case PrimmCheck.Draws(solution) => RecreateShapeGrader(ShapeTarget.SampleSolution(program(solution)), REQUIRED_TEST, s"$id-shape")
+    case PrimmCheck.UsesLoop => ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, s"$id-loop", lm("checkLoop"))
+    case PrimmCheck.Defines(function, parameters*) => ProgramStructureGrader(ProgramStructureRequirement.DefinesFunction(function, parameters),
+      s"$id-defines-$function", lm(s"checkDefines${function.split('_').map(_.capitalize).mkString}"))
+    case PrimmCheck.Passes(name, code) => ProgrammingUnitTestGrader(s"$id-$name", code, publicDescription = Some(lm(s"check${name.capitalize}")))
+  }
 }
 
 object CreatePrimmPythonWorkbook {
@@ -104,6 +122,10 @@ object CreatePrimmPythonWorkbook {
 
   /** Python only for now; the programs are language states, so further editor languages need no new content. */
   val EditorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(Python))
+
+  /** `code` as a program of the course's editors, with the libraries they offer. */
+  def program(code: String): ProgrammingState =
+    ProgrammingState.fromRaw(code, Python).updateDependencies(_ ++ EditorConfig.allowedDependencies.toSet)
 
   /** `notes` are keys of texts shown below the program (where it differs from the original). */
   case class PrimmSheet(stem: String, program: String, helpers: Int, notes: Seq[String], tasks: Seq[PrimmTask]) {
@@ -129,7 +151,34 @@ object CreatePrimmPythonWorkbook {
     case Checked(accepted: Seq[String], explained: Boolean)
     /** One correct option among `options`; `explained` options have an explanation `<key>Explanation<index>`. */
     case Choice(options: Int, correct: Seq[Int], explained: Set[Int])
-    /** A programming task in the editor, starting from `start`. */
-    case Code(start: String)
+    /** A programming task in the editor, starting from `start`, checked by `checks`; a task whose result is free (a
+      * "similar pattern", random dots) or needs input has none. */
+    case Code(start: String, checks: Seq[PrimmCheck] = Nil)
+  }
+
+  /** What a programming task checks. A drawing follows the start the worksheet's program uses (right turns, starting at
+    * the origin), which the editor shows as the target.
+    */
+  enum PrimmCheck {
+    /** The program draws what `solution` draws. */
+    case Draws(solution: String)
+    /** The program uses a loop (`checkLoop`). */
+    case UsesLoop
+    /** The program defines `function` with `parameters` (`checkDefines<Function>`, the name in camel case). */
+    case Defines(function: String, parameters: String*)
+    /** The Python test `code` passes in the program's namespace (`check<Name>`). */
+    case Passes(name: String, code: String)
+  }
+
+  object PrimmCheck {
+    /** A polygon of `colors.size` sides of `side` pixels, turning right, each side in its colour. */
+    def polygon(side: Int, colors: Seq[String]): Draws =
+      Draws("from turtle import *\n\n" + colors.map(color => s"pencolor(\"$color\")\nforward($side)\nright(${360 / colors.size})\n").mkString)
+
+    /** The program holds a list of strings equal to `stops`, whatever its name (`checkStops`). */
+    def holdsStops(stops: Seq[String]): Passes = {
+      val expected = stops.map(StringLiteral.quote).mkString("[", ", ", "]")
+      Passes("stops", s"assert any(value == $expected for value in list(globals().values()) if type(value) is list)")
+    }
   }
 }

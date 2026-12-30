@@ -3,9 +3,10 @@ package it.evadid.workbook.content.wip
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.elements.display.ColumnPanel
+import it.evadid.workbook.elements.display.{ColumnPanel, MailSortingSolution}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, LabelType, SafetyLabel, StoryLabel, TeacherLabel, TermLabel}
 import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem, AssignmentLayout}
@@ -13,7 +14,7 @@ import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.table.*
-import it.evadid.workbook.interactions.text.{UnicodeComparisonAnswer, UnicodeComparisonInteraction}
+import it.evadid.workbook.interactions.text.{UnicodeComparisonAnswer, UnicodeComparisonInteraction, UnicodeText}
 import it.evadid.workbook.session.user.{User, UserId}
 
 /** Marvin Kretschmer's phishing workbook: the teacher's opening slide with the mail simulator, the six sections of
@@ -45,9 +46,11 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
   private def info(scope: String, name: String, title: String, key: String, label: LabelType = TermLabel): WorkbookElement =
     labeledInstruction(eid(scope, s"$name-box"), group + "/" + title, group + "/" + key, label)
 
-  /** An information box whose text has pictures, tables or columns between its parts: `parts` in order under `title`. */
-  private def infoOf(scope: String, name: String, title: String, parts: WorkbookElement*): WorkbookElement =
-    labeledGroup(eid(scope, s"$name-box"), group + "/" + title, parts, TermLabel)
+  /** A box of several parts, e.g. an information box whose text has pictures, tables or columns between its parts:
+    * `parts` in order under `title`, coloured by `label`.
+    */
+  private def infoOf(scope: String, name: String, title: String, label: LabelType, parts: WorkbookElement*): WorkbookElement =
+    labeledGroup(eid(scope, s"$name-box"), group + "/" + title, parts, label)
 
   /** The entries `keys` side by side. */
   private def columns(scope: String, name: String, keys: String*): WorkbookElement =
@@ -99,11 +102,15 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
   private def section(name: String, elements: WorkbookElement*): WorkbookSection =
     section(ElementId(s"phishing-${nameFromKey(name)}"), group + "/" + s"${name}Title", elements)
 
+  /** The sorting exercise at the start, whose solution the teacher box shows. */
+  private val mailbox = ElementId("phishing-original-mailbox")
+
   private def start = {
     val s = "start"
     section(s, text(s, "subtitle"), scenario(s, "startScenario"),
-      box(s, "task", "startTaskTitle", text(s, "mailboxSteps"), PhishingMailboxData.mailbox(ElementId("phishing-original-mailbox")),
-        info(s, "teacher", "teacherTitle", "teacherNotes", TeacherLabel)))
+      box(s, "task", "startTaskTitle", text(s, "mailboxSteps"), PhishingMailboxData.mailbox(mailbox),
+        infoOf(s, "teacher", "teacherTitle", TeacherLabel,
+          text(s, "teacherNotes"), text(s, "teacherSolution"), MailSortingSolution(eid(s, "teacher-sorting"), mailbox))))
   }
 
   private def whatIsPhishing = {
@@ -188,7 +195,7 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
     val s = "w2"
     section(s,
       task(s, "w2Grandpa", Nil, hasText = false, (mailLead(s, "w2Mail") ++ List(text(s, "w2Grandpa"), answer(s, "w2Grandpa")))*),
-      infoOf(s, "explanation", "w2Box", text(s, "w2Explanation"),
+      infoOf(s, "explanation", "w2Box", TermLabel, text(s, "w2Explanation"),
         columns(s, "w2Images", "w2ImageWithAddress", "w2ImageWithoutAddress"), text(s, "w2ExplanationEnd")),
       writtenWithText(s, "w2Why"),
       task(s, "w2Try", List("w2TryLead"), hasText = true),
@@ -202,12 +209,13 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
       task(s, "w3Feature", Nil, hasText = false, (mailLead(s, "w3Mail") ++ List(text(s, "w3Lead"), text(s, "w3Feature"),
         answer(s, "w3Feature")))*),
       info(s, "links", "w3LinksBox", "w3Links"),
-      infoOf(s, "hidden", "w3HiddenBox", text(s, "w3Hidden"), columns(s, "w3Examples", "w3ExampleButton", "w3ExampleQrCode")),
+      infoOf(s, "hidden", "w3HiddenBox", TermLabel, text(s, "w3Hidden"), columns(s, "w3Examples", "w3ExampleButton", "w3ExampleQrCode")),
       task(s, "w3Find", Nil, hasText = false,
         ColumnPanel(eid(s, "w3Find-mails"), PhishingMailboxData.linkMails.zipWithIndex.map((mail, index) =>
           ExerciseGroup(eid(s, s"w3Find-mail-${index + 1}"), List(text(s, s"w3FindMail${index + 1}"),
             PhishingMailboxData.preview(eid(s, s"w3Find-mail-${index + 1}-preview"), mail))))),
-        table(s, "w3Find", Some("w3Anchors"), List("w3ClickHere", "w3Discount", "w3Google"), List("w3HiddenUrl"))),
+        table(s, "w3Find", Some("w3Anchors"), List("w3ClickHere", "w3Discount", "w3Google"), List("w3HiddenUrl"),
+          PhishingMailboxData.linkTargets.map(url => List(EditableTableCell(Some(AcceptedAnswer.spellings(urlSpellings(url)*))))))),
       written(s, "w3Goal"),
       measure(s))
   }
@@ -216,16 +224,16 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
   private def spoofingBasics(s: String): Seq[WorkbookElement] = List(
     task(s, "spoofSuspicious", Nil, hasText = false, (mailLead(s, "klarnaMail") ++ List(text(s, "spoofSuspicious"),
       answer(s, "spoofSuspicious")))*),
-    text(s, "domainsLead"), infoOf(s, "domains", "domainsBox", text(s, "domains"), text(s, "domainsUrlImage"),
+    text(s, "domainsLead"), infoOf(s, "domains", "domainsBox", TermLabel, text(s, "domains"), text(s, "domainsUrlImage"),
       text(s, "domainsParts"), text(s, "domainsEnd")),
     task(s, "mainAddress", Nil, hasText = false, table(s, "mainAddress", Some("website"), List("urlPlanetarium", "urlDfb", "urlSparkasse"),
-      List("mainAddress"), List("planetarium.berlin", "fanshop.io", "suport.ru").map(domain => List(EditableTableCell(Some(List(domain))))))),
-    writtenWithText(s, "klarnaResearch"),
+      List("mainAddress"), List("planetarium.berlin", "fanshop.io", "suport.ru").map(domain => List(EditableTableCell(Some(AcceptedAnswer.spellings(domain))))))),
+    task(s, "klarnaResearch", Nil, hasText = true, answer(s, "klarnaResearch", Some(TextCheck(AcceptedAnswer.spellings(urlSpellings("klarna.com")*))))),
     written(s, "klarnaDifference"),
     info(s, "spoofing", "spoofingBox", "spoofing"),
     task(s, "trust", Nil, hasText = true, table(s, "trust", Some("emailOrUrl"),
       List("addrGoogle", "addrApple", "addrYoutube", "addrPaypal", "addrInstagram"), List("trustYesNo", "original"),
-      List(false, true, false, true, false).map(trusted => List(yesNo(Some(trusted)), EditableTableCell())))),
+      imitated.map(original => List(yesNo(Some(original.isEmpty)), EditableTableCell(Option.when(original.nonEmpty)(AcceptedAnswer.spellings(original*))))))),
     writtenWithText(s, "spoofWhy"))
 
   private def domainSpoofing = {
@@ -237,12 +245,12 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
     val s = "t2"
     section(s, (spoofingBasics(s) ++ List(
       writtenWithText(s, "t2Lookalike", "t2LookalikeLead"),
-      text(s, "t2CharactersLead"), infoOf(s, "characters", "t2CharactersBox", text(s, "t2Characters"),
+      text(s, "t2CharactersLead"), infoOf(s, "characters", "t2CharactersBox", TermLabel, text(s, "t2Characters"),
         text(s, "t2CharactersCaption"), columns(s, "t2CharactersTables", "t2CharactersTable1", "t2CharactersTable2", "t2CharactersTable3")),
       writtenWithText(s, "t2Name"),
-      task(s, "t2Decode", List("t2DecodeLead"), hasText = true, answer(s, "t2Decode", Some(TextCheck(List("Passwort", "PASSWORT"))))),
+      task(s, "t2Decode", List("t2DecodeLead"), hasText = true, answer(s, "t2Decode", Some(TextCheck(AcceptedAnswer.spellings("Passwort", "PASSWORT"))))),
       info(s, "unicode", "t2UnicodeBox", "t2Unicode"),
-      writtenWithText(s, "t2Sentence", "t2ConverterLead"),
+      task(s, "t2Sentence", List("t2ConverterLead"), hasText = true, answer(s, "t2Sentence", Some(TextCheck(AcceptedAnswer.spellings(codePointSpellings(unicodeSentence)*))))),
       task(s, "t2Compare", List("t2CompareLead"), hasText = true,
         UnicodeComparisonInteraction(ElementId("phishing-unicode"), id("t2Converter"), UnicodeComparisonAnswer("goοɡle.com", "google.com")),
         answer(s, "t2Compare")),
@@ -382,6 +390,34 @@ object CreatePhishingWorkbook {
 
   private def yesNo(expected: Option[Boolean] = None): EditableTableCell =
     EditableTableCell.choice(List(id("yes"), id("no")), expected.map(yes => id(if yes then "yes" else "no")))
+
+
+  /** `domain` (with an optional path) as a learner may copy it from the browser: with or without protocol, `www.` and
+    * a closing slash. */
+  private def urlSpellings(domain: String): Seq[String] = for {
+    protocol <- List("", "http://", "https://")
+    www <- List("", "www.")
+    slash <- List("", "/")
+  } yield protocol + www + domain + slash
+
+  /** Per address of the trust table (`addrGoogle` … `addrInstagram`), the spellings of the original it imitates; empty
+    * where the address is genuine. */
+  private val imitated: Seq[Seq[String]] = List(
+    urlSpellings("google.com") ++ List("info@google.com", "Google"), Nil, urlSpellings("youtube.com") ++ List("YouTube", "Youtube"), Nil,
+    urlSpellings("instagram.com") ++ List("Instagram"))
+
+  /** The sentence of `t2Sentence`, the same in every language. */
+  private val unicodeSentence: String = "Nein heißt Нет"
+
+  /** `text` as the numbers of its characters, decimal or as the converter shows them (`U+004E`), separated by spaces or
+    * commas. */
+  private def codePointSpellings(text: String): Seq[String] = {
+    val characters = UnicodeText.characters(text)
+    for {
+      numbers <- List(characters.map(_.codePoint.toString), characters.map(_.hexadecimal))
+      separator <- List(" ", ", ", ",")
+    } yield numbers.mkString(separator)
+  }
 
   private val malwareKinds = List("adware", "keylogger", "spyware", "ransomware").map(id)
 

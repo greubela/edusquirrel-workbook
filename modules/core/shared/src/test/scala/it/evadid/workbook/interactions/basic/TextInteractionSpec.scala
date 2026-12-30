@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.basic
 
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -17,7 +18,7 @@ class TextInteractionSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   private val explanation = LanguageMapContentId("test/why")
-  private val checked = TextInteraction(ElementId("checked"), Some(TextCheck(Seq("String", "Zeichenkette"), Some(explanation))))
+  private val checked = TextInteraction(ElementId("checked"), Some(TextCheck(AcceptedAnswer.spellings("String", "Zeichenkette"), Some(explanation))))
 
   private def check(answer: String) = checked.gradingElements.head.resultFor(answer, TestExecutionContext())
 

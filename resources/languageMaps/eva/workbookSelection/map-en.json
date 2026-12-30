@@ -20,6 +20,8 @@
   "compressionDescription": "Explore lossless and lossy compression.",
   "phishingTitle": "Unmask phishing!",
   "phishingDescription": "Inspect messages, domains and attachments in a mail simulator.",
+  "trackingTitle": "Tracking on the web",
+  "trackingDescription": "Build advertising profiles, examine cookies and cookie banners and plan your protection against tracking.",
   "scratchTitle": "Introduction to Scratch: Flappy Bird",
   "scratchDescription": "Program your own game step by step.",
   "caesarTitle": "Programming with Caesar ciphers",
