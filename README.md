@@ -22,7 +22,7 @@ EduSquirrel builds interactive, multilingual student workbooks with Scala.js and
 | `target/` | Generated Scala build output and reports; ignored by Git |
 | `node_modules/` | Installed Node development dependencies; generated and ignored by Git |
 | `_site/`, `dist/` | Generated site/export output; ignored by Git |
-| `tmp/` | Ignored local scratch files (`work/`) and short-lived PR screenshots (`pr-screenshots/`); nothing that must last |
+| `tmp/` | Ignored local scratch files (`work/`); nothing that must last |
 
 Site assembly excludes `tmp/`.
 
@@ -45,7 +45,6 @@ Site assembly excludes `tmp/`.
 | Guides, design documents and open-work inventories | The matching directory under `docs/` ([documentation](docs/workflow/documentation.md)) |
 | Original workbook materials used as migration sources | The published ZIP/PDF in `resources/workbookpdfs/`, or `resources/workbookresources/<workbook>/` when the site uses them; extract into ignored `tmp/work/<subject>/` |
 | Ad hoc ZIP extracts, logs, screenshots, analysis, drafts and disposable scripts | Ignored `tmp/work/<subject>/`; `integration/` for cross-workbook checks, `tooling/` for temporary dependencies |
-| Screenshots embedded in a pull request description | `tmp/pr-screenshots/<branch-topic>/`, committed and deleted again in the next commit ([how](docs/workflow/pull-requests.md#screenshots-for-ui-changes)) |
 
 Reuse these locations and existing subject/package directories. A new root directory needs a strong architectural or tooling necessity, stated in this guide. Agent instructions are in [AGENTS.md](AGENTS.md).
 
