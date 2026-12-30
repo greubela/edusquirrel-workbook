@@ -34,6 +34,14 @@ case class UserConfig(syncDestinations: Seq[SyncInformation] = UserConfig.defaul
     syncDestinations.filterNot(_.syncDestination.withoutCredentials == destination.withoutCredentials) ++
       Option.when(enabled)(SyncInformation(destination)))
 
+  /** These settings as an online account's, which an offline profile keeps when it registers: `syncToServer` also
+    * synchronizes to the online defaults' destinations ([[UserConfig.defaultSyncDestinations]]).
+    */
+  def online(syncToServer: Boolean): UserConfig = {
+    val added = if syncToServer then UserConfig.defaultSyncDestinations(isLocalAccount = false).map(_.syncDestination) else Nil
+    added.filterNot(syncsTo).foldLeft(copy(isOnlineAccount = true))(_.withSyncTo(_, enabled = true))
+  }
+
   lazy val toJson: String = JsonText.write(this)(using UserConfig.derived$ReadWriter)
 }
 

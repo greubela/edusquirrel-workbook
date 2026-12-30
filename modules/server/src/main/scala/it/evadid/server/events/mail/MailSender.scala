@@ -17,12 +17,15 @@ import scala.concurrent.Future
 /** Delivers mail over authenticated STARTTLS SMTP; `config` is absent when the server has no mail account. */
 final class MailSender(config: Option[ServerConfig.Mail]) {
 
-  def send(request: SendMailRequest, logger: Logger): SendMailResponse = {
+  /** `cc` is set only by the server's own mails (account notices); requests from browsers never carry it, so they
+    * cannot reach addresses other than their own.
+    */
+  def send(request: SendMailRequest, logger: Logger, cc: Seq[String] = Nil): SendMailResponse = {
     val mail = config.getOrElse(throw IllegalStateException(
       "Could not send email: mail delivery is not configured; set MAIL_EMAIL and MAIL_PW."))
     logger.logInfo(s"sending mail with ${request.attachments.size} attachment(s) to '${request.recipientMail}'")
     MailSender.withDeliveryContext {
-      Transport.send(MailSender.mailMessage(MailSender.session(mail), mail.sender, request))
+      Transport.send(MailSender.mailMessage(MailSender.session(mail), mail.sender, request, cc))
       logger.logInfo(s"mail sent to '${request.recipientMail}'")
       SendMailResponse(None, sent = true)
     }
@@ -48,10 +51,11 @@ object MailSender {
   }
 
   /** UTF-8 message: plain text without attachments, otherwise the text body followed by one part per attachment. */
-  private[server] def mailMessage(session: Session, sender: String, request: SendMailRequest): MimeMessage = {
+  private[server] def mailMessage(session: Session, sender: String, request: SendMailRequest, cc: Seq[String] = Nil): MimeMessage = {
     val message = MimeMessage(session)
     message.setFrom(InternetAddress(sender))
     message.setRecipients(Message.RecipientType.TO, request.recipientMail)
+    if cc.nonEmpty then message.setRecipients(Message.RecipientType.CC, cc.map(InternetAddress(_)).toArray[Address])
     message.setSubject(request.subject, "UTF-8")
     if request.attachments.isEmpty then message.setText(request.content, "UTF-8")
     else message.setContent(multipartContent(request))

@@ -20,7 +20,7 @@ object JdbcFakes {
   type Row = Seq[(String, Any)]
 
   /** A forward-only result set over `rows`. Values are read by label or by 1-based position, as text
-    * (`getString`, SQL NULL as `null`), `getLong` or `getInt`; `getMetaData` lists the first row's labels.
+    * (`getString`, SQL NULL as `null`), `getLong`, `getInt` or `getBoolean`; `getMetaData` lists the first row's labels.
     * Reading before the first or after the last row fails as JDBC does and is counted in `readsOffRow`. */
   final class Rows(rows: Seq[Row]) {
     private val index = State(-1)
@@ -54,6 +54,7 @@ object JdbcFakes {
         case "getString" => Option(value(args(0))).map(_.toString).orNull
         case "getLong" => Long.box(value(args(0)).asInstanceOf[Long])
         case "getInt" => Int.box(value(args(0)).asInstanceOf[Int])
+        case "getBoolean" => Boolean.box(value(args(0)).asInstanceOf[Boolean])
         case "getMetaData" => metadata
         case "close" => closes.update(_ + 1); null
         case other => throw UnsupportedOperationException(other)
