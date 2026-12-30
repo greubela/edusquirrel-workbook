@@ -136,13 +136,13 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   // FULLSCREEN STUFF
 
 
-  private lazy val fullscreenActiveElementSignal: Signal[Option[HtmlAppElement]] = fullInfo.signals.display.map(_.fullscreenElement).distinct
+  private lazy val fullscreenElementsSignal: Signal[Seq[HtmlAppElement]] = fullInfo.signals.display.map(_.fullscreenElements).distinct
 
-  /** The fullscreen element in a modal dialog, mounted only while one is shown. Escape and the close button close it;
-    * a click beside it only where the element allows ([[HtmlAppElement.dismissOnOutsideClick]]).
+  /** Each fullscreen element in a modal dialog, above the one before, mounted only while shown. Escape and the close
+    * button close the topmost; a click beside it only where the element allows ([[HtmlAppElement.dismissOnOutsideClick]]).
     */
-  private lazy val dialogElement: Modifier[HtmlElement] = child.maybe <-- fullscreenActiveElementSignal.map(_.map(element =>
-    FullscreenDialog(element.getDomElement(), () => fullInfo.displayControl.closeFullscreen(), element.dismissOnOutsideClick)))
+  private lazy val dialogElement: Modifier[HtmlElement] = children <-- fullscreenElementsSignal.split(identity)((element, _, _) =>
+    FullscreenDialog(element.getDomElement(), () => fullInfo.displayControl.closeFullscreen(), element.dismissOnOutsideClick))
 
   /** The user's settings page ([[SettingsPage]]) in the same kind of dialog, above a fullscreen element. */
   private lazy val settingsDialog: Modifier[HtmlElement] =

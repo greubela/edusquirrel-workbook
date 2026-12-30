@@ -100,7 +100,7 @@ class HomepageStateSpec extends EditorDomSuite {
     val workbook = Workbook(WorkbookId("workbook"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("fixture/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python),
       Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)), Some(user),
-      AllDisplayInfo(false, None), LanguageMapStorage.empty))
+      AllDisplayInfo(false, Nil), LanguageMapStorage.empty))
     val database = InMemoryHistoryDatabase()
 
     private def history(text: String, index: Int) = InteractionHistoryJson.fromHistory(TextInteractionFormat,

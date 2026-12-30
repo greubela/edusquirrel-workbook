@@ -5,12 +5,13 @@ import com.raquo.laminar.codecs.StringAsIsCodec
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.{ButtonState, FullscreenDialog, HtmlButtonElement, HtmlTabElement, HtmlTabbedElement, Stepper, UiIcon}
+import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, HtmlTabElement, HtmlTabbedElement, Stepper, UiIcon}
 import it.evadid.homepage.workbook.htmlRenderer.AnswerPreview
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.ElementCard
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.WorkbookJumpRail.Target
-import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement, WorkbookLabel}
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.TestOverview
+import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement, WorkbookLabel}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookLevel}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.reports.GradedPart
@@ -109,30 +110,32 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
   }
 
   /** A learner's tile: a card as the editors' categories have ([[ElementCard]]), named after the learner and framed by
-    * their progress on the task, holding the previews of the interactions they answered, or a note that they answered
-    * none.
+    * their progress on the task. Per interaction they answered, the tests of its parts as the Test tab's overview shows
+    * them ([[TestOverview]]) above its preview; or a note that they answered none.
     */
   private def tile(learner: SharedAnswers, parts: Seq[GradedPart[? <: InteractionFormat]], level: WorkbookLevel,
       target: Target): Element = {
     val answered = parts.map(_.interaction).distinctBy(_.elementId).map(learner.review(_)).filter(_.shown)
     val content: Seq[Element] =
       if answered.isEmpty then Seq(p(cls := "class-overview__empty", child.text <-- text(WorkbookLabel.ClassOverview("NotAnswered"))))
-      else answered.map(answerView)
+      else answered.map(review => div(cls := "class-overview__answer-views",
+        parts.filter(_.interaction.elementId == review.interaction.elementId).flatMap(tests(learner, _)) :+ answerView(review)))
     div(cls := "class-overview__tile", cls(learner.progress(target.element, level).cssClass.toSeq),
       ElementCard(fullInfo, WorkbookContent.HardcodedContent(learner.share.student.name), content).getDomElement())
   }
 
-  /** The editor opened on a copy of a learner's answer, above the overview; closing it discards the copy. */
-  private val openedEditor = Var(Option.empty[() => HtmlAppElement])
-
-  /** A learner's answer as the workbook shows it, else, and where its history could not be read, as text. */
-  private def answerView[F <: InteractionFormat](review: InteractionReview[F]): Element = {
-    val preview = Option.when(review.history.isSuccess)(AnswerPreview.of(fullInfo, review.interaction, review.answer)).flatten
-    div(cls := "class-overview__answer-views", preview.fold(Seq(pre(cls := "class-overview__answer", review.answerText.text))) { shown =>
-      div(cls := "class-overview__preview", shown.content) +: shown.editor.toSeq.map(editor =>
-        HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.Editor("OpenEditor"), _ => openedEditor.set(Some(editor))).getDomElement())
-    })
+  /** The learner's results of `part`'s visible tests; none for a part without such tests. */
+  private def tests(learner: SharedAnswers, part: GradedPart[? <: InteractionFormat]): Option[Element] = {
+    val grading = learner.report(part).grading
+    Option.when(TestOverview.shown(part.interaction, grading).nonEmpty)(TestOverview(fullInfo, part.interaction, Val(grading), None))
   }
+
+  /** A learner's answer as the workbook shows it, its editor opening on a copy above the overview; else, and where its
+    * history could not be read, as text.
+    */
+  private def answerView[F <: InteractionFormat](review: InteractionReview[F]): Element =
+    Option.when(review.history.isSuccess)(AnswerPreview.of(fullInfo, review.interaction, review.answer, editable = true)).flatten
+      .getOrElse(pre(cls := "class-overview__answer", review.answerText.text))
 
   private val tabbed = new HtmlTabbedElement[Unit, Tab](Val(Tab.values.toSeq), (), tab.signal.map(Some(_)), tab.set, text(WorkbookLabel.ClassOverview("Title")))
 
@@ -143,8 +146,7 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
         .map((title, workbookTitle) => s"$title · $workbookTitle")),
       HtmlButtonElement(reading.signal.map(busy => ButtonState(Some(UiIcon.SyncPartial), loading = busy)), _.element, None, _ => refresh(),
         cls := "feedback-action", span(cls := "feedback-button-label", child.text <-- text(WorkbookLabel.ClassOverview("Refresh")))).getDomElement()),
-    tabbed.getDomElement(),
-    child.maybe <-- openedEditor.signal.map(_.map(editor => FullscreenDialog(editor().getDomElement(), () => openedEditor.set(None)))))
+    tabbed.getDomElement())
 
   override def getDomElement(): Element = element
 }

@@ -39,7 +39,7 @@ class SessionDataRoundTripSpec extends EditorDomSuite {
   }
 
   private def client(open: Option[AllWorkbookInfo]): FullInfo =
-    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), open, Some(user), AllDisplayInfo(false, None), LanguageMapStorage.empty), QuietLoggers.info)
+    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), open, Some(user), AllDisplayInfo(false, Nil), LanguageMapStorage.empty), QuietLoggers.info)
 
   /** The answers of the page's open workbook. */
   private def answers(page: FullInfo): Map[String, String] =

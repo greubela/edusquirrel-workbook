@@ -55,8 +55,8 @@ override def answerView(fullInfo: FullInfo, element: CreateQrCodeInteraction,
 Renderers, editors and UI elements receive the page's `FullInfo` as an explicit
 first parameter; only the composition root (`HtmlFullWorkbookApp`, startup) holds
 the page instance. An editable interaction's overview shows one card: its preview on top,
-the button opening the editor below (`AtomarLineRendering.editorCard`, or `editorCardLine` for a
-line holding only that card, whose editor opens beside the task's hints and checks through `TaskEditorShell`). Programming exercises share one rendering,
+the button opening the editor below (`AtomarLineRendering.editorCard`; an `AnswerView.Card` lays it out as its line, `AnswerView.content`, whose editor
+opens beside the task's hints and checks through `TaskEditorShell`). Programming exercises share one rendering,
 [`ProgrammingExerciseLine`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/ProgrammingExerciseLine.scala):
 that card with the answer's `CodeView`, then the exercise's own overview cards; the button opens Eva
 beside the `TaskSidePanel`: the Aufgabe tab with the task and the exercise's side cards, then its Test and Tipp tabs. The unified `HtmlProgrammingExerciseRenderer` derives Eva's

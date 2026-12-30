@@ -17,8 +17,7 @@ import it.evadid.workbook.reports.GradingSummary
 
 /** The Test tab beside an editor ([[InteractionRows.side]]): the [[TestRow]] at full height.
   *
-  * On top every visible test as a dot in its tone, the required ones left and the optional ones right; a ring marks a
-  * test with visualisations, the tab's selection bar the test shown below, and a click shows another. Below them the
+  * On top the [[TestOverview]], whose selection bar marks the test shown below and where a click shows another. Below it the
   * check request while one can be asked for; when the tests last ran is the overview's tooltip. Then the test shown,
   * stepped through with a [[Stepper]]: its title and result, then cards for its feedback, its visualisations, where
   * it runs the program, the
@@ -29,9 +28,7 @@ private[interactionInfo] object TestPanel {
   def apply[F <: InteractionFormat](view: InteractionFeedbackView[F], render: DerivedContent => Element): Element = {
     def views(grader: WorkbookInteractionGrader[?, ?]) = view.interaction.testViews(grader)
 
-    // Required before optional; within each, tests with visualisations (the shape comparison) first.
-    val shown: Signal[Seq[GradingSummary.Entry]] = view.grading.map(summary => summary.entries.filterNot(_.hidden)
-      .sortBy(entry => (entry.optional, views(entry.grader).visualisations.isEmpty)))
+    val shown: Signal[Seq[GradingSummary.Entry]] = view.grading.map(TestOverview.shown(view.interaction, _))
     val chosen = Var(Option.empty[String])
     val current: Signal[Option[GradingSummary.Entry]] = shown.combineWith(chosen.signal).map((entries, key) =>
       key.flatMap(at => entries.find(_.grader.key == at)).orElse(entries.headOption))
@@ -40,27 +37,8 @@ private[interactionInfo] object TestPanel {
     val stepTo = new EventBus[Int]
     val labels = Stepper.Labels(view.label(WorkbookLabel.InteractionRow("Previous")), view.label(WorkbookLabel.InteractionRow("Next")))
 
-    def dot(entry: GradingSummary.Entry): Element =
-      button(typ := "button", cls := s"test-overview__dot feedback-status--${entry.tone.css}",
-        cls("test-overview__dot--views") := views(entry.grader).visualisations.nonEmpty,
-        aria.pressed <-- currentKey.map(_.contains(entry.grader.key).toString),
-        title <-- view.title(entry).combineWith(view.label(entry.statusLabel)).map((name, status) => s"$name: $status"),
-        aria.label <-- view.title(entry),
-        onClick --> (_ => chosen.set(Some(entry.grader.key))))
-
-    def column(name: LanguageMapContentId, optional: Boolean): Element = {
-      val entries = shown.map(_.filter(_.optional == optional))
-      div(cls := "test-overview__column",
-        span(cls := "test-overview__name", child.text <-- view.label(name)),
-        div(cls := "test-overview__dots", children <-- entries.map(_.map(dot)),
-          child.maybe <-- entries.map(_.isEmpty).distinct.map(Option.when(_)(
-            span(cls := "interaction-drawer__note", child.text <-- view.label(WorkbookLabel.InteractionRow("NoTests")))))))
-    }
-
-    val overview = div(FeedbackPanels.tone(view.grading.map(_.tone), "element-card test-overview"), role := "group",
-      aria.label <-- view.label(WorkbookLabel.InteractionRow("Test")), title <-- TestRow.checkedAt(view),
-      column(WorkbookLabel.InteractionRow("Required"), optional = false),
-      column(WorkbookLabel.InteractionRow("Optional"), optional = true))
+    val overview = TestOverview(view.fullInfo, view.interaction, view.grading, Some(TestOverview.Choice(currentKey, key => chosen.set(Some(key)))),
+      title <-- TestRow.checkedAt(view))
 
     def card(name: LanguageMapContentId, content: Element): Element =
       ElementCard(view.fullInfo, WorkbookContent(name), content, collapsible = true).getDomElement()

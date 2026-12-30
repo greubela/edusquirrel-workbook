@@ -13,9 +13,9 @@ class AnswerPreviewSpec extends UiDomSuite {
   test("an answer preview shows the given answer in the renderer's view, and changes to it stay in the copy") {
     val essay = TextInteraction(ElementId("preview-essay"))
     inOpenWorkbook(essay) {
-      val preview = AnswerPreview.of(pageInfo, essay, "Antwort des Kindes")
+      val preview = AnswerPreview.of(pageInfo, essay, "Antwort des Kindes", editable = false)
       assert(preview.nonEmpty, "a text answer has a view")
-      val unmount = mount(div(preview.toSeq.flatMap(_.content)))
+      val unmount = mount(div(preview.toSeq))
       try {
         val area = dom.document.querySelectorAll("textarea").toSeq.collectFirst { case a: dom.HTMLTextAreaElement => a }
         assertEquals(area.map(_.value), Some("Antwort des Kindes"))

@@ -7,7 +7,9 @@ import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
+import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
+import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.TaskEditorShell
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.control.InteractionSignals.*
@@ -41,14 +43,28 @@ object AnswerView {
       */
     def showsAnyAnswer(element: T): Boolean = true
 
-    override protected def createRendering(fullInfo: FullInfo, element: T): AtomarLineRendering =
-      answerView(fullInfo, element, AnswerBinding.page(fullInfo, element, importance)) match {
-        case Inline(content, lineClass, None) => AtomarLineRendering.basicLine(fullInfo, element, content, lineClass)
-        case Inline(content, lineClass, Some(editor)) => AtomarLineRendering.basicLine(fullInfo, element,
-          div(children <-- content.allElementsSignal,
-            AtomarLineRendering.editorActions(fullInfo, element, () => TaskEditorShell.of(fullInfo, element, editor()))), lineClass)
-        case Card(headline, preview, editor) => AtomarLineRendering.editorCardLine(fullInfo, element, headline, preview, editor)
-      }
+    override protected def createRendering(fullInfo: FullInfo, element: T): AtomarLineRendering = {
+      val view = answerView(fullInfo, element, AnswerBinding.page(fullInfo, element, importance))
+      AtomarLineRendering.basicLine(fullInfo, element, content(fullInfo, element, view, Some(TaskEditorShell.of(fullInfo, element, _))),
+        view match {
+          case Inline(_, lineClass, _) => lineClass
+          case Card(_, _, _) => "element-card-grid"
+        })
+    }
+  }
+
+  /** What `view` of `interaction` shows in its line: inline controls, followed by the editor's button where there is an
+    * editor, or the card ([[AtomarLineRendering.cardLineContent]]) whose button opens the editor. The editor opens in
+    * the shell `shell` makes; without one (the grading page, which has no full screen), the view shows no editor button
+    * and a card only its preview.
+    */
+  def content(fullInfo: FullInfo, interaction: WorkbookInteractionElement[? <: InteractionFormat], view: AnswerView,
+      shell: Option[Editor[?] => HtmlAppElement]): DomElementCollection = view match {
+    case Inline(controls, _, editor) => editor.zip(shell).fold(controls)((open, inShell) => div(children <-- controls.allElementsSignal,
+      AtomarLineRendering.editorActions(fullInfo, interaction, () => inShell(open()))))
+    case Card(headline, preview, editor) => AtomarLineRendering.cardLineContent(interaction, List(shell.fold(
+      ElementCard.preview(fullInfo, WorkbookContent(headline), preview))(inShell =>
+      AtomarLineRendering.editorCard(fullInfo, interaction, headline, preview, () => inShell(editor())))))
   }
 }
 

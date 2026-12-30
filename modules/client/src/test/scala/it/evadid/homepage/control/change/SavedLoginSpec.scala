@@ -20,7 +20,7 @@ class SavedLoginSpec extends EditorDomSuite {
 
 
   private def control: UserSessionControl =
-    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty), QuietLoggers.info).userSessionControl
+    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, Nil), LanguageMapStorage.empty), QuietLoggers.info).userSessionControl
 
   override def beforeEach(context: BeforeEach): Unit = dom.window.localStorage.clear()
 

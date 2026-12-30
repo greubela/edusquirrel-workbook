@@ -33,7 +33,7 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
     whileOpen(exercise) {
       mountedAsync(HtmlMailboxRenderer.renderAppElement(fullInfo, exercise).getDomElement()) { line =>
         click(buttonNamed(line, loadingText("interactionEditor/Editor-OpenEditor")))
-        val fullscreen = fullInfo.signals.display.now().fullscreenElement.get
+        val fullscreen = fullInfo.signals.display.now().fullscreenElements.last
         assert(!fullscreen.dismissOnOutsideClick)
         mountedAsync(fullscreen.getDomElement()) { root =>
           assertEquals(all(root, ".mail-simulator .feedback-action--primary").size, 0, "grading is not the mailbox's concern")

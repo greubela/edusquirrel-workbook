@@ -131,7 +131,7 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
   /** The answer's preview ([[AnswerPreview]]); none for a history that could not be read. */
   private def preview(answer: InteractionReview[?]): Option[Seq[Element]] =
     answer match {
-      case readable: InteractionReview[f] if readable.history.isSuccess => AnswerPreview.of(fullInfo, readable.interaction, readable.answer).map(_.content)
+      case readable: InteractionReview[f] if readable.history.isSuccess => AnswerPreview.of(fullInfo, readable.interaction, readable.answer, editable = false).map(Seq(_))
       case _ => None
     }
 

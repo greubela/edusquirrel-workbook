@@ -34,7 +34,7 @@ object ProgrammingExerciseLine {
                                        modules: () => Seq[ElementCard] = () => Nil, sources: DerivedContentView.Sources)(using InteractionFormat.State[F] =:= ProgrammingState): AtomarLineRendering =
   {
     val open = () => editor(fullInfo, part, answer, config, task, modules(), sources)
-    AtomarLineRendering.partCardLine(fullInfo, part, programCard(fullInfo, answer, config, open) +: overviewCards,
+    AtomarLineRendering.partCardLine(fullInfo, part, programCard(fullInfo, answer.signal, config, Some(open)) +: overviewCards,
       Seq(codeRow(fullInfo, part, answer, config, open)))
   }
 
@@ -50,19 +50,22 @@ object ProgrammingExerciseLine {
       fullInfo.reporters.gradingFor(part), modules, sources, TaskSidePanel.Checks.OwnTab))
   }
 
-  /** The preview of `answer`, opening `editor` when clicked. */
-  private def programCard(fullInfo: FullInfo, answer: Var[ProgrammingState], config: EvaEditorConfig,
-      editor: () => HtmlAppElement): ElementCard =
+  /** The preview of `answer`, opening `editor` (where given) when clicked; the class overview shows a learner's answer
+    * with it, the grading page without.
+    */
+  def programCard(fullInfo: FullInfo, answer: Signal[ProgrammingState], config: EvaEditorConfig,
+      editor: Option[() => HtmlAppElement]): ElementCard = {
+    val preview = WorkbookContentPreview.program(fullInfo, fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("Canvas")),
+      () => programView(fullInfo, answer, config))
     ElementCard(fullInfo, WorkbookContent(InteractionEditorLabel.ProgrammingEditor("Canvas")), div(cls := "program-card",
-      div(cls := "program-card__preview",
-        WorkbookContentPreview.program(fullInfo, fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("Canvas")),
-          () => programView(fullInfo, answer.signal, config)),
+      editor.fold(div(cls := "program-card__preview", preview))(open => div(cls := "program-card__preview", preview,
         span(cls := "program-card__overlay", aria.hidden := true,
           span(cls := "program-card__overlay-label", UiIcon.Edit.element,
             span(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.Editor("ClickToEdit"))))),
         // The preview's own controls (enlarging it) act as they are; a click anywhere else edits.
         onClick.filter(event => Option(event.target.asInstanceOf[dom.Element].closest("button, a, [role=button]")).isEmpty) -->
-          (_ => fullInfo.displayControl.setFullscreen(editor())))))
+          (_ => fullInfo.displayControl.setFullscreen(open()))))))
+  }
 
   /** The row of the answer as a program: its download per language and upload ([[EvaProjectControls.lineTransfers]]) |
     * where the workbook offers one, the link to the exercise alone ([[ExerciseLinkButton]]) | the button opening the

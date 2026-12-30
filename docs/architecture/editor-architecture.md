@@ -53,7 +53,7 @@ standalone.
 
 In a workbook every fullscreen task editor opens through
 [`TaskEditorShell`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/TaskEditorShell.scala)
-(usually via `AtomarLineRendering.editorCardLine`) with the task's
+(usually via `AtomarLineRendering.editorCard`) with the task's
 [`TaskSidePanel`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/TaskSidePanel.scala):
 the Aufgabe tab with the instruction and the task's side cards as collapsible cards, then the interaction's Test and
 Tipp tabs, `SettingsSideTab` last. A task whose one view and one check belong together (find-line) shows the checks

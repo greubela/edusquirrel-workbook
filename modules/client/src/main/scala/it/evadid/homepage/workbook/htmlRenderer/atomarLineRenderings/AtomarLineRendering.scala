@@ -74,13 +74,6 @@ object AtomarLineRendering {
     HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.Editor("OpenEditor"),
       _ => fullInfo.displayControl.setFullscreen(openEditor()), modifiers = modifiers*).getDomElement()
 
-  /** A line holding only the [[editorCard]] of `interaction`, whose editor opens beside the task's hints and checks
-    * ([[TaskEditorShell]]).
-    */
-  def editorCardLine[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F], headline: LanguageMapContentId,
-      preview: DomElementCollection, openEditor: () => Editor[?]): AtomarLineRendering =
-    cardLine(fullInfo, interaction, List(editorCard(fullInfo, interaction, headline, preview, () => TaskEditorShell.of(fullInfo, interaction, openEditor()))))
-
   def basicLine(fullInfo: FullInfo, workbookElement: WorkbookElement, content: DomElementCollection,
       additionalCssString: String = ""): AtomarLineRendering = workbookElement match {
     case d: WorkbookDisplayElement => RenderingDisplayLine(d, content, additionalCssString)

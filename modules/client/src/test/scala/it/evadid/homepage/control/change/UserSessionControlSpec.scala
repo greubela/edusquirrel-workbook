@@ -50,7 +50,7 @@ class UserSessionControlSpec extends EditorDomSuite {
   override def afterEach(context: AfterEach): Unit = backend.uninstall()
 
   private def page() =
-    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.German, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty), QuietLoggers.info)
+    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.German, AppLanguage.Python), None, None, AllDisplayInfo(false, Nil), LanguageMapStorage.empty), QuietLoggers.info)
 
   private val localConfig = UserConfig(Nil, isOnlineAccount = false)
   private val student = AllUserInfo.createNewUser("Ada Student", "ada@school.example", UserConfig(Nil, isOnlineAccount = true))
@@ -218,7 +218,7 @@ class UserSessionControlSpec extends EditorDomSuite {
     val workbook = Workbook(WorkbookId("workbook"), Workbook.WorkbookMetadata(
       Set.empty, Set.empty, LanguageMapContentId("spec/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.German, AppLanguage.Python), Some(AllWorkbookInfo(workbook,
-      WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty))
+      WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, Nil), LanguageMapStorage.empty))
     val control = info.userSessionControl
     val first = AllUserInfo.createNewUser("First", "first@school.example", localConfig)
     val second = AllUserInfo.createNewUser("Second", "second@school.example", localConfig)
@@ -345,7 +345,7 @@ class UserSessionControlSpec extends EditorDomSuite {
     AirstreamError.registerUnhandledErrorCallback(collect)
     InMemoryIndexedDb.installedDuring { db =>
       val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), Some(AllWorkbookInfo(workbook,
-        WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty), QuietLoggers.info)
+        WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, Nil), LanguageMapStorage.empty), QuietLoggers.info)
       val context = UsageContext(Application.Edusquirrel, Some(workbook.workbookId), local.user.id)
 
       def put(name: String, record: String => js.Any): Unit = {
@@ -423,7 +423,7 @@ class UserSessionControlSpec extends EditorDomSuite {
     AirstreamError.registerUnhandledErrorCallback(collect)
     InMemoryIndexedDb.installedDuring { db =>
       val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), Some(AllWorkbookInfo(workbook,
-        WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty), QuietLoggers.info)
+        WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, Nil), LanguageMapStorage.empty), QuietLoggers.info)
       assertEquals(choice.keyForSerialization, "auto-id-5_history")
       val key = SyncContext.serializer.serialize(UsageContext(Application.Edusquirrel, Some(workbook.workbookId), local.user.id).toSyncContext(choice.keyForSerialization))
       db.put("EvaDidInteractionDB", "variableHistoryStore", key,

@@ -26,7 +26,7 @@ class SettingsPageSpec extends EditorDomSuite {
       LanguageConfig(Seq(English, German), availableProgrammingLanguages = Seq(Python, Java))), Seq(section))
     val user = AllUserInfo.createNewUser("Ada", "ada@school.example", UserConfig(Nil))
     val info = FullInfo(HomepageInfo(LanguageSelection(English, Python), Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)),
-      Map.empty)), Some(user), AllDisplayInfo(false, None), LanguageMapStorage.empty))
+      Map.empty)), Some(user), AllDisplayInfo(false, Nil), LanguageMapStorage.empty))
     val close = mount(SettingsPage(info).element)
 
     def config = info.current.userInfo.get.config

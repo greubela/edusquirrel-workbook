@@ -40,7 +40,7 @@ table.class-overview__progress {
 
 .class-overview__tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr));
     gap: var(--space-md);
 }
 
