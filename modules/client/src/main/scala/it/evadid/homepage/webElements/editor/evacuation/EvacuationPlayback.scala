@@ -10,10 +10,10 @@ import it.evadid.workbook.interactions.evacuation.*
 
 import scala.concurrent.duration.DurationInt
 
-/** Playback delegates state navigation to evacuationGrid; playing steps every 350 ms ([[timer]], mounted by the
-  * editor).
+/** Playback delegates state navigation to evacuationGrid; playing steps every 350 ms divided by `speed`, the factor of
+  * the user's playback speed ([[timer]], mounted by the editor).
   */
-class EvacuationPlayback {
+class EvacuationPlayback(speed: Signal[Int]) {
   val floor = Var(EvacuationFloorPlan.empty().floorMap)
   val step = Var(0)
   val ready = Var(false)
@@ -21,7 +21,7 @@ class EvacuationPlayback {
   val run = Var(Option.empty[EvacuationRun])
   private val player = Var(Option.empty[ScenarioPlayerMode])
 
-  val timer: Playback[Option[ScenarioPlayerMode]] = Playback(player.signal, Val(350.millis), _.exists { _ =>
+  val timer: Playback[Option[ScenarioPlayerMode]] = Playback(player.signal, speed.map(factor => 350.millis / factor.max(1)), _.exists { _ =>
     advance()
     !atEnd.now()
   })
@@ -42,12 +42,13 @@ class EvacuationPlayback {
     clear()
     EvacuationRun.of(value).exists { prepared =>
       run.set(Some(prepared))
-      val mode = ScenarioPlayerMode(value.floor.floorMap, prepared.simulation,
+      // The mode reports its own state: preparing may run inside a transaction, where `player` still holds the old mode.
+      lazy val mode: ScenarioPlayerMode = ScenarioPlayerMode(value.floor.floorMap, prepared.simulation,
         EvacuationMetaData(prepared.simulation, 0, prepared.neighbourhood.name, EvacuationRun.strategyName),
-        next => player.now().foreach { current =>
+        next => {
           floor.set(next)
-          step.set(prepared.stepsUntil(current.currentStateIndex))
-          atEnd.set(prepared.isLastState(current.currentStateIndex))
+          step.set(prepared.stepsUntil(mode.currentStateIndex))
+          atEnd.set(prepared.isLastState(mode.currentStateIndex))
         },
         () => false, () => ShowMovementOption.SHOW_NO_MOVEMENTS, () => (), () => ())
       player.set(Some(mode))

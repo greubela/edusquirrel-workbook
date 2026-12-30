@@ -24,3 +24,16 @@ trait HtmlTabElement[-C] {
   /** Creates the tab's content when the tab is selected; unselecting it unmounts and releases the content. */
   def content(context: C): HtmlAppElement
 }
+
+object HtmlTabElement {
+  /** A tab that needs no context: `content` is created whenever the tab is selected. */
+  def of(key: String, tabIcon: UiIcon, tabCaption: Signal[String], content: () => Element): HtmlTabElement[Any] = {
+    val created = content
+    new HtmlTabElement[Any] {
+      override def tabKey: String = key
+      override def caption(context: Any): Signal[String] = tabCaption
+      override def icon: UiIcon = tabIcon
+      override def content(context: Any): HtmlAppElement = HtmlAppElement(created())
+    }
+  }
+}

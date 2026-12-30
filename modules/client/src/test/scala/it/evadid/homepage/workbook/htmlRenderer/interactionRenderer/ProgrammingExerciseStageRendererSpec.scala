@@ -52,7 +52,7 @@ class ProgrammingExerciseStageRendererSpec extends EditorDomSuite {
     pollUntil(lines.forall(_.ref.textContent.contains("sharedMarker")), lines.map(_.ref.textContent).mkString(" | ")).map { _ =>
       stages.foreach { stage =>
         val side = ProgrammingExerciseLine.editor(fullInfo, stage.part, fullInfo.interactions.boundVar(exercise, UpdateImportance.MAJOR),
-          EvaEditorConfig(enabledLanguages = Seq(Java)), Some(stage.instructionText), Nil, DerivedContentView.Sources(fullInfo)).sidePanel.get
+          EvaEditorConfig(enabledLanguages = Seq(Java)), Some(stage.instructionText), Nil, DerivedContentView.Sources(fullInfo)).sidePanel
         val closeSide = mount(side)
         // The Test tab comes first and shows a dot per test.
         try assertEquals(side.ref.querySelectorAll(".editor-side-panel__tabs button[aria-pressed]").length, stage.part.graders.size, stage.elementId)

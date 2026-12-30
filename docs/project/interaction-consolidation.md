@@ -46,7 +46,6 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
   placements and reasons.
 - `ReorderInteraction` is the one reorder interaction; its items are workbook content, code lines in the language map
   (`ReorderInteraction.codeLines`, `texts`).
-- To do: the evacuation floor editor still drags with HTML5 drag and drop instead of pointer events (`PointerDrag`).
 
 ## Simulations and special tools
 

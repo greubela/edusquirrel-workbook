@@ -619,7 +619,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val trace = it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource.Run(
       it.evadid.vm.execution.ProgramEngine.Pyodide, Val(FeedbackState.NotRequested), _ => (), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels).copy(trace = Some(trace)))
-    assertEquals(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels)).sideTabs.size, 0,
+    assertEquals(current(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels)).sideTabs).size, 0,
       "without a way to run the answer, Eva has no program output tab")
     val side = selectableTabs(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))

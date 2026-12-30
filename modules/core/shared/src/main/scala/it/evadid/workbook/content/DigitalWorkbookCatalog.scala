@@ -251,6 +251,10 @@ object DigitalWorkbookCatalog {
       EntryKind.Tool, Maturity.Experimental, topic(UpperSecondary)(Ai)),
     Entry("mathworld", "Stephan Schreck", "img/art/mockup/schulgarten.png", Target.File("resources/programs/20260907MathworldMain/dist/index.html"),
       EntryKind.Tool, Maturity.Experimental, topic(Primary)(Mathematics)),
+    Entry("evacuation-grid", "André Greubel", "img/art/mockup/eva2.png", Target.Page(SiteRoute.Editor(SiteEditor.EvacuationGrid)),
+      EntryKind.Tool, Maturity.Experimental, topic(LowerSecondary)(Simulation)),
+    Entry("evacuation-flow", "André Greubel", "img/art/mockup/eva2.png", Target.Page(SiteRoute.Editor(SiteEditor.EvacuationFlow)),
+      EntryKind.Tool, Maturity.Experimental, topic(LowerSecondary)(Simulation)),
 
     offer("blockly-games", "Google", "img/art/mockup/blockly-games.svg", "https://blockly.games/", ready(2026, 4, 22),
       topic(LowerSecondary)(Programming)),

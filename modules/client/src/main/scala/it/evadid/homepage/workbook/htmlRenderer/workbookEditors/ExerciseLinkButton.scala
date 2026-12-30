@@ -10,7 +10,7 @@ import it.evadid.homepage.webElements.basic.{ConfirmingButton, UiIcon}
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement, WorkbookLabel}
 import it.evadid.workbook.content.SingleExercise
 
-/** Copies the link that opens `exercise` on its own on the Eva page (`homepage/editor/eva`, [[SingleExercise]]), where
+/** Copies the link that opens `exercise` on its own on its editor's page (`homepage/editor/…`, [[SingleExercise]]), where
   * the open workbook offers one, so that teachers can hand out a single exercise. The button names itself with
   * `caption` and confirms the copy as every [[ConfirmingButton]] does; where the browser refuses to copy, its tooltip shows
   * the link.

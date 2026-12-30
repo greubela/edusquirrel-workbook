@@ -122,6 +122,10 @@ WueCampus text that the PDF does not contain. Replace the authored 11 × 9 locke
    activity ids; browser checks for editing, comparison runs and reload. Keep the classic PDF link until a page-by-page
    equivalence review passes.
 
+**To do: export a flow run.** The original flow network simulator (eva1) could download a run as an Excel file.
+Nothing of it is in this repository; port it once the old code is found, or else offer the run as CSV (time and people
+per node), which Excel opens.
+
 ## Verification
 
 Migration checks live in `tools/dev/` (links, authored content, browser editing, cancellation, language switches and

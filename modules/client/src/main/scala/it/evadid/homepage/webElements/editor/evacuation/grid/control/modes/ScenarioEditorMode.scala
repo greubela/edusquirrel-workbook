@@ -1,25 +1,24 @@
 package it.evadid.homepage.webElements.editor.evacuation.grid.control.modes
 
-import it.evadid.evacuation.core.datastructures.matrix.{Matrix, PositionInMatrix}
+import it.evadid.evacuation.core.datastructures.matrix.PositionInMatrix
 import it.evadid.evacuation.core.graphic.sprites.BasicOverlaySprite
 import it.evadid.evacuation.core.graphic.sprites.traits.{FloorSprite, OverlaySprite, PersonSprite, Sprite}
 import it.evadid.homepage.webElements.editor.evacuation.grid.control._
-import it.evadid.homepage.webElements.editor.evacuation.grid.control.floorMaps.{ControllableHtmlFloorMap, FloorMap}
 import it.evadid.evacuation.evacuationGrid.control.traits.SimpleTileMapController
 import it.evadid.homepage.webElements.editor.evacuation.grid.control.traits.TileMapController
 import it.evadid.homepage.webElements.editor.evacuation.grid.graphic.ImageConfigFactory
 import it.evadid.evacuation.evacuationGrid.model
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMap
 import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
-import it.evadid.homepage.webElements.editor.evacuation.grid.model.ProgramState
 import org.scalajs.dom.{Element, document}
 
 /** State injection lets workbook editors reuse the evacuationGrid controls without changing the live simulator. */
 case class ScenarioEditorMode(
-    readFloor: () => EvaFloorMap = () => ProgramState.instance.floorMap.now(),
-    writeFloor: EvaFloorMap => Unit = floor => ProgramState.instance.floorMap.set(floor),
-    readSprites: () => EvaSpriteMap = () => ProgramState.instance.spriteMap.now(),
-    redraw: () => Unit = () => EvacuationGridControl.requestRedrawTiles(),
+    readFloor: () => EvaFloorMap,
+    writeFloor: EvaFloorMap => Unit,
+    readSprites: () => EvaSpriteMap,
+    redraw: () => Unit,
+    selectedTile: () => Option[Sprite],
     canEdit: () => Boolean = () => true,
     maxDimension: Option[Int] = None) extends EvacuationGridControlMode {
 
@@ -29,16 +28,6 @@ case class ScenarioEditorMode(
 
   private def persons = readFloor().persons
 
-  def selectSprite(sprite: Sprite): Unit = selectedTile = Some(sprite)
-
-
-  private case class SelectionSpriteArea(selectionSprites: Seq[Sprite]) {
-    val selectionMatrix: Matrix[Sprite] = Matrix(spriteMap.selectionDim, selectionSprites)
-    val selectionFloorMap: FloorMap = new ControllableHtmlFloorMap(spriteMap, selectionMatrix, selectionTileMapController)
-    //val selectionFloorMap: FloorMap = new ControllableCanvasFloorMap(spriteMap, selectionMatrix, selectionTileMapController)
-  }
-
-  private var selectionArea: SelectionSpriteArea = null
 
   private var overlays: List[(PositionInMatrix, OverlaySprite)] = List()
 
@@ -46,40 +35,30 @@ case class ScenarioEditorMode(
 
   override def onLeavingMode(): Unit = {
     overlays = List()
-    selectedTile = Option.empty
   }
 
   override def getOverlays(): List[(PositionInMatrix, OverlaySprite)] = {
     overlays.toList
   }
 
-  def getControlElement: Element = {
+  /** The controls enlarging (left) and shrinking (right) the floor towards a direction. */
+  def resizeControls: Element = {
     val tileSize = spriteMap.spriteSize
-
     val tile = document.createElement("div")
     tile.setAttribute("id", "map-editor-control")
-
     tile.appendChild(createAddControl(tileSize))
     tile.appendChild(createRemoveControl(tileSize))
-
-    selectionArea = SelectionSpriteArea(spriteMap.selectionDim.positions.map(pos => spriteMap.config.selectorSpriteAtPosition(pos, spriteMap)))
-
-    tile.appendChild(selectionArea.selectionFloorMap.floorMapElement)
     tile
   }
-
-
-  private var selectedTile: Option[Sprite] = Option.empty
 
   def mainAreaTileMapController: TileMapController = TileMapController.from(new SimpleTileMapController {
 
     override def onOver(pos: PositionInMatrix): Unit = {
-      overlays = if (selectedTile.isEmpty) List((pos, BasicOverlaySprite.whiteOverlay))
-      else List((pos, BasicOverlaySprite.whiteOverlay), (pos, OverlaySprite.fromSprite(selectedTile.get)))
+      overlays = (pos, BasicOverlaySprite.whiteOverlay) :: selectedTile().map(sprite => (pos, OverlaySprite.fromSprite(sprite))).toList
       redraw()
     }
 
-    override def onClick(pos: PositionInMatrix): Unit = if (canEdit() && pos.isInRange && pos.dim == floorMatrix.dim) selectedTile match {
+    override def onClick(pos: PositionInMatrix): Unit = if (canEdit() && pos.isInRange && pos.dim == floorMatrix.dim) selectedTile() match {
       case None => ()
       case Some(sprite: FloorSprite) =>
         val newState = EvaFloorMap(floorMatrix.replace(pos, sprite), persons)
@@ -115,26 +94,6 @@ case class ScenarioEditorMode(
 
     writeFloor(newState)
   }
-
-  private def selectionTileMapController: TileMapController = TileMapController.from(new SimpleTileMapController {
-
-    override def onOver(pos: PositionInMatrix): Unit = {
-      selectionArea.selectionFloorMap.redraw(List((pos, BasicOverlaySprite.whiteOverlay)), Set(), Map())
-    }
-
-    override def onClick(pos: PositionInMatrix): Unit = {
-      assert(selectionArea != null, "clicked on selection tile before selection Matrix was inited!")
-      selectedTile = selectionArea.selectionMatrix.get(pos.cPos)
-    }
-
-    override def onLeaving(): Unit = {
-      selectionArea.selectionFloorMap.redraw(List(), Set(), Map())
-    }
-
-    override def onDragAndDrop(startTile: PositionInMatrix, endTile: PositionInMatrix, draggedOver: Set[PositionInMatrix]): Unit = {
-    }
-  })
-
 
   def handleExtend(top: Boolean, left: Boolean, bottom: Boolean, right: Boolean): Unit = {
     val dim = floorMatrix.dim

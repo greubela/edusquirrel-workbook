@@ -286,35 +286,10 @@ textarea.workbook-interaction {
     color: var(--color-text-primary);
 }
 
-.simple-number-editor__input:focus-visible,
-.simple-number-editor__spinner-button:focus-visible {
+.simple-number-editor__input:focus-visible {
     outline: none;
     border-color: var(--color-focus);
     box-shadow: var(--shadow-focus);
-}
-
-.simple-number-editor__spinner {
-    display: inline-flex;
-    flex-direction: column;
-    flex: 0 0 auto;
-}
-
-.simple-number-editor__spinner-button {
-    border: var(--interaction-border);
-    background: var(--color-surface-muted);
-    color: var(--color-text-primary);
-    line-height: 1;
-    padding: var(--space-xs) var(--space-sm);
-    cursor: pointer;
-}
-
-.simple-number-editor__spinner-button:first-child {
-    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-}
-
-.simple-number-editor__spinner-button:last-child {
-    border-top: none;
-    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
 }
 
 /* ---- Find the statement drawing a highlighted line (HtmlFindLineRenderer) ---- */

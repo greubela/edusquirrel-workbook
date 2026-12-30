@@ -1,7 +1,9 @@
 {
   "evaTitle": "Eva",
   "evacuationTitle": "Evakuierung",
+  "evacuationGridTitle": "Evakuierung im Gitter",
+  "evacuationFlowTitle": "Evakuierung im Flussnetz",
   "back": "Zu den Arbeitsheften",
   "backToWorkbook": "Zum Arbeitsheft",
-  "exerciseNotFound": "Aufgabe nicht gefunden – hier ist ein freies Programm."
+  "exerciseNotFound": "Aufgabe nicht gefunden – hier ist der freie Editor."
 }

@@ -9,7 +9,8 @@ import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
 import upickle.default.*
 
 /** A user's settings, saved with their profile (in the browser, and in the account of online users): where their
-  * answers are synchronized, the configuration of Eva's structure editors, which stays the same across exercises, and
+  * answers are synchronized, the configuration of Eva's structure editors and of the evacuation simulators
+  * ([[EvacuationEditorConfig]]), which stay the same across exercises, and
   * the languages and the level they prefer, which a workbook opens in where it offers them
   * (`LanguageConfig.selectionOpening`, `LevelConfig.opening`; `None`: no preference), and whether they work in the
   * teacher mode, which shows a task's chat with everything its LLM reads; anyone may switch it on for now. The settings page (`SettingsPage`) shows and changes all of them.
@@ -19,6 +20,7 @@ import upickle.default.*
 case class UserConfig(syncDestinations: Seq[SyncInformation] = UserConfig.defaultSyncDestinations(isLocalAccount = true),
     isOnlineAccount: Boolean = false,
     structureEditorConfig: FractionalCodeEditorConfig = FractionalCodeEditorConfig.Default,
+    evacuationConfig: EvacuationEditorConfig = EvacuationEditorConfig.Default,
     preferredHumanLanguage: Option[HumanLanguage] = None,
     preferredProgrammingLanguage: Option[ProgrammingLanguage] = None,
     preferredLevel: Option[WorkbookLevel] = None,
