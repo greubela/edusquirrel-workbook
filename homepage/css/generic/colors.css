@@ -7,6 +7,14 @@
     --color-evacuation-control-button-hover: var(--color-accent-primary);
     --color-catalog-background-start: #fdf0d5;
     --color-catalog-background-end: #f9f5ff;
+    --color-catalog-audience: var(--color-background-colored);
+    --color-catalog-audience-text: var(--color-blue-8);
+    --color-catalog-status-new: var(--color-green-0);
+    --color-catalog-status-new-text: var(--color-green-7);
+    --color-catalog-status-in-progress: var(--color-yellow-1);
+    --color-catalog-status-in-progress-text: var(--color-yellow-12);
+    --color-catalog-status-experimental-text: var(--color-red-7);
+    --color-catalog-status-experimental-border: var(--color-red-3);
     --color-blockchain-valid: var(--color-accent-active);
     --color-blockchain-invalid: var(--color-text-secondary);
     --color-mail-border: var(--color-gray-3);

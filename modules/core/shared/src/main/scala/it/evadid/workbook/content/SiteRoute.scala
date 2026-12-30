@@ -110,7 +110,7 @@ object SiteRoute {
     "imageRecognitionWorkbook" -> Workbook("images"),
     "monksWorkbook" -> Workbook("monks"),
     "embroideryWorkbook" -> Workbook("embroidery"),
-    "embroideryPreviewWorkbook" -> Workbook("embroidery-preview"),
+    "embroideryPreviewWorkbook" -> Workbook("embroidery"),
     "compressionWorkbook" -> Workbook("compression"),
     "phishingWorkbook" -> Workbook("phishing"),
     "primmPythonWorkbook" -> Workbook("primm-python"),

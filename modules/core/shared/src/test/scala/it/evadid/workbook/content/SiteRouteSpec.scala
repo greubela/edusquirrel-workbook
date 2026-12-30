@@ -17,7 +17,7 @@ class SiteRouteSpec extends FunSuite {
       assertEquals(route.href, "homepage/" + route.path)
     }
     workbookIds.foreach(id => assert(SiteRoute.workbookFactory(id).nonEmpty, id))
-    DigitalWorkbookCatalog.entries.filter(_.native.nonEmpty).foreach(entry => assertEquals(entry.target, SiteRoute.Workbook(entry.id).href))
+    DigitalWorkbookCatalog.entries.filter(_.native.nonEmpty).foreach(entry => assertEquals(entry.target.href, SiteRoute.Workbook(entry.id).href))
   }
 
   test("former page folders lead to their page; other paths to the start page") {

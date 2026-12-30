@@ -96,5 +96,5 @@ Read the rules of every area a task touches:
 - **Persisted data and serialization**:
   [state and serialization](docs/architecture/state-and-serialization.md#rules-for-persisted-data).
 - **Styles**: [CSS styles](docs/architecture/css-styles.md#rules).
-- **UI changes**: the [look and feel](docs/lookandfeel/) guides of the area, and screenshots in the pull request
+- **UI changes**: the [look and feel](docs/lookandfeel/) guides of the area, and screenshots in the chat before merging
   ([how](docs/workflow/pull-requests.md#screenshots-for-ui-changes)).

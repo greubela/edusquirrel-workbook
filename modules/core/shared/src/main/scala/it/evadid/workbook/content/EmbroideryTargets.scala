@@ -1,4 +1,4 @@
-package it.evadid.workbook.content.wip
+package it.evadid.workbook.content
 
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.execution.turtle.TurtleGraphic
@@ -9,7 +9,7 @@ import scala.collection.mutable.ListBuffer
 /** Geometric equivalents of the original raster targets. Units are turtle steps;
   * pen-up travel is explicit and never becomes a stitch in the expected drawing.
   */
-object EmbroideryPreviewTargets {
+object EmbroideryTargets {
   private class Drawing {
     val commands = ListBuffer.empty[TurtleCommand[Double]]
 
