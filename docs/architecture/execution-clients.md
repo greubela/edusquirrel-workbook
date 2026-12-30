@@ -56,7 +56,9 @@ A command may report updates before its result through an
 handlers built with `toReportingLocalExecutionClient` receive one, and callers pass one to `sendCommandTo` or
 `executeResponse` (default: ignored). Pools and routers pass it on; the worker posts each update as a
 `WorkerExecutionProtocol.Progress` of the request before its `Response`; the HTTP backend drops updates. A result
-must therefore never depend on its progress.
+must therefore never depend on its progress. `ExecutionProgress.started` marks when the work begins, from which the
+worker client counts its time limit: `toLocalExecutionClient` handlers start at once, a reporting handler calls it
+itself (a Python job once Pyodide is loaded and earlier jobs are done; loading Pyodide ahead reports no start).
 
 ```scala
 import it.evadid.distribution.command.ExecutionProgress

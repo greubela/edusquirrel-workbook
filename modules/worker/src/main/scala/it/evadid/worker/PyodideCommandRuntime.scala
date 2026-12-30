@@ -32,6 +32,15 @@ object PyodideCommandRuntime {
     result
   }
 
+  /** Loads the interpreter as a job of its own, so that later jobs need not wait for it; whether it loaded. It reports
+    * no start ([[ExecutionProgress.started]]): loading is no work a time limit bounds.
+    */
+  def prepare(): Future[Boolean] = {
+    val (next, result) = state.now().enqueue(() => load().map(_ => true))
+    state.set(next)
+    result
+  }
+
   /** The interpreter, loaded by the first job; jobs run one at a time, so no other job loads meanwhile. */
   private def load(): Future[PyodideRuntime] = state.now().runtime.fold(
     Pyodide.createInstance().map { runtime =>
@@ -149,6 +158,8 @@ object PyodideCommandRuntime {
         report(progress, force = false)
       }
 
+      // The job starts once the interpreter is loaded and earlier jobs are done: its time limit counts from here.
+      progress.started()
       val flushOutput = captureOutput(pyodide, request, record)
       val globals = globalsFor(pyodide, request)
       if request.turtleCalls == PythonTurtleCalls.Traced then registerTraceModule(pyodide, record)

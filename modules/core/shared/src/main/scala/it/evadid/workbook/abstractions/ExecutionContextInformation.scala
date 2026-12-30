@@ -38,7 +38,7 @@ trait ExecutionContextInformation {
     * so does a request that runs longer than `timeout`, failing with [[it.evadid.distribution.command.ExecutionTimedOut]].
     * `None` where only shared clients exist.
     */
-  def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = None
+  def isolatedExecution(timeout: FiniteDuration): Option[ExecutionWorker] = None
 
   /** The analysis of `state` ([[ProgramAnalysis.of]], from its first main method), which carries its startup run: a
     * client answers from the analyses it shares, so the startup run runs once; computed here by default.
@@ -59,8 +59,10 @@ trait ExecutionContextInformation {
 
 }
 
-/** A client used by one piece of work only, and how to stop it. */
-final case class IsolatedExecution(client: ExecutionClient, close: () => Unit)
+/** The client a piece of work runs on, and how to `release` it when the work ends or is stopped: closing a worker of the
+  * work's own ([[ExecutionContextInformation.isolatedExecution]]) stops the work; a shared one keeps running.
+  */
+final case class ExecutionWorker(client: ExecutionClient, release: () => Unit)
 
 object ExecutionContextInformation {
 

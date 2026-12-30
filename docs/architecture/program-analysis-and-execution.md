@@ -9,9 +9,12 @@ Programs are handled in two ways, independently of the editor language:
 | Entry point | [`ProgramAnalysis.of`](../../modules/core/shared/src/main/scala/it/evadid/vm/analysis/ProgramAnalysis.scala)`(state, main)`, `worker.programAnalysis` | `worker.runProgram` ([execution interface](program-execution-interface.md#engines)) |
 | Client | [`ProgramAnalyzer`](../../modules/client/src/main/scala/it/evadid/homepage/control/analysis/ProgramAnalyzer.scala) | the answer's trace annotation (below) |
 
-- **Drawings are always static:** previews, step panels, graders, the run card and `StaticTurtleDrawing` read
-  the analysis's startup run, `ProgramAnalysis.run` (`completedCommands`, as graders compare them); no client
-  component executes a program to draw.
+- **Previews draw statically:** previews, step panels, the run card and `StaticTurtleDrawing` read the analysis's
+  startup run, `ProgramAnalysis.run` (`completedCommands`); no client component executes a program to draw. Graders
+  judge the drawing of their own run (`ProgramRunRequest.graded`: Pyodide on the page's shared worker where it can
+  run the request, else the interpreter), so the drawing a preview shows and the one a verdict judges may come from
+  different engines. Open question: whether the comparison of a recreate-shape exercise ("actual vs. target") should
+  show the graded run's drawing instead, so that what is shown and what is judged always agree.
 - **Console runs are one annotation format** (`ProgramRunFormat`, [runs](#runs)), whose request names the engine
   (`ProgramRunRequest.engine`: the interpreter on the BeExpression, Pyodide, or Pyodide else static); every run records
   a `ProgramRunRecord` with a typed log, whose module calls are stored compactly as `["Forward", 100]`
@@ -32,9 +35,11 @@ A run may not end, so it is an [annotation](interaction-formats-and-histories.md
 [`ProgramRunAnnotator`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramRunAnnotator.scala)
 runs a static request on the page, where the interpreter's limits end it, and a Pyodide request
 ([`ProgramTraceAnnotator.runInPyodide`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala))
-on an isolated worker (`ExecutionContextInformation.isolatedExecution`), which
-Stop or the request's `ExecutionLimits.maxSeconds` (default two minutes, recorded as `ExecutionOutcome.TimedOut`)
-terminates; Pyodide blocks its worker, so nothing else can stop it.
+on the worker its `ProgramStop` names: the learner's runs on an isolated worker
+(`ExecutionContextInformation.isolatedExecution`), which Stop or the request's `ExecutionLimits.maxSeconds` (default
+two minutes, recorded as `ExecutionOutcome.TimedOut`) terminates; graders' and sample solutions' runs on the page's
+shared execution worker, which keeps Pyodide loaded and is replaced after `ExecutionLimits.shared`'s ten seconds
+([worker backend](worker-execution-backend.md)). Pyodide blocks its worker, so nothing else can stop a run.
 
 - Programs run on request and after every change of at least MINOR importance; runs of earlier answers continue and
   are recorded for them. A completed run is recorded once per answer and main; Run reruns only after a stop or a failure of the execution itself; a program error, a time-out or an unrunnable

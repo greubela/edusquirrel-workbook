@@ -20,15 +20,16 @@ enum ExecutionOutcome derives ReadWriter {
   @key("Cancelled") case Cancelled
 }
 
-/** All bounds of a run, part of what a run request asks ([[ProgramRunRequest]]), whatever engine runs it; each engine
-  * enforces those it can measure without slowing the run down. The static interpreter ([[BeProgramInterpreter]]) counts
-  * its steps, turtle commands, call depth, loop iterations and list operations, and measures no time. Pyodide
-  * ([[it.evadid.vm.execution.python.PythonRuntime]]) counts the characters a run writes and the turtle commands it
-  * records, and stops it after `maxSeconds`; a run that traces each line anyway (the debugger's, a unit test's) also
-  * counts its lines against `maxSteps`, and the debugger's records at most `maxRecordedSteps` steps; a run that traces
-  * the program's own calls ([[ProgramRunRequest.recordCalls]], the console's) stops after `maxCalls` of them. A unit test runs on
-  * the shared worker, which no time limit may stop, so its lines bound it ([[ExecutionLimits.unitTest]]). Exceeding a
-  * count is [[ExecutionOutcome.LimitExceeded]], the time [[ExecutionOutcome.TimedOut]].
+/** All bounds of a run, part of what a run request asks ([[ProgramRunRequest]]), whatever engine runs it. A limit is a
+  * permission, not a point of stopping: once a run exceeds one, its engine may stop it, and once it exceeds all, the
+  * engine must. Each engine watches those it can measure without slowing the run down, possibly a single one, and stops
+  * the run when it notices; so no caller may rely on where exactly a run stops. The static interpreter
+  * ([[BeProgramInterpreter]]) counts its steps, turtle commands, call depth, loop iterations and list operations, and
+  * measures no time. Pyodide ([[it.evadid.vm.execution.python.PythonRuntime]]) counts the characters a run writes, the
+  * turtle commands it records and the calls of the program's own functions (`maxCalls`); its worker stops it after
+  * `maxSeconds` from its start; a run that traces each line anyway (the debugger's, a unit test's) also counts its lines
+  * against `maxSteps`, and the debugger's records at most `maxRecordedSteps` steps. Exceeding a count is
+  * [[ExecutionOutcome.LimitExceeded]], the time [[ExecutionOutcome.TimedOut]].
   */
 final case class ExecutionLimits(
     maxSteps: Int = 100000,
@@ -50,8 +51,13 @@ object ExecutionLimits {
     */
   val defaultRecordedSteps = 1000
 
-  /** The budgets of a unit-test run ([[it.evadid.vm.execution.unittest.ProgrammingTestRunner]]), per run of the program:
-    * executed lines, characters written, turtle commands.
+  /** The limits of a run on the page's shared worker ([[ProgramStop.Limits]]): its worker is stopped, and replaced, after
+    * `maxSeconds`, as nobody else can stop it.
     */
-  val unitTest: ExecutionLimits = ExecutionLimits(maxSteps = 250000, maxOutput = 4096, maxCommands = 10000)
+  val shared: ExecutionLimits = ExecutionLimits(maxSeconds = 10)
+
+  /** The budgets of a unit-test run ([[it.evadid.vm.execution.unittest.ProgrammingTestRunner]]) on the shared worker, per
+    * run of the program: executed lines, characters written, turtle commands.
+    */
+  val unitTest: ExecutionLimits = shared.copy(maxSteps = 250000, maxOutput = 4096, maxCommands = 10000)
 }

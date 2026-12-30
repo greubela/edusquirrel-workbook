@@ -137,9 +137,10 @@ class PythonConsoleProgramSpec extends FunSuite {
     assertEquals(run(printing, ExecutionLimits(maxOutput = 20)), Seq("LimitExceeded"))
   }
 
-  test("only a run that records calls logs them, and it stops after its limit of calls; the log is never shortened") {
+  test("every run counts the program's calls against its limit, only a run that records them logs them; the log is never shortened") {
     val recursive = written("def f(n):\n    return n if n < 2 else f(n - 1) + f(n - 2)\nprint(f(15))\n").orThrow
-    assertEquals(run(recursive, recordCalls = false), Seq("out 610", "out \\n"), "without recordCalls a deep recursion runs to its end, untraced")
+    assertEquals(run(recursive, recordCalls = false), Seq("out 610", "out \\n"), "without recordCalls a recursion within its limit runs untraced")
+    assertEquals(run(recursive, ExecutionLimits(maxCalls = 100), recordCalls = false), Seq("LimitExceeded"), "its calls are counted all the same")
     assertEquals(run(recursive, ExecutionLimits(maxCalls = 100)).last, "LimitExceeded")
     assertEquals(run(recursive, ExecutionLimits(maxCalls = 100)).count(_.startsWith("call ")), 100)
     val printing = written("for i in range(3000):\n    print(i)\n").orThrow

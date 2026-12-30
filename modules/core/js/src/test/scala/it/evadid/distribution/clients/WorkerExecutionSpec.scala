@@ -1,7 +1,7 @@
 package it.evadid.distribution.clients
 
 
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory, ExecutionInfo, ExecutionProgress, ExecutionTimedOut}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory, ExecutionInfo, ExecutionInterrupted, ExecutionProgress, ExecutionTimedOut}
 import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.formats.{ExecutionClientResponse, WorkerExecutionProtocol}
 import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps
@@ -81,19 +81,34 @@ class WorkerExecutionSpec extends FunSuite {
     fake.receive("not-json")
     a.failed.map { _ => assert(fake.terminated) }
   }
-  test("timeout terminates a stalled worker and fails concurrent requests") {
+  test("a request's time counts from its start: past it, the worker is terminated and the requests waiting are interrupted") {
     val fake = new Fake;
     val worker = client(fake, 5)
-    val a = worker.executeResponse(logger, command);
-    val b = worker.executeResponse(logger, command)
-    a.failed.zip(b.failed).map { (error, _) =>
-      assert(fake.terminated);
-      assert(!worker.canExecuteCommand(command))
-      error match {
-        case timedOut: ExecutionTimedOut =>
-          assertEquals(timedOut.command, "test")
-          assertEquals(timedOut.limit, FiniteDuration(5, MILLISECONDS))
-        case other => fail(s"expected a typed timeout, got $other")
+    val running = worker.executeResponse(logger, command);
+    val waiting = worker.executeResponse(logger, command)
+    val started = scala.concurrent.Promise[Unit]()
+    val timed = worker.executeResponse(logger, command, ExecutionProgress(_ => (), () => started.trySuccess(())))
+    // Nothing has started yet: waiting, longer than the limit, costs no time.
+    val waited = scala.concurrent.Promise[Unit]()
+    scala.scalajs.js.timers.setTimeout(20)(waited.success(()))
+    waited.future.flatMap { _ =>
+      assert(!fake.terminated)
+      fake.receive(write[WorkerExecutionProtocol.Reply](WorkerExecutionProtocol.Started("3")))
+      for {
+        _ <- started.future
+        error <- timed.failed
+        first <- running.failed
+        second <- waiting.failed
+      } yield {
+        assert(fake.terminated)
+        assert(!worker.running)
+        error match {
+          case timedOut: ExecutionTimedOut =>
+            assertEquals(timedOut.command, "test")
+            assertEquals(timedOut.limit, FiniteDuration(5, MILLISECONDS))
+          case other => fail(s"expected a typed timeout, got $other")
+        }
+        assert(first.isInstanceOf[ExecutionInterrupted] && second.isInstanceOf[ExecutionInterrupted])
       }
     }
   }

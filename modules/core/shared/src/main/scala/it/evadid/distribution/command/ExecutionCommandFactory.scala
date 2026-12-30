@@ -40,10 +40,16 @@ case class ExecutionCommandFactory[I: ReadWriter, O: ReadWriter](
   def forCommandLog(command: ExecutionCommand): ExecutionCommand =
     commandLogFilter.fold(stripPrivacySensitiveInformation(command))(filter => command.copy(json = filter(command.json)))
 
+  /** A local client whose handler starts at once ([[ExecutionProgress.started]]). */
   def toLocalExecutionClient(handler: (I, Logger) => Future[O], mayExecuteCommand: (I, Logger) => Boolean = (i, l) => true): ExecutionClient =
-    toReportingLocalExecutionClient((input, logger, _) => handler(input, logger), mayExecuteCommand)
+    toReportingLocalExecutionClient((input, logger, progress) => {
+      progress.started()
+      handler(input, logger)
+    }, mayExecuteCommand)
 
-  /** A local client whose handler may report updates before its result ([[ExecutionProgress]]). */
+  /** A local client whose handler may report updates before its result ([[ExecutionProgress]]) and reports itself when
+    * its work starts ([[ExecutionProgress.started]]), as a job that waits for earlier ones does.
+    */
   def toReportingLocalExecutionClient(handler: (I, Logger, ExecutionProgress) => Future[O],
       mayExecuteCommand: (I, Logger) => Boolean = (i, l) => true): ExecutionClient = {
     given CommandRegistry = ownRegistry

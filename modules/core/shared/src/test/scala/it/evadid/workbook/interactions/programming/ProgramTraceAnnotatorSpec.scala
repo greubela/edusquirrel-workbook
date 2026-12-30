@@ -13,7 +13,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.execution.python.{PythonProgramErrorSpec, PythonRuntime, PythonTurtleCalls}
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution}
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, ExecutionWorker}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.vm.execution.{ExecutionLimits, ProgramRunRequest, RunnableProgram}
@@ -53,10 +53,29 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
           python(job, progress.send(_))
         })))
     val execution: ExecutionContextInformation = new TestExecutionContext() {
-      override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = {
+      override def isolatedExecution(timeout: FiniteDuration): Option[ExecutionWorker] = {
         timeouts.update(_ :+ timeout)
-        Some(IsolatedExecution(client, () => closed.update(_ + 1)))
+        Some(ExecutionWorker(client, () => closed.update(_ + 1)))
       }
+    }
+    /** The page's shared worker answers through the executor; asking for a worker of its own is noted. */
+    val shared: ExecutionContextInformation = new TestExecutionContext(executor = client) {
+      override def isolatedExecution(timeout: FiniteDuration): Option[ExecutionWorker] = {
+        timeouts.update(_ :+ timeout)
+        None
+      }
+    }
+  }
+
+  test("a run bounded by its limits runs on the shared worker, needs no worker of its own and waits for no free one") {
+    val isolated = Isolated((_, _) => Future.successful(RunPythonResult(ujson.Obj("outcome" -> "Completed"), Nil)))
+    val graded = AnnotationRequest.Run(ProgramRunRequest.graded())
+    assert(!annotator.limited(graded))
+    assert(annotator.limited(inPyodide(AnnotationRequest.OfAnswer)))
+    annotator.annotate(ProgrammingState.fromRaw("forward(10)\n", Python, Set(KnownDependencies.turtle)), graded, isolated.shared, _ => ()).result.map { run =>
+      assertEquals(run.ranOn, ProgramEngine.Pyodide)
+      assertEquals(isolated.requests.now().size, 1)
+      assertEquals(isolated.timeouts.now(), Vector.empty)
     }
   }
 
@@ -181,9 +200,9 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     val timeouts = State(Vector.empty[FiniteDuration])
     val closed = State(0)
     val execution = new TestExecutionContext() {
-      override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = {
+      override def isolatedExecution(timeout: FiniteDuration): Option[ExecutionWorker] = {
         timeouts.update(_ :+ timeout)
-        Some(IsolatedExecution(client, () => closed.update(_ + 1)))
+        Some(ExecutionWorker(client, () => closed.update(_ + 1)))
       }
     }
     assertEquals(annotator.maxConcurrentRuns, 3)

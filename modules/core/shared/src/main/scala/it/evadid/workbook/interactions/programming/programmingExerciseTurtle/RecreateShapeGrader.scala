@@ -55,9 +55,9 @@ case class RecreateShapeGrader(target: ShapeTarget, override val importance: Gra
   }
 
   /** The run whose drawing is compared: the answer's run from [[entry]], judged like a sample solution's
-    * ([[ShapeTarget.run]]).
+    * ([[ProgramRunRequest.graded]]).
     */
-  lazy val run: ProgramRunRequest = ShapeTarget.run(entry)
+  lazy val run: ProgramRunRequest = ProgramRunRequest.graded(entry)
 
   /** The drawing this test compares with: the target as drawn from [[entry]] ([[ShapeTarget.drawing]]). */
   def targetDrawing(execution: ExecutionContextInformation): Future[TurtleGraphic] = target.drawing(execution, entry)

@@ -5,17 +5,23 @@ through `WorkerCommandHandler`. CPU work stays on the worker's event loop;
 simultaneous CPU jobs require separate workers.
 
 The shared `WorkerExecutionProtocol` correlates typed commands and responses by request ID, keeping errors, timestamps
-and logs; a request may first receive `Progress` updates ([progress](execution-clients.md#progress-before-the-result)).
+and logs; a request first receives `Started` when the worker begins it and may receive `Progress` updates
+([progress](execution-clients.md#progress-before-the-result)).
 The worker answers every request exactly once: whatever fails while reading, executing or encoding it comes back as
 that request's `SerializedException` (`WebWorkerBackendServer.handleMessage`), so callers learn of a failure from the
 reply, never by waiting. In `WebWorkerExecutionClient` a reply it cannot accept fails only its request; crashes,
-messages naming no request, closure and timeouts fail all pending requests. The timeout ends only a worker that no
-longer answers (a program that never yields) and terminates it, so obtain a new client. Execution never falls back to
-the GUI thread.
+messages naming no request and closure fail all pending requests. A request's time limit counts from its `Started`, so
+a request waiting behind others or for Pyodide to load spends none. The limit ends only a worker that no longer answers
+(a program that never yields) and terminates it: that request fails with `ExecutionTimedOut`, the others pending with
+`ExecutionInterrupted`. Execution never falls back to the GUI thread.
 
-`fullInfo.workers.execution` claims a preheated worker or creates one
-([pool configuration](browser-startup-loading.md#configuration)); command definitions and backend selection:
-[execution clients](execution-clients.md).
+`fullInfo.workers.execution` and `PageWorkers.analysis` are `SharedWorkerExecutionClient`s: one worker for all their
+requests, created on the first request (`prepare()` creates it ahead), replaced on the next request after it stopped,
+and an interrupted request is sent once more, to the replacement. The execution worker claims a preheated worker
+([pool configuration](browser-startup-loading.md#configuration)), loads Pyodide as soon as it is created
+(`worker.loadPython`, at page start), and runs unit tests and the runs graders and sample solutions ask for
+(`ProgramStop.Limits`) one at a time, each within `ExecutionLimits.shared`'s ten seconds. Command definitions and backend
+selection: [execution clients](execution-clients.md).
 
 ```scala
 import it.evadid.vm.worker.WorkerCommands

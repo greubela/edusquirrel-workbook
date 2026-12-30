@@ -7,7 +7,7 @@ import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.{AdditionalLoggingOutput, ExecutionClientResponseTimestamps}
-import it.evadid.distribution.formats.WorkerExecutionProtocol.{Progress, Reply, Request, Response}
+import it.evadid.distribution.formats.WorkerExecutionProtocol.{Progress, Reply, Request, Response, Started}
 import it.evadid.core.util.logging.Logger
 import it.evadid.core.util.logging.derived.{ConsoleLogger, PrintToStdLogger}
 import org.scalajs.dom
@@ -46,7 +46,8 @@ object WebWorkerBackendServer {
       require(requestId.nonEmpty, "Missing requestId")
       require(executor.canExecuteCommand(command), s"Unsupported worker command: ${command.name}")
       executor.executeResponse(logger, command,
-        ExecutionProgress(update => post(JsonText.write[Reply](Progress(requestId, update)))))
+        ExecutionProgress(update => post(JsonText.write[Reply](Progress(requestId, update))),
+          () => post(JsonText.write[Reply](Started(requestId)))))
     }.fold(Future.failed, identity)
       .map(response => reply(response.fixReceived(received).copy(
         additionalOutput = AdditionalLoggingOutput(response.additionalOutput.loggerOut + logger.getOut(), response.additionalOutput.loggerError + logger.getErr()))))

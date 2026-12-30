@@ -102,7 +102,11 @@ The console and the tests use separate layouts on purpose, so that a trace shows
   takes from `ExecutionContextInformation.analysis` (the client's shared `ProgramAnalyzer` cache) instead of running
   the program again.
 - **Pyodide**: the worker command `worker.runProgram` (`RunProgramRequest(state, run)`) prepares the program with
-  `RunnableProgram` and runs it on the isolated worker in one job (`WorkerCommands.runningProgram`).
+  `RunnableProgram` and runs it in one job (`WorkerCommands.runningProgram`) on the worker its `ProgramStop` names:
+  `Manual` (the learner's runs, the debugger) on a worker of its own (`isolatedExecution`), which Stop and the run's
+  `maxSeconds` terminate; `Limits` (`ProgramRunRequest.graded`: graders' and sample solutions' runs) on the page's
+  shared execution worker, which keeps Pyodide loaded and is replaced when a run exceeds `ExecutionLimits.shared`'s
+  time, so a run there needs no new worker and no Pyodide start.
   It runs the program's execution Python
   ([`ExecutionRecording`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ExecutionRecording.scala),
   the pipeline step `ProgrammingStateConverter.executionModule` with the pattern `execution-recording`): each call of a
@@ -150,10 +154,12 @@ included, share one run. The learner's own runs use the engine the user prefers
 (`ExecutionContextInformation.preferredEngine`, from the setting): `OfAnswer`, the run after a change, becomes
 `ProgramRunFormat.ownRequest`, the whole program traced for the console; Eva's Run and green flags complete their
 requests with the setting's engine (`ProgramTraceSource.engineOf`). The debugger asks for
-`Run(ProgramRunRequest(recordSteps = true, recordCalls = true, engine = Pyodide))` (`SteppedRuns`). Graders ask for
-`PyodideOrStatic`, with `observe` where they read observations (`CommandUsageGrader`, `ProgramDataTestGrader`), which
+`Run(ProgramRunRequest(recordSteps = true, recordCalls = true, engine = Pyodide))` (`SteppedRuns`). Graders judging
+what a run draws or calls ask for `ProgramRunRequest.graded` (`PyodideOrStatic`, `ProgramStop.Limits`, on the shared
+worker); those that read observations (`CommandUsageGrader`, `ProgramDataTestGrader`) ask with `observe`, which
 Pyodide refuses, so they run statically. Requests run side by side (`concurrentRequests`); at most
-`maxConcurrentRuns` that may use a worker (`WorkbookInteractionAnnotator.limited`: any engine but `Static`) run at once.
+`maxConcurrentRuns` that may use a worker of their own (`WorkbookInteractionAnnotator.limited`: any engine but
+`Static`, not bounded by its limits) run at once; runs on the shared worker wait there in turn.
 
 ## One run service
 
@@ -170,7 +176,7 @@ and request (`FullInfo`, an `EvaDataCache` of 64 runs), so a preview, a grader a
   reader is in the client (console, debugger, previews, graders through `GradingEvidence`), and gradings save their own
   result. After a reload the console is empty until the program runs again.
 - **Target drawings are runs of the sample solution.** A recreate-shape exercise's `ShapeTarget` is a written drawing
-  or a sample solution, whose drawing graders, hints and previews request with `PyodideOrStatic`
+  or a sample solution, whose drawing graders, hints and previews request with `ProgramRunRequest.graded`
   ([programming exercises](programming-exercises.md)). Workbooks run no program when they are built.
 - **The call site is in the log.** `ProgramLogEntry.Module` carries the place in the learner's code of the call that
   issued the command (`site`, a `ProgramLine`): statically the module and text line from `sourceOrigins` or the block

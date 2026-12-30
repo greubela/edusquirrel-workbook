@@ -26,6 +26,7 @@ object WorkerCommandHandler {
     programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.entry))),
     conversionAnalysis.toLocalExecutionClient((request, _) =>
       Future(ProgrammingStateConverter.conversionAnalysis(request.state, request.targets, request.normalize))),
+    loadPython.toReportingLocalExecutionClient((_, _, _) => PyodideCommandRuntime.prepare()),
     runPython.toReportingLocalExecutionClient((request, logger, progress) => PyodideCommandRuntime.run(request, logger, progress)),
     runProgram.toReportingLocalExecutionClient((request, logger, progress) =>
       runningProgram(request)(job => PyodideCommandRuntime.run(job, logger, progress))),
