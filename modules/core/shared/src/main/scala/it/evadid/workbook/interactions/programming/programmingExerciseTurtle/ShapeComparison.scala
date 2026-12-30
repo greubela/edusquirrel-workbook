@@ -12,9 +12,9 @@ final case class ShapeComparison(matching: LineMatching = LineMatching.Exact(), 
 enum LineMatching derives ReadWriter {
   /** Each target piece is matched by a drawn piece, however the lines are split ([[TurtleGradingLogic.compareLines]]).
     * `travel`: pen-up travel is compared like drawn lines. `repeats`: a piece drawn again over a matched one is an error
-    * (drawn twice); otherwise it matches again.
+    * (drawn twice); otherwise it matches again. `tolerance` (absolute): the distance within which two points count as one.
     */
-  @key("Exact") case Exact(travel: Boolean = false, repeats: Boolean = false)
+  @key("Exact") case Exact(travel: Boolean = false, repeats: Boolean = false, tolerance: Double = LineMatching.exactTolerance)
 
   /** Each target line is covered by drawn lines within `tolerance` (absolute), however and how often it is drawn;
     * pen-up travel is not compared.
@@ -23,7 +23,7 @@ enum LineMatching derives ReadWriter {
 
   /** Whether pen-up travel is compared. */
   def comparesTravel: Boolean = this match {
-    case Exact(travel, _) => travel
+    case Exact(travel, _, _) => travel
     case Covered(_) => false
   }
 }
@@ -32,6 +32,6 @@ object LineMatching {
   /** The usual distance within which [[Covered]] counts a target line as covered. */
   val coverageTolerance = 0.25
 
-  /** The distance within which [[Exact]] counts two points as one. */
+  /** The usual distance within which [[Exact]] counts two points as one. */
   val exactTolerance = 1e-7
 }

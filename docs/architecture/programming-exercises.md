@@ -49,8 +49,9 @@ engine `PyodideOrStatic`, cached per page), so its drawing is known once that ru
 
 How a shape test compares (`ShapeComparison`, given to `ProgrammingExercise.recreateTurtleShape` and kept by
 `RecreateShapeGrader`) is one configuration with explicit properties, all off by default:
-- `matching`: `LineMatching.Exact(travel, repeats)` matches each target piece by a drawn piece however the lines are
-  split; `travel` compares pen-up travel too, `repeats` counts a piece drawn again as an error (drawn twice).
+- `matching`: `LineMatching.Exact(travel, repeats, tolerance)` matches each target piece by a drawn piece however the
+  lines are split; `travel` compares pen-up travel too, `repeats` counts a piece drawn again as an error (drawn twice),
+  `tolerance` is the distance within which two points count as one (default `1e-7`).
   `LineMatching.Covered(tolerance)` only asks that every target line be covered within the tolerance, however and how
   often it is drawn (e.g. the Koch snowflake).
 - `colors`: a target line drawn after its program set a pen colour (`TurtleGraphic.Movement.color`, read by

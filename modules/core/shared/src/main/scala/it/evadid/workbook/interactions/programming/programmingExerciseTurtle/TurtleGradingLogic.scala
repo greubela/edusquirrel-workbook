@@ -149,6 +149,8 @@ object TurtleGradingLogic {
     val coverageTooLarge = matching match {
       // A tolerance that is no distance compares nothing: its samples are unbounded.
       case LineMatching.Covered(tolerance) if !(tolerance.isFinite && tolerance > 0) => true
+      // compareLines needs a distance; a tolerance that is none cannot be compared either.
+      case LineMatching.Exact(_, _, tolerance) if !(tolerance.isFinite && tolerance >= 0) => true
       case LineMatching.Covered(tolerance) =>
         val actualSamples = samples(actual.lines, tolerance)
         val expectedSamples = samples(expected.lines, tolerance)
@@ -234,14 +236,14 @@ object TurtleGradingLogic {
   }
 
   /** Compares the drawings' canonical pieces ([[SegmentArrangement]]), so lines may be split differently at crossings,
-    * shared endpoints and collinear joins, within `tolerance`. Each target piece is drawn once: with `exact.repeats` a
+    * shared endpoints and collinear joins, within `exact.tolerance` ([[assess]] rejects one that is no distance). Each target piece is drawn once: with `exact.repeats` a
     * further copy is a duplicate, else it matches again; with `exact.travel` pen-up travel is compared too. A piece in
     * the place of a target piece is in the wrong color unless [[colorMatches]]. Drawn lines
     * are listed in drawing order, then the missing parts of target lines; consecutive pieces of one movement with the
     * same result form one line.
     */
-  def compareLines(actual: Seq[Movement], expected: Seq[Movement], exact: LineMatching.Exact, colors: Boolean,
-      tolerance: Double = LineMatching.exactTolerance): Seq[GradingLine] = {
+  def compareLines(actual: Seq[Movement], expected: Seq[Movement], exact: LineMatching.Exact, colors: Boolean): Seq[GradingLine] = {
+    val tolerance = exact.tolerance
     require(tolerance.isFinite && tolerance >= 0, "Turtle tolerance must be finite and nonnegative")
     require((actual.iterator ++ expected.iterator).forall { movement =>
       List(movement.start.x, movement.start.y, movement.end.x, movement.end.y).forall(_.isFinite)

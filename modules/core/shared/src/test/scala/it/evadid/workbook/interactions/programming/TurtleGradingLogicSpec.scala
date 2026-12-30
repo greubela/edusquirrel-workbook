@@ -31,7 +31,7 @@ class TurtleGradingLogicSpec extends FunSuite {
   private val strict: LineMatching.Exact = LineMatching.Exact(travel = true, repeats = true)
 
   private def compare(actual: Seq[Movement], expected: Seq[Movement], tolerance: Double = LineMatching.exactTolerance) =
-    TurtleGradingLogic.compareLines(actual, expected, strict, colors = true, tolerance)
+    TurtleGradingLogic.compareLines(actual, expected, strict.copy(tolerance = tolerance), colors = true)
 
   private val comparisons = List(ShapeComparison(), ShapeComparison(strict), ShapeComparison(LineMatching.Covered()))
 
@@ -89,6 +89,8 @@ class TurtleGradingLogicSpec extends FunSuite {
     assertEquals(compare(List(stroke), List(stroke), tolerance = 0).map(_.status), List(CORRECT))
     for invalid <- List(-1.0, Double.NaN, Double.PositiveInfinity) do {
       assertEquals(TurtleGradingLogic.assess(graphic(), graphic(), ShapeComparison(LineMatching.Covered(invalid))).left.toOption,
+        Some(TurtleGradingLogic.TurtleDrawingProblem.TooLarge))
+      assertEquals(TurtleGradingLogic.assess(graphic(), graphic(), ShapeComparison(strict.copy(tolerance = invalid))).left.toOption,
         Some(TurtleGradingLogic.TurtleDrawingProblem.TooLarge))
       intercept[IllegalArgumentException](compare(Nil, Nil, invalid))
     }

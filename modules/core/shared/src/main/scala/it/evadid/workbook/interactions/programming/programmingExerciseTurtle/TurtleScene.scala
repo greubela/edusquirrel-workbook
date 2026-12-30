@@ -69,10 +69,10 @@ object TurtleScene:
 
   /** The scene of `program` against `expected` lines, matched as `exact` says ([[TurtleGradingLogic.compareLines]]). */
   def buildScene[T: Fractional](program: Seq[TurtleCommand[T]], expected: Seq[LineToRender[T]],
-      exact: LineMatching.Exact = LineMatching.Exact(), tolerance: Double = LineMatching.exactTolerance): TurtleScene = {
+      exact: LineMatching.Exact = LineMatching.Exact()): TurtleScene = {
     val actual = graphic(program)
     val targets = expected.map(line => TurtleGraphic.Movement(line.start.toDouble, line.end.toDouble, line.jump))
-    TurtleScene(renderedLines(TurtleGradingLogic.compareLines(actual.renderMovements, targets, exact, colors = false, tolerance)),
+    TurtleScene(renderedLines(TurtleGradingLogic.compareLines(actual.renderMovements, targets, exact, colors = false)),
       renderedAngles(actual.renderAngles), texts = actual.renderLabels)
   }
 

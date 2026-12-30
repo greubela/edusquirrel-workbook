@@ -111,7 +111,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
     assertEquals(restored.interactionFormat.stateSerializer.serialize(source), original.interactionFormat.stateSerializer.serialize(source))
   }
 
-  private val comparisons = List(ShapeComparison(), ShapeComparison(LineMatching.Exact(travel = true, repeats = true): LineMatching, colors = true),
+  private val comparisons = List(ShapeComparison(), ShapeComparison(LineMatching.Exact(travel = true, repeats = true, tolerance = 0.5): LineMatching, colors = true),
     ShapeComparison(LineMatching.Covered(0.5)))
 
   test("turtle comparisons are saved with the persisted names of their matchings") {
