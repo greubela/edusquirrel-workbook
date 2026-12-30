@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapConten
 import it.evadid.workbook.elements.{ContentView, ProgramSource, WorkbookContent}
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.session.user.User
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.TodoLabel
@@ -80,7 +81,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
       case PrimmAnswer.Instruction(runsProgram) => text(s"${s}Task") :: Option.when(runsProgram)(editor(sheet, id, sheet.program, None)).toList
       case PrimmAnswer.Text => List(text(s"${s}Task"), TextInteraction(ElementId(id), hintCards = hints))
       case PrimmAnswer.Checked(accepted, explained) =>
-        List(text(s"${s}Task"), TextInteraction(ElementId(id), Some(TextCheck(accepted, Option.when(explained)(lm(s"${s}Explanation")))),
+        List(text(s"${s}Task"), TextInteraction(ElementId(id), Some(TextCheck(AcceptedAnswer.spellings(accepted*), Option.when(explained)(lm(s"${s}Explanation")))),
           hintCards = hints))
       case PrimmAnswer.Choice(options, correct, explained) =>
         List(contentChoice(ElementId(id), task, List.tabulate(options)(index => lm(s"${s}Option$index")), expected = Some(correct),

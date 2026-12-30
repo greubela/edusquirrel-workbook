@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.table
 
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.support.OfflineController
@@ -24,7 +25,7 @@ class AnswerTableInteractionSpec extends FunSuite {
   private val table = AnswerTableInteraction(ElementId("table"), id("caption"), List(id("row1"), id("row2")),
     List(id("col1"), id("col2")), List(
       List(FixedTableCell(id("given")), binary),
-      List(EditableTableCell(Some(List("hello", "hi"))), EditableTableCell())))
+      List(EditableTableCell(Some(AcceptedAnswer.spellings("hello", "hi"))), EditableTableCell())))
 
   test("editable indices skip fixed cells and updates preserve unrelated answers") {
     assertEquals(table.editableIndex(0, 0), None)
@@ -67,7 +68,7 @@ class AnswerTableInteractionSpec extends FunSuite {
     intercept[IllegalArgumentException](table.copy(rows = List.fill(2)(List.fill(2)(FixedTableCell(id("given"))))))
     intercept[IllegalArgumentException](EditableTableCell(choices = List(id("one"), id("one"))))
     for (expected <- List(Nil, List(" "), List("1")))
-      intercept[IllegalArgumentException](EditableTableCell(Some(expected), List(id("zero"), id("one"))))
+      intercept[IllegalArgumentException](EditableTableCell(Some(AcceptedAnswer.spellings(expected*)), List(id("zero"), id("one"))))
   }
   test("wrong stored dimensions cannot be updated, saved or restored") {
     val invalid = TableAnswer(List("1"))

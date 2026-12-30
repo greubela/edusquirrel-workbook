@@ -3,6 +3,7 @@ package it.evadid.workbook.content.wip
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, LabelType, SafetyLabel, StoryLabel, TeacherLabel, TermLabel}
@@ -195,7 +196,7 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
       info(s, "hidden", "w3HiddenBox", "w3Hidden"),
       task(s, "w3Find", Nil, hasText = true,
         table(s, "w3Find", Some("w3Anchors"), List("w3ClickHere", "w3Discount", "w3Google"), List("w3HiddenUrl"),
-          linkTargets.map(url => List(EditableTableCell(Some(urlSpellings(url))))))),
+          linkTargets.map(url => List(EditableTableCell(Some(spellings(urlSpellings(url)))))))),
       written(s, "w3Goal"),
       measure(s))
   }
@@ -206,13 +207,13 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
       answer(s, "spoofSuspicious")))*),
     text(s, "domainsLead"), info(s, "domains", "domainsBox", "domains"),
     task(s, "mainAddress", Nil, hasText = false, table(s, "mainAddress", Some("website"), List("urlPlanetarium", "urlDfb", "urlSparkasse"),
-      List("mainAddress"), List("planetarium.berlin", "fanshop.io", "suport.ru").map(domain => List(EditableTableCell(Some(List(domain))))))),
-    task(s, "klarnaResearch", Nil, hasText = true, answer(s, "klarnaResearch", Some(TextCheck(urlSpellings("klarna.com"))))),
+      List("mainAddress"), List("planetarium.berlin", "fanshop.io", "suport.ru").map(domain => List(EditableTableCell(Some(spellings(List(domain)))))))),
+    task(s, "klarnaResearch", Nil, hasText = true, answer(s, "klarnaResearch", Some(TextCheck(spellings(urlSpellings("klarna.com")))))),
     written(s, "klarnaDifference"),
     info(s, "spoofing", "spoofingBox", "spoofing"),
     task(s, "trust", Nil, hasText = true, table(s, "trust", Some("emailOrUrl"),
       List("addrGoogle", "addrApple", "addrYoutube", "addrPaypal", "addrInstagram"), List("trustYesNo", "original"),
-      imitated.map(original => List(yesNo(Some(original.isEmpty)), EditableTableCell(Option.when(original.nonEmpty)(original)))))),
+      imitated.map(original => List(yesNo(Some(original.isEmpty)), EditableTableCell(Option.when(original.nonEmpty)(spellings(original))))))),
     writtenWithText(s, "spoofWhy"))
 
   private def domainSpoofing = {
@@ -226,9 +227,9 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
       writtenWithText(s, "t2Lookalike", "t2LookalikeLead"),
       text(s, "t2CharactersLead"), info(s, "characters", "t2CharactersBox", "t2Characters"),
       writtenWithText(s, "t2Name"),
-      task(s, "t2Decode", List("t2DecodeLead"), hasText = true, answer(s, "t2Decode", Some(TextCheck(List("Passwort", "PASSWORT"))))),
+      task(s, "t2Decode", List("t2DecodeLead"), hasText = true, answer(s, "t2Decode", Some(TextCheck(AcceptedAnswer.spellings("Passwort", "PASSWORT"))))),
       info(s, "unicode", "t2UnicodeBox", "t2Unicode"),
-      task(s, "t2Sentence", List("t2ConverterLead"), hasText = true, answer(s, "t2Sentence", Some(TextCheck(codePointSpellings(unicodeSentence))))),
+      task(s, "t2Sentence", List("t2ConverterLead"), hasText = true, answer(s, "t2Sentence", Some(TextCheck(spellings(codePointSpellings(unicodeSentence)))))),
       task(s, "t2Compare", List("t2CompareLead"), hasText = true,
         UnicodeComparisonInteraction(ElementId("phishing-unicode"), id("t2Converter"), UnicodeComparisonAnswer("goοɡle.com", "google.com")),
         answer(s, "t2Compare")),
@@ -363,6 +364,8 @@ object CreatePhishingWorkbook {
   val group = "phishingWorkbook"
 
   private def id(key: String) = LanguageMapContentId(s"$group/$key")
+
+  private def spellings(texts: Seq[String]): Seq[AcceptedAnswer] = AcceptedAnswer.spellings(texts*)
 
   private def numbers(count: Int): Seq[String] = (1 to count).map(i => s"row$i")
 

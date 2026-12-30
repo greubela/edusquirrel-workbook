@@ -5,7 +5,7 @@ import it.evadid.core.util.error.SerializedException
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
-import it.evadid.workbook.abstractions.grading.AcceptedAnswers
+import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, AcceptedAnswers}
 import it.evadid.workbook.abstractions.scaffolding.HintCardScaffolder
 import it.evadid.workbook.abstractions.InteractionFormat.AnswerTableInteractionFormat
 import upickle.default.*
@@ -22,11 +22,13 @@ case class FixedTableCell(content: LanguageMapContentId) extends AnswerTableCell
   * `expected` values of a cell with choices are such ids ([[EditableTableCell.choice]]).
   */
 @key("EditableTableCell")
-case class EditableTableCell(expected: Option[Seq[String]] = None, choices: Seq[LanguageMapContentId] = Nil)
+case class EditableTableCell(expected: Option[Seq[AcceptedAnswer]] = None, choices: Seq[LanguageMapContentId] = Nil)
   extends AnswerTableCell derives ReadWriter {
   require(choices.distinct == choices, "Choices must be distinct")
-  require(expected.forall(xs => xs.nonEmpty && xs.forall(s => s.trim.nonEmpty && (choices.isEmpty || choiceValues.contains(s.trim)))),
-    "Expected answers must be nonempty and belong to the choices")
+  require(expected.forall(xs => xs.nonEmpty && xs.forall {
+    case AcceptedAnswer.Spelling(text) => text.trim.nonEmpty && (choices.isEmpty || choiceValues.contains(text.trim))
+    case _: AcceptedAnswer.Number => choices.isEmpty
+  }), "Expected answers must be nonempty and belong to the choices")
 
   /** The values the learner can choose, as stored. */
   def choiceValues: Seq[String] = choices.map(EditableTableCell.choiceValue)
@@ -40,7 +42,7 @@ object EditableTableCell {
 
   /** A cell offering `choices`, of which `expected` is the right one when given. */
   def choice(choices: Seq[LanguageMapContentId], expected: Option[LanguageMapContentId] = None): EditableTableCell =
-    EditableTableCell(expected.map(right => List(choiceValue(right))), choices)
+    EditableTableCell(expected.map(right => List(AcceptedAnswer.Spelling(choiceValue(right)))), choices)
 
 }
 
