@@ -1,0 +1,58 @@
+{
+  "s1AdsImage": {
+    "image": "tracking/heft/werbeanzeigen.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s2ClientServer": {
+    "image": "tracking/heft/client-server.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s2Stateless": {
+    "image": "tracking/heft/zustandslos.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s3PartiesImage": {
+    "image": "tracking/heft/third-party-cookies.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4BannerImage": {
+    "image": "tracking/heft/cookie-banner.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4DarkPattern1": {
+    "image": "tracking/heft/dark-pattern-1.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4DarkPattern2": {
+    "image": "tracking/heft/dark-pattern-2.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4DarkPattern3": {
+    "image": "tracking/heft/dark-pattern-3.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  }
+}

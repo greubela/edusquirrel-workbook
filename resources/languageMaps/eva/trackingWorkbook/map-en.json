@@ -1,0 +1,714 @@
+{
+  "title": "Tracking on the web: who wants your data and how can you protect it?",
+  "introTitle": "Getting started",
+  "yes": "yes",
+  "no": "no",
+  "nr": "No.",
+  "row1": "1",
+  "row2": "2",
+  "row3": "3",
+  "row4": "4",
+  "row5": "5",
+  "category": "Category",
+  "guesses": "Guess(es)",
+  "certainty": "Certainty",
+  "ratingGood": "😀",
+  "ratingMedium": "🙂",
+  "ratingPoor": "🙁",
+  "certaintyHigh": "😀 sure",
+  "certaintyMedium": "🙂 fairly sure",
+  "certaintyLow": "🙁 unsure",
+  "interests": "Interests",
+  "purchases": "Purchase intentions",
+  "situation": "Life situation",
+  "ageGroup": "Age group",
+  "residence": "Place of residence",
+  "problems": "Problems",
+  "fillTable": "Fill in the table.",
+  "calculate": "Calculate.",
+  "calculation": "Calculation:",
+  "answerQuestions": "Answer the questions.",
+  "checkMark": "✓",
+  "crossMark": "✗",
+  "cookie": "Cookie",
+  "reason": "Reason",
+  "gapTerm": "Term",
+  "gap1": "Gap 1",
+  "gap2": "Gap 2",
+  "gap3": "Gap 3",
+  "gap4": "Gap 4",
+  "gap5": "Gap 5",
+  "gap6": "Gap 6",
+  "todoTitle": "To do",
+  "todoUnderline": {
+    "markdown": "Underlining in colours is not yet possible in the digital workbook. Note the passages you found directly in the advertising profile of the next task."
+  },
+  "s1Title": "What does your data reveal about you?",
+  "s1Intro": {
+    "markdown": "What have you searched for on the internet recently? And what did you reveal about yourself in doing so? Search engines analyse your searches to find out who you are and to show you especially well-matched advertising.\n\nIn this chapter, slip into the role of a search engine yourself. Analyse your users' searches step by step and choose suitable ads for them."
+  },
+  "s1InfoTitle": "Imagine you want to show a person especially well-matched advertising.",
+  "s1Info": {
+    "markdown": "**Name** three pieces of information about the person that could help you especially well."
+  },
+  "information": "Information",
+  "s1ExampleTitle": "Example: person A",
+  "s1Example": {
+    "markdown": "Below you see the search history of a person. We call them **person A**. Based on this search history, several guesses about person A can be made. Not all of them are equally certain. The more often something is mentioned in different ways, the more certain it is."
+  },
+  "s1ProfileA": {
+    "markdown": "| Category | Guess(es) | Certainty |\n| --- | --- | --- |\n| Interests | activism, vegan food, sustainability | 🙁 |\n| Purchase intentions | furniture, laptop, second-hand clothes | 🙂 |\n| Life situation | first-semester student at HU Berlin, just moved | 😀 |\n| Age group | 18–22 | 🙁 |\n| Place of residence | Berlin, possibly Friedrichshain | 😀 |\n| Problems | little money, homesickness | 😀 |"
+  },
+  "certaintyLegend": "😀 sure · 🙂 fairly sure · 🙁 unsure",
+  "s1MarkBTitle": "Read the given searches of person B carefully.",
+  "s1ProfileBTitle": "Create an advertising profile for person B in the given table.",
+  "s1MarkCTitle": "Read the given searches of person C carefully.",
+  "s1ProfileCTitle": "Create an advertising profile for person C in the given table.",
+  "s1Mark": {
+    "markdown": "**Underline** in different colours at least ten passages where you find information on interests, purchase intentions, life situation, age group, place of residence and problems."
+  },
+  "s1Profile": {
+    "markdown": "Write down at least one guess for each category and state for each guess how sure you are."
+  },
+  "s1QueriesB": {
+    "markdown": "**Person B:**\n\n- part-time vs full-time salary difference\n- farm holiday with kids weekend\n- slow internet in the countryside solution\n- school bag comparison primary school\n- when to plant cauliflower\n- recipes for Shabbat dinner\n- how to organise working from home with a child\n- quick dinner after work\n- synagogue near Hofgeismar\n- tips against lack of sleep"
+  },
+  "s1QueriesC": {
+    "markdown": "**Person C:**\n\n- sneakers under 80 euros\n- create a Minecraft server for free\n- internship application template pupil\n- maths test parabolas exercises\n- get rid of pimples fast\n- how do I tell my parents about a bad grade\n- cinema programme Friday\n- am I trans?\n- tips for starting a YouTube channel\n- queer youth club Freiburg"
+  },
+  "s1AdsTitle": "The search engine has various ads available.",
+  "s1Ads": {
+    "markdown": "**Choose** for each ad which person (A, B or C) you would show it to by writing the matching letters into the table. If an ad suits several people, you can also write down several letters."
+  },
+  "ad": "Ad",
+  "persons": "Person(s)",
+  "ad1": "“All set for the start of school?”",
+  "ad2": "“More leeway every month”",
+  "ad3": "“Small rooms, big ideas”",
+  "ad4": "“your glow-up”",
+  "ad5": "“Power wake-up”",
+  "ad6": "“Sometimes a fresh start needs support”",
+  "ad7": "“When learning isn't going well”",
+  "ad8": "“Food-Taxi”",
+  "ad9": "“Color Space Freiburg”",
+  "s1ReasonsTitle": "Give reasons for your assignments, using the two ads named as examples.",
+  "s1HideTitle": "Read the information text and then answer the questions.",
+  "s1HideText": {
+    "markdown": "**Nothing to hide?**\n\nAmsterdam has always been regarded as a model of successful urban planning. As early as 1851, the city began to collect data on its population systematically in order to distribute its resources optimally. For the “Bevolkingsregister”, the inhabitants willingly stated their relationship status, profession and religion. In 1936, data collection even switched to a state-of-the-art punched-card system. In 1939, a census updated the city register once more.\n\nIn May 1940, the invading German occupiers seized the register and used this treasure trove of data to identify almost all Jewish inhabitants within a few days. Most of the roughly 100,000 Jews of Amsterdam were deported to the Auschwitz extermination camp. From one day to the next, a marker in the big-data pool decided between life and death. For 90 years before, nobody had had anything to hide – after all, the records served the good of all.\n\n*Source: c't magazin, issue 17/2015 (published 2015).*"
+  },
+  "s1HideQ1": {
+    "markdown": "**Which of your data would you not like to see in an advertising profile?**"
+  },
+  "s1HideQ2": {
+    "markdown": "**Which of the ads above would make you feel uncomfortable?**"
+  },
+  "s1HideQ3": {
+    "markdown": "**Describe a situation in which data in an advertising profile can become dangerous. Use the given advertising profiles as examples.**"
+  },
+  "s2Title": "Cookies: how do websites know who you are?",
+  "s2Intro": {
+    "markdown": "For websites to create advertising profiles about you, they first have to recognise you when you visit them several times.\n\nIn this chapter you will learn how websites do this, so that you can protect yourself against it later."
+  },
+  "s2MatchTitle": "Revision: the client–server model",
+  "s2Match": {
+    "markdown": "Communication in a network can be described with the client–server model. **Connect** the terms with the matching descriptions. Use the graphic above as help."
+  },
+  "termClient": "Browser / client",
+  "termServer": "Server",
+  "termRequest": "Request",
+  "termResponse": "Response",
+  "termHttp": "HTTP",
+  "s2Desc1": "A computer or service in the network that responds to requests and provides the requested data.",
+  "s2Desc2": "The message with the requested website data.",
+  "s2Desc3": "A program on the users' device that sends requests, receives responses and displays web content.",
+  "s2Desc4": "The protocol that sets the rules of communication between client and server when websites are opened.",
+  "s2Desc5": "A message in which a particular website is requested.",
+  "s2StateTitle": "Term: stateless and stateful",
+  "s2State": {
+    "markdown": "Depending on the protocol, communication between client and server is either **stateless** or **stateful**.\n\nIn **stateful** communication, the server knows the entire course of the communication so far. Every message is handled in connection with all previous messages.\n\nIn **stateless** communication, every request is considered on its own. The server does not automatically remember which earlier requests belong to the same client.\n\nHTTP, the protocol used to load websites, is **stateless**."
+  },
+  "s2AssignTitle": "Think of the searches from the first chapter and answer the question.",
+  "s2Assign": {
+    "markdown": "**Give reasons** for your answer.\n\n**Persons A, B and C send searches to the same server. Can the server clearly tell which search comes from which person, in order to create advertising profiles?**"
+  },
+  "s2ProblemsTitle": "Describe at least one more situation in which problems can arise because HTTP is stateless.",
+  "s2Problems": "If you get stuck, you will find a hint.",
+  "s2ProblemsHint": "Example situations: shopping basket when shopping online, logging in on websites",
+  "s2SessionTitle": "Term: session",
+  "s2Session": {
+    "markdown": "A connection between a particular server and a particular client is called a **session**.\n\nTo recognise users across different requests, the server must be able to assign every request to a session."
+  },
+  "s2ExtendTitle": "Describe how the HTTP protocol could be extended to keep track of sessions.",
+  "s2Extend": "What would have to be in the request? What would have to be stored by the client or by the server?",
+  "s2CookieTitle": "Term: cookie",
+  "s2Cookie": {
+    "markdown": "A **cookie** is a small piece of information that the browser can store. A server can send a cookie to the browser.\n\nWith later matching requests, the browser sends the cookie back again."
+  },
+  "s2GapsTitle": "Fill the gaps in the example situation with the given terms.",
+  "s2Gaps": {
+    "markdown": "**Terms:** browser, cookie, sends, session, storage, stores\n\n1. You open www.news.de in your browser.\n2. The server responds and asks the browser to store a **[1]** with the content “session_id = 8472” and one with the content “language = de”.\n3. The **[2]** accepts the cookies and **[3]** them in its cookie database.\n4. You open another page of www.news.de.\n5. The browser **[4]** the cookies along with the request.\n6. The server immediately recognises the language setting and sends the page in German. It also recognises that the request belongs to the **[5]** with the number 8472.\n7. The server looks in its **[6]** to see what has happened so far in session 8472 and responds accordingly."
+  },
+  "wordBrowser": "browser",
+  "wordCookie": "cookie",
+  "wordSends": "sends",
+  "wordSession": "session",
+  "wordStorage": "storage",
+  "wordStores": "stores",
+  "s2PartsBoxTitle": "Term: parts of a cookie",
+  "s2PartsBox": {
+    "markdown": "A cookie is stored in the browser by the server with the **Set-Cookie** command. It always consists of at least a **name** and a **value**. These state what the cookie is for and what information is stored in it. Often this is the identification number of a session. But it can also be other information, such as language settings.\n\nIn addition, a cookie can have further properties. These properties determine, for example, which website (**domain**) the cookie applies to and which areas or **paths** of the website.\n\nThe server can also set how long the browser stores the cookie (**Max-Age** or **Expires**).\n\nCookies have several optional security properties. One of them is **Secure**. If this property is set, the browser sends the cookie to the server only over an encrypted connection. Another security property is **SameSite**. It determines whether a cookie is also sent with requests that are triggered by another website. You will learn more about this in the next chapter."
+  },
+  "s2PartsTitle": "Read the text about the parts of a cookie and fill in the table.",
+  "s2Parts": {
+    "markdown": "**Example:**\n\n`Set-Cookie: purchase_id=34; Domain=shop.de; Path=/articles; Max-Age=3600; Secure; SameSite=None`"
+  },
+  "part": "Part",
+  "explanation": "Explanation",
+  "examples": "Example(s)",
+  "partNameValue": "Name and value",
+  "partDomain": "Domain",
+  "partPath": "Path",
+  "partLifetime": "Lifetime",
+  "partSecurity": "Security attributes",
+  "s2PurposeTitle": "Cookies can contain different kinds of information.",
+  "s2Purpose": {
+    "markdown": "**Connect** each cookie with its purpose."
+  },
+  "cookieBasket": "basket_id=8472",
+  "cookieLogin": "login_session=4920",
+  "cookieLanguage": "language=de",
+  "cookieAnalytics": "analytics_id=2589",
+  "cookieFont": "fontSize=large",
+  "purposeLanguage": "Language setting",
+  "purposeLogin": "Storing the login",
+  "purposeAnalytics": "Analysis of website use",
+  "purposeFont": "Setting the font size",
+  "purposeBasket": "Storing the shopping basket",
+  "s2StorageTitle": "Term: where the data is stored",
+  "s2Storage": {
+    "markdown": "Some cookies store all information directly in their name and value.\n\nOthers contain only a reference to a storage location on the server."
+  },
+  "s2WhereTitle": "For the cookies “fontSize=large” and “basket_id=8472”, describe which data is stored on the server and which on the client.",
+  "storedClient": "Stored on the client",
+  "storedServer": "Stored on the server",
+  "s2WikiTitle": "Open your browser and visit any article on wikipedia.org.",
+  "s2Wiki": {
+    "markdown": "**Examine** the cookies that are set using the key combination Ctrl + Shift + I (Windows / Linux) or Command + Option + I (Mac) and fill in the table for three of the cookies.\n\nYou don't have a computer available right now? Then use the screenshot below."
+  },
+  "serverStorageNeeded": "Storage on the server needed?",
+  "purposeGuess": "Guess about the cookie's purpose",
+  "s2MindmapTitle": "Complete the mind map about cookies with what you have learned so far.",
+  "mindWhat": "This is a cookie:",
+  "mindWhy": "This is why cookies are needed:",
+  "mindSend": "This is how a cookie is sent:",
+  "mindUse": "Cookies are used for these purposes:",
+  "mindProperties": "A cookie can have these properties:",
+  "mindSession": "Information about the current session can be stored here:",
+  "cookies": "Cookies",
+  "s3Title": "Third-party cookies and advertising: the birth of tracking",
+  "s3Intro": {
+    "markdown": "Your friend reads an article in the newspaper. She bought the newspaper at the kiosk for €5.\n\nYou open a news website. There you read an article, watch a video and then click on another article. You can do all this without paying any money, even though it costs money to run the website."
+  },
+  "exampleTitle": "Example",
+  "s3Example": {
+    "markdown": "The website pays employees for programming, texts, editing, videos and much more. It has to pay for servers and technology and for the website's domain. This adds up to monthly costs of about €7,200."
+  },
+  "s3FreeTitle": "Complete the sentence: the website is free for users, but …",
+  "s3ModelsLead": {
+    "markdown": "The website's operator considers how to cover the costs. Three models are possible.\n\n1. **Subscription model:** every user pays €5 a month.\n2. **Donation model:** users can give money voluntarily.\n3. **Advertising model:** companies pay for ads to appear on the website."
+  },
+  "model": "Model",
+  "modelSubscription": "Subscription",
+  "modelDonation": "Donations",
+  "modelAdvertising": "Advertising",
+  "whoPays": "Who pays the money?",
+  "advantage": "Advantage for the website",
+  "disadvantage": "Disadvantage for the website",
+  "s3CalcSubscription": {
+    "markdown": "Running the website costs €7,200 a month. Each subscription costs €5. How many paying subscribers does the website need at least with a pure subscription model?"
+  },
+  "s3SubscribersResult": "The website needs at least ___ paying subscribers.",
+  "s3CalcAds": {
+    "markdown": "An advertising company pays the website €0.008 per ad shown. The website has found that users visit it three times a day on average. It wants to show users one ad per session. How many regular users does the website need with a pure advertising model to cover its monthly costs?"
+  },
+  "s3UsersResult": "The website needs at least ___ regular users.",
+  "s3UsersExplanation": "Calculated with 30 days per month.",
+  "s3PayLead": {
+    "markdown": "The advertising company offers the website 40% more money per ad if the ad is personalised advertising that matches the interests of the individual users."
+  },
+  "s3PayTitle": "Explain why the company pays the website more for personalised advertising.",
+  "s3ChooseTitle": "Explain whether you would choose the subscription or the advertising model if it were your website.",
+  "s3TrackingTitle": "Term: tracking",
+  "s3Tracking": {
+    "markdown": "For the advertising company to show personalised ads to website users, it has to recognise the users on different websites and create profiles about them. This is also called **tracking**. But how does it work?"
+  },
+  "s3DomainsLead": {
+    "markdown": "You visit musiknews.de. But the page also loads content from other providers from their servers."
+  },
+  "s3DomainsTitle": "Decide which domains belong directly to the visited website and which is a third party.",
+  "s3Domains": {
+    "markdown": "Give a guess about the purpose of the domains."
+  },
+  "domain": "Domain",
+  "belongsDirectly": "Belongs directly to the website?",
+  "possiblePurpose": "Possible purpose",
+  "domMusiknews": "musiknews.de",
+  "domWerbung24": "werbung24.de",
+  "domLogin": "login.musiknews.de",
+  "domAnalytics": "analytics.com",
+  "domVideoplayer": "videoplayer.de",
+  "domSchuhshop": "schuhshop.de",
+  "domApotheke": "apotheke.de",
+  "domRezeptewelt": "rezeptewelt.de",
+  "werbeId": "werbe_id=58",
+  "s3PartiesTitle": "Term: first party and third party",
+  "s3Parties": {
+    "markdown": "The domains of the website you visit directly are also called **first-party domains**. Cookies set by these domains are called **first-party cookies**.\n\nOther providers embedded in this website are also called **third parties**. Cookies that these providers send to the browser are called **third-party cookies**."
+  },
+  "s3TrackLead": {
+    "markdown": "You visit musiknews.de. Then you look at sneakers on schuhshop.de and then an article about ADHD medication on apotheke.de. Finally you visit rezeptewelt.de. All four sites embed the same advertising provider: werbung24.de"
+  },
+  "step": "Step",
+  "youVisit": "You visit",
+  "embeddedThirdParty": "Embedded third party",
+  "sentCookie": "Cookie sent along",
+  "thirdPartyRecognises": "What can the third party recognise?",
+  "s3ExplainTitle": "Using the example above, explain how third-party cookies make tracking across several websites possible.",
+  "s3ArgsTitle": "Collect arguments for and against the following statement.",
+  "s3Args": {
+    "markdown": "**“Personalised advertising is a fair price for using websites without paying money.”**"
+  },
+  "pro": "For",
+  "contra": "Against",
+  "s3PositionTitle": "Take a position on the statement above.",
+  "s4Title": "The GDPR and the cookie banner: the fight for your data",
+  "s4Intro": {
+    "markdown": "You are researching for a presentation. You open a website. Before you can continue, the website is covered by a banner:"
+  },
+  "s4IntroEnd": {
+    "markdown": "You actually just want to get to the website. What do you click? And how freely do you really make this decision?"
+  },
+  "s4DescribeTitle": "Describe the cookie banner by answering the questions.",
+  "s4Describe1": {
+    "markdown": "**Which cookies are named for the website to work?**"
+  },
+  "s4Describe2": {
+    "markdown": "**Which cookies are named for additional purposes?**"
+  },
+  "s4Describe3": {
+    "markdown": "**What choices do you have?**"
+  },
+  "s4Describe4": {
+    "markdown": "**Which choice is missing or harder to find?**"
+  },
+  "s4TrueFalseTitle": "True or false? Tick.",
+  "true": "true",
+  "false": "false",
+  "s4Statement1": "The banner informs about different cookie purposes.",
+  "s4Statement2": "You can accept all cookies right away.",
+  "s4Statement3": "You can reject all non-essential cookies right away.",
+  "s4Statement4": "The choice seems equally easy for accepting and rejecting.",
+  "s4EasierTitle": "Complete the sentence: the banner makes accepting easier than rejecting because …",
+  "s4NecessaryLead": {
+    "markdown": "A website you visit wants to set the following cookies:\n\n| Cookie | Purpose |\n| --- | --- |\n| login_session=421 | recognises that you are logged in |\n| language=de | remembers the language setting |\n| page_analysis=5H9 | measures which pages are visited, how often and for how long |\n| basket_id=925 | stores the shopping basket |\n| ad_profile=r83c | creates a profile for personalised advertising |"
+  },
+  "s4NecessaryTitle": "Decide whether the cookies are necessary.",
+  "s4Necessary": {
+    "markdown": "**Give reasons** for your decision."
+  },
+  "assessment": "Assessment",
+  "ratherNecessary": "rather necessary",
+  "ratherNotNecessary": "rather not necessary",
+  "cLogin": "login_session=421",
+  "cAnalysis": "page_analysis=5H9",
+  "cLanguage": "language=de",
+  "cBasket": "basket_id=925",
+  "cProfile": "ad_profile=r83c",
+  "s4KindsTitle": "Term: necessary and non-essential cookies",
+  "s4Kinds": {
+    "markdown": "**Necessary cookies** are needed so that an explicitly requested function works, for example a shopping basket or a login.\n\n**Non-essential cookies** serve additional purposes, for example statistics, convenience, profiling or advertising. As a rule, a website has to ask beforehand for such cookies."
+  },
+  "s4BannersLead": {
+    "markdown": "You are shown cookie banners on three different websites. Look at them carefully."
+  },
+  "s4BannersTitle": "Judge for each cookie banner whether it meets the given criteria.",
+  "bannerA": "Banner A",
+  "bannerB": "Banner B",
+  "bannerC": "Banner C",
+  "criterionEasy": "Rejecting is just as easy as accepting.",
+  "criterionPreselected": "Non-essential cookies are not preselected.",
+  "criterionPurposes": "The purposes are named understandably.",
+  "criterionChoice": "You can make a real choice.",
+  "s4FairTitle": "Complete the sentences.",
+  "s4Fairest": "Banner ___ seems fairest because ___.",
+  "s4Problematic": "Banner ___ seems problematic because ___.",
+  "s4GdprTitle": "Term: GDPR",
+  "s4Gdpr": {
+    "markdown": "The **General Data Protection Regulation (GDPR)** is a law that sets out the conditions under which data about people may be collected and processed.\n\nThe GDPR states that consent to the processing of personal data must be **informed**, **voluntary**, **active** and **revocable**."
+  },
+  "s4RequirementsTitle": "Match the four statements to the four requirements of the GDPR.",
+  "s4Req1": "Accepting and rejecting must be equally easy. If I reject, I must still be able to use the website. Nobody may force me to consent.",
+  "s4Req2": "I must know what my data is used for.",
+  "s4Req3": "I must do something to consent, for example click.",
+  "s4Req4": "I must be able to withdraw my consent later.",
+  "informed": "informed",
+  "voluntary": "voluntary",
+  "active": "active",
+  "revocable": "revocable",
+  "s4CourtLead": {
+    "markdown": "A data protection association sues a website. When opened, the website shows a list of advertising cookies. The ticks are already set. If users change nothing and click “Next” or simply close the cookie banner, their consent to advertising cookies is stored."
+  },
+  "s4CourtTitle": "Judge, with reasons, whether the website complies with the rules of the GDPR.",
+  "s4CourtInfo": {
+    "markdown": "**Additional information:** this example is based on the real court case against the company Planet49 from 2013 to 2020. You can find out more in [this article](https://www.spiegel.de/netzwelt/web/bgh-urteil-zu-cookies-nutzer-muessen-aktiv-zustimmen-und-klicken-a-dc52cba9-6934-48e2-8083-7171c33287e3) (in German)."
+  },
+  "s4DarkTitle": "Term: dark patterns",
+  "s4Dark": {
+    "markdown": "Some cookie banners use design tricks to make consent to optional cookies more likely. These tricks are also called **dark patterns**."
+  },
+  "s4StepsTitle": "Look at the following cookie banners, which are shown one after another on a website.",
+  "s4Steps": {
+    "markdown": "**Describe** for each step which dark patterns you notice."
+  },
+  "s4AfterHere": "After clicking “here”:",
+  "s4AfterNext": "After clicking “Next”:",
+  "s4ResearchTitle": "Open five different websites.",
+  "s4Research": {
+    "markdown": "**Examine** the cookie banner shown on each website according to the GDPR criteria and fill in the table with your results.\n\nYou don't have a computer available right now? Then use the screenshots below."
+  },
+  "website": "Website",
+  "darkPatternsUsed": "dark patterns used",
+  "s4JudgeTitle": "Explain which of the cookie banners you have seen you found fairest and which most problematic.",
+  "s5Title": "Fingerprinting: can you be recognised even without cookies? (extra)",
+  "s5Intro": {
+    "markdown": "You are an advertising provider. Four people visit a website on which your advertising is shown. All four have disabled cookies in their browsers. Nevertheless, the server sees some technical features of the browsers."
+  },
+  "s5Visits": {
+    "markdown": "| Visit | Browser | Language | Screen size | Time zone | Installed fonts |\n| --- | --- | --- | --- | --- | --- |\n| A | Chrome | German | 1920 x 1080 | Berlin | Arial, Calibri |\n| B | Firefox | German | 1366 x 768 | Berlin | Arial, Calibri |\n| C | Safari | German | 1440 x 900 | Berlin | Arial, Helvetica |\n| D | Firefox | English | 2560 x 1440 | London | Arial, Calibri, Aptos |\n\nThe next day, the site again gets four visits:\n\n| Visit | Browser | Language | Screen size | Time zone | Installed fonts |\n| --- | --- | --- | --- | --- | --- |\n| 1 | Firefox | English | 2560 x 1440 | New York | Arial, Calibri, Aptos |\n| 2 | Safari | German | 1440 x 900 | Berlin | Arial, Helvetica |\n| 3 | Chrome | German | 1920 x 1080 | Berlin | Arial, Calibri, Verdana |\n| 4 | Firefox | Turkish | 1366 x 768 | Berlin | Arial, Calibri |"
+  },
+  "s5MatchTitle": "Match.",
+  "s5Match": {
+    "markdown": "Which visit from the first day could belong to which visit from the second day?"
+  },
+  "visitDay1": "Visit day 1",
+  "visitDay2": "Visit day 2",
+  "visitA": "A",
+  "visitB": "B",
+  "visitC": "C",
+  "visitD": "D",
+  "s5FrequenciesTitle": "Features of the last 1,000 visits",
+  "s5Frequencies": {
+    "markdown": "The website has measured the technical features of the last 1,000 visits and calculated their relative frequencies. The frequencies are used as estimates of the probabilities of the features in future visits.\n\n| Browser | Probability | Screen size | Probability | Language setting | Probability |\n| --- | --- | --- | --- | --- | --- |\n| Chrome | 0.5 | 1920 x 1080 | 0.4 | German | 0.7 |\n| Safari | 0.2 | 1366 x 768 | 0.25 | English | 0.15 |\n| Firefox | 0.1 | 1440 x 900 | 0.2 | Turkish | 0.05 |\n| Edge | 0.05 | 2560 x 1440 | 0.1 | Polish | 0.03 |\n| other | 0.15 | 375 x 812 | 0.05 | other | 0.07 |"
+  },
+  "s5Q1": {
+    "markdown": "**Which browser occurs most often?**"
+  },
+  "s5Q2": {
+    "markdown": "**Which screen size occurs least often?**"
+  },
+  "s5Q3": {
+    "markdown": "**By which language setting can users be recognised least?**"
+  },
+  "s5Q4": {
+    "markdown": "**Which single feature would be best suited to recognise users?**"
+  },
+  "s5Calc": {
+    "markdown": "A visitor to the website uses Firefox on a screen of size 1440 x 900, and his laptop is set to Turkish. Assuming the features are independent of each other: roughly how many of the 1,000 visitors have exactly this combination of features?"
+  },
+  "s5CalcResult": "The combination of these features occurs roughly ___ times.",
+  "s5MoreTitle": "Complete the sentence: the more features are combined, the …",
+  "s5FingerprintingTitle": "Term: fingerprinting",
+  "s5Fingerprinting": {
+    "markdown": "So-called **fingerprinting** does not need a cookie stored in the browser. Instead, many technical features of the browser and the device are collected. The combination of these features results in a kind of digital fingerprint. It can help to recognise the same browser later.\n\nBesides features such as the browser, browser extensions, screen size, language and fonts, websites often play silent sounds or generate invisible images. The results differ minimally on every device and thus provide easily identifiable features."
+  },
+  "s5GapsTitle": "Fill the gaps.",
+  "s5Gaps": {
+    "markdown": "**Terms:** fingerprint, features, compared, recognise\n\nA website records technical **[1]** of the browser. A digital **[2]** is formed from several features. On the next visit, the features are **[3]** with the previous visits. If the combination resembles one already recorded, the website can **[4]** the browser."
+  },
+  "wordFingerprint": "fingerprint",
+  "wordFeatures": "features",
+  "wordCompared": "compared",
+  "wordRecognise": "recognise",
+  "s5CrossTitle": "Does the statement describe tracking with cookies, by fingerprinting or both?",
+  "s5Cross": {
+    "markdown": "**Tick.**"
+  },
+  "statement": "Statement",
+  "fingerprinting": "Fingerprinting",
+  "s5Cross1": "An identifier is stored in the browser.",
+  "s5Cross2": "Can be used to personalise advertising.",
+  "s5Cross3": "Several technical features are combined.",
+  "s5Cross4": "Can be used to recognise users across several websites.",
+  "s5Cross5": "With matching requests, the browser sends a stored ID along again.",
+  "s5Cross6": "Recognition comes about through a comparison rather than by sending back a stored number.",
+  "s5CompareTitle": "Compare tracking by fingerprinting with tracking by cookies.",
+  "s5Compare": {
+    "markdown": "To do so, fill in the following table."
+  },
+  "basicIdea": "Basic idea",
+  "storageLocation": "Storage location",
+  "visibility": "Visibility for users",
+  "deletability": "Deletability",
+  "controllability": "Controllability",
+  "s5FriendLead": {
+    "markdown": "Your friend opens a website. The cookie banner appears and he clicks “Reject all”. He looks into his browser's storage and is shown that no cookies are stored. Your friend says: “Great! Now the website doesn't know who I am.”"
+  },
+  "s5FriendTitle": "Judge your friend's statement.",
+  "s5Friend": {
+    "markdown": "What would you answer him?"
+  },
+  "s6Title": "Your protection plan: how can you protect your privacy?",
+  "s6Lead": "Three young people talk about how they behave on the internet:",
+  "mira": "Mira",
+  "lio": "Lio",
+  "han": "Han",
+  "s6Mira": {
+    "markdown": "Mira says: “I'm often on lots of different websites, sometimes pages I only need once. Cookie banners annoy me enormously. When I have time, I look at the settings, but mostly I quickly click the button that looks easiest. I'd like to be tracked less, but I don't want to have to search for ages on every single website for where to reject cookies.”"
+  },
+  "s6Lio": {
+    "markdown": "Lio says: “I know that cookies aren't always bad. For shopping baskets or logins they're practical. That's why I'm unsure whether I should just always reject cookies. At the same time, I don't want advertising providers to recognise me across lots of websites. So far I sometimes delete all cookies after surfing, but I often forget. Besides, it annoys me when I have to log in everywhere again afterwards.”"
+  },
+  "s6Han": {
+    "markdown": "Han says: “I don't really want advertising companies to know everything about me. But I also don't want websites to work worse or to have to set everything up again every time. What matters to me is a solution that isn't too much effort in everyday life but still achieves a lot.”"
+  },
+  "s6BehaviourTitle": "Describe for all three young people which of their behaviours make it possible for them to be tracked.",
+  "s6Behaviour": {
+    "markdown": "**Also describe** which conditions protective measures against tracking would have to meet for the young people to be willing to put them into practice."
+  },
+  "measure1Title": "Protective measure 1",
+  "measure2Title": "Protective measure 2",
+  "measure3Title": "Protective measure 3",
+  "measure4Title": "Protective measure 4",
+  "measure1": {
+    "markdown": "One way to defend yourself against tracking is to deliberately reject non-essential cookies in all cookie banners."
+  },
+  "s6GameTitle": "Search for “Dark Patterns-Spiel” on www.verbraucherzentrale.de and play the game.",
+  "s6Game": {
+    "markdown": "[This link takes you straight to the game](https://www.verbraucherzentrale.de/bildung/digitale-welt/dark-patternsspiel-wer-zustimmt-verliert-73000) (in German). Try to give away as little data as possible.\n\nYou don't have a computer, tablet or smartphone available right now? Then skip the task or do it later."
+  },
+  "s6DisadvantageTitle": "Name a disadvantage of this protective measure.",
+  "measure2": {
+    "markdown": "Cookies are stored in the browser. If stored cookies are deleted, the server can no longer recognise users by the same cookie ID on their next visit and would have to assign a new cookie ID.\n\nHowever, this measure only works afterwards and has to be repeated regularly. In addition, providers can use advanced methods to restore deleted cookies and continue using them."
+  },
+  "s6DeleteTitle": "Open your browser's settings and find the option to delete all stored cookies.",
+  "s6Delete": {
+    "markdown": "If you like, delete all stored cookies once. If you can't find the setting, use the example instructions below for orientation.\n\nYou don't have a computer available right now? Then look at the instructions below now, so that you can delete your cookies later."
+  },
+  "s6Compare12Title": "Compare measure 2 with measure 1: what advantages and disadvantages does measure 2 have that measure 1 does not?",
+  "measure3": {
+    "markdown": "Most browsers can be set to delete cookies when the browser is closed.\n\nUsing private browser windows, which delete cookies and browsing history after closing, has a similar effect."
+  },
+  "s6Compare23Title": "Describe which disadvantages of protective measure 2 are resolved by protective measure 3 and which remain.",
+  "s6SettingTitle": "Find the setting described in your browser and activate it.",
+  "s6Setting": {
+    "markdown": "You don't have a computer available right now? Then look at the instructions below now, so that you can have your cookies deleted automatically later."
+  },
+  "measure4": {
+    "markdown": "Third-party cookies are set by third parties whose content is embedded in a website. If the same third party is embedded in several websites, it can recognise users, or at least the browser, across several websites. One protective measure is therefore to block third-party cookies in the browser. This prevents recognition across sites via cookies."
+  },
+  "s6Q1": {
+    "markdown": "**Which kind of tracking is restricted by this measure?**"
+  },
+  "s6Q2": {
+    "markdown": "**Which tracking is still possible? Describe an example situation.**"
+  },
+  "s6CheckTitle": "In some browsers this measure is the default setting, in others it is not.",
+  "s6Check": {
+    "markdown": "**Check** whether your browser currently allows or blocks third-party cookies and fill the gap.\n\nYou don't have a computer at hand right now? Then skip the task or do it later.\n\nIn my browser, third-party cookies are ___."
+  },
+  "s6RateTitle": "Rate the protective measures by the criteria effectiveness, effort and everyday suitability.",
+  "s6Rate": {
+    "markdown": "**Effectiveness:** how strongly does the measure restrict cookie-based tracking?\n\n**Effort:** do I have to do something actively on a regular basis, or is one setting enough?\n\n**Everyday suitability:** would I realistically use this measure permanently?"
+  },
+  "measure": "Measure",
+  "effectiveness": "Effectiveness",
+  "effort": "Effort",
+  "suitability": "Everyday suitability",
+  "rateBanner": "Use cookie banners deliberately",
+  "rateDelete": "Delete cookies regularly",
+  "ratePrivate": "Use private browser windows",
+  "rateOnClose": "Have cookies deleted on closing",
+  "rateBlock": "Block third-party cookies",
+  "s6RecommendTitle": "Read again the statements of the three young people at the beginning of this chapter.",
+  "s6Recommend": {
+    "markdown": "**Decide** which protective measure(s) you would recommend to each of them. **Give reasons** for your decisions."
+  },
+  "s6PlanTitle": "Create your personal data protection plan.",
+  "s6Plan": {
+    "markdown": "To do so, choose at least one of the protective measures that suit the way you use the internet and describe how you will put it into practice in everyday life.\n\n*To protect myself against tracking, I will …*"
+  },
+  "s6Extra": {
+    "markdown": "**Extra for everyone who has worked through the chapter on fingerprinting:**"
+  },
+  "s6TermsTitle": "Match the ways of protecting yourself against fingerprinting to the matching technical terms.",
+  "s6Way1": "Restricting certain functionalities of websites in order to provide fewer browser features. This includes JavaScript or the creation of graphics and sounds.",
+  "s6Way2": "Making the browser as unremarkable as possible by using default settings, installing fewer extensions and avoiding unusual language settings and fonts.",
+  "s6Way3": "Using a browser that standardises the features reported back to the server.",
+  "s6Way4": "Using a browser that deliberately changes the features reported back to the server at random.",
+  "standardisation": "Standardisation",
+  "randomisation": "Randomisation",
+  "standardBrowser": "Browser with a standardised fingerprint",
+  "reduction": "Reduction",
+  "s6PerfectTitle": "No protective measure is perfect",
+  "s6Perfect": {
+    "markdown": "If you reduce the browser features by restricting JavaScript or the creation of graphics and sounds, you partly lose desired functions of websites.\n\nIf you standardise your browser, you lose the possibility of making desired individual settings or installing browser extensions.\n\nIf the browser reports false, standardised features to the server, as the Tor and Mullvad browsers do, websites can be displayed incorrectly or behave unexpectedly.\n\nAnd even the random features that, for example, the Brave browser reports back to servers are not perfect and can be traced back by targeted attacks. So protection against tracking remains a cat-and-mouse game between users and advertising providers."
+  },
+  "s6DisadvantagesTitle": "For each disadvantage, choose which of the protective measures it belongs to.",
+  "s6Con1": "Desired special settings are no longer possible",
+  "s6Con2": "Vulnerable to targeted attacks",
+  "s6Con3": "Websites could be displayed incorrectly or behave differently than expected",
+  "s6Con4": "Desired functions of websites could be restricted",
+  "s6TestTitle": "Check how well you are currently protected against fingerprinting.",
+  "s6Test": {
+    "markdown": "Use the test at [coveryourtracks.eff.org](https://coveryourtracks.eff.org) for this. Record your results below.\n\nYou don't have a computer available right now? Then skip this task or do it later."
+  },
+  "s6ChooseTitle": "Decide on one of the protective measures listed below that suits your situation and give reasons for your decision.",
+  "s6Choose": {
+    "markdown": "**Do you want to and are you allowed to switch your default browser?**\n\n- **YES?** Then install …\n  - … the Brave browser for protection by randomisation.\n  - … the Mullvad browser for protection by standardisation.\n  - … the Tor browser for protection by standardisation and protection of your IP address, if anonymity matters more to you than speed.\n- **NO?** Which browser do you use at the moment?\n  - **Firefox?** Then set tracking protection to “strict” in the settings.\n  - **Safari?** Then activate advanced tracking and fingerprinting protection for all browsing in the settings.\n  - **Chrome or Edge?** Do you want to and are you allowed to install extensions?\n    - **YES?** Then install, for example, uBlock Origin for the Edge browser. It is a browser extension that tries to block known tracking scripts. For Chrome you can install a fingerprinting spoofer that randomises your fingerprint.\n    - **NO?** Then your protection against fingerprinting remains limited, and you can only protect yourself against tracking with cookies."
+  },
+  "s6DoTitle": "Put your chosen measure into practice right away.",
+  "s6Do": {
+    "markdown": "You don't have a computer available right now? Then make a plan to put the measure into practice later and record your plan here."
+  },
+  "s7Title": "Conclusion and reflection",
+  "s7ReflectTitle": "Answer the reflection questions.",
+  "s7Reflect": {
+    "markdown": "**Give reasons** for your answers."
+  },
+  "s7Q1": {
+    "markdown": "**How has this workbook changed the way you see the internet?**"
+  },
+  "s7Q2": {
+    "markdown": "**Which new insight surprised you most?**"
+  },
+  "s7Q3": {
+    "markdown": "**At which point in the workbook did your opinion on tracking, cookies or advertising change? Why?**"
+  },
+  "s7Q4": {
+    "markdown": "**Which question about tracking is still open for you after the workbook?**"
+  },
+  "glossaryTitle": "Glossary",
+  "glossary": {
+    "markdown": "| Term | Explanation |\n| --- | --- |\n| **Browser** | A program used to open websites, for example Firefox, Chrome or Safari. |\n| **Client** | The device or program that makes a request. In this workbook it usually means the browser. |\n| **Server** | A computer or service that responds to requests and provides data, for example a website. |\n| **Request** | A message from the client to a server, for example: “Show me this website.” |\n| **Response** | The server's message back to the client. It contains the requested data. |\n| **HTTP** | A protocol with which browsers and servers communicate on the web. |\n| **HTTPS** | An encrypted form of HTTP. It protects the connection between browser and server better. |\n| **Protocol** | A rule for communication between computers. HTTP is an example of a protocol. |\n| **stateless** | For HTTP this means: every request is first considered on its own. The server does not automatically remember what happened before. |\n| **Cookie** | A small piece of information that the browser can store and later send back to the server. |\n| **Set-Cookie** | An HTTP command with which a server tells the browser to store a cookie. |\n| **Cookie ID** | An identifier in a cookie. It can help to recognise a browser, a shopping basket or a login. |\n| **Session** | A connected visit to or use of a website. |\n| **Domain** | The name of a website or web service, for example shop.de. |\n| **First-party cookie** | A cookie from the website you visit directly. |\n| **Third-party cookie** | A cookie from a third party embedded in a website. |\n| **Third party** | A provider that does not belong directly to the visited website but is embedded in it, for example an advertising service. |\n| **Tracking** | Recognising and following users or browsers, often across several websites. |\n| **personalised advertising** | Advertising adapted to a person's presumed interests or characteristics. |\n| **Profile / advertising profile** | A collection of guesses about a person, for example interests, purchase intentions or problems. |\n| **personal data** | Data that relates to a person or can be connected with them. |\n| **Cookie banner** | A notice window on a website that informs about cookies and in which users are supposed to make decisions. |\n| **non-essential cookies** | Cookies for additional purposes such as statistics, convenience, profiling or advertising. |\n| **necessary cookies** | Cookies needed so that a desired function works, for example a shopping basket or login. |\n| **GDPR** | A law that regulates when and how personal data may be processed. |\n| **Dark pattern** | A design that pushes users towards a particular decision, for example quickly accepting all cookies. |\n| **Fingerprinting** | A tracking method without cookies. It combines technical features of the browser and the device. |\n| **Browser fingerprint** | The digital fingerprint that results from several browser and device features. |"
+  },
+  "s1HistoryA": {
+    "image": "tracking/heft/suchverlauf-person-a.png",
+    "caption": "Search history of person A (in German)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4BannerA": {
+    "image": "tracking/heft/banner-a.png",
+    "caption": "Banner A",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4BannerB": {
+    "image": "tracking/heft/banner-b.png",
+    "caption": "Banner B",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4BannerC": {
+    "image": "tracking/heft/banner-c.png",
+    "caption": "Banner C",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s2WikiImage": {
+    "image": "tracking/heft/wikipedia-cookies.png",
+    "caption": "Example of the cookies shown for wikipedia.org in the Firefox browser.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteWetter": {
+    "image": "tracking/heft/banner-wetter.png",
+    "caption": "Source: wetter.com (accessed 31 July 2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteGoogle": {
+    "image": "tracking/heft/banner-google.png",
+    "caption": "Source: google.de (accessed 31 July 2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteDm": {
+    "image": "tracking/heft/banner-dm.png",
+    "caption": "Source: dm.de (accessed 31 July 2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteStw1": {
+    "image": "tracking/heft/banner-stw-1.png",
+    "caption": "Source: stw.berlin (accessed 31 July 2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteStw2": {
+    "image": "tracking/heft/banner-stw-2.png",
+    "caption": "Source: stw.berlin (accessed 31 July 2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteJmw": {
+    "image": "tracking/heft/banner-jugendmedienwoche.png",
+    "caption": "Source: jugendmedienwoche.de (accessed 31 July 2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteAmazon": {
+    "image": "tracking/heft/banner-amazon.png",
+    "caption": "Source: amazon.de (accessed 31 July 2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteRki": {
+    "image": "tracking/heft/banner-rki.png",
+    "caption": "Source: rki.de (accessed 31 July 2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s6DeleteImage": {
+    "image": "tracking/heft/firefox-cookies-loeschen.png",
+    "caption": "Instructions for deleting cookies in the Firefox browser.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s6SettingImage": {
+    "image": "tracking/heft/firefox-cookies-automatisch-loeschen.png",
+    "caption": "Instructions for deleting cookies automatically in the Firefox browser.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  }
+}
