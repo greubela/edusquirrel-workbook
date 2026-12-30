@@ -6,6 +6,8 @@ import it.evadid.workbook.sync.Application
 import it.evadid.workbook.session.user.UserId
 
 import it.evadid.server.account.{AccountRows, SignedTokens}
+import it.evadid.server.share.WorkbookShares
+import it.evadid.workbook.session.share.WorkbookShareCommands
 import it.evadid.server.database.{MysqlTestDatabase, SqlFailureException, SqlFailureKind}
 import it.evadid.server.database.schema.{ColumnAspect, DatabaseSchemaInspector, DatabaseSchemaSetup, SchemaConflict, SchemaValidation}
 import it.evadid.server.{BackendServer, TestPlayServerConfig}
@@ -305,5 +307,39 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       MysqlTestDatabase.withConnection(MysqlTestDatabase.reset)
       assertEquals(cached.run(blob, logger)(_.fetch(blob)), HistoryInformation.empty, "a repaired schema becomes usable")
     } finally MysqlTestDatabase.withConnection(MysqlTestDatabase.reset)
+  }
+
+  test("workbook shares reach only confirmed teachers, can be revoked, and give the teacher the learner's latest answers") {
+    val shares = WorkbookShares(MysqlTestDatabase.config, histories)
+    val student = User("Student", context.userId, "student@example.test")
+    val teacher = User("Teacher", UserId("teacher"), "teacher@example.test")
+    val classmate = User("Classmate", UserId("classmate"), "classmate@example.test")
+    MysqlTestDatabase.withConnection { connection =>
+      val rows = AccountRows(connection, logger)
+      Seq(student, teacher, classmate).foreach(rows.insertUser(_, UserConfig.defaults(isLocalAccount = false)))
+    }
+    store(history("latest"))
+    val workbook = context.scenarioId.get
+
+    def await[A](result: scala.concurrent.Future[A]): A = scala.concurrent.Await.result(result, scala.concurrent.duration.Duration(10, "s"))
+    def share(named: String) = await(shares.share(WorkbookShareCommands.ShareRequest(workbook, named), student, logger))
+    def classOf(reader: User) = await(shares.classAnswers(WorkbookShareCommands.ClassRequest(workbook, Set(key)), reader, logger))
+
+    assertEquals(share("nobody@example.test"), WorkbookShareCommands.ShareOutcome.UnknownAccount)
+    assertEquals(share(student.id.text), WorkbookShareCommands.ShareOutcome.OwnAccount)
+    assertEquals(share(teacher.mail), WorkbookShareCommands.ShareOutcome.NotATeacher)
+    execute("UPDATE `user` SET `teacherVerified` = TRUE WHERE `id` IN ('teacher', 'classmate')")
+    // By mail (in any case) or by user ID; sharing again keeps the one share.
+    val shared = share(" Teacher@Example.Test ")
+    assertEquals(share(teacher.id.text), shared)
+    assertEquals(await(shares.list(student, logger)).map(_.teacher), Seq(teacher))
+
+    val read = classOf(teacher)
+    assertEquals(read.shares.map(_.student), Seq(student))
+    assertEquals(read.latest.historyOnlyLatest.keySet, Set(sync))
+    assertEquals(classOf(classmate), WorkbookShareCommands.ClassAnswers(Nil, HistoryInformation.empty))
+
+    assert(await(shares.revoke(WorkbookShareCommands.RevokeRequest(workbook, teacher.id), student, logger)))
+    assertEquals(classOf(teacher), WorkbookShareCommands.ClassAnswers(Nil, HistoryInformation.empty))
   }
 }

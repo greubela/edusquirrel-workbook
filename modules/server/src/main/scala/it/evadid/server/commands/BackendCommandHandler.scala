@@ -6,7 +6,9 @@ import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory
 import it.evadid.workbook.interactions.gpt.LLMCommands
 import it.evadid.workbook.interactions.sql.SqlEditorCommands
 import it.evadid.workbook.session.{MailCommands, SubmissionCommands}
-import it.evadid.workbook.session.user.UserCommands
+import it.evadid.workbook.session.user.{User, UserCommands}
+import it.evadid.workbook.session.share.WorkbookShareCommands
+import it.evadid.server.share.WorkbookShares
 import it.evadid.workbook.sync.SQLCommands
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.workbook.sync.SQLCommands.DbRequest
@@ -38,6 +40,12 @@ final class BackendCommandHandler(config: ServerConfig, val tokens: SignedTokens
   private val sqlEditor = SqlEditorExecution(config.sqlEditor, config.database)
   private val histories = HistoryDatabase(config.backendDatabase, schemas)
   private val commandLog = CommandLogWriter(config.database)
+  private val shares = WorkbookShares(config.backendDatabase, histories)
+
+  /** A command of the signed-in account itself, which the handler receives. */
+  private def ofAccount[I, O](factory: ExecutionCommandFactory[I, O])(handle: (I, User, Logger) => Future[O]): Handler[I, O] =
+    Handler(factory, SignedIn, (request, context, logger) =>
+      context.user.fold(Future.failed(IllegalStateException(s"${factory.name} requires an account.")))(handle(request, _, logger)))
 
   private def history[I <: DbRequest, O](factory: ExecutionCommandFactory[I, O])(operation: (HistorySql, I) => O): Handler[I, O] =
     Handler(factory, OwnRecords(_.ownerUserIds), (request, _, logger) =>
@@ -55,9 +63,11 @@ final class BackendCommandHandler(config: ServerConfig, val tokens: SignedTokens
     history(SQLCommands.bulkStoreToDbCommand)(_.storeAll(_)),
     history(SQLCommands.fetchHistoryInformationCommand)(_.fetch(_)),
     history(SQLCommands.deleteHistoryEventsCommand)((storage, request) => storage.delete(request)),
-    Handler(UserCommands.teacherVerificationCommand, SignedIn, (request, context, logger) =>
-      context.user.fold(Future.failed(IllegalStateException("Teacher verification requires an account.")))(
-        accounts.requestTeacherVerification(request, _, logger))),
+    ofAccount(UserCommands.teacherVerificationCommand)(accounts.requestTeacherVerification),
+    ofAccount(WorkbookShareCommands.shareCommand)(shares.share),
+    ofAccount(WorkbookShareCommands.listCommand)((_, account, logger) => shares.list(account, logger)),
+    ofAccount(WorkbookShareCommands.revokeCommand)(shares.revoke),
+    ofAccount(WorkbookShareCommands.classCommand)(shares.classAnswers),
     Handler(MailCommands.sendMailCommand, OwnMail(_.recipientMail), (request, _, logger) => mail.handle(request, logger)),
     Handler(UserCommands.updateAccountCommand, OwnRecords(request => Seq(request.allUserInfo.user.id)),
       (request, _, logger) => accounts.handleUpdateAccountCommand(request, logger))

@@ -12,6 +12,7 @@ import it.evadid.workbook.registry.Commands.given
 import it.evadid.workbook.sync.SQLCommands
 import it.evadid.workbook.session.{MailCommands, SubmissionCommands}
 import it.evadid.workbook.session.user.UserCommands
+import it.evadid.workbook.session.share.{WorkbookShare, WorkbookShareCommands}
 import it.evadid.workbook.interactions.gpt.LLMCommands
 import it.evadid.workbook.interactions.sql.SqlEditorCommands
 import it.evadid.workbook.interactions.qr.QrCommands
@@ -103,6 +104,8 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     Workbook(WorkbookId("workbook"), WorkbookMetadata(Set(user.user), Set.empty, LanguageMapContentId("workbook/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty),
     WorkbookConfig(None), Map("section" -> 1.5)))
 
+  private val share = WorkbookShare(WorkbookId("workbook"), user.user, User("Teacher", UserId("teacher-id"), "teacher@example.invalid"), at)
+
   private val samples: List[Sample[?, ?]] = List(
     Sample(UserCommands.loginCommand, UserCommands.LoginRequest(user.user.mail, Right(signed)),
       UserCommands.LoginResponse(userKnown = true, tokenValid = true, Some(user))),
@@ -111,6 +114,12 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     Sample(UserCommands.authMailCommand, UserCommands.AuthMailRequest(user.user.mail), MailCommands.SendMailResponse(Some(user.user), sent = true)),
     Sample(UserCommands.teacherVerificationCommand, UserCommands.TeacherVerificationRequest("I teach at a school.", Nil),
       MailCommands.SendMailResponse(None, sent = true)),
+    Sample(WorkbookShareCommands.shareCommand, WorkbookShareCommands.ShareRequest(WorkbookId("workbook"), "teacher@example.invalid"),
+      WorkbookShareCommands.ShareOutcome.Shared(share)),
+    Sample(WorkbookShareCommands.listCommand, WorkbookShareCommands.ListRequest(), Seq(share)),
+    Sample(WorkbookShareCommands.revokeCommand, WorkbookShareCommands.RevokeRequest(WorkbookId("workbook"), share.teacher.id), true),
+    Sample(WorkbookShareCommands.classCommand, WorkbookShareCommands.ClassRequest(WorkbookId("workbook"), Set(key.keyForSerialisation)),
+      WorkbookShareCommands.ClassAnswers(Seq(share), HistoryInformation(Map(key -> history), Map.empty, Map.empty, Map.empty))),
     Sample(SQLCommands.bulkStoreToDbCommand, SQLCommands.BulkStoreToDbRequest(Vector(key, usage.toSyncContext("other")),
       Vector(history, history), BackendDatabase, DatabaseHistoryFormat.BlobFormat), synced),
     Sample(SQLCommands.fetchHistoryInformationCommand, SQLCommands.FetchHistoryInformationRequest(HistoryRequest(Seq(
