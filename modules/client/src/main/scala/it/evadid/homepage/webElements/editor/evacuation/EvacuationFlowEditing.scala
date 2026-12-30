@@ -9,9 +9,10 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.evacuation.evacuationFlow.model.evagraph.{ConnectionInfo, EvaGraphModel, Router}
 import it.evadid.evacuation.shared.traits.graphic.EvaCanvas
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.FileChoice
+import it.evadid.homepage.webElements.basic.{FileChoice, NumberSpinner}
 import it.evadid.core.util.browser.BrowserFiles
 import it.evadid.evacuation.core.io.instances.eva.evacuationFlow.{EvaFlowGraphBase64Converter, EvaGraphFlowJsonConverter}
+import it.evadid.workbook.interactions.basic.LabeledNumberInteraction
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowBackground, EvacuationFlowInteraction, EvacuationFlowScenario}
 import org.scalajs.dom
 
@@ -73,9 +74,13 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
     }
   }
 
-  private def numberInput(current: Signal[Int], min: Int, max: Int, update: Int => Unit): Input =
-    input(typ := "number", minAttr := min.toString, maxAttr := max.toString,
-      value <-- current.map(_.toString), onChange.mapToValue --> (text => text.trim.toIntOption.map(_.max(min).min(max)).foreach(update)))
+  /** A whole number from `min` to `max`, typed or stepped by one with the spinner; out of range it is clamped. */
+  private def numberInput(current: Signal[Int], min: Int, max: Int, update: Int => Unit): HtmlElement = {
+    def set(text: String): Unit = text.trim.toIntOption.map(_.max(min).min(max)).foreach(update)
+
+    val field = input(typ := "text", inputMode := "numeric", value <-- current.map(_.toString), onChange.mapToValue --> set)
+    NumberSpinner(field, up => set(LabeledNumberInteraction.step(field.ref.value, if (up) 1 else -1, LabeledNumberInteraction.NumberType.IntegerLike)))
+  }
 
   private def routerPanel(router: Router): HtmlElement = div(cls := "evacuation-card",
     p(text <-- t("evacuationFlowRouter")),

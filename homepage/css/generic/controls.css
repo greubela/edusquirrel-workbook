@@ -304,3 +304,20 @@
     cursor: grabbing;
     box-shadow: var(--shadow-medium);
 }
+
+/* A number field with step buttons beside it (NumberSpinner): number tasks and the simulators' fields. */
+.number-spinner { display: flex; align-items: stretch; gap: var(--space-sm); flex: 1 1 auto; min-width: 0; }
+.number-spinner > :first-child { flex: 1 1 auto; min-width: 0; }
+.number-spinner__buttons { display: inline-flex; flex-direction: column; flex: 0 0 auto; }
+.number-spinner__button {
+    flex: 1 1 0;
+    border: var(--interaction-border);
+    background: var(--color-surface-muted);
+    color: var(--color-text-primary);
+    line-height: 1;
+    padding: var(--space-xs) var(--space-sm);
+    cursor: pointer;
+}
+.number-spinner__button:first-child { border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.number-spinner__button:last-child { border-top: none; border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+.number-spinner__button:focus-visible { outline: none; border-color: var(--color-focus); box-shadow: var(--shadow-focus); }

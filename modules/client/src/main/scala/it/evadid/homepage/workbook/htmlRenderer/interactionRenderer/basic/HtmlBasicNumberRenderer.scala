@@ -8,6 +8,7 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.*
+import it.evadid.homepage.webElements.basic.NumberSpinner
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction
 import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom.HTMLLabelElement
@@ -25,30 +26,16 @@ object HtmlBasicNumberRenderer extends LineBasedRenderingFactory[LabeledNumberIn
           cls := "simple-number-editor__label-text",
           text <-- fullInfo.signals.textSignal(lni.numberLabel)
         ),
-        input(
-          typ := "text",
-          cls := "simple-number-editor__input",
-          controlled(
-            value <-- numberVar.signal,
-            onInput.mapToValue --> numberVar.writer
-          )
-        ),
-        div(
-          cls := "simple-number-editor__spinner",
-          button(
-            typ := "button",
-            cls := "simple-number-editor__spinner-button",
-            aria.label := "Increase number",
-            "▲",
-            onClick.mapTo(lni.stepped(numberVar.now(), up = true)) --> numberVar.writer
+        NumberSpinner(
+          input(
+            typ := "text",
+            cls := "simple-number-editor__input",
+            controlled(
+              value <-- numberVar.signal,
+              onInput.mapToValue --> numberVar.writer
+            )
           ),
-          button(
-            typ := "button",
-            cls := "simple-number-editor__spinner-button",
-            aria.label := "Decrease number",
-            "▼",
-            onClick.mapTo(lni.stepped(numberVar.now(), up = false)) --> numberVar.writer
-          )
+          up => numberVar.set(lni.stepped(numberVar.now(), up))
         )
       )
 

@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMaps
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.{HtmlTabElement, LabelSelection}
+import it.evadid.homepage.webElements.basic.{HtmlTabElement, LabelSelection, NumberSpinner}
 import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.editor.abstractions.{Editor, EditorSettings}
 import it.evadid.homepage.webElements.editor.commits.TextDraft
@@ -12,6 +12,7 @@ import it.evadid.homepage.webElements.editor.evacuation.grid.control.traits.Tile
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.workbook.content.SimulatorMode
+import it.evadid.workbook.interactions.basic.LabeledNumberInteraction
 import it.evadid.workbook.interactions.evacuation.*
 
 /** The evacuation experiment: building its floor and simulating and measuring it. The drawing area shows the floor
@@ -29,6 +30,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
   private val floorEditing = EvaFloorEditing(fullInfo, plan, AnswerReset.toValue(plan, initial.floor))
   private val speed = TextDraft.ofValue[EvacuationExperiment, Double](answer, _.settings.speedMetresPerSecond,
     (e, value) => e.copy(settings = e.settings.copy(speedMetresPerSecond = value)), _.toString, EvacuationSettings.parseSpeed)
+  private val speedField = input(typ := "text", onInput --> (_ => resetPlayback()), speed.binders)
   private val labelDraft = Var("")
   private val error = Var("")
   private val playback = new EvacuationPlayback(config.signal.map(_.playbackSpeed))
@@ -73,8 +75,12 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
           answer.update(e => e.copy(settings = e.settings.copy(
             neighbourhood = EvacuationNeighbourhood.valueOf(value))))
         })),
-      t("evacuationSpeed") -> speed.withUncommittedMark(input(typ := "text",
-        onInput --> (_ => resetPlayback()), speed.binders), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted"))))),
+      t("evacuationSpeed") -> speed.withUncommittedMark(NumberSpinner(speedField, up => {
+          resetPlayback();
+          speed.typed(LabeledNumberInteraction.step(speedField.ref.value, if (up) EvacuationSettings.speedStep else -EvacuationSettings.speedStep,
+            LabeledNumberInteraction.NumberType.FractionLike));
+          speed.flush()
+        }), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted"))))),
     EvacuationTab.card(fullInfo, "evacuationCardRun",
       div(cls := "evacuation-tools",
         button(typ := "button", text <-- t("evacuationPrepare"),
