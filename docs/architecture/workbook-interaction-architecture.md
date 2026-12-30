@@ -111,11 +111,11 @@ are `WorkbookContent`.
 
 A flowchart that is a chain is one interaction, `FlowChainInteraction` (core `interactions/flowChain`): the task's
 `parts` are fixed boxes (`WorkbookContent`) and gaps in any order, two gaps never touching; the answer
-(`FlowChainAnswer`) holds per gap its stations, one line of text each, and may leave a gap empty. Stations are
+(`FlowChainAnswer`) holds per gap its stations, one line of text each, any number of them. Stations are
 added, removed, renamed and moved (also into another gap) only through the interaction's transitions, addressed by a
 `StationPosition` (gap, index); a refused edit is a `FlowChainEditProblem`. Whether a chain is right is up to graders.
-Open: diagrams that branch or join need a graph model (nodes and edges) that would replace the chain rather than stand
-beside it, and could read and write Mermaid text; a chain has no Mermaid writer, since nothing reads one yet.
+Open: diagrams that branch or join need a graph model (nodes and edges) that replaces the chain rather than standing
+beside it; Mermaid text would suit it as an exchange format.
 Looks: [flowchart chain](../lookandfeel/flow-chain.md).
 
 Items are dragged with pointer events through the client's `PointerDrag` (reorder tasks, the assignment board, SQL

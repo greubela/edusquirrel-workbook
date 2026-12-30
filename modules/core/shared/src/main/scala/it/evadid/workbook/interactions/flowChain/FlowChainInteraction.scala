@@ -54,6 +54,11 @@ case class FlowChainInteraction(override val elementId: ElementId, parts: Seq[Fl
   /** The number of gaps, which every answer has. */
   val gapCount: Int = parts.count(_ == FlowChainPart.Gap)
 
+  /** Each part with the number of its gap among the gaps; none for a fixed box. */
+  val partsWithGap: Seq[(FlowChainPart, Option[Int])] =
+    parts.zip(parts.scanLeft(0)((gaps, part) => if part == FlowChainPart.Gap then gaps + 1 else gaps))
+      .map((part, gapsBefore) => (part, Option.when(part == FlowChainPart.Gap)(gapsBefore)))
+
   override val associatedFactory = FlowChainInteraction.factory
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
   override val scaffoldingElements = Option.when(hintCards.nonEmpty)(HintCardScaffolder[FlowChainAnswer, Unit, Unit](hintCards)).toSeq
@@ -69,6 +74,10 @@ case class FlowChainInteraction(override val elementId: ElementId, parts: Seq[Fl
   /** `answer` with an empty station at the insertion point `at`. */
   def insert(answer: FlowChainAnswer, at: StationPosition): Either[FlowChainEditProblem, FlowChainAnswer] =
     inserted(answer, at, "")
+
+  /** `answer` with an empty station at the end of `gap`. */
+  def append(answer: FlowChainAnswer, gap: Int): Either[FlowChainEditProblem, FlowChainAnswer] =
+    stationsOf(answer, gap).flatMap(stations => insert(answer, StationPosition(gap, stations.size)))
 
   /** `answer` without the station at `at`. */
   def remove(answer: FlowChainAnswer, at: StationPosition): Either[FlowChainEditProblem, FlowChainAnswer] =
@@ -90,14 +99,14 @@ case class FlowChainInteraction(override val elementId: ElementId, parts: Seq[Fl
 
   private def inserted(answer: FlowChainAnswer, at: StationPosition, text: String): Either[FlowChainEditProblem, FlowChainAnswer] =
     for {
-      stations <- gap(answer, at.gap)
+      stations <- stationsOf(answer, at.gap)
       _ <- Either.cond(at.index >= 0 && at.index <= stations.size, (), FlowChainEditProblem.OutsidePosition)
     } yield withGap(answer, at.gap, _.patch(at.index, Seq(text), 0))
 
   private def station(answer: FlowChainAnswer, at: StationPosition): Either[FlowChainEditProblem, String] =
-    gap(answer, at.gap).flatMap(_.lift(at.index).toRight(FlowChainEditProblem.OutsidePosition))
+    stationsOf(answer, at.gap).flatMap(_.lift(at.index).toRight(FlowChainEditProblem.OutsidePosition))
 
-  private def gap(answer: FlowChainAnswer, index: Int): Either[FlowChainEditProblem, Seq[String]] =
+  private def stationsOf(answer: FlowChainAnswer, index: Int): Either[FlowChainEditProblem, Seq[String]] =
     for {
       _ <- Either.cond(answer.gaps.size == gapCount, (), FlowChainEditProblem.DimensionMismatch)
       found <- answer.gaps.lift(index).toRight(FlowChainEditProblem.OutsidePosition)

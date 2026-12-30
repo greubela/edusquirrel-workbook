@@ -16,8 +16,8 @@ class FlowChainInteractionSpec extends FunSuite {
   private val filled = answer(List("Sparkasse", "PayPal"), List("Max"))
 
   test("stations are inserted, renamed, moved within and across gaps and removed at their positions") {
-    assertEquals(chain.defaultValue, answer(List(""), List("")))
     assertEquals(chain.insert(filled, StationPosition(1, 1)), Right(answer(List("Sparkasse", "PayPal"), List("Max", ""))))
+    assertEquals(chain.append(filled, 0), Right(answer(List("Sparkasse", "PayPal", ""), List("Max"))))
     assertEquals(chain.rename(filled, StationPosition(0, 1), " PayPal (mein Konto) "),
       Right(answer(List("Sparkasse", " PayPal (mein Konto) "), List("Max"))))
     assertEquals(chain.move(filled, StationPosition(0, 1), StationPosition(0, 0)), Right(answer(List("PayPal", "Sparkasse"), List("Max"))))
@@ -34,6 +34,7 @@ class FlowChainInteractionSpec extends FunSuite {
       assertEquals(chain.rename(filled, at, "x"), Left(OutsidePosition))
     }
     assertEquals(chain.insert(filled, StationPosition(0, 3)), Left(OutsidePosition))
+    assertEquals(chain.append(filled, 2), Left(OutsidePosition))
     assertEquals(chain.move(filled, StationPosition(0, 0), StationPosition(1, 2)), Left(OutsidePosition))
     assertEquals(chain.insert(answer(List("")), StationPosition(0, 0)), Left(DimensionMismatch))
     intercept[IllegalArgumentException](chain.validateState(answer(List(""))))
@@ -49,6 +50,6 @@ class FlowChainInteractionSpec extends FunSuite {
   test("a chain needs a gap, and two gaps never touch") {
     intercept[IllegalArgumentException](FlowChainInteraction(ElementId("fixed"), List(fixed("me"))))
     intercept[IllegalArgumentException](FlowChainInteraction(ElementId("touching"), List(fixed("me"), Gap, Gap)))
-    assertEquals(FlowChainInteraction(ElementId("free"), List(Gap)).defaultValue, answer(List("")))
+    assertEquals(chain.partsWithGap.map(_._2), List(None, Some(0), None, Some(1), None))
   }
 }
