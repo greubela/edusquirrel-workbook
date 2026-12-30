@@ -1,23 +1,133 @@
 package it.evadid.workbook.content
 
 import it.evadid.workbook.abstractions.WorkbookId
-import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.content.wip.{CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook}
 
-/** Public digital offerings only. Developer demos and PDF-only workbooks are excluded.
-  * Native entries also supply the factories of their workbook pages ([[SiteRoute.Workbook]], addressed by the entry's id).
-  * [[tools]] are the editor pages the catalogue offers beside the workbooks.
+import java.time.LocalDate
+
+/** Everything the start page (the catalogue, [[SiteRoute.Catalogue]]) offers: one section per [[EntryKind]], in its
+  * order, each entry as a card. Native entries also supply the factories of their workbook pages ([[SiteRoute.Workbook]],
+  * addressed by the entry's id).
+  *
+  * An entry holds four separate things: who and what it is (id, author, image; title and description by its id), what it
+  * is about ([[Topic]]), its [[EntryKind]] (its section) and its [[Maturity]] (its status), plus where its card leads
+  * ([[Target]]).
   */
 object DigitalWorkbookCatalog {
   case class NativeWorkbook(factory: () => WorkbookFactory)
 
-  /** `target` is the card's link: an `https://` address, or a path relative to the site's root. */
-  case class Entry(id: String, author: String, image: String, target: String,
-      native: Option[NativeWorkbook] = None, inProgress: Boolean = false) {
+  /** What an entry is. The catalogue shows one section per kind, in this order; [[Native]] carries its workbook. */
+  enum EntryKind {
+    case Native(workbook: NativeWorkbook)
+    case Standalone
+    case Download
+    case Tool
+    case Offer
+
+    /** The stem of its section's language-map keys: `digital` names `digitalTitle` and `digitalDescription`. */
+    private def section: String = this match {
+      case Native(_) => "digital"
+      case Standalone => "standalone"
+      case Download => "download"
+      case Tool => "tools"
+      case Offer => "offers"
+    }
+
+    def titleKey: String = s"workbookSelection/${section}Title"
+
+    def descriptionKey: String = s"workbookSelection/${section}Description"
+  }
+
+  /** How finished an entry is; it orders the cards of a section: new, ready, in progress, experimental. */
+  enum Maturity {
+    case Ready(since: LocalDate)
+    case InProgress
+    case Experimental
+  }
+
+  /** How long a ready entry counts as new. */
+  val NewForDays: Int = 28
+
+  /** The status a card shows: its [[Maturity]], with ready entries split into new and older ones. */
+  enum Status {
+    case New(since: LocalDate)
+    case Ready
+    case InProgress
+    case Experimental
+  }
+
+  /** The age group or reader an entry addresses. */
+  enum Audience(val key: String) {
+    case Primary extends Audience("primary")
+    case LowerSecondary extends Audience("lowerSecondary")
+    case UpperSecondary extends Audience("upperSecondary")
+    case University extends Audience("university")
+    case Teachers extends Audience("teachers")
+
+    def labelKey: String = s"workbookSelection/audience${key.capitalize}"
+  }
+
+  /** What an entry teaches; each tag has one language-map key, shared by every entry that carries it. */
+  enum Tag(val key: String) {
+    case Programming extends Tag("programming")
+    case Turtle extends Tag("turtle")
+    case Python extends Tag("python")
+    case Scratch extends Tag("scratch")
+    case Recursion extends Tag("recursion")
+    case Ai extends Tag("ai")
+    case Society extends Tag("society")
+    case Security extends Tag("security")
+    case Privacy extends Tag("privacy")
+    case Cryptography extends Tag("cryptography")
+    case Blockchain extends Tag("blockchain")
+    case Encoding extends Tag("encoding")
+    case Compression extends Tag("compression")
+    case Simulation extends Tag("simulation")
+    case PhysicalComputing extends Tag("physicalComputing")
+    case Unplugged extends Tag("unplugged")
+    case Mathematics extends Tag("mathematics")
+
+    def labelKey: String = s"workbookSelection/tag${key.capitalize}"
+  }
+
+  /** What an entry is about: whom it addresses and what it teaches. */
+  case class Topic(audience: Seq[Audience], tags: Seq[Tag])
+
+  /** Where a card leads: a page of the client, a file below the site's root (both in the same tab), or another site (in
+    * a new tab).
+    */
+  enum Target {
+    case Page(route: SiteRoute)
+    case File(path: String)
+    case Web(url: String)
+
+    /** The address relative to the site's root, or the other site's address. */
+    def href: String = this match {
+      case Page(route) => route.href
+      case File(path) => path
+      case Web(url) => url
+    }
+
+    /** Another site opens in a new tab; the site's own pages and files in the same one. */
+    def inNewTab: Boolean = this match {
+      case Web(_) => true
+      case Page(_) | File(_) => false
+    }
+  }
+
+  /** What a card says about how it opens, beside its status: another site, or a file to download in a format. */
+  enum Opening {
+    case External
+    case Download(format: String)
+  }
+
+  /** `image` is a path relative to `resources/`: every preview image lies in the repository. */
+  case class Entry(id: String, author: String, image: String, target: Target, kind: EntryKind, maturity: Maturity,
+      about: Topic) {
     /** The entry's language-map keys are its ID in camelCase: `compression-lab` names `compressionLabTitle`. */
     private def keyStem: String = id.split('-').toList match {
-      case first :: rest => (first :: rest.map(_.capitalize)).mkString;
+      case first :: rest => (first :: rest.map(_.capitalize)).mkString
       case Nil => id
     }
 
@@ -25,35 +135,141 @@ object DigitalWorkbookCatalog {
 
     def descriptionKey: String = s"workbookSelection/${keyStem}Description"
 
-    def isExternal: Boolean = target.startsWith("https://")
+    def native: Option[NativeWorkbook] = kind match {
+      case EntryKind.Native(workbook) => Some(workbook)
+      case _ => None
+    }
+
+    def status(today: LocalDate): Status = maturity match {
+      case Maturity.Ready(since) => if since.plusDays(NewForDays).isBefore(today) then Status.Ready else Status.New(since)
+      case Maturity.InProgress => Status.InProgress
+      case Maturity.Experimental => Status.Experimental
+    }
+
+    def opening: Option[Opening] = (kind, target) match {
+      case (_, target) if target.inNewTab => Some(Opening.External)
+      case (EntryKind.Download, Target.File(path)) => Some(Opening.Download(path.substring(path.lastIndexOf('.') + 1).toUpperCase))
+      case _ => None
+    }
   }
 
-  private def workbook(id: String, author: String, image: String, factory: () => WorkbookFactory): Entry =
-    Entry(id, author, image, SiteRoute.Workbook(id).href, Some(NativeWorkbook(factory)), inProgress = true)
+  private def topic(audiences: Audience*)(tags: Tag*): Topic = Topic(audiences, tags)
+
+  import Audience.*
+  import Tag.*
+
+  private def ready(year: Int, month: Int, day: Int): Maturity = Maturity.Ready(LocalDate.of(year, month, day))
+
+  private def workbook(id: String, author: String, image: String, factory: () => WorkbookFactory, maturity: Maturity,
+      about: Topic): Entry =
+    Entry(id, author, image, Target.Page(SiteRoute.Workbook(id)), EntryKind.Native(NativeWorkbook(factory)), maturity, about)
+
+  private def download(id: String, author: String, image: String, file: String, maturity: Maturity, about: Topic): Entry =
+    Entry(id, author, image, Target.File(s"resources/workbookpdfs/$file"), EntryKind.Download, maturity, about)
+
+  private def offer(id: String, author: String, image: String, url: String, maturity: Maturity, about: Topic): Entry =
+    Entry(id, author, image, Target.Web(url), EntryKind.Offer, maturity, about)
 
   val entries: Seq[Entry] = List(
-    workbook("evacuation", "André Greubel", "img/art/mockup/Evakuierung.jpg", CreateEvacuationWorkbook.apply),
-    workbook("plant", "Yanneck Dimitrov", "img/art/mockup/pflanzengiessen.jpg", () => CreatePlantworkshopWorkbook()),
-    workbook("blockchain", "Till Favier", "img/art/mockup/Bitcoin.png", CreateBlockchainWorkbook.apply),
-    workbook("images", "Dominic Schattka", "img/art/mockup/Bilderkennung.png", CreateImageRecognitionWorkbook.apply),
-    workbook("monks", "André Greubel", "img/art/mockup/monks-workbook.png", CreateMonksWorkbook.apply),
-    workbook("embroidery", "André Greubel", "img/art/mockup/Stickmaschine.png", CreateEmbroideryWorkbook.apply),
-    workbook("compression", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", CreateCompressionWorkbook.apply),
-    workbook("phishing", "Marvin Kretschmer", "img/art/mockup/Phishing.png", CreatePhishingWorkbook.apply),
-    Entry("scratch", "Hoang Tang Griep", "https://tanghoang.github.io/arbeitsheft-digital-scratch/assets/moving_rohr-B41RzHuV.gif", "https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"),
-    Entry("caesar", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp", "resources/programs/20260223MaxDrostePrimm/examples.htm"),
-    Entry("qr", "Lucas Reisig", "https://evadid.it/LucasQR/qr_example.png", "https://evadid.it/LucasQR/"),
-    workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg", CreatePrimmPythonWorkbook.apply),
-    Entry("python", "Maximilian Droste", "programs/20260223MaxDrostePrimm/img/turtle-beispielgrafik.jpg", "resources/programs/20260223MaxDrostePrimm/index.htm"),
-    Entry("compression-lab", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", "resources/programs/20260907Datenkompression/index.html")
+    workbook("evacuation", "André Greubel", "img/art/mockup/Evakuierung.jpg", CreateEvacuationWorkbook.apply,
+      Maturity.Experimental, topic(LowerSecondary)(Simulation, Society)),
+    workbook("plant", "Yanneck Dimitrov", "img/art/mockup/pflanzengiessen.jpg", () => CreatePlantworkshopWorkbook(),
+      ready(2026, 5, 28), topic(LowerSecondary)(PhysicalComputing)),
+    workbook("blockchain", "Till Favier", "img/art/mockup/Bitcoin.png", CreateBlockchainWorkbook.apply,
+      Maturity.Experimental, topic(UpperSecondary)(Blockchain, Society)),
+    workbook("images", "Dominic Schattka", "img/art/mockup/Bilderkennung.png", CreateImageRecognitionWorkbook.apply,
+      Maturity.Experimental, topic(UpperSecondary)(Ai)),
+    workbook("monks", "André Greubel", "img/art/mockup/monks-workbook.png", CreateMonksWorkbook.apply,
+      Maturity.InProgress, topic(UpperSecondary)(Recursion, Turtle)),
+    workbook("embroidery", "André Greubel", "img/art/mockup/Stickmaschine.png", CreateEmbroideryWorkbook.apply,
+      Maturity.InProgress, topic(LowerSecondary)(Turtle, PhysicalComputing)),
+    workbook("compression", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", CreateCompressionWorkbook.apply,
+      Maturity.Experimental, topic(UpperSecondary)(Compression, Society)),
+    workbook("phishing", "Marvin Kretschmer", "img/art/mockup/Phishing.png", CreatePhishingWorkbook.apply,
+      Maturity.Experimental, topic(LowerSecondary)(Security)),
+    workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg",
+      CreatePrimmPythonWorkbook.apply, Maturity.InProgress, topic(LowerSecondary)(Python, Turtle)),
+    Entry("scratch", "Hoang Tang Griep", "img/art/mockup/scratch-flappy.gif",
+      Target.Web("https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"), EntryKind.Standalone,
+      ready(2026, 4, 22), topic(LowerSecondary)(Scratch)),
+    Entry("qr", "Lucas Reisig", "img/art/mockup/qr-example.png", Target.Web("https://evadid.it/LucasQR/"),
+      EntryKind.Standalone, ready(2026, 4, 22), topic(LowerSecondary)(Encoding)),
+    Entry("caesar", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp",
+      Target.File("resources/programs/20260223MaxDrostePrimm/examples.htm"), EntryKind.Standalone, ready(2026, 2, 23),
+      topic(LowerSecondary)(Python, Cryptography)),
+    Entry("python", "Maximilian Droste", "programs/20260223MaxDrostePrimm/img/turtle-beispielgrafik.jpg",
+      Target.File("resources/programs/20260223MaxDrostePrimm/index.htm"), EntryKind.Standalone, ready(2026, 2, 23),
+      topic(LowerSecondary)(Python, Turtle)),
+    Entry("compression-lab", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png",
+      Target.File("resources/programs/20260907Datenkompression/index.html"), EntryKind.Standalone, Maturity.InProgress,
+      topic(UpperSecondary)(Compression)),
+
+    download("evacuation-pdf", "André Greubel", "img/art/mockup/Evakuierung.jpg", "20211110EvakuierungGitterautomat.pdf",
+      ready(2021, 11, 10), topic(LowerSecondary)(Simulation)),
+    download("visual-novel-pdf", "Alina Verworn", "img/art/mockup/Lovelace.jpg", "20250330ArbeitsheftVisualNovel.pdf",
+      ready(2025, 3, 30), topic(LowerSecondary)(Scratch)),
+    download("embroidery-pdf", "André Greubel", "img/art/mockup/Stickmaschine.png", "20250402StickmaschineArbeitsheft.pdf",
+      ready(2025, 4, 2), topic(LowerSecondary)(Turtle, PhysicalComputing)),
+    download("face-recognition-pdf", "Martin Jakobs", "img/art/mockup/gesichtserkennung.jpg",
+      "20251117ArbeitsheftGesichtserkennung.zip", ready(2025, 11, 17), topic(UpperSecondary)(Ai, Society)),
+    download("autonomous-weapons-pdf", "Marcel Schwericke", "img/art/mockup/Autonom.png",
+      "20260907WorkbookAutonomeWaffensysteme.zip", ready(2026, 9, 7), topic(UpperSecondary)(Ai, Society)),
+    download("phishing-pdf", "Marvin Kretschmer", "img/art/mockup/Phishing.png", "20260907WorkbookPhishing.zip",
+      ready(2026, 9, 7), topic(LowerSecondary)(Security)),
+    download("blockchain-pdf", "Till Favier", "img/art/mockup/Bitcoin.png", "20260908WorkbookBitcoin.zip",
+      ready(2026, 9, 8), topic(UpperSecondary)(Blockchain, Society)),
+    download("images-pdf", "Dominic Schattka", "img/art/mockup/Bilderkennung.png", "20260925Bilderkennung.zip",
+      ready(2026, 9, 25), topic(UpperSecondary)(Ai)),
+    download("tracking-pdf", "Marisa Breßler", "img/art/mockup/Tracking.png", "20261012TrackingImNetz.zip",
+      ready(2026, 10, 12), topic(LowerSecondary)(Privacy)),
+
+    Entry("workbook-editor", "André Greubel", "img/art/mockup/workbook-editor.webp", Target.Page(SiteRoute.Editor(SiteEditor.Workbook)),
+      EntryKind.Tool, Maturity.InProgress, topic(Teachers)()),
+    Entry("review", "André Greubel", "img/art/mockup/review.webp", Target.Page(SiteRoute.Tool(SiteTool.Review)),
+      EntryKind.Tool, Maturity.InProgress, topic(Teachers)()),
+    Entry("shape-of-the-day", "André Greubel", "img/art/mockup/shape-of-the-day.png", Target.Page(SiteRoute.ShapeOfTheDay),
+      EntryKind.Tool, Maturity.InProgress, topic(LowerSecondary)(Turtle)),
+    Entry("workbook-features", "André Greubel", "img/art/mockup/BlockEditor.png", Target.Page(SiteRoute.Workbook(SiteRoute.DesignWorkbook)),
+      EntryKind.Tool, Maturity.Experimental, topic(Teachers)(Programming)),
+    Entry("feedback-demo", "Ultrich Edima Edima", "img/art/mockup/testdemo.jpg", Target.Page(SiteRoute.Tool(SiteTool.FeedbackDemo)),
+      EntryKind.Tool, Maturity.Experimental, topic(Teachers)(Programming)),
+    Entry("netvisard", "Daniela Andres", "img/art/mockup/netvisard.png", Target.Web("https://evadid.it/Netvisard/"),
+      EntryKind.Tool, Maturity.Experimental, topic(UpperSecondary)(Ai)),
+    Entry("mathworld", "Stephan Schreck", "img/art/mockup/schulgarten.png", Target.File("resources/programs/20260907MathworldMain/dist/index.html"),
+      EntryKind.Tool, Maturity.Experimental, topic(Primary)(Mathematics)),
+
+    offer("blockly-games", "Google", "img/art/mockup/blockly-games.svg", "https://blockly.games/", ready(2026, 4, 22),
+      topic(LowerSecondary)(Programming)),
+    offer("robot-karol", "Robot Karol Online", "img/art/mockup/RobotCarolOnline.png", "https://karol.arrrg.de/", ready(2026, 9, 18),
+      topic(LowerSecondary)(Programming)),
+    offer("biber", "BWINF", "img/art/mockup/Biber.jpg", "https://bwinf.de/biber/downloads/", ready(2026, 4, 22),
+      topic(Primary, LowerSecondary)(Programming)),
+    offer("roberta", "Fraunhofer IAIS", "img/art/mockup/roberta.svg",
+      "https://roberta-home.de/lehrkraefte/roberta-materialien", ready(2026, 4, 22), topic(LowerSecondary)(PhysicalComputing)),
+    offer("inf-schule", "Bildungsserver RLP",
+      "img/art/mockup/inf-schule.svg", "https://bildung.rlp.de/informatik/materialien", ready(2026, 4, 22), topic(LowerSecondary, UpperSecondary)(Programming)),
+    offer("cs-unplugged", "University of Canterbury", "img/art/mockup/unplugged.png", "https://www.csunplugged.org/en/", ready(2026, 4, 22),
+      topic(Primary)(Unplugged)),
+    offer("ai-unplugged", "AI Unplugged", "img/art/mockup/aiaffen.jpg", "https://www.aiunplugged.org/", ready(2026, 4, 22),
+      topic(LowerSecondary)(Ai, Unplugged)),
+    offer("ai-kit", "Universität Würzburg",
+      "img/art/mockup/ki-experimentiersatz.png",
+      "https://www.informatik.uni-wuerzburg.de/didaktik/aktivitaeten/ki-experimentiersatz/", ready(2026, 9, 7), topic(Primary)(Ai, Unplugged)),
+    offer("spioncamp", "Universität Wuppertal", "img/art/mockup/spioncamp.jpg",
+      "https://ddi.uni-wuppertal.de/web/website/materialien/spioncamp.html", ready(2026, 4, 22), topic(LowerSecondary)(Security)),
+    offer("informatikzentrale", "Informatikzentrale", "img/art/mockup/informatikzentrale.gif",
+      "https://www.informatikzentrale.de/top-materialien-informatikunterricht.html", ready(2026, 4, 22), topic(UpperSecondary)(Programming)),
+    offer("github", "Das ganze Team", "img/art/mockup/github.png", "https://github.com/greubela/edusquirrel-workbook",
+      Maturity.InProgress, topic(Teachers)(Programming))
   )
 
-  /** Tools for teachers and authors and other pages beside the workbooks, shown in a section of their own after them. */
-  val tools: Seq[Entry] = List(
-    Entry("workbook-editor", "André Greubel", "img/art/mockup/workbook-editor.webp", SiteRoute.Editor(SiteEditor.Workbook).href),
-    Entry("review", "André Greubel", "img/art/mockup/review.webp", SiteRoute.Tool(SiteTool.Review).href),
-    Entry("shape-of-the-day", "André Greubel", "img/art/mockup/shape-of-the-day.png", SiteRoute.ShapeOfTheDay.href)
-  )
+  /** The catalogue's sections on `today`: one per kind that has entries, in the kinds' order, each with its cards from new
+    * to experimental, and in the catalogue's order among equals.
+    */
+  def sections(today: LocalDate): Seq[(EntryKind, Seq[Entry])] = {
+    val ordered = entries.sortBy(entry => (entry.kind.ordinal, entry.status(today).ordinal))
+    ordered.map(_.kind).distinctBy(_.ordinal).map(kind => kind -> ordered.filter(_.kind.ordinal == kind.ordinal))
+  }
 
   /** The native workbook of the entry `id`. */
   def nativeWorkbook(id: String): Option[NativeWorkbook] = entries.find(_.id == id).flatMap(_.native)
