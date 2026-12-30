@@ -56,6 +56,8 @@ the account page is
   sessions. Storage failures do not stop login or logout from updating the in-memory session. Only the current schema
   is read: unreadable login records are discarded, other saved data is left intact.
 - **Startup.** A local profile is restored; an online account signs in if the backend accepts its cached token.
+  Until that ends, a workbook page shows only its title and "please wait" (`WorkbookPageView.SigningIn`), not the login
+  page, which would show only to vanish.
   Otherwise the cached login is cleared and the login page shows, pre-filled with the last recognized name and address
   (`UserSessionControl.loginIdentity`). "Start locally" without a name creates `Anonymous` / `anonymous@evadid.it`
   (`User.createAnonymous`), saved and restored like a named local profile until logout. Local accounts are recognized
