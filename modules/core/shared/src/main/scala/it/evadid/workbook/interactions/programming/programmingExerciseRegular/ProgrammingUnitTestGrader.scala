@@ -31,7 +31,8 @@ import scala.util.control.NonFatal
 /** With `sharedProgram`, tests can call `run_function("draw_side", [20])` using the
   * translated Python name. Each call initializes fresh module state. `run_program()` runs the test's [[entry]]: the
   * program from its start (`run_program(main=…)` from another main method), or the call `entry` names, which needs
-  * `sharedProgram`.
+  * `sharedProgram`. `run_program(lines=[…])` gives the run input lines, which also needs `sharedProgram`, as an unshared
+  * program runs before the test without input.
   * For either call, `trace_calls=True` records the called functions during that entry point. Each
   * record gives its name, its parent's record index (or None), and its half-open range of commands.
   * Up to eight numeric arguments are available together in `arguments`, otherwise it is None.
@@ -145,16 +146,8 @@ object ProgrammingUnitTestGrader {
       publicDescription: Option[LanguageMapContentId] = None, lines: Seq[String] = Nil): ProgrammingUnitTestGrader = {
     val input = Option.when(lines.nonEmpty)(lines.map(StringLiteral.quote).mkString("lines=[", ", ", "]")).getOrElse("")
     val code = s"""assert run_program($input)["output"].rstrip("\\n") == ${StringLiteral.quote(expected)}.rstrip("\\n")"""
-    if lines.nonEmpty then reading(testId, code, importance, publicDescription)
-    else ProgrammingUnitTestGrader(testId, code, importance, publicDescription)
+    ProgrammingUnitTestGrader(testId, code, importance, publicDescription, sharedProgram = lines.nonEmpty)
   }
-
-  /** The test `pythonTestCode` that runs the program with input lines (`run_program(lines=[…])`). It runs the shared
-    * program, as the program runs before an unshared test without input.
-    */
-  def reading(testId: String, pythonTestCode: String, importance: GradingImportance = GradingImportance.REQUIRED_TEST,
-      publicDescription: Option[LanguageMapContentId] = None): ProgrammingUnitTestGrader =
-    ProgrammingUnitTestGrader(testId, pythonTestCode, importance, publicDescription, sharedProgram = true)
 
   /** What a test asks of the drawing of its one run besides its assertions. What a call draws is a shape test's
     * ([[it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader]] with its entry).
