@@ -11,8 +11,8 @@ The workbook has the levels Entry and Advanced. Each code section has one task i
 level the learner orders the section's lines; at Advanced level the learner writes the section's function
 (`messen`, `istTrocken`, `giessen`, `loop`) as a stage of one Arduino C exercise, checked by unit tests on
 the recorded run. Each stage checks its own tests and those of the earlier stages. Below each task a
-`SketchDownload` button saves the sketch once the task is solved: at Entry level the reference sketch, at
-Advanced level the learner's own program. Texts live in
+`SketchDownload` button saves the sketch once the task is solved: the section's reference sketch, and in the
+last code section at Advanced level the learner's own program (before it, the own sketch's `loop()` is still empty). Texts live in
 `resources/languageMaps/eva/plantWorkshop/`; the workbook uses the shared workbook styles.
 The [Arduino reference sketch](plant-workshop-arduino-reference.ino) is the subject-matter reference.
 
