@@ -1,0 +1,720 @@
+{
+  "title": "Tracking på nettet: Hvem vil have dine data, og hvordan kan du beskytte dem?",
+  "introTitle": "Introduktion",
+  "yes": "ja",
+  "no": "nej",
+  "nr": "Nr.",
+  "category": "Kategori",
+  "guesses": "Formodning(er)",
+  "certainty": "Sikkerhed",
+  "certaintyHigh": "😀 sikker",
+  "certaintyMedium": "🙂 nogenlunde sikker",
+  "certaintyLow": "🙁 usikker",
+  "interests": "Interesser",
+  "purchases": "Købsplaner",
+  "situation": "Livssituation",
+  "ageGroup": "Aldersgruppe",
+  "residence": "Bopæl",
+  "problems": "Problemer",
+  "calculation": "Udregning:",
+  "cookie": "Cookie",
+  "reason": "Begrundelse",
+  "gap1": "Hul 1",
+  "gap2": "Hul 2",
+  "gap3": "Hul 3",
+  "gap4": "Hul 4",
+  "gap5": "Hul 5",
+  "gap6": "Hul 6",
+  "todoTitle": "To do",
+  "todoUnderline": {
+    "markdown": "Farvet understregning er endnu ikke mulig i det digitale hæfte. Notér de steder, du har fundet, direkte i reklameprofilen i næste opgave."
+  },
+  "s1Title": "Hvad afslører dine data om dig?",
+  "s1Intro": {
+    "markdown": "Hvad har du søgt efter på internettet for nylig? Og hvad afslørede du om dig selv i den forbindelse? Søgemaskiner analyserer dine søgninger for at finde ud af, hvem du er, og for at vise dig særligt passende reklamer.\n\nI dette kapitel skal du selv påtage dig rollen som søgemaskine. Analysér trin for trin dine brugeres søgninger, og vælg passende reklamer til dem."
+  },
+  "s1InfoTitle": "Passende reklamer",
+  "s1Info": {
+    "markdown": "Forestil dig, at du vil vise en person særligt passende reklamer. **Nævn** tre oplysninger om personen, som kunne hjælpe dig særligt godt."
+  },
+  "information": "Oplysning",
+  "s1ExampleTitle": "Eksempel: person A",
+  "s1Example": {
+    "markdown": "Nedenfor ser du en persons søgehistorik. Vi kalder personen **person A**. På baggrund af denne søgehistorik kan man gøre sig flere formodninger om person A. Ikke alle er lige sikre. Jo oftere noget nævnes på forskellige måder, desto større er sikkerheden."
+  },
+  "s1ProfileA": {
+    "markdown": "| Kategori | Formodning(er) | Sikkerhed |\n| --- | --- | --- |\n| Interesser | aktivisme, vegansk mad, bæredygtighed | 🙁 |\n| Købsplaner | møbler, bærbar computer, genbrugstøj | 🙂 |\n| Livssituation | studerende på HU Berlin på første semester, lige flyttet | 😀 |\n| Aldersgruppe | 18–22 | 🙁 |\n| Bopæl | Berlin, muligvis Friedrichshain | 😀 |\n| Problemer | få penge, hjemve | 😀 |"
+  },
+  "certaintyLegend": "😀 sikker · 🙂 nogenlunde sikker · 🙁 usikker",
+  "s1MarkBTitle": "Person B's søgninger",
+  "s1ProfileBTitle": "Reklameprofil for person B",
+  "s1MarkCTitle": "Person C's søgninger",
+  "s1ProfileCTitle": "Reklameprofil for person C",
+  "s1QueriesB": {
+    "markdown": "**Person B:**\n\n- forskel på løn deltid og fuldtid\n- bondegårdsferie med børn weekend\n- langsomt internet på landet løsning\n- skoletaske sammenligning indskoling\n- hvornår skal man plante blomkål\n- opskrifter til shabbatmiddag\n- hvordan organiserer man hjemmearbejde med barn\n- hurtig aftensmad efter arbejde\n- synagoge i nærheden af Hofgeismar\n- tips mod søvnmangel"
+  },
+  "s1QueriesC": {
+    "markdown": "**Person C:**\n\n- sneakers under 80 euro\n- lav en Minecraft-server gratis\n- praktikplads ansøgning skabelon elev\n- matematikprøve parabler øvelser\n- slip hurtigt af med bumser\n- hvordan fortæller jeg mine forældre om en dårlig karakter\n- biografprogram fredag\n- er jeg trans?\n- tips til at starte en YouTube-kanal\n- queer ungdomsklub Freiburg"
+  },
+  "s1AdsTitle": "Tildel reklamerne",
+  "s1Ads": {
+    "markdown": "Søgemaskinen har forskellige reklamer til rådighed. **Vælg** for hver reklame, hvilken person (A, B eller C) du ville vise den til, ved at skrive de passende bogstaver i tabellen. Hvis en reklame passer til flere personer, kan du også skrive flere bogstaver."
+  },
+  "ad": "Reklame",
+  "persons": "Person(er)",
+  "ad1": "„Klar til skolestart?“",
+  "ad2": "„Mere luft i budgettet hver måned“",
+  "ad3": "„Små rum, store idéer“",
+  "ad4": "„dit glow-up“",
+  "ad5": "„Power-opkvikker“",
+  "ad6": "„Nogle gange har en ny start brug for støtte“",
+  "ad7": "„Når det ikke går så godt med lektierne“",
+  "ad8": "„Food-Taxi“",
+  "ad9": "„Color Space Freiburg“",
+  "s1ReasonsTitle": "Begrund tildelingerne",
+  "s1HideTitle": "Et eksempel fra Amsterdam",
+  "s1HideText": {
+    "markdown": "**Intet at skjule?**\n\nAmsterdam har altid været betragtet som et mønstereksempel på vellykket byplanlægning. Allerede i 1851 begyndte byen systematisk at indsamle data om befolkningen for at fordele sine ressourcer optimalt. Til „Bevolkingsregister“ oplyste indbyggerne villigt deres civilstand, erhverv og religion. I 1936 skiftede man endda til dataregistrering med et topmoderne hulkortsystem. I 1939 opdaterede en folketælling byregistret endnu en gang.\n\nI maj 1940 tog de indmarcherede tyske besættere registret i deres besiddelse og fandt ved hjælp af denne dataskat næsten alle jødiske indbyggere på få dage. Størstedelen af Amsterdams omkring 100.000 jøder blev deporteret til udryddelseslejren Auschwitz. Fra den ene dag til den anden afgjorde en markering i big data-puljen liv og død. I 90 år forinden havde ingen haft noget at skjule – registreringen tjente jo alles bedste.\n\n*Kilde: c't magazin, nummer 17/2015 (udgivelsesår: 2015).*"
+  },
+  "s1HideQ1": {
+    "markdown": "**Hvilke af dine data ville du ikke bryde dig om at se i en reklameprofil?**"
+  },
+  "s1HideQ2": {
+    "markdown": "**Hvilke af reklamerne ovenfor ville du synes var ubehagelige?**"
+  },
+  "s1HideQ3": {
+    "markdown": "**Beskriv en situation, hvor data i en reklameprofil kan blive farlige. Brug de givne reklameprofiler som eksempler.**"
+  },
+  "s2Title": "Cookies: Hvordan ved hjemmesider, hvem du er?",
+  "s2Intro": {
+    "markdown": "For at hjemmesider kan lave reklameprofiler om dig, skal de først kunne genkende dig, når du besøger dem flere gange.\n\nI dette kapitel lærer du, hvordan hjemmesider gør det, så du senere også kan beskytte dig mod det."
+  },
+  "s2MatchTitle": "Repetition: klient-server-modellen",
+  "s2Match": {
+    "markdown": "Kommunikation i et netværk kan beskrives med klient-server-modellen. **Forbind** begreberne med de passende beskrivelser. Brug grafikken ovenfor som hjælp."
+  },
+  "termClient": "Browser / klient",
+  "termServer": "Server",
+  "termRequest": "Forespørgsel",
+  "termResponse": "Svar",
+  "termHttp": "HTTP",
+  "s2Desc1": "En computer eller tjeneste i netværket, der reagerer på forespørgsler og stiller de ønskede data til rådighed.",
+  "s2Desc2": "Beskeden med de ønskede hjemmesidedata.",
+  "s2Desc3": "Et program på brugerens enhed, der sender forespørgsler, modtager svar og viser webindhold.",
+  "s2Desc4": "Den protokol, der fastlægger reglerne for kommunikationen mellem klient og server, når man åbner hjemmesider.",
+  "s2Desc5": "En besked, hvor en bestemt hjemmeside bliver efterspurgt.",
+  "s2StateTitle": "Begreb: tilstandsløs og tilstandsbaseret",
+  "s2State": {
+    "markdown": "Afhængigt af protokollen er kommunikationen mellem klient og server enten **tilstandsløs** eller **tilstandsbaseret**.\n\nVed **tilstandsbaseret** kommunikation kender serveren hele det hidtidige kommunikationsforløb. Hver besked behandles i sammenhæng med alle tidligere beskeder.\n\nVed **tilstandsløs** kommunikation betragtes hver forespørgsel for sig. Serveren husker ikke automatisk, hvilke tidligere forespørgsler der hører til den samme klient.\n\nHTTP, den protokol, der bruges til at indlæse hjemmesider, er **tilstandsløs**."
+  },
+  "s2AssignTitle": "Tildel søgninger",
+  "s2Assign": {
+    "markdown": "Tænk på søgningerne fra det første kapitel, og besvar spørgsmålet. **Begrund** dit svar.\n\n**Person A, B og C sender søgninger til den samme server. Kan serveren entydigt afgøre, hvilken søgning der kommer fra hvilken person, så den kan lave reklameprofiler?**"
+  },
+  "s2ProblemsTitle": "Problemer på grund af tilstandsløshed",
+  "s2Problems": "Beskriv mindst én anden situation, hvor der kan opstå problemer, fordi HTTP er tilstandsløs. Hvis du går i stå, kan du finde et tip.",
+  "s2ProblemsHint": "Eksempelsituationer: indkøbskurv ved onlineshopping, login på hjemmesider",
+  "s2SessionTitle": "Begreb: session",
+  "s2Session": {
+    "markdown": "En forbindelse mellem en bestemt server og en bestemt klient kaldes en **session**.\n\nFor at kunne genkende brugere på tværs af forskellige forespørgsler skal serveren kunne knytte hver forespørgsel til en session."
+  },
+  "s2ExtendTitle": "Udvid HTTP",
+  "s2Extend": "Beskriv, hvordan man kunne udvide HTTP-protokollen, så man kan følge sessioner. Hvad skulle der stå i forespørgslen? Hvad skulle gemmes af klienten eller af serveren?",
+  "s2CookieTitle": "Begreb: cookie",
+  "s2Cookie": {
+    "markdown": "En **cookie** er en lille oplysning, som browseren kan gemme. En server kan sende en cookie til browseren.\n\nVed senere passende forespørgsler sender browseren cookien tilbage igen."
+  },
+  "s2GapsTitle": "Udfyldningstekst: cookies",
+  "s2Gaps": {
+    "markdown": "Udfyld hullerne i eksempelsituationen med de givne begreber.\n\n**Begreber:** browser, cookie, sender, session, lager, gemmer\n\n1. Du åbner www.news.de i din browser.\n2. Serveren svarer og beder browseren om at gemme en **[1]** med indholdet „session_id = 8472“ og en med indholdet „sprog = de“.\n3. **[2]** accepterer cookierne og **[3]** dem i sin cookiedatabase.\n4. Du åbner en anden side på www.news.de.\n5. Browseren **[4]** cookierne med forespørgslen.\n6. Serveren genkender straks sprogindstillingen og sender siden på tysk. Den genkender også, at forespørgslen hører til **[5]** med nummeret 8472.\n7. Serveren kigger i sit **[6]** for at se, hvad der hidtil er sket i session 8472, og svarer derefter."
+  },
+  "wordBrowser": "browseren",
+  "wordCookie": "cookie",
+  "wordSends": "sender",
+  "wordSession": "sessionen",
+  "wordStorage": "lager",
+  "wordStores": "gemmer",
+  "s2PartsBoxTitle": "Begreb: en cookies bestanddele",
+  "s2PartsBox": {
+    "markdown": "En cookie gemmes i browseren af serveren med kommandoen **Set-Cookie**. Den består altid mindst af et **navn** og en **værdi**. De angiver, hvad cookien er til, og hvilken oplysning der er gemt i den. Ofte er det en sessions identifikationsnummer. Men det kan også være andre oplysninger, som fx sprogindstillinger.\n\nDerudover kan en cookie have flere egenskaber. Disse egenskaber bestemmer for eksempel, hvilken hjemmeside (**domæne**) cookien gælder for, og hvilke områder eller stier (**paths**) på hjemmesiden.\n\nServeren kan også fastlægge, hvor længe browseren gemmer cookien (**Max-Age** eller **Expires**).\n\nCookies har flere valgfrie sikkerhedsegenskaber. En af dem er **Secure**. Hvis denne egenskab er sat, sender browseren kun cookien til serveren over en krypteret forbindelse. En anden sikkerhedsegenskab er **SameSite**. Den bestemmer, om en cookie også sendes med ved forespørgsler, der udløses af en anden hjemmeside. Det lærer du mere om i næste kapitel."
+  },
+  "s2PartsTitle": "Forklar en cookies bestanddele",
+  "s2Parts": {
+    "markdown": "Læs teksten om en cookies bestanddele, og udfyld tabellen.\n\n**Eksempel:**\n\n`Set-Cookie: koeb_id=34; Domain=shop.de; Path=/varer; Max-Age=3600; Secure; SameSite=None`"
+  },
+  "part": "Bestanddel",
+  "explanation": "Forklaring",
+  "examples": "Eksempel(er)",
+  "partNameValue": "Navn og værdi",
+  "partDomain": "Domæne",
+  "partPath": "Sti",
+  "partLifetime": "Levetid",
+  "partSecurity": "Sikkerhedsattributter",
+  "s2PurposeTitle": "Cookiers formål",
+  "s2Purpose": {
+    "markdown": "Cookies kan indeholde forskellige slags oplysninger. **Forbind** hver cookie med dens formål."
+  },
+  "cookieBasket": "kurv_id=8472",
+  "cookieLanguage": "sprog=de",
+  "purposeLanguage": "Sprogindstilling",
+  "purposeLogin": "Gemme login",
+  "purposeAnalytics": "Analyse af brugen af hjemmesiden",
+  "purposeFont": "Indstilling af skriftstørrelse",
+  "purposeBasket": "Gemme indkøbskurven",
+  "s2StorageTitle": "Begreb: hvor dataene gemmes",
+  "s2Storage": {
+    "markdown": "Nogle cookies gemmer alle oplysninger direkte i navn og værdi.\n\nAndre indeholder kun en henvisning til et lagersted på serveren."
+  },
+  "s2WhereTitle": "Data på server og klient",
+  "storedClient": "Gemt hos klienten",
+  "storedServer": "Gemt på serveren",
+  "s2WikiTitle": "Cookies på wikipedia.org",
+  "s2Wiki": {
+    "markdown": "Åbn din browser, og besøg en vilkårlig artikel på wikipedia.org. **Undersøg** de satte cookies ved hjælp af tastekombinationen Ctrl + Shift + I (Windows / Linux) eller Command + Option + I (Mac), og udfyld tabellen for tre af cookierne.\n\nHar du ikke en computer lige nu? Så brug skærmbilledet nedenfor."
+  },
+  "serverStorageNeeded": "Kræver lager på serveren?",
+  "purposeGuess": "Formodning om cookiens formål",
+  "s2MindmapTitle": "Mindmap: cookies",
+  "mindWhat": "Det er en cookie:",
+  "mindWhy": "Derfor har man brug for cookies:",
+  "mindSend": "Sådan sendes en cookie:",
+  "mindUse": "Cookies bruges til disse formål:",
+  "mindProperties": "En cookie kan have disse egenskaber:",
+  "mindSession": "Her kan oplysninger om den aktuelle session gemmes:",
+  "cookies": "Cookies",
+  "s3Title": "Tredjepartscookies og reklamer: Trackingens fødsel",
+  "s3Intro": {
+    "markdown": "Din veninde læser en artikel i avisen. Hun har købt avisen i kiosken for 5 €.\n\nDu åbner en nyhedshjemmeside. Der læser du en artikel, ser en video og klikker så på endnu en artikel. Alt det kan du gøre uden at betale for det, selvom det koster penge at drive hjemmesiden."
+  },
+  "exampleTitle": "Eksempel",
+  "s3Example": {
+    "markdown": "Hjemmesiden betaler medarbejdere for programmering, tekster, redaktion, videoer og meget mere. Den skal betale for servere og teknik og for hjemmesidens domæne. Det giver månedlige udgifter på omkring 7.200 €."
+  },
+  "s3FreeTitle": "Gratis, men …",
+  "s3ModelsLead": {
+    "markdown": "Hjemmesidens ejer overvejer, hvordan udgifterne kan dækkes. Tre modeller er mulige.\n\n1. **Abonnementsmodel:** Hver bruger betaler 5 € om måneden.\n2. **Donationsmodel:** Brugerne kan frivilligt give penge.\n3. **Reklamemodel:** Virksomheder betaler for, at reklamer vises på hjemmesiden."
+  },
+  "model": "Model",
+  "modelSubscription": "Abonnement",
+  "modelDonation": "Donationer",
+  "modelAdvertising": "Reklamer",
+  "whoPays": "Hvem betaler pengene?",
+  "advantage": "Fordel for hjemmesiden",
+  "disadvantage": "Ulempe for hjemmesiden",
+  "s3CalcSubscription": {
+    "markdown": "Det koster 7.200 € om måneden at drive hjemmesiden. Hvert abonnement koster 5 €. Hvor mange betalende abonnenter har hjemmesiden mindst brug for med en ren abonnementsmodel?"
+  },
+  "s3SubscribersResult": "Hjemmesiden har brug for mindst ___ betalende abonnenter.",
+  "s3CalcAds": {
+    "markdown": "Et reklamefirma betaler hjemmesiden 0,008 € pr. vist reklame. Hjemmesiden har fundet ud af, at brugerne i gennemsnit besøger den tre gange om dagen. Den vil vise brugerne én reklame pr. session. Hvor mange faste brugere har hjemmesiden brug for med en ren reklamemodel for at dække sine månedlige udgifter?"
+  },
+  "s3UsersResult": "Hjemmesiden har brug for mindst ___ faste brugere.",
+  "s3UsersExplanation": "Beregnet med 30 dage pr. måned.",
+  "s3PayLead": {
+    "markdown": "Reklamefirmaet tilbyder hjemmesiden 40 % flere penge pr. reklame, hvis reklamen er personaliseret og passer til de enkelte brugeres interesser."
+  },
+  "s3PayTitle": "Personaliseret reklame",
+  "s3ChooseTitle": "Abonnements- eller reklamemodel?",
+  "s3TrackingTitle": "Begreb: tracking",
+  "s3Tracking": {
+    "markdown": "For at reklamefirmaet kan vise hjemmesidernes brugere personaliserede reklamer, skal firmaet kunne genkende brugerne på forskellige hjemmesider og lave profiler om dem. Det kaldes også **tracking**. Men hvordan fungerer det?"
+  },
+  "s3DomainsLead": {
+    "markdown": "Du besøger musiknews.de. Men siden indlæser også indhold fra andre udbydere fra deres servere."
+  },
+  "s3DomainsTitle": "En hjemmesides domæner",
+  "s3Domains": {
+    "markdown": "Afgør, hvilke domæner der hører direkte til den besøgte hjemmeside, og hvilke der er tredjeparter. Giv et bud på domænernes formål."
+  },
+  "domain": "Domæne",
+  "belongsDirectly": "Hører direkte til hjemmesiden?",
+  "possiblePurpose": "Muligt formål",
+  "s3PartiesTitle": "Begreb: førstepart og tredjepart",
+  "s3Parties": {
+    "markdown": "Domænerne på den hjemmeside, du besøger direkte, kaldes også **førstepartsdomæner**. Cookies, der sættes af disse domæner, kaldes **førstepartscookies**.\n\nAndre udbydere, der er indlejret på hjemmesiden, kaldes også **tredjeparter** (third parties). Cookies, som disse udbydere sender til browseren, kaldes **tredjepartscookies**."
+  },
+  "s3TrackLead": {
+    "markdown": "Du besøger musiknews.de. Så kigger du på sneakers på schuhshop.de og derefter på en artikel om ADHD-medicin på apotheke.de. Til sidst besøger du rezeptewelt.de. Alle fire sider indlejrer den samme reklameudbyder: werbung24.de"
+  },
+  "step": "Trin",
+  "youVisit": "Du besøger",
+  "embeddedThirdParty": "Indlejret tredjepart",
+  "sentCookie": "Medsendt cookie",
+  "thirdPartyRecognises": "Hvad kan tredjeparten genkende?",
+  "s3ExplainTitle": "Forklar tredjepartscookies",
+  "s3ArgsTitle": "Saml argumenter",
+  "s3Args": {
+    "markdown": "Saml argumenter for og imod følgende udsagn. **„Personaliserede reklamer er en rimelig pris for, at det ikke koster penge at bruge hjemmesider.“**"
+  },
+  "pro": "For",
+  "contra": "Imod",
+  "s3PositionTitle": "Tag stilling",
+  "s4Title": "GDPR og cookiebanneret: Kampen om dine data",
+  "s4Intro": {
+    "markdown": "Du researcher til et oplæg. Du åbner en hjemmeside. Før du kan komme videre, bliver hjemmesiden dækket af et banner:"
+  },
+  "s4IntroEnd": {
+    "markdown": "Du vil egentlig bare videre til hjemmesiden. Hvad klikker du på? Og hvor frit træffer du egentlig den beslutning?"
+  },
+  "s4DescribeTitle": "Beskriv et cookiebanner",
+  "s4Describe1": {
+    "markdown": "**Hvilke cookies nævnes for, at hjemmesiden kan fungere?**"
+  },
+  "s4Describe2": {
+    "markdown": "**Hvilke cookies nævnes til yderligere formål?**"
+  },
+  "s4Describe3": {
+    "markdown": "**Hvilke valgmuligheder har du?**"
+  },
+  "s4Describe4": {
+    "markdown": "**Hvilken valgmulighed mangler eller er sværere at finde?**"
+  },
+  "s4TrueFalseTitle": "Sandt eller falsk?",
+  "true": "sandt",
+  "false": "falsk",
+  "s4Statement1": "Banneret informerer om forskellige formål med cookies.",
+  "s4Statement2": "Man kan acceptere alle cookies med det samme.",
+  "s4Statement3": "Man kan afvise alle ikke-nødvendige cookies med det samme.",
+  "s4Statement4": "Valget virker lige nemt for accept og afvisning.",
+  "s4EasierTitle": "Accepter eller afvis",
+  "s4NecessaryLead": {
+    "markdown": "En hjemmeside, du besøger, vil sætte følgende cookies:\n\n| Cookie | Formål |\n| --- | --- |\n| login_session=421 | genkender, at man er logget ind |\n| sprog=de | husker sprogindstillingen |\n| sideanalyse=5H9 | måler, hvilke sider der besøges hvor ofte og hvor længe |\n| kurv_id=925 | gemmer indkøbskurven |\n| reklameprofil=r83c | laver en profil til personaliserede reklamer |"
+  },
+  "s4NecessaryTitle": "Nødvendige cookies?",
+  "s4Necessary": {
+    "markdown": "Afgør, om cookierne er nødvendige. **Begrund** din beslutning."
+  },
+  "assessment": "Vurdering",
+  "ratherNecessary": "nærmest nødvendig",
+  "ratherNotNecessary": "nærmest ikke nødvendig",
+  "cAnalysis": "sideanalyse=5H9",
+  "cLanguage": "sprog=de",
+  "cBasket": "kurv_id=925",
+  "cProfile": "reklameprofil=r83c",
+  "s4KindsTitle": "Begreb: nødvendige og ikke-nødvendige cookies",
+  "s4Kinds": {
+    "markdown": "**Nødvendige cookies** er nødvendige, for at en udtrykkeligt ønsket funktion virker, for eksempel en indkøbskurv eller et login.\n\n**Ikke-nødvendige cookies** tjener yderligere formål, for eksempel statistik, komfort, profilering eller reklamer. For sådanne cookies skal en hjemmeside som regel spørge først."
+  },
+  "s4BannersLead": {
+    "markdown": "På tre forskellige hjemmesider bliver du vist cookiebannere. Se godt på dem."
+  },
+  "s4BannersTitle": "Vurder cookiebannere",
+  "bannerA": "Banner A",
+  "bannerB": "Banner B",
+  "bannerC": "Banner C",
+  "criterionEasy": "Det er lige så nemt at afvise som at acceptere.",
+  "criterionPreselected": "Ikke-nødvendige cookies er ikke forudvalgt.",
+  "criterionPurposes": "Formålene nævnes forståeligt.",
+  "criterionChoice": "Man kan træffe et reelt valg.",
+  "s4FairTitle": "Fair eller problematisk?",
+  "s4Fairest": "Banner ___ virker mest fair, fordi ___.",
+  "s4Problematic": "Banner ___ virker problematisk, fordi ___.",
+  "s4GdprTitle": "Begreb: GDPR",
+  "s4Gdpr": {
+    "markdown": "**Databeskyttelsesforordningen (GDPR)** er en lov, der fastlægger, under hvilke betingelser data om personer må indsamles og behandles.\n\nGDPR fastlægger, at samtykke til behandling af personoplysninger skal være **informeret**, **frivilligt**, **aktivt** og **kunne trækkes tilbage**."
+  },
+  "s4RequirementsTitle": "GDPR's krav",
+  "s4Req1": "Det skal være lige nemt at acceptere og afvise. Hvis jeg afviser, skal jeg stadig kunne bruge hjemmesiden. Ingen må tvinge mig til at give samtykke.",
+  "s4Req2": "Jeg skal vide, hvad mine data bruges til.",
+  "s4Req3": "Jeg skal gøre noget for at give samtykke, for eksempel klikke.",
+  "s4Req4": "Jeg skal senere kunne trække mit samtykke tilbage.",
+  "informed": "informeret",
+  "voluntary": "frivilligt",
+  "active": "aktivt",
+  "revocable": "kan trækkes tilbage",
+  "s4CourtLead": {
+    "markdown": "En databeskyttelsesforening sagsøger en hjemmeside. Når hjemmesiden åbnes, viser den en liste med reklamecookies. Fluebenene er allerede sat. Hvis brugerne ikke ændrer noget og klikker på „Videre“, eller hvis de bare lukker cookiebanneret, bliver deres samtykke til reklamecookies gemt."
+  },
+  "s4CourtTitle": "En retssag",
+  "s4CourtInfo": {
+    "markdown": "**Ekstra information:** Dette eksempel bygger på den virkelige retssag mod firmaet Planet49 fra 2013 til 2020. Du kan læse mere i [denne artikel](https://www.spiegel.de/netzwelt/web/bgh-urteil-zu-cookies-nutzer-muessen-aktiv-zustimmen-und-klicken-a-dc52cba9-6934-48e2-8083-7171c33287e3) (på tysk)."
+  },
+  "s4DarkTitle": "Begreb: dark patterns",
+  "s4Dark": {
+    "markdown": "Nogle cookiebannere bruger designtricks for at gøre et samtykke til valgfrie cookies mere sandsynligt. Disse tricks kaldes også **dark patterns**."
+  },
+  "s4StepsTitle": "Cookiebannere trin for trin",
+  "s4Steps": {
+    "markdown": "Se på følgende cookiebannere, som vises efter hinanden på en hjemmeside. **Beskriv** for hvert trin, hvilke dark patterns du lægger mærke til."
+  },
+  "s4AfterHere": "Efter et klik på „her“:",
+  "s4AfterNext": "Efter et klik på „Videre“:",
+  "s4ResearchTitle": "Undersøg cookiebannere",
+  "s4Research": {
+    "markdown": "Åbn fem forskellige hjemmesider. **Undersøg** cookiebanneret på hver hjemmeside ud fra GDPR-kriterierne, og udfyld tabellen med dine resultater.\n\nHar du ikke en computer lige nu? Så brug skærmbillederne nedenfor."
+  },
+  "website": "Hjemmeside",
+  "darkPatternsUsed": "anvendte dark patterns",
+  "s4JudgeTitle": "Det mest fair og det mest problematiske banner",
+  "s5Title": "Fingerprinting: Kan du blive genkendt uden cookies? (ekstra)",
+  "s5Intro": {
+    "markdown": "Du er en reklameudbyder. Fire personer besøger en hjemmeside, hvor din reklame bliver vist. Alle fire har slået cookies fra i deres browsere. Alligevel kan serveren se nogle tekniske kendetegn ved browserne."
+  },
+  "s5Visits": {
+    "markdown": "| Besøg | Browser | Sprog | Skærmstørrelse | Tidszone | Installerede skrifttyper |\n| --- | --- | --- | --- | --- | --- |\n| A | Chrome | Tysk | 1920 x 1080 | Berlin | Arial, Calibri |\n| B | Firefox | Tysk | 1366 x 768 | Berlin | Arial, Calibri |\n| C | Safari | Tysk | 1440 x 900 | Berlin | Arial, Helvetica |\n| D | Firefox | Engelsk | 2560 x 1440 | London | Arial, Calibri, Aptos |\n\nDagen efter får siden igen fire besøg:\n\n| Besøg | Browser | Sprog | Skærmstørrelse | Tidszone | Installerede skrifttyper |\n| --- | --- | --- | --- | --- | --- |\n| 1 | Firefox | Engelsk | 2560 x 1440 | New York | Arial, Calibri, Aptos |\n| 2 | Safari | Tysk | 1440 x 900 | Berlin | Arial, Helvetica |\n| 3 | Chrome | Tysk | 1920 x 1080 | Berlin | Arial, Calibri, Verdana |\n| 4 | Firefox | Tyrkisk | 1366 x 768 | Berlin | Arial, Calibri |"
+  },
+  "s5MatchTitle": "Tildel besøgene",
+  "s5Match": {
+    "markdown": "Forbind. Hvilket besøg fra den første dag kunne høre sammen med hvilket besøg fra den anden dag?"
+  },
+  "visitDay1": "Besøg dag 1",
+  "visitDay2": "Besøg dag 2",
+  "s5FrequenciesTitle": "Kendetegn ved de seneste 1.000 besøg",
+  "s5Frequencies": {
+    "markdown": "Hjemmesiden har målt de tekniske kendetegn ved de seneste 1.000 besøg og beregnet deres relative hyppigheder. Hyppighederne bruges som skøn over sandsynlighederne for kendetegnene ved fremtidige besøg.\n\n| Browser | Sandsynlighed | Skærmstørrelse | Sandsynlighed | Sprogindstilling | Sandsynlighed |\n| --- | --- | --- | --- | --- | --- |\n| Chrome | 0,5 | 1920 x 1080 | 0,4 | Tysk | 0,7 |\n| Safari | 0,2 | 1366 x 768 | 0,25 | Engelsk | 0,15 |\n| Firefox | 0,1 | 1440 x 900 | 0,2 | Tyrkisk | 0,05 |\n| Edge | 0,05 | 2560 x 1440 | 0,1 | Polsk | 0,03 |\n| andre | 0,15 | 375 x 812 | 0,05 | andre | 0,07 |"
+  },
+  "s5Q1": {
+    "markdown": "**Hvilken browser forekommer oftest?**"
+  },
+  "s5Q2": {
+    "markdown": "**Hvilken skærmstørrelse forekommer sjældnest?**"
+  },
+  "s5Q3": {
+    "markdown": "**Ud fra hvilken sprogindstilling kan man dårligst genkende brugere?**"
+  },
+  "s5Q4": {
+    "markdown": "**Hvilket enkelt kendetegn ville være bedst egnet til at genkende brugere?**"
+  },
+  "s5Calc": {
+    "markdown": "Beregn. En besøgende på hjemmesiden bruger Firefox på en skærm med størrelsen 1440 x 900, og hans bærbare er indstillet til tyrkisk. Hvis vi antager, at kendetegnene er uafhængige af hinanden: Omtrent hvor mange af de 1.000 besøgende har netop denne kombination af kendetegn?"
+  },
+  "s5CalcResult": "Kombinationen af disse kendetegn forekommer omtrent ___ gang(e).",
+  "s5MoreTitle": "Flere kendetegn",
+  "s5FingerprintingTitle": "Begreb: fingerprinting",
+  "s5Fingerprinting": {
+    "markdown": "Ved såkaldt **fingerprinting** er der ikke brug for en cookie, der gemmes i browseren. I stedet indsamles mange tekniske kendetegn ved browseren og enheden. Kombinationen af disse kendetegn giver en slags digitalt fingeraftryk. Det kan hjælpe med at genkende den samme browser senere.\n\nUd over kendetegn som browser, browserudvidelser, skærmstørrelse, sprog og skrifttyper afspiller hjemmesider ofte lydløse lyde eller genererer usynlige billeder. Resultaterne er en smule forskellige på hver enhed og giver dermed kendetegn, der er lette at identificere."
+  },
+  "s5GapsTitle": "Udfyldningstekst: fingerprinting",
+  "s5Gaps": {
+    "markdown": "Udfyld hullerne.\n\n**Begreber:** fingeraftryk, kendetegn, sammenlignet, genkende\n\nEn hjemmeside registrerer browserens tekniske **[1]**. Ud fra flere kendetegn dannes et digitalt **[2]**. Ved næste besøg bliver kendetegnene **[3]** med de tidligere besøg. Hvis kombinationen ligner en allerede registreret kombination, kan hjemmesiden **[4]** browseren."
+  },
+  "wordFingerprint": "fingeraftryk",
+  "wordFeatures": "kendetegn",
+  "wordCompared": "sammenlignet",
+  "wordRecognise": "genkende",
+  "s5CrossTitle": "Cookies eller fingerprinting?",
+  "s5Cross": {
+    "markdown": "Beskriver udsagnet tracking med cookies, med fingerprinting eller begge dele? **Sæt kryds.**"
+  },
+  "statement": "Udsagn",
+  "fingerprinting": "Fingerprinting",
+  "s5Cross1": "En identifikator gemmes i browseren.",
+  "s5Cross2": "Kan bruges til at personalisere reklamer.",
+  "s5Cross3": "Flere tekniske kendetegn kombineres.",
+  "s5Cross4": "Kan bruges til at genkende brugere på tværs af flere hjemmesider.",
+  "s5Cross5": "Ved passende forespørgsler sender browseren et gemt ID med igen.",
+  "s5Cross6": "Genkendelsen opstår snarere gennem en sammenligning end ved at sende et gemt nummer tilbage.",
+  "s5CompareTitle": "Sammenlign fingerprinting og cookies",
+  "s5Compare": {
+    "markdown": "Sammenlign tracking med fingerprinting med tracking ved hjælp af cookies. Udfyld til det formål følgende tabel."
+  },
+  "basicIdea": "Grundidé",
+  "storageLocation": "Lagersted",
+  "visibility": "Synlighed for brugerne",
+  "deletability": "Mulighed for sletning",
+  "controllability": "Mulighed for kontrol",
+  "s5FriendLead": {
+    "markdown": "Din ven åbner en hjemmeside. Cookiebanneret dukker op, og han klikker på „Afvis alle“. Han kigger i sin browsers lager og får vist, at der ikke er gemt nogen cookies. Din ven siger: „Fint! Nu ved hjemmesiden ikke, hvem jeg er.“"
+  },
+  "s5FriendTitle": "Din vens udsagn",
+  "s5Friend": {
+    "markdown": "Vurder din vens udsagn. Hvad ville du svare ham?"
+  },
+  "s6Title": "Din beskyttelsesplan: Hvordan kan du beskytte dit privatliv?",
+  "s6Lead": "Tre unge fortæller om, hvordan de opfører sig på internettet:",
+  "s6Mira": {
+    "markdown": "Mira fortæller: „Jeg er tit inde på mange forskellige hjemmesider, nogle gange også sider, jeg kun skal bruge én gang. Cookiebannere irriterer mig enormt. Når jeg har tid, kigger jeg på indstillingerne, men for det meste klikker jeg hurtigt på den knap, der ser nemmest ud. Jeg vil gerne trackes mindre, men jeg gider ikke lede længe på hver eneste hjemmeside efter, hvor man kan afvise cookies.“"
+  },
+  "s6Lio": {
+    "markdown": "Lio fortæller: „Jeg ved godt, at cookies ikke altid er dårlige. Til indkøbskurve eller logins er de jo praktiske. Derfor er jeg usikker på, om jeg bare altid skal afvise cookies. Samtidig vil jeg ikke have, at reklameudbydere genkender mig på tværs af mange hjemmesider. Indtil nu sletter jeg nogle gange alle cookies efter at have surfet, men det glemmer jeg tit. Og det irriterer mig, når jeg bagefter skal logge ind alle steder igen.“"
+  },
+  "s6Han": {
+    "markdown": "Han fortæller: „Jeg vil egentlig ikke have, at reklamefirmaer ved alt om mig. Men jeg vil heller ikke have, at hjemmesider fungerer dårligere, eller at jeg skal indstille alt forfra hver gang. Det vigtigste for mig er en løsning, der ikke kræver for meget i hverdagen, men som alligevel gør en stor forskel.“"
+  },
+  "s6BehaviourTitle": "Hvad gør, at de kan blive tracket?",
+  "s6Behaviour": {
+    "markdown": "Beskriv for alle tre unge, hvilken af deres adfærd der gør, at de kan blive tracket. **Beskriv** også, hvilke betingelser beskyttelsesforanstaltninger mod tracking skulle opfylde, for at de unge ville være villige til at bruge dem."
+  },
+  "measure1Title": "Beskyttelsesforanstaltning 1",
+  "measure2Title": "Beskyttelsesforanstaltning 2",
+  "measure3Title": "Beskyttelsesforanstaltning 3",
+  "measure4Title": "Beskyttelsesforanstaltning 4",
+  "measure1": {
+    "markdown": "En måde at forsvare sig mod tracking på er bevidst at afvise ikke-nødvendige cookies i alle cookiebannere."
+  },
+  "s6GameTitle": "Dark patterns-spillet",
+  "s6Game": {
+    "markdown": "Søg efter „Dark Patterns-Spiel“ på www.verbraucherzentrale.de, og spil spillet. [Her kommer du direkte til spillet](https://www.verbraucherzentrale.de/bildung/digitale-welt/dark-patternsspiel-wer-zustimmt-verliert-73000) (på tysk). Prøv at afgive så få data som muligt.\n\nHar du ikke en computer, en tablet eller en smartphone lige nu? Så spring opgaven over, eller lav den senere."
+  },
+  "s6DisadvantageTitle": "En ulempe ved foranstaltning 1",
+  "measure2": {
+    "markdown": "Cookies gemmes i browseren. Hvis gemte cookies slettes, kan serveren ikke længere genkende brugerne ved næste besøg ud fra det samme cookie-ID og må give dem et nyt cookie-ID.\n\nDenne foranstaltning virker dog kun bagudrettet og skal gentages regelmæssigt. Desuden kan udbydere bruge avancerede metoder til at gendanne slettede cookies og bruge dem videre."
+  },
+  "s6DeleteTitle": "Slet cookies",
+  "s6Delete": {
+    "markdown": "Åbn din browsers indstillinger, og find muligheden for at slette alle gemte cookies. Slet eventuelt alle gemte cookies én gang. Hvis du ikke kan finde indstillingen, så brug eksempelvejledningen nedenfor til at orientere dig.\n\nHar du ikke en computer lige nu? Så se vejledningen nedenfor nu, så du kan slette dine cookies senere."
+  },
+  "s6Compare12Title": "Sammenlign foranstaltning 2 og 1",
+  "measure3": {
+    "markdown": "De fleste browsere kan indstilles, så cookies slettes, når browseren lukkes.\n\nPrivate browservinduer, der sletter cookies og browserhistorik, når de lukkes, har en lignende effekt."
+  },
+  "s6Compare23Title": "Sammenlign foranstaltning 3 og 2",
+  "s6SettingTitle": "Slet cookies automatisk",
+  "s6Setting": {
+    "markdown": "Find den beskrevne indstilling i din browser, og aktivér den. Har du ikke en computer lige nu? Så se vejledningen nedenfor nu, så du senere kan få dine cookies slettet automatisk."
+  },
+  "measure4": {
+    "markdown": "Tredjepartscookies sættes af tredjeparter, hvis indhold er indlejret på en hjemmeside. Hvis den samme tredjepart er indlejret på flere hjemmesider, kan den genkende brugerne eller i det mindste browseren på tværs af flere hjemmesider. En beskyttelsesforanstaltning er derfor at blokere tredjepartscookies i browseren. Det forhindrer genkendelse på tværs af sider via cookies."
+  },
+  "s6Q1": {
+    "markdown": "**Hvilken slags tracking begrænses af denne foranstaltning?**"
+  },
+  "s6Q2": {
+    "markdown": "**Hvilken tracking er stadig mulig? Beskriv en eksempelsituation.**"
+  },
+  "s6CheckTitle": "Din browser",
+  "s6Check": {
+    "markdown": "I nogle browsere er denne foranstaltning standardindstillingen, i andre ikke. **Undersøg**, om din browser i øjeblikket tillader eller blokerer tredjepartscookies, og udfyld hullet.\n\nHar du ikke en computer lige nu? Så spring opgaven over, eller lav den senere.\n\nI min browser er tredjepartscookies ___."
+  },
+  "s6RateTitle": "Vurder beskyttelsesforanstaltningerne",
+  "s6Rate": {
+    "markdown": "Vurder beskyttelsesforanstaltningerne efter kriterierne effektivitet, besvær og egnethed i hverdagen.\n\n**Effektivitet:** Hvor meget begrænser foranstaltningen cookiebaseret tracking?\n\n**Besvær:** Skal jeg regelmæssigt aktivt gøre noget, eller er én indstilling nok?\n\n**Egnethed i hverdagen:** Ville jeg realistisk set bruge denne foranstaltning fast?"
+  },
+  "measure": "Foranstaltning",
+  "effectiveness": "Effektivitet",
+  "effort": "Besvær",
+  "suitability": "Egnethed i hverdagen",
+  "rateBanner": "Brug cookiebannere bevidst",
+  "rateDelete": "Slet cookies regelmæssigt",
+  "ratePrivate": "Brug private browservinduer",
+  "rateOnClose": "Få cookies slettet ved lukning",
+  "rateBlock": "Bloker tredjepartscookies",
+  "s6RecommendTitle": "Anbefalinger til de tre",
+  "s6Recommend": {
+    "markdown": "Læs igen de tre unges udsagn i starten af dette kapitel. **Afgør**, hvilke(n) beskyttelsesforanstaltning(er) du ville anbefale hver af dem. **Begrund** dine valg."
+  },
+  "s6PlanTitle": "Din databeskyttelsesplan",
+  "s6Plan": {
+    "markdown": "Lav din personlige databeskyttelsesplan. Vælg til det formål mindst én af de beskyttelsesforanstaltninger, der passer godt til den måde, du bruger internettet på, og beskriv, hvordan du vil bruge den i hverdagen.\n\n*For at beskytte mig mod tracking vil jeg …*"
+  },
+  "s6Extra": {
+    "markdown": "**Ekstra for alle, der har arbejdet med kapitlet om fingerprinting:**"
+  },
+  "s6TermsTitle": "Beskyttelse mod fingerprinting",
+  "s6Way1": "Begrænsning af bestemte funktioner på hjemmesider for at stille færre browserkendetegn til rådighed. Det omfatter JavaScript eller generering af grafik og lyde.",
+  "s6Way2": "At gøre browseren så lidt usædvanlig som muligt ved at bruge standardindstillinger, installere færre udvidelser og undgå usædvanlige sprogindstillinger og skrifttyper.",
+  "s6Way3": "At bruge en browser, der ensretter de kendetegn, der meldes tilbage til serveren.",
+  "s6Way4": "At bruge en browser, der bevidst ændrer de kendetegn, der meldes tilbage til serveren, tilfældigt.",
+  "standardisation": "Standardisering",
+  "randomisation": "Randomisering",
+  "standardBrowser": "Browser med standardiseret fingeraftryk",
+  "reduction": "Reduktion",
+  "s6PerfectTitle": "Ingen beskyttelsesforanstaltning er perfekt",
+  "s6Perfect": {
+    "markdown": "Hvis man reducerer browserkendetegnene ved at begrænse JavaScript eller generering af grafik og lyde, mister man til dels ønskede funktioner på hjemmesider.\n\nHvis man standardiserer sin browser, mister man muligheden for at foretage ønskede individuelle indstillinger eller installere browserudvidelser.\n\nHvis browseren melder falske, standardiserede kendetegn til serveren, sådan som Tor- og Mullvad-browseren gør, kan hjemmesider blive vist forkert eller opføre sig uventet.\n\nOg selv de tilfældige kendetegn, som for eksempel Brave-browseren melder tilbage til servere, er ikke perfekte og kan spores tilbage gennem målrettede angreb. Derfor forbliver beskyttelsen mod tracking en kamp mellem kat og mus mellem brugere og reklameudbydere."
+  },
+  "s6DisadvantagesTitle": "Beskyttelsesforanstaltningernes ulemper",
+  "s6Con1": "Ønskede specialindstillinger er ikke længere mulige",
+  "s6Con2": "Sårbar over for målrettede angreb",
+  "s6Con3": "Hjemmesider kunne blive vist forkert eller opføre sig anderledes end forventet",
+  "s6Con4": "Ønskede funktioner på hjemmesider kunne være begrænsede",
+  "s6TestTitle": "En fingerprinting-test",
+  "s6Test": {
+    "markdown": "Undersøg, hvor godt du i øjeblikket er beskyttet mod fingerprinting. Brug testen på [coveryourtracks.eff.org](https://coveryourtracks.eff.org) til det. Lad om nødvendigt din browser oversætte resultaterne. Notér dine resultater nedenfor.\n\nHar du ikke en computer lige nu? Så spring opgaven over, eller lav den senere."
+  },
+  "s6ChooseTitle": "Din foranstaltning",
+  "s6Choose": {
+    "markdown": "Vælg en af beskyttelsesforanstaltningerne nedenfor, der passer til din situation, og begrund dit valg. **Vil du og må du skifte din standardbrowser?**\n\n- **JA?** Så installer …\n  - … Brave-browseren for beskyttelse gennem randomisering.\n  - … Mullvad-browseren for beskyttelse gennem standardisering.\n  - … Tor-browseren for beskyttelse gennem standardisering og beskyttelse af din IP-adresse, hvis anonymitet er vigtigere for dig end hastighed.\n- **NEJ?** Hvilken browser bruger du i øjeblikket?\n  - **Firefox?** Så sæt sporingsbeskyttelsen til „streng“ i indstillingerne.\n  - **Safari?** Så aktivér i indstillingerne den avancerede beskyttelse mod sporing og fingeraftryk for al browsing.\n  - **Chrome eller Edge?** Vil du og må du installere udvidelser?\n    - **JA?** Så installer for eksempel uBlock Origin til Edge-browseren. Det er en browserudvidelse, der forsøger at blokere kendte trackingscripts. Til Chrome kan du installere en fingerprinting-spoofer, der randomiserer dit fingeraftryk.\n    - **NEJ?** Så er din beskyttelse mod fingerprinting begrænset, og du kan kun beskytte dig mod tracking ved hjælp af cookies."
+  },
+  "s6DoTitle": "Omsæt det i praksis",
+  "s6Do": {
+    "markdown": "Gennemfør den valgte foranstaltning med det samme. Har du ikke en computer lige nu? Så lav en plan for at gennemføre foranstaltningen senere, og notér din plan her."
+  },
+  "s7Title": "Afslutning og refleksion",
+  "s7ReflectTitle": "Refleksion",
+  "s7Reflect": {
+    "markdown": "Besvar refleksionsspørgsmålene. **Begrund** dine svar."
+  },
+  "s7Q1": {
+    "markdown": "**Hvad har dette hæfte ændret ved dit syn på internettet?**"
+  },
+  "s7Q2": {
+    "markdown": "**Hvilken ny erkendelse overraskede dig mest?**"
+  },
+  "s7Q3": {
+    "markdown": "**Hvor i hæftet ændrede din mening om tracking, cookies eller reklamer sig? Hvorfor?**"
+  },
+  "s7Q4": {
+    "markdown": "**Hvilket spørgsmål om tracking står stadig åbent for dig efter hæftet?**"
+  },
+  "glossaryTitle": "Ordliste",
+  "glossary": {
+    "markdown": "| Begreb | Forklaring |\n| --- | --- |\n| **Browser** | Et program, man bruger til at åbne hjemmesider, for eksempel Firefox, Chrome eller Safari. |\n| **Klient** | Den enhed eller det program, der sender en forespørgsel. I hæftet menes der som regel browseren. |\n| **Server** | En computer eller tjeneste, der reagerer på forespørgsler og stiller data til rådighed, for eksempel en hjemmeside. |\n| **Forespørgsel** | En besked fra klienten til en server, for eksempel: „Vis mig denne hjemmeside.“ |\n| **Svar** | Serverens besked tilbage til klienten. Den indeholder de ønskede data. |\n| **HTTP** | En protokol, som browsere og servere bruger til at kommunikere med hinanden på nettet. |\n| **HTTPS** | En krypteret form for HTTP. Den beskytter forbindelsen mellem browser og server bedre. |\n| **Protokol** | En regel for kommunikation mellem computere. HTTP er et eksempel på en protokol. |\n| **tilstandsløs** | Betyder for HTTP: Hver forespørgsel betragtes først for sig. Serveren husker ikke automatisk, hvad der skete før. |\n| **Cookie** | En lille oplysning, som browseren kan gemme og senere sende tilbage til serveren. |\n| **Set-Cookie** | En HTTP-kommando, som en server bruger til at bede browseren om at gemme en cookie. |\n| **Cookie-ID** | En identifikator i en cookie. Den kan hjælpe med at genkende en browser, en indkøbskurv eller et login. |\n| **Session** | Et sammenhængende besøg eller brugsforløb på en hjemmeside. |\n| **Domæne** | Navnet på en hjemmeside eller en webtjeneste, for eksempel shop.de. |\n| **Førstepartscookie** | En cookie fra den hjemmeside, man besøger direkte. |\n| **Tredjepartscookie** | En cookie fra en tredjepart, der er indlejret på en hjemmeside. |\n| **Tredjepart** | En udbyder, der ikke hører direkte til den besøgte hjemmeside, men er indlejret der, for eksempel en reklametjeneste. |\n| **Tracking** | At genkende og følge brugere eller browsere, ofte på tværs af flere hjemmesider. |\n| **personaliserede reklamer** | Reklamer, der tilpasses en persons formodede interesser eller egenskaber. |\n| **Profil / reklameprofil** | En samling formodninger om en person, for eksempel interesser, købsplaner eller problemer. |\n| **personoplysninger** | Data, der vedrører en person eller kan forbindes med vedkommende. |\n| **Cookiebanner** | Et informationsvindue på en hjemmeside, der informerer om cookies, og hvor brugerne skal træffe beslutninger. |\n| **ikke-nødvendige cookies** | Cookies til yderligere formål som statistik, komfort, profilering eller reklamer. |\n| **nødvendige cookies** | Cookies, der er nødvendige, for at en ønsket funktion virker, for eksempel indkøbskurv eller login. |\n| **GDPR** | En lov, der regulerer, hvornår og hvordan personoplysninger må behandles. |\n| **Dark pattern** | Et design, der presser brugerne til en bestemt beslutning, for eksempel til hurtigt at acceptere alle cookies. |\n| **Fingerprinting** | En trackingmetode uden cookies. Her kombineres tekniske kendetegn ved browseren og enheden. |\n| **Browserfingeraftryk** | Det digitale fingeraftryk, der opstår ud fra flere browser- og enhedskendetegn. |"
+  },
+  "s1HistoryA": {
+    "image": "tracking/heft/suchverlauf-person-a.png",
+    "caption": "Person A's søgehistorik (på tysk)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4BannerA": {
+    "image": "tracking/heft/banner-a.png",
+    "caption": "Banner A",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4BannerB": {
+    "image": "tracking/heft/banner-b.png",
+    "caption": "Banner B",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4BannerC": {
+    "image": "tracking/heft/banner-c.png",
+    "caption": "Banner C",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s2WikiImage": {
+    "image": "tracking/heft/wikipedia-cookies.png",
+    "caption": "Eksempel på visningen af cookies for wikipedia.org i Firefox-browseren.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteWetter": {
+    "image": "tracking/heft/banner-wetter.png",
+    "caption": "Kilde: wetter.com (besøgt 31.07.2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteGoogle": {
+    "image": "tracking/heft/banner-google.png",
+    "caption": "Kilde: google.de (besøgt 31.07.2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteDm": {
+    "image": "tracking/heft/banner-dm.png",
+    "caption": "Kilde: dm.de (besøgt 31.07.2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteStw1": {
+    "image": "tracking/heft/banner-stw-1.png",
+    "caption": "Kilde: stw.berlin (besøgt 31.07.2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteStw2": {
+    "image": "tracking/heft/banner-stw-2.png",
+    "caption": "Kilde: stw.berlin (besøgt 31.07.2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteJmw": {
+    "image": "tracking/heft/banner-jugendmedienwoche.png",
+    "caption": "Kilde: jugendmedienwoche.de (besøgt 31.07.2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteAmazon": {
+    "image": "tracking/heft/banner-amazon.png",
+    "caption": "Kilde: amazon.de (besøgt 31.07.2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4SiteRki": {
+    "image": "tracking/heft/banner-rki.png",
+    "caption": "Kilde: rki.de (besøgt 31.07.2026)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s6DeleteImage": {
+    "image": "tracking/heft/firefox-cookies-loeschen.png",
+    "caption": "Vejledning i at slette cookies i Firefox-browseren.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s6SettingImage": {
+    "image": "tracking/heft/firefox-cookies-automatisch-loeschen.png",
+    "caption": "Vejledning i automatisk sletning af cookies i Firefox-browseren.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s1MarkB": {
+    "markdown": "Læs person Bs søgninger grundigt igennem. **Understreg** med forskellige farver mindst ti steder, hvor du finder oplysninger om interesser, købsplaner, livssituation, aldersgruppe, bopæl og problemer."
+  },
+  "s1MarkC": {
+    "markdown": "Læs person Cs søgninger grundigt igennem. **Understreg** med forskellige farver mindst ti steder, hvor du finder oplysninger om interesser, købsplaner, livssituation, aldersgruppe, bopæl og problemer."
+  },
+  "s1ProfileB": {
+    "markdown": "Lav en reklameprofil for person B i tabellen. Skriv mindst én formodning ned for hver kategori, og angiv for hver formodning, hvor sikker du er."
+  },
+  "s1ProfileC": {
+    "markdown": "Lav en reklameprofil for person C i tabellen. Skriv mindst én formodning ned for hver kategori, og angiv for hver formodning, hvor sikker du er."
+  },
+  "s1Reasons": "Begrund dine valg med de to nævnte reklamer som eksempler.",
+  "s1Hide": "Læs informationsteksten, og besvar derefter spørgsmålene.",
+  "s2Where": "Beskriv for cookierne „fontSize=large“ og „kurv_id=8472“, hvilke data der gemmes på serveren, og hvilke der gemmes hos klienten.",
+  "s2Mindmap": "Udfyld mindmappet om cookies med det, du har lært indtil nu.",
+  "s3Free": "Gør sætningen færdig: Hjemmesiden er gratis for brugerne, men …",
+  "s3ModelsTitle": "Finansieringsmodeller",
+  "s3Models": "Udfyld tabellen.",
+  "s3CalcTitle": "Dæk udgifterne",
+  "s3Calc": "Beregn.",
+  "s3Pay": "Begrund, hvorfor firmaet betaler hjemmesiden mere for personaliserede reklamer.",
+  "s3Choose": "Begrund, om du ville vælge abonnements- eller reklamemodellen, hvis det var din hjemmeside.",
+  "s3TrackTitle": "Tracking på tværs af flere hjemmesider",
+  "s3Track": "Udfyld tabellen.",
+  "s3Explain": "Forklar ud fra eksemplet ovenfor, hvordan tredjepartscookies muliggør tracking på tværs af flere hjemmesider.",
+  "s3Position": "Tag stilling til udsagnet ovenfor.",
+  "s4Describe": "Beskriv cookiebanneret ved at besvare spørgsmålene.",
+  "s4TrueFalse": "Sandt eller falsk? Sæt kryds.",
+  "s4Easier": "Gør sætningen færdig: Banneret gør det nemmere at acceptere end at afvise, fordi …",
+  "s4Banners": "Vurder for hvert cookiebanner, om det opfylder de givne kriterier.",
+  "s4Fair": "Gør sætningerne færdige.",
+  "s4Requirements": "Knyt de fire udsagn til GDPR's fire krav.",
+  "s4Court": "Vurder med begrundelse, om hjemmesiden overholder GDPR's regler.",
+  "s4Judge": "Begrund, hvilket af de cookiebannere, du har set, du syntes var mest fair, og hvilket der var mest problematisk.",
+  "s5QuestionsTitle": "Kendetegnenes hyppighed",
+  "s5Questions": "Besvar spørgsmålene.",
+  "s5CalcTitle": "Beregn en kombination",
+  "s5More": "Gør sætningen færdig: Jo flere kendetegn der kombineres, desto …",
+  "s6Disadvantage": "Nævn en ulempe ved denne beskyttelsesforanstaltning.",
+  "s6Compare12": "Sammenlign foranstaltning 2 med foranstaltning 1: Hvilke fordele og ulemper har foranstaltning 2, som foranstaltning 1 ikke har?",
+  "s6Compare23": "Beskriv, hvilke ulemper ved beskyttelsesforanstaltning 2 der afhjælpes af beskyttelsesforanstaltning 3, og hvilke der består.",
+  "s6QuestionsTitle": "Hvad foranstaltning 4 forhindrer",
+  "s6Questions": "Besvar spørgsmålene.",
+  "s6Terms": "Knyt mulighederne for at beskytte sig mod fingerprinting til de passende fagbegreber.",
+  "s6Disadvantages": "Vælg for hver ulempe, hvilken af beskyttelsesforanstaltningerne den hører til."
+}
