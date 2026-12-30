@@ -1,0 +1,131 @@
+package it.evadid.homepage.workbook.htmlRenderer.controlElements
+
+import com.raquo.laminar.api.L.*
+import com.raquo.laminar.codecs.StringAsIsCodec
+import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
+import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, HtmlTabElement, HtmlTabbedElement, Stepper, UiIcon}
+import it.evadid.homepage.workbook.htmlRenderer.AnswerPreview
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.WorkbookJumpRail.Target
+import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement, WorkbookLabel}
+import it.evadid.workbook.elements.structure.{Workbook, WorkbookLevel}
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.reports.GradedPart
+import it.evadid.workbook.review.{AnswerText, SharedAnswers}
+
+import scala.concurrent.ExecutionContext
+import scala.util.{Failure, Success, Try}
+
+/** A confirmed teacher's overview of the open workbook's answers their class shared with them ([[SharedAnswers]],
+  * docs/lookandfeel/class-overview.md), opened from the user menu ([[DropdownMenuControl]]) in full screen. It reads the
+  * answers when it opens and again only on "Aktualisieren". Two tabs: progress (each learner's name with the section
+  * path's task points, [[SectionMenu.taskPoints]]; a point opens its task in the other tab) and tasks (one task at a
+  * time, stepped through, with one tile per learner showing their answer's preview, [[AnswerPreview]]).
+  */
+final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends HtmlAppElement {
+  private given ExecutionContext = ExecutionContext.global
+
+  override def dismissOnOutsideClick: Boolean = false
+
+  private def text(key: String): Signal[String] = fullInfo.signals.textSignal(WorkbookLabel.ClassOverview(key))
+
+  /** The class's answers; none while the first read runs. */
+  private val answers = Var(Option.empty[Try[Seq[SharedAnswers]]])
+  private val reading = Var(false)
+
+  private def refresh(): Unit = if !reading.now() then {
+    reading.set(true)
+    fullInfo.workbookShares.classAnswers(workbook.workbookId, SharedAnswers.keys(workbook)).map(SharedAnswers.of(workbook, _))
+      .onComplete { result =>
+        reading.set(false)
+        answers.set(Some(result))
+      }
+  }
+
+  /** Every task of the workbook in reading order, as the points and the tasks tab go through them. */
+  private val tasks: Seq[Target] = workbook.sections.flatMap(section => section.tasks.map(Target(section, _)))
+  private val shownTask = Var(0)
+
+  private enum Tab extends HtmlTabElement[Unit] {
+    case Progress, Tasks
+
+    def tabKey: String = toString
+
+    def caption(context: Unit): Signal[String] = text(s"Tab$this")
+
+    def icon: UiIcon = this match {
+      case Progress => UiIcon.Outline
+      case Tasks => UiIcon.Task
+    }
+
+    def content(context: Unit): HtmlAppElement = HtmlAppElement(this match {
+      case Progress => progress
+      case Tasks => taskTiles
+    })
+  }
+
+  private val tab = Var(Tab.Progress)
+
+  private def open(target: Target): Unit = {
+    shownTask.set(tasks.indexOf(target).max(0))
+    tab.set(Tab.Tasks)
+  }
+
+  /** The class as `content` lays it out, or why there is nothing to show. */
+  private def withClass(content: Seq[SharedAnswers] => Element): Signal[Element] = answers.signal.map {
+    case None => p(cls := "settings-page__text", child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/statusPending")))
+    case Some(Failure(_)) => p(cls := "settings-page__warning", role := "note", child.text <-- text("Failed"))
+    case Some(Success(Nil)) => p(cls := "settings-page__text", child.text <-- text("NoShares"))
+    case Some(Success(learners)) => content(learners)
+  }
+
+  private def progress: Element = div(cls := "class-overview__panel", child <-- withClass(learners => table(cls := "class-overview__progress",
+    tbody(learners.map(learner => tr(
+      th(htmlAttr("scope", StringAsIsCodec) := "row", learner.share.student.name),
+      td(div(cls := "section-path class-overview__path", workbook.sections.map(section => div(cls := "section-path__oval framed-choice",
+        SectionMenu.taskPoints(fullInfo, workbook, section, task => fullInfo.signals.level.map(learner.progress(task, _)), open)))))
+    )))
+  )))
+
+  private def taskTiles: Element = {
+    val current = shownTask.signal.map(index => tasks.lift(index)).distinct
+    div(cls := "class-overview__panel",
+      Stepper(Val(tasks.size), shownTask.signal, shownTask.set,
+        current.flatMapSwitch(_.fold(Val(""))(target => SectionMenu.taskName(fullInfo, workbook, target.section, target.element))),
+        Stepper.Labels(text("PreviousTask"), text("NextTask"))),
+      child <-- withClass(learners => div(cls := "class-overview__tiles",
+        children <-- current.combineWith(fullInfo.signals.level).map((target, level) =>
+          target.toSeq.flatMap(shown => learners.map(learner => tile(learner, GradedPart.in(shown.element, level), level, shown))))))
+    )
+  }
+
+  /** A learner's tile: their name, framed by their progress on the task, above the previews of its interactions. */
+  private def tile(learner: SharedAnswers, parts: Seq[GradedPart[? <: InteractionFormat]], level: WorkbookLevel,
+      target: Target): Element = figure(cls := "class-overview__tile",
+    cls(learner.progress(target.element, level).cssClass.toSeq),
+    figCaption(cls := "class-overview__name", learner.share.student.name),
+    parts.map(_.interaction).distinctBy(_.elementId).map(interaction => answerView(learner, interaction)))
+
+  private def answerView[F <: InteractionFormat](learner: SharedAnswers, interaction: WorkbookInteractionElement[F]): Element = {
+    val submitted = learner.submitted(interaction)
+    val answer = submitted.report.answer
+    if !submitted.report.interacted then p(cls := "class-overview__empty", child.text <-- text("NotAnswered"))
+    else AnswerPreview.of(fullInfo, interaction, answer).fold(
+      pre(cls := "class-overview__answer", AnswerText.of(answer, submitted.serialized(answer)).text))(views =>
+      div(cls := "class-overview__preview", views))
+  }
+
+  private val tabbed = new HtmlTabbedElement[Unit, Tab](Val(Tab.values.toSeq), (), tab.signal.map(Some(_)), tab.set, text("Title"))
+
+  private val element: Element = div(cls := "settings-page class-overview",
+    onMountCallback(_ => refresh()),
+    div(cls := "class-overview__head",
+      h2(cls := "settings-page__title", child.text <-- text("Title").combineWith(fullInfo.signals.textSignal(workbook.metadata.workbookTitle))
+        .map((title, workbookTitle) => s"$title · $workbookTitle")),
+      HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.ClassOverview("Refresh"), _ => refresh(),
+        reading.signal.map(busy => ButtonState(loading = busy))).getDomElement()),
+    tabbed.getDomElement())
+
+  override def getDomElement(): Element = element
+}

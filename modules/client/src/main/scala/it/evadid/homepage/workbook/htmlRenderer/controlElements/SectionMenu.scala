@@ -89,12 +89,18 @@ object SectionMenu {
   private[htmlRenderer] def partProgresses(fullInfo: FullInfo, task: WorkbookElement, level: WorkbookLevel): Signal[Seq[InteractionProgress]] =
     Signal.combineSeq(GradedPart.in(task, level).map(part => fullInfo.reporters.gradingFor(part).report.map(_.progress)))
 
-  /** A section's task points, each coloured by its [[progress]] and jumping to its task ([[WorkbookJumpRail.show]]); the
-    * menu's rows and the header's section path ([[SectionPath]]) show them.
+  /** A section's task points of the page's own answers, each coloured by its [[progress]] and jumping to its task
+    * ([[WorkbookJumpRail.show]]); the menu's rows and the header's section path ([[SectionPath]]) show them.
     */
-  private[controlElements] def taskPoints(fullInfo: FullInfo, workbook: Workbook, section: WorkbookSection): Seq[Element] = {
-    val sectionTitle = fullInfo.signals.textSignal(section.metadata.sectionTitle)
-    section.tasks.zipWithIndex.map((task, index) => taskPoint(fullInfo, workbook, section, sectionTitle, task, index))
+  private[controlElements] def taskPoints(fullInfo: FullInfo, workbook: Workbook, section: WorkbookSection): Seq[Element] =
+    taskPoints(fullInfo, workbook, section, progress(fullInfo, _), target => WorkbookJumpRail.show(fullInfo, target)())
+
+  /** A section's task points, each coloured by `progressOf` its task and choosing it by `choose`; the class overview
+    * shows a learner's ([[ClassOverview]]).
+    */
+  private[controlElements] def taskPoints(fullInfo: FullInfo, workbook: Workbook, section: WorkbookSection,
+      progressOf: WorkbookElement => Signal[InteractionProgress], choose: Target => Unit): Seq[Element] = {
+    section.tasks.map(task => taskPoint(fullInfo, workbook, section, task, progressOf(task), () => choose(Target(section, task))))
   }
 
   /** Whether `task` is an optional selection, whose point is dashed. */
@@ -103,9 +109,8 @@ object SectionMenu {
     case _ => false
   }
 
-  /** A task's point, named by its container's number and title, or by its section's title and place without one. */
-  private def taskPoint(fullInfo: FullInfo, workbook: Workbook, section: WorkbookSection, sectionTitle: Signal[String],
-      task: WorkbookElement, index: Int): Element = {
+  /** A task's name: its container's number and title, or its section's title and place without one. */
+  private[controlElements] def taskName(fullInfo: FullInfo, workbook: Workbook, section: WorkbookSection, task: WorkbookElement): Signal[String] = {
     def named(element: WorkbookElement): Signal[String] = element match {
       case container: ExerciseContainer =>
         val number = workbook.taskNumbers.get(container.elementId)
@@ -115,18 +120,24 @@ object SectionMenu {
         fullInfo.signals.textSignal(selection.title).map(text => (number.toSeq :+ text).mkString(" "))
       // A task per level is named as the chosen level's variant.
       case variants: LevelVariants => fullInfo.signals.level.flatMapSwitch(level => named(variants.variant(level)))
-      case _ => sectionTitle.map(text => s"$text ${index + 1}")
+      case _ => fullInfo.signals.textSignal(section.metadata.sectionTitle).map(text => s"$text ${section.tasks.indexOf(task) + 1}")
     }
-    val name = named(task)
+    named(task)
+  }
+
+  /** A task's point, named by [[taskName]]. */
+  private def taskPoint(fullInfo: FullInfo, workbook: Workbook, section: WorkbookSection, task: WorkbookElement,
+      progress: Signal[InteractionProgress], choose: () => Unit): Element = {
+    val name = taskName(fullInfo, workbook, section, task)
     button(
       typ := "button",
       cls := "section-task",
       // An optional selection's point is dashed: it never counts as open.
       cls("section-task--optional") := optional(task),
-      cls <-- progress(fullInfo, task).map(_.cssClass.toSeq),
+      cls <-- progress.map(_.cssClass.toSeq),
       aria.label <-- name,
       title <-- name,
-      onClick --> (_ => WorkbookJumpRail.show(fullInfo, Target(section, task))())
+      onClick --> (_ => choose())
     )
   }
 }

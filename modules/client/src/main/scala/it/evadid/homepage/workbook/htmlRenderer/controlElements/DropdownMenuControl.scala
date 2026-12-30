@@ -24,6 +24,11 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
   private val credentialsOpen = Var(false)
   private val shareOpen = Var(false)
 
+  /** Whether the user is a confirmed teacher, who has a class overview; the server reads a class's answers only for
+    * one, so a teacher whose token expires meanwhile sees nothing new there.
+    */
+  private val teacher: Boolean = curUser.exists(AccountStatus.isVerifiedTeacher(_, Instant.now()))
+
   /** Whether the user holds a live login token, which sharing needs: an online account that is signed in. */
   private val signedIn: Boolean = curUser.exists(info => AccountStatus.of(info, Instant.now()) match {
     case AccountStatus.Registered | AccountStatus.Verified => true
@@ -79,6 +84,10 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
       Option.when(signedIn)(HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("ShareWorkbook"), _ => {
         closeMenu()
         shareOpen.set(true)
+      })).toSeq ++
+      Option.when(teacher)(HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("ClassOverview"), _ => {
+        closeMenu()
+        fullInfo.displayControl.setFullscreen(ClassOverview(fullInfo, workbook.loadedWorkbook))
       })).toSeq ++
       Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(resetLabel, _ => resetAllData(), showsHiddenOptions.signal)).toSeq ++
       Seq(HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("CloseWorkbook"), _ => {
