@@ -23,4 +23,5 @@ Source corrections kept minimal in wording:
 - SHA-256 preimages are practically, not mathematically, impossible to compute.
 - The help card for 2.3 refers to Anna's balance, which the task is about.
 - A wallet address, not a signature, is the Bitcoin pseudonym (3.5).
+- The table in 3.4 points to 3.2 (how Timon gets his first points), not 3.3.
 - The energy task (6.8) states that the 173 TWh are a yearly figure.
