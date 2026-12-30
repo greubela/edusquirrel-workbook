@@ -114,6 +114,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
     case PrimmCheck.Defines(function, parameters*) => ProgramStructureGrader(ProgramStructureRequirement.DefinesFunction(function, parameters),
       s"$id-defines-$function", lm(s"checkDefines${function.split('_').map(_.capitalize).mkString}"))
     case PrimmCheck.Passes(name, code) => ProgrammingUnitTestGrader(s"$id-$name", code, publicDescription = Some(lm(s"check${name.capitalize}")))
+    case PrimmCheck.Prints(name, expected) => ProgrammingUnitTestGrader.printing(s"$id-$name", expected, publicDescription = Some(lm(s"check${name.capitalize}")))
   }
 }
 
@@ -168,6 +169,8 @@ object CreatePrimmPythonWorkbook {
     case Defines(function: String, parameters: String*)
     /** The Python test `code` passes in the program's namespace (`check<Name>`). */
     case Passes(name: String, code: String)
+    /** The program prints `expected` ([[ProgrammingUnitTestGrader.printing]], `check<Name>`). */
+    case Prints(name: String, expected: String)
   }
 
   object PrimmCheck {
