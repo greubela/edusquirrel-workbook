@@ -24,19 +24,12 @@ object SingleExercise {
   /** An exercise that opens on its own, by the editor that shows it: the one place that decides which exercises do and on
     * which page ([[editor]]). Pages show it by matching on its case.
     */
-  enum Opened(val editor: SiteEditor) {
+  enum Opened(val editor: SiteEditor, val interaction: WorkbookInteractionElement[? <: InteractionFormat]) {
     /** A programming exercise that is edited (a read-only project is only shown). */
-    case Programming(exercise: ProgrammingExercise) extends Opened(SiteEditor.Eva)
-    case EvacuationFloor(exercise: EvacuationConstructFloorInteraction) extends Opened(SiteEditor.EvacuationGrid)
-    case EvacuationSimulation(exercise: EvacuationSimulationInteraction) extends Opened(SiteEditor.EvacuationGrid)
-    case EvacuationFlow(exercise: EvacuationFlowInteraction) extends Opened(SiteEditor.EvacuationFlow)
-
-    def interaction: WorkbookInteractionElement[? <: InteractionFormat] = this match {
-      case Programming(exercise) => exercise
-      case EvacuationFloor(exercise) => exercise
-      case EvacuationSimulation(exercise) => exercise
-      case EvacuationFlow(exercise) => exercise
-    }
+    case Programming(exercise: ProgrammingExercise) extends Opened(SiteEditor.Eva, exercise)
+    case EvacuationFloor(exercise: EvacuationConstructFloorInteraction) extends Opened(SiteEditor.EvacuationGrid, exercise)
+    case EvacuationSimulation(exercise: EvacuationSimulationInteraction) extends Opened(SiteEditor.EvacuationGrid, exercise)
+    case EvacuationFlow(exercise: EvacuationFlowInteraction) extends Opened(SiteEditor.EvacuationFlow, exercise)
   }
 
   object Opened {

@@ -35,7 +35,7 @@ class SingleExerciseSpec extends FunSuite {
       val found = SingleExercise.find(Address(first.editor, page, first.interaction.elementId), later)
       assertEquals(found.map(_.exercise), Some(first))
       assertEquals(found.map(_.workbook.loadedWorkbook.workbookId), Some(workbookId))
-      val elsewhere = SiteEditor.values.find(_ != first.editor).get
+      val elsewhere = SiteEditor.values.find(_ != first.editor).getOrElse(fail("only one editor page"))
       assertEquals(SingleExercise.exerciseIn(workbook, Address(elsewhere, page, first.interaction.elementId), later), None,
         s"${first.interaction.elementId.text} on $elsewhere")
       val other = workbook.allInteractionsInThisInstance.filterNot(element => exercises.exists(_.interaction == element))
