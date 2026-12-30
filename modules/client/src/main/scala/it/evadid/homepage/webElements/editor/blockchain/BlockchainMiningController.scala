@@ -3,10 +3,11 @@ package it.evadid.homepage.webElements.editor.blockchain
 import com.raquo.laminar.api.L.*
 import it.evadid.workbook.interactions.blockchain.TeachingChain
 
-/** Each scheduled chunk checks its snapshot, preventing cancelled or stale jobs from writing. */
+/** Searches in scheduled chunks until a nonce fits, the nonces run out or the search is cancelled; each chunk checks its
+  * snapshot, preventing cancelled or stale jobs from writing. */
 class BlockchainMiningController(state: Var[TeachingChain], zeros: Int,
-    schedule: (() => Unit) => (() => Unit), batchSize: Int = 50, budget: Int = 5000) {
-  require(batchSize >= 1 && batchSize <= 1000 && budget >= 1)
+    schedule: (() => Unit) => (() => Unit), batchSize: Int = 500) {
+  require(batchSize >= 1 && batchSize <= 1000)
   TeachingChain.validateDifficulty(zeros)
   val running = Var(false)
   val attempts = Var(0)
@@ -38,7 +39,7 @@ class BlockchainMiningController(state: Var[TeachingChain], zeros: Int,
             running.set(false)
             message.set("miningChanged")
           } else {
-            val result = snapshot.mine(index, zeros, startNonce, math.min(batchSize, budget - attempts.now()))
+            val result = snapshot.mine(index, zeros, startNonce, batchSize)
             val updated = snapshot.update(index, snapshot.blocks(index).copy(nonce = result.nonce))
             state.set(updated)
             attempts.update(_ + result.attempts)
@@ -49,10 +50,6 @@ class BlockchainMiningController(state: Var[TeachingChain], zeros: Int,
             else if result.nextNonce.isEmpty then {
               running.set(false);
               message.set("miningExhausted")
-            }
-            else if attempts.now() >= budget then {
-              running.set(false);
-              message.set("miningBudget")
             }
             else enqueue(updated, result.nextNonce.get)
           }
@@ -66,5 +63,5 @@ class BlockchainMiningController(state: Var[TeachingChain], zeros: Int,
 
 object BlockchainMiningController {
   /** The label keys `message` takes. */
-  val messages: Seq[String] = Seq("miningIdle", "miningStopped", "miningRunning", "miningChanged", "miningFound", "miningExhausted", "miningBudget")
+  val messages: Seq[String] = Seq("miningIdle", "miningStopped", "miningRunning", "miningChanged", "miningFound", "miningExhausted")
 }

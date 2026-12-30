@@ -25,33 +25,38 @@ case class BlockchainEditor(fullInfo: FullInfo, answer: Var[TeachingChain], rese
   })
 
 
-  private def blockCard(index: Int): Element = articleTag(
-    cls := "blockchain-block",
-    cls <-- answer.signal.map(chain => if chain.validPrefixLength(zeros) > index then "blockchain-block--valid" else "blockchain-block--invalid"),
-    h3(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockNumber"), Seq(index.toString))),
-    label(span(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockData"))), textArea(maxLength := TeachingChain.maxDataLength,
-      controlled(value <-- answer.signal.map(_.blocks(index).data),
-        onInput.mapToValue --> (value => {
-          mining.cancel()
-          answer.update(chain => chain.update(index, chain.blocks(index).copy(data = value)))
-        })))),
-    label(span(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockNonce"))), nonces(index).withUncommittedMark(input(typ := "text", maxLength := 10,
-      onInput --> (_ => mining.cancel()), nonces(index).binders), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted")))),
-    p(cls := "blockchain-error", role := "alert",
-      text <-- LabelSelection(nonces(index).invalid, Seq("blockNonceInvalid"), (key => fullInfo.signals.textSignal(BlockchainWorkbook(key))))(Option.when(_)("blockNonceInvalid"))),
-    dl(dt(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockPrevious"))), dd(code(cls := "blockchain-previous", text <-- answer.signal.map(_.previousHash(index)))),
-      dt(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockHash"))), dd(code(cls := "blockchain-hash", text <-- answer.signal.map(_.hashes(index))))),
-    p(cls := "blockchain-block-status", role := "status", text <-- LabelSelection(answer.signal, Seq("blockValid", "blockBlocked", "blockInvalid"),
-      (key => fullInfo.signals.textSignal(BlockchainWorkbook(key))))(chain => Some(if chain.validPrefixLength(zeros) > index then "blockValid"
-    else if chain.proofs(zeros)(index) then "blockBlocked" else "blockInvalid"))),
-    button(typ := "button", text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockMine")),
-      disabled <-- mining.running.signal.combineWith(nonces(index).invalid).map(_ || _),
-      onClick --> (_ => mining.start(index))))
+  private def blockCard(index: Int): Element = {
+    // As on the source's web page: fields in the order block, nonce, data, previous, hash; a block is green when its own
+    // hash meets the rule and red otherwise.
+    val fits = answer.signal.map(_.proofs(zeros)(index))
+    articleTag(
+      cls := "blockchain-block",
+      cls <-- fits.map(if _ then "blockchain-block--valid" else "blockchain-block--invalid"),
+      h3(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockNumber"), Seq(index.toString))),
+      label(span(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockNonce"))), nonces(index).withUncommittedMark(input(typ := "text", maxLength := 10,
+        onInput --> (_ => mining.cancel()), nonces(index).binders), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted")))),
+      label(span(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockData"))), textArea(maxLength := TeachingChain.maxDataLength,
+        controlled(value <-- answer.signal.map(_.blocks(index).data),
+          onInput.mapToValue --> (value => {
+            mining.cancel()
+            answer.update(chain => chain.update(index, chain.blocks(index).copy(data = value)))
+          })))),
+      p(cls := "blockchain-error", role := "alert",
+        text <-- LabelSelection(nonces(index).invalid, Seq("blockNonceInvalid"), (key => fullInfo.signals.textSignal(BlockchainWorkbook(key))))(Option.when(_)("blockNonceInvalid"))),
+      dl(dt(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockPrevious"))), dd(code(cls := "blockchain-previous", text <-- answer.signal.map(_.previousHash(index)))),
+        dt(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockHash"))), dd(code(cls := "blockchain-hash", text <-- answer.signal.map(_.hashes(index))))),
+      // The colour's meaning for screen readers.
+      p(cls := "sr-only", text <-- LabelSelection(fits, Seq("blockFits", "blockMisses"),
+        (key => fullInfo.signals.textSignal(BlockchainWorkbook(key), Seq(zeros.toString))))(fit =>
+        Some(if fit then "blockFits" else "blockMisses"))),
+      button(typ := "button", text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockMine")),
+        disabled <-- mining.running.signal.combineWith(nonces(index).invalid).map(_ || _),
+        onClick --> (_ => mining.start(index))))
+  }
 
   override def getDomElement(): Element = div(cls := "blockchain-editor",
     onUnmountCallback(_ => mining.cancel()),
     h2(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockEditorTitle"))),
-    p(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockEditorExplanation"), Seq(zeros.toString))),
     div(cls := "blockchain-actions",
       reset.button(fullInfo.signals.textSignal(BlockchainWorkbook("blockReset")), before = () => mining.cancel()),
       button(typ := "button", text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockStop")), disabled <-- mining.running.signal.map(!_),

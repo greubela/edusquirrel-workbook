@@ -41,7 +41,8 @@ object LabeledWorkbookElement {
   @key("WorkbookLabel")
   case class WorkbookLabel(contentId: LanguageMapContentId, labelType: LabelType) derives ReadWriter
 
-  sealed trait LabelType(val associatedCssString: String) derives ReadWriter
+  /** `teachersOnly`: the box is shown only in the teacher mode ([[it.evadid.workbook.session.user.UserConfig.teacherMode]]). */
+  sealed trait LabelType(val associatedCssString: String, val teachersOnly: Boolean = false) derives ReadWriter
 
   @key("SafetyLabel")
   case object SafetyLabel extends LabelType("instruction-safety");
@@ -55,8 +56,21 @@ object LabeledWorkbookElement {
   @key("HintLabel")
   case object HintLabel extends LabelType("instruction-hint")
 
+  /** A term, concept or worked example the learner should keep, as in a glossary box of a source workbook. */
+  @key("TermLabel")
+  case object TermLabel extends LabelType("instruction-term")
+
+  /** A passage of a workbook's running story, as in a story box of the source. */
+  @key("StoryLabel")
+  case object StoryLabel extends LabelType("instruction-story")
+
   /** Marks what a migrated workbook does not offer yet, so that it stays visible until it is done. */
   @key("TodoLabel")
   case object TodoLabel extends LabelType("instruction-todo")
+
+  /** Material for teachers, such as a suggested solution: shown only in the teacher mode, which anyone can switch on,
+    * so it is a convenience and no protection. */
+  @key("TeacherLabel")
+  case object TeacherLabel extends LabelType("instruction-teacher", teachersOnly = true)
 
 }

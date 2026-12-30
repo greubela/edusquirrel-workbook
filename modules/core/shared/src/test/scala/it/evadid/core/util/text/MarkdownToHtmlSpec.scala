@@ -16,6 +16,16 @@ class MarkdownToHtmlSpec extends FunSuite {
     assertEquals(html("####### text"), "<p>####### text</p>")
   }
 
+  test("tables need a delimiter row, keep empty and escaped-pipe cells and end at the first line without a pipe") {
+    assertEquals(html("| # | **Von** |\n| --- | :---: |\n| 00 | a \\| b |\n| 01 | |\nafter"),
+      "<table><thead><tr><th>#</th><th><strong>Von</strong></th></tr></thead><tbody><tr><td>00</td><td>a | b</td></tr>" +
+        "<tr><td>01</td><td></td></tr></tbody></table><p>after</p>")
+    assertEquals(html("| no table |\nnext"), "<p>| no table | next</p>")
+    assertEquals(html("| a | b |\n| --- | --- |\n| 1 |\n| 1 | 2 | 3 |\n| x \\\\| y |"),
+      "<table><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td></td></tr><tr><td>1</td><td>2</td></tr>" +
+        "<tr><td>x \\</td><td>y</td></tr></tbody></table>")
+  }
+
   test("lists retain indented continuation text and switch between ordered and unordered lists") {
     assertEquals(html("1. first\n  continued\n2. second\n\n+ third\n* fourth"),
       "<ol><li>first continued</li><li>second</li></ol><ul><li>third</li><li>fourth</li></ul>")

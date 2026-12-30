@@ -14,6 +14,31 @@
           "timestamp": "2026-11-28T12:00:00.123456789Z",
           "updateImportance": "MAJOR",
           "eventId": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "$type": "FeedbackEndedEvent",
+          "record": {
+            "source": {
+              "$type": "hint",
+              "scaffolder": "ScaffolderReference(sha256:2d2bcbf40e571596195a4f0a537b6b98c918a85a18115e15bdf0acdda3d038e9)"
+            },
+            "state": "StateReference(sha256:2b31e7c1942554d5c2607535b5b5d1ed422bdb5868b36106ae142d5672fab64b)",
+            "outcome": {
+              "$type": "Completed",
+              "value": {
+                "text": [
+                  [
+                    "English",
+                    "Hint"
+                  ]
+                ],
+                "author": "AuthoredEntity",
+                "data": null
+              }
+            },
+            "time": "2026-11-28T12:00:00.123456792Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000004"
         }
       ]
     }

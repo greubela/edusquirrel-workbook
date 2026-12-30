@@ -14,9 +14,6 @@ import upickle.implicits.key
 
 sealed trait SquareMiddleHashTask derives ReadWriter
 
-@key("ExploreSquareMiddleHash")
-case class ExploreSquareMiddleHash() extends SquareMiddleHashTask derives ReadWriter
-
 @key("FindHashCollision")
 case class FindHashCollision() extends SquareMiddleHashTask derives ReadWriter
 
@@ -31,7 +28,7 @@ case class SquareMiddleHashAnswer(first: String = "", second: String = "") deriv
 }
 
 case class SquareMiddleHashInteraction(elementId: ElementId, title: LanguageMapContentId,
-    task: SquareMiddleHashTask = ExploreSquareMiddleHash(), initial: SquareMiddleHashAnswer = SquareMiddleHashAnswer())
+    task: SquareMiddleHashTask, initial: SquareMiddleHashAnswer = SquareMiddleHashAnswer())
   extends WorkbookInteractionElement[SquareMiddleHashInteractionFormat.type] {
 
   override lazy val childrenOfThisElement = Nil
@@ -41,12 +38,11 @@ case class SquareMiddleHashInteraction(elementId: ElementId, title: LanguageMapC
 
   def results(answer: SquareMiddleHashAnswer): Seq[Option[SquareMiddleHashResult]] = task match {
     case _: FindHashPreimage => List(SquareMiddleHash.parse(answer.first))
-    case _ => List(SquareMiddleHash.parse(answer.first), SquareMiddleHash.parse(answer.second))
+    case FindHashCollision() => List(SquareMiddleHash.parse(answer.first), SquareMiddleHash.parse(answer.second))
   }
 
-  /** Exploring is ungraded; a collision or preimage search is checked on every change. */
+  /** A collision or preimage search is checked on every change. */
   override val gradingElements: Seq[ImmediateVerdictGrader[SquareMiddleHashAnswer]] = task match {
-    case ExploreSquareMiddleHash() => Nil
     case FindHashCollision() => List(HashCollisionGrader())
     case FindHashPreimage(target) => List(HashPreimageGrader(target))
   }

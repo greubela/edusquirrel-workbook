@@ -1,0 +1,728 @@
+{
+  "title": "Afslør phishing!",
+  "subtitle": "Hvordan svindlere prøver at få fat i din adgangskode, og hvordan du kan forhindre det.",
+  "scenario": "Scenarie",
+  "measure": "Tiltag",
+  "measureTask": {
+    "markdown": "**Forklar**, i hvilket omfang dette modul har hjulpet dig med at genkende phishing. Hvad skal man være opmærksom på, når man vurderer e-mails eller hjemmesider, og hvorfor?"
+  },
+  "mailLead": "Denne mail er en phishing-besked fra din bedstefars indbakke:",
+  "yes": "ja",
+  "no": "nej",
+  "true": "sandt",
+  "false": "falsk",
+  "nr": "Nr.",
+  "row1": "1",
+  "row2": "2",
+  "row3": "3",
+  "row4": "4",
+  "row5": "5",
+  "row1Dot": "1.",
+  "row2Dot": "2.",
+  "row3Dot": "3.",
+  "mailboxSteps": {
+    "html": "<ul><li>Se på hver mail i indbakken, og sorter den.</li><li><strong>Bestem</strong>, om du vil markere, arkivere eller slette beskeden.<ul><li>Markér: Beskeden er vigtig, og din bedstefar bør behandle eller besvare den senere</li><li>Arkivér: Beskeden behøver ikke at blive besvaret med det samme, men kan være interessant senere („ren information“).</li><li>Slet: Beskeden er unødvendig/ „spam“ og kan slettes.</li></ul></li></ul>"
+  },
+  "mailboxCount": {
+    "markdown": "**Notér** derefter, hvor mange beskeder du har vurderet korrekt:"
+  },
+  "mailboxAgainTitle": "Gå din bedstefars e-mail-indbakke igennem igen.",
+  "explanation": "Forklaring",
+  "credentialKind": "Type af credential",
+  "knowledge": "Viden",
+  "ownership": "Besiddelse",
+  "inherence": "Væren",
+  "trustYesNo": "Tillid? (ja/ nein)",
+  "teacherTitle": "For lærere",
+  "startTitle": "Introduktion",
+  "startScenario": "Din bedstefar har været på ferie, og derfor har han ikke tændt sin computer i et stykke tid. Da du besøger ham, opdager du, at der har samlet sig en masse mails i hans indbakke. Nogle af dem ser vigtige ud og bør besvares snart. Din bedstefar siger altid med et smil, at han „ikke forstår sig på den teknik“, og han er altid meget langsom ved sin pc. Han beder dig om at rydde op i hans indbakke og markere de få beskeder, som han virkelig skal behandle. Fordi du ved, at det ville tage ham dage og dig kun få minutter, gør du det.",
+  "startTaskTitle": "Gå din bedstefars e-mail-indbakke igennem.",
+  "teacherNotes": {
+    "markdown": "**Forløb:** Vis først introduktionen, og lad eleverne sortere postkassen ovenfor. Derefter arbejder de med afsnit 1 til 4 i hæftet. De har kun brug for nogle af modulerne om advarselstegn, teknik og fordybelse; hæftet angiver hvilke.\n\n**Målgruppe:** 9. til 10. klasse. **Varighed:** ca. 6 lektioner à 45 minutter.\n\n**Løsningsforslag til postkassen** (efter emne)\n\nMarkeret:\n\n- „Letzte Erinnerung: Anmeldung 45 Jahre Klassentreffen“\n- „Super Angebot“\n- „Aktion erforderlich, um deinen Too Good To Go-Account aktiv zu halten“\n- „Dringend: deine Riverty Rechnung ist überfällig“\n- „Bitte um Rückmeldung zu unserer automatischen Mail“\n\nPapirkurv:\n\n- „25% Rabatt auf alle Reisen nach Griechenland.“\n- „Sie haben 200€ gewonnen“\n- „Letzte Mahnung - offene Rechnung“\n- „Verifizieren Sie ihr Konto!“\n- „Apple Week“\n- „Exklusives Dankeschön für Ihre Treue“\n- „Erinnerung: Anmeldung Sommer-Turnier“\n- „Ihr Netflix-Abo läuft ab“\n\nArkiv:\n\n- „Deine Joyn+ Kündigung“\n- „Ihre Anmeldung am Webshop“"
+  },
+  "s1Title": "Hvad er phishing?",
+  "s1Intro": {
+    "markdown": "Som du har set, gemte der sig nogle mails i din bedstefars indbakke, som indeholdt forsøg på bedrag. Denne slags bedrageriforsøg kaldes også **phishing.** Hvis man falder for dem, kan det blive meget farligt.\n\nI dette hæfte lærer du, hvad phishing er, hvordan man kan genkende sådanne phishing-beskeder, og hvordan man kan beskytte sig mod dem. Men først:"
+  },
+  "s1CountTitle": "Notér, hvor mange beskeder i indbakken du har vurderet korrekt:",
+  "s1WhatBox": "Hvad er phishing?",
+  "s1What": {
+    "markdown": "Begrebet ***phishing*** er afledt af ordene „password“ (adgangskode) og „fishing“ (fiskeri). Det betyder noget i retning af „at fiske efter adgangskoder“. Det er et fif, som svindlere bruger, når de f.eks. med falske e-mails prøver at få fat i personlige og følsomme data som loginoplysninger, adgangskoder eller kontooplysninger. De prøver at få ofrene til selv at indtaste deres data på en hjemmeside, som også er falsk, for derefter at misbruge dem.\n\nPhishing er en form for cyberkriminalitet. 62 % af tyskerne har bevidst modtaget en phishing-besked."
+  },
+  "s1ExampleLead": "Her er et eksempel på en e-mail og en hjemmeside fra et phishing-angreb:",
+  "exampleMail": {
+    "image": "phishing/heft/beispiel-mail-office365.png",
+    "caption": {
+      "markdown": "Kilde: [https://ap-verlag.de/clickandbuilds/WordPress/MyCMS4/wp-content/uploads/2018/02/screenshot-20180209_Retarus-PI_Office365Phishing.jpg](https://ap-verlag.de/clickandbuilds/WordPress/MyCMS4/wp-content/uploads/2018/02/screenshot-20180209_Retarus-PI_Office365Phishing.jpg) (senest besøgt: 28.08.2026)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "exampleWebsite": {
+    "image": "phishing/heft/beispiel-webseite-office365.png",
+    "caption": {
+      "markdown": "Kilde: [https://www.msvu.ca/wp-content/uploads/2020/05/LoginExample2jpg.jpg](https://www.msvu.ca/wp-content/uploads/2020/05/LoginExample2jpg.jpg) (senest besøgt: 28.08.2026)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s1TrueFalseTitle": "Bestem, om de viste udsagn er sande eller falske. Sæt kryds.",
+  "s1Statement1": "Ved phishing skaffer en angriber sig adgang til offerets computer ved hjælp af hacking.",
+  "s1Statement2": "Phishing er en sjælden form for cyberkriminalitet.",
+  "s1Statement3": "Ved et klassisk phishing-angreb får svindlerne som regel først fat i dine data, når du indtaster dem på den falske hjemmeside.",
+  "s1Statement4": "Phishere er ikke kun ude efter adgangskoder, men også efter andre login- og kontooplysninger.",
+  "s1Statement5": "Den, der aldrig sender adgangskoder i en besked, kan ikke blive offer for phishing",
+  "s1ProcessBox": "Forløbet af phishing",
+  "s1ProcessLead": "Et klassisk phishing-angreb følger oftest et bestemt mønster:",
+  "s1Process": {
+    "markdown": "**1. Masseudsendelse**\n\nSvindlere sender falske e-mail-beskeder til utallige adresser i håb om, at et offer falder for det.\n\n**2. Skabe tillid**\n\nMed de falske e-mails forsøger man gennem udseendet og måden, modtageren tiltales på, at skabe tillid hos modtagerne. I dem bliver offeret opfordret til at gøre noget.\n\n**3. Videresendelse**\n\nBeskeden indeholder et link, der fører til en falsk hjemmeside.\n\n**4. Få fat i data**\n\nPå hjemmesiden er der en formular, hvor ofrene skal indtaste følsomme data som brugernavne, adgangskoder eller kreditkortnumre. De sendes direkte til svindlerne.\n\n**5. Udførelse**\n\nSvindlerne bruger de data, de har fået, til deres (oftest) kriminelle formål, f.eks. bedrageri eller identitetstyveri."
+  },
+  "s1OrderLead": "Herunder er trinene i et phishing-angreb beskrevet i et realistisk scenarie.",
+  "s1OrderTitle": "Sæt trinene i et phishing-angreb i den rigtige rækkefølge (1-5).",
+  "s1Step1": "Falk modtager en besked om, at han har vundet 1.000 € i en konkurrence.",
+  "s1Step2": "Han får at vide, at det er en hyppig lodtrækning, hvor mange mennesker allerede har vundet.",
+  "s1Step3": "Et klik på et link sender ham videre til en hjemmeside, hvor han skal angive sine personlige oplysninger og kontooplysninger til overførslen.",
+  "s1Step4": "Falk indtaster sine data og overvejer, hvad han vil købe for gevinsten.",
+  "s1Step5": "Næste dag ser Falk, at der er trukket 2.500 € fra hans konto",
+  "s1FeaturesLead": "Men der er en god nyhed: For at et phishing-angreb virker, skal offeret aktivt falde for det. Det kan forhindres, hvis man kan genkende dem sikkert.",
+  "s1FeaturesTitle": "Tænk tilbage på, hvordan du gik din bedstefars e-mail-indbakke igennem.",
+  "s1Features": {
+    "markdown": "**Nævn** i stikord, hvordan du genkendte svigagtige beskeder (mindst 3).\n\n(**Tip**: Du må gerne se på mailene fra indbakken i introduktionen igen.)"
+  },
+  "s1OwnFeature": "(eget) kendetegn",
+  "s1SubjectsTitle": "Nævn for hvert kendetegn emnet på en e-mail fra indbakken, som har dette kendetegn.",
+  "s1Subject": "Emne på en e-mail med det (egne) kendetegn",
+  "s1SimpleFeaturesBox": "Enkle kendetegn på phishing",
+  "s1SimpleFeaturesLead": "Mange phishing-beskeder afslører sig selv gennem typiske kendetegn:",
+  "s1SimpleFeatures": {
+    "markdown": "| Kendetegn | Beskrivelse |\n| --- | --- |\n| upersonlig tiltale | Da beskeden sendes til så mange mennesker som muligt, bruges der i begyndelsen generelle tiltaler som „Kære kunde“. |\n| usædvanlige afsendere | Da mailen kommer fra en svindler, har den et andet afsendernavn og en anden e-mailadresse, f.eks. „gewinnspiel@gmx.de“ |\n| mistænkelige links | Også linkene fører til hjemmesider med mærkelige navne, f.eks. „lotto123.ru/gewinn“ |\n| opfordring til at oplyse følsomme data | I e-mailen eller på hjemmesiden bliver man bedt om at angive følsomme data som adgangskode eller kontonummer. |\n| følelsesmæssigt pres | For at få ofrene til at handle, bygges der ofte pres op i beskederne: „Konto spærret“ eller „Hent din gevinst“ |\n| stave- og grammatikfejl | Phishing-beskeder er ofte oversat fra andre sprog. Derfor kan sproglige fejl være et tegn på svigagtige beskeder. |"
+  },
+  "s1MatchTitle": "Tilordn kendetegnene til e-mailens elementer.",
+  "s1MatchMail": {
+    "image": "phishing/heft/mail-merkmale.png",
+    "caption": "Boks 1 til 6 peger på elementer i e-mailen.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "featureImpersonal": "upersonlig tiltale",
+  "featureSender": "usædvanlige afsendere",
+  "featureLinks": "mistænkelige links",
+  "featureData": "opfordring til at oplyse følsomme data",
+  "featurePressure": "følelsesmæssigt pres",
+  "featureSpelling": "stave- og grammatikfejl",
+  "box1": "Boks 1",
+  "box2": "Boks 2",
+  "box3": "Boks 3",
+  "box4": "Boks 4",
+  "box5": "Boks 5",
+  "box6": "Boks 6",
+  "s1AgainLead": "Du har nu lært noget om svigagtige phishing-beskeder og lært de første kendetegn at kende. Det er tid til at teste din viden og rydde op i din bedstefars indbakke igen.",
+  "s1Outlook": {
+    "markdown": "Desværre er ikke alle phishing-beskeder lige så lette at genkende som beskederne i din bedstefars indbakke. Med tiden har phishere fundet på stadig mere snedige metoder til at narre folk. Konsekvenserne kan være ødelæggende.\n\nI resten af hæftet får du mere at vide om phishing-angreb og lærer, hvordan du også kan genkende mere snedige phishing-beskeder."
+  },
+  "s2Title": "Hvorfor er phishing farligt?",
+  "s2Julian": {
+    "markdown": "Julian har fået en besked i sit yndlingsspil. Der står, at han har vundet en sjælden genstand. For at få den skal han bare lige logge ind på en side. Det gør han og indtaster sit brugernavn og sin adgangskode. Men genstanden kommer ikke. Julian tænker, at det bare tager lidt længere tid.\n\nNæste dag kan han ikke længere komme ind på sin konto. Adgangskoden er blevet ændret. Desuden er der trukket 120 € til spilvaluta fra hans tilknyttede konto og givet videre til en anden konto. Hans venner fortæller ham, at de får det samme tilbud fra Julians konto.\n\nHan forstår ikke, hvordan det kunne ske."
+  },
+  "s2PerspectiveTitle": "Beskriv fra svindlernes synsvinkel, hvad der er sket med Julian.",
+  "s2Perspective": {
+    "markdown": "Hvordan gik de frem? (**Tip**: Tag udgangspunkt i det typiske forløb af et phishing-angreb)"
+  },
+  "s2DangerBox": "Farer ved phishing",
+  "s2Danger": {
+    "markdown": "Phishing er en form for cyberkriminalitet og en strafbar handling. Angriberne prøver at få fat i følsomme data for at misbruge dem. Hvis et phishing-angreb lykkes, risikerer offeret store skader. En hyppig forbrydelse som følge af phishing er **identitetstyveri.** Her udnytter svindlerne dine data til at optræde i dit navn, f.eks. for at åbne konti eller skrive til dine kontakter. Desuden begår svindlerne **databedrageri,** når de bruger dataene til f.eks. at foretage uautoriserede køb eller tegne abonnementer og kontrakter."
+  },
+  "s2CrimesTitle": "Beskriv, hvordan og med hvilket formål svindlerne har brugt Julians data.",
+  "s2Crimes": {
+    "markdown": "**Uddyb,** hvilke forbrydelser de har begået."
+  },
+  "s2CredentialsBox": "Credentials og godkendelsesmetoder",
+  "s2Credentials": {
+    "markdown": "Vi har konti hos forskellige onlinetjenester. De indeholder ofte personoplysninger om os. For at en hvilken som helst person ikke kan få adgang til disse data, vil onlinetjenester have et bevis på, at vi virkelig er os. Disse beviser kaldes ***credentials***. De bruges til at bekræfte identiteten. Kontrollen af credentials kaldes ***godkendelse (autentificering).*** Den mest almindelige form for credentials på internettet er **adgangskoder.**\n\nMan kan skelne mellem forskellige **typer af credentials**, f.eks.\n\n- **Viden** („*knowledge*“) – Noget, personen ved, altså har i hovedet\n- **Besiddelse** („*ownership*“) – Noget, personen fysisk ejer\n- **Væren** („*inherence*“) – Noget, der kendetegner personen (f.eks. et kropsligt træk)"
+  },
+  "s2MethodsTitle": "Tilordn følgende godkendelsesmetoder til de forskellige typer af credentials. Sæt kryds.",
+  "s2Password": "Adgangskode",
+  "s2Fingerprint": "Fingeraftryk",
+  "s2AppConfirmation": "Bekræftelse via app¹",
+  "s2CardPin": "Bankkortets pinkode",
+  "s2CardAtm": "Bankkort i hæveautomaten",
+  "s2AppFootnote": {
+    "markdown": "¹ *Bekræftelse via app:* Her sendes en notifikation til en mobil enhed (f.eks. en mobiltelefon). På denne enhed skal login så bekræftes, f.eks. „Var det dig? Ja/ Nej“"
+  },
+  "s2MoreMethodsTitle": "Angiv to andre godkendelsesmetoder.",
+  "s2MoreMethods": {
+    "markdown": "(Hvis du ikke kan komme i tanke om nogen, så **undersøg** det.)\n\n**Beskriv**, hvad der kontrolleres. **Forklar**, hvilken type credential det er, og hvorfor."
+  },
+  "s2Method1": "Metode 1",
+  "s2Method2": "Metode 2",
+  "s2Method": "Metode",
+  "s2CredentialType": "Type af credential",
+  "s2PhishableTitle": "Bestem for de nævnte credentials, om phishere kan få fat i dem via en falsk login-side for at få varig adgang til kontoen.",
+  "s2Phishable": {
+    "markdown": "**Begrund** din vurdering i stikord."
+  },
+  "s2Credential": "Credential",
+  "s2BankCard": "Bankkort",
+  "s2App": "Bekræftelse via app",
+  "s2Obtainable": "Kan skaffes (ja/nein)",
+  "s2Why": "Hvorfor (ikke)?",
+  "s2CompareTitle": "Sammenlign credentials af typen viden med credentials af typen besiddelse.",
+  "s2Compare": "Er de lette eller svære for phishere at få fat i?",
+  "s2ReuseTitle": "I hvilket omfang er det farligt at bruge den samme credential til forskellige konti?",
+  "s2Reuse": {
+    "markdown": "**Sammenlign** credentials af typen viden med credentials af typen besiddelse."
+  },
+  "s2TwoFactorTitle": "Undersøg begrebet „to-faktor-godkendelse“ (2FA).",
+  "s2TwoFactor": {
+    "markdown": "**Beskriv,** hvad der kendetegner denne metode. Brug begrebet *credential.*"
+  },
+  "s2TwoFactorSafetyTitle": "Forklar, hvorfor denne form for godkendelse giver mere sikkerhed i forhold til phishing.",
+  "s2TwoFactorSetupTitle": "Forklar, hvad man bør være opmærksom på, når man opsætter 2FA, for at det er særligt effektivt mod phishing.",
+  "s3Title": "Hvorfor virker phishing?",
+  "s3Lead": "Men nu opstår et vigtigt spørgsmål: Hvis fænomenet phishing og dets farer er kendt, hvorfor falder folk så stadig for denne form for cyberangreb?",
+  "s3GuessTitle": "Notér en kort, begrundet formodning.",
+  "s3SocialBox": "Social engineering",
+  "s3Social": {
+    "markdown": "Ved cyberangreb skaffer man sig uberettiget adgang til computersystemer. Klassisk udnytter man her f.eks. sikkerhedshuller i softwaren. I dag er systemer dog ofte godt beskyttet, hvilket gør tekniske angreb sværere. Derfor angriber phishing-svindlere ikke teknikken, men mennesket.\n\nTil det bruges såkaldt ***social engineering***. Det betegner mellemmenneskelig påvirkning med det mål at fremkalde en bestemt adfærd hos personer. Det gør de f.eks. ved at lægge pres på ofrene. Målet er at få dem til at handle overilet."
+  },
+  "s3GoalTitle": "Beskriv, med hvilket konkret mål social engineering bruges ved phishing-angreb.",
+  "s3Goal": "Hvilken handling skal ofrene bringes til at udføre?",
+  "s3AttacksTitle": "Bestem, hvilke af angrebene der er social engineering.",
+  "s3Attack1": "En falsk gevinstbesked siger, at man skal angive sine loginoplysninger.",
+  "s3Attack2": "En hacker udnytter et sikkerhedshul i en virksomheds server.",
+  "s3Attack3": "Et program prøver automatisk mange adgangskoder.",
+  "s3Attack4": "En opringer udgiver sig for at være it-support og spørger efter adgangskoden.",
+  "s3SpecialTitle": "Forklar, hvorfor phishing er en særlig form for cyberangreb.",
+  "s3Special": "På hvilken måde adskiller det sig fra andre former for cyberangreb?",
+  "s3HintBox": "Bemærk",
+  "s3Hint": {
+    "html": "<p>Seriøse virksomheder beder <u>aldrig</u> deres kunder om at indtaste fortrolige oplysninger via e-mail.</p>"
+  },
+  "s3DefinitionLead": "Lad os nu opsummere, hvad vi har lært om phishing som cyberangreb.",
+  "s3DefinitionTitle": "Formulér en opsummerende definition af begrebet phishing.",
+  "s3Definition": {
+    "markdown": "Brug begreberne *cyberangreb*, *credentials* og *social engineering*."
+  },
+  "s3MatsLead": "Lad os nu vende tilbage til Julians sag:",
+  "s3Mats": {
+    "markdown": "Julian kunne anmelde svindlen til spilplatformen og har fået sin konto tilbage. Siden da har han været meget forsigtig og prøver også at advare sine venner. Sin kammerat Mats kunne han ikke overbevise. Da han fortæller ham om hændelsen, siger Mats bare:\n\n„Man behøver heller ikke at være for forsigtig. Ja, i dit tilfælde gik det skidt, men du har jo fået din konto tilbage. Men hvis beskeden havde været ægte, ville det have været rigtig fedt. Den chance vil man da ikke gå glip af!“"
+  },
+  "s3AnswerTitle": "Skriv et kort svar fra Julians synsvinkel.",
+  "s3Answer": {
+    "markdown": "**Begrund,** hvorfor Mats' holdning er potentielt farlig, og hvorfor datasikkerhed er vigtig."
+  },
+  "s4Title": "Phishernes metoder",
+  "s4Lead": {
+    "markdown": "Mange svindlere gør sig store anstrengelser for, at deres phishing-angreb ikke straks bliver genkendt som bedrag. Til det bruger de en række tricks for at få beskederne og hjemmesiderne til at se så ægte ud som muligt.\n\nMen bare rolig! Hvis man kender disse tricks og ved, hvad man skal være opmærksom på, kan mange phishing-angreb let genkendes.\n\nI dette afsnit lærer du, hvilke tricks svindlerne bruger, og hvordan du alligevel kan afsløre deres beskeder og hjemmesider.\n\nI resten af hæftet er der flere forskellige moduler. Hvert af dem handler om et andet aspekt af phishing. De er forskellige i længde og inddelt i forskellige områder."
+  },
+  "s4ModulesTitle": "Arbejd med moduler efter eget valg om at genkende phishing.",
+  "s4Modules": {
+    "markdown": "Du skal mindst gennemføre følgende antal moduler:\n\n- Mindst 2 moduler fra området „Advarselstegn“\n- Mindst 1 modul fra området „Tekniske aspekter“\n- Mindst 2 moduler fra området „Fordybelse“"
+  },
+  "s4Warnings": {
+    "markdown": "**Advarselstegn**"
+  },
+  "s4Technical": {
+    "markdown": "**Tekniske aspekter**"
+  },
+  "s4Deepening": {
+    "markdown": "**Fordybelse**"
+  },
+  "s4LookFeel": "look and feel",
+  "s4Sender": "Afsenderadresse",
+  "s4HiddenLinks": "Skjulte links",
+  "s4Spoofing1": "Domain-spoofing 1*",
+  "s4Network": "Netværksoverførsel og certifikater",
+  "s4Spoofing2": "Domain-spoofing 2*",
+  "s4Psychology": "Psykologisk fordybelse",
+  "s4Spear": "Spear-phishing",
+  "s4Malware": "Skadelig software",
+  "s4Politics": "Phishing i politik",
+  "s4Footnote": {
+    "markdown": "*Domain-spoofing 2 er en udvidet version af domain-spoofing 1. Arbejd kun med ét af disse moduler!\n\n**Sæt flueben** ved det pågældende modul i tabellen, hver gang du er færdig med det.\n\n**Modulerne følger som egne afsnit. Når du er færdig, fortsætter arbejdshæftet i afsnittet „Afsløre phishing“!**"
+  },
+  "s5Title": "Afsløre phishing",
+  "s5Lead": {
+    "markdown": "Rigtig godt! Du har nu lært en række tricks fra phishing-svindlere at kende. Nu har du værktøjet til at blive en rigtig phishing-detektiv.\n\nLad os teste din nye viden med det samme:"
+  },
+  "s5CompareTitle": "Sammenlign antallet af korrekt sorterede beskeder fra dine tidligere forsøg.",
+  "s5Compare": {
+    "markdown": "**Beskriv**, om du har bemærket en forandring."
+  },
+  "s5Correct": "sorteret korrekt",
+  "s5Attempt1": "Forsøg 1",
+  "s5Attempt2": "Forsøg 2",
+  "s5Attempt3": "Forsøg 3",
+  "s5RevisitTitle": "Se på dine stikord om intuitiv genkendelse af phishing fra 1.4.",
+  "s5Revisit": {
+    "markdown": "**Vurdér** dine stikord med din nye viden.\n\n**Begrund** (fagligt), om det er egnede strategier til at genkende phishing."
+  },
+  "s5CautionBox": "Pas på",
+  "s5Caution": "Hvis man er opmærksom på disse kendetegn, har man gode forudsætninger for at beskytte sig mod mange phishing-angreb. Alligevel udvikler svindlernes metoder sig hele tiden. Vær derfor fortsat forsigtig, hvis en besked virker mærkelig på dig, også selvom du ikke finder nogen kendte kendetegn.",
+  "s5ContactBox": "Henvend dig til virksomheden/ personen",
+  "s5ContactLead": "Kendetegnene er ikke altid åbenlyse. Nogle gange er man heller ikke sikker efter en grundig kontrol på, om en besked er seriøs eller svigagtig.",
+  "s5Contact": "Digital kommunikation rummer mange potentielle farer. Nogle gange er den sikreste mulighed ved tvivl ikke at besvare beskeden og i stedet henvende sig direkte til de „formodede“ afsendere ad en analog vej – også selvom det haster.",
+  "s5ActionsTitle": "Beskriv mulige konkrete handlinger, man kan foretage sig, hvis man ikke er sikker på, om en besked er seriøs.",
+  "s5StrategyTitle": "Forklar, hvorfor de handlinger, du har beskrevet, er en egnet strategi til at håndtere phishing.",
+  "s6Title": "Anti-phishing-tjekliste",
+  "s6Grandma": {
+    "markdown": "Din bedstemor har fået en besked fra sin bank med en opfordring til at verificere sin onlinekonto igen. Da hun ikke ved, hvad det betyder, beder hun dig om at gøre det. Da du ser beskeden, bemærker du straks, at det er phishing.\n\nDa du siger det til din bedstemor, svarer hun bare: „Men min bank skriver jo tit til mig. Det ser ud som altid. Hvordan skulle jeg vide det?“"
+  },
+  "s6FeaturesTitle": "Nævn mindst 3 kendetegn, som din bedstemor kunne have genkendt beskeden som et phishing-angreb på.",
+  "s6ReactionsTitle": "Beskriv, hvordan din bedstemor og du hver især reagerer på beskeden.",
+  "s6Reactions": "Overvej, hvad der forårsager den forskellige beskrivelse.",
+  "s6IgnoranceLead": {
+    "markdown": "Vi har for nylig lært meget om forskellige metoder og tricks, som phishing-angribere bruger, og hvordan man kan genkende dem.\n\nTænk tilbage på **afsnit 3**. Der lærte du, at phishing er en særlig form for cyberangreb. Der blev det påstået, at succesen af et phishing-angreb også afhænger af målpersonernes viden."
+  },
+  "s6IgnoranceTitle": "Forklar med dine egne ord, hvorfor offerets uvidenhed bidrager til, at phishing-angreb lykkes.",
+  "s6Knowledge": {
+    "markdown": "For at mindske faren for phishing-angreb spiller oplysning en central rolle. For at genkende dem sikkert har man brug for tre slags viden:\n\n- **Viden om, at phishing overhovedet findes**  \n  Den, der ikke kender internetsvindlernes farer og metoder, er også mindre opmærksom.\n- **Grundlæggende viden om computersystemer**  \n  f.eks. hvordan domæner og e-mails er opbygget. Kun sådan kan man skelne ægte og falske afsendere fra hinanden.\n- **Grundlæggende viden om sikkerhedsindikatorer**  \n  Det betyder typiske tegn på ægthed. Hertil hører f.eks., at virksomheder aldrig beder om følsomme data via e-mail, eller at „https“ viser en krypteret forbindelse.\n\nDa vi nu allerede ved en del om phishing og de metoder og farer, der ligger bag, vil vi nu bidrage til at beskytte mod det. Til sidst laver vi derfor en oplysende flyer:"
+  },
+  "s6FlyerTitle": "Lav en anti-phishing-tjekliste som flyer.",
+  "s6Flyer": {
+    "html": "<p>Flyeren skal indeholde 3 aspekter:</p><ol><li><strong>Forklar,</strong> hvilken slags beskeder man skal være særligt forsigtig med, og hvorfor.</li><li><strong>Forklar</strong> tiltag, som man kan bruge til at kontrollere, om der er tale om en phishing-besked. For hvert tiltag skal …<ol type=\"a\"><li>der vælges en fængende overskrift.</li><li>tiltaget kort <strong>beskrives</strong>.</li><li>det <strong>begrundes</strong>, hvorfor dette tiltag er „virkningsfuldt“.<br>(Vælg de <u>5 tiltag, der er mest hjælpsomme</u> for jer.)</li></ol></li><li><strong>Forklar,</strong> hvad man kan gøre, hvis man ikke er sikker.</li></ol><p>Flyeren er til personer, der ikke har beskæftiget sig med phishing. Derfor skal tiltagene og deres begrundelser være så <u>forståelige</u> som muligt.</p><p>Denne opgave skal løses i en <strong>gruppe</strong>. Find <strong>op til 2 andre klassekammerater,</strong> der er nået lige så langt i arbejdshæftet som dig. Diskutér mulige svar sammen, og forklar det for hinanden, hvis I ikke har arbejdet med de samme moduler.</p><p>(Hvis du skal have tiden til at gå, kan du allerede begynde at planlægge flyeren eller arbejde med flere korte moduler.)</p><p>Brug <strong>skabelonen i den næste boks</strong> til at lave flyeren.</p>"
+  },
+  "s6TemplateTitle": "Anti-phishing-tjekliste",
+  "s6Careful": {
+    "markdown": "**Ved denne slags beskeder bør jeg være forsigtig:**"
+  },
+  "s6Check": {
+    "markdown": "**Sådan kan jeg kontrollere, om en mistænkelig besked faktisk er phishing:**"
+  },
+  "s6Measure": "Tiltag",
+  "s6Description": "Beskrivelse",
+  "s6Reason": "Begrundelse",
+  "s6Unsure": {
+    "markdown": "**Hvad kan jeg gøre, hvis jeg alligevel er usikker?**"
+  },
+  "w1Title": "Advarselstegn 1: Look and feel",
+  "w1RealTitle": "Gæt, hvorfor nogle opfatter denne besked som „ægte“.",
+  "w1Box": "„Look and feel“",
+  "w1Explanation": "For at et phishing-angreb lykkes, skal offeret tro på beskeden. Så giver de virkelig deres data. Derfor forsøger svindlerne at opbygge tillid ved at efterligne kendte og seriøse afsendere. Til det kopierer de ofte originalens udseende og „følelse“: De bruger lignende strukturer, farver, billeder, dialogvinduer eller formuleringer i deres e-mails og hjemmesider. Det skal få siderne til at se skuffende ægte ud.",
+  "w1HowTitle": "Uddyb, hvordan tricket „look and feel“ er brugt i beskeden.",
+  "w1GoalTitle": "Forklar, med hvilket mål phishere bruger tricket „look and feel“.",
+  "w1UnforgeableTitle": "Nævn to kendetegn ved en (phishing-)e-mail, som ikke kan forfalskes ved rent visuelt design.",
+  "w2Title": "Advarselstegn 2: Visningsnavn",
+  "w2Grandpa": "Da du så den, genkendte du den straks som phishing. Din bedstefar siger så: „Men den kommer jo fra Check 24. Den må være ægte.“",
+  "w2GrandpaTitle": "Beskriv, hvordan din bedstefar kommer frem til denne vurdering.",
+  "w2Box": "Visningsnavnet",
+  "w2Explanation": {
+    "html": "<p>Visningsnavnet (også adressenavn) er det frit valgte navn, der står i afsenderfeltet i en e-mail. Det står oftest foran mailadressen og kan til enhver tid ændres.</p><p><img src=\"../../resources/workbookresources/phishing/heft/w2-anzeigename-mit-adresse.png\" alt=\"Visningsnavn med adresse\"></p><p><img src=\"../../resources/workbookresources/phishing/heft/w2-anzeigename-ohne-adresse.png\" alt=\"Visningsnavn uden adresse\"></p><p>Nogle mailprogrammer viser som standard kun visningsnavnet i indbakken. For at skabe tillid vælger svindlere et visningsnavn, der lyder seriøst eller ligner seriøse sider.</p>"
+  },
+  "w2WhyTitle": "Forklar, hvorfor ændring af afsendernavnet bruges til phishing.",
+  "w2Why": "Hvad lægger svindlerne vægt på?",
+  "w2TryLead": "Det er ikke svært at ændre visningsnavnet. Prøv det selv:",
+  "w2TryTitle": "Lav en e-mail med et „falsk“ visningsnavn.",
+  "w2Try": {
+    "html": "<ul><li><strong>Åbn</strong> et e-mailprogram efter eget valg.</li><li><strong>Skift</strong> dit visningsnavn<ul><li>Pas på: det er forskelligt fra program til program.<br><strong>Undersøg,</strong> hvordan du kan gøre det i dit mailprogram.</li></ul></li><li><strong>Send</strong> en e-mail til dig selv eller til en klassekammerat.</li><li><strong>Se på</strong> beskeden: Hvilket navn vises? Kan du se afsenderens e-mail?</li><li><strong>Sæt dit visningsnavn tilbage igen.</strong></li></ul>"
+  },
+  "w2ExperienceTitle": "Hvor svært var det at gennemføre tricket?",
+  "w2Experience": {
+    "markdown": "**Beskriv** din erfaring fra eksperimentet. **Uddyb**, hvad den betyder for phishing-angreb."
+  },
+  "w3Title": "Advarselstegn 3: Skjulte URL'er",
+  "w3Lead": {
+    "markdown": "I **afsnit 1** lærte du, at *mærkelige links* er et tegn på phishing-beskeder."
+  },
+  "w3FeatureTitle": "Beskriv, hvorfor dette kendetegn ikke virker her.",
+  "w3Feature": "Hvordan leder svindlerne her ofrene hen til deres falske hjemmeside?",
+  "w3LinksBox": "Baggrund: URL'er og links",
+  "w3Links": {
+    "markdown": "I hverdagssprog bruges links ofte som synonym for URL'er. Men indholdsmæssigt er de ikke det samme:\n\n**URL** (Uniform Resource Locator) er en entydig adresse, der henviser til en konkret ressource på internettet (f.eks. en hjemmeside).\n\n**Hyperlinks** (kort links) består af et ankerelement og en URL. Når man klikker på ankerelementet, åbnes hjemmesiden for den URL, der ligger i ankerelementet."
+  },
+  "w3HiddenBox": "Skjulte URL'er",
+  "w3Hidden": {
+    "html": "<p>For at skjule, at URL'en i e-mailen ikke fører til en seriøs hjemmeside, prøver angribere at gemme den. Typiske metoder til det er:</p><ul><li><strong>Hyperlinks:</strong> Et hyperlink består af et ankerelement og en URL. Den kritiske mål-URL kan placeres bag en knap eller en harmløs tekst, som sender dig videre til en hjemmeside, når du klikker.<br><img src=\"../../resources/workbookresources/phishing/heft/w3-button-anmelden.png\" alt=\"JETZT ANMELDEN\" style=\"height:2em\"><br><small><strong>Tip:</strong> Måladressen for et hyperlink kan ofte ses ved at føre musemarkøren hen over elementet (uden at klikke!).</small></li><li><strong>QR-koder:</strong> URL'er indlejres i QR-koder, så de ikke er synlige.<br><img src=\"../../resources/workbookresources/phishing/heft/w3-qr-code.png\" alt=\"QR-kode\" style=\"height:5em\"></li><li><strong>Omdirigeringer:</strong> Der bruges tjenester, som forkorter URL'er eller sender videre til andre hjemmesider. Måladressen er ikke synlig.<br><a href=\"https://bit.ly/3SA1hli\">https://bit.ly/3SA1hli</a></li></ul>"
+  },
+  "w3FindTitle": "Angiv de linkede URL'er, som du har fundet i e-mails.",
+  "w3Find": {
+    "html": "<p><a href=\"https://www.freecodecamp.org/learn\">Klik her</a></p><p><a href=\"https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar\"><img src=\"../../resources/workbookresources/phishing/heft/w3-button-rabatt.png\" alt=\"JETZT RABATT AKTIVIEREN\" style=\"height:2.5em\"></a></p><p><a href=\"https://www.ecosia.org/\">www.google.de</a></p>"
+  },
+  "w3Anchors": "Links",
+  "w3ClickHere": "Klik her",
+  "w3Discount": "JETZT RABATT AKTIVIEREN",
+  "w3Google": "www.google.de",
+  "w3HiddenUrl": "Skjult URL",
+  "w3GoalTitle": "Forklar, med hvilket mål svindlere bruger dette trick?",
+  "w4Title": "Advarselstegn 4: Domain-spoofing",
+  "t2Title": "Tekniske aspekter 2: Domain-spoofing",
+  "spoofSuspiciousTitle": "Hvorfor er denne besked mistænkelig?",
+  "spoofSuspicious": {
+    "markdown": "**Notér** en **formodning**."
+  },
+  "domainsBox": "Baggrund: domæner og URL'er",
+  "domainsLead": "Denne besked blev sendt fra en e-mail, der ved første øjekast ser troværdig ud. Også linket i den giver først mening. Men ser man nærmere efter, falder noget i øjnene. URL'en www.klarna.einloggen.ru peger på en russisk hjemmeside, selvom Klarna er en svensk virksomhed. For at forstå det har vi først brug for lidt viden om domæner og URL'er.",
+  "domains": {
+    "html": "<p>Et domæne betegner det menneskelæsbare navn på en server. Det er entydigt, dvs. hvert navn kan kun tildeles én gang. En URL (Uniform Resource Locator) er en entydig adresse, der henviser til en konkret ressource på internettet (f.eks. en hjemmeside). Den har en fast struktur:</p><p><img src=\"../../resources/workbookresources/phishing/heft/url-aufbau.png\" alt=\"En URL's opbygning\" style=\"max-width:100%\"></p><table><tbody><tr><th>Third-level-domæne</th><td>Nærmere strukturering af serveren</td><th>Top-level-domæne</th><td>Lande-/organisationskode</td></tr><tr><th>Second-level-domæne</th><td>Navnet på udbyderen/ serveren</td><th>Sti</th><td>Henvisning til en konkret webside</td></tr></tbody></table><p>Det domæne, der bestemmer ejeren, læses til højre fra den første „/“ til og med second-level-domænet. Alt derudover er subdomænet og kan vælges frit.</p><p>Også e-mailadresser har et domæne: <code>brugernavn@domæne</code></p><p><small>Mere information finder du her: <a href=\"http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm\">http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm</a></small></p>"
+  },
+  "mainAddressTitle": "Bestem hovedadressen for hver URL.",
+  "website": "Hjemmeside",
+  "mainAddress": "Hovedadresse",
+  "urlPlanetarium": "www.planetarium.berlin/zeiss-grossplanetarium/geschichte",
+  "urlDfb": "www.dfb.fanshop.io/login",
+  "urlSparkasse": "www.sparkasse.de.suport.ru/verifizieren",
+  "klarnaResearchTitle": "Undersøg virksomheden Klarna.",
+  "klarnaResearch": {
+    "markdown": "**Angiv** hovedadressen."
+  },
+  "klarnaDifferenceTitle": "Beskriv, hvordan URL'en i mailen adskiller sig fra Klarna-domænet.",
+  "spoofingBox": "Domain-spoofing",
+  "spoofing": {
+    "markdown": "Domain-spoofing betegner en form for bedrag, hvor svindlere prøver at efterligne domænet for en seriøs virksomhed. Der er to typiske angrebspunkter:\n\n- **URL-spoofing**  \n  Her navngives URL'en, så den ligner en seriøs hjemmeside. Det kan ske med lignende tegn (f.eks. „I“ og „1“) eller stavemåder. Det seriøse navn kan også bruges som en del af second- eller third-level-domænet.  \n  `beispielbamk.de` `sicher-beispielbank.com` `beispielbank.de.konto.net`\n- **E-mail-spoofing**  \n  Her efterlignes en seriøs virksomheds e-mail. Også det kan ske med lignende tegn (f.eks. „I“ og „1“) eller stavemåder. Desuden kan det seriøse navn bruges i brugernavnet eller som en del af second- eller third-level-domænet.  \n  `beispielbank@kontakt.io` `kontakt@beispielbank.konto.net`"
+  },
+  "trustTitle": "Bestem, om du kan stole på de givne e-mails/URL'er.",
+  "trust": {
+    "markdown": "Hvis ikke, så **angiv**, hvilke e-mails/URL'er der sandsynligvis skulle efterlignes."
+  },
+  "emailOrUrl": "E-mail/ URL",
+  "original": "Original",
+  "addrGoogle": "info@google.com.ru",
+  "addrApple": "no-reply@email.apple.com",
+  "addrYoutube": "www.youtoobe-login.co",
+  "addrPaypal": "www.paypal.com",
+  "addrInstagram": "www.instgram.com",
+  "spoofWhyTitle": "Forklar, hvorfor svindlere bruger strategien „domain-spoofing“.",
+  "spoofWhy": "Hvilket mål forfølger de, og hvorfor skulle det være lovende?",
+  "t2LookalikeLead": {
+    "html": "<p>Mange forsøg på domain-spoofing kan man genkende, hvis man ser nærmere efter og ved, hvordan domæner er opbygget. Men ikke alle er så lette at gennemskue. Lad os se på følgende eksempel:</p><table><tbody><tr><td>a) goοɡle.com</td><td>b) google.com</td></tr></tbody></table>"
+  },
+  "t2LookalikeTitle": "Bemærker du en forskel mellem domænerne a) og b)?",
+  "t2Lookalike": {
+    "markdown": "**Beskriv** dit indtryk."
+  },
+  "t2CharactersBox": "Baggrund: tegngengivelse i computeren",
+  "t2CharactersLead": "Selvom de to domæner ved første øjekast ser ens ud, er der tale om forskellige tekster. Men hvordan kan det være? For at forstå det må vi se nærmere på, hvordan tegn gengives i computeren.",
+  "t2Characters": {
+    "html": "<p>Måske har du hørt, at en computer kun består af „ettaller og nuller“. Den arbejder kun med tal, som den i det binære system gemmer som 1 for „tændt“ eller 0 for „slukket“. Derfor kender den ingen bogstaver. For alligevel at kunne gengive ord og sætninger bruger man et trick:</p><p>Man fastlægger et fast talsystem, hvor hvert bogstav og hvert tegn får et fast tal. Et kendt system til det er ASCII. Fordi hvert tegn tildeles et entydigt tal, kan tekster gengives og udveksles ensartet.</p><table><caption><strong>ASCII-kode</strong> (udsnit)</caption><tbody><tr><th>A</th><td>65</td><th>J</th><td>74</td><th>S</th><td>83</td></tr><tr><th>B</th><td>66</td><th>K</th><td>75</td><th>T</th><td>84</td></tr><tr><th>C</th><td>67</td><th>L</th><td>76</td><th>U</th><td>85</td></tr><tr><th>D</th><td>68</td><th>M</th><td>77</td><th>V</th><td>86</td></tr><tr><th>E</th><td>69</td><th>N</th><td>78</td><th>W</th><td>87</td></tr><tr><th>F</th><td>70</td><th>O</th><td>79</td><th>X</th><td>88</td></tr><tr><th>G</th><td>71</td><th>P</th><td>80</td><th>Y</th><td>89</td></tr><tr><th>H</th><td>72</td><th>Q</th><td>81</td><th>Z</th><td>90</td></tr><tr><th>I</th><td>73</td><th>R</th><td>82</td><th>Mellemrum</th><td>32</td></tr></tbody></table>"
+  },
+  "t2NameTitle": "Angiv dit fornavn i ASCII-kode.",
+  "t2Name": "(Brug kun store bogstaver)",
+  "t2DecodeLead": {
+    "markdown": "Her er en udvidet ASCII-liste med alle tegn og de tilsvarende tal.\n\n[https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table](https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table)\n\n(Bemærk: Som antydet kan man skrive tal i forskellige talsystemer. Vores „hverdags“-talsystem hedder decimal- eller titalssystemet. Det skyldes, at vi bruger ti cifre, nemlig 0 til 9.)"
+  },
+  "t2DecodeTitle": "Bestem det ord, der er vist i ASCII-kode, ved at tilordne hvert tal det tilsvarende tegn.",
+  "t2Decode": {
+    "markdown": "**80     97     115     115     119     111     114     116**"
+  },
+  "t2UnicodeBox": "Baggrund: udvidet tegngengivelse",
+  "t2Unicode": {
+    "markdown": "ASCII-koden til gengivelse af tegn blev udviklet i et 7-bit-system. Derfor har den en naturlig grænse på 128 forskellige tegn. Det er nok til at gengive europæiske sprog med latinske bogstaver, men ikke nok til at gengive andre sprog som russisk, kinesisk eller arabisk, der bruger andre tegn.\n\nDerfor blev der udviklet et andet system, som tager højde for flere tegn: Unicode-standarden. Den omfatter langt flere tegn og kan f.eks. gengive kyrilliske bogstaver, symboler og emojis."
+  },
+  "t2ConverterLead": {
+    "markdown": "Ud over de viste tabeller til at omsætte tal til tegn findes der også konverteringsprogrammer, der gør det automatisk:\n\n[https://www.webtoolpanel.com/de/developer-tools/ascii-converter](https://www.webtoolpanel.com/de/developer-tools/ascii-converter)\n\n(Pas på: Da ASCII er mere kendt i daglig tale, og ASCII-koderne stemmer overens i Unicode, kaldes sådanne konverteringsprogrammer ofte fejlagtigt „ASCII-konvertere“. Men dette program dækker alle tegn i Unicode.)"
+  },
+  "t2SentenceTitle": "Bestem, hvordan sætningen gengives i Unicode.",
+  "t2Sentence": {
+    "markdown": "**Nein heißt Нет**"
+  },
+  "t2CompareLead": "Selvom dette udvidede tegnsystem muliggør en inkluderende og international form for digital kommunikation, kan det samtidig misbruges til phishing. Lad os vende tilbage til vores eksempel med domænerne a) og b):",
+  "t2CompareTitle": "Lad konverteren omsætte domænerne a) og b) til tal, og sammenlign dem med hinanden.",
+  "t2Compare": {
+    "markdown": "**Beskriv** din iagttagelse.\n\n**Bemærk:** Konverteren nedenfor indeholder allerede domænerne a) og b)."
+  },
+  "t2Converter": "Konverter: tegn og deres tal",
+  "t2RelateTitle": "Sæt din iagttagelse i forhold til domain-spoofing.",
+  "t2Relate": "Er begge domæner troværdige?",
+  "t2HomographBox": "Homografangreb",
+  "t2Homograph": {
+    "markdown": "Denne avancerede variant af domain-spoofing kaldes også homografangreb. Til bedraget udnytter de såkaldte homoglyffer (græsk *homós = „ens“*), altså tegn, der ligner andre Unicode-tegn. Til det bruges f.eks. kyrilliske bogstaver. På den måde skal domæner efterlignes, uden at det kan ses."
+  },
+  "t2StatementTitle": "Forklar følgende udsagn.",
+  "t2Statement": {
+    "markdown": "*„Domain-spoofing kan man ikke altid se med det blotte øje!“*"
+  },
+  "t2UrlTrustTitle": "Bestem, om du kan stole på de givne e-mails/URL'er.",
+  "t2UrlTrust": {
+    "markdown": "Hvis ikke, så **begrund**.\n\n**Bemærk:** Kopiér URL'erne fra tabellen ind i konverteren for at kontrollere dem."
+  },
+  "urls": "URL'er",
+  "reason": "Begrundelse",
+  "urlPaypalCyrillic": "payраI.com",
+  "urlGoogle": "google.com",
+  "urlAmazon": "arnazon.de",
+  "urlEbayCyrillic": "ebay.сom",
+  "t1Title": "Tekniske aspekter 1: Netværksoverførsel og certifikater",
+  "t1Lead": "En central strategi i phishing-angreb er at sende dig hen til manipulerede hjemmesider, så du indtaster dine følsomme data der og dermed ubemærket overlader dem til svindleren. For at beskytte dig mod usikre hjemmesider har mange internetbrowsere beskyttelsesfunktioner:",
+  "t1OpenTitle": "Åbn følgende hjemmeside, og iagttag din browser.",
+  "t1Open": {
+    "markdown": "**Beskriv**, hvordan din browser advarer dig mod den. (Du behøver ikke at løse quizzen)\n\n[http://www.paul-orzessek.de/einbuergerungstest/test.htm](http://www.paul-orzessek.de/einbuergerungstest/test.htm)"
+  },
+  "t1HttpBox": "Baggrund: HTTP og netværksoverførsel",
+  "t1HttpLead": "Men hvordan kan din browser se det? Det kan den bl.a. se på begyndelsen af URL'en. Det hænger sammen med, hvordan hjemmesidens data sendes.",
+  "t1Http": {
+    "markdown": "Hver hjemmesideadresse begynder med **http**. Det står for ***H**ypertext **T**ransfer **P**rotocol* og betegner standarden på internettet for overførsel af data. Den regulerer, hvordan og i hvilken form din browser anmoder om, modtager og sender hjemmesidernes data (opbygning og indhold) fra en server."
+  },
+  "t1ExchangeTitle": "Nævn tre oplysninger, som du kan se i denne dataoverførsel, og beskriv kort, hvad de betyder.",
+  "t1Exchange": {
+    "markdown": "Her er et eksempel på en dataudveksling, som en browser sender til en server:\n\n```\nGET /login http/1.1\nHost: www.meine-bank.com\nAccept: text/html, application/xml\nAccept-Language: de-DE, en-us\nAccept-Encoding: gzip, deflate\nUser-Agent: Mozilla/5.0\nContent-Length: 85\nCookie: sitzung=76bjvj45hjb\nConnection: keep-alive\n\nCsrf_token=ks729dQ786UnH133wZ&user=peter.schmidt&\npassword=Liebe123!&stay_logged_in=on\n```"
+  },
+  "t1ValuableTitle": "Hvilke af oplysningerne kunne være værdifulde for en svindler?",
+  "t1Valuable": {
+    "markdown": "**Begrund.**"
+  },
+  "t1MitmBox": "Man-in-the-middle-angreb",
+  "t1Mitm": {
+    "markdown": "Standard-HTTP har en central svaghed: Alle data overføres i **klartekst**. De kan altså læses af mennesker. På vejen mellem din enhed og serveren går dataene gennem mange mellemstationer – wi-fi, routere, netværk – som alle kan læse HTTP'en med.\n\nDenne svaghed kan svindlere udnytte. Ved såkaldte **man-in-the-middle-angreb** („manden i midten“) placerer en angriber sig mellem dig og en server. Angriberen kan ikke kun **læse med**, men også ændre dataene undervejs, uden at du eller serveren opdager det."
+  },
+  "t1InsecureTitle": "Beskriv, hvorfor din browser markerer hjemmesider, der overfører data via standard-HTTP, som „ikke sikre“.",
+  "t1HttpsBox": "HTTPS",
+  "t1Https": {
+    "markdown": "For at forhindre denne type angreb bruger man i dag oftest en udvidet form af standard-HTTP: https. „s“ står for „Secure“ og betyder, at dataoverførslen er krypteret. En person, der læser med, ser i stedet for klarteksten en kompleks, ulæselig tegnstreng. God kryptering er stærk, så uvedkommende praktisk talt ikke kan genskabe klarteksten, selv med meget regnekraft. Om en hjemmeside er krypteret, viser din browser dig også med et symbol."
+  },
+  "t1EncryptedTitle": "Angiv, om hjemmesiderne for de givne URL'er er krypteret.",
+  "t1AddressBar3": {
+    "image": "phishing/heft/t1-adresszeile-lieferando.png",
+    "caption": "URL 3",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "t1AddressBar4": {
+    "image": "phishing/heft/t1-adresszeile-neverssl.png",
+    "caption": "URL 4",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "t1UrlTelekon": "http://www.telekon.net/tarife/internet-tarife-young",
+  "t1UrlDuden": "https://www.duden.de/schreibassistent",
+  "t1Url3": "URL 3",
+  "t1Url4": "URL 4",
+  "t1Encrypted": "krypteret",
+  "t1NotEncrypted": "Ikke krypteret",
+  "t1SaferTitle": "Forklar, hvorfor det er mere sikkert at indtaste følsomme data på sider med https:// end på sider med almindelig http://.",
+  "t1CertificatesBox": "Digitale certifikater",
+  "t1CertificatesLead": {
+    "markdown": "Der er dog et problem: Krypteret netværkskommunikation kan ikke kun være sat op på seriøse, men også på svigagtige hjemmesider. Man-in-the-middle-angreb kan ganske vist forhindres, men det hjælper ikke, hvis selve hjemmesiden tilhører en phisher, der f.eks. udgiver sig for at være din bank.\n\nFor at være sikker på, om en side er sikker, har man ikke kun brug for et bevis for, at, men også **med hvem** man kommunikerer krypteret. Til det findes der en løsning:"
+  },
+  "t1Certificates": {
+    "markdown": "Digitale certifikater (også SSL-certifikater) bruges til at bekræfte identiteten af personer eller organisationer på internettet og til at muliggøre en sikker forbindelse. De er en slags „digitalt id-kort“ for en hjemmeside. Det indeholder forskellige oplysninger:\n\n- Oplysninger om indehaveren\n- Offentlig nøgle (bruges til kryptering)\n- Gyldighedsperiode\n- Underskrift fra en certificeringsmyndighed\n\nEt SSL-certifikat udstedes og underskrives af en certificeringsmyndighed, der er uafhængig af hjemmesiden. Browsere kender troværdige certificeringsmyndigheder og kontrollerer deres segl. Hvis seglet ikke er kendt, eller hjemmesidens domæne¹ ikke passer til certifikatet, udsender browseren en advarsel eller afbryder forbindelsen.\n\nPotentielle svindlere kan ikke få et gyldigt certifikat for et eksisterende fremmed domæne, fordi certificeringsmyndigheder kontrollerer, om ansøgeren virkelig ejer det.\n\nEt certifikat gælder for alle undersider og subdomæner af et domæne:  \n(f.eks. google.com *og* google.com/login og mail.google.com)\n\nDu kan få det vist i browseren. I Firefox gør man f.eks. sådan:  \nKlik på hængelås-symbolet → Forbindelsen er sikker → Flere oplysninger → Vis certifikat\n\n¹ Et domæne er det menneskelæsbare navn på en server og en hjemmesides „hovedadresse“. Mere information finder du i „Advarselstegn 4: Domain-spoofing“, eller undersøg det selv."
+  },
+  "t1PaypalTitle": "Åbn hjemmesiden www.paypal.com, og se på dens certifikat.",
+  "t1Paypal": {
+    "markdown": "[www.paypal.com](http://www.paypal.com/)\n\n**Angiv** følgende oplysninger fra certifikatet. **Nævn** to andre relevante oplysninger fra certifikatet."
+  },
+  "t1DomainName": "Domænets navn",
+  "t1Owner": "Indehaverens navn",
+  "t1ValidUntil": "Gyldighedens udløb",
+  "t1Authority": "Certificeringsmyndighedens navn",
+  "t1MoreInfo": "Andre oplysninger",
+  "t1Certificate": "Certifikat",
+  "t1RomyLead": "Certifikater gør det muligt at kontrollere en hjemmesides ægthed:",
+  "t1Romy": "Romy har fået et link til en side, hvor hun skal verificere sig. Hun er bevidst om faren ved phishing og usikker på, om hun kan stole på hjemmesiden. For at kontrollere ægtheden åbner hun sidens SSL-certifikat.",
+  "t1RomyTrustTitle": "Begrund, om Romy kan stole på hjemmesiden.",
+  "t1RomyTrust": {
+    "markdown": "(**Tip**: Hvis du er usikker på en side, kan du sammenligne certifikatet med hjemmesider fra virksomheden, som du kender.)"
+  },
+  "t1YoutubeLead": "Store organisationer driver ofte flere hjemmesider under forskellige navne. I stedet for at få udstedt et separat certifikat til hver hjemmeside samles flere domæner derfor ofte i ét certifikat. Lad os kontrollere det:",
+  "t1YoutubeTitle": "Åbn hjemmesiden www.youtube.com, og se på dens certifikat.",
+  "t1Youtube": {
+    "markdown": "[www.youtube.com](http://www.youtube.com/)\n\n**Angiv**, hvilket hoveddomæne der nævnes. **Nævn** to andre domæner fra certifikatet."
+  },
+  "t1SanBox": "Hoveddomæne og SAN",
+  "t1San": {
+    "markdown": "Et certifikat kan være gyldigt for flere hjemmesider (eller domæner) på samme tid. Hvert certifikat har et hoveddomæne (også *indehavernavn* eller common name). Desuden kan det indeholde en liste over yderligere gyldige domæner. Disse yderligere domæner kaldes også **SAN** („**S**ubject **A**lternative **N**ames“)."
+  },
+  "t1SanGuessTitle": "Hvordan kan det, at et certifikat indeholder en virksomheds alternative hjemmesidenavne, hjælpe os med at verificere en ukendt hjemmeside?",
+  "t1SanGuess": {
+    "markdown": "**Notér** en **formodning.**"
+  },
+  "t1SanCheckTitle": "Begrund, om du kan stole på følgende URL'er.",
+  "t1SanCheck": {
+    "html": "<p>Brug følgende skema:</p><ol><li>Overvej, hvilket hoveddomæne den kunne høre til.</li><li>Åbn hoveddomænet, og åbn certifikatet.</li><li>Kontrollér, om domænet står i SAN-listen:<ul><li>Ja: Du kan sandsynligvis stole på det.</li><li>Nej: Du kan sandsynligvis ikke stole på det</li></ul></li></ol>"
+  },
+  "domain": "Domæne",
+  "mainDomain": "Hoveddomæne",
+  "trustShort": "Tillid (ja/ nein)",
+  "t1Kids": "youtubekids.com",
+  "t1KidsDomain": "google.com",
+  "t1KidsTrust": "Ja",
+  "t1KidsReason": "URL'en er nævnt som alternativ hjemmeside.",
+  "t1Adults": "youtubeadults.com",
+  "t1Messenger": "messenger.com",
+  "t1PaypalPay": "paypal-bezahlen.com",
+  "t1CautionBox": "⚠️ Pas på",
+  "t1Caution": {
+    "markdown": "Selvom denne metode kan hjælpe med at verificere tvivlsomme hjemmesider, gælder det ikke nødvendigvis omvendt. Bare fordi et domæne ikke står i SAN-listen, betyder det ikke, at man ikke kan stole på det.\n\nNogle virksomheder har et separat certifikat for hver tjeneste:  \nEksempel Meta Platforms: instagram.com og whatsapp.com har egne certifikater"
+  },
+  "v1Title": "Fordybelse 1: Psykologisk baggrund",
+  "v1NoticeTitle": "Beskriv, hvad der er påfaldende ved denne besked:",
+  "v1MethodLead": "I afsnit 3 lærte vi, at phishing ikke er et typisk cyberangreb, der forsøger at stjæle dine følsomme data med tekniske midler:",
+  "v1MethodTitle": "Nævn den metode, som phishere bruger til at få fat i dine følsomme data, og uddyb den.",
+  "v1ScenariosLead": "I dette modul vil vi se på, hvordan phishere helt præcist prøver at lægge pres på deres ofre. Men først:",
+  "v1ScenariosTitle": "Find på to scenarier, der skal få ofre til at følge opfordringerne i en phishing-mail.",
+  "v1Scenarios": {
+    "markdown": "**Forklar,** hvorfor der bygges pres op."
+  },
+  "v1LeversBox": "Social engineering – psykologisk baggrund",
+  "v1Levers": {
+    "markdown": "Vi har lært, at phishere prøver at manipulere deres ofre med social engineering, så de selv afslører deres data. For at bygge pres op særligt godt udnytter de menneskelige tanke- og adfærdsmønstre for at få offeret til at handle overilet. Til det findes der typiske „psykologiske greb“:\n\n- **Autoritet** – Vi følger ofte anvisninger, der kommer fra formodede autoriteter (f.eks. bank, politi).\n- **Frygt** – Chokbeskeder som „konto spærret“ skaber frygt, som slår vores rationelle tænkning fra.\n- **Tidspres** – Under pres træffer mennesker hurtige beslutninger og stiller færre spørgsmål (f.eks. „konto spærres om 24 timer“)\n- **Nysgerrighed** - Et fristende tilbud eller en gevinst får os til at klikke på et link uden at kontrollere nærmere."
+  },
+  "v1AnalyseTitle": "Analysér følgende beskeder.",
+  "v1Analyse": {
+    "markdown": "**Bestem,** hvilke(t) psykologiske greb der udnyttes. **Forklar,** hvordan det/de skal få en til at handle overilet:"
+  },
+  "v1Message": "Besked",
+  "v1Lever": "psykologisk greb",
+  "v1Message1": "Ingen anden chance. Denne eksklusive deal nærmer sig sin afslutning. Se vores tilbud på de bedste dashcams, og brug din 65 %-rabat-deal.",
+  "v1Message2": "Den betalingsmetode, der er gemt på din konto, kunne ikke verificeres. Opdatér den nu for at beholde din cloud-adgang. Du har 24 timer. Ellers slettes alle dine data og billeder",
+  "v1Message3": "Under en trafikkontrol blev der registreret en overtrædelse i dit navn. Den ansvarlige myndighed opfordrer dig til at betale den forfaldne bøde. Hvis betalingen udebliver, indledes en rykkerprocedure.",
+  "v1PauseTitle": "Forklar, hvorfor „at stoppe op et øjeblik“ er en virkningsfuld strategi mod social engineering.",
+  "v1OwnTitle": "Find selv på et scenarie.",
+  "v1Own": {
+    "markdown": "**Lav** en besked til et simpelt phishing-angreb. Sørg for, at de centrale kendetegn er til stede, så den passer til det typiske phishing-forløb (se afsnit 1). Prøv at bruge så mange psykologiske greb som muligt"
+  },
+  "v1OwnLevers": {
+    "markdown": "**Angiv,** hvilke psykologiske greb du har brugt.\n\nPsykologiske greb:"
+  },
+  "v2Title": "Fordybelse 2: Spear-phishing",
+  "v2AddressTitle": "Forklar, hvorfor tiltalen i denne phishing-besked adskiller sig fra dem, du hidtil har kendt.",
+  "v2SpearBox": "Spear-phishing",
+  "v2Spear": {
+    "markdown": "Spear-phishing betegner en form for phishing, der er målrettet mod bestemte personer (eller grupper), virksomheder eller organisationer. Der spredes ikke en generel lokkemad bredt i håb om, at nogen bider på. I stedet skrives der personlige beskeder, der er skræddersyet til målpersonerne.\n\nTil det undersøger angriberne oplysninger om målet, f.eks. via offentlige hjemmesider, sociale netværk eller tidligere datalæk. Denne tilpasning skal få offeret til at vurdere beskeden som troværdig."
+  },
+  "v2KnownTitle": "Se igen på phishing-beskeden ovenfor.",
+  "v2Known": {
+    "markdown": "**Nævn** mindst tre oplysninger, som svindlerne må have vidst om din bedstefar."
+  },
+  "v2CompareTitle": "Sammenlign spear-phishing med „klassisk“ phishing.",
+  "v2Compare": "Angiv tre kendetegn, hvor cyberangrebene adskiller sig.",
+  "v2Feature": "Kendetegn",
+  "v2Classic": "Klassisk phishing",
+  "v2SpearColumn": "Spear-phishing",
+  "v2CompanyBox": "Spear-phishing i virksomheder",
+  "v2Company": {
+    "markdown": "Indsatsen ved spear-phishing er forholdsvis stor. Angriberne researcher ofte i uger til måneder for at samle nok oplysninger og øge chancen for succes. Derfor vælges der ofte ofre, hvor der kan forventes en stor gevinst, f.eks. virksomheder.\n\nEn kendt sag fandt sted i 2016 hos den tyske kabelproducent Leoni. Her udgav svindlerne sig for at være „medarbejdere med særlige beføjelser“ og fik 40 millioner euro overført fra udenlandske konti.\n\n(Her er en artikel, hvis du vil vide mere om sagen: [https://www.handelsblatt.com/unternehmen/industrie/leoni-trickdiebe-erleichtern-zulieferer-um-millionen/14019400.html](https://www.handelsblatt.com/unternehmen/industrie/leoni-trickdiebe-erleichtern-zulieferer-um-millionen/14019400.html))"
+  },
+  "v2DangerTitle": "Begrund, hvorfor spear-phishing er farligere end „klassisk“ phishing.",
+  "v2ClassicTitle": "Hvis spear-phishing er meget mere effektivt, hvorfor bruger svindlere så overhovedet stadig „klassisk“ phishing?",
+  "v2ClassicTask": {
+    "markdown": "**Uddyb.**"
+  },
+  "v3Title": "Fordybelse 3: Skadelig software",
+  "v3RequestTitle": "Beskriv, hvad din bedstefar blev opfordret til i phishing-beskeden.",
+  "v3DeviationTitle": "Forklar, i hvilket omfang denne besked afviger fra det typiske forløb af phishing-angreb, som du kender.",
+  "v3MalwareBox": "Skadelig software",
+  "v3MalwareLead": {
+    "markdown": "Phishing-svindlere satser nemlig ikke kun på, at du selv afslører dine følsomme data. Nogle svindlere tyer til hårdere midler og sender såkaldt **skadelig software.**"
+  },
+  "v3Malware": {
+    "markdown": "Skadelig software (også malware) er ondsindede programmer, der inficerer fremmede computere og gør skade der. De kommer ofte ubemærket ind på enheden, f.eks. når man åbner manipulerede vedhæftede filer eller hjemmesider. Der findes forskellige typer skadelig software, som forfølger forskellige mål:\n\n- **Adware** viser uønsket reklame på de inficerede enheder\n- **Keylogger** registrerer tastaturindtastninger (også adgangskoder).\n- **Spyware** indsamler data fra den inficerede enhed og sender dem til producenten. Den kan også få adgang til enhedens funktioner som mikrofon, kamera eller placering.\n- **Ransomware** spærrer al adgang til systemet og kræver løsepenge.\n\nPhishing kan her bruges til at bringe malware ind på en målenhed. Beskeden kan f.eks. henvise til en hjemmeside, der installerer malware, når den åbnes. En anden strategi er at vedhæfte skadelig software til phishing-beskeder. Disse filtyper er særligt risikable:\n\n- **Eksekverbare programmer**: .exe ; .bat ; .com ; .vbs  \n  → de udfører kode, når de åbnes\n- **Arkiver**: .zip ; .rar  \n  → de kan indeholde farlige filer\n- **Office-dokumenter med makroer**: .docm , .xlsm , .pptm  \n  → de har makroer (små programmer), der ligger i dokumentet\n\nAngribere prøver at camouflere deres skadelige software. Et trick er dobbelte filendelser. Her skrives „mindre risikable“ endelser ind i filnavnet, så filen virker sikker. Men kun den sidste endelse tæller.\n\n***virus.pdf.exe***"
+  },
+  "v3RiskTitle": "Bestem, om filerne er risikable.",
+  "v3Risk": {
+    "markdown": "Hvis ja, så **begrund.**"
+  },
+  "v3FileName": "Filnavn",
+  "v3Risky": "risikabel (✓/X)",
+  "v3HowToTell": "Hvordan kan man se det?",
+  "v3FileJpg": "Klassenfoto.jpg",
+  "v3FileExe": "Anmeldeformular.pdf.exe",
+  "v3FileZip": "update_wichtig.zip",
+  "v3FileDocx": "Abstimmungsergebnis.docx",
+  "v3FileDocm": "Bewerbung.docm",
+  "v3FilePdf": "Hausaufgaben.pdf",
+  "v3TypesTitle": "Der beskrives forskellige iagttagelser.",
+  "v3Types": {
+    "markdown": "**Bestem**, hvilken type skadelig software der står bag."
+  },
+  "v3Observation": "Iagttagelse",
+  "v3MalwareType": "Type af skadelig software",
+  "v3Jamal": "Når Jamal surfer, åbner der hele tiden reklame-pop-ups, selvom han ikke har klikket på noget.",
+  "v3Frida": "Frida kan pludselig ikke åbne nogen dokumenter på sin computer. På skærmen står der, at han skal overføre 500 €, ellers er alle data væk.",
+  "v3Chris": "Chris' bærbare computer opfører sig mærkeligt for tiden. Nogle gange viser den, at kameraet er tændt, selvom Chris ikke bruger det.",
+  "v3DifferenceTitle": "Sammenlign klassisk phishing med udsendelse af skadelig software.",
+  "v3Difference": "Hvad er den centrale forskel?",
+  "v3VisitTitle": "Forklar, hvorfor det kan være farligt at besøge en linket hjemmeside fra en phishing-besked, også selvom du ikke angiver nogen følsomme data.",
+  "v4Title": "Fordybelse 4: Spionage*",
+  "v4Lead": {
+    "markdown": "Moderne phishing-angreb bruger ikke kun nye kommunikationskanaler, men forfølger til dels også nye mål. Privatpersoner og virksomheder er heller ikke de eneste ofre. I **2026** var der for eksempel en **phishing-skandale** omkring instant-messengeren **Signal**:"
+  },
+  "v4Tagesschau": {
+    "image": "phishing/heft/v4-tagesschau.png",
+    "caption": {
+      "markdown": "Kilde: [https://www.tagesschau.de/inland/innenpolitik/ermittlungen-bundesanwaltschaft-signal-100.html](https://www.tagesschau.de/inland/innenpolitik/ermittlungen-bundesanwaltschaft-signal-100.html) (senest besøgt: 20.06.2026)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "v4Zeit": {
+    "image": "phishing/heft/v4-zeit.png",
+    "caption": {
+      "markdown": "Kilde: [https://www.zeit.de/wirtschaft/2026-04/phishing-signal-messenger-politiker-julia-kloeckner](https://www.zeit.de/wirtschaft/2026-04/phishing-signal-messenger-politiker-julia-kloeckner) (senest besøgt: 20.06.2026)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "v4Taz": {
+    "image": "phishing/heft/v4-taz.png",
+    "caption": {
+      "markdown": "Kilde: [https://taz.de/Signal-Angriffe-im-Regierungsviertel/!6175352/](https://taz.de/Signal-Angriffe-im-Regierungsviertel/!6175352/) (senest besøgt: 20.06.2026)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "v4ResearchTitle": "Undersøg Signal-skandalen.",
+  "v4Research": {
+    "markdown": "**Beskriv kort** (1-2 sætninger), hvad der er sket.¹\n\n¹ Hvis du har problemer med at finde oplysninger, er her en artikel: [https://www.zdfheute.de/politik/signal-hack-phishing-russland-spd-kloeckner-100.html](https://www.zdfheute.de/politik/signal-hack-phishing-russland-spd-kloeckner-100.html) (senest besøgt: 20.06.2026)"
+  },
+  "v4BsiLead": "Det tyske forbundskontor for informationssikkerhed (BSI) offentliggjorde til oplysning typiske beskeder, der blev sendt under phishing-bølgen.",
+  "v4PropertiesTitle": "Angiv for hver af disse beskeder tre egenskaber, der er typiske for et phishing-angreb.",
+  "v4BsiMessage1": {
+    "image": "phishing/heft/v4-bsi-nachricht-1.png",
+    "caption": "Besked 1",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "v4BsiMessage2": {
+    "image": "phishing/heft/v4-bsi-nachricht-2.png",
+    "caption": "Besked 2",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "v4BsiSource": {
+    "markdown": "Kilde: [https://www.bsi.bund.de/DE/Themen/Unternehmen-und-Organisationen/Informationen-und-Empfehlungen/Empfehlungen-nach-Angriffszielen/Signal-Support/signal-support_node.html](https://www.bsi.bund.de/DE/Themen/Unternehmen-und-Organisationen/Informationen-und-Empfehlungen/Empfehlungen-nach-Angriffszielen/Signal-Support/signal-support_node.html) (20.06.2026)"
+  },
+  "v4Message1": "Besked 1",
+  "v4Message2": "Besked 2",
+  "v4DebateLead": "Som reaktion på denne phishing-bølge mod politikere blev det diskuteret, hvordan man fremover kan beskytte sig mod sådanne cyberangreb:",
+  "v4Lindholz": {
+    "image": "phishing/heft/v4-lindholz.jpg",
+    "caption": {
+      "markdown": "Kilde: [Link](https://www.bundestag.de/resource/image/1052820/3x4/564/752/1bf92bed5f3353caca267fce69fc958b/E5E22B3EF72464CBFF4978C0BDFAD8BB/lindholz_andrea_gross.png)"
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "v4Quote": {
+    "markdown": "> *„Vi bør overveje et forbud mod Signal på tjenesteenheder for medlemmer af Forbundsdagen og Forbundsdagens medarbejdere.“*\n>\n> Andrea Lindholz (CSU), næstformand for Forbundsdagen\n\nUd fra dette udsagn kan følgende problemspørgsmål udledes:\n\n***„I hvilket omfang er et forbud mod messengeren „Signal“ på tjenesteenheder for medlemmer og medarbejdere i Forbundsdagen en egnet strategi til beskyttelse mod phishing?“***"
+  },
+  "v4PoliticianTitle": "Uddyb, hvorfor en politikers hackede Signal-konto er farligere end en privatpersons.",
+  "v4DiscussTitle": "Diskutér problemspørgsmålet ved at samle argumenter for og imod.",
+  "v4Pro": "For",
+  "v4Contra": "Imod",
+  "v4DiscussHint": {
+    "markdown": "**Bemærk:** Prøv først selv at finde argumenter. Hvis du går i stå, må du gerne undersøge det."
+  },
+  "v4PositionTitle": "Tag begrundet stilling til spørgsmålet om, i hvilket omfang et forbud mod messengeren „Signal“ på tjenesteenheder for medlemmer og medarbejdere i Forbundsdagen er en egnet strategi til beskyttelse mod phishing."
+}

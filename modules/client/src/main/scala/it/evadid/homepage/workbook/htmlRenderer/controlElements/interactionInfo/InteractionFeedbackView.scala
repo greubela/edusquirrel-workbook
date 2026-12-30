@@ -85,9 +85,6 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
     .map((history, language) => TaskChat.of(interaction, history, history.latestAnswer.map(_.value).getOrElse(interaction.defaultValue),
       language, Instant.now()))
 
-  /** Whether the user works in the teacher mode ([[it.evadid.workbook.session.user.UserConfig.teacherMode]]). */
-  val teacherMode: Signal[Boolean] = fullInfo.signals.user.map(_.exists(_.config.teacherMode)).distinct
-
   /** `content` as the workbook shows content ([[WorkbookContentView]]). */
   def show(content: WorkbookContent): Element = WorkbookContentView(fullInfo, content)
 

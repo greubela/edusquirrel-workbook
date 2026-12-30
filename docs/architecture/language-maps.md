@@ -35,8 +35,9 @@ rejects malformed values.
   written once; this needs references between entries (the editor's download and
   renames would follow them), so it waits until repeating path and copyright per
   language becomes a burden.
-- Plain text is shown literally; use `markdown` for emphasis, inline code or code
-  blocks, and `code` for programs (a Java-only program lists only `Java`).
+- Plain text is shown literally; use `markdown` for emphasis, inline code, code
+  blocks or tables (GitHub style: a header row, then a `| --- |` row, after a blank
+  line), and `code` for programs (a Java-only program lists only `Java`).
 
 ## Interaction editor labels
 

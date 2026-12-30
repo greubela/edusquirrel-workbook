@@ -31,7 +31,6 @@ case object SquareMiddleHashRenderer extends LineBasedRenderingFactory[SquareMid
         fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted"))))
 
     val taskKey = e.task match {
-      case ExploreSquareMiddleHash() => "exploreTask"
       case FindHashCollision() => "collisionTask"
       case _: FindHashPreimage => "preimageTask"
     }
@@ -55,9 +54,8 @@ case object SquareMiddleHashRenderer extends LineBasedRenderingFactory[SquareMid
         })))),
       // A search task's verdict is its grader's, shown in the shared feedback panel below.
       p(cls := "hash-feedback", role := "status", aria.live := "polite",
-        text <-- LabelSelection(typed, Seq("invalid", "explorationSaved"), (key => fullInfo.signals.textSignal(BlockchainWorkbook(key))))(a =>
-          if e.results(a).exists(_.isEmpty) then Some("invalid")
-          else Option.when(e.task == ExploreSquareMiddleHash())("explorationSaved")))
+        text <-- LabelSelection(typed, Seq("invalid"), (key => fullInfo.signals.textSignal(BlockchainWorkbook(key))))(a =>
+          Option.when(e.results(a).exists(_.isEmpty))("invalid")))
     )
     AtomarLineRendering.basicLine(fullInfo, e, dom)
   }

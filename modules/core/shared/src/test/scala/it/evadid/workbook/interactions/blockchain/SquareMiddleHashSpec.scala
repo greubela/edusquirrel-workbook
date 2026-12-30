@@ -54,16 +54,15 @@ class SquareMiddleHashSpec extends FunSuite {
     intercept[IllegalArgumentException](FindHashPreimage("2"))
     intercept[IllegalArgumentException](FindHashPreimage("ab"))
   }
-  test("exploration remains ungraded and invalid drafts round-trip as drafts") {
-    val e = collision.copy(task = ExploreSquareMiddleHash())
+  test("invalid drafts round-trip as drafts") {
+    val e = collision
     val draft = SquareMiddleHashAnswer("", "4.5")
-    assertEquals(verdict(e, draft), None)
     assertEquals(e.results(draft), List(None, None))
     assertEquals(e.interactionFormat.stateSerializer.deserialize(e.interactionFormat.stateSerializer.serialize(draft)), draft)
     intercept[IllegalArgumentException](SquareMiddleHashAnswer("1" * 101))
   }
   test("all tasks and their initial values round-trip through both definition formats") {
-    for (task <- List(ExploreSquareMiddleHash(), FindHashCollision(), FindHashPreimage("00"));
+    for (task <- List(FindHashCollision(), FindHashPreimage("00"));
          serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike)) {
       val e = collision.copy(task = task, initial = SquareMiddleHashAnswer("57", "23"))
       assertEquals(serializer.deserialize(serializer.serialize(e)), e)

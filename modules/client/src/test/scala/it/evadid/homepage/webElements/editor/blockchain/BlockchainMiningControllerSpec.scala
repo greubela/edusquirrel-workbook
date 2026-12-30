@@ -19,18 +19,18 @@ class BlockchainMiningControllerSpec extends FunSuite {
 
     def drain(): Unit = {
       var ticks = 0
-      while pending.nonEmpty && ticks < 100 do {
+      while pending.nonEmpty && ticks < 100000 do {
         tick();
         ticks += 1
       }
-      assert(pending.isEmpty, "mining must finish within its attempt budget")
+      assert(pending.isEmpty, "mining must finish")
     }
   }
 
   test("mining yields between chunks and saves a discovered nonce") {
     val scheduler = new Scheduler
     val state = Var(TeachingChain(List(TeachingBlock("first"))))
-    val c = new BlockchainMiningController(state, 1, scheduler.schedule, batchSize = 1, budget = 5)
+    val c = new BlockchainMiningController(state, 1, scheduler.schedule, batchSize = 1)
     c.start(0)
     assertEquals(c.attempts.now(), 0)
     scheduler.tick()
@@ -42,15 +42,15 @@ class BlockchainMiningControllerSpec extends FunSuite {
     assertEquals(c.attempts.now(), 2)
     assertEquals(state.now().blocks.head.nonce, 1)
   }
-  test("failed searches stop at the budget even when the last chunk is smaller") {
+  test("a search goes on over many chunks until a nonce fits") {
     val scheduler = new Scheduler
     val state = Var(TeachingChain(List(TeachingBlock("first"))))
-    val c = new BlockchainMiningController(state, 4, scheduler.schedule, batchSize = 2, budget = 5)
+    val c = new BlockchainMiningController(state, 2, scheduler.schedule, batchSize = 2)
     c.start(0);
     scheduler.drain()
-    assertEquals(c.attempts.now(), 5)
-    assertEquals(c.message.now(), "miningBudget")
-    assertEquals(state.now().blocks.head.nonce, 4)
+    assertEquals(c.message.now(), "miningFound")
+    assert(c.attempts.now() > 2, "the nonce lies beyond the first chunk")
+    assert(state.now().proofs(2).head)
     assert(!c.running.now())
   }
   test("stop and fullscreen close prevent queued work from writing") {
