@@ -38,10 +38,6 @@ final class AccountRows(connection: Connection, logger: Logger) {
     statements.updateUnlessDuplicate(updateUserSql, normalizedMail(user.mail), user.name, normalizedMail(user.mail),
       userConfig.withoutCredentials.toJson, user.id.text)
 
-  /** Whether the account proved access to its mail address; `None` for an unknown account. */
-  def isMailVerified(userId: UserId): Option[Boolean] =
-    statements.query(selectMailVerified, userId.text)(_.getBoolean("mailVerified")).headOption
-
   /** Records that the account proved access to its current mail address, e.g. by logging in with a mailed code. */
   def markMailVerified(userId: UserId): Boolean =
     statements.update(markMailVerifiedSql, userId.text) > 0
@@ -67,14 +63,14 @@ final class AccountRows(connection: Connection, logger: Logger) {
   def upsertToken(userId: UserId, token: SingleAccessToken): Int =
     statements.update(upsertTokenSql, userId.text, token.token, token.expires)
 
-  /** The account of the current row; malformed settings fall back to the current defaults, an unreadable row is skipped. */
+  /** The account of the current row with its verification; malformed settings fall back to the current defaults, an unreadable row is skipped. */
   private def readUser(row: ResultSet): Option[UserInDatabase] = readable("account") {
     val user = User(row.getString("name"), UserId(row.getString("id")), row.getString("mail"))
     val config = Try(JsonText.read[UserConfig](row.getString("config"))).fold(error => {
       logger.logWarn(s"Discarded invalid UserConfig; using current defaults: ${ParsingContext.reason(error)}")
       UserConfig.defaults(isLocalAccount = false)
     }, identity)
-    UserInDatabase(user, config)
+    UserInDatabase(user, config, row.getBoolean("mailVerified"), row.getBoolean("teacherVerified"))
   }
 
   /** The login code of the current row; a blank code or unsupported expiry is discarded so a new one can be requested. */
@@ -92,13 +88,13 @@ final class AccountRows(connection: Connection, logger: Logger) {
 object AccountRows {
   def normalizedMail(mail: String): String = mail.trim.toLowerCase
 
-  private val selectUserById = "SELECT `id`, `name`, `mail`, `config` FROM `user` WHERE `id` = ?"
-  private val selectUserByMail = "SELECT `id`, `name`, `mail`, `config` FROM `user` WHERE `mail` = ?"
+  private val userColumns = "`id`, `name`, `mail`, `config`, `mailVerified`, `teacherVerified`"
+  private val selectUserById = s"SELECT $userColumns FROM `user` WHERE `id` = ?"
+  private val selectUserByMail = s"SELECT $userColumns FROM `user` WHERE `mail` = ?"
   private val insertUserSql = "INSERT INTO `user` (`id`, `name`, `mail`, `config`) VALUES (?, ?, ?, ?)"
   /** MySQL assigns left to right, so `mailVerified` compares the stored address before `mail` is replaced. */
   private val updateUserSql =
     "UPDATE `user` SET `mailVerified` = `mailVerified` AND `mail` = ?, `name` = ?, `mail` = ?, `config` = ? WHERE `id` = ?"
-  private val selectMailVerified = "SELECT `mailVerified` FROM `user` WHERE `id` = ?"
   private val markMailVerifiedSql = "UPDATE `user` SET `mailVerified` = TRUE WHERE `id` = ?"
   private val selectToken = "SELECT `token`, `tokenExpires` FROM `loginTokens` WHERE `userId` = ?"
   private val upsertTokenSql =

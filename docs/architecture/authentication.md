@@ -5,7 +5,9 @@ Account commands travel through the authenticated backend transport. Server hand
 [`AccountRows`](../../modules/server/src/main/scala/it/evadid/server/account/AccountRows.scala) (their database contracts:
 [backend server](backend-server.md#contracts)); the login form is
 [`HtmlLoginElement`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/HtmlLoginElement.scala),
-account transitions are
+the account page is
+[`AccountPage`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/AccountPage.scala)
+(both build on `LoginFormControls`), account transitions are
 [`UserSessionControl`](../../modules/client/src/main/scala/it/evadid/homepage/control/change/UserSessionControl.scala).
 
 ## Contracts
@@ -16,8 +18,29 @@ account transitions are
   SMTP; a delivery failure shows a server error and allows retry. Missing or invalid stored codes are discarded, and a
   request creates a new one. Creation and updates are distinct commands; updates require the authenticated user's ID.
   SMTP runs after the database connection is released.
-- **Verified mail.** `user.mailVerified` starts at 0; only logging in with a mailed code sets it
+- **Verified mail and teachers.** `user.mailVerified` starts at 0; only logging in with a mailed code sets it
   (`AccountRows.markMailVerified`), signed-token logins leave it, and changing the address resets it.
+  `user.teacherVerified` is set by hand by the operator; a mail change keeps it, since the same person proved access to
+  the previous address.
+- **Signed tokens.** A token (`UserTokenInfo`) claims the account and both flags as stored when it was issued, and is
+  valid for a year. Every accepted login, also with a signed token on each visit, issues a new token, so changed flags
+  reach the client on its next visit; account creation and updates return one too.
+- **Account status.** [`AccountStatus.of`](../../modules/core/shared/src/main/scala/it/evadid/workbook/session/user/AccountStatus.scala)
+  is the one derivation: `Offline` for a local profile, `LoggedOut` for an online one without a live token (e.g. it
+  expired during work; startup still shows the login page then), else `Registered` or `Verified` by the token's
+  `mailVerified`. Being a confirmed teacher (`AccountStatus.isVerifiedTeacher`) is separate from the status.
+- **Account page.** Shows the status and its next step. An offline profile registers under its own ID with a name
+  and address and may add the server destinations (`UserConfig.online`); the existing synchronization then sends the
+  open workbook's answers and those of other workbooks when they are opened, there is no bulk upload. Logging in again
+  and verifying use the login page's code login with the account's address. Signed-in accounts change their address at
+  once through `update-account`; the server mails a notice to the previous address with the new one in CC, for a
+  confirmed teacher also the operator (`TEACHER_VERIFICATION_MAIL`). A failed notice does not undo the change. Verified
+  accounts that are no teachers yet send a description and optional attachments (`teacher-verification-request`) to
+  the operator with their own address in CC; the server refuses accounts without a verified address. Only the
+  server's own mails carry CC (`MailSender.send`); `send-mail-request` from browsers reaches only the sender's address.
+- **Same person.** A user change keeps the answers and downloads no session file when the account ID stays, e.g. after
+  verifying, logging in again, changing the address or registering an offline profile; another person or a logout
+  downloads the previous user's session first.
 - **Preferences.** Identity and preferences are separate: invalid database preferences are replaced by
   `UserConfig.defaults(isLocalAccount = false)` and never block code delivery or account lookup.
 - **Form.** It keeps entered or restored details, normalizes addresses, trims pasted codes, ignores repeated

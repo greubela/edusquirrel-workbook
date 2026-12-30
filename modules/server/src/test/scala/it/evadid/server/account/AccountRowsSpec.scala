@@ -49,10 +49,12 @@ class AccountRowsSpec extends FunSuite {
     val configured = UserConfig(Nil, isOnlineAccount = true)
     List(upickle.default.write(configured) -> configured, "invalid settings" -> UserConfig.defaults(isLocalAccount = false))
       .foreach { (stored, expected) =>
-        val result = rows(Seq("id" -> "one", "name" -> "First", "mail" -> "first@example.org", "config" -> stored))
+        val result = rows(Seq("id" -> "one", "name" -> "First", "mail" -> "first@example.org", "config" -> stored,
+          "mailVerified" -> true, "teacherVerified" -> false))
         val account = AccountRows(answering(result.resultSet), BasicLogger()).findUserWithMail("First@Example.org ")
         assertEquals(account.map(_.user.id), Some(UserId("one")))
         assertEquals(account.map(_.config), Some(expected))
+        assertEquals(account.map(a => (a.mailVerified, a.teacherVerified)), Some((true, false)))
         assertEquals(result.readsOffRow.now(), 0)
       }
   }

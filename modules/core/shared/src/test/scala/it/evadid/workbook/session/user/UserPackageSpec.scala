@@ -65,6 +65,35 @@ class UserPackageSpec extends FunSuite {
     assertEquals(read[UserTokenInfo.SignedToken](signed.toJson), signed)
     assertEquals(UserTokenInfo.SignedToken.cookieKey, "Authorization")
   }
+  test("the account status follows the profile kind, the token's life and its verification claims") {
+    val user = User("Ada", UserId("id"), "ada@example.org")
+    val now = LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(ZoneOffset.UTC)
+    def token(expires: Instant, mail: Boolean, teacher: Boolean) =
+      Some(UserTokenInfo.SignedToken(UserTokenInfo(user, now.minusSeconds(60), expires, mail, teacher), "signed"))
+    def info(online: Boolean, signed: Option[UserTokenInfo.SignedToken]) =
+      AllUserInfo(user, UserCredentials(signedBackendToken = signed), UserConfig.defaults(isLocalAccount = !online))
+    val live = now.plusSeconds(60)
+    assertEquals(AccountStatus.of(info(online = false, token(live, mail = true, teacher = true)), now), AccountStatus.Offline)
+    assertEquals(AccountStatus.of(info(online = true, None), now), AccountStatus.LoggedOut)
+    assertEquals(AccountStatus.of(info(online = true, token(now, mail = true, teacher = true)), now), AccountStatus.LoggedOut)
+    assertEquals(AccountStatus.of(info(online = true, token(live, mail = false, teacher = true)), now), AccountStatus.Registered)
+    assertEquals(AccountStatus.of(info(online = true, token(live, mail = true, teacher = false)), now), AccountStatus.Verified)
+    assert(AccountStatus.isVerifiedTeacher(info(online = true, token(live, mail = false, teacher = true)), now))
+    assert(!AccountStatus.isVerifiedTeacher(info(online = true, token(now, mail = true, teacher = true)), now))
+    // Tokens issued before the claims existed read as unverified.
+    val legacy = """{"user":{"name":"Ada","id":"id","mail":"ada@example.org"},"createdAt":"2026-01-01T12:00:00Z","expiresAt":"2027-01-01T12:00:00Z"}"""
+    assert(!read[UserTokenInfo](legacy).mailVerified && !read[UserTokenInfo](legacy).teacherVerified)
+  }
+
+  test("an offline profile goes online keeping its settings, adding the server destinations only when asked") {
+    val local = UserConfig.defaults(isLocalAccount = true).copy(teacherMode = true)
+    val kept = local.online(syncToServer = false)
+    assertEquals(kept, local.copy(isOnlineAccount = true))
+    val synced = local.online(syncToServer = true)
+    assertEquals(synced.copy(syncDestinations = Nil), kept.copy(syncDestinations = Nil))
+    assertEquals(synced.syncDestinations, UserConfig.defaults(isLocalAccount = false).syncDestinations)
+  }
+
   test("all-user information creates a new user while retaining its account configuration") {
     val config = UserConfig(Nil, isOnlineAccount = false)
     val info = AllUserInfo.createNewUser("ADA LOVELACE", "ada@example.org", config)

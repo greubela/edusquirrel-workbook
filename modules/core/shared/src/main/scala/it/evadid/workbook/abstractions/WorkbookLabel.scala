@@ -22,6 +22,8 @@ enum WorkbookLabel {
   case ExerciseSelection
   /** The user's settings page. */
   case Settings
+  /** The user's account page: its status and the next step it offers. */
+  case Account
   /** The levels a workbook offers ([[it.evadid.workbook.elements.structure.WorkbookLevel]]) and their choice. */
   case Levels
 

@@ -332,6 +332,9 @@ label.settings-page__row { cursor: pointer; }
 .settings-page--editor .settings-page__section { padding: 0; }
 .settings-page--editor .settings-page__row:not(label) { flex-wrap: wrap; }
 .settings-page--editor .settings-page__row:not(label) > .settings-page__text { flex: 1 1 100%; }
+/* A form in a section (AccountPage): its inputs, buttons and status one below the other. */
+.settings-page__form { display: grid; gap: var(--space-sm); padding-bottom: var(--space-sm); }
+.settings-page__form > .settings-page__row { border-top: none; }
 .settings-page__warning {
     margin: var(--space-sm) 0;
     padding: var(--space-sm) var(--space-md);

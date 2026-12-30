@@ -6,23 +6,22 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
-import it.evadid.workbook.session.user.User.SingleAccessToken
 import it.evadid.workbook.session.user.User
-import it.evadid.workbook.session.user.UserCommands
-import it.evadid.workbook.session.user.UserCommands.AuthMailRequest
 import it.evadid.homepage.control.change.AuthenticationFailure
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
+import it.evadid.homepage.webElements.basic.HtmlButtonElement
 import it.evadid.core.util.logging.Logger
 import org.scalajs.dom.HTMLInputElement
 
-import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.ExecutionContext
 
 case class HtmlLoginElement(fullInfo: FullInfo) extends HtmlAppElement {
 
   private given ExecutionContext = ExecutionContext.global
 
   private val logger: Logger = fullInfo.loggerSystemInfo.uiAndDomLogger
+
+  private val controls = LoginFormControls(fullInfo)
 
   // The last recognized user, also after an automatic login failed and its cached login was cleared.
   private val savedUser = fullInfo.userSessionControl.loginIdentity.now()
@@ -107,13 +106,13 @@ case class HtmlLoginElement(fullInfo: FullInfo) extends HtmlAppElement {
         li(text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/onlineBenefit3"))),
       ),
 
-      createTextInput(nameVar, "login/insertNamePlaceholder", identity.changeName),
-      createEmailInput(emailVar, "login/enterMail"),
-      actionButton("login/buttonRequestRegistration", action) {
+      controls.textInput(nameVar, "login/insertNamePlaceholder", identity.changeName),
+      controls.emailInput(emailVar, "login/enterMail", identity.changeEmail),
+      controls.actionButton("login/buttonRequestRegistration", action) {
         action.run(fullInfo.userSessionControl.tryOnlineRegistration(nameVar.now(), emailVar.now()),
           "login/statusRegistered", "login/errorRegistration")
       },
-      actionStatus(action)
+      controls.actionStatus(action)
     )
   }
 
@@ -140,86 +139,18 @@ case class HtmlLoginElement(fullInfo: FullInfo) extends HtmlAppElement {
     )
   }
 
-  private def createTextInput(underlyingVar: Var[String], labelId: String, updateValue: String => Unit): Element = {
-    input(
-      cls := "login-name-input",
-      label(text <-- fullInfo.signals.textSignal(LanguageMapContentId(labelId))),
-      placeholder <-- fullInfo.signals.textSignal(LanguageMapContentId(labelId)),
-      typ := "text",
-      controlled(
-        value <-- underlyingVar.signal,
-        onInput.mapToValue --> updateValue
-      )
-    )
-  }
-
-
-  private def createEmailInput(underlyingVar: Var[String], labelId: String): Element = {
-    input(
-      cls := "login-email-input",
-      label(text <-- fullInfo.signals.textSignal(LanguageMapContentId(labelId))),
-      placeholder <-- fullInfo.signals.textSignal(LanguageMapContentId(labelId)),
-      required := true,
-      typ := "email",
-      controlled(
-        value <-- underlyingVar.signal,
-        onInput.mapToValue --> identity.changeEmail
-      )
-    )
-  }
-
-
   private val onlineContinueBody: Seq[Element] = {
-
-    val tokenVar = Var[String]("")
-    val tokenInput = createTextInput(tokenVar, "login/insertTokenPlaceholder", tokenVar.set)
-
     val action = new LoginActionState
 
-    def validatedEmail: String = {
+    def validatedEmail(): String = {
       val email = emailVar.now().trim.toLowerCase
       if (!User.isEmail(email)) throw AuthenticationFailure("login/errorEmail")
       email
     }
 
-    List(
-      createEmailInput(emailVar, "login/enterMail"),
-      actionButton("login/buttonRequestToken", action) {
-        action.run(
-          UserCommands.authMailCommand.sendCommandTo(fullInfo.backendExecutor,
-            AuthMailRequest(validatedEmail), Some(logger)).flatMap { response =>
-            if (response.result.sent) Future.successful(())
-            else if (response.result.associatedUser.isEmpty) Future.failed(AuthenticationFailure("login/errorUnknownUser"))
-            else Future.failed(AuthenticationFailure("login/errorTokenRequest"))
-          }, "login/statusTokenSent", "login/errorTokenRequest")
-      },
-      tokenInput,
-      actionButton("login/buttonRequestLogin", action) {
-        action.run({
-          val email = validatedEmail
-          val token = tokenVar.now().trim
-          if (token.isEmpty) Future.failed(AuthenticationFailure("login/errorTokenRequired"))
-          else fullInfo.userSessionControl.tryLoginWith(email, SingleAccessToken(token))
-        }, "login/statusLoggedIn", "login/errorLogin")
-      },
-      actionStatus(action)
-    )
+    (controls.emailInput(emailVar, "login/enterMail", identity.changeEmail) +: controls.codeLogin(validatedEmail, action)) :+
+      controls.actionStatus(action)
   }
-
-  private def actionButton(labelId: String, state: LoginActionState)(action: => Future[Unit]): Element =
-    HtmlButtonElement.withLabel(fullInfo.signals.textSignal(LanguageMapContentId(labelId)), _ => action,
-      state.pending.signal.map(pending => ButtonState(loading = pending))).getDomElement()
-
-  private def actionStatus(state: LoginActionState): Element =
-    div(
-      cls := "login-status",
-      cls("login-status-error") <-- state.failed.signal,
-      role := "status",
-      child.text <-- state.messageKey.signal.flatMapSwitch { key =>
-        if (key.isEmpty) Val("") else fullInfo.signals.textSignal(LanguageMapContentId(key))
-      }
-    )
-
 
   override def getDomElement(): Element = domElement
 }

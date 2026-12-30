@@ -83,7 +83,10 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
       HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("DownloadEverything"), _ => downloadAll())
     ) ++ Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(resetLabel, _ => resetAllData(), showsHiddenOptions.signal)).toSeq ++ List(
       HtmlDropdownMenu.menuItem(fullInfo, "login/buttonLocalUpload", _ => uploadInput.ref.click())
-    ) ++ Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("Settings"), _ => {
+    ) ++ Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("Account"), _ => {
+      closeMenu()
+      fullInfo.displayControl.showAccount(true)
+    })).toSeq ++ Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("Settings"), _ => {
       closeMenu()
       fullInfo.displayControl.showSettings(true)
     })).toSeq ++ List(

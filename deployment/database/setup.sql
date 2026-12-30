@@ -23,6 +23,8 @@ CREATE TABLE `user` (
   `config` LONGTEXT NOT NULL,
   -- TRUE only once the account proved access to `mail` (logging in with a mailed login code); a mail change resets it.
   `mailVerified` BOOLEAN NOT NULL DEFAULT FALSE,
+  -- TRUE once the operator confirmed the account as a teacher, set by hand; a mail change keeps it.
+  `teacherVerified` BOOLEAN NOT NULL DEFAULT FALSE,
   UNIQUE KEY `user_mail` (`mail`)
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
 CREATE TABLE `loginTokens` (

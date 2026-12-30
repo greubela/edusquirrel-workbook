@@ -32,7 +32,7 @@ final class BackendCommandHandler(config: ServerConfig, val tokens: SignedTokens
   import CommandAccess.*
 
   private val mail = MailSender(config.mail)
-  private val accounts = AccountCommands(config.backendDatabase, tokens, mail)
+  private val accounts = AccountCommands(config.backendDatabase, tokens, mail, config.teacherVerificationRecipient)
   private val llm = LlmCompletion(config.llm)
   private val submissions = SessionSubmission(config.archiveRecipient, mail)
   private val sqlEditor = SqlEditorExecution(config.sqlEditor, config.database)
@@ -55,6 +55,9 @@ final class BackendCommandHandler(config: ServerConfig, val tokens: SignedTokens
     history(SQLCommands.bulkStoreToDbCommand)(_.storeAll(_)),
     history(SQLCommands.fetchHistoryInformationCommand)(_.fetch(_)),
     history(SQLCommands.deleteHistoryEventsCommand)((storage, request) => storage.delete(request)),
+    Handler(UserCommands.teacherVerificationCommand, SignedIn, (request, context, logger) =>
+      context.user.fold(Future.failed(IllegalStateException("Teacher verification requires an account.")))(
+        accounts.requestTeacherVerification(request, _, logger))),
     Handler(MailCommands.sendMailCommand, OwnMail(_.recipientMail), (request, _, logger) => mail.handle(request, logger)),
     Handler(UserCommands.updateAccountCommand, OwnRecords(request => Seq(request.allUserInfo.user.id)),
       (request, _, logger) => accounts.handleUpdateAccountCommand(request, logger))

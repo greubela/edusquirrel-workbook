@@ -1,6 +1,6 @@
 package it.evadid.homepage.control.change
 
-import it.evadid.workbook.abstractions.{ElementId, WorkbookId}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookId, WorkbookLabel}
 
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData}
 import it.evadid.core.datastructures.file.LoadedFile
@@ -69,9 +69,8 @@ final class UserSessionControl(val fullInfo: FullInfo) {
     loginRes.flatMap { exInfo =>
       val loginResponse = exInfo.result
       loginFailureKey(loginResponse) match {
-        case Some(messageKey) =>
-          clearSavedLogin()
-          throw AuthenticationFailure(messageKey)
+        // A failed automatic login clears the cached login ([[tryAutoLogin]]); a mistyped code leaves the profile.
+        case Some(messageKey) => throw AuthenticationFailure(messageKey)
         case None =>
           logger.logInfo(s"Successfully logged in for ${loginResponse.allUserInfo.get.user}")
           changeUser(loginResponse.allUserInfo.map { info =>
@@ -157,15 +156,27 @@ final class UserSessionControl(val fullInfo: FullInfo) {
     AllUserInfo(user, UserCredentials(signedBackendToken = None), userConfig)
   }.flatMap(allUserInfo => changeUser(Some(allUserInfo))).map(_ => ())
 
-  def tryOnlineRegistration(name: String, email: String): Future[Unit] = {
+  def tryOnlineRegistration(name: String, email: String): Future[Unit] =
+    register(name, email, AllUserInfo.createNewUser(_, _, UserConfig.defaults(isLocalAccount = false)))
+
+  /** Registers the current offline profile as an online account under its ID with `name` and `email`, keeping its
+    * settings and answers; `syncToServer` also synchronizes them to the server ([[UserConfig.online]]).
+    */
+  def migrateToOnline(name: String, email: String, syncToServer: Boolean): Future[Unit] =
+    fullInfo.current.userInfo.filterNot(_.config.isOnlineAccount).fold(Future.failed(AuthenticationFailure("login/errorRegistration"))) { local =>
+      register(name, email, (cleanName, mail) => AllUserInfo(User(User.cleanUserName(cleanName), local.user.id, mail),
+        local.credentials.copy(signedBackendToken = None), local.config.online(syncToServer)))
+    }
+
+  /** Creates the account `profile` builds from the validated name and address and continues as it. */
+  private def register(name: String, email: String, profile: (String, String) => AllUserInfo): Future[Unit] = {
     val normalizedEmail = email.trim.toLowerCase
     if (!User.isEmail(normalizedEmail)) Future.failed(AuthenticationFailure("login/errorEmail"))
     else if (name.trim.isEmpty) Future.failed(AuthenticationFailure("login/errorName"))
     else {
-      val userConfig = UserConfig.defaults(isLocalAccount = false)
-      val user = AllUserInfo.createNewUser(name.trim, normalizedEmail, userConfig)
+      val info = profile(name.trim, normalizedEmail)
       UserCommands.createAccountCommand
-        .sendCommandTo(fullInfo.backendExecutor, CreateAccountRequest(user))
+        .sendCommandTo(fullInfo.backendExecutor, CreateAccountRequest(info.copy(credentials = UserCredentials())))
         .flatMap { exInfo =>
           val result = exInfo.result
           result.token match {
@@ -174,12 +185,30 @@ final class UserSessionControl(val fullInfo: FullInfo) {
               Future.failed(AuthenticationFailure("login/errorAccountExists"))
             case None => Future.failed(AuthenticationFailure("login/errorRegistration"))
             case Some(token) =>
-              val aui = AllUserInfo(token.info.user, UserCredentials(signedBackendToken = result.token), user.config)
-              changeUser(Some(aui)).map(_ => ())
+              changeUser(Some(info.copy(user = token.info.user, credentials = info.credentials.copy(signedBackendToken = Some(token))))).map(_ => ())
           }
         }.recoverWith { case err =>
           logger.logExceptionWarn("registration attempt failed", err)
           Future.failed(err)
+        }
+    }
+  }
+
+  /** Changes the signed-in account's mail address at once; the server keeps it unverified until a login with a code
+    * sent to it, and announces the change to both addresses.
+    */
+  def changeMail(email: String): Future[Unit] = {
+    val normalizedEmail = email.trim.toLowerCase
+    fullInfo.current.userInfo.flatMap(info => info.credentials.signedBackendToken.map(info -> _)) match {
+      case None => Future.failed(AuthenticationFailure("login/errorLogin"))
+      case Some(_) if !User.isEmail(normalizedEmail) => Future.failed(AuthenticationFailure("login/errorEmail"))
+      case Some((info, token)) =>
+        UserCommands.updateAccountCommand.sendCommandTo(fullInfo.defaults.backendExecutorWithCredentials(Some(token)),
+          UpdateAccountRequest(info.copy(user = info.user.copy(mail = normalizedEmail), credentials = UserCredentials()))).flatMap { exInfo =>
+          val result = exInfo.result
+          if !result.accountChanged then Future.failed(AuthenticationFailure(WorkbookLabel.Account("MailTaken").fullId))
+          else changeUser(Some(info.copy(user = result.token.info.user,
+            credentials = info.credentials.copy(signedBackendToken = Some(result.token))))).map(_ => ())
         }
     }
   }
@@ -208,8 +237,11 @@ final class UserSessionControl(val fullInfo: FullInfo) {
     logger.logInfo(s"Change User: ${oldUser.map(_.user.mail).getOrElse("none")} -> ${newUserInfo.map(_.user.mail).getOrElse("none")}")
 
     if (newUserInfo == oldUser) Future.successful(()) else {
-      // The previous user's session is downloaded from their answers, so the binding changes once it is written.
-      val downloaded: Future[Unit] = if (oldUser.isEmpty) Future.unit else WorkbookUserDataAnalyzer().downloadAllData(fullInfo)
+      // When another person (or nobody) takes over, the previous user's session is downloaded from their answers, so
+      // the binding changes once it is written. The same person keeps their answers, e.g. after verifying or
+      // registering their profile.
+      val samePerson = oldUser.zip(newUserInfo).exists((before, after) => before.user.id == after.user.id)
+      val downloaded: Future[Unit] = if (oldUser.isEmpty || samePerson) Future.unit else WorkbookUserDataAnalyzer().downloadAllData(fullInfo)
         .recover { case error => logger.logExceptionWarn("Could not download the previous user's session", error) }
       val waitFor: Future[?] = if (oldUser.isEmpty) Future.successful(()) else fullInfo.interactions.sync.ensureSynced()
       waitFor.failed.foreach(error => logger.logExceptionWarn("Could not finish synchronizing the previous user", error))

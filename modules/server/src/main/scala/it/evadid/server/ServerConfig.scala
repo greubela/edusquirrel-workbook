@@ -15,7 +15,8 @@ final case class ServerConfig(
     sqlEditor: ServerConfig.SqlEditor,
     mail: Option[ServerConfig.Mail],
     llm: ServerConfig.Llm,
-    archiveRecipient: String) {
+    archiveRecipient: String,
+    teacherVerificationRecipient: String) {
 
   /** The backend's own database; commands that store rows fail with this hint when it is not configured. */
   def backendDatabase: DatabaseConfigWithCredentials = database.getOrElse(throw IllegalStateException(
@@ -82,7 +83,8 @@ object ServerConfig {
       llm = Llm(env("OPENAI_API_URL").getOrElse(LlmConfiguration.defaultEndpoint),
         Some(listSetting(env("OPENAI_MODEL"))).filter(_.nonEmpty).getOrElse(LlmConfiguration.defaultModels),
         env("OPENAI_API_KEY"), integer("OPENAI_MAX_TOKENS")),
-      archiveRecipient = env("SUBMISSION_ARCHIVE_MAIL").getOrElse("andre.greubel@hu-berlin.de"))
+      archiveRecipient = env("SUBMISSION_ARCHIVE_MAIL").getOrElse("andre.greubel@hu-berlin.de"),
+      teacherVerificationRecipient = env("TEACHER_VERIFICATION_MAIL").getOrElse("andre.greubel@hu-berlin.de"))
   }
 
   /** Exact browser origins (comma-separated) that may call the server directly, for a local client against a local

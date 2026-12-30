@@ -129,7 +129,8 @@ class UserSessionControlSpec extends EditorDomSuite {
     dom.window.localStorage.setItem("edusquirrel-alluserinfo", write(SavedUserPreferences(student.user, student.config)))
     for {
       unknown <- failure(control.tryLoginWith(" Ada@School.example", token))
-      _ = assertEquals(dom.window.localStorage.getItem("edusquirrel-alluserinfo"), null, "a failed login forgets the saved login")
+      _ = assert(dom.window.localStorage.getItem("edusquirrel-alluserinfo") != null,
+        "a mistyped code keeps the saved profile; only a failed automatic login clears it")
       invalid <- failure(control.tryLoginWith("ada@school.example", token))
       missing <- failure(control.tryLoginWith("ada@school.example", token))
       _ <- control.tryLoginWith("ada@school.example", token)
