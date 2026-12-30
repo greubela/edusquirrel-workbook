@@ -52,9 +52,11 @@ lazy val server = (project in file("./modules/server"))
     MysqlIntegration / parallelExecution := false,
     MysqlIntegration / fork := true,
     // The SQL editor runs on its own allow-listed teaching databases; the integration tests use the disposable one.
-    MysqlIntegration / envVars ++= sys.env.get("SQL_DATABASE").toList.flatMap(database => List(
+    // Uncached: it reads the environment, which sbt 2 would not see as input of a cached task (each CI run has its own
+    // password).
+    MysqlIntegration / envVars ++= Def.uncached(sys.env.get("SQL_DATABASE").toList.flatMap(database => List(
       "SQL_EDITOR_DATABASES" -> database, "SQL_EDITOR_USER" -> sys.env.getOrElse("SQL_USER", ""),
-      "SQL_EDITOR_PW" -> sys.env.getOrElse("SQL_PW", ""))).toMap,
+      "SQL_EDITOR_PW" -> sys.env.getOrElse("SQL_PW", ""))).toMap),
     // Histories the deployed GdP version wrote (core's `gdp-deployed` fixtures), stored as that version stored them.
     Test / unmanagedResourceDirectories +=
       (LocalRootProject / baseDirectory).value / "modules" / "core" / "shared" / "src" / "test" / "resources",
