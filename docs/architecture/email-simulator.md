@@ -17,6 +17,15 @@ Styles belong in `homepage/css/workbook/email-simulator.css`. Labels are
 named through typed `label`s on `MailFolder`, `MailDraftError` and `MailNotice`;
 the phishing edition's texts live in `phishingWorkbook`, those of the test workbook's mailbox in `digitalWorkbooks`.
 
+A mail's sender name, subject and body are `MailText`s: an authored mail's language-map entry (`Entry`, the
+phishing mails' in `phishingMails`), or what a learner wrote (`Written`, saved as a plain string). Sender address, date and link targets stay as written, since learners check exactly those. The client reads
+the texts in the page's language (`MailViewer.texts`); a reply quotes them as they read now. A saved state keeps the
+mails it started with: one whose mails hold plain strings shows those strings.
+
+`MailPreview(elementId, mail, account, imageDirectory)` shows one mail alone, read-only: `HtmlMailPreviewRenderer`
+puts the simulator's reading pane and status line (`MailViewer`, shared with `MailboxEditor`) in a `ContentFrame`,
+which enlarges it. Pointing at a link shows its target as in the mailbox; nothing is saved.
+
 `MailboxFormat` saves `MailboxState`: the initial `mails` plus the chain of
 `MailboxEvent`s (open, mark unread, move, link hover, link click, attachment open,
 send). Folders, read status, sent messages and results are derived by replaying
@@ -49,10 +58,10 @@ There is no mail transport.
 
 ## Teaching content boundary
 
-`tools/dev/import-phishing-mails.py` imports the original Python message records
-without executing the source module. Rerun it when intentionally updating the
-examples. Original messages and local images remain teaching assets in German;
-interface labels follow the selected workbook language.
+`tools/dev/import-phishing-mails.py` reads the original Python message records without executing the source module.
+The mails' texts are entries of `phishingMails` in German, English and Danish; translations keep each mail's warning
+signs (slips, pressure, impersonal greetings). Local images remain teaching
+assets in German.
 
 Mail HTML is rebuilt from an allowlist. Active content and remote resources are
 excluded. Links expose their exact destination but only show simulation notices;
