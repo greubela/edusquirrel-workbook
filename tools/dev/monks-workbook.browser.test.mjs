@@ -84,9 +84,10 @@ test('matching items connect by clicks in either order and by dragging; a connec
   assert.equal(await matching.locator('.matching-line').count(), 4);
 });
 
-test('the call stack figure, an SVG data URL, is decoded by the browser', async () => {
+test('the first call stack slide, an SVG data URL, is decoded by the browser', async () => {
   await showSection('sec1Title');
-  const figure = page.locator('[data-element-id="monks-image-callstack"] img');
+  // The slide is named by its caption.
+  const figure = page.getByRole('img', {name: labels.callStackImage01.caption});
   await figure.waitFor();
   await page.waitForFunction(img => img.complete && img.naturalWidth > 0, await figure.elementHandle());
 });

@@ -36,8 +36,8 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
       span(cls := "workbook-editor__translation-flag", title := human.name, LanguageSelectionLine.flag.get(human).map(_.element))),
     control)
 
-  /** The editor of text `id`: its kind where several are allowed, then one area per workbook language (one for all for
-    * an image). A language without its text is marked.
+  /** The editor of text `id`: its kind where several are allowed, then one area per language it is written in
+    * ([[WorkbookDraft.textScopes]]). A language without its text is marked.
     */
   def text(draft: Signal[WorkbookDraft], id: LanguageMapContentId, kinds: Seq[TextKind]): Element = div(
     cls := "workbook-editor__text",
@@ -47,13 +47,15 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
         kinds.map(kind => option(value := kind.toString, child.text <-- textOf(Labels(s"Kind-$kind")))),
         controlled(value <-- draft.map(_.textKind(id).toString), onChange.mapToValue --> (chosen =>
           state.change(WorkbookEdits.setTextKind(_, id, TextKind.valueOf(chosen)))))))),
-    children <-- draft.map(current => current.textKind(id) -> current.languages.availableHumanLanguages).distinct.map { (kind, languages) =>
-      val scopes: Seq[(Option[HumanLanguage], LanguageScope[HumanLanguage])] =
-        if kind.universal then Seq(None -> LanguageScope.AllLanguages) else languages.map(language => Some(language) -> LanguageScope.Only(language))
-      scopes.map { (language, scope) =>
+    children <-- draft.map(current => current.textKind(id) -> current.textScopes(id)).distinct.map { (kind, scopes) =>
+      scopes.map { scope =>
+        val language = scope match {
+          case LanguageScope.Only(human) => Some(human)
+          case LanguageScope.AllLanguages => None
+        }
         val current = draft.map(_.content(id, scope).map(_.asString))
         languageLine(language, liveArea(current.map(_.getOrElse("")), text =>
-          state.change(WorkbookEdits.setText(_, id, scope, Some(kind.content(text)))),
+          state.change(written => WorkbookEdits.setText(written, id, scope, Some(kind.content(text, written.content(id, scope))))),
           rows := (if kind == TextKind.Plain then 1 else 4),
           cls("workbook-editor__area--missing") <-- current.map(_.forall(_.isEmpty)),
           placeholder <-- textOf(Labels("MissingTranslation"))))

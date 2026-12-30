@@ -4,11 +4,8 @@ import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders, ProgrammingTestGrader}
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.workbook.elements.display.ResourceLocation
-
 import it.evadid.core.datastructures.language.LanguageConfig
 
-import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
 import it.evadid.workbook.session.user.User
 import it.evadid.vm.execution.turtle.TurtleCommand
@@ -16,8 +13,7 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, Workb
 import it.evadid.workbook.abstractions.grading.GradingImportance
 import it.evadid.workbook.abstractions.grading.GradingImportance.{HIDDEN_TEST, REQUIRED_TEST}
 import it.evadid.vm.execution.{ProgramEntry, ProgramValue}
-import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
-import it.evadid.workbook.elements.display.WorkbookSubmissionElement
+import it.evadid.workbook.elements.display.{ContentDisplay, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
@@ -73,28 +69,15 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
 
   private def panel(scene: Scene): WorkbookDisplayElement =
     ExerciseGroup(ElementId("monks-panel-" + scene.id),
-      LanguageMapBasedWorkbookImageElement(
-        ElementId("monks-image-" + scene.id),
-        LanguageMapContentId(key(scene.imageKey)),
-        ResourceLocation.WorkbookResources,
-        Some(LanguageMapContentId(key(scene.lines.head))),
-        Some(scene.copyright)
-      ) :: (scene.notice.toList ++ scene.lines).map(line => text(s"monks-panel-${scene.id}-$line", line)))
+      text("monks-image-" + scene.id, scene.imageKey) :: (scene.notice.toList ++ scene.lines).map(line => text(s"monks-panel-${scene.id}-$line", line)))
 
-  /** Picture followed by its caption, which says what the picture shows. The image renderer does not display the
-    * description itself, so the caption is added as text below the picture. */
-  private def figure(id: String, fileKey: String, captionKey: String, copyright: CopyrightInfo): List[WorkbookElement] =
-    List(LanguageMapBasedWorkbookImageElement(ElementId(id), lm(fileKey), ResourceLocation.WorkbookResources,
-      Some(lm(captionKey)), Some(copyright)), text(id + "-caption", captionKey))
-
-  /** Explanation of the Koch curve of the given depth, followed by its static picture and caption. */
+  /** Explanation of the Koch curve of the given depth, followed by its static picture, which carries its caption. */
   private def kochFigure(depth: Int): List[WorkbookElement] =
-    text(s"koch-$depth-explanation", "kochExplain" + depth) ::
-      figure("monks-image-koch-" + depth, "kochImage" + depth, "kochCaption" + depth, CopyrightInfo.plattformCopyrightInfo())
+    List(text(s"koch-$depth-explanation", "kochExplain" + depth), text("monks-image-koch-" + depth, "kochImage" + depth))
 
   // ---- task builders: the task `id` is the element ID; its label stem determines the language-map keys
 
-  private def text(id: String, name: String): WorkbookElement = contentDisplay(ElementId(id), key(name))
+  private def text(id: String, name: String): ContentDisplay = contentDisplay(ElementId(id), key(name))
 
   private def prompt(id: String): WorkbookElement = text(s"monks-$id-prompt", stem(id) + "Prompt")
 
@@ -190,8 +173,8 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
           text("monks-java-intro", "cardJavaIntro"),
           text("monks-java-code", "cardJavaCode"),
           choice("an", List(1), 4),
-          text("call-stack-intro", "callStackIntro")) ++
-          figure("monks-image-callstack", "callStackImage", "callStackCaption", FigureCopyright) ++ List(
+          text("call-stack-intro", "callStackIntro"),
+          Slideshow(ElementId("monks-callstack"), (1 to CallStackSlides).map(i => text(f"monks-image-callstack-$i%02d", f"callStackImage$i%02d"))),
           singleColumn("a8b", List("6")),
           choice("a8c", List(2), 4))),
         container(ElementId("monks-recursion-properties"), key("recursionPropertiesTitle"), List(
@@ -259,27 +242,22 @@ object CreateMonksWorkbook {
   val EditorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig()
     .copy(allowedLanguages = EditorLanguages)
 
+  /** The call stack slideshow of `sortieren("7294")`: five calls, then five returns (`tools/dev/monks-callstack-figure.py`). */
+  private val CallStackSlides = 10
+
   /** One slide: a key image plus the lines shown below it (dialogue prefixed with the speaker in the text, or a
     * short narration). Several beats of the story are aggregated into one slide so the stories stay short.
     */
-  case class Scene(id: String, imageKey: String, lines: List[String], copyright: CopyrightInfo = CopyrightInfo.fromAi,
-      notice: Option[String] = None) {
+  case class Scene(id: String, imageKey: String, lines: List[String], notice: Option[String] = None) {
     require(lines.nonEmpty, "A slide needs at least one line")
   }
 
-  /** Figures drawn for this workbook, such as the call stack in section 1 (`tools/dev/monks-callstack-figure.py`). */
-  val FigureCopyright: CopyrightInfo = CopyrightInfo(CopyrightInfo.CC_LICENCE, CopyrightInfo.AuthorNameInfo("André Greubel"))
-
-  /** The theater and tower images are Minecraft screenshots whose author is unknown. */
-  val ScreenshotCopyright: CopyrightInfo = CopyrightInfo(CopyrightInfo.UnknownLicence, CopyrightInfo.UnknownAuthorInfo())
-
   /** Slide `number` of a story: image `<imagePrefix><number>` (two digits) and the lines `<linePrefix><number>Line1..lineCount`,
-    * optionally preceded by the notice `<linePrefix><number>Notice`, which is shown above the lines without
-    * becoming the image caption. */
+    * optionally preceded by the notice `<linePrefix><number>Notice`, which is shown above the lines. */
   private def storyScene(idPrefix: String, imagePrefix: String, linePrefix: String)(number: Int, lineCount: Int,
       notice: Boolean = false): Scene =
     Scene(idPrefix + number, f"$imagePrefix$number%02d", List.tabulate(lineCount)(line => s"$linePrefix${number}Line${line + 1}"),
-      ScreenshotCopyright, Option.when(notice)(s"$linePrefix${number}Notice"))
+      Option.when(notice)(s"$linePrefix${number}Notice"))
 
   /** The first two slides of the monks' story carry a notice. */
   val theaterScenes: List[Scene] =

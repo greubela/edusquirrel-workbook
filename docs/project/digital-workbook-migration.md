@@ -4,7 +4,7 @@ Open work: what of the classic PDF/ZIP workbooks is not yet native. The inventor
 
 ## Intentional classic/digital coexistence
 
-Every classic PDF/ZIP stays downloadable, in the catalogue's section **Zum Ausdrucken** (`EntryKind.Download`) and on
+Every classic PDF/ZIP stays downloadable, in the catalogue's section **Lokal oder zum Ausdrucken** (`EntryKind.Download`) and on
 the classic landing page `homepage/index.html` until it forwards to the catalogue. Titles keep both forms
 until content equivalence (tasks, explanations, figures, hints, teacher resources) has been reviewed; a working
 simulator or passing tests do not establish it. Until then do not replace classic links or call a migration finished.

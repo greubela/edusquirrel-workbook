@@ -21,23 +21,26 @@ class SingleExerciseSpec extends FunSuite {
       val workbook = factory.createWorkbook
       val workbookId = workbook.workbookId
       val exercises = workbook.allInteractionsInThisInstance.flatMap(SingleExercise.Opened.of)
-      assert(exercises.nonEmpty, workbookId)
+      val first = exercises.headOption.getOrElse(fail(s"$workbookId has no exercise that opens on its own"))
+      // `find` builds the whole workbook on every call: it is asked once per workbook, and the rule it applies to that
+      // workbook (`exerciseIn`) for every element.
       exercises.foreach { opened =>
         val exercise = opened.interaction
         val address = SingleExercise.addressOf(workbookId, exercise, later).getOrElse(fail(exercise.elementId.text))
         assertEquals(address, Address(opened.editor, page, exercise.elementId))
-        val found = SingleExercise.find(Address.fromQuery(opened.editor, Map("workbook" -> page, "exercise" -> exercise.elementId.text).get).get, later)
-        assertEquals(found.map(_.exercise), Some(opened))
-        assertEquals(found.map(_.workbook.loadedWorkbook.workbookId), Some(workbookId))
-        assert(found.exists(_.section.allInteractionsInThisInstance.contains(exercise)), address)
+        val found = SingleExercise.exerciseIn(workbook, Address.fromQuery(opened.editor, Map("workbook" -> page, "exercise" -> exercise.elementId.text).get).get, later)
+        assertEquals(found.map(_._2), Some(opened))
+        assert(found.exists(_._1.allInteractionsInThisInstance.contains(exercise)), address)
       }
-      // Each lookup builds the workbook, so the wrong page is checked once per workbook.
-      val first = exercises.head
+      val found = SingleExercise.find(Address(first.editor, page, first.interaction.elementId), later)
+      assertEquals(found.map(_.exercise), Some(first))
+      assertEquals(found.map(_.workbook.loadedWorkbook.workbookId), Some(workbookId))
       val elsewhere = SiteEditor.values.find(_ != first.editor).get
-      assertEquals(SingleExercise.find(Address(elsewhere, page, first.interaction.elementId), later), None, s"${first.interaction.elementId.text} on $elsewhere")
+      assertEquals(SingleExercise.exerciseIn(workbook, Address(elsewhere, page, first.interaction.elementId), later), None,
+        s"${first.interaction.elementId.text} on $elsewhere")
       val other = workbook.allInteractionsInThisInstance.filterNot(element => exercises.exists(_.interaction == element))
       other.foreach { element =>
-        assertEquals(SingleExercise.find(Address(SiteEditor.Eva, page, element.elementId), later), None, element.elementId.text)
+        assertEquals(SingleExercise.exerciseIn(workbook, Address(SiteEditor.Eva, page, element.elementId), later), None, element.elementId.text)
         assertEquals(SingleExercise.addressOf(workbookId, element, later), None, element.elementId.text)
       }
     })

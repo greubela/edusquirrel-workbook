@@ -21,6 +21,8 @@ Contract:
   button; outside a frame in the board's own corner) or a double click returns them to the initial view. JSXGraph's navigation bar is off.
 - **Height.** In the overview, framed content is at most `--preview-max-height` (`max(160px, 30vh)`, `dimensions.css`).
 - **Images** keep their aspect ratio and stand centered, at most `--preview-max-height` high; enlarged, they show whole.
+  Their caption stands below them, in the frame. A slide sets `--preview-max-height` to 60vh, since its image is the
+  slide's main content.
 
 The button shows while the frame is hovered or focused, and faintly always where there is no hover. There is no hover
 zoom and no enlarged copy. Cards that show a preview are built with `ElementCard.preview`, those of [derived content](../architecture/derived-content.md) with `ElementCard.derived`.

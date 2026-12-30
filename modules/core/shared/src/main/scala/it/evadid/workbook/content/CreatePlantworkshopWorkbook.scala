@@ -1,13 +1,11 @@
 package it.evadid.workbook.content
 
 import it.evadid.workbook.abstractions.WorkbookId
-import it.evadid.workbook.elements.display.ResourceLocation
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, WorkbookElement}
-import it.evadid.workbook.elements.display.{WorkbookImageElement, TwoColumnPanel}
-import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
+import it.evadid.workbook.elements.display.TwoColumnPanel
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, HintLabel, SafetyLabel, TaskLabel}
 import it.evadid.workbook.interactions.basic.LabeledCheckboxInteraction
 import it.evadid.core.datastructures.language.AppLanguage
@@ -62,12 +60,8 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
 
   override def createWorkbook: Workbook = workbook
 
-  def wiringSlideImage(slideIndex: Int): WorkbookImageElement = {
-    LanguageMapBasedWorkbookImageElement(ElementId(s"wiring-slide-$slideIndex-image"), LanguageMapContentId(s"plantWorkshop/fileWiringSlide${slideIndex}"), ResourceLocation.WorkbookResources)
-  }
-
   private def buildWiringPanel(i: Int): WorkbookDisplayElement = {
-    val image = wiringSlideImage(i)
+    val image = contentDisplay(ElementId(s"wiring-slide-$i-image"), s"plantWorkshop/fileWiringSlide$i")
     val description = if (Set(3, 4, 8).contains(i)) {
       TwoColumnPanel(ElementId(s"wiring-slide-$i-columns"),
         labeledInstruction(ElementId(s"wiring-slide-$i-wiring"), "plantWorkshop/leftColumnLabel", s"plantWorkshop/wiringSlideTextL$i", HintLabel),

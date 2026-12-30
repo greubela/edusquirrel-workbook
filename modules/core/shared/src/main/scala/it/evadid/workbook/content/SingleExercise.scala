@@ -1,7 +1,7 @@
 package it.evadid.workbook.content
 
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookId, WorkbookInteractionElement}
-import it.evadid.workbook.elements.structure.WorkbookSection
+import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFlowInteraction, EvacuationSimulationInteraction}
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.reports.GradedPart
@@ -102,12 +102,18 @@ object SingleExercise {
     if !workbooks(address.workbook) then None
     else workbookNamed(address.workbook, address.exerciseId).flatMap { (factory, page) =>
       val info = factory.createEverything
-      // An exercise of any level's variant opens on its own; a stage of a shared exercise is no exercise of its own.
-      info.loadedWorkbook.partsOfAllLevels.iterator.flatMap((section, part) => (part.element match {
-        case exercise: WorkbookInteractionElement[?] if exercise.elementId == address.exerciseId => openedBy(address.workbook, exercise, today)
-        case _ => None
-      }).filter(_.editor == address.editor).map(Found(info, page, section, _))).nextOption()
+      exerciseIn(info.loadedWorkbook, address, today).map((section, exercise) => Found(info, page, section, exercise))
     }
+
+  /** The exercise `address` names in `workbook`, the workbook it names, with its section, if it opens on the address's
+    * page by `today`.
+    */
+  private[content] def exerciseIn(workbook: Workbook, address: Address, today: LocalDate): Option[(WorkbookSection, Opened)] =
+    // An exercise of any level's variant opens on its own; a stage of a shared exercise is no exercise of its own.
+    workbook.partsOfAllLevels.iterator.flatMap((section, part) => (part.element match {
+      case exercise: WorkbookInteractionElement[?] if exercise.elementId == address.exerciseId => openedBy(address.workbook, exercise, today)
+      case _ => None
+    }).filter(_.editor == address.editor).map((section, _))).nextOption()
 
   /** What the page of `editor` shows for its query (`parameter` reads one of its parameters) by `today`: the exercise it
     * names (`Right`), or else whether it named one that was not found (`Left(Some(...))`).

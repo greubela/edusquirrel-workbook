@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook
 
+import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.support.OfflineController
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -74,7 +75,7 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
   test("options are shown by the shared content pipeline: plain text, Markdown with code blocks and images") {
     val program = "```java\nint one() {\n    return 1;\n}\n```"
     val options = Seq(LanguageMapContent.plain("`plain`"), LanguageMapContent.Text(program, LanguageMapContent.TextFormat.Markdown),
-      LanguageMapContent.Image("data:image/png;base64,iVBORw0KGgo=")).map(content =>
+      LanguageMapContent.Image("data:image/png;base64,iVBORw0KGgo=", None, CopyrightInfo.unknownCopyrightInfo)).map(content =>
       ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.universal[HumanLanguage](content)), None))
     val exercise = WorkbookContentChoiceInteraction(ElementId("content-choice"), ChoiceConfig(LanguageMapContentId("test/prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
     load(exercise)

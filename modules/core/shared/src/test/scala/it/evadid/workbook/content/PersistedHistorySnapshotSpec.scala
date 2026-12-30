@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.content.test.CreateTestWorkbook
-import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookId, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.{Assessment, Verdict}
 import it.evadid.workbook.abstractions.scaffolding.Hint
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
@@ -45,17 +45,49 @@ class PersistedHistorySnapshotSpec extends FunSuite {
 
   private def id(n: Int) = EventId(f"00000000-0000-4000-8000-$n%012d")
 
-  // The test workbook first, so that the sample answers change with the fixtures rather than with course content.
-  private val factories = ("design" -> (() => CreateTestWorkbook())) +:
-    DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(native => entry.id -> native.factory))
+  private lazy val workbooks = (CreateTestWorkbook() +: DigitalWorkbookCatalog.entries.flatMap(_.native.map(_.factory()))).map(_.createWorkbook)
+  private lazy val published = workbooks.flatMap(_.allInteractionsInThisInstance)
   // Schema samples must not change when an authored questionnaire gains or loses statements.
   private val fixedSamples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] = Seq(
     AssignmentInteraction.likert(ElementId("snapshot-survey"), None,
       Seq.tabulate(8)(i => LanguageMapContentId(s"snapshot/statement-$i")),
       Seq.tabulate(5)(i => LanguageMapContentId(s"snapshot/scale-$i"))))
+  // One element per remaining format, named by workbook and element so that the samples do not depend on the catalog's order.
+  private val sampleElements: Seq[(String, String)] = Seq(
+    "workbookTest" -> "Turtle-Recreate-2",
+    "workbookTest" -> "demo-feedback-1",
+    "workbookTest" -> "evacuation-construct-floor",
+    "workbookTest" -> "evacuation-flow",
+    "workbookTest" -> "evacuation-simulation",
+    "workbookTest" -> "mail-simulator-demo",
+    "workbookTest" -> "qr-summary-create",
+    "workbookTest" -> "sql-students-demo",
+    "workbookEvacuation" -> "evacuation-budget-AddAssembly",
+    "workbookEvacuation" -> "evacuation-door-observation-plot",
+    "workbookEvacuation" -> "evacuation-door-observation-relationship",
+    "PlantWorkshop" -> "plant-combined-reorder",
+    "PlantWorkshop" -> "plant-wiring-slideshow-a",
+    "workbookBlockchain" -> "blockchain-bitcoin-ledger",
+    "workbookBlockchain" -> "blockchain-four-zero-lab",
+    "workbookBlockchain" -> "blockchain-hash-collision",
+    "workbookBlockchain" -> "blockchain-sha-compare",
+    "workbookImageRecognition" -> "image-pixel-experiment",
+    "workbookImageRecognition" -> "image-pool-neuron",
+    "EmbroideryWorkbook" -> "embroidery-explore-counting",
+    "CompressionWorkbook" -> "answer-intro-ethics",
+    "workbookPhishing" -> "phishing-unicode")
   private lazy val samples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =
-    (fixedSamples ++ factories.flatMap((_, factory) => factory().createWorkbook.allInteractionsInThisInstance.sortBy(_.keyForSerialization)))
-      .distinctBy(_.interactionFormat.persistedName)
+    fixedSamples ++ sampleElements.map(sampleElement)
+
+  /** The only interaction `element` of the only workbook `workbook`. */
+  private def sampleElement(workbook: String, element: String): WorkbookInteractionElement[? <: InteractionFormat] =
+    workbooks.filter(_.workbookId == WorkbookId(workbook)) match {
+      case Seq(only) => only.allInteractionsInThisInstance.filter(_.elementId == ElementId(element)) match {
+          case Seq(interaction) => interaction
+          case found => fail(s"$workbook has ${found.size} interactions $element, expected one")
+        }
+      case found => fail(s"${found.size} workbooks $workbook, expected one")
+    }
 
   /** An answer, a grading start and result, and a hint for `interaction`'s default answer, with fixed IDs and times. */
   private def history[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionHistory[F] = {
@@ -115,8 +147,9 @@ class PersistedHistorySnapshotSpec extends FunSuite {
   }
 
   test("published formats are covered") {
-    assert(samples.size >= 10, samples.map(_.interactionFormat.persistedName).toString)
-    val published = factories.flatMap((_, factory) => factory().createWorkbook.allInteractionsInThisInstance)
+    val sampled = samples.map(_.interactionFormat.persistedName)
+    assertEquals(sampled.diff(sampled.distinct), Nil, "formats with more than one sample")
+    assertEquals(published.map(_.interactionFormat.persistedName).distinct.diff(sampled), Nil, "formats without a sample")
     published.foreach(interaction => interaction.annotators.foreach(annotator =>
       assert(interaction.interactionFormat.annotationFormats.contains(annotator.format),
         s"${interaction.keyForSerialization} generates ${annotator.format.persistedName}, which ${interaction.interactionFormat.persistedName} does not list")))
