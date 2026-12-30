@@ -42,7 +42,7 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
       List("optionRle", "optionDict", "optionNone").map(k => source(s"widget.efficiency.$k")),
       List(1, 2, 1, 0).zipWithIndex.map((correct, i) => (source(s"widget.efficiency.files.${i}.nativeLabel"), correct,
         source(s"widget.efficiency.files.${i}.feedbackWrong"), source("widget.efficiency.reasonPrompt"),
-        None)), immediateFeedback = false)
+        Some(source(s"widget.efficiency.files.${i}.feedbackCorrect")))), immediateFeedback = false)
     case "widget-s2-bitflip" => experiment(ElementId(widget), "lossy.task1.title", BitComparison())
     case "widget-s2-jpeg-slideshow" => Slideshow(ElementId(widget),
       (0 until 6).map(i => contentDisplay(ElementId(s"jpeg-image-$i"), t(s"jpegImage$i"))).toList)
@@ -56,7 +56,7 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
       List("optionLossy", "optionLossless", "optionNone").map(k => source(s"widget.lossyClosing.$k")),
       List(0, 0, 1, 2).zipWithIndex.map((correct, i) => (source(s"widget.lossyClosing.files.${i}.nativeLabel"), correct,
         source(s"widget.lossyClosing.files.${i}.feedbackWrong"), source("widget.lossyClosing.reasonPrompt"),
-        None)), immediateFeedback = false)
+        Some(source(s"widget.lossyClosing.files.${i}.feedbackCorrect")))), immediateFeedback = false)
     case "widget-s3-fileinspector" => experiment(ElementId(widget), "filetypes.task1.title", FileInspection(CompressionSourceData.inspectorText, formattedContent = Some(LanguageMapContentId(t("inspectorFormattedLetter")))))
     case "widget-s3-zip" => experiment(ElementId(widget), "filetypes.task4.title", TransferSimulation(CompressionSourceData.archiveFiles))
     case "widget-s4-filesystem" => experiment(ElementId(widget), "final.task1.title", FileOverview(CompressionSourceData.scenarios.filterNot(_.tutorial)))
@@ -75,7 +75,6 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
       if n.value.isEmpty then "" else CompressionSourceData.skeletons(n.value), n.value.nonEmpty), hintCards = n.extra.split('|').toList.filter(_.nonEmpty).map(id))
     case "widget" => activity(n.id)
     case "materials" => contentDisplay(ElementId(n.id), t(n.value))
-    case "hint" => CollapsibleInstructionElement(ElementId(n.id), id("common.showHint"), id(n.value))
     case "details" => CollapsibleInstructionElement(ElementId(n.id), id(n.value), id(n.extra), initiallyCollapsed = false)
     case "ethics" => experiment(ElementId(n.id), "intro.ethicsQuestion", EthicalReflection())
     case "choice" => contentChoice(ElementId(n.id), id(n.value), n.extra.split('|').toList.map(id))

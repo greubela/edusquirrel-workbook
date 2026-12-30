@@ -39,8 +39,7 @@ object CompressionSourceContent {
       Block("section0.task3.title", List(
         Node("text", "source-text-33", "section0.task3.title", "p"),
         Node("text", "source-text-34", "section0.snowdenContrast", ""),
-        Node("hint", "hint-section0-reflection", "section0.reflectionHint", ""),
-        Node("answer", "answer-section0-reflection", "", ""))))),
+        Node("answer", "answer-section0-reflection", "", "section0.reflectionHint"))))),
     Section("lossless", "lossless.heading", List(
       Block("lossless.heading", List(
         Node("text", "source-text-36", "lossless.sectionOpener", ""))),
@@ -49,8 +48,7 @@ object CompressionSourceContent {
       Block("lossless.task1.title", List(
         Node("text", "source-text-38", "lossless.task1.title", "p"),
         Node("text", "source-text-39", "lossless.task1.question", ""),
-        Node("hint", "hint-s1-1", "lossless.task1.hint", ""),
-        Node("answer", "answer-s1-1", "", ""))),
+        Node("answer", "answer-s1-1", "", "lossless.task1.hint"))),
       Block("lossless.heading", List(
         Node("text", "source-text-40", "lossless.afterTask1", ""))),
       Block("lossless.task2.title", List(
@@ -89,8 +87,7 @@ object CompressionSourceContent {
         Node("text", "source-text-65", "losslessOptional.task1.intro", ""),
         Node("answer", "answer-s1opt-1a", "", ""),
         Node("text", "source-text-67", "losslessOptional.task1.b.text", ""),
-        Node("answer", "answer-s1opt-1b", "", ""),
-        Node("hint", "hint-s1opt-1", "losslessOptional.task1.hint", ""))),
+        Node("answer", "answer-s1opt-1b", "", "losslessOptional.task1.hint"))),
       Block("losslessOptional.task2.title", List(
         Node("text", "source-text-68", "losslessOptional.task2.title", "p"),
         Node("text", "source-text-69", "losslessOptional.task2.intro", ""),
@@ -99,15 +96,13 @@ object CompressionSourceContent {
         Node("text", "source-text-69-question", "losslessOptional.task2.question", ""),
         Node("answer", "answer-s1opt-2a", "", ""),
         Node("text", "source-text-74", "losslessOptional.task2.b.text", ""),
-        Node("answer", "answer-s1opt-2b", "", ""),
-        Node("hint", "hint-s1opt-2", "losslessOptional.task2.hint", ""))),
+        Node("answer", "answer-s1opt-2b", "", "losslessOptional.task2.hint"))),
       Block("losslessOptional.closing.title", List(
         Node("text", "source-text-75", "losslessOptional.closing.title", "p"),
         Node("text", "source-text-76", "losslessOptional.closing.a.text", ""),
         Node("answer", "answer-s1opt-closing-a", "", ""),
         Node("text", "source-text-77", "losslessOptional.closing.b.text", ""),
-        Node("answer", "answer-s1opt-closing-b", "", ""),
-        Node("hint", "hint-s1opt-closing", "losslessOptional.closing.hint", ""))))),
+        Node("answer", "answer-s1opt-closing-b", "", "losslessOptional.closing.hint"))))),
     Section("lossy", "lossy.heading", List(
       Block("lossy.heading", List(
         Node("text", "source-text-78", "lossy.sectionOpener", ""))),
@@ -143,12 +138,10 @@ object CompressionSourceContent {
         Node("materials", "materials-lossy", "materialsLossy"),
         Node("text", "source-text-98", "lossy.task5.title", "p"),
         Node("text", "source-text-99", "lossy.task5.intro", ""),
-        Node("hint", "hint-s2-4a", "lossy.task5.a.hint", ""),
-        Node("answer", "answer-s2-4a", "", ""),
+        Node("answer", "answer-s2-4a", "", "lossy.task5.a.hint"),
         Node("text", "source-text-101", "lossy.task5.b.text", ""),
         Node("widget", "widget-s2-text-vs-jpeg", "", ""),
-        Node("hint", "hint-s2-4b", "lossy.task5.b.hint", ""),
-        Node("answer", "answer-s2-4b", "", ""))),
+        Node("answer", "answer-s2-4b", "", "lossy.task5.b.hint"))),
       Block("lossy.closing.title", List(
         Node("text", "source-text-102", "lossy.closing.title", "p"),
         Node("text", "source-text-103", "lossy.closing.intro", ""),
@@ -176,15 +169,13 @@ object CompressionSourceContent {
         Node("text", "source-text-115", "filetypes.task1.b.text", ""),
         Node("answer", "answer-s3-1b", "", ""),
         Node("text", "source-text-116", "filetypes.task1.c.text", ""),
-        Node("hint", "hint-s3-1c", "filetypes.task1.c.hint", ""),
-        Node("answer", "answer-s3-1c", "", ""))),
+        Node("answer", "answer-s3-1c", "", "filetypes.task1.c.hint"))),
       Block("filetypes.task2.title", List(
         Node("text", "source-text-117", "filetypes.task2.title", "p"),
         Node("text", "source-text-118", "filetypes.task2.intro", ""),
         Node("answer", "answer-s3-2a", "", ""),
         Node("text", "source-text-120", "filetypes.task2.c.text", ""),
-        Node("hint", "hint-s3-2c", "filetypes.task2.c.hint", ""),
-        Node("answer", "answer-s3-2c", "", ""))),
+        Node("answer", "answer-s3-2c", "", "filetypes.task2.c.hint"))),
       Block("filetypes.task3.title", List(
         Node("text", "source-text-121", "filetypes.task3.title", "p"),
         Node("text", "source-text-122", "filetypes.task3.intro", ""),
