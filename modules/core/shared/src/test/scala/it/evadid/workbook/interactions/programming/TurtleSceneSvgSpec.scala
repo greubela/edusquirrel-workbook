@@ -1,0 +1,49 @@
+package it.evadid.workbook.interactions.programming
+
+import it.evadid.core.datastructures.geometry.Point
+import it.evadid.vm.execution.turtle.TurtleGraphic
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleScene, TurtleSceneSvg}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.{LineResult, RenderedLine}
+import munit.FunSuite
+
+/** The static image shows a scene as its board does before anyone turns to it: in the same view, stacked by the same
+  * layers, and the page inserts it as markup, so the turtle's texts must not become markup.
+  */
+class TurtleSceneSvgSpec extends FunSuite {
+  private def line(from: (Double, Double), to: (Double, Double), result: LineResult, jump: Boolean = false) =
+    RenderedLine(Point(from._1, from._2), Point(to._1, to._2), result, jump)
+
+  private def image(scene: TurtleScene, width: Double, height: Double): String =
+    TurtleSceneSvg.svg(scene, width, height).fold(problem => fail(problem), identity)
+
+  test("the image shows the board's view, stacks by the board's layers and escapes the turtle's texts") {
+    // A wide drawing on a square view; the current step comes first, the template last.
+    val scene = TurtleScene(
+      List(line((0, 0), (100, 0), LineResult.Current), line((100, 0), (100, -20), LineResult.Correct),
+        line((100, -20), (0, -20), LineResult.Unexpected, jump = true)),
+      Nil, texts = Seq(TurtleGraphic.Label(Point(50.0, -10.0), "<b>\"Tom\" & 'Jerry'</b>")),
+      template = List(line((0, 0), (100, 0), LineResult.Neutral)))
+    val svg = image(scene, 200, 200)
+
+    // The view of the board: the scene's bounds fitted to the view's shape, positive y upwards.
+    val bounds = TurtleScene.fitToRatio(TurtleScene.displayBounds(scene).fold(fail(_), identity), 1.0)
+    def pixel(x: Double, y: Double) =
+      (TurtleScene.format(math.rint((x - bounds(0)) / (bounds(2) - bounds(0)) * 200 * 100) / 100),
+        TurtleScene.format(math.rint((bounds(1) - y) / (bounds(1) - bounds(3)) * 200 * 100) / 100))
+    val (x1, y1) = pixel(100, 0)
+    val (x2, y2) = pixel(100, 20)
+    assert(svg.contains(s"""<line class="turtle-line turtle-line--correct" x1="$x1" y1="$y1" x2="$x2" y2="$y2"/>"""), svg)
+
+    // Pen-up travel beneath the drawing, the current step above it, the turtle's texts on top.
+    val stacked = List("\"turtle-axis\"", "turtle-line--template", "turtle-line--unexpected turtle-line--jump", "turtle-line--correct",
+      "turtle-line--current", "turtle-text").map(svg.indexOf)
+    assert(stacked.forall(_ >= 0) && stacked == stacked.sorted, clues(stacked, svg))
+
+    assert(svg.contains(">&lt;b&gt;&quot;Tom&quot; &amp; &#39;Jerry&#39;&lt;/b&gt;</text>"), svg)
+    assert(!svg.contains("<b>"))
+  }
+
+  test("a scene no view can display has no image") {
+    assert(TurtleSceneSvg.svg(TurtleScene(List(line((0, 0), (Double.NaN, 0), LineResult.Neutral)), Nil), 100, 100).isLeft)
+  }
+}

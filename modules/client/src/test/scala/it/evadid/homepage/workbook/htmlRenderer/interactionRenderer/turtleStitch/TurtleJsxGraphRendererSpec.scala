@@ -12,7 +12,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.state.{ProgrammingState}
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.core.datastructures.geometry.{Line, Point}
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.LineResult
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.LineResult
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleDrawingPolicy}
 import it.evadid.vm.execution.turtle.TurtleGraphic
@@ -36,7 +37,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
   private def coverage(commands: List[TurtleCommand[Double]], target: TurtleGraphic) =
     assessed(commands, target, TurtleDrawingPolicy.Coverage)
 
-  private def shown(scene: Either[TurtleGradingLogic.TurtleDrawingProblem, TurtleJsxGraphRenderer.Scene]) =
+  private def shown(scene: Either[TurtleGradingLogic.TurtleDrawingProblem, TurtleScene]) =
     scene.fold(problem => fail(s"cannot show: $problem"), identity)
 
   test("stored grades and visual line colors agree for every drawing policy") {
@@ -152,7 +153,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       TurtleCommand.Forward(10.0)
     ))
 
-    val scene = TurtleJsxGraphRenderer.buildScene(actual, expected)
+    val scene = TurtleScene.buildScene(actual, expected)
 
     assertEquals(scene.lines.map(_.result), List(LineResult.Correct, LineResult.Unexpected, LineResult.Missing))
     assertEquals(scene.angles.map(_.degrees), List(90.0))
@@ -167,7 +168,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       Line(Point(100.0, 100.0), Point(200.0, 100.0))
     ))
 
-    val scene = TurtleJsxGraphRenderer.buildScene(expected.toTurtleProgram.toList, expected)
+    val scene = TurtleScene.buildScene(expected.toTurtleProgram.toList, expected)
     val expectedLines = List(
       (Point(0.0, 0.0), Point(100.0, 0.0)),
       (Point(100.0, 0.0), Point(100.0, 100.0)),
@@ -189,8 +190,8 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     // The actual program misses both turns. Markers must still
     // follow the expected segments, including the two missing ones.
     val actual = List(TurtleCommand.Forward(100.0), TurtleCommand.Forward(100.0))
-    val scene = TurtleJsxGraphRenderer.buildScene(actual, expected)
-    val sectors = scene.angles.map(TurtleJsxGraphRenderer.angleSector(scene, _, 10.0))
+    val scene = TurtleScene.buildScene(actual, expected)
+    val sectors = scene.angles.map(TurtleScene.angleSector(scene, _, 10.0))
 
     assertPoint(sectors(0).first, Point(90.0, 0.0))
     assertPoint(sectors(0).last, Point(100.0, -10.0))
@@ -205,8 +206,8 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       TurtleCommand.Left(60.0),
       TurtleCommand.Forward(10.0)
     )
-    val scene = TurtleJsxGraphRenderer.buildScene(program, List.empty[TurtleJsxGraphRenderer.LineToRender[Double]])
-    val sector = TurtleJsxGraphRenderer.angleSector(scene, scene.angles.head, 2.0)
+    val scene = TurtleScene.buildScene(program, List.empty[TurtleScene.LineToRender[Double]])
+    val sector = TurtleScene.angleSector(scene, scene.angles.head, 2.0)
 
     assertPoint(sector.first, Point(11.0, math.sqrt(3.0)))
     assertPoint(sector.last, Point(8.0, 0.0))
@@ -214,14 +215,14 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
   }
 
   test("angle rays also follow direction-independent matched segments") {
-    import TurtleJsxGraphRenderer.{RenderedAngle, RenderedLine, Scene}
+    import TurtleScene.{RenderedAngle, RenderedLine}
     val vertex = Point(100.0, 100.0)
     val angle = RenderedAngle(vertex, -90.0, 90.0, 0, 1)
-    val scene = Scene(List(
+    val scene = TurtleScene(List(
       RenderedLine(vertex, Point(100.0, 0.0), LineResult.Correct, false),
       RenderedLine(Point(200.0, 100.0), vertex, LineResult.Correct, false)
     ), List(angle))
-    val sector = TurtleJsxGraphRenderer.angleSector(scene, angle, 10.0)
+    val sector = TurtleScene.angleSector(scene, angle, 10.0)
 
     assertPoint(sector.first, Point(110.0, -100.0))
     assertPoint(sector.last, Point(100.0, -90.0))
@@ -286,9 +287,9 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       assertEquals(scene.lines.map(_.result), List(LineResult.Correct))
       assertEquals(scene.lines.map(_.jump), List(false))
     }
-    assertEquals(TurtleJsxGraphRenderer.buildScene(split, expected).lines.map(_.result),
+    assertEquals(TurtleScene.buildScene(split, expected).lines.map(_.result),
       List(LineResult.Correct, LineResult.Correct))
-    assertEquals(TurtleJsxGraphRenderer.buildScene(repeated, expected).lines.map(_.result),
+    assertEquals(TurtleScene.buildScene(repeated, expected).lines.map(_.result),
       List(LineResult.Correct, LineResult.Duplicate, LineResult.Duplicate))
   }
 
@@ -316,7 +317,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     assertPoint(scene.lines.last.start, Point(30.0, -30.0))
     assertPoint(scene.lines.last.end, Point(35.0, -30.0))
     assertEquals(scene.angles.map(angle => (angle.lineBefore, angle.lineAfter)), List((0, 1)))
-    assertEqualsDouble(TurtleJsxGraphRenderer.angleSector(scene, scene.angles.head, 2).degrees, 90.0, 1e-7)
+    assertEqualsDouble(TurtleScene.angleSector(scene, scene.angles.head, 2).degrees, 90.0, 1e-7)
   }
 
   test("coverage retains target angles across subdivisions, reversed strokes and nearby lines") {
@@ -335,7 +336,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       assertEquals(scene.lines.map(_.result), List(LineResult.Correct, LineResult.Correct))
       assertEquals(scene.angles.map(angle => (angle.lineBefore, angle.lineAfter)), List((0, 1)))
       assertPoint(scene.angles.head.vertex, Point(12.0, 0.0))
-      assertEqualsDouble(TurtleJsxGraphRenderer.angleSector(scene, scene.angles.head, 2).degrees, 90.0, 1e-7)
+      assertEqualsDouble(TurtleScene.angleSector(scene, scene.angles.head, 2).degrees, 90.0, 1e-7)
     }
   }
 
@@ -347,7 +348,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     assertEquals(scene.lines.map(_.result), List(LineResult.Neutral, LineResult.Neutral))
     assertEquals(scene.lines.map(_.jump), List(false, false))
     assertEquals(scene.angles.map(angle => (angle.lineBefore, angle.lineAfter)), List((0, 1)))
-    scene.angles.foreach(angle => assert(TurtleJsxGraphRenderer.angleSector(scene, angle, 2).degrees.isFinite))
+    scene.angles.foreach(angle => assert(TurtleScene.angleSector(scene, angle, 2).degrees.isFinite))
   }
 
   test("coverage scenes preserve clear, reset and home behavior") {
@@ -386,7 +387,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       TurtleCommand.Left(90.0), TurtleCommand.Forward(5.0)))
     for gradeJumps <- List(true, false) do {
       val comparison = TurtleGraphicComparison(actual, expected, gradeJumps = gradeJumps)
-      val scene = TurtleJsxGraphRenderer.buildScene(commands, expected, 1e-7, gradeJumps)
+      val scene = TurtleScene.buildScene(commands, expected, 1e-7, gradeJumps)
       assertEquals(scene.lines.size, comparison.difference.size)
       scene.lines.zip(comparison.difference).foreach { (rendered, graded) =>
         assertPoint(rendered.start, graded.line.start)
