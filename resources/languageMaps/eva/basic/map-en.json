@@ -182,7 +182,7 @@
   "Settings-NothingSaved": "Your progress is saved nowhere.",
   "Settings-Teaching": "Teaching",
   "Settings-TeacherMode": "Teacher mode",
-  "Settings-TeacherModeHint": "Also show in a task's AI chat what only the AI reads: instruction, notes, sample solution.",
+  "Settings-TeacherModeHint": "Show boxes for teachers in the workbook and, in a task's AI chat, also what only the AI reads: instruction, notes, sample solution.",
   "UserMenu-Account": "Account",
   "Account-Status": "Status",
   "Account-StatusOffline": "Offline account",
