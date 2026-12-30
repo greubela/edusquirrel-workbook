@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.facades.CodeMirror
 import it.evadid.facades.CodeMirror.{CodeMirrorHandle, EditorConfig}
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.webElements.basic.{PreviewTurns, UiIcon}
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
 import it.evadid.vm.diagnostics.{Diagnostic as Found, Severity}
 import it.evadid.vm.code.defining.BeDependency
@@ -230,7 +230,12 @@ case class CodeMirrorEditor(
       val text = shownText.observe(using ctx.owner)
       val lineNumbers = firstLineNumber.map(value => math.max(1, value)).distinct.observe(using ctx.owner)
       val libraries = dependencies.observe(using ctx.owner)
-      CodeMirror.inBackground(()).foreach { _ =>
+      // Shown code is a preview: its editor takes a turn with the others ([[PreviewTurns]]); edited text never waits.
+      val turn = content match {
+        case _: Content.Shown => CodeMirror.inBackground(()).flatMap(_ => PreviewTurns.turnFor(ctx.thisNode.ref, ctx.owner))
+        case _: Content.Edited => CodeMirror.inBackground(())
+      }
+      turn.foreach { _ =>
         if !lifetime.isKilled && ctx.thisNode.ref.isConnected then {
           // The callback is required by the native CodeMirror API; Scala consumers observe the Var.
           val created = createEditor(EditorConfig(ctx.thisNode.ref, text.now(),
@@ -295,8 +300,8 @@ object CodeMirrorEditor {
       * read-only copy until the native editor has loaded; if loading fails, the copy is edited instead.
       */
     case Edited(draft: TextDraft[?], loadingLabel: Signal[String], flowchart: Signal[Boolean])
-    /** `code` shown read-only and never written, as plain text until the native editor has loaded; with the flowchart
-      * gutter while `flowchart` holds.
+    /** `code` shown read-only and never written, as plain text until the native editor has loaded and its preview turn
+      * has come; with the flowchart gutter while `flowchart` holds.
       */
     case Shown(code: Signal[String], flowchart: Signal[Boolean])
   }

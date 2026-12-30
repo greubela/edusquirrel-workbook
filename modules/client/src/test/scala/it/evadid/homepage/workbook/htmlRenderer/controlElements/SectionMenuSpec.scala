@@ -11,6 +11,9 @@ import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMeta
 import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
+import org.scalajs.dom
+
+import scala.concurrent.{Future, Promise}
 
 class SectionMenuSpec extends UiDomSuite {
   private val task = ExerciseContainer(ElementId("ui-tower-task"), LanguageMapContentId("ui/tower-task"), Seq(TextInteraction(ElementId("ui-tower-answer"))))
@@ -18,6 +21,15 @@ class SectionMenuSpec extends UiDomSuite {
     WorkbookSection(ElementId(id), WorkbookSectionMetadata(LanguageMapContentId(s"ui/$id")), content))
   private val workbook = AllWorkbookInfo(Workbook(WorkbookId("ui/sections"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
     LanguageConfig(Seq(AppLanguage.English))), sections), WorkbookConfig(sections.headOption), Map.empty)
+
+  /** A jump reveals its target in the next animation frame ([[WorkbookJumpRail.show]]): a test ends after it, while the
+    * suite's document is still there.
+    */
+  private def afterJumps(): Future[Unit] = {
+    val framed = Promise[Unit]()
+    dom.window.requestAnimationFrame(_ => framed.success(()))
+    framed.future
+  }
 
   test("the menu shows the current section's number; each section is a button named by its number and title, each task a button named by its title; both make their section current") {
     val control = fullInfo.workbookNavigationControl
@@ -45,6 +57,7 @@ class SectionMenuSpec extends UiDomSuite {
       assertEquals(current, List("step", "false"))
     }
     finally control.changeWorkbook(None)
+    afterJumps()
   }
 
   test("the header's path makes a section current and collapses through its toggle, which the page remembers") {
@@ -71,5 +84,6 @@ class SectionMenuSpec extends UiDomSuite {
       assert(!path.hasAttribute("hidden"))
     }
     finally control.changeWorkbook(None)
+    afterJumps()
   }
 }
