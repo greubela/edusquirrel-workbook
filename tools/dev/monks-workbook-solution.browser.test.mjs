@@ -100,6 +100,7 @@ const sections = [
     'monks-a4-match': matching('Simplify', 'Call', 'Abort', 'Combine', 'First'),
     'monks-a2': cells('3', '5', '5 4 2', '5'),
     'monks-an': choice(1),
+    'monks-callstack': slideshow(10),
     'monks-a8b': cells('6'), 'monks-a8c': choice(2),
     'monks-a7': choice(1, 3, 5),
     'monks-a6': choice(1, 3, 5)}},
