@@ -6,22 +6,21 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 
-import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
+import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
+import it.evadid.workbook.abstractions.InteractionFormat.{ReorderInteractionFormat, State}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentView
-import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import it.evadid.homepage.webElements.basic.PointerDrag
 import org.scalajs.dom
 
-object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderInteraction] {
-  override protected def createRendering(fullInfo: FullInfo, reorder: ReorderInteraction): AtomarLineRendering = {
+object HtmlReorderInteractionRenderer extends AnswerView.Factory[ReorderInteractionFormat.type, ReorderInteraction] {
+  override def answerView(fullInfo: FullInfo, reorder: ReorderInteraction, answer: AnswerBinding[State[ReorderInteractionFormat.type]]): AnswerView = {
     // Items that a failed check found misplaced are marked until the answer changes.
-    val wrong = fullInfo.reporters.reportersFor(reorder).grading.checks.map(_.wrongParts).distinct
+    val wrong = answer.wrongParts
     def content(index: Int): Element = div(cls := "reorder-item-content", WorkbookContentView(fullInfo, reorder.items(index), inline = true),
       reorder.hints.lift(index).map(id => span(cls := "reorder-item-hint", text <-- fullInfo.signals.textSignal(id))))
     def itemCss(index: Int): String = if reorder.items(index).codeLanguage.nonEmpty then "reorder-item--code" else ""
-    val state = fullInfo.interactions.boundVar(reorder, MAJOR)
+    val state = answer.answer
     val count = reorder.items.size
     val drag = PointerDrag[Int]()
     val list = Var(Option.empty[dom.Element])
@@ -57,6 +56,6 @@ object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderI
             drag.source(index),
             content(index))
         }))
-    AtomarLineRendering.basicLine(fullInfo, reorder, view)
+    AnswerView.Inline(view)
   }
 }

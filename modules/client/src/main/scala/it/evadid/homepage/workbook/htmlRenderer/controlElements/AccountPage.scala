@@ -9,7 +9,11 @@ import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.workbook.abstractions.WorkbookLabel
 import it.evadid.workbook.session.user.{AccountStatus, AllUserInfo, User}
 
+import it.evadid.workbook.content.DigitalWorkbookCatalog
+import it.evadid.workbook.session.share.WorkbookShare
+
 import java.time.Instant
+import scala.util.{Failure, Success, Try}
 import scala.concurrent.ExecutionContext
 
 /** The user's account page, opened from the user menu ([[DropdownMenuControl]]): the account's status
@@ -106,6 +110,35 @@ final case class AccountPage(fullInfo: FullInfo) {
       controls.actionStatus(action))
   }
 
+  /** The workbook shares the account granted ([[it.evadid.workbook.session.share.WorkbookShare]]), loaded when the
+    * section appears, each with a button that revokes it; granted from the user menu ([[WorkbookShareDialog]]).
+    */
+  private def shares: Element = {
+    // None while loading.
+    val listed = Var(Option.empty[Try[Seq[WorkbookShare]]])
+
+    def reload(): Unit = fullInfo.workbookShares.list().onComplete(result => listed.set(Some(result)))
+
+    def workbookTitle(share: WorkbookShare): Signal[String] = DigitalWorkbookCatalog.entryOf(share.workbookId)
+      .fold(Val(share.workbookId.text))(entry => fullInfo.signals.textSignal(LanguageMapContentId(entry.titleKey)))
+
+    def row(share: WorkbookShare): Element = tr(td(child.text <-- workbookTitle(share)), td(s"${share.teacher.name} (${share.teacher.mail})"),
+      td(button(typ := "button", cls := "modal-dialog__close", UiIcon.Close.element,
+        title <-- text(WorkbookLabel.Account("Revoke")), aria.label <-- text(WorkbookLabel.Account("Revoke")),
+        onClick --> (_ => fullInfo.workbookShares.revoke(share).onComplete(_ => reload())))))
+
+    section(text(WorkbookLabel.Account("Shares")), Some(text(WorkbookLabel.Account("SharesHint"))),
+      onMountCallback(_ => reload()),
+      child <-- listed.signal.map {
+        case None => p(cls := "settings-page__text", child.text <-- text(LanguageMapContentId("login/statusPending")))
+        case Some(Failure(_)) => p(cls := "settings-page__warning", role := "note", child.text <-- text(WorkbookLabel.Account("SharesFailed")))
+        case Some(Success(Nil)) => p(cls := "settings-page__text", child.text <-- text(WorkbookLabel.Account("SharesNone")))
+        case Some(Success(all)) => table(cls := "account-page__table",
+          thead(tr(th(child.text <-- text(WorkbookLabel.Account("SharesWorkbook"))), th(child.text <-- text(WorkbookLabel.Account("SharesTeacher"))), th())),
+          tbody(all.map(row)))
+      })
+  }
+
   /** What the page shows of a profile: its identity, status and whether it is a confirmed teacher, which the page shows
     * only for a verified mail address (docs/architecture/authentication.md).
     */
@@ -121,8 +154,8 @@ final case class AccountPage(fullInfo: FullInfo) {
     status(profile) +: (profile.status match {
       case AccountStatus.Offline => Seq(goOnline)
       case AccountStatus.LoggedOut => Seq(codeLogin(profile.user, WorkbookLabel.Account("LogInAgain"), WorkbookLabel.Account("LogInAgainHint"), LoginFormControls.LoginLabelId))
-      case AccountStatus.Registered => Seq(codeLogin(profile.user, WorkbookLabel.Account("Verify"), WorkbookLabel.Account("VerifyHint"), WorkbookLabel.Account("ButtonConfirmMail").fullId), changeMail(profile.user))
-      case AccountStatus.Verified => changeMail(profile.user) +: Option.unless(profile.teacher)(teacherRequest).toSeq
+      case AccountStatus.Registered => Seq(codeLogin(profile.user, WorkbookLabel.Account("Verify"), WorkbookLabel.Account("VerifyHint"), WorkbookLabel.Account("ButtonConfirmMail").fullId), changeMail(profile.user), shares)
+      case AccountStatus.Verified => (changeMail(profile.user) +: Option.unless(profile.teacher)(teacherRequest).toSeq) :+ shares
     })
 
   def element: Element = div(cls := "settings-page",

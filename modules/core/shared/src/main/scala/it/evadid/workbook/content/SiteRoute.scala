@@ -66,6 +66,7 @@ object SimulatorMode {
 enum SiteTool(val name: String) {
   case Review extends SiteTool("review")
   case FeedbackDemo extends SiteTool("feedback-demo")
+  case ClassOverview extends SiteTool("class-overview")
 }
 
 object SiteRoute {

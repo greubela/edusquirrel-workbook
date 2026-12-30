@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements
 import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo}
 
 import it.evadid.workbook.session.AllWorkbookInfo
-import it.evadid.homepage.webElements.basic.{ModalDialog, UiIcon}
+import it.evadid.homepage.webElements.basic.{FullscreenDialog, ModalDialog, UiIcon}
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -136,13 +136,8 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   // FULLSCREEN STUFF
 
 
-  private lazy val fullscreenActiveElementSignal: Signal[Option[HtmlAppElement]] = fullInfo.signals.display.map(_.fullscreenElement).distinct
-
-  /** The fullscreen element in a modal dialog, mounted only while one is shown. Escape and the close button close it;
-    * a click beside it only where the element allows ([[HtmlAppElement.dismissOnOutsideClick]]).
-    */
-  private lazy val dialogElement: Modifier[HtmlElement] = child.maybe <-- fullscreenActiveElementSignal.map(_.map(element =>
-    fullscreenDialog(element.getDomElement(), () => fullInfo.displayControl.closeFullscreen(), element.dismissOnOutsideClick)))
+  /** The fullscreen element ([[FullscreenDialog.ofPage]]). */
+  private lazy val dialogElement: Modifier[HtmlElement] = FullscreenDialog.ofPage(fullInfo)
 
   /** The user's settings page ([[SettingsPage]]) in the same kind of dialog, above a fullscreen element. */
   private lazy val settingsDialog: Modifier[HtmlElement] =
@@ -153,21 +148,6 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
     userPageDialog(_.accountShown, AccountPage(fullInfo).element, fullInfo.displayControl.showAccount(false))
 
   private def userPageDialog(shown: AllDisplayInfo => Boolean, page: => Element, close: => Unit): Modifier[HtmlElement] =
-    child.maybe <-- fullInfo.signals.display.map(shown).distinct.map(open => Option.when(open)(fullscreenDialog(page, () => close)))
-
-  private def fullscreenDialog(content: Element, close: () => Unit, dismissOnOutsideClick: Boolean = false): Element =
-    dialogTag(
-      cls := "fullscreen-overlay-dialog",
-      ModalDialog.whileMounted(close, dismissOnOutsideClick),
-      div(cls("fullscreen-content-container"), content),
-      button(
-        typ := "button",
-        cls := "fullscreen-close-button",
-        aria.label := "Exit full screen",
-        title := "Exit full screen",
-        UiIcon.Close.element,
-        onClick --> (_ => close())
-      )
-    )
+    child.maybe <-- fullInfo.signals.display.map(shown).distinct.map(open => Option.when(open)(FullscreenDialog(page, () => close)))
 
 }

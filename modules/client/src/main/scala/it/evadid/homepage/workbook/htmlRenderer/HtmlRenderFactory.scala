@@ -30,7 +30,7 @@ import it.evadid.workbook.interactions.mailbox.MailboxInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.mailbox.HtmlMailboxRenderer
 import it.evadid.workbook.interactions.qr.CreateQrCodeInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.qr.CreateQrCodeInteractionRenderer
-import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.*
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{HtmlMailPreviewRenderer, HtmlMailSortingSolutionRenderer, HtmlSketchDownloadRenderer}
@@ -118,47 +118,62 @@ object HtmlRenderFactory {
   }
 
   private def lineRenderingOf(element: WorkbookElement): Option[FullInfo => HtmlWorkbookElement[WorkbookElement, AtomarLineRendering]] =
+    // The factory was chosen by the element's class, so it takes the element.
+    lineFactoryOf(element).map(factory => fullInfo => factory.asInstanceOf[LineBasedRenderingFactory[WorkbookElement]].renderWorkbookElement(fullInfo, element))
+
+  /** The view of `answer` to `interaction` on a copy that nothing saves ([[AnswerBinding.copy]]), where its renderer
+    * shows any answer ([[AnswerView.Factory]]).
+    */
+  def answerViewOf[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F],
+      answer: InteractionFormat.State[F]): Option[AnswerView] =
+    lineFactoryOf(interaction).collect { case factory: AnswerView.Factory[?, ?] =>
+      // The factory was chosen by the interaction's class, so it takes the interaction and its answers.
+      factory.asInstanceOf[AnswerView.Factory[F, WorkbookInteractionElement[F]]]
+    }.filter(_.showsAnyAnswer(interaction)).map(_.answerView(fullInfo, interaction, AnswerBinding.copy(interaction, answer)))
+
+  /** The renderer of `element` as a line; none for a type without one. */
+  private def lineFactoryOf(element: WorkbookElement): Option[LineBasedRenderingFactory[?]] =
     element match {
-      case p: ColumnPanel => Some(fullInfo => HtmlColumnPanelRenderer.renderWorkbookElement(fullInfo, p))
-      case g: ExerciseGroup => Some(fullInfo => HtmlExerciseGroupRenderer.renderWorkbookElement(fullInfo, g))
-      case c: ContentDisplay => Some(fullInfo => HtmlContentDisplayRenderer.renderWorkbookElement(fullInfo, c))
-      case b: LabeledWorkbookElement[?] => Some(fullInfo => HtmlLabeledWorkbookElementRenderer(b).renderWorkbookElement(fullInfo, b))
-      case c: CollapsibleInstructionElement => Some(fullInfo => HtmlCollapsibleInstructionRenderer.renderWorkbookElement(fullInfo, c))
-      case s: WorkbookSubmissionElement => Some(fullInfo => HtmlWorkbookSubmissionRenderer.renderWorkbookElement(fullInfo, s))
-      case d: SketchDownload => Some(fullInfo => HtmlSketchDownloadRenderer.renderWorkbookElement(fullInfo, d))
-      case m: MailPreview => Some(fullInfo => HtmlMailPreviewRenderer.renderWorkbookElement(fullInfo, m))
-      case m: MailSortingSolution => Some(fullInfo => HtmlMailSortingSolutionRenderer.renderWorkbookElement(fullInfo, m))
-      case u: UnreadableElement => Some(fullInfo => HtmlUnreadableElementRenderer.renderWorkbookElement(fullInfo, u))
+      case p: ColumnPanel => Some(HtmlColumnPanelRenderer)
+      case g: ExerciseGroup => Some(HtmlExerciseGroupRenderer)
+      case c: ContentDisplay => Some(HtmlContentDisplayRenderer)
+      case b: LabeledWorkbookElement[?] => Some(HtmlLabeledWorkbookElementRenderer(b))
+      case c: CollapsibleInstructionElement => Some(HtmlCollapsibleInstructionRenderer)
+      case s: WorkbookSubmissionElement => Some(HtmlWorkbookSubmissionRenderer)
+      case d: SketchDownload => Some(HtmlSketchDownloadRenderer)
+      case m: MailPreview => Some(HtmlMailPreviewRenderer)
+      case m: MailSortingSolution => Some(HtmlMailSortingSolutionRenderer)
+      case u: UnreadableElement => Some(HtmlUnreadableElementRenderer)
       // interactions
-      case e: CompressionExperimentInteraction => Some(fullInfo => CompressionExperimentRenderer.renderWorkbookElement(fullInfo, e))
-      case h: SquareMiddleHashInteraction => Some(fullInfo => SquareMiddleHashRenderer.renderWorkbookElement(fullInfo, h))
-      case h: Sha256Interaction => Some(fullInfo => Sha256Renderer.renderWorkbookElement(fullInfo, h))
-      case h: BlockchainInteraction => Some(fullInfo => BlockchainRenderer.renderWorkbookElement(fullInfo, h))
-      case e: EvacuationSimulationInteraction => Some(fullInfo => EvacuationSimulationRenderer.renderWorkbookElement(fullInfo, e))
-      case e: EvacuationConstructFloorInteraction => Some(fullInfo => EvacuationConstructFloorRenderer.renderWorkbookElement(fullInfo, e))
-      case e: EvacuationFlowInteraction => Some(fullInfo => EvacuationFlowRenderer.renderWorkbookElement(fullInfo, e))
-      case h: UnicodeComparisonInteraction => Some(fullInfo => UnicodeComparisonRenderer.renderWorkbookElement(fullInfo, h))
-      case p: BinaryPixelInteraction => Some(fullInfo => BinaryPixelRenderer.renderWorkbookElement(fullInfo, p))
-      case t: AnswerTableInteraction => Some(fullInfo => AnswerTableRenderer.renderWorkbookElement(fullInfo, t))
-      case c: FlowChainInteraction => Some(fullInfo => FlowChainRenderer.renderWorkbookElement(fullInfo, c))
-      case p: CoordinatePlotInteraction => Some(fullInfo => CoordinatePlotRenderer.renderWorkbookElement(fullInfo, p))
-      case c: WorkbookContentChoiceInteraction => Some(fullInfo => WorkbookContentChoiceInteractionRenderer.renderWorkbookElement(fullInfo, c))
-      case n: ThresholdNeuronInteraction => Some(fullInfo => ThresholdNeuronRenderer.renderWorkbookElement(fullInfo, n))
-      case m: MailboxInteraction => Some(fullInfo => HtmlMailboxRenderer.renderWorkbookElement(fullInfo, m))
-      case q: CreateQrCodeInteraction => Some(fullInfo => CreateQrCodeInteractionRenderer.renderWorkbookElement(fullInfo, q))
-      case i: TextInteraction => Some(fullInfo => HtmlSimpleTextInteractionRenderer.renderWorkbookElement(fullInfo, i))
-      case i: LabeledCheckboxInteraction => Some(fullInfo => HtmlBasicCheckboxRenderer.renderWorkbookElement(fullInfo, i))
-      case i: LabeledNumberInteraction => Some(fullInfo => HtmlBasicNumberRenderer.renderWorkbookElement(fullInfo, i))
-      case r: ReorderInteraction => Some(fullInfo => HtmlReorderInteractionRenderer.renderWorkbookElement(fullInfo, r))
-      case i: AssignmentInteraction => Some(fullInfo => HtmlAssignmentRenderer.renderWorkbookElement(fullInfo, i))
+      case e: CompressionExperimentInteraction => Some(CompressionExperimentRenderer)
+      case h: SquareMiddleHashInteraction => Some(SquareMiddleHashRenderer)
+      case h: Sha256Interaction => Some(Sha256Renderer)
+      case h: BlockchainInteraction => Some(BlockchainRenderer)
+      case e: EvacuationSimulationInteraction => Some(EvacuationSimulationRenderer)
+      case e: EvacuationConstructFloorInteraction => Some(EvacuationConstructFloorRenderer)
+      case e: EvacuationFlowInteraction => Some(EvacuationFlowRenderer)
+      case h: UnicodeComparisonInteraction => Some(UnicodeComparisonRenderer)
+      case p: BinaryPixelInteraction => Some(BinaryPixelRenderer)
+      case t: AnswerTableInteraction => Some(AnswerTableRenderer)
+      case c: FlowChainInteraction => Some(FlowChainRenderer)
+      case p: CoordinatePlotInteraction => Some(CoordinatePlotRenderer)
+      case c: WorkbookContentChoiceInteraction => Some(WorkbookContentChoiceInteractionRenderer)
+      case n: ThresholdNeuronInteraction => Some(ThresholdNeuronRenderer)
+      case m: MailboxInteraction => Some(HtmlMailboxRenderer)
+      case q: CreateQrCodeInteraction => Some(CreateQrCodeInteractionRenderer)
+      case i: TextInteraction => Some(HtmlSimpleTextInteractionRenderer)
+      case i: LabeledCheckboxInteraction => Some(HtmlBasicCheckboxRenderer)
+      case i: LabeledNumberInteraction => Some(HtmlBasicNumberRenderer)
+      case r: ReorderInteraction => Some(HtmlReorderInteractionRenderer)
+      case i: AssignmentInteraction => Some(HtmlAssignmentRenderer)
       // plugins -- turtle
       // plugins -- gpt
       // plugins -- slideshow & reorder
-      case s: Slideshow => Some(fullInfo => HtmlSlideshowEditor.renderWorkbookElement(fullInfo, s))
-      case s: SqlCommandExercise => Some(fullInfo => HtmlSqlCommandExerciseRenderer.renderWorkbookElement(fullInfo, s))
-      case p: ProgrammingExercise => Some(fullInfo => HtmlProgrammingExerciseRenderer.renderWorkbookElement(fullInfo, p))
-      case s: ProgrammingExerciseStage => Some(fullInfo => HtmlProgrammingExerciseRenderer.Stage.renderWorkbookElement(fullInfo, s))
-      case f: FindLineProgrammingExercise => Some(fullInfo => HtmlFindLineRenderer.renderWorkbookElement(fullInfo, f))
+      case s: Slideshow => Some(HtmlSlideshowEditor)
+      case s: SqlCommandExercise => Some(HtmlSqlCommandExerciseRenderer)
+      case p: ProgrammingExercise => Some(HtmlProgrammingExerciseRenderer)
+      case s: ProgrammingExerciseStage => Some(HtmlProgrammingExerciseRenderer.Stage)
+      case f: FindLineProgrammingExercise => Some(HtmlFindLineRenderer)
       case _ => None
     }
 

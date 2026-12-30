@@ -80,6 +80,9 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
   val userSessionControl: UserSessionControl = new UserSessionControl(this)
 
+  /** The signed-in account's workbook shares and its class overview reads. */
+  val workbookShares: WorkbookShareControl = new WorkbookShareControl(this)
+
   /** Runs `run` in a later task, so that what the current task does together is handled together: the answers' stores
     * and the local store's requests.
     */

@@ -75,9 +75,11 @@ private[database] object DatabaseSchema {
         Option.when(timestampTypes(dataType))(if renderedType.contains("(") then typeArgument.toInt else 0),
         Option.when(dataType == "ENUM")(column.getColDataType.toString.replaceFirst("(?i)^enum", "ENUM")))
     }
-    val primary = definitions.filter(column => Option(column.getColumnSpecs).exists(_.asScala.mkString(" ").toUpperCase.contains("PRIMARY KEY")))
-      .map(column => identifier(column.getColumnName))
     val indexes = Option(definition.getIndexes).toSeq.flatMap(_.asScala)
+    // A primary key is declared on its column, or on several columns as a table constraint.
+    val primary = definitions.filter(column => Option(column.getColumnSpecs).exists(_.asScala.mkString(" ").toUpperCase.contains("PRIMARY KEY")))
+      .map(column => identifier(column.getColumnName)) ++
+      indexes.filter(_.getType.toUpperCase == "PRIMARY KEY").flatMap(_.getColumnsNames.asScala.map(identifier))
     val unique = indexes.filter(_.getType.toUpperCase.startsWith("UNIQUE"))
       .map(_.getColumnsNames.asScala.toSeq.map(identifier)).toSet ++ Option.when(primary.nonEmpty)(primary)
     val foreign = indexes.collect { case key: ForeignKeyIndex =>

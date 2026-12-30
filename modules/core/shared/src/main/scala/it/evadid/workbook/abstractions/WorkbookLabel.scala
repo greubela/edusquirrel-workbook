@@ -28,6 +28,10 @@ enum WorkbookLabel {
   case UnreadableElement
   /** The levels a workbook offers ([[it.evadid.workbook.elements.structure.WorkbookLevel]]) and their choice. */
   case Levels
+  /** Sharing a workbook's answers with a teacher ([[it.evadid.workbook.session.share.WorkbookShare]]). */
+  case Share
+  /** A teacher's overview of the answers their class shared for the open workbook. */
+  case ClassOverview
 
   /** This component's label `key`. */
   def apply(key: String): LanguageMapContentId = LanguageMapContentId(WorkbookLabel.languageMapId, s"$this-$key")

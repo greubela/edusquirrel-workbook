@@ -236,7 +236,7 @@
 }
 
 :is(.interaction-drawer, .editor-side-panel) button.interaction-drawer__icon-button,
-:is(.interaction-drawer, .editor-side-panel) .answer-stepper__button {
+:is(.interaction-drawer, .editor-side-panel, .class-overview) .answer-stepper__button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -252,21 +252,21 @@
     cursor: pointer;
 }
 
-:is(.interaction-drawer, .editor-side-panel) :is(.interaction-drawer__icon-button, .answer-stepper__button):hover:not(:disabled) {
+:is(.interaction-drawer, .editor-side-panel, .class-overview) :is(.interaction-drawer__icon-button, .answer-stepper__button):hover:not(:disabled) {
     background: var(--color-surface-muted);
 }
 
-:is(.interaction-drawer, .editor-side-panel) :is(.interaction-drawer__icon-button, .answer-stepper__button):disabled {
+:is(.interaction-drawer, .editor-side-panel, .class-overview) :is(.interaction-drawer__icon-button, .answer-stepper__button):disabled {
     opacity: 0.35;
     cursor: default;
 }
 
-:is(.interaction-drawer, .editor-side-panel) :is(.interaction-drawer__icon-button, .answer-stepper__button) .ui-icon {
+:is(.interaction-drawer, .editor-side-panel, .class-overview) :is(.interaction-drawer__icon-button, .answer-stepper__button) .ui-icon {
     width: 18px;
     height: 18px;
 }
 
-:is(.interaction-drawer, .editor-side-panel) .answer-stepper__button[hidden] {
+:is(.interaction-drawer, .editor-side-panel, .class-overview) .answer-stepper__button[hidden] {
     display: none;
 }
 

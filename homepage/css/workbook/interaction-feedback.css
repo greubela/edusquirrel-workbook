@@ -38,9 +38,9 @@
 }
 
 /* Scoped with the element name to win over the global `:root button` defaults in colors.css. */
-:is(.editor-side-panel, .interaction-drawer) button.feedback-action,
-:is(.editor-side-panel, .interaction-drawer) button.feedback-action:hover,
-:is(.editor-side-panel, .interaction-drawer) button.feedback-action:focus {
+:is(.editor-side-panel, .interaction-drawer, .class-overview) button.feedback-action,
+:is(.editor-side-panel, .interaction-drawer, .class-overview) button.feedback-action:hover,
+:is(.editor-side-panel, .interaction-drawer, .class-overview) button.feedback-action:focus {
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
@@ -57,18 +57,18 @@
     cursor: pointer;
 }
 
-:is(.editor-side-panel, .interaction-drawer) button.feedback-action:hover:not(:disabled) { background: var(--color-surface-muted); }
-:is(.editor-side-panel, .interaction-drawer) button.feedback-action--primary,
-:is(.editor-side-panel, .interaction-drawer) button.feedback-action--primary:hover,
-:is(.editor-side-panel, .interaction-drawer) button.feedback-action--primary:focus {
+:is(.editor-side-panel, .interaction-drawer, .class-overview) button.feedback-action:hover:not(:disabled) { background: var(--color-surface-muted); }
+:is(.editor-side-panel, .interaction-drawer, .class-overview) button.feedback-action--primary,
+:is(.editor-side-panel, .interaction-drawer, .class-overview) button.feedback-action--primary:hover,
+:is(.editor-side-panel, .interaction-drawer, .class-overview) button.feedback-action--primary:focus {
     border-color: var(--color-accent-primary);
     background: var(--color-accent-primary);
     color: var(--color-text-inverse);
 }
-:is(.editor-side-panel, .interaction-drawer) button.feedback-action--primary:hover:not(:disabled) { border-color: var(--color-accent-strong); background: var(--color-accent-strong); }
-:is(.editor-side-panel, .interaction-drawer) button.feedback-action:disabled { cursor: default; opacity: 0.6; }
-:is(.editor-side-panel, .interaction-drawer) button.feedback-action[aria-busy="true"] { cursor: progress; }
-:is(.editor-side-panel, .interaction-drawer) button.feedback-action:focus-visible {
+:is(.editor-side-panel, .interaction-drawer, .class-overview) button.feedback-action--primary:hover:not(:disabled) { border-color: var(--color-accent-strong); background: var(--color-accent-strong); }
+:is(.editor-side-panel, .interaction-drawer, .class-overview) button.feedback-action:disabled { cursor: default; opacity: 0.6; }
+:is(.editor-side-panel, .interaction-drawer, .class-overview) button.feedback-action[aria-busy="true"] { cursor: progress; }
+:is(.editor-side-panel, .interaction-drawer, .class-overview) button.feedback-action:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
 }

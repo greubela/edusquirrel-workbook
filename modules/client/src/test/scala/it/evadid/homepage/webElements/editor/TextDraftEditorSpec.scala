@@ -4,6 +4,7 @@ import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.homepage.webElements.UiDomSuite
+import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.sync.UpdateImportance.{DEFAULT, MAJOR, MINOR}
 
@@ -30,7 +31,7 @@ class TextDraftEditorSpec extends UiDomSuite {
 
       def answer = answers.currentState(essay)
 
-      val editor = TextDraftEditor(pageInfo, essay)
+      val editor = TextDraftEditor(pageInfo, TextDraft.ofAnswer(pageInfo.interactions, essay, identity, (_, typed) => typed))
       val unmount = mount(editor.element)
       val area = editor.field.ref
       val owner = new ManualOwner
@@ -62,7 +63,7 @@ class TextDraftEditorSpec extends UiDomSuite {
         typeInto(area, "mein Entwurf")
         unmount()
         assertEquals((answer.value, answer.updateImportance), ("mein Entwurf", MAJOR), "unmounting commits the draft")
-        val reopened = TextDraftEditor(pageInfo, essay)
+        val reopened = TextDraftEditor(pageInfo, TextDraft.ofAnswer(pageInfo.interactions, essay, identity, (_, typed) => typed))
         mounted(reopened.element) { _ =>
           answers.setStateFromUserInteraction(essay, "zurückgesetzt", MAJOR)
           assertEquals(reopened.field.ref.value, "zurückgesetzt", "without a draft the field follows the answer")

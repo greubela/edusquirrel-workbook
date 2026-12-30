@@ -51,3 +51,17 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
 
 Evacuation, blockchain/SHA-256/square-middle hashing, compression, pixels, neuron, coordinates, Unicode, mailbox and
 QR code stay separate. To do: mark what is unfinished and order the demo workbook by domain (evacuation, QR code, …).
+
+## Answer views
+
+Renderers build an interaction's view on an `AnswerBinding` (`AnswerView.Factory`, see the
+[renderer boundary](../architecture/workbook-interaction-architecture.md#renderer-and-editor-boundary)), so the class
+overview and the submission review show other people's answers as the workbook does. Documented exceptions, still
+`LineBasedRenderingFactory`, whose answers show there as text:
+
+- To do: `ProgrammingExercise` and `ProgrammingExerciseStage`: the page's Eva writes partial answers into the page's
+  answers; the overview previews programs through `AnswerPreview` with a detached Eva instead.
+- To do: `FindLineProgrammingExercise`: its line and fullscreen editor bind the page's answer and grading.
+- To do: `Slideshow`: it records its first view through the page's history.
+- To do: `AssignmentInteraction` with the board layout (`AssignmentBoard`): it judges each placement with the page's
+  grading.

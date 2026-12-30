@@ -1,21 +1,16 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.qr
 
-import it.evadid.workbook.abstractions.InteractionEditorLabel
-
-import it.evadid.workbook.control.InteractionSignals.*
-
+import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
-
 import it.evadid.homepage.webElements.editor.qr.{QrCodeEditor, QrCodeView}
-import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
+import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.abstractions.InteractionFormat.{QrCodeInteractionFormat, State}
 import it.evadid.workbook.interactions.qr.CreateQrCodeInteraction
-import it.evadid.workbook.sync.UpdateImportance
 
-case object CreateQrCodeInteractionRenderer extends LineBasedRenderingFactory[CreateQrCodeInteraction] {
-  override protected def createRendering(fullInfo: FullInfo, element: CreateQrCodeInteraction): AtomarLineRendering = {
-    val state = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
-    AtomarLineRendering.editorCardLine(fullInfo, element, InteractionEditorLabel.QrEditor("Title"), QrCodeView.preview(fullInfo, state.signal, element.requirements),
-      () => QrCodeEditor(fullInfo, state, element.requirements))
-  }
+case object CreateQrCodeInteractionRenderer extends AnswerView.Factory[QrCodeInteractionFormat.type, CreateQrCodeInteraction] {
+  override def answerView(fullInfo: FullInfo, element: CreateQrCodeInteraction,
+      answer: AnswerBinding[State[QrCodeInteractionFormat.type]]): AnswerView =
+    AnswerView.Card(InteractionEditorLabel.QrEditor("Title"), QrCodeView.preview(fullInfo, answer.answer.signal, element.requirements),
+      () => QrCodeEditor(fullInfo, answer.answer, element.requirements))
 }

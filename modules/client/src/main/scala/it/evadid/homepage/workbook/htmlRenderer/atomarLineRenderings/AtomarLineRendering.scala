@@ -39,6 +39,9 @@ object AtomarLineRendering {
     RenderingAsContainerTitle(fullInfo.signals.textSignal(title), 1, number)
   }
 
+  /** The class of a line of cards ([[cardLineContent]]). */
+  val CardLineClass = "element-card-grid"
+
   def cardLineContent(workbookElement: WorkbookElement, cards: Seq[ElementCard]): Element = {
     div(
       cls := "element-cards",
@@ -51,7 +54,7 @@ object AtomarLineRendering {
 
   /** A line of `cards`. */
   def cardLine(fullInfo: FullInfo, workbookElement: WorkbookElement, cards: Seq[ElementCard]): AtomarLineRendering =
-    basicLine(fullInfo, workbookElement, cardLineContent(workbookElement, cards), "element-card-grid")
+    basicLine(fullInfo, workbookElement, cardLineContent(workbookElement, cards), CardLineClass)
 
   /** A card with `preview` on top of `interaction`'s [[editorActions]]. */
   def editorCard(fullInfo: FullInfo, interaction: WorkbookInteractionElement[? <: InteractionFormat], headline: LanguageMapContentId,
@@ -74,13 +77,6 @@ object AtomarLineRendering {
     HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.Editor("OpenEditor"),
       _ => fullInfo.displayControl.setFullscreen(openEditor()), modifiers = modifiers*).getDomElement()
 
-  /** A line holding only the [[editorCard]] of `interaction`, whose editor opens beside the task's hints and checks
-    * ([[TaskEditorShell]]).
-    */
-  def editorCardLine[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F], headline: LanguageMapContentId,
-      preview: DomElementCollection, openEditor: () => Editor[?]): AtomarLineRendering =
-    cardLine(fullInfo, interaction, List(editorCard(fullInfo, interaction, headline, preview, () => TaskEditorShell.of(fullInfo, interaction, openEditor()))))
-
   def basicLine(fullInfo: FullInfo, workbookElement: WorkbookElement, content: DomElementCollection,
       additionalCssString: String = ""): AtomarLineRendering = workbookElement match {
     case d: WorkbookDisplayElement => RenderingDisplayLine(d, content, additionalCssString)
@@ -93,7 +89,7 @@ object AtomarLineRendering {
     */
   def partCardLine[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], cards: Seq[ElementCard],
       extraRows: Seq[InteractionRow] = Nil): AtomarLineRendering =
-    RenderingInteractionLine(fullInfo, part, cardLineContent(part.element, cards), "element-card-grid", extraRows)
+    RenderingInteractionLine(fullInfo, part, cardLineContent(part.element, cards), CardLineClass, extraRows)
 
 
 }

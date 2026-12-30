@@ -32,33 +32,31 @@ initializes the answer; it is not another live state. See [state and serializati
 
 ## Renderer and editor boundary
 
-The renderer registers with `HtmlRenderFactory`, binds the interaction's saved
-state and supplies that binding to its controls, preview and optional editor.
+The renderer registers with `HtmlRenderFactory` and builds the interaction's view on an
+[`AnswerBinding`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/AnswerView.scala): the answer
+`Var`, the parts its last check found wrong, Reset and text drafts. As an `AnswerView.Factory` it returns an `AnswerView`,
+controls inline (`Inline`, optionally with an editor button) or a card with preview and editor (`Card`); the factory
+makes the line from it. The page binds the view to its answers (`AnswerBinding.page`); the class overview and the
+submission review bind it to a copy of another person's answer that nothing saves (`AnswerBinding.copy`, through
+`AnswerPreview` and `HtmlRenderFactory.answerViewOf`), so every interaction shows such an answer as the workbook does.
+Renderers read nothing of the page's answers beside the binding. Exceptions: programs (`AnswerPreview` opens a detached
+Eva, since the page's Eva writes partial answers into the page), the assignment board (judged by the page's grading as
+items are placed, `showsAnyAnswer` is false), slideshows and find-line exercises, whose answers show as text there.
 For example, the [QR renderer](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/qr/CreateQrCodeInteractionRenderer.scala)
 shares one value between preview and fullscreen editor:
 
 ```scala
-import com.raquo.laminar.api.L.*
-import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.editor.qr.{QrCodeEditor, QrCodeView}
-import it.evadid.workbook.interactions.qr.CreateQrCodeInteraction
-import it.evadid.workbook.sync.UpdateImportance
-
-def qrControls(fullInfo: FullInfo, element: CreateQrCodeInteraction): Element = {
-  val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
-  div(
-    QrCodeView.preview(fullInfo, answer.signal, element.requirements),
-    button("Edit", onClick --> (_ =>
-      fullInfo.displayControl.setFullscreen(QrCodeEditor(fullInfo, answer, element.requirements))))
-  )
-}
+override def answerView(fullInfo: FullInfo, element: CreateQrCodeInteraction,
+    answer: AnswerBinding[State[QrCodeInteractionFormat.type]]): AnswerView =
+  AnswerView.Card(InteractionEditorLabel.QrEditor("Title"), QrCodeView.preview(fullInfo, answer.answer.signal, element.requirements),
+    () => QrCodeEditor(fullInfo, answer.answer, element.requirements))
 ```
 
 Renderers, editors and UI elements receive the page's `FullInfo` as an explicit
 first parameter; only the composition root (`HtmlFullWorkbookApp`, startup) holds
 the page instance. An editable interaction's overview shows one card: its preview on top,
-the button opening the editor below (`AtomarLineRendering.editorCard`, or `editorCardLine` for a
-line holding only that card, whose editor opens beside the task's hints and checks through `TaskEditorShell`). Programming exercises share one rendering,
+the button opening the editor below (`AtomarLineRendering.editorCard`; an `AnswerView.Card` lays it out as its line, `AnswerView.content`, whose editor
+opens beside the task's hints and checks through `TaskEditorShell`). Programming exercises share one rendering,
 [`ProgrammingExerciseLine`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/ProgrammingExerciseLine.scala):
 that card with the answer's `CodeView`, then the exercise's own overview cards; the button opens Eva
 beside the `TaskSidePanel`: the Aufgabe tab with the task and the exercise's side cards, then its Test and Tipp tabs. The unified `HtmlProgrammingExerciseRenderer` derives Eva's

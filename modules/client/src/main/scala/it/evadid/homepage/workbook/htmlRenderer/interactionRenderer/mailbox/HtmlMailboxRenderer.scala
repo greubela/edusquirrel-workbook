@@ -3,21 +3,19 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.mailbox
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.mailbox.MailboxEditor
-import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
+import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
+import it.evadid.workbook.abstractions.InteractionFormat.{MailboxFormat, State}
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.mailbox.*
-import it.evadid.workbook.sync.UpdateImportance
 
 /** A folder summary of the mailbox and the button opening it fullscreen beside the task's hints and checks. */
-case object HtmlMailboxRenderer extends LineBasedRenderingFactory[MailboxInteraction] {
-  override protected def createRendering(fullInfo: FullInfo, element: MailboxInteraction): AtomarLineRendering = {
-    val state = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
-    val reporter = fullInfo.reporters.reportersFor(element).grading
+case object HtmlMailboxRenderer extends AnswerView.Factory[MailboxFormat.type, MailboxInteraction] {
+  override def answerView(fullInfo: FullInfo, element: MailboxInteraction, answer: AnswerBinding[State[MailboxFormat.type]]): AnswerView = {
+    val state = answer.answer
     // Messages that a failed check found in a wrong folder are marked until the answer changes.
-    val misplaced = reporter.checks.map(_.wrongParts.flatMap(element.mails.lift).map(_.id)).distinct
-    AtomarLineRendering.editorCardLine(fullInfo, element, InteractionEditorLabel.MailEditor("Title"), preview(fullInfo, state),
+    val misplaced = answer.wrongParts.map(_.flatMap(element.mails.lift).map(_.id)).distinct
+    AnswerView.Card(InteractionEditorLabel.MailEditor("Title"), preview(fullInfo, state),
       () => MailboxEditor(fullInfo, element, state, misplaced))
   }
 
