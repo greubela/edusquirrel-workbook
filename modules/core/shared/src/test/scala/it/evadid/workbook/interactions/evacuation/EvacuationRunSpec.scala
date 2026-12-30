@@ -23,20 +23,20 @@ class EvacuationRunSpec extends FunSuite {
   test("the sports hall preset is the source's scenario and its locker and door variants evacuate repeatably") {
     val hall = CreateEvacuationWorkbook.sportsHall
     assertEquals((hall.cols, hall.rows, hall.peopleCount, hall.exitCount), (43, 16, 40, 4))
-    // 41 steps of 0.5 m at 1 m/s: the 20 s the PDF marks for the current door (p. 13).
-    assertEquals(run(hall).result.steps, 41)
     def cells(xs: Range, ys: Seq[Int]) = for (x <- xs; y <- ys) yield (x, y)
     val withoutLockers = edited(hall, Nil, cells(24 to 27, List(6, 9)))
     val closedGaps = edited(hall, cells(28 to 29, List(6, 9)), Nil)
     val wideDoor = edited(hall, Nil, List((36, 6), (36, 9)))
     val narrowDoor = edited(hall, List((36, 7)), Nil)
-    for (plan <- List(hall, withoutLockers, closedGaps, wideDoor, narrowDoor)) {
-      val simulated = run(plan)
+    val runs = List(hall, withoutLockers, closedGaps, wideDoor, narrowDoor).map(plan => plan -> run(plan)).toMap
+    for ((plan, simulated) <- runs) {
       assertEquals(simulated, run(plan))
       assertEquals(simulated.result.outcome, EvacuationOutcome.Evacuated)
       for (map <- simulated.simulation.states) assertEquals(map.persons.map(_.pos).size, map.persons.size)
     }
-    assert(run(narrowDoor).result.steps > run(hall).result.steps)
+    // The step count that identifies the source's scenario (see the migration inventory).
+    assertEquals(runs(hall).result.steps, 41)
+    assert(runs(narrowDoor).result.steps > runs(hall).result.steps)
   }
   test("a corridor evacuates in physical movement steps without an extra exit-removal step") {
     val simulated = run(corridor)

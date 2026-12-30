@@ -5,9 +5,8 @@ The simulators behind it: [evacuation architecture](../../architecture/workbooks
 The locker and door tasks use the source's sports hall (`DefaultFloors.dfSportsHall40`, see the
 [migration inventory](../../project/digital-workbook-migration.md#evacuation-the-original-sports-hall)) and show the
 PDF's locker figure; the other layouts are authored teaching examples. The PDF's 1.2 m door cannot be represented
-exactly by 0.5 m cells: the hall's door is two cells, 1.0 m, and the tasks say so. With 40 people the hall's
-evacuation time is set by the longest walk, so removing lockers, closing gaps or widening the door change it by at most one step
-and only a narrower door slows it; the tasks ask whether that is realistic, as the PDF does. Time conversion follows
+exactly by 0.5 m cells: the hall's door is two cells, 1.0 m, and the tasks say so. The lockers and a wider door
+barely change the hall's time (the longest walk sets it); the tasks ask whether that is realistic, as the PDF does. Time conversion follows
 the source cell-size/speed assumption, including its simplified treatment of diagonal movement; animation speed is
 independent. Construction criteria do not certify reachability or real-world safety. Source newspaper material and
 full equivalence remain to be reviewed. PDF page 15 repeats locker-gap instructions under a speed heading; that

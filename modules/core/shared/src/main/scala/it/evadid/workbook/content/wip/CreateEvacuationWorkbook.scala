@@ -102,8 +102,7 @@ object CreateEvacuationWorkbook {
   // Narrow corridor: deterministic one-person-wide bottleneck.
   lazy val corridor = room(7, 3, Set((6, 1)), Set.empty, Set((0, 1), (1, 1), (2, 1), (3, 1)), open = Set((0, 1)))
 
-  /** The source PDF's sports hall (pp. 7–15): its locker corridor is the figure on p. 11, and 41 steps at 1 m/s give the
-    * 20 s the PDF marks for the current door on p. 13. Its door is 1.0 m (two cells) instead of the PDF's 1.2 m. */
+  /** The source PDF's sports hall; how it was identified: docs/project/digital-workbook-migration.md. */
   // A constant preset: decoding it can only fail if DefaultFloors breaks, which the run spec catches.
   lazy val sportsHall = EvacuationFloorPlan.fromScenario(DefaultFloors.dfSportsHall40).get
   lazy val diagonalRoom = room(7, 7, Set((5, 5)), Set.empty, Set((1, 1)))
