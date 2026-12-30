@@ -46,7 +46,7 @@ final case class MinedChainGrader(filledBlocks: Int, zeros: Int) extends Immedia
   def persistedName: String = MinedChainGrader.codec.persistedName
 
   def isCorrect(answer: TeachingChain): Boolean =
-    answer.blocks.size >= filledBlocks && answer.blocks.take(filledBlocks).forall(_.data.trim.nonEmpty) &&
+    answer.blocks.take(filledBlocks).forall(_.data.trim.nonEmpty) &&
       answer.validPrefixLength(zeros) == answer.blocks.size
 }
 

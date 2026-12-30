@@ -84,7 +84,7 @@ class TeachingChainSpec extends FunSuite {
     val minedBlank = blank.update(0, TeachingBlock(" ", blank.mine(0, 1, 0, 1000).nonce))
     assertEquals(minedBlank.validPrefixLength(1), 1)
     assert(!MinedChainGrader(1, 1).isCorrect(minedBlank), "a blank block holds no data")
-    assert(!MinedChainGrader(4, 1).isCorrect(mined))
+    intercept[IllegalArgumentException](BlockchainInteraction(ElementId("chain"), LanguageMapContentId("test/chain"), mined, 1, MineChain(4)))
     assertEquals(BlockchainInteraction(ElementId("chain"), LanguageMapContentId("test/chain"), mined).gradingElements, Nil)
     assertEquals(BlockchainInteraction(ElementId("chain"), LanguageMapContentId("test/chain"), mined, 2, MineChain(3)).gradingElements,
       List(MinedChainGrader(3, 2)))

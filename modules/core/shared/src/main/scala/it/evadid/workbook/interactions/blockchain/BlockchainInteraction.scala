@@ -27,6 +27,10 @@ case class BlockchainInteraction(elementId: ElementId, title: LanguageMapContent
   extends WorkbookInteractionElement[BlockchainInteractionFormat.type] {
 
   TeachingChain.validateDifficulty(difficultyZeros)
+  task match {
+    case MineChain(filledBlocks) => require(filledBlocks <= initial.blocks.size, "A mining task fills at most the chain's blocks")
+    case ExploreChain() => ()
+  }
   override lazy val childrenOfThisElement = Nil
   override val defaultValue = initial
 
