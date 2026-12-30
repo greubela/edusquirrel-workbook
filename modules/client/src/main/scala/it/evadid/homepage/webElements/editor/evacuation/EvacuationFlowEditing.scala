@@ -1,6 +1,5 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
-import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import com.raquo.laminar.api.L.*
@@ -18,15 +17,15 @@ import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext
 
-/** The flow scenario editor on the answer, with the original application's scenario editor and manager: a tool decides
-  * what a click on the drawing area does, the side panel edits or deletes the selected router or connection, and below
-  * it the scenario's area, background image and text form (Load/Store as JSON or Base64) are edited. Each change is a
-  * valid scenario ([[EvacuationFlowInteraction.isValid]]).
+/** Editing a flow scenario `answer`, with the original application's scenario editor and manager, in the parts the
+  * flow simulator shows: the drawing area ([[canvas]]), where a click does what the chosen tool does; the Edit tab
+  * ([[controls]]: the tools and the selected router or connection, to edit or delete); and the Scenario tab
+  * ([[scenario]]: presets, reset, the scenario's area, background image and text form, Load/Store as JSON or Base64).
+  * Each change is a valid scenario ([[EvacuationFlowInteraction.isValid]]).
   */
-case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowScenario], reset: AnswerReset)
-  extends Editor[EvacuationFlowScenario] {
+final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlowScenario], reset: AnswerReset) {
 
-  import EvacuationFlowEditor.*
+  import EvacuationFlowEditing.*
 
   private val tool = Var(Tool.AddRouter)
   private val chosen = Var(Option.empty[Selection])
@@ -107,7 +106,7 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
       label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowDelay"))), numberInput(info.map(_.fold(1)(_.delayInMs)), 1, EvacuationFlowInteraction.maxDelayInMs,
         delay => update(_.changeDelay(delay)))),
       label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowSpeed"))), numberInput(info.map(_.fold(1)(connection => connection.pxSpeedPerSecond(length).round.toInt.max(1))),
-        1, EvacuationFlowEditor.maxSpeed, speed => update(_.changeSpeed(length, speed)))),
+        1, EvacuationFlowEditing.maxSpeed, speed => update(_.changeSpeed(length, speed)))),
       p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowCapacity")).combineWith(info).map((template, connection) =>
         template.filledIn(Seq(connection.fold("–")(c => f"${c.capacityPerSecond}%.2f"))))),
       button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowDelete")), onClick --> (_ => change(_.deleteEdgesBetween(a, b)))))
@@ -123,37 +122,40 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
     }
   }
 
-  override def getDomElement(): Element = div(cls := "evacuation-editor evacuation-flow-editor",
-    h2(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowEditorTitle"))), p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowEditorHelp"))),
+  /** The scenario with the selection; a click does what the chosen tool does. */
+  def canvas: Element = div(cls := "evacuation-flow-main evacuation-flow-editor",
+    EvacuationFlowCanvas(answer.signal.combineWith(selection), _._1, drawWithSelection, Some(click)))
+
+  /** The Edit tab: the tools and the selected router or connection. */
+  def controls: Element = div(cls := "evacuation-panel",
     div(cls := "evacuation-tools", role := "group", aria.label <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowTool")),
       Tool.values.toSeq.map(option => button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks(s"evacuationFlowTool$option")),
         aria.pressed <-- tool.signal.map(current => (current == option).toString), onClick --> (_ => {
           tool.set(option);
           chosen.set(None)
         })))),
-    div(cls := "evacuation-flow-workspace",
-      div(cls := "evacuation-flow-main",
-        EvacuationFlowCanvas(answer.signal.combineWith(selection), _._1, drawWithSelection, Some(click))),
-      div(cls := "evacuation-flow-side",
-        child <-- selection.map {
-          case Some(Selection.OfRouter(router)) => routerPanel(router)
-          case Some(Selection.OfConnection(a, b)) => connectionPanel(a, b)
-          case None => p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowNothingSelected")))
-        },
-        p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowPresets"))),
-        div(cls := "evacuation-tools", EvacuationFlowInteraction.presets.map((key, preset) =>
-          button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks(key)), onClick --> (_ => {
-            chosen.set(None);
-            changeScenario(_ => preset)
-          })))),
-        div(cls := "evacuation-tools",
-          reset.button(fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowReset")), before = () => chosen.set(None)),
-          button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowClear")),
-            onClick --> (_ => {
-              chosen.set(None);
-              change(_ => EvaGraphModel.emptyGraph())
-            }))),
-        areaPanel, backgroundPanel, textPanel)))
+    child <-- selection.map {
+      case Some(Selection.OfRouter(router)) => routerPanel(router)
+      case Some(Selection.OfConnection(a, b)) => connectionPanel(a, b)
+      case None => p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowNothingSelected")))
+    })
+
+  /** The Scenario tab: presets, reset and clearing, the area, the background image and the text form. */
+  def scenario: Element = div(cls := "evacuation-panel",
+    p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowPresets"))),
+    div(cls := "evacuation-tools", EvacuationFlowInteraction.presets.map((key, preset) =>
+      button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks(key)), onClick --> (_ => {
+        chosen.set(None);
+        changeScenario(_ => preset)
+      })))),
+    div(cls := "evacuation-tools",
+      reset.button(fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowReset")), before = () => chosen.set(None)),
+      button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowClear")),
+        onClick --> (_ => {
+          chosen.set(None);
+          change(_ => EvaGraphModel.emptyGraph())
+        }))),
+    areaPanel, backgroundPanel, textPanel)
 
   /** The size of the scenario's area; a size that would leave routers outside is not taken. */
   private def areaPanel: HtmlElement = div(cls := "evacuation-flow-selection",
@@ -203,11 +205,9 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
       button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowStoreBase64")),
         onClick --> (_ => scenarioText.set(EvaFlowGraphBase64Converter.encode(currentGraph))))),
     p(role := "status", text <-- problem.signal.flatMapSwitch(_.fold(Val(""))((key => fullInfo.signals.textSignal(DigitalWorkbooks(key)))))))
-
-  override def dismissOnOutsideClick: Boolean = false
 }
 
-object EvacuationFlowEditor {
+object EvacuationFlowEditing {
 
   /** How close to a router, in canvas pixels, a click selects it. */
   private val hitDistance = 12.0

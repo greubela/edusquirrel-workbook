@@ -11,7 +11,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, UiIcon}
-import it.evadid.homepage.webElements.editor.abstractions.Editor
+import it.evadid.homepage.webElements.editor.abstractions.{Editor, EditorSettings}
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorContext.ShownIn
 import it.evadid.homepage.webElements.editor.code.eva.debug.DebuggableEditor
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgramRunState, ProgrammingExecutionPanel}
@@ -218,6 +218,8 @@ final case class EvaEditor(
 
   /** Running a main method shows the program output. */
   override def sideTabRequests: EventStream[String] = mainRuns.events.mapTo(EditorProgramOutputSideTab.key)
+
+  override def settings: Option[EditorSettings] = Some(EditorSettings.Programming(environment.structureEditorConfig))
 
   override def sideTabs: Seq[HtmlTabElement[Any]] =
     environment.trace.toSeq.map(EditorProgramOutputSideTab(environment, _, run,

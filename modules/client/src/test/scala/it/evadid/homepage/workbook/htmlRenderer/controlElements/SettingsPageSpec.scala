@@ -50,9 +50,11 @@ class SettingsPageSpec extends EditorDomSuite {
 
       boxes(1).head.click()
       assert(!config.structureEditorConfig.showFlowchartGutter, "the editors' settings are the user's")
+      boxes(3).head.click()
+      assert(config.evacuationConfig.loop, "the simulators' settings are the user's")
 
       assert(warning != null, "without a destination the page warns that nothing is saved")
-      val saving = boxes(3)
+      val saving = boxes(4)
       assert(saving.filter(_.disabled).nonEmpty, "a local account cannot choose the server destinations")
       saving.filterNot(_.disabled).last.click()
       assert(config.syncsTo(defaultBrowserLatest) && !config.syncsTo(defaultDatabase))

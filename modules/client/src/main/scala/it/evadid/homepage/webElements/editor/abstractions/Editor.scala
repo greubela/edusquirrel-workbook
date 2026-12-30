@@ -13,9 +13,12 @@ trait Editor[T] extends HtmlAppElement {
   def answer: Var[T]
 
   /** The editor's own side tabs, such as Eva's console; none by default. Settings that outlive the editor belong in
-    * the user's settings page (`SettingsPage`), whose editor sections the shell's last tab shows (`SettingsSideTab`).
+    * the user's settings page (`SettingsPage`), whose section of the editor's [[settings]] the shell's last tab shows (`SettingsSideTab`).
     */
   def sideTabs: Seq[HtmlTabElement[Any]] = Nil
+
+  /** The user's settings the editor works with, which its owner shows in the Settings tab; none by default. */
+  def settings: Option[EditorSettings] = None
 
   /** Keys of side tabs ([[HtmlTabElement.tabKey]]) the editor asks its owner to show, e.g. after a user action. */
   def sideTabRequests: EventStream[String] = EventStream.empty

@@ -1,62 +1,29 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
 import it.evadid.homepage.webElements.editor.abstractions.Editor
-import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
+import it.evadid.homepage.webElements.basic.HtmlTabElement
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
-import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps, SpriteMapResourceIdentifier}
-import it.evadid.evacuation.evacuationGrid.model.{DefaultFloors, EvaFloorMap}
+import it.evadid.evacuation.evacuationGrid.model.DefaultFloors
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.workbook.elements.display.ResourceLocation
 import it.evadid.workbook.interactions.evacuation.{EvacuationFloorPlan, EvacuationFloorRequirements}
 
-/** evacuationGrid's scenario editor bound to a saved floor: [[EvaScenarioEditor]] edits a `Var[EvaFloorMap]` in the floor's sprite map,
-  * and the control area adds evacuationGrid's "Scenario as String" with its presets (as in evacuationGrid's scenario manager). */
+/** evacuationGrid's scenario editor bound to a saved floor: the floor alone on the left, its editing ([[EvaFloorEditing]])
+  * in the Edit and Scenario tabs and the task's requirements in the help tab. It plays nothing, so it has no settings.
+  */
 case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], reset: AnswerReset,
     requirements: EvacuationFloorRequirements = EvacuationFloorRequirements())
   extends Editor[EvacuationFloorPlan] {
-  /** The scenario text box: what Load reads, Store writes and presets fill, as in evacuationGrid. */
-  private val draft = Var(answer.now().scenario)
+  private val editing = EvaFloorEditing(fullInfo, answer, reset)
 
+  override def getDomElement(): Element = div(cls := "evacuation-editor", editing.canvas)
 
-  /** One editor per sprite map, as evacuationGrid reloads its controls when the sprite map changes. */
-  private def editor(id: SpriteMapResourceIdentifier): HtmlElement = {
-    val spriteMap = EvaSpriteMaps.load(id, ScenarioEditor.resourceRoot(fullInfo)).get
-    val floorMap = Var(answer.now().floorMap)
-    EvaScenarioEditor(spriteMap, floorMap, Some(EvacuationFloorPlan.maxDimension),
-      floorMap.signal.changes --> (floor => if (!floor.sameLayout(answer.now().floorMap)) answer.set(EvacuationFloorPlan.of(spriteMap, floor))),
-      answer.signal.changes --> (plan => if (plan.spriteMap.id == id && !plan.floorMap.sameLayout(floorMap.now())) floorMap.set(plan.floorMap)),
-      scenarioPanel)
-  }
-
-  private def scenarioPanel: HtmlElement = {
-    // Decoding a large scenario takes a moment, so the status follows typing after a pause.
-    val parsed = draft.signal.composeChanges(_.debounce(300)).map(EvacuationFloorPlan.fromScenario)
-    div(cls := "eva-scenario-string",
-      label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationScenarioString"))),
-        textArea(rows := 5, spellCheck := false, value <-- draft.signal, onInput.mapToValue --> draft)),
-      p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(parsed,
-        Seq("evacuationScenarioSummary", "evacuationScenarioInvalid"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))(plan => Some(plan.fold(_ => "evacuationScenarioInvalid" -> Nil,
-        plan => "evacuationScenarioSummary" -> Seq(plan.cols.toString, plan.rows.toString, plan.peopleCount.toString, plan.exitCount.toString, plan.spriteMap.id.description))))),
-      div(cls := "evacuation-tools",
-        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationScenarioLoad")),
-          disabled <-- parsed.map(_.isFailure),
-          onClick --> (_ => EvacuationFloorPlan.fromScenario(draft.now()).foreach(plan => {
-            answer.set(plan);
-            draft.set(plan.scenario)
-          }))),
-        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationScenarioStore")), onClick --> (_ => draft.set(answer.now().scenario))),
-        reset.button(fullInfo.signals.textSignal(DigitalWorkbooks("evacuationReset")), after = () => draft.set(answer.now().scenario))),
-      p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationScenarioPresets"))),
-      div(cls := "eva-scenario-presets", ScenarioEditor.presets.map((key, scenario) =>
-        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks(key)), onClick --> (_ => draft.set(scenario))))))
-  }
-
-  override def getDomElement(): Element = div(cls := "evacuation-editor",
-    h2(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationTitle"))), p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationTask"), Seq(requirements.minExits.toString, requirements.minPeople.toString))),
-    child <-- answer.signal.map(_.spriteMap.id).distinct.map(editor))
+  override def sideTabs: Seq[HtmlTabElement[Any]] = Seq(
+    EvacuationTab.Edit.in(fullInfo, None)(editing.controls),
+    EvacuationTab.Scenario.in(fullInfo, None)(editing.scenario),
+    EvacuationTab.Help.in(fullInfo, None)(EvacuationTab.help(fullInfo,
+      "evacuationTask" -> Seq(requirements.minExits.toString, requirements.minPeople.toString)))).flatten
 
   override def dismissOnOutsideClick: Boolean = false
 }

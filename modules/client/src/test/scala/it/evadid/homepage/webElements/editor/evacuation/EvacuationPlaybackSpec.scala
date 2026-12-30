@@ -6,12 +6,13 @@ import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.Closest
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy.{CGSimInfo, CGStepInfo}
 import it.evadid.homepage.webElements.editor.evacuation.grid.control.modes.ScenarioPlayerMode
 import it.evadid.workbook.interactions.evacuation.*
+import com.raquo.laminar.api.L.Val
 import munit.FunSuite
 
 class EvacuationPlaybackSpec extends FunSuite {
   private val corridor = EvacuationFloorPlan.sketched("PP.E")
 
-  private def controller = new EvacuationPlayback
+  private def controller = new EvacuationPlayback(Val(1))
 
   private def simulate(plan: EvacuationFloorPlan, limit: Int = 250) = EvacuationStep.calculateEvacuation(
     plan.floorMap, Neighbourhood.neumann,

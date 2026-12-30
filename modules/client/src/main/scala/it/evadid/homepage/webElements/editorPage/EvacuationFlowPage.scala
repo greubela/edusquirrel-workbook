@@ -2,7 +2,6 @@ package it.evadid.homepage.webElements.editorPage
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.editor.evacuation.EvacuationFlowSimulator
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.evacuation.EvacuationFlowRenderer
 import it.evadid.workbook.content.{CreateEvacuationEditorWorkbook, SimulatorMode}
 import it.evadid.workbook.control.InteractionSignals.*
@@ -15,7 +14,7 @@ import it.evadid.workbook.sync.UpdateImportance
 object EvacuationFlowPage {
   def apply(fullInfo: FullInfo, missing: Boolean, mode: Option[SimulatorMode]): HtmlElement = {
     val flow = CreateEvacuationEditorWorkbook.flow
-    EditorPage.free(fullInfo, "evacuationFlowTitle", missing, EvacuationFlowSimulator(fullInfo, flow,
-      EvacuationFlowRenderer.editor(fullInfo, flow, fullInfo.interactions.boundVar(flow, UpdateImportance.MAJOR)), mode))
+    EditorPage.free(fullInfo, "evacuationFlowTitle", missing,
+      EvacuationFlowRenderer.editor(fullInfo, flow, fullInfo.interactions.boundVar(flow, UpdateImportance.MAJOR), mode))
   }
 }

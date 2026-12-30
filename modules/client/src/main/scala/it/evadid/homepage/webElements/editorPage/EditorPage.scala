@@ -35,6 +35,6 @@ object EditorPage {
   def free(fullInfo: FullInfo, title: String, missing: Boolean, editor: Editor[?]): HtmlElement =
     apply(fullInfo, SiteRoute.Catalogue.href, label(fullInfo, "back"), label(fullInfo, title),
       Option.when(missing)(span(cls := "editor-page__notice", role := "status", text <-- label(fullInfo, "exerciseNotFound"))).toSeq,
-      EditorShell(editor, None, Nil, Some(SettingsSideTab(fullInfo)), fullInfo.signals.textSignal(InteractionEditorLabel.Editor("SidePanelTabs")),
+      EditorShell(editor, None, Nil, SettingsSideTab.of(fullInfo, editor), fullInfo.signals.textSignal(InteractionEditorLabel.Editor("SidePanelTabs")),
         None).getDomElement())
 }

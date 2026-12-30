@@ -92,6 +92,7 @@ Read the rules of every area a task touches:
   [programming conversions](docs/architecture/programming-conversions.md#hard-rule-three-converters-one-implementation-each).
 - **Workbook elements and editors**: [editor architecture](docs/architecture/editor-architecture.md#rules) and
   [interaction architecture](docs/architecture/workbook-interaction-architecture.md).
+- **Settings**: [user configuration](docs/architecture/user-configuration.md).
 - **Persisted data and serialization**:
   [state and serialization](docs/architecture/state-and-serialization.md#rules-for-persisted-data).
 - **Styles**: [CSS styles](docs/architecture/css-styles.md#rules).

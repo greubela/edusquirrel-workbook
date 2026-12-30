@@ -5,7 +5,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.LanguageSelection
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
-import it.evadid.workbook.session.user.{AllUserInfo, FractionalCodeEditorConfig, UserConfig, UserCredentials}
+import it.evadid.workbook.session.user.{AllUserInfo, EvacuationEditorConfig, FractionalCodeEditorConfig, UserConfig, UserCredentials}
 import it.evadid.homepage.control.model.{AllDisplayInfo, HomepageInfo}
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
@@ -39,6 +39,13 @@ final class HomepageControl(homepageInfoVar: Var[HomepageInfo], logger: Logger) 
   lazy val structureEditorConfig: Var[FractionalCodeEditorConfig] = homepageInfoVar.zoomLazy(
     _.userInfo.fold(FractionalCodeEditorConfig.Default)(_.config.structureEditorConfig))((info, editors) =>
     info.copy(userInfo = info.userInfo.map(user => user.copy(config = user.config.copy(structureEditorConfig = editors)))))
+
+  /** The page user's configuration of the evacuation simulators ([[UserConfig.evacuationConfig]]), a view of the page
+    * state like [[structureEditorConfig]].
+    */
+  lazy val evacuationConfig: Var[EvacuationEditorConfig] = homepageInfoVar.zoomLazy(
+    _.userInfo.fold(EvacuationEditorConfig.Default)(_.config.evacuationConfig))((info, evacuation) =>
+    info.copy(userInfo = info.userInfo.map(user => user.copy(config = user.config.copy(evacuationConfig = evacuation)))))
 
   def updateWorkbookConfig(transition: WorkbookConfig => WorkbookConfig): Unit =
     change(info => info.copy(workbookInfo = info.workbookInfo.map(workbook => workbook.copy(config = transition(workbook.config)))))

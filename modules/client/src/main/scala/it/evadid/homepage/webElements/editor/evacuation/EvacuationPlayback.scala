@@ -10,10 +10,10 @@ import it.evadid.workbook.interactions.evacuation.*
 
 import scala.concurrent.duration.DurationInt
 
-/** Playback delegates state navigation to evacuationGrid; playing steps every 350 ms ([[timer]], mounted by the
-  * editor).
+/** Playback delegates state navigation to evacuationGrid; playing steps every 350 ms divided by `speed`, the factor of
+  * the user's playback speed ([[timer]], mounted by the editor).
   */
-class EvacuationPlayback {
+class EvacuationPlayback(speed: Signal[Int]) {
   val floor = Var(EvacuationFloorPlan.empty().floorMap)
   val step = Var(0)
   val ready = Var(false)
@@ -21,7 +21,7 @@ class EvacuationPlayback {
   val run = Var(Option.empty[EvacuationRun])
   private val player = Var(Option.empty[ScenarioPlayerMode])
 
-  val timer: Playback[Option[ScenarioPlayerMode]] = Playback(player.signal, Val(350.millis), _.exists { _ =>
+  val timer: Playback[Option[ScenarioPlayerMode]] = Playback(player.signal, speed.map(factor => 350.millis / factor.max(1)), _.exists { _ =>
     advance()
     !atEnd.now()
   })

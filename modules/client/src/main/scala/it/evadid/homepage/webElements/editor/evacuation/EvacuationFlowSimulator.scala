@@ -2,30 +2,50 @@ package it.evadid.homepage.webElements.editor.evacuation
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.editor.abstractions.Editor
+import it.evadid.homepage.webElements.basic.HtmlTabElement
+import it.evadid.homepage.webElements.editor.AnswerReset
+import it.evadid.homepage.webElements.editor.abstractions.{Editor, EditorSettings}
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.workbook.content.SimulatorMode
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowInteraction, EvacuationFlowScenario}
 
-/** The whole flow simulator on `editor`'s answer: building it in `editor` and simulating it in [[EvacuationFlowPlayer]],
-  * which plays the network as it is when it opens. `mode` shows only one of them ([[SimulatorMode]]); without one, a
-  * button for each switches between them.
+/** The flow simulator on `answer`: building the network ([[EvacuationFlowEditing]], in the Edit and Scenario tabs) and
+  * simulating it ([[EvacuationFlowPlayer]], prepared in the Simulate tab from the network as it is then). The drawing
+  * area shows the network being built, or the prepared player until the network changes or building is chosen again.
+  * `mode` shows only one of them ([[SimulatorMode]]); simulating alone shows the player at once.
   */
-final case class EvacuationFlowSimulator(fullInfo: FullInfo, interaction: EvacuationFlowInteraction, editor: EvacuationFlowEditor,
-    mode: Option[SimulatorMode]) extends Editor[EvacuationFlowScenario] {
-  override def answer: Var[EvacuationFlowScenario] = editor.answer
+final case class EvacuationFlowSimulator(fullInfo: FullInfo, interaction: EvacuationFlowInteraction, answer: Var[EvacuationFlowScenario],
+    reset: AnswerReset, mode: Option[SimulatorMode]) extends Editor[EvacuationFlowScenario] {
+  private val building = SimulatorMode.shows(mode, SimulatorMode.Build)
+  private val config = fullInfo.homepage.evacuationConfig
+  private val editing = EvacuationFlowEditing(fullInfo, answer, reset)
 
-  private val shown = Var(mode.getOrElse(SimulatorMode.Build))
+  private def prepared: EvacuationFlowPlayer = EvacuationFlowPlayer(fullInfo, interaction, answer.now(), config)
 
-  override def getDomElement(): Element = div(cls := "evacuation-flow-simulator",
-    when(mode.isEmpty)(div(cls := "evacuation-tools", role := "group",
-      SimulatorMode.values.toSeq.map(option => button(typ := "button",
-        text <-- fullInfo.signals.textSignal(DigitalWorkbooks(s"evacuationFlow${option.toString}")),
-        aria.pressed <-- shown.signal.map(current => (current == option).toString), onClick --> (_ => shown.set(option)))))),
-    child <-- shown.signal.map {
-      case SimulatorMode.Build => editor.getDomElement()
-      case SimulatorMode.Simulate => EvacuationFlowPlayer(fullInfo, interaction, answer.now()).getDomElement()
-    })
+  /** The player of the network as it was prepared; none while building. */
+  private val player = Var(Option.unless(building)(prepared))
+
+  private def t(key: String): Signal[String] = fullInfo.signals.textSignal(DigitalWorkbooks(key))
+
+  override def getDomElement(): Element = div(cls := "evacuation-editor",
+    answer.signal.changes --> (_ => player.set(Option.unless(building)(prepared))),
+    child <-- player.signal.map(_.fold(editing.canvas)(_.canvas)))
+
+  /** The Simulate tab: preparing the player and its controls, and going back to building. */
+  private def simulation: Element = div(cls := "evacuation-panel",
+    div(cls := "evacuation-tools",
+      when(building)(
+        button(typ := "button", text <-- t("evacuationPrepare"), onClick --> (_ => player.set(Some(prepared)))),
+        button(typ := "button", text <-- t("evacuationFlowEditNetwork"), disabled <-- player.signal.map(_.isEmpty), onClick --> (_ => player.set(None))))),
+    child.maybe <-- player.signal.map(_.map(_.controls)))
+
+  override def sideTabs: Seq[HtmlTabElement[Any]] = Seq(
+    EvacuationTab.Edit.in(fullInfo, mode)(editing.controls),
+    EvacuationTab.Scenario.in(fullInfo, mode)(editing.scenario),
+    EvacuationTab.Simulate.in(fullInfo, mode)(simulation),
+    EvacuationTab.Help.in(fullInfo, mode)(EvacuationTab.help(fullInfo, "evacuationFlowEditorHelp" -> Nil))).flatten
+
+  override def settings: Option[EditorSettings] = Some(EditorSettings.Evacuation(config))
 
   override def dismissOnOutsideClick: Boolean = false
 }

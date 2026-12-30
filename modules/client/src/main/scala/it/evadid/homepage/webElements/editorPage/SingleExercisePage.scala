@@ -35,7 +35,7 @@ object SingleExercisePage {
       case Opened.EvacuationSimulation(e) =>
         TaskEditorShell.of(fullInfo, e, EvacuationSimulationRenderer.editor(fullInfo, e, answers.boundVar(e, UpdateImportance.MAJOR)))
       case Opened.EvacuationFlow(e) =>
-        TaskEditorShell.of(fullInfo, e, EvacuationFlowRenderer.editor(fullInfo, e, answers.boundVar(e, UpdateImportance.MAJOR)))
+        TaskEditorShell.of(fullInfo, e, EvacuationFlowRenderer.editor(fullInfo, e, answers.boundVar(e, UpdateImportance.MAJOR), None))
     }
   }
 }

@@ -11,9 +11,9 @@ facilities (`ScenarioEditorMode`, its canvas floor map and sprite selection, pla
 application's global state. A saved floor (`EvacuationFloorPlan`) is evacuationGrid's scenario
 string; evacuationGrid's floor model (`EvaFloorMap`, `FloorMapIO`) and sprite map definitions
 (`SpriteMapDefinitions`) live in the shared core, so that answers are decoded and
-validated without the browser. `EvaScenarioEditor` edits a `Var[EvaFloorMap]` with evacuationGrid's
-layout (main canvas, extension/removal controls, sprite selection); `ScenarioEditor`
-binds it to the answer and adds evacuationGrid's "Scenario as String" with its presets. The
+validated without the browser. `EvaFloorEditing` edits a floor answer with evacuationGrid's parts: the main canvas,
+the extension/removal controls and sprite selection, and the "Scenario as String" with its presets; `ScenarioEditor`
+and `EvacuationSimulationEditor` show them. The
 workbook ships evacuationGrid's images for the `default16` and `topdown32` sprite maps in
 `resources/workbookresources/evacuation/evacuationGrid/`.
 
@@ -25,7 +25,7 @@ answer: each strategy (closest goal, multiple goals 30 %/50 %) is its own
 `EvacuationFlowResult` annotation (`EvacuationFlowAnnotator`, request
 `AnnotationRequest.SimulateFlow`), which the player shows for the chosen strategy and requests
 when none is recorded; a grader can ask whether a result of a strategy exists. Its line opens
-`EvacuationFlowEditor` and `EvacuationFlowPlayer` beside a preview. It is in the test workbook
+`EvacuationFlowSimulator` (building with `EvacuationFlowEditing`, playing with `EvacuationFlowPlayer`) beside a preview. It is in the test workbook
 only. The grid automaton (`evacuationGrid`, the original EVA2) keeps its algorithm, strategies,
 configuration and scenario cache in core; only its standalone page and canvas controls stay in
 the client.
@@ -39,6 +39,14 @@ setting, so that a link always shows what it names. With `?workbook=<id>&exercis
 beside its task instead ([`SingleExercise`](../../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SingleExercise.scala)):
 floor and simulation exercises on the grid page, flow exercises on the flow page; the exercise decides what it shows, so
 `mode` does not apply to it.
+
+Every simulator editor shows only its drawing area on the left; its controls are side tabs (`EvacuationTab`): Edit
+(the tools and the selection), Scenario (presets, reset, import and export as text), Simulate (preparing a run from the
+answer as it is then, playing it, the strategy, measurements) and Help (the task's rules and explanations), then the
+settings. A mode shows only its tabs: building Edit and Scenario, simulating Simulate. A change of the answer returns
+the drawing area to building. Playback speed, whether the flow player starts over and the preferred flow strategy are
+the user's settings (`UserConfig.evacuationConfig`, `EditorSettings.Evacuation`), changed on the settings page or in the
+settings tab; neighbourhood and walking speed belong to the simulation's answer.
 
 Animation state is transient. Runs have finite budgets and retain
 explicit evacuated, blocked or step-limit outcomes. A blocked run must not be
