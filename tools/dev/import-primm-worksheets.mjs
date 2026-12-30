@@ -229,6 +229,7 @@ export function importCourse() {
     overviewSection: 'Überblick',
     overviewText: {markdown: 'Die Arbeitsblätter führen nach dem PRIMM-Prinzip in Python ein: Sie sagen zuerst voraus, was ein Programm macht (*Predict*), führen es aus (*Run*), untersuchen es (*Investigate*), verändern es (*Modify*) und schreiben schließlich eigenen Code (*Make*). Programme schreiben und führen Sie direkt hier im Editor aus.'},
     credits: {markdown: 'Arbeitsblätter: Maximilian Droste, [Digitales Arbeitsblatt PRIMM](https://github.com/doktoroste/digitales-arbeitsblatt-primm).'},
+    introductionTitle: 'Einführung',
     programTitle: 'Programm',
     codeHelpersTitle: 'Erklärungen zum Code',
     phrasingTitle: 'Formulierungshilfen',
