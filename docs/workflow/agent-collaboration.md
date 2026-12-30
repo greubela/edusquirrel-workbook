@@ -20,6 +20,9 @@ code, not intentions:
 - **Same structure, not same behavior.** Where the change is meant to work "like X", show that it goes through X's
   types and functions, not through a copy that only behaves alike. Name the shared type or function.
 - **What it touches.** Packages and modules, and whether the dependency direction holds.
+- **What it costs.** What the change adds to the architecture (new concepts, types, cases, settings, special cases,
+  dependencies) and which abstractions become clearer or blurrier. Compare with a narrower variant or with leaving the
+  feature out.
 
 The structural decisions that come out of it are the first questions to the user; behavior and looks come after.
 The pull request repeats the analysis briefly in its Structure section: which existing structures it uses and which
@@ -32,7 +35,7 @@ single decisions and bring each central one (structure, data model, behavior, lo
 against an earlier decision) into the chat with the user, one at a time or as a short list of separate questions:
 
 - Describe it so that it can be judged without opening the pull request: the question, the options with their
-  trade-offs (sketches or screenshots where they help) and a recommendation.
+  trade-offs (cost to the architecture first, then behavior and looks; sketches or screenshots where they help) and a recommendation.
 - Discuss it there and wait for the user's explicit final approval before implementing it; work that does not depend on
   it may continue meanwhile.
 - Ask for approval per decision. Do not offer "approve everything at once" as an option: a bundled approval hides the
