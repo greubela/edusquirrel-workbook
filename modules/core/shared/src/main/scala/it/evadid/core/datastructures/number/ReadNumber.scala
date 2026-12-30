@@ -65,8 +65,7 @@ final case class ReadNumber(value: BigDecimal, approximate: Boolean, unit: Optio
 
 object ReadNumber {
   private val approximateMarks = List("ca.", "ca", "circa", "approx.", "approx", "≈", "~")
-  private val number = """([+-]?)(\d[\d .,'’]*\d|\d)(.*)""".r
-  private val unitText = """[\p{L}%€]*""".r
+  private val digitMarks = Set(' ', '.', ',', '\'', '’')
 
   /** The number `text` holds, if it is one: an optional mark of approximation (`ca.`, `≈`, `~`, `approx.`), the number
     * and an optional word or unit after it. Spaces and apostrophes group digits. Where both `.` and `,` occur, the
@@ -78,12 +77,14 @@ object ReadNumber {
     val trimmed = text.trim
     val mark = approximateMarks.find(m => trimmed.toLowerCase.startsWith(m) && !trimmed.drop(m.length).headOption.exists(_.isLetter))
     val rest = mark.fold(trimmed)(m => trimmed.drop(m.length).trim)
-    rest match {
-      case number(sign, digits, after) if unitText.matches(after.trim) =>
-        decimal(digits.filterNot(c => c == ' ' || c == '\'' || c == '’')).map(value =>
-          ReadNumber(if sign == "-" then -value else value, mark.nonEmpty, Option(after.trim).filter(_.nonEmpty).flatMap(MeasureUnit.parse)))
-      case _ => None
-    }
+    val (sign, unsigned) = rest.headOption.filter(c => c == '+' || c == '-').fold(("", rest))(c => (c.toString, rest.drop(1)))
+    val run = unsigned.takeWhile(c => c.isDigit || digitMarks.contains(c))
+    val digits = run.take(run.lastIndexWhere(_.isDigit) + 1)
+    val after = unsigned.drop(digits.length).trim
+    if digits.headOption.exists(_.isDigit) && after.forall(c => c.isLetter || c == '%' || c == '€') then
+      decimal(digits.filterNot(c => c == ' ' || c == '\'' || c == '’')).map(value =>
+        ReadNumber(if sign == "-" then -value else value, mark.nonEmpty, Option(after).filter(_.nonEmpty).flatMap(MeasureUnit.parse)))
+    else None
   }
 
   private def decimal(digits: String): Option[BigDecimal] = {
