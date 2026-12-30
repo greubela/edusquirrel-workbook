@@ -70,7 +70,7 @@ before(async () => {
   await page.evaluate(() => {
     const worker = new Worker('/artifacts/newest/worker.js');
     const pending = new Map();
-    worker.onmessage = event => {const reply = JSON.parse(event.data); const waiter = pending.get(reply.requestId); if (waiter) {pending.delete(reply.requestId); waiter.resolve(reply);}};
+    worker.onmessage = event => {const reply = JSON.parse(event.data); if (reply.$type === 'started') return; const waiter = pending.get(reply.requestId); if (waiter) {pending.delete(reply.requestId); waiter.resolve(reply);}};
     worker.onerror = event => {for (const waiter of pending.values()) waiter.reject(new Error(event.message)); pending.clear();};
     const request = (requestId, name, json) => new Promise((resolve,reject) => {
       pending.set(requestId,{resolve,reject}); worker.postMessage(JSON.stringify({requestId,command:{name,json}}));

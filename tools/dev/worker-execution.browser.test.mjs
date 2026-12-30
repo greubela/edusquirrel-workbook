@@ -76,10 +76,11 @@ before(async () => {
   await page.evaluate(() => {
     const worker = new Worker('/edusquirrel-workbook/artifacts/newest/worker.js', {type: 'module'});
     const pending = new Map();
-    // Progress updates precede a request's response; they are collected per request.
+    // A request's start and progress updates precede its response; updates are collected per request.
     window.progress = {};
     worker.onmessage = event => {
       const reply = JSON.parse(event.data);
+      if (reply.$type === 'started') return;
       if (reply.$type === 'progress') { (window.progress[reply.requestId] ??= []).push(reply.update); return; }
       const promise = pending.get(reply.requestId); if (promise) { pending.delete(reply.requestId); promise.resolve(reply); }
     };
