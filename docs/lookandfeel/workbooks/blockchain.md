@@ -8,8 +8,8 @@ and help cards (as hint cards on text answers and tables). Task numbers come fro
 number and the text references point to the generated numbers. Blue boxes (terms,
 concepts, examples) are `TermLabel` elements ([text boxes](../workbook-boxes.md)) and the green story boxes are
 `StoryLabel` elements titled “Hütten-Geschichte”. The sentence starters of
-1.3 are hint cards (“Tipp: Satzanfang”). The payment flowchart (1.4) is marked as a
-`ToDo` box. The suggested solutions close their task as `TeacherLabel` boxes
+1.3 are hint cards (“Tipp: Satzanfang”). The payment flowchart (1.4) is a
+[flowchart chain](../flow-chain.md) from “Ich (Sender)” to “Empfänger”. The suggested solutions close their task as `TeacherLabel` boxes
 (“Lösungsvorschlag (Lehrkräfte)”), visible only in teacher mode; tasks without one in
 the source have none.
 

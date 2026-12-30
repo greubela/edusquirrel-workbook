@@ -15,6 +15,7 @@ import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteractionState
 import it.evadid.workbook.interactions.slideshow.SlideshowState
 import it.evadid.workbook.interactions.table.TableAnswer
+import it.evadid.workbook.interactions.flowChain.FlowChainAnswer
 import it.evadid.workbook.interactions.text.UnicodeComparisonAnswer
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
@@ -305,6 +306,8 @@ object InteractionFormat {
   case object MailboxFormat extends Typed[MailboxState, MailboxGradingInfo, Unit]("MailboxFormat")
 
   case object AnswerTableInteractionFormat extends Typed[TableAnswer, Unit, Unit]("AnswerTableInteractionFormat")
+
+  case object FlowChainInteractionFormat extends Typed[FlowChainAnswer, Unit, Unit]("FlowChainInteractionFormat")
 
   case object UnicodeComparisonInteractionFormat extends Typed[UnicodeComparisonAnswer, Unit, Unit]("UnicodeComparisonInteractionFormat") {
     val maxTextLength = 256

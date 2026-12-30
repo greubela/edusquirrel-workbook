@@ -76,4 +76,17 @@ object PointerDrag {
       case -1 => items.size
       case index => index
     }
+
+  /** The insertion point among `items` laid out in wrapping rows (left to right, then top to bottom) for the client
+    * point (`x`, `y`): before the first item in a lower row, or in the point's row with its middle right of `x`, else
+    * after the last.
+    */
+  def insertionIndexInRows(items: Seq[dom.Element], x: Double, y: Double): Int =
+    items.indexWhere { item =>
+      val rect = item.getBoundingClientRect()
+      y < rect.top || (y <= rect.bottom && x < rect.left + rect.width / 2)
+    } match {
+      case -1 => items.size
+      case index => index
+    }
 }
