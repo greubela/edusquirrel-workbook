@@ -30,4 +30,15 @@ class SiteRouteSpec extends FunSuite {
     Seq("", "workbook/unknown/", "editor/", "editor/unknown/", "tool/review/more/", "app.html")
       .foreach(path => assertEquals(SiteRoute.resolve(path), Left(SiteRoute.Catalogue.path), path))
   }
+
+  test("the class overview's address names a catalogue workbook that its page opens again") {
+    DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(native => entry -> native.factory().createEverything.loadedWorkbook.workbookId))
+      .foreach { (entry, workbookId) =>
+        val href = ClassOverviewAddress.href(workbookId)
+        assert(href.exists(_.startsWith(SiteRoute.Tool(SiteTool.ClassOverview).href + "?")), entry.id)
+        val query = href.toSeq.flatMap(_.dropWhile(_ != '?').drop(1).split('&')).map(_.split("=", 2)).collect { case Array(k, v) => k -> v }.toMap
+        val opened = ClassOverviewAddress.workbook(query.get).map(_.createEverything.loadedWorkbook.workbookId)
+        assertEquals(opened, Some(workbookId), entry.id)
+      }
+  }
 }
