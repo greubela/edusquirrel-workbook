@@ -1,6 +1,7 @@
 /* A teacher's class overview (ClassOverview) on the settings page's frame: a head with title and refresh button
-   (modal-dialog.css), then the tabs. Progress: one row per learner and one column per section, each cell the header's section oval (workbook-header.css). Tasks: the
-   task stepper, then one tile per learner, framed like an exercise selection's card by the learner's progress. */
+   (modal-dialog.css; the button is a feedback action, interaction-feedback.css), then the tabs. Progress: one row per
+   learner and one column per section, each cell the header's section oval (workbook-header.css). Tasks: the task
+   stepper (Stepper, interaction-scaffolding.css), then one element card per learner, framed by the learner's progress. */
 .class-overview__panel {
     display: flex;
     flex-direction: column;
@@ -43,20 +44,9 @@ table.class-overview__progress {
     gap: var(--space-md);
 }
 
-.class-overview__tile {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-sm);
-    margin: 0;
-    padding: var(--space-sm);
-    border: 2px solid var(--progress-color, var(--color-background-colored-accented));
-    border-radius: var(--radius-md);
-    background: var(--color-background-workarea-interactible);
-    overflow: hidden;
-}
-
-.class-overview__name {
-    font-weight: var(--font-weight-semibold);
+/* A tile holds an element card (workbook-structure.css); only the card's frame shows the learner's progress. */
+.class-overview__tile > .element-card {
+    border: 2px solid var(--progress-color, var(--color-border-soft));
 }
 
 .class-overview__answer {

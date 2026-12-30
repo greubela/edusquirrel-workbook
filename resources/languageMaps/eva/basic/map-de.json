@@ -246,7 +246,6 @@
   "ClassOverview-NotAnswered": "Noch nicht bearbeitet",
   "ClassOverview-NoShares": "Noch hat niemand dieses Heft mit dir geteilt.",
   "ClassOverview-Failed": "Die Antworten der Klasse konnten nicht geladen werden.",
-  "ClassOverview-OpenEditor": "Im Editor öffnen",
   "ExerciseSelection-Goal": {"template": "Löse mindestens _ von _"},
   "ExerciseSelection-Progress": {"template": "_ von _ geschafft"},
   "ExerciseSelection-Reached": {"template": "Geschafft, _ gelöst – weitere sind freiwillig"},

@@ -7,8 +7,10 @@ import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{ButtonState, FullscreenDialog, HtmlButtonElement, HtmlTabElement, HtmlTabbedElement, Stepper, UiIcon}
 import it.evadid.homepage.workbook.htmlRenderer.AnswerPreview
+import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.ElementCard
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.WorkbookJumpRail.Target
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement, WorkbookLabel}
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement, WorkbookLabel}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookLevel}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.reports.GradedPart
@@ -106,17 +108,18 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
     )
   }
 
-  /** A learner's tile: their name, framed by their progress on the task, above the previews of the interactions they
-    * answered, or a note that they answered none.
+  /** A learner's tile: a card as the editors' categories have ([[ElementCard]]), named after the learner and framed by
+    * their progress on the task, holding the previews of the interactions they answered, or a note that they answered
+    * none.
     */
   private def tile(learner: SharedAnswers, parts: Seq[GradedPart[? <: InteractionFormat]], level: WorkbookLevel,
       target: Target): Element = {
     val answered = parts.map(_.interaction).distinctBy(_.elementId).map(learner.review(_)).filter(_.shown)
-    figure(cls := "class-overview__tile",
-      cls(learner.progress(target.element, level).cssClass.toSeq),
-      figCaption(cls := "class-overview__name", learner.share.student.name),
-      if answered.isEmpty then p(cls := "class-overview__empty", child.text <-- text(WorkbookLabel.ClassOverview("NotAnswered")))
-      else answered.map(answerView))
+    val content: Seq[Element] =
+      if answered.isEmpty then Seq(p(cls := "class-overview__empty", child.text <-- text(WorkbookLabel.ClassOverview("NotAnswered"))))
+      else answered.map(answerView)
+    div(cls := "class-overview__tile", cls(learner.progress(target.element, level).cssClass.toSeq),
+      ElementCard(fullInfo, WorkbookContent.HardcodedContent(learner.share.student.name), content).getDomElement())
   }
 
   /** The editor opened on a copy of a learner's answer, above the overview; closing it discards the copy. */
@@ -127,7 +130,7 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
     val preview = Option.when(review.history.isSuccess)(AnswerPreview.of(fullInfo, review.interaction, review.answer)).flatten
     div(cls := "class-overview__answer-views", preview.fold(Seq(pre(cls := "class-overview__answer", review.answerText.text))) { shown =>
       div(cls := "class-overview__preview", shown.content) +: shown.editor.toSeq.map(editor =>
-        HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.ClassOverview("OpenEditor"), _ => openedEditor.set(Some(editor))).getDomElement())
+        HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.Editor("OpenEditor"), _ => openedEditor.set(Some(editor))).getDomElement())
     })
   }
 
@@ -138,8 +141,8 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
     div(cls := "modal-dialog__head",
       h2(cls := "settings-page__title", child.text <-- text(WorkbookLabel.ClassOverview("Title")).combineWith(fullInfo.signals.textSignal(workbook.metadata.workbookTitle))
         .map((title, workbookTitle) => s"$title · $workbookTitle")),
-      HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.ClassOverview("Refresh"), _ => refresh(),
-        reading.signal.map(busy => ButtonState(loading = busy))).getDomElement()),
+      HtmlButtonElement(reading.signal.map(busy => ButtonState(Some(UiIcon.SyncPartial), loading = busy)), _.element, None, _ => refresh(),
+        cls := "feedback-action", span(cls := "feedback-button-label", child.text <-- text(WorkbookLabel.ClassOverview("Refresh")))).getDomElement()),
     tabbed.getDomElement(),
     child.maybe <-- openedEditor.signal.map(_.map(editor => FullscreenDialog(editor().getDomElement(), () => openedEditor.set(None)))))
 
