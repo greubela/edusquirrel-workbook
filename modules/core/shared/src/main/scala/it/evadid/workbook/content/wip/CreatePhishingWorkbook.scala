@@ -20,7 +20,9 @@ import it.evadid.workbook.session.user.{User, UserId}
   * section 4, which asks learners to choose some of them. Every box of the original is a box here: an information
   * box keeps its title, a task box is titled by the task's first sentence, and the text leading to a box opens it.
   * Element IDs are `phishing-<scope>-<name>`, the scope naming the section or module (`s1`, `w3`, `t2`, …), boxes ending
-  * in `-box`. What differs from the original: [phishing workbook](docs/lookandfeel/workbooks/phishing.md).
+  * in `-box`. The mailbox of section 0, the converter and the malware table keep their established IDs outside this
+  * scheme, so that saved answers stay with their exercise. What differs from the original:
+  * [phishing workbook](docs/lookandfeel/workbooks/phishing.md).
   */
 case class CreatePhishingWorkbook() extends WorkbookFactory {
   import CreatePhishingWorkbook.*
@@ -362,7 +364,7 @@ object CreatePhishingWorkbook {
 
   private val malwareKinds = List("Adware", "Keylogger", "Spyware", "Ransomware")
 
-  /** The features of 1.5 and the box each points to in the picture. */
+  /** The features to match in the e-mail picture, and the box each points to. */
   private val features = List("featureImpersonal", "featureSender", "featureLinks", "featureData", "featurePressure", "featureSpelling")
   private val featureBoxes = List(1, 0, 3, 5, 4, 2)
 }

@@ -31,11 +31,5 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
   aspect 2 runs in the page with the two domains filled in.
 - Yes/no choices in tables are `ja`/`nein` in every language: table choices are not translated.
 - Original spelling, including slips, is kept.
-
-## To-do
-
-- The teacher's lesson plan (`Übersicht.txt`) and the simulator's model solution have no place yet; a to-do box in
-  section 0 says so.
-- Tables written into texts (ASCII code, URL structure) have no borders or spacing.
-- Unicode analysis preserves the original code points, including malformed UTF-16, without normalizing away the
-  evidence. Non-Latin characters are not inherently suspicious.
+- Section 0 has a to-do box for teachers: the lesson plan (`Übersicht.txt`) and the simulator's model solution have no
+  place yet.
