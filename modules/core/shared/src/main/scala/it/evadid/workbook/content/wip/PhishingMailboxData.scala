@@ -3,7 +3,7 @@ package it.evadid.workbook.content.wip
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.workbook.elements.display.{MailPreview, MailSortingSolution}
+import it.evadid.workbook.elements.display.MailPreview
 import it.evadid.workbook.interactions.mailbox.{Mail, MailboxInteraction}
 
 /** Grandpa Jürgen's mails, read from the original workbook assets by tools/dev/import-phishing-mails.py, and those of
@@ -20,9 +20,6 @@ object PhishingMailboxData {
   /** The sorting exercise of the examples; `allowCompose` adds writing practice. */
   def mailbox(elementId: ElementId, allowCompose: Boolean = false): MailboxInteraction =
     MailboxInteraction(elementId, mails, account, allowCompose, Some(imageDirectory))
-
-  /** The model solution of [[mailbox]]'s sorting, for teachers. */
-  def sortingSolution(elementId: ElementId): MailSortingSolution = MailSortingSolution(elementId, mails)
 
   /** `mail` of this account, shown alone. */
   def preview(elementId: ElementId, mail: Mail): MailPreview = MailPreview(elementId, mail, account, Some(imageDirectory))

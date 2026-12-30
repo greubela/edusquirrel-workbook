@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapConten
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.elements.display.ColumnPanel
+import it.evadid.workbook.elements.display.{ColumnPanel, MailSortingSolution}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, LabelType, SafetyLabel, StoryLabel, TeacherLabel, TermLabel}
 import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem, AssignmentLayout}
@@ -45,9 +45,11 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
   private def info(scope: String, name: String, title: String, key: String, label: LabelType = TermLabel): WorkbookElement =
     labeledInstruction(eid(scope, s"$name-box"), group + "/" + title, group + "/" + key, label)
 
-  /** An information box whose text has pictures, tables or columns between its parts: `parts` in order under `title`. */
-  private def infoOf(scope: String, name: String, title: String, parts: WorkbookElement*): WorkbookElement =
-    labeledGroup(eid(scope, s"$name-box"), group + "/" + title, parts, TermLabel)
+  /** An information box whose text has pictures, tables or columns between its parts: `parts` in order under `title`,
+    * coloured by `label`.
+    */
+  private def infoOf(scope: String, name: String, title: String, label: LabelType, parts: WorkbookElement*): WorkbookElement =
+    labeledGroup(eid(scope, s"$name-box"), group + "/" + title, parts, label)
 
   /** The entries `keys` side by side. */
   private def columns(scope: String, name: String, keys: String*): WorkbookElement =
@@ -99,12 +101,15 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
   private def section(name: String, elements: WorkbookElement*): WorkbookSection =
     section(ElementId(s"phishing-${nameFromKey(name)}"), group + "/" + s"${name}Title", elements)
 
+  /** The sorting exercise at the start, whose solution the teacher box shows. */
+  private val mailbox = ElementId("phishing-original-mailbox")
+
   private def start = {
     val s = "start"
     section(s, text(s, "subtitle"), scenario(s, "startScenario"),
-      box(s, "task", "startTaskTitle", text(s, "mailboxSteps"), PhishingMailboxData.mailbox(ElementId("phishing-original-mailbox")),
-        labeledGroup(eid(s, "teacher-box"), group + "/teacherTitle",
-          List(text(s, "teacherNotes"), text(s, "teacherSolution"), PhishingMailboxData.sortingSolution(eid(s, "teacher-sorting"))), TeacherLabel)))
+      box(s, "task", "startTaskTitle", text(s, "mailboxSteps"), PhishingMailboxData.mailbox(mailbox),
+        infoOf(s, "teacher", "teacherTitle", TeacherLabel,
+          text(s, "teacherNotes"), text(s, "teacherSolution"), MailSortingSolution(eid(s, "teacher-sorting"), mailbox))))
   }
 
   private def whatIsPhishing = {
@@ -189,7 +194,7 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
     val s = "w2"
     section(s,
       task(s, "w2Grandpa", Nil, hasText = false, (mailLead(s, "w2Mail") ++ List(text(s, "w2Grandpa"), answer(s, "w2Grandpa")))*),
-      infoOf(s, "explanation", "w2Box", text(s, "w2Explanation"),
+      infoOf(s, "explanation", "w2Box", TermLabel, text(s, "w2Explanation"),
         columns(s, "w2Images", "w2ImageWithAddress", "w2ImageWithoutAddress"), text(s, "w2ExplanationEnd")),
       writtenWithText(s, "w2Why"),
       task(s, "w2Try", List("w2TryLead"), hasText = true),
@@ -203,7 +208,7 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
       task(s, "w3Feature", Nil, hasText = false, (mailLead(s, "w3Mail") ++ List(text(s, "w3Lead"), text(s, "w3Feature"),
         answer(s, "w3Feature")))*),
       info(s, "links", "w3LinksBox", "w3Links"),
-      infoOf(s, "hidden", "w3HiddenBox", text(s, "w3Hidden"), columns(s, "w3Examples", "w3ExampleButton", "w3ExampleQrCode")),
+      infoOf(s, "hidden", "w3HiddenBox", TermLabel, text(s, "w3Hidden"), columns(s, "w3Examples", "w3ExampleButton", "w3ExampleQrCode")),
       task(s, "w3Find", Nil, hasText = false,
         ColumnPanel(eid(s, "w3Find-mails"), PhishingMailboxData.linkMails.zipWithIndex.map((mail, index) =>
           ExerciseGroup(eid(s, s"w3Find-mail-${index + 1}"), List(text(s, s"w3FindMail${index + 1}"),
@@ -217,7 +222,7 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
   private def spoofingBasics(s: String): Seq[WorkbookElement] = List(
     task(s, "spoofSuspicious", Nil, hasText = false, (mailLead(s, "klarnaMail") ++ List(text(s, "spoofSuspicious"),
       answer(s, "spoofSuspicious")))*),
-    text(s, "domainsLead"), infoOf(s, "domains", "domainsBox", text(s, "domains"), text(s, "domainsUrlImage"),
+    text(s, "domainsLead"), infoOf(s, "domains", "domainsBox", TermLabel, text(s, "domains"), text(s, "domainsUrlImage"),
       text(s, "domainsParts"), text(s, "domainsEnd")),
     task(s, "mainAddress", Nil, hasText = false, table(s, "mainAddress", Some("website"), List("urlPlanetarium", "urlDfb", "urlSparkasse"),
       List("mainAddress"), List("planetarium.berlin", "fanshop.io", "suport.ru").map(domain => List(EditableTableCell(Some(List(domain))))))),
@@ -238,7 +243,7 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
     val s = "t2"
     section(s, (spoofingBasics(s) ++ List(
       writtenWithText(s, "t2Lookalike", "t2LookalikeLead"),
-      text(s, "t2CharactersLead"), infoOf(s, "characters", "t2CharactersBox", text(s, "t2Characters"),
+      text(s, "t2CharactersLead"), infoOf(s, "characters", "t2CharactersBox", TermLabel, text(s, "t2Characters"),
         text(s, "t2CharactersCaption"), columns(s, "t2CharactersTables", "t2CharactersTable1", "t2CharactersTable2", "t2CharactersTable3")),
       writtenWithText(s, "t2Name"),
       task(s, "t2Decode", List("t2DecodeLead"), hasText = true, answer(s, "t2Decode", Some(TextCheck(List("Passwort", "PASSWORT"))))),

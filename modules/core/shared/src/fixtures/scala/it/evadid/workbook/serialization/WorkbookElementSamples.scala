@@ -130,7 +130,7 @@ object WorkbookElementSamples {
         Some(content("exercise/sort")), Seq(KnownDependencies.fetchText)),
       MailboxInteraction(ElementId("mailbox"), inbox, special, allowCompose = true, imageDirectory = Some(special)),
       MailPreview(ElementId("mail-preview"), inbox.head, special, imageDirectory = Some(special)),
-      MailSortingSolution(ElementId("mail-sorting-solution"), inbox),
+      MailSortingSolution(ElementId("mail-sorting-solution"), ElementId("mailbox")),
       CreateQrCodeInteraction(ElementId("qr"), QrCodeRequirements(minBytes = 2, maxBytes = Some(200), requiredMask = Some(3)), QrCode.fromText(special).encoded),
       TextInteraction(ElementId("text-1")),
       TextInteraction(ElementId("text-feedback"), llm = Some(TextInteraction.LlmHelp(content("text/task"), Some(content("text/solution")),
