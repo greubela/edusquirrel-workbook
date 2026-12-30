@@ -570,7 +570,8 @@ RUNTIME
         return inputs
 
     def printed(start=0):
-        # What the current run wrote to standard output from its collected entry `start` on, as one text.
+        # What the current run wrote to standard output from its collected entry `start` on, as one text: the harness's
+        # counterpart of ProgramLogEvent.text, here because a test reads it in Python.
         return "".join(entry[1] for entry in collected.entries[start:] if entry[0] == "Output")
 
     def fresh_module(entry):
