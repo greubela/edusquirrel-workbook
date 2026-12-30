@@ -43,7 +43,8 @@ floor and simulation exercises on the grid page, flow exercises on the flow page
 Every simulator editor shows only its drawing area on the left; its controls are side tabs (`EvacuationTab`): Edit
 (the tools and the selection), Scenario (presets, reset, import and export as text), Simulate (preparing a run from the
 answer as it is then, playing it, the strategy, measurements) and Help (the task's rules and explanations), then the
-settings. A mode shows only its tabs: building Edit and Scenario, simulating Simulate. A change of the answer returns
+settings. Each tab groups its controls in cards like the task tab (`EvacuationTab.card`, captioned inputs as a table with
+`EvacuationTab.fields`). A mode shows only its tabs: building Edit and Scenario, simulating Simulate. A change of the answer returns
 the drawing area to building. Playback speed, whether the flow player starts over and the preferred flow strategy are
 the user's settings (`UserConfig.evacuationConfig`, `EditorSettings.Evacuation`), changed on the settings page or in the
 settings tab; neighbourhood and walking speed belong to the simulation's answer.

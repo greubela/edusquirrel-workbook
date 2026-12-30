@@ -31,7 +31,7 @@ changed on the one settings page the user menu opens
 editors observe them through Var views. An editor with such settings names their Var (`settings`, an
 [`EditorSettings`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/abstractions/EditorSettings.scala):
 Eva's programming settings, the evacuation simulators' playback); the shell's settings tab shows that part of the
-settings page and changes the same Var ([user configuration](user-configuration.md)). Everything fixed for the editor's lifetime is a constructor parameter.
+settings page, each section as a card, and changes the same Var ([user configuration](user-configuration.md)). Everything fixed for the editor's lifetime is a constructor parameter.
 
 What every editor shares:
 
