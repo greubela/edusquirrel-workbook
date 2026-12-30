@@ -286,7 +286,7 @@
   "shaPrefixGrader": {"template": "Der Hash beginnt mit _ Null(en)"},
   "collisionGrader": "Zwei verschiedene Zahlen mit demselben Hash",
   "preimageGrader": {"template": "Eine Zahl mit dem Hash _"},
-  "minedChainGrader": {"template": "Die Blöcke 1 bis _ enthalten Daten und alle Blöcke sind gültig"},
+  "minedChainGrader": {"template": "Die ersten _ Blöcke enthalten Daten und alle Blöcke sind gültig"},
   "blockFits": {"template": "Grün: Der Hash beginnt mit _ Nullen."},
   "blockMisses": {"template": "Rot: Der Hash beginnt nicht mit _ Nullen."},
   "storyTitle": "Hütten-Geschichte",

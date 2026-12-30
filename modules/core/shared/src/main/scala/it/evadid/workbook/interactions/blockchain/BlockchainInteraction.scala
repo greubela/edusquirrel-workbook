@@ -16,7 +16,7 @@ sealed trait BlockchainTask derives ReadWriter
 @key("ExploreChain")
 case class ExploreChain() extends BlockchainTask derives ReadWriter
 
-/** Blocks `1` to `filledBlocks` hold data and every block is mined ([[MinedChainGrader]]). */
+/** The first `filledBlocks` blocks hold data and every block is mined ([[MinedChainGrader]]). */
 @key("MineChain")
 case class MineChain(filledBlocks: Int) extends BlockchainTask derives ReadWriter {
   require(filledBlocks >= 1 && filledBlocks <= TeachingChain.maxBlocks, "A mining task fills one to eight blocks")
