@@ -21,9 +21,9 @@ finished (`Ready`) or being migrated (the rest); downloads, tools and offers eac
 the sections in the enum's order (`sections`): finished workbooks, to print, being migrated, tools, offers. A workbook
 moves up on its own once it gets `Ready(since)`.
 
-Where a card leads is a `Target`: a client page (`SiteRoute`), a file below the site's root, or another site, which alone
-opens in a new tab. The footer's `Opening` (external ↗, ⤓ PDF/ZIP) derives from target and kind: another site and every
-standalone workbook (its own controls and storage, not part of this site's workbooks) are external.
+Where a card leads is a `Target`: a client page (`SiteRoute`), a file below the site's root, or another site. Another
+site and every standalone workbook (its own controls and storage, even below the site's root) open in a new tab
+(`Entry.inNewTab`) and show "external ↗"; downloads show "⤓ PDF/ZIP" (`Opening`). So ↗ always means a new tab.
 
 See [migration scope](../project/digital-workbook-migration.md) for remaining content and
 [startup loading](browser-startup-loading.md) for runtime preheating.

@@ -2,7 +2,7 @@
   "title": "Digital workbooks",
   "introduction": "Computer science workbooks from HU Berlin, free to use. Choose a topic and work directly in your browser.",
   "readyWorkbooksTitle": "Finished workbooks",
-  "readyWorkbooksDescription": "Work directly in your browser. Start without an account and save answers locally, or sign in to synchronize them. Workbooks marked “external ↗” have their own controls and storage.",
+  "readyWorkbooksDescription": "Work directly in your browser. Start without an account and save answers locally, or sign in to synchronize them. Workbooks marked “external ↗” have their own controls and storage and open in a new tab.",
   "migratingWorkbooksTitle": "Digital workbooks in migration",
   "migratingWorkbooksDescription": "These workbooks are being turned into digital workbooks and their content is being reviewed. Until then the finished edition applies, often the printable one.",
   "backToCatalogue": "All digital workbooks",

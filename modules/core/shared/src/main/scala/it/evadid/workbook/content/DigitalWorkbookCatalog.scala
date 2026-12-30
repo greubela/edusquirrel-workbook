@@ -97,9 +97,7 @@ object DigitalWorkbookCatalog {
   /** What an entry is about: whom it addresses and what it teaches. */
   case class Topic(audience: Seq[Audience], tags: Seq[Tag])
 
-  /** Where a card leads: a page of the client, a file below the site's root (both in the same tab), or another site (in
-    * a new tab).
-    */
+  /** Where a card leads: a page of the client, a file below the site's root, or another site. */
   enum Target {
     case Page(route: SiteRoute)
     case File(path: String)
@@ -111,17 +109,9 @@ object DigitalWorkbookCatalog {
       case File(path) => path
       case Web(url) => url
     }
-
-    /** Another site opens in a new tab; the site's own pages and files in the same one. */
-    def inNewTab: Boolean = this match {
-      case Web(_) => true
-      case Page(_) | File(_) => false
-    }
   }
 
-  /** What a card says about how it opens, beside its status: outside this site's own workbooks (another site, or a
-    * standalone workbook with its own controls), or a file to download in a format.
-    */
+  /** What a card says about how it opens, beside its status: in a new tab, or as a file to download in a format. */
   enum Opening {
     case External
     case Download(format: String)
@@ -162,8 +152,16 @@ object DigitalWorkbookCatalog {
       case EntryKind.Offer => Section.Offers
     }
 
+    /** Whatever is not part of this site's own workbooks and tools opens in a new tab: another site, and every standalone
+      * workbook, which has its own controls and storage even where it lies below the site's root.
+      */
+    def inNewTab: Boolean = kind == EntryKind.Standalone || (target match {
+      case Target.Web(_) => true
+      case Target.Page(_) | Target.File(_) => false
+    })
+
     def opening: Option[Opening] = (kind, target) match {
-      case (_, target) if kind == EntryKind.Standalone || target.inNewTab => Some(Opening.External)
+      case _ if inNewTab => Some(Opening.External)
       case (EntryKind.Download, Target.File(path)) => Some(Opening.Download(path.substring(path.lastIndexOf('.') + 1).toUpperCase))
       case _ => None
     }

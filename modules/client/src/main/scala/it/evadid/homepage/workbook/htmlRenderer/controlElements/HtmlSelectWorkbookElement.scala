@@ -35,7 +35,7 @@ case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement 
   }
 
   private def card(entry: Entry, status: Status): Element = {
-    val newTab = entry.target.inNewTab
+    val newTab = entry.inNewTab
     val (statusVariant, statusText) = statusLabel(status)
     figure(
       cls := "workbook-catalog-card",
