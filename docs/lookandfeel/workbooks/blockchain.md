@@ -7,9 +7,9 @@ and help cards (as hint cards on text answers and tables). Task numbers come fro
 `Workbook.taskNumbers`, so boxes without an answer field (text-only tasks) carry no
 number and the text references point to the generated numbers. Blue boxes (terms,
 concepts, examples) are `TermLabel` elements and the green story boxes are
-`StoryLabel` elements titled “Hütten-Geschichte”. Open items are marked as `ToDo`
-boxes in the workbook: sentence starters inside an answer field (1.3) and the payment
-flowchart (1.4).
+`StoryLabel` elements titled “Hütten-Geschichte”. The sentence starters of
+1.3 are hint cards (“Tipp: Satzanfang”). The payment flowchart (1.4) is marked as a
+`ToDo` box.
 
 The blockchain editor mirrors the source's website: one row of five empty blocks that
 scrolls sideways, each a form (nonce, data, previous, hash, “Mine”), four leading
