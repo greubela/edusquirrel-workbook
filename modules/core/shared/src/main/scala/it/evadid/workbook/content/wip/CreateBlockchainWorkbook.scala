@@ -37,9 +37,10 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
   /** The prompt `key` followed by its answer field. */
   private def answer(key: String, hints: String*): List[WorkbookElement] = List(text(key), answerField(key, hints = hints))
 
-  /** A box of the source's `kind` (`entryTask`, `task` or `finalTask`), named after its number there. */
-  private def task(number: String, kind: String, content: List[WorkbookElement]): WorkbookElement =
-    container(ElementId(s"blockchain-task-$number"), lm(kind), content)
+  /** A box of the source's `kind` (`entryTask`, `task` or `finalTask`), named after its topic `key` (as its texts are), so
+    * that the task keeps its identity when reused elsewhere. */
+  private def task(key: String, kind: String, content: List[WorkbookElement]): WorkbookElement =
+    container(ElementId(name(key) + "-task"), lm(kind), content)
 
   /** A blue box of the source (term, concept or example): its title `<key>Title` above the text `key`. */
   private def term(key: String): WorkbookElement = labeledInstruction(ElementId(name(key)), lm(key + "Title"), lm(key), TermLabel)
@@ -53,93 +54,93 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
 
   override def createWorkbook: Workbook = workbook(lm("title"), List(
     chapter("introTitle", List(
-      task("e-1", "entryTask", text("e1Task") :: answer("e1Core") ++ answer("e1Convincing")),
+      task("video", "entryTask", text("video") :: answer("videoCore") ++ answer("videoConvincing")),
       text("claimsIntro"),
-      task("e-2", "entryTask", List(text("e2Task"), claimsTable)))),
+      task("claims", "entryTask", List(text("claims"), claimsTable)))),
     chapter("trustTitle", List(text("trustSubtitle"),
-      task("1-1", "task", answer("t11Task", "t11Hint")),
-      task("1-2", "task", text("t12Task") :: answer("t12Photos") ++ answer("t12Realistic")),
-      task("1-3", "task", text("t13Task") :: answer("t13Trust") ++ answer("t13Advantages") :+ todo("todoSentenceStarters")),
+      task("photoStorage", "task", answer("photoStorage", "photoStorageHint")),
+      task("cloudBankruptcy", "task", text("cloudBankruptcy") :: answer("cloudBankruptcyPhotos") ++ answer("cloudBankruptcyRealistic")),
+      task("cloudTrust", "task", text("cloudTrust") :: answer("cloudTrustReliance") ++ answer("cloudTrustAdvantages") :+ todo("todoSentenceStarters")),
       text("moneyQuestion"), text("moneyText"),
-      task("1-4", "task", text("t14Task") :: answer("t14How") ++ answer("t14Flow", "t14Hint1", "t14Hint2") :+ todo("todoFlowchart")),
-      task("1-5", "task", List(text("t15Task"), paymentComparison)),
+      task("lastPayment", "task", text("lastPayment") :: answer("lastPaymentHow") ++ answer("lastPaymentFlow", "lastPaymentHint1", "lastPaymentHint2") :+ todo("todoFlowchart")),
+      task("cashOrOnline", "task", List(text("cashOrOnline"), paymentComparison)),
       text("thirdPartyText"), term("termThirdParty"), term("thirdPartyExample"),
-      task("final-1", "finalTask", List(text("aa1Task"), paymentArguments)),
+      task("thirdPartyProsCons", "finalTask", List(text("thirdPartyProsCons"), paymentArguments)),
       text("section1End"))),
     chapter("ledgerTitle", List(text("ledgerSubtitle"), text("ledgerIntro"), story("ledgerStory"), term("termLedger"),
-      task("2-1", "task", List(text("t21Task"), balanceTable)),
-      task("2-2", "task", answer("t22Task")),
-      task("2-3", "task", answer("t23Task", "t23Hint")),
-      task("2-4", "task", text("t24Task") :: text("t24Reminder") :: answerField("t24Task", hints = List("t24Hint")) :: Nil),
-      task("2-5", "task", answer("t25Task", "t25Hint")),
-      task("2-6", "task", List(text("t26Task"), storageComparison)),
-      task("2-7", "task", answer("t27Task", "t27Hint")),
-      task("2-8", "task", List(text("t28Task"))),
-      task("final-2", "finalTask", List(text("aa2Task"), bitcoinLedger)),
+      task("hutBalances", "task", List(text("hutBalances"), balanceTable)),
+      task("implicitTotals", "task", answer("implicitTotals")),
+      task("overspending", "task", answer("overspending", "overspendingHint")),
+      task("ledgerCheating", "task", text("ledgerCheating") :: text("ledgerCheatingReminder") :: answerField("ledgerCheating", hints = List("ledgerCheatingHint")) :: Nil),
+      task("signedCheating", "task", answer("signedCheating", "signedCheatingHint")),
+      task("ledgerProposals", "task", List(text("ledgerProposals"), storageComparison)),
+      task("centralOrDecentral", "task", answer("centralOrDecentral", "centralOrDecentralHint")),
+      task("decentralizedClaim", "task", List(text("decentralizedClaim"))),
+      task("hutPointsVsBitcoin", "finalTask", List(text("hutPointsVsBitcoin"), bitcoinLedger)),
       text("section2End"))),
     chapter("privacyTitle", List(text("privacySubtitle"), story("privacyStory"),
-      task("3-1", "task", answer("t31Task")),
+      task("pseudonymSense", "task", answer("pseudonymSense")),
       text("pseudonymLedger"),
-      task("3-2", "task", List(text("t32Task"), text("t32Reminder"),
-        answerField("t32Task", hints = List("t32Hint")), timonEntries)),
-      task("3-3", "task", answer("t33Task", "t33Hint")),
-      task("3-4", "task", List(text("t34Task"), text("t34Research"), bitcoinPrivacy)),
-      task("3-5", "task", answer("t35Task")),
-      task("3-6", "task", answer("t36Task")),
-      task("final-3", "finalTask", List(text("aa3Task"))),
+      task("timonJoins", "task", List(text("timonJoins"), text("timonJoinsReminder"),
+        answerField("timonJoins", hints = List("timonJoinsHint")), timonEntries)),
+      task("timonAnonymity", "task", answer("timonAnonymity", "timonAnonymityHint")),
+      task("bitcoinPseudonyms", "task", List(text("bitcoinPseudonyms"), text("bitcoinPseudonymsResearch"), bitcoinPrivacy)),
+      task("walletAnonymity", "task", answer("walletAnonymity")),
+      task("bankPrivacy", "task", answer("bankPrivacy")),
+      task("anonymityClaim", "finalTask", List(text("anonymityClaim"))),
       text("section3End"))),
     chapter("hashTitle", List(text("hashSubtitle"), text("hashIntro"), term("termHash"), text("hashSimpler"), term("squareMiddleExample"),
-      task("4-1", "task", answer("t41Task")),
-      task("4-2", "task", List(text("t42Task"), hashTable)),
-      task("4-3", "task", List(text("t43Task"),
+      task("hashInputSize", "task", answer("hashInputSize")),
+      task("squareMiddlePractice", "task", List(text("squareMiddlePractice"), hashTable)),
+      task("collisionSearch", "task", List(text("collisionSearch"),
         SquareMiddleHashInteraction(ElementId("blockchain-hash-collision"), id("collisionTitle"), FindHashCollision()))),
-      task("4-4", "task", text("t44Task") :: List("22", "77").map(target =>
+      task("preimageSearch", "task", text("preimageSearch") :: List("22", "77").map(target =>
         SquareMiddleHashInteraction(ElementId(s"blockchain-hash-preimage-$target"), id(s"preimage${target}Title"), FindHashPreimage(target))) ++
-        answer("t44Approach")),
+        answer("preimageSearchApproach")),
       text("shaIntro"), term("termCryptoHash"), term("termSha256"),
-      task("4-5", "task", text("t45Task") :: Sha256Interaction(ElementId("blockchain-sha-compare"), id("shaCompareTitle")) ::
-        answer("t45Text", "t45TextHint") ++ answer("t45Letters", "t45LettersHint") ++ answer("t45Similar")),
-      task("4-6", "task", List(text("t46Task"), answerField("t46Task",
-        Some(TextCheck(List("2^256", "2**256", "2²⁵⁶", BigInt(2).pow(256).toString))), List("t46Hint")))),
-      task("final-4", "finalTask", text("aa4Task") ::
-        Sha256Interaction(ElementId("blockchain-sha-prefix-one"), id("shaPrefixOneTitle"), FindSha256Prefix(1)) :: answer("aa4Longer")),
+      task("sha256Experiments", "task", text("sha256Experiments") :: Sha256Interaction(ElementId("blockchain-sha-compare"), id("shaCompareTitle")) ::
+        answer("sha256ExperimentsText", "sha256ExperimentsTextHint") ++ answer("sha256ExperimentsLetters", "sha256ExperimentsLettersHint") ++ answer("sha256ExperimentsSimilar")),
+      task("sha256Count", "task", List(text("sha256Count"), answerField("sha256Count",
+        Some(TextCheck(List("2^256", "2**256", "2²⁵⁶", BigInt(2).pow(256).toString))), List("sha256CountHint")))),
+      task("shaZeroPrefix", "finalTask", text("shaZeroPrefix") ::
+        Sha256Interaction(ElementId("blockchain-sha-prefix-one"), id("shaPrefixOneTitle"), FindSha256Prefix(1)) :: answer("shaZeroPrefixLonger")),
       text("section4End"))),
     chapter("powTitle", List(text("powSubtitle"), story("powStory"),
-      task("5-1", "task", text("t51Task") :: answer("t51Problem") ++ answer("t51Other")),
-      task("5-2", "task", answer("t52Task")),
+      task("annaDeletes", "task", text("annaDeletes") :: answer("annaDeletesProblem") ++ answer("annaDeletesOther")),
+      task("copiesProposals", "task", answer("copiesProposals")),
       text("powProblem"), term("conceptPow"), text("powAnalogy"), story("powBlocksStory"),
-      task("5-3", "task", answer("t53Task")),
+      task("bitcoinBlockSize", "task", answer("bitcoinBlockSize")),
       story("powStructure"), text("chainFigure"), term("termBlockchain"),
-      task("5-4", "task", answer("t54Task")),
+      task("genesisPrevious", "task", answer("genesisPrevious")),
       text("nonceIntro"), term("termNonce"), story("nonceRule"),
-      task("5-5", "task", text("t55Task") :: BlockchainInteraction(ElementId("blockchain-simulation"), id("powSimulatorTitle"), emptyChain, sourceZeros) ::
-        answer("t55Fields") ++ answer("t55Changes") ++ answer("t55Colors") ++ answer("t55Mine")),
+      task("simulationQuestions", "task", text("simulationQuestions") :: BlockchainInteraction(ElementId("blockchain-simulation"), id("powSimulatorTitle"), emptyChain, sourceZeros) ::
+        answer("simulationQuestionsFields") ++ answer("simulationQuestionsChanges") ++ answer("simulationQuestionsColors") ++ answer("simulationQuestionsMine")),
       text("miningIntro"), term("termMining"),
-      task("5-6", "task", answer("t56Task")),
-      task("5-7", "task", text("t57Task") :: BlockchainInteraction(ElementId("blockchain-mining-lab"), id("powSimulatorTitle"), emptyChain, sourceZeros) ::
-        answer("t57Change") ++ answer("t57Repair") ++
-        List(text("t57Average"), answerField("t57Average", Some(TextCheck(averageAttempts)))) ++ answer("t57Anna")),
+      task("miningAndHashes", "task", answer("miningAndHashes")),
+      task("miningPractice", "task", text("miningPractice") :: BlockchainInteraction(ElementId("blockchain-mining-lab"), id("powSimulatorTitle"), emptyChain, sourceZeros) ::
+        answer("miningPracticeChange") ++ answer("miningPracticeRepair") ++
+        List(text("miningPracticeAverage"), answerField("miningPracticeAverage", Some(TextCheck(averageAttempts)))) ++ answer("miningPracticeAnna")),
       story("powAnalogyBreaks"),
-      task("5-8", "task", answer("t58Task")),
-      task("5-9", "task", answer("t59Task")),
+      task("pagesPerDay", "task", answer("pagesPerDay")),
+      task("averageOnly", "task", answer("averageOnly")),
       story("longestRule"),
-      task("5-10", "task", answer("t510Task")),
-      task("5-11", "task", answer("t511Task")),
+      task("longestLedger", "task", answer("longestLedger")),
+      task("annaTampering", "task", answer("annaTampering")),
       text("powSummary"),
-      task("final-5", "finalTask", text("aa5Task") :: answer("aa5Guess") ++ answer("aa5Research")),
+      task("majorityAttack", "finalTask", text("majorityAttack") :: answer("majorityAttackGuess") ++ answer("majorityAttackResearch")),
       text("section5End"))),
     chapter("energyTitle", List(
-      task("6-1", "task", text("t61Task") :: answer("t61Latest") ++ answer("t61Genesis")),
+      task("blockExplorer", "task", text("blockExplorer") :: answer("blockExplorerLatest") ++ answer("blockExplorerGenesis")),
       term("termReward"),
-      task("6-2", "task", answer("t62Task") ++ (text("coinbaseHint") :: answer("t62Difference")) ++ answer("t62Exact")),
-      task("6-3", "task", answer("t63Task")),
+      task("blockReward", "task", answer("blockReward") ++ (text("coinbaseHint") :: answer("blockRewardDifference")) ++ answer("blockRewardExact")),
+      task("rewardPurpose", "task", answer("rewardPurpose")),
       text("miningEnergy"),
-      task("6-4", "task", text("t64Task") :: answer("t64Electricity") ++ answer("t64Carbon") ++ answer("t64Water")),
-      task("6-5", "task", text("t65Task") :: answer("t65Old") ++ answer("t65Popularity") ++ answer("t65Energy")),
-      task("6-6", "task", text("t66Task") :: answer("t66PerSecond") ++ answer("t66Problem")),
-      task("6-7", "task", List(text("t67Task"))),
-      task("6-8", "task", text("t68Task") :: answer("t68PerTransaction") ++ answer("t68Everyday") ++ answer("t68Classic")),
-      task("final-6", "finalTask", answer("aa6Task")))),
+      task("energyComparison", "task", text("energyComparison") :: answer("energyComparisonElectricity") ++ answer("energyComparisonCarbon") ++ answer("energyComparisonWater")),
+      task("difficulty", "task", text("difficulty") :: answer("difficultyOld") ++ answer("difficultyPopularity") ++ answer("difficultyEnergy")),
+      task("throughput", "task", text("throughput") :: answer("throughputPerSecond") ++ answer("throughputProblem")),
+      task("speedClaim", "task", List(text("speedClaim"))),
+      task("transactionEnergy", "task", text("transactionEnergy") :: answer("transactionEnergyEstimate") ++ answer("transactionEnergyEveryday") ++ answer("transactionEnergyClassic")),
+      task("energyJustified", "finalTask", answer("energyJustified")))),
     chapter("summaryTitle", List(text("summary"), text("outlook")))
   ), User("Till Favier", UserId("author-blockchain-till-favier"), ""))
 }
@@ -162,7 +163,7 @@ object CreateBlockchainWorkbook {
     List.fill(5)(List.fill(3)(EditableTableCell())), rowHeader = Some(id("claim")))
   val paymentComparison = AnswerTableInteraction(ElementId("blockchain-payment-comparison"), id("paymentComparisonTitle"),
     List(id("cash"), id("onlinePayment")), List(id("advantages"), id("disadvantages")), List.fill(2)(List.fill(2)(EditableTableCell())),
-    hintCards = List(id("t15Hint")))
+    hintCards = List(id("cashOrOnlineHint")))
   /** The source's example, buyer protection, is filled in. */
   val paymentArguments = AnswerTableInteraction(ElementId("blockchain-third-party-aspects"), id("paymentArgumentsTitle"),
     List("buyerProtection", "privacy", "singleFailure", "terms", "forgottenPin").map(id), List(id("thirdPartyRating"), id("reason")),
@@ -180,15 +181,15 @@ object CreateBlockchainWorkbook {
     balancePeople.map(person => List(EditableTableCell(Some(List(sourceBalances(person).toString))))))
   val storageComparison = AnswerTableInteraction(ElementId("blockchain-ledger-storage"), id("storageTitle"),
     List(id("proposalGuard"), id("proposalCopies")), List(id("advantages"), id("disadvantages")), List.fill(2)(List.fill(2)(EditableTableCell())),
-    rowHeader = Some(id("proposal")), hintCards = List("t26Hint1", "t26Hint2", "t26Hint3").map(id))
+    rowHeader = Some(id("proposal")), hintCards = List("ledgerProposalsHint1", "ledgerProposalsHint2", "ledgerProposalsHint3").map(id))
   val bitcoinLedger = AnswerTableInteraction(ElementId("blockchain-bitcoin-ledger"), id("bitcoinLedgerTitle"),
     List(id("signing"), id("storing")), List(id("hutPoints"), id("bitcoin")),
-    List("signingHut", "storingHut").map(key => List(FixedTableCell(id(key)), EditableTableCell())), hintCards = List(id("aa2Hint")))
+    List("signingHut", "storingHut").map(key => List(FixedTableCell(id(key)), EditableTableCell())), hintCards = List(id("hutPointsVsBitcoinHint")))
   val timonEntries = AnswerTableInteraction(ElementId("blockchain-timon-entries"), id("timonTitle"),
     List(id("entry07"), id("entry08")), List(id("from"), id("to"), id("points")), List.fill(2)(List.fill(3)(EditableTableCell())))
   val bitcoinPrivacy = AnswerTableInteraction(ElementId("blockchain-bitcoin-privacy"), id("bitcoinPrivacyTitle"),
     List(id("anonymizing"), id("acquiring")), List(id("hutPoints"), id("bitcoin")),
-    List("anonymizingHut", "acquiringHut").map(key => List(FixedTableCell(id(key)), EditableTableCell())), hintCards = List(id("t34Hint")))
+    List("anonymizingHut", "acquiringHut").map(key => List(FixedTableCell(id(key)), EditableTableCell())), hintCards = List(id("bitcoinPseudonymsHint")))
   val sourceInputs: Seq[Int] = List(42, 99, 13)
   val hashTable = AnswerTableInteraction(ElementId("blockchain-hash-table"), id("hashTableTitle"),
     sourceInputs.map(n => id(s"number$n")), List(id("square"), id("hash")),
