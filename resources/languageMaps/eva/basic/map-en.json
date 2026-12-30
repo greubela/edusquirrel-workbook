@@ -14,7 +14,7 @@
   "UserMenu-DownloadEverything": "Download progress",
   "UserMenu-Logout": "Log out",
   "UserMenu-SwitchUser": "Switch user",
-  "UserMenu-CloseWorkbook": "Close",
+  "UserMenu-CloseWorkbook": "Close workbook",
   "UserMenu-ResetAllData": "Reset all answers",
   "UserMenu-ResetAllDataConfirm": "Set every answer in this workbook back to its default? Your earlier answers stay in the history.",
   "ContentDisplay-ImageLoading": "[Image is loading!]",
