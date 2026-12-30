@@ -38,9 +38,13 @@
   "compressionLabDescription": "Afprøv komprimeringsmetoder i det selvstændige læringstilbud.",
   "evacuationTitle": "Evakuering med gitterautomater",
   "evacuationDescription": "Opret grundplaner, sammenlign skabe og døre, og undersøg evakueringsmodellernes begrænsninger.",
-  "toolsTitle": "Værktøjer",
-  "toolsDescription": "Til lærere og forfattere: opret og rediger dine egne arbejdsbøger.",
-  "tool": "Værktøj · under udvikling",
+  "shapeOfTheDayTitle": "Dagens mønster",
+  "shapeOfTheDayDescription": "Et nyt Turtle-mønster hver dag: Programmér Turtle, så den tegner det.",
+  "toolsTitle": "Værktøjer og andet",
+  "toolsDescription": "Til lærere og forfattere: opret arbejdsbøger og ret afleveringer. Derudover et nyt mønster at programmere hver dag.",
+  "tool": "Under udvikling",
   "workbookEditorTitle": "Arbejdsbogseditor",
-  "workbookEditorDescription": "Opret din egen arbejdsbog, eller rediger en kopi af en eksisterende, med forhåndsvisning og download som ZIP."
+  "workbookEditorDescription": "Opret din egen arbejdsbog, eller rediger en kopi af en eksisterende, med forhåndsvisning og download som ZIP.",
+  "reviewTitle": "Rettetilstand",
+  "reviewDescription": "Upload klassens afleveringer, lad alt, der kan tjekkes, tjekkes automatisk, og markér resten selv."
 }

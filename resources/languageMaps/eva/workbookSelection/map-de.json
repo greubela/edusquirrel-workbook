@@ -38,9 +38,13 @@
   "compressionLabDescription": "Probiere Kompressionsverfahren im eigenständigen Lernangebot aus.",
   "evacuationTitle": "Evakuierung mit Gitterautomaten",
   "evacuationDescription": "Erstelle Grundrisse, vergleiche Spinde und Türen und hinterfrage Evakuierungsmodelle.",
-  "toolsTitle": "Werkzeuge",
-  "toolsDescription": "Für Lehrkräfte und Autor:innen: eigene Arbeitshefte erstellen und bearbeiten.",
-  "tool": "Werkzeug · in Arbeit",
+  "shapeOfTheDayTitle": "Muster des Tages",
+  "shapeOfTheDayDescription": "Jeden Tag ein neues Turtle-Muster: Programmiere die Turtle so, dass sie es nachzeichnet.",
+  "toolsTitle": "Werkzeuge und Sonstiges",
+  "toolsDescription": "Für Lehrkräfte und Autor:innen: Arbeitshefte erstellen und Abgaben korrigieren. Dazu jeden Tag ein neues Muster zum Nachprogrammieren.",
+  "tool": "In Arbeit",
   "workbookEditorTitle": "Workbook-Editor",
-  "workbookEditorDescription": "Erstelle ein eigenes Arbeitsheft oder bearbeite eine Kopie eines vorhandenen, mit Vorschau und Download als ZIP."
+  "workbookEditorDescription": "Erstelle ein eigenes Arbeitsheft oder bearbeite eine Kopie eines vorhandenen, mit Vorschau und Download als ZIP.",
+  "reviewTitle": "Korrekturmodus",
+  "reviewDescription": "Lade Abgaben deiner Klasse hoch, lass automatisch prüfen, was sich prüfen lässt, und markiere den Rest selbst."
 }

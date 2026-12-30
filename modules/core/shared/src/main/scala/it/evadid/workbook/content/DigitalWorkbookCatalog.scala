@@ -48,9 +48,11 @@ object DigitalWorkbookCatalog {
     Entry("compression-lab", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", "resources/programs/20260907Datenkompression/index.html")
   )
 
-  /** Tools for teachers and authors, shown in a section of their own after the workbooks. */
+  /** Tools for teachers and authors and other pages beside the workbooks, shown in a section of their own after them. */
   val tools: Seq[Entry] = List(
-    Entry("workbook-editor", "André Greubel", "img/art/mockup/workbook-editor.webp", SiteRoute.Editor(SiteEditor.Workbook).href)
+    Entry("workbook-editor", "André Greubel", "img/art/mockup/workbook-editor.webp", SiteRoute.Editor(SiteEditor.Workbook).href),
+    Entry("review", "André Greubel", "img/art/mockup/review.webp", SiteRoute.Tool(SiteTool.Review).href),
+    Entry("shape-of-the-day", "André Greubel", "img/art/mockup/shape-of-the-day.png", SiteRoute.ShapeOfTheDay.href)
   )
 
   /** The native workbook of the entry `id`. */
