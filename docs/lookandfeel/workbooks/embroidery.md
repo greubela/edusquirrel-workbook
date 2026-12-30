@@ -1,9 +1,8 @@
-# Embroidery workbooks: tasks and stitching
+# Embroidery workbook: tasks and stitching
 
-Two editions teach turtle programming towards an embroidered design: `embroidery` and the separate
-`embroidery-preview` edition with geometric previews (own workbook ID, language namespace and saved answers). Both
-support German and English. Their construction and drawing comparison are in the
-[embroidery architecture](../../architecture/workbooks/embroidery.md).
+The workbook `embroidery` teaches turtle programming towards an embroidered design. A photo of an embroidered bag
+beside its TurtleStitch program, after the workshop goal in the introduction, shows what the result can look like.
+Its construction and drawing comparison are in the [embroidery architecture](../../architecture/workbooks/embroidery.md).
 
 ## Tasks without TurtleStitch before the end
 
@@ -31,19 +30,17 @@ The programs come from `EmbroideryExplorations`; the TurtleStitch projects they 
 - Everything about stitches (stitch count and space, running, cross and zigzag stitch, tatami, "the green part") is a
   chapter of its own before the masterpiece. There the programs keep their stitch blocks and stay TurtleStitch
   downloads (`exploreProject`), since only TurtleStitch shows stitches.
-- The masterpiece stays a TurtleStitch upload, stitches included, as a free drawing (`ProgrammingExercise.freeDrawing`):
-  it has no target, so its line shows the program card and only the drawing (no "Output vs. Expected"), and it is solved
-  as soon as the turtle draws anything.
+- The masterpiece is designed in the workbook's editor (`ProgrammingExercise.free`) without a target pattern; the
+  learner then transfers it to TurtleStitch and checks scale, colour and stitch spacing with a supervisor.
 
-## Preview edition
+## Conditionals and recursion
 
-The preview edition replaces raster recreation targets with inspectable turtle geometry, then adds modulo/conditional
-patterns, recursive Koch/snowflake/star exercises and an open-ended design task. Supplied examples and learner
-exercises have distinct initial states; repeated targets keep independent saved programs. Original custom-block
-illustrations and downloadable TurtleStitch projects remain teaching resources.
+Before the stitching chapter, chapter 5 adds modulo and conditional patterns and chapter 6 recursive Koch curves,
+snowflakes and a branching star; their targets are turtle geometry (`EmbroideryTargets`). Supplied examples and
+learner exercises have distinct initial states; repeated targets keep independent saved programs.
 
 ## Limits
 
 Drawing comparison does not prove algorithm choice, command-limit compliance, physical stitch spacing or machine
-suitability. The final workshop design still requires TurtleStitch export and supervisor review; previews do not
-produce machine files.
+suitability. The final workshop design still requires TurtleStitch export and supervisor review; the workbook's
+drawings do not produce machine files.

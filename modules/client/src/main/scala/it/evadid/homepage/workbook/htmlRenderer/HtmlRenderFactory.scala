@@ -17,7 +17,6 @@ import it.evadid.homepage.control.model.*
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sql.HtmlSqlCommandExerciseRenderer
 import it.evadid.workbook.interactions.sql.SqlCommandExercise
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.HtmlImageElement
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.*
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.*
@@ -124,7 +123,6 @@ object HtmlRenderFactory {
       case b: LabeledWorkbookElement[?] => Some(fullInfo => HtmlLabeledWorkbookElementRenderer(b).renderWorkbookElement(fullInfo, b))
       case c: CollapsibleInstructionElement => Some(fullInfo => HtmlCollapsibleInstructionRenderer.renderWorkbookElement(fullInfo, c))
       case s: WorkbookSubmissionElement => Some(fullInfo => HtmlWorkbookSubmissionRenderer.renderWorkbookElement(fullInfo, s))
-      case i: WorkbookImageElement => Some(fullInfo => HtmlProxyAppElementRenderer.renderWorkbookElement(fullInfo, i, HtmlImageElement(fullInfo, i)))
       case d: SketchDownload => Some(fullInfo => HtmlSketchDownloadRenderer.renderWorkbookElement(fullInfo, d))
       // interactions
       case e: CompressionExperimentInteraction => Some(fullInfo => CompressionExperimentRenderer.renderWorkbookElement(fullInfo, e))

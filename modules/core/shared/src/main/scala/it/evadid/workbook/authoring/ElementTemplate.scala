@@ -64,7 +64,7 @@ object ElementTemplate {
       val id = draft.newId("image")
       val content = draft.textId(id.text)
       (ContentDisplay(id, WorkbookContent(content)),
-        Set(LanguageMapEntry(content, LanguageScope.AllLanguages, LanguageMapContent.Image(Placeholders.ImageAddress))))
+        Set(LanguageMapEntry(content, LanguageScope.AllLanguages, TextKind.Image.content(Placeholders.ImageAddress, None))))
     }),
     ElementTemplate("Code", TemplateCategory.Display, draft => {
       val id = draft.newId("code")

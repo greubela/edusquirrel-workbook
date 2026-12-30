@@ -12,7 +12,6 @@ import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.*
-import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, WorkbookLabel}
 import it.evadid.workbook.interactions.basic.*
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
@@ -119,7 +118,7 @@ trait WorkbookFactory {
    */
 
   /** Language-map text shown in the format its entries declare. */
-  protected def contentDisplay(id: ElementId, langIdContent: String): WorkbookElement = ContentDisplay(id, WorkbookContent(LanguageMapContentId(langIdContent)))
+  protected def contentDisplay(id: ElementId, langIdContent: String): ContentDisplay = ContentDisplay(id, WorkbookContent(LanguageMapContentId(langIdContent)))
 
   /** For each key, the language-map text `<languageMapId>/<key>` (ID `<idPrefix>-<key>-prompt`) followed by a text
     * input `<idPrefix>-<key>` for the learner's answer.
@@ -127,10 +126,6 @@ trait WorkbookFactory {
   protected def reflectionPrompts(languageMapId: String, idPrefix: String, keys: Seq[String]): List[WorkbookElement] =
     keys.toList.flatMap(key => List(contentDisplay(ElementId(s"$idPrefix-$key-prompt"), s"$languageMapId/$key"),
       createTextInput(ElementId(s"$idPrefix-$key"))))
-
-  def imageResources(id: ElementId, idWithImageLocation: LanguageMapContentId): WorkbookImageElement = {
-    LanguageMapBasedWorkbookImageElement(id, idWithImageLocation, ResourceLocation.WorkbookResources)
-  }
 
   /** A labelled text; the text itself is `<id>-body`. */
   protected def labeledInstruction(id: ElementId, titleMapId: String, bodyMapId: String, labelType: LabelType): LabeledWorkbookElement[WorkbookElement] = {

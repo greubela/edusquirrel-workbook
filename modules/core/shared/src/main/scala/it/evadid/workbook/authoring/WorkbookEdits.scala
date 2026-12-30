@@ -68,8 +68,8 @@ object WorkbookEdits {
     val textOf = own.map(entry => entry.language -> entry.content.asString).toMap
     val first = textOf.values.headOption.getOrElse("")
     val entries =
-      if kind.universal then Set(LanguageMapEntry(id, LanguageScope.AllLanguages, kind.content(textOf.getOrElse(LanguageScope.AllLanguages, first))))
-      else languages.map(language => LanguageMapEntry(id, language, kind.content(textOf.getOrElse(language, textOf.getOrElse(LanguageScope.AllLanguages, ""))))).toSet
+      if kind.universal then Set(LanguageMapEntry(id, LanguageScope.AllLanguages, kind.content(textOf.getOrElse(LanguageScope.AllLanguages, first), None)))
+      else languages.map(language => LanguageMapEntry(id, language, kind.content(textOf.getOrElse(language, textOf.getOrElse(LanguageScope.AllLanguages, "")), None))).toSet
     draft.copy(texts = ParsedTriples(others ++ entries))
   }
 

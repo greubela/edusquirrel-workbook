@@ -9,8 +9,6 @@ import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.TodoLabel
-import it.evadid.workbook.elements.display.ResourceLocation
-import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
@@ -60,9 +58,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
     val stem = sheet.stem
     val introduction = container(ElementId(s"primm-${nameFromKey(stem)}-introduction-box"), key("introductionTitle"), List(
       text(s"${stem}Description"),
-      LanguageMapBasedWorkbookImageElement(ElementId(s"primm-$stem-image"), lm(s"${stem}Image"), ResourceLocation.WorkbookResources,
-        Some(lm(s"${stem}ImageCaption"))),
-      text(s"${stem}ImageCaption"), todo(stem, "todoSurvey")))
+      contentDisplay(ElementId(s"primm-$stem-image"), key(s"${stem}Image")), todo(stem, "todoSurvey")))
     val program = container(ElementId(s"primm-${nameFromKey(stem)}-program-box"), key("programTitle"), text(s"${stem}Program") :: sheet.notes.map(text).toList :::
       List.tabulate(sheet.helpers)(index => collapsible(s"${stem}Helper${index}Title", s"${stem}Helper${index}Text")))
     val tasks = sheet.tasks.zipWithIndex.map((task, index) => taskContainer(sheet, task, index))

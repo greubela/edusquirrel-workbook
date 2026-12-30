@@ -86,7 +86,8 @@ test('matching items connect by clicks in either order and by dragging; a connec
 
 test('the call stack figure, an SVG data URL, is decoded by the browser', async () => {
   await showSection('sec1Title');
-  const figure = page.locator('[data-element-id="monks-image-callstack"] img');
+  // The figure is named by its caption, whose Markdown emphasis is no part of the name.
+  const figure = page.getByRole('img', {name: labels.callStackImage.caption.markdown.replaceAll('*', '')});
   await figure.waitFor();
   await page.waitForFunction(img => img.complete && img.naturalWidth > 0, await figure.elementHandle());
 });

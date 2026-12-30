@@ -1,6 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.util.time.{InfoUtil, LocalZone}
 
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.control.startup.SitePages
@@ -9,61 +10,79 @@ import org.scalajs.dom
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.content.DigitalWorkbookCatalog
+import it.evadid.workbook.content.DigitalWorkbookCatalog.{Entry, Opening, Status}
 
-/** The catalogue uses the same localized Laminar signals as the login and app shell.
-  * Links open the existing entry pages, which load their own editor dependencies
-  * and restore the current session. Browsing itself does not require login.
+/** The catalogue uses the same localized Laminar signals as the login and app shell. It renders the sections of
+  * [[DigitalWorkbookCatalog.sections]] with one card each entry: image, title, author and description, topic chips, and
+  * a footer with the status and how the card opens. Browsing does not require login.
   */
 case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement {
   private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(key))
 
-  private def statusKey(entry: DigitalWorkbookCatalog.Entry): String =
-    if (entry.inProgress) "workbookSelection/inProgress"
-    else if (entry.isExternal) "workbookSelection/external"
-    else "workbookSelection/standalone"
+  private def textFor(key: String, values: Seq[String]): Signal[String] =
+    fullInfo.signals.textSignal(LanguageMapContentId(key), values)
 
-  private def card(entry: DigitalWorkbookCatalog.Entry, status: String): Element = {
-    val imageUrl = if (entry.image.startsWith("https://")) entry.image
-    else fullInfo.contentControl.fileFactory.relativeToTechnicalResources(entry.image).asUrlString
+  private def statusLabel(status: Status): (String, Signal[String]) = status match {
+    case Status.New(since) => "new" -> textFor("workbookSelection/statusNew", Seq(InfoUtil.dateFormattedInFull(since)))
+    case Status.Ready => "ready" -> textFor("workbookSelection/statusReady")
+    case Status.InProgress => "in-progress" -> textFor("workbookSelection/statusInProgress")
+    case Status.Experimental => "experimental" -> textFor("workbookSelection/statusExperimental")
+  }
+
+  private def openingLabel(opening: Opening): Signal[String] = opening match {
+    case Opening.External => textFor("workbookSelection/openingExternal")
+    case Opening.Download(format) => textFor("workbookSelection/openingDownload", Seq(format))
+  }
+
+  private def card(entry: Entry, status: Status): Element = {
+    val newTab = entry.target.inNewTab
+    val (statusVariant, statusText) = statusLabel(status)
     figure(
       cls := "workbook-catalog-card",
       a(
         cls := "workbook-catalog-link",
-        href := (if (entry.isExternal) entry.target else SitePages.url(entry.target)),
-        target := (if (entry.isExternal) "_blank" else "_self"),
-        rel := (if (entry.isExternal) "noopener noreferrer" else ""),
-        img(src := imageUrl, alt <-- textFor(entry.titleKey)),
+        href := SitePages.url(entry.target.href),
+        target := (if (newTab) "_blank" else "_self"),
+        rel := (if (newTab) "noopener noreferrer" else ""),
+        img(src := fullInfo.contentControl.fileFactory.relativeToTechnicalResources(entry.image).asUrlString,
+          alt <-- textFor(entry.titleKey)),
+        h3(text <-- textFor(entry.titleKey)),
+        p(cls := "workbook-catalog-author", entry.author),
+        p(cls := "workbook-catalog-description", text <-- textFor(entry.descriptionKey)),
         div(
-          cls := "workbook-catalog-caption",
-          h3(text <-- textFor(entry.titleKey)),
-          p(cls := "workbook-catalog-author", entry.author),
-          p(cls := "workbook-catalog-description", text <-- textFor(entry.descriptionKey)),
-          span(cls := "workbook-catalog-status", text <-- textFor(status))
+          cls := "workbook-catalog-topic",
+          entry.about.audience.map(audience =>
+            span(cls := "workbook-catalog-chip workbook-catalog-chip-audience", text <-- textFor(audience.labelKey))),
+          entry.about.tags.map(tag => span(cls := "workbook-catalog-chip", text <-- textFor(tag.labelKey)))
+        ),
+        div(
+          cls := "workbook-catalog-footer",
+          span(cls := s"workbook-catalog-status workbook-catalog-status-$statusVariant", text <-- statusText),
+          entry.opening.map(opening => span(cls := "workbook-catalog-opening", text <-- openingLabel(opening)))
         )
       )
     )
   }
 
-  private lazy val domElement: Element = sectionTag(
-    cls := "workbook-catalog",
-    // A body class instead of `body:has(.workbook-catalog)`: root :has() rules restyle the page on every DOM change.
-    onMountCallback(_ => dom.document.body.classList.add(HtmlSelectWorkbookElement.catalogShownClass)),
-    onUnmountCallback(_ => dom.document.body.classList.remove(HtmlSelectWorkbookElement.catalogShownClass)),
-    div(cls := "workbook-catalog-intro", p(text <-- textFor("workbookSelection/introduction"))),
-    div(cls := "workbook-catalog-heading",
-      h2(text <-- textFor("workbookSelection/digitalTitle")),
-      p(text <-- textFor("workbookSelection/digitalDescription"))),
-    div(cls := "workbook-catalog-grid", DigitalWorkbookCatalog.entries.filter(_.native.nonEmpty).map(entry => card(entry, statusKey(entry)))),
-    div(cls := "workbook-catalog-heading",
-      h2(text <-- textFor("workbookSelection/standaloneTitle")),
-      p(text <-- textFor("workbookSelection/standaloneDescription"))),
-    div(cls := "workbook-catalog-grid", DigitalWorkbookCatalog.entries.filter(_.native.isEmpty).map(entry => card(entry, statusKey(entry)))),
-    div(cls := "workbook-catalog-heading",
-      h2(text <-- textFor("workbookSelection/toolsTitle")),
-      p(text <-- textFor("workbookSelection/toolsDescription"))),
-    div(cls := "workbook-catalog-grid", DigitalWorkbookCatalog.tools.map(card(_, "workbookSelection/tool"))),
-    p(cls := "workbook-catalog-owner", text <-- textFor("workbookSelection/owner"))
-  )
+  private lazy val domElement: Element = {
+    val today = LocalZone.today()
+    sectionTag(
+      cls := "workbook-catalog",
+      // A body class instead of `body:has(.workbook-catalog)`: root :has() rules restyle the page on every DOM change.
+      onMountCallback(_ => dom.document.body.classList.add(HtmlSelectWorkbookElement.catalogShownClass)),
+      onUnmountCallback(_ => dom.document.body.classList.remove(HtmlSelectWorkbookElement.catalogShownClass)),
+      div(cls := "workbook-catalog-intro", p(text <-- textFor("workbookSelection/introduction"))),
+      DigitalWorkbookCatalog.sections(today).flatMap { (kind, entries) =>
+        Seq(
+          div(cls := "workbook-catalog-heading",
+            h2(text <-- textFor(kind.titleKey)),
+            p(text <-- textFor(kind.descriptionKey))),
+          div(cls := "workbook-catalog-grid", entries.map(entry => card(entry, entry.status(today))))
+        )
+      },
+      p(cls := "workbook-catalog-owner", text <-- textFor("workbookSelection/owner"))
+    )
+  }
 
   override def getDomElement(): Element = domElement
 }

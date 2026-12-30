@@ -151,8 +151,9 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   def start(owner: Owner): Unit = {
     stored.readValue.onComplete {
       case Success(saved) if saved != null => replace(saved)
-      case Success(_) => ()
-      case Failure(error) => logger.logInfo(s"No stored workbook draft: ${error.getMessage}")
+      case Success(_) | Failure(_: NoSuchElementException) => ()
+      // A stored draft that cannot be read any more is reported, not dropped silently.
+      case Failure(error) => problem.set(Some(error.getMessage))
     }
     draft.map(_.workbook).distinct.foreach(workbook =>
       fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(None), Map()))))(using owner)
