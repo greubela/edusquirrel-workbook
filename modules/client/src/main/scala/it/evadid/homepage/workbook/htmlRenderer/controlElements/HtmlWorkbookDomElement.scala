@@ -78,7 +78,7 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
 
   }
 
-  /** The privacy notice can be closed with its cross; it shows again after a page reload. It is hidden while signing in. */
+  /** The privacy notice can be closed with its cross; it shows again after a page reload. */
   private lazy val privacyFooterClosed: Var[Boolean] = Var(false)
 
   private def createDomElement(bodyDom: Element): Seq[Element] = List(

@@ -241,7 +241,9 @@ final class UserSessionControl(val fullInfo: FullInfo) {
     attempt
   }
 
-  /** Whether [[tryAutoLogin]] is running ([[it.evadid.workbook.session.WorkbookPageView.SigningIn]]). */
+  /** Whether [[tryAutoLogin]] is running ([[it.evadid.workbook.session.WorkbookPageView.SigningIn]]). A page starts it
+    * once; overlapping attempts are not tracked apart.
+    */
   val autoLoginPending: Signal[Boolean] = autoLoginRunning.signal.distinct
 
   private def restoreCachedLogin(): Future[?] = storage.restoreSession().flatMap { cached =>
