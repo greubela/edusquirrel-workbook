@@ -1,13 +1,6 @@
-/* A teacher's class overview (ClassOverview) on the settings page's frame: a head with title and refresh button, then
-   the tabs. Progress: one row per learner and one column per section, each cell the header's section oval (workbook-header.css). Tasks: the
+/* A teacher's class overview (ClassOverview) on the settings page's frame: a head with title and refresh button
+   (modal-dialog.css), then the tabs. Progress: one row per learner and one column per section, each cell the header's section oval (workbook-header.css). Tasks: the
    task stepper, then one tile per learner, framed like an exercise selection's card by the learner's progress. */
-.class-overview__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-}
-
 .class-overview__panel {
     display: flex;
     flex-direction: column;

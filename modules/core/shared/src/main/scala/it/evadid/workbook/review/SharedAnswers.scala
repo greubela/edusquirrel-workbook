@@ -16,6 +16,9 @@ final case class SharedAnswers(share: WorkbookShare, workbook: Workbook, stored:
   def submitted[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): SubmittedInteraction[F] =
     SubmittedInteraction(interaction, stored.get(interaction.keyForSerialization))
 
+  /** The learner's answer to `interaction` as reviewers read it. */
+  def review[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionReview[F] = InteractionReview(submitted(interaction))
+
   /** The report of `part`'s graders on the learner's history. */
   def report[F <: InteractionFormat](part: GradedPart[F]): InteractionReport[F] = part.report(submitted(part.interaction).history)
 

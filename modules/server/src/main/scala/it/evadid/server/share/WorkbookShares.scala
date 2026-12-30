@@ -36,6 +36,7 @@ final class WorkbookShares(database: => DatabaseConfigWithCredentials, histories
       case None => ShareOutcome.UnknownAccount
       case Some(found) if found.user.id == account.id => ShareOutcome.OwnAccount
       case Some(found) if !found.teacherVerified => ShareOutcome.NotATeacher
+      // The share reads back without its accounts only when one of them was deleted meanwhile.
       case Some(found) => shares.insert(request.workbookId, account.id, found.user.id, Instant.now())
         .fold(ShareOutcome.UnknownAccount)(ShareOutcome.Shared(_))
     }

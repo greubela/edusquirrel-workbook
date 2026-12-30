@@ -27,5 +27,6 @@
     cursor: pointer;
 }
 .modal-dialog__close:focus-visible { outline: 2px solid var(--color-focus); }
-/* A title with the close button at its end. */
-.modal-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+/* A title with its controls (a close button, a switch) at its end. */
+.modal-dialog__head { display: flex; align-items: center; gap: var(--space-lg); }
+.modal-dialog__head .modal-dialog__title { flex: 1; }
