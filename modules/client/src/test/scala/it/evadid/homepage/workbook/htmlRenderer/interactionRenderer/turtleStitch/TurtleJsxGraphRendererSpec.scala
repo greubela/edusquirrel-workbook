@@ -15,7 +15,7 @@ import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.LineResult
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleDrawingPolicy}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{LineMatching, RecreateShapeGrader, ShapeComparison}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import munit.FunSuite
 import com.raquo.airstream.state.Var
@@ -31,11 +31,18 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
   private def reference(state: ProgrammingState) =
     InteractionFormat.referenceOf(InteractionFormat.ProgrammingExerciseFormat, state)
 
-  private def assessed(commands: Seq[TurtleCommand[Double]], target: TurtleGraphic, policy: TurtleDrawingPolicy) =
+  /** Pen-up travel and repetitions count. */
+  private val segments = ShapeComparison(LineMatching.Exact(travel = true, repeats = true))
+  /** Repetitions count, pen-up travel does not. */
+  private val strokes = ShapeComparison(LineMatching.Exact(repeats = true))
+  private val covered = ShapeComparison(LineMatching.Covered())
+  private val comparisons = List(segments, strokes, covered)
+
+  private def assessed(commands: Seq[TurtleCommand[Double]], target: TurtleGraphic, policy: ShapeComparison) =
     TurtleDrawingScenes.assess(commands, target, policy).fold(problem => fail(s"cannot compare: $problem"), identity)
 
   private def coverage(commands: List[TurtleCommand[Double]], target: TurtleGraphic) =
-    assessed(commands, target, TurtleDrawingPolicy.Coverage)
+    assessed(commands, target, covered)
 
   private def shown(scene: Either[TurtleGradingLogic.TurtleDrawingProblem, TurtleScene]) =
     scene.fold(problem => fail(s"cannot show: $problem"), identity)
@@ -52,9 +59,9 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     Future.traverse(cases) { (code, path) =>
       val source = ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)
       val target = TurtleGraphic.TurtleGraphicSvgString(path)
-      Future.traverse(TurtleDrawingPolicy.values.toList) { policy =>
+      Future.traverse(comparisons) { policy =>
         val visual = assessed(source.toBeExpression.startupTurtleRun.completedCommands, target, policy)
-        RecreateShapeGrader(ShapeTarget.Drawing(target), GradingImportance.REQUIRED_TEST, comparisonPolicy = policy)
+        RecreateShapeGrader(ShapeTarget.Drawing(target), GradingImportance.REQUIRED_TEST, comparison = policy)
           .resultFor(source, ExecutionContextInformation.default).map { saved =>
             assertEquals(visual.matches, saved.isCorrect, clues(code, policy))
             assertEquals(visual.scene.lines.forall(_.result == LineResult.Correct), saved.isCorrect)
@@ -64,16 +71,16 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
   }
 
   private def previewAssessment(state: ProgrammingState) =
-    CompareShapePreview(pageInfo, Var(state).signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"), TurtleDrawingPolicy.Strokes)
+    CompareShapePreview(pageInfo, Var(state).signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"), ShapeComparison())
       .assessment(ProgramAnalysis.of(state))
 
   test("previews compare the analysed commands as graders compare the state") {
     val state = ProgrammingState.fromRaw("forward(12)", Python, KnownDependencies.libraries)
     val target = TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0")
     val commands = ProgramAnalysis.of(state).completedCommands.toOption.get
-    TurtleDrawingPolicy.values.toList.foreach { policy =>
+    comparisons.foreach { policy =>
       val preview = assessed(commands, target, policy)
-      val graded = TurtleGradingLogic.verdict(state.toBeExpression.startupDrawing, target, policy)
+      val graded = TurtleGradingLogic.verdict(state.toBeExpression.startupDrawing, Some(target), policy)
       assertEquals(preview.matches, graded.isCorrect, clues(policy))
     }
   }
@@ -104,7 +111,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
 
     val answer = Var(python("forward("))
     val element = CompareShapePreview(pageInfo, answer.signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"),
-      TurtleDrawingPolicy.Strokes, 20.millis, LocalWorker.analyzer()).getDomElement()
+      ShapeComparison(), 20.millis, LocalWorker.analyzer()).getDomElement()
     val close = mount(element)
     val root = element.ref
 
@@ -153,7 +160,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       TurtleCommand.Forward(10.0)
     ))
 
-    val scene = TurtleScene.buildScene(actual, expected)
+    val scene = TurtleScene.buildScene(actual, expected, segments)
 
     assertEquals(scene.lines.map(_.result), List(LineResult.Correct, LineResult.Unexpected, LineResult.Missing))
     assertEquals(scene.angles.map(_.degrees), List(90.0))
@@ -168,7 +175,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       Line(Point(100.0, 100.0), Point(200.0, 100.0))
     ))
 
-    val scene = TurtleScene.buildScene(expected.toTurtleProgram.toList, expected)
+    val scene = TurtleScene.buildScene(expected.toTurtleProgram.toList, expected, segments)
     val expectedLines = List(
       (Point(0.0, 0.0), Point(100.0, 0.0)),
       (Point(100.0, 0.0), Point(100.0, 100.0)),
@@ -190,7 +197,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     // The actual program misses both turns. Markers must still
     // follow the expected segments, including the two missing ones.
     val actual = List(TurtleCommand.Forward(100.0), TurtleCommand.Forward(100.0))
-    val scene = TurtleScene.buildScene(actual, expected)
+    val scene = TurtleScene.buildScene(actual, expected, segments)
     val sectors = scene.angles.map(TurtleScene.angleSector(scene, _, 10.0))
 
     assertPoint(sectors(0).first, Point(90.0, 0.0))
@@ -235,7 +242,6 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     TurtleGraphic.TurtleGraphicProgram(commands)
 
   test("task policies distinguish repetition, pen-up routes and geometric coverage") {
-    import TurtleDrawingPolicy.*
     val target = graphic(List(command("forward", 10)))
     val cases = List(
       (List(command("forward", 10)), List(true, true, true)),
@@ -247,7 +253,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       (List(command("forward", 11)), List(false, false, false))
     )
     cases.foreach { (commands, expected) =>
-      List(Segments, Strokes, Coverage).zip(expected).foreach { (policy, matches) =>
+      comparisons.zip(expected).foreach { (policy, matches) =>
         val result = assessed(commands, target, policy)
         assertEquals(result.matches, matches, clue = (commands, policy))
         assertEquals(result.scene.lines.forall(_.result == LineResult.Correct), matches)
@@ -257,8 +263,8 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       command("pendown"), command("forward", 10)))
     val detour = List(command("forward", 10), command("penup"), command("goto", 10, 5), command("goto", 20, 0),
       command("pendown"), command("forward", 10))
-    assertEquals(TurtleDrawingPolicy.values.toList.map(policy => assessed(detour, disconnected, policy).matches),
-      List(false, true, true, true))
+    assertEquals(comparisons.map(policy => assessed(detour, disconnected, policy).matches),
+      List(false, true, true))
   }
 
   test("drawing policies use the shared bounded circle arc and dot geometry") {
@@ -266,7 +272,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       List(command("arcright", 2, 90)), List(command("dot", 2)))
     drawings.foreach { commands =>
       val expected = graphic(commands)
-      TurtleDrawingPolicy.values.foreach { policy =>
+      comparisons.foreach { policy =>
         val result = assessed(commands, expected, policy)
         assert(result.matches, clue = (commands, policy))
         assert(result.scene.lines.nonEmpty)
@@ -287,9 +293,9 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       assertEquals(scene.lines.map(_.result), List(LineResult.Correct))
       assertEquals(scene.lines.map(_.jump), List(false))
     }
-    assertEquals(TurtleScene.buildScene(split, expected).lines.map(_.result),
+    assertEquals(TurtleScene.buildScene(split, expected, segments).lines.map(_.result),
       List(LineResult.Correct, LineResult.Correct))
-    assertEquals(TurtleScene.buildScene(repeated, expected).lines.map(_.result),
+    assertEquals(TurtleScene.buildScene(repeated, expected, segments).lines.map(_.result),
       List(LineResult.Correct, LineResult.Duplicate, LineResult.Duplicate))
   }
 
@@ -386,8 +392,9 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     val expected = TurtleGraphic.TurtleGraphicProgram(List(TurtleCommand.Forward(10.0),
       TurtleCommand.Left(90.0), TurtleCommand.Forward(5.0)))
     for gradeJumps <- List(true, false) do {
-      val comparison = TurtleGraphicComparison(actual, expected, gradeJumps = gradeJumps)
-      val scene = TurtleScene.buildScene(commands, expected, 1e-7, gradeJumps)
+      val matching = ShapeComparison(LineMatching.Exact(travel = gradeJumps, repeats = true))
+      val comparison = TurtleGraphicComparison(actual, expected, matching)
+      val scene = TurtleScene.buildScene(commands, expected, matching)
       assertEquals(scene.lines.size, comparison.difference.size)
       scene.lines.zip(comparison.difference).foreach { (rendered, graded) =>
         assertPoint(rendered.start, graded.line.start)

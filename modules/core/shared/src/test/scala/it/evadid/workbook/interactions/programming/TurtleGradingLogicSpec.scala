@@ -14,6 +14,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Tur
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import TurtleGraphic.Movement
 import TurtleGradingLogic.{GradingLine, TurtleGraphicComparison, TurtleLineStatus}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{LineMatching, ShapeComparison}
 import TurtleLineStatus.*
 import munit.FunSuite
 import it.evadid.workbook.abstractions.grading.Verdict
@@ -26,6 +27,14 @@ class TurtleGradingLogicSpec extends FunSuite {
 
   private val stroke = Movement(Point(0.0, 0.0), Point(10.0, 0.0))
 
+  /** Every piece once, pen-up travel included. */
+  private val strict: LineMatching.Exact = LineMatching.Exact(travel = true, repeats = true)
+
+  private def compare(actual: Seq[Movement], expected: Seq[Movement], tolerance: Double = LineMatching.exactTolerance) =
+    TurtleGradingLogic.compareLines(actual, expected, strict, colors = true, tolerance)
+
+  private val comparisons = List(ShapeComparison(), ShapeComparison(strict), ShapeComparison(LineMatching.Covered()))
+
   test("comparison reads the expected graphic and retains missing geometry and angle references") {
     val comparison = TurtleGraphicComparison(graphic(cmd("forward", 10)), graphic(cmd("forward", 10), cmd("right", 90), cmd("forward", 5)))
     assertEquals(comparison.linesOfActual.size, 1)
@@ -37,20 +46,23 @@ class TurtleGradingLogicSpec extends FunSuite {
   test("direction and traversal order do not affect one-to-one matching") {
     val other = Movement(Point(20.0, 0.0), Point(30.0, 0.0))
     val actual = List(other.copy(start = other.end, end = other.start), stroke.copy(start = stroke.end, end = stroke.start))
-    val difference = TurtleGradingLogic.compareLines(actual, List(stroke, other))
+    val difference = compare(actual, List(stroke, other))
     assertEquals(difference.map(_.status), List(CORRECT, CORRECT))
     assertEquals(difference.map(_.expectedIndex), List(Some(1), Some(0)))
   }
 
-  test("each expected occurrence is consumed once; further copies of a target stroke are duplicates") {
-    val difference = TurtleGradingLogic.compareLines(List(stroke, stroke, stroke), List(stroke, stroke))
+  test("each expected occurrence is consumed once; further copies are duplicates only where repeats count") {
+    val difference = compare(List(stroke, stroke, stroke), List(stroke, stroke))
     assertEquals(difference.map(_.status), List(CORRECT, CORRECT, DUPLICATE))
     assertEquals(difference.map(_.expectedIndex), List(Some(0), Some(1), None))
+    val repeated = TurtleGradingLogic.compareLines(List(stroke, stroke, stroke), List(stroke, stroke), LineMatching.Exact(), colors = true)
+    assertEquals(repeated.map(_.status), List(CORRECT, CORRECT, CORRECT))
+    assertEquals(repeated.map(_.expectedIndex), List(Some(0), Some(1), Some(0)))
   }
 
   test("strict comparison distinguishes pen-up travel from a drawn stroke in both directions") {
     for (actual, expected) <- List((stroke.copy(jump = true), stroke), (stroke, stroke.copy(jump = true))) do {
-      val difference = TurtleGradingLogic.compareLines(List(actual), List(expected))
+      val difference = compare(List(actual), List(expected))
       assertEquals(difference.map(_.status), List(EXISTING_BUT_UNEXPECTED, EXPECTED_BUT_MISSING))
       assertEquals(difference.map(_.jump), List(actual.jump, expected.jump))
     }
@@ -59,43 +71,43 @@ class TurtleGradingLogicSpec extends FunSuite {
   test("stitch comparison accepts alternate travel but travel cannot satisfy a missing stroke") {
     val expected = graphic(cmd("penup"), cmd("goto", 10, 0), cmd("pendown"), cmd("forward", 10))
     val actual = graphic(cmd("penup"), cmd("goto", 0, 10), cmd("goto", 10, 0), cmd("pendown"), cmd("forward", 10))
-    val result = TurtleGraphicComparison(actual, expected, gradeJumps = false)
+    val result = TurtleGraphicComparison(actual, expected)
     assert(result.difference.forall(_.status == CORRECT))
     assertEquals(result.angles, Nil)
     val penUpOnly = graphic(cmd("penup"), cmd("goto", 10, 0), cmd("forward", 10))
-    assertEquals(TurtleGraphicComparison(penUpOnly, expected, gradeJumps = false).difference.count(_.status == EXPECTED_BUT_MISSING), 1)
+    assertEquals(TurtleGraphicComparison(penUpOnly, expected).difference.count(_.status == EXPECTED_BUT_MISSING), 1)
   }
 
   test("tolerance is inclusive and applies to both endpoints; invalid tolerances are rejected") {
     val nearby = stroke.copy(start = Point(0.25, 0.0), end = Point(10.0, 0.25))
-    assertEquals(TurtleGradingLogic.compareLines(List(nearby), List(stroke), tolerance = 0.25).map(_.status), List(CORRECT))
-    assertEquals(TurtleGradingLogic.compareLines(List(nearby), List(stroke), tolerance = 0.2).map(_.status), List(EXISTING_BUT_UNEXPECTED, EXPECTED_BUT_MISSING))
+    assertEquals(compare(List(nearby), List(stroke), tolerance = 0.25).map(_.status), List(CORRECT))
+    assertEquals(compare(List(nearby), List(stroke), tolerance = 0.2).map(_.status), List(EXISTING_BUT_UNEXPECTED, EXPECTED_BUT_MISSING))
     // The diagonal's start is farther than the tolerance from the stroke's start but within it of the stroke itself:
     // it covers the stroke from there on.
     val diagonal = stroke.copy(start = Point(0.25, 0.25))
-    assertEquals(TurtleGradingLogic.compareLines(List(diagonal), List(stroke), tolerance = 0.25).map(_.status), List(CORRECT, EXPECTED_BUT_MISSING))
-    assertEquals(TurtleGradingLogic.compareLines(List(stroke), List(stroke), tolerance = 0).map(_.status), List(CORRECT))
+    assertEquals(compare(List(diagonal), List(stroke), tolerance = 0.25).map(_.status), List(CORRECT, EXPECTED_BUT_MISSING))
+    assertEquals(compare(List(stroke), List(stroke), tolerance = 0).map(_.status), List(CORRECT))
     for invalid <- List(-1.0, Double.NaN, Double.PositiveInfinity) do {
-      intercept[IllegalArgumentException](TurtleGraphicComparison(graphic(), graphic(), invalid))
-      intercept[IllegalArgumentException](TurtleGradingLogic.compareLines(Nil, Nil, invalid))
+      intercept[IllegalArgumentException](TurtleGraphicComparison(graphic(), graphic(), ShapeComparison(LineMatching.Covered(invalid))).difference)
+      intercept[IllegalArgumentException](compare(Nil, Nil, invalid))
     }
   }
 
   test("duplicate expected strokes keep distinct angle references") {
     val expected = graphic(cmd("forward", 10), cmd("backward", 10), cmd("left", 90), cmd("forward", 10))
-    val comparison = TurtleGraphicComparison(graphic(cmd("forward", 10)), expected)
+    val comparison = TurtleGraphicComparison(graphic(cmd("forward", 10)), expected, ShapeComparison(strict))
     assertEquals(comparison.difference.map(_.expectedIndex), List(Some(0), Some(1), Some(2)))
     assertEquals(comparison.angles.map(a => (a.lineBefore, a.lineAfter)), List((1, 2)))
   }
 
   test("empty, unexpected-only and missing-only comparisons retain deterministic order") {
-    assertEquals(TurtleGradingLogic.compareLines(Nil, Nil), Nil)
-    assertEquals(TurtleGradingLogic.compareLines(List(stroke), Nil).map(_.status), List(EXISTING_BUT_UNEXPECTED))
-    assertEquals(TurtleGradingLogic.compareLines(Nil, List(stroke)).map(_.status), List(EXPECTED_BUT_MISSING))
+    assertEquals(compare(Nil, Nil), Nil)
+    assertEquals(compare(List(stroke), Nil).map(_.status), List(EXISTING_BUT_UNEXPECTED))
+    assertEquals(compare(Nil, List(stroke)).map(_.status), List(EXPECTED_BUT_MISSING))
   }
 
   test("nonfinite explicit target geometry is rejected before it reaches a renderer") {
-    intercept[IllegalArgumentException](TurtleGradingLogic.compareLines(List(stroke), List(stroke.copy(end = Point(Double.NaN, 0.0)))))
+    intercept[IllegalArgumentException](compare(List(stroke), List(stroke.copy(end = Point(Double.NaN, 0.0)))))
   }
 
   test("lines split differently at crossings and collinear joins match; missing and repeated pieces are reported") {
@@ -105,10 +117,10 @@ class TurtleGradingLogicSpec extends FunSuite {
     val target = List(line(0, 0, 10, 10), line(0, 10, 10, 0), line(0, 5, 12, 5), line(12, 5, 20, 5))
     // The first diagonal is split at the crossing, the horizontal line is joined at another point and reversed.
     val split = List(line(0, 0, 5, 5), line(10, 10, 5, 5), line(10, 0, 0, 10), line(20, 5, 7, 5), line(0, 5, 7, 5))
-    val accepted = TurtleGradingLogic.compareLines(split, target, tolerance = 1e-7)
+    val accepted = compare(split, target, tolerance = 1e-7)
     assert(accepted.forall(_.status == CORRECT), accepted)
     assertEquals(accepted.flatMap(_.expectedIndex).distinct.sorted, List(0, 1, 2, 3))
-    val incomplete = TurtleGradingLogic.compareLines(split.patch(1, Nil, 1) :+ split.head, target, tolerance = 1e-7)
+    val incomplete = compare(split.patch(1, Nil, 1) :+ split.head, target, tolerance = 1e-7)
     assertEquals(incomplete.filterNot(_.status == CORRECT), List(
       GradingLine(Line(Point(0.0, 0.0), Point(5.0, 5.0)), DUPLICATE),
       GradingLine(Line(Point(5.0, 5.0), Point(10.0, 10.0)), EXPECTED_BUT_MISSING, expectedIndex = Some(0))))
@@ -123,25 +135,24 @@ class TurtleGradingLogicSpec extends FunSuite {
   test("the recreate-shape grader compares the drawing of the program's startup run") {
     import it.evadid.core.datastructures.language.AppLanguage.Python
     import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleDrawingPolicy}
+    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
     import it.evadid.vm.state.ProgrammingState
     import it.evadid.workbook.abstractions.ExecutionContextInformation
     import scala.concurrent.ExecutionContext.Implicits.global
     val state = ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries)
     val target = graphic(cmd("forward", 10))
     val drawn = state.toBeExpression.startupDrawing
-    val strokes = TurtleGradingLogic.verdict(drawn, target, TurtleDrawingPolicy.Strokes)
+    val strokes = TurtleGradingLogic.verdict(drawn, Some(target), ShapeComparison())
     RecreateShapeGrader(ShapeTarget.Drawing(target), REQUIRED_TEST).resultFor(state, ExecutionContextInformation.default)
       .map(result => assertEquals(result.verdict, Some(strokes)))
   }
 
   test("a free drawing passes once the turtle draws a line, has no target and shows only its own drawing") {
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy.AnyDrawing
     import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
-    val nothing = graphic()
-    assertEquals(TurtleGradingLogic.verdict(nothing, nothing, AnyDrawing), Verdict.Incorrect)
-    assertEquals(TurtleGradingLogic.verdict(graphic(cmd("forward", 10)), nothing, AnyDrawing), Verdict.Correct)
-    assertEquals(TurtleGradingLogic.verdict(graphic(TurtleCommand.PenUp, cmd("forward", 10)), nothing, AnyDrawing), Verdict.Incorrect)
+    def free(drawn: TurtleGraphic) = TurtleGradingLogic.verdict(drawn, None, ShapeComparison())
+    assertEquals(free(graphic()), Verdict.Incorrect)
+    assertEquals(free(graphic(cmd("forward", 10))), Verdict.Correct)
+    assertEquals(free(graphic(TurtleCommand.PenUp, cmd("forward", 10))), Verdict.Incorrect)
     val exercise = ProgrammingExercise.freeDrawing(ElementId("design"))
     assertEquals(exercise.shapeGraders, Nil)
     assertEquals(exercise.overviewPreviews.map(_.view), Seq(ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))))
@@ -149,12 +160,11 @@ class TurtleGradingLogicSpec extends FunSuite {
 
   test("drawings are compared only within the limits; beyond them the problem is the verdict's reason") {
     import TurtleGradingLogic.TurtleDrawingProblem.*
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
     val target = graphic(cmd("forward", 10))
 
     def problem(commands: Seq[TurtleCommand[Double]], expected: TurtleGraphic = target) =
-      TurtleDrawingPolicy.values.toList.map(policy =>
-        TurtleGradingLogic.assess(TurtleGraphic.TurtleGraphicProgram(commands.toList), expected, policy).left.toOption).distinct
+      comparisons.map(comparison =>
+        TurtleGradingLogic.assess(TurtleGraphic.TurtleGraphicProgram(commands.toList), expected, comparison).left.toOption).distinct
 
     val decorated = List(cmd("receive_go"), cmd("pensize", 2), TurtleCommand.fromText[Double]("color", Nil, List("blue")),
       cmd("do_wait", 0), cmd("forward", 10))
@@ -171,14 +181,14 @@ class TurtleGradingLogicSpec extends FunSuite {
     assertEquals(problem(List(cmd("arc", 2, 1e9))), List(Some(TooLarge)))
     assertEquals(problem(List.fill(10001)(cmd("forward", 0))), List(Some(TooLarge)))
     val dense = List.fill(2001)(cmd("forward", 1))
-    assertEquals(TurtleDrawingPolicy.values.toList.map(policy =>
-      TurtleGradingLogic.assess(TurtleGraphic.TurtleGraphicProgram(dense), TurtleGraphic.TurtleGraphicProgram(dense), policy)
-        .left.toOption), TurtleDrawingPolicy.values.toList.map(_ => Some(TooLarge)))
+    assertEquals(comparisons.map(comparison =>
+      TurtleGradingLogic.assess(TurtleGraphic.TurtleGraphicProgram(dense), TurtleGraphic.TurtleGraphicProgram(dense), comparison)
+        .left.toOption), comparisons.map(_ => Some(TooLarge)))
 
     // Coverage samples each line at half its tolerance.
     def coverage(drawn: Seq[TurtleCommand[Double]], expected: Seq[TurtleCommand[Double]]) =
       TurtleGradingLogic.assess(TurtleGraphic.TurtleGraphicProgram(drawn.toList), TurtleGraphic.TurtleGraphicProgram(expected.toList),
-        TurtleDrawingPolicy.Coverage).map(_.verdict)
+        ShapeComparison(LineMatching.Covered())).map(_.verdict)
 
     val withinBudget = List(cmd("forward", 2499.875))
     assertEquals(coverage(withinBudget, withinBudget), Right(Verdict.Correct))
@@ -186,35 +196,37 @@ class TurtleGradingLogicSpec extends FunSuite {
     assertEquals(coverage(withinBudget, List(cmd("forward", 2500))), Left(TooLarge))
     val manySegments = List.fill(1001)(cmd("forward", 0.001))
     assertEquals(coverage(manySegments, manySegments), Left(TooLarge))
-    assertEquals(TurtleGradingLogic.verdict(TurtleGraphic.TurtleGraphicProgram(List(cmd("unknown"))), target,
-      TurtleDrawingPolicy.Strokes), Verdict.Incorrect)
+    assertEquals(TurtleGradingLogic.verdict(TurtleGraphic.TurtleGraphicProgram(List(cmd("unknown"))), Some(target),
+      ShapeComparison()), Verdict.Incorrect)
   }
 
   test("coverage counts a target line as covered within its absolute tolerance") {
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
     def shifted(offset: Double) = TurtleGradingLogic.verdict(
-      graphic(cmd("penup"), cmd("goto", 0, offset), cmd("pendown"), cmd("forward", 10)), graphic(cmd("forward", 10)),
-      TurtleDrawingPolicy.Coverage)
+      graphic(cmd("penup"), cmd("goto", 0, offset), cmd("pendown"), cmd("forward", 10)), Some(graphic(cmd("forward", 10))),
+      ShapeComparison(LineMatching.Covered()))
 
-    assertEquals(TurtleGradingLogic.coverageTolerance, 0.25)
+    assertEquals(LineMatching.coverageTolerance, 0.25)
     assertEquals(shifted(0.25), Verdict.Correct)
     assertNotEquals(shifted(0.251), Verdict.Correct)
   }
 
-  test("colours count only where the target sets one; one colour has one meaning however it is written") {
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
+  test("colours count only where the comparison checks them and the target sets one; one colour has one meaning however it is written") {
     def color(name: String) = TurtleCommand.Color(name)
     // The first side may have any colour; the second must be red.
     val target = graphic(cmd("forward", 10), cmd("left", 90), color("red"), cmd("forward", 10))
-    def statuses(actual: TurtleGraphic) = TurtleGraphicComparison(actual, target).difference.map(_.status)
+    val colors = ShapeComparison(colors = true)
+    def statuses(actual: TurtleGraphic, comparison: ShapeComparison = colors) =
+      TurtleGraphicComparison(actual, target, comparison).difference.map(_.status)
+    val uncolored = graphic(cmd("forward", 10), cmd("left", 90), cmd("forward", 10))
 
     assertEquals(statuses(graphic(color("blue"), cmd("forward", 10), cmd("left", 90), color("#ff0000"), cmd("forward", 10))),
       List(CORRECT, CORRECT))
-    assertEquals(statuses(graphic(cmd("forward", 10), cmd("left", 90), cmd("forward", 10))), List(CORRECT, WRONG_COLOR))
+    assertEquals(statuses(uncolored), List(CORRECT, WRONG_COLOR))
+    assertEquals(statuses(uncolored, ShapeComparison()), List(CORRECT, CORRECT))
     assertEquals(TurtleGradingLogic.verdict(graphic(color("green"), cmd("forward", 10), cmd("left", 90), cmd("forward", 10)),
-      target, TurtleDrawingPolicy.Strokes), Verdict.PartiallyCorrect)
+      Some(target), colors), Verdict.PartiallyCorrect)
     assertEquals(TurtleGradingLogic.assess(graphic(cmd("forward", 10), cmd("left", 90), color("rgb(255,0,0)"), cmd("forward", 5),
-      color("blue"), cmd("forward", 5)), target, TurtleDrawingPolicy.Coverage).map(_.difference.map(_.status)),
+      color("blue"), cmd("forward", 5)), target, ShapeComparison(LineMatching.Covered(), colors = true)).map(_.difference.map(_.status)),
       Right(List(CORRECT, WRONG_COLOR)))
   }
 }

@@ -11,14 +11,14 @@ chapter and teaching limits: [embroidery workbook](../../lookandfeel/workbooks/e
 Recreation compares drawn strokes independently of pen-up travel: moving without
 drawing cannot satisfy a target. Source-image travel marks must not become
 stitches. Other renderer consumers can choose to compare travel as well.
-The `Segments` and `Strokes` policies compare canonical pieces
+Exact matching (`LineMatching.Exact` in a `ShapeComparison`) compares canonical pieces
 ([`SegmentArrangement`](../../../modules/core/shared/src/main/scala/it/evadid/vm/execution/turtle/SegmentArrangement.scala)):
 both drawings are split together at crossings, shared endpoints and collinear
 overlaps, so lines split or joined differently than in the target still match.
-Each target piece must be drawn once; drawing it again marks a duplicate, and
-missing or unexpected parts are reported per piece
+Each target piece must be drawn; where repetitions count (`repeats`), drawing it
+again marks a duplicate, and missing or unexpected parts are reported per piece
 ([`TurtleGradingLogic.compareLines`](../../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/TurtleGradingLogic.scala)).
-`AnyDrawing` has no target: a free design passes once it draws a line, and its exercise shows only its own drawing
+A free design (`ShapeTarget.AnyDrawing`) has no target: it passes once it draws a line, and its exercise shows only its own drawing
 (`ProgrammingExercise.freeDrawing`).
 
 Previews reuse unchanged geometry, batch graph updates and release boards on

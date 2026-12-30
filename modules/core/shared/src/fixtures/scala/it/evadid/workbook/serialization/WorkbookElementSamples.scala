@@ -36,7 +36,6 @@ import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader, SortingMethod}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader}
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.text.*
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}

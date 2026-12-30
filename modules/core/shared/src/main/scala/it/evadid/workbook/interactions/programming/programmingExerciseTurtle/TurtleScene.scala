@@ -67,31 +67,22 @@ object TurtleScene:
     RenderedAngle(angle.vertex, angle.fromHeading, angle.degrees, angle.lineBefore, angle.lineAfter)
   }.toList
 
-  /** The scene of `program` against `expected`: the shared core geometry and grading result as display objects. */
-  def buildScene[T: Fractional](program: Seq[TurtleCommand[T]], expected: Seq[LineToRender[T]], tolerance: Double = 1e-7,
-      gradeJumps: Boolean = true): TurtleScene = {
+  /** The scene of `program` against `expected` lines, matched as `exact` says ([[TurtleGradingLogic.compareLines]]). */
+  def buildScene[T: Fractional](program: Seq[TurtleCommand[T]], expected: Seq[LineToRender[T]],
+      exact: LineMatching.Exact = LineMatching.Exact(), tolerance: Double = LineMatching.exactTolerance): TurtleScene = {
     val actual = graphic(program)
     val targets = expected.map(line => TurtleGraphic.Movement(line.start.toDouble, line.end.toDouble, line.jump))
-    TurtleScene(renderedLines(TurtleGradingLogic.compareLines(actual.renderMovements, targets, tolerance, gradeJumps)),
+    TurtleScene(renderedLines(TurtleGradingLogic.compareLines(actual.renderMovements, targets, exact, colors = false, tolerance)),
       renderedAngles(actual.renderAngles), texts = actual.renderLabels)
   }
 
-  def buildScene[T: Fractional](program: Seq[TurtleCommand[T]], expected: TurtleGraphic): TurtleScene =
-    buildScene(program, expected, 1e-7)
-
-  def buildScene[T: Fractional](program: Seq[TurtleCommand[T]], expected: TurtleGraphic, tolerance: Double): TurtleScene =
-    buildScene(program, expected, tolerance, gradeJumps = true)
-
-  def buildScene[T: Fractional](program: Seq[TurtleCommand[T]], expected: TurtleGraphic, tolerance: Double,
-      gradeJumps: Boolean): TurtleScene =
-    buildScene(graphic(program), expected, tolerance, gradeJumps)
+  /** The scene of `program` against `expected`, compared as `comparison` says. */
+  def buildScene[T: Fractional](program: Seq[TurtleCommand[T]], expected: TurtleGraphic, comparison: ShapeComparison): TurtleScene =
+    buildScene(TurtleGraphicComparison(graphic(program), expected, comparison))
 
   def buildScene(comparison: TurtleGraphicComparison): TurtleScene =
     TurtleScene(renderedLines(comparison.difference), renderedAngles(comparison.angles), texts = comparison.actual.renderLabels,
       template = template(comparison.expected))
-
-  def buildScene(actual: TurtleGraphic, expected: TurtleGraphic, tolerance: Double, gradeJumps: Boolean): TurtleScene =
-    buildScene(TurtleGraphicComparison(actual, expected, tolerance, gradeJumps))
 
   /** The layers of a drawing, from the bottom. Each object names its layer here, so one place decides how every view
     * stacks: the axes, above them the template, the angle sectors, the lines (see [[layer]]), the points

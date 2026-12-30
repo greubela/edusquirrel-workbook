@@ -1,0 +1,31 @@
+package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
+
+import upickle.default.ReadWriter
+import upickle.implicits.key
+
+/** How a recreate-shape test compares a drawing with its target ([[TurtleGradingLogic.assess]]): how lines are matched,
+  * and whether colors count. With `colors`, a target line must be drawn in the color its program set before it
+  * ([[TurtleGradingLogic.colorMatches]]); lines drawn before any color call may have any color.
+  */
+final case class ShapeComparison(matching: LineMatching = LineMatching.Exact(), colors: Boolean = false) derives ReadWriter
+
+enum LineMatching derives ReadWriter {
+  /** Each target piece is matched by a drawn piece, however the lines are split ([[TurtleGradingLogic.compareLines]]).
+    * `travel`: pen-up travel is compared like drawn lines. `repeats`: a piece drawn again over a matched one is an error
+    * (drawn twice); otherwise it matches again.
+    */
+  @key("Exact") case Exact(travel: Boolean = false, repeats: Boolean = false)
+
+  /** Each target line is covered by drawn lines within `tolerance` (absolute), however and how often it is drawn;
+    * pen-up travel is not compared.
+    */
+  @key("Covered") case Covered(tolerance: Double = LineMatching.coverageTolerance)
+}
+
+object LineMatching {
+  /** The usual distance within which [[Covered]] counts a target line as covered. */
+  val coverageTolerance = 0.25
+
+  /** The distance within which [[Exact]] counts two points as one. */
+  val exactTolerance = 1e-7
+}

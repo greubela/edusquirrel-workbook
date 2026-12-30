@@ -31,7 +31,7 @@ import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader, SortingMethod}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader}
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{LineMatching, ShapeComparison}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.text.*
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}
@@ -96,14 +96,14 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
     assertEquals(WorkbookElementFactory.parse(serialized.copy(allConstructorFields = serialized.allConstructorFields - "diff")), element)
   }
 
-  test("turtle definitions default to stroke grading without changing their saved source") {
+  test("turtle definitions default to exact matching without changing their saved source") {
     val source = ProgrammingState.fromRaw(" \r\nforward(10)\n\t ", Python)
     val original = ProgrammingExercise.recreateTurtleShape(ElementId("turtle-default-policy"), source, ShapeTarget.Drawing(lineGraphic), editorConfig = turtleConfig)
     val serialized = original.toSerialized
-    val legacy = serialized.copy(allConstructorFields = serialized.allConstructorFields - "comparisonPolicy")
-    assert(!legacy.allConstructorFields.contains("comparisonPolicy"))
+    val legacy = serialized.copy(allConstructorFields = serialized.allConstructorFields - "comparison")
+    assert(!legacy.allConstructorFields.contains("comparison"))
     val restored = WorkbookElementFactory.parse(legacy).asInstanceOf[ProgrammingExercise]
-    assertEquals(shapeGrader(restored).comparisonPolicy, TurtleDrawingPolicy.Strokes)
+    assertEquals(shapeGrader(restored).comparison, ShapeComparison())
     assertEquals(restored.elementId, original.elementId)
     assertEquals(restored.initProgram, original.initProgram)
     assertEquals(shapeGrader(restored).target, shapeGrader(original).target)
@@ -111,9 +111,12 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
     assertEquals(restored.interactionFormat.stateSerializer.serialize(source), original.interactionFormat.stateSerializer.serialize(source))
   }
 
-  test("turtle comparison policies are saved by their persisted names") {
-    assertEquals(TurtleDrawingPolicy.values.toList.map(write(_)), List("\"Segments\"", "\"Strokes\"", "\"Coverage\"", "\"AnyDrawing\""))
-    TurtleDrawingPolicy.values.foreach(policy => assertEquals(read[TurtleDrawingPolicy](write(policy)), policy))
+  private val comparisons = List(ShapeComparison(), ShapeComparison(LineMatching.Exact(travel = true, repeats = true): LineMatching, colors = true),
+    ShapeComparison(LineMatching.Covered(0.5)))
+
+  test("turtle comparisons are saved with the persisted names of their matchings") {
+    assertEquals(comparisons.map(comparison => ujson.read(write(comparison.matching))("$type").str), List("Exact", "Exact", "Covered"))
+    comparisons.foreach(comparison => assertEquals(read[ShapeComparison](write(comparison)), comparison))
   }
 
   test("turtle comparison policies roundtrip through both definition formats without rewriting drafts") {
@@ -122,10 +125,10 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       ProgrammingState.fromRaw(" \r\npublic class Drawing {\n  static void draw(\t ", Java),
       ProgrammingState.fromRaw("<project name=\"Grüße\">\r\n  <notes> \\ </notes>\n</project>\t ", SnapLanguage))
     for {
-      policy <- TurtleDrawingPolicy.values
+      (policy, index) <- comparisons.zipWithIndex
       source <- sources
     } do {
-      val original = ProgrammingExercise.recreateTurtleShape(ElementId(s"turtle-policy-$policy"), source, ShapeTarget.Drawing(lineGraphic), comparisonPolicy = policy, editorConfig = turtleConfig)
+      val original = ProgrammingExercise.recreateTurtleShape(ElementId(s"turtle-policy-$index"), source, ShapeTarget.Drawing(lineGraphic), comparison = policy, editorConfig = turtleConfig)
       val explicit = original.toSerialized
       val restoredDefinitions = List(
         WorkbookElementFactory.parse(explicit),
@@ -135,7 +138,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
         val restored = element.asInstanceOf[ProgrammingExercise]
         assertEquals(restored, original)
         assertEquals(restored.elementId, original.elementId)
-        assertEquals(shapeGrader(restored).comparisonPolicy, policy)
+        assertEquals(shapeGrader(restored).comparison, policy)
         assertEquals(restored.initProgram, original.initProgram)
         assertEquals(restored.defaultValue, source.updateDependencies(_ ++ original.defaultValue.availableDependencies), "the draft gains only the dependencies")
         val saved = original.interactionFormat.stateSerializer.serialize(source)
@@ -175,12 +178,12 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
     }
   }
 
-  test("invalid turtle definition comparison policies do not fall back to stroke grading") {
+  test("invalid turtle definition comparisons do not fall back to the default") {
     val original = ProgrammingExercise.recreateTurtleShape(ElementId("turtle-invalid-policy"), ProgrammingState.fromRaw("forward(10)", Python), ShapeTarget.Drawing(lineGraphic))
-    List[ujson.Value](ujson.Str("Other"), ujson.Null, ujson.Num(1), ujson.Bool(true), ujson.Obj()).foreach { policy =>
+    List[ujson.Value](ujson.Str("Other"), ujson.Null, ujson.Num(1), ujson.Bool(true), ujson.Obj("matching" -> ujson.Str("Other"))).foreach { policy =>
       val group = upickle.default.writeJs(original.graders)
       val checks = group("availableGraders").arr.toVector
-      val invalidShape = ujson.Obj.from(checks.head.obj.toMap.updated("comparisonPolicy", policy))
+      val invalidShape = ujson.Obj.from(checks.head.obj.toMap.updated("comparison", policy))
       val fields = ujson.Obj.from(group.obj.toMap.updated("availableGraders", ujson.Arr.from(invalidShape +: checks.tail)))
       val invalid = original.toSerialized.withMapAdded(Map("graders" -> fields))
       val error = WorkbookElementFactory.parse(invalid).asInstanceOf[it.evadid.workbook.elements.display.UnreadableElement].error
