@@ -27,6 +27,44 @@
           "timestamp": "2026-11-28T12:00:00.123456789Z",
           "updateImportance": "MAJOR",
           "eventId": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "$type": "FeedbackRequestedEvent",
+          "source": {
+            "$type": "grading",
+            "grader": "GraderReference(sha256:269a88e3869881ff1e726c97d8b9cd16fea83e4ad40ce9a69bcb999914c551cc)"
+          },
+          "state": "StateReference(sha256:808cff56d888ae81cdfb1427f94a571b25d0c778e8a2b4182672b4071b273820)",
+          "timestamp": "2026-11-28T12:00:00.123456790Z",
+          "eventId": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+          "$type": "FeedbackEndedEvent",
+          "record": {
+            "source": {
+              "$type": "grading",
+              "grader": "GraderReference(sha256:269a88e3869881ff1e726c97d8b9cd16fea83e4ad40ce9a69bcb999914c551cc)"
+            },
+            "state": "StateReference(sha256:808cff56d888ae81cdfb1427f94a571b25d0c778e8a2b4182672b4071b273820)",
+            "outcome": {
+              "$type": "Completed",
+              "value": {
+                "verdict": "Incorrect",
+                "feedback": {
+                  "$type": "LanguageMapBasedContent",
+                  "languageMap": [
+                    [
+                      "English",
+                      "Feedback"
+                    ]
+                  ]
+                },
+                "data": null
+              }
+            },
+            "time": "2026-11-28T12:00:00.123456791Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000003"
         }
       ]
     }
