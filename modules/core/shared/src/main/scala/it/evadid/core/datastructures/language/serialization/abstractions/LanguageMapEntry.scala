@@ -9,12 +9,15 @@ import it.evadid.core.util.error.SerializedException
   */
 final case class LanguageMapEntry(contentId: LanguageMapContentId, language: LanguageScope[HumanLanguage],
     programmingLanguage: LanguageScope[ProgrammingLanguage], content: LanguageMapContent) {
+  content match {
+    case code: LanguageMapContent.Code => require(programmingLanguage == LanguageScope.Only(code.programmingLanguage),
+      s"Code for ${code.programmingLanguage} is for its own language, not $programmingLanguage")
+    case _ =>
+  }
 
   /** Entries with the same key replace each other. */
   lazy val overrideKey: (LanguageMapContentId, LanguageScope[HumanLanguage], LanguageScope[ProgrammingLanguage]) =
     (contentId, language, programmingLanguage)
-
-  lazy val variant: LanguageMapContent.Variant = LanguageMapContent.Variant(programmingLanguage, content)
 
   def asMapEntry: LanguageMap.Entry[HumanAndProgrammingLanguage] =
     LanguageMap.Entry[HumanAndProgrammingLanguage](CombinedLanguage(language, programmingLanguage), content)
@@ -32,8 +35,8 @@ object LanguageMapEntry {
     */
   def authored(contentId: LanguageMapContentId, language: LanguageScope[HumanLanguage], value: ujson.Value): Seq[LanguageMapEntry] = {
     val variants = LanguageMapContent.readAuthored(value)
-    if language == LanguageScope.AllLanguages && variants.exists(variant => variant.programmingLanguage.isSpecific && !variant.content.isInstanceOf[LanguageMapContent.Code]) then
+    if language == LanguageScope.AllLanguages && variants.exists(variant => variant.scope.isSpecific && !variant.content.isInstanceOf[LanguageMapContent.Code]) then
       throw SerializedException("Text per programming language belongs in each human language's map, not the universal one")
-    variants.map(variant => LanguageMapEntry(contentId, language, variant.programmingLanguage, variant.content))
+    variants.map(variant => LanguageMapEntry(contentId, language, variant.scope, variant.content))
   }
 }

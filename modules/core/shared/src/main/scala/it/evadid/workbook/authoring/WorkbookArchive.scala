@@ -1,8 +1,9 @@
 package it.evadid.workbook.authoring
 
-import it.evadid.core.datastructures.language.AppLanguage.humanLanguages
+import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
-import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageScope}
+import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContent, LanguageMapContentId, LanguageScope}
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.zip.{ZipArchive, ZipArchiveError}
 import it.evadid.workbook.elements.structure.Workbook
@@ -21,7 +22,6 @@ object WorkbookArchive {
   /** The extension of the workbook file, in an archive or on its own. */
   val Extension = ".evaworkbook"
   private val MapsFolder = "languageMaps"
-  private val UniversalSuffix = "universal"
 
   /** The text ids `workbook` names: every `LangMapId(…)` its saved form holds. */
   def usedTextIds(workbook: Workbook): Set[LanguageMapContentId] = {
@@ -41,12 +41,9 @@ object WorkbookArchive {
     val used = usedTextIds(draft.workbook)
     val entries = draft.texts.entries.filter(entry => used.contains(entry.contentId))
     entries.groupBy(_.language).toSeq.map { (language, group) =>
-      val suffix = language match {
-        case LanguageScope.Only(human) => human.localeCode
-        case LanguageScope.AllLanguages => UniversalSuffix
-      }
+      val suffix = LanguageMapInputSource.evaFileSuffix(language)
       val values = group.groupBy(_.contentId.entryKey).toSeq.sortBy(_._1).map((key, contents) =>
-        key -> LanguageMapContent.writeAuthored(contents.toSeq.map(_.variant)))
+        key -> LanguageMapContent.writeAuthored(contents.toSeq.map(entry => LanguageMap.Entry[ProgrammingLanguage](entry.programmingLanguage, entry.content))))
       s"map-$suffix.json" -> JsonText.render(ujson.Obj.from(values), indent = 2)
     }.sortBy(_._1)
   }
@@ -73,8 +70,7 @@ object WorkbookArchive {
         .getOrElse(workbook.metadata.workbookTitle.languageMapId)
       val entries = files.flatMap {
         case (pattern(folder, suffix), text) if folder.equalsIgnoreCase(group) =>
-          val scope = if suffix == UniversalSuffix then Some(LanguageScope.AllLanguages)
-          else humanLanguages.find(_.localeCode == suffix).map(LanguageScope.Only(_))
+          val scope = LanguageMapInputSource.languageByEvaFileSuffix.get(suffix)
           scope.toSeq.flatMap(language => JsonText.parse(text).obj.toSeq.flatMap((key, value) =>
             LanguageMapEntry.authored(LanguageMapContentId(group, key), language, value)))
         case _ => Nil

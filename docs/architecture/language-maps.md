@@ -30,8 +30,11 @@ rejects malformed values.
   functions, `i % 2` or `i mod 2`) lists a variant per programming language under
   `byProgrammingLanguage`; each variant is an ordinary text or image value, and `other`
   covers the languages it does not name. A language without its own variant and without
-  `other` falls back like code (to Python). Variants are translated text, so they live in
-  each human language's map.
+  `other` falls back like code: English for the same programming language first, then
+  Python. Variants are translated text, so they live in each human language's map; the
+  universal map rejects them. Wording: Snap says green flag script and blocks
+  (`i mod 2 = 0`, its own `if … else …` words), Python says functions and `main`, Java
+  methods and `main`; texts that read the same everywhere stay one value.
 - A template's runs of underscores are filled in order by the caller's values.
 - An image is an absolute URL (`https:`, `data:`, …) or a path in the workbook
   resources, with its copyright (`licence`: `cc` or `unknown`; `author`: a name, `ai`

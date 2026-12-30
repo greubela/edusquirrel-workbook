@@ -39,7 +39,7 @@ object ParsedTriples {
   val empty: ParsedTriples = ParsedTriples(Set.empty)
 
   /** Saved per content ID as `[id, [[language, programming language, content], …]]`, with content in the authored
-    * vocabulary; a cache in the earlier form without programming language fails to read and is refreshed.
+    * vocabulary; a cache without the programming-language scope fails to read and is refreshed.
     */
   given rw: ReadWriter[ParsedTriples] =
   readwriter[Seq[(LanguageMapContentId, Seq[(LanguageScope[HumanLanguage], LanguageScope[ProgrammingLanguage], LanguageMapContent)])]].bimap[ParsedTriples](

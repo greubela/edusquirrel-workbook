@@ -61,8 +61,9 @@ object WorkbookEdits {
     draft.copy(texts = ParsedTriples(kept ++ content.map(LanguageMapEntry(id, language, LanguageScope.AllLanguages, _))))
   }
 
-  /** `id` as text of `kind`: each language's text kept (an image keeps its one address), also each variant for a
-    * programming language, the other kind's entries gone.
+  /** `id` as text of `kind`: each language's text kept (an image keeps its one address), the other kind's entries
+    * gone. Variants for a programming language, which the editor does not edit, change their kind too and keep their
+    * text (an image variant its own address), so that a kind change loses no authored text.
     */
   def setTextKind(draft: WorkbookDraft, id: LanguageMapContentId, kind: TextKind): WorkbookDraft = {
     val (own, others) = draft.texts.entries.partition(_.contentId == id)

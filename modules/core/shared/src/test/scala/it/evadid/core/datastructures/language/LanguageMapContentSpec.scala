@@ -1,8 +1,8 @@
 package it.evadid.core.datastructures.language
 
 import it.evadid.core.datastructures.file.CopyrightInfo
-import it.evadid.core.datastructures.language.AppLanguage.{Java, JavaScript, Python, SnapLanguage}
-import it.evadid.core.datastructures.language.LanguageMapContent.{Code, Image, Text, TextFormat, Variant}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, JavaScript, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.LanguageMapContent.{Code, Image, Text, TextFormat}
 import it.evadid.core.util.error.SerializedException
 import munit.FunSuite
 import upickle.default.*
@@ -35,10 +35,10 @@ class LanguageMapContentSpec extends FunSuite {
 
   test("text per programming language names each variant's language, other for the languages it does not name") {
     assertEquals(variants("""{"byProgrammingLanguage": {"snap": "green flag", "other": {"markdown": "`main`"}}}"""),
-      Seq(Variant(LanguageScope.Only(SnapLanguage), Text("green flag", TextFormat.Plain)),
-        Variant(LanguageScope.AllLanguages, Text("`main`", TextFormat.Markdown))))
-    assertEquals(variants("\"Hi\""), Seq(Variant(LanguageScope.AllLanguages, Text("Hi", TextFormat.Plain))))
-    assertEquals(variants("""{"code": {"Java": "x"}}"""), Seq(Variant(LanguageScope.Only(Java), Code(Java, "x"))))
+      Seq(LanguageMap.Entry[ProgrammingLanguage](LanguageScope.Only(SnapLanguage), Text("green flag", TextFormat.Plain)),
+        LanguageMap.Entry[ProgrammingLanguage](LanguageScope.AllLanguages, Text("`main`", TextFormat.Markdown))))
+    assertEquals(variants("\"Hi\""), Seq(LanguageMap.Entry[ProgrammingLanguage](LanguageScope.AllLanguages, Text("Hi", TextFormat.Plain))))
+    assertEquals(variants("""{"code": {"Java": "x"}}"""), Seq(LanguageMap.Entry[ProgrammingLanguage](LanguageScope.Only(Java), Code(Java, "x"))))
   }
 
   test("the variants of one key are written as they are read") {
