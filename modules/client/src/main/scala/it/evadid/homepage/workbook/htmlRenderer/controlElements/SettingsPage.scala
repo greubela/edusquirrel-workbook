@@ -49,8 +49,11 @@ final case class SettingsPage(fullInfo: FullInfo) {
     div(cls := "settings-page__row",
       div(cls := "settings-page__text", span(child.text <-- title), hint.map(note => small(child.text <-- note))), control)
 
-  /** A setting that takes one of `values`, each a choice like the rail's language choices, named by `caption`. */
-  private def choices[A](values: Seq[A], chosen: Var[A], caption: A => Signal[String]): Element = div(cls := "select-programming-language-line",
+  /** A setting that takes one of `values`, each a choice like the rail's language choices, named by `caption`; side by
+    * side, or `stacked` one below the other where the captions are long.
+    */
+  private def choices[A](values: Seq[A], chosen: Var[A], caption: A => Signal[String], stacked: Boolean = false): Element = div(
+    cls := "select-programming-language-line", cls("select-programming-language-line--stacked") := stacked,
     values.map(choice => LanguageSelectionLine.choice(caption(choice), chosen.signal.map(_ == choice), () => chosen.set(choice),
       cls := "select-programming-language-line__choice", child.text <-- caption(choice))))
 
@@ -132,9 +135,9 @@ final case class SettingsPage(fullInfo: FullInfo) {
     val strategy = simulators.strategyVar
     Section(WorkbookLabel.Settings("Evacuation"), Some(WorkbookLabel.Settings("EvacuationScope")),
       row(text(WorkbookLabel.Settings("PlaybackSpeed")), None, choices(EvacuationEditorConfig.speeds, speed, factor => Val(s"$factor×"))),
-      switch(text(WorkbookLabel.Settings("Loop")), Some(text(WorkbookLabel.Settings("LoopHint"))), simulators.loopVar.signal, simulators.loopVar.set),
+      switch(text(WorkbookLabel.Settings("Loop")), None, simulators.loopVar.signal, simulators.loopVar.set),
       row(text(WorkbookLabel.Settings("FlowStrategy")), None,
-        choices(EvacuationFlowStrategy.values.toSeq, strategy, option => text(DigitalWorkbooks(option.textKey)))))
+        choices(EvacuationFlowStrategy.values.toSeq, strategy, option => text(DigitalWorkbooks(option.textKey)), stacked = true)))
   }
 
   /** The sections of `settings` as cards, as an editor's Settings tab shows them ([[SettingsSideTab]]), on the editor's Var. */

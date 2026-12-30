@@ -87,12 +87,12 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
         if (invalid) Some("evacuationSpeedInvalid" -> Nil) else Option.when(key.nonEmpty)(key ->
           Seq(EvacuationRun.maxCells.toString, EvacuationRun.maxPeople.toString)))),
       child.maybe <-- playback.ready.signal.distinct.map(ready => Option.when(ready)(div(cls := "evacuation-card",
-        EvacuationTab.tools(
-          EvacuationTab.iconButton(UiIcon.StepPrevious, t("evacuationPrevious"), disabled <-- playback.step.signal.map(_ == 0), onClick --> (_ => playback.previous())),
-          EvacuationTab.iconButton(UiIcon.StepNext, t("evacuationNext"), disabled <-- playback.atEnd.signal, onClick --> (_ => playback.next())),
-          EvacuationTab.iconButton(UiIcon.Run, t("evacuationPlay"), disabled <-- playback.timer.playing.combineWith(playback.atEnd.signal).map(_ || _), onClick --> (_ => playback.play())),
-          EvacuationTab.iconButton(UiIcon.Pause, t("evacuationPause"), disabled <-- playback.timer.playing.map(!_), onClick --> (_ => playback.pause())),
-          EvacuationTab.iconButton(UiIcon.Reset, t("evacuationRestart"), onClick --> (_ => playback.reset()))),
+        EvacuationTab.states(t("evacuationCardRun"),
+          EvacuationTab.stateButton(UiIcon.Reset, t("evacuationRestart"), disabled <-- playback.step.signal.map(_ == 0), onClick --> (_ => playback.reset())),
+          EvacuationTab.stateButton(UiIcon.HistoryBack, t("evacuationPrevious"), disabled <-- playback.step.signal.map(_ == 0), onClick --> (_ => playback.previous())),
+          EvacuationTab.stateButton(UiIcon.Run, t("evacuationPlay"), disabled <-- playback.timer.playing.combineWith(playback.atEnd.signal).map(_ || _), onClick --> (_ => playback.play())),
+          EvacuationTab.stateButton(UiIcon.Pause, t("evacuationPause"), disabled <-- playback.timer.playing.map(!_), onClick --> (_ => playback.pause())),
+          EvacuationTab.stateButton(UiIcon.HistoryForward, t("evacuationNext"), disabled <-- playback.atEnd.signal, onClick --> (_ => playback.next()))),
         p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(
           playback.step.signal.combineWith(playback.floor.signal, playback.atEnd.signal, playback.run.signal),
           "evacuationPlaying" +: EvacuationOutcome.values.toSeq.map(outcome => s"evacuation$outcome"), (key => t(key)))((step, floor, done, result) =>
