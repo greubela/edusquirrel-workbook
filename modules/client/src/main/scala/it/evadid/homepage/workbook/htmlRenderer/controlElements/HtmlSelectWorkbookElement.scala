@@ -13,7 +13,7 @@ import it.evadid.workbook.content.DigitalWorkbookCatalog
 import it.evadid.workbook.content.DigitalWorkbookCatalog.{Entry, Opening, Status}
 
 /** The catalogue uses the same localized Laminar signals as the login and app shell. It renders the sections of
-  * [[DigitalWorkbookCatalog.sections]] with one card each entry: identity, topic chips, and a footer with the status and
+  * [[DigitalWorkbookCatalog.sections]] with one card each entry: image, title, author and description, topic chips, and a footer with the status and
   * how the card opens. Browsing does not require login.
   */
 case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement {
@@ -46,12 +46,9 @@ case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement 
         rel := (if (external) "noopener noreferrer" else ""),
         img(src := fullInfo.contentControl.fileFactory.relativeToTechnicalResources(entry.image).asUrlString,
           alt <-- textFor(entry.titleKey)),
-        div(
-          cls := "workbook-catalog-caption",
-          h3(text <-- textFor(entry.titleKey)),
-          p(cls := "workbook-catalog-author", entry.author),
-          p(cls := "workbook-catalog-description", text <-- textFor(entry.descriptionKey))
-        ),
+        h3(text <-- textFor(entry.titleKey)),
+        p(cls := "workbook-catalog-author", entry.author),
+        p(cls := "workbook-catalog-description", text <-- textFor(entry.descriptionKey)),
         div(
           cls := "workbook-catalog-topic",
           entry.about.audience.map(audience =>
