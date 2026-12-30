@@ -68,5 +68,11 @@
       "licence": "unknown",
       "author": "unknown"
     }
-  }
+  },
+  "checkMark": "✓",
+  "crossMark": "X",
+  "adware": "Adware",
+  "keylogger": "Keylogger",
+  "spyware": "Spyware",
+  "ransomware": "Ransomware"
 }

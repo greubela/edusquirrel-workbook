@@ -33,12 +33,12 @@
   "ownership": "Ownership",
   "inherence": "Inherence",
   "trustYesNo": "Trust? (ja/ nein)",
-  "teacherTodoTitle": "To-do",
+  "teacherTitle": "For teachers",
   "startTitle": "Getting started",
   "startScenario": "Your grandpa was on holiday, so he has not switched on his computer for a while. When you visit him, you notice that a lot of mails have piled up in his inbox. Some of them seem important and should be answered soon. Your grandpa always says with a smile that he “doesn't know his way around this technology” and is always very slow at his PC. He asks you to tidy up his inbox and to flag the few messages he really has to deal with. Because you know it would take him days and you only a few minutes, you do it.",
   "startTaskTitle": "Work on your grandpa's e-mail inbox.",
-  "teacherTodo": {
-    "markdown": "The workbook has no place yet for teachers' lesson plan from `Übersicht.txt` (show the opening slide, prepare the simulator, the workbook and the modules; target group grades 9–10, about 6 × 45 minutes) and for the model solution of the simulator."
+  "teacherNotes": {
+    "markdown": "**Procedure:** First show the introduction and let the learners sort the mailbox above. Then they work through sections 1 to 4 of the workbook. They need only some of the modules on warning signs, technology and further topics; the workbook says which.\n\n**Target group:** upper lower-secondary level (grades 9 to 10). **Duration:** about 6 lessons of 45 minutes.\n\n**Model solution for the mailbox** (by subject)\n\nMarked:\n\n- „Letzte Erinnerung: Anmeldung 45 Jahre Klassentreffen“\n- „Super Angebot“\n- „Aktion erforderlich, um deinen Too Good To Go-Account aktiv zu halten“\n- „Dringend: deine Riverty Rechnung ist überfällig“\n- „Bitte um Rückmeldung zu unserer automatischen Mail“\n\nTrash:\n\n- „25% Rabatt auf alle Reisen nach Griechenland.“\n- „Sie haben 200€ gewonnen“\n- „Letzte Mahnung - offene Rechnung“\n- „Verifizieren Sie ihr Konto!“\n- „Apple Week“\n- „Exklusives Dankeschön für Ihre Treue“\n- „Erinnerung: Anmeldung Sommer-Turnier“\n- „Ihr Netflix-Abo läuft ab“\n\nArchive:\n\n- „Deine Joyn+ Kündigung“\n- „Ihre Anmeldung am Webshop“"
   },
   "s1Title": "What is phishing?",
   "s1Intro": {

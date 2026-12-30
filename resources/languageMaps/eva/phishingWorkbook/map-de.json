@@ -33,12 +33,12 @@
   "ownership": "Besitz",
   "inherence": "Sein",
   "trustYesNo": "Vertrauen? (ja/ nein)",
-  "teacherTodoTitle": "To-Do",
+  "teacherTitle": "Für Lehrkräfte",
   "startTitle": "Einstieg",
   "startScenario": "Dein Opa war im Urlaub, weshalb er seit einer Weile seinen Computer nicht angemacht hat. Als du bei ihm zu Besuch bist, bemerkst du, dass sich eine Menge an Mails in seinem Postfach angesammelt haben. Dabei scheinen einige wichtig zu sein und sollten zeitnahe beantwortet werden. Dein Opa sagt immer lächelnd, dass er sich „nicht mit dieser Technik auskennt“ und ist an seinem PC immer sehr langsam. Er bittet dich darum, sein Postfach aufzuräumen und die wenigen Nachrichten zu markieren, die er wirklich bearbeiten muss. Weil du weißt, dass es bei ihm Tage und bei dir nur wenige Minuten dauern würde, machst du es.",
   "startTaskTitle": "Bearbeite das E-Mail-Postfach von deinem Opa.",
-  "teacherTodo": {
-    "markdown": "Für Lehrkräfte gibt es im Heft noch keinen Ort für den Ablaufplan aus `Übersicht.txt` (Einstiegsfolie zeigen, Simulator, Heft, Module bereitlegen; Zielgruppe 9.–10. Klasse, ca. 6 × 45 Minuten) und für die Musterlösung des Simulators."
+  "teacherNotes": {
+    "markdown": "**Ablauf:** Zuerst den Einstieg zeigen und die Lernenden das Postfach oben sortieren lassen. Danach bearbeiten sie die Abschnitte 1 bis 4 des Hefts. Die Module zu Warnzeichen, Technik und Vertiefung brauchen sie nur zum Teil; welche, steht jeweils im Heft.\n\n**Zielgruppe:** späte Sekundarstufe I (9. bis 10. Klasse). **Dauer:** ca. 6 Stunden à 45 Minuten.\n\n**Musterlösung Postfach** (nach Betreff)\n\nMarkiert:\n\n- „Letzte Erinnerung: Anmeldung 45 Jahre Klassentreffen“\n- „Super Angebot“\n- „Aktion erforderlich, um deinen Too Good To Go-Account aktiv zu halten“\n- „Dringend: deine Riverty Rechnung ist überfällig“\n- „Bitte um Rückmeldung zu unserer automatischen Mail“\n\nPapierkorb:\n\n- „25% Rabatt auf alle Reisen nach Griechenland.“\n- „Sie haben 200€ gewonnen“\n- „Letzte Mahnung - offene Rechnung“\n- „Verifizieren Sie ihr Konto!“\n- „Apple Week“\n- „Exklusives Dankeschön für Ihre Treue“\n- „Erinnerung: Anmeldung Sommer-Turnier“\n- „Ihr Netflix-Abo läuft ab“\n\nArchiv:\n\n- „Deine Joyn+ Kündigung“\n- „Ihre Anmeldung am Webshop“"
   },
   "s1Title": "Was ist Phishing?",
   "s1Intro": {

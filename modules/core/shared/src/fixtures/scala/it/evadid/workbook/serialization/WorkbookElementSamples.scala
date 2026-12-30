@@ -90,7 +90,7 @@ object WorkbookElementSamples {
         List(NeuronExample(content("neuron/row"), List(1), true)), NeuronParameters(List(1), 1)),
       AnswerTableInteraction(ElementId("table"), content("table/title"), List(content("table/row")),
         List(content("table/a"), content("table/b")), List(List(
-          FixedTableCell(content("table/given")), EditableTableCell(Some(List("0", "1")), List("0", "1"))))),
+          FixedTableCell(content("table/given")), EditableTableCell(Some(List("table/zero", "table/one")), List(content("table/zero"), content("table/one")))))),
       BinaryPixelInteraction(ElementId("pixels"), content("pixels/title"), BinaryPixelImage.blank(1, 2),
         Some(BinaryPixelImage.fromRows(List("01"))),
         List(PixelThresholdProbe(content("pixels/probe"), List(PixelPosition(0, 1)), 1)),

@@ -25,6 +25,14 @@ case class RenderingWithLabel(fullInfo: FullInfo, workbookElement: WorkbookEleme
     )
   }
 
-  override lazy val render: Element = AtomarLineRendering.basicLine(fullInfo, workbookElement, elementsWithoutContainer, s"$cssLabel exercise-instruction").render
+  /** The box; one for teachers only ([[it.evadid.workbook.elements.display.LabeledWorkbookElement.LabelType.teachersOnly]])
+    * is hidden outside the teacher mode. */
+  override lazy val render: Element = {
+    val line = AtomarLineRendering.basicLine(fullInfo, workbookElement, elementsWithoutContainer, s"$cssLabel exercise-instruction").render
+    line match {
+      case box: HtmlElement if label.labelType.teachersOnly => box.amend(hidden <-- fullInfo.signals.teacherMode.map(!_))
+      case _ => line
+    }
+  }
 }
 

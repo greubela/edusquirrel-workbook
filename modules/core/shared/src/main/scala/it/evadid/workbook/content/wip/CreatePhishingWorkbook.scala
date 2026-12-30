@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapConten
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, LabelType, SafetyLabel, StoryLabel, TermLabel, TodoLabel}
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, LabelType, SafetyLabel, StoryLabel, TeacherLabel, TermLabel}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem, AssignmentLayout}
 import it.evadid.workbook.interactions.basic.TextInteraction
@@ -20,8 +20,8 @@ import it.evadid.workbook.session.user.{User, UserId}
   * section 4, which asks learners to choose some of them. Every box of the original is a box here: an information
   * box keeps its title, a task box is titled by the task's first sentence, and the text leading to a box opens it.
   * Element IDs are `phishing-<scope>-<name>`, the scope naming the section or module (`s1`, `w3`, `t2`, …), boxes ending
-  * in `-box`. The mailbox of section 0, the converter and the malware table keep their established IDs outside this
-  * scheme, so that saved answers stay with their exercise. What differs from the original:
+  * in `-box`. The mailbox of section 0 and the converter keep their established IDs outside this scheme, so
+  * that saved answers stay with their exercise. What differs from the original:
   * [phishing workbook](docs/lookandfeel/workbooks/phishing.md).
   */
 case class CreatePhishingWorkbook() extends WorkbookFactory {
@@ -94,7 +94,7 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
     val s = "start"
     section(s, text(s, "subtitle"), scenario(s, "startScenario"),
       box(s, "task", "startTaskTitle", text(s, "mailboxSteps"), PhishingMailboxData.mailbox(ElementId("phishing-original-mailbox")),
-        labeledInstruction(eid(s, "teacher-todo"), group + "/teacherTodoTitle", group + "/teacherTodo", TodoLabel)))
+        info(s, "teacher", "teacherTitle", "teacherNotes", TeacherLabel)))
   }
 
   private def whatIsPhishing = {
@@ -308,10 +308,10 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
       task(s, "v3Risk", Nil, hasText = true, table(s, "v3Risk", Some("v3FileName"),
         List("v3FileJpg", "v3FileExe", "v3FileZip", "v3FileDocx", "v3FileDocm", "v3FilePdf"), List("v3Risky", "v3HowToTell"),
         List(false, true, true, false, true, false).map(risky =>
-          List(EditableTableCell(Some(List(if risky then "✓" else "X")), List("✓", "X")), EditableTableCell())))),
-      task(s, "v3Types", Nil, hasText = true, AnswerTableInteraction(ElementId("phishing-malware-types"), id("v3TypesTitle"),
+          List(EditableTableCell.choice(List(id("checkMark"), id("crossMark")), Some(id(if risky then "checkMark" else "crossMark"))), EditableTableCell())))),
+      task(s, "v3Types", Nil, hasText = true, AnswerTableInteraction(eid(s, "malware-types"), id("v3TypesTitle"),
         List("v3Jamal", "v3Frida", "v3Chris").map(id), List(id("v3MalwareType")),
-        List("Adware", "Ransomware", "Spyware").map(kind => List(EditableTableCell(Some(List(kind)), malwareKinds))),
+        List("adware", "ransomware", "spyware").map(kind => List(EditableTableCell.choice(malwareKinds, Some(id(kind))))),
         Some(id("v3Observation")))),
       writtenWithText(s, "v3Difference"),
       written(s, "v3Visit"),
@@ -366,9 +366,9 @@ object CreatePhishingWorkbook {
   private def numbers(count: Int): Seq[String] = (1 to count).map(i => s"row$i")
 
   private def yesNo(expected: Option[Boolean] = None): EditableTableCell =
-    EditableTableCell(expected.map(yes => List(if yes then "ja" else "nein")), List("ja", "nein"))
+    EditableTableCell.choice(List(id("yes"), id("no")), expected.map(yes => id(if yes then "yes" else "no")))
 
-  private val malwareKinds = List("Adware", "Keylogger", "Spyware", "Ransomware")
+  private val malwareKinds = List("adware", "keylogger", "spyware", "ransomware").map(id)
 
   /** The features to match in the e-mail picture, and the box each points to. */
   private val features = List("featureImpersonal", "featureSender", "featureLinks", "featureData", "featurePressure", "featureSpelling")

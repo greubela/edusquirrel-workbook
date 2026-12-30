@@ -35,7 +35,7 @@ case object AnswerTableRenderer extends LineBasedRenderingFactory[AnswerTableInt
           aria.label <-- label, value <-- valueSignal,
           onChange.mapToValue --> write(row, column),
           option(value := "", text <-- fullInfo.signals.textSignal(LanguageMapContentId("digitalWorkbooks/tableChoose"))),
-          editable.choices.map(choice => option(value := choice, choice)))
+          editable.choices.map(choice => option(value := EditableTableCell.choiceValue(choice), text <-- fullInfo.signals.textSignal(choice))))
         else input(typ := "text", aria.label <-- label,
           controlled(value <-- valueSignal, onInput.mapToValue --> write(row, column)))
         td(cls("answer-part--wrong") <-- wrong.map(_.contains(index)), control)

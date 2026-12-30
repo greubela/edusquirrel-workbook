@@ -32,7 +32,8 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
 - The e-mail picture of 1.6 has numbered boxes where the original has blank ones, so features can be matched to them.
 - Links the original names as accompanying material open the real targets (warning sign 3). The converter of technical
   aspect 2 runs in the page with the two domains filled in.
-- Yes/no choices in tables are `ja`/`nein` in every language: table choices are not translated.
+- Yes/no choices in tables are translated: a table cell stores the chosen entry's id, not its text.
 - Clear spelling and grammar slips of the original are corrected in all languages.
-- Section 0 has a to-do box for teachers: the lesson plan (`Übersicht.txt`) and the simulator's model solution have no
-  place yet.
+- Section 0 has a box for teachers (`TeacherLabel`, shown only in the teacher mode) with the lesson plan of
+  `Übersicht.txt` and the model solution of the mailbox. Steps for the Python simulator (installing PySide6) are left
+  out, because the mailbox runs in the page.

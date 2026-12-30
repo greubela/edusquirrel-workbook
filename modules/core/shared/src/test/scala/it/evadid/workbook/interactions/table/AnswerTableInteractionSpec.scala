@@ -19,7 +19,8 @@ class AnswerTableInteractionSpec extends FunSuite {
 
   private def id(s: String) = LanguageMapContentId(s"test/$s")
 
-  private val binary = EditableTableCell(Some(List("1")), List("0", "1"))
+  private val one = EditableTableCell.choiceValue(id("one"))
+  private val binary = EditableTableCell.choice(List(id("zero"), id("one")), Some(id("one")))
   private val table = AnswerTableInteraction(ElementId("table"), id("caption"), List(id("row1"), id("row2")),
     List(id("col1"), id("col2")), List(
       List(FixedTableCell(id("given")), binary),
@@ -40,17 +41,17 @@ class AnswerTableInteractionSpec extends FunSuite {
     }
   }
   test("choices accept only configured values and may be cleared; free input preserves text") {
-    assertEquals(table.update(table.defaultValue, 0, 1, "2"), Left(TableEditProblem.NotAChoice))
-    val updated = TableAnswer(List("1", "", ""))
-    assertEquals(table.update(table.defaultValue, 0, 1, "1"), Right(updated))
+    assertEquals(table.update(table.defaultValue, 0, 1, "1"), Left(TableEditProblem.NotAChoice))
+    val updated = TableAnswer(List(one, "", ""))
+    assertEquals(table.update(table.defaultValue, 0, 1, one), Right(updated))
     assertEquals(table.update(updated, 0, 1, "").map(_.values.head), Right(""))
     val text = " Quotes: \"Grüße\"\n\\ "
     assertEquals(table.update(updated, 1, 1, text).map(_.values.last), Right(text))
   }
   test("grading counts only expected cells and accepts trimmed alternatives case sensitively") {
     assertEquals(table.gradingElements.size, 2)
-    Future.traverse(Seq(table.defaultValue, TableAnswer(Seq("1", " hi ", "")), TableAnswer(Seq("1", "hello", "")),
-      TableAnswer(Seq("1", "HELLO", "reflection"))))(correctCells).map(counts => assertEquals(counts, Seq(0, 2, 2, 1)))
+    Future.traverse(Seq(table.defaultValue, TableAnswer(Seq(one, " hi ", "")), TableAnswer(Seq(one, "hello", "")),
+      TableAnswer(Seq(one, "HELLO", "reflection"))))(correctCells).map(counts => assertEquals(counts, Seq(0, 2, 2, 1)))
   }
   test("ungraded tables do not invent correctness") {
     val reflection = table.copy(rows = List(
@@ -64,10 +65,9 @@ class AnswerTableInteractionSpec extends FunSuite {
     intercept[IllegalArgumentException](table.copy(rows = table.rows.take(1)))
     intercept[IllegalArgumentException](table.copy(rows = List(List(binary), List(binary))))
     intercept[IllegalArgumentException](table.copy(rows = List.fill(2)(List.fill(2)(FixedTableCell(id("given"))))))
-    for (choices <- List(List(""), List(" 1"), List("1", "1")))
-      intercept[IllegalArgumentException](EditableTableCell(choices = choices))
-    for (expected <- List(Nil, List(" "), List("2")))
-      intercept[IllegalArgumentException](EditableTableCell(Some(expected), List("0", "1")))
+    intercept[IllegalArgumentException](EditableTableCell(choices = List(id("one"), id("one"))))
+    for (expected <- List(Nil, List(" "), List("1")))
+      intercept[IllegalArgumentException](EditableTableCell(Some(expected), List(id("zero"), id("one"))))
   }
   test("wrong stored dimensions cannot be updated, saved or restored") {
     val invalid = TableAnswer(List("1"))
@@ -76,12 +76,12 @@ class AnswerTableInteractionSpec extends FunSuite {
     intercept[IllegalArgumentException](table.validateState(table.interactionFormat.stateSerializer.deserialize(write(invalid))))
   }
   test("learner values round-trip without changing whitespace or special characters") {
-    val answer = TableAnswer(List("1", " hi ", "Quotes: \"Grüße\"\n\\"))
+    val answer = TableAnswer(List(one, " hi ", "Quotes: \"Grüße\"\n\\"))
     assertEquals(table.interactionFormat.stateSerializer.deserialize(table.interactionFormat.stateSerializer.serialize(answer)), answer)
   }
 
   test("per-cell results are persisted with their registered table graders") {
-    val answer = TableAnswer(Seq("1", "hello", "reflection"))
+    val answer = TableAnswer(Seq(one, "hello", "reflection"))
     val answers = OfflineController.of(table)
     answers.setStateFromUserInteraction(table, answer, UpdateImportance.MAJOR)
     val control = answers.feedback(table)

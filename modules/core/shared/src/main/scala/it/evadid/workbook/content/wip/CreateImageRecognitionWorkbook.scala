@@ -65,8 +65,9 @@ object CreateImageRecognitionWorkbook {
     poolExercise.inputLabels.indices.toList.map(input => poolExercise.examples.zipWithIndex.map { (example, day) =>
       val bit = example.inputs(input).toInt.toString
       // The first column is a worked example; learners complete the remaining days.
-      if day == 0 then FixedTableCell(id(if bit == "1" then "one" else "zero"))
-      else EditableTableCell(Some(List(bit)), List("0", "1"))
+      val value = id(if bit == "1" then "one" else "zero")
+      if day == 0 then FixedTableCell(value)
+      else EditableTableCell.choice(List(id("zero"), id("one")), Some(value))
     }))
   val poolExercise = ThresholdNeuronInteraction(ElementId("image-pool-neuron"),
     List(id("lina"), id("friends"), id("school"), id("weather")),
