@@ -243,7 +243,6 @@ export function importCourse() {
     introductionTitle: 'Einführung',
     programTitle: 'Programm',
     codeHelpersTitle: 'Erklärungen zum Code',
-    phrasingTitle: 'Formulierungshilfen',
     runEditorTitle: 'Code ausführen',
     todoTitle: 'ToDo',
     todoSurvey: 'Die optionale Rückmeldung zu jeder Aufgabe (zwei Einschätzungen und Probleme) ist noch nicht umgesetzt.',

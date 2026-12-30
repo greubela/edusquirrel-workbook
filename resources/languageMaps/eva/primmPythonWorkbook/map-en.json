@@ -10,7 +10,6 @@
   "introductionTitle": "Introduction",
   "programTitle": "Program",
   "codeHelpersTitle": "Explanations of the code",
-  "phrasingTitle": "Sentence starters",
   "runEditorTitle": "Run the code",
   "todoTitle": "ToDo",
   "todoSurvey": "The optional feedback on each task (two ratings and problems) is not implemented yet.",
@@ -488,7 +487,7 @@
   "turtleForT2Title": "Analyse the code",
   "turtleForT2S0Task": "State which kind of value can be passed in the brackets of the function pencolor in line 3.",
   "turtleForT2S0Hint0": "Think about which other values were used in this function in the previous worksheets.",
-  "turtleForT2S0Hint1": {"markdown": "What is the value `\"red\"` meant to represent?"},
+  "turtleForT2S0Hint1": "What is the term 'red' meant to represent?",
   "turtleForT2S0Explanation": {
     "markdown": "In the brackets of the function `pencolor` in line 3, the name of a colour can be passed (in English, e.g. `'red'`). The value states which colour the turtle should use for drawing."
   },
