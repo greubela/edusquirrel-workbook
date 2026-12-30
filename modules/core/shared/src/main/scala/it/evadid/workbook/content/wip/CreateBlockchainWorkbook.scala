@@ -137,7 +137,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
     chapter("energyTitle", List(
       solvedTask("blockExplorer", "task", text("blockExplorer") :: answer("blockExplorerLatest") ++ answer("blockExplorerGenesis")),
       term("termReward"),
-      solvedTask("blockReward", "task", answer("blockReward") ++ (text("coinbaseHint") :: answer("blockRewardDifference")) ++ answer("blockRewardExact")),
+      solvedTask("blockReward", "task", answer("blockReward") ++ (term("termCoinbase") :: answer("blockRewardDifference")) ++ answer("blockRewardExact")),
       solvedTask("rewardPurpose", "task", answer("rewardPurpose")),
       text("miningEnergy"),
       solvedTask("energyComparison", "task", text("energyComparison") :: answer("energyComparisonElectricity") ++ answer("energyComparisonCarbon") ++ answer("energyComparisonWater")),

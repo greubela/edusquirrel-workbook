@@ -10,7 +10,6 @@
   "introductionTitle": "Introduktion",
   "programTitle": "Program",
   "codeHelpersTitle": "Forklaringer til koden",
-  "phrasingTitle": "Formuleringshjælp",
   "runEditorTitle": "Kør koden",
   "todoTitle": "ToDo",
   "todoSurvey": "Den valgfrie tilbagemelding til hver opgave (to vurderinger og problemer) er endnu ikke implementeret.",
@@ -368,12 +367,8 @@
   "turtleWhileT3S0Task": {
     "markdown": "Beskriv virkningen på grafikken, hvis værdien \"green\" angives i funktionen `pencolor` i linje 3."
   },
-  "turtleWhileT3S0Hint0": {
-    "markdown": "Overvej, hvordan det påvirker løkkens betingelse, at variablen `laenge` øges med 10 i stedet for med 2."
-  },
-  "turtleWhileT3S0Hint1": {
-    "markdown": "Husk, at løkken udføres, så længe betingelsen `laenge < 200` er opfyldt."
-  },
+  "turtleWhileT3S0Hint0": {"markdown": "Overvej, hvad funktionen `pencolor()` i linje 3 bruges til."},
+  "turtleWhileT3S0Hint1": "Ændrer den nye farve også tegningens form, altså linjernes længde og retning?",
   "turtleWhileT3S1Task": {
     "markdown": "Forklar, hvordan antallet af gennemløb ville ændre sig, hvis variablen `laenge` øges med 10 i linje 9."
   },
@@ -484,9 +479,7 @@
   },
   "turtleForT0S1Hint0": "Gå koden igennem linje for linje, og prøv at tegne, hvad hver linje gør, i Paint.",
   "turtleForT0S1Hint1": "Se på kommandoerne i koden, og overvej, hvilke bevægelser turtlen udfører.",
-  "turtleForT0S1Hint2": {
-    "markdown": "Læg især mærke til løkken, og hvordan variablen `laenge` ændrer sig."
-  },
+  "turtleForT0S1Hint2": {"markdown": "Læg især mærke til løkken, og til hvad `write(i)` skriver i hvert gennemløb."},
   "turtleForT1Title": "Kør koden",
   "turtleForT1S0Task": "Kør koden.",
   "turtleForT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
@@ -540,9 +533,7 @@
   "turtleForT3S2Task": {
     "markdown": "Kom med et bud på, hvordan grafikken ændrer sig, hvis funktionen `range(10)` i linje 6 ændres til `range(5,10)`."
   },
-  "turtleForT3S2Hint0": {
-    "markdown": "Overvej, hvordan det påvirker grafikken, at variablen `laenge` øges med 10 i stedet for med 2."
-  },
+  "turtleForT3S2Hint0": {"markdown": "Overvej, hvilke værdier variablen `i` får med `range(5,10)`, hvor mange gange løkken derfor gennemløbes, og hvilke tal `write(i)` skriver."},
   "turtleForT3S3Task": "Foretag den foregående ændring, og kontrollér din forudsigelse ved at køre koden. Beskriv derefter, om din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleForT3S3Phrasing": {
     "markdown": "- Min forudsigelse var korrekt, fordi ...\n- Min forudsigelse var ikke korrekt, fordi ..."
@@ -617,9 +608,7 @@
   },
   "turtleVerzweigungenT0S0Hint0": "Gå koden igennem linje for linje, og prøv at tegne, hvad hver linje gør, i Paint.",
   "turtleVerzweigungenT0S0Hint1": "Se på kommandoerne i koden, og overvej, hvilke bevægelser turtlen udfører.",
-  "turtleVerzweigungenT0S0Hint2": {
-    "markdown": "Læg især mærke til løkken, og hvordan variablen `laenge` ændrer sig."
-  },
+  "turtleVerzweigungenT0S0Hint2": {"markdown": "Læg især mærke til løkken, og til hvordan betingelsen i linje 8 bestemmer pennens farve i hvert gennemløb."},
   "turtleVerzweigungenT1Title": "Kør koden",
   "turtleVerzweigungenT1S0Task": "Kør koden.",
   "turtleVerzweigungenT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
@@ -833,7 +822,7 @@
   "verzweigungenT2S0Task": {
     "markdown": "Angiv navnet på den funktion, der beder brugeren om input."
   },
-  "verzweigungenT2S0Hint0": "Se på den første linje i koden.",
+  "verzweigungenT2S0Hint0": "Læs bemærkningen under programmet igen.",
   "verzweigungenT2S0Explanation": {
     "markdown": "Funktionen `input()` bruges til at bede brugeren om input."
   },
@@ -864,19 +853,11 @@
   "verzweigungenT2S4Explanation": {
     "markdown": "Funktionen `print()` bruges til at vise udskrifter på konsollen."
   },
-  "verzweigungenT2S5Task": {
-    "markdown": "Beskriv forskellen mellem `if`-sætningen i linje 2 og `elif`-sætningen i linje 5."
-  },
-  "verzweigungenT2S5Phrasing": {
-    "markdown": "- Koden i linje 11 udføres kun, hvis ...\n- Det muliggøres af nøgleordet ... i linje ..."
-  },
-  "verzweigungenT2S5Hint0": "Overvej, under hvilke betingelser koden ovenover udføres.",
-  "verzweigungenT2S5Hint1": {
-    "markdown": "Husk, at koden i linje 11 er indrykket under `else`-sætningen."
-  },
-  "verzweigungenT2S5Hint2": {
-    "markdown": "Hvad kunne nøgleordet `else` stå for?"
-  },
+  "verzweigungenT2S5Task": {"markdown": "Beskriv forskellen mellem `if`-sætningen i linje 2 og `elif`-sætningen i linje 4."},
+  "verzweigungenT2S5Phrasing": {"markdown": "- `if`-sætningen i linje 2 tjekker ...\n- `elif`-sætningen i linje 4 tjekkes kun, hvis ..."},
+  "verzweigungenT2S5Hint0": {"markdown": "Overvej, hvornår betingelsen i linje 4 overhovedet bliver tjekket."},
+  "verzweigungenT2S5Hint1": {"markdown": "Hvad sker der med `elif`-sætningen, hvis betingelsen i `if`-sætningen i linje 2 allerede er opfyldt?"},
+  "verzweigungenT2S5Hint2": {"markdown": "Hvad kunne nøgleordet `elif` stå for?"},
   "verzweigungenT2S6Task": {
     "markdown": "Sammenlign den oprindelige kode med følgende kode. Hvad er programmeret anderledes her? Ville koden virke anderledes eller give de samme resultater? Begrund dit svar.  \n  \n\n```python\na = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelse:\n    if a == \"Freitag\":\n        print(\"Fast Wochenende!\")\n    else:\n        print(\"Noch ein Arbeitstag.\")\n```"
   },
@@ -898,7 +879,7 @@
   "verzweigungenT4Title": "Skriv ny kode",
   "verzweigungenT4Helper0Title": "Karaktertabel",
   "verzweigungenT4Helper0Text": {
-    "html": "<table><tr><th>Karakter</th><th>Point</th><th>fra procent</th></tr><tr><td>meget godt (1+)</td><td>15</td><td>95 %</td></tr><tr><td>meget godt (1)</td><td>14</td><td>90 %</td></tr><tr><td>meget godt (1-)</td><td>13</td><td>85 %</td></tr><tr><td>godt (2+)</td><td>12</td><td>80 %</td></tr><tr><td>godt (2)</td><td>11</td><td>75 %</td></tr><tr><td>godt (2-)</td><td>10</td><td>70 %</td></tr><tr><td>tilfredsstillende (3+)</td><td>9</td><td>65 %</td></tr><tr><td>tilfredsstillende (3)</td><td>8</td><td>60 %</td></tr><tr><td>tilfredsstillende (3-)</td><td>7</td><td>55 %</td></tr><tr><td>tilstrækkeligt (4+)</td><td>6</td><td>50 %</td></tr><tr><td>tilstrækkeligt (4)</td><td>5</td><td>45 %</td></tr><tr><td>tilstrækkeligt (4-)</td><td>4</td><td>40 %</td></tr><td>mangelfuldt (5+)</td><td>3</td><td>33 %</td><tr><td>mangelfuldt (5)</td><td>2</td><td>27 %</td></tr><tr><td>mangelfuldt (5-)</td><td>1</td><td>20 %</td></tr><tr><td>utilstrækkeligt (6)</td><td>0</td><td>&lt; 20 %</td></tr></table>"
+    "markdown": "| Karakter | Point | fra procent |\n| --- | --- | --- |\n| meget godt (1+) | 15 | 95 % |\n| meget godt (1) | 14 | 90 % |\n| meget godt (1-) | 13 | 85 % |\n| godt (2+) | 12 | 80 % |\n| godt (2) | 11 | 75 % |\n| godt (2-) | 10 | 70 % |\n| tilfredsstillende (3+) | 9 | 65 % |\n| tilfredsstillende (3) | 8 | 60 % |\n| tilfredsstillende (3-) | 7 | 55 % |\n| tilstrækkeligt (4+) | 6 | 50 % |\n| tilstrækkeligt (4) | 5 | 45 % |\n| tilstrækkeligt (4-) | 4 | 40 % |\n| mangelfuldt (5+) | 3 | 33 % |\n| mangelfuldt (5) | 2 | 27 % |\n| mangelfuldt (5-) | 1 | 20 % |\n| utilstrækkeligt (6) | 0 | < 20 % |"
   },
   "verzweigungenT4S0Task": {
     "markdown": "Skriv et program, der beder om et input, hvor der skal indtastes karakterpoint (tal mellem 0 og 15). Udskriften skal omsætte disse point til karakterens navn (f.eks. \"tilfredsstillende (plus), tilfredsstillende, tilfredsstillende (minus)\"). Brug tabellen til højre som hjælp. Tip: Brug funktionen int() til at omdanne et input fra input-funktionen til et tal, f.eks. `notenpunkte = int(input(\"Notenpunkte: \"))`"

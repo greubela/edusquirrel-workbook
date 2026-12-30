@@ -10,7 +10,6 @@
   "introductionTitle": "Introduction",
   "programTitle": "Program",
   "codeHelpersTitle": "Explanations of the code",
-  "phrasingTitle": "Sentence starters",
   "runEditorTitle": "Run the code",
   "todoTitle": "ToDo",
   "todoSurvey": "The optional feedback on each task (two ratings and problems) is not implemented yet.",
@@ -368,12 +367,8 @@
   "turtleWhileT3S0Task": {
     "markdown": "Describe the effects on the graphical output if the value \"green\" is given in the function `pencolor` in line 3."
   },
-  "turtleWhileT3S0Hint0": {
-    "markdown": "Think about how increasing the variable `laenge` by 10 instead of 2 affects the condition of the loop."
-  },
-  "turtleWhileT3S0Hint1": {
-    "markdown": "Remember that the loop runs as long as the condition `laenge < 200` holds."
-  },
+  "turtleWhileT3S0Hint0": {"markdown": "Think about what the function `pencolor()` in line 3 is for."},
+  "turtleWhileT3S0Hint1": "Does the new colour also change the shape of the drawing, that is, the length and direction of the lines?",
   "turtleWhileT3S1Task": {
     "markdown": "Explain how the number of passes of the loop would change if the variable `laenge` is increased by 10 in line 9."
   },
@@ -484,9 +479,7 @@
   },
   "turtleForT0S1Hint0": "Go through the code line by line and try to draw what each line does in Paint.",
   "turtleForT0S1Hint1": "Look at the commands in the code and think about which movements the turtle makes.",
-  "turtleForT0S1Hint2": {
-    "markdown": "Pay particular attention to the loop and how the variable `laenge` changes."
-  },
+  "turtleForT0S1Hint2": {"markdown": "Pay particular attention to the loop and to what `write(i)` writes in each pass."},
   "turtleForT1Title": "Run the code",
   "turtleForT1S0Task": "Run the code.",
   "turtleForT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
@@ -540,9 +533,7 @@
   "turtleForT3S2Task": {
     "markdown": "Make a guess how the graphical output changes if the function `range(10)` in line 6 is changed to `range(5,10)`."
   },
-  "turtleForT3S2Hint0": {
-    "markdown": "Think about how increasing the variable `laenge` by 10 instead of 2 affects the graphical output."
-  },
+  "turtleForT3S2Hint0": {"markdown": "Think about which values the variable `i` takes with `range(5,10)`, how often the loop runs as a result and which numbers `write(i)` writes."},
   "turtleForT3S3Task": "Make the previous change and check your prediction by running the code. Then describe whether your prediction was correct or why the result differs.",
   "turtleForT3S3Phrasing": {
     "markdown": "- My prediction was correct because ...\n- My prediction was not correct because ..."
@@ -617,9 +608,7 @@
   },
   "turtleVerzweigungenT0S0Hint0": "Go through the code line by line and try to draw what each line does in Paint.",
   "turtleVerzweigungenT0S0Hint1": "Look at the commands in the code and think about which movements the turtle makes.",
-  "turtleVerzweigungenT0S0Hint2": {
-    "markdown": "Pay particular attention to the loop and how the variable `laenge` changes."
-  },
+  "turtleVerzweigungenT0S0Hint2": {"markdown": "Pay particular attention to the loop and to how the condition in line 8 sets the pen colour in each pass."},
   "turtleVerzweigungenT1Title": "Run the code",
   "turtleVerzweigungenT1S0Task": "Run the code.",
   "turtleVerzweigungenT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
@@ -833,7 +822,7 @@
   "verzweigungenT2S0Task": {
     "markdown": "Give the name of the function that asks users for input."
   },
-  "verzweigungenT2S0Hint0": "Look at the first line of the code.",
+  "verzweigungenT2S0Hint0": "Read the note below the program again.",
   "verzweigungenT2S0Explanation": {
     "markdown": "The function `input()` is used to ask users for input."
   },
@@ -864,19 +853,11 @@
   "verzweigungenT2S4Explanation": {
     "markdown": "The function `print()` is used to show output on the console."
   },
-  "verzweigungenT2S5Task": {
-    "markdown": "Describe the difference between the `if` statement in line 2 and the `elif` statement in line 5."
-  },
-  "verzweigungenT2S5Phrasing": {
-    "markdown": "- The code in line 11 only runs if ...\n- This is made possible by the keyword ... in line ..."
-  },
-  "verzweigungenT2S5Hint0": "Think about under which conditions the code above it runs.",
-  "verzweigungenT2S5Hint1": {
-    "markdown": "Remember that the code in line 11 is indented under the `else` statement."
-  },
-  "verzweigungenT2S5Hint2": {
-    "markdown": "What could the keyword `else` stand for?"
-  },
+  "verzweigungenT2S5Task": {"markdown": "Describe the difference between the `if` statement in line 2 and the `elif` statement in line 4."},
+  "verzweigungenT2S5Phrasing": {"markdown": "- The `if` statement in line 2 checks ...\n- The `elif` statement in line 4 is only checked if ..."},
+  "verzweigungenT2S5Hint0": {"markdown": "Think about when the condition in line 4 is checked at all."},
+  "verzweigungenT2S5Hint1": {"markdown": "What happens to the `elif` statement if the condition of the `if` statement in line 2 already holds?"},
+  "verzweigungenT2S5Hint2": {"markdown": "What could the keyword `elif` stand for?"},
   "verzweigungenT2S6Task": {
     "markdown": "Compare the original code with the following code. What was programmed differently here? Would the code work differently or give the same results? Justify your answer.  \n  \n\n```python\na = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelse:\n    if a == \"Freitag\":\n        print(\"Fast Wochenende!\")\n    else:\n        print(\"Noch ein Arbeitstag.\")\n```"
   },
@@ -898,7 +879,7 @@
   "verzweigungenT4Title": "Write new code",
   "verzweigungenT4Helper0Title": "Grade table",
   "verzweigungenT4Helper0Text": {
-    "html": "<table><tr><th>Grade</th><th>Points</th><th>from percent</th></tr><tr><td>very good (1+)</td><td>15</td><td>95 %</td></tr><tr><td>very good (1)</td><td>14</td><td>90 %</td></tr><tr><td>very good (1-)</td><td>13</td><td>85 %</td></tr><tr><td>good (2+)</td><td>12</td><td>80 %</td></tr><tr><td>good (2)</td><td>11</td><td>75 %</td></tr><tr><td>good (2-)</td><td>10</td><td>70 %</td></tr><tr><td>satisfactory (3+)</td><td>9</td><td>65 %</td></tr><tr><td>satisfactory (3)</td><td>8</td><td>60 %</td></tr><tr><td>satisfactory (3-)</td><td>7</td><td>55 %</td></tr><tr><td>sufficient (4+)</td><td>6</td><td>50 %</td></tr><tr><td>sufficient (4)</td><td>5</td><td>45 %</td></tr><tr><td>sufficient (4-)</td><td>4</td><td>40 %</td></tr><td>poor (5+)</td><td>3</td><td>33 %</td><tr><td>poor (5)</td><td>2</td><td>27 %</td></tr><tr><td>poor (5-)</td><td>1</td><td>20 %</td></tr><tr><td>insufficient (6)</td><td>0</td><td>&lt; 20 %</td></tr></table>"
+    "markdown": "| Grade | Points | from percent |\n| --- | --- | --- |\n| very good (1+) | 15 | 95 % |\n| very good (1) | 14 | 90 % |\n| very good (1-) | 13 | 85 % |\n| good (2+) | 12 | 80 % |\n| good (2) | 11 | 75 % |\n| good (2-) | 10 | 70 % |\n| satisfactory (3+) | 9 | 65 % |\n| satisfactory (3) | 8 | 60 % |\n| satisfactory (3-) | 7 | 55 % |\n| sufficient (4+) | 6 | 50 % |\n| sufficient (4) | 5 | 45 % |\n| sufficient (4-) | 4 | 40 % |\n| poor (5+) | 3 | 33 % |\n| poor (5) | 2 | 27 % |\n| poor (5-) | 1 | 20 % |\n| insufficient (6) | 0 | < 20 % |"
   },
   "verzweigungenT4S0Task": {
     "markdown": "Write a program that asks for an input in which grade points are to be entered (numbers between 0 and 15). The output is to convert these grade points into the name of the grade (e.g. \"satisfactory (plus), satisfactory, satisfactory (minus)\"). Use the table on the right as help. Tip: Use the function int() to convert an input from the input function into a number, e.g. `notenpunkte = int(input(\"Notenpunkte: \"))`"
