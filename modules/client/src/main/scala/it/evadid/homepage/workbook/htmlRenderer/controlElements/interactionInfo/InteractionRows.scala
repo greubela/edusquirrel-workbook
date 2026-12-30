@@ -22,17 +22,29 @@ object InteractionRows {
       extra ++ Seq(SyncRow(fullInfo, interaction), HistoryRow(fullInfo, interaction))
   }
 
-  /** The rows an editor of the interaction shows beside it as tabs, at full height: the checks ([[TestPanel]], whose tab
-    * shows the overall result once checked) and the hints ([[HintPanel]]). `render` draws what the tests show of the
-    * answer ([[it.evadid.workbook.abstractions.WorkbookInteractionElement.testViews]]).
+  /** The checks beside an editor: `panel`, the [[TestRow]] at full height ([[TestPanel]]); `mark`, the overall result
+    * once checked, for the tab that holds them; and `tab`, both as a tab of their own.
     */
-  def sideTabs[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F], reporter: GradingReporter,
-      render: DerivedContent => Element): Seq[HtmlTabElement[Any]] = {
+  final case class SideChecks(panel: () => Element, mark: Modifier[HtmlElement], tab: HtmlTabElement[Any])
+
+  /** What an editor of the interaction shows beside it, at full height: the checks (with graders) and the hints tab
+    * ([[HintPanel]], with scaffolders).
+    */
+  final case class SideRows(checks: Option[SideChecks], hints: Option[HtmlTabElement[Any]])
+
+  /** The rows an editor of `interaction` shows beside it. `render` draws what the tests show of the answer
+    * ([[it.evadid.workbook.abstractions.WorkbookInteractionElement.testViews]]).
+    */
+  def side[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F], reporter: GradingReporter,
+      render: DerivedContent => Element): SideRows = {
     val view = new InteractionFeedbackView(interaction, reporter, fullInfo, LaminarRenderHelper(fullInfo))
     val result = view.grading.map(summary => Option.unless(summary.status == GradingSummary.Status.NotRequested)(summary.tone))
-    Option.when(reporter.isGradingSupported)(InteractionSideTab(fullInfo, TestRow(view), UiIcon.FeedbackGrading, result,
-      () => TestPanel(view, render))).toSeq ++
+    val tests = TestRow(view)
+    val panel = () => TestPanel(view, render)
+    SideRows(
+      Option.when(reporter.isGradingSupported)(SideChecks(panel, InteractionSideTab.mark(tests, result),
+        InteractionSideTab(fullInfo, tests, UiIcon.FeedbackGrading, result, panel))),
       Option.when(reporter.isScaffoldingSupported)(InteractionSideTab(fullInfo, HintRow(view), UiIcon.FeedbackHint, Val(None),
-        () => HintPanel(view)))
+        () => HintPanel(view))))
   }
 }

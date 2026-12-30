@@ -19,5 +19,6 @@ object TaskEditorShell {
 
   /** `editor` beside `interaction`'s hints and checks, without an instruction or modules of its own. */
   def of[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F], editor: Editor[?]): EditorShell =
-    apply(editor, TaskSidePanel(fullInfo, interaction, None, fullInfo.reporters.reportersFor(interaction).grading, Nil, DerivedContentView.Sources(fullInfo)))
+    apply(editor, TaskSidePanel(fullInfo, interaction, None, fullInfo.reporters.reportersFor(interaction).grading, Nil, DerivedContentView.Sources(fullInfo),
+      TaskSidePanel.Checks.OwnTab))
 }

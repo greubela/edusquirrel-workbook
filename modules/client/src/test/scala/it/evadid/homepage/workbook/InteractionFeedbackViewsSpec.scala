@@ -65,7 +65,8 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
   /** The content of `exercise`'s side tab `key` beside an editor, reporting through `reporter`; views drawn empty. */
   private def sideTab[F <: it.evadid.workbook.abstractions.InteractionFormat](exercise: it.evadid.workbook.abstractions.WorkbookInteractionElement[F],
       reporter: GradingReporter, key: String): L.Element =
-    InteractionRows.sideTabs(fullInfo, exercise, reporter, _ => div()).find(_.tabKey == key).get.content(()).getDomElement()
+    val rows = InteractionRows.side(fullInfo, exercise, reporter, _ => div())
+    (rows.checks.map(_.tab).toSeq ++ rows.hints).find(_.tabKey == key).get.content(()).getDomElement()
 
   private def reporterOf[F <: it.evadid.workbook.abstractions.InteractionFormat](exercise: it.evadid.workbook.abstractions.WorkbookInteractionElement[F]) =
     GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)

@@ -47,7 +47,7 @@ object ProgrammingExerciseLine {
     val exercise = part.interaction
     val eva = WorkbookEvaEditor(fullInfo, exercise, answer, config)
     TaskEditorShell(eva, TaskSidePanel(fullInfo, exercise, task.map(WorkbookEvaEditor.instruction(part.element.elementId, _)),
-      fullInfo.reporters.gradingFor(part), modules, sources))
+      fullInfo.reporters.gradingFor(part), modules, sources, TaskSidePanel.Checks.OwnTab))
   }
 
   /** The preview of `answer`, opening `editor` when clicked. */

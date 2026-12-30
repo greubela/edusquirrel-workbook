@@ -15,9 +15,14 @@ private[interactionInfo] final class InteractionSideTab(fullInfo: FullInfo, row:
 
   override def caption(context: Any): Signal[String] = fullInfo.signals.textSignal(row.label)
 
-  override def mark: Modifier[HtmlElement] = Seq(
-    child.maybe <-- tone.distinct.map(_.map(current => span(cls := s"feedback-bar-result__dot feedback-status--${current.css}", aria.hidden := true))),
-    child.maybe <-- row.badge.distinct.map(_.map(count => span(cls := "interaction-rail__badge", aria.hidden := true, count))))
+  override def mark: Modifier[HtmlElement] = InteractionSideTab.mark(row, tone)
 
   override def content(context: Any): HtmlAppElement = HtmlAppElement(content())
+}
+
+private[interactionInfo] object InteractionSideTab {
+  /** What a tab shows of `row` beside its caption: a dot in `tone` while there is one, and the row's badge. */
+  def mark(row: InteractionRow, tone: Signal[Option[Tone]]): Modifier[HtmlElement] = Seq(
+    child.maybe <-- tone.distinct.map(_.map(current => span(cls := s"feedback-bar-result__dot feedback-status--${current.css}", aria.hidden := true))),
+    child.maybe <-- row.badge.distinct.map(_.map(count => span(cls := "interaction-rail__badge", aria.hidden := true, count))))
 }
