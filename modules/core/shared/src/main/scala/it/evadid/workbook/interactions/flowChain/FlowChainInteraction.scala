@@ -54,10 +54,8 @@ case class FlowChainInteraction(override val elementId: ElementId, parts: Seq[Fl
   /** The number of gaps, which every answer has. */
   val gapCount: Int = parts.count(_ == FlowChainPart.Gap)
 
-  /** Each part with the number of its gap among the gaps; none for a fixed box. */
-  val partsWithGap: Seq[(FlowChainPart, Option[Int])] =
-    parts.zip(parts.scanLeft(0)((gaps, part) => if part == FlowChainPart.Gap then gaps + 1 else gaps))
-      .map((part, gapsBefore) => (part, Option.when(part == FlowChainPart.Gap)(gapsBefore)))
+  /** The number of gaps before the part at `partIndex`: for a gap, its own number. */
+  def gapsBefore(partIndex: Int): Int = parts.take(partIndex).count(_ == FlowChainPart.Gap)
 
   override val associatedFactory = FlowChainInteraction.factory
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
@@ -96,6 +94,10 @@ case class FlowChainInteraction(override val elementId: ElementId, parts: Seq[Fl
       rest <- remove(answer, from)
       moved <- inserted(rest, to, text)
     } yield moved
+
+  /** The place, counted with the moved station, before which a move from `from` to `to` lands. */
+  def landsBefore(from: StationPosition, to: StationPosition): StationPosition =
+    if to.gap == from.gap && to.index >= from.index then to.copy(index = to.index + 1) else to
 
   private def inserted(answer: FlowChainAnswer, at: StationPosition, text: String): Either[FlowChainEditProblem, FlowChainAnswer] =
     for {

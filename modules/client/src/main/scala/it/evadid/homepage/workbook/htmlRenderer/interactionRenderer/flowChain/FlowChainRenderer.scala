@@ -39,18 +39,18 @@ case object FlowChainRenderer extends LineBasedRenderingFactory[FlowChainInterac
     /** The box the insertion mark stands before while dragging: the station at that place counted with the dragged one,
       * or the add button (the gap's size). */
     val markedBox: Signal[Option[StationPosition]] = drag.dragged.combineWith(drag.pointer).map {
-      case (Some(from), Some((x, y))) => landing(from, x, y).map(to =>
-        if to.gap == from.gap && to.index >= from.index then to.copy(index = to.index + 1) else to)
+      case (Some(from), Some((x, y))) => landing(from, x, y).map(e.landsBefore(from, _))
       case _ => None
     }.distinct
-    def marked(box: StationPosition): Mod[HtmlElement] = cls("flow-chain__box--insert-before") <-- markedBox.map(_.contains(box))
+    def marked(box: Signal[StationPosition]): Mod[HtmlElement] =
+      cls("flow-chain__box--insert-before") <-- box.combineWith(markedBox).map((own, mark) => mark.contains(own))
 
     /** A box with the arrow leading to it; the chain's first box has none. */
     def link(box: HtmlElement, first: Signal[Boolean]): HtmlElement =
       div(cls := "flow-chain__link", child.maybe <-- first.map(Option.unless(_)(span(cls := "flow-chain__arrow", aria.hidden := true))), box)
 
     def station(at: StationPosition, text: Signal[String]): HtmlElement =
-      div(cls := "flow-chain__box flow-chain__station", dataAttr("index") := at.index.toString, marked(at), drag.source(at),
+      div(cls := "flow-chain__box flow-chain__station", dataAttr("index") := at.index.toString, marked(Val(at)), drag.source(at),
         input(typ := "text", L.placeholder := "?", aria.label <-- label("flowChainStation", Seq((at.index + 1).toString)),
           controlled(value <-- text, onInput.mapToValue --> (written => edit(e.rename(_, at, written))))),
         button(typ := "button", cls := "flow-chain__remove", aria.label <-- label("flowChainRemove"), UiIcon.Close.element,
@@ -64,7 +64,7 @@ case object FlowChainRenderer extends LineBasedRenderingFactory[FlowChainInterac
           link(station(StationPosition(gap, index), entry.map(_._1)), Val(first && index == 0))
         },
         link(button(typ := "button", cls := "flow-chain__box flow-chain__add",
-          cls("flow-chain__box--insert-before") <-- count.combineWith(markedBox).map((size, box) => box.contains(StationPosition(gap, size))),
+          marked(count.map(StationPosition(gap, _))),
           text <-- label("flowChainAdd"),
           onClick --> (_ => edit(e.append(_, gap)))),
           count.map(size => first && size == 0)))
@@ -72,11 +72,10 @@ case object FlowChainRenderer extends LineBasedRenderingFactory[FlowChainInterac
 
     val view = div(cls := "workbook-interaction flow-chain",
       drag.documentBindings((from, event) => landing(from, event.clientX, event.clientY).foreach(to => edit(e.move(_, from, to)))),
-      e.partsWithGap.zipWithIndex.map {
-        case ((FlowChainPart.Fixed(content), _), position) =>
+      e.parts.zipWithIndex.map {
+        case (FlowChainPart.Fixed(content), position) =>
           link(div(cls := "flow-chain__box flow-chain__fixed", WorkbookContentView(fullInfo, content, inline = true)), Val(position == 0))
-        case ((_, Some(index)), position) => gap(index, position == 0)
-        case ((FlowChainPart.Gap, None), _) => emptyNode // never: every gap has its number
+        case (FlowChainPart.Gap, position) => gap(e.gapsBefore(position), position == 0)
       })
     AtomarLineRendering.basicLine(fullInfo, e, view)
   }

@@ -23,6 +23,8 @@ class FlowChainInteractionSpec extends FunSuite {
     assertEquals(chain.move(filled, StationPosition(0, 1), StationPosition(0, 0)), Right(answer(List("PayPal", "Sparkasse"), List("Max"))))
     assertEquals(chain.move(filled, StationPosition(0, 0), StationPosition(0, 1)), Right(answer(List("PayPal", "Sparkasse"), List("Max"))))
     assertEquals(chain.move(filled, StationPosition(0, 1), StationPosition(1, 1)), Right(answer(List("Sparkasse"), List("Max", "PayPal"))))
+    assertEquals(chain.landsBefore(StationPosition(0, 0), StationPosition(0, 1)), StationPosition(0, 2))
+    assertEquals(chain.landsBefore(StationPosition(0, 1), StationPosition(0, 0)), StationPosition(0, 0))
     val emptied = chain.remove(filled, StationPosition(1, 0))
     assertEquals(emptied, Right(answer(List("Sparkasse", "PayPal"), Nil)))
     assertEquals(emptied.flatMap(chain.insert(_, StationPosition(1, 0))), Right(answer(List("Sparkasse", "PayPal"), List(""))))
@@ -50,6 +52,6 @@ class FlowChainInteractionSpec extends FunSuite {
   test("a chain needs a gap, and two gaps never touch") {
     intercept[IllegalArgumentException](FlowChainInteraction(ElementId("fixed"), List(fixed("me"))))
     intercept[IllegalArgumentException](FlowChainInteraction(ElementId("touching"), List(fixed("me"), Gap, Gap)))
-    assertEquals(chain.partsWithGap.map(_._2), List(None, Some(0), None, Some(1), None))
+    assertEquals(List(1, 3).map(chain.gapsBefore), List(0, 1))
   }
 }
