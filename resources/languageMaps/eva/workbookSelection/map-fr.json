@@ -40,9 +40,13 @@
   "evacuationDescription": "Construis des étages, compare des dispositions de casiers et de portes, et interroge les modèles d’évacuation.",
   "embroideryPreviewTitle": "Machine à broder : aperçus de tortue interactifs",
   "embroideryPreviewDescription": "Programme des motifs directement dans l’éditeur, y compris des conditions et de la récursivité. Nouvelle édition en allemand et en anglais.",
-  "toolsTitle": "Outils",
-  "toolsDescription": "Pour les enseignant·e·s et les auteur·e·s : créer et modifier ses propres cahiers.",
-  "tool": "Outil · en développement",
+  "shapeOfTheDayTitle": "Motif du jour",
+  "shapeOfTheDayDescription": "Chaque jour un nouveau motif de tortue : programme la tortue pour qu’elle le dessine.",
+  "toolsTitle": "Outils et plus",
+  "toolsDescription": "Pour les enseignant·e·s et les auteur·e·s : créer des cahiers et corriger des rendus. Et chaque jour un nouveau motif à programmer.",
+  "tool": "En développement",
   "workbookEditorTitle": "Éditeur de cahiers",
-  "workbookEditorDescription": "Crée ton propre cahier ou modifie une copie d’un cahier existant, avec aperçu et téléchargement en ZIP."
+  "workbookEditorDescription": "Crée ton propre cahier ou modifie une copie d’un cahier existant, avec aperçu et téléchargement en ZIP.",
+  "reviewTitle": "Mode correction",
+  "reviewDescription": "Charge les rendus de ta classe, laisse vérifier automatiquement ce qui peut l’être et marque le reste toi-même."
 }
