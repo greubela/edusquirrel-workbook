@@ -303,11 +303,11 @@ object CreateTrackingWorkbook {
   private def mark(expected: Option[Boolean] = None): EditableTableCell =
     EditableTableCell.choice(List(id("checkMark"), id("crossMark")), expected.map(ticked => id(if ticked then "checkMark" else "crossMark")))
 
-  /** The original's three faces, from sure to unsure. */
   /** A rating by the faces of the original, from good to poor. */
   private val rating: EditableTableCell =
     EditableTableCell.choice(List("ratingGood", "ratingMedium", "ratingPoor").map(id))
 
+  /** The original's three faces of certainty, from sure to unsure. */
   private val certainty: EditableTableCell =
     EditableTableCell.choice(List("certaintyHigh", "certaintyMedium", "certaintyLow").map(id))
 
