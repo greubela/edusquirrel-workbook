@@ -26,13 +26,17 @@ object DigitalWorkbookCatalog {
     case Offer
 
     /** The stem of its section's language-map keys: `digital` names `digitalTitle` and `digitalDescription`. */
-    def section: String = this match {
+    private def section: String = this match {
       case Native(_) => "digital"
       case Standalone => "standalone"
       case Download => "download"
       case Tool => "tools"
       case Offer => "offers"
     }
+
+    def titleKey: String = s"workbookSelection/${section}Title"
+
+    def descriptionKey: String = s"workbookSelection/${section}Description"
   }
 
   /** How finished an entry is; it orders the cards of a section: new, ready, in progress, experimental. */
@@ -60,6 +64,8 @@ object DigitalWorkbookCatalog {
     case UpperSecondary extends Audience("upperSecondary")
     case University extends Audience("university")
     case Teachers extends Audience("teachers")
+
+    def labelKey: String = s"workbookSelection/audience${key.capitalize}"
   }
 
   /** What an entry teaches; each tag has one language-map key, shared by every entry that carries it. */
@@ -81,6 +87,8 @@ object DigitalWorkbookCatalog {
     case PhysicalComputing extends Tag("physicalComputing")
     case Unplugged extends Tag("unplugged")
     case Mathematics extends Tag("mathematics")
+
+    def labelKey: String = s"workbookSelection/tag${key.capitalize}"
   }
 
   /** What an entry is about: whom it addresses and what it teaches. */
@@ -145,7 +153,7 @@ object DigitalWorkbookCatalog {
     }
   }
 
-  private def audience(audiences: Audience*)(tags: Tag*): Topic = Topic(audiences, tags)
+  private def topic(audiences: Audience*)(tags: Tag*): Topic = Topic(audiences, tags)
 
   import Audience.*
   import Tag.*
@@ -156,112 +164,112 @@ object DigitalWorkbookCatalog {
       about: Topic): Entry =
     Entry(id, author, image, Target.Page(SiteRoute.Workbook(id)), EntryKind.Native(NativeWorkbook(factory)), maturity, about)
 
-  private def download(id: String, author: String, image: String, file: String, since: Maturity, about: Topic): Entry =
-    Entry(id, author, image, Target.File(s"resources/workbookpdfs/$file"), EntryKind.Download, since, about)
+  private def download(id: String, author: String, image: String, file: String, maturity: Maturity, about: Topic): Entry =
+    Entry(id, author, image, Target.File(s"resources/workbookpdfs/$file"), EntryKind.Download, maturity, about)
 
   private def offer(id: String, author: String, image: String, url: String, maturity: Maturity, about: Topic): Entry =
     Entry(id, author, image, Target.Web(url), EntryKind.Offer, maturity, about)
 
   val entries: Seq[Entry] = List(
     workbook("evacuation", "André Greubel", "img/art/mockup/Evakuierung.jpg", CreateEvacuationWorkbook.apply,
-      Maturity.Experimental, audience(LowerSecondary)(Simulation, Society)),
+      Maturity.Experimental, topic(LowerSecondary)(Simulation, Society)),
     workbook("plant", "Yanneck Dimitrov", "img/art/mockup/pflanzengiessen.jpg", () => CreatePlantworkshopWorkbook(),
-      ready(2026, 5, 28), audience(LowerSecondary)(PhysicalComputing)),
+      ready(2026, 5, 28), topic(LowerSecondary)(PhysicalComputing)),
     workbook("blockchain", "Till Favier", "img/art/mockup/Bitcoin.png", CreateBlockchainWorkbook.apply,
-      Maturity.Experimental, audience(UpperSecondary)(Blockchain, Society)),
+      Maturity.Experimental, topic(UpperSecondary)(Blockchain, Society)),
     workbook("images", "Dominic Schattka", "img/art/mockup/Bilderkennung.png", CreateImageRecognitionWorkbook.apply,
-      Maturity.Experimental, audience(UpperSecondary)(Ai)),
+      Maturity.Experimental, topic(UpperSecondary)(Ai)),
     workbook("monks", "André Greubel", "img/art/mockup/monks-workbook.png", CreateMonksWorkbook.apply,
-      Maturity.InProgress, audience(UpperSecondary)(Recursion, Turtle)),
+      Maturity.InProgress, topic(UpperSecondary)(Recursion, Turtle)),
     workbook("embroidery", "André Greubel", "img/art/mockup/Stickmaschine.png", CreateEmbroideryWorkbook.apply,
-      Maturity.InProgress, audience(LowerSecondary)(Turtle, PhysicalComputing)),
+      Maturity.InProgress, topic(LowerSecondary)(Turtle, PhysicalComputing)),
     workbook("compression", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", CreateCompressionWorkbook.apply,
-      Maturity.Experimental, audience(UpperSecondary)(Compression, Society)),
+      Maturity.Experimental, topic(UpperSecondary)(Compression, Society)),
     workbook("phishing", "Marvin Kretschmer", "img/art/mockup/Phishing.png", CreatePhishingWorkbook.apply,
-      Maturity.Experimental, audience(LowerSecondary)(Security)),
+      Maturity.Experimental, topic(LowerSecondary)(Security)),
     workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg",
-      CreatePrimmPythonWorkbook.apply, Maturity.InProgress, audience(LowerSecondary)(Python, Turtle)),
+      CreatePrimmPythonWorkbook.apply, Maturity.InProgress, topic(LowerSecondary)(Python, Turtle)),
     Entry("scratch", "Hoang Tang Griep", "img/art/mockup/scratch-flappy.gif",
       Target.Web("https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"), EntryKind.Standalone,
-      ready(2026, 4, 22), audience(LowerSecondary)(Scratch)),
+      ready(2026, 4, 22), topic(LowerSecondary)(Scratch)),
     Entry("qr", "Lucas Reisig", "img/art/mockup/qr-example.png", Target.Web("https://evadid.it/LucasQR/"),
-      EntryKind.Standalone, ready(2026, 4, 22), audience(LowerSecondary)(Encoding)),
+      EntryKind.Standalone, ready(2026, 4, 22), topic(LowerSecondary)(Encoding)),
     Entry("caesar", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp",
       Target.File("resources/programs/20260223MaxDrostePrimm/examples.htm"), EntryKind.Standalone, ready(2026, 2, 23),
-      audience(LowerSecondary)(Python, Cryptography)),
+      topic(LowerSecondary)(Python, Cryptography)),
     Entry("python", "Maximilian Droste", "programs/20260223MaxDrostePrimm/img/turtle-beispielgrafik.jpg",
       Target.File("resources/programs/20260223MaxDrostePrimm/index.htm"), EntryKind.Standalone, ready(2026, 2, 23),
-      audience(LowerSecondary)(Python, Turtle)),
+      topic(LowerSecondary)(Python, Turtle)),
     Entry("compression-lab", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png",
       Target.File("resources/programs/20260907Datenkompression/index.html"), EntryKind.Standalone, Maturity.InProgress,
-      audience(UpperSecondary)(Compression)),
+      topic(UpperSecondary)(Compression)),
 
     download("evacuation-pdf", "André Greubel", "img/art/mockup/Evakuierung.jpg", "20211110EvakuierungGitterautomat.pdf",
-      ready(2021, 11, 10), audience(LowerSecondary)(Simulation)),
+      ready(2021, 11, 10), topic(LowerSecondary)(Simulation)),
     download("visual-novel-pdf", "Alina Verworn", "img/art/mockup/Lovelace.jpg", "20250330ArbeitsheftVisualNovel.pdf",
-      ready(2025, 3, 30), audience(LowerSecondary)(Scratch)),
+      ready(2025, 3, 30), topic(LowerSecondary)(Scratch)),
     download("embroidery-pdf", "André Greubel", "img/art/mockup/Stickmaschine.png", "20250402StickmaschineArbeitsheft.pdf",
-      ready(2025, 4, 2), audience(LowerSecondary)(Turtle, PhysicalComputing)),
+      ready(2025, 4, 2), topic(LowerSecondary)(Turtle, PhysicalComputing)),
     download("face-recognition-pdf", "Martin Jakobs", "img/art/mockup/gesichtserkennung.jpg",
-      "20251117ArbeitsheftGesichtserkennung.zip", ready(2025, 11, 17), audience(UpperSecondary)(Ai, Society)),
+      "20251117ArbeitsheftGesichtserkennung.zip", ready(2025, 11, 17), topic(UpperSecondary)(Ai, Society)),
     download("autonomous-weapons-pdf", "Marcel Schwericke", "img/art/mockup/Autonom.png",
-      "20260907WorkbookAutonomeWaffensysteme.zip", ready(2026, 9, 7), audience(UpperSecondary)(Ai, Society)),
+      "20260907WorkbookAutonomeWaffensysteme.zip", ready(2026, 9, 7), topic(UpperSecondary)(Ai, Society)),
     download("phishing-pdf", "Marvin Kretschmer", "img/art/mockup/Phishing.png", "20260907WorkbookPhishing.zip",
-      ready(2026, 9, 7), audience(LowerSecondary)(Security)),
+      ready(2026, 9, 7), topic(LowerSecondary)(Security)),
     download("blockchain-pdf", "Till Favier", "img/art/mockup/Bitcoin.png", "20260908WorkbookBitcoin.zip",
-      ready(2026, 9, 8), audience(UpperSecondary)(Blockchain, Society)),
+      ready(2026, 9, 8), topic(UpperSecondary)(Blockchain, Society)),
     download("images-pdf", "Dominic Schattka", "img/art/mockup/Bilderkennung.png", "20260925Bilderkennung.zip",
-      ready(2026, 9, 25), audience(UpperSecondary)(Ai)),
+      ready(2026, 9, 25), topic(UpperSecondary)(Ai)),
     download("tracking-pdf", "Marisa Breßler", "img/art/mockup/Tracking.png", "20261012TrackingImNetz.zip",
-      ready(2026, 10, 12), audience(LowerSecondary)(Privacy)),
+      ready(2026, 10, 12), topic(LowerSecondary)(Privacy)),
 
     Entry("workbook-editor", "André Greubel", "img/art/mockup/workbook-editor.webp", Target.Page(SiteRoute.Editor(SiteEditor.Workbook)),
-      EntryKind.Tool, Maturity.InProgress, audience(Teachers)()),
+      EntryKind.Tool, Maturity.InProgress, topic(Teachers)()),
     Entry("review", "André Greubel", "img/art/mockup/review.webp", Target.Page(SiteRoute.Tool(SiteTool.Review)),
-      EntryKind.Tool, Maturity.InProgress, audience(Teachers)()),
+      EntryKind.Tool, Maturity.InProgress, topic(Teachers)()),
     Entry("shape-of-the-day", "André Greubel", "img/art/mockup/shape-of-the-day.png", Target.Page(SiteRoute.ShapeOfTheDay),
-      EntryKind.Tool, Maturity.InProgress, audience(LowerSecondary)(Turtle)),
+      EntryKind.Tool, Maturity.InProgress, topic(LowerSecondary)(Turtle)),
     Entry("workbook-features", "André Greubel", "img/art/mockup/BlockEditor.png", Target.Page(SiteRoute.Workbook(SiteRoute.DesignWorkbook)),
-      EntryKind.Tool, Maturity.Experimental, audience(Teachers)(Programming)),
+      EntryKind.Tool, Maturity.Experimental, topic(Teachers)(Programming)),
     Entry("feedback-demo", "Ultrich Edima Edima", "img/art/mockup/testdemo.jpg", Target.Page(SiteRoute.Tool(SiteTool.FeedbackDemo)),
-      EntryKind.Tool, Maturity.Experimental, audience(Teachers)(Programming)),
+      EntryKind.Tool, Maturity.Experimental, topic(Teachers)(Programming)),
     Entry("netvisard", "Daniela Andres", "img/art/mockup/netvisard.png", Target.Web("https://evadid.it/Netvisard/"),
-      EntryKind.Tool, Maturity.Experimental, audience(UpperSecondary)(Ai)),
+      EntryKind.Tool, Maturity.Experimental, topic(UpperSecondary)(Ai)),
     Entry("mathworld", "Stephan Schreck", "img/art/mockup/schulgarten.png", Target.File("resources/programs/20260907MathworldMain/dist/index.html"),
-      EntryKind.Tool, Maturity.Experimental, audience(Primary)(Mathematics)),
+      EntryKind.Tool, Maturity.Experimental, topic(Primary)(Mathematics)),
 
     offer("blockly-games", "Google", "img/art/mockup/blockly-games.svg", "https://blockly.games/", ready(2026, 4, 22),
-      audience(LowerSecondary)(Programming)),
+      topic(LowerSecondary)(Programming)),
     offer("robot-karol", "Robot Karol Online", "img/art/mockup/RobotCarolOnline.png", "https://karol.arrrg.de/", ready(2026, 9, 18),
-      audience(LowerSecondary)(Programming)),
+      topic(LowerSecondary)(Programming)),
     offer("biber", "BWINF", "img/art/mockup/Biber.jpg", "https://bwinf.de/biber/downloads/", ready(2026, 4, 22),
-      audience(Primary, LowerSecondary)(Programming)),
+      topic(Primary, LowerSecondary)(Programming)),
     offer("roberta", "Fraunhofer IAIS", "img/art/mockup/roberta.svg",
-      "https://roberta-home.de/lehrkraefte/roberta-materialien", ready(2026, 4, 22), audience(LowerSecondary)(PhysicalComputing)),
+      "https://roberta-home.de/lehrkraefte/roberta-materialien", ready(2026, 4, 22), topic(LowerSecondary)(PhysicalComputing)),
     offer("inf-schule", "Bildungsserver RLP",
-      "img/art/mockup/inf-schule.svg", "https://bildung.rlp.de/informatik/materialien", ready(2026, 4, 22), audience(LowerSecondary, UpperSecondary)(Programming)),
+      "img/art/mockup/inf-schule.svg", "https://bildung.rlp.de/informatik/materialien", ready(2026, 4, 22), topic(LowerSecondary, UpperSecondary)(Programming)),
     offer("cs-unplugged", "University of Canterbury", "img/art/mockup/unplugged.png", "https://www.csunplugged.org/en/", ready(2026, 4, 22),
-      audience(Primary)(Unplugged)),
+      topic(Primary)(Unplugged)),
     offer("ai-unplugged", "AI Unplugged", "img/art/mockup/aiaffen.jpg", "https://www.aiunplugged.org/", ready(2026, 4, 22),
-      audience(LowerSecondary)(Ai, Unplugged)),
+      topic(LowerSecondary)(Ai, Unplugged)),
     offer("ai-kit", "Universität Würzburg",
       "img/art/mockup/ki-experimentiersatz.png",
-      "https://www.informatik.uni-wuerzburg.de/didaktik/aktivitaeten/ki-experimentiersatz/", ready(2026, 9, 7), audience(Primary)(Ai, Unplugged)),
+      "https://www.informatik.uni-wuerzburg.de/didaktik/aktivitaeten/ki-experimentiersatz/", ready(2026, 9, 7), topic(Primary)(Ai, Unplugged)),
     offer("spioncamp", "Universität Wuppertal", "img/art/mockup/spioncamp.jpg",
-      "https://ddi.uni-wuppertal.de/web/website/materialien/spioncamp.html", ready(2026, 4, 22), audience(LowerSecondary)(Security)),
+      "https://ddi.uni-wuppertal.de/web/website/materialien/spioncamp.html", ready(2026, 4, 22), topic(LowerSecondary)(Security)),
     offer("informatikzentrale", "Informatikzentrale", "img/art/mockup/informatikzentrale.gif",
-      "https://www.informatikzentrale.de/top-materialien-informatikunterricht.html", ready(2026, 4, 22), audience(UpperSecondary)(Programming)),
+      "https://www.informatikzentrale.de/top-materialien-informatikunterricht.html", ready(2026, 4, 22), topic(UpperSecondary)(Programming)),
     offer("github", "Das ganze Team", "img/art/mockup/github.png", "https://github.com/greubela/edusquirrel-workbook",
-      Maturity.InProgress, audience(Teachers)(Programming))
+      Maturity.InProgress, topic(Teachers)(Programming))
   )
 
   /** The catalogue's sections on `today`: one per kind that has entries, in the kinds' order, each with its cards from new
     * to experimental, and in the catalogue's order among equals.
     */
-  def sections(today: LocalDate): Seq[(String, Seq[Entry])] =
-    entries.groupBy(_.kind.ordinal).toSeq.sortBy(_._1).map { (_, inSection) =>
-      inSection.head.kind.section -> inSection.sortBy(_.status(today).ordinal)
-    }
+  def sections(today: LocalDate): Seq[(EntryKind, Seq[Entry])] = {
+    val ordered = entries.sortBy(entry => (entry.kind.ordinal, entry.status(today).ordinal))
+    ordered.map(_.kind).distinctBy(_.ordinal).map(kind => kind -> ordered.filter(_.kind.ordinal == kind.ordinal))
+  }
 
   /** The native workbook of the entry `id`. */
   def nativeWorkbook(id: String): Option[NativeWorkbook] = entries.find(_.id == id).flatMap(_.native)

@@ -13,8 +13,8 @@ import it.evadid.workbook.content.DigitalWorkbookCatalog
 import it.evadid.workbook.content.DigitalWorkbookCatalog.{Entry, Opening, Status}
 
 /** The catalogue uses the same localized Laminar signals as the login and app shell. It renders the sections of
-  * [[DigitalWorkbookCatalog.sections]] with one card each entry: image, title, author and description, topic chips, and a footer with the status and
-  * how the card opens. Browsing does not require login.
+  * [[DigitalWorkbookCatalog.sections]] with one card each entry: image, title, author and description, topic chips, and
+  * a footer with the status and how the card opens. Browsing does not require login.
   */
 case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement {
   private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(key))
@@ -35,15 +35,15 @@ case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement 
   }
 
   private def card(entry: Entry, status: Status): Element = {
-    val external = entry.target.inNewTab
+    val newTab = entry.target.inNewTab
     val (statusVariant, statusText) = statusLabel(status)
     figure(
       cls := "workbook-catalog-card",
       a(
         cls := "workbook-catalog-link",
-        href := (if (external) entry.target.href else SitePages.url(entry.target.href)),
-        target := (if (external) "_blank" else "_self"),
-        rel := (if (external) "noopener noreferrer" else ""),
+        href := SitePages.url(entry.target.href),
+        target := (if (newTab) "_blank" else "_self"),
+        rel := (if (newTab) "noopener noreferrer" else ""),
         img(src := fullInfo.contentControl.fileFactory.relativeToTechnicalResources(entry.image).asUrlString,
           alt <-- textFor(entry.titleKey)),
         h3(text <-- textFor(entry.titleKey)),
@@ -52,8 +52,8 @@ case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement 
         div(
           cls := "workbook-catalog-topic",
           entry.about.audience.map(audience =>
-            span(cls := "workbook-catalog-chip workbook-catalog-chip-audience", text <-- textFor(s"workbookSelection/audience${audience.key.capitalize}"))),
-          entry.about.tags.map(tag => span(cls := "workbook-catalog-chip", text <-- textFor(s"workbookSelection/tag${tag.key.capitalize}")))
+            span(cls := "workbook-catalog-chip workbook-catalog-chip-audience", text <-- textFor(audience.labelKey))),
+          entry.about.tags.map(tag => span(cls := "workbook-catalog-chip", text <-- textFor(tag.labelKey)))
         ),
         div(
           cls := "workbook-catalog-footer",
@@ -72,11 +72,11 @@ case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement 
       onMountCallback(_ => dom.document.body.classList.add(HtmlSelectWorkbookElement.catalogShownClass)),
       onUnmountCallback(_ => dom.document.body.classList.remove(HtmlSelectWorkbookElement.catalogShownClass)),
       div(cls := "workbook-catalog-intro", p(text <-- textFor("workbookSelection/introduction"))),
-      DigitalWorkbookCatalog.sections(today).flatMap { (section, entries) =>
+      DigitalWorkbookCatalog.sections(today).flatMap { (kind, entries) =>
         Seq(
           div(cls := "workbook-catalog-heading",
-            h2(text <-- textFor(s"workbookSelection/${section}Title")),
-            p(text <-- textFor(s"workbookSelection/${section}Description"))),
+            h2(text <-- textFor(kind.titleKey)),
+            p(text <-- textFor(kind.descriptionKey))),
           div(cls := "workbook-catalog-grid", entries.map(entry => card(entry, entry.status(today))))
         )
       },

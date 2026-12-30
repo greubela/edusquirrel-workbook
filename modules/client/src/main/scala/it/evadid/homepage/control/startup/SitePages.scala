@@ -43,7 +43,8 @@ object SitePages {
     case SiteRoute.ShapeOfTheDay => Page(Nil, preload = false)
   }
 
-  /** The full address of `href`, a path relative to the site's root (such as [[SiteRoute.href]]). */
+  /** The full address of `href`, a path relative to the site's root (such as [[SiteRoute.href]]); an absolute address stays
+    * as it is. */
   def url(href: String): String = new dom.URL(href, FetchFromRemote.siteRoot).href
 
   /** The current address's path below `homepage/`. */
