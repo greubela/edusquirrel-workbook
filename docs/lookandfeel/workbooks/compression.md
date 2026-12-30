@@ -24,5 +24,5 @@ hints that only defend the model ("no measured values").
 
 ## Hints
 
-Sample solutions are hint cards on their answer, as described under
+Tips and sample solutions are hint cards on their answer, as described under
 [hints and hint cards](../../architecture/interaction-formats-and-histories.md).

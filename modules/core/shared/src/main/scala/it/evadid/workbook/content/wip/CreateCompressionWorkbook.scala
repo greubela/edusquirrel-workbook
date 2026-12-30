@@ -75,7 +75,6 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
       if n.value.isEmpty then "" else CompressionSourceData.skeletons(n.value), n.value.nonEmpty), hintCards = n.extra.split('|').toList.filter(_.nonEmpty).map(id))
     case "widget" => activity(n.id)
     case "materials" => contentDisplay(ElementId(n.id), t(n.value))
-    case "hint" => CollapsibleInstructionElement(ElementId(n.id), id("common.showHint"), id(n.value))
     case "details" => CollapsibleInstructionElement(ElementId(n.id), id(n.value), id(n.extra), initiallyCollapsed = false)
     case "ethics" => experiment(ElementId(n.id), "intro.ethicsQuestion", EthicalReflection())
     case "choice" => contentChoice(ElementId(n.id), id(n.value), n.extra.split('|').toList.map(id))
