@@ -62,7 +62,7 @@ class PreviewTurnsSpec extends EditorDomSuite {
     (for {
       _ <- behindDrawn
       _ <- insideDrawn
-      _ <- wait(200)
+      _ <- wait(100)
       waiting = improvement.isCompleted
       _ = dialog.removeAttribute("open")
       _ = dialog.dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.Event)("close").asInstanceOf[dom.Event])

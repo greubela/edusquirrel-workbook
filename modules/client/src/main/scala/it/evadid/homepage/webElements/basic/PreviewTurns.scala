@@ -26,8 +26,9 @@ object PreviewTurns {
   /** `improving`: the preview is drawn already; it waits for an idle turn while in sight ([[idleTurnFor]]). */
   private final class Waiting(val element: dom.Element, val turn: Promise[Size], val improving: Boolean)
 
+  /** `observed`: the elements the observer reports on, released once no turn waits for them ([[schedule]]). */
   private final case class Queue(waiting: Vector[Waiting] = Vector.empty, near: Set[dom.Element] = Set.empty,
-      sizes: Map[dom.Element, Size] = Map.empty, scheduled: Boolean = false)
+      sizes: Map[dom.Element, Size] = Map.empty, observed: Set[dom.Element] = Set.empty, scheduled: Boolean = false)
 
   private val queue = Var(Queue())
 
@@ -59,7 +60,7 @@ object PreviewTurns {
 
   private def enqueue(element: dom.Element, owner: Owner, improving: Boolean): Future[Size] = {
     val waiting = Waiting(element, Promise[Size](), improving)
-    queue.update(state => state.copy(waiting = state.waiting :+ waiting))
+    queue.update(state => state.copy(waiting = state.waiting :+ waiting, observed = state.observed + element))
     observer.foreach(_.observe(element))
     new Subscription(owner, () => if !waiting.turn.isCompleted then leave(waiting))
     // A mount runs inside an Airstream transaction, which applies the update above only when it ends.
@@ -67,22 +68,26 @@ object PreviewTurns {
     waiting.turn.future
   }
 
-  /** Removes `waiting`; its element stays observed while it waits for another turn (its image drawn, its board next). */
-  private def leave(waiting: Waiting): Unit = {
-    val rest = queue.now().waiting.filterNot(_ eq waiting)
-    if rest.exists(_.element eq waiting.element) then queue.update(_.copy(waiting = rest))
-    else {
-      observer.foreach(_.unobserve(waiting.element))
-      queue.update(state => state.copy(waiting = rest, near = state.near - waiting.element,
-        sizes = state.sizes - waiting.element))
+  /** Removes `waiting`; its element keeps its nearness and size while it waits for another turn (its image drawn, its
+    * board next). The observer lets it go in the next [[schedule]], which runs outside Airstream transactions.
+    */
+  private def leave(waiting: Waiting): Unit =
+    queue.update { state =>
+      val rest = state.waiting.filterNot(_ eq waiting)
+      if rest.exists(_.element eq waiting.element) then state.copy(waiting = rest)
+      else state.copy(waiting = rest, near = state.near - waiting.element, sizes = state.sizes - waiting.element)
     }
-  }
 
   /** Grants the next turn in a later task: a preview in sight in the next one, else one in idle time. Runs only in
     * browser callbacks, outside Airstream transactions, so that the queue it reads is current. With only improvements
     * out of sight waiting, nothing is scheduled until one comes into sight.
     */
   private def schedule(): Unit = {
+    val released = queue.now().observed -- queue.now().waiting.map(_.element)
+    if released.nonEmpty then {
+      observer.foreach(observing => released.foreach(observing.unobserve))
+      queue.update(state => state.copy(observed = state.observed -- released))
+    }
     val state = queue.now()
     if !state.scheduled then
       if next(state, idle = false).isDefined then {
@@ -97,13 +102,14 @@ object PreviewTurns {
   /** Who draws next: a preview in sight; in idle time also an improvement in sight, then a preview out of sight. */
   private def next(state: Queue, idle: Boolean): Option[Waiting] = {
     val (improving, drawing) = state.waiting.partition(_.improving)
-    val inSight = (waiting: Waiting) => (observer.isEmpty || state.near(waiting.element)) && !covered(waiting.element)
+    val dialogs = openDialogs()
+    val inSight = (waiting: Waiting) => (observer.isEmpty || state.near(waiting.element)) &&
+      !dialogs.exists(dialog => !dialog.contains(waiting.element))
     drawing.find(inSight).orElse(Option.when(idle)(improving.find(inSight).orElse(drawing.headOption)).flatten)
   }
 
-  /** Whether an open dialog covers `element`: a modal dialog hides the page behind it. */
-  private def covered(element: dom.Element): Boolean =
-    dom.document.querySelectorAll("dialog[open]").exists(dialog => !dialog.contains(element))
+  /** The open dialogs, each covering what it does not contain: the app opens its dialogs modally (`ModalDialog`). */
+  private def openDialogs(): Seq[dom.Element] = dom.document.querySelectorAll("dialog[open]").toSeq
 
   private def grant(idle: Boolean): Unit = {
     val state = queue.now()
