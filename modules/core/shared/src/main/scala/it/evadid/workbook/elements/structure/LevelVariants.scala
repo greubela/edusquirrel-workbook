@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements.structure
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookStructureElement, WorkbookStructuringType}
 import it.evadid.workbook.abstractions.WorkbookStructuringType.LEVEL_VARIANTS
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
@@ -34,15 +36,16 @@ object LevelVariants {
   val factory: WorkbookElementFactory[LevelVariants] = new WorkbookElementFactory[LevelVariants] {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "levels", "variants")
 
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] =
-      element.getElementsAs[WorkbookElementReference]("variants").map(_.referencedId).toSet
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]] =
+      element.getElementsAs[WorkbookElementReference]("variants").map(_.map(_.referencedId).toSet)
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): LevelVariants = {
-      val levels = element.getElementsAs[WorkbookLevel]("levels")
-      val elements = element.getAndResolveWorkbookElements[WorkbookElement]("variants", parsedElements)
-      require(levels.size == elements.size, s"Level variants ${element.elementId} have ${levels.size} levels for ${elements.size} variants.")
-      LevelVariants(element.elementId, levels.zip(elements).map(Variant.apply))
-    }
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, LevelVariants] =
+      for {
+        levels <- element.getElementsAs[WorkbookLevel]("levels")
+        elements <- element.getAndResolveWorkbookElements[WorkbookElement]("variants", parsedElements)
+        _ <- Either.cond(levels.size == elements.size, (),
+          SerializedException(s"Level variants ${element.elementId} have ${levels.size} levels for ${elements.size} variants."))
+      } yield LevelVariants(element.elementId, levels.zip(elements).map(Variant.apply))
 
     override def toSerializableElement(element: LevelVariants): WorkbookElementSerializable =
       toFactoryBase(element)

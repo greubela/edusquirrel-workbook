@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookStructureElement, WorkbookStructuringType}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
@@ -50,12 +52,15 @@ object ProgrammingExerciseStage {
   val factory: WorkbookElementFactory[ProgrammingExerciseStage] = new WorkbookElementFactory[ProgrammingExerciseStage] {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "exercise", "instructionText", "checkedTests")
 
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] =
-      Set(element.getElementAs[WorkbookElementReference]("exercise").referencedId)
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]] =
+      element.getElementAs[WorkbookElementReference]("exercise").map(ref => Set(ref.referencedId))
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): ProgrammingExerciseStage =
-      ProgrammingExerciseStage(element.elementId, element.getAndResolveWorkbookElement[ProgrammingExercise]("exercise", parsedElements),
-        element.getElementAs[LanguageMapContentId]("instructionText"), element.getElementsAs[String]("checkedTests"))
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, ProgrammingExerciseStage] =
+      for {
+        exercise <- element.getAndResolveWorkbookElement[ProgrammingExercise]("exercise", parsedElements)
+        instruction <- element.getElementAs[LanguageMapContentId]("instructionText")
+        checkedTests <- element.getElementsAs[String]("checkedTests")
+      } yield ProgrammingExerciseStage(element.elementId, exercise, instruction, checkedTests)
 
     override def toSerializableElement(element: ProgrammingExerciseStage): WorkbookElementSerializable =
       toFactoryBase(element)

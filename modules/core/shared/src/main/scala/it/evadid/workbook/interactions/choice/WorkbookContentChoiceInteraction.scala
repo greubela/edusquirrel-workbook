@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.choice
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
@@ -84,9 +86,12 @@ object WorkbookContentChoiceInteraction {
       if e.hintCards.isEmpty then explained else explained.withElementAddedAs("hintCards", e.hintCards)
     }
 
-    override def finishDeserialization(e: WorkbookElementSerializable): WorkbookContentChoiceInteraction =
-      WorkbookContentChoiceInteraction(e.elementId, e.getElementAs[ChoiceConfig]("config"), e.getElementAs[Seq[ChoiceOptionWorkbookContent]]("options"),
-        e.getOptionalElementAs[Seq[(Int, LanguageMapContentId)]]("explanations", Nil).toMap,
-        e.getOptionalElementAs[Seq[LanguageMapContentId]]("hintCards", Nil))
+    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, WorkbookContentChoiceInteraction] =
+      for {
+        config <- e.getElementAs[ChoiceConfig]("config")
+        options <- e.getElementAs[Seq[ChoiceOptionWorkbookContent]]("options")
+        explanations <- e.getOptionalElementAs[Seq[(Int, LanguageMapContentId)]]("explanations", Nil)
+        hintCards <- e.getOptionalElementAs[Seq[LanguageMapContentId]]("hintCards", Nil)
+      } yield WorkbookContentChoiceInteraction(e.elementId, config, options, explanations.toMap, hintCards)
   }
 }

@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.slideshow
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.workbook.abstractions.InteractionFormat.SlideshowFormat
@@ -50,11 +52,11 @@ object Slideshow {
   val factory: WorkbookElementFactory[Slideshow] = new WorkbookElementFactory[Slideshow] {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "panels")
 
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] =
-      element.getElementsAs[WorkbookElementReference]("panels").map(_.referencedId).toSet
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]] =
+      element.getElementsAs[WorkbookElementReference]("panels").map(_.map(_.referencedId).toSet)
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Slideshow =
-      Slideshow(element.elementId, element.getAndResolveWorkbookElements("panels", parsedElements))
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, Slideshow] =
+      element.getAndResolveWorkbookElements[WorkbookDisplayElement]("panels", parsedElements).map(Slideshow(element.elementId, _))
 
     override def toSerializableElement(element: Slideshow): WorkbookElementSerializable =
       toFactoryBase(element)

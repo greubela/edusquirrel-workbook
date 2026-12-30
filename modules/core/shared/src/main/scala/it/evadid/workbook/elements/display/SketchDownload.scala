@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements.display
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement}
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
@@ -44,8 +46,11 @@ object SketchDownload {
       base.withElementAddedAs("label", element.label).withElementAdded("name", element.name)
         .withElementAddedAs("source", element.source)
 
-    override def finishDeserialization(element: WorkbookElementSerializable): SketchDownload =
-      SketchDownload(element.elementId, element.getElementAs[LanguageMapContentId]("label"), element.getElementAs[String]("name"),
-        element.getElementAs[Source]("source"))
+    override def finishDeserialization(element: WorkbookElementSerializable): Either[SerializedException, SketchDownload] =
+      for {
+        label <- element.getElementAs[LanguageMapContentId]("label")
+        name <- element.getElementAs[String]("name")
+        source <- element.getElementAs[Source]("source")
+      } yield SketchDownload(element.elementId, label, name, source)
   }
 }

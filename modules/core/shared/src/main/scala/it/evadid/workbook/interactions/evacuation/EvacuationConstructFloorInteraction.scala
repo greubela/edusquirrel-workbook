@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.evacuation
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.util.io.Serializer
 import it.evadid.core.util.io.serializer.{DefaultSerializer}
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
@@ -41,8 +43,10 @@ object EvacuationConstructFloorInteraction {
     override def finishSerialization(base: WorkbookElementSerializable, e: EvacuationConstructFloorInteraction): WorkbookElementSerializable =
       base.withElementAddedAs("initial", e.initial).withElementAddedAs("requirements", e.requirements)
 
-    override def finishDeserialization(e: WorkbookElementSerializable): EvacuationConstructFloorInteraction =
-      EvacuationConstructFloorInteraction(e.elementId, e.getElementAs[EvacuationFloorPlan]("initial"),
-        e.getElementAs[EvacuationFloorRequirements]("requirements"))
+    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, EvacuationConstructFloorInteraction] =
+      for {
+        initial <- e.getElementAs[EvacuationFloorPlan]("initial")
+        requirements <- e.getElementAs[EvacuationFloorRequirements]("requirements")
+      } yield EvacuationConstructFloorInteraction(e.elementId, initial, requirements)
   }
 }

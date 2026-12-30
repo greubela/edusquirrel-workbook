@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements.display
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, WorkbookElement}
@@ -18,11 +20,17 @@ object TwoColumnPanel {
   val factory: WorkbookElementFactory[TwoColumnPanel] = new WorkbookElementFactory[TwoColumnPanel] {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "left", "right")
 
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] =
-      Set(element.getElementAs[WorkbookElementReference]("left").referencedId, element.getElementAs[WorkbookElementReference]("right").referencedId)
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]] =
+      for {
+        left <- element.getElementAs[WorkbookElementReference]("left")
+        right <- element.getElementAs[WorkbookElementReference]("right")
+      } yield Set(left.referencedId, right.referencedId)
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): TwoColumnPanel =
-      TwoColumnPanel(element.elementId, element.getAndResolveWorkbookElement[WorkbookElement]("left", parsedElements), element.getAndResolveWorkbookElement[WorkbookElement]("right", parsedElements))
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, TwoColumnPanel] =
+      for {
+        left <- element.getAndResolveWorkbookElement[WorkbookElement]("left", parsedElements)
+        right <- element.getAndResolveWorkbookElement[WorkbookElement]("right", parsedElements)
+      } yield TwoColumnPanel(element.elementId, left, right)
 
     override def toSerializableElement(element: TwoColumnPanel): WorkbookElementSerializable =
       toFactoryBase(element).withElementAddedAs[WorkbookElementReference]("left", element.left.asRef).withElementAddedAs[WorkbookElementReference]("right", element.right.asRef)

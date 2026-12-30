@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements.display
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement}
@@ -25,14 +27,13 @@ object WorkbookImageElement {
 
       }
 
-      override def finishDeserialization(element: WorkbookElementSerializable): LanguageMapBasedWorkbookImageElement = {
-        LanguageMapBasedWorkbookImageElement(element.elementId,
-          element.getElementAs[LanguageMapContentId]("content"),
-          element.getElementAs[ResourceLocation]("location"),
-          element.getOptionalElementAs[Option[LanguageMapContentId]]("description", None),
-          element.getOptionalElementAs[Option[CopyrightInfo]]("copyright", None)
-        )
-      }
+      override def finishDeserialization(element: WorkbookElementSerializable): Either[SerializedException, LanguageMapBasedWorkbookImageElement] =
+        for {
+          content <- element.getElementAs[LanguageMapContentId]("content")
+          location <- element.getElementAs[ResourceLocation]("location")
+          description <- element.getOptionalElementAs[Option[LanguageMapContentId]]("description", None)
+          copyright <- element.getOptionalElementAs[Option[CopyrightInfo]]("copyright", None)
+        } yield LanguageMapBasedWorkbookImageElement(element.elementId, content, location, description, copyright)
     }
   }
 

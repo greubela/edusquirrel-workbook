@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.sql
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.workbook.abstractions.InteractionFormat.SqlCommandExerciseFormat
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
@@ -30,11 +32,13 @@ final case class SqlCommandExercise(
 object SqlCommandExercise {
 
   val factory: WorkbookElementFactory[SqlCommandExercise] = new WorkbookElementFactory[SqlCommandExercise] {
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] = Set.empty
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]] = Right(Set.empty)
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsed: Map[ElementId, WorkbookElement]): SqlCommandExercise =
-      SqlCommandExercise(element.elementId, element.getElementAs[SqlDatabaseConfig]("databaseConfig"),
-        element.getOptionalElementAs[String]("initialSql", "SELECT * FROM table_name;"))
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsed: Map[ElementId, WorkbookElement]): Either[SerializedException, SqlCommandExercise] =
+      for {
+        config <- element.getElementAs[SqlDatabaseConfig]("databaseConfig")
+        initialSql <- element.getOptionalElementAs[String]("initialSql", "SELECT * FROM table_name;")
+      } yield SqlCommandExercise(element.elementId, config, initialSql)
 
     override def toSerializableElement(element: SqlCommandExercise): WorkbookElementSerializable =
       toFactoryBase(element).withElementAddedAs("databaseConfig", element.databaseConfig)

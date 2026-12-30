@@ -54,12 +54,12 @@ object WorkbookElementFactory {
 
     override def toSerializableElement(element: T): WorkbookElementSerializable = finishSerialization(toFactoryBase(element), element)
 
-    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): T =
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, T] =
       finishDeserialization(element)
 
     def finishSerialization(baseElement: WorkbookElementSerializable, infoElement: T): WorkbookElementSerializable
 
-    def finishDeserialization(element: WorkbookElementSerializable): T
+    def finishDeserialization(element: WorkbookElementSerializable): Either[SerializedException, T]
   }
 
   trait NoContentElementFactory[T <: WorkbookElement] extends SimpleWorkbookElementFactory[T] {
@@ -67,7 +67,7 @@ object WorkbookElementFactory {
 
     override def finishSerialization(baseElement: WorkbookElementSerializable, infoElement: T): WorkbookElementSerializable = baseElement
 
-    override def finishDeserialization(element: WorkbookElementSerializable): T = callConstructor(element.elementId)
+    override def finishDeserialization(element: WorkbookElementSerializable): Either[SerializedException, T] = Right(callConstructor(element.elementId))
 
     def callConstructor(elementId: ElementId): T
   }
@@ -80,8 +80,8 @@ object WorkbookElementFactory {
     override def finishSerialization(baseElement: WorkbookElementSerializable, infoElement: T): WorkbookElementSerializable =
       baseElement.withElementAddedAs("content", readContent(infoElement))
 
-    override def finishDeserialization(element: WorkbookElementSerializable): T =
-      finishDeserialization(element.elementId, element.getElementAs("content"))
+    override def finishDeserialization(element: WorkbookElementSerializable): Either[SerializedException, T] =
+      element.getElementAs[LanguageMapContentId]("content").map(finishDeserialization(element.elementId, _))
 
     def finishDeserialization(elementId: ElementId, content: LanguageMapContentId): T
   }
@@ -112,7 +112,7 @@ object WorkbookElementFactory {
   }
 
   trait NoRefsElementFactory[T <: WorkbookElement] extends WorkbookElementFactory[T] {
-    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] = Set()
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]] = Right(Set())
 
     override def serializedElementKeysThatContainOtherSerializations(element: WorkbookElementSerializable): Set[String] = Set()
 
@@ -224,10 +224,11 @@ object WorkbookElementFactory {
     val expanded =
       if pass.expandedIds.contains(element.elementId) then pass
       else pass.copy(
-        provided = pass.provided ++ factory.serializedElementKeysThatContainOtherSerializations(element).flatMap(element.getElementsAsSerializableElement),
+        provided = pass.provided ++ factory.serializedElementKeysThatContainOtherSerializations(element).toSeq
+          .flatMap(key => element.getElementsAsSerializableElement(key).fold(error => throw error, identity)),
         expandedIds = pass.expandedIds + element.elementId)
-    if (factory.idsRequiredForDeserialization(element).forall(alreadyParsed.contains)) {
-      val parsed: WorkbookElement = factory.fromSerializedElement(element, alreadyParsed)
+    if (factory.idsRequiredForDeserialization(element).fold(error => throw error, identity).forall(alreadyParsed.contains)) {
+      val parsed: WorkbookElement = factory.fromSerializedElement(element, alreadyParsed).fold(error => throw error, identity)
       expanded.copy(finished = expanded.finished + (parsed.elementId -> parsed))
     } else expanded.copy(stillOpen = expanded.stillOpen :+ element)
   }
@@ -262,11 +263,13 @@ trait WorkbookElementFactory[T <: WorkbookElement] {
     )
   }
 
-  def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId]
+  /** The IDs of the elements `element` references, which are read before it. */
+  def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]]
 
   def serializedElementKeysThatContainOtherSerializations(element: WorkbookElementSerializable): Set[String] = Set.empty
 
-  def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): T
+  /** `element` read, its references resolved among `parsedElements`; a failure says why it cannot be read. */
+  def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, T]
 
   def toSerializableElementUnsafe(element: WorkbookElement): WorkbookElementSerializable = {
     toSerializableElement(element.asInstanceOf[T])

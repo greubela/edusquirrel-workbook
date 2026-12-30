@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.blockchain
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
@@ -38,8 +40,11 @@ object BlockchainInteraction {
     override def finishSerialization(base: WorkbookElementSerializable, e: BlockchainInteraction): WorkbookElementSerializable =
       base.withElementAddedAs("title", e.title).withElementAddedAs("initial", e.initial).withElementAddedAs("difficultyZeros", e.difficultyZeros)
 
-    override def finishDeserialization(e: WorkbookElementSerializable): BlockchainInteraction =
-      BlockchainInteraction(e.elementId, e.getElementAs[LanguageMapContentId]("title"),
-        e.getElementAs[TeachingChain]("initial"), e.getElementAs[Int]("difficultyZeros"))
+    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, BlockchainInteraction] =
+      for {
+        title <- e.getElementAs[LanguageMapContentId]("title")
+        initial <- e.getElementAs[TeachingChain]("initial")
+        difficultyZeros <- e.getElementAs[Int]("difficultyZeros")
+      } yield BlockchainInteraction(e.elementId, title, initial, difficultyZeros)
   }
 }

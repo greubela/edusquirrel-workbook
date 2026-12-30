@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements.display
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
 import it.evadid.workbook.abstractions.*
@@ -25,7 +27,7 @@ object ContentDisplay {
     override def toSerializableElement(element: ContentDisplay): WorkbookElementSerializable =
       toFactoryBase(element).withElementAddedAs("content", element.content)
 
-    override def fromSerializedElement(f: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): ContentDisplay =
-      ContentDisplay(f.elementId, f.getElementAs[WorkbookContent]("content"))
+    override def fromSerializedElement(f: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, ContentDisplay] =
+      f.getElementAs[WorkbookContent]("content").map(ContentDisplay(f.elementId, _))
   }
 }

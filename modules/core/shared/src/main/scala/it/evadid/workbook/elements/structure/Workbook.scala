@@ -1,5 +1,7 @@
 package it.evadid.workbook.elements.structure
 
+import it.evadid.core.util.error.SerializedException
+
 import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
@@ -119,18 +121,14 @@ object Workbook {
     override def serializedElementKeysThatContainOtherSerializations(element: WorkbookElementSerializable): Set[String] =
       Set("serializedElements").filter(element.allConstructorFields.contains)
 
-    def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[ElementId] = {
-      element.getElementsAs[WorkbookElementReference]("sections").map(curRef => curRef.referencedId).toSet
-    }
+    def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]] =
+      element.getElementsAs[WorkbookElementReference]("sections").map(_.map(_.referencedId).toSet)
 
-    def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Workbook = {
-      val sections = element.getAndResolveWorkbookElements[WorkbookSection]("sections", parsedElements)
-      Workbook(
-        WorkbookId.of(element.elementId),
-        element.getElementAs[WorkbookMetadata]("metadata"),
-        sections
-      )
-    }
+    def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, Workbook] =
+      for {
+        sections <- element.getAndResolveWorkbookElements[WorkbookSection]("sections", parsedElements)
+        metadata <- element.getElementAs[WorkbookMetadata]("metadata")
+      } yield Workbook(WorkbookId.of(element.elementId), metadata, sections)
 
     override lazy val elementMapAndOrderForConstructorLike: Map[Int, Seq[ConstructorLikeSerializer.VariableDisplayConfig]] = {
       Map(
@@ -147,7 +145,7 @@ object Workbook {
 
     override def addElementsToSerialization(element: Workbook): Map[String, Value] = {
       val allRequiredIds = element.sections.map(_.elementId).toSet ++ element.allChildrenFullSubtree.flatMap { child =>
-        child.associatedFactory.idsRequiredForDeserialization(child.toSerialized)
+        child.associatedFactory.idsRequiredForDeserialization(child.toSerialized).fold(error => throw error, identity)
       }
       val requiredToSerialize = element.allChildrenFullSubtree.filter(child => allRequiredIds.contains(child.elementId))
       Map(
