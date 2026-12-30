@@ -288,7 +288,8 @@ jobs:
             ${{ runner.os }}-scala-js-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-
             ${{ runner.os }}-scala-js-build-
       - name: Compile and link on the restored build, cleaning it once if stale
-        run: tools/dev/compile-restored-build.sh client/compile worker/compile buildClientDev buildWorkerDev
+        # buildJS links client and worker side by side.
+        run: tools/dev/compile-restored-build.sh buildJS
       - name: Upload browser bundles
         uses: actions/upload-artifact@v7
         with:
