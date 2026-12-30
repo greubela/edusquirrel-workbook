@@ -58,8 +58,8 @@ investigate, modify, make, optional extra tasks), each split into subtasks with 
 | `canvas` | 0 / 0 | Colour-filled canvas (prototype) | — | Drop |
 
 Scaffolding: staged hints (next one after 10 s, none after checking) map to hint cards (`hintCards` of a text or
-choice, `HintCardScaffolder`), shown one after another without the delay; the "answer options" help turns a text subtask into a choice (8 times in Caesar); sentence starters and
-line explanations are collapsible content. The optional per-task survey (two 5-point items, problems) maps to
+choice, `HintCardScaffolder`), shown one after another without the delay; the "answer options" help turns a text subtask into a choice (8 times in Caesar); sentence starters are
+the first hint card, line explanations are collapsible content. The optional per-task survey (two 5-point items, problems) maps to
 `AssignmentInteraction.likert` plus text.
 
 Programs: the course uses `print`, `input`, loops, `def`, lists, `random.randint` and turtle (`forward`, `left`/`right`,
@@ -85,15 +85,17 @@ code, its names and outputs stay German.
 
 - Every element stands in a box: the sheet's introduction (with the survey's ToDo), its program, then one box per
   task.
-- Texts stay word for word, as Markdown. Every instruction to run code gets an editor starting from the sheet's
+- Texts stay word for word, as Markdown, except hints and tasks that do not fit their program (copied from another
+  task, or naming a line it lacks); the importer lists these `corrections` with their reasons. Every instruction to run code gets an editor starting from the sheet's
   program (`mainloop()` dropped; starter code from a hint becomes the editor's start).
 - Free text → `TextInteraction`; checkable short text → `TextInteraction` with a `TextCheck`; choices →
   `contentChoice` with per-option `explanations`; code → Python `ProgrammingExercise`, showing the console beside the
   editor unless it draws, with the editor's AI hints instead of Max's.
 - The program is a language-map `code` entry; its copy in `PrimmPythonCourse` starts the editors
   (`PrimmPythonWorkbookSpec` keeps both equal).
-- Max's staged hints of text and choice subtasks (`<subtask>Hint<n>`) are their hint cards; the next one is asked
-  for at once, without the original's 10 s wait.
+- Max's sentence starters (`<subtask>Phrasing`) and staged hints (`<subtask>Hint<n>`) of text and choice subtasks are
+  their hint cards, the sentence starters first, as they reveal least; the next one is asked for at once, without the
+  original's 10 s wait.
 - `TodoLabel`s mark what is missing: the per-task survey and tasks that need `input()` (`Verzweigungen` reads a fixed
   weekday and says so).
 - Not migrated: Caesar and grades (`examples.htm`), `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by
