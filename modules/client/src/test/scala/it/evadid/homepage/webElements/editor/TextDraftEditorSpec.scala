@@ -58,8 +58,7 @@ class TextDraftEditorSpec extends UiDomSuite {
         answers.setStateFromUserInteraction(essay, "noch einmal", MAJOR)
         assertEquals(area.value, "noch einmal", "without a draft the field follows the answer")
         assertEquals(settled.now(), "noch einmal", "an outside change settles at once")
-        owner.killSubscriptions()
-      }.flatMap(_ => nextMillisecond()).map { _ =>
+      }.andThen(_ => owner.killSubscriptions()).flatMap(_ => nextMillisecond()).map { _ =>
         typeInto(area, "mein Entwurf")
         unmount()
         assertEquals((answer.value, answer.updateImportance), ("mein Entwurf", MAJOR), "unmounting commits the draft")

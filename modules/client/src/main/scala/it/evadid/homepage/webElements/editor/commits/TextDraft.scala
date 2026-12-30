@@ -24,9 +24,8 @@ import it.evadid.workbook.sync.UpdateImportance
   * to its own place first; while the view shows a place that is gone, the last text stays and nothing typed is written.
   *
   * Views that should follow typing at once read [[text]], costly ones [[settled]]; history, sync and grading follow the
-  * answer. A field binds
-  * [[binders]]; a native editor that keeps its own document reports it with [[typed]], shows [[text]] and binds
-  * [[commitBinders]].
+  * answer. A field binds [[binders]]; a native editor that keeps its own document reports it with [[typed]], shows
+  * [[text]] and binds [[commitBinders]].
   */
 final class TextDraft[L](place: () => L, read: L => Option[String], changes: Signal[Any],
     write: (L, String, Commit) => Unit, commitRequests: EventStream[Unit], upgradable: () => Boolean = () => false,
@@ -49,8 +48,9 @@ final class TextDraft[L](place: () => L, read: L => Option[String], changes: Sig
   /** What the field shows. */
   val text: Signal[String] = draft.signal.map(_.shown).distinct
 
-  /** What the field shows once typing rests: the text as last committed or taken from its place, so what is typed
-    * counts once a commit (the typing pause, [[flush]]) writes it. Views too costly to follow every keystroke read it.
+  /** What the field shows once typing rests: the text as last committed or taken from its place (at first, what the
+    * field shows), so what is typed counts once a commit (the typing pause, [[flush]]) writes it. While nothing typed
+    * can be written (its place is gone), it stays. Views too costly to follow every keystroke read it.
     */
   val settled: Signal[String] =
     draft.signal.scanLeft(_.shown)((last, now) => if now.shown == now.base then now.shown else last).distinct
