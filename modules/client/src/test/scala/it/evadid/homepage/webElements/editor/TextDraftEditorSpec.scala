@@ -7,6 +7,8 @@ import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.sync.UpdateImportance.{DEFAULT, MAJOR, MINOR}
 
+import com.raquo.airstream.ownership.ManualOwner
+
 import scala.concurrent.{ExecutionContext, Future, Promise}
 
 /** A text field's draft and its commits into the answer. */
@@ -21,7 +23,7 @@ class TextDraftEditorSpec extends UiDomSuite {
     waited.future
   }
 
-  test("typing stays a draft until a pause commits it as a step; leaving the field, a commit request and unmounting commit a MAJOR answer; typed text wins over an outside change of its line") {
+  test("typing stays a draft until a pause commits it as a step; leaving the field, a commit request and unmounting commit a MAJOR answer; typed text wins over an outside change of its line; the settled text follows commits and outside changes, not keystrokes") {
     val essay = TextInteraction(ElementId("draft-essay"))
     inOpenWorkbookAsync(essay) {
       val answers = pageInfo.interactions
@@ -31,10 +33,14 @@ class TextDraftEditorSpec extends UiDomSuite {
       val editor = TextDraftEditor(pageInfo, essay)
       val unmount = mount(editor.element)
       val area = editor.field.ref
+      val owner = new ManualOwner
+      val settled = editor.draft.settled.observe(using owner)
       typeInto(area, "Ein")
       assertEquals((answer.value, answer.updateImportance), ("", DEFAULT), "typing records nothing")
+      assertEquals(settled.now(), "", "typing does not settle")
       pollUntil(answer.value == "Ein", "a pause commits the draft").map { _ =>
         assertEquals(answer.updateImportance, MINOR)
+        assertEquals(settled.now(), "Ein", "the pause settles what was typed")
         dispatch(area, "blur")
         assertEquals((answer.value, answer.updateImportance), ("Ein", MAJOR), "leaving the field upgrades the automatic commit")
       }.flatMap(_ => nextMillisecond()).map { _ =>
@@ -51,6 +57,8 @@ class TextDraftEditorSpec extends UiDomSuite {
       }.flatMap(_ => nextMillisecond()).map { _ =>
         answers.setStateFromUserInteraction(essay, "noch einmal", MAJOR)
         assertEquals(area.value, "noch einmal", "without a draft the field follows the answer")
+        assertEquals(settled.now(), "noch einmal", "an outside change settles at once")
+        owner.killSubscriptions()
       }.flatMap(_ => nextMillisecond()).map { _ =>
         typeInto(area, "mein Entwurf")
         unmount()

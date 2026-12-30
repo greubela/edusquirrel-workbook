@@ -11,7 +11,7 @@ import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionForma
   */
 final class TextDraftEditor[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F],
     config: Signal[TextEditorConfig] = Val(TextEditorConfig.defaultConfig))(using text: InteractionFormat.State[F] =:= String) {
-  private val draft = TextDraft.ofAnswer(fullInfo.interactions, interaction, text(_), (_, typed) => text.flip(typed))
+  private[editor] val draft = TextDraft.ofAnswer(fullInfo.interactions, interaction, text(_), (_, typed) => text.flip(typed))
 
   /** The text area itself, for attributes such as its label. */
   val field: TextArea = textArea(

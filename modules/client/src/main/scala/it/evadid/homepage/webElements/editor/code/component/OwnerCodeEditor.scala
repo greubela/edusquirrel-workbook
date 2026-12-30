@@ -27,7 +27,8 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   *
   * Its code is focused on the function `focus` of the owner: the function shows as usual, every other line faint, and
   * the owner's other functions fold once the owner is shown focused ([[CodeMirrorFocusing.Focus]]). Unfolding a
-  * function or placing the cursor in it moves the focus there ([[focusMoves]]).
+  * function or placing the cursor in it moves the focus there ([[focusMoves]]). Both follow the functions once typing
+  * rests: while it goes on, the focus and the folds move with the text as the native editor maps them.
   */
 final class OwnerCodeEditor(
     logger: Logger,
@@ -117,9 +118,11 @@ final class OwnerCodeEditor(
   private def localized(printed: Signal[Seq[CodeMirrorEditor.Diagnostic]]): Signal[Seq[CodeMirrorEditor.Diagnostic]] =
     inOwner(printed)((source, at, all) => all.flatMap(at.localize(source, _)))
 
-  /** The shown owner, the text the editor shows of it and its functions there with their entries. */
+  /** The shown owner, its text as the editor shows it once typing rests ([[TextDraft.settled]]: reading the functions
+    * parses the whole text) and its functions there with their entries.
+    */
   private val shownFunctions: Signal[Option[(BeEntityName, String, Seq[(UmlEntityKey, FunctionDeclaration)])]] =
-    shownText.combineWith(draft.text).map((found, text) => found.map((at, source) => (at.owner, text, source.functionsOf(at.owner, text))))
+    shownText.combineWith(draft.settled).map((found, text) => found.map((at, source) => (at.owner, text, source.functionsOf(at.owner, text))))
       .distinct
 
   /** The focus on the function `focus` of the shown owner, the other functions folded around it. */
