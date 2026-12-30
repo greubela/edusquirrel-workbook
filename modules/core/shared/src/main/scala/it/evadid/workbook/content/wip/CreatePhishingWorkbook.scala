@@ -204,7 +204,7 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
         answer(s, "w3Feature")))*),
       info(s, "links", "w3LinksBox", "w3Links"),
       infoOf(s, "hidden", "w3HiddenBox", text(s, "w3Hidden"), columns(s, "w3Examples", "w3ExampleButton", "w3ExampleQrCode")),
-      task(s, "w3Find", Nil, hasText = true,
+      task(s, "w3Find", Nil, hasText = false,
         table(s, "w3Find", Some("w3Anchors"), List("w3ClickHere", "w3Discount", "w3Google"), List("w3HiddenUrl"))),
       written(s, "w3Goal"),
       measure(s))

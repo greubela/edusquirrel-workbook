@@ -376,13 +376,16 @@
     }
   },
   "w3FindTitle": "Gib die verlinkten URLs an, die du in E-Mails gefunden hast.",
-  "w3Find": {
-    "markdown": "[Klicke hier](https://www.freecodecamp.org/learn)\n\n[**JETZT RABATT AKTIVIEREN**](https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar)\n\n[www.google.de](https://www.ecosia.org/)"
-  },
   "w3Anchors": "Verlinkungen",
-  "w3ClickHere": "Klicke hier",
-  "w3Discount": "JETZT RABATT AKTIVIEREN",
-  "w3Google": "www.google.de",
+  "w3ClickHere": {
+    "markdown": "[Klicke hier](https://www.freecodecamp.org/learn)"
+  },
+  "w3Discount": {
+    "markdown": "[**JETZT RABATT AKTIVIEREN**](https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar)"
+  },
+  "w3Google": {
+    "markdown": "[www.google.de](https://www.ecosia.org/)"
+  },
   "w3HiddenUrl": "Versteckte URL",
   "w3GoalTitle": "Erkläre, mit welchem Ziel Betrüger*innen diesen Trick anwenden?",
   "w4Title": "Warnzeichen 4: Domain-Spoofing",

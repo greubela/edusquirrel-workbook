@@ -376,13 +376,16 @@
     }
   },
   "w3FindTitle": "Angiv de linkede URL'er, som du har fundet i e-mails.",
-  "w3Find": {
-    "markdown": "[Klik her](https://www.freecodecamp.org/learn)\n\n[**JETZT RABATT AKTIVIEREN**](https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar)\n\n[www.google.de](https://www.ecosia.org/)"
-  },
   "w3Anchors": "Links",
-  "w3ClickHere": "Klik her",
-  "w3Discount": "JETZT RABATT AKTIVIEREN",
-  "w3Google": "www.google.de",
+  "w3ClickHere": {
+    "markdown": "[Klik her](https://www.freecodecamp.org/learn)"
+  },
+  "w3Discount": {
+    "markdown": "[**JETZT RABATT AKTIVIEREN**](https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar)"
+  },
+  "w3Google": {
+    "markdown": "[www.google.de](https://www.ecosia.org/)"
+  },
   "w3HiddenUrl": "Skjult URL",
   "w3GoalTitle": "Forklar, med hvilket mål svindlere bruger dette trick?",
   "w4Title": "Advarselstegn 4: Domain-spoofing",
