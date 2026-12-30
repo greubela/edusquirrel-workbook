@@ -208,9 +208,8 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         labeledInstruction(ElementId(s"$id-write-instructions"), "plantWorkshop/instructionTitle", written.instructionText.fullId, TaskLabel),
         written)))))
 
-  /** The section's download per level, each button enabled once its level's part is solved. Sections 2 to 4 offer
-    * the section's reference sketch at both levels, as the shared sketch's `loop()` stays empty until section 5;
-    * section 5 offers advanced learners their own sketch ([plant workshop](docs/architecture/workbooks/plant-workshop.md)).
+  /** The section's download per level, each button enabled once its level's part is solved
+    * ([plant workshop](docs/architecture/workbooks/plant-workshop.md)).
     */
   private def download(id: String, labelKey: String, name: String, entry: SketchDownload.Source,
       advanced: SketchDownload.Source): LevelVariants =
