@@ -15,8 +15,9 @@ How sharing and the teacher's overview look. Data and access: [workbook shares](
 - Confirmed teachers find "Klassenübersicht" in the same menu section. It leads to the overview's own page, like the
   grading page: the editor pages' bar (back to the workbook, the workbook's title, languages), then the title, a refresh
   button ("Aktualisieren", with the sync icon, like "Sync starten" in the feedback panel) and two tabs. The page signs in
-  with the browser's saved login; answers are read once the user is a confirmed teacher and on refresh only. Anyone else
-  reads who the page is for.
+  with the browser's saved login, so it shows the teacher's preferred language
+  ([user configuration](../architecture/user-configuration.md)). Answers are read once the user is a confirmed teacher
+  and on refresh only; anyone else reads who the page is for.
 - **Fortschritt:** a table with one row per learner, ordered by name, and one column per section headed by its number:
   the name, then per section the oval of the section path with its task points, coloured by the learner's progress. A point opens its task in the other tab.
 - **Aufgaben:** one task at a time, chosen with the stepper (‹ task name (n/N) ›, as in the hint and test panels), and one

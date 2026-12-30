@@ -80,13 +80,15 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
     tab.set(Tab.Tasks)
   }
 
-  /** The class as `content` lays it out, or why there is nothing to show. */
-  private def withClass(content: Seq[SharedAnswers] => Element): Signal[Element] = teacher.combineWith(answers.signal).map {
-    case (false, _) => p(cls := "settings-page__text", child.text <-- text(WorkbookLabel.ClassOverview("TeachersOnly")))
-    case (true, None) => p(cls := "settings-page__text", child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/statusPending")))
-    case (true, Some(Failure(_))) => p(cls := "settings-page__warning", role := "note", child.text <-- text(WorkbookLabel.ClassOverview("Failed")))
-    case (true, Some(Success(Nil))) => p(cls := "settings-page__text", child.text <-- text(WorkbookLabel.ClassOverview("NoShares")))
-    case (true, Some(Success(learners))) => content(learners)
+  /** The class as `content` lays it out, or why there is nothing to show; while the saved login is restored
+    * ([[it.evadid.homepage.control.change.UserSessionControl.autoLoginPending]]) or the answers are read, that it waits. */
+  private def withClass(content: Seq[SharedAnswers] => Element): Signal[Element] =
+    teacher.combineWith(fullInfo.userSessionControl.autoLoginPending, answers.signal).map {
+    case (false, true, _) | (true, _, None) => p(cls := "settings-page__text", child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/statusPending")))
+    case (false, false, _) => p(cls := "settings-page__text", child.text <-- text(WorkbookLabel.ClassOverview("TeachersOnly")))
+    case (true, _, Some(Failure(_))) => p(cls := "settings-page__warning", role := "note", child.text <-- text(WorkbookLabel.ClassOverview("Failed")))
+    case (true, _, Some(Success(Nil))) => p(cls := "settings-page__text", child.text <-- text(WorkbookLabel.ClassOverview("NoShares")))
+    case (true, _, Some(Success(learners))) => content(learners)
   }
 
   /** One row per learner and one column per section, headed by the section's number as in the section menu. */

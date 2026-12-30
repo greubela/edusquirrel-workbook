@@ -2,7 +2,7 @@ package it.evadid.homepage.control.change
 
 import it.evadid.workbook.elements.structure.WorkbookLevel
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageSelection
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.workbook.session.user.{AllUserInfo, EvacuationEditorConfig, FractionalCodeEditorConfig, UserConfig, UserCredentials}
@@ -69,7 +69,14 @@ final class HomepageControl(homepageInfoVar: Var[HomepageInfo], logger: Logger) 
 }
 
 object HomepageControl {
-  def withUser(user: Option[AllUserInfo]): HomepageInfo => HomepageInfo = _.copy(userInfo = user)
+  /** Another user signs in (or out); a user who signs in reads in the language and level they prefer where the open
+    * workbook offers it ([[preferring]]), as on the pages that open their workbook before the login is restored.
+    */
+  def withUser(user: Option[AllUserInfo]): HomepageInfo => HomepageInfo = info => {
+    val next = info.copy(userInfo = user)
+    user.filter(signing => !info.userInfo.exists(_.user.id == signing.user.id)).fold(next)(signing =>
+      preferring(signing.config.preferredHumanLanguage, signing.config.preferredProgrammingLanguage, signing.config.preferredLevel)(next))
+  }
 
   def withCredentials(credentials: UserCredentials): HomepageInfo => HomepageInfo =
     info => info.copy(userInfo = info.userInfo.map(_.copy(credentials = credentials)))
@@ -84,14 +91,20 @@ object HomepageControl {
 
     def changed[L](preference: UserConfig => Option[L]): Option[L] = preference(config).filter(_ => preference(config) != preference(user.config))
 
+    preferring(changed(_.preferredHumanLanguage), changed(_.preferredProgrammingLanguage), changed(_.preferredLevel))(
+      info.copy(userInfo = Some(user.copy(config = config))))
+  }
+
+  /** `info` with each given language and level selected where the open workbook offers it; any other selection stays. */
+  private def preferring(human: Option[HumanLanguage], programming: Option[ProgrammingLanguage], level: Option[WorkbookLevel])(
+      info: HomepageInfo): HomepageInfo = {
     val offered = info.workbookInfo.map(_.loadedWorkbook.metadata.languages)
     val offeredLevels = info.workbookInfo.fold(Nil)(_.loadedWorkbook.metadata.levels.available)
     val selection = info.languageSelection
-    info.copy(userInfo = Some(user.copy(config = config)), level = changed(_.preferredLevel).filter(offeredLevels.contains).getOrElse(info.level),
+    info.copy(level = level.filter(offeredLevels.contains).getOrElse(info.level),
       languageSelection = LanguageSelection(
-      changed(_.preferredHumanLanguage).filter(language => offered.exists(_.availableHumanLanguages.contains(language))).getOrElse(selection.human),
-      changed(_.preferredProgrammingLanguage).filter(language => offered.exists(_.availableProgrammingLanguages.contains(language)))
-        .getOrElse(selection.programming)))
+        human.filter(language => offered.exists(_.availableHumanLanguages.contains(language))).getOrElse(selection.human),
+        programming.filter(language => offered.exists(_.availableProgrammingLanguages.contains(language))).getOrElse(selection.programming)))
   }
 
   /** Another workbook opens in its languages and level, preferring the user's ([[LanguageConfig.selectionOpening]],

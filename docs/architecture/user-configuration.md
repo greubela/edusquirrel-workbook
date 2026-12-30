@@ -10,7 +10,10 @@ A setting can come from three places:
   ([`UserConfig`](../../modules/core/shared/src/main/scala/it/evadid/workbook/session/user/UserConfig.scala)):
   the one central state of everything the user has set, saved with their profile. It holds the current settings
   (e.g. whether flowcharts are shown, `structureEditorConfig`; the simulators' playback, `evacuationConfig`) and the
-  user's preferences (preferred languages and level). It never stores what a task or a workbook decides.
+  user's preferences (preferred languages and level). A preference applies where the open workbook offers it: when the
+  workbook opens, when it changes and when a user signs in (`HomepageControl.withUser`, for pages that open their
+  workbook before the login is restored, such as the editor pages and the class overview). It never stores what a task
+  or a workbook decides.
 - **What a task prescribes**: the exercise's own configuration, such as a find-line task's fixed view or which part of
   a simulator an exercise shows ([`SingleExercise.Opened`](../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SingleExercise.scala)).
 - **What an address prescribes**: query parameters of a page, such as a simulator page's `mode`
