@@ -21,6 +21,14 @@ enum LineMatching derives ReadWriter {
     */
   @key("Covered") case Covered(tolerance: Double = LineMatching.coverageTolerance)
 
+  /** Whether the tolerance is a distance this matching can compare with: [[Covered]] samples lines at half of it, so
+    * it must be positive; [[Exact]] may also join only identical points.
+    */
+  def toleranceUsable: Boolean = this match {
+    case Exact(_, _, tolerance) => tolerance.isFinite && tolerance >= 0
+    case Covered(tolerance) => tolerance.isFinite && tolerance > 0
+  }
+
   /** Whether pen-up travel is compared. */
   def comparesTravel: Boolean = this match {
     case Exact(travel, _, _) => travel

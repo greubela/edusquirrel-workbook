@@ -147,10 +147,6 @@ object TurtleGradingLogic {
     }
 
     val coverageTooLarge = matching match {
-      // A tolerance that is no distance compares nothing: its samples are unbounded.
-      case LineMatching.Covered(tolerance) if !(tolerance.isFinite && tolerance > 0) => true
-      // compareLines needs a distance; a tolerance that is none cannot be compared either.
-      case LineMatching.Exact(_, _, tolerance) if !(tolerance.isFinite && tolerance >= 0) => true
       case LineMatching.Covered(tolerance) =>
         val actualSamples = samples(actual.lines, tolerance)
         val expectedSamples = samples(expected.lines, tolerance)
@@ -159,7 +155,8 @@ object TurtleGradingLogic {
       case _: LineMatching.Exact => false
     }
     val movementsTooMany = actual.graphic.renderMovements.size.toLong * expected.graphic.renderMovements.size > maxComparisons
-    Either.cond(!coverageTooLarge && !movementsTooMany, (), TurtleDrawingProblem.TooLarge)
+    // A tolerance that is no distance compares nothing (Covered's samples would be unbounded).
+    Either.cond(matching.toleranceUsable && !coverageTooLarge && !movementsTooMany, (), TurtleDrawingProblem.TooLarge)
   }
 
   /** `graphic` if it can be compared and shown: only comparable commands with finite arguments, bounded tracing work
@@ -243,8 +240,8 @@ object TurtleGradingLogic {
     * same result form one line.
     */
   def compareLines(actual: Seq[Movement], expected: Seq[Movement], exact: LineMatching.Exact, colors: Boolean): Seq[GradingLine] = {
+    require(exact.toleranceUsable, "Turtle tolerance must be finite and nonnegative")
     val tolerance = exact.tolerance
-    require(tolerance.isFinite && tolerance >= 0, "Turtle tolerance must be finite and nonnegative")
     require((actual.iterator ++ expected.iterator).forall { movement =>
       List(movement.start.x, movement.start.y, movement.end.x, movement.end.y).forall(_.isFinite)
     }, "Turtle comparison coordinates must be finite")
