@@ -1,10 +1,12 @@
 package it.evadid.workbook.interactions.assignment
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.core.util.io.JsonText
-import it.evadid.workbook.abstractions.ElementId
+import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.grading.{GradingResult, Verdict}
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource, WorkbookContent}
+import it.evadid.workbook.reports.{GradingSummary, GradingText, GradingTexts}
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 
@@ -22,7 +24,12 @@ class AssignmentInteractionSpec extends FunSuite {
     List(id("r0"), id("r1"), id("r2"), id("r3")), Some(List(0, 2, 0)))
 
   private val withReasons = AssignmentInteraction.sortingWithReason(ElementId("reasons"), List(id("f0"), id("f1")),
-    List((id("i0"), 1, key("w0"), key("p0")), (id("i1"), 0, key("w1"), key("p1"))))
+    List((AssignmentItem(id("i0"), Some(key("w0")), Some(key("p0"))), 1), (AssignmentItem(id("i1"), Some(key("w1")), Some(key("p1"))), 0)))
+
+  // Checked on request; only the first item explains its category.
+  private val explained = AssignmentInteraction.sortingWithReason(ElementId("explained"), List(id("f0"), id("f1")),
+    List((AssignmentItem(id("i0"), Some(key("w0")), Some(key("p0")), Some(key("e0"))), 1), (AssignmentItem(id("i1"), Some(key("w1")), Some(key("p1"))), 0)),
+    immediateFeedback = false)
 
   private def grade(state: AssignmentState): Future[GradingResult[AssignmentState, Int]] =
     matching.gradingElements.head.resultFor(state, TestExecutionContext())
@@ -97,5 +104,27 @@ class AssignmentInteractionSpec extends FunSuite {
     assertEquals(json.deserialize(json.serialize(withReasons)), withReasons)
     val answer = AssignmentState(Seq(Some(1), None), Seq("because", ""))
     assertEquals(JsonText.read[AssignmentState](JsonText.write(answer)), answer)
+  }
+
+  test("a correct answer shows the items' explanations; a sorting checked on request runs only on request") {
+    val grader = explained.gradingElements.head
+    // The feedback as the learner reads it: the explanations, or else the number of correct assignments.
+    def feedback(state: AssignmentState) = grader.resultFor(state, TestExecutionContext())
+      .map(result => GradingTexts.feedback(GradingSummary.Entry(1, grader, Some(result))))
+    val reasoned = explained.withReason(explained.withReason(explained.defaultValue, 0, "r0"), 1, "r1")
+    val correct = explained.assign(explained.assign(reasoned, 0, Some(1)), 1, Some(0))
+    val wrong = explained.assign(explained.assign(reasoned, 0, Some(0)), 1, Some(0))
+    assertEquals(grader.runningBehavior, FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
+    for (right <- feedback(correct); mistaken <- feedback(wrong)) yield {
+      assertEquals(right, Some(GradingText.Written(WorkbookContent.CombinedContent(List(id("e0"))))))
+      assert(mistaken.exists(_.isInstanceOf[GradingText.Named]), mistaken)
+    }
+  }
+
+  test("an assignment without explanations keeps the grader identity it had before explanations existed") {
+    case class Before(expected: Seq[Int], categoryCount: Int, immediate: Boolean)
+    val before = ContentIdentity.typed("AssignmentGrader", Before(List(0, 2, 0), 4, false))
+    assertEquals(matching.gradingElements.head.key, ContentIdentity.key(before))
+    assertNotEquals(explained.gradingElements.head.key, withReasons.gradingElements.head.key)
   }
 }

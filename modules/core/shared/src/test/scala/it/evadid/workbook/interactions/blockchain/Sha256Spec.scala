@@ -42,12 +42,9 @@ class Sha256Spec extends FunSuite {
     assertNotEquals(Sha256.text("abc"), Sha256.text("abc\n"))
     assertNotEquals(Sha256.text("é"), Sha256.text("e\u0301"))
   }
-  test("source capitalization experiment counts changed bits, not changed hex characters") {
+  test("the source's capitalization example") {
     assertEquals(Sha256.text("Informatik"), "177379755e5f0476cbe382d89540dbe674a480ddf33bb6c535e3911e29ac9781")
     assertEquals(Sha256.text("informatik"), "64ce34aebb65ce365c7851235ef0f3d0e7fad5edc4158cd793a28427d182c956")
-    assertEquals(Sha256.differingBits("Informatik", "informatik"), 134)
-    assertEquals(Sha256.differingBits("abc", "abc"), 0)
-    assertEquals(Sha256.differingBits("informatik", "Informatik"), 134)
   }
   test("calculations never mutate input and returned digest arrays are independent") {
     val bytes = Array[Byte](0, -128, -1)

@@ -39,7 +39,7 @@ private[interactionInfo] object TaskChatDialog {
     val question = Var("")
     val everything = Var(false)
     val titleId = s"task-chat-${Random.nextInt(Int.MaxValue)}"
-    val shownAll = view.teacherMode.combineWith(everything.signal).map(_ && _).distinct
+    val shownAll = view.fullInfo.signals.teacherMode.combineWith(everything.signal).map(_ && _).distinct
 
     def send(request: HintRequest, id: Int = Random.nextInt(Int.MaxValue)): Unit = {
       asked.update(current => current.filterNot(_.id == id) :+ Asked(id, request, Instant.now(), failed = false))
@@ -68,7 +68,7 @@ private[interactionInfo] object TaskChatDialog {
     dialogTag(cls := "modal-dialog task-chat", aria.labelledBy := titleId, ModalDialog.whileMounted(close),
       div(cls := "task-chat__head",
         h2(idAttr := titleId, cls := "modal-dialog__title", child.text <-- view.label(WorkbookLabel.InteractionRow("AskAi"))),
-        child.maybe <-- view.teacherMode.map(Option.when(_)(L.label(cls := "task-chat__switch",
+        child.maybe <-- view.fullInfo.signals.teacherMode.map(Option.when(_)(L.label(cls := "task-chat__switch",
           input(typ := "checkbox", controlled(checked <-- everything.signal, onInput.mapToChecked --> everything.writer)),
           span(child.text <-- view.label(WorkbookLabel.TaskChat("AllMessages")))))),
         button(typ := "button", cls := "modal-dialog__close", UiIcon.Close.element,

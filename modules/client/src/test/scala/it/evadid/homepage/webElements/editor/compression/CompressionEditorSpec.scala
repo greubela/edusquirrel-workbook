@@ -30,19 +30,21 @@ class CompressionEditorSpec extends UiDomSuite {
     val (answer, element) = editor(VideoBudget())
     mounted(element) { root =>
       val List(bitrate, duration, copies, capacity) = numbers(root): @unchecked
-      assertEquals(numbers(root).map(valueOf), List("5", "300", "1", "2000"))
+      assertEquals(numbers(root).map(valueOf), List("5", "5", "1", "2000"), "the duration in minutes")
       typeInto(bitrate, "2.5")
       typeInto(copies, "3")
       assertEquals(answer.now(), VideoBudget(2.5, 300, 3, 2000))
       typeInto(duration, "1.5")
-      assertEquals(duration.getAttribute("aria-invalid"), "true", "durations are whole seconds")
+      assertEquals(duration.getAttribute("aria-invalid"), "true", "durations are whole minutes")
       assert(root.textContent.contains(text("invalidNumber")))
       typeInto(capacity, "0")
       assertEquals(capacity.getAttribute("aria-invalid"), "true", "below the minimum")
       assertEquals(answer.now(), VideoBudget(2.5, 300, 3, 2000), "invalid drafts are not saved")
+      typeInto(duration, "10")
+      assertEquals(answer.now().asInstanceOf[VideoBudget].durationSeconds, 600, "minutes are saved as seconds")
       reset(root)
       assertEquals(answer.now(), VideoBudget())
-      assertEquals(numbers(root).map(valueOf), List("5", "300", "1", "2000"))
+      assertEquals(numbers(root).map(valueOf), List("5", "5", "1", "2000"), "the duration in minutes")
       assert(numbers(root).forall(_.getAttribute("aria-invalid") == "false"))
       answer.set(VideoBudget(copies = 9))
       assertEquals(valueOf(copies), "9", "a restored answer replaces the draft")
@@ -57,14 +59,9 @@ class CompressionEditorSpec extends UiDomSuite {
       typeInto(numbers(root).head, "0.5")
       assertEquals(photo.now(), PhotoBudget(0.5))
     }
-    val (archive, archiveElement) = editor(ArchiveBudget())
-    mounted(archiveElement) { root =>
-      List("20", "2048", "0", "5", "4096").zip(numbers(root)).foreach((value, field) => typeInto(field, value))
-      assertEquals(archive.now(), ArchiveBudget(20, 2048, 0, 5, 4096))
-    }
   }
 
-  test("run-length text shows its runs, decoding and the challenges it achieved") {
+  test("run-length text shows its runs and decoding") {
     val (answer, element) = editor(RunLengthText("AAB"))
     mounted(element) { root =>
       def outputs = all(root, "pre.compression-output").map(_.textContent)
@@ -72,8 +69,7 @@ class CompressionEditorSpec extends UiDomSuite {
       assertEquals(outputs, List("(A,2) (B,1)", "AAB"))
       typeInto(one(root, "textarea"), "AAAAAAAAAAAA")
       assertEquals(outputs, List("(A,12)", "AAAAAAAAAAAA"))
-      val achieved = answer.now().asInstanceOf[RunLengthText].achieved
-      assertEquals(achieved, Seq(0, 2), "halving the size and a run of ten are achieved")
+      assertEquals(answer.now(), RunLengthText("AAAAAAAAAAAA"))
     }
   }
 
@@ -143,14 +139,12 @@ class CompressionEditorSpec extends UiDomSuite {
       (for {
         _ <- pollUntil(canvas.lastRaster.nonEmpty, clue = "first preview")
         _ = assertEquals(canvas.lastRaster, rgb(1, 1), "1×1 blocks reproduce the image")
-        _ = assert(one(root, "img.compression-original-image").getAttribute("src").endsWith("sample.png"))
-        List(brightness, colour) = all(root, "select"): @unchecked
-        _ = choose(colour, "2")
+        List(brightness, colour) = all(root, "input[type=range]"): @unchecked
+        _ = typeInto(colour, "1")
         _ = assertEquals(canvas.lastRaster, rgb(2, 1), "colour is averaged in 2×2 blocks, brightness stays")
-        _ = choose(brightness, "4")
+        _ = typeInto(brightness, "2")
         _ = assertEquals((answer.now().asInstanceOf[ImageBlocks].luminanceBlock, answer.now().asInstanceOf[ImageBlocks].chromaBlock), (4, 2))
         _ = assertEquals(canvas.lastRaster, rgb(2, 4))
-        _ = assertEquals(answer.now().asInstanceOf[ImageBlocks].challenges, List(false, true, true), "challenges")
       } yield ()).transform { outcome => canvas.uninstall(); outcome }
     }
   }
@@ -160,38 +154,21 @@ class CompressionEditorSpec extends UiDomSuite {
     val canvas = FakeCanvas(2, 2, pixels)
     canvas.install()
     val (answer, element) = editor(ImageBlocks("pic.png", separateChannels = false, imageWidth = 2, imageHeight = 2,
-      comparison = Some(ImageFileComparison(100, 2000, Some(LanguageMapContentId("compressionWorkbook/compareNote"))))))
+      comparison = Some(ImageFileComparison(100, 2000))))
     val (_, missing) = editor(ImageBlocks("missing.png", imageWidth = 2, imageHeight = 2))
     mountedAsync(div(element, missing)) { root =>
       val List(first, second) = all(root, ".compression-editor"): @unchecked
-      assertEquals(all(first, "select").size, 1, "no separate colour block size")
-      assert(first.textContent.contains("test.txt: 100 Bytes · Screenshot.jpg: 2000 Bytes"))
-      assert(first.textContent.contains(text("compareNote")))
+      assertEquals(all(first, "input[type=range]").size, 1, "no separate colour block size")
+      assert(first.textContent.contains("test.txt: 100 Bytes · Screenshot.png: 2000 Bytes"))
       (for {
         _ <- pollUntil(canvas.lastRaster.nonEmpty)
-        _ = choose(one(first, "select"), "2")
+        _ = typeInto(one(first, "input[type=range]"), "1")
         _ = assertEquals(answer.now().asInstanceOf[ImageBlocks].chromaBlock, 2, "colour follows brightness")
         _ = assertEquals(canvas.lastRaster, Seq.fill(4)((40, 40, 40)), "plain RGB averaging of the whole block")
         _ = typeInto(one(first, "input[type=number]"), "200")
         _ = assertEquals(answer.now().asInstanceOf[ImageBlocks].zoom, 200)
         _ <- pollUntil(one(second, "[role=status]").textContent.contains(text("imageLoadFailed")), clue = "load failure")
       } yield ()).transform { outcome => canvas.uninstall(); outcome }
-    }
-  }
-
-  test("a storage study switches between packages and maps each file proportionally") {
-    val info = LanguageMapContentId("compressionWorkbook/info")
-    val study = StorageStudy(Seq(
-      StoragePackage(LanguageMapContentId("compressionWorkbook/holiday"), Seq(StorageFile("a.jpg", 300, info), StorageFile("b.mp4", 700, info))),
-      StoragePackage(LanguageMapContentId("compressionWorkbook/school"), Seq(StorageFile("notes.txt", 5, info)))))
-    val (answer, element) = editor(study)
-    mounted(element) { root =>
-      assertEquals(all(root, "rect").map(_.getAttribute("width")), List("300", "700"))
-      assertEquals(all(root, "rect").map(_.getAttribute("x")), List("0", "300"))
-      assertEquals(all(root, "tbody tr").map(row => all(row, "td").take(2).map(_.textContent)), List(List("a.jpg", "300"), List("b.mp4", "700")))
-      choose(one(root, "select"), "1")
-      assertEquals(answer.now().asInstanceOf[StorageStudy].selected, 1)
-      assertEquals(all(root, "rect").map(_.getAttribute("width")), List("1000"))
     }
   }
 }

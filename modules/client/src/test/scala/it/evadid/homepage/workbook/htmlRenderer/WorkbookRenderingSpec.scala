@@ -22,12 +22,15 @@ class WorkbookRenderingSpec extends EditorDomSuite {
     ("design" -> (() => CreateTestWorkbook()))
   private val placeholders = List("Cannot render Element", "cannot yet render")
 
-  // jsdom has no 2D canvas; previews that draw (evacuationFlow's graph) get a context whose settings keep their values and whose
-  // methods draw nothing.
+  // jsdom has no 2D canvas; previews that draw (evacuationFlow's graph, compression's pixel images) get a context whose settings
+  // keep their values, whose pixel buffers are blank and whose other methods draw nothing.
   private val canvasPrototype = EditorDomSuite.window.HTMLCanvasElement.prototype
   private val savedGetContext = js.Object.getOwnPropertyDescriptor(canvasPrototype.asInstanceOf[js.Object], "getContext")
+  private val blankPixels: js.Function2[Double, Double, js.Dynamic] = (width, height) =>
+    js.Dynamic.literal(width = width, height = height, data = new js.typedarray.Uint8ClampedArray((width * height * 4).toInt))
   private val drawingNothing: js.Dynamic = js.Dynamic.newInstance(js.Dynamic.global.Proxy)(
-    js.Dynamic.literal(lineWidth = 1, globalAlpha = 1, font = "", textAlign = "", fillStyle = "", strokeStyle = ""),
+    js.Dynamic.literal(lineWidth = 1, globalAlpha = 1, font = "", textAlign = "", fillStyle = "", strokeStyle = "",
+      createImageData = blankPixels, getImageData = ((_: Double, _: Double, width: Double, height: Double) => blankPixels(width, height)): js.Function4[Double, Double, Double, Double, js.Dynamic]),
     js.Dynamic.literal(get = ((target: js.Dynamic, name: js.Any) =>
       if js.Object.hasProperty(target.asInstanceOf[js.Object], name.toString) then target.selectDynamic(name.toString)
       else ((_: js.Any) => js.Dynamic.literal(width = 0)): js.Function1[js.Any, js.Dynamic]): js.Function2[js.Dynamic, js.Any, js.Any]))

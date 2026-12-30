@@ -8,16 +8,19 @@
           "newState": {
             "blocks": [
               {
-                "data": "00: Krümelmonster, Elmo, Oskar und Bert erhalten je 10 HP.\n01: Krümelmonster → Elmo: 4 HP"
+                "data": ""
               },
               {
-                "data": "02: Elmo → Oskar: 6 HP\n03: Oskar → Bert: 2 HP"
+                "data": ""
               },
               {
-                "data": "04: Krümelmonster → Bert: 5 HP\n05: Krümelmonster → Oskar: 1 HP"
+                "data": ""
               },
               {
-                "data": "06: Bert → Elmo: 12 HP"
+                "data": ""
+              },
+              {
+                "data": ""
               }
             ]
           },

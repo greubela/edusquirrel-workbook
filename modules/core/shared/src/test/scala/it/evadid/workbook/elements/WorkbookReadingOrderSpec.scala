@@ -6,7 +6,7 @@ import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
-import it.evadid.workbook.elements.display.TwoColumnPanel
+import it.evadid.workbook.elements.display.ColumnPanel
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
 import it.evadid.workbook.elements.structure.{ExerciseContainer, SectionDependencies, Workbook, WorkbookSection}
@@ -21,7 +21,7 @@ class WorkbookReadingOrderSpec extends FunSuite {
   private val right = TextInteraction(ElementId("right"))
   private val nestedAnswer = TextInteraction(ElementId("nested-answer"))
   private val nested = ExerciseContainer(ElementId("nested"), title("nested"), Seq(nestedAnswer))
-  private val first = ExerciseContainer(ElementId("first"), title("first"), Seq(TwoColumnPanel(ElementId("panel"), left, right), nested))
+  private val first = ExerciseContainer(ElementId("first"), title("first"), Seq(ColumnPanel(ElementId("panel"), List(left, right)), nested))
   private val second = ExerciseContainer(ElementId("second"), title("second"), Seq.empty)
   private val main = WorkbookSection(ElementId("main"), WorkbookSectionMetadata(title("main")), Seq(intro, first, second))
   private val laterAnswer = TextInteraction(ElementId("later"))

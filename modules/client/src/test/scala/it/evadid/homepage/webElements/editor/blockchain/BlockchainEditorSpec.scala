@@ -51,7 +51,7 @@ class BlockchainEditorSpec extends UiDomSuite {
     }
   }
 
-  test("mining finds a nonce for a block, which then counts as valid") {
+  test("mining finds a nonce for a block, which then turns green") {
     val state = Var(initial)
     mountedAsync(BlockchainEditor(pageInfo, state, AnswerReset.toValue(state, initial), 1).getDomElement()) { root =>
       assert(miningStatus(root).contains(text("miningIdle")))
@@ -63,7 +63,7 @@ class BlockchainEditorSpec extends UiDomSuite {
         assertEquals(one(blocks(root).head, ".blockchain-hash").textContent, hash)
         assert(blocks(root).head.classList.contains("blockchain-block--valid"))
         assertEquals(valueOf(one(blocks(root).head, "input")), state.now().blocks.head.nonce.toString)
-        assert(one(blocks(root).head, ".blockchain-block-status").textContent.contains(text("blockValid")))
+        assert(blocks(root)(1).classList.contains("blockchain-block--invalid"), "an unmined block stays red")
         assert(isDisabled(buttonNamed(root, text("blockStop"))), "nothing to stop once found")
       }
     }

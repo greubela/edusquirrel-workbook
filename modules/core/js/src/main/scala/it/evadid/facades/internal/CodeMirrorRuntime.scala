@@ -118,6 +118,12 @@ private[evadid] object CodeMirrorRuntime {
       }
     }): js.Function1[Transaction, js.Any])
 
+  /** Made once for all editors: each call of the library makes its theme anew, and each new theme rewrites the page's
+    * CodeMirror style sheet, which restyles every editor on the page.
+    */
+  private lazy val indentationMarkers: Extension =
+    Libraries.indentationMarkers(js.Dynamic.literal(thickness = 1, highlightActiveBlock = true, hideFirstIndent = false))
+
   private def sharedExtensions(python: Boolean): js.Array[Extension] = js.Array(
     Libraries.EditorView.editorAttributes.of(js.Dynamic.literal(`class` = "edusquirrel-code-mirror")),
     Libraries.EditorState.tabSize.of(4), Libraries.indentUnit.of(indent),
@@ -126,7 +132,7 @@ private[evadid] object CodeMirrorRuntime {
     closingBraceIndentation, Libraries.closeBrackets(),
     Libraries.foldGutter(), Libraries.bracketMatching(),
     Libraries.highlightActiveLine(), Libraries.highlightSelectionMatches(),
-    Libraries.indentationMarkers(js.Dynamic.literal(thickness = 1, highlightActiveBlock = true, hideFirstIndent = false)),
+    indentationMarkers,
     Libraries.syntaxHighlighting(Libraries.defaultHighlightStyle, js.Dynamic.literal(fallback = true)),
     Libraries.keymap.of(js.Array[js.Object](js.Dynamic.literal(
       key = "Tab", run = ((target: js.Object) => acceptWithTab(target) || indentWithSpaces(target)): js.Function1[js.Object, Boolean],

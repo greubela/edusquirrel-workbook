@@ -26,16 +26,21 @@
 }
 .compression-treemap { display: block; width: 100%; margin-block: var(--space-lg); }
 .compression-area { stroke: var(--color-surface-base); stroke-width: 2; }
-.compression-area-0 { fill: var(--color-blue-6); }
-.compression-area-1 { fill: var(--color-green-2); }
-.compression-area-2 { fill: var(--color-gray-11); }
-.compression-area-3 { fill: var(--color-mail-selected-border); }
+.compression-kind-video { --compression-kind: var(--color-red-6); }
+.compression-kind-text { --compression-kind: var(--color-blue-6); }
+.compression-kind-image { --compression-kind: var(--color-yellow-6); }
+.compression-kind-encrypted { --compression-kind: var(--color-gray-11); }
+.compression-kind-archive { --compression-kind: var(--color-green-6); }
+.compression-area { fill: var(--compression-kind); }
+.compression-legend { display: flex; flex-wrap: wrap; gap: var(--space-md) var(--space-lg); padding: 0; list-style: none; }
+.compression-legend li::before {
+  content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-inline-end: var(--space-sm); background: var(--compression-kind);
+}
 @media (max-width: 600px) { .compression-editor { padding: var(--space-md); } }
 
 .compression-written-answer { box-sizing: border-box; width: 100%; min-height: 9em; resize: vertical; }
 .compression-code { font-family: var(--font-family-code); min-height: 16em; tab-size: 2; }
 .compression-image-comparison { min-width: 0; }
-.compression-original-image { max-width: 100%; max-height: 280px; object-fit: contain; }
 .compression-image-viewport { overflow: auto; max-height: 440px; width: 100%; }
 .compression-image-viewport canvas { height: auto; display: block; }
 .compression-bit-image { width: min(100%, 384px); image-rendering: pixelated; }

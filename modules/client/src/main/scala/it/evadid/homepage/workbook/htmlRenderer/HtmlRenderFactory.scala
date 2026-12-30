@@ -117,7 +117,7 @@ object HtmlRenderFactory {
 
   private def lineRenderingOf(element: WorkbookElement): Option[FullInfo => HtmlWorkbookElement[WorkbookElement, AtomarLineRendering]] =
     element match {
-      case p: TwoColumnPanel => Some(fullInfo => HtmlTwoColumnPanelRenderer.renderWorkbookElement(fullInfo, p))
+      case p: ColumnPanel => Some(fullInfo => HtmlColumnPanelRenderer.renderWorkbookElement(fullInfo, p))
       case g: ExerciseGroup => Some(fullInfo => HtmlExerciseGroupRenderer.renderWorkbookElement(fullInfo, g))
       case c: ContentDisplay => Some(fullInfo => HtmlContentDisplayRenderer.renderWorkbookElement(fullInfo, c))
       case b: LabeledWorkbookElement[?] => Some(fullInfo => HtmlLabeledWorkbookElementRenderer(b).renderWorkbookElement(fullInfo, b))

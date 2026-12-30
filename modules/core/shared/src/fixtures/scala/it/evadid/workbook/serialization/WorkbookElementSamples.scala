@@ -8,7 +8,7 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource}
 import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 
 import it.evadid.vm.code.defining.BeCallableReference
-import it.evadid.workbook.elements.display.TwoColumnPanel
+import it.evadid.workbook.elements.display.ColumnPanel
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig}
 
@@ -21,7 +21,7 @@ import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, Labele
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
 import it.evadid.workbook.elements.display.SketchDownload
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
-import it.evadid.workbook.interactions.assignment.AssignmentInteraction
+import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem}
 import upickle.default.*
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import WorkbookContentChoiceInteraction.*
@@ -90,7 +90,7 @@ object WorkbookElementSamples {
         List(NeuronExample(content("neuron/row"), List(1), true)), NeuronParameters(List(1), 1)),
       AnswerTableInteraction(ElementId("table"), content("table/title"), List(content("table/row")),
         List(content("table/a"), content("table/b")), List(List(
-          FixedTableCell(content("table/given")), EditableTableCell(Some(List("0", "1")), List("0", "1"))))),
+          FixedTableCell(content("table/given")), EditableTableCell(Some(List("table/zero", "table/one")), List(content("table/zero"), content("table/one")))))),
       BinaryPixelInteraction(ElementId("pixels"), content("pixels/title"), BinaryPixelImage.blank(1, 2),
         Some(BinaryPixelImage.fromRows(List("01"))),
         List(PixelThresholdProbe(content("pixels/probe"), List(PixelPosition(0, 1)), 1)),
@@ -111,7 +111,7 @@ object WorkbookElementSamples {
       LevelVariants(ElementId("levels"), List(LevelVariants.Variant(WorkbookLevel.Entry, image),
         LevelVariants.Variant(WorkbookLevel.Advanced, ExerciseContainer(ElementId("levels-advanced"), content("container/title"), List(input))))),
       LabeledWorkbookElement(ElementId("labeled"), input, WorkbookLabel(content("label/hint"), HintLabel)),
-      TwoColumnPanel(ElementId("columns"), image, input),
+      ColumnPanel(ElementId("columns"), List(image, input)),
       ExerciseGroup(ElementId("group"), List(image, input)),
       image, Slideshow(ElementId("slideshow"), List(image)),
       ProgrammingExercise.exploreProject(ElementId("turtle-explore"), special),
@@ -145,7 +145,7 @@ object WorkbookElementSamples {
       AssignmentInteraction.likert(ElementId("likert-1"), Some(content("survey/intro")), List(content("survey/one"), content("survey/two")),
         List(content("scale/no"), content("scale/neutral"), content("scale/yes"))),
       AssignmentInteraction.sortingImmediateFeedback(ElementId("sorting-1"), List(WorkbookContent(content("field/one"))), List((WorkbookContent.DerivedContent(WorkbookContent(content("item/one")), ContentView.Drawing(DrawingSource.Fixed(lineGraphic))), 0, content("feedback/wrong"))), content("button/open")),
-      AssignmentInteraction.sortingWithReason(ElementId("sorting-reason-1"), List(WorkbookContent(content("field/one"))), List((WorkbookContent(content("item/one")), 0, content("feedback/wrong"), content("reason/prompt"))), content("button/open"))
+      AssignmentInteraction.sortingWithReason(ElementId("sorting-reason-1"), List(WorkbookContent(content("field/one"))), List((AssignmentItem(WorkbookContent(content("item/one")), Some(content("feedback/wrong")), Some(content("reason/prompt")), Some(content("explanation/right"))), 0)), immediateFeedback = false, openButtonLabel = content("button/open"))
     )
   }
 }

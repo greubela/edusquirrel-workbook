@@ -134,6 +134,13 @@ dialog {
 
 }
 
+/* Texts placed between task boxes in a section line up with the boxes. */
+.workbook-body > .display-element {
+    max-width: var(--workarea-width);
+    margin: 0 auto;
+    padding: var(--space-sm) var(--space-lg) var(--space-sm) calc(var(--space-lg) + var(--space-element-left));
+}
+
 /* HIGH LEVEL ELEMENT TYPES */
 
 .workbook-element {

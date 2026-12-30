@@ -1,7 +1,7 @@
 package it.evadid.workbook.authoring
 
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
-import it.evadid.workbook.elements.display.{LabeledWorkbookElement, TwoColumnPanel}
+import it.evadid.workbook.elements.display.{LabeledWorkbookElement, ColumnPanel}
 import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, Workbook, WorkbookSection}
 
 /** How the editor rebuilds a workbook's tree: the one place that knows which elements hold children and how to copy
@@ -22,10 +22,7 @@ object WorkbookStructure {
     case section: WorkbookSection => Some(section.copy(sectionContent = children))
     case container: ExerciseContainer => Some(container.copy(containerContent = children))
     case group: ExerciseGroup => Some(group.copy(elements = children))
-    case panel: TwoColumnPanel => children match {
-      case Seq(left, right) => Some(panel.copy(left = left, right = right))
-      case _ => None
-    }
+    case panel: ColumnPanel => Option.when(children.size == panel.columns.size)(panel.copy(columns = children))
     case labeled: LabeledWorkbookElement[?] => children match {
       case Seq(base) => Some(LabeledWorkbookElement(labeled.elementId, base, labeled.label))
       case _ => None

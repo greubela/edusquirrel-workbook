@@ -6,7 +6,7 @@ import scala.util.matching.Regex
 
 final class MarkdownToHtml {
 
-  private val specialChars: Set[Char] = Set('\\', '`', '*', '_', '{', '}', '[', ']', '(', ')', '#', '+', '-', '.', '!')
+  private val specialChars: Set[Char] = Set('\\', '|', '`', '*', '_', '{', '}', '[', ']', '(', ')', '#', '+', '-', '.', '!')
 
   def transform(markdown: String): String = {
     val lines = markdown.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1).toVector
@@ -32,6 +32,7 @@ final class MarkdownToHtml {
         (index + 1, s"<h$level>${parseInline(content.trim)}</h$level>")
       case _ if trimmed.startsWith(">") => parseBlockQuote(lines, index)
       case _ if isListLine(trimmed) => parseList(lines, index)
+      case _ if startsTable(lines, index) => parseTable(lines, index)
       case _ => parseParagraph(lines, index)
     }
   }
@@ -72,6 +73,35 @@ final class MarkdownToHtml {
 
     val (next, items) = collect(startIndex, Vector.empty)
     (next, items.map(item => s"<li>$item</li>").mkString(s"<$tag>", "", s"</$tag>"))
+  }
+
+  /** A table (GitHub style) starts with a row of `|`-separated header cells followed by a delimiter row such as
+    * `| --- | --- |`; it ends before the first line that does not start with `|`. Cells hold inline markup; `\|` is a
+    * literal pipe. Body rows are padded with empty cells or cut to the header's width. */
+  private def startsTable(lines: IndexedSeq[String], index: Int): Boolean =
+    lines(index).trim.startsWith("|") && lines.lift(index + 1).exists(line => tableDelimiterRegex.matches(line.trim))
+
+  private def parseTable(lines: IndexedSeq[String], startIndex: Int): (Int, String) = {
+    val header = tableCells(lines(startIndex))
+    def row(cells: Seq[String], tag: String): String = cells.map(cell => s"<$tag>${parseInline(cell)}</$tag>").mkString("<tr>", "", "</tr>")
+    val body = lines.view.drop(startIndex + 2).takeWhile(_.trim.startsWith("|")).toVector
+    val bodyRows = body.map(line => row(tableCells(line).padTo(header.size, "").take(header.size), "td"))
+    (startIndex + 2 + body.size, s"<table><thead>${row(header, "th")}</thead><tbody>${bodyRows.mkString}</tbody></table>")
+  }
+
+  /** The cells of a table row, split at pipes that a backslash does not escape (by hand: Scala.js regular expressions
+    * have no look-behind). */
+  private def tableCells(line: String): Seq[String] = {
+    val inner = line.trim.stripPrefix("|")
+    @tailrec def split(index: Int, start: Int, cells: Vector[String]): Vector[String] =
+      if index >= inner.length then cells :+ inner.substring(start)
+      else inner.charAt(index) match {
+        case '\\' => split(index + 2, start, cells)
+        case '|' => split(index + 1, index + 1, cells :+ inner.substring(start, index))
+        case _ => split(index + 1, start, cells)
+      }
+    val cells = split(0, 0, Vector.empty)
+    (if line.trim.length > 1 && cells.last.trim.isEmpty then cells.init else cells).map(_.trim)
   }
 
   private def parseParagraph(lines: IndexedSeq[String], startIndex: Int): (Int, String) = {
@@ -177,6 +207,7 @@ final class MarkdownToHtml {
   private val orderedListRegex: Regex = "^\\d+\\.\\s+(.+)$".r
 
   private val imageRegex: Regex = "!\\[([^\\]]*)\\]\\(([^\\s\\)]+)(\\s+\"([^\"]+)\")?\\)".r
+  private val tableDelimiterRegex: Regex = "^\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)*\\|?$".r
   private val linkRegex: Regex = "\\[([^\\]]+)\\]\\(([^\\s\\)]+)(\\s+\"([^\"]+)\")?\\)".r
   private val strongEmRegex: Regex = "(\\*\\*\\*|___)(.+?)\\1".r
   private val strongRegex: Regex = "(\\*\\*|__)(.+?)\\1".r

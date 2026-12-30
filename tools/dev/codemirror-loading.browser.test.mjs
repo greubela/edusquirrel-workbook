@@ -111,6 +111,14 @@ describe('CodeMirror loading', {concurrency:true}, () => {
       assert.equal(slow.requests(), 1, 'all tabs reuse the same module load');
       // Read-only code previews may use CodeMirror; the only editor is the open one.
       assert.equal(await slow.page.locator('.code-mirror-editor-host .cm-editor').count(), 1);
+      // All editors share their themes: a theme made anew rewrites CodeMirror's style sheet, restyling every editor.
+      // CodeMirror's theme rules are scoped by its generated classes (ͼ…); several editors were made by now.
+      const repeatedThemeRules = await slow.page.evaluate(() => {
+        const rules = [...document.querySelectorAll('head style')].flatMap(style => [...style.sheet.cssRules])
+          .map(rule => rule.cssText).filter(text => text.includes('ͼ'));
+        return rules.filter((text, index) => rules.indexOf(text) !== index);
+      });
+      assert.deepEqual(repeatedThemeRules, [], 'each theme rule is in the style sheet once');
       assert.deepEqual(slow.errors, []);
     });
 

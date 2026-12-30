@@ -1,7 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.blockchain
 
 import it.evadid.workbook.abstractions.WorkbookContentLabel.BlockchainWorkbook
-import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.workbook.control.InteractionSignals.*
@@ -13,7 +12,6 @@ import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.blockchain.*
-import it.evadid.core.util.crypto.Sha256
 import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
@@ -45,11 +43,7 @@ case object Sha256Renderer extends LineBasedRenderingFactory[Sha256Interaction] 
         tbody(children <-- typed.map(answer => e.hashes(answer).zipWithIndex.map { (hash, i) =>
           tr(th(text <-- fullInfo.signals.textSignal(BlockchainWorkbook(if i == 0 then "firstInput" else "secondInput"))), td(code(hash)))
         })))),
-      Option.when(compare)(p(cls := "sha256-difference", role := "status", aria.live := "polite",
-        text <-- typed.map(a => Sha256.differingBits(a.first, a.second)).combineWith(fullInfo.signals.textSignal(BlockchainWorkbook("shaDifference")))
-          .map((count, template) => template.filledIn(Seq(count.toString))))),
       // The prefix task's verdict is its grader's, shown in the shared feedback panel below.
-      Option.when(compare)(p(cls := "hash-feedback", role := "status", aria.live := "polite", text <-- fullInfo.signals.textSignal(BlockchainWorkbook("shaComparisonSaved"))))
     )
     AtomarLineRendering.basicLine(fullInfo, e, dom)
   }

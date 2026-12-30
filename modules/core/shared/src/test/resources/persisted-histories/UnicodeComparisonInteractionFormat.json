@@ -6,8 +6,8 @@
         {
           "$type": "AnswerChangedEvent",
           "newState": {
-            "first": "paypal.com",
-            "second": "payраI.com"
+            "first": "goοɡle.com",
+            "second": "google.com"
           },
           "timestamp": "2026-11-28T12:00:00.123456789Z",
           "updateImportance": "MAJOR",

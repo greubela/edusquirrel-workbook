@@ -20,13 +20,8 @@ case class ChoiceGrader(options: Seq[ChoiceOptionWorkbookContent], allowMultiple
   extends WorkbookInteractionGrader[ChoiceState, Unit] derives ReadWriter {
   def persistedName: String = ChoiceGrader.codec.persistedName
 
-  // Without explanations the identity leaves them out, so saved checks of choices authored before explanations existed
-  // (the deployed Monks workbook) still find their grader.
-  override protected def identityContent: ujson.Value = {
-    val identity = super.identityContent
-    if explanations.isEmpty then identity("parameters").obj.remove("explanations")
-    identity
-  }
+  // Explanations came later: without them a grader keeps its earlier identity (the deployed Monks workbook has saved checks).
+  override protected def identityContent: ujson.Value = identityWithoutEmpty("explanations")
 
   override val importance = GradingImportance.REQUIRED_TEST
   override val gradingEntity = FeedbackEntity.TestEntity

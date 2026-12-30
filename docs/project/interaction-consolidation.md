@@ -40,10 +40,10 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
 
 - Choice, answer table, checkbox and slideshow interactions are each their own.
 - `AssignmentInteraction` is the one assignment interaction: matching, Likert scale, sorting and sorting with reasons
-  each give an item one of N categories. The flow (immediate feedback, a reason per card, a scale without a solution)
-  and the layout (lines or a board) are configuration, with companion factory methods for common ones
-  (`matching`, `likert`, `sortingImmediateFeedback`, `sortingWithReason`). The grader decides; the answer holds only
-  placements and reasons.
+  each give an item one of N categories. The flow (immediate feedback or a check on request, a reason per card, a scale
+  without a solution) and the layout (lines or a board) are configuration, with companion factory methods for common
+  ones (`matching`, `likert`, `sortingImmediateFeedback`, `sortingWithReason`). The grader decides, and shows the
+  items' optional explanations once all are correct, as a choice does; the answer holds only placements and reasons.
 - `ReorderInteraction` is the one reorder interaction; its items are workbook content, code lines in the language map
   (`ReorderInteraction.codeLines`, `texts`).
 

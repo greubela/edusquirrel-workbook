@@ -7,7 +7,7 @@ import it.evadid.workbook.abstractions.WorkbookDisplayElement
 
 case class RenderingDisplayLine(displayElement: WorkbookDisplayElement, content: DomElementCollection, additionalCssStr: String) extends AtomarLineRendering {
 
-  override lazy val render: L.Element = div(
+  override lazy val render: L.HtmlElement = div(
     cls := elementCssString + " " + displayCssString + " " + additionalCssStr,
     children <-- content.allElementsSignal
   )
