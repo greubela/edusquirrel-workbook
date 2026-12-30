@@ -1,20 +1,14 @@
 {
   "workbookTitle": "Datenkompression und gesellschaftliche Verantwortung",
-  "section0Title": "Einstieg",
-  "section1Title": "Verlustfreie Kompression",
-  "section2Title": "Verlustbehaftete Kompression",
-  "section3Title": "Dateiformate und Metadaten",
-  "section4Title": "Datenmanagement",
   "experimentText": "Text (maximal 2.000 Zeichen)",
   "resetExperiment": "Experiment zurücksetzen",
   "bitrate": "Bitrate (Mbit/s)",
-  "duration": "Dauer pro Video (Sekunden)",
+  "duration": "Dauer pro Video (Minuten)",
   "copies": "Anzahl der Videos",
   "capacity": "Speicherkapazität (MB)",
-  "videoSummary": {"template": "Gesamtgröße: _ MB · Kapazität: _ MB. 1 MB = 1.000.000 Byte; 8 Bit = 1 Byte."},
+  "videoSummary": {"template": "Gesamtgröße: _ MB · Kapazität: _ MB. Das entspricht _ % der Karte. Auf die Karte passen etwa _ Videos dieser Länge und Qualität. 1 MB = 1.000.000 Byte; 8 Bit = 1 Byte."},
   "invalidNumber": "Gib eine gültige Zahl innerhalb des angegebenen Bereichs ein. Der letzte gültige Wert bleibt gespeichert.",
-  "rleSummary": {"template": "Original: _ UTF-8-Byte · RLE-Modell: _ Byte."},
-  "rleCostNote": "Größenmodell: UTF-8-Byte des Zeichens plus Dezimalstellen seiner Anzahl. Die Klammern und Kommas der Anzeige werden nicht mitgezählt. Das ist ein Lehrmodell, kein vollständiges Dateiformat mit Header und Trennzeichen.",
+  "rleSummary": {"template": "Original: _ Zeichen · RLE: _ Tupel × 2 = _ Zeichen · Ersparnis: _ %."},
   "decodedText": "Wiederhergestellter Text",
   "previousStep": "Schritt zurück",
   "nextStep": "Nächster Schritt",
@@ -22,45 +16,22 @@
   "dictionarySummary": {"template": "Verarbeitete Wörter: _ von _. Leerzeichen und Zeilenumbrüche bleiben erhalten."},
   "dictionaryIndex": "Index",
   "dictionaryWord": "Wort",
-  "dictionaryCostNote": {"template": "Das erste Vorkommen eines Wortes bleibt wörtlich; spätere Vorkommen werden durch W1, W2 usw. ersetzt. Das Größenmodell zählt UTF-8-Bytes der Darstellung sowie die tatsächlich verwendeten Wörterbucheinträge mit je einem Trennbyte: _ Byte. Einträge ohne Verweise werden im Endformat weggelassen. Dies ist kein ZIP-Encoder."},
   "bitsSummary": {"template": "Original: _ · Nach der Bitänderung: _"},
-  "bitsNote": "Jedes Zeichen des Beispielpassworts hat acht Bits (ASCII-Zeichen in einem Byte). Klicke auf ein Bit. Es ist höchstens eine Bitänderung aktiv; ein erneuter Klick nimmt sie zurück. Nicht druckbare Ergebnisse erscheinen als Ersatzzeichen. Es wird kein echtes Passwort gespeichert oder geprüft.",
+  "bitsNote": "Jedes Zeichen des Beispielpassworts hat acht Bits (ASCII-Zeichen in einem Byte). Klicke auf ein Bit. Es ist höchstens eine Bitänderung aktiv; ein erneuter Klick nimmt sie zurück. Nicht druckbare Ergebnisse erscheinen als Ersatzzeichen.",
   "brightnessBlocks": "Helligkeit: Blockgröße",
   "colorBlocks": "Farbe: Blockgröße",
-  "imageSummary": {"template": "Helligkeitsblöcke: _ × _ · Farbblöcke: _ × _ · Kanalmodell: _ Byte. Ein Sample je Helligkeitsblock und zwei je Farbblock, je 8 Bit; kein JPEG-Dateiumfang."},
+  "imageSummary": {"template": "Helligkeitsblöcke: _ × _ · Farbblöcke: _ × _ · Kanalmodell: _ Byte. Ein Sample je Helligkeitsblock und zwei je Farbblock, je 8 Bit."},
   "imagePreview": "Foto mit gemittelten Helligkeits- und Farbblöcken",
   "imageLoading": "Foto wird geladen …",
   "imageLoadFailed": "Das Foto konnte nicht geladen werden. Öffne das Experiment erneut, um es noch einmal zu versuchen.",
-  "fileCount": "Anzahl der Dateien",
-  "fileSize": "Nutzdaten pro Datei (Byte)",
-  "archiveOverhead": "Archiv-Overhead (Byte)",
-  "openTime": "Verwaltungsaufwand pro Datei (Millisekunden)",
-  "transferRate": "Übertragungsrate (Byte/s)",
-  "archiveSummary": {"template": "Einzeldateien: _ Byte, _ s · Archiv: _ Byte, _ s."},
-  "archiveCostNote": "Unkomprimiertes Archivmodell: dieselben Nutzdaten plus Archiv-Overhead. Zeit = Byte / Übertragungsrate plus Verwaltungsaufwand pro Datei. Ein Archiv kann größer und trotzdem schneller sein; unter anderen Annahmen kann es langsamer sein. Die Zeiten sind berechnet, nicht gemessen; es wird keine echte ZIP-Datei erzeugt.",
   "storageScenario": "Datenpaket",
-  "storageSummary": {"template": "Paket: _ MB · Karte: _ MB · Fehlender Platz: _ MB."},
   "storageMap": "Flächen proportional zu den Dateigruppengrößen; die Tabelle nennt jede Gruppe und ihre Eigenschaften.",
   "storageName": "Datei oder Gruppe",
-  "storageSize": "Größe (MB)",
-  "storageInformation": "Eigenschaften",
   "sourceCommonAnswerPlaceholder": "Deine Antwort ...",
   "sourceCommonShowHint": "Tipp anzeigen",
-  "sourceCommonChallengeTitle": {
-    "html": "Challenges"
-  },
   "sourceIntroHeading": "Einstieg",
   "sourceIntroScenario": {
-    "html": "Ein Freund arbeitet bei einem staatlichem Geheimdienst und hat mitbekommen, dass schwere Verbrechen an der Gesellschaft verheimlicht werden sollen. Er hat Zugriff auf Videoaufnahmen, Berichte und Fotos, welche diese Umstände zeigen und ist entschlossen, diese an die Presse weiterzugeben, da ihm in einem Gespräch mit seinem Vorgesetzten gesagt wurde, er solle das einfach ignorieren. Da diese Daten jedoch auf Computern in einer sehr gut bewachten Anlage mit stark überwachter Internetanbindung sind, ist es ihm nicht möglich diese einfach an Journalisten zu senden. Außerdem handelt es sich um tausende Dateien, welche sehr viel Speicherplatz einnehmen und deshalb hunderte USB-Sticks füllen könnten. Da das Herausschmuggeln durch die Taschenkontrolle am Ausgang sehr riskant ist, will er nach Möglichkeit so wenig Gegenstände wie möglich bei sich haben, die auf sein Vorhaben hindeuten. Er weiß, dass du technisch fit bist und bittet dich um Hilfe:"
-  },
-  "sourceIntroScenarioQuote": {
-    "html": "Was soll ich tun? Wie kriege ich diese riesigen Datenmengen unbemerkt aus dem Gebäude?"
-  },
-  "sourceIntroEthicsIntro": {
-    "html": "Bevor du technisch planst: Was denkst du über sein Vorhaben?"
-  },
-  "sourceIntroEthicsQuestion": {
-    "html": "Fandest du es gut, dass er so handeln will?"
+    "html": "<p>Ein Freund arbeitet bei einem staatlichem Geheimdienst und hat mitbekommen, dass schwere Verbrechen an der Gesellschaft verheimlicht werden sollen. Er hat Zugriff auf Videoaufnahmen, Berichte und Fotos, welche diese Umstände zeigen und ist entschlossen, diese an die Presse weiterzugeben, da ihm in einem Gespräch mit seinem Vorgesetzten gesagt wurde, er solle das einfach ignorieren. Da diese Daten jedoch auf Computern in einer sehr gut bewachten Anlage mit stark überwachter Internetanbindung sind, ist es ihm nicht möglich diese einfach an Journalisten zu senden. Außerdem handelt es sich um tausende Dateien, welche sehr viel Speicherplatz einnehmen und deshalb hunderte USB-Sticks füllen könnten. Da das Herausschmuggeln durch die Taschenkontrolle am Ausgang sehr riskant ist, will er nach Möglichkeit so wenig Gegenstände wie möglich bei sich haben, die auf sein Vorhaben hindeuten. Er weiß, dass du technisch fit bist und bittet dich um Hilfe:</p><blockquote>Was soll ich tun? Wie kriege ich diese riesigen Datenmengen unbemerkt aus dem Gebäude?</blockquote><p>Bevor du technisch planst: Was denkst du über sein Vorhaben?</p><p>Fandest du es gut, dass er so handeln will?</p>"
   },
   "sourceIntroEthicsYes": "Ja",
   "sourceIntroEthicsNo": "Nein",
@@ -69,10 +40,7 @@
   "sourceIntroEthicsFollowupNo": "Was könnte eine Situation sein, in der es hilfreich und sinnvoll wäre, Daten unbemerkt herauszuschmuggeln?",
   "sourceIntroEthicsFollowupMaybe": "Was macht die Entscheidung für dich schwierig? Fällt dir eine Situation ein, in der deine Antwort eindeutig ja wäre?",
   "sourceIntroTechnicalQuestion": {
-    "html": "Was würdest du deinem Freund technisch raten?"
-  },
-  "sourceIntroAnswerTask": {
-    "html": "Schreibe deine Empfehlung auf."
+    "html": "<p>Was würdest du deinem Freund technisch raten?</p><p>Schreibe deine Empfehlung auf.</p>"
   },
   "sourceSection0Heading": "Vom Problem zur Technik",
   "sourceSection0SectionOpener": {
@@ -82,7 +50,7 @@
     "html": "Snowden musste riesige Datenmengen auf winzige Speicherkarten bringen. Dafür musste er wissen, wie viel Platz verschiedene Dateitypen brauchen und wie man sie kleiner machen kann. Genau das wollen wir als Nächstes untersuchen."
   },
   "sourceSection0SnowdenIntro": {
-    "html": "Dieses Einstiegsbeispiel ist nicht völlig realitätsfern. Es basiert auf der wahren Geschichte von Edward Snowden, der als technischer Mitarbeiter der <span class=\"gloss\" title=\"Die National Security Agency (deutsch Nationale Sicherheitsbehörde) ist der größte Auslandsgeheimdienst der Vereinigten Staaten. Die NSA ist für die weltweite Überwachung, Entzifferung und Auswertung elektronischer Kommunikation zuständig.\">NSA</span> Daten gestohlen hat und sie an die Presse weitergegeben hat. Diese Daten enthalten Informationen über die Überwachung der Menschen und die Verletzung von Privatsphäre und Menschenrechten. Edward Snowden ist ein herausragender Fall von Whistleblowing und hat die Welt durch seine Enthüllungen verändert. Im Folgenden findest du einen Artikel aus einer Zeitung, der über die Geschehnisse berichtet."
+    "html": "Dieses Einstiegsbeispiel ist nicht völlig realitätsfern. Es basiert auf der wahren Geschichte von Edward Snowden, der als technischer Mitarbeiter der <abbr title=\"Die National Security Agency (deutsch Nationale Sicherheitsbehörde) ist der größte Auslandsgeheimdienst der Vereinigten Staaten. Die NSA ist für die weltweite Überwachung, Entzifferung und Auswertung elektronischer Kommunikation zuständig.\">NSA</abbr> Daten gestohlen hat und sie an die Presse weitergegeben hat. Diese Daten enthalten Informationen über die Überwachung der Menschen und die Verletzung von Privatsphäre und Menschenrechten. Edward Snowden ist ein herausragender Fall von Whistleblowing und hat die Welt durch seine Enthüllungen verändert. Im Folgenden findest du einen Artikel aus einer Zeitung, der über die Geschehnisse berichtet."
   },
   "sourceSection0ArticleSummary": {
     "html": "Artikeltext (Futurezone, 2019)"
@@ -91,22 +59,10 @@
     "html": "Ausschnitt aus Autobiografie: Permanent Record (Edward Snowden, 2019)"
   },
   "sourceSection0ArticleP1": {
-    "html": "Der amerikanische Whistleblower Edward Snowden hat die beim US-Geheimdienst NSA kopierten Daten unter den Aufklebern von Zauberwürfeln, in Socken oder in seiner Backe aus dem Gebäude geschmuggelt. Das berichtete die \"Süddeutsche Zeitung\" am Samstag nach einem Interview mit Snowden über einen verschlüsselten Video-Chat. Der 36-Jährige veröffentlicht in wenigen Tagen seine Memoiren."
-  },
-  "sourceSection0ArticleP2": {
-    "html": "Snowden hatte 2013 die ausufernde Überwachung durch den US-Geheimdienst NSA öffentlich gemacht. Die US-Behörden wollen ihm den Prozess machen. Deshalb lebt er in Russland im Exil."
-  },
-  "sourceSection0ArticleP3": {
-    "html": "Er habe die Daten seinerzeit auf sehr kleinen Micro- und Mini-SD-Karten gespeichert. \"Die passen überall hin\", meinte er. \"Zunächst einmal habe ich allen Kollegen Zauberwürfel geschenkt. Die waren also überall, die Wachen waren den Anblick gewöhnt und ich war schnell als \"der Zauberwürfel-Typ\" bekannt\", sagte Snowden. Die Karten hätten unter Aufkleber von Zauberwürfeln gepasst, ebenso in eine Socke oder seine Backe."
+    "html": "<p>Der amerikanische Whistleblower Edward Snowden hat die beim US-Geheimdienst NSA kopierten Daten unter den Aufklebern von Zauberwürfeln, in Socken oder in seiner Backe aus dem Gebäude geschmuggelt. Das berichtete die \"Süddeutsche Zeitung\" am Samstag nach einem Interview mit Snowden über einen verschlüsselten Video-Chat. Der 36-Jährige veröffentlicht in wenigen Tagen seine Memoiren.</p><p>Snowden hatte 2013 die ausufernde Überwachung durch den US-Geheimdienst NSA öffentlich gemacht. Die US-Behörden wollen ihm den Prozess machen. Deshalb lebt er in Russland im Exil.</p><p>Er habe die Daten seinerzeit auf sehr kleinen Micro- und Mini-SD-Karten gespeichert. \"Die passen überall hin\", meinte er. \"Zunächst einmal habe ich allen Kollegen Zauberwürfel geschenkt. Die waren also überall, die Wachen waren den Anblick gewöhnt und ich war schnell als \"der Zauberwürfel-Typ\" bekannt\", sagte Snowden. Die Karten hätten unter Aufkleber von Zauberwürfeln gepasst, ebenso in eine Socke oder seine Backe.</p><p>Quelle:</p><p><a href=\"https://futurezone.at/netzpolitik/edward-snowden-schmuggelte-daten-mit-zauberwuerfeln-raus/400605791\" target=\"_blank\" rel=\"noreferrer\">futurezone.at/netzpolitik/edward-snowden-schmuggelte-daten-mit-zauberwuerfeln-raus/400605791</a></p>"
   },
   "sourceSection0ArticleP4": {
-    "html": "Die geringe Größe der SD-Karten hat aber auch einen Nachteil: Sie lassen sich nur äußerst langsam beschreiben. Das Kopieren großer Datenmengen dauert immer sehr lange, zumindest länger als man will, aber diese Zeit dehnt sich noch mehr, wenn man nicht auf eine schnelle Festplatte schreibt, sondern auf einen winzigen, in Plastik eingebetteten Siliziumchip. Außerdem kopierte ich nicht nur. Ich deduplizierte, komprimierte, verschlüsselte, und alle diese Prozesse lassen sich nicht gleichzeitig ausführen. Ich bediente mich aller Fähigkeiten, die ich in meiner Arbeit mit Datenspeicherung erworben hatte."
-  },
-  "sourceSection0ArticleSourceLabel": {
-    "html": "Quelle:"
-  },
-  "sourceSection0ArticleSourceLink": {
-    "html": "<a href=\"https://futurezone.at/netzpolitik/edward-snowden-schmuggelte-daten-mit-zauberwuerfeln-raus/400605791\" target=\"_blank\" rel=\"noreferrer\">futurezone.at/netzpolitik/edward-snowden-schmuggelte-daten-mit-zauberwuerfeln-raus/400605791</a>"
+    "html": "<p>Die geringe Größe der SD-Karten hat aber auch einen Nachteil: Sie lassen sich nur äußerst langsam beschreiben. Das Kopieren großer Datenmengen dauert immer sehr lange, zumindest länger als man will, aber diese Zeit dehnt sich noch mehr, wenn man nicht auf eine schnelle Festplatte schreibt, sondern auf einen winzigen, in Plastik eingebetteten Siliziumchip. Außerdem kopierte ich nicht nur. Ich deduplizierte, komprimierte, verschlüsselte, und alle diese Prozesse lassen sich nicht gleichzeitig ausführen. Ich bediente mich aller Fähigkeiten, die ich in meiner Arbeit mit Datenspeicherung erworben hatte.</p>"
   },
   "sourceSection0Task1Title": {
     "html": "Wie viel Video passt auf die SD-Karte?"
@@ -120,48 +76,18 @@
   "sourceSection0TaskText": {
     "html": "Mit dem Rechner kannst du ermitteln, wie viel Video auf eine 2-GB-SD-Karte passt. Probiere verschiedene Bitraten und Videolängen aus."
   },
-  "sourceSection0ReflectionTask": {
-    "html": "Inwiefern hat es Edward Snowden geholfen, dass er u.a. durch sein umfangreiches Wissen über Datenkompression Dateigrößen reduzieren konnte? Gib mindestens zwei Antworten. Schreibe deine Vermutungen auf."
-  },
   "sourceSection0ReflectionHint": "Nutze den Inhalt aus dem Buchzitat: Welchen Vorteil bringt ein kleineres Datenvolumen, wenn man unter Zeitdruck Daten auf einen langsamen Chip kopieren muss? Außerdem musste Snowden die SD-Karten aus dem Gebäude schmuggeln. Welchen Vorteil haben hier kleinere Dateien?",
   "sourceSection0PhotoTaskText": {
     "html": "Videos sind nicht die einzigen Beweise, die dein Freund mitnehmen müsste. Probiere aus, wie viele Fotos bei einer bestimmten Dateigröße auf dieselbe Karte passen würden."
   },
   "sourceSection0SnowdenContrast": {
-    "html": "Snowden hat nach eigenen Angaben rund 1,7 Millionen Dateien mitgenommen. Wenn nur ein einziges Video oder ein paar Fotos einen großen Teil der Karte füllt, wird klar: Ohne Kompression wäre das unmöglich gewesen."
+    "html": "<p>Snowden hat nach eigenen Angaben rund 1,7 Millionen Dateien mitgenommen. Wenn nur ein einziges Video oder ein paar Fotos einen großen Teil der Karte füllt, wird klar: Ohne Kompression wäre das unmöglich gewesen.</p><p>Inwiefern hat es Edward Snowden geholfen, dass er u.a. durch sein umfangreiches Wissen über Datenkompression Dateigrößen reduzieren konnte? Gib mindestens zwei Antworten. Schreibe deine Vermutungen auf.</p>"
   },
   "sourceSection0RatesTitle": {
-    "html": "Kurzinfo <span class=\"gloss\" title=\"Die Bitrate bezeichnet die Datenmenge, die in einer bestimmten Zeitspanne in einer Mediendatei gespeichert wird. Sie wird in Bit pro Sekunde (Bit/s) angegeben. Eine höhere Bitrate bedeutet grundsätzlich eine bessere Bild-/Tonqualität, führt aber auch zu größeren Dateigrößen.\">Bitraten</span>"
-  },
-  "sourceSection0Rates720pLow": {
-    "html": "720p@30fps: ca. 660 Mbps unkomprimiert"
-  },
-  "sourceSection0Rates720pHigh": {
-    "html": "720p@30fps: ca. 99 Mbps bei <span class=\"gloss\" title=\"Vorgang zur Verkleinerung von Daten, meist durch Entfernen von überflüssigen oder unwichtigen Informationen; die Videos verlieren an diesem Punkt keine sichtbare Qualität und werden oft direkt so gespeichert\">leichter Kompression</span>"
-  },
-  "sourceSection0Rates720pStandard": {
-    "html": "720p@30fps: ca. 5 Mbps bei <span class=\"gloss\" title=\"Standardkompression meint hier typische Kameraeinstellungen im Alltag, etwa bei Überwachungskameras oder Handykameras. Die Videos sind etwas stärker komprimiert und werden oft direkt so gespeichert, damit sie weniger Speicher brauchen\">Standardkompression</span>"
-  },
-  "sourceSection0Rates4kLow": {
-    "html": "2160p@30fps: ca. 5970 Mbps unkomprimiert"
-  },
-  "sourceSection0Rates4kHigh": {
-    "html": "2160p@30fps: ca. 890 Mbps bei <span class=\"gloss\" title=\"Vorgang zur Verkleinerung von Daten, meist durch Entfernen von überflüssigen oder unwichtigen Informationen; die Videos verlieren an diesem Punkt keine sichtbare Qualität und werden oft direkt so gespeichert\">leichter Kompression</span>"
-  },
-  "sourceSection0Rates4kStandard": {
-    "html": "2160p@30fps: ca. 40 Mbps bei <span class=\"gloss\" title=\"Standardkompression meint hier typische Kameraeinstellungen im Alltag, etwa bei Überwachungskameras oder Handykameras. Die Videos sind etwas stärker komprimiert und werden oft direkt so gespeichert, damit sie weniger Speicher brauchen\">Standardkompression</span>"
+    "html": "<p>Kurzinfo <abbr title=\"Die Bitrate bezeichnet die Datenmenge, die in einer bestimmten Zeitspanne in einer Mediendatei gespeichert wird. Sie wird in Bit pro Sekunde (Bit/s) angegeben. Eine höhere Bitrate bedeutet grundsätzlich eine bessere Bild-/Tonqualität, führt aber auch zu größeren Dateigrößen.\">Bitraten</abbr></p><p>720p@30fps: ca. 660 Mbps unkomprimiert</p><p>720p@30fps: ca. 99 Mbps bei <abbr title=\"Vorgang zur Verkleinerung von Daten, meist durch Entfernen von überflüssigen oder unwichtigen Informationen; die Videos verlieren an diesem Punkt keine sichtbare Qualität und werden oft direkt so gespeichert\">leichter Kompression</abbr></p><p>720p@30fps: ca. 5 Mbps bei <abbr title=\"Standardkompression meint hier typische Kameraeinstellungen im Alltag, etwa bei Überwachungskameras oder Handykameras. Die Videos sind etwas stärker komprimiert und werden oft direkt so gespeichert, damit sie weniger Speicher brauchen\">Standardkompression</abbr></p><p>2160p@30fps: ca. 5970 Mbps unkomprimiert</p><p>2160p@30fps: ca. 890 Mbps bei <abbr title=\"Vorgang zur Verkleinerung von Daten, meist durch Entfernen von überflüssigen oder unwichtigen Informationen; die Videos verlieren an diesem Punkt keine sichtbare Qualität und werden oft direkt so gespeichert\">leichter Kompression</abbr></p><p>2160p@30fps: ca. 40 Mbps bei <abbr title=\"Standardkompression meint hier typische Kameraeinstellungen im Alltag, etwa bei Überwachungskameras oder Handykameras. Die Videos sind etwas stärker komprimiert und werden oft direkt so gespeichert, damit sie weniger Speicher brauchen\">Standardkompression</abbr></p>"
   },
   "sourceSection0PhotoRatesTitle": {
-    "html": "Kurzinfo <span class=\"gloss\" title=\"Die Dateigröße eines Fotos hängt von Auflösung, Farbtiefe und Kompression ab. Je mehr Pixel und je weniger komprimiert, desto größer die Datei.\">typische Fotogrößen</span>"
-  },
-  "sourceSection0PhotoRatesPhone": {
-    "html": "Handy-Foto (JPEG): ca. 2 bis 5 MB"
-  },
-  "sourceSection0PhotoRatesCamera": {
-    "html": "Spiegelreflex (JPEG): ca. 5 bis 15 MB"
-  },
-  "sourceSection0PhotoRatesRaw": {
-    "html": "RAW/unkomprimiert: ca. 20 bis 50 MB"
+    "html": "<p>Kurzinfo <abbr title=\"Die Dateigröße eines Fotos hängt von Auflösung, Farbtiefe und Kompression ab. Je mehr Pixel und je weniger komprimiert, desto größer die Datei.\">typische Fotogrößen</abbr></p><p>Handy-Foto (JPEG): ca. 2 bis 5 MB</p><p>Spiegelreflex (JPEG): ca. 5 bis 15 MB</p><p>RAW/unkomprimiert: ca. 20 bis 50 MB</p>"
   },
   "sourceLosslessHeading": "Verlustfreie Kompression",
   "sourceLosslessSectionOpener": {
@@ -184,19 +110,7 @@
     "html": "Run-Length Encoding (RLE)"
   },
   "sourceLosslessTask2Intro": {
-    "html": "Run-Length Encoding (RLE) arbeitet mit genau der Idee von oben. Öffne die Simulation, experimentiere mit Zeichenketten und beobachte, wie sich Wiederholungen als Tupel darstellen lassen. Löse außerdem die Challenges in der Seitenleiste."
-  },
-  "sourceLosslessTask2ChallengesIntro": {
-    "html": "Diese Challenges findest du in der Seitenleiste der Simulation. Jede Challenge zählt nur mit einer Zeichenkette von mindestens 5 Zeichen:"
-  },
-  "sourceLosslessTask2Challenge1": {
-    "html": "Mindestens 50 % Ersparnis erzielen (Zeichenkette mindestens 5 Zeichen lang)."
-  },
-  "sourceLosslessTask2Challenge2": {
-    "html": "Negative Ersparnis erzielen (mehr Zeichen als vorher; Zeichenkette mindestens 5 Zeichen lang)."
-  },
-  "sourceLosslessTask2Challenge3": {
-    "html": "Gib eine Zeichenkette mit mindestens 10 gleichen Zeichen hintereinander ein."
+    "html": "<p>Run-Length Encoding (RLE) arbeitet mit genau der Idee von oben. Öffne die Simulation, experimentiere mit Zeichenketten und beobachte, wie sich Wiederholungen als Tupel darstellen lassen. Löse außerdem die Challenges in der Seitenleiste.</p><p>Challenges</p><p>Diese Challenges findest du in der Seitenleiste der Simulation. Jede Challenge zählt nur mit einer Zeichenkette von mindestens 5 Zeichen:</p><ul><li>Mindestens 50 % Ersparnis erzielen (Zeichenkette mindestens 5 Zeichen lang).</li><li>Negative Ersparnis erzielen (mehr Zeichen als vorher; Zeichenkette mindestens 5 Zeichen lang).</li><li>Gib eine Zeichenkette mit mindestens 10 gleichen Zeichen hintereinander ein.</li></ul>"
   },
   "sourceLosslessTask2AText": {
     "html": "a) Wie lässt sich aus der Tupelkette die ursprüngliche Zeichenkette wiederherstellen?"
@@ -228,35 +142,29 @@
     "html": "Verschlüsselung und Kompression"
   },
   "sourceLosslessTask4Intro": {
-    "html": "Verschlüsselung hat ein anderes Ziel als Kompression: Sie soll verhindern, dass jemand Muster im Inhalt erkennt. Gute Verschlüsselung macht Daten absichtlich zufällig aussehend, also versucht sichtbare Strukturen der Daten zu verstecken. Mehr dazu findest du in der Zusatzsektion \"Verschlüsselung\"."
+    "html": "<p>Verschlüsselung hat ein anderes Ziel als Kompression: Sie soll verhindern, dass jemand Muster im Inhalt erkennt. Gute Verschlüsselung macht Daten absichtlich zufällig aussehend, also versucht sichtbare Strukturen der Daten zu verstecken. Mehr dazu findest du in der Zusatzsektion \"Verschlüsselung\".</p>"
   },
-  "sourceLosslessTask4QuotePlain": {
+  "sourceLosslessTask4Plain": {
     "html": "Die Überwachung der Zielperson wurde am Donnerstag fortgesetzt. Während der Überwachung der Zielperson wurden alle digitalen Daten erfasst. Die Erfassung der Daten erfolgte ohne richterlichen Beschluss. Da die Daten der Zielperson als streng geheim eingestuft sind, wurden die Daten direkt an die Zentrale übermittelt. Eine Löschung der Daten der Überwachung ist nicht vorgesehen."
   },
-  "sourceLosslessTask4QuoteEncrypted": {
-    "html": "RGllIMOcYmVyd2FjaHVuZyBkZXIgWmllbHBlcnNvbiB3dXJkZSBhbSBEb25uZXJzdGFnIGZvcnRnZXNldHp0LiBXw6RocmVuZCBkZXIgw5xiZXJ3YWNodW5nIGRlciBaaWVscGVyc29uIHd1cmRlbiBhbGxlIGRpZ2l0YWxlbiBEYXRlbiBlcmZhc3N0LiBEaWUgRXJmYXNzdW5nIGRlciBEYXRlbiBlcmZvbGd0ZSBvaG5lIHJpY2h0ZXJsaWNoZW4gQmVzY2hsdXNzLiBEYSBkaWUgRGF0ZW4gZGVyIFppZWxwZXJzb24gYWxzIHN0cmVuZyBnZWhlaW0gZWluZ2VzdHVmdCBzaW5kLCB3dXJkZW4gZGllIERhdGVuIGRpcmVrdCBhbiBkaWUgWmVudHJhbGUgw7xiZXJtaXR0ZWx0LiBFaW5lIEzDtnNjaHVuZyBkZXIgRGF0ZW4gZGVyIMOcYmVyd2FjaHVuZyBpc3QgbmljaHQgdm9yZ2VzZWhlbi4=<p><strong>Fachlicher Hinweis:</strong> Diese Zeichenfolge ist Base64-kodiert, nicht verschlüsselt. Base64 lässt sich ohne Schlüssel zurückwandeln und kann weiterhin Muster enthalten.</p>"
+  "sourceLosslessTask4Cipher": {
+    "html": "966466ca36b02688656f8e1740dcbb2e 8192346d9da6fbb0f68bcd170de7ac93 b6a9d3d13fc4663c418f1d122c23a88c 66361931c43cf0909003ff9285f2581c 0470ff7a7d600e68a6a169b19604dcf7 edeb73d9270351b636dc26af0435c241 680b70d9db51a2e6125fe71659d9380c a72d3fb7d12f1791f3493a83f557523e 4c27ce7100a25e05fd3839bdb58179ef 9d13661d49bf95c59bce9488d9da2d75 be62da9fc9839629e43f6db84e4df86d 1b36605e4514a63cad930ad34d5f3e01 6f1fb3cf78d300bd076a35789707d303 438f56b5c8787eb9f5de49c395351ae9 31739b2cbdeb26fcf78fbb3810751d74 494cea96ba5b84a006636559c34f2043 40de4c37e08e717602d52cfaa823801f 162707fe6f8837791623e049787d6e7d c8d5a8093f135a4a236308cf34e519ac 208ad6e98ff760b982865aa41591403e bb388b1b54e72ed4986b1965c184677f a05e87f90094d8d3ab298fdc41aa5002 ed673dab3089b9bf70d6e5fae7f3234c cf072a8f2ba9ebaec0ca71d77cb769fc 3ee5c571e90ec0bc5223fa12949cbfec"
   },
-  "sourceLosslessTask4AText": {
-    "html": "a) Vergleiche den lesbaren und den verschlüsselten Text. Was fällt dir auf? Warum lässt sich der verschlüsselte Text mit RLE oder Wörterbuchkompression kaum verkleinern?"
+  "sourceLosslessTask4Question": {
+    "html": "<p>a) Vergleiche den lesbaren und den verschlüsselten Text. Was fällt dir auf? Warum lässt sich der verschlüsselte Text mit RLE oder Wörterbuchkompression kaum verkleinern?</p>"
   },
   "sourceLosslessClosingTitle": {
     "html": "Abschlussaufgabe"
   },
   "sourceLosslessClosingIntro": {
-    "html": "Dir liegen vier Dateien vor: ein Schwarz-Weiß-Scan eines Dokuments, ein langer unverschlüsselter Bericht, ein verschlüsseltes Dokument und eine Tabelle mit Namen und Adressen."
-  },
-  "sourceLosslessClosingText": {
-    "html": "Ordne jeder Datei das geeignetste verlustfreie Verfahren zu."
+    "html": "<p>Dir liegen vier Dateien vor: ein Schwarz-Weiß-Scan eines Dokuments, ein langer unverschlüsselter Bericht, ein verschlüsseltes Dokument und eine Tabelle mit Namen und Adressen.</p><p>Ordne jeder Datei das geeignetste verlustfreie Verfahren zu.</p>"
   },
   "sourceLosslessOptionalHeading": "Zusatz: Verschlüsselung",
   "sourceLosslessOptionalTask1Title": {
     "html": "Muster in den Daten"
   },
   "sourceLosslessOptionalTask1Intro": {
-    "html": "Erinnere dich an RLE und das Wörterbuchverfahren aus dem Abschnitt zur verlustfreien Kompression."
-  },
-  "sourceLosslessOptionalTask1AText": {
-    "html": "a) Beschreibe getrennt für RLE und für das Wörterbuchverfahren, worauf das jeweilige Verfahren angewiesen ist, damit es Daten verkleinern kann."
+    "html": "<p>Erinnere dich an RLE und das Wörterbuchverfahren aus dem Abschnitt zur verlustfreien Kompression.</p><p>a) Beschreibe getrennt für RLE und für das Wörterbuchverfahren, worauf das jeweilige Verfahren angewiesen ist, damit es Daten verkleinern kann.</p>"
   },
   "sourceLosslessOptionalTask1BText": {
     "html": "b) Formuliere daraus die gemeinsame Voraussetzung beider Verfahren. Begründe, warum beide scheitern, wenn diese Voraussetzung in den Daten fehlt."
@@ -266,19 +174,19 @@
     "html": "Verschlüsselung und Strukturen"
   },
   "sourceLosslessOptionalTask2Intro": {
-    "html": "Vergleiche die drei Texte."
+    "html": "<p>Vergleiche die drei Texte.</p>"
   },
-  "sourceLosslessOptionalTask2QuotePlain": {
+  "sourceLosslessOptionalTask2Plain": {
     "html": "Die Überwachung der Zielperson wurde fortgesetzt. Während der Überwachung der Zielperson wurden alle Daten erfasst."
   },
-  "sourceLosslessOptionalTask2QuoteCaesar": {
-    "html": "Glh Üehuzdfkxqj ghu Clhosuhuvrq zxugh iruwjhvhwcw. Zäkuhqg ghu Üehuzdfkxqj ghu Clhosuhuvrq zxughq dooh Gdwhq huidvvw."
+  "sourceLosslessOptionalTask2Caesar": {
+    "html": "Glh Üehuzdfkxqj ghu Clhoshuvrq zxugh iruwjhvhwcw. Zäkuhqg ghu Üehuzdfkxqj ghu Clhoshuvrq zxughq dooh Gdwhq huidvvw."
   },
-  "sourceLosslessOptionalTask2QuoteEncrypted": {
-    "html": "RGllIMOcYmVyd2FjaHVuZyBkZXIgWmllbHBlcnNvbiB3dXJkZSBmb3J0Z2VzZXR6dC4gV8OkaHJlbmQgZGVyIMOcYmVyd2FjaHVuZyBkZXIgWmllbHBlcnNvbiB3dXJkZW4gYWxsZSBEYXRlbiBlcmZhc3N0Lg==<p><strong>Fachlicher Hinweis:</strong> Das gezeigte Base64 ist eine Kodierung, keine Verschlüsselung. Aussagen über zufällig wirkende Geheimtexte gelten für geeignete Verschlüsselungsverfahren.</p>"
+  "sourceLosslessOptionalTask2Cipher": {
+    "html": "08041daee63236ce07da9873e9c237d8 386fccfcb92d85f1b1c68da671383eac 5b980bf9f96016c0f687cf73705a019a 375ed5fe03068df6fd58f21c22f5b94b 161bc13bc4abcdc1754a631ab5e8570f 351b233bc2e84fb0c7fd262a3031991b 50d0cc78a923e1edfbd921155f6526af 8a26d63712912ed12bb6d80a783a3bfa"
   },
-  "sourceLosslessOptionalTask2AText": {
-    "html": "a) Welche Strukturen sind im Klartext erkennbar? Inwiefern bleiben sie im zweiten Text erkennbar, und was passiert damit im dritten Text?"
+  "sourceLosslessOptionalTask2Question": {
+    "html": "<p>a) Welche Strukturen sind im Klartext erkennbar? Inwiefern bleiben sie im zweiten Text erkennbar, und was passiert damit im dritten Text?</p>"
   },
   "sourceLosslessOptionalTask2BText": {
     "html": "b) Welcher der beiden verschlüsselten Texte eignet sich besser, um Inhalte geheim zu halten? Begründe danach warum gute Verschlüsselungsmethoden die Muster in den Daten verstecken."
@@ -308,7 +216,7 @@
     "html": "a) Verändere jeweils ein Bit beim Passwort und beim Bild. Beobachte, was passiert. Für welchen der beiden Dateitypen sind Bitfehler tolerierbar, und für welchen nicht?"
   },
   "sourceLossyAfterTask1": {
-    "html": "Verfahren wie JPEG nutzen Eigenschaften des menschlichen Auges: Wir nehmen nicht alle Bildinformationen gleich genau wahr. Verlustbehaftete Verfahren entfernen gezielt Informationen, die kaum wahrgenommen werden. Das nennt man <span class=\"gloss\" title=\"Irrelevanzminderung: Es werden Daten entfernt, die für den Zweck der Datei voraussichtlich nicht gebraucht werden, etwa feine Farbunterschiede, die das Auge kaum sieht.\">Irrelevanzminderung</span>. Dazu muss man jedoch zunächst herausfinden, welche Informationen man weglassen kann."
+    "html": "Verfahren wie JPEG nutzen Eigenschaften des menschlichen Auges: Wir nehmen nicht alle Bildinformationen gleich genau wahr. Verlustbehaftete Verfahren entfernen gezielt Informationen, die kaum wahrgenommen werden. Das nennt man <abbr title=\"Irrelevanzminderung: Es werden Daten entfernt, die für den Zweck der Datei voraussichtlich nicht gebraucht werden, etwa feine Farbunterschiede, die das Auge kaum sieht.\">Irrelevanzminderung</abbr>. Dazu muss man jedoch zunächst herausfinden, welche Informationen man weglassen kann."
   },
   "sourceLossyTask2Title": {
     "html": "Wie JPEG grob funktioniert"
@@ -320,19 +228,7 @@
     "html": "Was nimmt das Auge wahr?"
   },
   "sourceLossyTask3Intro": {
-    "html": "Öffne die Simulation. Experimentiere zuerst frei und löse die Challenges in der Seitenleiste. Beantworte danach die Fragen."
-  },
-  "sourceLossyTask3ChallengesIntro": {
-    "html": "Diese Challenges findest du in der Seitenleiste der Simulation:"
-  },
-  "sourceLossyTask3Challenge1": {
-    "html": "Dateigröße unter 20 % des Originals."
-  },
-  "sourceLossyTask3Challenge2": {
-    "html": "Gesichtsdetails erkennbar."
-  },
-  "sourceLossyTask3Challenge3": {
-    "html": "Augenfarbe erkennbar."
+    "html": "<p>Öffne die Simulation. Experimentiere zuerst frei und löse die Challenges in der Seitenleiste. Beantworte danach die Fragen.</p><p>Challenges</p><p>Diese Challenges findest du in der Seitenleiste der Simulation:</p><ul><li>Dateigröße unter 20 % des Originals.</li><li>Gesichtsdetails erkennbar.</li><li>Augenfarbe erkennbar.</li></ul>"
   },
   "sourceLossyTask3AText": {
     "html": "a) Welcher der beiden Regler lässt mehr Reduktion zu, bevor das Bild für dich unbrauchbar wird? Woran begründest du deine Entscheidung?"
@@ -356,30 +252,21 @@
     "html": "Verlustbehaftete Kompression bei Texten"
   },
   "sourceLossyTask5Intro": {
-    "html": "Bisher hast du verlustbehaftete Verfahren am Bild kennengelernt: Sie entfernen Informationen, die das Auge kaum wahrnimmt. Ob dasselbe bei Textdokumenten sinnvoll ist, hängt von einer anderen Frage ab: Was passiert, wenn einzelne Bits verändert werden?"
+    "html": "<p>Bisher hast du verlustbehaftete Verfahren am Bild kennengelernt: Sie entfernen Informationen, die das Auge kaum wahrnimmt. Ob dasselbe bei Textdokumenten sinnvoll ist, hängt von einer anderen Frage ab: Was passiert, wenn einzelne Bits verändert werden?</p><p>a) Bei den Bitfehlern in Passwort und Bild hast du gesehen, was passiert, wenn genau ein Bit in einem Passwort oder Bild verändert wird. Stelle dir nun vor, ein <abbr title=\"Verfahren, die Daten verkleinern, indem sie Informationen absichtlich entfernen oder verändern, wie bei den Bildreglern in den vorherigen Aufgaben.\">verlustbehaftetes Verfahren</abbr> würde dasselbe mit einem Text tun und einzelne Bits verändern oder entfernen.<br><br>Was würde bei einem <abbr title=\"Ein normaler Fließtext, den du mit einem Textprogramm lesen kannst, wie z. B. eine .txt-Datei mit einem Bericht.\">lesbaren Text</abbr> passieren? Und was bei einer <abbr title=\"Eine Tabelle mit strukturierten Einträgen wie Namen, Telefonnummern oder Adressen, z. B. als .csv-Datei. Jeder Wert muss exakt stimmen, sonst ist der Eintrag unbrauchbar.\">Kontakttabelle</abbr>? Beschreibe den Unterschied.</p>"
   },
-  "sourceLossyTask5AText": {
-    "html": "a) Bei den Bitfehlern in Passwort und Bild hast du gesehen, was passiert, wenn genau ein Bit in einem Passwort oder Bild verändert wird. Stelle dir nun vor, ein <span class=\"gloss\" title=\"Verfahren, die Daten verkleinern, indem sie Informationen absichtlich entfernen oder verändern, wie bei den Bildreglern in den vorherigen Aufgaben.\">verlustbehaftetes Verfahren</span> würde dasselbe mit einem Text tun und einzelne Bits verändern oder entfernen.<br><br>Was würde bei einem <span class=\"gloss\" title=\"Ein normaler Fließtext, den du mit einem Textprogramm lesen kannst, wie z. B. eine .txt-Datei mit einem Bericht.\">lesbaren Text</span> passieren? Und was bei einer <span class=\"gloss\" title=\"Eine Tabelle mit strukturierten Einträgen wie Namen, Telefonnummern oder Adressen, z. B. als .csv-Datei. Jeder Wert muss exakt stimmen, sonst ist der Eintrag unbrauchbar.\">Kontakttabelle</span>? Beschreibe den Unterschied."
-  },
-  "sourceLossyTask5AHint": "Orientiere dich an deinen Beobachtungen aus der Aufgabe zu Bitfehlern: Bei welchem Dateityp war ein einzelner Bitfehler sofort sichtbar bzw. fatal? Bei lesbarem Text hängt jeder Buchstabe von exakt den richtigen Bits ab, was passiert, wenn eines davon verändert wird?Beispiel: Aus dem Satz \"Die Überwachung wurde fortgesetzt\" könnte \"Die Üxerwachung wurde fortgesetzt\" werden – der Text bleibt oft noch verständlich.Bei einer Kontakttabelle kann ein einzelner Bitfehler eine Telefonnummer oder Adresse verfälschen. Überlege, ob der Eintrag dann noch brauchbar ist – ähnlich wie beim Passwort in der Aufgabe zu Bitfehlern.",
+  "sourceLossyTask5AHint": {"html": "<p>Orientiere dich an deinen Beobachtungen aus der Aufgabe zu Bitfehlern: Bei welchem Dateityp war ein einzelner Bitfehler sofort sichtbar bzw. fatal? Bei lesbarem Text hängt jeder Buchstabe von exakt den richtigen Bits ab, was passiert, wenn eines davon verändert wird?</p><p>Beispiel: Aus dem Satz \"Die Überwachung wurde fortgesetzt\" könnte \"Die Üxerwachung wurde fortgesetzt\" werden – der Text bleibt oft noch verständlich.</p><p>Bei einer Kontakttabelle kann ein einzelner Bitfehler eine Telefonnummer oder Adresse verfälschen. Überlege, ob der Eintrag dann noch brauchbar ist – ähnlich wie beim Passwort in der Aufgabe zu Bitfehlern.</p>"},
   "sourceLossyTask5BText": {
-    "html": "b) Dein Freund schlägt daraufhin vor, statt der Textdatei ein Foto des Textes zu verwenden, da Bilder verlustbehaftet gut komprimiert werden können. Schaue dir im Material-Ordner (<code>Sektion 2</code>) die beiden Dateien im Dateiexplorer an: <code>test.txt</code> und <code>Screenshot.jpg</code> (JPEG-Screenshot eines Ausschnitts desselben Textes). Betrachte die Dateigrößen. Man könnte das Bild auch noch stärker komprimieren, als JPEG es standardmäßig tut. Das kannst du anhand des Simulators ausprobieren. Beurteile, ob er damit wirklich Speicherplatz einsparen kann."
+    "html": "b) Dein Freund schlägt daraufhin vor, statt der Textdatei ein Foto des Textes zu verwenden, da Bilder verlustbehaftet gut komprimiert werden können. Schaue dir im Material-Ordner (<code>Sektion 2</code>) die beiden Dateien im Dateiexplorer an: <code>test.txt</code> und <code>Screenshot.png</code> (Screenshot eines Ausschnitts desselben Textes). Betrachte die Dateigrößen. Man könnte das Bild verlustbehaftet (wie bei JPEG) noch deutlich stärker komprimieren. Das kannst du anhand des Simulators ausprobieren. Beurteile, ob er damit wirklich Speicherplatz einsparen kann."
   },
   "sourceLossyTask5BHint": "Ist der Text noch lesbar, nachdem du ihn so stark komprimiert hast, dass er unter der Originalgröße der Textdatei liegt? Und könnte man nicht auch die Textdatei z. B. mit dem Wörterbuchverfahren komprimieren?",
   "sourceLossyClosingTitle": {
     "html": "Abschlussaufgabe"
   },
   "sourceLossyClosingIntro": {
-    "html": "Dein Freund muss drei Beweisfotos und ein Kurzvideo aus der Überwachung weitergeben, jedes mit anderem Zweck. Zusätzlich liegen ein verschlüsseltes Dokument und ein kurzer Bericht vor."
-  },
-  "sourceLossyClosingAText": {
-    "html": "a) Ordne jedem der vier Dateitypen die passende Kompressionsstrategie zu und begründe deine Entscheidung."
+    "html": "<p>Dein Freund muss drei Beweisfotos und ein Kurzvideo aus der Überwachung weitergeben, jedes mit anderem Zweck. Zusätzlich liegen ein verschlüsseltes Dokument und ein kurzer Bericht vor.</p><p>a) Ordne jedem der vier Dateitypen die passende Kompressionsstrategie zu und begründe deine Entscheidung.</p>"
   },
   "sourceLossyClosingBText": {
-    "html": "b) Formuliere eine Entscheidungsregel in drei Sätzen:"
-  },
-  "sourceLossyClosingBS1": {
-    "html": "Verlustbehaftete Kompression ist sinnvoll, wenn …"
+    "html": "<p>b) Formuliere eine Entscheidungsregel in drei Sätzen:</p><p>Verlustbehaftete Kompression ist sinnvoll, wenn …</p>"
   },
   "sourceLossyClosingBS2": {
     "html": "Sie ist problematisch, wenn …"
@@ -395,7 +282,7 @@
     "html": "Bisher haben wir Kompression als Werkzeug betrachtet, das man auf eine bestehende Datei anwendet. Es gibt aber eine Frage, die davor steht: In welchem Format liegt die Datei überhaupt vor?"
   },
   "sourceFiletypesIntroP2": {
-    "html": "Dateiformate entscheiden darüber, welche Informationen zusätzlich zum eigentlichen Inhalt gespeichert werden. Diese nennt man <span class=\"gloss\" title=\"Metadaten sind Zusatzinformationen zu einer Datei, z. B. Autor, Erstellungsdatum, Kameraeinstellungen oder Bearbeitungshistorie. Sie sind nicht der eigentliche Inhalt, können aber Rückschlüsse auf die Quelle zulassen.\">Metadaten</span>, und sie bestimmen mit, wie der Inhalt gespeichert wird. Manche dieser Zusatzinformationen sind nützlich. Manche können in bestimmten Situationen jedoch gefährlich werden."
+    "html": "Dateiformate entscheiden darüber, welche Informationen zusätzlich zum eigentlichen Inhalt gespeichert werden. Diese nennt man <abbr title=\"Metadaten sind Zusatzinformationen zu einer Datei, z. B. Autor, Erstellungsdatum, Kameraeinstellungen oder Bearbeitungshistorie. Sie sind nicht der eigentliche Inhalt, können aber Rückschlüsse auf die Quelle zulassen.\">Metadaten</abbr>, und sie bestimmen mit, wie der Inhalt gespeichert wird. Manche dieser Zusatzinformationen sind nützlich. Manche können in bestimmten Situationen jedoch gefährlich werden."
   },
   "sourceFiletypesTask1Title": {
     "html": "Overhead in Dateiformaten"
@@ -404,10 +291,10 @@
     "html": "Das Werkzeug zeigt dir zwei Dateien mit identischem Textinhalt: einmal als .txt, einmal als .docx."
   },
   "sourceFiletypesTask1AText": {
-    "html": "a) Beschreibe deine Beobachtungen: Was unterscheidet die beiden Dateien, obwohl ihr Inhalt gleich ist? Betrachte die interne Struktur der .docx-Datei. Welche <span class=\"gloss\" title=\"Metadaten sind Zusatzinformationen zu einer Datei, z. B. Autor, Erstellungsdatum, Kameraeinstellungen oder Bearbeitungshistorie. Sie sind nicht der eigentliche Inhalt, können aber Rückschlüsse auf die Quelle zulassen.\">Metadaten</span> und anderen Bestandteile sind nicht Teil des sichtbaren Texts?"
+    "html": "a) Beschreibe deine Beobachtungen: Was unterscheidet die beiden Dateien, obwohl ihr Inhalt gleich ist? Betrachte die interne Struktur der .docx-Datei. Welche <abbr title=\"Metadaten sind Zusatzinformationen zu einer Datei, z. B. Autor, Erstellungsdatum, Kameraeinstellungen oder Bearbeitungshistorie. Sie sind nicht der eigentliche Inhalt, können aber Rückschlüsse auf die Quelle zulassen.\">Metadaten</abbr> und anderen Bestandteile sind nicht Teil des sichtbaren Texts?"
   },
   "sourceFiletypesTask1BText": {
-    "html": "b) Erläutere, inwiefern <span class=\"gloss\" title=\"Metadaten sind Zusatzinformationen zu einer Datei, z. B. Autor, Erstellungsdatum, Kameraeinstellungen oder Bearbeitungshistorie. Sie sind nicht der eigentliche Inhalt, können aber Rückschlüsse auf die Quelle zulassen.\">Metadaten</span> in einer Datei für deinen Freund ein Problem darstellen könnten."
+    "html": "b) Erläutere, inwiefern <abbr title=\"Metadaten sind Zusatzinformationen zu einer Datei, z. B. Autor, Erstellungsdatum, Kameraeinstellungen oder Bearbeitungshistorie. Sie sind nicht der eigentliche Inhalt, können aber Rückschlüsse auf die Quelle zulassen.\">Metadaten</abbr> in einer Datei für deinen Freund ein Problem darstellen könnten."
   },
   "sourceFiletypesTask1CText": {
     "html": "c) Dein Freund sagt nun: \"Für Textdokumente reicht dann doch immer .txt.\" Überlege dir einen Fall, in dem .docx trotzdem sinnvoller wäre."
@@ -417,10 +304,7 @@
     "html": "Metadaten als Sicherheitsrisiko"
   },
   "sourceFiletypesTask2Intro": {
-    "html": "Schaue dir im Material-Ordner die Word-Datei an und lies die <span class=\"gloss\" title=\"Metadaten sind Zusatzinformationen zu einer Datei, z. B. Autor, Erstellungsdatum, Kameraeinstellungen oder Bearbeitungshistorie. Sie sind nicht der eigentliche Inhalt, können aber Rückschlüsse auf die Quelle zulassen.\">Metadaten</span> aus:<br><strong>Windows:</strong> Rechtsklick → Eigenschaften → Details<br><strong>macOS:</strong> Datei markieren → ⌘+I → Weitere Informationen<br><strong>Linux:</strong> Bei den meisten Desktop-Umgebungen wie bei Windows: Rechtsklick → Eigenschaften. Sonst frag deine Lehrkraft."
-  },
-  "sourceFiletypesTask2AText": {
-    "html": "a) Nenne die gespeicherten <span class=\"gloss\" title=\"Metadaten sind Zusatzinformationen zu einer Datei, z. B. Autor, Erstellungsdatum, Kameraeinstellungen oder Bearbeitungshistorie. Sie sind nicht der eigentliche Inhalt, können aber Rückschlüsse auf die Quelle zulassen.\">Metadaten</span> und beurteile jeden Eintrag für die Situation deines Freundes: unkritisch oder problematisch?"
+    "html": "<p>Schaue dir im Material-Ordner die Word-Datei an und lies die <abbr title=\"Metadaten sind Zusatzinformationen zu einer Datei, z. B. Autor, Erstellungsdatum, Kameraeinstellungen oder Bearbeitungshistorie. Sie sind nicht der eigentliche Inhalt, können aber Rückschlüsse auf die Quelle zulassen.\">Metadaten</abbr> aus:<br><strong>Windows:</strong> Rechtsklick → Eigenschaften → Details<br><strong>macOS:</strong> Datei markieren → ⌘+I → Weitere Informationen<br><strong>Linux:</strong> Bei den meisten Desktop-Umgebungen wie bei Windows: Rechtsklick → Eigenschaften. Sonst frag deine Lehrkraft.</p><p>a) Nenne die gespeicherten <abbr title=\"Metadaten sind Zusatzinformationen zu einer Datei, z. B. Autor, Erstellungsdatum, Kameraeinstellungen oder Bearbeitungshistorie. Sie sind nicht der eigentliche Inhalt, können aber Rückschlüsse auf die Quelle zulassen.\">Metadaten</abbr> und beurteile jeden Eintrag für die Situation deines Freundes: unkritisch oder problematisch?</p>"
   },
   "sourceFiletypesTask2CText": {
     "html": "c) Dein Freund will die gefährlichen Einträge einzeln von Hand löschen. Beurteile diesen Ansatz und benenne eine grundlegendere Lösung."
@@ -428,68 +312,23 @@
   "sourceFiletypesTask2CHint": "Eine .txt-Datei speichert nur den lesbaren Text als Zeichenfolge. Autor, Bearbeitungsverlauf und andere Metadaten aus der .docx werden beim Export in .txt nicht mit übernommen. Die Originaldatei bleibt dabei unverändert.",
   "sourceFiletypesTask3Title": "Offene vs. proprietäre Formate",
   "sourceFiletypesTask3Intro": {
-    "html": "Im Material-Ordner liegen <code>kontakte.csv</code> und <code>kontakte.accdb</code> mit denselben Daten. Öffne beide mit einem Texteditor und vergleiche."
-  },
-  "sourceFiletypesTask3AText": {
-    "html": "a) Was passiert, wenn die empfangende Person die Software für .accdb nicht hat?"
+    "html": "<p>Im Material-Ordner liegen <code>kontakte.csv</code> und <code>kontakte.accdb</code> mit denselben Daten. Öffne beide mit einem Texteditor und vergleiche.</p><p>a) Was passiert, wenn die empfangende Person die Software für .accdb nicht hat?</p>"
   },
   "sourceFiletypesTask3optionalTitle": "Optional: Proprietäre Formate vertiefen",
   "sourceFiletypesTask3optionalIntro": {
-    "html": "Dieser Abschnitt ist optional. Er vertieft den Unterschied zwischen offenen und <span class=\"gloss\" title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietären</span> Formaten anhand konkreter Dateitypen."
-  },
-  "sourceFiletypesTask3optionalBText": {
-    "html": "b) Vergleiche offene und <span class=\"gloss\" title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietäre</span> Formate. Welche Kategorie würdest du für die Weitergabe wählen, und welche Nachteile nimmst du in Kauf?"
+    "html": "<p>Dieser Abschnitt ist optional. Er vertieft den Unterschied zwischen offenen und <abbr title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietären</abbr> Formaten anhand konkreter Dateitypen.</p><p>b) Vergleiche offene und <abbr title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietäre</abbr> Formate. Welche Kategorie würdest du für die Weitergabe wählen, und welche Nachteile nimmst du in Kauf?</p>"
   },
   "sourceFiletypesTask3optionalFormatsSummary": {
     "html": "Formatinfos zu den Dateitypen ein- und ausklappen"
   },
   "sourceFiletypesTask3optionalFormatsTxtTitle": {
-    "html": ".txt (offen)"
-  },
-  "sourceFiletypesTask3optionalFormatsTxtText": {
-    "html": "Ein reiner Textdatei-Standard ohne Zusatzstruktur. Der Inhalt ist als lesbare Zeichenfolge gespeichert. Jeder Texteditor kann die Datei öffnen. Es gibt keine eingebaute Formatierung, keine Metadaten und kaum Overhead. Für Whistleblower oft die sicherste Wahl, wenn nur der Textinhalt zählt."
-  },
-  "sourceFiletypesTask3optionalFormatsDocxTitle": {
-    "html": ".docx (offener Container, aber komplex)"
-  },
-  "sourceFiletypesTask3optionalFormatsDocxText": {
-    "html": "Technisch ein ZIP-Archiv mit XML-Dateien für Text, Formatierung, Styles und Metadaten. Der sichtbare Text ist nur ein Teil der Datei. Vorteil: Überschriften, Tabellen und Layout bleiben erhalten. Nachteil: größere Dateien, mehr Metadaten und interne Struktur, die Rückschlüsse zulassen kann."
-  },
-  "sourceFiletypesTask3optionalFormatsCsvTitle": {
-    "html": ".csv (offen)"
-  },
-  "sourceFiletypesTask3optionalFormatsCsvText": {
-    "html": "Tabellendaten als Klartext mit Trennzeichen (meist Komma oder Semikolon). In jedem Texteditor lesbar, ohne Spezialsoftware. Gut für den Datenaustausch, wenn Struktur einfach bleiben soll. Keine Formeln, keine Datenbanklogik, keine Benutzeroberfläche."
-  },
-  "sourceFiletypesTask3optionalFormatsAccdbTitle": {
-    "html": ".accdb (<span class=\"gloss\" title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietär</span>)"
-  },
-  "sourceFiletypesTask3optionalFormatsAccdbText": {
-    "html": "Microsoft-Access-Datenbankformat. Speichert Tabellen, Abfragen, Formulare und Makros in einer <span class=\"gloss\" title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietären</span> Struktur. Ohne Access oder kompatible Software lässt sich die Datei nicht sinnvoll nutzen. Für den Empfänger ein hohes Abhängigkeitsrisiko."
-  },
-  "sourceFiletypesTask3optionalFormatsPngTitle": {
-    "html": ".png (offen)"
-  },
-  "sourceFiletypesTask3optionalFormatsPngText": {
-    "html": "Verlustfreies Bildformat mit weit verbreiteter Unterstützung. Geeignet für Screenshots, Grafiken und Beweisfotos, wenn keine Bearbeitungshistorie mitgeschickt werden soll. Dateien sind meist größer als stark komprimierte JPEGs, aber universell lesbar."
-  },
-  "sourceFiletypesTask3optionalFormatsPsdTitle": {
-    "html": ".psd (<span class=\"gloss\" title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietär</span>)"
-  },
-  "sourceFiletypesTask3optionalFormatsPsdText": {
-    "html": "Adobe-Photoshop-Format mit Ebenen, Masken, Bearbeitungshistorie und weiteren Arbeitsdaten. Nur mit passender Software vollständig nutzbar, oft deutlich größer als .png. Ein Whistleblower müsste es nur weitergeben, wenn genau diese Arbeitsdaten für den Beweis nötig sind."
-  },
-  "sourceFiletypesTask3optionalPsdQuestion": {
-    "html": "c) In welcher Situation könnte ein Whistleblower trotzdem ein <span class=\"gloss\" title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietäres</span> Format wie .psd weitergeben müssen?"
+    "html": "<dl><dt>.txt (offen)</dt><dd>Ein reiner Textdatei-Standard ohne Zusatzstruktur. Der Inhalt ist als lesbare Zeichenfolge gespeichert. Jeder Texteditor kann die Datei öffnen. Es gibt keine eingebaute Formatierung, keine Metadaten und kaum Overhead. Für Whistleblower oft die sicherste Wahl, wenn nur der Textinhalt zählt.</dd><dt>.docx (offener Container, aber komplex)</dt><dd>Technisch ein ZIP-Archiv mit XML-Dateien für Text, Formatierung, Styles und Metadaten. Der sichtbare Text ist nur ein Teil der Datei. Vorteil: Überschriften, Tabellen und Layout bleiben erhalten. Nachteil: größere Dateien, mehr Metadaten und interne Struktur, die Rückschlüsse zulassen kann.</dd><dt>.csv (offen)</dt><dd>Tabellendaten als Klartext mit Trennzeichen (meist Komma oder Semikolon). In jedem Texteditor lesbar, ohne Spezialsoftware. Gut für den Datenaustausch, wenn Struktur einfach bleiben soll. Keine Formeln, keine Datenbanklogik, keine Benutzeroberfläche.</dd><dt>.accdb (<abbr title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietär</abbr>)</dt><dd>Microsoft-Access-Datenbankformat. Speichert Tabellen, Abfragen, Formulare und Makros in einer <abbr title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietären</abbr> Struktur. Ohne Access oder kompatible Software lässt sich die Datei nicht sinnvoll nutzen. Für den Empfänger ein hohes Abhängigkeitsrisiko.</dd><dt>.png (offen)</dt><dd>Verlustfreies Bildformat mit weit verbreiteter Unterstützung. Geeignet für Screenshots, Grafiken und Beweisfotos, wenn keine Bearbeitungshistorie mitgeschickt werden soll. Dateien sind meist größer als stark komprimierte JPEGs, aber universell lesbar.</dd><dt>.psd (<abbr title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietär</abbr>)</dt><dd>Adobe-Photoshop-Format mit Ebenen, Masken, Bearbeitungshistorie und weiteren Arbeitsdaten. Nur mit passender Software vollständig nutzbar, oft deutlich größer als .png. Ein Whistleblower müsste es nur weitergeben, wenn genau diese Arbeitsdaten für den Beweis nötig sind.</dd></dl><p>c) In welcher Situation könnte ein Whistleblower trotzdem ein <abbr title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietäres</abbr> Format wie .psd weitergeben müssen?</p>"
   },
   "sourceFiletypesTask4Title": {
     "html": "Containerformate"
   },
   "sourceFiletypesTask4Intro": {
-    "html": "Archivformate wie ZIP, 7z oder RAR sind weltweit verbreitet, um Dateien weiterzugeben. Ein solches Format kombiniert zwei Funktionen in einem Schritt: Es fungiert als Container, fügt also viele Dateien zu einer Datei zusammen, und komprimiert den Inhalt verlustfrei. Dabei nutzt es unter anderem das Wörterbuchverfahren, das du bereits kennst, jedoch mit einer Erweiterung. Es erstellt das Wörterbuch dateiübergreifend für den gesamten Container, anstatt für jede Datei einzeln von vorn zu beginnen.<p><strong>Fachlicher Hinweis:</strong> ZIP komprimiert Dateien in der Regel einzeln. Ein gemeinsames Wörterbuch über mehrere Dateien ist beispielsweise bei soliden 7z- oder RAR-Archiven möglich.</p>"
-  },
-  "sourceFiletypesTask4AText": {
-    "html": "a) Das Werkzeug simuliert das Versenden von 10 einzelnen Textdokumenten im Vergleich zum Versand eines einzigen Archivs, in dem diese 10 Dateien gebündelt sind. Nenne Vorteile, die das reine Bündeln in eine einzige Datei für den Sender und den Empfänger hat, unabhängig davon, ob die Datei dadurch kleiner wird."
+    "html": "<p>Archivformate wie ZIP, 7z oder RAR sind weltweit verbreitet, um Dateien weiterzugeben. Ein solches Format kann mehrere Dinge auf einmal tun:</p><ul><li>Es fungiert als Container und fügt viele Dateien zu einer einzigen Datei zusammen.</li><li>Es komprimiert den Inhalt verlustfrei.</li></ul><p>Für den letzten Schritt nutzt es dabei unter anderem das Wörterbuchverfahren, das du bereits kennst.</p><p>a) Das Werkzeug simuliert das Versenden von 10 einzelnen Textdokumenten im Vergleich zum Versand eines einzigen Archivs, in dem diese 10 Dateien gebündelt sind. Nenne Vorteile, die das reine Bündeln in eine einzige Datei für den Sender und den Empfänger hat, unabhängig davon, ob die Datei dadurch kleiner wird.</p>"
   },
   "sourceFiletypesTask4BText": {
     "html": "b) Nun betrachten wir die Kompression: Du komprimierst die 10 Textdokumente zuerst einzeln mit dem Wörterbuchverfahren und addierst ihre Dateigrößen. Steckst du die 10 unkomprimierten Texte zusammen in ein RAR-Archiv, siehst du, dass das Archiv deutlich kleiner ist als die Summe der einzeln komprimierten Dateien. Erkläre, warum das passiert."
@@ -504,10 +343,7 @@
     "html": "a) Schaue dir im Material-Ordner die Dateien im Dateiexplorer an. Analysiere die Dokumente und beurteile für jedes, ob eine Formatkonvertierung ausreicht oder ob eine händische Bereinigung notwendig ist. Begründe jede Entscheidung. Optional: Wenn du (z.B. aus dem ITG-Unterricht) bereits mit Word und Excel (oder alternativer Office-Software) vertraut bist, kannst du diese Maßnahmen auch direkt umsetzen."
   },
   "sourceFiletypesClosingBText": {
-    "html": "b) Formuliere 3 Tipps für deinen Freund, jeweils ein Satz mit vorgegebenem Anfang:"
-  },
-  "sourceFiletypesClosingBT1": {
-    "html": "Wenn du Videos versenden möchtest, dann …"
+    "html": "<p>b) Formuliere 3 Tipps für deinen Freund, jeweils ein Satz mit vorgegebenem Anfang:</p><p>Wenn du Videos versenden möchtest, dann …</p>"
   },
   "sourceFiletypesClosingBT2": {
     "html": "Wenn du Textdokumente anonym weitergeben willst, dann …"
@@ -526,25 +362,10 @@
     "html": "Es gibt drei verschiedene Pakete auf unterschiedlichen Datenträgern (plus Tutorial). Dein Ziel ist es, die jeweiligen Daten vollständig auf eine 16-GB-Speicherkarte zu bekommen und problematische Metadaten zu entfernen. Jedes Paket erfordert dafür andere Maßnahmen. Genauere Informationen zu den Dateien erhälst du beim drüberhovern. Schaue dir ersteinmal die Szenarien an und schau, ob du alle Dateitypen kennst. Falls nicht: Es gibt unten eine Erklärung zu allen Dateitypen."
   },
   "sourceFinalTask1AText": {
-    "html": "a) Starte mit dem Tutorial (Szenario 0), um die Treemap-Bedienung zu üben. Öffne danach für jedes Szenario den Simulator. Wähle oben eine Maßnahme (in metadatenfreies Format umwandeln / Metadaten entfernen, verlustfrei komprimieren, verlustbehaftet komprimieren oder archivieren) und klicke auf die betroffenen Dateien in der Treemap. Ziel: Alles muss auf die 16-GB-Karte passen, und problematische Metadaten müssen entfernt sein. Beim Archivieren wählst du mehrere Dateien aus und fasst sie mit einem Klick zusammen. Falsche Klicks zählen mit, auch wenn sich nichts ändert."
-  },
-  "sourceFinalTask1AS0": {
-    "html": "Szenario 0 (Tutorial): Simulator öffnen"
-  },
-  "sourceFinalTask1AS1": {
-    "html": "Szenario 1: Simulator öffnen"
-  },
-  "sourceFinalTask1AS2": {
-    "html": "Szenario 2: Simulator öffnen"
-  },
-  "sourceFinalTask1AS3": {
-    "html": "Szenario 3: Simulator öffnen"
+    "html": "<p>a) Starte mit dem Tutorial (Szenario 0), um die Treemap-Bedienung zu üben. Öffne danach für jedes Szenario den Simulator. Wähle oben eine Maßnahme (in metadatenfreies Format umwandeln / Metadaten entfernen, verlustfrei komprimieren, verlustbehaftet komprimieren oder archivieren) und klicke auf die betroffenen Dateien in der Treemap. Ziel: Alles muss auf die 16-GB-Karte passen, und problematische Metadaten müssen entfernt sein. Beim Archivieren wählst du mehrere Dateien aus und fasst sie mit einem Klick zusammen. Falsche Klicks zählen mit, auch wenn sich nichts ändert.</p>"
   },
   "sourceFinalTask1BText": {
-    "html": "b) Dein Freund hatte dich ganz am Anfang im Einstieg um technischen Rat gebeten, bevor du dieses Heft bearbeitet hast."
-  },
-  "sourceFinalTask1BThenLabel": {
-    "html": "Damals hast du empfohlen:"
+    "html": "<p>b) Dein Freund hatte dich ganz am Anfang im Einstieg um technischen Rat gebeten, bevor du dieses Heft bearbeitet hast.</p><p>Damals hast du empfohlen:</p>"
   },
   "sourceFinalTask1BNowLabel": {
     "html": "Was würdest du ihm jetzt empfehlen?"
@@ -579,16 +400,7 @@
     "html": "Plenumsdiskussion"
   },
   "sourceFinalPlenumNote": {
-    "html": "Die folgenden Fragen sind Impulse für das gemeinsame Gespräch:"
-  },
-  "sourceFinalPlenumQ1": {
-    "html": "Wäre die Situation im Szenario ohne Informatikkenntnisse lösbar gewesen? Was folgt daraus für die Frage, wer Zugang zu diesem Wissen haben sollte?"
-  },
-  "sourceFinalPlenumQ2": {
-    "html": "In welchen Situationen könntest du selbst in den nächsten Jahren/Jahrzehnten in eine ähnliche Lage kommen?"
-  },
-  "sourceFinalPlenumQ3": {
-    "html": "Was wäre nötig, damit dieses Wissen nicht nur Einzelnen nützt, sondern gesellschaftlich verfügbar ist?"
+    "html": "<p>Die folgenden Fragen sind Impulse für das gemeinsame Gespräch:</p><ul><li>Wäre die Situation im Szenario ohne Informatikkenntnisse lösbar gewesen? Was folgt daraus für die Frage, wer Zugang zu diesem Wissen haben sollte?</li><li>In welchen Situationen könntest du selbst in den nächsten Jahren/Jahrzehnten in eine ähnliche Lage kommen?</li><li>Was wäre nötig, damit dieses Wissen nicht nur Einzelnen nützt, sondern gesellschaftlich verfügbar ist?</li></ul>"
   },
   "sourceWidgetBitflipPasswordLabel": "Passwort",
   "sourceWidgetBitflipImageLabel": "Bild (128 × 128 Pixel)",
@@ -597,22 +409,10 @@
   "sourceWidgetRleChallengesNegativeSaving": "Negative Ersparnis erzielen (mehr Zeichen als vorher; Zeichenkette mindestens 5 Zeichen lang).",
   "sourceWidgetRleChallengesLongRun": "Gib eine Zeichenkette mit mindestens 10 gleichen Zeichen hintereinander ein.",
   "sourceWidgetDictDictTableLabel": "Wörterbuchtabelle",
-  "sourceWidgetBlockSizeOriginal": "Original",
-  "sourceWidgetEfficiencySubmitButton": "Auswertung",
-  "sourceWidgetEfficiencyResetButton": "↺ Zurücksetzen",
-  "sourceWidgetEfficiencyPoolLabel": "Noch nicht zugeordnet",
-  "sourceWidgetEfficiencyPlaceAllFirst": "Bitte ordne zuerst alle Dateien zu.",
-  "sourceWidgetEfficiencyErrorCountTemplate": {"template": "_ Fehler"},
-  "sourceWidgetEfficiencyColumnPrefix": "→ ",
   "sourceWidgetEfficiencyReasonPrompt": "Begründung für deine Zuordnung:",
-  "sourceWidgetEfficiencyReasonRequired": "Bitte gib für jede Datei eine Begründung an.",
   "sourceWidgetEfficiencyOptionRle": "RLE",
   "sourceWidgetEfficiencyOptionDict": "Wörterbuch",
   "sourceWidgetEfficiencyOptionNone": "Keines",
-  "sourceWidgetEfficiencySelectAllFirst": "Bitte wähle für jede Datei ein Verfahren aus, bevor du die Auswertung startest.",
-  "sourceWidgetEfficiencySummaryCorrect": {"template": "_ von _ richtig"},
-  "sourceWidgetEfficiencySummaryAllCorrect": "✓ Alle Zuordnungen sind korrekt!",
-  "sourceWidgetEfficiencySummaryWrongLine": {"template": "✗ _: <span style=\"font-weight:600\">_</span>"},
   "sourceWidgetEfficiencyFiles0FeedbackWrong": "In einem Fließtext wiederholen sich nicht einzelne Zeichen, sondern ganze Wörter. Welches Verfahren kann solche wiederholten Wörter durch kurze Verweise ersetzen?",
   "sourceWidgetEfficiencyFiles1FeedbackWrong": "Überlege: Wie sieht eine verschlüsselte Datei aus? Enthält sie überhaupt noch erkennbare Wiederholungen oder Muster, die ein Kompressionsverfahren ausnutzen könnte?",
   "sourceWidgetEfficiencyFiles2FeedbackWrong": "In der Tabelle kommen viele identische Wörter mehrfach vor (gleiche Städte, gleiche Straßennamen). Welches Verfahren kann diese wiederholten Wörter durch kurze Verweise ersetzen?",
@@ -631,21 +431,10 @@
   "sourceWidgetFileInspectorVisualLabel": "So wirkt der sichtbare Inhalt",
   "sourceWidgetFileInspectorStructureLabel": "Interne Struktur (.docx als ZIP-Container)",
   "sourceWidgetTextVsJpegZoomLabel": "Zoom",
-  "sourceWidgetLossyClosingSubmitButton": "Auswertung",
-  "sourceWidgetLossyClosingResetButton": "↺ Zurücksetzen",
-  "sourceWidgetLossyClosingPoolLabel": "Noch nicht zugeordnet",
-  "sourceWidgetLossyClosingPlaceAllFirst": "Bitte ordne zuerst alle Dateitypen zu.",
-  "sourceWidgetLossyClosingErrorCountTemplate": {"template": "_ Fehler"},
-  "sourceWidgetLossyClosingColumnPrefix": "→ ",
   "sourceWidgetLossyClosingReasonPrompt": "Begründung für deine Zuordnung:",
-  "sourceWidgetLossyClosingReasonRequired": "Bitte gib für jeden Dateityp eine Begründung an.",
   "sourceWidgetLossyClosingOptionLossy": "Verlustbehaftet",
   "sourceWidgetLossyClosingOptionLossless": "Nur verlustfrei",
   "sourceWidgetLossyClosingOptionNone": "Nicht sinnvoll",
-  "sourceWidgetLossyClosingSelectAllFirst": "Bitte ordne zuerst alle Dateitypen zu, bevor du die Auswertung startest.",
-  "sourceWidgetLossyClosingSummaryCorrect": {"template": "_ von _ richtig"},
-  "sourceWidgetLossyClosingSummaryAllCorrect": "✓ Alle Zuordnungen sind korrekt!",
-  "sourceWidgetLossyClosingSummaryWrongLine": {"template": "✗ _: <span style=\"font-weight:600\">_</span>"},
   "sourceWidgetLossyClosingFiles0FeedbackWrong": "In dieser Sektion hast du Bilder mit Reglern komprimiert. Bei welchem Dateityp ist gezieltes Weglassen von Bildinformationen sinnvoll?",
   "sourceWidgetLossyClosingFiles1FeedbackWrong": "Ein Video ist eine Folge von Bildern. Welche Kompressionsart hast du in dieser Sektion bei Bildern ausprobiert?",
   "sourceWidgetLossyClosingFiles2FeedbackWrong": "Was passiert bei lesbarem Text, wenn einzelne Bits verändert werden? Welche Kompressionsart aus Sektion 1 wäre hier passend?",
@@ -654,7 +443,7 @@
   "sourceWidgetZipArchiveFaq0Q": "Warum sind die Gesamtgrößen fast gleich?",
   "sourceWidgetZipArchiveFaq0A": {"template": "Die Gesamtgröße ist in beiden Szenarien fast gleich (_). Hier wird noch nicht komprimiert, sondern nur die Dateien in einen Container gebündelt."},
   "sourceWidgetZipArchiveFaq1Q": "Warum ist der Archivversand beim Kopieren schneller?",
-  "sourceWidgetZipArchiveFaq1A": {"template": "Der _ zum Kopieren einer neuen Datei fällt bei Archiven nur einmal an, während bei einzelnen Dateien der Overhead für jede Datei einzeln berechnet wird. Je mehr Dateien, desto bemerkbarer der Unterschied."},
+  "sourceWidgetZipArchiveFaq1A": {"html": "Der <abbr title=\"Beim Kopieren vieler kleiner Dateien muss das Betriebssystem für jede einzelne Datei extra Verwaltungsarbeit leisten, wie zum Beispiel sie im Dateisystem suchen, öffnen und wieder schließen. Dieser Overhead summiert sich bei Hunderten oder Tausenden von Dateien. Packt man sie vorher in ein ZIP-Archiv, fällt diese Arbeit beim Kopieren nur einmal für eine einzige Datei an, was deutlich schneller ist.\">Verwaltungsaufwand</abbr> zum Kopieren einer neuen Datei fällt bei Archiven nur einmal an, während bei einzelnen Dateien der Overhead für jede Datei einzeln berechnet wird. Je mehr Dateien, desto bemerkbarer der Unterschied."},
   "sourceWidgetZipArchiveFaq2Q": "Warum wirkt die Simulation so langsam?",
   "sourceWidgetZipArchiveFaq2A": "Für diese kleinen, wenigen Dateien wäre der Unterschied auf modernen Festplatten kaum beobachtbar. Die Simulation zeigt deshalb eine stark verlangsamte Darstellung des Kopierens.",
   "sourceWidgetZipArchiveFaq3Q": "Kann ich den Unterschied auf meinem Rechner nachvollziehen?",
@@ -707,17 +496,14 @@
   "sourceWidgetLossyClosingFiles2NativeLabel": "Kurzer unverschlüsselter Bericht — Ein Textdokument (.txt) mit lesbarem Fließtext. Jeder Buchstabe hängt von exakt den richtigen Bits ab.",
   "sourceWidgetLossyClosingFiles3NativeLabel": "Verschlüsseltes Dokument — Eine verschlüsselte Datei. Der Inhalt ist ohne Schlüssel nicht lesbar und erscheint als zufällige Bitfolge.",
   "jpegImage0": {"image": "compression/jpeg-slide-1.png", "caption": "Ein digitales Bild besteht aus vielen Pixeln, jeder speichert Farbe und Helligkeit.", "copyright": {"licence": "unknown", "author": "unknown"}},
-  "jpegImage1": {"image": "compression/jpeg-slide-2.png", "caption": "JPEG teilt ein Bild in gleichmäßige Blöcke und speichert pro Block nur eine grobe Zusammenfassung von Helligkeit und Farbe. Modellhinweis: Die variablen Blöcke und Mittelwerte veranschaulichen Informationsverlust. Echtes JPEG transformiert feste 8×8-Blöcke und quantisiert ihre Frequenzkoeffizienten; der Qualitätsregler verändert nicht die Blockgröße.", "copyright": {"licence": "unknown", "author": "unknown"}},
-  "jpegImage2": {"image": "compression/jpeg-slide-3.png", "caption": "Statt jeden Pixel einzeln zu speichern, fasst JPEG die Werte innerhalb eines Blocks zusammen. Modellhinweis: Die variablen Blöcke und Mittelwerte veranschaulichen Informationsverlust. Echtes JPEG transformiert feste 8×8-Blöcke und quantisiert ihre Frequenzkoeffizienten; der Qualitätsregler verändert nicht die Blockgröße.", "copyright": {"licence": "unknown", "author": "unknown"}},
-  "jpegImage3": {"image": "compression/jpeg-slide-4.png", "caption": "Größere Blöcke bedeuten weniger Einzelwerte und damit kleinere Dateien, aber auch weniger sichtbare Details innerhalb jedes Blocks. Modellhinweis: Die variablen Blöcke und Mittelwerte veranschaulichen Informationsverlust. Echtes JPEG transformiert feste 8×8-Blöcke und quantisiert ihre Frequenzkoeffizienten; der Qualitätsregler verändert nicht die Blockgröße.", "copyright": {"licence": "unknown", "author": "unknown"}},
+  "jpegImage1": {"image": "compression/jpeg-slide-2.png", "caption": "JPEG teilt ein Bild in gleichmäßige Blöcke und speichert pro Block nur eine grobe Zusammenfassung von Helligkeit und Farbe.", "copyright": {"licence": "unknown", "author": "unknown"}},
+  "jpegImage2": {"image": "compression/jpeg-slide-3.png", "caption": "Statt jeden Pixel einzeln zu speichern, fasst JPEG die Werte innerhalb eines Blocks zusammen.", "copyright": {"licence": "unknown", "author": "unknown"}},
+  "jpegImage3": {"image": "compression/jpeg-slide-4.png", "caption": "Größere Blöcke bedeuten weniger Einzelwerte und damit kleinere Dateien, aber auch weniger sichtbare Details innerhalb jedes Blocks.", "copyright": {"licence": "unknown", "author": "unknown"}},
   "jpegImage4": {"image": "compression/jpeg-slide-5.png", "caption": "JPEG arbeitet zusätzlich mit einer mathematischen Transformation und anschließender verlustfreien Kompression. Das Blockmodell in dieser Sektion erklärt deshalb nur das Grundprinzip, nicht jeden Schritt des echten Verfahrens.", "copyright": {"licence": "unknown", "author": "unknown"}},
   "jpegImage5": {"image": "compression/jpeg-slide-6.png", "caption": "Bei einigen Verfahren wie MJPEG (Motion JPEG) wird jedes Einzelbild eines Videos komprimiert.", "copyright": {"licence": "unknown", "author": "unknown"}},
-  "modelAssumptions": "Simulation mit festen Annahmen: 16 GiB Kapazität, feste Kompressionsfaktoren und 48 MiB Archivaufwand. Dies sind keine Messwerte. Formatumwandlung kann Formatierung, Ebenen und Arbeitsinformationen verlieren; Originale aufbewahren.",
   "pixelNote": "128 × 128 monochrome Pixel = 16.384 Bits. Ein Bit kippt genau einen Pixel.",
-  "jpegModelNote": "Blockmittelwerte sind ein Lehrmodell, kein JPEG-Encoder. Die Schätzung ist kein gemessener Dateiumfang. Gesichtsdetails (Helligkeitsblock ≤ 4) und Augenfarbe (Farbblock ≤ 32) werden anhand der Regler bewertet; prüfe die Sichtbarkeit selbst.",
-  "inspectorNote": {"template": "Gleicher Brieftext: _ UTF-8-Bytes. Die DOCX-Größe _ Bytes ist ein angenommener Beispielwert, keine Messung der Materialdatei."},
-  "binaryUnits": "Die Szenarien rechnen mit 16 × 1024³ Bytes = 16 GiB.",
-  "transferNote": "Zeitlich verlangsamtes Ablaufmodell: Die zehn Texte werden gebündelt, ohne Kompression. Archivaufwand: 320 Bytes. Die Geschwindigkeiten sind keine Messwerte.",
+  "inspectorNote": {"template": "Gleicher Brieftext: _ Bytes als TXT · _ Bytes als DOCX."},
+  "transferNote": "Die zehn Texte werden gebündelt, ohne Kompression. Archivaufwand: 320 Bytes.",
   "comparisonEmpty": "Noch keine technische Empfehlung im Einstieg eingetragen.",
   "photoSummary": {"template": "Auf _ MB passen _ Fotos mit je _ MB (dezimal)."},
   "photoSize": "Größe eines Fotos (MB)",
@@ -726,12 +512,11 @@
   "speed": "Schrittdauer (ms)",
   "tableExpand": "Ganze Tabelle anzeigen",
   "materialsDownloads": {
-    "html": "<p><a href=\"../../resources/programs/20260907Datenkompression/Material.zip\">Alle Materialien herunterladen (ZIP)</a> · <a href=\"../../resources/programs/20260907Datenkompression/Material/Sektion%203/Aufgabe%202/Geheimes_Dokument.docx\">Word-Datei mit Metadaten</a> · <a href=\"../../resources/programs/20260907Datenkompression/Material/Sektion%203/Aufgabe%203/kontakte.csv\">Kontakte CSV</a> · <a href=\"../../resources/programs/20260907Datenkompression/Material/Sektion%203/Aufgabe%203/kontakte.accdb\">Kontakte Access</a> · <a href=\"../../resources/programs/20260907Datenkompression/Material/Sektion%202/test.txt\">Text zum Screenshot</a></p>"
+    "html": "<p><a href=\"../../resources/workbookresources/compression/Material.zip\">Alle Materialien herunterladen (ZIP)</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%203/Aufgabe%202/Geheimes_Dokument.docx\">Word-Datei mit Metadaten</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%203/Aufgabe%203/kontakte.csv\">Kontakte CSV</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%203/Aufgabe%203/kontakte.accdb\">Kontakte Access</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%202/test.txt\">Text zum Screenshot</a></p>"
   },
-  "simulationSummary": {"template": "Belegt: _ MiB · Kapazität: _ MiB · Fehlender Platz: _ MiB."},
-  "screenshotFormatNote": "Die Pixel der Materialdatei „Screenshot.jpg“ dienen hier als Ausgangsbild; die Regler erzeugen keine JPEG-Datei. Der Größenvergleich ist eine Lehrmodell-Schätzung.",
+  "simulationSummary": {"template": "Belegt: _ · Kapazität: _ · Fehlender Platz: _."},
   "inspectorFormattedLetter": "<p>Sehr geehrte Damen und Herren,</p><p>hiermit möchten wir uns für die <strong>gute Zusammenarbeit</strong> bedanken.</p><p>Mit freundlichen Grüßen<br><em>Ihr Muster-Team</em></p>",
-  "fileSummary": {"template": "Belegt: _ / 16 GiB · _ Dateien · Schritte: _ · Problematische Metadaten: "},
+  "fileSummary": {"template": "Belegt: _ / _ · _ Dateien · Schritte: _ · Problematische Metadaten: "},
   "fileBytes": "Größe",
   "fileMetadata": "Metadaten / Dateityp",
   "groupFileCount": {"template": " (_ Dateien)"},
@@ -744,9 +529,51 @@
   "transferOpen": "Datei öffnen",
   "transferCopy": "Daten kopieren",
   "transferClose": "Datei schließen",
-  "managementOverhead": "Verwaltungsaufwand",
-  "imageTextComparison": {"template": "Lehrmodell-Schätzung: _ Bytes · Textdatei: _ Bytes · Differenz: _ Bytes. Prüfe selbst, ob der Text noch lesbar ist."},
+  "imageTextComparison": {"template": "Geschätzte Bilddatei: _ Bytes · Textdatei: _ Bytes · Differenz: _ Bytes."},
   "estimatedSize": {"template": "Schätzung: ~_%"},
   "blockSizeSummary": {"template": "Original: _ Bit · Blockmodell: _ Bit · Ersparnis: _ Bit"},
-  "moreDictionaryEntries": {"template": "… _ weitere Wörterbucheinträge"}
+  "moreDictionaryEntries": {"template": "… _ weitere Wörterbucheinträge"},
+  "fileKindVideo": "Videodatei",
+  "fileKindText": "Textdokument",
+  "fileKindImage": "Bilddatei",
+  "fileKindEncrypted": "Verschlüsseltes Archiv",
+  "fileKindArchive": "Archiv",
+  "sourceIntroEthicsQuestion": {
+    "html": "Fandest du es gut, dass er so handeln will?"
+  },
+  "sourceFinalTask1BThenLabel": {
+    "html": "Damals hast du empfohlen:"
+  },
+  "sourceLossyTask3Challenge1": {
+    "html": "Dateigröße unter 20 % des Originals."
+  },
+  "sourceLossyTask3Challenge2": {
+    "html": "Gesichtsdetails erkennbar."
+  },
+  "sourceLossyTask3Challenge3": {
+    "html": "Augenfarbe erkennbar."
+  },
+  "encryptionAesLabel": "Verschlüsselung (AES)",
+  "caesarShiftLabel": "Verschiebung um 3 (Caesar)",
+  "plainTextLabel": "Klartext",
+  "cipherTextLabel": "Geheimtext",
+  "caesarTextLabel": "Geheimtext (Caesar)",
+  "aesTextLabel": "Geheimtext (AES)",
+  "dictionarySize": {"template": "Das erste Vorkommen eines Wortes bleibt wörtlich; spätere Vorkommen werden durch W1, W2 usw. ersetzt. Original: _ Zeichen · Komprimiert: _ Zeichen."},
+  "fileTableToggle": "Dateiliste anzeigen",
+  "sourceWidgetEfficiencyFiles0FeedbackCorrect": "Richtig! Ein Fließtext enthält oft viele wiederkehrende Wörter, also genau die Stärke der Wörterbuchkompression.",
+  "sourceWidgetEfficiencyFiles1FeedbackCorrect": "Richtig! Verschlüsselte Daten erscheinen wie Zufallsdaten. Darin lassen sich keinerlei Muster oder Wiederholungen finden, daher funktioniert weder RLE noch Wörterbuchkompression.",
+  "sourceWidgetEfficiencyFiles2FeedbackCorrect": "Richtig! In einer Tabelle mit Adressen wiederholen sich viele Werte (Ortsnamen, Straßen, Titel). Die Wörterbuchkompression kann diese Mehrfachnennungen durch kurze Codes ersetzen.",
+  "sourceWidgetEfficiencyFiles3FeedbackCorrect": "Richtig! Ein Schwarz-Weiß-Scan besteht aus vielen aufeinanderfolgenden Pixeln derselben Farbe, also ideale Voraussetzung für RLE.",
+  "sourceWidgetLossyClosingFiles0FeedbackCorrect": "Richtig! Bei Fotos nutzt verlustbehaftete Kompression Eigenschaften des Auges. Wichtig ist nur, kritische Details nicht zu stark zu reduzieren.",
+  "sourceWidgetLossyClosingFiles1FeedbackCorrect": "Richtig! Video besteht aus vielen Einzelbildern. Verfahren wie MJPEG komprimieren jedes Bild verlustbehaftet, ähnlich wie JPEG bei Fotos.",
+  "sourceWidgetLossyClosingFiles2FeedbackCorrect": "Richtig! Lesbarer Text verträgt keine veränderten Bits. Verlustfreie Verfahren wie das Wörterbuch aus Sektion 1 können aber Wiederholungen nutzen.",
+  "sourceWidgetLossyClosingFiles3FeedbackCorrect": "Richtig! Verschlüsselte Daten enthalten keine nutzbaren Muster. Verlustbehaftete Kompression würde Bits verändern und den Inhalt unbrauchbar machen, verlustfreie bringt kaum Ersparnis.",
+  "sourceWidgetFilesystemSimulatorDeltaMetaOnly": "Problematische Metadaten entfernt",
+  "sourceWidgetFilesystemSimulatorDeltaUnchanged": "Keine Größenänderung",
+  "sourceLosslessTask2BSolution": "Lösungsvorschlag:\n\ndef encode(text):\n    result = []  # 2D-Array: z.B. [[Zeichen, Anzahl], ...]\n    i = 0\n    while i < len(text):\n        zeichen = text[i]\n        anzahl = 1\n        while i + anzahl < len(text) and text[i + anzahl] == zeichen:\n            anzahl += 1\n        result.append([zeichen, anzahl])\n        i += anzahl\n    return result\n\ndef decode(tuples):\n    result = \"\"\n    for item in tuples:\n        zeichen = item[0]\n        anzahl = item[1]\n        result += zeichen * anzahl\n    return result",
+  "sourceLosslessTask3CSolution": "Lösungsvorschlag: Hier ist text bereits eine Liste von Wörtern (ohne Leerzeichen), z. B. nach dem Aufteilen am Leerzeichen.\n\ndef compress(text):\n    dictionary = []  # 2D-Array: z.B. [[Code, Wort], ...]\n    result = []\n    next_code = 1\n    for word in text:\n        gefunden = False\n        for eintrag in dictionary:\n            if eintrag[1] == word:\n                result.append(eintrag[0])  # bekannten Code speichern\n                gefunden = True\n                break\n        if not gefunden:\n            code = \"W\" + str(next_code)\n            dictionary.append([code, word])\n            result.append(word)  # Erstvorkommen: Wort selbst\n            next_code += 1\n    return result, dictionary\n\ndef decompress(data, dictionary):\n    result = \"\"\n    for item in data:\n        # item ist entweder noch das Wort oder ein Code wie \"W1\"\n        if isinstance(item, str) and item.startswith(\"W\") and item[1:].isdigit():\n            for eintrag in dictionary:\n                if eintrag[0] == item:\n                    result += eintrag[1] + \" \"\n                    break\n        else:\n            result += item + \" \"\n    return result.strip()",
+  "sourceWidgetFilesystemFileTypesOverviewTitle": "Dateitypen im Paket",
+  "sourceWidgetFilesystemSimulatorTutorialIntro": "Folge den Schritten. Ziel wie später: alles auf 16 GB, problematische Metadaten weg.",
+  "materialsLossy": {"html": "<p><a href=\"../../resources/workbookresources/compression/Material.zip\">Alle Materialien herunterladen (ZIP)</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%202/test.txt\">test.txt</a> · <a href=\"../../resources/workbookresources/compression/Material/Sektion%202/Screenshot.png\">Screenshot.png</a></p>"}
 }

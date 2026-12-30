@@ -1,7 +1,9 @@
 {
   "evaTitle": "Eva",
   "evacuationTitle": "Evacuation",
+  "evacuationGridTitle": "Evacuation on a grid",
+  "evacuationFlowTitle": "Evacuation in a flow network",
   "back": "To the workbooks",
   "backToWorkbook": "To the workbook",
-  "exerciseNotFound": "Exercise not found – here is a free program instead."
+  "exerciseNotFound": "Exercise not found – here is the free editor instead."
 }

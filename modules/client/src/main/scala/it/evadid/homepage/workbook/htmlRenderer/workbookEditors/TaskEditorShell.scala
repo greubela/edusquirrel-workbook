@@ -14,7 +14,7 @@ import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionForma
   */
 object TaskEditorShell {
   def apply(editor: Editor[?], task: TaskSidePanel[?]): EditorShell =
-    EditorShell(editor, task.task, task.tabs, Some(SettingsSideTab(task.fullInfo)), task.fullInfo.signals.textSignal(InteractionEditorLabel.Editor("SidePanelTabs")),
+    EditorShell(editor, task.task, task.tabs, SettingsSideTab.of(task.fullInfo, editor), task.fullInfo.signals.textSignal(InteractionEditorLabel.Editor("SidePanelTabs")),
       Option.unless(editor.showsHistory)(AnswerHistory.of(task.fullInfo.interactions, task.interaction).buttons(AnswerHistory.Labels.fromContent(id => task.fullInfo.signals.textSignal(id)))))
 
   /** `editor` beside `interaction`'s hints and checks, without an instruction or modules of its own. */

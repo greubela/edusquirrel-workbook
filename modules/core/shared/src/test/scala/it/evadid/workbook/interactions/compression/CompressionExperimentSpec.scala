@@ -10,9 +10,9 @@ class CompressionExperimentSpec extends munit.FunSuite {
   test("video sizing converts megabits to decimal megabytes and handles exact capacity") {
     val video = VideoBudget(5, 300, 10, 2000)
     assertEquals(video.megabytes, 1875.0)
-    assert(video.fits)
-    assert(!video.copy(copies = 100).fits)
-    assert(VideoBudget(8, 1, 1, 1).fits)
+    assertEquals(video.percentOfCapacity, 93.75)
+    assertEquals(video.videosThatFit, 10)
+    assertEquals(VideoBudget(8, 1, 1, 1).videosThatFit, 1, "exactly full")
     intercept[IllegalArgumentException](VideoBudget(Double.NaN))
     intercept[IllegalArgumentException](VideoBudget(copies = 0))
   }
@@ -20,10 +20,11 @@ class CompressionExperimentSpec extends munit.FunSuite {
     for (text <- List("", "AAABBBCCDDDDDA", "😀😀üü\n\n  ", "A" * 12))
       assertEquals(CompressionAlgorithms.decodeRuns(CompressionAlgorithms.runs(text)), text)
     assertEquals(CompressionAlgorithms.runs("😀😀A"), List(CharacterRun("😀", 2), CharacterRun("A", 1)))
-    assertEquals(CompressionAlgorithms.runBytes(CompressionAlgorithms.runs("A" * 12)), 3)
-    assert(CompressionAlgorithms.runBytes(CompressionAlgorithms.runs("ABCDE")) > CompressionAlgorithms.utf8Bytes("ABCDE"))
+    assertEquals((RunLengthText("A" * 12).originalCharacters, RunLengthText("A" * 12).encodedCharacters), (12, 2))
+    assertEquals((RunLengthText("ÄÄB").originalCharacters, RunLengthText("ÄÄB").encodedCharacters), (3, 4), "characters, not UTF-8 bytes")
+    assertEquals((RunLengthText("A" * 12).savedPercent, RunLengthText("ÄÄB").savedPercent, RunLengthText("").savedPercent), (83, -33, 0))
   }
-  test("dictionary steps preserve spacing and punctuation and include the dictionary cost") {
+  test("dictionary steps preserve spacing and punctuation and count the encoded characters") {
     val text = "Ein Wort,\nEin Wort,  [1]"
     val total = CompressionAlgorithms.wordCount(text)
     val full = CompressionAlgorithms.dictionary(text, total)
@@ -31,8 +32,9 @@ class CompressionExperimentSpec extends munit.FunSuite {
     assertEquals(CompressionAlgorithms.dictionary(text, 1).display, "Ein ")
     assertEquals(CompressionAlgorithms.dictionary(text, 3).display, "Ein Wort,\nW1 ")
     assertEquals(full.dictionary, List("Ein", "Wort,", "[1]"))
-    assert(full.modelBytes > 0)
-    assertEquals(CompressionAlgorithms.dictionary("", 0).modelBytes, 0)
+    assertEquals(full.display, "Ein Wort,\nW1 W2  [1]")
+    assertEquals(full.displayCharacters, 20)
+    assertEquals(CompressionAlgorithms.dictionary("", 0).displayCharacters, 0)
     intercept[IllegalArgumentException](DictionaryText(text, total + 1))
   }
   test("one password bit changes exactly one byte and can be restored") {
@@ -57,18 +59,12 @@ class CompressionExperimentSpec extends munit.FunSuite {
     assertEquals(ImageBlocks("image.jpg", 64, 64).sampleBytes, 450)
     intercept[IllegalArgumentException](ImageBlocks("image.jpg", 3))
   }
-  test("an uncompressed archive adds bytes but may save or cost time depending on overhead") {
-    val archive = ArchiveBudget()
-    assertEquals(archive.archiveBytes - archive.payloadBytes, 320L)
-    assert(archive.archiveSeconds < archive.individualSeconds)
-    val freeOpening = archive.copy(openMilliseconds = 0)
-    assert(freeOpening.archiveSeconds > freeOpening.individualSeconds)
-    assertEquals(archive.copy(fileCount = 10000, bytesPerFile = 10000000).payloadBytes, 100000000000L)
-  }
-  test("RLE challenges are sticky and photo capacity is decimal") {
-    val first = RunLengthText().edit("A" * 12)
-    assertEquals(first.achieved, List(0, 2))
-    assertEquals(first.edit("ABCDE").achieved, List(0, 1, 2))
+  test("challenges judge their own experiment and photo capacity is decimal") {
+    import CompressionChallenge.*
+    assertEquals(List(RunLengthSave50, RunLengthNegativeSaving, RunLengthLongRun).map(_.isMet(RunLengthText("A" * 12))), List(true, false, true))
+    assertEquals(RunLengthNegativeSaving.isMet(RunLengthText("ABCDE")), true)
+    assertEquals(RunLengthLongRun.isMet(ImageBlocks("image.jpg")), false, "another experiment never meets a challenge")
+    assertEquals(List(ImageSmallFile, ImageFaceDetails, ImageEyeColour).map(_.isMet(ImageBlocks("image.jpg", 8, 64))), List(true, false, false))
     assertEquals(PhotoBudget(4).count, 500L)
     assertEquals(PhotoBudget(2001).count, 0L)
   }
@@ -112,14 +108,19 @@ class CompressionExperimentSpec extends munit.FunSuite {
     assert(archived.complete)
     assertEquals(archived.choose("lossy").click(0).steps, 3)
     assertEquals(archived.choose("lossy").click(0).files, archived.files)
+    assertEquals(blocked.change, None, "a blocked archive changes nothing")
+    assertEquals(cleaned.change, Some(FileChange(initial.bytes - cleaned.bytes, removedMetadata = true)))
+    assertEquals(archived.change, Some(FileChange(cleaned.bytes - archived.bytes, removedMetadata = false)))
+    assertEquals(archived.choose("lossy").click(0).change, Some(FileChange(0, removedMetadata = false)), "an ineffective click reports no change")
+    assertEquals(archived.choose("lossy").change, None, "choosing a measure clears the last change")
+    val shares = CompressionSimulation.mapShares(List(a, b, SimulationFile("tiny.txt", 1, "text")))
+    assertEqualsDouble(shares.sum, 1.0, 1e-9)
   }
   test("every experiment round-trips definitions and saved values on the shared registry") {
     val examples: List[CompressionExperiment] = List(VideoBudget(), RunLengthText("ää😀"), DictionaryText("Wort Wort", 2),
-      TextBits(flippedBit = Some(2)), ImageBlocks("programs/photo.jpg", 2, 4), ArchiveBudget(),
+      TextBits(flippedBit = Some(2)), ImageBlocks("programs/photo.jpg", 2, 4),
       WrittenAnswer("def encode(text):", true), EthicalReflection(Some(2), "Unsicher"), PhotoBudget(), BitComparison(), FileInspection("Sample text", expanded = List("docProps/core.xml")), TransferSimulation(List("a.txt" -> "ä"), 2),
-      FileSimulation("test", List(SimulationFile("a.txt", 1000, "text"))), PreviousAnswer(ElementId("answer-intro")),
-      StorageStudy(List(StoragePackage(LanguageMapContentId("compressionWorkbook/label"),
-        List(StorageFile("name", 40000, LanguageMapContentId("compressionWorkbook/info")))))))
+      FileSimulation("test", List(SimulationFile("a.txt", 1000, "text"))), PreviousAnswer(ElementId("answer-intro")))
     for (value <- examples) {
       val exercise = CompressionExperimentInteraction(ElementId("experiment"), LanguageMapContentId("compressionWorkbook/title"), value)
       for (serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike))

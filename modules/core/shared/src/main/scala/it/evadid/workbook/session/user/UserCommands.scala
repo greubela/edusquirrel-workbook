@@ -5,6 +5,7 @@ import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.workbook.session.user.{AllUserInfo, User}
 import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.workbook.session.MailCommands.SendMailResponse
+import it.evadid.core.datastructures.file.LoadedFile
 import upickle.default.*
 
 object UserCommands {
@@ -33,7 +34,8 @@ object UserCommands {
 
   case class UpdateAccountRequest(allUserInfo: AllUserInfo) derives ReadWriter
 
-  case class UpdateAccountResponse(accountChanged: Boolean, token: SignedToken) derives ReadWriter
+  /** `token` claims the account as stored after the update; none for an account that is not stored. */
+  case class UpdateAccountResponse(accountChanged: Boolean, token: Option[SignedToken]) derives ReadWriter
 
   lazy val updateAccountCommand: ExecutionCommandFactory[UpdateAccountRequest, UpdateAccountResponse] = ExecutionCommandFactory(
     "update-account", privacyFilter = Some(identityForLog(Some("allUserInfo"))), requiresLogin = true
@@ -53,6 +55,15 @@ object UserCommands {
 
   lazy val authMailCommand: ExecutionCommandFactory[AuthMailRequest, SendMailResponse] = ExecutionCommandFactory(
     "auth-mail-request"
+  )
+
+  /** A verified account asks to be confirmed as a teacher: `description` says how, `attachments` may support it. The
+    * backend mails both to its configured recipient, with the account's address in CC.
+    */
+  case class TeacherVerificationRequest(description: String, attachments: List[LoadedFile]) derives ReadWriter
+
+  lazy val teacherVerificationCommand: ExecutionCommandFactory[TeacherVerificationRequest, SendMailResponse] = ExecutionCommandFactory(
+    "teacher-verification-request", privacyFilter = Some(_ => ujson.Obj("redacted" -> true)), requiresLogin = true
   )
 
 

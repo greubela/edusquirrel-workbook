@@ -77,6 +77,10 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
   /** The signed-in user's entries under their name; without a user there is no such section. */
   private def userSection(user: AllUserInfo): Seq[HtmlAppElement] = Seq(
     HtmlDropdownMenu.menuLabel(Val(user.user.name)),
+    HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("Account"), _ => {
+      closeMenu()
+      fullInfo.displayControl.showAccount(true)
+    }),
     HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("Settings"), _ => {
       closeMenu()
       fullInfo.displayControl.showSettings(true)

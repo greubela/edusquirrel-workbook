@@ -11,7 +11,8 @@ import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.DeferredRendering
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{TurtleJsxGraphRenderer, TurtleLegend}
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.{LineResult, RenderedAngle, RenderedLine, Scene}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.{LineResult, RenderedAngle, RenderedLine}
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.vm.execution.ProgramRunRecord
@@ -47,9 +48,9 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
 
   private val navigator = new StepNavigator(commands.map(_.size), text)
 
-  private val template = target.fold(Nil)(TurtleJsxGraphRenderer.template)
+  private val template = target.fold(Nil)(TurtleScene.template)
 
-  private val scenes: Signal[Scene] =
+  private val scenes: Signal[TurtleScene] =
     commands.combineWith(navigator.step).map((all, step) => TurtleStepPanel.scene(all, step).copy(template = template))
 
   override def getDomElement(): Element = div(cls := "step-panel turtle-step-panel",
@@ -77,7 +78,7 @@ object TurtleStepPanel {
   /** Strokes of the first `step` commands, with the strokes of command `step` highlighted and later ones faint;
     * the marker shows the turtle's position and heading after them.
     */
-  def scene(commands: Seq[TurtleCommand[Double]], step: Int): Scene = {
+  def scene(commands: Seq[TurtleCommand[Double]], step: Int): TurtleScene = {
     def graphic(count: Int) = TurtleGraphic.TurtleGraphicProgram(commands.take(count))
 
     val done = graphic(step)
@@ -92,7 +93,7 @@ object TurtleStepPanel {
     val angles = done.renderAngles.map(angle =>
       RenderedAngle(angle.vertex, angle.fromHeading, angle.degrees, angle.lineBefore, angle.lineAfter))
     val (position, heading) = TurtleGraphic.pose(commands.take(step))
-    Scene(lines, angles, Some(position), texts = done.renderLabels, heading = Some(heading))
+    TurtleScene(lines, angles, Some(position), texts = done.renderLabels, heading = Some(heading))
   }
 
   def describe(command: TurtleCommand[Double]): String = {

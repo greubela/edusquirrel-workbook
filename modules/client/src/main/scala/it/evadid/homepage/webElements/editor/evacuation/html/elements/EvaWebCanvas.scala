@@ -38,7 +38,6 @@ class EvaWebCanvas(width: Double, height: Double) extends EvaCanvas[Canvas] {
     canvas.onmousemove = event => relayPosition(event)(_.onMouseMoved(_, _))
     canvas.onmouseenter = event => relayPosition(event)(_.onMouseEntered(_, _))
     canvas.onmouseleave = event => relayPosition(event)(_.onMouseExited(_, _))
-
     (canvas, ctx)
   }
 

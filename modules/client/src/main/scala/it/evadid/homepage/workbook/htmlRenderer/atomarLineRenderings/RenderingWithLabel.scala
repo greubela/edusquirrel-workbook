@@ -4,11 +4,11 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection
-import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.elements.display.LabeledWorkbookElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.WorkbookLabel
 
 
-case class RenderingWithLabel(fullInfo: FullInfo, workbookElement: WorkbookElement, containedElement: AtomarLineRendering, label: WorkbookLabel) extends AtomarLineRendering {
+case class RenderingWithLabel(fullInfo: FullInfo, workbookElement: LabeledWorkbookElement[?], containedElement: AtomarLineRendering, label: WorkbookLabel) extends AtomarLineRendering {
 
   private lazy val cssLabel: String = label.labelType.associatedCssString
 
@@ -25,6 +25,10 @@ case class RenderingWithLabel(fullInfo: FullInfo, workbookElement: WorkbookEleme
     )
   }
 
-  override lazy val render: Element = AtomarLineRendering.basicLine(fullInfo, workbookElement, elementsWithoutContainer, s"$cssLabel exercise-instruction").render
+  /** The box; one for teachers only ([[it.evadid.workbook.elements.display.LabeledWorkbookElement.LabelType.teachersOnly]])
+    * is hidden outside the teacher mode. */
+  override lazy val render: HtmlElement = {
+    val box = RenderingDisplayLine(workbookElement, elementsWithoutContainer, s"$cssLabel exercise-instruction").render
+    if label.labelType.teachersOnly then box.amend(hidden <-- fullInfo.signals.teacherMode.map(!_)) else box
+  }
 }
-

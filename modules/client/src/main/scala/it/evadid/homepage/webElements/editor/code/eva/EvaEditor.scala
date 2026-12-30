@@ -11,7 +11,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, UiIcon}
-import it.evadid.homepage.webElements.editor.abstractions.Editor
+import it.evadid.homepage.webElements.editor.abstractions.{Editor, EditorSettings}
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorContext.ShownIn
 import it.evadid.homepage.webElements.editor.code.eva.debug.DebuggableEditor
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgramRunState, ProgrammingExecutionPanel}
@@ -219,12 +219,14 @@ final case class EvaEditor(
   /** Running a main method shows the program output. */
   override def sideTabRequests: EventStream[String] = mainRuns.events.mapTo(EditorProgramOutputSideTab.key)
 
-  override def sideTabs: Seq[HtmlTabElement[Any]] =
+  override def settings: Option[EditorSettings] = Some(EditorSettings.Programming(environment.structureEditorConfig))
+
+  override def sideTabs: Signal[Seq[HtmlTabElement[Any]]] = Val(
     environment.trace.toSeq.map(EditorProgramOutputSideTab(environment, _, run,
       Observer(path => selectedLanguage.foreach(showLanguage(_, path))),
       Option.when(environment.steps.isDefined)(debug),
       Some(ProgrammingExecutionPanel.Mains(answer.signal.distinct.map(state => ProgramAnalysis.mainsOf(state).map(_.path)).distinct,
-        mainRequests.writer.onNext))))
+        mainRequests.writer.onNext)))))
 
   /** The last language switch's or normalization's outcome as one line, until the answer changes or the student closes
     * it ([messages](../../../../../../../../../../docs/lookandfeel/messages.md#notices-row-after-an-action)): a failure says why

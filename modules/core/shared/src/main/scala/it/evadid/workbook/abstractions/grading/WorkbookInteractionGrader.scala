@@ -13,6 +13,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{Re
 import it.evadid.workbook.interactions.slideshow.SlideshowGrader
 import it.evadid.workbook.interactions.basic.TextAnswerGrader
 import it.evadid.workbook.interactions.blockchain.{HashCollisionGrader, HashPreimageGrader, Sha256PrefixGrader}
+import it.evadid.workbook.interactions.compression.CompressionChallengeGrader
 import it.evadid.workbook.interactions.pixel.PixelTargetGrader
 import it.evadid.workbook.interactions.choice.ChoiceGrader
 import it.evadid.workbook.interactions.reorderExercise.ReorderGrader
@@ -36,7 +37,24 @@ trait WorkbookInteractionGrader[T, GA] {
   def persistedName: String
 
   /** The grader's persisted type and parameters; two graders of one type differ by their parameters. */
-  protected def identityContent: ujson.Value = this match {
+  protected def identityContent: ujson.Value = productIdentity
+
+  /** [[identityContent]] without the parameters named `added` while they are empty collections: graders saved before
+    * those parameters existed keep their identity, and so their saved checks.
+    */
+  protected final def identityWithoutEmpty(added: String*): ujson.Value = {
+    val identity = productIdentity
+    this match {
+      case product: Product => product.productElementNames.zip(product.productIterator).foreach {
+        case (name, value: IterableOnce[?]) if added.contains(name) && value.iterator.isEmpty => identity("parameters").obj.remove(name)
+        case _ => ()
+      }
+      case _ => ()
+    }
+    identity
+  }
+
+  private def productIdentity: ujson.Value = this match {
     case product: Product => ContentIdentity.typed(persistedName, product)
     case _ => throw IllegalArgumentException(s"$persistedName graders need an explicit identityContent")
   }
@@ -120,7 +138,7 @@ object WorkbookInteractionGrader {
     SlideshowGrader.codec, RecreateShapeGrader.codec, TurtleCommandUsageGrader.codec, ProgramStructureGrader.codec,
     TextInputLlmGrader.codec, ProgrammingUnitTestGrader.codec, ProgramDataTestGrader.codec, AssignmentGrader.codec,
     MailSortingGrader.codec, MailLinkCheckGrader.codec, TextAnswerGrader.codec, FindLineGrader.codec, Sha256PrefixGrader.codec,
-    HashCollisionGrader.codec, HashPreimageGrader.codec, PixelTargetGrader.codec))
+    HashCollisionGrader.codec, HashPreimageGrader.codec, PixelTargetGrader.codec, CompressionChallengeGrader.codec))
 
   /** Graders tagged with their persisted type in `$type`; one codec for all `T` and `A`, which are erased. */
   private lazy val graderReadWriter: ReadWriter[WorkbookInteractionGrader[Any, Any]] = {

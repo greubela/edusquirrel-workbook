@@ -50,7 +50,7 @@ class PersistedNamesSpec extends FunSuite {
       "TableCellGrader", "SlideshowGrader", "RecreateShapeGrader", "TurtleCommandUsageGrader",
       "ProgramStructureGrader", "TextInputLlmGrader", "ProgrammingUnitTestGrader", "ProgramDataTestGrader", "AssignmentGrader",
       "MailSortingGrader", "MailLinkCheckGrader", "TextAnswerGrader", "FindLineGrader", "Sha256PrefixGrader", "HashCollisionGrader",
-      "HashPreimageGrader", "PixelTargetGrader"))
+      "HashPreimageGrader", "PixelTargetGrader", "CompressionChallengeGrader"))
     val json = writeJs[Grader](SlideshowGrader(Seq(WorkbookElementReference(ElementId("slide"), None)), true))
     assertEquals(json("$type").str, "SlideshowGrader")
     assertEquals(read[Grader](json), SlideshowGrader(Seq(WorkbookElementReference(ElementId("slide"), None)), true): Grader)

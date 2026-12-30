@@ -320,7 +320,7 @@
     letter-spacing: 0.04em;
     color: var(--textcolor-colored-strong);
 }
-.settings-page__section h3 small, .settings-page__text small { font-size: var(--font-size-smaller); font-weight: var(--font-weight-regular); text-transform: none; letter-spacing: 0; color: var(--color-text-secondary); }
+.settings-page__section h3 small, .settings-page__text small, .settings-page__scope { font-size: var(--font-size-smaller); font-weight: var(--font-weight-regular); text-transform: none; letter-spacing: 0; color: var(--color-text-secondary); }
 .settings-page__section h3 small { margin-left: var(--space-sm); }
 .settings-page__row { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) 0; border-top: 1px solid var(--color-surface-subtle); }
 .settings-page__section h3 + .settings-page__row { border-top: none; }
@@ -332,6 +332,19 @@ label.settings-page__row { cursor: pointer; }
 .settings-page--editor .settings-page__section { padding: 0; }
 .settings-page--editor .settings-page__row:not(label) { flex-wrap: wrap; }
 .settings-page--editor .settings-page__row:not(label) > .settings-page__text { flex: 1 1 100%; }
+.settings-page--editor .settings-page__row > :is(.select-language-line, .select-programming-language-line, .select-level-line) { justify-content: flex-start; }
+.settings-page__row > .select-programming-language-line.select-programming-language-line--stacked { flex-direction: column; align-items: stretch; width: max-content; }
+/* A form in a section (AccountPage): its inputs, buttons and status one below the other. */
+.settings-page__form { display: grid; gap: var(--space-sm); padding-bottom: var(--space-sm); }
+.settings-page__form > .settings-page__row { border-top: none; }
+/* The account page's status table (AccountPage): name, mail address and the status as badges with their icon, coloured
+   by the feedback tones (feedback-status--*, interaction-feedback.css). */
+.account-page__table { width: 100%; border-collapse: collapse; margin-bottom: var(--space-sm); }
+.account-page__table th { text-align: left; font-size: var(--font-size-smaller); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); padding: 0 var(--space-md) var(--space-xs) 0; }
+.account-page__table td { padding: var(--space-xs) var(--space-md) var(--space-xs) 0; vertical-align: middle; }
+.account-page__badge { display: inline-flex; align-items: center; gap: var(--space-xs); padding: var(--space-xs) var(--space-md) var(--space-xs) var(--space-sm); border-radius: var(--radius-pill); font-weight: var(--font-weight-semibold); background: var(--tone-surface); color: var(--tone); }
+.account-page__badge .ui-icon { width: 1.4em; height: 1.4em; }
+.account-page__badge.account-page__badge--teacher { background: var(--color-accent-primary); color: var(--color-surface-base); }
 .settings-page__warning {
     margin: var(--space-sm) 0;
     padding: var(--space-sm) var(--space-md);

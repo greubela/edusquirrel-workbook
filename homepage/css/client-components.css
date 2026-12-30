@@ -81,6 +81,12 @@
 .turtle-gradig-panel.jxgbox { cursor: grab; }
 .turtle-gradig-panel.jxgbox:active { cursor: grabbing; }
 .turtle-gradig-panel .turtle-text { color: var(--color-text-primary); font-size: var(--font-size-sm); pointer-events: none; }
+/* The static image (TurtleSceneSvg) until the board is built: its texts are SVG text, its axes plain lines with arrows. */
+.turtle-gradig-panel .turtle-static { display: block; }
+.turtle-gradig-panel svg text.turtle-text { fill: var(--color-text-primary); }
+.turtle-gradig-panel .turtle-axis { stroke: var(--turtle-axis-text); stroke-width: 1px; }
+.turtle-gradig-panel .turtle-axis-arrow { fill: var(--turtle-axis-text); }
+.turtle-gradig-panel .turtle-static .turtle-axis-name { font-size: var(--font-size-xs); }
 
 /* Without hover the board shows only its lines. Hovered or focused, and always in an enlarged frame, it adds the grid,
    the axes' numbers and the angles (only those of turn commands) as faint sectors; the degrees of angles and the
@@ -157,7 +163,6 @@
 }
 .turtle-gradig-panel:hover > .turtle-board__reset,
 .turtle-gradig-panel:focus-within > .turtle-board__reset { opacity: 1; }
-.turtle-gradig-panel[aria-busy="true"] > .turtle-board__reset { display: none; }
 @media (hover: none) {
     .turtle-gradig-panel > .turtle-board__reset { opacity: 0.8; }
 }

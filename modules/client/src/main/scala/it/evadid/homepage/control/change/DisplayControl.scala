@@ -14,6 +14,9 @@ case class DisplayControl(fullInfo: FullInfo) {
   /** Opens or closes the user's settings page ([[AllDisplayInfo.settingsShown]]). */
   def showSettings(shown: Boolean): Unit = updateDisplay(_.copy(settingsShown = shown))
 
+  /** Opens or closes the user's account page ([[AllDisplayInfo.accountShown]]). */
+  def showAccount(shown: Boolean): Unit = updateDisplay(_.copy(accountShown = shown))
+
   def updateDisplay(func: AllDisplayInfo => AllDisplayInfo): Unit =
     fullInfo.homepage.updateDisplay(func)
 

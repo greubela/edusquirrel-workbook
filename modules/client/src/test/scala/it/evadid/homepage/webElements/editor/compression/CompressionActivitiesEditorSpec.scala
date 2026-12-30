@@ -12,14 +12,13 @@ import it.evadid.workbook.interactions.compression.*
 import org.scalajs.dom
 import scala.concurrent.ExecutionContext
 import scala.scalajs.js
-import it.evadid.workbook.content.wip.CreateCompressionWorkbook
 import it.evadid.workbook.sync.UpdateImportance
 
 /** The inline compression activities: written answers, reflections, bit flips, file inspection, transfers and the file simulator. */
 class CompressionActivitiesEditorSpec extends UiDomSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private def src(key: String) = loadingText("compressionWorkbook/" + CreateCompressionWorkbook.sourceKey(key))
+  private def src(key: String) = loadingText("compressionWorkbook/" + CompressionText.sourceKey(key))
 
   private def text(key: String) = loadingText(s"compressionWorkbook/$key")
 
@@ -189,8 +188,12 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
     val clean = FileSimulation("clean", Seq(SimulationFile("movie.mp4", 1000, "video")))
     val (answer, element) = activity(clean)
     mounted(element) { root =>
+      def fileList = one(root, "details").asInstanceOf[dom.html.Element]
+      fileList.asInstanceOf[js.Dynamic].open = true
+      fileList.dispatchEvent(new dom.Event("toggle"))
       click(buttonNamed(root, src("widget.filesystemSimulator.tools.lossy.label")))
       click(all(root, "tbody button").head)
+      assert(fileList.asInstanceOf[js.Dynamic].open.asInstanceOf[Boolean], "the opened file list stays open while the view is rebuilt")
       assertEquals(answer.now().asInstanceOf[FileSimulation].files.head.bytes, 110L)
       assert(root.textContent.contains(src("widget.filesystemSimulator.success")))
       assert(root.textContent.contains(src("widget.filesystemSimulator.metadataNo")))
@@ -202,7 +205,6 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
       choose(one(root, "select"), "1")
       assertEquals(overview.now().asInstanceOf[FileOverview].selected, 1)
       assertEquals(all(root, "tbody tr").map(_.firstChild.textContent), List("movie.mp4"))
-      assertEquals(all(root, "details").size, 8)
     }
   }
 

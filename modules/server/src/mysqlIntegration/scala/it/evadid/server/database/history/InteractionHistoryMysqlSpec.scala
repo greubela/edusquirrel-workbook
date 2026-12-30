@@ -140,8 +140,9 @@ class InteractionHistoryMysqlSpec extends FunSuite {
     val server = BackendServer.createServer(TestPlayServerConfig())(BackendServer.routes(MysqlTestDatabase.serverConfig))
     val client = HttpClient.newHttpClient()
     val user = User("Sync test", context.userId, "sync-test@example.test")
-    MysqlTestDatabase.withConnection(AccountRows(_, logger).insertUser(user, UserConfig.defaults(isLocalAccount = false)))
-    val token = SignedTokens(MysqlTestDatabase.serverConfig.tokenSecret).createToken(user)
+    val account = User.UserInDatabase(user, UserConfig.defaults(isLocalAccount = false))
+    MysqlTestDatabase.withConnection(AccountRows(_, logger).insertUser(user, account.config))
+    val token = SignedTokens(MysqlTestDatabase.serverConfig.tokenSecret).createToken(account)
 
     def send(command: ExecutionCommand): ExecutionClientResponse = {
       val compressed = new ByteArrayOutputStream()

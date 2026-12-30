@@ -120,7 +120,7 @@ object DigitalWorkbookCatalog {
   /** `image` is a path relative to `resources/`: every preview image lies in the repository. */
   case class Entry(id: String, author: String, image: String, target: Target, kind: EntryKind, maturity: Maturity,
       about: Topic) {
-    /** The entry's language-map keys are its ID in camelCase: `compression-lab` names `compressionLabTitle`. */
+    /** The entry's language-map keys are its ID in camelCase: `shape-of-the-day` names `shapeOfTheDayTitle`. */
     private def keyStem: String = id.split('-').toList match {
       case first :: rest => (first :: rest.map(_.capitalize)).mkString
       case Nil => id
@@ -214,9 +214,6 @@ object DigitalWorkbookCatalog {
     Entry("python", "Maximilian Droste", "programs/20260223MaxDrostePrimm/img/turtle-beispielgrafik.jpg",
       Target.File("resources/programs/20260223MaxDrostePrimm/index.htm"), EntryKind.Standalone, ready(2026, 2, 23),
       topic(LowerSecondary)(Python, Turtle)),
-    Entry("compression-lab", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png",
-      Target.File("resources/programs/20260907Datenkompression/index.html"), EntryKind.Standalone, Maturity.InProgress,
-      topic(UpperSecondary)(Compression)),
 
     download("evacuation-pdf", "André Greubel", "img/art/mockup/Evakuierung.jpg", "20211110EvakuierungGitterautomat.pdf",
       ready(2021, 11, 10), topic(LowerSecondary)(Simulation)),
@@ -251,6 +248,10 @@ object DigitalWorkbookCatalog {
       EntryKind.Tool, Maturity.Experimental, topic(UpperSecondary)(Ai)),
     Entry("mathworld", "Stephan Schreck", "img/art/mockup/schulgarten.png", Target.File("resources/programs/20260907MathworldMain/dist/index.html"),
       EntryKind.Tool, Maturity.Experimental, topic(Primary)(Mathematics)),
+    Entry("evacuation-grid", "André Greubel", "img/art/mockup/eva2.png", Target.Page(SiteRoute.Editor(SiteEditor.EvacuationGrid)),
+      EntryKind.Tool, Maturity.Experimental, topic(LowerSecondary)(Simulation)),
+    Entry("evacuation-flow", "André Greubel", "img/art/mockup/eva2.png", Target.Page(SiteRoute.Editor(SiteEditor.EvacuationFlow)),
+      EntryKind.Tool, Maturity.Experimental, topic(LowerSecondary)(Simulation)),
 
     offer("blockly-games", "Google", "img/art/mockup/blockly-games.svg", "https://blockly.games/", ready(2026, 4, 22),
       topic(LowerSecondary)(Programming)),

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor
 
+import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
@@ -26,10 +27,9 @@ final case class AnswerHistory[S](navigation: Signal[AnswerNavigation[S]],
     type Choice = AnswerNavigation[S] => Option[AnswerNavigation.Target]
 
     def entry(icon: UiIcon, label: Signal[String], choose: Choice) =
-      button(typ := "button", title <-- label, aria.label <-- label, icon.element,
-        disabled <-- navigation.map(choose(_).isEmpty).distinct, onClick --> (_ => navigate(choose)))
+      AnswerHistory.button(icon, label, disabled <-- navigation.map(choose(_).isEmpty).distinct, onClick --> (_ => navigate(choose)))
 
-    div(cls := "answer-history", role := "group", aria.label <-- labels.group,
+    AnswerHistory.group(labels.group,
       entry(UiIcon.Reset, labels.reset, _.reset), entry(UiIcon.HistoryBack, labels.back, _.back),
       entry(UiIcon.HistoryForward, labels.forward, _.forward), entry(UiIcon.HistoryLatest, labels.latest, _.latest))
   }
@@ -42,7 +42,7 @@ final case class AnswerHistory[S](navigation: Signal[AnswerNavigation[S]],
     type Choice = AnswerNavigation[S] => Option[AnswerNavigation.Target]
 
     def entry(icon: UiIcon, label: Signal[String], choose: Choice) =
-      button(typ := "button", cls := "answer-stepper__button", title <-- label, aria.label <-- label, icon.element,
+      AnswerHistory.button(icon, label, cls := "answer-stepper__button",
         disabled <-- navigation.map(choose(_).isEmpty).distinct, onClick --> (_ => navigate(choose)))
 
     val where: Signal[(Int, Int, Option[Instant])] = navigation.map(current => (current.position, current.steps.size, current.steps.lift(current.position).map(_.at))).distinct
@@ -59,6 +59,14 @@ final case class AnswerHistory[S](navigation: Signal[AnswerNavigation[S]],
 }
 
 object AnswerHistory {
+  /** Buttons that move through states, such as the answer's history or a simulator's run, as one group named `label`. */
+  def group(label: Signal[String], buttons: HtmlElement*): HtmlElement =
+    div(cls := "answer-history", role := "group", aria.label <-- label, buttons)
+
+  /** One button of a [[group]]: an icon named by its title. */
+  def button(icon: UiIcon, label: Signal[String], content: Modifier[HtmlElement]*): HtmlElement =
+    L.button(typ := "button", title <-- label, aria.label <-- label, icon.element, content)
+
   /** The group's name and its buttons' titles. */
   final case class Labels(group: Signal[String], reset: Signal[String], back: Signal[String], forward: Signal[String],
       latest: Signal[String])

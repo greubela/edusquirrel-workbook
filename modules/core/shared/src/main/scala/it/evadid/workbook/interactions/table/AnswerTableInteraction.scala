@@ -17,12 +17,30 @@ sealed trait AnswerTableCell derives ReadWriter
 @key("FixedTableCell")
 case class FixedTableCell(content: LanguageMapContentId) extends AnswerTableCell derives ReadWriter
 
+/** A cell the learner fills in: typed in, or chosen among `choices`. A choice is shown as its translated text and stored
+  * and graded as its id ([[EditableTableCell.choiceValue]]), so that an answer stays the same in every language; the
+  * `expected` values of a cell with choices are such ids ([[EditableTableCell.choice]]).
+  */
 @key("EditableTableCell")
-case class EditableTableCell(expected: Option[Seq[String]] = None, choices: Seq[String] = Nil)
+case class EditableTableCell(expected: Option[Seq[String]] = None, choices: Seq[LanguageMapContentId] = Nil)
   extends AnswerTableCell derives ReadWriter {
-  require(choices.forall(s => s.nonEmpty && s == s.trim) && choices.distinct == choices, "Choices must be distinct nonempty values")
-  require(expected.forall(xs => xs.nonEmpty && xs.forall(s => s.trim.nonEmpty && (choices.isEmpty || choices.contains(s.trim)))),
+  require(choices.distinct == choices, "Choices must be distinct")
+  require(expected.forall(xs => xs.nonEmpty && xs.forall(s => s.trim.nonEmpty && (choices.isEmpty || choiceValues.contains(s.trim)))),
     "Expected answers must be nonempty and belong to the choices")
+
+  /** The values the learner can choose, as stored. */
+  def choiceValues: Seq[String] = choices.map(EditableTableCell.choiceValue)
+
+}
+
+object EditableTableCell {
+
+  /** How an answer stores `choice`. */
+  def choiceValue(choice: LanguageMapContentId): String = choice.fullId
+
+  /** A cell offering `choices`, of which `expected` is the right one when given. */
+  def choice(choices: Seq[LanguageMapContentId], expected: Option[LanguageMapContentId] = None): EditableTableCell =
+    EditableTableCell(expected.map(right => List(choiceValue(right))), choices)
 
 }
 
@@ -81,7 +99,7 @@ case class AnswerTableInteraction(elementId: ElementId, caption: LanguageMapCont
     _ <- Either.cond(answer.values.size == editableCells.size, (), TableEditProblem.DimensionMismatch)
     _ <- rows.lift(row).flatMap(_.lift(column)).toRight(TableEditProblem.OutsideTable)
     index <- editableIndex(row, column).toRight(TableEditProblem.FixedCell)
-    choices = editableCells(index).choices
+    choices = editableCells(index).choiceValues
     _ <- Either.cond(choices.isEmpty || value.isEmpty || choices.contains(value), (), TableEditProblem.NotAChoice)
   } yield TableAnswer(answer.values.updated(index, value))
 

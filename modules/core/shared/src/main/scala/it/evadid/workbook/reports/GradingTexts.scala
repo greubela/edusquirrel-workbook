@@ -6,6 +6,7 @@ import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.assignment.AssignmentGrader
 import it.evadid.workbook.interactions.blockchain.{HashCollisionGrader, HashPreimageGrader, Sha256PrefixGrader}
+import it.evadid.workbook.interactions.compression.CompressionChallengeGrader
 import it.evadid.workbook.interactions.mailbox.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo}
 import it.evadid.workbook.interactions.pixel.PixelTargetGrader
 import it.evadid.workbook.interactions.programming.{ProgrammingPermissionsGrader, ProgrammingTestGrader, ProtectedFunctionsGrader}
@@ -60,6 +61,7 @@ object GradingTexts {
     case grader: Sha256PrefixGrader => GradingTexts.entry(LanguageMapContentId("blockchainWorkbook/shaPrefixGrader"), MessageArg.Number(grader.zeros))
     case _: HashCollisionGrader => GradingTexts.entry(LanguageMapContentId("blockchainWorkbook/collisionGrader"))
     case grader: HashPreimageGrader => GradingTexts.entry(LanguageMapContentId("blockchainWorkbook/preimageGrader"), MessageArg.Code(grader.target))
+    case grader: CompressionChallengeGrader => GradingTexts.entry(grader.challenge.description)
     case _: PixelTargetGrader => GradingTexts.entry(LanguageMapContentId("digitalWorkbooks/pixelTargetGrader"))
     case _: MailSortingGrader => GradingTexts.entry(InteractionEditorLabel.MailEditor("SortingGraderDescription"))
     case _: MailLinkCheckGrader => GradingTexts.entry(InteractionEditorLabel.MailEditor("LinkCheckGraderDescription"))
@@ -80,9 +82,11 @@ object GradingTexts {
   def feedback(entry: GradingSummary.Entry): Option[GradingText] =
     if entry.hidden then None
     else (entry.grader, entry.result.flatMap(_.additionalData)) match {
-      // The text names the number of correct connections; the matching renderer marks the wrong ones.
+      // The text names the number of correct connections, the renderer marks the wrong ones; a correct answer with
+      // explanations shows them instead (AssignmentGrader), as all connections are correct then.
       case (grader: AssignmentGrader, Some(correct: Int)) =>
-        Some(GradingText.named(GradingTexts.entry(InteractionEditorLabel.MatchingEditor("GraderCount"), MessageArg.Number(correct), MessageArg.Number(grader.expected.size))))
+        entry.result.flatMap(_.feedbackInformation).map(GradingText.Written(_)).orElse(Some(GradingText.named(
+          GradingTexts.entry(InteractionEditorLabel.MatchingEditor("GraderCount"), MessageArg.Number(correct), MessageArg.Number(grader.expected.size)))))
       case (_: MailSortingGrader, Some(MailboxGradingInfo(sorting, _))) =>
         Some(GradingText.named(if sorting.completed then GradingTexts.entry(InteractionEditorLabel.MailEditor("SortingGraderCount"), MessageArg.Number(sorting.correct), MessageArg.Number(sorting.total))
         else GradingTexts.entry(InteractionEditorLabel.MailEditor("SortingGraderIncomplete"), MessageArg.Number(sorting.sorted), MessageArg.Number(sorting.total))))

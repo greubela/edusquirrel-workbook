@@ -34,8 +34,32 @@ enum SiteRoute {
 /** The pages that show one editor on its own. */
 enum SiteEditor(val name: String) {
   case Eva extends SiteEditor("eva")
-  case Evacuation extends SiteEditor("evacuation")
+  case EvacuationGrid extends SiteEditor("evacuation-grid")
+  case EvacuationFlow extends SiteEditor("evacuation-flow")
   case Workbook extends SiteEditor("workbook")
+}
+
+/** What a simulator's page ([[SiteEditor.EvacuationGrid]], [[SiteEditor.EvacuationFlow]]) shows of its one free
+  * answer, named by its query's `mode` parameter: building it or simulating it. Without a mode the page shows the whole
+  * simulator; a mode is only a view, so what is built in one is simulated in the other. An exercise decides itself what
+  * its page shows, so the parameter applies only to the free answer.
+  */
+enum SimulatorMode(val name: String) {
+  case Build extends SimulatorMode("build")
+  case Simulate extends SimulatorMode("simulate")
+}
+
+object SimulatorMode {
+  val Parameter = "mode"
+
+  /** The mode the page's query names (`parameter` reads one of its parameters): none, the whole simulator, for no or an
+    * unknown value.
+    */
+  def fromQuery(parameter: String => Option[String]): Option[SimulatorMode] =
+    parameter(Parameter).map(_.trim).flatMap(name => values.find(_.name == name))
+
+  /** Whether the part of a simulator that serves `part` shows in `mode`. */
+  def shows(mode: Option[SimulatorMode], part: SimulatorMode): Boolean = mode.forall(_ == part)
 }
 
 /** The pages that are tools beside the workbooks. */

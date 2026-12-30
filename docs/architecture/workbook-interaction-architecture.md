@@ -70,7 +70,7 @@ Fullscreen editors of a task open through `TaskEditorShell` as an
 [`EditorShell`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/EditorShell.scala): the editor beside
 its side panel, a row of tabs that starts with the task's tab and the task's others (`InteractionRows.sideTabs`), continue
 with the editor's [`sideTabs`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/abstractions/Editor.scala)
-and end with the editor settings (`SettingsSideTab`, the editor sections of the user's settings page). The shell knows
+and end with the editor's settings (`SettingsSideTab`, its part of the user's settings page, if `Editor.settings` names one). The shell knows
 no workbook: without task and task tabs it shows only the editor's tabs, so an editor works standalone. The side panel is an editor shell: in the dark editor theme `colors.css` maps the page's
 semantic tokens to the editor's, so task, previews and feedback follow it. Every task editor offers its answer's
 history (reset, back, forward, latest:

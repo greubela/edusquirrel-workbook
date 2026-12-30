@@ -6,7 +6,7 @@ import it.evadid.workbook.abstractions.ElementId
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.geometry.Point
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.LineToRender
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.LineToRender
 import it.evadid.core.util.io.CodecLaws.assertRoundTrips
 import munit.FunSuite
 import upickle.default.*

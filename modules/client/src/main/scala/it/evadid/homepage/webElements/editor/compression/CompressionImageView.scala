@@ -1,7 +1,6 @@
 package it.evadid.homepage.webElements.editor.compression
 
 import it.evadid.workbook.abstractions.WorkbookContentLabel.CompressionWorkbook
-import it.evadid.workbook.content.wip.CreateCompressionWorkbook
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
@@ -22,8 +21,6 @@ case class CompressionImageView(fullInfo: FullInfo, imageResource: String, setti
     /** The loading image while the canvas is mounted; unmounting detaches its handler. */
     val image = Var(Option.empty[dom.HTMLImageElement])
     div(cls := "compression-image-comparison",
-      img(src := fullInfo.contentControl.fileFactory.relativeToTechnicalResources(imageResource).asUrlString,
-        alt <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey("widget.blockSize.original"))), cls := "compression-original-image"),
       div(cls := "compression-image-viewport", canvasTag(aria.label <-- fullInfo.signals.textSignal(CompressionWorkbook("imagePreview")),
         onMountCallback(ctx => {
           val canvas = ctx.thisNode.ref;

@@ -6,7 +6,7 @@ import it.evadid.core.util.time.InfoUtil
 import it.evadid.workbook.session.MailCommands.{SendMailRequest, SendMailResponse}
 import it.evadid.workbook.session.SubmissionCommands.{SubmitSessionEvent, SubmitSessionResponse}
 import it.evadid.server.BlockingExecution
-import it.evadid.server.account.AccountRows
+import it.evadid.workbook.session.user.User
 import it.evadid.server.events.mail.MailSender
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.session.SessionData
@@ -33,7 +33,7 @@ final class SessionSubmission(archiveRecipient: String, mail: MailSender,
   private[server] def submit(event: SubmitSessionEvent, userIp: InetAddress, receivedAt: Instant, logger: Logger,
       send: SendMailRequest => SendMailResponse): SubmitSessionResponse = {
     val session = event.sessionData.withoutCredentials
-    require(limit.tryAcquire(Set(Sender.Mail(AccountRows.normalizedMail(session.userInfo.mail)), Sender.Address(userIp.getHostAddress))),
+    require(limit.tryAcquire(Set(Sender.Mail(User.normalizedMail(session.userInfo.mail)), Sender.Address(userIp.getHostAddress))),
       "Too many submissions: each email address may submit once per minute. Please wait a moment and submit again.")
     val summary = SimpleSubmission.from(session, userIp, logger)
     require(send(archiveMail(archiveRecipient, session, summary, receivedAt)).sent, "The submission could not be delivered to the archive.")
