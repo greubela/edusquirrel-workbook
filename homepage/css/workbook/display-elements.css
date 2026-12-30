@@ -12,7 +12,8 @@
 .instruction-story { --instruction-accent: var(--color-accent-success); }
 .instruction-term { --instruction-accent: var(--color-accent-strong); }
 .instruction-teacher { --instruction-accent: var(--color-accent-active); }
-.instruction-teacher[hidden] { display: none; }
+
+.exercise-instruction[hidden] { display: none; }
 
 .exercise-instruction {
     border-left: var(--space-sm) solid var(--instruction-accent);
