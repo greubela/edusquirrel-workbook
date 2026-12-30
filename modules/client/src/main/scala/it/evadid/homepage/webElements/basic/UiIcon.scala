@@ -121,6 +121,15 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case FeedbackHint extends UiIcon("feedback-hint")
   case FeedbackHidden extends UiIcon("feedback-hidden")
   case FeedbackGrading extends UiIcon("feedback-grading")
+  // An account's status (AccountPage); an offline account shows SyncOff
+  /** An open padlock: the account's login expired. */
+  case AccountLoggedOut extends UiIcon("account-logged-out")
+  /** A letter: registered, the mail address not yet confirmed. */
+  case AccountRegistered extends UiIcon("account-registered")
+  /** A rosette with a check mark: the mail address is confirmed. */
+  case AccountVerified extends UiIcon("account-verified")
+  /** A mortarboard: confirmed as a teacher. */
+  case AccountTeacher extends UiIcon("account-teacher")
   // A chat message's author without an abbreviation
   case Avatar extends UiIcon("avatar")
   // The language picker's flags

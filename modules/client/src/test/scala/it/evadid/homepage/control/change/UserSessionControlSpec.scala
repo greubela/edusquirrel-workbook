@@ -97,7 +97,7 @@ class UserSessionControlSpec extends EditorDomSuite {
     backend.answer(UserCommands.updateAccountCommand) { request =>
       // The fake backend is global: a delayed account save from an earlier suite's page can arrive here too.
       if (request.allUserInfo.user == student.user) updates.update(_ :+ request)
-      Future.successful(UpdateAccountResponse(true, signed(request.allUserInfo.user)))
+      Future.successful(UpdateAccountResponse(true, Some(signed(request.allUserInfo.user))))
     }
     val online = student.copy(credentials = UserCredentials(signedBackendToken = Some(signed(student.user))))
     val changed = FractionalCodeEditorConfig(FractionalEditorMode.Uml, UmlDisplayConfig(shouldShowPrivateMembers = true),

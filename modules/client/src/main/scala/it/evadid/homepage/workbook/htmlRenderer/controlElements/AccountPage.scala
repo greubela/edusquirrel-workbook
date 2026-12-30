@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file.LoadedFile
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.HtmlButtonElement
+import it.evadid.homepage.webElements.basic.{HtmlButtonElement, UiIcon}
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.workbook.abstractions.WorkbookLabel
 import it.evadid.workbook.session.user.{AccountStatus, AllUserInfo, User}
@@ -34,12 +34,25 @@ final case class AccountPage(fullInfo: FullInfo) {
     sectionTag(cls := "settings-page__section", h3(child.text <-- heading),
       hint.map(note => p(cls := "settings-page__text", small(child.text <-- note))), div(cls := "settings-page__form", content))
 
-  private def status(profile: Shown): Element =
+  /** Name, mail address and status in one table; the status, and a confirmed teacher, as a badge with its icon. */
+  private def status(profile: Shown): Element = {
+    def badge(modifier: String, icon: UiIcon, key: String) =
+      span(cls := s"account-page__badge account-page__badge--$modifier", icon.element, child.text <-- account(key))
+
+    val statusBadge = profile.status match {
+      case AccountStatus.Offline => badge("offline", UiIcon.SyncOff, "StatusOffline")
+      case AccountStatus.LoggedOut => badge("logged-out", UiIcon.AccountLoggedOut, "StatusLoggedOut")
+      case AccountStatus.Registered => badge("registered", UiIcon.AccountRegistered, "StatusRegistered")
+      case AccountStatus.Verified => badge("verified", UiIcon.AccountVerified, "StatusVerified")
+    }
     section(account("Status"), None,
-      div(cls := "settings-page__row", div(cls := "settings-page__text",
-        span(s"${profile.user.name} · ${profile.user.mail}"),
-        small(child.text <-- account(s"Status${profile.status}")),
-        Option.when(profile.teacher)(small(child.text <-- account("TeacherVerified"))))))
+      table(cls := "account-page__table",
+        thead(tr(th(child.text <-- text(LanguageMapContentId("login/insertNamePlaceholder"))),
+          th(child.text <-- text(LanguageMapContentId("login/enterMail"))), th(child.text <-- account("Status")))),
+        tbody(tr(td(profile.user.name), td(profile.user.mail),
+          td(div(cls := "account-page__badges", statusBadge,
+            Option.when(profile.teacher)(badge("teacher", UiIcon.AccountTeacher, "TeacherVerified"))))))))
+  }
 
   private def goOnline: Element = {
     val identity = new LoginIdentityState("", "")
@@ -59,9 +72,11 @@ final case class AccountPage(fullInfo: FullInfo) {
       controls.actionStatus(action))
   }
 
-  private def codeLogin(user: User, heading: String): Element = {
+  /** The code login for `user`'s address under `heading`; `button` labels its last step where it is no login. */
+  private def codeLogin(user: User, heading: String, button: Option[String] = None): Element = {
     val action = new LoginActionState
-    section(account(heading), Some(account(s"${heading}Hint")), controls.codeLogin(() => user.mail, action) :+ controls.actionStatus(action) *)
+    val steps = button.fold(controls.codeLogin(() => user.mail, action))(key => controls.codeLogin(() => user.mail, action, messageKey(key)))
+    section(account(heading), Some(account(s"${heading}Hint")), steps :+ controls.actionStatus(action) *)
   }
 
   private def changeMail(user: User): Element = {
@@ -108,7 +123,7 @@ final case class AccountPage(fullInfo: FullInfo) {
     status(profile) +: (profile.status match {
       case AccountStatus.Offline => Seq(goOnline)
       case AccountStatus.LoggedOut => Seq(codeLogin(profile.user, "LogInAgain"))
-      case AccountStatus.Registered => Seq(codeLogin(profile.user, "Verify"), changeMail(profile.user))
+      case AccountStatus.Registered => Seq(codeLogin(profile.user, "Verify", Some("ButtonConfirmMail")), changeMail(profile.user))
       case AccountStatus.Verified => changeMail(profile.user) +: Option.unless(profile.teacher)(teacherRequest).toSeq
     })
 

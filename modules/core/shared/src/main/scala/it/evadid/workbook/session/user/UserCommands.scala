@@ -34,7 +34,8 @@ object UserCommands {
 
   case class UpdateAccountRequest(allUserInfo: AllUserInfo) derives ReadWriter
 
-  case class UpdateAccountResponse(accountChanged: Boolean, token: SignedToken) derives ReadWriter
+  /** `token` claims the account as stored after the update; none for an account that is not stored. */
+  case class UpdateAccountResponse(accountChanged: Boolean, token: Option[SignedToken]) derives ReadWriter
 
   lazy val updateAccountCommand: ExecutionCommandFactory[UpdateAccountRequest, UpdateAccountResponse] = ExecutionCommandFactory(
     "update-account", privacyFilter = Some(identityForLog(Some("allUserInfo"))), requiresLogin = true

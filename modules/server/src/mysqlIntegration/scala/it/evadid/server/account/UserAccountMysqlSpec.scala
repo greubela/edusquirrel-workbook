@@ -163,8 +163,8 @@ class UserAccountMysqlSpec extends FunSuite {
     val response = await(accounts.handleUpdateAccountCommand(
       UpdateAccountRequest(AllUserInfo(changed, UserCredentials(signedBackendToken = None), settings)), logger))
     assert(response.accountChanged)
-    assertEquals(response.token.info.user, normalized(changed))
-    assert(!response.token.info.mailVerified)
+    assertEquals(response.token.map(_.info.user), Some(normalized(changed)))
+    assert(!response.token.exists(_.info.mailVerified))
     queries { control =>
       assertEquals(control.findUserWithMail(alice.mail), None)
       assertEquals(control.readUserInfoFromDb(alice.id), Some(UserInDatabase(normalized(changed), settings)))
@@ -260,7 +260,7 @@ class UserAccountMysqlSpec extends FunSuite {
     val moved = await(accounts.handleUpdateAccountCommand(UpdateAccountRequest(
       AllUserInfo(alice.copy(mail = "moved@example.invalid"), UserCredentials(), config)), logger))
     assert(moved.accountChanged)
-    assert(!moved.token.info.mailVerified && moved.token.info.teacherVerified)
+    assert(moved.token.exists(token => !token.info.mailVerified && token.info.teacherVerified))
   }
 
   test("malformed account settings do not block identity lookup or login and leave other settings intact") {
@@ -383,9 +383,9 @@ class UserAccountMysqlSpec extends FunSuite {
       assertEquals(control.findUserWithMail(alice.mail).map(_.user.id), Some(alice.id))
       assertEquals(control.readUserInfoFromDb(bob.id).map(_.user), Some(bob))
     }
-    assert(Await.ready(accounts.handleUpdateAccountCommand(UpdateAccountRequest(
-      AllUserInfo(User("Ghost", UserId("missing"), "ghost@example.invalid"), UserCredentials(signedBackendToken = None), config)), logger),
-      10.seconds).value.exists(_.isFailure), "an update of an account that is not stored issues no token")
+    val ghost = await(accounts.handleUpdateAccountCommand(UpdateAccountRequest(
+      AllUserInfo(User("Ghost", UserId("missing"), "ghost@example.invalid"), UserCredentials(signedBackendToken = None), config)), logger))
+    assert(!ghost.accountChanged && ghost.token.isEmpty, "an update of an account that is not stored issues no token")
   }
 
   test("concurrent registrations of one mail address create exactly one account") {

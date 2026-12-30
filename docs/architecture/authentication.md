@@ -29,7 +29,7 @@ the account page is
   is the one derivation: `Offline` for a local profile, `LoggedOut` for an online one without a live token (e.g. it
   expired during work; startup still shows the login page then), else `Registered` or `Verified` by the token's
   `mailVerified`. Being a confirmed teacher (`AccountStatus.isVerifiedTeacher`) is separate from the status.
-- **Account page.** Shows the status and its next step. An offline profile registers under its own ID with a name
+- **Account page.** Shows the status, derived when the page opens and whenever the profile changes (not on a timer), and its next step. An offline profile registers under its own ID with a name
   and address and may add the server destinations (`UserConfig.online`); the existing synchronization then sends the
   open workbook's answers and those of other workbooks when they are opened, there is no bulk upload. Logging in again
   and verifying use the login page's code login with the account's address. Signed-in accounts change their address at

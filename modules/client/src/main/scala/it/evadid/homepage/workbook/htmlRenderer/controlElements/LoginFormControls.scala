@@ -32,10 +32,11 @@ private[controlElements] final class LoginFormControls(fullInfo: FullInfo)(using
     div(cls := "login-status", cls("login-status-error") <-- state.failed.signal, role := "status",
       child.text <-- state.messageKey.signal.flatMapSwitch(key => if key.isEmpty then Val("") else label(key)))
 
-  /** Requesting a login code for the address `mail` names (failing with the message to show) and logging in with it,
-    * which continues as every login does ([[it.evadid.homepage.control.change.UserSessionControl.tryLoginWith]]).
+  /** Requesting a login code for the address `mail` names (failing with the message to show) and logging in with it
+    * by the button labelled `loginLabelId`, which continues as every login does
+    * ([[it.evadid.homepage.control.change.UserSessionControl.tryLoginWith]]).
     */
-  def codeLogin(mail: () => String, action: LoginActionState): Seq[Element] = {
+  def codeLogin(mail: () => String, action: LoginActionState, loginLabelId: String = "login/buttonRequestLogin"): Seq[Element] = {
     val code = Var("")
     Seq(
       actionButton("login/buttonRequestToken", action) {
@@ -47,7 +48,7 @@ private[controlElements] final class LoginFormControls(fullInfo: FullInfo)(using
         }, "login/statusTokenSent", "login/errorTokenRequest")
       },
       textInput(code, "login/insertTokenPlaceholder", code.set),
-      actionButton("login/buttonRequestLogin", action) {
+      actionButton(loginLabelId, action) {
         action.run({
           val address = mail()
           val entered = code.now().trim
