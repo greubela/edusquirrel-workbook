@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, WorkbookElement}
-import it.evadid.workbook.abstractions.grading.GradingImportance
+import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, GradingImportance}
 import it.evadid.workbook.abstractions.grading.GradingImportance.{HIDDEN_TEST, REQUIRED_TEST}
 import it.evadid.vm.execution.{ProgramEntry, ProgramValue}
 import it.evadid.workbook.elements.display.{ContentDisplay, WorkbookSubmissionElement}
@@ -102,7 +102,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
   private def table(id: String, columns: List[String], answers: List[List[String]], rowHeader: String): AnswerTableInteraction =
     AnswerTableInteraction(ElementId("monks-" + id), lm(stem(id) + "Caption"),
       answers.indices.map(i => lm(s"${stem(id)}Row$i")).toList, columns.map(lm),
-      answers.map(_.map(cell => EditableTableCell(expected = Some(cell.split('|').toList)))), Some(lm(rowHeader)))
+      answers.map(_.map(cell => EditableTableCell(expected = Some(AcceptedAnswer.spellings(cell.split('|').toList*))))), Some(lm(rowHeader)))
 
   /** One question per row, answered in a single column. */
   private def singleColumn(id: String, answers: List[String]): AnswerTableInteraction =

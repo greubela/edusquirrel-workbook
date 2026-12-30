@@ -29,6 +29,10 @@ object PhishingMailboxData {
     */
   lazy val linkMails: Seq[Mail] = JsonText.read[Seq[Mail]](linkData)
 
+  /** Where the link of each of [[linkMails]] leads, in order, without protocol: the table's expected answers, which
+    * every language's mail body links to (PhishingMailboxDataSpec). */
+  val linkTargets: Seq[String] = List("freecodecamp.org/learn", "verbraucherzentrale.de/wissen/digitale-welt/phishingradar", "ecosia.org")
+
   /** An empty mailbox of the same account for local writing practice. */
   def practiceMailbox(elementId: ElementId): MailboxInteraction = MailboxInteraction(elementId, Nil, account, allowCompose = true)
 

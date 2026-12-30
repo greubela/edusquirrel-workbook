@@ -3,6 +3,7 @@ package it.evadid.workbook.content.wip
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.{ColumnPanel, MailSortingSolution}
@@ -13,7 +14,7 @@ import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.table.*
-import it.evadid.workbook.interactions.text.{UnicodeComparisonAnswer, UnicodeComparisonInteraction}
+import it.evadid.workbook.interactions.text.{UnicodeComparisonAnswer, UnicodeComparisonInteraction, UnicodeText}
 import it.evadid.workbook.session.user.{User, UserId}
 
 /** Marvin Kretschmer's phishing workbook: the teacher's opening slide with the mail simulator, the six sections of
@@ -213,7 +214,8 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
         ColumnPanel(eid(s, "w3Find-mails"), PhishingMailboxData.linkMails.zipWithIndex.map((mail, index) =>
           ExerciseGroup(eid(s, s"w3Find-mail-${index + 1}"), List(text(s, s"w3FindMail${index + 1}"),
             PhishingMailboxData.preview(eid(s, s"w3Find-mail-${index + 1}-preview"), mail))))),
-        table(s, "w3Find", Some("w3Anchors"), List("w3ClickHere", "w3Discount", "w3Google"), List("w3HiddenUrl"))),
+        table(s, "w3Find", Some("w3Anchors"), List("w3ClickHere", "w3Discount", "w3Google"), List("w3HiddenUrl"),
+          PhishingMailboxData.linkTargets.map(url => List(EditableTableCell(Some(AcceptedAnswer.spellings(urlSpellings(url)*))))))),
       written(s, "w3Goal"),
       measure(s))
   }
@@ -225,13 +227,13 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
     text(s, "domainsLead"), infoOf(s, "domains", "domainsBox", TermLabel, text(s, "domains"), text(s, "domainsUrlImage"),
       text(s, "domainsParts"), text(s, "domainsEnd")),
     task(s, "mainAddress", Nil, hasText = false, table(s, "mainAddress", Some("website"), List("urlPlanetarium", "urlDfb", "urlSparkasse"),
-      List("mainAddress"), List("planetarium.berlin", "fanshop.io", "suport.ru").map(domain => List(EditableTableCell(Some(List(domain))))))),
-    writtenWithText(s, "klarnaResearch"),
+      List("mainAddress"), List("planetarium.berlin", "fanshop.io", "suport.ru").map(domain => List(EditableTableCell(Some(AcceptedAnswer.spellings(domain))))))),
+    task(s, "klarnaResearch", Nil, hasText = true, answer(s, "klarnaResearch", Some(TextCheck(AcceptedAnswer.spellings(urlSpellings("klarna.com")*))))),
     written(s, "klarnaDifference"),
     info(s, "spoofing", "spoofingBox", "spoofing"),
     task(s, "trust", Nil, hasText = true, table(s, "trust", Some("emailOrUrl"),
       List("addrGoogle", "addrApple", "addrYoutube", "addrPaypal", "addrInstagram"), List("trustYesNo", "original"),
-      List(false, true, false, true, false).map(trusted => List(yesNo(Some(trusted)), EditableTableCell())))),
+      imitated.map(original => List(yesNo(Some(original.isEmpty)), EditableTableCell(Option.when(original.nonEmpty)(AcceptedAnswer.spellings(original*))))))),
     writtenWithText(s, "spoofWhy"))
 
   private def domainSpoofing = {
@@ -246,9 +248,9 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
       text(s, "t2CharactersLead"), infoOf(s, "characters", "t2CharactersBox", TermLabel, text(s, "t2Characters"),
         text(s, "t2CharactersCaption"), columns(s, "t2CharactersTables", "t2CharactersTable1", "t2CharactersTable2", "t2CharactersTable3")),
       writtenWithText(s, "t2Name"),
-      task(s, "t2Decode", List("t2DecodeLead"), hasText = true, answer(s, "t2Decode", Some(TextCheck(List("Passwort", "PASSWORT"))))),
+      task(s, "t2Decode", List("t2DecodeLead"), hasText = true, answer(s, "t2Decode", Some(TextCheck(AcceptedAnswer.spellings("Passwort", "PASSWORT"))))),
       info(s, "unicode", "t2UnicodeBox", "t2Unicode"),
-      writtenWithText(s, "t2Sentence", "t2ConverterLead"),
+      task(s, "t2Sentence", List("t2ConverterLead"), hasText = true, answer(s, "t2Sentence", Some(TextCheck(AcceptedAnswer.spellings(codePointSpellings(unicodeSentence)*))))),
       task(s, "t2Compare", List("t2CompareLead"), hasText = true,
         UnicodeComparisonInteraction(ElementId("phishing-unicode"), id("t2Converter"), UnicodeComparisonAnswer("goοɡle.com", "google.com")),
         answer(s, "t2Compare")),
@@ -388,6 +390,34 @@ object CreatePhishingWorkbook {
 
   private def yesNo(expected: Option[Boolean] = None): EditableTableCell =
     EditableTableCell.choice(List(id("yes"), id("no")), expected.map(yes => id(if yes then "yes" else "no")))
+
+
+  /** `domain` (with an optional path) as a learner may copy it from the browser: with or without protocol, `www.` and
+    * a closing slash. */
+  private def urlSpellings(domain: String): Seq[String] = for {
+    protocol <- List("", "http://", "https://")
+    www <- List("", "www.")
+    slash <- List("", "/")
+  } yield protocol + www + domain + slash
+
+  /** Per address of the trust table (`addrGoogle` … `addrInstagram`), the spellings of the original it imitates; empty
+    * where the address is genuine. */
+  private val imitated: Seq[Seq[String]] = List(
+    urlSpellings("google.com") ++ List("info@google.com", "Google"), Nil, urlSpellings("youtube.com") ++ List("YouTube", "Youtube"), Nil,
+    urlSpellings("instagram.com") ++ List("Instagram"))
+
+  /** The sentence of `t2Sentence`, the same in every language. */
+  private val unicodeSentence: String = "Nein heißt Нет"
+
+  /** `text` as the numbers of its characters, decimal or as the converter shows them (`U+004E`), separated by spaces or
+    * commas. */
+  private def codePointSpellings(text: String): Seq[String] = {
+    val characters = UnicodeText.characters(text)
+    for {
+      numbers <- List(characters.map(_.codePoint.toString), characters.map(_.hexadecimal))
+      separator <- List(" ", ", ", ",")
+    } yield numbers.mkString(separator)
+  }
 
   private val malwareKinds = List("adware", "keylogger", "spyware", "ransomware").map(id)
 
