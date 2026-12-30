@@ -102,7 +102,9 @@ each:
   (`Position.focus`, `OwnerCodeEditor`): the class's other functions are folded once the class is shown and every line
   outside the focus is faint (`CodeMirrorFocus`, `cm-edusquirrel-unfocused`). Unfolding a function or placing the
   cursor in it moves the focus there without committing (`CodeMirrorEditor.focusMoves`, `Position.focusOn`); the
-  function left keeps its unfolded state. The workspace heading offers «Alles aufklappen» / «Andere einklappen».
+  function left keeps its unfolded state. The functions are read from the text once typing rests (`TextDraft.settled`):
+  reading them parses the whole text, too costly for every keystroke; meanwhile the focus and the folds move with the
+  text as CodeMirror maps them. The workspace heading offers «Alles aufklappen» / «Andere einklappen».
   `CodeMirrorFocusing` applies the focus to the native editor. Folding uses the vendored bundle's fold commands
   (`foldKeymap`): CodeMirror decides what of a function folds (`CodeMirrorFocus.fold`).
 - **Diagram:** one UML model (`vm.uml`, `ProgrammingStateConverter.umlDiagram`) from the syntax tree
