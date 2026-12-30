@@ -131,3 +131,25 @@ button.pixel-cell { cursor: pointer; }
 .coordinate-plot .coordinate-plot__connect { flex-direction: row; align-items: center; }
 .coordinate-plot__connect input { accent-color: var(--color-plot-data); }
 .coordinate-plot__table { overflow-x: auto; }
+
+/* A flowchart chain (FlowChainRenderer): boxes joined by arrows, wrapping like text; an arrow stays with the box it
+   leads to. The task's boxes are tinted, the learner's stations white, a gap ends in a dashed button adding one. */
+.flow-chain { display: flex; flex-wrap: wrap; align-items: center; row-gap: var(--space-md); }
+.flow-chain__gap { display: contents; }
+.flow-chain__link { display: flex; align-items: center; }
+.flow-chain__arrow { position: relative; width: var(--space-xl); height: 2px; margin-inline: var(--space-sm); background: var(--color-accent-active); }
+.flow-chain__arrow::after { content: ""; position: absolute; right: calc(-1 * var(--space-xs)); top: calc(-1 * var(--space-sm) + 1px); border-block: var(--space-sm) solid transparent; border-left: var(--space-md) solid var(--color-accent-active); }
+.flow-chain__box { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-sm); min-height: var(--space-3xl); padding: var(--space-sm) var(--space-md); border: 2px solid var(--color-border-soft); border-radius: var(--radius-md); background: var(--color-surface-base); }
+.flow-chain__fixed { justify-content: center; text-align: center; background: var(--color-background-colored); border-color: var(--color-background-colored-accented); font-weight: var(--font-weight-semibold); }
+/* The field grows with its text; a browser without field-sizing shows its default width. */
+.flow-chain__station input { field-sizing: content; min-width: 8ch; font: inherit; padding: var(--space-xs); border: none; border-bottom: 1px solid var(--color-border-soft); background: transparent; color: var(--color-text-primary); text-align: center; cursor: text; user-select: text; }
+.flow-chain__station input:focus-visible { outline: none; border-bottom-color: var(--color-focus); }
+.flow-chain__station:focus-within { border-color: var(--color-focus); box-shadow: var(--shadow-focus); }
+/* `:is(*, :hover, :focus):not(:disabled)` outranks the page's general button rules (generic/colors.css), as framed choices do. */
+.flow-chain__remove:is(*, :hover, :focus):not(:disabled) { display: inline-flex; padding: var(--space-xs); border: none; border-radius: var(--radius-pill); background: transparent; color: var(--color-text-secondary); cursor: pointer; }
+.flow-chain__remove:is(:hover, :focus-visible):not(:disabled) { color: var(--color-text-primary); background: var(--color-surface-muted); }
+.flow-chain__add:is(*, :hover, :focus):not(:disabled) { font: inherit; color: var(--textcolor-colored-strong); border: 2px dashed var(--color-background-colored-accented); background: transparent; cursor: pointer; }
+.flow-chain__add:is(:hover, :focus-visible):not(:disabled) { background: var(--color-background-colored); }
+/* Where a dragged station would land: a bar left of the box it would come before; the reorder list's bar
+   (.reorder-item--insert-before) stands above its items, as that list runs downwards. */
+.flow-chain__box--insert-before { box-shadow: calc(-1 * var(--space-sm)) 0 0 0 var(--color-accent-primary); }

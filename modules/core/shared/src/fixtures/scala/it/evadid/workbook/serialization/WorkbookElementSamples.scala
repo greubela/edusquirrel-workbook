@@ -30,6 +30,7 @@ import it.evadid.workbook.abstractions.grading.GradingImportance.OPTIONAL_TEST
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
+import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader, SortingMethod}
@@ -91,6 +92,8 @@ object WorkbookElementSamples {
       AnswerTableInteraction(ElementId("table"), content("table/title"), List(content("table/row")),
         List(content("table/a"), content("table/b")), List(List(
           FixedTableCell(content("table/given")), EditableTableCell(Some(List("table/zero", "table/one")), List(content("table/zero"), content("table/one")))))),
+      FlowChainInteraction(ElementId("flow-chain"), List(FlowChainPart.Fixed(WorkbookContent(content("flow/sender"))), FlowChainPart.Gap,
+        FlowChainPart.Fixed(WorkbookContent(content("flow/bank"))), FlowChainPart.Gap), List(content("flow/hint"))),
       BinaryPixelInteraction(ElementId("pixels"), content("pixels/title"), BinaryPixelImage.blank(1, 2),
         Some(BinaryPixelImage.fromRows(List("01"))),
         List(PixelThresholdProbe(content("pixels/probe"), List(PixelPosition(0, 1)), 1)),

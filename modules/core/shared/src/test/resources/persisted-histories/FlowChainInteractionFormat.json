@@ -1,0 +1,49 @@
+{
+  "format": "FlowChainInteractionFormat",
+  "historyJson": {
+    "events": {
+      "values": [
+        {
+          "$type": "AnswerChangedEvent",
+          "newState": {
+            "gaps": [
+              {
+                "stations": [
+                  ""
+                ]
+              }
+            ]
+          },
+          "timestamp": "2026-11-28T12:00:00.123456789Z",
+          "updateImportance": "MAJOR",
+          "eventId": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "$type": "FeedbackEndedEvent",
+          "record": {
+            "source": {
+              "$type": "hint",
+              "scaffolder": "ScaffolderReference(sha256:6d716010a3fd5a6010e830f58a652be5345ec64cc3d40616bc86672e61764a0b)"
+            },
+            "state": "StateReference(sha256:5598c15dcd1aff4b00d753046d727a488c7db59a842592e5f6c19e3bc2a42e16)",
+            "outcome": {
+              "$type": "Completed",
+              "value": {
+                "text": [
+                  [
+                    "English",
+                    "Hint"
+                  ]
+                ],
+                "author": "AuthoredEntity",
+                "data": null
+              }
+            },
+            "time": "2026-11-28T12:00:00.123456792Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000004"
+        }
+      ]
+    }
+  }
+}

@@ -70,6 +70,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     "workbookBlockchain" -> "blockchain-bitcoin-ledger",
     "workbookBlockchain" -> "blockchain-mining-lab",
     "workbookBlockchain" -> "blockchain-hash-collision",
+    "workbookBlockchain" -> "blockchain-last-payment-flow-chain",
     "workbookBlockchain" -> "blockchain-sha-compare",
     "workbookImageRecognition" -> "image-pixel-experiment",
     "workbookImageRecognition" -> "image-pool-neuron",
