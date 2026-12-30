@@ -111,6 +111,10 @@ describe('CodeMirror loading', {concurrency:true}, () => {
       assert.equal(slow.requests(), 1, 'all tabs reuse the same module load');
       // Read-only code previews may use CodeMirror; the only editor is the open one.
       assert.equal(await slow.page.locator('.code-mirror-editor-host .cm-editor').count(), 1);
+      // All editors share one theme per extension: a theme made anew rewrites CodeMirror's style sheet, restyling every editor.
+      const indentMarkerRules = await slow.page.evaluate(() => [...document.querySelectorAll('head style')]
+        .flatMap(style => [...style.sheet.cssRules]).filter(rule => rule.cssText.includes('cm-indent-markers::before')).length);
+      assert.equal(indentMarkerRules, 1, 'the indentation markers theme is in the style sheet once');
       assert.deepEqual(slow.errors, []);
     });
 
