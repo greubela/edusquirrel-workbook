@@ -2,8 +2,8 @@
 
 The native adapter in `webElements/editor/code/snap` has three owners: `SnapMorphicSession` (mounted IDE/world,
 asynchronous lifecycle), `SnapPaletteInstaller` (installs and releases exercise palettes) and `SnapPreviewRenderer`
-(temporary IDE/world instances, destroyed in `finally`). `SnapProjectRuntime` shares stateless project/bootstrap
-operations. Live handles and scheduling state belong to one `Var[SnapSessionResources]` per session.
+(one IDE and world that all previews share, kept while the page is open). `SnapProjectRuntime` shares stateless
+project/bootstrap operations. Live handles and scheduling state belong to one `Var[SnapSessionResources]` per session.
 
 ## State, loading and ownership
 
@@ -15,7 +15,8 @@ operations. Live handles and scheduling state belong to one `Var[SnapSessionReso
   answer and Snap's serialization of it, so normalization and regenerated images are not edits.
 - The facade shares runtime readiness; preloading creates no IDE or world ([startup loading](browser-startup-loading.md)).
   Each mounted editor owns its canvas, IDE and world; unmount flushes pending edits and destroys native handles; late
-  callbacks are ignored. Static previews use temporary IDEs and preserve Morphic's shared keyboard state.
+  callbacks are ignored. Static previews share one IDE, which opens each preview's project anew and skips Snap's
+  check for empty palette categories (a preview shows no palette); they preserve Morphic's shared keyboard state.
 
 ## Human language
 

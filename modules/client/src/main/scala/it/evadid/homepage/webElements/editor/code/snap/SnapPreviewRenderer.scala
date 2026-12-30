@@ -14,7 +14,7 @@ import scala.scalajs.js
 import SnapProjectRuntime.*
 import scala.util.Try
 
-/** Renders a project image in a temporary native world and always releases it. */
+/** Renders project images in one native world and editor that all previews share ([[previewEditor]]). */
 private[snap] object SnapPreviewRenderer:
   def render(xml: String, canvas: Canvas, config: SnapCodeEditorConfig,
       language: AppLanguage.HumanLanguage): Unit =
@@ -24,8 +24,8 @@ private[snap] object SnapPreviewRenderer:
     canvas.getContext("2d").asInstanceOf[CanvasRenderingContext2D].drawImage(image, 0, 0)
     CanvasVisibility.warnIfUnexpectedlyEmpty("SnapPreviewRenderer", xml, canvas)
 
-  /** The images [[render]] draws, per project, editor size and language: building a world and an editor for one takes
-    * about 70 ms, and a section's previews are drawn anew each time it is shown. Only the image depends on them; each
+  /** The images [[render]] draws, per project, editor size and language: opening a project for one takes about 50 ms,
+    * and a section's previews are drawn anew each time it is shown. Only the image depends on them; each
     * preview gets its own copy.
     */
   private val images = EvaDataCache[(String, SnapEditorVisuals, AppLanguage.HumanLanguage), Canvas](ConsoleLogger("SnapPreviewRenderer"),
@@ -59,30 +59,53 @@ private[snap] object SnapPreviewRenderer:
       }
     }
 
-  /** Opens `xml` in a temporary world and editor, laid out and started, hands the editor to `use` and always
-    * destroys both afterwards. */
+  /** Opens `xml` in the shared [[previewEditor]], laid out and started, and hands its editor to `use`. Opening a project
+    * replaces the previous preview's scene, sprites and custom blocks. */
   private def withPreviewEditor[A](xml: String, config: SnapCodeEditorConfig, language: AppLanguage.HumanLanguage)(
       use: IDEMorph => A): A =
     Snap.useLanguage(language)
 
     preserveKeyboardState(keepingGlobalSceneSettings {
-      val sourceCanvas = dom.document.createElement("canvas").asInstanceOf[Canvas]
-      sourceCanvas.width = config.visuals.CanvasWidth
-      sourceCanvas.height = config.visuals.CanvasHeight
-
-      val world = Snap.world(sourceCanvas).createLoadedInstance()
-      try {
-        // A preview is an image of the scripts themselves, not another configured
-        // IDE. Pane-hiding and palette settings can otherwise collapse the source
-        // ScriptsMorph before scriptsPicture() takes its snapshot.
-        val ide = createPreviewEditor(world, xml)
-        try {
-          layoutEditor(world, ide, sourceCanvas)
-          runStartupCycles(world)
-          use(ide)
-        } finally ide.destroy()
-      } finally world.destroy()
+      val shared = previewEditor
+      shared.canvas.width = config.visuals.CanvasWidth
+      shared.canvas.height = config.visuals.CanvasHeight
+      installPrimitiveTableAdditions()
+      // A preview is an image of the scripts themselves, not another configured
+      // IDE. Pane-hiding and palette settings can otherwise collapse the source
+      // ScriptsMorph before scriptsPicture() takes its snapshot.
+      openPreviewProject(shared.ide, xml)
+      layoutEditor(shared.world, shared.ide, shared.canvas)
+      runStartupCycles(shared.world)
+      use(shared.ide)
     })
+
+  /** The world, its canvas and the editor every preview is drawn in. */
+  private final case class PreviewEditor(canvas: Canvas, world: WorldMorph, ide: IDEMorph)
+
+  /** Built with the first preview, after Snap has loaded, and kept while the page is open: building a world and an editor
+    * takes longer than opening a project in them. The world runs no cycles of its own, so it costs only memory. Its
+    * editor skips Snap's check which palette categories hold blocks, which builds every category's blocks each time a
+    * project opens; a preview shows no palette.
+    */
+  private lazy val previewEditor: PreviewEditor =
+    val canvas = dom.document.createElement("canvas").asInstanceOf[Canvas]
+    val world = Snap.world(canvas).createLoadedInstance()
+    val ide = openEditorIn(world)
+    withoutEmptyCategoryCheck(ide)
+    PreviewEditor(canvas, world, ide)
+
+  /** Snap builds the category buttons anew with each opened scene (`createCategories`), and with them the check. */
+  private def withoutEmptyCategoryCheck(ide: IDEMorph): Unit =
+    val noCheck: js.Function0[Unit] = () => ()
+    def disable(editor: js.Dynamic): Unit = editor.selectDynamic("categories").updateDynamic("refreshEmpty")(noCheck)
+    SnapPrototypePatch.wrap(ide.asInstanceOf[js.Dynamic], "createCategories", "preview") { original =>
+      val create: js.ThisFunction0[js.Dynamic, js.Any] = editor =>
+        val result = original.applyDynamic("call")(editor)
+        disable(editor)
+        result
+      create
+    }
+    disable(ide.asInstanceOf[js.Dynamic])
 
   /** Draws the editor's scripts into `canvas`, sized to them.
     *
@@ -130,12 +153,10 @@ private[snap] object SnapPreviewRenderer:
         math.max(1.0, merged.width().asInstanceOf[Double]), math.max(1.0, merged.height().asInstanceOf[Double]))
     }
 
-  private def createPreviewEditor(world: WorldMorph, xml: String): IDEMorph =
-    val ide = openEditorIn(world)
+  private def openPreviewProject(ide: IDEMorph, xml: String): Unit =
     val project = canonicalXml(xml)
     ide.rawOpenProjectString(project)
     ensureMissingGlobalVariables(ide, project, refreshPalette = false)
-    ide
 
   /** Replace this editor instance's primitive provider, rather than mutating
     * SpriteMorph.prototype.blockTemplates globally. Multiple editors can therefore use different
