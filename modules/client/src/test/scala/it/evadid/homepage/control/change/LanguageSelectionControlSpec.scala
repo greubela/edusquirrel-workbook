@@ -21,7 +21,7 @@ class LanguageSelectionControlSpec extends EditorDomSuite {
   }
 
   private val monks = workbook(LanguageConfig(Seq(German, English), Some(German), Seq(SnapLanguage, Python, Java), Some(Java)))
-  private val page = HomepageInfo(LanguageSelection.default, None, None, AllDisplayInfo(false, Nil), LanguageMapStorage.empty)
+  private val page = HomepageInfo(LanguageSelection.default, None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty)
 
   test("choices change one language each and only workbooks with programming languages offer them") {
     val info = FullInfo(page)

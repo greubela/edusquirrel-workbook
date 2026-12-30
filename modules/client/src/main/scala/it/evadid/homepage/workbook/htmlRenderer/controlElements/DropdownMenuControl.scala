@@ -1,6 +1,8 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import it.evadid.workbook.abstractions.WorkbookLabel
+import it.evadid.workbook.content.ClassOverviewAddress
+import it.evadid.homepage.control.startup.SitePages
 
 import it.evadid.homepage.control.model.FullInfo
 
@@ -85,10 +87,8 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
         closeMenu()
         shareOpen.set(true)
       })).toSeq ++
-      Option.when(teacher)(HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("ClassOverview"), _ => {
-        closeMenu()
-        fullInfo.displayControl.setFullscreen(ClassOverview(fullInfo, workbook.loadedWorkbook))
-      })).toSeq ++
+      ClassOverviewAddress.href(workbook.loadedWorkbook.workbookId).filter(_ => teacher).map(page =>
+        HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("ClassOverview"), _ => dom.window.location.assign(SitePages.url(page)))).toSeq ++
       Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(resetLabel, _ => resetAllData(), showsHiddenOptions.signal)).toSeq ++
       Seq(HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("CloseWorkbook"), _ => {
         fullInfo.workbookNavigationControl.changeWorkbook(None)

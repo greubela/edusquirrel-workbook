@@ -16,7 +16,7 @@ object HtmlFullWorkbookApp {
     userInfo = None,
     displayInfo = AllDisplayInfo(
       sectionGraphHidden = false,
-      fullscreenElements = Nil
+      fullscreenElement = None
     ),
     languageMapStore = LanguageMapStorage.empty
   )

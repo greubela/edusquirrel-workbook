@@ -6,12 +6,10 @@ import it.evadid.homepage.webElements.HtmlAppElement
 
 case class DisplayControl(fullInfo: FullInfo) {
 
-  /** Closes the topmost fullscreen element ([[AllDisplayInfo.fullscreenElements]]). */
-  def closeFullscreen(): Unit = updateDisplay(display => display.copy(fullscreenElements = display.fullscreenElements.dropRight(1)))
+  def closeFullscreen(): Unit = updateDisplay(_.copy(fullscreenElement = None))
 
-  /** Shows `element` in full screen, above any fullscreen element already shown. */
   def setFullscreen(element: HtmlAppElement): Unit =
-    updateDisplay(display => display.copy(fullscreenElements = display.fullscreenElements :+ element))
+    updateDisplay(_.copy(fullscreenElement = Some(element)))
 
   /** Opens or closes the user's settings page ([[AllDisplayInfo.settingsShown]]). */
   def showSettings(shown: Boolean): Unit = updateDisplay(_.copy(settingsShown = shown))

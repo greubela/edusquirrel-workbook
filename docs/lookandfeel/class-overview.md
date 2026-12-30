@@ -12,8 +12,11 @@ How sharing and the teacher's overview look. Data and access: [workbook shares](
 
 ## Class overview (teachers)
 
-- Confirmed teachers find "Klassenübersicht" in the same menu section. It opens in full screen with the workbook's
-  title, a refresh button ("Aktualisieren", with the sync icon, like "Sync starten" in the feedback panel) and two tabs. Answers are read when it opens and on refresh only.
+- Confirmed teachers find "Klassenübersicht" in the same menu section. It leads to the overview's own page, like the
+  grading page: the editor pages' bar (back to the workbook, the workbook's title, languages), then the title, a refresh
+  button ("Aktualisieren", with the sync icon, like "Sync starten" in the feedback panel) and two tabs. The page signs in
+  with the browser's saved login; answers are read once the user is a confirmed teacher and on refresh only. Anyone else
+  reads who the page is for.
 - **Fortschritt:** a table with one row per learner, ordered by name, and one column per section headed by its number:
   the name, then per section the oval of the section path with its task points, coloured by the learner's progress. A point opens its task in the other tab.
 - **Aufgaben:** one task at a time, chosen with the stepper (‹ task name (n/N) ›, as in the hint and test panels), and one
@@ -22,4 +25,4 @@ How sharing and the teacher's overview look. Data and access: [workbook shares](
   overview does (required left, optional right), then the answer as the workbook's line shows it (controls or cards),
   or as text where the interaction has no such view; "Noch nicht bearbeitet" where the learner answered none. Controls
   in a tile work on a copy, and where the interaction has an editor, the line's button (or a click on the program card)
-  opens the copy in full screen above the overview; nothing of it is saved.
+  opens the copy in full screen; nothing of it is saved.

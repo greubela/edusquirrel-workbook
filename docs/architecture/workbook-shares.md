@@ -31,7 +31,8 @@ answers of everyone who shared that workbook with them. Look and behavior: [clas
 `WorkbookShareControl` (`fullInfo.workbookShares`) sends the commands. The user menu
 ([`DropdownMenuControl`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/DropdownMenuControl.scala))
 offers sharing to signed-in online accounts (`WorkbookShareDialog`) and the class overview to confirmed teachers
-(`ClassOverview`, shown in full screen); the account page lists and revokes shares. Section points take their progress
+(`ClassOverview` on its own page `tool/class-overview/?workbook=<catalogue id>`, `ClassOverviewAddress`,
+`ClassOverviewStartup`, in the editor pages' frame, so editors open from it in full screen as on the workbook page); the account page lists and revokes shares. Section points take their progress
 as a parameter (`SectionMenu.taskPoints`), answers their preview from `AnswerPreview` (the renderers' own views on a copy, see
 [renderer boundary](workbook-interaction-architecture.md#renderer-and-editor-boundary)), shared with the submission review.
 

@@ -29,7 +29,7 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
   override def afterEach(context: AfterEach): Unit = site.uninstall()
 
   private def page() =
-    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, Nil), LanguageMapStorage.empty), QuietLoggers.info)
+    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty), QuietLoggers.info)
 
   private def text(info: FullInfo, id: String): String =
     info.signals.textSignal(LanguageMapContentId(id)).observe(using ManualOwner()).now()

@@ -59,7 +59,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
   }
 
   private def client(open: Option[AllWorkbookInfo], signedIn: Option[AllUserInfo]): FullInfo =
-    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), open, signedIn, AllDisplayInfo(false, Nil), LanguageMapStorage.empty))
+    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), open, signedIn, AllDisplayInfo(false, None), LanguageMapStorage.empty))
 
   private def interaction(info: FullInfo, id: String) = info.current.workbookInfo.get.loadedWorkbook.allContainedInteractionsById(ElementId(id))
 

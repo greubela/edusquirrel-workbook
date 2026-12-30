@@ -42,6 +42,8 @@ object SitePages {
         title = Some("Workbook-Editor · EduSquirrel"), turtle = true)
     case SiteRoute.Tool(SiteTool.Review) =>
       Page(Seq(Workbook, "homepage/css/submission-review.css"), title = Some("Korrekturmodus · EduSquirrel"), turtle = true)
+    case SiteRoute.Tool(SiteTool.ClassOverview) =>
+      Page(Seq(Workbook, "homepage/css/editor-page.css", JsxGraph), title = Some("Klassenübersicht · EduSquirrel"), turtle = true)
     case SiteRoute.Tool(SiteTool.FeedbackDemo) =>
       Page(Seq("homepage/css/ultrichdemo.css", "homepage/css/structure-editor.css"), title = Some("Feedback Demo"))
     case SiteRoute.ShapeOfTheDay => Page(Nil, preload = false)
@@ -83,6 +85,7 @@ object SitePages {
     case SiteRoute.Editor(SiteEditor.Workbook) => WorkbookEditorStartup.init()
     case SiteRoute.Tool(SiteTool.Review) => SubmissionReviewStartup.init()
     case SiteRoute.Tool(SiteTool.FeedbackDemo) => UltrichDemoStartup.init()
+    case SiteRoute.Tool(SiteTool.ClassOverview) => ClassOverviewStartup.init()
     case SiteRoute.ShapeOfTheDay => ShapeOfTheDayStartup.init()
   }
 

@@ -245,6 +245,7 @@
   "ClassOverview-NextTask": "Next task",
   "ClassOverview-NotAnswered": "Not answered yet",
   "ClassOverview-NoShares": "Nobody has shared this workbook with you yet.",
+  "ClassOverview-TeachersOnly": "The class overview is for confirmed teachers signed in with their online account. Sign in in the workbook.",
   "ClassOverview-Failed": "The class's answers could not be loaded.",
   "ExerciseSelection-Goal": {"template": "Solve at least _ of _"},
   "ExerciseSelection-Progress": {"template": "_ of _ done"},

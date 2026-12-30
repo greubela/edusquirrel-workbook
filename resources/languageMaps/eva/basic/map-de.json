@@ -245,6 +245,7 @@
   "ClassOverview-NextTask": "Nächste Aufgabe",
   "ClassOverview-NotAnswered": "Noch nicht bearbeitet",
   "ClassOverview-NoShares": "Noch hat niemand dieses Heft mit dir geteilt.",
+  "ClassOverview-TeachersOnly": "Die Klassenübersicht sehen bestätigte Lehrkräfte, die mit ihrem Online-Konto angemeldet sind. Melde dich im Heft an.",
   "ClassOverview-Failed": "Die Antworten der Klasse konnten nicht geladen werden.",
   "ExerciseSelection-Goal": {"template": "Löse mindestens _ von _"},
   "ExerciseSelection-Progress": {"template": "_ von _ geschafft"},

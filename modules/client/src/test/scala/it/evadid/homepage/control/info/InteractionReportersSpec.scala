@@ -44,7 +44,7 @@ class InteractionReportersSpec extends EditorDomSuite {
   }
 
   private def info(workbook: AllWorkbookInfo) = FullInfo(HomepageInfo(LanguageSelection(English, AppLanguage.Python), Some(workbook), None,
-    AllDisplayInfo(false, Nil), LanguageMapStorage.empty))
+    AllDisplayInfo(false, None), LanguageMapStorage.empty))
 
   /** Records a grading of `element`'s answer; the page ignores it unless the element's workbook is open. */
   private def complete(page: FullInfo, element: TextInteraction, state: java.time.Instant => FeedbackState[Assessment[MessengerModel]], offset: Long): Unit =
@@ -61,7 +61,7 @@ class InteractionReportersSpec extends EditorDomSuite {
     val reporter = full.reporters.reportersFor(element)
     assert(reporter eq initial(element))
     full.homepage.updateLanguageSelection(_.withHuman(German))
-    full.homepage.updateDisplay(_ => AllDisplayInfo(true, Nil))
+    full.homepage.updateDisplay(_ => AllDisplayInfo(true, None))
     full.state.switchWorkbook(Some(loaded.copy(config = WorkbookConfig(None))))
     val user = AllUserInfo.createNewUser("Student", "test@example.invalid", UserConfig(Seq.empty, true))
     full.state.switchUser(Some(user))

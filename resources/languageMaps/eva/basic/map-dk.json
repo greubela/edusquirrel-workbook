@@ -254,5 +254,6 @@
   "ClassOverview-NextTask": "Næste opgave",
   "ClassOverview-NotAnswered": "Ikke besvaret endnu",
   "ClassOverview-NoShares": "Ingen har delt dette hæfte med dig endnu.",
+  "ClassOverview-TeachersOnly": "Klasseoversigten er for bekræftede lærere, der er logget ind med deres onlinekonto. Log ind i hæftet.",
   "ClassOverview-Failed": "Klassens svar kunne ikke indlæses."
 }

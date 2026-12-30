@@ -2,6 +2,8 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.StringAsIsCodec
+import it.evadid.workbook.session.user.AccountStatus
+import java.time.Instant
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -21,15 +23,18 @@ import scala.concurrent.ExecutionContext
 import scala.util.{Failure, Success, Try}
 
 /** A confirmed teacher's overview of the open workbook's answers their class shared with them ([[SharedAnswers]],
-  * docs/lookandfeel/class-overview.md), opened from the user menu ([[DropdownMenuControl]]) in full screen. It reads the
-  * answers when it opens and again only on "Aktualisieren". Two tabs: progress (each learner's name with the section
+  * docs/lookandfeel/class-overview.md), the content of its own page ([[it.evadid.homepage.control.startup.ClassOverviewStartup]]), which the user menu leads
+  * to ([[DropdownMenuControl]]). It reads the answers once the user is a confirmed teacher and again only on
+  * "Aktualisieren"; for anyone else it says who sees it. Two tabs: progress (each learner's name with the section
   * path's task points, [[SectionMenu.taskPoints]]; a point opens its task in the other tab) and tasks (one task at a
   * time, stepped through, with one tile per learner showing their answer's preview, [[AnswerPreview]]).
   */
 final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
 
-  override def dismissOnOutsideClick: Boolean = false
+  /** Whether the user is a confirmed teacher; the server reads a class's answers only for one. */
+  private val teacher: Signal[Boolean] =
+    fullInfo.signals.user.map(_.exists(AccountStatus.isVerifiedTeacher(_, Instant.now()))).distinct
 
   private def text(label: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(label)
 
@@ -79,11 +84,12 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
   }
 
   /** The class as `content` lays it out, or why there is nothing to show. */
-  private def withClass(content: Seq[SharedAnswers] => Element): Signal[Element] = answers.signal.map {
-    case None => p(cls := "settings-page__text", child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/statusPending")))
-    case Some(Failure(_)) => p(cls := "settings-page__warning", role := "note", child.text <-- text(WorkbookLabel.ClassOverview("Failed")))
-    case Some(Success(Nil)) => p(cls := "settings-page__text", child.text <-- text(WorkbookLabel.ClassOverview("NoShares")))
-    case Some(Success(learners)) => content(learners)
+  private def withClass(content: Seq[SharedAnswers] => Element): Signal[Element] = teacher.combineWith(answers.signal).map {
+    case (false, _) => p(cls := "settings-page__text", child.text <-- text(WorkbookLabel.ClassOverview("TeachersOnly")))
+    case (true, None) => p(cls := "settings-page__text", child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/statusPending")))
+    case (true, Some(Failure(_))) => p(cls := "settings-page__warning", role := "note", child.text <-- text(WorkbookLabel.ClassOverview("Failed")))
+    case (true, Some(Success(Nil))) => p(cls := "settings-page__text", child.text <-- text(WorkbookLabel.ClassOverview("NoShares")))
+    case (true, Some(Success(learners))) => content(learners)
   }
 
   /** One row per learner and one column per section, headed by the section's number as in the section menu. */
@@ -140,10 +146,10 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
   private val tabbed = new HtmlTabbedElement[Unit, Tab](Val(Tab.values.toSeq), (), tab.signal.map(Some(_)), tab.set, text(WorkbookLabel.ClassOverview("Title")))
 
   private val element: Element = div(cls := "settings-page class-overview",
-    onMountCallback(_ => refresh()),
+    // On mount and whenever the user becomes a confirmed teacher (the page signs in after it is shown).
+    teacher --> (isTeacher => if isTeacher then refresh()),
     div(cls := "modal-dialog__head",
-      h2(cls := "settings-page__title", child.text <-- text(WorkbookLabel.ClassOverview("Title")).combineWith(fullInfo.signals.textSignal(workbook.metadata.workbookTitle))
-        .map((title, workbookTitle) => s"$title · $workbookTitle")),
+      h2(cls := "settings-page__title", child.text <-- text(WorkbookLabel.ClassOverview("Title"))),
       HtmlButtonElement(reading.signal.map(busy => ButtonState(Some(UiIcon.SyncPartial), loading = busy)), _.element, None, _ => refresh(),
         cls := "feedback-action", span(cls := "feedback-button-label", child.text <-- text(WorkbookLabel.ClassOverview("Refresh")))).getDomElement()),
     tabbed.getDomElement())
