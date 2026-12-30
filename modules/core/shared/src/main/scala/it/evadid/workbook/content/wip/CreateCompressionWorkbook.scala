@@ -98,10 +98,13 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
     else groups.lastOption.fold(Vector(s.title -> pending)) { case (title, blocks) => groups.init :+ (title -> (blocks ++ pending)) }
   }
 
+  /** The material downloads shown before the tasks that use them, by the first node of the block they precede. */
+  private val materialLinks = Map("source-text-98" -> "materialsLossy", "source-text-109" -> "materialsDownloads")
+
   override lazy val createWorkbook: Workbook = workbook(t("workbookTitle"), CompressionSourceContent.sections.map { s =>
     section(ElementId(s.id), source(s.title), tasks(s).map { (title, blocks) =>
       container(ElementId(nameFromKey(title)), source(title), blocks.flatMap { b =>
-        val downloads = if s.id == "filetypes" && b == s.blocks.head then List(contentDisplay(ElementId("materials-downloads"), t("materialsDownloads"))) else Nil
+        val downloads = b.nodes.headOption.flatMap(first => materialLinks.get(first.id).map(key => contentDisplay(ElementId(s"materials-${first.id}"), t(key)))).toList
         downloads ++ b.nodes.filterNot(n => n.kind == "text" && n.value == b.title).map(element(b, _))
       })
     })

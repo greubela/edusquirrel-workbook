@@ -38,11 +38,16 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
 
   /** The storage map of `v`: one area per file, proportional to its size and coloured by its kind, with the legend of
     * the kinds it shows; clicking an area applies the chosen tool where `editable`. */
+  /** Records that the learner looked at a file's details, the tutorial's first step. */
+  private def markHovered(): Unit =
+    if !answer.now().asInstanceOf[FileSimulation].hovered then answer.update(a => a.asInstanceOf[FileSimulation].copy(hovered = true))
+
   def treemap(v: FileSimulation, editable: Boolean): Element = {
-    val widths = v.files.map(_.bytes.toDouble / v.bytes * 1000)
+    val widths = CompressionSimulation.mapShares(v.files).map(_ * 1000)
     val blocks = v.files.zip(widths.scanLeft(0.0)(_ + _)).zipWithIndex.map { case ((f, left), i) =>
       svg.g(svg.titleTag(s"${f.name}: ${size(f.bytes)}; ${f.metadata.mkString("; ")}"),
         svg.rect(svg.x := left.toString, svg.y := "0", svg.width := widths(i).toString, svg.height := "120", svg.cls := s"compression-area compression-kind-${f.kind}"),
+        onMouseOver --> (_ => if editable then markHovered()),
         onClick --> (_ => if editable then answer.update(a => a.asInstanceOf[FileSimulation].click(i))))
     }
     div(
@@ -70,8 +75,7 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
             td(if editable then button(typ := "button",
               cls := (if v.selected.contains(i) then "compression-file-selected" else ""), aria.pressed := v.selected.contains(i).toString,
               title := f.metadata.mkString("; "), f.name,
-              onMouseOver --> (_ => if !answer.now().asInstanceOf[FileSimulation].hovered then answer.update(a => a.asInstanceOf[FileSimulation].copy(hovered = true))),
-              onFocus --> (_ => if !answer.now().asInstanceOf[FileSimulation].hovered then answer.update(a => a.asInstanceOf[FileSimulation].copy(hovered = true))),
+              onMouseOver --> (_ => markHovered()), onFocus --> (_ => markHovered()),
               onClick --> (_ => answer.update(a => a.asInstanceOf[FileSimulation].click(i)))) else span(f.name)),
             td(size(f.bytes), if f.count > 1 then span(text <-- fullInfo.signals.textSignal(CompressionWorkbook("groupFileCount"), Seq(f.count.toString))) else span()),
             td(cls := (if f.problematic then "compression-error" else ""), f.metadata.mkString("; "), s" [${f.kind}]"))
@@ -143,8 +147,10 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
         })
       case v: FileInspection => div(
         p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("inspectorNote"), Seq(CompressionAlgorithms.utf8Bytes(v.text).toString, v.docxModelBytes.toString))),
+        h3(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey("widget.fileInspector.visualLabel")))),
         div(cls := "compression-controls", div(h3("bericht.txt"), pre(cls := "compression-output", v.text)),
           div(h3("bericht.docx"), formattedDocument(v))),
+        h3(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey("widget.fileInspector.structureLabel")))),
         List("[Content_Types].xml" -> "contentTypesDesc", "_rels/.rels" -> "relsDesc", "docProps/core.xml" -> "coreDesc",
           "docProps/app.xml" -> "appDesc", "word/document.xml" -> "documentDesc", "word/styles.xml" -> "stylesDesc").map { (file, key) =>
           detailsTag(onMountCallback(ctx => answer.signal.foreach(v => ctx.thisNode.ref.asInstanceOf[Dynamic].open = v.asInstanceOf[FileInspection].expanded.contains(file))(using ctx.owner)), summaryTag(file), p(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(s"widget.fileInspector.$key")))),
@@ -190,6 +196,7 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
           Some(if v.tool.isEmpty then "widget.filesystemSimulator.noToolHint" else s"widget.filesystemSimulator.tools.${v.tool}.hint")
         })),
         if initial.asInstanceOf[FileSimulation].tutorial then div(h3(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey("widget.filesystemSimulator.tutorialTitle")))),
+          p(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey("widget.filesystemSimulator.tutorialIntro")))),
           child <-- answer.signal.map { a =>
             val v = a.asInstanceOf[FileSimulation]
             ul(List("hover" -> v.hovered, "tool" -> v.chosenTool, "click" -> v.clickedFile, "status" -> v.complete).map((key, done) =>
@@ -208,7 +215,9 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
           val v = a.asInstanceOf[FileOverview];
           fileView(v.scenarios(v.selected), false)
         }),
-        (0 until 8).map(i => detailsTag(summaryTag(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(s"widget.filesystem.fileTypesOverview.items.$i.label")))),
+        h3(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey("widget.filesystem.fileTypesOverview.title")))),
+        CompressionSimulation.fileTypeExtensions.zipWithIndex.map((extension, i) => detailsTag(summaryTag(code(extension), " ",
+          span(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(s"widget.filesystem.fileTypesOverview.items.$i.label"))))),
           p(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(s"widget.filesystem.fileTypesOverview.items.$i.text")))))))
       case v: PreviousAnswer =>
         fullInfo.current.allAvailableInteractions.collectFirst { case e: CompressionExperimentInteraction if e.elementId == v.referenceId => e } match {

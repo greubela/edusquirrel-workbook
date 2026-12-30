@@ -10,9 +10,9 @@ class CompressionExperimentSpec extends munit.FunSuite {
   test("video sizing converts megabits to decimal megabytes and handles exact capacity") {
     val video = VideoBudget(5, 300, 10, 2000)
     assertEquals(video.megabytes, 1875.0)
-    assert(video.fits)
-    assert(!video.copy(copies = 100).fits)
-    assert(VideoBudget(8, 1, 1, 1).fits)
+    assertEquals(video.percentOfCapacity, 93.75)
+    assertEquals(video.videosThatFit, 10)
+    assertEquals(VideoBudget(8, 1, 1, 1).videosThatFit, 1, "exactly full")
     intercept[IllegalArgumentException](VideoBudget(Double.NaN))
     intercept[IllegalArgumentException](VideoBudget(copies = 0))
   }
@@ -112,6 +112,9 @@ class CompressionExperimentSpec extends munit.FunSuite {
     assertEquals(archived.change, Some(FileChange(cleaned.bytes - archived.bytes, removedMetadata = false)))
     assertEquals(archived.choose("lossy").click(0).change, Some(FileChange(0, removedMetadata = false)), "an ineffective click reports no change")
     assertEquals(archived.choose("lossy").change, None, "choosing a measure clears the last change")
+    val shares = CompressionSimulation.mapShares(List(a, b, SimulationFile("tiny.txt", 1, "text")))
+    assertEqualsDouble(shares.sum, 1.0, 1e-9)
+    assert(shares.last > 0.03, "a tiny file keeps a visible share of the map")
   }
   test("every experiment round-trips definitions and saved values on the shared registry") {
     val examples: List[CompressionExperiment] = List(VideoBudget(), RunLengthText("ää😀"), DictionaryText("Wort Wort", 2),

@@ -18,7 +18,7 @@ object CompressionExperimentView {
   private def summaryMessage(value: CompressionExperiment): Option[(String, Seq[String])] = {
     val (key, fields) = value match {
       case v: PhotoBudget => ("photoSummary", Seq(v.capacityMB.toString, v.count.toString, v.photoMB.toString))
-      case v: VideoBudget => ("videoSummary", Seq(f"${v.megabytes}%.2f", v.capacityMB.toString))
+      case v: VideoBudget => ("videoSummary", Seq(f"${v.megabytes}%.2f", v.capacityMB.toString, f"${v.percentOfCapacity}%.1f", v.videosThatFit.toString))
       case v: RunLengthText => ("rleSummary", Seq(v.originalCharacters, v.runs.size, v.encodedCharacters).map(_.toString))
       case v: DictionaryText => ("dictionarySummary", Seq(v.step.toString, CompressionAlgorithms.wordCount(v.text).toString))
       case v: TextBits => ("bitsSummary", Seq(v.original, v.changed.map(c => if c.isControl then '\uFFFD' else c).mkString))

@@ -22,7 +22,11 @@ case class VideoBudget(bitrateMbps: Double = 5, durationSeconds: Int = 300, copi
 
   def megabytes: Double = bitrateMbps * durationSeconds * copies / 8
 
-  def fits: Boolean = megabytes <= capacityMB
+  /** The share of the card all copies take, in percent; above 100 they do not fit. */
+  def percentOfCapacity: Double = megabytes / capacityMB * 100
+
+  /** How many videos of this length and quality fit on the card. */
+  def videosThatFit: Int = math.floor(capacityMB / (bitrateMbps * durationSeconds / 8)).toInt
 }
 
 @key("RunLengthText")
@@ -282,6 +286,19 @@ object CompressionSimulation {
   val capacity: Long = 16L * 1024 * 1024 * 1024
   val archiveOverhead: Long = 48L * 1024 * 1024
   val tools = List("convert", "lossless", "lossy", "archive")
+
+  /** Each file's share of the storage map's width: its share of the bytes, but at least a minimum (larger for groups)
+    * so that small files stay visible and clickable; the minimums take at most half of the width.
+    */
+  def mapShares(files: Seq[SimulationFile]): Seq[Double] = {
+    val total = math.max(1L, files.map(_.bytes).sum).toDouble
+    val limit = 0.5 / math.max(1, files.size)
+    val widened = files.map(f => math.max(f.bytes / total, math.min(if f.count > 1 then 0.14 else 0.04, limit * (if f.count > 1 then 3.5 else 1))))
+    widened.map(_ / widened.sum)
+  }
+
+  /** The file extensions of the scenarios' file types, in the order of their explanations. */
+  val fileTypeExtensions: Seq[String] = List(".mp4", ".txt", ".csv", ".docx", ".raw", ".tiff", ".psd", ".enc + .7z / .zip / .rar")
 
   def problematic(value: String): Boolean = {
     val s = value.toLowerCase
