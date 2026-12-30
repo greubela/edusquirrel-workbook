@@ -12,8 +12,8 @@ import upickle.default.*
   * answers are synchronized, the configuration of Eva's structure editors and of the evacuation simulators
   * ([[EvacuationEditorConfig]]), which stay the same across exercises, and
   * the languages and the level they prefer, which a workbook opens in where it offers them
-  * (`LanguageConfig.selectionOpening`, `LevelConfig.opening`; `None`: no preference), and whether they work in the
-  * teacher mode, which shows a task's chat with everything its LLM reads; anyone may switch it on for now. The settings page (`SettingsPage`) shows and changes all of them.
+  * (`LanguageConfig.selectionOpening`, `LevelConfig.opening`; `None`: no preference). The settings page
+  * (`SettingsPage`) shows and changes all of them.
   * Every field defaults to the default configuration of a local (offline) account ([[UserConfig.defaults]]), so a
   * saved configuration missing some of them reads as that default in their place (and writing leaves them out).
   */
@@ -23,8 +23,7 @@ case class UserConfig(syncDestinations: Seq[SyncInformation] = UserConfig.defaul
     evacuationConfig: EvacuationEditorConfig = EvacuationEditorConfig.Default,
     preferredHumanLanguage: Option[HumanLanguage] = None,
     preferredProgrammingLanguage: Option[ProgrammingLanguage] = None,
-    preferredLevel: Option[WorkbookLevel] = None,
-    teacherMode: Boolean = false) derives ReadWriter {
+    preferredLevel: Option[WorkbookLevel] = None) derives ReadWriter {
   def withoutCredentials: UserConfig = copy(syncDestinations = syncDestinations.map(_.withoutCredentials))
 
   /** Whether answers are synchronized to `destination` (compared without credentials). */

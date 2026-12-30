@@ -17,7 +17,7 @@ Tasks themselves are task boxes (containers), not text boxes.
 | `HintLabel` | A general tip or explanation visible to everyone | grey | "Hinweis" |
 | `SafetyLabel` | A warning about risk to people or devices | red | "Achtung" |
 | `TodoLabel` | Content a migrated workbook does not offer yet | yellow | "ToDo" |
-| `TeacherLabel` | Material for teachers, such as the lesson plan or a suggested solution; shown only in the teacher mode, which anyone can switch on, so it is no protection | dark ochre | "Für Lehrkräfte", "Lösungsvorschlag (Lehrkräfte)" |
+| `TeacherLabel` | Material for teachers, such as the lesson plan or a suggested solution; shown only to confirmed teachers (`AccountStatus.isVerifiedTeacher`); the workbook still reaches every browser, so it is no protection | dark ochre | "Für Lehrkräfte", "Lösungsvorschlag (Lehrkräfte)" |
 
 - **One type per purpose.** Pick the type by what the text does for the learner, not by
   the colour of the source; a new purpose gets a new label type with a colour from

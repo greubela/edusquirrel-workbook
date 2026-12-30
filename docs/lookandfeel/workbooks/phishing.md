@@ -22,7 +22,8 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
 
 ## Adaptations
 
-- The mailbox runs in the page (sections 0, 1 and 5) instead of `E-Mail-Postfach.py`; going deeper 1 offers the
+- The mailbox runs in the page (sections 0, 1 and 5) instead of `E-Mail-Postfach.py`, its mails translated into English
+  and Danish; going deeper 1 offers the
   practice mailbox for writing one's own phishing mail.
 - Answer lines become text fields, tick boxes become scales (one row per statement) or checkboxes, and tables keep
   their rows and columns. A table is captioned by its box's title. Fixed answers are graded: the true/false statements in 1.2, the order in 1.3, the
@@ -34,11 +35,12 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
   aspect 2 runs in the page with the two domains filled in.
 - Pictures are image entries below or beside their text instead of inside it: the two display names of warning
   sign 2 stand side by side, the button and QR code of warning sign 3 below the list as examples. The links of task
-  7.2 are the table's row labels, the discount button a bold text link.
+  7.2 lie in three mails shown above the table (`MailPreview`), since the original's accompanying material
+  `W3_versteckte_URLs` is missing (the mails are written for this edition); the rows name the mail and its link text.
 - Tables Markdown cannot express are reshaped: the parts of a URL as a two-column table, the ASCII excerpt as three
   tables side by side, the two look-alike domains as two lines.
 - Yes/no choices in tables are translated: a table cell stores the chosen entry's id, not its text.
 - Clear spelling and grammar slips of the original are corrected in all languages.
-- Section 0 has a box for teachers (`TeacherLabel`, shown only in the teacher mode) with the lesson plan of
+- Section 0 has a box for teachers (`TeacherLabel`, shown only to confirmed teachers) with the lesson plan of
   `Übersicht.txt` and the model solution of the mailbox. Steps for the Python simulator (installing PySide6) are left
   out, because the mailbox runs in the page.
