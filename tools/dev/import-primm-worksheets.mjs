@@ -175,7 +175,8 @@ function htmlWithoutOtherLanguages(node) {
   return ['br', 'img', 'hr'].includes(node.tag) ? `<${node.tag}${attributes}>` : `<${node.tag}${attributes}>${inner}</${node.tag}>`;
 }
 
-/** A language-map value: Markdown, or HTML where the text holds tables or pictures. */
+/** A language-map value: Markdown, or HTML where the text holds tables or pictures (a task's picture is an image
+  * entry of its own). */
 export function content(html) {
   const tree = parseHtml(html);
   if (needsHtml(tree)) return {html: htmlWithoutOtherLanguages(tree).trim()};
@@ -289,7 +290,16 @@ export function importCourse() {
         if (runInstruction.test(text)) text = 'Führen Sie den Code aus.';
         if (start) text = text.replace(starterSentence, starterReplacement);
         if (code) text = text.replace(hintSentence, '');
-        put(`${s}Task`, content(text));
+        // A picture in the task's text becomes an image entry below the text: its alternative text is the caption.
+        const pictures = [...text.matchAll(/<img\b[^>]*>/g)].map(match => match[0]);
+        if (pictures.length > 1) throw new Error(`More than one picture in ${s}`);
+        put(`${s}Task`, content(text.replace(/<img\b[^>]*>/g, '')));
+        pictures.forEach(picture => {
+          const file = /src\s*=\s*(["'])img\/(.*?)\1/.exec(picture)[2];
+          const caption = /alt\s*=\s*(["'])(.*?)\1/.exec(picture)?.[2];
+          copyImage(file);
+          put(`${s}Image`, {image: `${imageDirectory}/${file}`, ...(caption ? {caption} : {}), copyright: {licence: 'unknown', author: 'unknown'}});
+        });
         if (subtask.phrasingHelpers?.length)
           put(`${s}Phrasing`, {markdown: subtask.phrasingHelpers.map(helper => `- ${markdown(parseHtml(helper)).trim()}`).join('\n')});
         // Programming tasks use the editor's AI hints instead of Max's; the others show theirs as hint cards.
@@ -318,7 +328,7 @@ export function importCourse() {
           default: throw new Error(`Unknown answer type ${subtask.answerType} in ${file}`);
         }
         const todos = needsInput.has(s) ? ['todoInput'] : [];
-        return `PrimmSubtask(${answer}, phrasing = ${!!subtask.phrasingHelpers?.length}, hints = ${hints.length}, todos = Seq(${todos.map(scalaString).join(', ')}))`;
+        return `PrimmSubtask(${answer}, phrasing = ${!!subtask.phrasingHelpers?.length}, hints = ${hints.length}, todos = Seq(${todos.map(scalaString).join(', ')})${pictures.length ? ', image = true' : ''})`;
       });
       return `PrimmTask(description = ${!!task.description}, helpers = ${(task.helpers ?? []).length}, Seq(\n          ${subtasks.join(',\n          ')}))`;
     });

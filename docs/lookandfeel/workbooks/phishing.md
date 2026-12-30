@@ -32,6 +32,11 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
 - The e-mail picture of 1.6 has numbered boxes where the original has blank ones, so features can be matched to them.
 - Links the original names as accompanying material open the real targets (warning sign 3). The converter of technical
   aspect 2 runs in the page with the two domains filled in.
+- Pictures are image entries below or beside their text instead of inside it: the two display names of warning
+  sign 2 stand side by side, the button and QR code of warning sign 3 below the list as examples. The links of task
+  7.2 are the table's row labels, the discount button a bold text link.
+- Tables Markdown cannot express are reshaped: the parts of a URL as a two-column table, the ASCII excerpt as three
+  tables side by side, the two look-alike domains as two lines.
 - Yes/no choices in tables are translated: a table cell stores the chosen entry's id, not its text.
 - Clear spelling and grammar slips of the original are corrected in all languages.
 - Section 0 has a box for teachers (`TeacherLabel`, shown only in the teacher mode) with the lesson plan of
