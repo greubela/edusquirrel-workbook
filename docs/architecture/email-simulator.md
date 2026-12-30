@@ -18,10 +18,9 @@ named through typed `label`s on `MailFolder`, `MailDraftError` and `MailNotice`;
 the phishing edition's texts live in `phishingWorkbook`, those of the test workbook's mailbox in `digitalWorkbooks`.
 
 A mail's sender name, subject and body are `MailText`s: an authored mail's language-map entry (`Entry`, the
-phishing mails' in `phishingMails`), or what a learner wrote (`Written`, saved as a plain string as every text was
-before). Sender address, date and link targets stay as written, since learners check exactly those. The client reads
+phishing mails' in `phishingMails`), or what a learner wrote (`Written`, saved as a plain string). Sender address, date and link targets stay as written, since learners check exactly those. The client reads
 the texts in the page's language (`MailViewer.texts`); a reply quotes them as they read now. A saved state keeps the
-mails it started with, so a state saved before the entries shows its texts as they were written then.
+mails it started with: one whose mails hold plain strings shows those strings.
 
 `MailPreview(elementId, mail, account, imageDirectory)` shows one mail alone, read-only: `HtmlMailPreviewRenderer`
 puts the simulator's reading pane and status line (`MailViewer`, shared with `MailboxEditor`) in a `ContentFrame`,
@@ -59,9 +58,9 @@ There is no mail transport.
 
 ## Teaching content boundary
 
-`tools/dev/import-phishing-mails.py` imported the original Python message records
-without executing the source module. Their texts are now entries of `phishingMails` in German, English and Danish;
-translations keep each mail's warning signs (slips, pressure, impersonal greetings). Local images remain teaching
+`tools/dev/import-phishing-mails.py` reads the original Python message records without executing the source module.
+The mails' texts are entries of `phishingMails` in German, English and Danish; translations keep each mail's warning
+signs (slips, pressure, impersonal greetings). Local images remain teaching
 assets in German.
 
 Mail HTML is rebuilt from an allowlist. Active content and remote resources are

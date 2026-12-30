@@ -27,7 +27,7 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, an
       leaveLink();
       cancelDraft()
     }), completedHovers --> recordHover,
-    toolbar, div(cls := "mail-workspace", folderList, mailList, readingPane), statusLine)
+    toolbar, div(cls := "mail-workspace", folderList, mailList, readingPane), MailViewer.statusLine(fullInfo, controller))
 
   override def dismissOnOutsideClick: Boolean = false
 
@@ -40,17 +40,20 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, an
   private def moveAction(label: LanguageMapContentId, target: MailFolder): Element =
     action(label, folder.signal.combineWith(hasSelection).map((f, s) => s && f != target))(moveSelected(target))
 
-  /** Begins a draft from the selected message as it reads now ([[MailViewer.textsNow]]). */
-  private def draftAction(label: LanguageMapContentId, draftOf: (Mail, MailTexts) => MailDraft): Element =
-    action(label, hasSelection.map(_ && allowCompose))(selectedNow.foreach(m => beginDraft(draftOf(m, MailViewer.textsNow(fullInfo, m)))))
+  /** Begins a draft from the selected message as it reads now ([[MailViewer.textsNow]]), with its body as plain text. */
+  private def draftAction(label: LanguageMapContentId, draftOf: (Mail, MailTexts, String) => MailDraft): Element =
+    action(label, hasSelection.map(_ && allowCompose))(selectedNow.foreach { m =>
+      val shown = MailViewer.textsNow(fullInfo, m)
+      beginDraft(draftOf(m, shown, MailBody.plainText(shown.body, m.bodyHtml)))
+    })
 
   private def toolbar: Element = headerTag(cls := "mail-toolbar",
     action(Label.Compose, Val(allowCompose))(beginDraft(MailDraft())),
     div(cls := "mail-folder-summary",
       strong(text <-- LabelSelection(folder.signal, MailFolder.values.toSeq, (f: MailFolder) => labelText(f.label))(Some(_))),
       span(text <-- mails.combineWith(labelText(Label.MessageCount)).map((ms, label) => label.filledIn(Seq(ms.size.toString))))),
-    draftAction(Label.Reply, (m, shown) => MailDraft.reply(m, shown, MailBody.plainText(shown.body, m.bodyHtml))),
-    draftAction(Label.Forward, (m, shown) => MailDraft.forward(m, shown, MailBody.plainText(shown.body, m.bodyHtml))),
+    draftAction(Label.Reply, MailDraft.reply),
+    draftAction(Label.Forward, MailDraft.forward),
     moveAction(Label.Mark, MailFolder.MARKED),
     moveAction(Label.Archive, MailFolder.ARCHIVE),
     moveAction(Label.Delete, MailFolder.TRASH),
@@ -99,7 +102,6 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, an
     div(button(typ := "submit", text <-- labelText(Label.Send)),
       button(typ := "button", text <-- labelText(Label.Cancel), onClick --> (_ => cancelDraft()))))
 
-  private def statusLine: Element = MailViewer.statusLine(fullInfo, controller)
 }
 
 object MailboxEditor {

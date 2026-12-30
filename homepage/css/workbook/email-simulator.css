@@ -96,9 +96,9 @@
     .mail-status { flex-direction: column; }
 }
 
-/* The fullscreen mailbox with the shared feedback panel beside it; stacked on narrow screens. */
 /* A mail shown alone (MailPreview): its reading pane and status line, cut to a card until its frame is enlarged. */
 .mail-preview-card .mail-viewer { background: var(--color-background-colored); border: 1px solid var(--color-mail-border); border-radius: var(--radius-sm); }
 .content-frame:not(:popover-open) .mail-preview-card { font-size: var(--font-size-sm); }
 .content-frame:not(:popover-open) .mail-preview-card .mail-viewer { max-height: 18rem; overflow: hidden; }
 .content-frame:not(:popover-open) .mail-preview-card .mail-viewer h2 { font-size: var(--font-size-md); }
+/* The fullscreen mailbox with the shared feedback panel beside it; stacked on narrow screens. */

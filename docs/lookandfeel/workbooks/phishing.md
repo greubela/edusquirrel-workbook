@@ -36,7 +36,7 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
 - Pictures are image entries below or beside their text instead of inside it: the two display names of warning
   sign 2 stand side by side, the button and QR code of warning sign 3 below the list as examples. The links of task
   7.2 lie in three mails shown above the table (`MailPreview`), since the original's accompanying material
-  `W3_versteckte_URLs` is missing; the rows name the mail and its link text. These three mails are new.
+  `W3_versteckte_URLs` is missing (the mails are written for this edition); the rows name the mail and its link text.
 - Tables Markdown cannot express are reshaped: the parts of a URL as a two-column table, the ASCII excerpt as three
   tables side by side, the two look-alike domains as two lines.
 - Yes/no choices in tables are translated: a table cell stores the chosen entry's id, not its text.

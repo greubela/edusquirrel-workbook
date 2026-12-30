@@ -27,7 +27,8 @@ case class Mail(id: String, sender: String, senderName: MailText, subject: MailT
 }
 
 /** A text of a mail: an authored mail's language-map entry ([[MailText.Entry]]), or what a learner wrote
-  * ([[MailText.Written]]). Written text is saved as a plain string, as every mail text was before entries existed.
+  * ([[MailText.Written]]). Written text is saved as a plain string, so states that hold mails as plain strings load
+  * with their texts as written.
   */
 enum MailText {
   case Entry(id: LanguageMapContentId)

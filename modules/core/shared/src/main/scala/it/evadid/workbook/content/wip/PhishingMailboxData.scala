@@ -2,14 +2,13 @@ package it.evadid.workbook.content.wip
 
 import it.evadid.workbook.abstractions.ElementId
 
-import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.elements.display.MailPreview
-import it.evadid.workbook.interactions.mailbox.{Mail, MailText, MailboxInteraction}
+import it.evadid.workbook.interactions.mailbox.{Mail, MailboxInteraction}
 
-/** Grandpa Jürgen's mails, first imported by tools/dev/import-phishing-mails.py from the original workbook assets. The
-  * sender's name, subject and body of each lie in the language map `phishingMails`, as `<mail id in camel case>Subject`
-  * and so on.
+/** Grandpa Jürgen's mails, read from the original workbook assets by tools/dev/import-phishing-mails.py, and those of
+  * [[linkMails]]. The sender's name, subject and body of each lie in the language map `phishingMails`, as
+  * `<mail id in camel case>Subject` and so on.
   */
 object PhishingMailboxData {
   /** Grandpa Jürgen's account, the addressee of every example. */
@@ -25,13 +24,10 @@ object PhishingMailboxData {
   /** `mail` of this account, shown alone. */
   def preview(elementId: ElementId, mail: Mail): MailPreview = MailPreview(elementId, mail, account, Some(imageDirectory))
 
-  /** The mails of "Warnzeichen 3" whose hidden links its table asks for, one per row. */
-  lazy val linkMails: Seq[Mail] = List("kurse@lernportal-online.de" -> "02.06.2026 16:12",
-    "deals@shop-angebote24.net" -> "03.06.2026 09:47", "karin.mueller@web.de" -> "04.06.2026 19:30").zipWithIndex.map {
-    case ((sender, timestamp), index) =>
-      def text(field: String) = MailText.Entry(LanguageMapContentId(s"phishingMails/w3Link${index + 1}$field"))
-      Mail(s"w3-link-${index + 1}", sender, text("SenderName"), text("Subject"), text("Body"), None, timestamp, bodyHtml = true)
-  }
+  /** The mails of "Warnzeichen 3" whose hidden links its table asks for, one per row; written for this edition, since
+    * the original's accompanying material is missing.
+    */
+  lazy val linkMails: Seq[Mail] = JsonText.read[Seq[Mail]](linkData)
 
   /** An empty mailbox of the same account for local writing practice. */
   def practiceMailbox(elementId: ElementId): MailboxInteraction = MailboxInteraction(elementId, Nil, account, allowCompose = true)
@@ -337,6 +333,58 @@ object PhishingMailboxData {
     "recipients": [
       "opa.jürgen@gmail.com"
     ]
+  }
+]"""
+
+  private val linkData =
+    """[
+  {
+    "id": "w3-link-1",
+    "sender": "kurse@lernportal-online.de",
+    "senderName": {
+      "entry": "phishingMails/w3Link1SenderName"
+    },
+    "subject": {
+      "entry": "phishingMails/w3Link1Subject"
+    },
+    "body": {
+      "entry": "phishingMails/w3Link1Body"
+    },
+    "attachment": null,
+    "timestamp": "02.06.2026 16:12",
+    "bodyHtml": true
+  },
+  {
+    "id": "w3-link-2",
+    "sender": "deals@shop-angebote24.net",
+    "senderName": {
+      "entry": "phishingMails/w3Link2SenderName"
+    },
+    "subject": {
+      "entry": "phishingMails/w3Link2Subject"
+    },
+    "body": {
+      "entry": "phishingMails/w3Link2Body"
+    },
+    "attachment": null,
+    "timestamp": "03.06.2026 09:47",
+    "bodyHtml": true
+  },
+  {
+    "id": "w3-link-3",
+    "sender": "karin.mueller@web.de",
+    "senderName": {
+      "entry": "phishingMails/w3Link3SenderName"
+    },
+    "subject": {
+      "entry": "phishingMails/w3Link3Subject"
+    },
+    "body": {
+      "entry": "phishingMails/w3Link3Body"
+    },
+    "attachment": null,
+    "timestamp": "04.06.2026 19:30",
+    "bodyHtml": true
   }
 ]"""
 }
