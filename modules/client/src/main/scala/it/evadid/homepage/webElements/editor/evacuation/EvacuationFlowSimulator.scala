@@ -7,8 +7,6 @@ import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.editor.abstractions.{Editor, EditorSettings}
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.workbook.content.SimulatorMode
-import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
-import it.evadid.homepage.webElements.editor.config.EvacuationEditorConfigVars.strategyVar
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowInteraction, EvacuationFlowScenario}
 
 /** The flow simulator on `answer`: building the network ([[EvacuationFlowEditing]], in the Edit and Scenario tabs) and
@@ -33,14 +31,9 @@ final case class EvacuationFlowSimulator(fullInfo: FullInfo, interaction: Evacua
     answer.signal.changes --> (_ => player.set(Option.unless(building)(prepared))),
     child <-- player.signal.map(_.fold(editing.canvas)(_.canvas)))
 
-  /** The Simulate tab, in cards: the strategy, and preparing, playing and going back to building. */
+  /** The Simulate tab: preparing, playing and going back to building. The strategy is the user's setting, chosen in the
+    * settings tab. */
   private def simulation: Element = div(cls := "evacuation-panel",
-    EvacuationTab.card(fullInfo, "evacuationFlowStrategy", div(cls := "evacuation-tools", role := "radiogroup",
-      aria.label <-- t("evacuationFlowStrategy"),
-      EvacuationFlowStrategy.values.toSeq.map(option => label(cls := "evacuation-flow-checkbox",
-        input(typ := "radio", nameAttr := s"${interaction.elementId}-strategy", checked <-- config.strategyVar.signal.map(_ == option),
-          onChange.mapToChecked --> (isChecked => if (isChecked) config.strategyVar.set(option))),
-        span(text <-- t(option.textKey)))))),
     EvacuationTab.card(fullInfo, "evacuationCardRun",
       when(building)(div(cls := "evacuation-tools",
         button(typ := "button", text <-- t("evacuationPrepare"), onClick --> (_ => player.set(Some(prepared)))),

@@ -366,7 +366,6 @@
   "evacuationFlowStoreBase64": "Gem som Base64",
   "evacuationFlowLoadUnreadable": "Teksten er ikke et scenarie i JSON eller Base64.",
   "evacuationFlowLoadInvalid": "Scenariet passer ikke til tegnefladen eller overskrider editorens grænser.",
-  "evacuationFlowStrategy": "Strategi",
   "evacuationFlowStrategyClosestGoal": "Nærmeste udgang",
   "evacuationFlowStrategyMultipleGoal30": "Flere udgange (30 %)",
   "evacuationFlowStrategyMultipleGoal50": "Flere udgange (50 %)",

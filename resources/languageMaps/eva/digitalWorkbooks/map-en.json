@@ -366,7 +366,6 @@
   "evacuationFlowStoreBase64": "Store as Base64",
   "evacuationFlowLoadUnreadable": "The text is no scenario in JSON or Base64.",
   "evacuationFlowLoadInvalid": "The scenario does not fit the drawing area or exceeds the editor's limits.",
-  "evacuationFlowStrategy": "Strategy",
   "evacuationFlowStrategyClosestGoal": "Closest goal",
   "evacuationFlowStrategyMultipleGoal30": "Multiple goals (30 %)",
   "evacuationFlowStrategyMultipleGoal50": "Multiple goals (50 %)",

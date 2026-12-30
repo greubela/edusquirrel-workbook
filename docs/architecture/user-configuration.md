@@ -33,9 +33,6 @@ the part of the settings page the editor names in `Editor.settings`). Such a vie
 never a copy: it reads and writes the same `Var`, a view of the user's configuration in `HomepageControl` (e.g.
 `structureEditorConfig`, `evacuationConfig`). Keep these extra views to the most important settings.
 
-An editor that lets a control change a setting there too (the flow simulator's strategy in its Simulate tab) writes
-the same `Var`.
-
 ## Open design question
 
 The current language and programming language (`HomepageInfo.languageSelection`) and the open workbook's level

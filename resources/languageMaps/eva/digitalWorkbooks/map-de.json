@@ -366,7 +366,6 @@
   "evacuationFlowStoreBase64": "Als Base64 speichern",
   "evacuationFlowLoadUnreadable": "Der Text ist kein Szenario in JSON oder Base64.",
   "evacuationFlowLoadInvalid": "Das Szenario passt nicht in die Zeichenfläche oder überschreitet die Grenzen des Editors.",
-  "evacuationFlowStrategy": "Strategie",
   "evacuationFlowStrategyClosestGoal": "Nächster Ausgang",
   "evacuationFlowStrategyMultipleGoal30": "Mehrere Ausgänge (30 %)",
   "evacuationFlowStrategyMultipleGoal50": "Mehrere Ausgänge (50 %)",
