@@ -145,8 +145,9 @@ const markdownTable = node => {
   const [head, ...body] = tableRows(node);
   return !!head && head.every(cell => cell.tag === 'th') && body.every(row => row.every(cell => cell.tag === 'td'));
 };
-const needsHtml = node => typeof node !== 'string' &&
-  (['img', 'figure'].includes(node.tag) || (node.tag === 'table' && !markdownTable(node)) || node.children.some(needsHtml));
+/** Whether the text holds a picture or a table Markdown cannot express. */
+const notMarkdown = node => typeof node !== 'string' &&
+  (['img', 'figure'].includes(node.tag) || (node.tag === 'table' && !markdownTable(node)) || node.children.some(notMarkdown));
 
 function markdown(node, list = null) {
   if (typeof node === 'string') return node.replace(/\s*\n\s*/g, ' ');
@@ -180,23 +181,19 @@ function markdown(node, list = null) {
   }
 }
 
-function htmlWithoutOtherLanguages(node) {
-  if (typeof node === 'string') return node.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  if (otherLanguage(node)) return '';
-  const inner = node.children.map(htmlWithoutOtherLanguages).join('');
-  if (node.tag === 'root') return inner;
-  let attributes = node.attributes.replace(/\s*class\s*=\s*(["']).*?\1/, '').replace(/\s*style\s*=\s*(["']).*?\1/, '');
-  if (node.tag === 'img') attributes = attributes.replace(/src\s*=\s*(["'])img\/(.*?)\1/, (all, quote, file) => {
-    copyImage(file);
-    return `src="../../resources/workbookresources/${imageDirectory}/${file}"`;
-  });
-  return ['br', 'img', 'hr'].includes(node.tag) ? `<${node.tag}${attributes}>` : `<${node.tag}${attributes}>${inner}</${node.tag}>`;
+const unknownCopyright = {licence: 'unknown', author: 'unknown'};
+
+/** The image entry of the course's picture `file`, which it copies to the workbook resources. */
+function imageEntry(file, caption, copyright) {
+  copyImage(file);
+  return {image: `${imageDirectory}/${file}`, ...(caption === undefined ? {} : {caption}), copyright};
 }
 
-/** A language-map value: Markdown, or HTML where the text holds pictures or tables Markdown cannot express. */
+/** A language-map value: Markdown. A picture is an image entry of its own and a table must be one Markdown can express
+  * (see docs/architecture/language-maps.md), so a text holding another fails the import. */
 export function content(html) {
   const tree = parseHtml(html);
-  if (needsHtml(tree)) return {html: htmlWithoutOtherLanguages(tree).trim()};
+  if (notMarkdown(tree)) throw new Error(`A picture or a table Markdown cannot express: ${html.slice(0, 80)}`);
   const text = markdown(tree).replace(/[ \t]+\n/g, match => match.endsWith('  \n') ? '  \n' : '\n')
     .replace(/\n{3,}/g, '\n\n').trim();
   return /[*`\[\n]/.test(text) ? {markdown: text} : text;
@@ -303,10 +300,8 @@ export function importCourse() {
     const program = withFixedInput(stem, withoutMainloop(sheet.code.python));
     put(`${stem}Title`, sheet.title);
     put(`${stem}Description`, content(sheet.description));
-    const image = sheet.image.replace(/^img\//, '');
-    copyImage(image);
-    put(`${stem}Image`, {image: `${imageDirectory}/${image}`, caption: content(sheet.imageDescription),
-      copyright: copyrights[stem] ?? {licence: 'unknown', author: 'unknown'}});
+    put(`${stem}Image`, imageEntry(sheet.image.replace(/^img\//, ''), content(sheet.imageDescription),
+      copyrights[stem] ?? unknownCopyright));
     put(`${stem}Program`, {code: {Python: program.replace(/\n$/, '')}});
     const helpers = (sheet.codeHelpers.python ?? []).filter(helper => !/mainloop/.test(helper.title));
     helpers.forEach((helper, index) => {
@@ -329,7 +324,16 @@ export function importCourse() {
         if (runInstruction.test(text)) text = 'Führen Sie den Code aus.';
         if (start) text = text.replace(starterSentence, starterReplacement);
         if (code) text = text.replace(hintSentence, '');
-        put(`${s}Task`, content(text));
+        // A picture in the task's text becomes an image entry below the text: its alternative text is the caption.
+        const pictures = [...text.matchAll(/<img\b[^>]*>/g)].map(match => match[0]);
+        if (pictures.length > 1) throw new Error(`More than one picture in ${s}`);
+        put(`${s}Task`, content(text.replace(/<img\b[^>]*>/g, '')));
+        pictures.map(picture => parseHtml(picture).children[0]).forEach(picture => {
+          const file = attribute(picture, 'src')?.replace(/^img\//, '');
+          if (!file) throw new Error(`A picture without a source in ${s}`);
+          const caption = attribute(picture, 'alt');
+          put(`${s}Image`, imageEntry(file, caption ? decode(caption) : undefined, unknownCopyright));
+        });
         if (subtask.phrasingHelpers?.length)
           put(`${s}Phrasing`, {markdown: subtask.phrasingHelpers.map(helper => `- ${markdown(parseHtml(helper)).trim()}`).join('\n')});
         // Programming tasks use the editor's AI hints instead of Max's; the others show theirs as hint cards.
@@ -358,7 +362,7 @@ export function importCourse() {
           default: throw new Error(`Unknown answer type ${subtask.answerType} in ${file}`);
         }
         const todos = needsInput.has(s) ? ['todoInput'] : [];
-        return `PrimmSubtask(${answer}, phrasing = ${!!subtask.phrasingHelpers?.length}, hints = ${hints.length}, todos = Seq(${todos.map(scalaString).join(', ')}))`;
+        return `PrimmSubtask(${answer}, phrasing = ${!!subtask.phrasingHelpers?.length}, hints = ${hints.length}, todos = Seq(${todos.map(scalaString).join(', ')})${pictures.length ? ', image = true' : ''})`;
       });
       return `PrimmTask(description = ${!!task.description}, helpers = ${(task.helpers ?? []).length}, Seq(\n          ${subtasks.join(',\n          ')}))`;
     });

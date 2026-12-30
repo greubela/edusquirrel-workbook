@@ -82,7 +82,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq())))))
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq(), image = true)))))
     },
     {
       val program = "from turtle import *\n\npencolor(\"red\")\npensize(3)\n\nfor i in range(10):\n    left(90)\n    forward(15)\n    write(i)\n    right(90)\n    forward(15)\n"
@@ -110,7 +110,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq())))))
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq(), image = true)))))
     },
     {
       val program = "from turtle import *\npenup()\ngoto(-200, -200)\npensize(5)\npendown()\n\nfor i in range(10):\n    if i % 2 == 0:\n        pencolor(\"red\")\n    else:\n        pencolor(\"green\")\n\n    forward(40)\n    left(90)\n    forward(40)\n    right(90)\n"
@@ -138,10 +138,10 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Code("from turtle import *\n\nfor i in range(4):\n    # Fügen Sie hier Ihre Bedingung ein\n    \n    forward(100)\n    right(90)\n"), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq()))),
+          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 0, todos = Seq(), image = true))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code("from turtle import *\nfrom random import *\npenup()\nspeed(1000)\n\nfor i in range(100):\n    x = randint(-300, 300)\n    y = randint(-300, 300)\n    goto(x, y)\n\n    #...\n"), phrasing = false, hints = 0, todos = Seq()),
-          PrimmSubtask(PrimmAnswer.Code("from turtle import *\n\nfor i in range(-200, 200, 20):\n    for j in range(-200, 200, 20):\n        goto(i, j)\n        #Fügen Sie hier Ihre Bedingung ein\n        pendown()\n        dot(15)\n        penup()\n"), phrasing = false, hints = 0, todos = Seq())))))
+          PrimmSubtask(PrimmAnswer.Code("from turtle import *\nfrom random import *\npenup()\nspeed(1000)\n\nfor i in range(100):\n    x = randint(-300, 300)\n    y = randint(-300, 300)\n    goto(x, y)\n\n    #...\n"), phrasing = false, hints = 0, todos = Seq(), image = true),
+          PrimmSubtask(PrimmAnswer.Code("from turtle import *\n\nfor i in range(-200, 200, 20):\n    for j in range(-200, 200, 20):\n        goto(i, j)\n        #Fügen Sie hier Ihre Bedingung ein\n        pendown()\n        dot(15)\n        penup()\n"), phrasing = false, hints = 0, todos = Seq(), image = true)))))
     },
     {
       val program = "a = \"Montag\"\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelif a == \"Freitag\":\n    print(\"Fast Wochenende!\")\nelse:\n    print(\"Noch ein Arbeitstag.\")\n"

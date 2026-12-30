@@ -76,16 +76,19 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
   private def subtaskElements(sheet: PrimmSheet, id: String, s: String, subtask: PrimmSubtask): List[WorkbookElement] = {
     val task = lm(s"${s}Task")
     val hints = Option.when(subtask.phrasing)(lm(s"${s}Phrasing")).toList ++ List.tabulate(subtask.hints)(index => lm(s"${s}Hint$index"))
+    // The task's picture, below its text, or above the choice that shows the text as its question.
+    val image = Option.when(subtask.image)(text(s"${s}Image")).toList
+    val taskText = text(s"${s}Task") :: image
     val answer: List[WorkbookElement] = subtask.answer match {
-      case PrimmAnswer.Instruction(runsProgram) => text(s"${s}Task") :: Option.when(runsProgram)(editor(sheet, id, sheet.program, None)).toList
-      case PrimmAnswer.Text => List(text(s"${s}Task"), TextInteraction(ElementId(id), hintCards = hints))
+      case PrimmAnswer.Instruction(runsProgram) => taskText ++ Option.when(runsProgram)(editor(sheet, id, sheet.program, None))
+      case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
       case PrimmAnswer.Checked(accepted, explained) =>
-        List(text(s"${s}Task"), TextInteraction(ElementId(id), Some(TextCheck(accepted, Option.when(explained)(lm(s"${s}Explanation")))),
-          hintCards = hints))
+        taskText :+ TextInteraction(ElementId(id), Some(TextCheck(accepted, Option.when(explained)(lm(s"${s}Explanation")))),
+          hintCards = hints)
       case PrimmAnswer.Choice(options, correct, explained) =>
-        List(contentChoice(ElementId(id), task, List.tabulate(options)(index => lm(s"${s}Option$index")), expected = Some(correct),
-          explanations = explained.map(index => index -> lm(s"${s}Explanation$index")).toMap, hintCards = hints))
-      case PrimmAnswer.Code(start) => List(text(s"${s}Task"), editor(sheet, id, start, Some(task)))
+        image :+ contentChoice(ElementId(id), task, List.tabulate(options)(index => lm(s"${s}Option$index")), expected = Some(correct),
+          explanations = explained.map(index => index -> lm(s"${s}Explanation$index")).toMap, hintCards = hints)
+      case PrimmAnswer.Code(start) => taskText :+ editor(sheet, id, start, Some(task))
     }
     answer ++ subtask.todos.map(todo(s, _))
   }
@@ -114,9 +117,9 @@ object CreatePrimmPythonWorkbook {
 
   /** `phrasing` adds Max's sentence starters (`<key>Phrasing`) and `hints` is the number of his staged hints
     * (`<key>Hint<index>`), all shown as hint cards, the sentence starters first; `todos` are keys of what the subtask
-    * lacks compared with the original (input).
+    * lacks compared with the original (input); `image` shows the task's picture (`<key>Image`) below its text.
     */
-  case class PrimmSubtask(answer: PrimmAnswer, phrasing: Boolean, hints: Int, todos: Seq[String])
+  case class PrimmSubtask(answer: PrimmAnswer, phrasing: Boolean, hints: Int, todos: Seq[String], image: Boolean = false)
 
   enum PrimmAnswer {
     /** Text only; the editor follows where it asks to run code. */

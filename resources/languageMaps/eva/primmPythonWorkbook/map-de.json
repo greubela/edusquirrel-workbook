@@ -399,8 +399,13 @@
   "turtleWhileT4S0Task": "Schreiben Sie Code, der ein ähnliches Muster wie in den vorherigen Aufgaben für ein Dreieck erzeugt.",
   "turtleWhileT4S1Task": "Schreiben Sie Code, der ein ähnliches Muster wie in den vorherigen Aufgaben für ein Sechseck erzeugt.",
   "turtleWhileT4S2Task": "Schreiben Sie Code, der die Turtle in einer Endlosschleife im Kreis laufen lässt.",
-  "turtleWhileT4S3Task": {
-    "html": "Schreiben Sie Code, der das folgende Bildmuster erzeugt: <img src=\"../../resources/workbookresources/primmPython/turtle-schleife-dreiecke.png\">"
+  "turtleWhileT4S3Task": "Schreiben Sie Code, der das folgende Bildmuster erzeugt:",
+  "turtleWhileT4S3Image": {
+    "image": "primmPython/turtle-schleife-dreiecke.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "turtleForTitle": "Stufe für Stufe: Wenn Code genau weiß, wie oft er sich wiederholt",
   "turtleForDescription": {
@@ -549,7 +554,15 @@
     "markdown": "Schreiben Sie Code, der mithilfe einer `for`-Schleife ein Quadrat zeichnet. Das Quadrat soll in der Farbe Blau gezeichnet werden, eine Seitenlänge von 100 und eine Stiftgröße von 2 haben."
   },
   "turtleForT4S1Task": {
-    "html": "Schreiben Sie Code, der mithilfe einer <code>for</code>-Schleife eine immer größer werdende quadratische Spirale wie auf dem Bild erzeugt. Die <code>pencolor</code> wurde auf <code>magenta</code> gesetzt, die erste Seitenlänge ist 10 Pixel lang, die längste Seitenlänge soll nicht größer als 220 Pixel lang sein und die Länge soll immer 10 Pixel länger werden. Greifen Sie auf die Tipps unter der Aufgabe zurück, um sich Lösungsteile vorgeben zu lassen.<br><img src=\"../../resources/workbookresources/primmPython/turtle-schleife-spirale-for.png\" alt=\"Eine quadratische Spirale in Magenta, die mit der Turtle-Grafik gezeichnet wurde. Die Spirale beginnt in der Mitte und wächst nach außen hin immer weiter.\" >"
+    "markdown": "Schreiben Sie Code, der mithilfe einer `for`-Schleife eine immer größer werdende quadratische Spirale wie auf dem Bild erzeugt. Die `pencolor` wurde auf `magenta` gesetzt, die erste Seitenlänge ist 10 Pixel lang, die längste Seitenlänge soll nicht größer als 220 Pixel lang sein und die Länge soll immer 10 Pixel länger werden. Greifen Sie auf die Tipps unter der Aufgabe zurück, um sich Lösungsteile vorgeben zu lassen."
+  },
+  "turtleForT4S1Image": {
+    "image": "primmPython/turtle-schleife-spirale-for.png",
+    "caption": "Eine quadratische Spirale in Magenta, die mit der Turtle-Grafik gezeichnet wurde. Die Spirale beginnt in der Mitte und wächst nach außen hin immer weiter.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "turtleVerzweigungenTitle": "Wenn Code nicht immer gelten soll: Verzweigungen und Bedingungen",
   "turtleVerzweigungenDescription": {
@@ -717,15 +730,37 @@
   "turtleVerzweigungenT4S0Task": {
     "markdown": "Schreiben Sie Code, der mithilfe einer `for`-Schleife ein Quadrat zeichnet. Dabei sollen die ungeraden Seiten des Quadrats rot und die geraden Seiten grün sein. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
   },
-  "turtleVerzweigungenT4S1Task": {
-    "html": "<img src=\"../../resources/workbookresources/primmPython/turtle-ifelse-spirale.png\" alt='Beispiel einer Spirale, die aus vielen Linien besteht, die sich immer weiter nach außen drehen. Die inneren Linien sind blau, die äußeren orange.'>Schreiben Sie Code, der mithilfe einer beliebigen Schleife eine Spirale zeichnet. Dabei soll die Spirale bei Seitenlängen unter 100 Pixel blau sein, ansonsten orange."
+  "turtleVerzweigungenT4S1Task": "Schreiben Sie Code, der mithilfe einer beliebigen Schleife eine Spirale zeichnet. Dabei soll die Spirale bei Seitenlängen unter 100 Pixel blau sein, ansonsten orange.",
+  "turtleVerzweigungenT4S1Image": {
+    "image": "primmPython/turtle-ifelse-spirale.png",
+    "caption": "Beispiel einer Spirale, die aus vielen Linien besteht, die sich immer weiter nach außen drehen. Die inneren Linien sind blau, die äußeren orange.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "turtleVerzweigungenT5Title": "Zusatzaufgaben",
   "turtleVerzweigungenT5S0Task": {
-    "html": "<img src=\"../../resources/workbookresources/primmPython/turtle-ifelse-zufallspunkte.png\" alt='Mehrere zufällig angeordnete Punkte. Die linken unteren Punkte sind grün, die oberen rechten rot.'>Schreiben Sie Code, der ähnlich wie im Bild zufällige Punkte zeichnet. Dabei soll jeder Punkt grün sein, wenn die Summe seiner x- und y-Koordinate kleiner als 0 ist, ansonsten rot. Nutzen Sie die Bibliothek <code>from random import *</code> und die Funktion <code>randint()</code> sowie eine einfache for-Schleife. <i>Hinweis: Der Editor enthält bereits eine Starthilfe.</i>"
+    "markdown": "Schreiben Sie Code, der ähnlich wie im Bild zufällige Punkte zeichnet. Dabei soll jeder Punkt grün sein, wenn die Summe seiner x- und y-Koordinate kleiner als 0 ist, ansonsten rot. Nutzen Sie die Bibliothek `from random import *` und die Funktion `randint()` sowie eine einfache for-Schleife. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
+  },
+  "turtleVerzweigungenT5S0Image": {
+    "image": "primmPython/turtle-ifelse-zufallspunkte.png",
+    "caption": "Mehrere zufällig angeordnete Punkte. Die linken unteren Punkte sind grün, die oberen rechten rot.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "turtleVerzweigungenT5S1Task": {
-    "html": "<img src=\"../../resources/workbookresources/primmPython/turtle-ifelse-punkte.png\" alt='Es werden viele Punkte in einem quadratischen Muster angezeigt. Die linke obere Hälfte ist dabei grün, die rechte untere rot.'>Schreiben Sie Code, das folgende Bild erzeugt. Nutzen Sie dazu zwei ineinander verschachtelte <code>for</code>-Schleifen und eine Verzweigung. <i>Hinweis: Der Editor enthält bereits eine Starthilfe.</i>"
+    "markdown": "Schreiben Sie Code, das folgende Bild erzeugt. Nutzen Sie dazu zwei ineinander verschachtelte `for`-Schleifen und eine Verzweigung. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
+  },
+  "turtleVerzweigungenT5S1Image": {
+    "image": "primmPython/turtle-ifelse-punkte.png",
+    "caption": "Es werden viele Punkte in einem quadratischen Muster angezeigt. Die linke obere Hälfte ist dabei grün, die rechte untere rot.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "verzweigungenTitle": "Wenn es nicht nur eine Option gibt: Komplexe Verzweigungen in Python",
   "verzweigungenDescription": {

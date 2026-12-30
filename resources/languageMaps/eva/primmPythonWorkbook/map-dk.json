@@ -397,8 +397,13 @@
   "turtleWhileT4S0Task": "Skriv kode, der laver et lignende mønster som i de foregående opgaver for en trekant.",
   "turtleWhileT4S1Task": "Skriv kode, der laver et lignende mønster som i de foregående opgaver for en sekskant.",
   "turtleWhileT4S2Task": "Skriv kode, der lader turtlen gå rundt i en cirkel i en uendelig løkke.",
-  "turtleWhileT4S3Task": {
-    "html": "Skriv kode, der laver følgende mønster: <img src=\"../../resources/workbookresources/primmPython/turtle-schleife-dreiecke.png\">"
+  "turtleWhileT4S3Task": "Skriv kode, der laver følgende mønster:",
+  "turtleWhileT4S3Image": {
+    "image": "primmPython/turtle-schleife-dreiecke.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "turtleForTitle": "Trin for trin: Når koden ved præcis, hvor mange gange den gentages",
   "turtleForDescription": {
@@ -543,7 +548,15 @@
     "markdown": "Skriv kode, der tegner et kvadrat ved hjælp af en `for`-løkke. Kvadratet skal tegnes med blå farve og have en sidelængde på 100 og en penstørrelse på 2."
   },
   "turtleForT4S1Task": {
-    "html": "Skriv kode, der ved hjælp af en <code>for</code>-løkke laver en stadigt voksende kvadratisk spiral som på billedet. <code>pencolor</code> er sat til <code>magenta</code>, den første side er 10 pixels lang, den længste side må ikke være længere end 220 pixels, og længden skal hver gang vokse med 10 pixels. Brug hintene under opgaven for at få dele af løsningen.<br><img src=\"../../resources/workbookresources/primmPython/turtle-schleife-spirale-for.png\" alt=\"En kvadratisk spiral i magenta tegnet med turtle-grafik. Spiralen begynder i midten og vokser hele tiden udad.\" >"
+    "markdown": "Skriv kode, der ved hjælp af en `for`-løkke laver en stadigt voksende kvadratisk spiral som på billedet. `pencolor` er sat til `magenta`, den første side er 10 pixels lang, den længste side må ikke være længere end 220 pixels, og længden skal hver gang vokse med 10 pixels. Brug hintene under opgaven for at få dele af løsningen."
+  },
+  "turtleForT4S1Image": {
+    "image": "primmPython/turtle-schleife-spirale-for.png",
+    "caption": "En kvadratisk spiral i magenta tegnet med turtle-grafik. Spiralen begynder i midten og vokser hele tiden udad.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "turtleVerzweigungenTitle": "Når kode ikke altid skal gælde: forgreninger og betingelser",
   "turtleVerzweigungenDescription": {
@@ -709,15 +722,37 @@
   "turtleVerzweigungenT4S0Task": {
     "markdown": "Skriv kode, der tegner et kvadrat ved hjælp af en `for`-løkke. Kvadratets ulige sider skal være røde og de lige sider grønne. *Bemærk: Editoren indeholder allerede en starthjælp.*"
   },
-  "turtleVerzweigungenT4S1Task": {
-    "html": "<img src=\"../../resources/workbookresources/primmPython/turtle-ifelse-spirale.png\" alt='Eksempel på en spiral af mange linjer, der drejer længere og længere udad. De inderste linjer er blå, de yderste orange.'>Skriv kode, der tegner en spiral ved hjælp af en vilkårlig løkke. Spiralen skal være blå ved sidelængder under 100 pixels og ellers orange."
+  "turtleVerzweigungenT4S1Task": "Skriv kode, der tegner en spiral ved hjælp af en vilkårlig løkke. Spiralen skal være blå ved sidelængder under 100 pixels og ellers orange.",
+  "turtleVerzweigungenT4S1Image": {
+    "image": "primmPython/turtle-ifelse-spirale.png",
+    "caption": "Eksempel på en spiral af mange linjer, der drejer længere og længere udad. De inderste linjer er blå, de yderste orange.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "turtleVerzweigungenT5Title": "Ekstraopgaver",
   "turtleVerzweigungenT5S0Task": {
-    "html": "<img src=\"../../resources/workbookresources/primmPython/turtle-ifelse-zufallspunkte.png\" alt='Flere tilfældigt placerede prikker. Prikkerne nederst til venstre er grønne, dem øverst til højre røde.'>Skriv kode, der tegner tilfældige prikker som på billedet. Hver prik skal være grøn, hvis summen af dens x- og y-koordinat er mindre end 0, og ellers rød. Brug biblioteket <code>from random import *</code> og funktionen <code>randint()</code> samt en enkel for-løkke. <i>Bemærk: Editoren indeholder allerede en starthjælp.</i>"
+    "markdown": "Skriv kode, der tegner tilfældige prikker som på billedet. Hver prik skal være grøn, hvis summen af dens x- og y-koordinat er mindre end 0, og ellers rød. Brug biblioteket `from random import *` og funktionen `randint()` samt en enkel for-løkke. *Bemærk: Editoren indeholder allerede en starthjælp.*"
+  },
+  "turtleVerzweigungenT5S0Image": {
+    "image": "primmPython/turtle-ifelse-zufallspunkte.png",
+    "caption": "Flere tilfældigt placerede prikker. Prikkerne nederst til venstre er grønne, dem øverst til højre røde.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "turtleVerzweigungenT5S1Task": {
-    "html": "<img src=\"../../resources/workbookresources/primmPython/turtle-ifelse-punkte.png\" alt='Mange prikker vist i et kvadratisk mønster. Den øverste venstre halvdel er grøn, den nederste højre rød.'>Skriv kode, der laver følgende billede. Brug to indlejrede <code>for</code>-løkker og en forgrening. <i>Bemærk: Editoren indeholder allerede en starthjælp.</i>"
+    "markdown": "Skriv kode, der laver følgende billede. Brug to indlejrede `for`-løkker og en forgrening. *Bemærk: Editoren indeholder allerede en starthjælp.*"
+  },
+  "turtleVerzweigungenT5S1Image": {
+    "image": "primmPython/turtle-ifelse-punkte.png",
+    "caption": "Mange prikker vist i et kvadratisk mønster. Den øverste venstre halvdel er grøn, den nederste højre rød.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "verzweigungenTitle": "Når der ikke kun er én mulighed: Komplekse forgreninger i Python",
   "verzweigungenDescription": {

@@ -321,3 +321,18 @@
 .number-spinner__button:first-child { border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
 .number-spinner__button:last-child { border-top: none; border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
 .number-spinner__button:focus-visible { outline: none; border-color: var(--color-focus); box-shadow: var(--shadow-focus); }
+
+/* A status shown as a pill (the catalogue's card status, the account page's status): the place sets the tone through
+   --tone and --tone-surface (e.g. feedback-status--*, interaction-feedback.css) and the font size. */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-xs) var(--space-md);
+    border-radius: var(--radius-pill);
+    font-weight: var(--font-weight-semibold);
+    background: var(--tone-surface, var(--color-surface-muted));
+    color: var(--tone, var(--color-text-primary));
+}
+.status-badge:has(.ui-icon) { padding-inline-start: var(--space-sm); }
+.status-badge .ui-icon { width: 1.4em; height: 1.4em; }

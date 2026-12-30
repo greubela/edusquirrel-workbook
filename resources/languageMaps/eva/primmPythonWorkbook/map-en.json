@@ -397,8 +397,13 @@
   "turtleWhileT4S0Task": "Write code that creates a pattern similar to the previous tasks for a triangle.",
   "turtleWhileT4S1Task": "Write code that creates a pattern similar to the previous tasks for a hexagon.",
   "turtleWhileT4S2Task": "Write code that makes the turtle walk in a circle in an endless loop.",
-  "turtleWhileT4S3Task": {
-    "html": "Write code that creates the following pattern: <img src=\"../../resources/workbookresources/primmPython/turtle-schleife-dreiecke.png\">"
+  "turtleWhileT4S3Task": "Write code that creates the following pattern:",
+  "turtleWhileT4S3Image": {
+    "image": "primmPython/turtle-schleife-dreiecke.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "turtleForTitle": "Step by step: when code knows exactly how often it repeats",
   "turtleForDescription": {
@@ -543,7 +548,15 @@
     "markdown": "Write code that draws a square using a `for` loop. The square is to be drawn in blue, with a side length of 100 and a pen size of 2."
   },
   "turtleForT4S1Task": {
-    "html": "Write code that uses a <code>for</code> loop to create an ever-growing square spiral as in the picture. The <code>pencolor</code> was set to <code>magenta</code>, the first side is 10 pixels long, the longest side should be no longer than 220 pixels and the length should grow by 10 pixels each time. Use the hints below the task to be given parts of the solution.<br><img src=\"../../resources/workbookresources/primmPython/turtle-schleife-spirale-for.png\" alt=\"A square spiral in magenta drawn with turtle graphics. The spiral starts in the middle and keeps growing outwards.\" >"
+    "markdown": "Write code that uses a `for` loop to create an ever-growing square spiral as in the picture. The `pencolor` was set to `magenta`, the first side is 10 pixels long, the longest side should be no longer than 220 pixels and the length should grow by 10 pixels each time. Use the hints below the task to be given parts of the solution."
+  },
+  "turtleForT4S1Image": {
+    "image": "primmPython/turtle-schleife-spirale-for.png",
+    "caption": "A square spiral in magenta drawn with turtle graphics. The spiral starts in the middle and keeps growing outwards.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "turtleVerzweigungenTitle": "When code should not always apply: branches and conditions",
   "turtleVerzweigungenDescription": {
@@ -709,15 +722,37 @@
   "turtleVerzweigungenT4S0Task": {
     "markdown": "Write code that draws a square using a `for` loop. The odd sides of the square are to be red and the even sides green. *Note: The editor already contains a starting point.*"
   },
-  "turtleVerzweigungenT4S1Task": {
-    "html": "<img src=\"../../resources/workbookresources/primmPython/turtle-ifelse-spirale.png\" alt='Example of a spiral made of many lines that keep turning outwards. The inner lines are blue, the outer ones orange.'>Write code that draws a spiral using any loop. The spiral is to be blue for side lengths below 100 pixels and orange otherwise."
+  "turtleVerzweigungenT4S1Task": "Write code that draws a spiral using any loop. The spiral is to be blue for side lengths below 100 pixels and orange otherwise.",
+  "turtleVerzweigungenT4S1Image": {
+    "image": "primmPython/turtle-ifelse-spirale.png",
+    "caption": "Example of a spiral made of many lines that keep turning outwards. The inner lines are blue, the outer ones orange.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "turtleVerzweigungenT5Title": "Extra tasks",
   "turtleVerzweigungenT5S0Task": {
-    "html": "<img src=\"../../resources/workbookresources/primmPython/turtle-ifelse-zufallspunkte.png\" alt='Several randomly placed dots. The lower left dots are green, the upper right ones red.'>Write code that draws random dots similar to the picture. Each dot is to be green if the sum of its x and y coordinates is less than 0, and red otherwise. Use the library <code>from random import *</code> and the function <code>randint()</code> as well as a simple for loop. <i>Note: The editor already contains a starting point.</i>"
+    "markdown": "Write code that draws random dots similar to the picture. Each dot is to be green if the sum of its x and y coordinates is less than 0, and red otherwise. Use the library `from random import *` and the function `randint()` as well as a simple for loop. *Note: The editor already contains a starting point.*"
+  },
+  "turtleVerzweigungenT5S0Image": {
+    "image": "primmPython/turtle-ifelse-zufallspunkte.png",
+    "caption": "Several randomly placed dots. The lower left dots are green, the upper right ones red.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "turtleVerzweigungenT5S1Task": {
-    "html": "<img src=\"../../resources/workbookresources/primmPython/turtle-ifelse-punkte.png\" alt='Many dots shown in a square pattern. The upper left half is green, the lower right half red.'>Write code that creates the following picture. Use two nested <code>for</code> loops and a branch. <i>Note: The editor already contains a starting point.</i>"
+    "markdown": "Write code that creates the following picture. Use two nested `for` loops and a branch. *Note: The editor already contains a starting point.*"
+  },
+  "turtleVerzweigungenT5S1Image": {
+    "image": "primmPython/turtle-ifelse-punkte.png",
+    "caption": "Many dots shown in a square pattern. The upper left half is green, the lower right half red.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "verzweigungenTitle": "When there is more than one option: complex branches in Python",
   "verzweigungenDescription": {

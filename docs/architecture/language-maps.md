@@ -38,6 +38,11 @@ rejects malformed values.
 - Plain text is shown literally; use `markdown` for emphasis, inline code, code
   blocks or tables (GitHub style: a header row, then a `| --- |` row, after a blank
   line), and `code` for programs (a Java-only program lists only `Java`).
+- One way for pictures and tables: a picture is an image entry and a table a Markdown
+  table, never an `<img>` or `<table>` in an `html` entry. A text with a picture in
+  between is split into entries around an image entry; tables Markdown cannot express
+  (row headers, no header row) are reshaped, e.g. as a two-column table or several
+  tables side by side in a `ColumnPanel`.
 
 ## Interaction editor labels
 

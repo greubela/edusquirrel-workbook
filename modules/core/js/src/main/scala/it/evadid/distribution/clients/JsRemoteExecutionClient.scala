@@ -93,7 +93,7 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, authoriz
   override protected def sendTo(logger: Logger, ip: String, port: Int, executionCommand: ExecutionCommand): Future[ExecutionClientResponse] =
     if !executionCommand.requiresLogin then send(logger, executionCommand)
     else authorization match {
-      case Some(granted) if granted.expiresAt.isAfter(Instant.now()) => send(logger, executionCommand)
+      case Some(granted) if granted.isValidAt(Instant.now()) => send(logger, executionCommand)
       case Some(granted) => Future.failed(SerializedException.failed(FailureCause.Unavailable,
         s"Command ${executionCommand.name} requires a signed-in account, but the session expired at ${granted.expiresAt}; it was not sent."))
       case None => Future.failed(SerializedException.failed(FailureCause.Unavailable,

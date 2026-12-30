@@ -313,7 +313,26 @@
   "w2GrandpaTitle": "Describe how your grandpa arrives at this assessment.",
   "w2Box": "The display name",
   "w2Explanation": {
-    "html": "<p>The display name (also address name) is the freely chosen name in the sender field of an e-mail. It usually comes before the mail address and can be changed at any time.</p><p><img src=\"../../resources/workbookresources/phishing/heft/w2-anzeigename-mit-adresse.png\" alt=\"Display name with address\"></p><p><img src=\"../../resources/workbookresources/phishing/heft/w2-anzeigename-ohne-adresse.png\" alt=\"Display name without address\"></p><p>Some mail programs show only the display name in the inbox by default. To create trust, fraudsters choose a display name that sounds reputable or similar to reputable sites.</p>"
+    "html": "<p>The display name (also address name) is the freely chosen name in the sender field of an e-mail. It usually comes before the mail address and can be changed at any time.</p>"
+  },
+  "w2ImageWithAddress": {
+    "image": "phishing/heft/w2-anzeigename-mit-adresse.png",
+    "caption": "Display name with address",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "w2ImageWithoutAddress": {
+    "image": "phishing/heft/w2-anzeigename-ohne-adresse.png",
+    "caption": "Display name without address",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "w2ExplanationEnd": {
+    "html": "<p>Some mail programs show only the display name in the inbox by default. To create trust, fraudsters choose a display name that sounds reputable or similar to reputable sites.</p>"
   },
   "w2WhyTitle": "Explain why changing the sender name is used for phishing.",
   "w2Why": "What do fraudsters pay attention to?",
@@ -338,16 +357,35 @@
   },
   "w3HiddenBox": "Hidden URLs",
   "w3Hidden": {
-    "html": "<p>To conceal that the URL in the e-mail does not lead to a reputable website, attackers try to hide it. Typical methods are:</p><ul><li><strong>Hyperlinks:</strong> A hyperlink consists of an anchor element and a URL. The critical target URL can be placed behind a button or harmless text that takes you to a website when clicked.<br><img src=\"../../resources/workbookresources/phishing/heft/w3-button-anmelden.png\" alt=\"JETZT ANMELDEN\" style=\"height:2em\"><br><small><strong>Tip:</strong> The target address of a hyperlink can often be seen by moving the mouse pointer over the element (without clicking!).</small></li><li><strong>QR codes:</strong> URLs are embedded in QR codes so that they are not visible.<br><img src=\"../../resources/workbookresources/phishing/heft/w3-qr-code.png\" alt=\"QR code\" style=\"height:5em\"></li><li><strong>Redirects:</strong> Services are used that shorten URLs or redirect to other websites. The target address is not visible.<br><a href=\"https://bit.ly/3SA1hli\">https://bit.ly/3SA1hli</a></li></ul>"
+    "html": "<p>To conceal that the URL in the e-mail does not lead to a reputable website, attackers try to hide it. Typical methods are:</p><ul><li><strong>Hyperlinks:</strong> A hyperlink consists of an anchor element and a URL. The critical target URL can be placed behind a button or harmless text that takes you to a website when clicked.<br><small><strong>Tip:</strong> The target address of a hyperlink can often be seen by moving the mouse pointer over the element (without clicking!).</small></li><li><strong>QR codes:</strong> URLs are embedded in QR codes so that they are not visible.</li><li><strong>Redirects:</strong> Services are used that shorten URLs or redirect to other websites. The target address is not visible.<br><a href=\"https://bit.ly/3SA1hli\">https://bit.ly/3SA1hli</a></li></ul>"
+  },
+  "w3ExampleButton": {
+    "image": "phishing/heft/w3-button-anmelden.png",
+    "caption": "Hyperlink behind a button",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "w3ExampleQrCode": {
+    "image": "phishing/heft/w3-qr-code.png",
+    "caption": "URL in a QR code",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
   },
   "w3FindTitle": "Give the linked URLs you found in the e-mails.",
-  "w3Find": {
-    "html": "<p><a href=\"https://www.freecodecamp.org/learn\">Click here</a></p><p><a href=\"https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar\"><img src=\"../../resources/workbookresources/phishing/heft/w3-button-rabatt.png\" alt=\"JETZT RABATT AKTIVIEREN\" style=\"height:2.5em\"></a></p><p><a href=\"https://www.ecosia.org/\">www.google.de</a></p>"
-  },
   "w3Anchors": "Links",
-  "w3ClickHere": "Click here",
-  "w3Discount": "JETZT RABATT AKTIVIEREN",
-  "w3Google": "www.google.de",
+  "w3ClickHere": {
+    "markdown": "[Click here](https://www.freecodecamp.org/learn)"
+  },
+  "w3Discount": {
+    "markdown": "[**JETZT RABATT AKTIVIEREN**](https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar)"
+  },
+  "w3Google": {
+    "markdown": "[www.google.de](https://www.ecosia.org/)"
+  },
   "w3HiddenUrl": "Hidden URL",
   "w3GoalTitle": "Explain for what purpose fraudsters use this trick?",
   "w4Title": "Warning sign 4: Domain spoofing",
@@ -359,7 +397,21 @@
   "domainsBox": "Background: domains and URLs",
   "domainsLead": "This message was sent from an e-mail address that looks plausible at first glance. The link it contains also makes sense at first. But on closer inspection something stands out. The URL www.klarna.einloggen.ru points to a Russian website, although Klarna is a Swedish company. To understand this, we first need some knowledge about domains and URLs.",
   "domains": {
-    "html": "<p>A domain is the human-readable name of a server. It is unique, i.e. each name can only be assigned once. A URL (Uniform Resource Locator) is a unique address that points to a specific resource on the internet (e.g. a website). It has a fixed structure:</p><p><img src=\"../../resources/workbookresources/phishing/heft/url-aufbau.png\" alt=\"Structure of a URL\" style=\"max-width:100%\"></p><table><tbody><tr><th>Third-level domain</th><td>Further structuring of the server</td><th>Top-level domain</th><td>Country/ organization code</td></tr><tr><th>Second-level domain</th><td>Name of the provider/ server</td><th>Path</th><td>Reference to a specific web page</td></tr></tbody></table><p>The domain that determines the owner is read to the right of the first “/” up to the second-level domain. Everything beyond that is the subdomain and can be chosen freely.</p><p>E-mail addresses have a domain too: <code>username@domain</code></p><p><small>For more information, look here: <a href=\"http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm\">http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm</a></small></p>"
+    "html": "<p>A domain is the human-readable name of a server. It is unique, i.e. each name can only be assigned once. A URL (Uniform Resource Locator) is a unique address that points to a specific resource on the internet (e.g. a website). It has a fixed structure:</p>"
+  },
+  "domainsUrlImage": {
+    "image": "phishing/heft/url-aufbau.png",
+    "caption": "Structure of a URL",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "domainsParts": {
+    "markdown": "| Part | Meaning |\n| --- | --- |\n| Third-level domain | Further structuring of the server |\n| Second-level domain | Name of the provider/ server |\n| Top-level domain | Country/ organization code |\n| Path | Reference to a specific web page |"
+  },
+  "domainsEnd": {
+    "html": "<p>The domain that determines the owner is read to the right of the first “/” up to the second-level domain. Everything beyond that is the subdomain and can be chosen freely.</p><p>E-mail addresses have a domain too: <code>username@domain</code></p><p><small>For more information, look here: <a href=\"http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm\">http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm</a></small></p>"
   },
   "mainAddressTitle": "Determine the main address of each URL.",
   "website": "Website",
@@ -390,7 +442,7 @@
   "spoofWhyTitle": "Explain why fraudsters use the “domain spoofing” strategy.",
   "spoofWhy": "What goal do they pursue and why is it supposed to be promising?",
   "t2LookalikeLead": {
-    "html": "<p>Many domain spoofing attempts can be recognized on closer inspection and with knowledge of how domains are structured. However, not all of them are that easy to see through. Let us look at the following example:</p><table><tbody><tr><td>a) goοɡle.com</td><td>b) google.com</td></tr></tbody></table>"
+    "markdown": "Many domain spoofing attempts can be recognized on closer inspection and with knowledge of how domains are structured. However, not all of them are that easy to see through. Let us look at the following example:\n\na) `goοɡle.com`\n\nb) `google.com`"
   },
   "t2LookalikeTitle": "Do you notice a difference between the domains a) and b)?",
   "t2Lookalike": {
@@ -399,7 +451,19 @@
   "t2CharactersBox": "Background: how a computer represents characters",
   "t2CharactersLead": "Although the two domains look identical at first glance, they are different texts. But how can that be? To understand this, we need to take a closer look at how a computer represents characters.",
   "t2Characters": {
-    "html": "<p>Maybe you have heard that a computer consists only of “ones and zeros”. It works only with numbers, which it stores in the binary system as 1 for “on” or 0 for “off”. For this reason it knows no letters. To still be able to represent words and sentences, a trick is used:</p><p>A fixed number system is defined in which every letter and every character gets a fixed number. A well-known system for this is ASCII. Because every character is assigned a unique number, texts can be represented and exchanged uniformly.</p><table><caption><strong>ASCII code</strong> (excerpt)</caption><tbody><tr><th>A</th><td>65</td><th>J</th><td>74</td><th>S</th><td>83</td></tr><tr><th>B</th><td>66</td><th>K</th><td>75</td><th>T</th><td>84</td></tr><tr><th>C</th><td>67</td><th>L</th><td>76</td><th>U</th><td>85</td></tr><tr><th>D</th><td>68</td><th>M</th><td>77</td><th>V</th><td>86</td></tr><tr><th>E</th><td>69</td><th>N</th><td>78</td><th>W</th><td>87</td></tr><tr><th>F</th><td>70</td><th>O</th><td>79</td><th>X</th><td>88</td></tr><tr><th>G</th><td>71</td><th>P</th><td>80</td><th>Y</th><td>89</td></tr><tr><th>H</th><td>72</td><th>Q</th><td>81</td><th>Z</th><td>90</td></tr><tr><th>I</th><td>73</td><th>R</th><td>82</td><th>Space</th><td>32</td></tr></tbody></table>"
+    "html": "<p>Maybe you have heard that a computer consists only of “ones and zeros”. It works only with numbers, which it stores in the binary system as 1 for “on” or 0 for “off”. For this reason it knows no letters. To still be able to represent words and sentences, a trick is used:</p><p>A fixed number system is defined in which every letter and every character gets a fixed number. A well-known system for this is ASCII. Because every character is assigned a unique number, texts can be represented and exchanged uniformly.</p>"
+  },
+  "t2CharactersCaption": {
+    "markdown": "**ASCII code** (excerpt)"
+  },
+  "t2CharactersTable1": {
+    "markdown": "| Character | Code |\n| --- | --- |\n| A | 65 |\n| B | 66 |\n| C | 67 |\n| D | 68 |\n| E | 69 |\n| F | 70 |\n| G | 71 |\n| H | 72 |\n| I | 73 |"
+  },
+  "t2CharactersTable2": {
+    "markdown": "| Character | Code |\n| --- | --- |\n| J | 74 |\n| K | 75 |\n| L | 76 |\n| M | 77 |\n| N | 78 |\n| O | 79 |\n| P | 80 |\n| Q | 81 |\n| R | 82 |"
+  },
+  "t2CharactersTable3": {
+    "markdown": "| Character | Code |\n| --- | --- |\n| S | 83 |\n| T | 84 |\n| U | 85 |\n| V | 86 |\n| W | 87 |\n| X | 88 |\n| Y | 89 |\n| Z | 90 |\n| Space | 32 |"
   },
   "t2NameTitle": "Give your first name in ASCII code.",
   "t2Name": "(Use capital letters only)",

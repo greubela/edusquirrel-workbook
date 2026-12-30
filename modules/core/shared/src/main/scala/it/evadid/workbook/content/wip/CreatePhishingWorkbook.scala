@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapConten
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.elements.display.ColumnPanel
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, LabelType, SafetyLabel, StoryLabel, TeacherLabel, TermLabel}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem, AssignmentLayout}
@@ -43,6 +44,14 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
   /** An information box of the original: the text `key` under the heading `title`, coloured by `label`. */
   private def info(scope: String, name: String, title: String, key: String, label: LabelType = TermLabel): WorkbookElement =
     labeledInstruction(eid(scope, s"$name-box"), group + "/" + title, group + "/" + key, label)
+
+  /** An information box whose text has pictures, tables or columns between its parts: `parts` in order under `title`. */
+  private def infoOf(scope: String, name: String, title: String, parts: WorkbookElement*): WorkbookElement =
+    labeledGroup(eid(scope, s"$name-box"), group + "/" + title, parts, TermLabel)
+
+  /** The entries `keys` side by side. */
+  private def columns(scope: String, name: String, keys: String*): WorkbookElement =
+    ColumnPanel(eid(scope, name), keys.map(text(scope, _)))
 
   private def scenario(scope: String, key: String): WorkbookElement = info(scope, "scenario", "scenario", key, StoryLabel)
 
@@ -179,7 +188,8 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
     val s = "w2"
     section(s,
       task(s, "w2Grandpa", Nil, hasText = false, (mailLead(s, "w2Mail") ++ List(text(s, "w2Grandpa"), answer(s, "w2Grandpa")))*),
-      info(s, "explanation", "w2Box", "w2Explanation"),
+      infoOf(s, "explanation", "w2Box", text(s, "w2Explanation"),
+        columns(s, "w2Images", "w2ImageWithAddress", "w2ImageWithoutAddress"), text(s, "w2ExplanationEnd")),
       writtenWithText(s, "w2Why"),
       task(s, "w2Try", List("w2TryLead"), hasText = true),
       writtenWithText(s, "w2Experience"),
@@ -192,8 +202,8 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
       task(s, "w3Feature", Nil, hasText = false, (mailLead(s, "w3Mail") ++ List(text(s, "w3Lead"), text(s, "w3Feature"),
         answer(s, "w3Feature")))*),
       info(s, "links", "w3LinksBox", "w3Links"),
-      info(s, "hidden", "w3HiddenBox", "w3Hidden"),
-      task(s, "w3Find", Nil, hasText = true,
+      infoOf(s, "hidden", "w3HiddenBox", text(s, "w3Hidden"), columns(s, "w3Examples", "w3ExampleButton", "w3ExampleQrCode")),
+      task(s, "w3Find", Nil, hasText = false,
         table(s, "w3Find", Some("w3Anchors"), List("w3ClickHere", "w3Discount", "w3Google"), List("w3HiddenUrl"))),
       written(s, "w3Goal"),
       measure(s))
@@ -203,7 +213,8 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
   private def spoofingBasics(s: String): Seq[WorkbookElement] = List(
     task(s, "spoofSuspicious", Nil, hasText = false, (mailLead(s, "klarnaMail") ++ List(text(s, "spoofSuspicious"),
       answer(s, "spoofSuspicious")))*),
-    text(s, "domainsLead"), info(s, "domains", "domainsBox", "domains"),
+    text(s, "domainsLead"), infoOf(s, "domains", "domainsBox", text(s, "domains"), text(s, "domainsUrlImage"),
+      text(s, "domainsParts"), text(s, "domainsEnd")),
     task(s, "mainAddress", Nil, hasText = false, table(s, "mainAddress", Some("website"), List("urlPlanetarium", "urlDfb", "urlSparkasse"),
       List("mainAddress"), List("planetarium.berlin", "fanshop.io", "suport.ru").map(domain => List(EditableTableCell(Some(List(domain))))))),
     writtenWithText(s, "klarnaResearch"),
@@ -223,7 +234,8 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
     val s = "t2"
     section(s, (spoofingBasics(s) ++ List(
       writtenWithText(s, "t2Lookalike", "t2LookalikeLead"),
-      text(s, "t2CharactersLead"), info(s, "characters", "t2CharactersBox", "t2Characters"),
+      text(s, "t2CharactersLead"), infoOf(s, "characters", "t2CharactersBox", text(s, "t2Characters"),
+        text(s, "t2CharactersCaption"), columns(s, "t2CharactersTables", "t2CharactersTable1", "t2CharactersTable2", "t2CharactersTable3")),
       writtenWithText(s, "t2Name"),
       task(s, "t2Decode", List("t2DecodeLead"), hasText = true, answer(s, "t2Decode", Some(TextCheck(List("Passwort", "PASSWORT"))))),
       info(s, "unicode", "t2UnicodeBox", "t2Unicode"),
