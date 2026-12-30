@@ -24,16 +24,18 @@ case class MailDraft(to: String = "", subject: String = "", body: String = "", a
 
   /** The plain-text message this draft becomes when `account` sends it; validate the draft first. */
   def toMail(id: String, account: String, displayedTime: String): Mail =
-    Mail(id, account, account, subject.trim, body, attachment, displayedTime, MailFolder.SENT, recipients = recipientList)
+    Mail(id, account, MailText.Written(account), MailText.Written(subject.trim), MailText.Written(body), attachment, displayedTime, MailFolder.SENT, recipients = recipientList)
 }
 
 object MailDraft {
   private def prefix(value: String, prefix: String): String =
     if (value.toLowerCase.startsWith(prefix.toLowerCase)) value else prefix + " " + value
 
-  def reply(mail: Mail, plainBody: String): MailDraft =
-    MailDraft(mail.sender, prefix(mail.subject, "Re:"), s"\n\n${mail.senderName} <${mail.sender}>:\n$plainBody")
+  /** A reply to `mail`, which reads `texts` with its body as `plainBody`. */
+  def reply(mail: Mail, texts: MailTexts, plainBody: String): MailDraft =
+    MailDraft(mail.sender, prefix(texts.subject, "Re:"), s"\n\n${texts.senderName} <${mail.sender}>:\n$plainBody")
 
-  def forward(mail: Mail, plainBody: String): MailDraft =
-    MailDraft("", prefix(mail.subject, "Fwd:"), s"\n\n${mail.senderName} <${mail.sender}>:\n$plainBody", mail.attachment)
+  /** A forward of `mail`, which reads `texts` with its body as `plainBody`. */
+  def forward(mail: Mail, texts: MailTexts, plainBody: String): MailDraft =
+    MailDraft("", prefix(texts.subject, "Fwd:"), s"\n\n${texts.senderName} <${mail.sender}>:\n$plainBody", mail.attachment)
 }

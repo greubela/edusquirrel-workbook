@@ -8,7 +8,7 @@ import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.ColumnPanel
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, LabelType, SafetyLabel, StoryLabel, TeacherLabel, TermLabel}
-import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
+import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem, AssignmentLayout}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
@@ -205,8 +205,11 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
       info(s, "links", "w3LinksBox", "w3Links"),
       infoOf(s, "hidden", "w3HiddenBox", text(s, "w3Hidden"), columns(s, "w3Examples", "w3ExampleButton", "w3ExampleQrCode")),
       task(s, "w3Find", Nil, hasText = false,
+        ColumnPanel(eid(s, "w3Find-mails"), PhishingMailboxData.linkMails.zipWithIndex.map((mail, index) =>
+          ExerciseGroup(eid(s, s"w3Find-mail-${index + 1}"), List(text(s, s"w3FindMail${index + 1}"),
+            PhishingMailboxData.preview(eid(s, s"w3Find-mail-${index + 1}-preview"), mail))))),
         table(s, "w3Find", Some("w3Anchors"), List("w3ClickHere", "w3Discount", "w3Google"), List("w3HiddenUrl"),
-          linkTargets.map(url => List(EditableTableCell(Some(spellings(urlSpellings(url)))))))),
+          PhishingMailboxData.linkTargets.map(url => List(EditableTableCell(Some(spellings(urlSpellings(url)))))))),
       written(s, "w3Goal"),
       measure(s))
   }
@@ -384,8 +387,6 @@ object CreatePhishingWorkbook {
   private def yesNo(expected: Option[Boolean] = None): EditableTableCell =
     EditableTableCell.choice(List(id("yes"), id("no")), expected.map(yes => id(if yes then "yes" else "no")))
 
-  /** Where the links of `w3Find` lead, as the box's text links them. */
-  private val linkTargets: Seq[String] = List("freecodecamp.org/learn", "verbraucherzentrale.de/wissen/digitale-welt/phishingradar", "ecosia.org")
 
   /** `domain` (with an optional path) as a learner may copy it from the browser: with or without protocol, `www.` and
     * a closing slash. */

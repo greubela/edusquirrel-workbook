@@ -6,6 +6,7 @@ import it.evadid.workbook.abstractions.InteractionFormat.MailboxFormat
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.workbook.abstractions.grading.{GradingImportance, Verdict, WorkbookInteractionGrader}
 import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.core.datastructures.language.LanguageMapContentId
 import munit.FunSuite
 import it.evadid.workbook.support.TestExecutionContext
 import scala.concurrent.{ExecutionContext, Future}
@@ -17,7 +18,7 @@ class MailSimulatorSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   private val at = Instant.parse("2026-11-28T12:00:00.123456789Z")
-  private val mail = Mail("1", "sender@example.com", "Sender", "Subject", "Body", None, "date",
+  private val mail = Mail("1", "sender@example.com", MailText.Written("Sender"), MailText.Written("Subject"), MailText.Written("Body"), None, "date",
     expectedFolder = Some(MailFolder.TRASH))
   private val other = mail.copy(id = "2", attachment = Some("invoice.pdf"), expectedFolder = Some(MailFolder.MARKED))
   private val start = MailboxState.initial(Seq(mail, other))
@@ -122,7 +123,7 @@ class MailSimulatorSpec extends FunSuite {
     val sent = start.send(d, "new", "me@example.com", at).toOption.get
     val m = sent.mailById("new").get
     assertEquals(sent.folderOf("new"), MailFolder.SENT);
-    assertEquals(m.subject, "subject")
+    assertEquals(m.subject, MailText.Written("subject"))
     assertEquals(m.recipients, List("a@b.com", "c@d.org"));
     assert(!m.bodyHtml);
     assert(sent.isRead(m))
@@ -144,14 +145,29 @@ class MailSimulatorSpec extends FunSuite {
     intercept[Exception](upickle.default.read[MailFolder](ujson.Str("Papierkorb")))
   }
 
+  test("written mail texts stay plain strings, entries name their language-map entry") {
+    assertEquals(upickle.default.write[MailText](MailText.Written("Hi")), "\"Hi\"")
+    val entry = MailText.Entry(LanguageMapContentId("mails/hiSubject"))
+    assertEquals(upickle.default.read[MailText](upickle.default.write[MailText](entry)), entry)
+    assertEquals(upickle.default.read[MailText]("\"Hi\""), MailText.Written("Hi"))
+    val texts = mail.copy(subject = entry).textsWith(id => s"<${id.fullId}>")
+    assertEquals(texts, MailTexts("Sender", "<mails/hisubject>", "Body"))
+  }
+
+  test("states saved before mail texts had entries still load, with their texts as written") {
+    val legacy = """{"mails":[{"id":"1","sender":"s@example.com","senderName":"Sender","subject":"Subject","body":"Body",""" +
+      """"attachment":null,"timestamp":"date","expectedFolder":"trash"}],"mailEvents":[]}"""
+    assertEquals(MailboxFormat.stateSerializer.deserialize(legacy).mails.map(_.subject), Seq(MailText.Written("Subject")))
+  }
+
   test("reply and forward preserve context without repeating subject prefixes") {
-    val attached = mail.copy(subject = "Re: Hello", attachment = Some("invoice.pdf.exe"))
-    val reply = MailDraft.reply(attached, "quoted")
+    val attached = mail.copy(attachment = Some("invoice.pdf.exe"))
+    val reply = MailDraft.reply(attached, MailTexts("Sender", "Re: Hello", "Body"), "quoted")
     assertEquals(reply.to, attached.sender);
     assertEquals(reply.subject, "Re: Hello")
     assertEquals(reply.attachment, None);
     assert(reply.body.contains("quoted"))
-    val forward = MailDraft.forward(attached.copy(subject = "Fwd: Hello"), "quoted")
+    val forward = MailDraft.forward(attached, MailTexts("Sender", "Fwd: Hello", "Body"), "quoted")
     assertEquals(forward.to, "");
     assertEquals(forward.subject, "Fwd: Hello")
     assertEquals(forward.attachment, attached.attachment)
