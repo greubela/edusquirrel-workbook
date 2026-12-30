@@ -220,10 +220,14 @@ case class SimulationFile(name: String, bytes: Long, kind: String, metadata: Seq
   def problematic: Boolean = metadata.exists(CompressionSimulation.problematic)
 }
 
+/** What one measure did: the bytes it saved (negative when the files grew) and whether it removed problematic metadata. */
+case class FileChange(savedBytes: Long, removedMetadata: Boolean) derives ReadWriter
+
 @key("FileSimulation")
 case class FileSimulation(scenario: String, files: Seq[SimulationFile], tutorial: Boolean = false,
     tool: String = "", selected: Seq[Int] = Nil, steps: Int = 0, hovered: Boolean = false,
-    chosenTool: Boolean = false, clickedFile: Boolean = false, error: Boolean = false) extends CompressionExperiment derives ReadWriter {
+    chosenTool: Boolean = false, clickedFile: Boolean = false, error: Boolean = false,
+    change: Option[FileChange] = None) extends CompressionExperiment derives ReadWriter {
   require(files.nonEmpty && files.size <= 100 && steps >= 0)
   require(("" :: CompressionSimulation.tools).contains(tool))
   require(selected.distinct == selected && selected.forall(i => i >= 0 && i < files.size))
@@ -238,30 +242,34 @@ case class FileSimulation(scenario: String, files: Seq[SimulationFile], tutorial
 
   def choose(next: String): FileSimulation = {
     require(CompressionSimulation.tools.contains(next))
-    copy(tool = next, selected = Nil, chosenTool = true, error = false)
+    copy(tool = next, selected = Nil, chosenTool = true, error = false, change = None)
   }
 
   def click(index: Int): FileSimulation = {
     require(index >= 0 && index < files.size)
     if tool.isEmpty then this
-    else if tool == "archive" then copy(selected = if selected.contains(index) then selected.filterNot(_ == index) else selected :+ index, clickedFile = true, error = false)
-    else copy(files = files.updated(index, CompressionSimulation.applyTool(files(index), tool)), steps = steps + 1, clickedFile = true, error = false)
+    else if tool == "archive" then copy(selected = if selected.contains(index) then selected.filterNot(_ == index) else selected :+ index, clickedFile = true, error = false, change = None)
+    else changed(copy(files = files.updated(index, CompressionSimulation.applyTool(files(index), tool)), steps = steps + 1, clickedFile = true, error = false))
   }
 
   def archive: FileSimulation = {
     if selected.size < 2 then this
     else {
       val picked = selected.map(files)
-      if picked.exists(_.problematic) then copy(error = true)
+      if picked.exists(_.problematic) then copy(error = true, change = None)
       else {
         val count = picked.map(_.count).sum
         val name = if count > picked.size then s"logs_${count}_dateien.rar" else s"paket_${count}_dateien.rar"
         val bytes = math.round(picked.map(f => f.bytes * archivedFraction(f)).sum + CompressionSimulation.archiveOverhead)
-        copy(files = files.zipWithIndex.filterNot(f => selected.contains(f._2)).map(_._1) :+ SimulationFile(name, bytes, "archive", count = count),
-          selected = Nil, steps = steps + 1, error = false)
+        changed(copy(files = files.zipWithIndex.filterNot(f => selected.contains(f._2)).map(_._1) :+ SimulationFile(name, bytes, "archive", count = count),
+          selected = Nil, steps = steps + 1, error = false))
       }
     }
   }
+
+  /** The step from this state to `next`, recorded on `next` so the learner sees what the last measure did. */
+  private def changed(next: FileSimulation): FileSimulation =
+    next.copy(change = Some(FileChange(bytes - next.bytes, files.count(_.problematic) > next.files.count(_.problematic))))
 
   /** Text compresses well in an archive; video, encrypted data and JPEG images hardly at all. */
   private def archivedFraction(file: SimulationFile): Double =

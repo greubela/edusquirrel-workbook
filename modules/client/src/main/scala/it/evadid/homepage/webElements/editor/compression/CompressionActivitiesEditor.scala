@@ -15,6 +15,7 @@ import org.scalajs.dom
 import com.raquo.laminar.DomApi
 import it.evadid.workbook.interactions.compression.CompressionExperimentInteraction
 import scala.scalajs.js.Dynamic
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentView
 import scala.concurrent.duration.DurationInt
 
 /** Native Laminar controls for the activities that accompany the compression models. */
@@ -53,7 +54,13 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
   private def fileView(v: FileSimulation, editable: Boolean): Element =
     div(
       p(cls := "compression-summary", span(text <-- fullInfo.signals.textSignal(CompressionWorkbook("fileSummary"), Seq(size(v.bytes), v.fileCount.toString, v.steps.toString))),
-        span(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(if v.hasProblematicMetadata then "widget.filesystemSimulator.metadataYes" else "widget.filesystemSimulator.metadataNo"))))),
+        span(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(if v.hasProblematicMetadata then "widget.filesystemSimulator.metadataYes" else "widget.filesystemSimulator.metadataNo")))),
+        v.change.fold[Element](span())(change => span(role := "status", cls := "compression-change", change match {
+          case FileChange(saved, _) if saved > 0 => s" · −${size(saved)}"
+          case FileChange(saved, _) if saved < 0 => s" · +${size(-saved)}"
+          case FileChange(_, removed) => span(" · ", text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(
+            if removed then "widget.filesystemSimulator.deltaMetaOnly" else "widget.filesystemSimulator.deltaUnchanged"))))
+        }))),
       treemap(v, editable),
       detailsTag(onMountCallback(ctx => ctx.thisNode.ref.asInstanceOf[Dynamic].open = fileTableOpen.now()),
         onToggle --> (event => fileTableOpen.set(event.target.asInstanceOf[Dynamic].open.asInstanceOf[Boolean])),
@@ -166,10 +173,10 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
         transfer.binder,
         v.files.map((file, content) => detailsTag(summaryTag(file), pre(cls := "compression-output", content))),
         (0 until 4).map(i => detailsTag(summaryTag(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(s"widget.zipArchive.faq.$i.q")))),
-          // The first answer names the sizes, the second the overhead of copying a file.
-          p(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(s"widget.zipArchive.faq.$i.a")),
-            if i == 1 then fullInfo.signals.textSignal(CompressionWorkbook("managementOverhead")).map(Seq(_))
-            else Val(Seq(s"${v.payload} / ${v.payload + 320} Bytes")))))))
+          // The first answer names the sizes; the others are authored text, the second with a glossary term.
+          if i == 0 then p(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(s"widget.zipArchive.faq.$i.a")),
+            Seq(s"${v.payload} / ${v.payload + 320} Bytes")))
+          else p(child <-- fullInfo.signals.contentSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(s"widget.zipArchive.faq.$i.a"))).map(WorkbookContentView.inlineText)))))
       case _: FileSimulation => div(
         div(cls := "compression-controls", CompressionSimulation.tools.map { tool =>
           button(typ := "button",

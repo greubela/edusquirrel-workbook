@@ -60,7 +60,7 @@ object CompressionSourceContent {
         Node("text", "source-text-48", "lossless.task2.a.text", ""),
         Node("answer", "answer-s1-2a", "", ""),
         Node("text", "source-text-49", "lossless.task2.b.text", ""),
-        Node("answer", "answer-s1-2b", "lossless.task2.b.skeleton", ""))),
+        Node("answer", "answer-s1-2b", "lossless.task2.b.skeleton", "lossless.task2.b.solution"))),
       Block("lossless.task3.title", List(
         Node("text", "source-text-50", "lossless.task3.title", "p"),
         Node("text", "source-text-51", "lossless.task3.intro", ""),
@@ -72,7 +72,7 @@ object CompressionSourceContent {
         Node("text", "source-text-54", "lossless.task3.dictFraming", ""),
         Node("widget", "widget-s1-dict", "", ""),
         Node("text", "source-text-55", "lossless.task3.c.text", ""),
-        Node("answer", "answer-s1-3c", "lossless.task3.c.skeleton", ""))),
+        Node("answer", "answer-s1-3c", "lossless.task3.c.skeleton", "lossless.task3.c.solution"))),
       Block("lossless.task4.title", List(
         Node("text", "source-text-56", "lossless.task4.title", "p"),
         Node("text", "source-text-57", "lossless.task4.intro", ""),

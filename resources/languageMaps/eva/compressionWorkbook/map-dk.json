@@ -213,7 +213,7 @@
   "sourceWidgetZipArchiveFaq0Q": "Hvorfor er de samlede størrelser næsten ens?",
   "sourceWidgetZipArchiveFaq0A": {"template": "Den samlede størrelse er næsten den samme i begge scenarier (_). Her er ikke komprimeret, men kun samlet filerne i en container."},
   "sourceWidgetZipArchiveFaq1Q": "Hvorfor er det hurtigere at kopiere arkivet?",
-  "sourceWidgetZipArchiveFaq1A": {"template": "• _ Kopiering af en ny fil sker kun én gang for arkiver, mens overhead beregnes hver for sig for individuelle filer. Jo flere filer, jo mere mærkbar er forskellen."},
+  "sourceWidgetZipArchiveFaq1A": {"html": "Den <abbr title=\"Når man kopierer mange små filer, skal operativsystemet udføre ekstra administrativt arbejde for hver enkelt fil, for eksempel finde den i filsystemet, åbne den og lukke den igen. Dette overhead løber op ved hundreder eller tusinder af filer. Pakker man dem først i et ZIP-arkiv, udføres dette arbejde kun én gang for en enkelt fil ved kopieringen, hvilket er meget hurtigere.\">administrative byrde</abbr> ved kopiering af en ny fil opstår kun én gang for et arkiv, mens den for enkelte filer beregnes for hver fil. Jo flere filer, jo mere mærkbar er forskellen."},
   "sourceWidgetZipArchiveFaq2Q": "Hvorfor virker simulationen så langsomt?",
   "sourceWidgetZipArchiveFaq2A": "For disse små, få filer ville forskellen på moderne harddiske næppe blive observeret. Simuleringen viser derfor en meget langsommere præsentation af kopieringen.",
   "sourceWidgetZipArchiveFaq3Q": "Kan jeg forstå forskellen på min computer?",
@@ -297,7 +297,6 @@
   "transferOpen": "Åbn fil",
   "transferCopy": "Kopiér data",
   "transferClose": "Luk fil",
-  "managementOverhead": "Administrativ byrde",
   "imageTextComparison": {"template": "Anslået billedfil: _ bytes · Tekstfil: _ bytes · Forskel: _ bytes."},
   "estimatedSize": {"template": "Skøn:_%"},
   "blockSizeSummary": {"template": "Original: _ Bit · Blokmodel: _ Bit · Spar: _ Bit"},
@@ -327,5 +326,9 @@
   "sourceWidgetLossyClosingFiles0FeedbackCorrect": "Rigtigt! Ved fotos udnytter komprimering med tab øjets egenskaber. Det vigtige er blot ikke at reducere kritiske detaljer for meget.",
   "sourceWidgetLossyClosingFiles1FeedbackCorrect": "Rigtigt! Video består af mange enkeltbilleder. Metoder som MJPEG komprimerer hvert billede med tab, ligesom JPEG ved fotos.",
   "sourceWidgetLossyClosingFiles2FeedbackCorrect": "Rigtigt! Læsbar tekst tåler ingen ændrede bits. Tabsfri metoder som ordbogen fra sektion 1 kan dog udnytte gentagelser.",
-  "sourceWidgetLossyClosingFiles3FeedbackCorrect": "Rigtigt! Krypterede data indeholder ingen brugbare mønstre. Komprimering med tab ville ændre bits og gøre indholdet ubrugeligt, og tabsfri komprimering sparer næsten intet."
+  "sourceWidgetLossyClosingFiles3FeedbackCorrect": "Rigtigt! Krypterede data indeholder ingen brugbare mønstre. Komprimering med tab ville ændre bits og gøre indholdet ubrugeligt, og tabsfri komprimering sparer næsten intet.",
+  "sourceWidgetFilesystemSimulatorDeltaMetaOnly": "Problematiske metadata fjernet",
+  "sourceWidgetFilesystemSimulatorDeltaUnchanged": "Ingen ændring i størrelse",
+  "sourceLosslessTask2BSolution": "Løsningsforslag:\n\ndef encode(text):\n    result = []  # 2D-Array: z.B. [[Zeichen, Anzahl], ...]\n    i = 0\n    while i < len(text):\n        zeichen = text[i]\n        anzahl = 1\n        while i + anzahl < len(text) and text[i + anzahl] == zeichen:\n            anzahl += 1\n        result.append([zeichen, anzahl])\n        i += anzahl\n    return result\n\ndef decode(tuples):\n    result = \"\"\n    for item in tuples:\n        zeichen = item[0]\n        anzahl = item[1]\n        result += zeichen * anzahl\n    return result",
+  "sourceLosslessTask3CSolution": "Løsningsforslag: Her er text allerede en liste af ord (uden mellemrum), f.eks. efter opdeling ved mellemrum.\n\ndef compress(text):\n    dictionary = []  # 2D-Array: z.B. [[Code, Wort], ...]\n    result = []\n    next_code = 1\n    for word in text:\n        gefunden = False\n        for eintrag in dictionary:\n            if eintrag[1] == word:\n                result.append(eintrag[0])  # bekannten Code speichern\n                gefunden = True\n                break\n        if not gefunden:\n            code = \"W\" + str(next_code)\n            dictionary.append([code, word])\n            result.append(word)  # Erstvorkommen: Wort selbst\n            next_code += 1\n    return result, dictionary\n\ndef decompress(data, dictionary):\n    result = \"\"\n    for item in data:\n        # item ist entweder noch das Wort oder ein Code wie \"W1\"\n        if isinstance(item, str) and item.startswith(\"W\") and item[1:].isdigit():\n            for eintrag in dictionary:\n                if eintrag[0] == item:\n                    result += eintrag[1] + \" \"\n                    break\n        else:\n            result += item + \" \"\n    return result.strip()"
 }

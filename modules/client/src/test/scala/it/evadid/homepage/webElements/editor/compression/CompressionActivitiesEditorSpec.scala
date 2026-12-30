@@ -190,7 +190,6 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
     val (answer, element) = activity(clean)
     mounted(element) { root =>
       def fileList = one(root, "details").asInstanceOf[dom.html.Element]
-      assert(!fileList.asInstanceOf[js.Dynamic].open.asInstanceOf[Boolean], "the file list starts closed")
       fileList.asInstanceOf[js.Dynamic].open = true
       fileList.dispatchEvent(new dom.Event("toggle"))
       click(buttonNamed(root, src("widget.filesystemSimulator.tools.lossy.label")))

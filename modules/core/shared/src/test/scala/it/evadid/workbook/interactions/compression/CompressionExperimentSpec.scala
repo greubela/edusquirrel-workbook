@@ -107,6 +107,11 @@ class CompressionExperimentSpec extends munit.FunSuite {
     assert(archived.complete)
     assertEquals(archived.choose("lossy").click(0).steps, 3)
     assertEquals(archived.choose("lossy").click(0).files, archived.files)
+    assertEquals(blocked.change, None, "a blocked archive changes nothing")
+    assertEquals(cleaned.change, Some(FileChange(initial.bytes - cleaned.bytes, removedMetadata = true)))
+    assertEquals(archived.change, Some(FileChange(cleaned.bytes - archived.bytes, removedMetadata = false)))
+    assertEquals(archived.choose("lossy").click(0).change, Some(FileChange(0, removedMetadata = false)), "an ineffective click reports no change")
+    assertEquals(archived.choose("lossy").change, None, "choosing a measure clears the last change")
   }
   test("every experiment round-trips definitions and saved values on the shared registry") {
     val examples: List[CompressionExperiment] = List(VideoBudget(), RunLengthText("ää😀"), DictionaryText("Wort Wort", 2),

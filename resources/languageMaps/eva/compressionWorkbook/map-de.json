@@ -443,7 +443,7 @@
   "sourceWidgetZipArchiveFaq0Q": "Warum sind die Gesamtgrößen fast gleich?",
   "sourceWidgetZipArchiveFaq0A": {"template": "Die Gesamtgröße ist in beiden Szenarien fast gleich (_). Hier wird noch nicht komprimiert, sondern nur die Dateien in einen Container gebündelt."},
   "sourceWidgetZipArchiveFaq1Q": "Warum ist der Archivversand beim Kopieren schneller?",
-  "sourceWidgetZipArchiveFaq1A": {"template": "Der _ zum Kopieren einer neuen Datei fällt bei Archiven nur einmal an, während bei einzelnen Dateien der Overhead für jede Datei einzeln berechnet wird. Je mehr Dateien, desto bemerkbarer der Unterschied."},
+  "sourceWidgetZipArchiveFaq1A": {"html": "Der <abbr title=\"Beim Kopieren vieler kleiner Dateien muss das Betriebssystem für jede einzelne Datei extra Verwaltungsarbeit leisten, wie zum Beispiel sie im Dateisystem suchen, öffnen und wieder schließen. Dieser Overhead summiert sich bei Hunderten oder Tausenden von Dateien. Packt man sie vorher in ein ZIP-Archiv, fällt diese Arbeit beim Kopieren nur einmal für eine einzige Datei an, was deutlich schneller ist.\">Verwaltungsaufwand</abbr> zum Kopieren einer neuen Datei fällt bei Archiven nur einmal an, während bei einzelnen Dateien der Overhead für jede Datei einzeln berechnet wird. Je mehr Dateien, desto bemerkbarer der Unterschied."},
   "sourceWidgetZipArchiveFaq2Q": "Warum wirkt die Simulation so langsam?",
   "sourceWidgetZipArchiveFaq2A": "Für diese kleinen, wenigen Dateien wäre der Unterschied auf modernen Festplatten kaum beobachtbar. Die Simulation zeigt deshalb eine stark verlangsamte Darstellung des Kopierens.",
   "sourceWidgetZipArchiveFaq3Q": "Kann ich den Unterschied auf meinem Rechner nachvollziehen?",
@@ -529,7 +529,6 @@
   "transferOpen": "Datei öffnen",
   "transferCopy": "Daten kopieren",
   "transferClose": "Datei schließen",
-  "managementOverhead": "Verwaltungsaufwand",
   "imageTextComparison": {"template": "Geschätzte Bilddatei: _ Bytes · Textdatei: _ Bytes · Differenz: _ Bytes."},
   "estimatedSize": {"template": "Schätzung: ~_%"},
   "blockSizeSummary": {"template": "Original: _ Bit · Blockmodell: _ Bit · Ersparnis: _ Bit"},
@@ -569,5 +568,9 @@
   "sourceWidgetLossyClosingFiles0FeedbackCorrect": "Richtig! Bei Fotos nutzt verlustbehaftete Kompression Eigenschaften des Auges. Wichtig ist nur, kritische Details nicht zu stark zu reduzieren.",
   "sourceWidgetLossyClosingFiles1FeedbackCorrect": "Richtig! Video besteht aus vielen Einzelbildern. Verfahren wie MJPEG komprimieren jedes Bild verlustbehaftet, ähnlich wie JPEG bei Fotos.",
   "sourceWidgetLossyClosingFiles2FeedbackCorrect": "Richtig! Lesbarer Text verträgt keine veränderten Bits. Verlustfreie Verfahren wie das Wörterbuch aus Sektion 1 können aber Wiederholungen nutzen.",
-  "sourceWidgetLossyClosingFiles3FeedbackCorrect": "Richtig! Verschlüsselte Daten enthalten keine nutzbaren Muster. Verlustbehaftete Kompression würde Bits verändern und den Inhalt unbrauchbar machen, verlustfreie bringt kaum Ersparnis."
+  "sourceWidgetLossyClosingFiles3FeedbackCorrect": "Richtig! Verschlüsselte Daten enthalten keine nutzbaren Muster. Verlustbehaftete Kompression würde Bits verändern und den Inhalt unbrauchbar machen, verlustfreie bringt kaum Ersparnis.",
+  "sourceWidgetFilesystemSimulatorDeltaMetaOnly": "Problematische Metadaten entfernt",
+  "sourceWidgetFilesystemSimulatorDeltaUnchanged": "Keine Größenänderung",
+  "sourceLosslessTask2BSolution": "Lösungsvorschlag:\n\ndef encode(text):\n    result = []  # 2D-Array: z.B. [[Zeichen, Anzahl], ...]\n    i = 0\n    while i < len(text):\n        zeichen = text[i]\n        anzahl = 1\n        while i + anzahl < len(text) and text[i + anzahl] == zeichen:\n            anzahl += 1\n        result.append([zeichen, anzahl])\n        i += anzahl\n    return result\n\ndef decode(tuples):\n    result = \"\"\n    for item in tuples:\n        zeichen = item[0]\n        anzahl = item[1]\n        result += zeichen * anzahl\n    return result",
+  "sourceLosslessTask3CSolution": "Lösungsvorschlag: Hier ist text bereits eine Liste von Wörtern (ohne Leerzeichen), z. B. nach dem Aufteilen am Leerzeichen.\n\ndef compress(text):\n    dictionary = []  # 2D-Array: z.B. [[Code, Wort], ...]\n    result = []\n    next_code = 1\n    for word in text:\n        gefunden = False\n        for eintrag in dictionary:\n            if eintrag[1] == word:\n                result.append(eintrag[0])  # bekannten Code speichern\n                gefunden = True\n                break\n        if not gefunden:\n            code = \"W\" + str(next_code)\n            dictionary.append([code, word])\n            result.append(word)  # Erstvorkommen: Wort selbst\n            next_code += 1\n    return result, dictionary\n\ndef decompress(data, dictionary):\n    result = \"\"\n    for item in data:\n        # item ist entweder noch das Wort oder ein Code wie \"W1\"\n        if isinstance(item, str) and item.startswith(\"W\") and item[1:].isdigit():\n            for eintrag in dictionary:\n                if eintrag[0] == item:\n                    result += eintrag[1] + \" \"\n                    break\n        else:\n            result += item + \" \"\n    return result.strip()"
 }

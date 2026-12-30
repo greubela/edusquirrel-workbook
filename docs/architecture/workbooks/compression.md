@@ -20,7 +20,9 @@ the same view in the fullscreen editor (one state, two views); the storage simul
 map and open the fullscreen editor. An experiment's challenges (run-length text 2.2, "Was nimmt das Auge wahr?" 4.3) are
 `CompressionChallengeGrader`s, one per `CompressionChallenge`: an `AnswersInHistoryGrader` whose single condition is
 met once some recorded state reached it, so the experiment's state holds only its settings and the verdict appears in
-the shared feedback (rail and side panel), not in the editor. Accepted values survive navigation and reload,
+the shared feedback (rail and side panel), not in the editor. Written answers can carry the author's hint cards
+(`hintCards`, shown through the shared `HintCardScaffolder`). A storage simulator records what its last measure did
+(`FileChange`: bytes saved, metadata removed) on the state it produces, so the summary names it until the next measure. Accepted values survive navigation and reload,
 invalid numeric drafts stay local, playback stops on unmount and the slideshow position derives from the history. The
 workbook ID is `CompressionWorkbook`.
 

@@ -68,8 +68,9 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
     * in several blocks. */
   private def element(block: CompressionSourceContent.Block, n: CompressionSourceContent.Node): WorkbookElement = n.kind match {
     case "text" => contentDisplay(ElementId(s"${nameFromKey(block.title)}-${nameFromKey(n.value)}"), source(n.value))
-    case "answer" => experiment(ElementId(n.id), "common.answerPlaceholder", WrittenAnswer(
-      if n.value.isEmpty then "" else CompressionSourceData.skeletons(n.value), n.value.nonEmpty))
+    // `value` names the answer's code skeleton, `extra` its hint cards (`key|...`).
+    case "answer" => CompressionExperimentInteraction(ElementId(n.id), id("common.answerPlaceholder"), WrittenAnswer(
+      if n.value.isEmpty then "" else CompressionSourceData.skeletons(n.value), n.value.nonEmpty), hintCards = n.extra.split('|').toList.filter(_.nonEmpty).map(id))
     case "widget" => activity(n.id)
     case "hint" => CollapsibleInstructionElement(ElementId(n.id), id("common.showHint"), id(n.value))
     case "details" => CollapsibleInstructionElement(ElementId(n.id), id(n.value), id(n.extra), initiallyCollapsed = false)

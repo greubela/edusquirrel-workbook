@@ -213,7 +213,7 @@
   "sourceWidgetZipArchiveFaq0Q": "Why are the total sizes almost the same?",
   "sourceWidgetZipArchiveFaq0A": {"template": "The total size is almost the same in both scenarios (_). No compression takes place here yet; the files are only bundled into a container."},
   "sourceWidgetZipArchiveFaq1Q": "Why is transferring the archive faster?",
-  "sourceWidgetZipArchiveFaq1A": {"template": "The _ for copying a new file occurs only once for an archive, while separate files incur it individually. The more files there are, the more noticeable the difference."},
+  "sourceWidgetZipArchiveFaq1A": {"html": "The <abbr title=\"When copying many small files, the operating system has to do extra management work for every single file, such as finding it in the file system, opening it and closing it again. This overhead adds up with hundreds or thousands of files. If you pack them into a ZIP archive first, this work is done only once for a single file when copying, which is much faster.\">management overhead</abbr> for copying a new file occurs only once for an archive, while separate files incur it individually. The more files there are, the more noticeable the difference."},
   "sourceWidgetZipArchiveFaq2Q": "Why does the simulation seem so slow?",
   "sourceWidgetZipArchiveFaq2A": "For so few small files, the difference would be barely noticeable on modern drives. The simulation therefore shows a greatly slowed-down representation of copying.",
   "sourceWidgetZipArchiveFaq3Q": "Can I reproduce the difference on my own computer?",
@@ -297,7 +297,6 @@
   "transferOpen": "Open file",
   "transferCopy": "Copy data",
   "transferClose": "Close file",
-  "managementOverhead": "management overhead",
   "imageTextComparison": {"template": "Estimated image file: _ bytes · Text file: _ bytes · Difference: _ bytes."},
   "estimatedSize": {"template": "Estimate: ~_%"},
   "blockSizeSummary": {"template": "Original: _ bits · Block model: _ bits · Savings: _ bits"},
@@ -327,5 +326,9 @@
   "sourceWidgetLossyClosingFiles0FeedbackCorrect": "Correct! For photos, lossy compression exploits properties of the eye. The only thing that matters is not to reduce critical details too much.",
   "sourceWidgetLossyClosingFiles1FeedbackCorrect": "Correct! Video consists of many individual frames. Methods such as MJPEG compress each frame lossily, similar to JPEG for photos.",
   "sourceWidgetLossyClosingFiles2FeedbackCorrect": "Correct! Readable text cannot tolerate changed bits. Lossless methods such as the dictionary from section 1 can still exploit repetitions.",
-  "sourceWidgetLossyClosingFiles3FeedbackCorrect": "Correct! Encrypted data contains no usable patterns. Lossy compression would change bits and make the content unusable; lossless compression saves hardly anything."
+  "sourceWidgetLossyClosingFiles3FeedbackCorrect": "Correct! Encrypted data contains no usable patterns. Lossy compression would change bits and make the content unusable; lossless compression saves hardly anything.",
+  "sourceWidgetFilesystemSimulatorDeltaMetaOnly": "Problematic metadata removed",
+  "sourceWidgetFilesystemSimulatorDeltaUnchanged": "No change in size",
+  "sourceLosslessTask2BSolution": "Suggested solution:\n\ndef encode(text):\n    result = []  # 2D-Array: z.B. [[Zeichen, Anzahl], ...]\n    i = 0\n    while i < len(text):\n        zeichen = text[i]\n        anzahl = 1\n        while i + anzahl < len(text) and text[i + anzahl] == zeichen:\n            anzahl += 1\n        result.append([zeichen, anzahl])\n        i += anzahl\n    return result\n\ndef decode(tuples):\n    result = \"\"\n    for item in tuples:\n        zeichen = item[0]\n        anzahl = item[1]\n        result += zeichen * anzahl\n    return result",
+  "sourceLosslessTask3CSolution": "Suggested solution: Here text is already a list of words (without spaces), e.g. after splitting at spaces.\n\ndef compress(text):\n    dictionary = []  # 2D-Array: z.B. [[Code, Wort], ...]\n    result = []\n    next_code = 1\n    for word in text:\n        gefunden = False\n        for eintrag in dictionary:\n            if eintrag[1] == word:\n                result.append(eintrag[0])  # bekannten Code speichern\n                gefunden = True\n                break\n        if not gefunden:\n            code = \"W\" + str(next_code)\n            dictionary.append([code, word])\n            result.append(word)  # Erstvorkommen: Wort selbst\n            next_code += 1\n    return result, dictionary\n\ndef decompress(data, dictionary):\n    result = \"\"\n    for item in data:\n        # item ist entweder noch das Wort oder ein Code wie \"W1\"\n        if isinstance(item, str) and item.startswith(\"W\") and item[1:].isdigit():\n            for eintrag in dictionary:\n                if eintrag[0] == item:\n                    result += eintrag[1] + \" \"\n                    break\n        else:\n            result += item + \" \"\n    return result.strip()"
 }
