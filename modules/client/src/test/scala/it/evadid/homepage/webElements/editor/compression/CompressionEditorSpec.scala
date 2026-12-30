@@ -61,7 +61,7 @@ class CompressionEditorSpec extends UiDomSuite {
     }
   }
 
-  test("run-length text shows its runs, decoding and the challenges it achieved") {
+  test("run-length text shows its runs and decoding") {
     val (answer, element) = editor(RunLengthText("AAB"))
     mounted(element) { root =>
       def outputs = all(root, "pre.compression-output").map(_.textContent)
@@ -69,8 +69,7 @@ class CompressionEditorSpec extends UiDomSuite {
       assertEquals(outputs, List("(A,2) (B,1)", "AAB"))
       typeInto(one(root, "textarea"), "AAAAAAAAAAAA")
       assertEquals(outputs, List("(A,12)", "AAAAAAAAAAAA"))
-      val achieved = answer.now().asInstanceOf[RunLengthText].achieved
-      assertEquals(achieved, Seq(0, 2), "halving the size and a run of ten are achieved")
+      assertEquals(answer.now(), RunLengthText("AAAAAAAAAAAA"))
     }
   }
 
@@ -148,7 +147,6 @@ class CompressionEditorSpec extends UiDomSuite {
         _ = typeInto(brightness, "2")
         _ = assertEquals((answer.now().asInstanceOf[ImageBlocks].luminanceBlock, answer.now().asInstanceOf[ImageBlocks].chromaBlock), (4, 2))
         _ = assertEquals(canvas.lastRaster, rgb(2, 4))
-        _ = assertEquals(answer.now().asInstanceOf[ImageBlocks].challenges, List(false, true, true), "challenges")
       } yield ()).transform { outcome => canvas.uninstall(); outcome }
     }
   }

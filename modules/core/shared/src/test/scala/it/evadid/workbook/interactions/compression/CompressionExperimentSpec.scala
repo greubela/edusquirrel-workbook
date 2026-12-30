@@ -57,10 +57,12 @@ class CompressionExperimentSpec extends munit.FunSuite {
     assertEquals(ImageBlocks("image.jpg", 64, 64).sampleBytes, 450)
     intercept[IllegalArgumentException](ImageBlocks("image.jpg", 3))
   }
-  test("RLE challenges are sticky and photo capacity is decimal") {
-    val first = RunLengthText().edit("A" * 12)
-    assertEquals(first.achieved, List(0, 2))
-    assertEquals(first.edit("ABCDE").achieved, List(0, 1, 2))
+  test("challenges judge their own experiment and photo capacity is decimal") {
+    import CompressionChallenge.*
+    assertEquals(List(RunLengthSave50, RunLengthNegativeSaving, RunLengthLongRun).map(_.isMet(RunLengthText("A" * 12))), List(true, false, true))
+    assertEquals(RunLengthNegativeSaving.isMet(RunLengthText("ABCDE")), true)
+    assertEquals(RunLengthLongRun.isMet(ImageBlocks("image.jpg")), false, "another experiment never meets a challenge")
+    assertEquals(List(ImageSmallFile, ImageFaceDetails, ImageEyeColour).map(_.isMet(ImageBlocks("image.jpg", 8, 64))), List(true, false, false))
     assertEquals(PhotoBudget(4).count, 500L)
     assertEquals(PhotoBudget(2001).count, 0L)
   }

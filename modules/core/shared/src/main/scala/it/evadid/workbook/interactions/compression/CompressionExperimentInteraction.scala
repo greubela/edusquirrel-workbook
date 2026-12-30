@@ -5,7 +5,9 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 
-case class CompressionExperimentInteraction(elementId: ElementId, title: LanguageMapContentId, initial: CompressionExperiment)
+/** An experiment the learner edits; each of its `challenges` is graded once the history reached it. */
+case class CompressionExperimentInteraction(elementId: ElementId, title: LanguageMapContentId, initial: CompressionExperiment,
+    challenges: Seq[CompressionChallenge] = Nil)
   extends WorkbookInteractionElement[CompressionExperimentInteractionFormat.type] {
 
   override val defaultValue = initial
@@ -23,17 +25,20 @@ case class CompressionExperimentInteraction(elementId: ElementId, title: Languag
 
   override val associatedFactory = CompressionExperimentInteraction.factory
 
+  override val gradingElements: Seq[CompressionChallengeGrader] = challenges.map(CompressionChallengeGrader(_))
+
 }
 
 object CompressionExperimentInteraction {
 
   val factory = new WorkbookElementFactory.SimpleWorkbookElementFactory[CompressionExperimentInteraction] {
-    override protected val constructorFieldOrder = List("elementId", "title", "initial")
+    override protected val constructorFieldOrder = List("elementId", "title", "initial", "challenges")
 
     override def finishSerialization(base: WorkbookElementSerializable, e: CompressionExperimentInteraction): WorkbookElementSerializable =
-      base.withElementAddedAs("title", e.title).withElementAddedAs("initial", e.initial)
+      base.withElementAddedAs("title", e.title).withElementAddedAs("initial", e.initial).withElementAddedAs("challenges", e.challenges)
 
     override def finishDeserialization(e: WorkbookElementSerializable): CompressionExperimentInteraction =
-      CompressionExperimentInteraction(e.elementId, e.getElementAs[LanguageMapContentId]("title"), e.getElementAs[CompressionExperiment]("initial"))
+      CompressionExperimentInteraction(e.elementId, e.getElementAs[LanguageMapContentId]("title"), e.getElementAs[CompressionExperiment]("initial"),
+        e.getElementAs[Seq[CompressionChallenge]]("challenges"))
   }
 }

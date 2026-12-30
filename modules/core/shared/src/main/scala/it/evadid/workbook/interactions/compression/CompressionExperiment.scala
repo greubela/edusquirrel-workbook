@@ -26,20 +26,14 @@ case class VideoBudget(bitrateMbps: Double = 5, durationSeconds: Int = 300, copi
 }
 
 @key("RunLengthText")
-case class RunLengthText(text: String = "AAABBBCCDDDDDA", achieved: Seq[Int] = Nil) extends CompressionExperiment derives ReadWriter {
-  require(text.length <= 2000 && achieved.distinct == achieved && achieved.forall(i => i >= 0 && i < 3))
+case class RunLengthText(text: String = "AAABBBCCDDDDDA") extends CompressionExperiment derives ReadWriter {
+  require(text.length <= 2000)
 
-  def challenges: Seq[Boolean] = {
-    val r = CompressionAlgorithms.runs(text);
-    val original = CompressionAlgorithms.utf8Bytes(text);
-    val encoded = CompressionAlgorithms.runBytes(r)
-    List(text.length >= 5 && encoded <= original * 0.5, text.length >= 5 && encoded > original, r.exists(_.count >= 10))
-  }
+  def runs: Seq[CharacterRun] = CompressionAlgorithms.runs(text)
 
-  def edit(next: String): RunLengthText = {
-    val v = copy(text = next);
-    v.copy(achieved = (achieved ++ v.challenges.zipWithIndex.collect { case (true, i) => i }).distinct.sorted)
-  }
+  def originalBytes: Int = CompressionAlgorithms.utf8Bytes(text)
+
+  def encodedBytes: Int = CompressionAlgorithms.runBytes(runs)
 }
 
 @key("DictionaryText")
@@ -72,8 +66,6 @@ case class ImageBlocks(imageResource: String, luminanceBlock: Int = 1, chromaBlo
   def sampleBytes: Int = samples(luminanceBlock) + 2 * samples(chromaBlock)
 
   def estimatePercent: Int = math.round(100.0 * 16 / (luminanceBlock * chromaBlock + 15)).toInt
-
-  def challenges: Seq[Boolean] = List(estimatePercent <= 20, luminanceBlock <= 4, chromaBlock <= 32)
 }
 
 case class ImageFileComparison(textBytes: Int, imageBytes: Int, note: Option[LanguageMapContentId] = None) derives ReadWriter {

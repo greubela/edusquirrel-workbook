@@ -6,6 +6,7 @@ import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.assignment.AssignmentGrader
 import it.evadid.workbook.interactions.blockchain.{HashCollisionGrader, HashPreimageGrader, Sha256PrefixGrader}
+import it.evadid.workbook.interactions.compression.CompressionChallengeGrader
 import it.evadid.workbook.interactions.mailbox.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo}
 import it.evadid.workbook.interactions.pixel.PixelTargetGrader
 import it.evadid.workbook.interactions.programming.{ProgrammingPermissionsGrader, ProgrammingTestGrader, ProtectedFunctionsGrader}
@@ -60,6 +61,7 @@ object GradingTexts {
     case grader: Sha256PrefixGrader => GradingTexts.entry(LanguageMapContentId("blockchainWorkbook/shaPrefixGrader"), MessageArg.Number(grader.zeros))
     case _: HashCollisionGrader => GradingTexts.entry(LanguageMapContentId("blockchainWorkbook/collisionGrader"))
     case grader: HashPreimageGrader => GradingTexts.entry(LanguageMapContentId("blockchainWorkbook/preimageGrader"), MessageArg.Code(grader.target))
+    case grader: CompressionChallengeGrader => GradingTexts.entry(grader.challenge.description)
     case _: PixelTargetGrader => GradingTexts.entry(LanguageMapContentId("digitalWorkbooks/pixelTargetGrader"))
     case _: MailSortingGrader => GradingTexts.entry(InteractionEditorLabel.MailEditor("SortingGraderDescription"))
     case _: MailLinkCheckGrader => GradingTexts.entry(InteractionEditorLabel.MailEditor("LinkCheckGraderDescription"))

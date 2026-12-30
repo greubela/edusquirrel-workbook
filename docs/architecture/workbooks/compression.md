@@ -15,7 +15,12 @@ controls (and browser image APIs) in
 [`editor/compression`](../../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/compression); the factory
 supplies text and scenarios, editors never read workbook content.
 
-Written answers render inline, experiments in the fullscreen dialog. Accepted values survive navigation and reload,
+Experiments work in the workbook line, as in the original. The run-length and image-block experiments also open
+the same view in the fullscreen editor (one state, two views); the storage simulators show a card with their storage
+map and open the fullscreen editor. An experiment's challenges (run-length text 2.2, "Was nimmt das Auge wahr?" 4.3) are
+`CompressionChallengeGrader`s, one per `CompressionChallenge`: an `AnswersInHistoryGrader` whose single condition is
+met once some recorded state reached it, so the experiment's state holds only its settings and the verdict appears in
+the shared feedback (rail and side panel), not in the editor. Accepted values survive navigation and reload,
 invalid numeric drafts stay local, playback stops on unmount and the slideshow position derives from the history. The
 workbook ID is `CompressionWorkbook`.
 

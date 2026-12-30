@@ -26,13 +26,15 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
 
   private def id(key: String): LanguageMapContentId = LanguageMapContentId(source(key))
 
-  private def experiment(elementId: ElementId, title: String, initial: CompressionExperiment): WorkbookElement =
-    CompressionExperimentInteraction(elementId, id(title), initial)
+  private def experiment(elementId: ElementId, title: String, initial: CompressionExperiment,
+      challenges: Seq[CompressionChallenge] = Nil): WorkbookElement =
+    CompressionExperimentInteraction(elementId, id(title), initial, challenges)
 
   private def activity(widget: String): WorkbookElement = widget match {
     case "calculator-video" => experiment(ElementId(widget), "section0.task1.title", VideoBudget())
     case "calculator-photo" => experiment(ElementId(widget), "section0.task2.title", PhotoBudget())
-    case "widget-s1-rle" => experiment(ElementId(widget), "lossless.task2.title", RunLengthText())
+    case "widget-s1-rle" => experiment(ElementId(widget), "lossless.task2.title", RunLengthText(),
+      List(CompressionChallenge.RunLengthSave50, CompressionChallenge.RunLengthNegativeSaving, CompressionChallenge.RunLengthLongRun))
     case "widget-s1-rle-text" => experiment(ElementId(widget), "lossless.task3.title", RunLengthText(CreateCompressionWorkbook.sampleText))
     case "widget-s1-dict" => experiment(ElementId(widget), "widget.dict.dictTableLabel", DictionaryText(CreateCompressionWorkbook.sampleText))
     case "widget-s1-efficiency" => sortingReasonExercise(ElementId(widget),
@@ -42,7 +44,8 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
     case "widget-s2-bitflip" => experiment(ElementId(widget), "lossy.task1.title", BitComparison())
     case "widget-s2-jpeg-slideshow" => Slideshow(ElementId(widget),
       (0 until 6).map(i => contentDisplay(ElementId(s"jpeg-image-$i"), t(s"jpegImage$i"))).toList)
-    case "widget-s2-blockavg" => experiment(ElementId(widget), "lossy.task3.title", ImageBlocks(CreateCompressionWorkbook.imageResource))
+    case "widget-s2-blockavg" => experiment(ElementId(widget), "lossy.task3.title", ImageBlocks(CreateCompressionWorkbook.imageResource),
+      List(CompressionChallenge.ImageSmallFile, CompressionChallenge.ImageFaceDetails, CompressionChallenge.ImageEyeColour))
     case "widget-s2-blocksize" => experiment(ElementId(widget), "lossy.task4.title", ImageBlocks(CreateCompressionWorkbook.imageResource, separateChannels = false))
     case "widget-s2-text-vs-jpeg" => experiment(ElementId(widget), "lossy.task5.title", ImageBlocks(CreateCompressionWorkbook.screenshotResource,
       imageWidth = CompressionSourceData.screenshotWidth, imageHeight = CompressionSourceData.screenshotHeight, comparison = Some(ImageFileComparison(

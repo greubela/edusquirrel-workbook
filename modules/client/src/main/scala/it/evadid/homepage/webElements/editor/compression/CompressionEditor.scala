@@ -60,14 +60,10 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       numberControl("copies", _.asInstanceOf[VideoBudget].copies, (a, v) => a.asInstanceOf[VideoBudget].copy(copies = v.toInt), 1, 10000),
       numberControl("capacity", _.asInstanceOf[VideoBudget].capacityMB, (a, v) => a.asInstanceOf[VideoBudget].copy(capacityMB = v.toInt), 1, 1000000))
     case _: RunLengthText => div(
-      textControl(_.asInstanceOf[RunLengthText].text, (a, text) => a.asInstanceOf[RunLengthText].edit(text)),
+      textControl(_.asInstanceOf[RunLengthText].text, (a, text) => a.asInstanceOf[RunLengthText].copy(text = text)),
       pre(cls := "compression-output", text <-- answer.signal.map(a => CompressionAlgorithms.runs(a.asInstanceOf[RunLengthText].text)
         .map(r => s"(${r.symbol},${r.count})").mkString(" "))),
       p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("rleCostNote"))),
-      child <-- answer.signal.map(a => {
-        val v = a.asInstanceOf[RunLengthText];
-        ul(List("save50", "negativeSaving", "longRun").zipWithIndex.map((key, i) => li(if v.achieved.contains(i) then "✓ " else "○ ", text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(s"widget.rle.challenges.$key"))))))
-      }),
       h3(text <-- fullInfo.signals.textSignal(CompressionWorkbook("decodedText"))), pre(cls := "compression-output", text <-- answer.signal.map(a =>
         CompressionAlgorithms.decodeRuns(CompressionAlgorithms.runs(a.asInstanceOf[RunLengthText].text)))))
     case _: DictionaryText => div(
@@ -147,7 +143,7 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("jpegModelNote"))),
       child <-- answer.signal.map(a => {
         val v = a.asInstanceOf[ImageBlocks];
-        if v.comparison.nonEmpty then p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("estimatedSize"), Seq(v.estimatePercent.toString))) else if v.separateChannels then ul(v.challenges.zipWithIndex.map((done, i) => li(if done then "✓ " else "○ ", text <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey(s"lossy.task3.challenge${i + 1}"))))), li(text <-- fullInfo.signals.textSignal(CompressionWorkbook("estimatedSize"), Seq(v.estimatePercent.toString)))) else p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("blockSizeSummary"), Seq((v.imageWidth * v.imageHeight * 24).toString, (v.sampleBytes * 8).toString, ((v.imageWidth * v.imageHeight * 3 - v.sampleBytes) * 8).toString)))
+        if v.comparison.nonEmpty then p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("estimatedSize"), Seq(v.estimatePercent.toString))) else if v.separateChannels then p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("estimatedSize"), Seq(v.estimatePercent.toString))) else p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("blockSizeSummary"), Seq((v.imageWidth * v.imageHeight * 24).toString, (v.sampleBytes * 8).toString, ((v.imageWidth * v.imageHeight * 3 - v.sampleBytes) * 8).toString)))
       }))
     case _ => activities.getDomElement()
   }
