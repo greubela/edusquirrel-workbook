@@ -16,8 +16,8 @@ import it.evadid.workbook.session.user.{User, UserId}
 /** Marisa Breßler's workbook "Tracking im Netz" (`2026-08-30_Arbeitsheft Tracking.pdf` and its additional material),
   * word for word in the language map `trackingWorkbook`. Its seven chapters are sections, followed by the glossary.
   * Every box of the original is a box: an information box keeps its title, a task box has a short title and its text
-  * opens with the task sentence, after the text leading to it. Element IDs are `tracking-<scope>-<name>`, the scope naming the
-  * chapter (`s1` … `s7`), boxes ending in `-box`. What differs from the original:
+  * opens with the task sentence, after the text leading to it. Element IDs are `tracking-<scope>-<name>`, the scope
+  * naming the chapter (`s1` … `s7`), boxes ending in `-box`. What differs from the original:
   * [tracking workbook](docs/lookandfeel/workbooks/tracking.md).
   */
 case class CreateTrackingWorkbook() extends WorkbookFactory {
@@ -103,7 +103,7 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
     val s = "s1"
     def marking(person: String) = task(s, s"s1Mark$person", Nil, text(s, s"s1Queries$person"),
       labeledInstruction(eid(s, s"todo-$person"), group + "/todoTitle", group + "/todoUnderline", TodoLabel))
-    def profiling(person: String) = task(s, s"s1Profile$person", Nil, 
+    def profiling(person: String) = task(s, s"s1Profile$person", Nil,
       profile(s, s"s1Profile$person"), textAs(s, s"s1Profile$person-legend", "certaintyLegend"))
     section(s,
       intro(s, "s1Intro"),
