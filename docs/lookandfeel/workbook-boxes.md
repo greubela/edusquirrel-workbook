@@ -24,5 +24,6 @@ Tasks themselves are task boxes (containers), not text boxes.
 - **Short headings.** The heading names the box's content ("Begriff: Nonce"), so a
   learner who scrolls back finds a term by its heading.
 - **Task-specific help is not a box.** Tips, sentence starters and partial solutions for
-  one task are hint cards on its answer, so that the learner chooses when to see them.- **Distinct colours.** Every type has a colour of its own, so that boxes of different
+  one task are hint cards on its answer, so that the learner chooses when to see them.
+- **Distinct colours.** Every type has a colour of its own, so that boxes of different
   types stay apart when they stand next to each other.
