@@ -35,7 +35,7 @@ object TurtleScene:
   }
 
   enum LineResult:
-    case Correct, Unexpected, Duplicate, Missing, Neutral
+    case Correct, Unexpected, Duplicate, WrongColor, Missing, Neutral
     /** Step-by-step replay: the segment drawn by the current step, and segments of later steps. */
     case Current, Upcoming
 
@@ -59,6 +59,7 @@ object TurtleScene:
       case TurtleLineStatus.EXPECTED_BUT_MISSING => LineResult.Missing
       case TurtleLineStatus.EXISTING_BUT_UNEXPECTED => LineResult.Unexpected
       case TurtleLineStatus.DUPLICATE => LineResult.Duplicate
+      case TurtleLineStatus.WRONG_COLOR => LineResult.WrongColor
     RenderedLine(graded.line.start, graded.line.end, result, graded.jump)
   }
 
@@ -66,31 +67,22 @@ object TurtleScene:
     RenderedAngle(angle.vertex, angle.fromHeading, angle.degrees, angle.lineBefore, angle.lineAfter)
   }.toList
 
-  /** The scene of `program` against `expected`: the shared core geometry and grading result as display objects. */
-  def buildScene[T: Fractional](program: Seq[TurtleCommand[T]], expected: Seq[LineToRender[T]], tolerance: Double = 1e-7,
-      gradeJumps: Boolean = true): TurtleScene = {
+  /** The scene of `program` against `expected` lines, matched as `exact` says ([[TurtleGradingLogic.compareLines]]). */
+  def buildScene[T: Fractional](program: Seq[TurtleCommand[T]], expected: Seq[LineToRender[T]],
+      exact: LineMatching.Exact = LineMatching.Exact()): TurtleScene = {
     val actual = graphic(program)
     val targets = expected.map(line => TurtleGraphic.Movement(line.start.toDouble, line.end.toDouble, line.jump))
-    TurtleScene(renderedLines(TurtleGradingLogic.compareLines(actual.renderMovements, targets, tolerance, gradeJumps)),
+    TurtleScene(renderedLines(TurtleGradingLogic.compareLines(actual.renderMovements, targets, exact, colors = false)),
       renderedAngles(actual.renderAngles), texts = actual.renderLabels)
   }
 
-  def buildScene[T: Fractional](program: Seq[TurtleCommand[T]], expected: TurtleGraphic): TurtleScene =
-    buildScene(program, expected, 1e-7)
-
-  def buildScene[T: Fractional](program: Seq[TurtleCommand[T]], expected: TurtleGraphic, tolerance: Double): TurtleScene =
-    buildScene(program, expected, tolerance, gradeJumps = true)
-
-  def buildScene[T: Fractional](program: Seq[TurtleCommand[T]], expected: TurtleGraphic, tolerance: Double,
-      gradeJumps: Boolean): TurtleScene =
-    buildScene(graphic(program), expected, tolerance, gradeJumps)
+  /** The scene of `program` against `expected`, compared as `comparison` says. */
+  def buildScene[T: Fractional](program: Seq[TurtleCommand[T]], expected: TurtleGraphic, comparison: ShapeComparison): TurtleScene =
+    buildScene(TurtleGraphicComparison(graphic(program), expected, comparison))
 
   def buildScene(comparison: TurtleGraphicComparison): TurtleScene =
     TurtleScene(renderedLines(comparison.difference), renderedAngles(comparison.angles), texts = comparison.actual.renderLabels,
       template = template(comparison.expected))
-
-  def buildScene(actual: TurtleGraphic, expected: TurtleGraphic, tolerance: Double, gradeJumps: Boolean): TurtleScene =
-    buildScene(TurtleGraphicComparison(actual, expected, tolerance, gradeJumps))
 
   /** The layers of a drawing, from the bottom. Each object names its layer here, so one place decides how every view
     * stacks: the axes, above them the template, the angle sectors, the lines (see [[layer]]), the points
@@ -117,7 +109,7 @@ object TurtleScene:
       case LineResult.Current => 4
       case _ if line.jump => 0
       case LineResult.Neutral | LineResult.Correct | LineResult.Missing => 1
-      case LineResult.Unexpected | LineResult.Duplicate => 2
+      case LineResult.Unexpected | LineResult.Duplicate | LineResult.WrongColor => 2
       case LineResult.Upcoming => 3)
 
   /** CSS classes of a rendered segment: its result and, for pen-up travel, the dashed jump style. */
@@ -126,6 +118,7 @@ object TurtleScene:
       case LineResult.Correct => "turtle-line--correct"
       case LineResult.Unexpected => "turtle-line--unexpected"
       case LineResult.Duplicate => "turtle-line--duplicate"
+      case LineResult.WrongColor => "turtle-line--wrong-color"
       case LineResult.Missing => "turtle-line--missing"
       case LineResult.Neutral => "turtle-line--neutral"
       case LineResult.Current => "turtle-line--current"

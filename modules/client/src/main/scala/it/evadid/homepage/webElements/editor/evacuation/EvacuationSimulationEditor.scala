@@ -54,10 +54,10 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
     if (modes.chosen.now() == SimulatorMode.Simulate && !playback.prepare(answer.now())) error.set("evacuationRunLimit")
   }
 
-  /** The floor of the answer drawn in its sprite map, as `floor` shows it. */
+  /** The floor of the answer drawn in a sprite map of its layout, as `floor` shows it. */
   private def floorCanvas(floor: StrictSignal[it.evadid.evacuation.evacuationGrid.model.EvaFloorMap]): Element =
-    div(child <-- answer.signal.map(_.floor.spriteMap.id).distinct.map(id => EvaFloorCanvas(
-      ScenarioEditor.spriteMap(fullInfo, id), floor, Val(Nil), TileMapController.noopController)))
+    div(child <-- answer.signal.map(_.floor.spriteMap.id.layout).distinct.map(layout => EvaFloorCanvas(
+      fullInfo, layout, floor, Val(Nil), TileMapController.noopController)))
 
   override def getDomElement(): Element = div(cls := "evacuation-editor",
     onMountCallback(ctx => {

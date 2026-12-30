@@ -11,7 +11,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeTarget, TurtleDrawingPolicy}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeTarget}
 import it.evadid.workbook.abstractions.grading.GradingImportance
 import it.evadid.vm.execution.{ProgramEntry, ProgramValue}
 import it.evadid.vm.execution.turtle.TurtleGraphic
@@ -265,7 +265,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   /** A task to recreate `target`, typed in Python from `initialCode`, compared by its strokes. */
   private def recreate(id: ElementId, target: TurtleGraphic, initialCode: String = ""): ProgrammingExercise =
     ProgrammingExercise.recreateTurtleShape(id, ProgrammingState.fromRaw(initialCode, Python), ShapeTarget.Drawing(target),
-      comparisonPolicy = TurtleDrawingPolicy.Strokes, editorConfig = ProgrammingEditorConfig.embroidery)
+      editorConfig = ProgrammingEditorConfig.embroidery)
 
   private def pythonTurtle(code: String): ProgrammingState =
     ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))

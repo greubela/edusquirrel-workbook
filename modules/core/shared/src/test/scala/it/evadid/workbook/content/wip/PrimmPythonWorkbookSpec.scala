@@ -4,7 +4,13 @@ import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.abstractions.grading.Verdict
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, RecreateShapeGrader, ShapeTarget}
+import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
+
+import scala.concurrent.ExecutionContext.Implicits.global
+import scala.concurrent.Future
 
 import it.evadid.core.util.io.TestFiles
 
@@ -50,5 +56,26 @@ class PrimmPythonWorkbookSpec extends FunSuite {
       Option.when(result.toOption.isEmpty || result.losesFunctionality)(s"$id: ${result.messages}")
     }
     assertEquals(failures, Nil)
+  }
+
+  test("a task's drawing and loop checks accept its sample solution") {
+    val exercises = workbook.allChildrenFullSubtree.collect { case exercise: ProgrammingExercise => exercise }
+    val checked = exercises.flatMap(exercise => exercise.graders.sampleSolution.toList.flatMap(solution =>
+      exercise.graders.availableGraders.collect { case grader: (RecreateShapeGrader | ProgramStructureGrader) => (exercise.elementId, grader, solution) }))
+    assert(checked.nonEmpty)
+    Future.traverse(checked) { (id, grader, solution) =>
+      grader.resultFor(solution, TestExecutionContext()).map(result => Option.when(!result.verdict.contains(Verdict.Correct))(s"$id ${grader.key}: $result"))
+    }.map(failures => assertEquals(failures.flatten, Nil))
+  }
+
+  test("a task's drawing check asks for the colours its sample solution sets") {
+    val shapes = workbook.allChildrenFullSubtree.collect { case exercise: ProgrammingExercise => exercise }.flatMap(exercise =>
+      exercise.graders.sampleSolution.toList.flatMap(solution =>
+        exercise.graders.availableGraders.collect { case grader: RecreateShapeGrader => (grader, solution) }))
+    assert(shapes.forall(_._1.comparison.colors))
+    val square = "from turtle import *\n\npencolor(\"blue\")\npensize(2)\nfor i in range(4):\n    forward(100)\n    right(90)\n"
+    val grader = shapes.map(_._1).find(_.target == ShapeTarget.SampleSolution(CreatePrimmPythonWorkbook.program(square))).get
+    val recolored = CreatePrimmPythonWorkbook.program(square.replace("blue", "red"))
+    grader.resultFor(recolored, TestExecutionContext()).map(result => assertEquals(result.verdict, Some(Verdict.Incorrect)))
   }
 }

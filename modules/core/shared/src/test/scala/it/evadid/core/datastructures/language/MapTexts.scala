@@ -18,7 +18,7 @@ object MapTexts {
     val file = Files.list(root).toArray.map(_.asInstanceOf[Path]).find(_.getFileName.toString.toLowerCase == mapId)
       .map(_.resolve(s"map-${human.localeCode}.json")).filter(Files.exists(_))
     file.fold(Map.empty)(found => ujson.read(Files.readString(found)).obj.toMap.flatMap((key, value) =>
-      LanguageMapContent.readAuthored(value).collect { case text: LanguageMapContent.Text => key.toLowerCase -> text }))
+      LanguageMapContent.readAuthored(value).map(_.content).collect { case text: LanguageMapContent.Text => key.toLowerCase -> text }))
   })
 
   /** The text of `id` in `human`, else in English, else its id. */

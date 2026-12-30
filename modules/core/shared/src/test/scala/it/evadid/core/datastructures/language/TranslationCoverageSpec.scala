@@ -7,7 +7,7 @@ import munit.FunSuite
 
 class TranslationCoverageSpec extends FunSuite {
   private def entries(area: String, scope: LanguageScope[HumanLanguage], keys: Seq[String]) =
-    keys.map(key => LanguageMapEntry(LanguageMapContentId(area, key), scope, LanguageMapContent.plain(key)))
+    keys.map(key => LanguageMapEntry(LanguageMapContentId(area, key), scope, LanguageScope.AllLanguages, LanguageMapContent.plain(key)))
 
   private val keys = (1 to 20).map(number => s"text$number")
   private val triples = ParsedTriples((

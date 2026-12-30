@@ -13,6 +13,9 @@ import it.evadid.workbook.interactions.basic.TextInteraction.{ContentForLlmInter
 import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.interactions.slideshow.Slideshow
 import it.evadid.workbook.interactions.table.*
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer.{Number, Spelling}
+import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, SiPrefix}
 import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.ContentDisplay
@@ -41,6 +44,10 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
 
   /** The prompt `key` followed by its answer field. */
   private def answer(key: String, hints: String*): List[WorkbookElement] = List(text(key), answerField(key, hints = hints))
+
+  /** The prompt `key` followed by its answer field, checked against `accepted`. */
+  private def checkedAnswer(key: String, accepted: AcceptedAnswer*): List[WorkbookElement] =
+    List(text(key), answerField(key, Some(TextCheck(accepted))))
 
   /** The prompt `key` of the solved task `taskKey` followed by its answer field, which an LLM grades by the task's
     * criterion `<taskKey>Criterion` against the task's suggested solution. One criterion covers all parts of a task; the
@@ -118,7 +125,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       solvedTask("sha256Experiments", "task", text("sha256Experiments") :: Sha256Interaction(ElementId("blockchain-sha-compare"), id("shaCompareTitle")) ::
         gradedAnswer("sha256Experiments", "sha256ExperimentsText", "sha256ExperimentsTextHint") ++ gradedAnswer("sha256Experiments", "sha256ExperimentsLetters", "sha256ExperimentsLettersHint") ++ gradedAnswer("sha256Experiments", "sha256ExperimentsSimilar")),
       solvedTask("sha256Count", "task", List(text("sha256Count"), answerField("sha256Count",
-        Some(TextCheck(List("2^256", "2**256", "2²⁵⁶", BigInt(2).pow(256).toString))), List("sha256CountHint")))),
+        Some(TextCheck(AcceptedAnswer.spellings("2^256", "2**256", "2²⁵⁶", BigInt(2).pow(256).toString))), List("sha256CountHint")))),
       solvedTask("shaZeroPrefix", "finalTask", text("shaZeroPrefix") ::
         Sha256Interaction(ElementId("blockchain-sha-prefix-one"), id("shaPrefixOneTitle"), FindSha256Prefix(1)) :: gradedAnswer("shaZeroPrefix", "shaZeroPrefixLonger")),
       text("section4End"))),
@@ -126,7 +133,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       solvedTask("annaDeletes", "task", text("annaDeletes") :: gradedAnswer("annaDeletes", "annaDeletesProblem") ++ gradedAnswer("annaDeletes", "annaDeletesOther")),
       solvedTask("copiesProposals", "task", gradedAnswer("copiesProposals", "copiesProposals")),
       text("powProblem"), term("conceptPow"), text("powAnalogy"), story("powBlocksStory"),
-      solvedTask("bitcoinBlockSize", "task", answer("bitcoinBlockSize")),
+      solvedTask("bitcoinBlockSize", "task", checkedAnswer("bitcoinBlockSize", Number(4000, 1000))),
       story("powStructure"), Slideshow(ElementId("blockchain-chain-slides"), (1 to ChainSlides).map(i => text(f"chainSlide$i%02d"))),
       term("termBlockchain"),
       solvedTask("genesisPrevious", "task", gradedAnswer("genesisPrevious", "genesisPrevious")),
@@ -138,9 +145,9 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       solvedTask("miningPractice", "task", text("miningPractice") :: BlockchainInteraction(ElementId("blockchain-mining-lab"), id("powSimulatorTitle"), emptyChain, sourceZeros,
         MineChain(miningPracticeBlocks)) ::
         gradedAnswer("miningPractice", "miningPracticeChange") ++ gradedAnswer("miningPractice", "miningPracticeRepair") ++
-        List(text("miningPracticeAverage"), answerField("miningPracticeAverage", Some(TextCheck(averageAttempts)))) ++ answer("miningPracticeAnna")),
+        checkedAnswer("miningPracticeAverage", averageAttempts*) ++ answer("miningPracticeAnna")),
       story("powAnalogyBreaks"),
-      solvedTask("pagesPerDay", "task", answer("pagesPerDay")),
+      solvedTask("pagesPerDay", "task", checkedAnswer("pagesPerDay", Number(BigDecimal("2.4"), BigDecimal("0.6")))),
       solvedTask("averageOnly", "task", gradedAnswer("averageOnly", "averageOnly")),
       story("longestRule"),
       solvedTask("longestLedger", "task", gradedAnswer("longestLedger", "longestLedger")),
@@ -156,9 +163,9 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       text("miningEnergy"),
       solvedTask("energyComparison", "task", text("energyComparison") :: gradedAnswer("energyComparison", "energyComparisonElectricity") ++ gradedAnswer("energyComparison", "energyComparisonCarbon") ++ gradedAnswer("energyComparison", "energyComparisonWater")),
       solvedTask("difficulty", "task", text("difficulty") :: gradedAnswer("difficulty", "difficultyOld") ++ gradedAnswer("difficulty", "difficultyPopularity") ++ gradedAnswer("difficulty", "difficultyEnergy")),
-      solvedTask("throughput", "task", text("throughput") :: answer("throughputPerSecond") ++ gradedAnswer("throughput", "throughputProblem")),
+      solvedTask("throughput", "task", text("throughput") :: checkedAnswer("throughputPerSecond", Number(7, 1)) ++ gradedAnswer("throughput", "throughputProblem")),
       task("speedClaim", "task", List(text("speedClaim"))),
-      solvedTask("transactionEnergy", "task", text("transactionEnergy") :: answer("transactionEnergyEstimate") ++ gradedAnswer("transactionEnergy", "transactionEnergyEveryday") ++ gradedAnswer("transactionEnergy", "transactionEnergyClassic")),
+      solvedTask("transactionEnergy", "task", text("transactionEnergy") :: checkedAnswer("transactionEnergyEstimate", Number(820, 80, Some(MeasureUnit(Some(SiPrefix.Kilo), BaseUnit.WattHour)))) ++ gradedAnswer("transactionEnergy", "transactionEnergyEveryday") ++ gradedAnswer("transactionEnergy", "transactionEnergyClassic")),
       task("energyJustified", "finalTask", answer("energyJustified")))),
     chapter("summaryTitle", List(text("summary"), text("outlook")))
   ), User("Till Favier", UserId("author-blockchain-till-favier"), ""))
@@ -182,8 +189,8 @@ object CreateBlockchainWorkbook {
   val miningPracticeBlocks = 4
   /** Like the source's web simulation, the blocks start empty: the learners enter the hut points themselves. */
   val emptyChain: TeachingChain = TeachingChain(List.fill(5)(TeachingBlock("")))
-  /** 16⁴ hashes, in the spellings a learner may use. */
-  val averageAttempts: Seq[String] = List("65536", "65.536", "65 536", "16^4", "2^16")
+  /** 16⁴ hashes, as a number or a power. */
+  val averageAttempts: Seq[AcceptedAnswer] = Number(65536) +: AcceptedAnswer.spellings("16^4", "2^16")
 
   /** The source's flowchart: from the payer through the providers the learner enters to the recipient. */
   val paymentFlow = FlowChainInteraction(ElementId("blockchain-last-payment-flow-chain"),
@@ -210,7 +217,7 @@ object CreateBlockchainWorkbook {
   /** Task 2.1 asks for Anna's and Tom's balances. */
   val balanceTable = AnswerTableInteraction(ElementId("blockchain-balances-anna-tom"), id("balanceTitle"),
     balancePeople.map(person => id(s"person$person")), List(id("balance")),
-    balancePeople.map(person => List(EditableTableCell(Some(List(sourceBalances(person).toString))))))
+    balancePeople.map(person => List(EditableTableCell(Some(List(Number(BigDecimal(sourceBalances(person)))))))))
   val storageComparison = AnswerTableInteraction(ElementId("blockchain-ledger-storage"), id("storageTitle"),
     List(id("proposalGuard"), id("proposalCopies")), List(id("advantages"), id("disadvantages")), List.fill(2)(List.fill(2)(EditableTableCell())),
     rowHeader = Some(id("proposal")), hintCards = List("ledgerProposalsHint1", "ledgerProposalsHint2", "ledgerProposalsHint3").map(id))
@@ -227,6 +234,6 @@ object CreateBlockchainWorkbook {
     sourceInputs.map(n => id(s"number$n")), List(id("square"), id("hash")),
     sourceInputs.map(n => {
       val result = SquareMiddleHash.calculate(BigInt(n))
-      List(EditableTableCell(Some(List(result.square.toString))), EditableTableCell(Some(List(result.hash))))
+      List(EditableTableCell(Some(List(Number(BigDecimal(result.square))))), EditableTableCell(Some(List(Spelling(result.hash)))))
     }), rowHeader = Some(id("inputNumber")))
 }

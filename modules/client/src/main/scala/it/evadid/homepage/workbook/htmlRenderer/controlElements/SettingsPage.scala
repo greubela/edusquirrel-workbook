@@ -11,7 +11,8 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.code.eva.CodeView
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionLabels
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{flowchartShownVar, privateMembersShownVar, runnerVar, silentWarningsShownVar, structureButtonsShownVar}
-import it.evadid.homepage.webElements.editor.config.EvacuationEditorConfigVars.{loopVar, playbackSpeedVar, strategyVar}
+import it.evadid.evacuation.core.graphic.spritemap.SpriteMapResourceIdentifier
+import it.evadid.homepage.webElements.editor.config.EvacuationEditorConfigVars.{loopVar, playbackSpeedVar, spriteMapVar, strategyVar}
 import it.evadid.homepage.webElements.editor.abstractions.EditorSettings
 import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
@@ -124,7 +125,12 @@ final case class SettingsPage(fullInfo: FullInfo) {
         Option.when(nowhere)(p(cls := "settings-page__warning", role := "status", child.text <-- text(WorkbookLabel.Settings("NothingSaved"))))))
   }
 
-  /** The evacuation simulators: how fast they play, whether the flow player starts over, and its first strategy. */
+  /** The layouts of the workbook's floors ([[EvacuationFloorPlan.spriteMaps]]) with their label. */
+  private val spriteMapLayouts = List("default" -> WorkbookLabel.Settings("SpriteMapDefault"), "topdown" -> WorkbookLabel.Settings("SpriteMapTopdown"))
+
+  /** The evacuation simulators: how fast they play, whether the flow player starts over, its first strategy, and the grid's
+    * sprite map per layout, automatic or one of the layout's.
+    */
   private def evacuation(simulators: Var[EvacuationEditorConfig]): Section = {
     val speed = simulators.playbackSpeedVar
     val strategy = simulators.strategyVar
@@ -132,7 +138,11 @@ final case class SettingsPage(fullInfo: FullInfo) {
       row(text(WorkbookLabel.Settings("PlaybackSpeed")), None, choices(EvacuationEditorConfig.speeds, speed, factor => Val(s"$factor×"))),
       switch(text(WorkbookLabel.Settings("Loop")), None, simulators.loopVar.signal, simulators.loopVar.set),
       row(text(WorkbookLabel.Settings("FlowStrategy")), None,
-        choices(EvacuationFlowStrategy.values.toSeq, strategy, option => text(DigitalWorkbooks(option.textKey)), stacked = true)))
+        choices(EvacuationFlowStrategy.values.toSeq, strategy, option => text(DigitalWorkbooks(option.textKey)), stacked = true)),
+      spriteMapLayouts.map((layout, label) =>
+        row(text(label), Some(text(WorkbookLabel.Settings("SpriteMapHint"))),
+          choices(None +: SpriteMapResourceIdentifier.ofLayout(layout).map(Some(_)), simulators.spriteMapVar(layout),
+            _.fold(text(WorkbookLabel.Settings("SpriteMapAuto")))(spriteMap => Val(spriteMap.description)), stacked = true))))
   }
 
   /** The sections of `settings` as cards, as an editor's Settings tab shows them ([[SettingsSideTab]]), on the editor's Var. */

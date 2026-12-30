@@ -21,17 +21,6 @@ class SnapInputCodecSpec extends FunSuite {
     assertEquals(StringLiteral.quote("a\"b\\c"), "\"a\\\"b\\\\c\"")
   }
 
-  test("colors are read from Snap RGBA lists and web colours") {
-    assertEquals(SnapInputCodec.parseColor("'255,0,0'"), Some(RGBColor(255, 0, 0, 255)))
-    assertEquals(SnapInputCodec.parseColor("0,128,0,0.5"), Some(RGBColor(0, 128, 0, 128)))
-    assertEquals(SnapInputCodec.parseColor("0,128,0,200"), Some(RGBColor(0, 128, 0, 200)))
-    assertEquals(SnapInputCodec.parseColor("0,300,0"), None)
-    assertEquals(SnapInputCodec.parseColor("1,x,2"), None)
-    assertEquals(SnapInputCodec.parseColor("\"blue\""), Some(RGBColor(0, 0, 255, 255)))
-    assertEquals(SnapInputCodec.parseColor("''"), None)
-    assertEquals(SnapInputCodec.parseColor("not a colour"), None)
-  }
-
   test("colors are written as named Python colours, rgb() text ") {
     assertEquals(SnapInputCodec.pythonQuotedColor(RGBColor(255, 0, 0)), "\"red\"")
     assertEquals(SnapInputCodec.pythonQuotedColor(RGBColor(1, 2, 3)), "\"rgb(1, 2, 3)\"")

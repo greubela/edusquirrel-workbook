@@ -13,6 +13,8 @@ import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
 import it.evadid.workbook.abstractions.InteractionFormat.{AnswerTableInteractionFormat, State}
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.workbook.interactions.table.*
+import it.evadid.workbook.abstractions.grading.AcceptedAnswers
+import it.evadid.homepage.webElements.editor.NumberReadingView
 
 case object AnswerTableRenderer extends AnswerView.Factory[AnswerTableInteractionFormat.type, AnswerTableInteraction] {
   private val headerScope = new HtmlAttr[String]("scope", StringAsIsCodec)
@@ -37,7 +39,8 @@ case object AnswerTableRenderer extends AnswerView.Factory[AnswerTableInteractio
           editable.choices.map(choice => option(value := EditableTableCell.choiceValue(choice), text <-- fullInfo.signals.textSignal(choice))))
         else input(typ := "text", aria.label <-- label,
           controlled(value <-- valueSignal, onInput.mapToValue --> write(row, column)))
-        td(cls("answer-part--wrong") <-- wrong.map(_.contains(index)), control)
+        val reading = Option.when(editable.expected.exists(AcceptedAnswers.expectsNumber))(NumberReadingView.element(fullInfo, valueSignal))
+        td(cls("answer-part--wrong") <-- wrong.map(_.contains(index)), control, reading)
       case (FixedTableCell(content), _) => td(InlineMarkdown.element(fullInfo.signals.textSignal(content)))
       case (_: EditableTableCell, None) => td() // never: every editable cell of the table has an index
     }

@@ -33,7 +33,7 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.qr.CreateQrC
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.*
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
-import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{HtmlMailPreviewRenderer, HtmlSketchDownloadRenderer}
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{HtmlMailPreviewRenderer, HtmlMailSortingSolutionRenderer, HtmlSketchDownloadRenderer}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.slideshow.Slideshow
 import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection, LevelVariants}
@@ -142,6 +142,7 @@ object HtmlRenderFactory {
       case s: WorkbookSubmissionElement => Some(HtmlWorkbookSubmissionRenderer)
       case d: SketchDownload => Some(HtmlSketchDownloadRenderer)
       case m: MailPreview => Some(HtmlMailPreviewRenderer)
+      case m: MailSortingSolution => Some(HtmlMailSortingSolutionRenderer)
       case u: UnreadableElement => Some(HtmlUnreadableElementRenderer)
       // interactions
       case e: CompressionExperimentInteraction => Some(CompressionExperimentRenderer)

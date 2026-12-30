@@ -197,10 +197,22 @@
   "sec3Title": "The editor",
   "sec3Ex1Title": "Getting to know the Eva editor",
   "sec3Ex1Instr1": {"markdown": "The following exercise is meant as preparation to get to know the editor. Use the programming language of your choice (Snap, Python or Java) to reproduce the figure shown on the right!"},
-  "sec3Ex1Instr2": {"markdown": "Defining your own functions is supported as well!\n\nWrite a method `vieleck(ecken, laenge)` (polygon) that draws a regular polygon with `ecken` corners and the side length `laenge`. Also write a method `springe(weite)` (jump) that moves the turtle **without drawing** by `weite` in its current direction."},
+  "sec3Ex1Instr2": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Building your own blocks is supported as well!\n\nBuild a block `vieleck` (polygon) with the inputs `ecken` and `laenge` that draws a regular polygon with `ecken` corners and the side length `laenge`. Also build a block `springe` (jump) with the input `weite` that moves the turtle **without drawing** by `weite` in its current direction."},
+    "Java": {"markdown": "Defining your own methods is supported as well!\n\nWrite a method `vieleck(ecken, laenge)` (polygon) that draws a regular polygon with `ecken` corners and the side length `laenge`. Also write a method `springe(weite)` (jump) that moves the turtle **without drawing** by `weite` in its current direction."},
+    "other": {"markdown": "Defining your own functions is supported as well!\n\nWrite a function `vieleck(ecken, laenge)` (polygon) that draws a regular polygon with `ecken` corners and the side length `laenge`. Also write a function `springe(weite)` (jump) that moves the turtle **without drawing** by `weite` in its current direction."}
+  }},
   "sec3Ex2Title": "Programming recursively",
-  "sec3Ex2Instr1": {"markdown": "Implement the function `zeichneTurm(n)` (draw tower) recursively (without a loop): it should draw a tower of `n` bricks of width 40."},
-  "sec3Ex2Instr2": {"markdown": "Implement `zeichnePyramide(n)` (draw pyramid) recursively. It should draw a pyramid with the side length `n*20`. Do not change the `main` function."},
+  "sec3Ex2Instr1": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Build the block `zeichne turm` (draw tower) with the input `n` recursively (without a loop): it should draw a tower of `n` bricks of width 40."},
+    "Java": {"markdown": "Implement the method `zeichneTurm(n)` (draw tower) recursively (without a loop): it should draw a tower of `n` bricks of width 40."},
+    "other": {"markdown": "Implement the function `zeichneTurm(n)` (draw tower) recursively (without a loop): it should draw a tower of `n` bricks of width 40."}
+  }},
+  "sec3Ex2Instr2": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Build the block `zeichne pyramide` (draw pyramid) with the input `n` recursively. It should draw a pyramid with the side length `n*20`. Do not change the script under the green flag."},
+    "Java": {"markdown": "Implement `zeichnePyramide(n)` (draw pyramid) recursively. It should draw a pyramid with the side length `n*20`. Do not change the `main` method."},
+    "other": {"markdown": "Implement `zeichnePyramide(n)` (draw pyramid) recursively. It should draw a pyramid with the side length `n*20`. Do not change the `main` function."}
+  }},
   "sec3Ex2Instr3": {"markdown": "Fix the errors in the given program!"},
   "sec3Ex2Instr4": {"markdown": "All clear? Good, then you are ready for the big final exercise!"},
   "sec4Title": "The snowflake",
@@ -220,7 +232,11 @@
   "kochSegmentsColumn1": "Length of one segment",
   "kochSegmentsRowHeader": "Recursion depth",
   "sec4Ex2Title": "The Koch snowflake!",
-  "sec4Ex2Instr1": {"markdown": "Write the method `koch(double laenge, int tiefe)` to draw a Koch curve recursively for the given length and depth. You can use your own helper methods. In `main`, use `koch` to draw the snowflake shown, made up of three curves of length 270 at depth 2."},
+  "sec4Ex2Instr1": {"byProgrammingLanguage": {
+    "Snap": {"markdown": "Build the block `koch` with the inputs `laenge` and `tiefe` to draw a Koch curve recursively for the given length and depth. You can use your own helper blocks. In the script under the green flag, use `koch` to draw the snowflake shown, made up of three curves of length 270 at depth 2."},
+    "Java": {"markdown": "Write the method `koch(double laenge, int tiefe)` to draw a Koch curve recursively for the given length and depth. You can use your own helper methods. In `main`, use `koch` to draw the snowflake shown, made up of three curves of length 270 at depth 2."},
+    "other": {"markdown": "Write the function `koch(laenge, tiefe)` to draw a Koch curve recursively for the given length and depth. You can use your own helper functions. In `main`, use `koch` to draw the snowflake shown, made up of three curves of length 270 at depth 2."}
+  }},
   "sec4KochBaseCheck": "Does koch(90, 0) draw a straight line of length 90?",
   "sec4KochCurveCheck": "Does koch(135, 1) draw the expected curve?",
   "sec4KochStartupCheck": "Does your main program use koch to draw the snowflake?",

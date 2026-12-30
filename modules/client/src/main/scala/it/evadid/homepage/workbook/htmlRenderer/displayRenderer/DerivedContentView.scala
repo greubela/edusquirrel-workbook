@@ -19,7 +19,7 @@ import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel}
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeComparison
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.execution.ProgramEntry
 
@@ -35,12 +35,12 @@ object DerivedContentView {
   /** A program source as signals: the program and, for an exercise's answer, the exercise (whose runs a console shows). */
   final case class ResolvedProgram(state: Signal[ProgrammingState], exercise: Option[ProgrammingExercise])
 
-  /** A drawing source: a turtle graphic (compared as `policy` says, with what a program draws from `entry`), known once
+  /** A drawing source: a turtle graphic (compared as `comparison` says, with what a program draws from `entry`), known once
     * a sample solution ran where it is a recreate-shape target
     * ([[it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget]]), an image, or what a program draws.
     */
   enum ResolvedDrawing {
-    case Graphic(graphic: Future[TurtleGraphic], policy: TurtleDrawingPolicy, entry: ProgramEntry = ProgramEntry.start)
+    case Graphic(graphic: Future[TurtleGraphic], comparison: ShapeComparison, entry: ProgramEntry = ProgramEntry.start)
     case Image(image: Signal[LanguageMapContent.Image])
     case Drawn(program: Signal[ProgrammingState])
   }
@@ -72,10 +72,11 @@ object DerivedContentView {
       .fold(PreviewRuns.unrecorded(fullInfo.workbookContextInformation))(PreviewRuns.of(fullInfo.interactions, _))
 
     def drawing(source: DrawingSource): Option[ResolvedDrawing] = source match {
-      case DrawingSource.Fixed(graphic) => Some(ResolvedDrawing.Graphic(Future.successful(graphic), TurtleDrawingPolicy.Strokes))
+      case DrawingSource.Fixed(graphic) => Some(ResolvedDrawing.Graphic(Future.successful(graphic), ShapeComparison()))
       case DrawingSource.Localized(id) => Some(ResolvedDrawing.Image(fullInfo.signals.contentSignal(id).map(LanguageMapContent.Image.of)))
       case DrawingSource.TargetOf(elementId, testId) => exercise(elementId).flatMap(_.shapeGrader(testId))
-        .map(grader => ResolvedDrawing.Graphic(grader.targetDrawing(fullInfo.workbookContextInformation), grader.comparisonPolicy, grader.entry))
+        .flatMap(grader => grader.targetDrawing(fullInfo.workbookContextInformation)
+          .map(ResolvedDrawing.Graphic(_, grader.comparison, grader.entry)))
       case DrawingSource.DrawnBy(program) => this.program(program).map(resolved => ResolvedDrawing.Drawn(resolved.state))
     }
 
@@ -97,7 +98,7 @@ object DerivedContentView {
       case ContentView.Comparison(actual, target) => for {
         program <- sources.program(actual)
         target <- sources.graphic(target)
-      } yield drawn(target.graphic)(CompareShapePreview(fullInfo, program.state, _, target.policy, analyzer = sources.analyzer,
+      } yield drawn(target.graphic)(CompareShapePreview(fullInfo, program.state, _, target.comparison, analyzer = sources.analyzer,
         entry = target.entry).getDomElement())
       case ContentView.Steps(program, frame) => sources.program(program).map { resolved =>
         def panel(target: Option[TurtleGraphic], entry: ProgramEntry) = new TurtleStepPanel(resolved.state, id => fullInfo.signals.textSignal(id),

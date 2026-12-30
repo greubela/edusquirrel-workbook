@@ -7,9 +7,11 @@ import it.evadid.workbook.abstractions.ExecutionContextInformation
 import scala.concurrent.Future
 import upickle.default.ReadWriter
 
-/** Checks one editable cell on request; `expected` lists the accepted spellings. */
-case class TableCellGrader(index: Int, expected: Seq[String]) extends WorkbookInteractionGrader[TableAnswer, Unit] derives ReadWriter {
+/** Checks one editable cell on request against its accepted answers `expected`. */
+case class TableCellGrader(index: Int, expected: Seq[AcceptedAnswer]) extends WorkbookInteractionGrader[TableAnswer, Unit] derives ReadWriter {
   def persistedName: String = TableCellGrader.codec.persistedName
+
+  override protected def identityContent: ujson.Value = AcceptedAnswer.withSpellingsAsTexts(super.identityContent)
 
   require(index >= 0 && expected.nonEmpty, "A table grader needs a cell and accepted answers")
   override val importance = GradingImportance.REQUIRED_TEST

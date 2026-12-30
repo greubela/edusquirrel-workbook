@@ -5,7 +5,7 @@ import it.evadid.workbook.abstractions.ElementId
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ShapeTarget, TurtleDrawingPolicy}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -55,5 +55,5 @@ object EmbroideryExplorations {
   /** Changing `code` until it draws what `changed` does; `task` is what the editor shows as the task. */
   def change(id: String, code: String, changed: String, task: LanguageMapContentId): ProgrammingExercise =
     ProgrammingExercise.recreateTurtleShape(ElementId(id), program(code), ShapeTarget.SampleSolution(program(changed)),
-      TurtleDrawingPolicy.Strokes, editorConfig, ProgrammingGraders(), Some(task))
+      editorConfig = editorConfig, graders = ProgrammingGraders(), instructionText = Some(task))
 }

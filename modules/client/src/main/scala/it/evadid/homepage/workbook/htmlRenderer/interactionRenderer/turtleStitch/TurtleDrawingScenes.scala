@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitc
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.{LineResult, RenderedAngle, RenderedLine}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGradingLogic}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ShapeComparison, TurtleGradingLogic}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic.{CheckedDrawing, TurtleDrawingProblem}
 
@@ -14,9 +14,9 @@ object TurtleDrawingScenes {
   /** A comparison with its target as the graders judge it: `matches` is their verdict, `scene` shows it. */
   final case class Assessment(matches: Boolean, scene: TurtleScene)
 
-  def assess(commands: Seq[TurtleCommand[Double]], target: TurtleGraphic, policy: TurtleDrawingPolicy)
+  def assess(commands: Seq[TurtleCommand[Double]], target: TurtleGraphic, comparison: ShapeComparison)
   : Either[TurtleDrawingProblem, Assessment] =
-    TurtleGradingLogic.assess(TurtleGraphic(commands), target, policy).map(comparison =>
+    TurtleGradingLogic.assess(TurtleGraphic(commands), target, comparison).map(comparison =>
       Assessment(comparison.verdict.isCorrect, TurtleScene.buildScene(comparison)))
 
   def targetScene(target: TurtleGraphic): Either[TurtleDrawingProblem, TurtleScene] =

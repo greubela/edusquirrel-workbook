@@ -27,7 +27,7 @@ trait LanguageMapSourceFileBased(
 
   /** The entries of one authored value; a malformed value is reported and skipped. */
   private def entriesOf(logger: Logger, key: String, value: ujson.Value): Seq[LanguageMapEntry] =
-    Try(LanguageMapContent.readAuthored(value).map(LanguageMapEntry(LanguageMapContentId(associatedLanguageMapName, key), language, _))) match {
+    Try(LanguageMapEntry.authored(LanguageMapContentId(associatedLanguageMapName, key), language, value)) match {
       case Success(entries) => entries
       case Failure(error) =>
         logger.logWarn(s"$logName is ignoring entry '$key': ${error.getMessage}")

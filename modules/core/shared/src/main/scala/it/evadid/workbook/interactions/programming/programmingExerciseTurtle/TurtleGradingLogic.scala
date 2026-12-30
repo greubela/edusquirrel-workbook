@@ -25,32 +25,54 @@ object TurtleGradingLogic {
 
   /** DUPLICATE: a piece drawn again over a target piece that an earlier stroke already matched; like an unexpected
     * stroke it keeps the drawing from being correct, but it is shown apart from strokes that match no target line.
+    * WRONG_COLOR: a piece in the place of a target piece whose color the target prescribes ([[colorMatches]]), drawn in
+    * another color.
     */
   enum TurtleLineStatus {
-    case CORRECT, EXPECTED_BUT_MISSING, EXISTING_BUT_UNEXPECTED, DUPLICATE
+    case CORRECT, EXPECTED_BUT_MISSING, EXISTING_BUT_UNEXPECTED, DUPLICATE, WRONG_COLOR
   }
+
+  /** Whether `drawn` has the color of `target` where `colors` count ([[ShapeComparison.colors]]): a target prescribes
+    * the color it was drawn in once its program set one ([[Movement.color]]); before that, any color is right.
+    */
+  def colorMatches(drawn: Movement, target: Movement, colors: Boolean): Boolean =
+    !colors || target.color.forall(drawn.color.contains)
 
   /** expectedIndex identifies the matched or missing target movement, including duplicates. */
   case class GradingLine(line: Line[Double], status: TurtleLineStatus, jump: Boolean = false,
       expectedIndex: Option[Int] = None)
 
+  /** `actual` compared with `expected` as `comparison` says. */
   case class TurtleGraphicComparison(actual: TurtleGraphic, expected: TurtleGraphic,
-      tolerance: Double = 1e-7, gradeJumps: Boolean = true, coverage: Boolean = false) {
-    require(tolerance.isFinite && tolerance >= 0, "Turtle tolerance must be finite and nonnegative")
+      comparison: ShapeComparison = ShapeComparison()) {
+    /** Whether pen-up travel is compared. */
+    val gradeJumps: Boolean = comparison.matching.comparesTravel
     lazy val linesOfActual: Seq[Movement] = actual.renderMovements
     lazy val linesOfExpected: Seq[Movement] = expected.renderMovements
-    lazy val difference: Seq[GradingLine] = if coverage then {
+    lazy val difference: Seq[GradingLine] = comparison.matching match {
+      case exact: LineMatching.Exact => compareLines(linesOfActual, linesOfExpected, exact, comparison.colors)
+      case LineMatching.Covered(tolerance) => covered(tolerance)
+    }
+
+    private def covered(tolerance: Double): Seq[GradingLine] = {
       def segments(movements: Seq[Movement]): Seq[Segment] = movements.filterNot(_.jump).map(m => Segment(m.start, m.end)).toList
 
       val expectedSegments = segments(linesOfExpected)
       val actualSegments = segments(linesOfActual)
       val missing = TurtleDrawingComparison.uncoveredSegments(expectedSegments, actualSegments, tolerance).toSet
       val extra = TurtleDrawingComparison.uncoveredSegments(actualSegments, expectedSegments, tolerance)
+      // A target line is covered in its color only by the lines whose color matches it ([[colorMatches]]).
+      val wrongColor = linesOfExpected.filterNot(_.jump).flatMap { target =>
+        TurtleDrawingComparison.uncoveredSegments(segments(List(target)),
+          segments(linesOfActual.filter(colorMatches(_, target, comparison.colors))), tolerance)
+      }.toSet
       linesOfExpected.zipWithIndex.filterNot(_._1.jump).map { (movement, index) =>
-        GradingLine(movement.line, if missing.contains(Segment(movement.start, movement.end)) then
-          TurtleLineStatus.EXPECTED_BUT_MISSING else TurtleLineStatus.CORRECT, expectedIndex = Some(index))
+        val segment = Segment(movement.start, movement.end)
+        GradingLine(movement.line, if missing.contains(segment) then TurtleLineStatus.EXPECTED_BUT_MISSING
+          else if wrongColor.contains(segment) then TurtleLineStatus.WRONG_COLOR else TurtleLineStatus.CORRECT,
+          expectedIndex = Some(index))
       }.toList ++ extra.map(segment => GradingLine(Line(segment.from, segment.to), TurtleLineStatus.EXISTING_BUT_UNEXPECTED))
-    } else compareLines(linesOfActual, linesOfExpected, tolerance, gradeJumps)
+    }
     lazy val verdict: Verdict = {
       val graded = difference.filter(line => gradeJumps || !line.jump)
       if graded.forall(_.status == TurtleLineStatus.CORRECT) then Verdict.Correct
@@ -93,8 +115,6 @@ object TurtleGradingLogic {
     */
   final case class CheckedDrawing(graphic: TurtleGraphic, lines: Seq[Segment], lineIndexes: Map[Int, Int])
 
-  /** The absolute distance within which [[TurtleDrawingPolicy.Coverage]] counts a target line as covered. */
-  val coverageTolerance = 0.25
   private val maxCommands = 10000
   private val maxSamples = 20000L
   private val maxComparisons = 4000000L
@@ -102,39 +122,41 @@ object TurtleGradingLogic {
   /** The one comparison of a drawing with its target, shared by every grader, hint and preview: both drawings are
     * [[checked]] and the comparison's work is bounded before it runs.
     */
-  def assess(actual: TurtleGraphic, expected: TurtleGraphic, policy: TurtleDrawingPolicy): Either[TurtleDrawingProblem, TurtleGraphicComparison] =
+  def assess(actual: TurtleGraphic, expected: TurtleGraphic, comparison: ShapeComparison)
+  : Either[TurtleDrawingProblem, TurtleGraphicComparison] =
     for {
       drawn <- checked(actual)
       target <- checked(expected)
-      _ <- withinComparisonWork(drawn, target, policy)
-    } yield compare(actual, expected, policy)
+      _ <- withinComparisonWork(drawn, target, comparison.matching)
+    } yield TurtleGraphicComparison(actual, expected, comparison)
 
-  /** The verdict of [[assess]]: a drawing that cannot be compared is incorrect. With [[TurtleDrawingPolicy.AnyDrawing]]
-    * there is no target: a drawing that can be shown and draws at least one line is correct.
+  /** The verdict of [[assess]]: a drawing that cannot be compared is incorrect. Without a target (a free drawing,
+    * [[ShapeTarget.AnyDrawing]]), a drawing that can be shown and draws at least one line is correct.
     */
-  def verdict(actual: TurtleGraphic, expected: TurtleGraphic, policy: TurtleDrawingPolicy): Verdict =
-    if policy == TurtleDrawingPolicy.AnyDrawing then
-      if checked(actual).exists(_.graphic.renderLines.nonEmpty) then Verdict.Correct else Verdict.Incorrect
-    else assess(actual, expected, policy).fold(_ => Verdict.Incorrect, _.verdict)
+  def verdict(actual: TurtleGraphic, expected: Option[TurtleGraphic], comparison: ShapeComparison): Verdict = expected match {
+    case None => if checked(actual).exists(_.graphic.renderLines.nonEmpty) then Verdict.Correct else Verdict.Incorrect
+    case Some(target) => assess(actual, target, comparison).fold(_ => Verdict.Incorrect, _.verdict)
+  }
 
-  private def compare(actual: TurtleGraphic, expected: TurtleGraphic, policy: TurtleDrawingPolicy): TurtleGraphicComparison =
-    TurtleGraphicComparison(actual, expected, tolerance = if policy == TurtleDrawingPolicy.Coverage then coverageTolerance else 1e-7,
-      gradeJumps = policy == TurtleDrawingPolicy.Segments, coverage = policy == TurtleDrawingPolicy.Coverage)
-
-  private def withinComparisonWork(actual: CheckedDrawing, expected: CheckedDrawing, policy: TurtleDrawingPolicy)
+  private def withinComparisonWork(actual: CheckedDrawing, expected: CheckedDrawing, matching: LineMatching)
   : Either[TurtleDrawingProblem, Unit] = {
-    def samples(lines: Seq[Segment]): Long = lines.foldLeft(0L) { (total, line) =>
-      val count = math.ceil(line.length / (coverageTolerance / 2.0)) + 1.0
+    def samples(lines: Seq[Segment], tolerance: Double): Long = lines.foldLeft(0L) { (total, line) =>
+      val count = math.ceil(line.length / (tolerance / 2.0)) + 1.0
       if !count.isFinite || count > maxSamples then maxSamples + 1
       else (total + count.toLong).min(maxSamples + 1)
     }
 
-    lazy val actualSamples = samples(actual.lines)
-    lazy val expectedSamples = samples(expected.lines)
-    val coverageTooLarge = policy == TurtleDrawingPolicy.Coverage && (actualSamples > maxSamples ||
-      expectedSamples > maxSamples || actualSamples * expected.lines.size + expectedSamples * actual.lines.size > maxComparisons)
+    val coverageTooLarge = matching match {
+      case LineMatching.Covered(tolerance) =>
+        val actualSamples = samples(actual.lines, tolerance)
+        val expectedSamples = samples(expected.lines, tolerance)
+        actualSamples > maxSamples || expectedSamples > maxSamples ||
+          actualSamples * expected.lines.size + expectedSamples * actual.lines.size > maxComparisons
+      case _: LineMatching.Exact => false
+    }
     val movementsTooMany = actual.graphic.renderMovements.size.toLong * expected.graphic.renderMovements.size > maxComparisons
-    Either.cond(!coverageTooLarge && !movementsTooMany, (), TurtleDrawingProblem.TooLarge)
+    // A tolerance that is no distance compares nothing (Covered's samples would be unbounded).
+    Either.cond(matching.toleranceUsable && !coverageTooLarge && !movementsTooMany, (), TurtleDrawingProblem.TooLarge)
   }
 
   /** `graphic` if it can be compared and shown: only comparable commands with finite arguments, bounded tracing work
@@ -211,18 +233,20 @@ object TurtleGradingLogic {
   }
 
   /** Compares the drawings' canonical pieces ([[SegmentArrangement]]), so lines may be split differently at crossings,
-    * shared endpoints and collinear joins. Each target piece is drawn once: a further copy is a duplicate. Drawn lines
+    * shared endpoints and collinear joins, within `exact.tolerance` ([[assess]] rejects one that is no distance). Each target piece is drawn once: with `exact.repeats` a
+    * further copy is a duplicate, else it matches again; with `exact.travel` pen-up travel is compared too. A piece in
+    * the place of a target piece is in the wrong color unless [[colorMatches]]. Drawn lines
     * are listed in drawing order, then the missing parts of target lines; consecutive pieces of one movement with the
     * same result form one line.
     */
-  def compareLines(actual: Seq[Movement], expected: Seq[Movement], tolerance: Double = 0.1,
-      gradeJumps: Boolean = true): Seq[GradingLine] = {
-    require(tolerance.isFinite && tolerance >= 0, "Turtle tolerance must be finite and nonnegative")
+  def compareLines(actual: Seq[Movement], expected: Seq[Movement], exact: LineMatching.Exact, colors: Boolean): Seq[GradingLine] = {
+    require(exact.toleranceUsable, "Turtle tolerance must be finite and nonnegative")
+    val tolerance = exact.tolerance
     require((actual.iterator ++ expected.iterator).forall { movement =>
       List(movement.start.x, movement.start.y, movement.end.x, movement.end.y).forall(_.isFinite)
     }, "Turtle comparison coordinates must be finite")
 
-    def graded(movement: Movement): Boolean = gradeJumps || !movement.jump
+    def graded(movement: Movement): Boolean = exact.comparesTravel || !movement.jump
 
     val targets = expected.zipWithIndex.filter((movement, _) => graded(movement)).toVector
     val drawn = actual.zipWithIndex.filter((movement, _) => graded(movement)).toVector
@@ -234,13 +258,19 @@ object TurtleGradingLogic {
     val occurrences = targetPieces.flatMap { case ((movement, index), pieces) =>
       pieces.map(piece => key(piece, movement) -> index)
     }.groupMap(_._1)(_._2).view.mapValues(_.toList).toMap
-    // Each drawn piece takes the first target occurrence still open; once all are taken, it is a duplicate.
+    // Each drawn piece takes the first target occurrence still open; once all are taken, it is a duplicate or, where
+    // repeats are allowed, matches the first occurrence again.
+    def matched(piece: Piece, movement: Movement, index: Int) =
+      PieceResult(piece, if colorMatches(movement, expected(index), colors) then CORRECT else WRONG_COLOR, Some(index))
+
     val (open, drawnLines) = drawn.zip(arrangement.pieces.drop(targets.size)).foldLeft(
       (occurrences, Map.empty[Int, Seq[GradingLine]])) { case ((open, lines), ((movement, actualIndex), pieces)) =>
       val (left, results) = pieces.foldLeft((open, Vector.empty[PieceResult])) { case ((open, results), piece) =>
         open.get(key(piece, movement)) match {
-          case Some(index :: rest) => (open.updated(key(piece, movement), rest), results :+ PieceResult(piece, CORRECT, Some(index)))
-          case Some(Nil) => (open, results :+ PieceResult(piece, DUPLICATE, None))
+          case Some(index :: rest) => (open.updated(key(piece, movement), rest), results :+ matched(piece, movement, index))
+          case Some(Nil) if exact.repeats => (open, results :+ PieceResult(piece, DUPLICATE, None))
+          // A key is open only for its target occurrences, of which groupMap keeps at least one.
+          case Some(Nil) => (open, results :+ matched(piece, movement, occurrences(key(piece, movement)).head))
           case None => (open, results :+ PieceResult(piece, EXISTING_BUT_UNEXPECTED, None))
         }
       }

@@ -19,6 +19,44 @@
   "inputNote": {
     "markdown": "*Hinweis:* Eingaben mit `input()` sind im Editor noch nicht möglich. Der Wochentag steht deshalb fest in der ersten Zeile. Ändern Sie ihn dort, um andere Tage auszuprobieren."
   },
+  "checkLoop": "Der Code verwendet eine Schleife.",
+  "checkDifference": "Das Programm gibt nur die Differenz 5 aus.",
+  "checkProduct": "Das Programm gibt nur das Produkt 50 aus.",
+  "checkQuotient": "Das Programm gibt nur den Quotienten 7.0 aus.",
+  "checkSwapped": {
+    "markdown": "Am Ende gilt `zahl1 = 5` und `zahl2 = 10`."
+  },
+  "checkNegativeAmount": {
+    "markdown": "`berechne_preis` gibt bei negativer Menge 0 zurück und rechnet positive Mengen weiter richtig."
+  },
+  "checkDefinesZeigePreis": {
+    "markdown": "Der Code definiert die Funktion `zeige_preis(getraenk, menge)`."
+  },
+  "checkDefinesEinzahlen": {
+    "markdown": "Der Code definiert die Funktion `einzahlen(betrag)`."
+  },
+  "checkDefinesAbheben": {
+    "markdown": "Der Code definiert die Funktion `abheben(betrag)`."
+  },
+  "checkDefinesKontostandAnzeigen": {
+    "markdown": "Der Code definiert die Funktion `kontostand_anzeigen()`."
+  },
+  "checkDefinesCelsiusToFahrenheit": {
+    "markdown": "Der Code definiert die Funktion `celsius_to_fahrenheit(celsius)`."
+  },
+  "checkDefinesFahrenheitToCelsius": {
+    "markdown": "Der Code definiert die Funktion `fahrenheit_to_celsius(fahrenheit)`."
+  },
+  "checkDefinesKmToM": {
+    "markdown": "Der Code definiert die Funktion `km_to_m(kilometer)`."
+  },
+  "checkDefinesMToKm": {
+    "markdown": "Der Code definiert die Funktion `m_to_km(meter)`."
+  },
+  "checkConversions": "Die vier Umrechnungsfunktionen rechnen Beispielwerte richtig um.",
+  "checkListSum": "Das Programm gibt nur die Summe der Werte einer Liste mit mindestens fünf ganzen Zahlen aus.",
+  "checkListProduct": "Das Programm gibt nur das Produkt der Werte einer Liste mit mindestens fünf ganzen Zahlen aus.",
+  "checkStops": "Eine Liste enthält genau die geforderten Haltestellen in der richtigen Reihenfolge.",
   "einstiegTitle": "Vom Assembler-Code zu Python: Ein erster Einstieg",
   "einstiegDescription": {
     "markdown": "Willkommen zu Python!\n\nPython ist eine sehr **hohe Programmiersprache**, das heißt: Die Befehle sind sehr nah an der natürlichen Sprache. Im Vergleich dazu ist Assembler eine Programmiersprache, die nah an einer Maschinensprache auf der Prozessorebene ist und mit den grundlegenden Befehlen arbeitet. Der Vorteil von Assembler ist, dass die Programmierung unglaublich effizient ist, da jedes Bit einzeln verschoben und bearbeitet werden kann.\n\nWie wir im Johnny bereits gesehen haben, sind Programme mit Assembler äußerst umständlich zu schreiben und verlangen hohes Verständnis der einzelnen Befehle und derer Anwendungsmöglichkeiten. Für den Einstieg in die umfangreiche Programmierung sind sie daher ungeeignet.\n\nIm Bild siehst du Assembler-Code, den du aus Johnny bereits kennen solltest. In dieser Einführungs-Übung wirst du einen einfachen Python-Code analysieren, der genau dasselbe machen soll."
@@ -63,7 +101,7 @@
   "einstiegT0S0Hint1": {
     "markdown": "Ein möglicher Start: *Der Code definiert zu Beginn zwei Variablen, denen Zahlen als Werte zugewiesen werden. Zuerst wird der Variable...*"
   },
-  "einstiegT0S1Task": "Nennen Sie die erwartete Ausgabe des Codes..",
+  "einstiegT0S1Task": "Nennen Sie die erwartete Ausgabe des Codes.",
   "einstiegT0S1Option0": "5",
   "einstiegT0S1Explanation0": {
     "markdown": "Im Code werden die Werte `5` und `7` zuerst den Variablen `a` und `b` zugewiesen. Anschließend werden die beiden Werte addiert und das Ergebnis in der Variable `c` gespeichert. Die Ausgabe ist daher nicht `5`, sondern das Ergebnis der Addition."
@@ -82,6 +120,9 @@
   },
   "einstiegT0S2Task": {
     "markdown": "Nennen Sie die erwartete Ausgabe des Codes mit den Werten `a = 24` und `b = 18`."
+  },
+  "einstiegT0S2Explanation": {
+    "markdown": "Wenn die Werte der Variablen `a` und `b` auf `24` bzw. `18` gesetzt werden, ergibt die Addition den Wert `42`, der in der Variable `c` gespeichert und am Ende ausgegeben wird."
   },
   "einstiegT1Title": "Aufgabe 2: Den Code ausführen",
   "einstiegT1S0Task": "Führen Sie den Code aus.",

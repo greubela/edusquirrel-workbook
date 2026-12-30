@@ -19,6 +19,44 @@
   "inputNote": {
     "markdown": "*Note:* Input with `input()` is not possible in the editor yet. That is why the weekday is fixed in the first line. Change it there to try other days."
   },
+  "checkLoop": "The code uses a loop.",
+  "checkDifference": "The program prints only the difference 5.",
+  "checkProduct": "The program prints only the product 50.",
+  "checkQuotient": "The program prints only the quotient 7.0.",
+  "checkSwapped": {
+    "markdown": "At the end, `zahl1 = 5` and `zahl2 = 10`."
+  },
+  "checkNegativeAmount": {
+    "markdown": "`berechne_preis` returns 0 for a negative amount and still calculates positive amounts correctly."
+  },
+  "checkDefinesZeigePreis": {
+    "markdown": "The code defines the function `zeige_preis(getraenk, menge)`."
+  },
+  "checkDefinesEinzahlen": {
+    "markdown": "The code defines the function `einzahlen(betrag)`."
+  },
+  "checkDefinesAbheben": {
+    "markdown": "The code defines the function `abheben(betrag)`."
+  },
+  "checkDefinesKontostandAnzeigen": {
+    "markdown": "The code defines the function `kontostand_anzeigen()`."
+  },
+  "checkDefinesCelsiusToFahrenheit": {
+    "markdown": "The code defines the function `celsius_to_fahrenheit(celsius)`."
+  },
+  "checkDefinesFahrenheitToCelsius": {
+    "markdown": "The code defines the function `fahrenheit_to_celsius(fahrenheit)`."
+  },
+  "checkDefinesKmToM": {
+    "markdown": "The code defines the function `km_to_m(kilometer)`."
+  },
+  "checkDefinesMToKm": {
+    "markdown": "The code defines the function `m_to_km(meter)`."
+  },
+  "checkConversions": "The four conversion functions convert example values correctly.",
+  "checkListSum": "The program prints only the sum of the values of a list of at least five whole numbers.",
+  "checkListProduct": "The program prints only the product of the values of a list of at least five whole numbers.",
+  "checkStops": "A list contains exactly the required stops in the right order.",
   "einstiegTitle": "From assembler code to Python: a first introduction",
   "einstiegDescription": {
     "markdown": "Welcome to Python!\n\nPython is a very **high-level programming language**, which means: its commands are very close to natural language. Assembler, by comparison, is a programming language close to a machine language at the processor level and works with the basic commands. The advantage of assembler is that programming is incredibly efficient, because every bit can be moved and processed individually.\n\nAs we have already seen in Johnny, programs in assembler are extremely tedious to write and require a deep understanding of the individual commands and how they can be used. They are therefore unsuitable for getting started with extensive programming.\n\nThe picture shows assembler code that you should already know from Johnny. In this introductory exercise you will analyse a simple Python program that is supposed to do exactly the same."
@@ -82,6 +120,9 @@
   },
   "einstiegT0S2Task": {
     "markdown": "State the expected output of the code with the values `a = 24` and `b = 18`."
+  },
+  "einstiegT0S2Explanation": {
+    "markdown": "If the variables `a` and `b` are set to `24` and `18`, the addition gives the value `42`, which is stored in the variable `c` and printed at the end."
   },
   "einstiegT1Title": "Run the code",
   "einstiegT1S0Task": "Run the code.",

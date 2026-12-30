@@ -64,13 +64,13 @@ object ElementTemplate {
       val id = draft.newId("image")
       val content = draft.textId(id.text)
       (ContentDisplay(id, WorkbookContent(content)),
-        Set(LanguageMapEntry(content, LanguageScope.AllLanguages, TextKind.Image.content(Placeholders.ImageAddress, None))))
+        Set(LanguageMapEntry(content, LanguageScope.AllLanguages, LanguageScope.AllLanguages, TextKind.Image.content(Placeholders.ImageAddress, None))))
     }),
     ElementTemplate("Code", TemplateCategory.Display, draft => {
       val id = draft.newId("code")
       val content = draft.textId(id.text)
       (ContentDisplay(id, WorkbookContent(content)), exerciseLanguages(draft).map(language =>
-        LanguageMapEntry(content, LanguageScope.AllLanguages, LanguageMapContent.Code(language, AuthoringField.startProgram(language)))).toSet)
+        LanguageMapEntry.code(content, LanguageScope.AllLanguages, LanguageMapContent.Code(language, AuthoringField.startProgram(language)))).toSet)
     }),
     ElementTemplate("Programming", TemplateCategory.Interaction, draft => {
       val id = draft.newId("program")

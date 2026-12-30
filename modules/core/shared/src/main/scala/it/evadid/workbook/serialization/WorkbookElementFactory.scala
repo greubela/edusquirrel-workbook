@@ -18,7 +18,7 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.display.{ColumnPanel, ContentDisplay, CollapsibleInstructionElement, LabeledWorkbookElement, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.qr.CreateQrCodeInteraction
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
-import it.evadid.workbook.elements.display.{MailPreview, SketchDownload}
+import it.evadid.workbook.elements.display.{MailPreview, MailSortingSolution, SketchDownload}
 import it.evadid.workbook.interactions.sql.SqlCommandExercise
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
@@ -155,6 +155,7 @@ object WorkbookElementFactory {
     ElementType("LabeledNumberInteraction", LabeledNumberInteraction.factory),
     ElementType("SketchDownload", SketchDownload.factory),
     ElementType("MailPreview", MailPreview.factory),
+    ElementType("MailSortingSolution", MailSortingSolution.factory),
     ElementType("ReorderInteraction", ReorderInteraction.factory),
     ElementType("AssignmentInteraction", AssignmentInteraction.factory),
     ElementType("WorkbookSection", WorkbookSection.factory),

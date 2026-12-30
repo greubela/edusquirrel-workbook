@@ -17,6 +17,7 @@ object TurtleLegend {
     case Unexpected extends Entry(InteractionEditorLabel.TurtleStitch("LegendUnexpected"), false, Some("turtle-line--unexpected"))
     case Missing extends Entry(InteractionEditorLabel.TurtleStitch("LegendMissing"), true, Some("turtle-line--missing"))
     case Duplicate extends Entry(InteractionEditorLabel.TurtleStitch("LegendDuplicate"), false, Some("turtle-line--duplicate"))
+    case WrongColor extends Entry(InteractionEditorLabel.TurtleStitch("LegendWrongColor"), true, Some("turtle-line--wrong-color"))
     case Template extends Entry(InteractionEditorLabel.TurtleSteps("LegendTemplate"), true, None)
     case Drawn extends Entry(InteractionEditorLabel.TurtleSteps("LegendDrawn"), false, Some("turtle-line--neutral"))
     case Current extends Entry(InteractionEditorLabel.TurtleSteps("LegendCurrent"), false, Some("turtle-line--current"))
@@ -28,7 +29,8 @@ object TurtleLegend {
   /** The comparison's layers that `scene` shows. */
   def comparison(scene: TurtleScene): Seq[Entry] = Seq(
     Entry.Correct -> drawn(scene, LineResult.Correct), Entry.Unexpected -> drawn(scene, LineResult.Unexpected),
-    Entry.Missing -> drawn(scene, LineResult.Missing), Entry.Duplicate -> drawn(scene, LineResult.Duplicate)).collect { case (entry, true) => entry }
+    Entry.Missing -> drawn(scene, LineResult.Missing), Entry.Duplicate -> drawn(scene, LineResult.Duplicate),
+    Entry.WrongColor -> drawn(scene, LineResult.WrongColor)).collect { case (entry, true) => entry }
 
   /** The step replay's layers that `scene` shows. */
   def steps(scene: TurtleScene): Seq[Entry] = Seq(
