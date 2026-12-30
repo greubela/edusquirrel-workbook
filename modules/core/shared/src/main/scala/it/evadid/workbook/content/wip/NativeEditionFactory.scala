@@ -1,0 +1,76 @@
+package it.evadid.workbook.content.wip
+
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
+import it.evadid.workbook.content.WorkbookFactory
+import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, TermLabel}
+import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem, AssignmentLayout}
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
+import it.evadid.workbook.interactions.table.{AnswerTableCell, AnswerTableInteraction, EditableTableCell}
+
+/** A native edition of a printed workbook, transcribed box by box: its texts are the entries of the language map
+  * `group`, and its element IDs are `<idPrefix>-<scope>-<name>`, the scope naming the section or module (`s1`, `w3`, …),
+  * boxes ending in `-box`. The building blocks every such edition writes its boxes, tables and answers with.
+  */
+trait NativeEditionFactory extends WorkbookFactory {
+
+  /** The language map group holding the edition's texts. */
+  protected def group: String
+
+  protected def idPrefix: String
+
+  protected def id(key: String): LanguageMapContentId = LanguageMapContentId(s"$group/$key")
+
+  /** `<idPrefix>-<scope>-<name>`, without repeating the scope that most keys start with. */
+  protected def eid(scope: String, name: String): ElementId =
+    ElementId(s"$idPrefix-$scope-${nameFromKey(name).stripPrefix(s"$scope-")}")
+
+  protected def text(scope: String, key: String): WorkbookElement = contentDisplay(eid(scope, key), group + "/" + key)
+
+  protected def box(scope: String, name: String, title: String, elements: WorkbookElement*): WorkbookElement =
+    container(eid(scope, s"$name-box"), group + "/" + title, elements)
+
+  /** An information box of the original: the text `key` under the heading `title`, coloured by `label`. */
+  protected def info(scope: String, name: String, title: String, key: String, label: LabelType = TermLabel): WorkbookElement =
+    labeledInstruction(eid(scope, s"$name-box"), group + "/" + title, group + "/" + key, label)
+
+  /** A box of several parts, e.g. an information box whose text has pictures, tables or columns between its parts:
+    * `parts` in order under `title`, coloured by `label`.
+    */
+  protected def infoOf(scope: String, name: String, title: String, label: LabelType, parts: WorkbookElement*): WorkbookElement =
+    labeledGroup(eid(scope, s"$name-box"), group + "/" + title, parts, label)
+
+  protected def answer(scope: String, name: String, check: Option[TextCheck] = None, hints: Seq[String] = Nil): WorkbookElement =
+    TextInteraction(eid(scope, s"$name-answer"), check, hintCards = hints.map(id))
+
+  /** A table captioned by its box's title; without `rowHeader`, the row labels' column has the default heading. */
+  protected def table(scope: String, name: String, rowHeader: Option[String], rows: Seq[String], columns: Seq[String],
+      cells: Seq[Seq[AnswerTableCell]] = Nil): AnswerTableInteraction =
+    AnswerTableInteraction(eid(scope, s"$name-table"), id(s"${name}Title"), rows.map(id), columns.map(id),
+      if cells.isEmpty then rows.map(_ => columns.map(_ => EditableTableCell())) else cells, rowHeader.map(id))
+
+  /** Each statement rated on the same categories, graded where `expected` is given. */
+  protected def scale(scope: String, name: String, statements: Seq[String], categories: Seq[String],
+      expected: Option[Seq[Int]]): AssignmentInteraction =
+    AssignmentInteraction(eid(scope, s"$name-scale"), None, statements.map(key => AssignmentItem(WorkbookContent(id(key)))),
+      categories.map(key => WorkbookContent(id(key))), expected, layout = AssignmentLayout.Scale)
+
+  /** Terms connected with descriptions by lines; `expected` names each term's description. */
+  protected def matching(scope: String, name: String, items: Seq[String], categories: Seq[String],
+      expected: Seq[Int]): AssignmentInteraction =
+    AssignmentInteraction.matching(eid(scope, s"$name-matching"), None, items.map(key => WorkbookContent(id(key))),
+      categories.map(key => WorkbookContent(id(key))), Some(expected))
+
+  /** The row labels `row1` … `row<count>` of a numbered table. */
+  protected def numbers(count: Int): Seq[String] = (1 to count).map(i => s"row$i")
+
+  protected def yesNo(expected: Option[Boolean] = None): EditableTableCell =
+    EditableTableCell.choice(List(id("yes"), id("no")), expected.map(yes => id(if yes then "yes" else "no")))
+
+  /** A tick box of the original: ticked or not, right where `expected` is given. */
+  protected def mark(expected: Option[Boolean] = None): EditableTableCell =
+    EditableTableCell.choice(List(id("checkMark"), id("crossMark")),
+      expected.map(ticked => id(if ticked then "checkMark" else "crossMark")))
+}
