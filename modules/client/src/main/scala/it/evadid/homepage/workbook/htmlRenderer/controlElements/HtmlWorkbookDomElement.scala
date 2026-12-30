@@ -78,7 +78,7 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
 
   }
 
-  /** The privacy notice can be closed with its cross; it shows again after a page reload. */
+  /** The privacy notice can be closed with its cross; it shows again after a page reload. It is hidden while signing in. */
   private lazy val privacyFooterClosed: Var[Boolean] = Var(false)
 
   private def createDomElement(bodyDom: Element): Seq[Element] = List(
@@ -89,7 +89,9 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
     bodyDom,
     footerTag(
       cls := "workbook-footer",
-      display <-- privacyFooterClosed.signal.map(closed => if closed then "none" else ""),
+      // While signing in, the notice for nobody signed in would be wrong a moment later.
+      display <-- privacyFooterClosed.signal.combineWith(pageView).map((closed, view) =>
+        if closed || view.isInstanceOf[WorkbookPageView.SigningIn] then "none" else ""),
       div(
         cls := "workbook-footer-content",
         span(text <-- privacyFooterStringSignal),
