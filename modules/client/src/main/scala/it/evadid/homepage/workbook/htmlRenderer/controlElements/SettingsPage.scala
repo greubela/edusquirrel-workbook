@@ -22,7 +22,7 @@ import it.evadid.workbook.sync.destination.SyncDestinationDefinition
 /** The user's settings, all of their [[UserConfig]] in one page, opened from the user menu ([[DropdownMenuControl]])
   * or from a failed run in Eva: the preferred languages, which apply where a workbook offers them; Eva's structure
   * editors and how programs run; the evacuation simulators; where answers are saved ([[SyncDestinationDefinition.standard]]; the server ones
-  * only with an online account); and the teacher mode. Every change applies at once: the languages through [[HomepageState.updateConfig]],
+  * only with an online account). Every change applies at once: the languages through [[HomepageState.updateConfig]],
   * which reconnects the answers to changed destinations, the editors' settings through their view of the user
   * ([[HomepageControl.structureEditorConfig]], [[HomepageControl.evacuationConfig]]). An editor's Settings tab shows the
   * sections of the editor's settings alone ([[sectionsOf]]). Choices look like the rail's language choices ([[LanguageSelectionLine]]),
@@ -124,11 +124,6 @@ final case class SettingsPage(fullInfo: FullInfo) {
         Option.when(nowhere)(p(cls := "settings-page__warning", role := "status", child.text <-- text(WorkbookLabel.Settings("NothingSaved"))))))
   }
 
-  private def teaching: Section =
-    Section(WorkbookLabel.Settings("Teaching"), None,
-      switch(text(WorkbookLabel.Settings("TeacherMode")), Some(text(WorkbookLabel.Settings("TeacherModeHint"))),
-        config.map(_.exists(_.teacherMode)), on => update(_.copy(teacherMode = on))))
-
   /** The evacuation simulators: how fast they play, whether the flow player starts over, and its first strategy. */
   private def evacuation(simulators: Var[EvacuationEditorConfig]): Section = {
     val speed = simulators.playbackSpeedVar
@@ -152,6 +147,6 @@ final case class SettingsPage(fullInfo: FullInfo) {
     div(cls := "settings-page",
       h2(cls := "settings-page__title", child.text <-- fullInfo.signals.textSignal(WorkbookLabel.UserMenu("Settings"))),
       div(cls := "settings-page__sections", Seq(languages, editorSettings(editors), running(editors),
-        evacuation(fullInfo.homepage.evacuationConfig), saving, teaching).map(_.onPage)))
+        evacuation(fullInfo.homepage.evacuationConfig), saving).map(_.onPage)))
   }
 }
