@@ -36,8 +36,7 @@ private[interactionInfo] object HintPanel {
           children <-- received.map(_.map(hint => div(cls := "exercise-instruction instruction-hint hint-panel__hint",
             div(cls := "labeled_container_label", HintRow.hintTitle(view, hint),
               Option.when(!hint.hint.onCurrentAnswer)(span(" · ", child.text <-- view.label(WorkbookLabel.InteractionRow("EarlierAnswer"))))),
-            div(cls := "labeled_container_content feedback-hint-text",
-              child.text <-- view.languageSelection.map(hint.hint.text.resolveText))))),
+            HintRow.content(view, hint.hint).amend(cls := "labeled_container_content")))),
           child.maybe <-- received.map(_.isEmpty).distinct.map(Option.when(_)(
             span(cls := "interaction-drawer__note", role := "status", child.text <-- HintRow.statusText(view))))),
         div(cls := "hint-panel__action", HintRow.request(view, chosen, report, () => ())))

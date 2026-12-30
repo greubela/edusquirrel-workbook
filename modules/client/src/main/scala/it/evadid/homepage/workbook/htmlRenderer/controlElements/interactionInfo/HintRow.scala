@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, UiIcon}
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
 import it.evadid.workbook.abstractions.{InteractionFormat, ScaffolderReference, WorkbookLabel}
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.reports.ScaffoldingReport
 
 /** The row of an interaction's hints, from every scaffolder alike: the hint chosen (at first the latest) | the hints
@@ -77,8 +78,13 @@ private[interactionInfo] object HintRow {
     div(cls := "interaction-drawer__hint", aria.live := "polite",
       child.maybe <-- shown.map(_.map(hint => p(cls := "interaction-drawer__hint-title", hintTitle(view, hint),
         Option.when(!hint.hint.onCurrentAnswer)(span(cls := "interaction-drawer__note", child.text <-- view.label(WorkbookLabel.InteractionRow("EarlierAnswer"))))))),
-      p(cls := "feedback-text feedback-hint-text", child.text <-- shown.combineWith(view.languageSelection).map((hint, selection) =>
-        hint.fold("")(_.hint.text.resolveText(selection)))))
+      child.maybe <-- shown.map(_.map(hint => content(view, hint.hint))))
+
+  /** A hint's text as the workbook shows content ([[InteractionFeedbackView.show]]): formatted text, code or an image,
+    * as its card in the language file has it.
+    */
+  private[interactionInfo] def content[F <: InteractionFormat](view: InteractionFeedbackView[F], hint: ScaffoldingReport.Given): HtmlElement =
+    div(cls := "feedback-hint-text", view.show(WorkbookContent.LanguageMapBasedContent(hint.text)))
 
   /** A scaffolder's hints in short (e.g. "Hint cards 2/3"), choosing its latest; while it is chosen and has several,
     * with steps to its other hints.

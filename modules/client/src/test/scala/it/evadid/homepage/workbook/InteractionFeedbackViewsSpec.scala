@@ -10,7 +10,7 @@ import scala.concurrent.ExecutionContext.Implicits.global
 import it.evadid.workbook.elements.WorkbookContent
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
+import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContent, LanguageMapContentId}
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -207,7 +207,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
   }
 
 
-  test("the hint row shows the latest card, steps back to earlier ones, and offers the next until all are shown") {
+  test("the hint row shows the latest card as formatted content, steps back to earlier ones, and offers the next until all are shown") {
     import it.evadid.workbook.interactions.basic.TextInteraction
     import it.evadid.workbook.abstractions.FeedbackEntity
     val exercise = TextInteraction(ElementId("hint-cards"), hintCards = Seq(LanguageMapContentId("test/card0"), LanguageMapContentId("test/card1")))
@@ -217,15 +217,16 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       val close = mount(overview)
       def shown = overview.ref.querySelector(".interaction-drawer .feedback-hint-text").textContent
       def request = overview.ref.querySelectorAll(".interaction-drawer__column")(2).querySelector("button").asInstanceOf[HTMLButtonElement]
-      def card(text: String, at: Instant) = fullInfo.interactions.updateHistory(exercise)(
-        HintHistories.shown(_, "", LanguageMap.universalMap[HumanLanguage](text), cards, FeedbackEntity.AuthoredEntity, at))
+      def card(content: LanguageMapContent, at: Instant) = fullInfo.interactions.updateHistory(exercise)(
+        HintHistories.shown(_, "", LanguageMap.universal[HumanLanguage](content), cards, FeedbackEntity.AuthoredEntity, at))
       try {
         open(overview.ref, "hint")
-        card("FIRST-CARD", date)
+        card(LanguageMapContent.plain("FIRST-CARD"), date)
         assertEquals(shown, "FIRST-CARD")
         assert(!request.disabled, "the next card can be asked for")
-        card("SECOND-CARD", date.plusSeconds(1))
+        card(LanguageMapContent.Text("<p>SECOND-<code>CARD</code></p>", LanguageMapContent.TextFormat.Html), date.plusSeconds(1))
         assertEquals(shown, "SECOND-CARD")
+        assert(overview.ref.querySelector(".interaction-drawer .feedback-hint-text code") != null, "a card shows its markup")
         assert(request.disabled, "no card is left")
         overview.ref.querySelector(".interaction-drawer__source .interaction-drawer__icon-button").asInstanceOf[HTMLButtonElement].click()
         assertEquals(shown, "FIRST-CARD")
