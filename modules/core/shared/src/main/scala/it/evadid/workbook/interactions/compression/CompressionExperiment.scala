@@ -301,11 +301,13 @@ object CompressionSimulation {
     files.zip(minimums).map((f, minimum) => minimum + rest * f.bytes / total)
   }
 
-  /** A size in steps of 1024, named GB, MB and KB, with one decimal. */
-  def sizeLabel(bytes: Long): String =
-    if bytes >= 1024L * 1024 * 1024 then f"${bytes.toDouble / (1024L * 1024 * 1024)}%.1f GB"
-    else if bytes >= 1024 * 1024 then f"${bytes.toDouble / (1024 * 1024)}%.1f MB"
-    else if bytes >= 1024 then f"${bytes.toDouble / 1024}%.1f KB" else s"$bytes Bytes"
+  /** A size in steps of 1024, named GB, MB and KB, with one decimal unless it is whole. */
+  def sizeLabel(bytes: Long): String = {
+    def scaled(unit: Long, name: String) = f"${bytes.toDouble / unit}%.1f".stripSuffix(".0") + s" $name"
+    if bytes >= 1024L * 1024 * 1024 then scaled(1024L * 1024 * 1024, "GB")
+    else if bytes >= 1024 * 1024 then scaled(1024 * 1024, "MB")
+    else if bytes >= 1024 then scaled(1024, "KB") else s"$bytes Bytes"
+  }
 
   /** The file extensions of the scenarios' file types, in the order of their explanations. */
   val fileTypeExtensions: Seq[String] = List(".mp4", ".txt", ".csv", ".docx", ".raw", ".tiff", ".psd", ".enc + .7z / .zip / .rar")
