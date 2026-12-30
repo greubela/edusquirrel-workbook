@@ -1,5 +1,6 @@
 package it.evadid.workbook.authoring
 
+import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.abstractions.{ElementId, WorkbookId}
 
@@ -32,6 +33,15 @@ final case class WorkbookDraft(workbook: Workbook, texts: ParsedTriples, textGro
 
   /** The kind of text `id` holds, from its entries (plain text where it has none). */
   def textKind(id: LanguageMapContentId): TextKind = TextKind.of(entries(id).map(_.content))
+
+  /** The languages `id` is written in: an image in the languages its entries have (one for all where it has none),
+    * other text in each workbook language.
+    */
+  def textScopes(id: LanguageMapContentId): Seq[LanguageScope[HumanLanguage]] =
+    if textKind(id).universal then entries(id).map(_.language).distinct match {
+      case Seq() => Seq(LanguageScope.AllLanguages)
+      case written => written
+    } else languages.availableHumanLanguages.map(LanguageScope.Only(_))
 
   /** Element ids in use, so that new ones differ (answers are stored by element id). */
   lazy val usedIds: Set[ElementId] = (workbook +: workbook.allChildrenFullSubtree).map(_.elementId).toSet
@@ -71,17 +81,22 @@ enum TextKind {
   case Plain
   /** Text with emphasis, inline code and code blocks. */
   case Markdown
-  /** An image, one address for all languages. */
+  /** An image, one address for all languages unless its caption differs between them. */
   case Image
 
-  /** `text` as content of this kind (an image's address). */
-  def content(text: String): LanguageMapContent = this match {
+  /** `text` as content of this kind in place of `previous`: an image's address, keeping the caption and copyright of
+    * the image it replaces (none and unknown for a new one).
+    */
+  def content(text: String, previous: Option[LanguageMapContent]): LanguageMapContent = this match {
     case Plain => LanguageMapContent.plain(text)
     case Markdown => LanguageMapContent.Text(text, LanguageMapContent.TextFormat.Markdown)
-    case Image => LanguageMapContent.Image(text)
+    case Image => previous match {
+      case Some(image: LanguageMapContent.Image) => image.copy(source = text)
+      case _ => LanguageMapContent.Image(text, None, CopyrightInfo.unknownCopyrightInfo)
+    }
   }
 
-  /** Whether this kind is written once for all human languages. */
+  /** Whether this kind is written once for all human languages where nothing else is written. */
   def universal: Boolean = this == Image
 }
 

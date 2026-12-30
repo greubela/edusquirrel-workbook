@@ -74,10 +74,7 @@ object DerivedContentView {
 
     def drawing(source: DrawingSource): Option[ResolvedDrawing] = source match {
       case DrawingSource.Fixed(graphic) => Some(ResolvedDrawing.Graphic(Future.successful(graphic), TurtleDrawingPolicy.Strokes))
-      case DrawingSource.Localized(id) => Some(ResolvedDrawing.Image(fullInfo.signals.contentSignal(id).map {
-        case image: LanguageMapContent.Image => image
-        case other => LanguageMapContent.Image(other.asString)
-      }))
+      case DrawingSource.Localized(id) => Some(ResolvedDrawing.Image(fullInfo.signals.contentSignal(id).map(LanguageMapContent.Image.of)))
       case DrawingSource.TargetOf(elementId, testId) => exercise(elementId).flatMap(_.shapeGrader(testId))
         .map(grader => ResolvedDrawing.Graphic(grader.targetDrawing(fullInfo.workbookContextInformation), grader.comparisonPolicy, grader.entry))
       case DrawingSource.DrawnBy(program) => this.program(program).map(resolved => ResolvedDrawing.Drawn(resolved.state))
@@ -95,7 +92,7 @@ object DerivedContentView {
       case ContentView.Program(source) => sources.program(source).map(resolved => program(fullInfo, resolved.state))
       case ContentView.Drawing(source, markedLine) => sources.drawing(source).map {
         case ResolvedDrawing.Graphic(graphic, _, _) => drawn(graphic)(board(_, markedLine, name, fullInfo.signals.textSignal(TurtleJsxGraphRenderer.ResetViewLabel)))
-        case ResolvedDrawing.Image(image) => HtmlImageElement.content(fullInfo, image).getDomElement()
+        case ResolvedDrawing.Image(image) => HtmlImageElement(fullInfo, image).getDomElement()
         case ResolvedDrawing.Drawn(program) => StaticTurtleDrawing(program, fullInfo.signals.messages, sources.analyzer).getDomElement()
       }
       case ContentView.Comparison(actual, target) => for {

@@ -8,7 +8,7 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource}
 import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 
 import it.evadid.vm.code.defining.BeCallableReference
-import it.evadid.workbook.elements.display.{ResourceLocation, TwoColumnPanel}
+import it.evadid.workbook.elements.display.TwoColumnPanel
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig}
 
@@ -40,7 +40,6 @@ import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.text.*
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}
 import it.evadid.core.util.error.SerializedException
-import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.plot.{CoordinatePlotInteraction, PlotAxis}
 import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFlowInteraction, EvacuationSimulationInteraction}
@@ -50,7 +49,7 @@ import it.evadid.workbook.elements.structure.ExerciseGroup
 
 object WorkbookElementSamples {
 
-  import it.evadid.workbook.elements.display.{WorkbookImageElement, LabeledWorkbookElement}
+  import it.evadid.workbook.elements.display.LabeledWorkbookElement
   import LabeledWorkbookElement.{WorkbookLabel, HintLabel}
   import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection, ExerciseContainer, ExerciseSelection, LevelVariants, WorkbookLevel}
   import it.evadid.workbook.interactions.slideshow.Slideshow
@@ -74,9 +73,7 @@ object WorkbookElementSamples {
       ElementId("reorder-1"), List("move(10)", "turn(90)"), Python, seed = 7,
       hints = List(content("hint/one")), orderConstraints = List(0 -> 1)
     )
-    val image = WorkbookImageElement.LanguageMapBasedWorkbookImageElement(ElementId("image"), content("image/source"),
-      ResourceLocation.WorkbookResources, Some(content("image/description")),
-      Some(CopyrightInfo.fromAi))
+    val image = ContentDisplay(ElementId("image"), WorkbookContent(content("image/source")))
     val input = TextInteraction(ElementId("gpt-input"))
     val section = WorkbookSection(ElementId("section"), WorkbookSection.WorkbookSectionMetadata(content("section/title")), List(input))
     val workbook = Workbook(WorkbookId("workbook"), Workbook.WorkbookMetadata(Set.empty, Set.empty, content("workbook/title"), LanguageConfig(List(AppLanguage.English))), List(section))

@@ -50,6 +50,19 @@
     height: auto;
 }
 
+/* An image with its caption below it. */
+.workbook-image {
+    margin: 0;
+}
+
+.workbook-image figcaption {
+    margin-top: var(--space-sm);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    line-height: 1.4;
+    text-align: center;
+}
+
 /* --- Slide deck styling --- */
 .slide-deck-navigation {
     position: sticky;
@@ -85,25 +98,15 @@
     overflow-anchor: none;
 }
 
-.slide-deck-image {
+/* A slide shows its content large: images in it may take up to 60vh. */
+.slide-deck-content {
+    --preview-max-height: 60vh;
     box-sizing: border-box;
     width: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    aspect-ratio: 3 / 2;
-    overflow: hidden;
     background: var(--color-surface-base);
     border: 1px solid var(--color-container-border-passive);
     border-radius: var(--radius-md);
     padding: var(--space-md);
-}
-
-.slide-deck-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    border-radius: var(--radius-sm);
 }
 
 /* Markdown lists and paragraphs inside labeled instruction bodies. */

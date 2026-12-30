@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.file.*
 import it.evadid.core.util.browser.JsHelpers
 
 sealed trait FullImage extends AppImage {
-  def newDomImage: Element
+  def newDomImage: HtmlElement
 }
 
 
@@ -25,7 +25,7 @@ object FullImage {
       "data:image/" + subtype + ";base64, " + b64str
     }
 
-    override def newDomImage: Element = img(
+    override def newDomImage: HtmlElement = img(
       src := imageSourceString
     )
   }

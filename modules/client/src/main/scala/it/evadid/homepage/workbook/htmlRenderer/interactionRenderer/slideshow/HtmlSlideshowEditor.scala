@@ -58,7 +58,7 @@ object HtmlSlideshowEditor extends LineBasedRenderingFactory[Slideshow] {
           fullInfo.interactions.setStateFromUserInteraction(workbookElement, stateVar.now(), MAJOR)
       },
       div(
-        cls := "slide-deck-content slide-deck-image",
+        cls := "slide-deck-content",
         child <-- currentIndex.map(curIndex => createSlideshowPanelDom(fullInfo, workbookElement, curIndex))
       ),
       navigation()

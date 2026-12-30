@@ -1,6 +1,6 @@
 // Imports the PRIMM Python course (Git submodule resources/programs/20260223MaxDrostePrimm) into the native workbook:
-// the German language map resources/languageMaps/eva/primmPythonWorkbook/map-de.json (pictures and programs in
-// map-universal.json; the English and Danish maps are translated from the German one by hand), the course structure
+// the German language map resources/languageMaps/eva/primmPythonWorkbook/map-de.json (programs in map-universal.json;
+// the English and Danish maps are translated from the German one by hand), the course structure
 // modules/client/.../content/wip/PrimmPythonCourse.scala and the pictures in resources/workbookresources/primmPython/.
 // The worksheet files are read as data (their object literal is parsed, never run). Texts are kept word for word;
 // the changes the embedded editor requires are listed in `adaptations` below. Edit this importer, not its outputs:
@@ -216,6 +216,17 @@ const runsCode = text => /ausführen|Führen Sie den Code|Testen Sie/.test(text)
 
 // ---- generation
 
+/** The copyright of each sheet's picture, as its caption credits it (the worksheets name it only in the caption). */
+const copyrights = {
+  einstieg: {licence: 'cc', author: 'Pablo BD'},
+  turtleEinstieg: {licence: 'unknown', author: 'Python-Lernen.de'},
+  turtleWhile: {licence: 'cc', author: 'Arne Müseler'},
+  turtleFor: {licence: 'unknown', author: 'Reuben Hustler'},
+  turtleVerzweigungen: {licence: 'unknown', author: 'uudux.org'},
+  verzweigungen: {licence: 'unknown', author: 'Eckhard Stengel/IMAGO'},
+  funktionen: {licence: 'unknown', author: 'Kenny Eliason'},
+};
+
 const usedImages = new Set();
 function copyImage(file) {
   usedImages.add(file);
@@ -239,11 +250,12 @@ export function importCourse() {
     todoInput: {markdown: 'Diese Teilaufgabe setzt Eingaben mit `input()` voraus, die der Editor noch nicht unterstützt.'},
     inputNote: {markdown: '*Hinweis:* Eingaben mit `input()` sind im Editor noch nicht möglich. Der Wochentag steht deshalb fest in der ersten Zeile. Ändern Sie ihn dort, um andere Tage auszuprobieren.'},
   };
-  /** Pictures and programs do not depend on the human language: they go to `map-universal.json`. */
+  /** Programs do not depend on the human language: they go to `map-universal.json`. Pictures carry their caption, so
+    * they stay in the language's map. */
   const universal = {};
   const put = (key, value) => {
     if (Object.hasOwn(map, key) || Object.hasOwn(universal, key)) throw new Error(`Duplicate key ${key}`);
-    if (value?.image || value?.code) universal[key] = value;
+    if (value?.code) universal[key] = value;
     else map[key] = value;
   };
   const scalaSheets = sheets.map(([file, stem]) => {
@@ -253,8 +265,8 @@ export function importCourse() {
     put(`${stem}Description`, content(sheet.description));
     const image = sheet.image.replace(/^img\//, '');
     copyImage(image);
-    put(`${stem}Image`, {image: `${imageDirectory}/${image}`});
-    put(`${stem}ImageCaption`, content(sheet.imageDescription));
+    put(`${stem}Image`, {image: `${imageDirectory}/${image}`, caption: content(sheet.imageDescription),
+      copyright: copyrights[stem] ?? {licence: 'unknown', author: 'unknown'}});
     put(`${stem}Program`, {code: {Python: program.replace(/\n$/, '')}});
     const helpers = (sheet.codeHelpers.python ?? []).filter(helper => !/mainloop/.test(helper.title));
     helpers.forEach((helper, index) => {

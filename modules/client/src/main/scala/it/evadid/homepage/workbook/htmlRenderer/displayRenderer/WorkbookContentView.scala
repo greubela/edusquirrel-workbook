@@ -57,10 +57,7 @@ object WorkbookContentView {
           case _ => None
         }, fullInfo.signals.currentLanguage, fullInfo.signals.flowchartShown, SnapCodeEditorConfig()))
         // Until the kind switch replaces this element, other content is read as an image source.
-        case Kind.Image => framed(HtmlImageElement.content(fullInfo, current.map {
-          case image: LanguageMapContent.Image => image
-          case other => LanguageMapContent.Image(other.asString)
-        }).getDomElement())
+        case Kind.Image => framed(HtmlImageElement(fullInfo, current.map(LanguageMapContent.Image.of)).getDomElement())
         case Kind.Text if inline => span(child <-- current.map(inlineText))
         case Kind.Text => div(child <-- current.map(text))
       }

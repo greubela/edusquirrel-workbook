@@ -1,7 +1,6 @@
 package it.evadid.workbook.content.wip
 
 import it.evadid.workbook.abstractions.WorkbookId
-import it.evadid.workbook.elements.display.ResourceLocation
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
@@ -11,7 +10,6 @@ import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.display.CollapsibleInstructionElement
-import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.interactions.compression.CompressionExperimentInteraction
 import it.evadid.workbook.interactions.slideshow.*
 import it.evadid.workbook.elements.structure.Workbook
@@ -42,13 +40,8 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
       List(1, 2, 1, 0).zipWithIndex.map((correct, i) => (source(s"widget.efficiency.files.${i}.nativeLabel"), correct,
         source(s"widget.efficiency.files.${i}.feedbackWrong"), source("widget.efficiency.reasonPrompt"))))
     case "widget-s2-bitflip" => experiment(ElementId(widget), "lossy.task1.title", BitComparison())
-    case "widget-s2-jpeg-slideshow" => Slideshow(ElementId(widget), (0 until 6).map { i =>
-      LanguageMapBasedWorkbookImageElement(
-        ElementId(s"jpeg-image-$i"),
-        LanguageMapContentId(t(s"jpegImage$i")), ResourceLocation.TechnicalResources,
-        Some(id(s"lossy.task2.slides.$i.caption")),
-        None)
-    }.toList)
+    case "widget-s2-jpeg-slideshow" => Slideshow(ElementId(widget),
+      (0 until 6).map(i => contentDisplay(ElementId(s"jpeg-image-$i"), t(s"jpegImage$i"))).toList)
     case "widget-s2-blockavg" => experiment(ElementId(widget), "lossy.task3.title", ImageBlocks(CreateCompressionWorkbook.imageResource))
     case "widget-s2-blocksize" => experiment(ElementId(widget), "lossy.task4.title", ImageBlocks(CreateCompressionWorkbook.imageResource, separateChannels = false))
     case "widget-s2-text-vs-jpeg" => experiment(ElementId(widget), "lossy.task5.title", ImageBlocks(CreateCompressionWorkbook.screenshotResource,

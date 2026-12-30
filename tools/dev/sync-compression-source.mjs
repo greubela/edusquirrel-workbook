@@ -11,9 +11,10 @@ for(const file of ['lang/de.js','lang/widgets_de.js','js/material/s4-scenarios.j
 const language=context.window.LANG_DE, widgets=context.window.WIDGETS_DE;
 const document=new JSDOM(fs.readFileSync(path.join(source,'index.html'),'utf8')).window.document;
 const mapPath=path.join(root,'resources/languageMaps/eva/compressionWorkbook/map-de.json');
-// Entries keep the format they declare ({"html": …}); the source only supplies their text.
+// Entries keep the format they declare ({"html": …}); the source only supplies their text. Images ({"image": …,
+// "caption": …, "copyright": …}) are kept as authored.
 const authored=JSON.parse(fs.readFileSync(mapPath,'utf8'));
-const formats=Object.fromEntries(Object.entries(authored).filter(([,v])=>v&&typeof v==='object').map(([k,v])=>[k,Object.keys(v)[0]]));
+const formats=Object.fromEntries(Object.entries(authored).filter(([,v])=>v&&typeof v==='object'&&Object.keys(v).length===1).map(([k,v])=>[k,Object.keys(v)[0]]));
 const map=Object.fromEntries(Object.entries(authored).map(([k,v])=>[k,k in formats?v[formats[k]]:v]));
 // The language-map key of a source text: `widget.rle.challenges.save50` is `sourceWidgetRleChallengesSave50`.
 function key(p){return 'source'+p.split('.').map(s=>s[0].toUpperCase()+s.slice(1)).join('');}

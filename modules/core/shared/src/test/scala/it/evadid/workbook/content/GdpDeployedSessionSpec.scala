@@ -8,6 +8,7 @@ import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.history.events.AnswerEvent
 import it.evadid.workbook.review.{ReviewDecisions, ReviewFacts, ReviewedSubmission, Submission}
 import it.evadid.workbook.session.SessionData
+import it.evadid.core.util.io.JsonText
 import munit.FunSuite
 
 import it.evadid.core.util.io.TestFiles
@@ -57,5 +58,17 @@ class GdpDeployedSessionSpec extends FunSuite {
     assertEquals(decided, Seq("storyAll", "storyTries", "towerAll", "towerTries", "kochTable", "kochTries"))
     assertEquals(reviewed.open(ReviewDecisions.empty).size, scheme.criteria.size - decided.size)
     assertEquals(scheme.points, 20)
+  }
+
+  test("a current session whose stored definition holds a removed element type continues in the current workbook") {
+    val current = SessionData.readFile(json, id => Option.when(id == monks.workbookId)(monks.createEverything)).get
+    val written = JsonText.write(current)
+    val stale = written.replaceFirst("\"ContentDisplay\"", "\"LanguageMapBasedWorkbookImageElement\"")
+    assert(stale != written && scala.util.Try(JsonText.read[SessionData](stale)).isFailure, "the stored definition no longer reads")
+    val continued = SessionData.readFile(stale, id => Option.when(id == monks.workbookId)(monks.createEverything))
+      .getOrElse(fail("the session was not continued"))
+    assertEquals(continued.workbookInfo.loadedWorkbook.workbookId, monks.workbookId)
+    assertEquals(continued.knownUsageData.keySet, current.knownUsageData.keySet)
+    assertEquals(continued.userInfo, current.userInfo)
   }
 }
