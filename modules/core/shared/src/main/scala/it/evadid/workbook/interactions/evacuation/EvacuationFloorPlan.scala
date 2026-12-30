@@ -38,7 +38,7 @@ case class EvacuationFloorPlan(scenario: String) derives ReadWriter {
 object EvacuationFloorPlan {
   val maxDimension = 64
 
-  /** The sprite maps whose images the workbook ships (`resources/workbookresources/evacuation/evacuationGrid/img/tiles`). */
+  /** The sprite maps answers are stored in, one per layout; editors draw them in any sprite map of the layout. */
   val spriteMaps: Seq[SpriteMapResourceIdentifier] = List("default16", "topdown32").flatMap(SpriteMapResourceIdentifier.getFrom)
   val defaultSpriteMap: SpriteMapResourceIdentifier = spriteMaps.head
 

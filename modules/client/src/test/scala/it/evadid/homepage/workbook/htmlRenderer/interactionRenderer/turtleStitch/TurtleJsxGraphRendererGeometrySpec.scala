@@ -7,6 +7,7 @@ import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.*
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{LineMatching, ShapeComparison}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import org.scalajs.dom
 import scala.collection.mutable.ListBuffer
@@ -15,6 +16,9 @@ import scala.scalajs.js
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
 class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
+  /** Pen-up travel and repetitions count. */
+  private val strict: LineMatching.Exact = LineMatching.Exact(travel = true, repeats = true)
+
   private given ExecutionContext = ExecutionContext.global
 
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "Event"
@@ -103,7 +107,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
 
     def render(program: List[TurtleCommand[Double]], expected: List[LineToRender[Double]] = Nil, graphic: Option[TurtleGraphic] = None): Unit =
       withLibrary {
-        TurtleJsxGraphRenderer.board(container(), graphic.fold(buildScene(program, expected))(buildScene(program, _)), "Turtle drawing")
+        TurtleJsxGraphRenderer.board(container(), graphic.fold(buildScene(program, expected, strict))(buildScene(program, _, ShapeComparison(strict))), "Turtle drawing")
       }
 
     def renderScene(scene: TurtleScene, label: String): Either[String, Shown] =
@@ -255,7 +259,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
 
   test("texts the turtle wrote are shown where it wrote them") {
     val graph = new Graph
-    val written = buildScene(Seq(TurtleCommand.Forward(10.0), TurtleCommand.Write[Double]("Ende")), Nil)
+    val written = buildScene(Seq(TurtleCommand.Forward(10.0), TurtleCommand.Write[Double]("Ende")), Nil, strict)
     graph.renderScene(written, "Your drawing")
     assertEquals(graph.ofKind("text").map(text => (graph.coords(text), text.parents(2).asInstanceOf[String])), List((Point(10.0, 0.0), "Ende")))
   }
@@ -316,7 +320,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       import L.*
       val commands = Var(List(cmd("forward", 10), cmd("right", 90), cmd("forward", 10)))
       val expected = TurtleGraphic.TurtleGraphicProgram(commands.now())
-      val mounted = L.render(host, div(TurtleJsxGraphRenderer.render(commands.signal.map(buildScene(_, expected, 1e-7, gradeJumps = false)), "Turtle drawing", reset)))
+      val mounted = L.render(host, div(TurtleJsxGraphRenderer.render(commands.signal.map(buildScene(_, expected, ShapeComparison(LineMatching.Exact(repeats = true)))), "Turtle drawing", reset)))
       val replaced = for {
         _ <- drawn()
         _ = turnTo(host)
@@ -400,7 +404,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       val program = List(cmd("setheading", heading)) ++ (if penUp then List(cmd("penup")) else Nil) ++
         List(cmd("forward", 100), cmd(turn, degrees), cmd("forward", 80))
       val expected = List(LineToRender(Point(0.0, 0.0), vertex, jump = penUp), LineToRender(vertex, end, jump = penUp))
-      val scene = buildScene(program, expected)
+      val scene = buildScene(program, expected, strict)
       assertEquals(scene.lines.size, 2)
       scene.lines.zip(expected).foreach { (line, target) =>
         point(line.start, target.start.x, target.start.y)
@@ -501,7 +505,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
   test("absolute movement uses the pen state and breaks pending angles") {
     for penUp <- List(false, true) do
       val program = (if penUp then List(cmd("penup")) else Nil) ++ List(cmd("forward", 10), cmd("left", 45), cmd("goto", 20, 30), cmd("setx", 40), cmd("sety", 50), cmd("home"), cmd("forward", 5))
-      val scene = buildScene(program, Nil)
+      val scene = buildScene(program, Nil, strict)
       // The scene is in SVG coordinates (y down); goto, setx and sety take turtle coordinates (y up).
       val targets = List(Point(10.0, 0.0), Point(20.0, -30.0), Point(40.0, -30.0), Point(40.0, -50.0), Point(0.0, 0.0), Point(5.0, 0.0))
       assertEquals(scene.lines.size, targets.size)
@@ -513,11 +517,11 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
   }
 
   test("setheading cancels a pending turn; clear and reset discard angle references") {
-    val scene = buildScene(List(cmd("forward", 10), cmd("right", 30), cmd("setheading", 90), cmd("forward", 20)), Nil)
+    val scene = buildScene(List(cmd("forward", 10), cmd("right", 30), cmd("setheading", 90), cmd("forward", 20)), Nil, strict)
     assertEquals(scene.angles, Nil)
     point(scene.lines.last.end, 10, -20)
     for command <- List("clear", "reset") do
-      val cleared = buildScene(List(cmd("forward", 10), cmd("right", 90), cmd(command), cmd("forward", 20), cmd("left", 90), cmd("forward", 10)), Nil)
+      val cleared = buildScene(List(cmd("forward", 10), cmd("right", 90), cmd(command), cmd("forward", 20), cmd("left", 90), cmd("forward", 10)), Nil, strict)
       assertEquals(cleared.lines.size, 2)
       assertEquals((cleared.angles.head.lineBefore, cleared.angles.head.lineAfter), (0, 1))
       if command == "reset" then point(cleared.lines.head.end, 20, 0)
@@ -526,7 +530,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
 
   test("expected segments match once in either direction, repeats are duplicates and missing segments have correct coordinates") {
     val expected = List(LineToRender(Point(10.0, 0.0), Point(0.0, 0.0)), LineToRender(Point(10.0, 0.0), Point(10.0, 10.0)), LineToRender(Point(2.0, 3.0), Point(4.0, 5.0)))
-    val scene = buildScene(List(cmd("forward", 10), cmd("backward", 10), cmd("forward", 10), cmd("right", 90), cmd("forward", 10)), expected)
+    val scene = buildScene(List(cmd("forward", 10), cmd("backward", 10), cmd("forward", 10), cmd("right", 90), cmd("forward", 10)), expected, strict)
     assertEquals(scene.lines.map(_.result), List(LineResult.Correct, LineResult.Duplicate, LineResult.Duplicate, LineResult.Correct, LineResult.Missing))
     point(scene.lines.last.start, 2, 3)
     point(scene.lines.last.end, 4, 5)
@@ -548,7 +552,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       val expectedProgram = List(cmd("penup"), cmd("forward", 50), cmd("pendown"), cmd(turn, degrees), cmd("forward", 40))
       val expected = TurtleGraphic.TurtleGraphicProgram(expectedProgram)
       val actual = if missing then Nil else expectedProgram
-      val scene = buildScene(actual, expected)
+      val scene = buildScene(actual, expected, ShapeComparison(strict))
       assertEquals(scene.lines.map(_.result), List.fill(2)(if missing then LineResult.Missing else LineResult.Correct))
       assertEquals(scene.lines.map(_.jump), List(true, false))
       val signed = if turn == "left" then degrees else -degrees

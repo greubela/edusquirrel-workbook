@@ -10,7 +10,7 @@ import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeComparison
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.ProgramEntry
@@ -27,7 +27,7 @@ import scala.util.Try
   * comparison with the target runs here. All views of one preview share its prepared assessment, while each
   * mounted view owns and reuses one JSXGraph board.
   */
-final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[ProgrammingState], expected: TurtleGraphic, policy: TurtleDrawingPolicy,
+final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[ProgrammingState], expected: TurtleGraphic, comparison: ShapeComparison,
     delay: FiniteDuration = DeferredRendering.defaultDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
     entry: ProgramEntry = ProgramEntry.start) extends HtmlAppElement {
 
@@ -38,7 +38,7 @@ final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[Programm
     */
   private[turtleStitch] def assessment(analysis: ProgramAnalysis): Either[MessageText, TurtleDrawingScenes.Assessment] =
     analysis.completedCommands.left.map(MessageText.Untranslated(_)).flatMap(commands =>
-      TurtleDrawingScenes.assess(commands, expected, policy).left.map(_.text))
+      TurtleDrawingScenes.assess(commands, expected, comparison).left.map(_.text))
 
   private lazy val rendering = new DeferredRendering[ProgrammingState, Either[MessageText, TurtleDrawingScenes.Assessment]](
     source, state => analyzer.analyse(state, entry).map(assessment), delay)

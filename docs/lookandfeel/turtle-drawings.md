@@ -11,7 +11,8 @@ both look the same without hover. What a board shows comes from its
   so a later step never hides it). A view's scene decides which layers it shows.
 - **Colours**, as CSS variables in one place (`--turtle-*`,
   `client-components.css`), each with a light and a dark editor variant: the template is a broad pale band; a
-  comparison colours its lines by result: correct green, not in the target red, drawn twice orange, and a missing line is
+  comparison colours its lines by result: correct green, not in the target red, drawn twice orange, in the place of a target line but
+  not in the colour it prescribes pink, and a missing line is
   a thin dashed line in the empty band. The steps draw what is done in the step navigator's colour (the accent), the
   current step and the turtle violet, later steps thin and dashed like missing lines; pen-up travel is pale and dotted.
   Drawings without a comparison or steps stay in the ink colour.

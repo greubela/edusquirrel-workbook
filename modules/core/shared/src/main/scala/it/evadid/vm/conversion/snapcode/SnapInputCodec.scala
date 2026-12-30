@@ -7,7 +7,6 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference, StringLiteral}
 import it.evadid.vm.state.snap.SnapBlockCatalog.SnapInputKind
-import scala.util.Try
 
 /**
   * Snap-specific literal codec. Color slots stay here rather than becoming a VM value type:
@@ -24,14 +23,8 @@ object SnapInputCodec {
     else trimmed
   }
 
-  def parseColor(raw: String): Option[RGBColor] = {
-    val value = stripQuotes(raw).trim
-    if value.isEmpty then None
-    else SnapColor.parse(value).orElse(parseWebColor(value))
-  }
-
-  def parseWebColor(value: String): Option[RGBColor] =
-    Try(WebColor(value).toRGB).toOption
+  /** The color of a literal, quoted or not ([[RGBColor.parse]]). */
+  private def literalColor(raw: String): Option[RGBColor] = RGBColor.parse(stripQuotes(raw))
 
   def pythonQuotedColor(color: RGBColor): String = {
     val hex = color.toHex("#").toLowerCase
@@ -40,7 +33,7 @@ object SnapInputCodec {
   }
 
   def pythonQuotedColorFromRaw(raw: String): Option[String] =
-    parseColor(raw).map(pythonQuotedColor)
+    literalColor(raw).map(pythonQuotedColor)
 
   /** A color slot's value: `<color>r,g,b,a</color>`. */
   def colorNode(color: RGBColor): SnapScalaModel.SnapElement = SnapNodes.element("color")(SnapNodes.text(SnapColor.format(color)) *)
@@ -50,7 +43,7 @@ object SnapInputCodec {
     def plain(text: String) = SnapNodes.element("l")(SnapNodes.text(text) *)
 
     kind match
-      case SnapInputKind.Color => parseColor(value).map(colorNode).getOrElse(plain(stripQuotes(value)))
+      case SnapInputKind.Color => literalColor(value).map(colorNode).getOrElse(plain(stripQuotes(value)))
       case SnapInputKind.Bool =>
         plain(if value.equalsIgnoreCase("true") then "true" else if value.equalsIgnoreCase("false") then "false" else value)
       case _ => plain(StringLiteral.content(value))
@@ -60,7 +53,7 @@ object SnapInputCodec {
     kind match
       case SnapInputKind.Color =>
         expression match
-          case BeUseValue(BeDataValueLiteral(value), _) => parseColor(value).isDefined
+          case BeUseValue(BeDataValueLiteral(value), _) => literalColor(value).isDefined
           case BeUseValue(BeUseValueReference(_), _) => true
           case _: BeFunctionCall => false
           case _ => false

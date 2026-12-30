@@ -20,18 +20,18 @@ import upickle.default.*
 
 import scala.concurrent.Future
 
-/** Compares what the answer draws from `entry` with `target`'s drawing as `comparisonPolicy` says; a sample solution
+/** Compares what the answer draws from `entry` with `target`'s drawing as `comparison` says; a sample solution
   * draws the target from the same entry and the same input `lines`, so a call such as `koch(90, 2)` is compared with
   * the solution's call.
   * `publicDescription` says what the test checks where several shape tests need telling apart.
   */
 case class RecreateShapeGrader(target: ShapeTarget, override val importance: GradingImportance, testId: String = "shape",
-    comparisonPolicy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes, entry: ProgramEntry = ProgramEntry.start,
+    comparison: ShapeComparison = ShapeComparison(), entry: ProgramEntry = ProgramEntry.start,
     publicDescription: Option[LanguageMapContentId] = None, lines: Seq[String] = Nil)
   extends ProgrammingTestGrader derives ReadWriter {
   def persistedName: String = RecreateShapeGrader.codec.persistedName
 
-  require(comparisonPolicy != null, "A shape comparison needs a drawing policy.")
+  require(comparison != null, "A shape test needs a comparison.")
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")
 
   /** The drawing is compared from the run from [[entry]], an annotation of the answer ([[ProgramRunAnnotator]]). */
@@ -41,7 +41,7 @@ case class RecreateShapeGrader(target: ShapeTarget, override val importance: Gra
   // A test without input keeps the identity it had before tests had input.
   override protected def identityContent: ujson.Value = ujson.Obj.from(Seq[(String, ujson.Value)]("type" -> persistedName,
     "target" -> writeJs(target), "importance" -> writeJs(importance), "testId" -> testId,
-    "comparisonPolicy" -> writeJs(comparisonPolicy), "entry" -> writeJs(entry), "publicDescription" -> writeJs(publicDescription)) ++
+    "comparison" -> writeJs(comparison), "entry" -> writeJs(entry), "publicDescription" -> writeJs(publicDescription)) ++
     Option.when(lines.nonEmpty)("lines" -> writeJs(lines)))
 
   override protected def handleGrading(
@@ -53,8 +53,9 @@ case class RecreateShapeGrader(target: ShapeTarget, override val importance: Gra
   override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
       contextInformation: ExecutionContextInformation): Future[Assessment[AdditionalProgrammingTestInfo]] = {
     given scala.concurrent.ExecutionContext = contextInformation.futureExecutionContext
-    ProgramRunAnnotator.read(evidence, run).zip(targetDrawing(contextInformation)).map { (run, desired) =>
-      Assessment[AdditionalProgrammingTestInfo](TurtleGradingLogic.verdict(TurtleGraphic(run.completedTurtleCommands), desired, comparisonPolicy))
+    val desired = targetDrawing(contextInformation).fold(Future.successful(None))(_.map(Some(_)))
+    ProgramRunAnnotator.read(evidence, run).zip(desired).map { (run, desired) =>
+      Assessment[AdditionalProgrammingTestInfo](TurtleGradingLogic.verdict(TurtleGraphic(run.completedTurtleCommands), desired, comparison))
     }
   }
 
@@ -63,8 +64,10 @@ case class RecreateShapeGrader(target: ShapeTarget, override val importance: Gra
     */
   lazy val run: ProgramRunRequest = ProgramRunRequest.graded(entry, lines)
 
-  /** The drawing this test compares with: the target as drawn from [[entry]] ([[ShapeTarget.drawing]]). */
-  def targetDrawing(execution: ExecutionContextInformation): Future[TurtleGraphic] = target.drawing(execution, entry, lines)
+  /** The drawing this test compares with: the target as drawn from [[entry]] with [[lines]] ([[ShapeTarget.drawing]]);
+    * none for a free drawing.
+    */
+  def targetDrawing(execution: ExecutionContextInformation): Option[Future[TurtleGraphic]] = target.drawing(execution, entry, lines)
 
   /** Grades after each change of at least MINOR importance, as the editor's comparison with the target is shown anyway:
     * it reads the static run the exercise records after such a change ([[it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.all]]), so only the

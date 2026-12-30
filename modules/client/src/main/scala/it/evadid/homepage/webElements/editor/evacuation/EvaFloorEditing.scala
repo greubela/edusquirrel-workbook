@@ -51,7 +51,7 @@ final class EvaFloorEditing(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan]
       onMountUnmountCallback(_ => current.mode.onEnteringMode(), _ => { current.mode.onLeavingMode(); current.chosen.set(None) }),
       current.floorMap.signal.changes --> (floor => if (!floor.sameLayout(answer.now().floorMap)) answer.set(EvacuationFloorPlan.of(current.spriteMap, floor))),
       answer.signal.changes --> (plan => if (plan.spriteMap.id == id && !plan.floorMap.sameLayout(current.floorMap.now())) current.floorMap.set(plan.floorMap)),
-      EvaFloorCanvas(current.spriteMap, current.floorMap.signal, current.overlays.signal, current.mode.mainAreaTileMapController))
+      EvaFloorCanvas(fullInfo, id.layout, current.floorMap.signal, current.overlays.signal, current.mode.mainAreaTileMapController))
   })
 
   /** The Edit tab: a card enlarging and shrinking the floor and one choosing the tile or person a click places. */

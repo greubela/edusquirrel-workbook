@@ -66,10 +66,10 @@ final case class ProgrammingExercise(
 
   /** The graders whose targets the exercise's answer recreates, in order, each from its own entry: the first is the
     * exercise's shape, which its line compares with. [[DrawingSource.TargetOf]] refers to one by its test ID. A free
-    * drawing ([[TurtleDrawingPolicy.AnyDrawing]]) has no target.
+    * drawing ([[ShapeTarget.AnyDrawing]]) has no target.
     */
   lazy val shapeGraders: Seq[RecreateShapeGrader] = gradingElements.collect {
-    case grader: RecreateShapeGrader if grader.comparisonPolicy != TurtleDrawingPolicy.AnyDrawing => grader
+    case grader: RecreateShapeGrader if grader.target.hasDrawing => grader
   }
 
   /** The shape grader `testId` ([[shapeGraders]]). */
@@ -138,11 +138,11 @@ object ProgrammingExercise {
 
   /** An exercise to recreate `target`; a target drawn by a sample solution is also the solution hints compare with. */
   def recreateTurtleShape(elementId: ElementId, initProgram: ProgrammingState, target: ShapeTarget,
-      comparisonPolicy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes,
+      comparison: ShapeComparison = ShapeComparison(),
       editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.beginnerTurtle,
       graders: ProgrammingGraders = ProgrammingGraders(),
       instructionText: Option[LanguageMapContentId] = None): ProgrammingExercise = {
-    val checks = Seq(RecreateShapeGrader(target, REQUIRED_TEST, elementId.text + "-grader", comparisonPolicy)) ++ graders.availableGraders
+    val checks = Seq(RecreateShapeGrader(target, REQUIRED_TEST, elementId.text + "-grader", comparison)) ++ graders.availableGraders
     ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet), editorConfig,
       graders.copy(availableGraders = checks, hintTask = graders.hintTask.orElse(instructionText),
         sampleSolution = graders.sampleSolution.orElse(target.sampleSolution)), instructionText)
@@ -162,13 +162,13 @@ object ProgrammingExercise {
       graders, instructionText, dataView, previews = previews)
 
   /** A free drawing, such as a design made in TurtleStitch and uploaded: it passes once the turtle draws anything
-    * ([[TurtleDrawingPolicy.AnyDrawing]]), and its line shows only the answer's drawing, as there is no target.
+    * ([[ShapeTarget.AnyDrawing]]), and its line shows only the answer's drawing, as there is no target.
     */
   def freeDrawing(elementId: ElementId, editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries,
       instructionText: Option[LanguageMapContentId] = None): ProgrammingExercise =
     ProgrammingExercise(elementId, ProgrammingStateSnapStructured.empty.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet),
-      editorConfig, ProgrammingGraders(Seq(RecreateShapeGrader(ShapeTarget.Drawing(TurtleGraphic(Seq.empty[TurtleCommand[Double]])), REQUIRED_TEST,
-        elementId.text + "-grader", TurtleDrawingPolicy.AnyDrawing))), instructionText)
+      editorConfig, ProgrammingGraders(Seq(RecreateShapeGrader(ShapeTarget.AnyDrawing, REQUIRED_TEST,
+        elementId.text + "-grader"))), instructionText)
 
   /** A sorting exercise: the program defines `sortFunction`, which sorts the list it receives ascending ([[SortListTests]]
     * holds one test per entry of `testLists`); the line and Eva's side panel replay its list operations on `exampleList`
