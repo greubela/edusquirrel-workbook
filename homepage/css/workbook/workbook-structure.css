@@ -284,6 +284,16 @@ dialog {
     min-width: 0;
 }
 
+/* An image shown as content keeps its aspect ratio, centered, at most --preview-max-height high; enlarged, the variable
+   grows, so the frame shows it whole. */
+.content-frame__content > .workbook-image img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: var(--preview-max-height);
+    margin: 0 auto;
+}
+
 .content-frame__enlarge {
     display: inline-flex;
     align-items: center;

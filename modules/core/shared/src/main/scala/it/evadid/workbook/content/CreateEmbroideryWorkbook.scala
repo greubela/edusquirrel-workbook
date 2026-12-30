@@ -469,7 +469,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       List(
         container(ElementId("workshop-aim"), "embroideryWorkbook/sec0Ex1Title", List(
           prompt("workshop-goal", "sec0Ex1Instr1"),
-          imageResources(ElementId("workshop-motivation-image"), key("fileMotivationBag")),
+          prompt("workshop-motivation-image", "motivationImage"),
           prompt("workshop-part-programming", "sec0Ex1Instr2"),
           prompt("workshop-part-embroidery", "sec0Ex1Instr3"),
         ))
