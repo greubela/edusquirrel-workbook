@@ -204,12 +204,12 @@
   }},
   "sec3Ex2Title": "Programming recursively",
   "sec3Ex2Instr1": {"byProgrammingLanguage": {
-    "Snap": {"markdown": "Build the block `zeichneTurm` (draw tower) with the input `n` recursively (without a loop): it should draw a tower of `n` bricks of width 40."},
+    "Snap": {"markdown": "Build the block `zeichne turm` (draw tower) with the input `n` recursively (without a loop): it should draw a tower of `n` bricks of width 40."},
     "Java": {"markdown": "Implement the method `zeichneTurm(n)` (draw tower) recursively (without a loop): it should draw a tower of `n` bricks of width 40."},
     "other": {"markdown": "Implement the function `zeichneTurm(n)` (draw tower) recursively (without a loop): it should draw a tower of `n` bricks of width 40."}
   }},
   "sec3Ex2Instr2": {"byProgrammingLanguage": {
-    "Snap": {"markdown": "Build the block `zeichnePyramide` (draw pyramid) with the input `n` recursively. It should draw a pyramid with the side length `n*20`. Do not change the script under the green flag."},
+    "Snap": {"markdown": "Build the block `zeichne pyramide` (draw pyramid) with the input `n` recursively. It should draw a pyramid with the side length `n*20`. Do not change the script under the green flag."},
     "Java": {"markdown": "Implement `zeichnePyramide(n)` (draw pyramid) recursively. It should draw a pyramid with the side length `n*20`. Do not change the `main` method."},
     "other": {"markdown": "Implement `zeichnePyramide(n)` (draw pyramid) recursively. It should draw a pyramid with the side length `n*20`. Do not change the `main` function."}
   }},

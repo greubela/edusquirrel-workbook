@@ -204,12 +204,12 @@
   }},
   "sec3Ex2Title": "Programmér rekursivt",
   "sec3Ex2Instr1": {"byProgrammingLanguage": {
-    "Snap": {"markdown": "Byg blokken `zeichneTurm` (tegn tårn) med inputtet `n` rekursivt (uden løkke): Den skal tegne et tårn af `n` klodser med bredden 40."},
+    "Snap": {"markdown": "Byg blokken `zeichne turm` (tegn tårn) med inputtet `n` rekursivt (uden løkke): Den skal tegne et tårn af `n` klodser med bredden 40."},
     "Java": {"markdown": "Implementér metoden `zeichneTurm(n)` (tegn tårn) rekursivt (uden løkke): Den skal tegne et tårn af `n` klodser med bredden 40."},
     "other": {"markdown": "Implementér funktionen `zeichneTurm(n)` (tegn tårn) rekursivt (uden løkke): Den skal tegne et tårn af `n` klodser med bredden 40."}
   }},
   "sec3Ex2Instr2": {"byProgrammingLanguage": {
-    "Snap": {"markdown": "Byg blokken `zeichnePyramide` (tegn pyramide) med inputtet `n` rekursivt. Den skal tegne en pyramide med sidelængden `n*20`. Ændr ikke scriptet under det grønne flag."},
+    "Snap": {"markdown": "Byg blokken `zeichne pyramide` (tegn pyramide) med inputtet `n` rekursivt. Den skal tegne en pyramide med sidelængden `n*20`. Ændr ikke scriptet under det grønne flag."},
     "Java": {"markdown": "Implementér `zeichnePyramide(n)` (tegn pyramide) rekursivt. Den skal tegne en pyramide med sidelængden `n*20`. Ændr ikke `main`-metoden."},
     "other": {"markdown": "Implementér `zeichnePyramide(n)` (tegn pyramide) rekursivt. Den skal tegne en pyramide med sidelængden `n*20`. Ændr ikke `main`-funktionen."}
   }},
