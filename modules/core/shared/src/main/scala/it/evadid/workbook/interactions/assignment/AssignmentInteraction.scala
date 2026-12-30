@@ -12,10 +12,11 @@ import upickle.default.ReadWriter
 import upickle.implicits.key
 
 /** One item to assign. `wrongFeedback` is shown when the item is assigned wrongly, `reasonPrompt` asks for its reason
-  * when the flow asks for reasons.
+  * when the flow asks for reasons, and `explanation` says why its category is right once every item is assigned
+  * correctly ([[AssignmentGrader]]).
   */
 case class AssignmentItem(content: WorkbookContent, wrongFeedback: Option[LanguageMapContentId] = None,
-    reasonPrompt: Option[LanguageMapContentId] = None) derives ReadWriter
+    reasonPrompt: Option[LanguageMapContentId] = None, explanation: Option[LanguageMapContentId] = None) derives ReadWriter
 
 /** How an assignment proceeds: graded on request or after every change (`immediateFeedback`), and whether each item
   * needs a reason before it is assigned (`reasons`).
@@ -54,7 +55,8 @@ case class AssignmentInteraction(override val elementId: ElementId, instruction:
 
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
   override val defaultValue: AssignmentState = AssignmentState.empty(items.size, flow.reasons)
-  override val gradingElements = expected.map(answers => AssignmentGrader(answers, categories.size, flow.immediateFeedback)).toSeq
+  override val gradingElements = expected.map(answers => AssignmentGrader(answers, categories.size, flow.immediateFeedback,
+    items.zipWithIndex.flatMap((item, index) => item.explanation.map(index -> _)).toMap)).toSeq
 
   private def clean(state: AssignmentState) = state.sanitized(items.size, categories.size, flow.reasons)
 
@@ -119,12 +121,14 @@ object AssignmentInteraction {
     AssignmentInteraction(elementId, None, items.map((content, _, wrong) => AssignmentItem(content, Some(wrong))), fields,
       Some(items.map(_._2)), AssignmentFlow(immediateFeedback = true), AssignmentLayout.Board(openButtonLabel))
 
-  /** Like [[sortingImmediateFeedback]], but each item needs a reason, asked by its prompt, before it is placed. */
-  def sortingWithReason(elementId: ElementId, fields: Seq[WorkbookContent],
-      items: Seq[(WorkbookContent, Int, LanguageMapContentId, LanguageMapContentId)],
+  /** Items placed on fields, each with its expected field, where each item needs a reason before it is placed: judged at
+    * once as in [[sortingImmediateFeedback]], or with `immediateFeedback` off all together on the learner's check.
+    */
+  def sortingWithReason(elementId: ElementId, fields: Seq[WorkbookContent], items: Seq[(AssignmentItem, Int)],
+      immediateFeedback: Boolean = true,
       openButtonLabel: LanguageMapContentId = InteractionEditorLabel.SortingReasonEditor("Start")): AssignmentInteraction =
-    AssignmentInteraction(elementId, None, items.map((content, _, wrong, prompt) => AssignmentItem(content, Some(wrong), Some(prompt))),
-      fields, Some(items.map(_._2)), AssignmentFlow(immediateFeedback = true, reasons = true), AssignmentLayout.Board(openButtonLabel))
+    AssignmentInteraction(elementId, None, items.map(_._1), fields, Some(items.map(_._2)),
+      AssignmentFlow(immediateFeedback, reasons = true), AssignmentLayout.Board(openButtonLabel))
 
   val factory: SimpleWorkbookElementFactory[AssignmentInteraction] = new SimpleWorkbookElementFactory[AssignmentInteraction] {
     override protected val constructorFieldOrder = List("elementId", "instruction", "items", "categories", "expected", "flow", "layout")

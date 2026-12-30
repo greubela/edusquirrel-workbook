@@ -38,7 +38,8 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
     case "widget-s1-efficiency" => sortingReasonExercise(ElementId(widget),
       List("optionRle", "optionDict", "optionNone").map(k => source(s"widget.efficiency.$k")),
       List(1, 2, 1, 0).zipWithIndex.map((correct, i) => (source(s"widget.efficiency.files.${i}.nativeLabel"), correct,
-        source(s"widget.efficiency.files.${i}.feedbackWrong"), source("widget.efficiency.reasonPrompt"))))
+        source(s"widget.efficiency.files.${i}.feedbackWrong"), source("widget.efficiency.reasonPrompt"),
+        None)), immediateFeedback = false)
     case "widget-s2-bitflip" => experiment(ElementId(widget), "lossy.task1.title", BitComparison())
     case "widget-s2-jpeg-slideshow" => Slideshow(ElementId(widget),
       (0 until 6).map(i => contentDisplay(ElementId(s"jpeg-image-$i"), t(s"jpegImage$i"))).toList)
@@ -50,7 +51,8 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
     case "widget-s2-lossy-closing" => sortingReasonExercise(ElementId(widget),
       List("optionLossy", "optionLossless", "optionNone").map(k => source(s"widget.lossyClosing.$k")),
       List(0, 0, 1, 2).zipWithIndex.map((correct, i) => (source(s"widget.lossyClosing.files.${i}.nativeLabel"), correct,
-        source(s"widget.lossyClosing.files.${i}.feedbackWrong"), source("widget.lossyClosing.reasonPrompt"))))
+        source(s"widget.lossyClosing.files.${i}.feedbackWrong"), source("widget.lossyClosing.reasonPrompt"),
+        None)), immediateFeedback = false)
     case "widget-s3-fileinspector" => experiment(ElementId(widget), "filetypes.task1.title", FileInspection(CompressionSourceData.inspectorText, formattedContent = Some(LanguageMapContentId(t("inspectorFormattedLetter")))))
     case "widget-s3-zip" => experiment(ElementId(widget), "filetypes.task4.title", TransferSimulation(CompressionSourceData.archiveFiles))
     case "widget-s4-filesystem" => experiment(ElementId(widget), "final.task1.title", FileOverview(CompressionSourceData.scenarios.filterNot(_.tutorial)))

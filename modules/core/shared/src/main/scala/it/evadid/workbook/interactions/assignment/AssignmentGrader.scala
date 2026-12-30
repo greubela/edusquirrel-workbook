@@ -2,17 +2,30 @@ package it.evadid.workbook.interactions.assignment
 
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.grading.*
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.elements.WorkbookContent
 import upickle.default.ReadWriter
 
 import scala.concurrent.Future
 
 /** Grades an assignment: on request, or with `immediate` on every change (as immediate verdicts,
   * docs/architecture/immediate-verdict-graders.md). The additional data is the number of correct assignments for the
-  * feedback text; the wrong ones are marked by the renderer ([[AssignmentInteraction.wrongParts]]).
+  * feedback text; the wrong ones are marked by the renderer ([[AssignmentInteraction.wrongParts]]). `explanations` (by
+  * item index, optional) say why an item's category is right; a correct answer shows all of them, as a correct choice
+  * shows its explanations ([[it.evadid.workbook.interactions.choice.ChoiceGrader]]).
   */
-case class AssignmentGrader(expected: Seq[Int], categoryCount: Int, immediate: Boolean = false)
+case class AssignmentGrader(expected: Seq[Int], categoryCount: Int, immediate: Boolean = false,
+    explanations: Map[Int, LanguageMapContentId] = Map.empty)
   extends WorkbookInteractionGrader[AssignmentState, Int] derives ReadWriter {
   def persistedName: String = AssignmentGrader.codec.persistedName
+
+  // Without explanations the identity leaves them out, so saved checks of assignments authored before explanations
+  // existed still find their grader.
+  override protected def identityContent: ujson.Value = {
+    val identity = super.identityContent
+    if explanations.isEmpty then identity("parameters").obj.remove("explanations")
+    identity
+  }
 
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior =
@@ -21,7 +34,9 @@ case class AssignmentGrader(expected: Seq[Int], categoryCount: Int, immediate: B
 
   override protected def handleGrading(state: AssignmentState, context: ExecutionContextInformation): Future[Assessment[Int]] = Future {
     val correct = AssignmentGrader.correctCount(expected, categoryCount, state)
-    Assessment(AssignmentGrader.status(correct, expected.size), None, Some(correct))
+    val explained = Option.when(correct == expected.size && explanations.nonEmpty)(
+      WorkbookContent.CombinedContent(expected.indices.flatMap(explanations.get).map(WorkbookContent(_))))
+    Assessment(AssignmentGrader.status(correct, expected.size), explained, Some(correct))
   }(using context.futureExecutionContext)
 }
 

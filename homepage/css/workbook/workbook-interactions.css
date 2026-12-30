@@ -721,7 +721,8 @@ textarea.workbook-interaction {
     padding-right: var(--space-3xl);
 }
 
-.sorting-exercise-fullscreen__reset-button {
+.sorting-exercise-fullscreen__reset-button,
+.sorting-exercise-fullscreen__check-button {
     border-radius: var(--radius-sm);
     border-color: var(--color-border-soft);
     background: var(--color-surface-base);
@@ -731,7 +732,9 @@ textarea.workbook-interaction {
 }
 
 .sorting-exercise-fullscreen__reset-button:hover,
-.sorting-exercise-fullscreen__reset-button:focus-visible {
+.sorting-exercise-fullscreen__reset-button:focus-visible,
+.sorting-exercise-fullscreen__check-button:enabled:hover,
+.sorting-exercise-fullscreen__check-button:focus-visible {
     background: var(--color-surface-subtle);
     border-color: var(--color-accent-active);
 }
@@ -760,8 +763,10 @@ textarea.workbook-interaction {
     overflow: hidden;
 }
 
-.sorting-field-card--full-width { grid-column: 1 / -1; }
-.sorting-field-card--target { border-color: var(--color-accent-active); box-shadow: var(--shadow-medium); }
+.sorting-field-card--target,
+.sorting-field-card--choosable:hover,
+.sorting-field-card--choosable:focus-visible { border-color: var(--color-accent-active); box-shadow: var(--shadow-medium); }
+.sorting-field-card--choosable { cursor: pointer; }
 
 .sorting-field-card__title {
     padding: var(--space-md) var(--space-lg);
@@ -808,10 +813,10 @@ textarea.workbook-interaction {
     margin-bottom: var(--space-md);
 }
 
+/* The items to come one below the other, all as wide as the list. */
 .sorting-source__items {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-direction: column;
     gap: var(--space-md);
 }
 
@@ -880,9 +885,8 @@ textarea.workbook-interaction {
     max-width: 100%;
 }
 
-.sorting-source__items .content-preview-cell {
-    flex: 0 1 auto;
-}
+.sorting-source__items .content-preview-cell,
+.sorting-source__items .sorting-item { width: 100%; box-sizing: border-box; }
 
 /* A placed item keeps its own width, so its enlarge button lies over its corner. */
 .sorting-field-card__drop .content-preview-cell {
@@ -898,6 +902,28 @@ textarea.workbook-interaction {
 .sorting-item--wrong {
     background: var(--color-background-colored-incorrect);
     border-color: var(--color-accent-error);
+}
+
+.sorting-wrong-feedback {
+    margin: 0;
+    padding: var(--space-md) var(--space-lg) var(--space-md) var(--space-2xl);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-base);
+    border: 1px solid var(--color-border-soft);
+    color: var(--color-text-primary);
+}
+
+.sorting-wrong-feedback:empty { display: none; }
+
+.sorting-wrong-feedback li + li { margin-top: var(--space-sm); }
+
+/* The explanations one paragraph each, as the grader separates them. */
+.sorting-success-banner__feedback {
+    margin: var(--space-md) 0 0;
+    white-space: pre-line;
+    text-align: left;
+    font-weight: var(--font-weight-regular);
+    color: var(--color-text-primary);
 }
 
 .sorting-success-banner:not(.is-visible),
@@ -976,7 +1002,6 @@ textarea.workbook-interaction {
 @media (max-width: 640px) {
     .sorting-fields--cols-2,
     .sorting-fields--cols-3 { grid-template-columns: 1fr; }
-    .sorting-field-card--full-width { grid-column: auto; }
 }
 
 /* PROGRAM DATA PREVIEW: number list or sudoku after running main (full Java exercises) */

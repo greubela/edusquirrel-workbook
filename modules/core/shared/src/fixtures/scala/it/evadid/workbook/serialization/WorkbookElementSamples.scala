@@ -21,7 +21,7 @@ import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, Labele
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
 import it.evadid.workbook.elements.display.SketchDownload
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
-import it.evadid.workbook.interactions.assignment.AssignmentInteraction
+import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem}
 import upickle.default.*
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import WorkbookContentChoiceInteraction.*
@@ -145,7 +145,7 @@ object WorkbookElementSamples {
       AssignmentInteraction.likert(ElementId("likert-1"), Some(content("survey/intro")), List(content("survey/one"), content("survey/two")),
         List(content("scale/no"), content("scale/neutral"), content("scale/yes"))),
       AssignmentInteraction.sortingImmediateFeedback(ElementId("sorting-1"), List(WorkbookContent(content("field/one"))), List((WorkbookContent.DerivedContent(WorkbookContent(content("item/one")), ContentView.Drawing(DrawingSource.Fixed(lineGraphic))), 0, content("feedback/wrong"))), content("button/open")),
-      AssignmentInteraction.sortingWithReason(ElementId("sorting-reason-1"), List(WorkbookContent(content("field/one"))), List((WorkbookContent(content("item/one")), 0, content("feedback/wrong"), content("reason/prompt"))), content("button/open"))
+      AssignmentInteraction.sortingWithReason(ElementId("sorting-reason-1"), List(WorkbookContent(content("field/one"))), List((AssignmentItem(WorkbookContent(content("item/one")), Some(content("feedback/wrong")), Some(content("reason/prompt")), Some(content("explanation/right"))), 0)), immediateFeedback = false, openButtonLabel = content("button/open"))
     )
   }
 }
