@@ -29,7 +29,8 @@ which enlarges it. Pointing at a link shows its target as in the mailbox; nothin
 `MailboxInteraction.solution` is the sorting exercise's answer in order: each folder mails are expected in, in the
 mailbox's order, with its mails. `MailSortingSolution(elementId, mailbox)` shows it for teachers, by the id of a mailbox
 of the same workbook, with the folders' names and the mails' subjects in the page's language; the solution and the
-grading read the same `expectedFolder`s.
+grading read the same `expectedFolder`s. Where the workbook holds no mailbox by that id it shows nothing;
+`WorkbookDefinitionsSpec` checks that each built-in workbook's solutions find theirs.
 
 `MailboxFormat` saves `MailboxState`: the initial `mails` plus the chain of
 `MailboxEvent`s (open, mark unread, move, link hover, link click, attachment open,

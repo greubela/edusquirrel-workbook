@@ -45,8 +45,8 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
   private def info(scope: String, name: String, title: String, key: String, label: LabelType = TermLabel): WorkbookElement =
     labeledInstruction(eid(scope, s"$name-box"), group + "/" + title, group + "/" + key, label)
 
-  /** An information box whose text has pictures, tables or columns between its parts: `parts` in order under `title`,
-    * coloured by `label`.
+  /** A box of several parts, e.g. an information box whose text has pictures, tables or columns between its parts:
+    * `parts` in order under `title`, coloured by `label`.
     */
   private def infoOf(scope: String, name: String, title: String, label: LabelType, parts: WorkbookElement*): WorkbookElement =
     labeledGroup(eid(scope, s"$name-box"), group + "/" + title, parts, label)
