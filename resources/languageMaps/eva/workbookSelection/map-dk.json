@@ -34,6 +34,8 @@
   "pythonDescription": "Lær Python med Turtle-eksempler og PRIMM-opgaver.",
   "primmPythonTitle": "Kom i gang med Python med PRIMM (digital)",
   "primmPythonDescription": "Max' Python-kursus med editor: forudsig, kør, undersøg, ændr og skriv selv kode.",
+  "compressionLabTitle": "Datakomprimering: interaktivt læringslaboratorium",
+  "compressionLabDescription": "Afprøv komprimeringsmetoder i det selvstændige læringstilbud.",
   "evacuationTitle": "Evakuering med gitterautomater",
   "evacuationDescription": "Opret grundplaner, sammenlign skabe og døre, og undersøg evakueringsmodellernes begrænsninger.",
   "embroideryPreviewTitle": "Broderimaskine – interaktiv Turtle-forhåndsvisning",

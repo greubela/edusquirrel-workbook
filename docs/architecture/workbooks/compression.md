@@ -1,7 +1,7 @@
 # Compression workbook: two implementations
 
-The catalogue offers only the native workbook at `homepage/workbook/compression/`. The standalone workbook at
-`resources/programs/20260907Datenkompression/` stays in the repository, unlinked, until the migration is complete.
+The catalogue offers the native workbook at `homepage/workbook/compression/` and, until the native one is checked to be
+complete, the standalone workbook at `resources/programs/20260907Datenkompression/`.
 The standalone files, scripts and materials stay as they were published. Lesson content and its corrections of the
 source: [compression lesson content](../../lookandfeel/workbooks/compression.md).
 
