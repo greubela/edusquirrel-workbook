@@ -161,7 +161,7 @@
   "Settings-PlaybackSpeed": "Abspielgeschwindigkeit",
   "Settings-Loop": "Wiedergabe wiederholen",
   "Settings-LoopHint": "Der Flussnetz-Player beginnt am Ende von vorn.",
-  "Settings-FlowStrategy": "Strategie im Flussnetz",
+  "Settings-FlowStrategy": "Ausgangswahl im Flussnetz",
   "Settings-Saving": "Speichern",
   "Settings-SavingScope": "wohin dein Fortschritt geschrieben wird",
   "Settings-PreferredLanguage": "Präferierte Sprache",

@@ -47,8 +47,8 @@ What every editor shares:
 
 [`EditorShell`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/EditorShell.scala) (in
 `webElements`, knows no workbook) lays out the editor beside its side panel: one tab row, first the task's tab, then all
-of the task's other tabs, then all of the editor's (`sideTabs`), last the editor's settings if it has any; it opens on the first tab
-after the task, on the task without others and on the settings only without any other tab. Without task and task tabs it shows only the editor's and the settings, so an editor is complete
+of the task's other tabs, then all of the editor's (`sideTabs`, a signal: an editor may change them, such as a simulator with its mode), last the
+editor's settings if it has any; it opens on the first tab after the task, falls back to it when the chosen tab goes, on the task without others and on the settings only without any other tab. Without task and task tabs it shows only the editor's and the settings, so an editor is complete
 standalone.
 
 In a workbook every fullscreen task editor opens through

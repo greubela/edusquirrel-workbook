@@ -161,7 +161,7 @@
   "Settings-PlaybackSpeed": "Vitesse de lecture",
   "Settings-Loop": "Répéter la lecture",
   "Settings-LoopHint": "Le lecteur du réseau de flux recommence à la fin.",
-  "Settings-FlowStrategy": "Stratégie du réseau de flux",
+  "Settings-FlowStrategy": "Choix de la sortie dans le réseau de flux",
   "Settings-Saving": "Enregistrement",
   "Settings-SavingScope": "où ta progression est enregistrée",
   "Settings-PreferredLanguage": "Langue préférée",

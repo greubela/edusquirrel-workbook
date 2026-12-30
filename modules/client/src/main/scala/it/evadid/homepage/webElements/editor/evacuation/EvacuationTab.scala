@@ -10,23 +10,20 @@ import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.workbook.content.SimulatorMode
 
 /** The side tabs of the evacuation simulators' editors ([[it.evadid.homepage.webElements.editor.abstractions.Editor.sideTabs]]):
-  * the editors show only their drawing area and keep every control in these tabs. `part` is what a tab serves; a
-  * [[SimulatorMode]] shows only the tabs of its part, and help always.
+  * the editors show only their drawing area and keep every control in these tabs. `part` is the mode whose tabs a tab
+  * is among ([[SimulatorModes]]).
   */
-enum EvacuationTab(key: String, icon: UiIcon, part: Option[SimulatorMode]) {
+enum EvacuationTab(key: String, icon: UiIcon, val part: SimulatorMode) {
   /** Changing the floor or the network: tools, tiles, the selection. */
-  case Edit extends EvacuationTab("evacuation-edit", UiIcon.Edit, Some(SimulatorMode.Build))
+  case Edit extends EvacuationTab("evacuation-edit", UiIcon.Edit, SimulatorMode.Build)
   /** The scenario as a whole: presets, import and export, reset. */
-  case Scenario extends EvacuationTab("evacuation-scenario", UiIcon.Source, Some(SimulatorMode.Build))
-  /** Preparing, playing and measuring runs. */
-  case Simulate extends EvacuationTab("evacuation-simulate", UiIcon.Run, Some(SimulatorMode.Simulate))
-  /** What the editor does and which model it simulates. */
-  case Help extends EvacuationTab("evacuation-help", UiIcon.Help, None)
+  case Scenario extends EvacuationTab("evacuation-scenario", UiIcon.Source, SimulatorMode.Build)
+  /** Playing and measuring runs. */
+  case Simulate extends EvacuationTab("evacuation-simulate", UiIcon.Run, SimulatorMode.Simulate)
 
-  /** This tab in `mode`, with `content`; none where `mode` does not show it. */
-  def in(fullInfo: FullInfo, mode: Option[SimulatorMode])(content: => Element): Option[HtmlTabElement[Any]] =
-    Option.when(part.forall(SimulatorMode.shows(mode, _)))(
-      HtmlTabElement.of(key, icon, fullInfo.signals.textSignal(DigitalWorkbooks(s"evacuationTab$this")), () => content))
+  /** This tab with `content`, created whenever the tab is selected. */
+  def of(fullInfo: FullInfo, content: () => Element): HtmlTabElement[Any] =
+    HtmlTabElement.of(key, icon, fullInfo.signals.textSignal(DigitalWorkbooks(s"evacuationTab$this")), content)
 }
 
 object EvacuationTab {
@@ -40,11 +37,25 @@ object EvacuationTab {
     ElementCard(fullInfo, WorkbookContent(LanguageMapContentId(s"digitalWorkbooks/$key")), div(cls := "evacuation-card", content),
       collapsible = true).getDomElement()
 
-  /** Captioned controls as a table: each caption beside its control. */
-  def fields(rows: (Signal[String], HtmlElement)*): Element =
-    div(cls := "evacuation-fields", rows.map((caption, control) => label(span(text <-- caption), control)))
+  /** Captioned controls as a table: each caption beside its control. A field's caption is its label; a group of choice
+    * buttons ([[choices]]) is named by its caption instead, as a label would pass its clicks on to the first button.
+    */
+  def fields(rows: (Signal[String], HtmlElement | Choices)*): Element =
+    div(cls := "evacuation-fields", rows.map {
+      case (caption, Choices(buttons)) => div(role := "group", aria.label <-- caption, span(text <-- caption), div(cls := "evacuation-choices", buttons))
+      case (caption, control: HtmlElement @unchecked) => label(span(text <-- caption), control)
+    })
 
-  /** The help tab's content: `paragraphs`, texts of the digital workbooks' language map, each with its values. */
-  def help(fullInfo: FullInfo, paragraphs: (String, Seq[String])*): Element =
-    div(cls := "evacuation-panel", paragraphs.map((key, values) => p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(key), values))))
+  /** A row of buttons, outlined as Eva's toolbar and console buttons are (`eva-editor__segments`); a pressed one is
+    * accented.
+    */
+  def tools(content: Modifier[HtmlElement]*): Element = div(cls := "evacuation-tools eva-editor__segments", role := "toolbar", content)
+
+  /** A button of [[tools]] showing `icon` before `caption`. */
+  def iconButton(icon: UiIcon, caption: Signal[String], content: Modifier[HtmlElement]*): HtmlElement =
+    button(typ := "button", icon.element, span(text <-- caption), content)
+
+  /** Choice buttons side by side, one of them chosen, as a row of [[fields]]. */
+  final case class Choices(buttons: Seq[HtmlElement])
+
 }

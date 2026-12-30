@@ -10,7 +10,7 @@ A setting can come from three places:
   ([`UserConfig`](../../modules/core/shared/src/main/scala/it/evadid/workbook/session/user/UserConfig.scala)):
   the one central state of everything the user has set, saved with their profile. It holds the current settings
   (e.g. whether flowcharts are shown, `structureEditorConfig`; the simulators' playback, `evacuationConfig`) and the
-  user's preferences (preferred languages and level). It never stores what a task prescribes.
+  user's preferences (preferred languages and level). It never stores what a task or a workbook decides.
 - **What a task prescribes**: the exercise's own configuration, such as a find-line task's fixed view or which part of
   a simulator an exercise shows ([`SingleExercise.Opened`](../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SingleExercise.scala)).
 - **What an address prescribes**: query parameters of a page, such as a simulator page's `mode`
@@ -33,9 +33,9 @@ the part of the settings page the editor names in `Editor.settings`). Such a vie
 never a copy: it reads and writes the same `Var`, a view of the user's configuration in `HomepageControl` (e.g.
 `structureEditorConfig`, `evacuationConfig`). Keep these extra views to the most important settings.
 
-## Open design question
+## Preferences and what a workbook offers
 
-The current language and programming language (`HomepageInfo.languageSelection`) and the open workbook's level
-(`HomepageInfo.level`) live beside the user's configuration, not in it: `UserConfig` holds only the preferences, and
-the workbook decides which of them it offers when it opens (`Offering.opening`, `WorkbookLevel.opening`).
-Whether the current selection belongs in `UserConfig` too is open.
+For the language, the programming language and the level `UserConfig` holds the user's preference. Which of them is
+current depends on the workbook: it decides what it offers when it opens (`Offering.opening`, `WorkbookLevel.opening`),
+and the current choice lives with the open workbook (`HomepageInfo.languageSelection`, `HomepageInfo.level`), not in
+`UserConfig`.

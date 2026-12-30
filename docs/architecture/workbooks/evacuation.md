@@ -41,10 +41,11 @@ beside its task instead ([`SingleExercise`](../../../modules/core/shared/src/mai
 floor and simulation exercises on the grid page, flow exercises on the flow page; the exercise decides what it shows, so
 `mode` does not apply to it.
 
-Every simulator editor renders only its drawing area itself; its controls are side tabs (`EvacuationTab`) with one tab
-per part of the work, each a value of `SimulatorMode` or help, so a mode shows only its tabs (how they look:
-[evacuation look and feel](../../lookandfeel/workbooks/evacuation.md#simulator-pages)). A change of the answer returns
-the drawing area to building. Playback speed, whether the flow player starts over and the preferred flow strategy are
+Every simulator editor renders only its drawing area itself, with the modes as tabs above it (`SimulatorModes`, the
+shared `HtmlTabbedElement`; a `mode` from the address or the task leaves one mode and no tabs). Its controls are side
+tabs (`EvacuationTab`), each belonging to one `SimulatorMode`; `Editor.sideTabs` is a signal, so the side panel shows
+the chosen mode's tabs (how they look: [evacuation look and feel](../../lookandfeel/workbooks/evacuation.md#simulator-pages)).
+Choosing Simulate runs the answer as it is; a change of the answer while simulating runs it again. Playback speed, whether the flow player starts over and the preferred flow strategy are
 the user's settings (`UserConfig.evacuationConfig`, `EditorSettings.Evacuation`), changed on the settings page or in the
 settings tab; neighbourhood and walking speed belong to the simulation's answer.
 

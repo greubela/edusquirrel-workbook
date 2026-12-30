@@ -6,13 +6,17 @@
 /* A card's controls ([[EvacuationTab.card]]) and captioned controls as a table, caption beside control. */
 .evacuation-card { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
 .evacuation-fields { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); align-items: center; gap: var(--space-sm) var(--space-md); }
-.evacuation-fields > label { display: contents; }
+.evacuation-fields > :is(label, [role="group"]) { display: contents; }
 .evacuation-fields :is(input:not([type="checkbox"], [type="range"]), select) { box-sizing: border-box; width: 100%; min-width: 0; margin-inline: 0; padding: var(--space-xs) var(--space-sm); }
 .evacuation-fields .number-spinner__button { padding: 0 var(--space-sm); font-size: var(--font-size-smaller); }
 .evacuation-fields input[type="checkbox"] { justify-self: start; margin-inline: 0; }
 .evacuation-panel textarea { box-sizing: border-box; width: 100%; font-family: var(--font-family-code); word-break: break-all; }
-.evacuation-tools { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
-.evacuation-tools button[aria-pressed="true"], .eva-tile[aria-checked="true"] { background: var(--color-background-colored); border-color: var(--color-focus); }
+.evacuation-choices { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.evacuation-choices > .framed-choice { display: flex; padding: var(--space-xs); }
+.evacuation-choices > .framed-choice > .ui-icon { width: 28px; height: 28px; }
+/* Toolbars in a side tab wrap instead of scrolling like Eva's. */
+.evacuation-tools.eva-editor__segments[role] { flex-wrap: wrap; overflow: visible; gap: var(--space-sm); }
+.eva-tile[aria-checked="true"] { border-color: var(--control-accent); background: var(--control-selected); }
 /* evacuationGrid's scenario editor: the main area (canvas floor map) on the left, its control area in the Edit tab, as in
    evacuationGrid (#eva-main, #eva-control). --eva-tile-size and --eva-selection-cols come from the sprite map. */
 .eva-scenario-editor { min-height: 0; }

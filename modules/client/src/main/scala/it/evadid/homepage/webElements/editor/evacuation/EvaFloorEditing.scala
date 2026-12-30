@@ -6,7 +6,7 @@ import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps}
 import it.evadid.evacuation.core.graphic.sprites.traits.{OverlaySprite, Sprite}
 import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.{LabelSelection, PointerDrag}
+import it.evadid.homepage.webElements.basic.{LabelSelection, PointerDrag, UiIcon}
 import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.editor.evacuation.grid.control.modes.ScenarioEditorMode
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
@@ -103,17 +103,17 @@ final class EvaFloorEditing(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan]
     })
 
     div(cls := "evacuation-panel",
-      EvacuationTab.card(fullInfo, "evacuationCardPresets", div(cls := "evacuation-tools", ScenarioEditor.presets.map((key, scenario) =>
+      EvacuationTab.card(fullInfo, "evacuationCardPresets", EvacuationTab.tools(ScenarioEditor.presets.map((key, scenario) =>
         button(typ := "button", text <-- t(key), onClick --> (_ => load(scenario)))))),
-      EvacuationTab.card(fullInfo, "evacuationCardRestart", div(cls := "evacuation-tools",
+      EvacuationTab.card(fullInfo, "evacuationCardRestart", EvacuationTab.tools(
         reset.button(t("evacuationReset"), after = () => draft.set(answer.now().scenario)))),
       EvacuationTab.card(fullInfo, "evacuationScenarioString",
         textArea(rows := 5, spellCheck := false, aria.label <-- t("evacuationScenarioString"), value <-- draft.signal, onInput.mapToValue --> draft),
         p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(parsed,
           Seq("evacuationScenarioSummary", "evacuationScenarioInvalid"), t)(plan => Some(plan.fold(_ => "evacuationScenarioInvalid" -> Nil,
           plan => "evacuationScenarioSummary" -> Seq(plan.cols.toString, plan.rows.toString, plan.peopleCount.toString, plan.exitCount.toString, plan.spriteMap.id.description))))),
-        div(cls := "evacuation-tools",
-          button(typ := "button", text <-- t("evacuationScenarioLoad"), disabled <-- parsed.map(_.isFailure), onClick --> (_ => load(draft.now()))),
-          button(typ := "button", text <-- t("evacuationScenarioStore"), onClick --> (_ => draft.set(answer.now().scenario))))))
+        EvacuationTab.tools(
+          EvacuationTab.iconButton(UiIcon.Upload, t("evacuationScenarioLoad"), disabled <-- parsed.map(_.isFailure), onClick --> (_ => load(draft.now()))),
+          EvacuationTab.iconButton(UiIcon.Download, t("evacuationScenarioStore"), onClick --> (_ => draft.set(answer.now().scenario))))))
   }
 }

@@ -112,7 +112,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val element = ProgrammingExercise.java(ElementId("java-data"), instructionText = Some(LanguageMapContentId("test/task")), dataView = Some(swapView))
     load(element)
     val state: Var[ProgrammingState] = Var(java("", swapMethod))
-    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, state).sidePanel.get
+    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, state).sidePanel
     val close = mount(side)
     try {
       val taskTab = side.ref.querySelector("[role=tab][id$='-task']").asInstanceOf[org.scalajs.dom.html.Button]
@@ -128,7 +128,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   test("full Java exercises without a data view or shape grader do not invent a drawing panel") {
     val element = ProgrammingExercise.java(ElementId("java-drawing"))
     load(element)
-    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, Var(java(""))).sidePanel.get
+    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, Var(java(""))).sidePanel
     val close = mount(side)
     try {
       assert(!side.ref.textContent.toLowerCase.contains("drawtitle"), side.ref.textContent)
@@ -146,7 +146,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val close = mount(element)
     pollUntil(all(element.ref, ".step-navigator__position") == Seq("0 / 1"), element.ref.textContent).map { _ =>
       assert(element.ref.querySelector(".interaction-rail__entry[data-row='test']") != null, "the line's rail offers the check")
-      val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, sortExercise, Var(sortExercise.initProgram)).sidePanel.get
+      val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, sortExercise, Var(sortExercise.initProgram)).sidePanel
       val closeSide = mount(side)
       try assertEquals(side.ref.querySelectorAll(".editor-side-panel__tabs button[aria-pressed]").length, sortExercise.gradingElements.size,
         "one test per test list and the permissions check")

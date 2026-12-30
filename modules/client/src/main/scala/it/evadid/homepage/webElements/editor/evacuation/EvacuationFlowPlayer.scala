@@ -10,7 +10,7 @@ import it.evadid.evacuation.evacuationFlow.graphic.panes.EvacuationAnimationDraw
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.config.EvacuationEditorConfigVars.{loopVar, playbackSpeedVar, strategyVar}
 import it.evadid.workbook.session.user.EvacuationEditorConfig
-import it.evadid.homepage.webElements.basic.Playback
+import it.evadid.homepage.webElements.basic.{Playback, UiIcon}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord}
 import it.evadid.workbook.control.InteractionSignals.*
@@ -99,11 +99,11 @@ final class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlow
   /** The Simulate tab's playing controls: playing, the time and how far the evacuation is. The strategy, the speed and
     * starting over are the user's settings (`config`). */
   def controls: Element = div(cls := "evacuation-card evacuation-flow-player",
-    div(cls := "evacuation-tools",
-      button(typ := "button", text <-- t("evacuationPlay"),
+    EvacuationTab.tools(
+      EvacuationTab.iconButton(UiIcon.Run, t("evacuationPlay"),
         disabled <-- ready.combineWith(playback.playing).map((isReady, isRunning) => !isReady || isRunning), onClick --> (_ => play())),
-      button(typ := "button", text <-- t("evacuationPause"), disabled <-- playback.playing.map(!_), onClick --> (_ => playback.pause())),
-      button(typ := "button", text <-- t("evacuationRestart"), disabled <-- ready.map(!_),
+      EvacuationTab.iconButton(UiIcon.Pause, t("evacuationPause"), disabled <-- playback.playing.map(!_), onClick --> (_ => playback.pause())),
+      EvacuationTab.iconButton(UiIcon.Reset, t("evacuationRestart"), disabled <-- ready.map(!_),
         onClick --> (_ => {
           playback.pause();
           time.set(0)

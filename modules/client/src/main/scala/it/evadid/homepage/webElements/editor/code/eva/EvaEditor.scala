@@ -221,12 +221,12 @@ final case class EvaEditor(
 
   override def settings: Option[EditorSettings] = Some(EditorSettings.Programming(environment.structureEditorConfig))
 
-  override def sideTabs: Seq[HtmlTabElement[Any]] =
+  override def sideTabs: Signal[Seq[HtmlTabElement[Any]]] = Val(
     environment.trace.toSeq.map(EditorProgramOutputSideTab(environment, _, run,
       Observer(path => selectedLanguage.foreach(showLanguage(_, path))),
       Option.when(environment.steps.isDefined)(debug),
       Some(ProgrammingExecutionPanel.Mains(answer.signal.distinct.map(state => ProgramAnalysis.mainsOf(state).map(_.path)).distinct,
-        mainRequests.writer.onNext))))
+        mainRequests.writer.onNext)))))
 
   /** The last language switch's or normalization's outcome as one line, until the answer changes or the student closes
     * it ([messages](../../../../../../../../../../docs/lookandfeel/messages.md#notices-row-after-an-action)): a failure says why

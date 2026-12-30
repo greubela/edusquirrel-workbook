@@ -30,5 +30,5 @@ case object EvacuationConstructFloorRenderer extends LineBasedRenderingFactory[E
 
   /** The exercise's editor on its answer `state`, in the workbook's fullscreen and on its own page. */
   def editor(fullInfo: FullInfo, e: EvacuationConstructFloorInteraction, state: Var[EvacuationFloorPlan]): ScenarioEditor =
-    ScenarioEditor(fullInfo, state, AnswerReset.of(fullInfo.interactions, e), e.requirements)
+    ScenarioEditor(fullInfo, state, AnswerReset.of(fullInfo.interactions, e))
 }

@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.evacuation.evacuationFlow.model.evagraph.{ConnectionInfo, EvaGraphModel, Router}
 import it.evadid.evacuation.shared.traits.graphic.EvaCanvas
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.{FileChoice, NumberSpinner}
+import it.evadid.homepage.webElements.basic.{FileChoice, NumberSpinner, UiIcon}
 import it.evadid.core.util.browser.BrowserFiles
 import it.evadid.evacuation.core.io.instances.eva.evacuationFlow.{EvaFlowGraphBase64Converter, EvaGraphFlowJsonConverter}
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction
@@ -90,7 +90,7 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
       t("evacuationFlowPeople") -> numberInput(Val(router.initCapacity), 0, EvacuationFlowInteraction.maxPeoplePerRouter,
         people => replace(router, router.changeInit(people))),
       t("evacuationFlowExit") -> input(typ := "checkbox", checked := router.isExit, onChange.mapToChecked --> (exit => replace(router, router.setExit(exit))))),
-    div(cls := "evacuation-tools", button(typ := "button", text <-- t("evacuationFlowDelete"), onClick --> (_ => change(_.deleteNodeAndEdges(router))))))
+    EvacuationTab.tools(button(typ := "button", text <-- t("evacuationFlowDelete"), onClick --> (_ => change(_.deleteNodeAndEdges(router))))))
 
   private def replace(router: Router, changed: Router): Unit = {
     change(_.replaceNode(router, changed))
@@ -115,7 +115,7 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
           1, EvacuationFlowEditing.maxSpeed, speed => update(_.changeSpeed(length, speed)))),
       p(text <-- t("evacuationFlowCapacity").combineWith(info).map((template, connection) =>
         template.filledIn(Seq(connection.fold("–")(c => f"${c.capacityPerSecond}%.2f"))))),
-      div(cls := "evacuation-tools", button(typ := "button", text <-- t("evacuationFlowDelete"), onClick --> (_ => change(_.deleteEdgesBetween(a, b))))))
+      EvacuationTab.tools(button(typ := "button", text <-- t("evacuationFlowDelete"), onClick --> (_ => change(_.deleteEdgesBetween(a, b))))))
   }
 
   private def drawWithSelection(canvas: EvaCanvas[?], value: (EvacuationFlowScenario, Option[Selection])): Unit = {
@@ -134,7 +134,7 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
 
   /** The Edit tab: a card with the tools and one with the selected router or connection. */
   def controls: Element = div(cls := "evacuation-panel",
-    EvacuationTab.card(fullInfo, "evacuationFlowTool", div(cls := "evacuation-tools", role := "group",
+    EvacuationTab.card(fullInfo, "evacuationFlowTool", EvacuationTab.tools(role := "group",
       aria.label <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowTool")),
       Tool.values.toSeq.map(option => button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks(s"evacuationFlowTool$option")),
         aria.pressed <-- tool.signal.map(current => (current == option).toString), onClick --> (_ => {
@@ -151,12 +151,12 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
 
   /** The Scenario tab, in cards: presets, starting over, the area, the background image and the text form. */
   def scenario: Element = div(cls := "evacuation-panel",
-    EvacuationTab.card(fullInfo, "evacuationCardPresets", div(cls := "evacuation-tools", EvacuationFlowInteraction.presets.map((key, preset) =>
+    EvacuationTab.card(fullInfo, "evacuationCardPresets", EvacuationTab.tools(EvacuationFlowInteraction.presets.map((key, preset) =>
       button(typ := "button", text <-- t(key), onClick --> (_ => {
         chosen.set(None);
         changeScenario(_ => preset)
       }))))),
-    EvacuationTab.card(fullInfo, "evacuationCardRestart", div(cls := "evacuation-tools",
+    EvacuationTab.card(fullInfo, "evacuationCardRestart", EvacuationTab.tools(
       reset.button(t("evacuationFlowReset"), before = () => chosen.set(None)),
       button(typ := "button", text <-- t("evacuationFlowClear"),
         onClick --> (_ => {
@@ -187,8 +187,8 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
 
     val choice = FileChoice("image/*", multiple = false, files => files.headOption.foreach(upload), hidden = true)
     Seq(
-      div(cls := "evacuation-tools", choice.input,
-        button(typ := "button", text <-- t("evacuationFlowBackgroundUpload"), onClick --> (_ => choice.open())),
+      EvacuationTab.tools(choice.input,
+        EvacuationTab.iconButton(UiIcon.Upload, t("evacuationFlowBackgroundUpload"), onClick --> (_ => choice.open())),
         button(typ := "button", text <-- t("evacuationFlowBackgroundDelete"), disabled <-- background.map(_.isEmpty),
           onClick --> (_ => changeScenario(_.copy(background = None))))),
       EvacuationTab.fields(t("evacuationFlowBackgroundAlpha") -> input(typ := "range", minAttr := "0", maxAttr := "255",
@@ -202,17 +202,17 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
   /** The original application's scenario manager: Load reads the text box, Store writes the scenario into it. */
   private def textControls: Seq[Element] = Seq(
     textArea(rows := 4, aria.label <-- t("evacuationFlowScenarioText"), value <-- scenarioText.signal, onInput.mapToValue --> scenarioText.writer),
-    div(cls := "evacuation-tools",
-      button(typ := "button", text <-- t("evacuationFlowLoad"), onClick --> (_ =>
+    EvacuationTab.tools(
+      EvacuationTab.iconButton(UiIcon.Upload, t("evacuationFlowLoad"), onClick --> (_ =>
         EvacuationFlowInteraction.readGraph(scenarioText.now()) match {
           case Right(loaded) =>
             chosen.set(None)
             problem.set(Option.when(!changeScenario(_.withGraph(loaded)))("evacuationFlowLoadInvalid"))
           case Left(_) => problem.set(Some("evacuationFlowLoadUnreadable"))
         })),
-      button(typ := "button", text <-- t("evacuationFlowStoreJson"),
+      EvacuationTab.iconButton(UiIcon.Download, t("evacuationFlowStoreJson"),
         onClick --> (_ => scenarioText.set(EvaGraphFlowJsonConverter.encode(currentGraph)))),
-      button(typ := "button", text <-- t("evacuationFlowStoreBase64"),
+      EvacuationTab.iconButton(UiIcon.Download, t("evacuationFlowStoreBase64"),
         onClick --> (_ => scenarioText.set(EvaFlowGraphBase64Converter.encode(currentGraph))))))
 }
 

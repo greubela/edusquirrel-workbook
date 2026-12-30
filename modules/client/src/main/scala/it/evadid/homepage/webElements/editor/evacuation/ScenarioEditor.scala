@@ -8,23 +8,20 @@ import it.evadid.evacuation.evacuationGrid.model.DefaultFloors
 import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps, SpriteMapResourceIdentifier}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.workbook.elements.display.ResourceLocation
-import it.evadid.workbook.interactions.evacuation.{EvacuationFloorPlan, EvacuationFloorRequirements}
+import it.evadid.workbook.interactions.evacuation.EvacuationFloorPlan
 
 /** evacuationGrid's scenario editor bound to a saved floor: the floor alone on the left, its editing ([[EvaFloorEditing]])
-  * in the Edit and Scenario tabs and the task's requirements in the help tab. It plays nothing, so it has no settings.
+  * in the Edit and Scenario tabs. It plays nothing, so it has no settings.
   */
-case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], reset: AnswerReset,
-    requirements: EvacuationFloorRequirements = EvacuationFloorRequirements())
+case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], reset: AnswerReset)
   extends Editor[EvacuationFloorPlan] {
   private val editing = EvaFloorEditing(fullInfo, answer, reset)
 
   override def getDomElement(): Element = div(cls := "evacuation-editor", editing.canvas)
 
-  override def sideTabs: Seq[HtmlTabElement[Any]] = Seq(
-    EvacuationTab.Edit.in(fullInfo, None)(editing.controls),
-    EvacuationTab.Scenario.in(fullInfo, None)(editing.scenario),
-    EvacuationTab.Help.in(fullInfo, None)(EvacuationTab.help(fullInfo,
-      "evacuationTask" -> Seq(requirements.minExits.toString, requirements.minPeople.toString)))).flatten
+  override val sideTabs: Signal[Seq[HtmlTabElement[Any]]] = Val(Seq(
+    EvacuationTab.Edit.of(fullInfo, () => editing.controls),
+    EvacuationTab.Scenario.of(fullInfo, () => editing.scenario)))
 
   override def dismissOnOutsideClick: Boolean = false
 }

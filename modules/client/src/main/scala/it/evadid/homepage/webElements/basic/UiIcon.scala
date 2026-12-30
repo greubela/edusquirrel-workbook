@@ -82,6 +82,11 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Info extends UiIcon("info")
   /** A question mark in a circle: asks for help, such as the chat scaffolder. */
   case Help extends UiIcon("help")
+  /** A 3×3 grid with arrows from its centre to the four or the eight cells around it: the evacuation grid's
+    * neighbourhoods.
+    */
+  case NeighboursFour extends UiIcon("neighbours-four")
+  case NeighboursEight extends UiIcon("neighbours-eight")
   /** A pencil: a text field holds a draft not yet committed. */
   case Uncommitted extends UiIcon("uncommitted")
   /** Closes what is shown, such as the fullscreen overlay. */
