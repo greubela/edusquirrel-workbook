@@ -54,7 +54,7 @@ object GradingTexts {
     case grader: ProgramDataTestGrader => GradingTexts.entry(grader.publicDescription, grader.descriptionValues.map(MessageArg.Code(_))*)
     case grader: ProgrammingUnitTestGrader => grader.publicDescription.fold(MessageText.Untranslated(grader.testId))(GradingTexts.entry(_))
     case grader: RecreateShapeGrader => GradingTexts.entry(
-      if grader.target == ShapeTarget.AnyDrawing then InteractionEditorLabel.ProgrammingEditor("DrawingGraderDescription")
+      if !grader.target.hasDrawing then InteractionEditorLabel.ProgrammingEditor("DrawingGraderDescription")
       else InteractionEditorLabel.ProgrammingEditor("ShapeGraderDescription"))
     case _: AssignmentGrader => GradingTexts.entry(InteractionEditorLabel.MatchingEditor("GraderDescription"))
     case _: FindLineGrader => GradingTexts.entry(InteractionEditorLabel.FindLineEditor("GraderDescription"))

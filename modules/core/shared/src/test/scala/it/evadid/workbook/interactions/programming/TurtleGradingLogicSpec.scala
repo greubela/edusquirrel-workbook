@@ -88,7 +88,8 @@ class TurtleGradingLogicSpec extends FunSuite {
     assertEquals(compare(List(diagonal), List(stroke), tolerance = 0.25).map(_.status), List(CORRECT, EXPECTED_BUT_MISSING))
     assertEquals(compare(List(stroke), List(stroke), tolerance = 0).map(_.status), List(CORRECT))
     for invalid <- List(-1.0, Double.NaN, Double.PositiveInfinity) do {
-      intercept[IllegalArgumentException](TurtleGraphicComparison(graphic(), graphic(), ShapeComparison(LineMatching.Covered(invalid))).difference)
+      assertEquals(TurtleGradingLogic.assess(graphic(), graphic(), ShapeComparison(LineMatching.Covered(invalid))).left.toOption,
+        Some(TurtleGradingLogic.TurtleDrawingProblem.TooLarge))
       intercept[IllegalArgumentException](compare(Nil, Nil, invalid))
     }
   }

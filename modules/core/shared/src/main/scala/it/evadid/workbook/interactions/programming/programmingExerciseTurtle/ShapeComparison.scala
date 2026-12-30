@@ -20,6 +20,12 @@ enum LineMatching derives ReadWriter {
     * pen-up travel is not compared.
     */
   @key("Covered") case Covered(tolerance: Double = LineMatching.coverageTolerance)
+
+  /** Whether pen-up travel is compared. */
+  def comparesTravel: Boolean = this match {
+    case Exact(travel, _) => travel
+    case Covered(_) => false
+  }
 }
 
 object LineMatching {

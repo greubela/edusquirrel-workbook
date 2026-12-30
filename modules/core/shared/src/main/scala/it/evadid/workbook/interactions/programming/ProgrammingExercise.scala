@@ -69,7 +69,7 @@ final case class ProgrammingExercise(
     * drawing ([[ShapeTarget.AnyDrawing]]) has no target.
     */
   lazy val shapeGraders: Seq[RecreateShapeGrader] = gradingElements.collect {
-    case grader: RecreateShapeGrader if grader.target != ShapeTarget.AnyDrawing => grader
+    case grader: RecreateShapeGrader if grader.target.hasDrawing => grader
   }
 
   /** The shape grader `testId` ([[shapeGraders]]). */

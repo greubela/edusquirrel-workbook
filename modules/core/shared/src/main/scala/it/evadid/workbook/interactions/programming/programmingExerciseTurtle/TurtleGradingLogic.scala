@@ -46,10 +46,7 @@ object TurtleGradingLogic {
   case class TurtleGraphicComparison(actual: TurtleGraphic, expected: TurtleGraphic,
       comparison: ShapeComparison = ShapeComparison()) {
     /** Whether pen-up travel is compared. */
-    val gradeJumps: Boolean = comparison.matching match {
-      case LineMatching.Exact(travel, _) => travel
-      case LineMatching.Covered(_) => false
-    }
+    val gradeJumps: Boolean = comparison.matching.comparesTravel
     lazy val linesOfActual: Seq[Movement] = actual.renderMovements
     lazy val linesOfExpected: Seq[Movement] = expected.renderMovements
     lazy val difference: Seq[GradingLine] = comparison.matching match {
@@ -58,7 +55,6 @@ object TurtleGradingLogic {
     }
 
     private def covered(tolerance: Double): Seq[GradingLine] = {
-      require(tolerance.isFinite && tolerance >= 0, "Turtle tolerance must be finite and nonnegative")
       def segments(movements: Seq[Movement]): Seq[Segment] = movements.filterNot(_.jump).map(m => Segment(m.start, m.end)).toList
 
       val expectedSegments = segments(linesOfExpected)
@@ -151,6 +147,8 @@ object TurtleGradingLogic {
     }
 
     val coverageTooLarge = matching match {
+      // A tolerance that is no distance compares nothing: its samples are unbounded.
+      case LineMatching.Covered(tolerance) if !(tolerance.isFinite && tolerance > 0) => true
       case LineMatching.Covered(tolerance) =>
         val actualSamples = samples(actual.lines, tolerance)
         val expectedSamples = samples(expected.lines, tolerance)
@@ -244,13 +242,12 @@ object TurtleGradingLogic {
     */
   def compareLines(actual: Seq[Movement], expected: Seq[Movement], exact: LineMatching.Exact, colors: Boolean,
       tolerance: Double = LineMatching.exactTolerance): Seq[GradingLine] = {
-    val gradeJumps = exact.travel
     require(tolerance.isFinite && tolerance >= 0, "Turtle tolerance must be finite and nonnegative")
     require((actual.iterator ++ expected.iterator).forall { movement =>
       List(movement.start.x, movement.start.y, movement.end.x, movement.end.y).forall(_.isFinite)
     }, "Turtle comparison coordinates must be finite")
 
-    def graded(movement: Movement): Boolean = gradeJumps || !movement.jump
+    def graded(movement: Movement): Boolean = exact.comparesTravel || !movement.jump
 
     val targets = expected.zipWithIndex.filter((movement, _) => graded(movement)).toVector
     val drawn = actual.zipWithIndex.filter((movement, _) => graded(movement)).toVector

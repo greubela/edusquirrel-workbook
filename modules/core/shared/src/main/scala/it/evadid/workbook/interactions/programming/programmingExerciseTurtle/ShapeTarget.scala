@@ -28,6 +28,9 @@ enum ShapeTarget derives ReadWriter {
     case AnyDrawing => None
   }
 
+  /** Whether there is a drawing to recreate: a free drawing has none. */
+  def hasDrawing: Boolean = this != AnyDrawing
+
   /** The sample solution, where the target is its drawing. */
   def sampleSolution: Option[ProgrammingState] = this match {
     case SampleSolution(program) => Some(program)
