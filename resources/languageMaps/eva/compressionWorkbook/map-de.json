@@ -502,7 +502,7 @@
   "jpegImage4": {"image": "compression/jpeg-slide-5.png", "caption": "JPEG arbeitet zusätzlich mit einer mathematischen Transformation und anschließender verlustfreien Kompression. Das Blockmodell in dieser Sektion erklärt deshalb nur das Grundprinzip, nicht jeden Schritt des echten Verfahrens.", "copyright": {"licence": "unknown", "author": "unknown"}},
   "jpegImage5": {"image": "compression/jpeg-slide-6.png", "caption": "Bei einigen Verfahren wie MJPEG (Motion JPEG) wird jedes Einzelbild eines Videos komprimiert.", "copyright": {"licence": "unknown", "author": "unknown"}},
   "pixelNote": "128 × 128 monochrome Pixel = 16.384 Bits. Ein Bit kippt genau einen Pixel.",
-  "inspectorNote": {"template": "Gleicher Brieftext: _ UTF-8-Bytes. Die DOCX-Größe _ Bytes ist ein angenommener Beispielwert, keine Messung der Materialdatei."},
+  "inspectorNote": {"template": "Gleicher Brieftext: _ Bytes als TXT · _ Bytes als DOCX."},
   "transferNote": "Die zehn Texte werden gebündelt, ohne Kompression. Archivaufwand: 320 Bytes.",
   "comparisonEmpty": "Noch keine technische Empfehlung im Einstieg eingetragen.",
   "photoSummary": {"template": "Auf _ MB passen _ Fotos mit je _ MB (dezimal)."},

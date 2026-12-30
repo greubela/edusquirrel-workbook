@@ -272,7 +272,7 @@
   "jpegImage4": {"image": "compression/jpeg-slide-5.png", "caption": "JPEG also uses a mathematical transformation followed by lossless compression. The block model in this section therefore explains only the basic principle, not every step of the actual method.", "copyright": {"licence": "unknown", "author": "unknown"}},
   "jpegImage5": {"image": "compression/jpeg-slide-6.png", "caption": "Some methods, such as MJPEG (Motion JPEG), compress every individual frame of a video.", "copyright": {"licence": "unknown", "author": "unknown"}},
   "pixelNote": "128 × 128 monochrome pixels = 16,384 bits. One bit flips exactly one pixel.",
-  "inspectorNote": {"template": "Same letter text: _ UTF-8 bytes. The DOCX size of _ bytes is an assumed example value, not a measurement of the material file. The example letter retains its original German wording in both representations."},
+  "inspectorNote": {"template": "Same letter text: _ bytes as TXT · _ bytes as DOCX."},
   "transferNote": "The ten texts are bundled without compression. Archive overhead: 320 bytes.",
   "comparisonEmpty": "No technical recommendation has been entered in the introduction yet.",
   "photoSummary": {"template": "_ MB can hold _ photos of _ MB each (decimal)."},

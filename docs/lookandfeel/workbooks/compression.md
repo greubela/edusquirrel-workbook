@@ -18,6 +18,6 @@ case) instead of adding a note beside it; short hints that only defended the mod
   the source compression factors and 48 MB archive overhead.
 - Video/photo calculators consistently use decimal MB.
 - The screenshot material is `Screenshot.png` (it always contained PNG data); the experiment uses its real size.
-- The inspector's 13,460-byte DOCX is the original's value for its letter document. The TXT size is measured as UTF-8.
+- The inspector shows the original's 13,460 bytes for the letter as DOCX; the TXT size is measured as UTF-8.
 - RLE counts characters as the original does: two per tuple. The dictionary method counts the characters of the
   compressed text.

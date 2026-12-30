@@ -272,7 +272,7 @@
   "jpegImage4": {"image": "compression/jpeg-slide-5.png", "caption": "JPEG arbejder også med en matematisk transformation og efterfølgende tabsfri kompression. Blokmodellen i denne sektion forklarer derfor kun det grundlæggende princip, ikke alle trin i den virkelige procedure.", "copyright": {"licence": "unknown", "author": "unknown"}},
   "jpegImage5": {"image": "compression/jpeg-slide-6.png", "caption": "Ved nogle metoder som MJPEG (Motion JPEG) komprimeres hvert enkelt billede af en video.", "copyright": {"licence": "unknown", "author": "unknown"}},
   "pixelNote": "128 × 128 monokrome pixels = 16.384 bits. En bit giver en pixel.",
-  "inspectorNote": {"template": "Samme brevtekst: _ UTF-8 bytes. DOCX- størrelse _ Bytes er en antaget eksempelværdi, ingen måling af materialefilen."},
+  "inspectorNote": {"template": "Samme brevtekst: _ bytes som TXT · _ bytes som DOCX."},
   "transferNote": "De ti tekster samles uden komprimering. Arkivomkostning: 320 bytes.",
   "comparisonEmpty": "Der er endnu ikke indført en teknisk henstilling.",
   "photoSummary": {"template": "Op _ Tilpas MB _ Billeder med hver _ MB (decimal)."},
