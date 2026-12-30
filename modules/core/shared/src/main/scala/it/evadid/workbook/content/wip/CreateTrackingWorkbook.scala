@@ -3,6 +3,8 @@ package it.evadid.workbook.content.wip
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, StoryLabel, TermLabel, TodoLabel}
@@ -161,9 +163,9 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
         List.fill(3)(List.fill(3)(EditableTableCell())), Some(id("model")))),
       task(s, "s3Calc", Nil,
         text(s, "s3CalcSubscription"), textAs(s, "s3CalcSubscription-label", "calculation"), answer(s, "s3CalcSubscription"),
-        text(s, "s3SubscribersResult"), answer(s, "s3Subscribers", Some(TextCheck(List("1440", "1.440", "1,440")))),
+        text(s, "s3SubscribersResult"), answer(s, "s3Subscribers", Some(TextCheck(List(Number(1440))))),
         text(s, "s3CalcAds"), textAs(s, "s3CalcAds-label", "calculation"), answer(s, "s3CalcAds"),
-        text(s, "s3UsersResult"), answer(s, "s3Users", Some(TextCheck(List("10000", "10.000", "10,000"), Some(id("s3UsersExplanation")))))),
+        text(s, "s3UsersResult"), answer(s, "s3Users", Some(TextCheck(List(Number(10000)), Some(id("s3UsersExplanation")))))),
       written(s, "s3Pay", "s3PayLead"),
       written(s, "s3Choose"),
       info(s, "s3Tracking"),
@@ -175,7 +177,7 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
         numbers(4).map(id), List("youVisit", "embeddedThirdParty", "sentCookie", "thirdPartyRecognises").map(id),
         sites.zipWithIndex.map { (site, index) =>
           List(FixedTableCell(id(site)), FixedTableCell(id("domWerbung24")),
-            if index == 0 then FixedTableCell(id("werbeId")) else EditableTableCell(Some(List("werbe_id=58"))), EditableTableCell())
+            if index == 0 then FixedTableCell(id("werbeId")) else EditableTableCell(Some(AcceptedAnswer.spellings("werbe_id=58"))), EditableTableCell())
         }, Some(id("step")))),
       written(s, "s3Explain"),
       task(s, "s3Args", Nil, table(s, "s3Args", Some("nr"), numbers(5), List("pro", "contra"))),
@@ -223,11 +225,11 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
           EditableTableCell())))),
       info(s, "s5Frequencies"),
       task(s, "s5Questions", Nil,
-        text(s, "s5Q1"), answer(s, "s5Q1", Some(TextCheck(List("Chrome")))),
-        text(s, "s5Q2"), answer(s, "s5Q2", Some(TextCheck(List("375 x 812", "375x812", "375 × 812", "375×812")))),
-        text(s, "s5Q3"), answer(s, "s5Q3", Some(TextCheck(List("Deutsch", "German", "Tysk")))),
+        text(s, "s5Q1"), answer(s, "s5Q1", Some(TextCheck(AcceptedAnswer.spellings("Chrome")))),
+        text(s, "s5Q2"), answer(s, "s5Q2", Some(TextCheck(AcceptedAnswer.spellings("375 x 812", "375x812", "375 × 812", "375×812")))),
+        text(s, "s5Q3"), answer(s, "s5Q3", Some(TextCheck(AcceptedAnswer.spellings("Deutsch", "German", "Tysk")))),
         text(s, "s5Q4"), answer(s, "s5Q4")),
-      task(s, "s5Calc", Nil, text(s, "s5CalcResult"), answer(s, "s5Calc", Some(TextCheck(List("1"))))),
+      task(s, "s5Calc", Nil, text(s, "s5CalcResult"), answer(s, "s5Calc", Some(TextCheck(List(Number(1)))))),
       written(s, "s5More"),
       info(s, "s5Fingerprinting"),
       task(s, "s5Gaps", Nil, gaps(s, "s5Gaps", fingerprintWords,
