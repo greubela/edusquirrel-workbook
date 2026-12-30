@@ -89,7 +89,8 @@ final class MarkdownToHtml {
     (startIndex + 2 + body.size, s"<table><thead>${row(header, "th")}</thead><tbody>${bodyRows.mkString}</tbody></table>")
   }
 
-  /** The cells of a table row, split at pipes that a backslash does not escape. */
+  /** The cells of a table row, split at pipes that a backslash does not escape (by hand: Scala.js regular expressions
+    * have no look-behind). */
   private def tableCells(line: String): Seq[String] = {
     val inner = line.trim.stripPrefix("|")
     @tailrec def split(index: Int, start: Int, cells: Vector[String]): Vector[String] =

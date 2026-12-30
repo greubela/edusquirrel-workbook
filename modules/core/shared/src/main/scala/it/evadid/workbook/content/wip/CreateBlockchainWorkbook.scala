@@ -167,8 +167,8 @@ object CreateBlockchainWorkbook {
     LedgerTransfer("Anna", "Tom", 5), LedgerTransfer("Anna", "Sara", 1), LedgerTransfer("Tom", "Lukas", 12))
   val sourceBalances: Map[String, BigInt] = TeachingLedger.calculate(participants.map(_ -> BigInt(10)).toMap, sourceTransfers)
     .fold(error => throw new IllegalArgumentException(s"Invalid source ledger: $error"), identity)
-  /** Task 2.1 asks for Anna's and Tom's balances. */
   private val balancePeople = List("Anna", "Tom")
+  /** Task 2.1 asks for Anna's and Tom's balances. */
   val balanceTable = AnswerTableInteraction(ElementId("blockchain-balances-anna-tom"), id("balanceTitle"),
     balancePeople.map(person => id(s"person$person")), List(id("balance")),
     balancePeople.map(person => List(EditableTableCell(Some(List(sourceBalances(person).toString))))))
