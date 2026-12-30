@@ -24,7 +24,7 @@ Mons Komputarius has no classic edition in this repository, so none is linked.
 | [Image recognition ZIP](../../resources/workbookpdfs/20260925Bilderkennung.zip): `Workbook_Teil1.pdf`, 8 pages; `Workbook_Teil2.pdf`, 10 pages | Hazard marking (part 1 p. 2), technology comparison and searching images, flowchart/algorithm discussion; pool decision/binary encoding/weights and threshold (part 1 pp. 6–8); pixel/hidden-neuron recognition, grid game and network extension (part 2 pp. 1–5), MNIST/generalization and advisory argument (pp. 6–9) | Text, choices, answer tables, binary pixel canvases and threshold-neuron interaction; robustness counterfactuals, generalization reflections and school-chatbot research/advice | Image hotspots/annotation; multilayer network editor; local grid-game state. Full source figures, early chapters and detailed network-design activities still need authoring. |
 | [Face recognition ZIP](../../resources/workbookpdfs/20251117ArbeitsheftGesichtserkennung.zip): PDF, 29 pages; Python working material | Compare embeddings (p. 6), color clusters (p. 7), k-nearest-neighbor votes/ties (pp. 11–13), k-means and unknown faces (pp. 14–16), algorithm implementation (pp. 17–20), vary k on LFW examples (pp. 22–24), evidence and reflection (pp. 25–29) | Text, code exercises for supported languages, choices | Scatter/cluster editor with saved labels; deterministic k-NN/k-means step simulator; distance/vote table; explicit unknown-class policy. ZIP includes Python scripts and packaged support files: do not import their dependencies into shared core. Real face detection/model downloads are unnecessary for the coordinate exercises. |
 | [Phishing ZIP](../../resources/workbookpdfs/20260907WorkbookPhishing.zip): main workbook, warning/technical/deepening modules; Python mailbox | Inspect sender and hidden URLs, sort messages, compare attempts and explain judgments; domain spoofs/Unicode, network transmission, psychology, spearphishing, malware and espionage | All learner tasks, texts and figures of the main workbook, the ten modules and the opening slide ([phishing](../lookandfeel/workbooks/phishing.md)), lesson plan and mailbox solution for teachers: mailbox, text fields, scales, matching, reorder, answer tables, Unicode comparison | Borders and spacing for tables written into texts (ASCII code, URL structure); content-equivalence review by the author. |
-| [Evacuation PDF](../../resources/workbookpdfs/20211110EvakuierungGitterautomat.pdf), 20 pages | Configure/run a grid automaton, record evacuation steps and convert to time (pp. 7–9); compare layouts, congestion and model realism (pp. 10–15) | Numeric/text inputs, saved floor construction and local simulation comparisons; locker/door experiments, budget selections and model critique | Sports hall on pp. 8–9, fuller palettes and source material; no new engine (see [Evacuation](#evacuation-the-original-sports-hall)). |
+| [Evacuation PDF](../../resources/workbookpdfs/20211110EvakuierungGitterautomat.pdf), 20 pages | Configure/run a grid automaton, record evacuation steps and convert to time (pp. 7–9); compare layouts, congestion and model realism (pp. 10–15) | Numeric/text inputs, saved floor construction and local simulation comparisons; locker/door experiments, budget selections and model critique | Missing source picture (p. 6 III), smaller sprite maps (see [Evacuation](#evacuation-the-original-sports-hall)). |
 | [Visual Novel PDF](../../resources/workbookpdfs/20250330ArbeitsheftVisualNovel.pdf), 19 pages | Scratch movement/variables/lists and code predictions (pp. 3–9); scene spreadsheet/CSV import with positions (pp. 10–11); data-structure comparison (pp. 12–14); nested scene tables/lists (pp. 15–16) | Text, single/multiple choices, existing programming editors for their supported subset | Structured scene-table editor with validated CSV import/export and scene preview; local project/file submission; list/nested-data inspector. Existing Snap turtle conversion does not support every Scratch story block or scene asset. |
 | [Embroidery PDF](../../resources/workbookpdfs/20250402StickmaschineArbeitsheft.pdf), 23 pages | Turtle primitives/coordinates (pp. 2–5), repetitions/pattern recreation (pp. 6–12), custom blocks/parameters (pp. 13–17), modulo table/conditions (pp. 18–20), recursion and creative design (pp. 21–23) | Existing turtle shape recreation, Eva/Snap editors, text/numeric inputs and answer tables | Further authored patterns and constraints; reliable execution/grading for recursion/custom blocks and design export. Existing visual previews do not imply complete automated pattern/command-limit grading. |
 
@@ -103,17 +103,17 @@ code, its names and outputs stay German.
 
 ## Evacuation: the original sports hall
 
-The simulator and its workbook editors: [evacuation architecture](../architecture/workbooks/evacuation.md); teaching
-assumptions of the layouts: [evacuation workbook](../lookandfeel/workbooks/evacuation.md).
+The simulator and its workbook editors: [evacuation architecture](../architecture/workbooks/evacuation.md); how the
+edition follows the PDF: [evacuation workbook](../lookandfeel/workbooks/evacuation.md).
 
-The locker and door tasks (pp. 11–14) start from the PDF's sports hall, `DefaultFloors.dfSportsHall40`
-(`CreateEvacuationWorkbook.sportsHall`): its locker corridor is the figure on p. 11 (four lockers, the dividing wall,
-the narrowing door), and it evacuates in 41 steps, 20.5 s at the default 1 m/s, the 20 s the PDF marks for the current
-door on p. 13. The WueCampus load code itself is not available; its 40 people are inferred from that time
-(`dfSportsHall120` takes 79 steps).
+Pages 8–14 start from the PDF's sports hall, `DefaultFloors.dfSportsHall40` (`CreateEvacuationWorkbook.sportsHall`):
+its locker corridor is the figure on p. 11 (four lockers, the dividing wall, the narrowing door), and it evacuates in
+41 steps, 20.5 s at the default 1 m/s, the 20 s the PDF marks for the current door on p. 13. The WueCampus load code
+itself is not available; its 40 people are inferred from that time (`dfSportsHall120` takes 79 steps).
 
-**To do.** Pages 8–9 load the sports hall, play it and turn its steps into time; the native time section still
-measures the corridor. Keep the classic PDF link until a page-by-page equivalence review passes.
+**To do: smaller sprite maps.** Like eva2, the grid simulator should let the user choose a smaller sprite map in its
+settings, so that a large floor fits without scrolling. The model knows eva2's sizes (`SpriteMapResourceIdentifier`),
+but the workbook ships only the `default16` and `topdown32` images and has no such setting.
 
 **To do: export a flow run.** The original flow network simulator (eva1) could download a run as an Excel file.
 Nothing of it is in this repository; port it once the old code is found, or else offer the run as CSV (time and people
