@@ -14,7 +14,7 @@
   "UserMenu-DownloadEverything": "Fortschritt herunterladen",
   "UserMenu-Logout": "Abmelden",
   "UserMenu-SwitchUser": "Benutzer wechseln",
-  "UserMenu-NoUserLoggedIn": "[Niemand]",
+  "UserMenu-CloseWorkbook": "Arbeitsheft schließen",
   "UserMenu-ResetAllData": "Alle Antworten zurücksetzen",
   "UserMenu-ResetAllDataConfirm": "Alle Antworten in diesem Workbook auf ihren Ausgangswert zurücksetzen? Deine bisherigen Antworten bleiben im Verlauf erhalten.",
   "ContentDisplay-ImageLoading": "[Bild wird geladen]",

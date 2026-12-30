@@ -14,7 +14,7 @@
   "UserMenu-DownloadEverything": "Tout télécharger",
   "UserMenu-Logout": "Se déconnecter",
   "UserMenu-SwitchUser": "Changer d’utilisateur",
-  "UserMenu-NoUserLoggedIn": "[Personne]",
+  "UserMenu-CloseWorkbook": "Fermer le cahier",
   "UserMenu-ResetAllData": "Réinitialiser toutes les réponses",
   "UserMenu-ResetAllDataConfirm": "Remettre toutes les réponses de ce cahier à leur valeur initiale ? Tes réponses précédentes restent dans l’historique.",
   "ContentDisplay-ImageLoading": "[chargement de l'image]",

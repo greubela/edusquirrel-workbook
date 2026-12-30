@@ -14,7 +14,7 @@
   "UserMenu-DownloadEverything": "Download fremskridt",
   "UserMenu-Logout": "Log ud",
   "UserMenu-SwitchUser": "Skift bruger",
-  "UserMenu-NoUserLoggedIn": "[Ikke Nogen]",
+  "UserMenu-CloseWorkbook": "Luk arbejdsbog",
   "UserMenu-ResetAllData": "Nulstil alle svar",
   "UserMenu-ResetAllDataConfirm": "Sæt alle svar i denne arbejdsbog tilbage til udgangspunktet? Dine tidligere svar bliver i historikken.",
   "ContentDisplay-ImageLoading": "[billedet indlæses]",
