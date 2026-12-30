@@ -8,8 +8,10 @@ import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEnt
 import scala.concurrent.{ExecutionContext, Future}
 
 /** The author's hint cards of a task, shown one after another: each request on the answer gives the next card, whatever
-  * the answer ([[hintSteps]]), until all are shown. A card's hint holds its text in every language of the workbook, so
-  * that it stays readable when the learner changes the language; it carries no data, so it fits any format.
+  * the answer ([[hintSteps]]), until all are shown. A card is any language-file content (formatted text, code, an
+  * image); its hint holds it in every language of the workbook as it was when shown, so that it stays readable when the
+  * learner changes the language, and views show it as workbook content. Derived content such as a live view cannot be
+  * saved this way, so cards do not support it. A hint carries no data, so it fits any format.
   */
 final case class HintCardScaffolder[T, GA, SA](cards: Seq[LanguageMapContentId]) extends WorkbookInteractionScaffolder[T, GA, SA] {
   require(cards.nonEmpty, "Hint cards need a card")

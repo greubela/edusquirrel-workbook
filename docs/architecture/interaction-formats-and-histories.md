@@ -206,7 +206,9 @@ task's when the answer changes, and that answer stays in the history.
   answer. A hint on the answer joins a pending one of that scaffolder or reuses its recorded one of an unchanged answer (`retryErrors` forces
   failed ones again), except of a scaffolder that gives its hints step by step (`hintSteps`, e.g.
   [`HintCardScaffolder`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/scaffolding/HintCardScaffolder.scala),
-  the author's cards in every language, by `FeedbackEntity.AuthoredEntity`): each request gives its next hint, counted
+  the author's cards in every language, by `FeedbackEntity.AuthoredEntity`; a card is any language-file content, i.e.
+  formatted text, code or an image, saved in the hint as it was and shown like any workbook content; derived content
+  such as a live view is not supported, as it cannot be saved with the hint): each request gives its next hint, counted
   over the task, whatever the answer, and fails `Unavailable` after the last; a question joins the same pending question and is otherwise asked anew, and only of a
   scaffolder that `answersQuestions`. A scaffolder that cannot give a hint fails its future with a stated cause
   (`Unavailable` when no text in the needed language came back). The scaffolder reads `ScaffoldingEvidence`: the
