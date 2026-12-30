@@ -28,7 +28,7 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
 
   override def dismissOnOutsideClick: Boolean = false
 
-  private def text(key: String): Signal[String] = fullInfo.signals.textSignal(WorkbookLabel.ClassOverview(key))
+  private def text(label: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(label)
 
   /** The class's answers; none while the first read runs. */
   private val answers = Var(Option.empty[Try[Seq[SharedAnswers]]])
@@ -52,7 +52,10 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
 
     def tabKey: String = toString
 
-    def caption(context: Unit): Signal[String] = text(s"Tab$this")
+    def caption(context: Unit): Signal[String] = text(this match {
+      case Progress => WorkbookLabel.ClassOverview("TabProgress")
+      case Tasks => WorkbookLabel.ClassOverview("TabTasks")
+    })
 
     def icon: UiIcon = this match {
       case Progress => UiIcon.Outline
@@ -75,8 +78,8 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
   /** The class as `content` lays it out, or why there is nothing to show. */
   private def withClass(content: Seq[SharedAnswers] => Element): Signal[Element] = answers.signal.map {
     case None => p(cls := "settings-page__text", child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/statusPending")))
-    case Some(Failure(_)) => p(cls := "settings-page__warning", role := "note", child.text <-- text("Failed"))
-    case Some(Success(Nil)) => p(cls := "settings-page__text", child.text <-- text("NoShares"))
+    case Some(Failure(_)) => p(cls := "settings-page__warning", role := "note", child.text <-- text(WorkbookLabel.ClassOverview("Failed")))
+    case Some(Success(Nil)) => p(cls := "settings-page__text", child.text <-- text(WorkbookLabel.ClassOverview("NoShares")))
     case Some(Success(learners)) => content(learners)
   }
 
@@ -96,7 +99,7 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
     div(cls := "class-overview__panel",
       Stepper(Val(tasks.size), shownTask.signal, shownTask.set,
         current.flatMapSwitch(_.fold(Val(""))(target => SectionMenu.taskName(fullInfo, workbook, target.section, target.element))),
-        Stepper.Labels(text("PreviousTask"), text("NextTask"))),
+        Stepper.Labels(text(WorkbookLabel.ClassOverview("PreviousTask")), text(WorkbookLabel.ClassOverview("NextTask")))),
       child <-- withClass(learners => div(cls := "class-overview__tiles",
         children <-- current.combineWith(fullInfo.signals.level).map((target, level) =>
           target.toSeq.flatMap(shown => learners.map(learner => tile(learner, GradedPart.in(shown.element, level), level, shown))))))
@@ -112,7 +115,7 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
     figure(cls := "class-overview__tile",
       cls(learner.progress(target.element, level).cssClass.toSeq),
       figCaption(cls := "class-overview__name", learner.share.student.name),
-      if answered.isEmpty then p(cls := "class-overview__empty", child.text <-- text("NotAnswered"))
+      if answered.isEmpty then p(cls := "class-overview__empty", child.text <-- text(WorkbookLabel.ClassOverview("NotAnswered")))
       else answered.map(interaction => answerView(learner, interaction)))
   }
 
@@ -132,12 +135,12 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
     }
   }
 
-  private val tabbed = new HtmlTabbedElement[Unit, Tab](Val(Tab.values.toSeq), (), tab.signal.map(Some(_)), tab.set, text("Title"))
+  private val tabbed = new HtmlTabbedElement[Unit, Tab](Val(Tab.values.toSeq), (), tab.signal.map(Some(_)), tab.set, text(WorkbookLabel.ClassOverview("Title")))
 
   private val element: Element = div(cls := "settings-page class-overview",
     onMountCallback(_ => refresh()),
     div(cls := "class-overview__head",
-      h2(cls := "settings-page__title", child.text <-- text("Title").combineWith(fullInfo.signals.textSignal(workbook.metadata.workbookTitle))
+      h2(cls := "settings-page__title", child.text <-- text(WorkbookLabel.ClassOverview("Title")).combineWith(fullInfo.signals.textSignal(workbook.metadata.workbookTitle))
         .map((title, workbookTitle) => s"$title · $workbookTitle")),
       HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.ClassOverview("Refresh"), _ => refresh(),
         reading.signal.map(busy => ButtonState(loading = busy))).getDomElement()),

@@ -13,6 +13,12 @@ class DatabaseSqlScriptsSpec extends FunSuite {
     assertEquals(DatabaseSqlScripts.name, "setup.sql")
     assertEquals(tables, historyTables ++ Set("user", "loginTokens", "workbookShare", "commandLog", "syncedLog", "feedbackLlmLog", "submissionLog"))
   }
+  test("a primary key is read from its column or, over several columns, from the table constraint") {
+    val keys = DatabaseSchema.fromScripts(Set("user", "workbookShare")).map(table => table.name -> table.primaryKey).toMap
+    assertEquals(keys("user"), Seq("id"))
+    assertEquals(keys("workbookShare"), Seq("studentId", "teacherId", "workbookId"))
+  }
+
   test("the standalone script creates tables only inside the selected database") {
     val sql = Using.resource(Source.fromResource(DatabaseSqlScripts.name))(_.mkString)
     val executable = sql.linesIterator.filterNot(_.trim.startsWith("--")).mkString("\n")

@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{ModalDialog, UiIcon}
@@ -14,19 +15,19 @@ import scala.concurrent.ExecutionContext
 private[controlElements] final case class WorkbookShareDialog(fullInfo: FullInfo, workbookId: WorkbookId, close: () => Unit) {
   private given ExecutionContext = ExecutionContext.global
 
-  private def text(key: String): Signal[String] = fullInfo.signals.textSignal(WorkbookLabel.Share(key))
+  private def text(label: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(label)
 
   def element: Element = {
     val teacher = Var("")
     val action = new LoginActionState
     val controls = LoginFormControls(fullInfo)
-    dialogTag(cls := "modal-dialog", aria.label <-- text("Title"),
+    dialogTag(cls := "modal-dialog", aria.label <-- text(WorkbookLabel.Share("Title")),
       ModalDialog.whileMounted(close),
       div(cls := "modal-dialog__head",
-        h2(cls := "modal-dialog__title", child.text <-- text("Title")),
+        h2(cls := "modal-dialog__title", child.text <-- text(WorkbookLabel.Share("Title"))),
         button(typ := "button", cls := "modal-dialog__close", UiIcon.Close.element,
-          title <-- text("Close"), aria.label <-- text("Close"), onClick --> (_ => close()))),
-      p(cls := "settings-page__text", child.text <-- text("Hint")),
+          title <-- text(WorkbookLabel.Share("Close")), aria.label <-- text(WorkbookLabel.Share("Close")), onClick --> (_ => close()))),
+      p(cls := "settings-page__text", child.text <-- text(WorkbookLabel.Share("Hint"))),
       controls.textInput(teacher, WorkbookLabel.Share("Teacher").fullId, teacher.set),
       controls.actionButton(WorkbookLabel.Share("Button").fullId, action) {
         action.run(fullInfo.workbookShares.share(workbookId, teacher.now()), WorkbookLabel.Share("Done").fullId,
