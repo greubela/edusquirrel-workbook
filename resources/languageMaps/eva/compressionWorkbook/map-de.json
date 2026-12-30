@@ -147,10 +147,10 @@
     "html": "<p>Verschlüsselung hat ein anderes Ziel als Kompression: Sie soll verhindern, dass jemand Muster im Inhalt erkennt. Gute Verschlüsselung macht Daten absichtlich zufällig aussehend, also versucht sichtbare Strukturen der Daten zu verstecken. Mehr dazu findest du in der Zusatzsektion \"Verschlüsselung\".</p>"
   },
   "sourceLosslessTask4Plain": {
-    "html": "<blockquote>Die Überwachung der Zielperson wurde am Donnerstag fortgesetzt. Während der Überwachung der Zielperson wurden alle digitalen Daten erfasst. Die Erfassung der Daten erfolgte ohne richterlichen Beschluss. Da die Daten der Zielperson als streng geheim eingestuft sind, wurden die Daten direkt an die Zentrale übermittelt. Eine Löschung der Daten der Überwachung ist nicht vorgesehen.</blockquote>"
+    "html": "Die Überwachung der Zielperson wurde am Donnerstag fortgesetzt. Während der Überwachung der Zielperson wurden alle digitalen Daten erfasst. Die Erfassung der Daten erfolgte ohne richterlichen Beschluss. Da die Daten der Zielperson als streng geheim eingestuft sind, wurden die Daten direkt an die Zentrale übermittelt. Eine Löschung der Daten der Überwachung ist nicht vorgesehen."
   },
   "sourceLosslessTask4Cipher": {
-    "html": "<blockquote>966466ca36b02688656f8e1740dcbb2e8192346d9da6fbb0f68bcd170de7ac93b6a9d3d13fc4663c418f1d122c23a88c66361931c43cf0909003ff9285f2581c0470ff7a7d600e68a6a169b19604dcf7edeb73d9270351b636dc26af0435c241680b70d9db51a2e6125fe71659d9380ca72d3fb7d12f1791f3493a83f557523e4c27ce7100a25e05fd3839bdb58179ef9d13661d49bf95c59bce9488d9da2d75be62da9fc9839629e43f6db84e4df86d1b36605e4514a63cad930ad34d5f3e016f1fb3cf78d300bd076a35789707d303438f56b5c8787eb9f5de49c395351ae931739b2cbdeb26fcf78fbb3810751d74494cea96ba5b84a006636559c34f204340de4c37e08e717602d52cfaa823801f162707fe6f8837791623e049787d6e7dc8d5a8093f135a4a236308cf34e519ac208ad6e98ff760b982865aa41591403ebb388b1b54e72ed4986b1965c184677fa05e87f90094d8d3ab298fdc41aa5002ed673dab3089b9bf70d6e5fae7f3234ccf072a8f2ba9ebaec0ca71d77cb769fc3ee5c571e90ec0bc5223fa12949cbfec</blockquote>"
+    "html": "966466ca36b02688656f8e1740dcbb2e8192346d9da6fbb0f68bcd170de7ac93b6a9d3d13fc4663c418f1d122c23a88c66361931c43cf0909003ff9285f2581c0470ff7a7d600e68a6a169b19604dcf7edeb73d9270351b636dc26af0435c241680b70d9db51a2e6125fe71659d9380ca72d3fb7d12f1791f3493a83f557523e4c27ce7100a25e05fd3839bdb58179ef9d13661d49bf95c59bce9488d9da2d75be62da9fc9839629e43f6db84e4df86d1b36605e4514a63cad930ad34d5f3e016f1fb3cf78d300bd076a35789707d303438f56b5c8787eb9f5de49c395351ae931739b2cbdeb26fcf78fbb3810751d74494cea96ba5b84a006636559c34f204340de4c37e08e717602d52cfaa823801f162707fe6f8837791623e049787d6e7dc8d5a8093f135a4a236308cf34e519ac208ad6e98ff760b982865aa41591403ebb388b1b54e72ed4986b1965c184677fa05e87f90094d8d3ab298fdc41aa5002ed673dab3089b9bf70d6e5fae7f3234ccf072a8f2ba9ebaec0ca71d77cb769fc3ee5c571e90ec0bc5223fa12949cbfec"
   },
   "sourceLosslessTask4Question": {
     "html": "<p>a) Vergleiche den lesbaren und den verschlüsselten Text. Was fällt dir auf? Warum lässt sich der verschlüsselte Text mit RLE oder Wörterbuchkompression kaum verkleinern?</p>"
@@ -179,13 +179,13 @@
     "html": "<p>Vergleiche die drei Texte.</p>"
   },
   "sourceLosslessOptionalTask2Plain": {
-    "html": "<blockquote>Die Überwachung der Zielperson wurde fortgesetzt. Während der Überwachung der Zielperson wurden alle Daten erfasst.</blockquote>"
+    "html": "Die Überwachung der Zielperson wurde fortgesetzt. Während der Überwachung der Zielperson wurden alle Daten erfasst."
   },
   "sourceLosslessOptionalTask2Caesar": {
-    "html": "<blockquote>Glh Üehuzdfkxqj ghu Clhoshuvrq zxugh iruwjhvhwcw. Zäkuhqg ghu Üehuzdfkxqj ghu Clhoshuvrq zxughq dooh Gdwhq huidvvw.</blockquote>"
+    "html": "Glh Üehuzdfkxqj ghu Clhoshuvrq zxugh iruwjhvhwcw. Zäkuhqg ghu Üehuzdfkxqj ghu Clhoshuvrq zxughq dooh Gdwhq huidvvw."
   },
   "sourceLosslessOptionalTask2Cipher": {
-    "html": "<blockquote>08041daee63236ce07da9873e9c237d8386fccfcb92d85f1b1c68da671383eac5b980bf9f96016c0f687cf73705a019a375ed5fe03068df6fd58f21c22f5b94b161bc13bc4abcdc1754a631ab5e8570f351b233bc2e84fb0c7fd262a3031991b50d0cc78a923e1edfbd921155f6526af8a26d63712912ed12bb6d80a783a3bfa</blockquote>"
+    "html": "08041daee63236ce07da9873e9c237d8386fccfcb92d85f1b1c68da671383eac5b980bf9f96016c0f687cf73705a019a375ed5fe03068df6fd58f21c22f5b94b161bc13bc4abcdc1754a631ab5e8570f351b233bc2e84fb0c7fd262a3031991b50d0cc78a923e1edfbd921155f6526af8a26d63712912ed12bb6d80a783a3bfa"
   },
   "sourceLosslessOptionalTask2Question": {
     "html": "<p>a) Welche Strukturen sind im Klartext erkennbar? Inwiefern bleiben sie im zweiten Text erkennbar, und was passiert damit im dritten Text?</p>"
@@ -561,5 +561,9 @@
     "html": "Augenfarbe erkennbar."
   },
   "encryptionAesLabel": "Verschlüsselung (AES)",
-  "caesarShiftLabel": "Verschiebung um 3 (Caesar)"
+  "caesarShiftLabel": "Verschiebung um 3 (Caesar)",
+  "plainTextLabel": "Klartext",
+  "cipherTextLabel": "Geheimtext",
+  "caesarTextLabel": "Geheimtext (Caesar)",
+  "aesTextLabel": "Geheimtext (AES)"
 }

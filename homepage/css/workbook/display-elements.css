@@ -159,11 +159,11 @@
     gap: var(--space-lg);
 }
 
-/* Columns share the width equally; a transition arrow is only as wide as its label. */
+/* Columns share the width equally and are centred on each other; a transition arrow is only as wide as its label. */
 .workbook-column-panel {
     display: flex;
     gap: var(--space-lg);
-    align-items: start;
+    align-items: center;
 }
 
 .workbook-column-panel__column { flex: 1 1 0; }
@@ -175,7 +175,6 @@
 }
 
 .workbook-column-panel__transition {
-    align-self: center;
     max-width: 10rem;
     display: flex;
     flex-direction: column;

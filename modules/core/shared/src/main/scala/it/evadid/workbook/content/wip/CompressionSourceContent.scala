@@ -76,7 +76,7 @@ object CompressionSourceContent {
       Block("lossless.task4.title", List(
         Node("text", "source-text-56", "lossless.task4.title", "p"),
         Node("text", "source-text-57", "lossless.task4.intro", ""),
-        Node("columns", "encryption-columns", "lossless.task4.plain|lossless.task4.cipher", "encryptionAesLabel"),
+        Node("columns", "encryption-columns", "lossless.task4.plain:plainTextLabel|lossless.task4.cipher:cipherTextLabel", "encryptionAesLabel"),
         Node("text", "source-text-57-question", "lossless.task4.question", ""),
         Node("answer", "answer-s1-4a", "", ""))),
       Block("lossless.closing.title", List(
@@ -94,7 +94,7 @@ object CompressionSourceContent {
       Block("losslessOptional.task2.title", List(
         Node("text", "source-text-68", "losslessOptional.task2.title", "p"),
         Node("text", "source-text-69", "losslessOptional.task2.intro", ""),
-        Node("columns", "caesar-columns", "losslessOptional.task2.plain|losslessOptional.task2.caesar|losslessOptional.task2.cipher",
+        Node("columns", "caesar-columns", "losslessOptional.task2.plain:plainTextLabel|losslessOptional.task2.caesar:caesarTextLabel|losslessOptional.task2.cipher:aesTextLabel",
           "caesarShiftLabel|encryptionAesLabel"),
         Node("text", "source-text-69-question", "losslessOptional.task2.question", ""),
         Node("answer", "answer-s1opt-2a", "", ""),
