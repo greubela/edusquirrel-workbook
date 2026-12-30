@@ -15,9 +15,7 @@ import it.evadid.workbook.elements.display.LabeledWorkbookElement.TodoLabel
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.evacuation.evacuationGrid.model.DefaultFloors
 
-/** The grid-automaton PDF (`20211110EvakuierungGitterautomat.pdf`) section by section, its texts word for word in the
-  * du form; the simulators stand where the PDF sends learners to the grid automaton. Tasks of this edition that the PDF
-  * lacks follow in "Weitere Aufgaben". The classic PDF remains available. */
+/** The grid-automaton PDF as a digital workbook; how it follows the PDF: docs/lookandfeel/workbooks/evacuation.md. */
 case class CreateEvacuationWorkbook() extends WorkbookFactory {
   override val workbookId = WorkbookId("workbookEvacuation")
 
@@ -27,7 +25,7 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
 
   private def show(id: String, key: String) = contentDisplay(ElementId(id), t(key))
 
-  private def text(id: String) = createTextInput(ElementId(id))
+  private def input(id: String) = createTextInput(ElementId(id))
 
   private def box(id: String, title: String, elements: WorkbookElement*) = container(ElementId(id), t(title), elements)
 
@@ -48,11 +46,11 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
   private def movementFactor(n: Int, extra: Seq[WorkbookElement]) = {
     val id = s"evacuation-factor$n"
     box(s"$id-box", s"evacuationFactor${n}Title", (extra ++ List(
-      show(s"$id-description-prompt", "evacuationFactorDescription"), text(s"$id-description"),
+      show(s"$id-description-prompt", "evacuationFactorDescription"), input(s"$id-description"),
       contentChoice(ElementId(s"$id-direction"), lc("evacuationFactorDirection"),
         List(lc("evacuationFactorFaster"), lc("evacuationFactorSlower"))),
-      show(s"$id-amount-prompt", "evacuationFactorAmount"), text(s"$id-amount"),
-      show(s"$id-rating-prompt", "evacuationFactorRating"), text(s"$id-rating")))*)
+      show(s"$id-amount-prompt", "evacuationFactorAmount"), input(s"$id-amount"),
+      show(s"$id-rating-prompt", "evacuationFactorRating"), input(s"$id-rating")))*)
   }
 
   override def createWorkbook: Workbook = workbook(t("evacuationWorkbookTitle"), List(
@@ -64,11 +62,11 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
         show("evacuation-first-steps", "evacuationFirstSteps")))),
     section(ElementId("evacuation-dry-runs"), t("evacuationDryRunsTitle"), List(
       box("evacuation-dry-orderly-box", "evacuationDryRunsTitle",
-        show("evacuation-dry-orderly-task", "evacuationDryOrderlyTask"), text("evacuation-dry-orderly")),
+        show("evacuation-dry-orderly-task", "evacuationDryOrderlyTask"), input("evacuation-dry-orderly")),
       box("evacuation-dry-factors-box", "evacuationDryFactorsTitle", (
         show("evacuation-dry-factors-task", "evacuationDryFactorsTask") ::
-          CreateEvacuationWorkbook.factors.map(factor => checklist(ElementId(s"evacuation-factor-$factor"), t(s"evacuationFactor$factor"))).toList :::
-          List(show("evacuation-own-factors-task", "evacuationOwnFactorsTask"), text("evacuation-own-factors")))*),
+          CreateEvacuationWorkbook.factors.map(factor => checklist(ElementId(s"evacuation-factor-${nameFromKey(factor)}"), t(s"evacuationFactor$factor"))).toList :::
+          List(show("evacuation-own-factors-task", "evacuationOwnFactorsTask"), input("evacuation-own-factors")))*),
       box("evacuation-decisive-box", "evacuationDecisiveTitle",
         labeledInstruction(ElementId("evacuation-decisive-long-walks-todo"), t("evacuationTodoTitle"), t("evacuationLongWalksMissing"), TodoLabel),
         decisiveFactors("evacuation-decisive-long-walks", "evacuationLongWalksTask"),
@@ -81,13 +79,13 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
       box("evacuation-sports-hall-box", "evacuationSportsHallTitle",
         show("evacuation-sports-hall-task", "evacuationSportsHallTask"),
         simulation("evacuation-sports-hall-run", CreateEvacuationWorkbook.sportsHall),
-        show("evacuation-steps-meaning-prompt", "evacuationStepsMeaning"), text("evacuation-steps-meaning"),
-        show("evacuation-steps-count-prompt", "evacuationStepsCount"), text("evacuation-steps-count")),
+        show("evacuation-steps-meaning-prompt", "evacuationStepsMeaning"), input("evacuation-steps-meaning"),
+        show("evacuation-steps-count-prompt", "evacuationStepsCount"), input("evacuation-steps-count")),
       box("evacuation-steps-to-time", "evacuationTimeTitle",
-        show("evacuation-time-derivation-task", "evacuationTimeTask"), text("evacuation-time-derivation")),
+        show("evacuation-time-derivation-task", "evacuationTimeTask"), input("evacuation-time-derivation")),
       box("evacuation-assumptions", "evacuationAssumptionsTitle",
-        show("evacuation-speed-claims-task", "evacuationSpeedClaims"), text("evacuation-speed-claims"),
-        show("evacuation-sports-hall-time-task", "evacuationSportsHallTime"), text("evacuation-sports-hall-time")))),
+        show("evacuation-speed-claims-task", "evacuationSpeedClaims"), input("evacuation-speed-claims"),
+        show("evacuation-sports-hall-time-task", "evacuationSportsHallTime"), input("evacuation-sports-hall-time")))),
     section(ElementId("evacuation-school-improvements"), t("evacuationSchoolTitle"), List(
       box("evacuation-safer-school", "evacuationSchoolTitle", show("evacuation-school-intro", "evacuationSchoolIntro")))),
     section(ElementId("evacuation-lockers"), t("evacuationLockersTitle"), List(
@@ -96,61 +94,61 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
         show("evacuation-lockers-figure", "evacuationLockersFigure"),
         contentChoice(ElementId("evacuation-lockers-choice"), lc("evacuationLockersChoice"),
           List("TopLeft", "TopRight", "BottomLeft", "BottomRight").map(locker => lc(s"evacuationLocker$locker")), allowMultiple = true),
-        show("evacuation-lockers-prediction-question", "evacuationLockersPrediction"), text("evacuation-lockers-prediction"),
+        show("evacuation-lockers-prediction-question", "evacuationLockersPrediction"), input("evacuation-lockers-prediction"),
         show("evacuation-lockers-test", "evacuationLockersTest"),
         simulation("evacuation-lockers-experiment", CreateEvacuationWorkbook.sportsHall),
-        show("evacuation-lockers-results-task", "evacuationLockersResults"), text("evacuation-lockers-results")),
+        show("evacuation-lockers-results-task", "evacuationLockersResults"), input("evacuation-lockers-results")),
       box("evacuation-gaps", "evacuationGapsTitle",
-        show("evacuation-gaps-prediction-question", "evacuationGapsPrediction"), text("evacuation-gaps-prediction"),
-        show("evacuation-gaps-results-task", "evacuationGapsResults"), text("evacuation-gaps-results")))),
+        show("evacuation-gaps-prediction-question", "evacuationGapsPrediction"), input("evacuation-gaps-prediction"),
+        show("evacuation-gaps-results-task", "evacuationGapsResults"), input("evacuation-gaps-results")))),
     section(ElementId("evacuation-door-width"), t("evacuationDoorTitle"), List(
       box("evacuation-door-width-effect", "evacuationDoorTitle",
         show("evacuation-door-task", "evacuationDoorTask"),
         doorPlot("evacuation-door-prediction-plot", "evacuationDoorPredictionPlot"),
         relationship("evacuation-door-prediction-relationship", "plotPredictedRelationship"),
-        show("evacuation-door-prediction-question", "evacuationDoorPrediction"), text("evacuation-door-prediction"),
+        show("evacuation-door-prediction-question", "evacuationDoorPrediction"), input("evacuation-door-prediction"),
         show("evacuation-door-test", "evacuationDoorTest"),
         simulation("evacuation-door-experiment", CreateEvacuationWorkbook.sportsHall),
         doorPlot("evacuation-door-observation-plot", "evacuationDoorObservationPlot"),
         relationship("evacuation-door-observation-relationship", "plotObservedRelationship"),
-        show("evacuation-door-results-task", "evacuationDoorResults"), text("evacuation-door-results")),
+        show("evacuation-door-results-task", "evacuationDoorResults"), input("evacuation-door-results")),
       box("evacuation-faster", "evacuationFasterTitle",
         show("evacuation-faster-task", "evacuationFasterTask"),
-        show("evacuation-faster-diagram", "evacuationFasterDiagram"), text("evacuation-faster-research")))),
+        show("evacuation-faster-diagram", "evacuationFasterDiagram"), input("evacuation-faster-research")))),
     section(ElementId("evacuation-masterplan"), t("evacuationBudgetTitle"), List(
       container(ElementId("evacuation-budget"), t("evacuationBudgetTitle"), List(
         show("evacuation-budget-task", "evacuationBudgetTask"), show("evacuation-budget-quote", "evacuationBudgetQuote")) ++
         CreateEvacuationWorkbook.budgetMeasures.map { id =>
           checklist(ElementId(s"evacuation-budget-$id"), t(s"evacuationBudget$id"))
-        } ++ List(show("evacuation-budget-justification-task", "evacuationBudgetJustification"), text("evacuation-budget-plan"))))),
+        } ++ List(show("evacuation-budget-justification-task", "evacuationBudgetJustification"), input("evacuation-budget-plan"))))),
     section(ElementId("evacuation-model-audit"), t("evacuationAuditTitle"), List(
       box("evacuation-audit", "evacuationAuditTitle",
         show("evacuation-audit-intro", "evacuationAuditIntro"),
-        show("evacuation-order-question", "evacuationOrderTask"), text("evacuation-order")),
+        show("evacuation-order-question", "evacuationOrderTask"), input("evacuation-order")),
       box("evacuation-movement", "evacuationMovementTitle",
         show("evacuation-movement-task", "evacuationMovementTask"),
         show("evacuation-factor1", "evacuationFactor1Example")),
       movementFactor(2, List(show("evacuation-neighbours-task", "evacuationNeighbourTask"),
         simulation("evacuation-neighbours-experiment", CreateEvacuationWorkbook.diagonalRoom))),
-      movementFactor(3, List(show("evacuation-factor3-name-prompt", "evacuationFactorName"), text("evacuation-factor3-name"))))),
+      movementFactor(3, List(show("evacuation-factor3-name-prompt", "evacuationFactorName"), input("evacuation-factor3-name"))))),
     section(ElementId("evacuation-experts"), t("evacuationExpertsTitle"), List(
       box("evacuation-stumble", "evacuationStumbleTitle",
         show("evacuation-stumble-question", "evacuationStumbleTask"),
         contentChoice(ElementId("evacuation-stumble-possible"), lc("evacuationStumblePossible"),
           List(lc("evacuationStumbleYes"), lc("evacuationStumbleNo"))),
-        show("evacuation-stumble-change-task", "evacuationStumbleChange"), text("evacuation-stumble-analysis")))),
+        show("evacuation-stumble-change-task", "evacuationStumbleChange"), input("evacuation-stumble-analysis")))),
     section(ElementId("evacuation-further"), t("evacuationFurtherTitle"), List(
       box("evacuation-model-prediction", "evacuationIntroduction",
-        show("evacuation-prediction-question", "evacuationPrediction"), text("evacuation-prediction")),
+        show("evacuation-prediction-question", "evacuationPrediction"), input("evacuation-prediction")),
       box("evacuation-corridor-experiment", "evacuationSimulationTitle",
         show("evacuation-simulation-instructions", "evacuationExperimentTask"),
         simulation("evacuation-layout-experiment", CreateEvacuationWorkbook.corridor),
-        show("evacuation-comparison-question", "evacuationComparison"), text("evacuation-comparison")),
+        show("evacuation-comparison-question", "evacuationComparison"), input("evacuation-comparison")),
       box("evacuation-question-model", "evacuationLimitsTitle",
-        show("evacuation-model-limits-question", "evacuationLimitsTask"), text("evacuation-model-limits"),
-        show("evacuation-transfer-question", "evacuationTransferTask"), text("evacuation-transfer")),
+        show("evacuation-model-limits-question", "evacuationLimitsTask"), input("evacuation-model-limits"),
+        show("evacuation-transfer-question", "evacuationTransferTask"), input("evacuation-transfer")),
       box("evacuation-school-proposals-box", "evacuationSchoolTitle",
-        show("evacuation-school-proposals-task", "evacuationSchoolTask"), text("evacuation-school-proposals"))))
+        show("evacuation-school-proposals-task", "evacuationSchoolTask"), input("evacuation-school-proposals"))))
   ), User.AndreGreubel)
 }
 
