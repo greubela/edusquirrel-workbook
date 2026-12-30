@@ -13,8 +13,7 @@ import upickle.default.ReadWriter
   */
 case class ColumnPanel(override val elementId: ElementId, columns: Seq[WorkbookElement],
     transitions: Map[Int, LanguageMapContentId] = Map.empty) extends WorkbookDisplayElement {
-  require(columns.nonEmpty, s"The column panel $elementId has no columns")
-  require(transitions.keys.forall(i => i >= 0 && i < columns.size - 1), s"A transition of $elementId stands outside its columns")
+  ColumnPanel.problem(elementId, columns, transitions).foreach(message => throw IllegalArgumentException(message))
 
   /** The arrow after column `index`, if any. */
   def transitionAfter(index: Int): Option[LanguageMapContentId] = transitions.get(index)
@@ -24,6 +23,12 @@ case class ColumnPanel(override val elementId: ElementId, columns: Seq[WorkbookE
 }
 
 object ColumnPanel {
+  /** Why `columns` and `transitions` make no panel: no columns, or a transition outside the gaps between them. */
+  def problem(elementId: ElementId, columns: Seq[WorkbookElement], transitions: Map[Int, LanguageMapContentId]): Option[String] =
+    if columns.isEmpty then Some(s"The column panel $elementId has no columns")
+    else if !transitions.keys.forall(i => i >= 0 && i < columns.size - 1) then Some(s"A transition of $elementId stands outside its columns")
+    else None
+
   given ReadWriter[ColumnPanel] = WorkbookElement.subtypeCodec
 
   val factory: WorkbookElementFactory[ColumnPanel] = new WorkbookElementFactory[ColumnPanel] {
@@ -36,9 +41,7 @@ object ColumnPanel {
       for {
         columns <- element.getAndResolveWorkbookElements[WorkbookElement]("columns", parsedElements)
         transitions <- element.getElementAs[Map[Int, LanguageMapContentId]]("transitions")
-        panel <- Either.cond(columns.nonEmpty && transitions.keys.forall(i => i >= 0 && i < columns.size - 1),
-          ColumnPanel(element.elementId, columns, transitions),
-          SerializedException(s"The column panel ${element.elementId} needs columns and transitions between them"))
+        panel <- problem(element.elementId, columns, transitions).map(SerializedException(_)).toLeft(ColumnPanel(element.elementId, columns, transitions))
       } yield panel
 
     override def toSerializableElement(element: ColumnPanel): WorkbookElementSerializable =

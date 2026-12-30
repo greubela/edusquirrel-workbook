@@ -1,6 +1,6 @@
 # Compression workbook
 
-The catalogue offers the workbook at `homepage/workbook/compression/`. Lesson content and its corrections of the source:
+The catalogue offers the workbook at `homepage/workbook/compression/`. Lesson content and accuracy notes:
 [compression lesson content](../../lookandfeel/workbooks/compression.md).
 
 ## Structure and state

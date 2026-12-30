@@ -25,7 +25,7 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
 
   private def source(key: String): String = t(CompressionText.sourceKey(key))
 
-  private def id(key: String): LanguageMapContentId = LanguageMapContentId(source(key))
+  private def id(key: String): LanguageMapContentId = CompressionText.source(key)
 
   private def experiment(elementId: ElementId, title: String, initial: CompressionExperiment,
       challenges: Seq[CompressionChallenge] = Nil): WorkbookElement =

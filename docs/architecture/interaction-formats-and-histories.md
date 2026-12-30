@@ -202,6 +202,10 @@ task's when the answer changes, and that answer stays in the history.
   `Question(text)`, the learner's question; a saved hint without `request` is `OfAnswer`. A completed hint on an
   answer takes the translations of another completed hint on the same answer (`completedWith`); questions are each
   a request of their own (`sameRequest`).
+- Two kinds of help have different jobs. A hint node (`CollapsibleInstructionElement`) belongs to the task text: a
+  collapsed HTML explanation that every learner can open while reading, not recorded. Hint cards scaffold one answer
+  in steps through `HintCardScaffolder`, are plain text and are recorded as hints taken; a sample solution is a hint
+  card, not a hint node.
 - `FeedbackControl.getOrCalculateScaffolding(scaffolder, retryErrors, request)` asks the scaffolder with the current
   answer. A hint on the answer joins a pending one of that scaffolder or reuses its recorded one of an unchanged answer (`retryErrors` forces
   failed ones again), except of a scaffolder that gives its hints step by step (`hintSteps`, e.g.

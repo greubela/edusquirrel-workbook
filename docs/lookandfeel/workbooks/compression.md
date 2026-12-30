@@ -24,7 +24,5 @@ hints that only defend the model ("no measured values").
 
 ## Hints
 
-Two kinds of help have different jobs. A hint node (`CollapsibleInstructionElement`) is part of the task text: a
-collapsed HTML explanation with formatting and terms that every learner can open while reading. Hint cards
-(`hintCards` on an answer) scaffold one answer in steps through the shared `HintCardScaffolder`, are plain text and
-count as help taken; a sample solution is a hint card, not a hint node.
+Sample solutions are hint cards on their answer, as described under
+[hints and hint cards](../../architecture/interaction-formats-and-histories.md).
