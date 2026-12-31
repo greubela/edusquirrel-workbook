@@ -158,11 +158,12 @@ object RunnableProgram {
   /** The files `state` runs as written: Python, the language Pyodide runs, of one or several modules, all of them
     * Python, each a file named as its module ([[ProgramFile]]), in the order the program runs them
     * ([[ProgrammingStateConverter.runOrder]]: modules of definitions only first), all in one namespace, as the shared
-    * tree joins them. A program of several languages runs as the Python its tree prints. A pseudo answer counts as its
+    * tree joins them; a library's class in them is left out ([[ProgrammingStateConverter.runnableText]]). A program of several languages runs as the Python its tree prints. A pseudo answer counts as its
     * conversion ([[ProgrammingState.readable]]).
     */
   def writtenPython(state: ProgrammingState): Option[Vector[ProgramFile]] =
-    pythonModules(state).map(ProgrammingStateConverter.runOrder(_).map(module => ProgramFile(module.id.name, module.text, module.id.importedAs)))
+    pythonModules(state).map(ProgrammingStateConverter.runOrder(_).map(module => ProgramFile(module.id.name,
+      ProgrammingStateConverter.runnableText(module.text), module.id.importedAs)))
 
   /** The names of the files of `state` as written ([[writtenPython]]), whose lines are the student's: the frames of a
     * traceback that are shown ([[it.evadid.vm.execution.python.PythonConsoleProgram.programError]]); none for a

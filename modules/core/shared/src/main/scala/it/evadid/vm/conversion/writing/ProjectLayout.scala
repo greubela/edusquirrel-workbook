@@ -4,9 +4,10 @@ import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.core.datastructures.language.MessageText
 
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
-import it.evadid.vm.conversion.{AtomarModules, ParsedProgram}
+import it.evadid.vm.conversion.{AtomarModules, ParsedProgram, ProgrammingStateConverter}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaFrontend, JavaImport, JavaPackage, JavaUnparsable}
+import it.evadid.vm.conversion.pythoncode.PythonLibraryCode
 import it.evadid.vm.conversion.project.{
   ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleIdPathBased, ModuleSplitting,
   ProgrammingProjectFormat, ProjectCodec, ProjectError, TextBasedProgramModule, RawProgram, SourceKind
@@ -54,9 +55,26 @@ private[conversion] object ProjectLayout {
         override def apply(program: ProgrammingState): PipelineResult[RawProgram] = Pipeline.continue(source(program)) {
           case Left(raw) => PipelineResult.of(layoutInfo, singleFile(raw))
           case Right(tree) => written(tree)
-        }
+        }.map(withPythonClasses(program))
       }
   }
+
+  /** `raw` with the classes of the libraries `program` calls that no Python module provides
+    * ([[KnownDependencies.pythonClass]]) in each Python module naming them, as [[blueJ]] adds Java's: the program's own
+    * text never holds them, and outside the workbook nothing else defines them.
+    */
+  private def withPythonClasses(program: ProgrammingState)(raw: RawProgram): RawProgram =
+    raw.modules.filter(_.format.kind == SourceKind.PythonModule) match {
+      case Vector() => raw
+      case python =>
+        val libraries = KnownDependencies.all.filter(ProgrammingStateConverter.calledLibraries(program))
+
+        def names(text: String, library: BeDependency) =
+          library.definedClasses.exists(owner => s"\\b${owner.name.spelling()}\\b".r.findFirstIn(text).nonEmpty)
+
+        python.foldLeft(raw)((written, module) => written.withModule(module.copy(text =
+          PythonLibraryCode.withClasses(module.text, libraries.filter(names(module.text, _)).flatMap(KnownDependencies.pythonClass)))))
+    }
 
   private val packInfo = PipelineStepInfo("write-project-bytes", PipelineLayer.Writing)
 

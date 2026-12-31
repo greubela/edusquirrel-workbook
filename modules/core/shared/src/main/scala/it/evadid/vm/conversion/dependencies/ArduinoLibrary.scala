@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.dependencies
 import it.evadid.vm.modules.ArduinoFunctionality
 import it.evadid.vm.modules.ArduinoFunctionality.{Kind, Operation}
 
-/** The class `Arduino` a Python or Java program written from a sketch adds, generated from the library's table
+/** The class `Arduino` the download of a Python or Java program adds, generated from the library's table
   * ([[ArduinoFunctionality.operations]]): constants as fields, commands that do nothing but wait for `delay`, reads that
   * answer 0 and `millis` the time since the program started. The board is simulated only where the program runs in the
   * workbook ([[it.evadid.vm.execution.BeProgramInterpreter]]).
