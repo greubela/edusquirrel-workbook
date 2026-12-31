@@ -5,11 +5,17 @@
 
 /* Tokens are defined in generic/colors.css. Tone variables: every status-colored part reads --tone / --tone-surface. */
 .feedback-status--correct { --tone: var(--feedback-correct); --tone-surface: var(--feedback-correct-surface); }
+.feedback-status--correct-ai { --tone: var(--feedback-correct-ai); --tone-surface: var(--feedback-correct-ai-surface); }
 .feedback-status--partial { --tone: var(--feedback-partial); --tone-surface: var(--feedback-partial-surface); }
 .feedback-status--incorrect,
 .feedback-status--error { --tone: var(--feedback-incorrect); --tone-surface: var(--feedback-incorrect-surface); }
 .feedback-status--pending { --tone: var(--feedback-pending); --tone-surface: var(--feedback-pending-surface); }
-.feedback-status--neutral { --tone: var(--feedback-neutral); --tone-surface: var(--feedback-neutral-surface); }
+/* Not run yet: --tone-faint fills a mark faintly, so the colours of marks that ran stand out. */
+.feedback-status--neutral {
+    --tone: var(--feedback-neutral);
+    --tone-surface: var(--feedback-neutral-surface);
+    --tone-faint: color-mix(in srgb, var(--tone) 35%, transparent);
+}
 
 /* Icons */
 .feedback-icon {

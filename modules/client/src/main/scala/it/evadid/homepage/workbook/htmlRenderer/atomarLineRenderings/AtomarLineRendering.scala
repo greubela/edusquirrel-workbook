@@ -42,6 +42,9 @@ object AtomarLineRendering {
   /** The class of a line of cards ([[cardLineContent]]). */
   val CardLineClass = "element-card-grid"
 
+  /** The name of the button opening an interaction's fullscreen editor, unless the interaction names its own. */
+  val OpenEditorLabel: LanguageMapContentId = InteractionEditorLabel.Editor("OpenEditor")
+
   def cardLineContent(workbookElement: WorkbookElement, cards: Seq[ElementCard]): Element = {
     div(
       cls := "element-cards",
@@ -66,15 +69,16 @@ object AtomarLineRendering {
     * ([[openEditorButton]]) and, where the exercise opens on its own, the link to it ([[ExerciseLinkButton]], as in a
     * programming exercise's Code row).
     */
-  def editorActions(fullInfo: FullInfo, interaction: WorkbookInteractionElement[? <: InteractionFormat], openEditor: () => HtmlAppElement): Element =
-    div(cls := "editor-card__actions", openEditorButton(fullInfo, openEditor),
+  def editorActions(fullInfo: FullInfo, interaction: WorkbookInteractionElement[? <: InteractionFormat], openEditor: () => HtmlAppElement,
+      label: LanguageMapContentId = OpenEditorLabel): Element =
+    div(cls := "editor-card__actions", openEditorButton(fullInfo, openEditor, label),
       ExerciseLinkButton(fullInfo, interaction, InteractionEditorLabel.ProgrammingEditor("CopyLink")))
 
   /** The button opening the fullscreen editor. The editor is created on opening (`openEditor`), so it starts from the
     * current answer and is released when fullscreen closes.
     */
-  def openEditorButton(fullInfo: FullInfo, openEditor: () => HtmlAppElement, modifiers: Modifier[Button]*): Element =
-    HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.Editor("OpenEditor"),
+  def openEditorButton(fullInfo: FullInfo, openEditor: () => HtmlAppElement, label: LanguageMapContentId, modifiers: Modifier[Button]*): Element =
+    HtmlButtonElement.withTextLabel(fullInfo, label,
       _ => fullInfo.displayControl.setFullscreen(openEditor()), modifiers = modifiers*).getDomElement()
 
   def basicLine(fullInfo: FullInfo, workbookElement: WorkbookElement, content: DomElementCollection,

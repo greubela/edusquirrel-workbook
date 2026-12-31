@@ -35,6 +35,7 @@
   "GradingStatus-Error": "Kontrollen er ikke tilgængelig",
   "GradingStatus-PartiallyCorrect": "Delvist korrekt",
   "GradingStatus-Correct": "Korrekt",
+  "GradingStatus-CorrectByAi": "Korrekt ifølge AI",
   "GradingStatus-Incorrect": "Ikke korrekt",
   "GradingStatus-Pending": "Ikke færdig",
   "GradingStatus-ExecutionError": "Fejl under udførelse",

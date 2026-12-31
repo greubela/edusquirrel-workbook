@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
-import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel, TodoLabel}
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel}
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
@@ -66,8 +66,8 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
       val name = person.toLowerCase
       ExerciseContainer(ElementId(s"tracking-s1-mark-$name-box"), key(s"s1Mark${person}Title"), List(
         ContentDisplay.text(ElementId(s"tracking-s1-mark-$name"), key(s"s1Mark$person")),
-        ContentDisplay.text(ElementId(s"tracking-s1-queries-$name"), key(s"s1Queries$person")),
-        LabeledWorkbookElement.text(ElementId(s"tracking-s1-todo-$name-box"), key("todoTitle"), key("todoUnderline"), TodoLabel)))
+        AssignmentInteraction.matching(ElementId(s"tracking-s1-mark-$name-matching"), None,
+          (1 to 10).map(i => WorkbookContent(key(s"s1Query$person$i"))), profileCategories.map(c => WorkbookContent(key(c))), None)))
     }
     def profiling(person: String) = {
       val name = person.toLowerCase

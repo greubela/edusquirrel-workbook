@@ -22,17 +22,18 @@ class FeedbackPresentationSpec extends EditorDomSuite {
     GradingSummary(exercise.gradingElements, GradedState("", exercise.gradingElements.zip(statuses).map((grader, status) =>
       grader -> GradingResult[String, MessengerModel](grader, "", status)).toMap))
 
+  // The criteria are judged by an AI, so their correct results take its tone.
   test("rows keep partial credit apart from failures") {
     val exercise = criteria(6)
     val result = summary(exercise, assessed(Verdict.Correct), assessed(Verdict.PartiallyCorrect), assessed(Verdict.Incorrect),
       pending(), failed("x"), NotRequested)
-    assertEquals(result.entries.map(_.tone), Seq(Tone.Correct, Tone.Partial, Tone.Incorrect, Tone.Pending, Tone.Error, Tone.Neutral))
-    assertEquals(result.toneCounts, Tone.values.toSeq.map(_ -> 1))
+    assertEquals(result.entries.map(_.tone), Seq(Tone.CorrectByAi, Tone.Partial, Tone.Incorrect, Tone.Pending, Tone.Error, Tone.Neutral))
+    assertEquals(result.toneCounts, Tone.values.toSeq.filterNot(_ == Tone.Correct).map(_ -> 1))
   }
 
   test("the overall tone follows the strip: red until every required test passed") {
     val exercise = criteria(2)
-    assertEquals(summary(exercise, assessed(Verdict.Correct), assessed(Verdict.Correct)).tone, Tone.Correct)
+    assertEquals(summary(exercise, assessed(Verdict.Correct), assessed(Verdict.Correct)).tone, Tone.CorrectByAi)
     assertEquals(summary(exercise, assessed(Verdict.Correct), assessed(Verdict.Incorrect)).tone, Tone.Incorrect)
     assertEquals(summary(exercise, assessed(Verdict.PartiallyCorrect), assessed(Verdict.Incorrect)).tone, Tone.Incorrect)
     assertEquals(summary(exercise, assessed(Verdict.Incorrect), assessed(Verdict.Incorrect)).tone, Tone.Incorrect)

@@ -51,5 +51,5 @@ reads the configuration, checks the backend database and serves the routes.
 ## Verification
 
 `sbt 'server / test'` needs no services. `sbt 'server / MysqlIntegration / test'` runs accounts,
-logs, both history layouts, schema checks and the SQL editor against a disposable MySQL 8.4
+logs, both history layouts, schema checks and the SQL editor against a disposable MySQL (`MYSQL_IMAGE` of [common.sh](../../deployment/lib/common.sh))
 database ([test guide](../workflow/tests.md#run-tests)).

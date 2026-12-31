@@ -72,8 +72,8 @@ case class LanguageMapStorageControl(fullInfo: FullInfo, contentControlLogger: L
   private def ensureDefaultLanguageSourcesLoaded(): Future[?] = {
     val snapFiles: Set[LanguageMapInputSource] = Set(
       // The translations the bundled Snap editor itself shows (Snap's, extended by TurtleStitch).
-      LanguageMapFileBasedSourceInfo(fullInfo.contentControl.fileFactory.relativeToTechnicalResources(s"programs/20260212TurtleStitch/adjusted/lang-de.js"), "originalSnap", LanguageScope.Only(German), ec),
-      LanguageMapFileBasedSourceInfo(fullInfo.contentControl.fileFactory.relativeToTechnicalResources(s"programs/20260212TurtleStitch/adjusted/lang-dk.js"), "originalSnap", LanguageScope.Only(Danish), ec)
+      LanguageMapFileBasedSourceInfo(fullInfo.contentControl.fileFactory.relativeToTechnicalResources(s"programs/20260212TurtleStitch/locale/lang-de.js"), "originalSnap", LanguageScope.Only(German), ec),
+      LanguageMapFileBasedSourceInfo(fullInfo.contentControl.fileFactory.relativeToTechnicalResources(s"programs/20260212TurtleStitch/locale/lang-dk.js"), "originalSnap", LanguageScope.Only(Danish), ec)
     ).flatMap(LanguageMapSourceFileBased.forSnapFile(_, str => str))
 
     def evaLangDir(dirName: String, suffixes: Set[String]): EvaDirectorySource =

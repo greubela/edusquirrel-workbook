@@ -25,10 +25,6 @@
   "gap4": "Gap 4",
   "gap5": "Gap 5",
   "gap6": "Gap 6",
-  "todoTitle": "To do",
-  "todoUnderline": {
-    "markdown": "Underlining in colours is not yet possible in the digital workbook. Note the passages you found directly in the advertising profile of the next task."
-  },
   "s1Title": "What does your data reveal about you?",
   "s1Intro": {
     "markdown": "What have you searched for on the internet recently? And what did you reveal about yourself in doing so? Search engines analyse your searches to find out who you are and to show you especially well-matched advertising.\n\nIn this chapter, slip into the role of a search engine yourself. Analyse your users' searches step by step and choose suitable ads for them."
@@ -50,12 +46,6 @@
   "s1ProfileBTitle": "Advertising profile of person B",
   "s1MarkCTitle": "Search queries of person C",
   "s1ProfileCTitle": "Advertising profile of person C",
-  "s1QueriesB": {
-    "markdown": "**Person B:**\n\n- part-time vs full-time salary difference\n- farm holiday with kids weekend\n- slow internet in the countryside solution\n- school bag comparison primary school\n- when to plant cauliflower\n- recipes for Shabbat dinner\n- how to organise working from home with a child\n- quick dinner after work\n- synagogue near Hofgeismar\n- tips against lack of sleep"
-  },
-  "s1QueriesC": {
-    "markdown": "**Person C:**\n\n- sneakers under 80 euros\n- create a Minecraft server for free\n- internship application template pupil\n- maths test parabolas exercises\n- get rid of pimples fast\n- how do I tell my parents about a bad grade\n- cinema programme Friday\n- am I trans?\n- tips for starting a YouTube channel\n- queer youth club Freiburg"
-  },
   "s1AdsTitle": "Assigning the ads",
   "s1Ads": {
     "markdown": "The search engine has various ads available. **Choose** for each ad which person (A, B or C) you would show it to by writing the matching letters into the table. If an ad suits several people, you can also write down several letters."
@@ -672,10 +662,10 @@
     }
   },
   "s1MarkB": {
-    "markdown": "Read the given searches of person B carefully. **Underline** in different colours at least ten passages where you find information on interests, purchase intentions, life situation, age group, place of residence and problems."
+    "markdown": "Read the given searches of person B carefully. **Match** each search with a category it reveals something interesting about: interests, purchase intentions, life situation, age group, place of residence or problems."
   },
   "s1MarkC": {
-    "markdown": "Read the given searches of person C carefully. **Underline** in different colours at least ten passages where you find information on interests, purchase intentions, life situation, age group, place of residence and problems."
+    "markdown": "Read the given searches of person C carefully. **Match** each search with a category it reveals something interesting about: interests, purchase intentions, life situation, age group, place of residence or problems."
   },
   "s1ProfileB": {
     "markdown": "Create an advertising profile for person B in the given table. Write down at least one guess for each category and state for each guess how sure you are."
@@ -716,5 +706,25 @@
   "s6QuestionsTitle": "What measure 4 prevents",
   "s6Questions": "Answer the questions.",
   "s6Terms": "Match the ways of protecting yourself against fingerprinting to the matching technical terms.",
-  "s6Disadvantages": "For each disadvantage, choose which of the protective measures it belongs to."
+  "s6Disadvantages": "For each disadvantage, choose which of the protective measures it belongs to.",
+  "s1QueryB1": "part-time vs full-time salary difference",
+  "s1QueryB2": "farm holiday with kids weekend",
+  "s1QueryB3": "slow internet in the countryside solution",
+  "s1QueryB4": "school bag comparison primary school",
+  "s1QueryB5": "when to plant cauliflower",
+  "s1QueryB6": "recipes for Shabbat dinner",
+  "s1QueryB7": "how to organise working from home with a child",
+  "s1QueryB8": "quick dinner after work",
+  "s1QueryB9": "synagogue near Hofgeismar",
+  "s1QueryB10": "tips against lack of sleep",
+  "s1QueryC1": "sneakers under 80 euros",
+  "s1QueryC2": "create a Minecraft server for free",
+  "s1QueryC3": "internship application template pupil",
+  "s1QueryC4": "maths test parabolas exercises",
+  "s1QueryC5": "get rid of pimples fast",
+  "s1QueryC6": "how do I tell my parents about a bad grade",
+  "s1QueryC7": "cinema programme Friday",
+  "s1QueryC8": "am I trans?",
+  "s1QueryC9": "tips for starting a YouTube channel",
+  "s1QueryC10": "queer youth club Freiburg"
 }

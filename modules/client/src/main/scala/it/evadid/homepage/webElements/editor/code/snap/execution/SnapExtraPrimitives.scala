@@ -1,42 +1,56 @@
 package it.evadid.homepage.webElements.editor.code.snap.execution
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.facades.Snap
+import it.evadid.facades.{Snap, SnapJs, SnapPrototypePatch}
 
-import it.evadid.homepage.webElements.editor.code.snap.{SnapHeadingConvention, SnapJs}
+import it.evadid.homepage.webElements.editor.code.snap.SnapHeadingConvention
 
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 
-/** The blocks the bundled Snap lacks ([[SnapBlockCatalog.ExtraPrimitives]]: turtle circle, home and backward, the robot's blocks), and `point in direction` facing right
-  * by default ([[SnapHeadingConvention]]).
+/** What the bundled Snap lacks: the blocks of [[SnapBlockCatalog.ExtraPrimitives]] (turtle circle, home and backward,
+  * the robot's blocks), TurtleStitch's category and stitch blocks ([[SnapBlockCatalog.ExtraCategories]],
+  * [[SnapBlockCatalog.StitchBlocks]]), and `point in direction` facing right by default ([[SnapHeadingConvention]]).
   *
   * Snap rebuilds its primitive table with `SpriteMorph.prototype.initBlocks()` whenever a loaded project
   * has a `<primitives>` element, as every saved project does. The primitives therefore follow every
   * rebuild; otherwise loaded scripts using them turn into `errorObsolete` blocks.
+  *
+  * `tools/dev/generate-native-snap-fixtures.mjs` repeats this install in JavaScript, because Node cannot run this
+  * Scala code; a change here belongs there too.
   */
 object SnapExtraPrimitives {
-  private val OriginalInitBlocks = "_eduExtraPrimitivesInitBlocks"
+  private val PatchKey = "extraPrimitives"
 
-  /** Adds the primitives now and after every later primitive-table rebuild. Idempotent. */
+  /** Adds the categories and primitives now and the primitives after every later primitive-table rebuild. Idempotent. */
   def install(): Unit = {
     val sprite = js.Dynamic.global.globalThis.selectDynamic("SpriteMorph")
     if SnapJs.isAbsent(sprite) then return
     val prototype = sprite.selectDynamic("prototype")
-    val original = prototype.selectDynamic("initBlocks")
-    if js.isUndefined(prototype.selectDynamic(OriginalInitBlocks)) && js.typeOf(original) == "function" then {
-      prototype.updateDynamic(OriginalInitBlocks)(original)
+    addCategories(prototype)
+    SnapPrototypePatch.wrap(prototype, "initBlocks", PatchKey) { original =>
       val wrapped: js.ThisFunction0[js.Dynamic, js.Any] = (self: js.Dynamic) => {
         val value = original.applyDynamic("call")(self)
         inject(prototype)
         value.asInstanceOf[js.Any]
       }
-      prototype.updateDynamic("initBlocks")(wrapped)
+      wrapped
     }
     if SnapJs.isAbsent(prototype.selectDynamic("blocks")) then
       prototype.applyDynamic("initBlocks")()
     else inject(prototype)
+  }
+
+  /** Snap's categories list the palette's built-in categories; `blockColor` colors their blocks. */
+  private def addCategories(prototype: js.Dynamic): Unit = {
+    val categories = prototype.selectDynamic("categories").asInstanceOf[js.UndefOr[js.Array[String]]]
+    val colors = prototype.selectDynamic("blockColor")
+    SnapBlockCatalog.ExtraCategories.foreach { (category, color) =>
+      categories.filterNot(_.contains(category.xml)).foreach(_.push(category.xml))
+      if SnapJs.isAbsent(colors.selectDynamic(category.xml)) then
+        colors.updateDynamic(category.xml)(new Snap.SnapColor(color.red, color.green, color.blue))
+    }
   }
 
   /** Adds the block's labels in other languages to Snap's dictionary. Injection follows every primitive-table rebuild,
@@ -48,15 +62,13 @@ object SnapExtraPrimitives {
   private def inject(prototype: js.Dynamic): Unit = {
     val blocks = prototype.selectDynamic("blocks")
     SnapHeadingConvention.faceRight(blocks)
-    SnapBlockCatalog.ExtraPrimitives.foreach { primitive =>
-      primitive.extraSpec.foreach { spec =>
-        val info = js.Dynamic.literal(`type` = spec.blockType, category = spec.category, spec = spec.spec,
-          only = js.Dynamic.global.SpriteMorph)
-        if spec.defaults.nonEmpty then
-          info.updateDynamic("defaults")(spec.defaults.map(value => js.JSON.parse(JsonText.render(value))).toJSArray)
-        blocks.updateDynamic(primitive.snapSelector)(info)
-        translate(spec)
-      }
+    SnapBlockCatalog.InjectedBlocks.foreach { (selector, spec) =>
+      val info = js.Dynamic.literal(`type` = spec.blockType, category = spec.category, spec = spec.spec,
+        only = js.Dynamic.global.SpriteMorph)
+      if spec.defaults.nonEmpty then
+        info.updateDynamic("defaults")(spec.defaults.map(value => js.JSON.parse(JsonText.render(value))).toJSArray)
+      blocks.updateDynamic(selector)(info)
+      translate(spec)
     }
   }
 }

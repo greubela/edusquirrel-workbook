@@ -9,7 +9,6 @@ import it.evadid.vm.state.ProgrammingStateSnapStructured
 import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
 import scala.scalajs.js
-import scala.scalajs.js.JSConverters.*
 
 import SnapProjectRuntime.*
 import scala.util.control.{NonFatal}
@@ -145,8 +144,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
       noPalette = !config.parts.palette,
       noOwnBlocks = hasLibraryTabs,
       // Hide built-in categories; exercise tabs via customCategories in installLibraries.
-      noDefaultCat = hasLibraryTabs,
-      eduLibraryTabs = config.libraryTabs.map(_.name).toJSArray
+      noDefaultCat = hasLibraryTabs
     ))
     if hasLibraryTabs then
       palette.registerCustomCategoryTabs(config.libraryTabs)

@@ -152,20 +152,22 @@ object Snap {
     def setSelectionRange(start: Int, end: Int, direction: String): Unit = js.native
   }
 
-  private val scripts = List(
-    "adjusted/adjustedMorphic.js", "turtlestitchsrc/symbols.js", "turtlestitchsrc/widgets.js",
-    "turtlestitchsrc/blocks.js", "turtlestitchsrc/threads.js", "adjusted/adjustedObjects.js",
-    "turtlestitchsrc/scenes.js", "turtlestitchsrc/gui.js", "turtlestitchsrc/paint.js",
-    "turtlestitchsrc/lists.js", "turtlestitchsrc/byob.js", "turtlestitchsrc/tables.js",
-    "turtlestitchsrc/sketch.js", "turtlestitchsrc/video.js", "turtlestitchsrc/maps.js",
-    "turtlestitchsrc/extensions.js", "turtlestitchsrc/xml.js", "turtlestitchsrc/store.js",
-    "turtlestitchsrc/locale.js", "turtlestitchsrc/cloud.js", "turtlestitchsrc/api.js",
-    "turtlestitchsrc/embroider.js")
+  /** Snap's scripts in the order Snap's own page runs them, without those an embedded editor does not use. They are
+    * Snap as published ([[SnapPrototypePatch]]); the
+    * script that builds the plain Snap page for the tools (`tools/dev/snap-page.mjs`) lists them too, as Node cannot
+    * read this list.
+    */
+  private val scripts = List("morphic.js", "symbols.js", "widgets.js", "blocks.js", "threads.js", "objects.js",
+    "scenes.js", "gui.js", "paint.js", "lists.js", "byob.js", "tables.js", "sketch.js", "video.js", "maps.js",
+    "extensions.js", "xml.js", "store.js", "locale.js", "cloud.js", "api.js", "embroider.js").map("turtlestitchsrc/" + _)
+
+  /** Where Snap finds its own resources (`IDE_Morph.resourceURL`): its translations lie in `locale/` below it. */
+  private def runtimeDirectory: String = FetchFromRemote.resourceUrl("programs/20260212TurtleStitch")
 
   private def resource(path: String): NativeResource.Script =
-    NativeResource.Script(FetchFromRemote.resourceUrl("programs/20260212TurtleStitch/" + path))
+    NativeResource.Script(s"$runtimeDirectory/$path")
 
-  /** Snap's scripts, run in order, then made compatible ([[patchSerializer]]). */
+  /** Snap's scripts, run in order, then adapted ([[install]]). */
   private lazy val runtime = NativeRuntime(scripts.map(resource), () => available, _ => install())
 
   def preload(): Future[Unit] = runtime.preload()
@@ -194,7 +196,7 @@ object Snap {
   private def languageRuntime(language: HumanLanguage): NativeRuntime = {
     val code = language.localeCode
     if code == "en" then runtime
-    else NativeRuntime(scripts.map(resource) :+ resource(s"adjusted/lang-$code.js"),
+    else NativeRuntime(scripts.map(resource) :+ resource(s"locale/lang-$code.js"),
       // Snap lists every language in its dictionary before loading one, so only the shared load knows it has run.
       () => false, _ => install())
   }
@@ -226,10 +228,8 @@ object Snap {
   /** Guard the serializer itself, including Snap's internal language-refresh export.
     * Changing only the translator during this synchronous call avoids GUI rebuilds.
     */
-  private[evadid] def protectSerialization(serializer: js.Dynamic): Unit = {
-    val marker = "eduSquirrelEnglishSerialize"
-    if js.isUndefined(serializer.selectDynamic(marker)) then {
-      val original = serializer.selectDynamic("serialize")
+  private[evadid] def protectSerialization(serializer: js.Dynamic): Unit =
+    SnapPrototypePatch.wrap(serializer, "serialize", "english") { original =>
       val guarded: js.ThisFunction2[js.Dynamic, js.Any, js.UndefOr[Boolean], String] =
         (receiver: js.Dynamic, value: js.Any, forBlocksLibrary: js.UndefOr[Boolean]) => {
           val language = Translator.language
@@ -237,15 +237,13 @@ object Snap {
           try original.applyDynamic("call")(receiver, value, forBlocksLibrary).asInstanceOf[String]
           finally Translator.language = language
         }
-      serializer.updateDynamic(marker)(original)
-      serializer.updateDynamic("serialize")(guarded)
+      guarded
     }
-  }
 
   private def available: Boolean = {
     val serializer = js.Dynamic.global.globalThis.selectDynamic("SnapSerializer")
     js.typeOf(serializer) == "function" &&
-      js.typeOf(serializer.selectDynamic("prototype").selectDynamic(originalField)) == "function"
+      SnapPrototypePatch.isPatched(serializer.selectDynamic("prototype"), "loadProjectModel", AppNameKey)
   }
 
   private def dependency[T](create: => T): ExternalDependency[T] = runtime.dependency(create)
@@ -253,9 +251,11 @@ object Snap {
   def world(canvas: dom.HTMLCanvasElement): ExternalDependency[WorldMorph] =
     dependency(new WorldMorph(canvas, false))
 
+  /** A new IDE with `config`; Snap resolves its own resources, such as translations, against [[runtimeDirectory]]. */
   def editor(config: js.Object): ExternalDependency[IDEMorph] =
     dependency {
-      val ide = new IDEMorph(config)
+      val ide = new IDEMorph(js.Dynamic.global.Object.assign(js.Dynamic.literal(path = runtimeDirectory), config)
+        .asInstanceOf[js.Object])
       protectSerialization(ide.serializer)
       ide
     }
@@ -281,22 +281,35 @@ object Snap {
   def menu(action: js.Any, owner: js.Any): ExternalDependency[Menu] =
     dependency(new Menu(action, null, owner))
 
-  private val originalField = "eduSquirrelOriginalLoadProjectModel"
+  private val AppNameKey = "appName"
 
+  /** Adaptations of the whole runtime, made once after its scripts ran. */
   private def install(): Unit = {
-    // The bundled IDE's language loader resolves its own assets using this global.
-    js.Dynamic.global.globalThis.updateDynamic("base_prog_dir")(
-      FetchFromRemote.resourceUrl("programs/20260212TurtleStitch/"))
     val serializer = js.Dynamic.global.globalThis.selectDynamic("SnapSerializer")
     require(js.typeOf(serializer) == "function", "SnapSerializer is unavailable after runtime loading")
     patchSerializer(serializer.selectDynamic("prototype"))
+    withoutCloud()
   }
 
+  /** Embedded editors have no Snap cloud. The IDE's `noCloud` setting acts only after `openIn` has started a login
+    * request, so every new cloud client starts disabled.
+    */
+  private def withoutCloud(): Unit = {
+    val cloud = js.Dynamic.global.globalThis.selectDynamic("Cloud")
+    if js.typeOf(cloud) == "function" then
+      SnapPrototypePatch.wrap(cloud.selectDynamic("prototype"), "init", "disabled") { original =>
+        val disabled: js.ThisFunction0[js.Dynamic, Unit] = client => {
+          original.applyDynamic("call")(client)
+          client.applyDynamic("disable")()
+        }
+        disabled
+      }
+  }
+
+  /** Projects from other applications load under this application's name, so Snap does not reject them. */
   private[evadid] def patchSerializer(prototype: js.Dynamic): Unit = {
-    val existing = prototype.selectDynamic(originalField)
-    if js.isUndefined(existing) then {
-      val original = prototype.selectDynamic("loadProjectModel")
-      require(js.typeOf(original) == "function", "SnapSerializer.loadProjectModel is unavailable")
+    require(js.typeOf(prototype.selectDynamic("loadProjectModel")) == "function", "SnapSerializer.loadProjectModel is unavailable")
+    SnapPrototypePatch.wrap(prototype, "loadProjectModel", AppNameKey) { original =>
       val patched: js.ThisFunction3[js.Dynamic, js.Dynamic, js.Any, js.Any, js.Any] =
         (serializer: js.Dynamic, xml: js.Dynamic, ide: js.Any, remixId: js.Any) => {
           val attributes: js.Dynamic = if xml == null || js.isUndefined(xml) then null
@@ -314,8 +327,7 @@ object Snap {
           }
           original.applyDynamic("call")(serializer, xml, ide, remixId)
         }
-      prototype.updateDynamic(originalField)(original)
-      prototype.updateDynamic("loadProjectModel")(patched)
+      patched
     }
   }
 }

@@ -31,12 +31,13 @@ npm run test:static
 npm run test:workbooks
 ```
 
-The MySQL integration suite needs a disposable MySQL 8.4; it clears its tables and refuses any database other than
-`edusquirrel_account_test` on localhost. For example in Docker (the variables match the CI job):
+The MySQL integration suite needs a disposable MySQL (`MYSQL_IMAGE` of `deployment/lib/common.sh`); it clears its
+tables and refuses any database other than `edusquirrel_account_test` on localhost. For example in Docker (the variables match the CI job):
 
 ```sh
+MYSQL_IMAGE=$(sed -n 's/^MYSQL_IMAGE=//p' deployment/lib/common.sh)
 docker run -d --name edu-mysql -p 3306:3306 -e MYSQL_DATABASE=edusquirrel_account_test \
-  -e MYSQL_USER=account_test -e MYSQL_PASSWORD=disposable -e MYSQL_RANDOM_ROOT_PASSWORD=yes mysql:8.4
+  -e MYSQL_USER=account_test -e MYSQL_PASSWORD=disposable -e MYSQL_RANDOM_ROOT_PASSWORD=yes "$MYSQL_IMAGE"
 SQL_HOST=127.0.0.1 SQL_PORT=3306 SQL_DATABASE=edusquirrel_account_test SQL_USER=account_test \
   SQL_PW=disposable SERVER_SECRET=disposable sbt 'server / MysqlIntegration / test'
 ```

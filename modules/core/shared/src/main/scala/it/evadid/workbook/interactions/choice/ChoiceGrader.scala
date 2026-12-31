@@ -54,7 +54,8 @@ object ChoiceGrader {
   lazy val codec: WorkbookInteractionGrader.Codec[ChoiceGrader] = WorkbookInteractionGrader.codec("ChoiceGrader")
 
   /** Indices of the selected options graded incorrect. A multiple choice with one of them is incorrect, and they are
-    * the options marked after a failed check ([[WorkbookContentChoiceInteraction.wrongParts]]). */
+    * the options marked after a failed assessment ([[WorkbookContentChoiceInteraction.wrongParts]],
+    * [[it.evadid.workbook.reports.CheckReport]]). */
   def wrongSelections(options: Seq[ChoiceOptionWorkbookContent], state: ChoiceState): Set[Int] =
     options.zipWithIndex.collect { case (option, index) if state.selectedOptions.contains(option) &&
       option.gradingForChoice.exists(_.answerCorrectness == Verdict.Incorrect) => index

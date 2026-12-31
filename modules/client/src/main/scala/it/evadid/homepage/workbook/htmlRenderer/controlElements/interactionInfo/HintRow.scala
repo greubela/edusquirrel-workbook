@@ -25,7 +25,7 @@ private[interactionInfo] object HintRow {
   def apply[F <: InteractionFormat](view: InteractionFeedbackView[F]): InteractionRow = {
     val count = view.scaffoldings.map(received(_).size).distinct
     InteractionRow("hint", InteractionRow.Entry(view.scaffoldings.map(icon).distinct, WorkbookLabel.InteractionRow("Hint"), statusText(view),
-      count.map(n => Option.when(n > 0)(n.toString))), () => columns(view))
+      count.map(n => Option.when(n > 0)(InteractionRow.Badge.Count(n)))), () => columns(view))
   }
 
   /** Pending while any scaffolder works, else ready once a hint arrived, else failed where a request failed. */

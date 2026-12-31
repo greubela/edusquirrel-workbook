@@ -65,7 +65,7 @@ object NativeSnapFixtures {
   }
 
   /** Writes the generator's inputs: the published embroidery projects, our writer's output for [[programs]]
-    * and the editor's extra primitives.
+    * and the categories and blocks the editor adds.
     */
   def main(args: Array[String]): Unit = {
     val target = Path.of(args.headOption.getOrElse("tmp/work/snap-native/inputs"))
@@ -77,9 +77,12 @@ object NativeSnapFixtures {
       val xml = program.toSnapXml
       Files.writeString(target.resolve(s"$name.xml"), xml, StandardCharsets.UTF_8)
     }
-    // The editor injects these primitives into the bundled TurtleStitch; the generator does the same.
-    val extras = ujson.Arr.from(SnapBlockCatalog.ExtraPrimitives.flatMap(primitive => primitive.extraSpec.map(spec => ujson.Obj(
-      "selector" -> primitive.snapSelector, "category" -> spec.category, "spec" -> spec.spec, "defaults" -> ujson.Arr.from(spec.defaults)))))
+    // The editor adds these categories and blocks to the bundled Snap; the generator does the same.
+    val extras = ujson.Obj(
+      "categories" -> ujson.Arr.from(SnapBlockCatalog.ExtraCategories.map((category, color) =>
+        ujson.Obj("name" -> category.xml, "color" -> ujson.Arr(color.red, color.green, color.blue)))),
+      "blocks" -> ujson.Arr.from(SnapBlockCatalog.InjectedBlocks.map((selector, spec) => ujson.Obj("selector" -> selector, "type" -> spec.blockType,
+        "category" -> spec.category, "spec" -> spec.spec, "defaults" -> ujson.Arr.from(spec.defaults)))))
     Files.writeString(target.resolve("extra-primitives.json"), ujson.write(extras, 2), StandardCharsets.UTF_8)
   }
 }

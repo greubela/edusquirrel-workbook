@@ -46,7 +46,7 @@ final case class InteractionRail(fullInfo: FullInfo, rows: Seq[InteractionRow], 
       helper.createTooltip(row.entry.tooltip),
       child <-- row.entry.icon.distinct.map(_.element.amend(cls := "interaction-rail__icon")),
       span(cls := "interaction-rail__label", child.text <-- fullInfo.signals.textSignal(row.entry.label)),
-      child.maybe <-- row.entry.badge.distinct.map(_.map(count => span(cls := "interaction-rail__badge", aria.hidden := true, count))),
+      InteractionRow.Badge.of(row.entry, fullInfo.signals.textSignal),
       onPointerEnter.filter(byMouse).mapTo(Some(row.key)) --> hoverIntent,
       onPointerLeave.filter(byMouse).mapTo(None) --> hoverIntent,
       onClick --> (_ => toggle(row.key)))

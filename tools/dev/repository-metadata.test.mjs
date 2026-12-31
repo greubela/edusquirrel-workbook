@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {execFileSync, spawnSync} from 'node:child_process';
+import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 
@@ -38,4 +39,12 @@ test('points in time are Instants, never device-zone local date-times', () => {
   const found = spawnSync('git', ['grep', '-lE', 'LocalDateTime\\.now\\(\\)', '--', 'modules/*.scala'], {cwd, encoding: 'utf8'});
   assert.ok(found.status === 0 || found.status === 1, found.stderr);
   assert.deepEqual(found.stdout.trim().split('\n').filter(Boolean), []);
+});
+
+test('the CI database runs the MySQL image of the deployment scripts', async () => {
+  const root = path.resolve(import.meta.dirname, '../..');
+  const read = file => readFile(path.join(root, file), 'utf8');
+  const image = (await read('deployment/lib/common.sh')).match(/^MYSQL_IMAGE=(\S+)$/m)?.[1];
+  assert.ok(image, 'MYSQL_IMAGE in deployment/lib/common.sh');
+  assert.match(await read('.github/workflows/tests.yml'), new RegExp(`^\\s+image: ${image.replace(/\./g, '\\.')}$`, 'm'));
 });
