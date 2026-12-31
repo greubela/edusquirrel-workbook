@@ -9,7 +9,8 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.modules.{ArduinoFunctionality, BeModules, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
-import it.evadid.vm.conversion.intrinsics.{ArduinoIntrinsics, IntrinsicSpellings, ListIntrinsics, OperatorIntrinsics, TextIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{ArduinoIntrinsics, IntrinsicSpellings, ListIntrinsics, OperatorIntrinsics, SetIntrinsics, TextIntrinsics}
+import it.evadid.vm.conversion.neutral.NeutralOperator
 import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -80,7 +81,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case _: BeExpressionUnsupported | _: BeExpressionUnparsable => s"($written)"
       case call: BeFunctionCall if call.isOperator => s"($written)"
       case call: BeFunctionCall if call.funcDef.intrinsic.exists(Set(BeIntrinsic.ListContains, BeIntrinsic.SetContains, BeIntrinsic.DictContainsKey)) ||
-        SetFunctionality.isAlgebra(call) || containsAllOperator(call) =>
+        setOperator(call).nonEmpty =>
         s"($written)"
       case _ => written
     }
@@ -169,18 +170,14 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
   private def textOperation(call: BeFunctionCall, scope: PythonScope): String = {
     val receiver = operand(call.arguments.head, scope)
     val arguments = call.arguments.tail.map(value(_, scope))
-    call.funcDef.intrinsic.get match {
-      case BeIntrinsic.TextLength => s"len(${value(call.arguments.head, scope)})"
-      case BeIntrinsic.TextLetter => s"$receiver[${arguments.head}]"
-      case BeIntrinsic.TextUpper => s"$receiver.upper()"
-      case BeIntrinsic.TextLower => s"$receiver.lower()"
-      case BeIntrinsic.TextTrim => s"$receiver.strip()"
-      case BeIntrinsic.TextContains => s"${operand(call.arguments(1), scope)} in $receiver"
-      case BeIntrinsic.TextSplit => s"$receiver.split(${arguments.head})"
-      case BeIntrinsic.TextCode => s"ord(${value(call.arguments.head, scope)})"
-      case BeIntrinsic.TextFromCode => s"chr(${value(call.arguments.head, scope)})"
-      case BeIntrinsic.TextIsLetters => s"$receiver.isalpha()"
-      case other => throw IllegalArgumentException(s"$other is not a text operation")
+    (call.funcDef.intrinsic.get, method(call, arguments.size)) match {
+      case (_, Some(name)) => s"$receiver.$name(${arguments.mkString(", ")})"
+      case (BeIntrinsic.TextLength, _) => s"len(${value(call.arguments.head, scope)})"
+      case (BeIntrinsic.TextLetter, _) => s"$receiver[${arguments.head}]"
+      case (BeIntrinsic.TextContains, _) => s"${operand(call.arguments(1), scope)} in $receiver"
+      case (BeIntrinsic.TextCode, _) => s"ord(${value(call.arguments.head, scope)})"
+      case (BeIntrinsic.TextFromCode, _) => s"chr(${value(call.arguments.head, scope)})"
+      case (other, _) => throw IllegalArgumentException(s"$other is not a text operation")
     }
   }
 
@@ -213,22 +210,22 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
 
     def list = operand(call.target.receiver.get, scope)
 
+    // Python's removals without a position, each with its method ([[ListIntrinsics.removalMethod]]).
+    lazy val removal = ListFunctionality.removal(call).flatMap(found => ListIntrinsics.removalMethod(Python, found).map(method => (found, method)))
+
     call.funcDef.intrinsic.get match {
       case BeIntrinsic.ListOf => arguments.mkString("[", ", ", "]")
       case BeIntrinsic.ListFilled => s"[${arguments(1)}] * ${operand(call.arguments.head, scope)}"
       case BeIntrinsic.ListGet => s"$list[${arguments.head}]"
       case BeIntrinsic.ListSet => s"$list[${arguments.head}] = ${arguments(1)}"
-      case BeIntrinsic.ListAppend => s"$list.append(${arguments.head})"
       case BeIntrinsic.ListIndexOf if ListIntrinsics.functionName(Python, BeIntrinsic.ListIndexOf).nonEmpty =>
         s"${ListIntrinsics.functionName(Python, BeIntrinsic.ListIndexOf).mkString}($list, ${arguments.head})"
-      case BeIntrinsic.ListRemoveAt => ListFunctionality.removal(call).flatMap(removal =>
-        ListIntrinsics.removalMethod(Python, removal).map(method => (removal, method))) match {
+      case BeIntrinsic.ListRemoveAt if removal.nonEmpty => removal match {
         case Some((ListFunctionality.Removal.First(value), method)) =>
           s"$list.$method(${typedValue(value, ListFunctionality.elementOf(call.target.receiver.get), scope)})"
-        case Some((ListFunctionality.Removal.Last, method)) => s"$list.$method()"
-        case None => s"$list.pop(${arguments.head})"
+        case _ => s"$list.${removal.map(_._2).mkString}()"
       }
-      case BeIntrinsic.ListInsert => s"$list.insert(${arguments.mkString(", ")})"
+      case _ if method(call, arguments.size).nonEmpty => s"$list.${method(call, arguments.size).mkString}(${arguments.mkString(", ")})"
       case BeIntrinsic.ListLength => s"len($list)"
       case BeIntrinsic.ListContains => s"${operand(call.arguments.head, scope)} in $list"
       case BeIntrinsic.ListFrom => s"list(${arguments.head})"
@@ -253,38 +250,37 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
 
     def receiver = operand(call.target.receiver.get, scope)
 
-    call.funcDef.intrinsic.get match {
-      case BeIntrinsic.SetOf if arguments.isEmpty => "set()"
-      case BeIntrinsic.SetOf => arguments.mkString("{", ", ", "}")
-      case BeIntrinsic.SetFrom => s"set(${arguments.head})"
-      case BeIntrinsic.DictFrom => s"dict(${arguments.head})"
-      case BeIntrinsic.SetAdd => s"$receiver.add(${arguments.head})"
-      case BeIntrinsic.SetRemove => s"$receiver.discard(${arguments.head})"
-      case BeIntrinsic.SetContains | BeIntrinsic.DictContainsKey => s"${operand(call.arguments.head, scope)} in $receiver"
-      case BeIntrinsic.SetSize | BeIntrinsic.DictSize => s"len($receiver)"
-      case BeIntrinsic.SetUnion => s"$receiver | ${operand(call.arguments.head, scope)}"
-      case BeIntrinsic.SetIntersection => s"$receiver & ${operand(call.arguments.head, scope)}"
-      case BeIntrinsic.SetDifference => s"$receiver - ${operand(call.arguments.head, scope)}"
-      case BeIntrinsic.SetAddAll => s"$receiver.update(${arguments.head})"
-      case BeIntrinsic.SetRetainAll => s"$receiver.intersection_update(${arguments.head})"
-      case BeIntrinsic.SetRemoveAll => s"$receiver.difference_update(${arguments.head})"
-      case BeIntrinsic.SetContainsAll if containsAllOperator(call) => s"$receiver >= ${operand(call.arguments.head, scope)}"
-      case BeIntrinsic.SetContainsAll => s"$receiver.issuperset(${arguments.head})"
-      case BeIntrinsic.DictOf =>
+    (call.funcDef.intrinsic.get, method(call, arguments.size)) match {
+      case (BeIntrinsic.SetOf, _) if arguments.isEmpty => "set()"
+      case (BeIntrinsic.SetOf, _) => arguments.mkString("{", ", ", "}")
+      case (BeIntrinsic.SetFrom, _) => s"set(${arguments.head})"
+      case (BeIntrinsic.DictFrom, _) => s"dict(${arguments.head})"
+      case (_, _) if setOperator(call).nonEmpty => s"$receiver ${setOperator(call).map(_.symbol).mkString} ${operand(call.arguments.head, scope)}"
+      // Python's `pop(k)` fails for a missing key, which the shared removal ignores.
+      case (BeIntrinsic.DictRemove, Some(name)) => s"$receiver.$name(${arguments.head}, None)"
+      // A dictionary's keys and values as a new list.
+      case (BeIntrinsic.DictKeys | BeIntrinsic.DictValues, Some(name)) => s"list($receiver.$name())"
+      case (_, Some(name)) => s"$receiver.$name(${arguments.mkString(", ")})"
+      case (BeIntrinsic.SetContains | BeIntrinsic.DictContainsKey, _) => s"${operand(call.arguments.head, scope)} in $receiver"
+      case (BeIntrinsic.SetSize | BeIntrinsic.DictSize, _) => s"len($receiver)"
+      case (BeIntrinsic.DictOf, _) =>
         DictFunctionality.entries(call).map((key, entry) => s"${value(key, scope)}: ${value(entry, scope)}").mkString("{", ", ", "}")
-      case BeIntrinsic.DictGet => s"$receiver[${arguments.head}]"
-      case BeIntrinsic.DictGetOrDefault => s"$receiver.get(${arguments.head}, ${arguments(1)})"
-      case BeIntrinsic.DictPut => s"$receiver[${arguments.head}] = ${arguments(1)}"
-      case BeIntrinsic.DictRemove => s"$receiver.pop(${arguments.head}, None)"
-      case BeIntrinsic.DictKeys => s"list($receiver.keys())"
-      case BeIntrinsic.DictValues => s"list($receiver.values())"
-      case other => throw IllegalArgumentException(s"$other is not a set or dictionary operation")
+      case (BeIntrinsic.DictGet, _) => s"$receiver[${arguments.head}]"
+      case (BeIntrinsic.DictPut, _) => s"$receiver[${arguments.head}] = ${arguments(1)}"
+      case (other, _) => throw IllegalArgumentException(s"$other is not a set or dictionary operation")
     }
   }
 
-  /** `a >= b` for a set's `containsAll` of a set; Python's operator takes no list. */
-  private def containsAllOperator(call: BeFunctionCall): Boolean = call.funcDef.intrinsic.contains(BeIntrinsic.SetContainsAll) &&
-    call.arguments.head.staticInformationExpression.staticType.isInstanceOf[BeDataType.SetType]
+  /** The method Python writes `call`'s operation with `arity` arguments as, from the themes' tables
+    * ([[IntrinsicSpellings.methodName]]), as the binder reads it.
+    */
+  private def method(call: BeFunctionCall, arity: Int): Option[String] = call.funcDef.intrinsic.flatMap(IntrinsicSpellings.methodName(Python, _, arity))
+
+  /** The operator Python writes `call`'s set operation as, from the table the binder reads ([[SetIntrinsics.operator]]):
+    * the set algebra, whose argument is a set by binding, and `a >= b` of two sets, as Python's operators take no list.
+    */
+  private def setOperator(call: BeFunctionCall): Option[NeutralOperator] = call.funcDef.intrinsic.filter(intrinsic =>
+    SetFunctionality.algebra.contains(intrinsic) || call.arguments.headOption.exists(SetFunctionality.isSet)).flatMap(SetIntrinsics.operator(Python, _))
 
   private def operator(call: BeFunctionCall, scope: PythonScope): String = {
     val declaredSymbol = call.funcDef.universalName
