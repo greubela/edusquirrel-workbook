@@ -1,10 +1,28 @@
 /* The network trainer: the network's drawing (NetworkDrawing), shared by the line's preview and the editor, and the
    controls of the editor's mode below it (NetworkTrainerEditor). The side tabs use side-tab-controls.css. */
-.network-drawing { position: relative; min-width: 0; }
+.network-drawing { position: relative; width: 100%; min-width: 0; container-type: inline-size; }
 .network-drawing__graph { display: block; box-sizing: border-box; width: 100%; height: auto; background: var(--color-surface-base); border: 1px solid var(--color-border-soft); border-radius: var(--radius-xs); }
 .network-edge--positive { stroke: var(--color-network-positive); }
 .network-edge--negative { stroke: var(--color-network-negative); }
 .network-edge--pointed { stroke-width: 4; }
+.network-drawing__graph--choice { cursor: pointer; }
+/* While weights are chosen, their connections are opaque and the others step back. */
+.network-drawing__background { opacity: 0.2; }
+.network-drawing__chosen > line { opacity: 1; }
+/* A weight's field on its connection; in a smaller drawing it is flatter, so that a column of them keeps its gaps. */
+.network-weight { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; width: 9em; font-size: var(--font-size-sm); }
+@container (max-width: 52rem) {
+    .network-weight:not(.network-weight--single) { font-size: var(--font-size-xs); }
+    .network-weight:not(.network-weight--single) .number-answer__field > :is(input, .number-answer__marks) { padding-block: 0; }
+    .network-weight:not(.network-weight--single) .number-spinner__buttons > .number-spinner__button { min-height: 0; }
+    .network-weight:not(.network-weight--single) .number-spinner__button > .ui-icon { height: 0.8em; }
+}
+.network-weight:not(.network-weight--single) .number-reading { display: none; }
+/* A single weight has many digits after training, so its reading stands beside them. */
+.network-weight--single .number-answer__field > .number-reading { position: static; align-self: center; transform: none; margin-right: calc(var(--text-draft-mark-inset) + var(--text-draft-mark-size)); }
+/* In a narrow drawing a column of fields has no room; each weight's own field does. */
+@container (max-width: 36rem) { .network-weight:not(.network-weight--single) { display: none; } }
+.network-weight--single { --width: 18rem; left: clamp(var(--width) / 2, var(--x), 100% - var(--width) / 2); display: flex; flex-direction: column; gap: var(--space-sm); width: var(--width); box-sizing: border-box; padding: var(--space-md); background: var(--color-surface-base); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); box-shadow: var(--shadow-medium); }
 .network-neuron__body { fill: var(--color-surface-base); stroke: var(--textcolor-regular); }
 .network-neuron__value { pointer-events: none; }
 .network-neuron__value--positive { fill: var(--color-network-positive); }
@@ -26,10 +44,6 @@
 .network-trainer__row > :is(label, [role="group"]) { display: flex; align-items: center; gap: var(--space-sm); }
 .network-trainer__row select { padding: var(--space-xs) var(--space-sm); font: inherit; }
 .network-trainer__hint { color: var(--color-text-secondary); }
-.network-weights { display: flex; flex-direction: column; gap: var(--space-sm); }
-.network-weights__fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--neuron-control-min-width), 1fr)); gap: var(--space-sm) var(--space-md); max-height: var(--network-controls-max-height); overflow: auto; }
-.network-weights__fields label { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; font-size: var(--font-size-sm); }
-.network-weights__fields input { box-sizing: border-box; width: 100%; min-width: 0; padding: var(--space-xs) var(--space-sm); }
 .network-tests { display: flex; flex-wrap: wrap; gap: var(--space-xs); max-height: var(--network-controls-max-height); margin-top: var(--space-sm); overflow: auto; }
 .network-test:is(*, :hover, :focus) { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); padding: var(--space-xs); border: 2px solid transparent; border-radius: var(--radius-xs); background: transparent; color: inherit; font-size: var(--font-size-xs); cursor: pointer; }
 .network-test canvas { width: var(--network-test-image-size); height: var(--network-test-image-size); border: 1px solid var(--color-border-soft); image-rendering: pixelated; }

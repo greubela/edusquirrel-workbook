@@ -44,6 +44,7 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
   de/en/dk/fr, else the learner's words, compared ignoring letter case). Whatever fits none of it is ignored; the field
   marks it red, and shows the reading below (`NumberReading`). The grader decides whether a bound is fine
   (`AcceptedAnswer.Number.bound`).
+- The field with its marks, reading and spinner is `NumberField`, also for the network trainer's weights.
 - The spinner (`NumberSpinner`, also in the evacuation simulators) steps the number (`NumberMode.stepped`): a whole
   one from the value read, a decimal one through Algebrite (exact fractions so that 0.2 + 0.1 is 0.3); it keeps the
   mark and the unit and waits for

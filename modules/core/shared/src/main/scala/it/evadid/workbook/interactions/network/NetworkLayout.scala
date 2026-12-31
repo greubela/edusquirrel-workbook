@@ -32,6 +32,28 @@ final case class NetworkLayout(layers: Seq[Int]) {
   def connections(layer: Int): Seq[Connection] =
     for (from <- 0 until neurons(layer); to <- 0 until layers(layer + 1)) yield Connection(layer, from, to)
 
+  /** The connections into neuron `to` of `layer`, one from each neuron of the layer before. */
+  def incoming(layer: Int, to: Int): Seq[Connection] = (0 until neurons(layer - 1)).map(Connection(layer - 1, _, to))
+
+  /** The connections `choice` names; none where a network with these layers lacks it. */
+  def chosen(choice: NetworkChoice): Seq[Connection] = choice match {
+    case NetworkChoice.Neuron(layer, index) => if layer >= 1 && layers.lift(layer).exists(index < _) then incoming(layer, index) else Nil
+    case NetworkChoice.Weight(connection) =>
+      if after(connection).contains(connection) then Seq(connection) else Nil
+  }
+
+  private def after(connection: Connection): Seq[Connection] =
+    if connection.layer >= 0 && connection.layer < layers.size - 1 then connections(connection.layer) else Nil
+
+  /** Where the fields of all weights into one neuron stand, one on each connection in a column near the layer they come
+    * from, where the connections are furthest apart; none where they are too close for a field each.
+    */
+  def fieldColumn(connections: Seq[Connection]): Option[Seq[(Connection, Point[Double])]] = connections.headOption.flatMap { first =>
+    val along = math.min(0.5, math.max(0.3, fieldRoom / (x(first.layer + 1) - x(first.layer))))
+    Option.when(spacing(first.layer) * (1 - along) >= fieldHeight)(
+      connections.map(connection => connection -> start(connection).between(end(connection), along)))
+  }
+
   /** The connection closest to `pos` within `maxDistance`; none on a neuron. */
   def connectionNear(pos: Point[Double], maxDistance: Double): Option[Connection] =
     if layers.indices.exists(layer => (0 until neurons(layer)).exists(neuron => position(layer, neuron).distanceTo(pos) <= radius(layer))) then None
@@ -49,4 +71,13 @@ object NetworkLayout {
   private val labelWidth = 110.0
   private val maxSpacing = 42.0
   private val maxRadius = 13.0
+  /** The height a weight's field takes in the drawing, and the distance from its middle to the neurons before it. */
+  private val fieldHeight = 28.0
+  private val fieldRoom = 65.0
+}
+
+/** What is chosen in a drawing to change its weights: a neuron behind the input, for all weights into it, or one weight. */
+enum NetworkChoice {
+  case Neuron(layer: Int, index: Int)
+  case Weight(connection: Connection)
 }

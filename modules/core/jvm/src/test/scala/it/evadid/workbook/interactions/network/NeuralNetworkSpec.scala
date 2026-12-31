@@ -177,4 +177,24 @@ class NeuralNetworkSpec extends FunSuite {
     assertEquals(layout.connectionNear(layout.position(1, 3), 5), None)
     assertEquals(layout.connections(1).size, 27)
   }
+
+  test("a chosen neuron opens a field on each connection into it, spaced apart, and none where they would overlap") {
+    val layout = NetworkLayout(Seq(4, 8, 3))
+    val chosen = layout.chosen(NetworkChoice.Neuron(1, 2))
+    assertEquals(chosen, (0 to 4).map(NeuralNetwork.Connection(0, _, 2)))
+    val fields = layout.fieldColumn(chosen).getOrElse(Nil)
+    assertEquals(fields.map(_._1), chosen)
+    assert(fields.map(_._2.y).sliding(2).forall(pair => pair(1) - pair(0) >= 28))
+
+    val crowded = NetworkLayout(Seq(36, 8, 2))
+    assertEquals(crowded.fieldColumn(crowded.chosen(NetworkChoice.Neuron(1, 0))), None)
+  }
+
+  test("a choice the network lacks names no connection") {
+    val layout = NetworkLayout(Seq(4, 3))
+    val lacking = Seq(NetworkChoice.Neuron(0, 1), NetworkChoice.Neuron(2, 0), NetworkChoice.Neuron(1, 3),
+      NetworkChoice.Weight(NeuralNetwork.Connection(1, 0, 0)), NetworkChoice.Weight(NeuralNetwork.Connection(-1, 0, 0)))
+    assertEquals(lacking.flatMap(layout.chosen), Nil)
+    assertEquals(layout.chosen(NetworkChoice.Weight(NeuralNetwork.Connection(0, 4, 2))), Seq(NeuralNetwork.Connection(0, 4, 2)))
+  }
 }

@@ -256,7 +256,7 @@ textarea.workbook-interaction {
     margin-bottom: var(--space-xl);
 }
 
-/* ---- A number answer (HtmlNumberInteractionRenderer): label and field with spinner in one line, the reading below.
+/* ---- A number answer (HtmlNumberInteractionRenderer): label and field (NumberField) with spinner in one line.
    The marks layer lies under the transparent field with the same font, padding and text, so its red marks stand
    under the ignored parts of the typed text. ---- */
 .number-answer__body {
@@ -280,6 +280,7 @@ textarea.workbook-interaction {
 }
 
 .number-answer__field {
+    min-width: 0;
     position: relative;
     display: flex;
     border: var(--interaction-border);
