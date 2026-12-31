@@ -10,14 +10,14 @@ Selecting a workbook uses its normal login/local-session flow; the user menu's n
 An `Entry` keeps four things apart, and the card shows them in separate places:
 
 - **Identity:** id, author, image (a path below `resources/`: every preview image lies in the repository, so the page's
-  Content-Security-Policy needs no image hosts); description comes from `workbookSelection/<id in camelCase>Description`, the title from the
-  page the card leads to where it has one (`SiteRoute.title`, so a page and its card share one title), else from
-  `workbookSelection/<id in camelCase>Title`.
+  Content-Security-Policy needs no image hosts); the description comes from
+  `workbookSelection/<id in camelCase>Description`, the title from the page the card leads to where it has one
+  (`SiteRoute.title`, so a page and its card share one title), else from `workbookSelection/<id in camelCase>Title`.
 - **Topic** (`Topic`): `Audience` and `Tag`, enums with one language-map key per value (`audience…`, `tag…`), shown as
   chips. A new tag is a code change, so tags stay one spelling.
 - **Kind** (`EntryKind`): what the entry is (native workbook with its factory, standalone workbook, download, tool
   (an editor or tool to work with on its own), demo (this site's demos, the daily pattern and its source code), offer of
-  another provider). Every editor page (`SiteEditor`) has a tool card; a test checks it.
+  another provider). Every editor page (`SiteEditor`) has a card; a test checks it.
 - **Maturity** (`Maturity`), three stages: `Ready(since)` (finished), `Unstable` (complete, its content still under
   review or technically new) and `Unfinished` (tasks missing or replaced by simpler ones). A ready entry always has its
   date, so there is no "ready since unknown". The card's `Status` derives from it: ready entries count as new for
@@ -26,7 +26,8 @@ An `Entry` keeps four things apart, and the card shows them in separate places:
 Kind and maturity give the entry's `Section`, one rule (`Entry.section`): digital workbooks, native or standalone, are
 finished (`Ready`), being migrated (`Unstable`) or unfinished material, a preview (`Unfinished`); downloads, tools, demos
 and offers each have their own section. The page shows the sections in the enum's order (`sections`): finished workbooks,
-to print, being migrated, editors and tools, demos and more, offers, unfinished material. A workbook moves up on its own as its maturity changes.
+to print, being migrated, editors and tools, demos and more, offers, unfinished material. A workbook moves up
+on its own as its maturity changes.
 
 Where a card leads is a `Target`: a client page (`SiteRoute`), a file below the site's root, or another site. Another
 site and every standalone workbook (its own controls and storage, even below the site's root) open in a new tab

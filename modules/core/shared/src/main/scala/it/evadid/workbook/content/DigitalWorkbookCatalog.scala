@@ -10,9 +10,9 @@ import java.time.LocalDate
   * Native entries also supply their workbook pages ([[SiteRoute.Workbook]], addressed by the entry's id), which
   * [[WorkbookRegister]] looks up.
   *
-  * An entry holds four separate things: who and what it is (id, author, image; title and description by its id), what it
-  * is about ([[Topic]]), its [[EntryKind]] and its [[Maturity]] (its status; together they give its section), plus where
-  * its card leads ([[Target]]).
+  * An entry holds four separate things: who and what it is (id, author, image, title and description), what it is
+  * about ([[Topic]]), its [[EntryKind]] and its [[Maturity]] (its status; together they give its section), plus where its
+  * card leads ([[Target]]).
   */
 object DigitalWorkbookCatalog {
   /** What an entry is; [[Native]] carries the factory of its workbook, built only when its page opens. */
