@@ -82,6 +82,31 @@
     background: var(--color-surface-base);
 }
 
+/* An entry asking to be noticed (InteractionRow.Calls.cue, e.g. an answer waiting for its check) looks like an open one
+   and wears a ring whose opacity pulses, in the colour that outlines a revealed exercise (workbook-header.css). */
+.interaction-info__icons button.interaction-rail__entry.interaction-rail__entry--cue {
+    background: var(--color-surface-base);
+}
+
+.interaction-info__icons button.interaction-rail__entry.interaction-rail__entry--cue::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 3px solid var(--color-accent-primary);
+    border-radius: var(--radius-sm);
+    pointer-events: none;
+    animation: interaction-rail-cue 1.6s ease-in-out infinite;
+}
+
+@keyframes interaction-rail-cue {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .interaction-info__icons button.interaction-rail__entry.interaction-rail__entry--cue::after { animation: none; }
+}
+
 .interaction-info__icons button.interaction-rail__entry:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 1px;
