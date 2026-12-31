@@ -132,7 +132,10 @@ Entschieden, jede einzeln:
     `DemoTutor` (`DemoTutorScaffolder`). Der Hinweis speichert als `AdditionalInfoLlmScaffolding` nur die gezeigte
     LLM-Antwort, nicht den Prompt, weil er Musterlösung und verborgene Tests enthalten kann.
 11. Regeln: Die statischen Regeln laufen live auf dem Code und markieren jede Fundstelle im Editor, wie die
-    Lese-Diagnosen; der Hinweis wiederholt sie nicht.
+    Lese-Diagnosen; der Hinweis wiederholt sie nicht. Der Hinweis nach bestandenen Tests nennt weder Debug-Ausgaben noch
+    ungenutzte Importe; beides melden die statischen Regeln live im Editor, und die Schwelle für zu viele `print` steht
+    nur in `PythonStaticRules`. Unterstrich-Variablen, nie aufgerufene Funktionen und verschachtelte Schleifen bleiben
+    im Hinweis, weil keine Regel sie meldet.
 12. Anzeige: Die Demo behält ihr Aussehen und liest den Verlauf (`FeedbackState`, `Assessment`, `Hint`).
 13. Testergebnisse: `DemoTutorScaffolder.outcome` leitet jeden bewerteten Test einmal aus seiner Bewertung ab, als
     `PythonTestResult` mit `TestEnding` (bestanden, fehlgeschlagener Vergleich mit `AssertionComparison`, Absturz mit
