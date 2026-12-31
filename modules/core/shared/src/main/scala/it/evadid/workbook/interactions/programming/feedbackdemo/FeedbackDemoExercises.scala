@@ -15,24 +15,25 @@ import it.evadid.workbook.interactions.programming.programmingExerciseRegular.Pr
   */
 object FeedbackDemoExercises {
 
-  private def lm(key: String): LanguageMapContentId = LanguageMapContentId("feedbackDemo/" + key)
+  /** The demo's text `key` in the language map `feedbackDemo`: its exercises' texts and those of its pages. */
+  def text(key: String): LanguageMapContentId = LanguageMapContentId("feedbackDemo/" + key)
 
   /** The exercise's title in the language map. */
-  def title(exercise: ProgrammingExercise): LanguageMapContentId = lm(exercise.elementId.text.stripPrefix(prefix) + "Title")
+  def title(exercise: ProgrammingExercise): LanguageMapContentId = text(exercise.elementId.text.stripPrefix(prefix) + "Title")
 
   private val prefix = "feedbackDemo-"
 
   private def visible(name: String, code: String, hint: String = ""): ProgrammingUnitTestGrader =
-    ProgrammingUnitTestGrader(name, code, GradingImportance.REQUIRED_TEST, Option.when(hint.nonEmpty)(lm(hint)))
+    ProgrammingUnitTestGrader(name, code, GradingImportance.REQUIRED_TEST, Option.when(hint.nonEmpty)(text(hint)))
 
   /** A test whose code the learner does not see; the demo runs it once the visible tests pass. */
   private def hidden(name: String, code: String, hint: String = ""): ProgrammingUnitTestGrader =
-    ProgrammingUnitTestGrader(name, code, GradingImportance.HIDDEN_TEST, Option.when(hint.nonEmpty)(lm(hint)))
+    ProgrammingUnitTestGrader(name, code, GradingImportance.HIDDEN_TEST, Option.when(hint.nonEmpty)(text(hint)))
 
   private def exercise(id: String, start: String, tests: ProgrammingUnitTestGrader*): ProgrammingExercise =
     ProgrammingExercise(ElementId(prefix + id), ProgrammingState.fromRaw(start, Python),
       ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(Python)),
-      ProgrammingGraders(tests, Some(lm(id + "Task")), hints = HintScaffolding.DemoTutor), Some(lm(id + "Task")))
+      ProgrammingGraders(tests, Some(text(id + "Task")), hints = HintScaffolding.DemoTutor), Some(text(id + "Task")))
 
   val addTwoNumbers: ProgrammingExercise = exercise("addTwoNumbers", "def add(a, b):\n    # Intentionally wrong example to see feedback:\n    return a - b\n",
     visible("add_small_positive", "assert add(1, 2) == 3", "addTwoNumbersHintAddSmallPositive"),

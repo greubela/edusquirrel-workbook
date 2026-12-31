@@ -28,7 +28,7 @@ class DemoTutorScaffolderSpec extends FunSuite {
   private def worker = ScriptedClient(WorkerCommands.runPython)(_ => Future.successful(RunPythonResult(compared, Nil)))
 
   private def texts(language: HumanLanguage) = TestLanguageMaps.texts(State(language))(id =>
-    Some(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> MapTexts.text(German)(id).asString, English -> MapTexts.text(English)(id).asString))))
+    Some(LanguageMap.tabulate[HumanLanguage](Map(German -> MapTexts.text(German)(id), English -> MapTexts.text(English)(id)))))
 
   test("every demo exercise uses the tutor, and its texts are in the language map in German and English") {
     FeedbackDemoExercises.all.foreach { exercise =>

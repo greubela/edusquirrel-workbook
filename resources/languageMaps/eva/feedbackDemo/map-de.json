@@ -132,5 +132,56 @@
   "caesarCipherHintLargeShift": "Verschiebungen größer als 26 sollen durch Modulo 26 korrekt funktionieren.",
   "caesarCipherHintNegativeShiftDecode": "Eine negative Verschiebung dekodiert eine zuvor kodierte Nachricht.",
   "caesarCipherHintEmptyString": "Ein leerer String soll einen leeren String zurückgeben.",
-  "caesarCipherHintRoundtrip": "Kodieren und anschließendes Dekodieren mit der entgegengesetzten Verschiebung muss den Originaltext wiederherstellen."
+  "caesarCipherHintRoundtrip": "Kodieren und anschließendes Dekodieren mit der entgegengesetzten Verschiebung muss den Originaltext wiederherstellen.",
+  "testExpected": "Erwartet",
+  "testActual": "Tatsächlich",
+  "testError": "Fehler",
+  "testRunsWithoutError": "sollte fehlerfrei laufen",
+  "testContains": {
+    "template": "enthält _"
+  },
+  "testNotContains": {
+    "template": "enthält nicht _"
+  },
+  "testChecksEqual": {
+    "template": "Prüft, dass _ gleich _ ist."
+  },
+  "testChecksIn": {
+    "template": "Prüft, dass _ in _ liegt."
+  },
+  "testChecksTrue": {
+    "template": "Prüft, dass _ wahr ist."
+  },
+  "testChecksResult": "Prüft das erwartete Ergebnis für diesen Fall.",
+  "testWithHint": {
+    "template": "_ Hinweis: _"
+  },
+  "uiSubtitle": "Wähle eine Aufgabe, bearbeite den Code und führe das Feedback aus.",
+  "uiSession": "Sitzung",
+  "uiEvaluating": "Bewertung läuft…",
+  "uiReady": "bereit",
+  "uiExercise": "Aufgabe",
+  "uiLanguage": "Sprache",
+  "uiStatement": "Aufgabenstellung",
+  "uiRunning": "Läuft...",
+  "uiRunFeedback": "Feedback ausführen",
+  "uiPanels": "Bereiche",
+  "uiShowFeedback": "Feedback anzeigen",
+  "uiShowTests": "Tests anzeigen",
+  "uiShowEventLog": "Ereignisprotokoll",
+  "uiShowDebug": "Debug anzeigen",
+  "uiEventLog": "Ereignisprotokoll",
+  "uiNoEvents": "Noch keine Ereignisse",
+  "uiPythonEditor": "Python Editor",
+  "uiFeedback": "Feedback",
+  "uiAi": "KI",
+  "uiNoFeedback": "Kein Feedback",
+  "uiRunForResults": "Feedback ausführen um Ergebnisse zu sehen",
+  "uiTests": "Tests",
+  "uiPassed": "Bestanden",
+  "uiFailed": "Fehlgeschlagen",
+  "uiNoTests": "Keine Tests",
+  "uiRunForTestResults": "Feedback ausführen um Testergebnisse zu sehen",
+  "uiDebug": "Debug",
+  "uiBack": "Zurück"
 }

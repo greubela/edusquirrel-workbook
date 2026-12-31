@@ -8,7 +8,6 @@ object DecisionLayer {
     case COMPILE_ERROR
     case API_SIGNATURE
     case PERFORMANCE
-    case FORMAT_OUTPUT
     case IO_CONTRACT
     case INCOMPLETE_IMPLEMENTATION
     case BOUNDARY_CONDITION
@@ -52,18 +51,12 @@ object DecisionLayer {
     )
 
   def route(signals: BlockFeedbackSignals): Decision = {
-    val runtimeError = signals.runtimeOutcome.runtimeError.getOrElse("")
-    val stderr = signals.runtimeOutcome.stderr.getOrElse("")
-    val testErrorText = signals.runtimeOutcome.tests
-      .flatMap(t => Seq(t.actual, t.expected) ++ t.message.toSeq)
-      .mkString("\n")
-    val combinedError = s"$runtimeError\n$stderr\n$testErrorText".toLowerCase
+    // The error the program stopped with is among the tests' run texts.
+    val combinedError = signals.runtimeOutcome.tests.flatMap(t => t.runTexts :+ t.description).mkString("\n").toLowerCase
 
-    val hasRuntimeError = signals.runtimeOutcome.runtimeError.exists(_.trim.nonEmpty)
-    val allTestsPassed = signals.runtimeOutcome.tests.nonEmpty &&
-      signals.runtimeOutcome.tests.forall(_.passed)
+    val hasRuntimeError = signals.runtimeOutcome.runtimeError.nonEmpty
 
-    if allTestsPassed && !hasRuntimeError then {
+    if signals.runtimeOutcome.allPassed then {
       return mkDecision(
         primaryIssue = IssueType.CORRECT,
         confidence = 1.0,
@@ -131,11 +124,9 @@ object DecisionLayer {
       )
     }
 
-    val testTextsLower: Seq[String] =
-      signals.runtimeOutcome.tests.flatMap(t => Seq(t.name, t.expected, t.actual) ++ t.message.toSeq).map(_.toLowerCase)
-
+    val testTexts = signals.runtimeOutcome.tests.flatMap(t => (t.name +: t.runTexts) :+ t.description).map(_.toLowerCase)
     val mentionsFunctionMissing =
-      testTextsLower.exists(s => s.contains("function missing") || s.contains("missing function") || s.contains("missing") && s.contains("function"))
+      testTexts.exists(s => s.contains("function missing") || s.contains("missing function") || s.contains("missing") && s.contains("function"))
 
     val mentionsNameOrAttrError = combinedError.contains("nameerror") || combinedError.contains("attributeerror")
 
@@ -165,32 +156,6 @@ object DecisionLayer {
         topCauses = Seq("input() usage detected"),
         severity = Severity.HIGH,
         evidence = Seq(Evidence("inputCallCount", signals.inputCallCount.toString))
-      )
-    }
-
-    val manyFails = testsTotal >= 3 && testsFailed.toDouble / testsTotal.toDouble >= 0.6
-
-    val minPrintsForFormat = 2
-    val stdoutSignal = signals.stdoutLineCount >= 1
-    val printSignal = signals.printCount >= minPrintsForFormat
-    val stdoutSuspicious = stdoutSignal && printSignal
-
-    if manyFails && stdoutSuspicious then {
-      val causes = Seq(
-        s"many test failures ($testsFailed/$testsTotal)",
-        s"stdout present (${signals.stdoutLineCount} line(s))",
-        s"print() usage high (${signals.printCount})"
-      )
-      return mkDecision(
-        primaryIssue = IssueType.FORMAT_OUTPUT,
-        confidence = 0.8,
-        topCauses = causes,
-        severity = Severity.MEDIUM,
-        secondaryIssues = if signals.printCount > 0 then Seq(IssueType.IO_CONTRACT) else Nil,
-        evidence = Seq(
-          Evidence("stdoutLineCount", signals.stdoutLineCount.toString),
-          Evidence("printCount", signals.printCount.toString)
-        )
       )
     }
 
@@ -242,7 +207,6 @@ object DecisionLayer {
     case IssueType.COMPILE_ERROR => "T_COMPILE_ERROR"
     case IssueType.API_SIGNATURE => "T_API_SIGNATURE"
     case IssueType.PERFORMANCE => "T_PERFORMANCE"
-    case IssueType.FORMAT_OUTPUT => "T_FORMAT_OUTPUT"
     case IssueType.IO_CONTRACT => "T_IO_CONTRACT"
     case IssueType.INCOMPLETE_IMPLEMENTATION => "T_INCOMPLETE_IMPLEMENTATION"
     case IssueType.BOUNDARY_CONDITION => "T_BOUNDARY_CONDITION"

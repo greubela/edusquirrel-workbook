@@ -128,9 +128,17 @@ Entschieden, jede einzeln:
 11. Regeln: Die statischen Regeln laufen live auf dem Code und markieren jede Fundstelle im Editor, wie die
     Lese-Diagnosen; der Hinweis wiederholt sie nicht.
 12. Anzeige: Die Demo behält ihr Aussehen und liest den Verlauf (`FeedbackState`, `Assessment`, `Hint`).
+13. Testergebnisse: `DemoTutorScaffolder.outcome` leitet jeden bewerteten Test einmal aus seiner Bewertung ab, als
+    `PythonTestResult` mit `TestEnding` (bestanden, fehlgeschlagener Vergleich mit `AssertionComparison`, Absturz mit
+    Fehlertext, ohne Angabe). Gesamtstatus, Anteil und erster Fehler leitet `PythonRuntimeOutcome` daraus ab. Die
+    Programmausgabe kennt die Demo nicht, weil die Bewertung sie nicht führt; Signale, Diagnose und Prompt haben daher
+    keine Ausgabe und keine Art „Ausgabeformat“.
+14. Texte: Die Testanzeige (`BlockFeedbackTestResultFormatter`), die Beschreibung der Tests und die Beschriftungen der
+    Seite stehen in der Sprachdatei `feedbackDemo` (`FeedbackDemoExercises.text`).
 
-Offen: Die Demo kennt die Programmausgabe der Tests nicht mehr (`stdout`/`stderr` der Signale bleiben leer), weil die
-Bewertung sie nicht führt.
+Offen: Prompt-, Hinweis- und Diagnosetexte (`PromptTemplates`, `QualityGate`, `BlockFeedbackFeedbackBuilder`,
+`DiagnosisEngine`, `FunctionNameChecker`) wählen im Code zwischen Deutsch und Englisch. Ob Anweisungen an das LLM in die Sprachdatei gehören,
+braucht eine eigene Entscheidung.
 
 ### Anforderungen der TextInteraction an `LlmHintLoop`
 
