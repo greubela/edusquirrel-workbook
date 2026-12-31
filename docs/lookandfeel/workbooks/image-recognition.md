@@ -24,9 +24,9 @@ stay German. Remaining source content: [migration inventory](../../project/digit
   shows all five, and four threshold neurons (digits 8, 7, 4 and 1) whose inputs are the five detectors. The original
   lets learners choose their four digits; 2 and 5 cannot be told apart by these detectors. The simplified five-pixel
   network (option 2) is left out: the workbook has one path.
-- Graded: the pool algorithm (only Friday), the diagram terms, the output groups of the six/seven network, the binary
-  week, the pool neuron and the four digit neurons. The video table (camera versus LiDAR) stays ungraded, since its
-  results come from the video.
+- Graded: the video table (LiDAR masters every situation, the camera car movement and sun only, as reported on the
+  video), the pool algorithm (only Friday), the diagram terms, the output groups of the six/seven network, the binary
+  week, the pool neuron and the four digit neurons.
 
 ## Teaching limits
 

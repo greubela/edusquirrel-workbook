@@ -53,7 +53,9 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
       reading(s, "sensors"),
       task(s, "video", table(s, "video", Some("situation"), List("lidar", "camera"),
         List("movement", "fog", "rain", "sun", "deception"),
-        List.fill(2)(List.fill(5)(EditableTableCell.choice(List(id("mastered"), id("notMastered"))))))),
+        // As reported on the video: LiDAR mastered every situation, the camera car only movement and sun.
+        List(List.fill(5)(true), List(true, false, false, true, false)).map(_.map(mastered =>
+          EditableTableCell.choice(List(id("mastered"), id("notMastered")), Some(id(if mastered then "mastered" else "notMastered"))))))),
       text(s, "teslaDecision"),
       written(s, "safeFeeling"),
       text(s, "camerasQuestion"))
