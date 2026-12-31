@@ -78,7 +78,7 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
 
   private def ledger = {
     val s = "ledger"
-    section(s, text(s, "ledgerIntro"), story(s, "ledgerStory"), term(s, "termLedger"),
+    section(s, box(s, "ledgerOpening", "ledgerOpeningTitle", text(s, "ledgerIntro"), story(s, "ledgerStory"), term(s, "termLedger")),
       solvedTask(s, "hutBalances", "hutBalancesTitle", List(text(s, "hutBalances"), balanceTable)*),
       solvedTask(s, "implicitTotals", "implicitTotalsTitle", gradedAnswer(s, "implicitTotals", "implicitTotals")*),
       solvedTask(s, "overspending", "overspendingTitle", gradedAnswer(s, "overspending", "overspending", "overspendingHint")*),
@@ -93,7 +93,7 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
 
   private def privacy = {
     val s = "privacy"
-    section(s, story(s, "privacyStory"),
+    section(s, box(s, "privacyOpening", "privacyOpeningTitle", story(s, "privacyStory")),
       box(s, "pseudonymSense", "pseudonymSenseTitle", question(s, "pseudonymSense")*),
       text(s, "pseudonymLedger"),
       solvedTask(s, "timonJoins", "timonJoinsTitle", List(text(s, "timonJoins"), text(s, "timonJoinsReminder"),
@@ -108,7 +108,7 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
 
   private def hash = {
     val s = "hash"
-    section(s, text(s, "hashIntro"), term(s, "termHash"), text(s, "hashSimpler"), term(s, "squareMiddleExample"),
+    section(s, box(s, "hashOpening", "hashOpeningTitle", text(s, "hashIntro"), term(s, "termHash"), text(s, "hashSimpler"), term(s, "squareMiddleExample")),
       solvedTask(s, "hashInputSize", "hashInputSizeTitle", gradedAnswer(s, "hashInputSize", "hashInputSize")*),
       solvedTask(s, "squareMiddlePractice", "squareMiddlePracticeTitle", List(text(s, "squareMiddlePractice"), hashTable)*),
       solvedTask(s, "collisionSearch", "collisionSearchTitle", List(text(s, "collisionSearch"),
@@ -128,7 +128,7 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
 
   private def pow = {
     val s = "pow"
-    section(s, story(s, "powStory"),
+    section(s, box(s, "powOpening", "powOpeningTitle", story(s, "powStory")),
       solvedTask(s, "annaDeletes", "annaDeletesTitle", text(s, "annaDeletes") :: gradedAnswer(s, "annaDeletes", "annaDeletesProblem") ++ gradedAnswer(s, "annaDeletes", "annaDeletesOther")*),
       solvedTask(s, "copiesProposals", "copiesProposalsTitle", gradedAnswer(s, "copiesProposals", "copiesProposals")*),
       text(s, "powProblem"), term(s, "conceptPow"), text(s, "powAnalogy"), story(s, "powBlocksStory"),
