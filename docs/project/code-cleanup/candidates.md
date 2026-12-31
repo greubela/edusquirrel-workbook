@@ -64,9 +64,7 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
 
 ## Tests
 
-- Some specs still read programs through their own helper instead of `ProgramFixtures.python`/`java`:
-  `ReviewChecksSpec`, `RecreateShapeGraderSpec`, `BeProgramInterpreterSpec`, `ParsedTypeInferenceSpec`,
-  `JavaWritingRoundTripSpec`, `PythonWritingRoundTripSpec`, and inline in `JavaGlobalCodeSpec`, `DependencySpec`,
-  `ParsedStructureSpec`, `ReturningFunctionConversionSpec`, `ProgrammingStateEditsSpec`, `VariablePlacementRoundTripSpec`,
-  `IncompleteSourceConversionSpec`, `MainEntrySpec` and `CrossLanguageRoundTripSpec`. Specs of the static interpreter
-  itself and of block trees keep `StaticRuns`; drawings of a state go through `ProgramFixtures.drawing`.
+- About 40 specs still read programs by hand with `ProgrammingState(TextBased).fromRaw(…, Python|Java,
+  KnownDependencies.libraries)` or a local helper doing so, instead of `ProgramFixtures.python`/`java`/`javaMain`
+  (`grep -rlE "fromRaw\([^)]*(Python|Java), *KnownDependencies" modules --include=*Spec.scala`). Specs of the static
+  interpreter itself and of block trees keep `StaticRuns`; drawings of a state go through `ProgramFixtures.drawing`.
