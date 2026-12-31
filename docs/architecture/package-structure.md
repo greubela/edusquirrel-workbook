@@ -2,8 +2,26 @@
 
 Packages are layered, and dependencies run downwards only: `homepage` (client) → `workbook` → `vm` → `core`.
 `distribution` carries commands between browser, worker and backend and knows no domain. `vm` and `evacuation` are
-engines: large domain models below `workbook` that serve interactions ([engines](#engines)). This guide is the reference for where code belongs; the structure is
-documented and reviewed, not checked by tests.
+engines: large domain models below `workbook` that serve interactions ([engines](#engines)). This guide is the
+reference for where code belongs.
+
+## Direction
+
+Each root package has a rank and depends only on roots of a lower rank; roots of one rank depend on none of each other:
+
+| Rank | Roots |
+| --- | --- |
+| 5 | `homepage`, `server`, `worker` (applications) |
+| 4 | `workbook` |
+| 3 | `vm`, `evacuation` (engines) |
+| 2 | `distribution` |
+| 1 | `facades` |
+| 0 | `core` |
+
+`PackageDirectionSpec` checks the ranks over every mention of `it.evadid.<root>` in main code (imports and qualified
+names), and that `vm` sub-packages form no new pair that depends on each other. Its lists of known exceptions
+(dependencies against the rank, with their reason, and `vm` cycles) are the places still to resolve; it fails when
+one is resolved but still listed.
 
 ## Roots
 

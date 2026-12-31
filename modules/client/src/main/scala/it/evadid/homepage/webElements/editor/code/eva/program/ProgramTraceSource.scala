@@ -2,8 +2,7 @@ package it.evadid.homepage.webElements.editor.code.eva.program
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.util.logging.Logger
-import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, ProgramRunRequest}
+import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
@@ -37,7 +36,7 @@ object ProgramTraceSource {
     * each by `engine` ([[engineOf]]), and `stop`; `annotation` is the trace of the answer's run for the latest request,
     * `requested` when `run` was last called (an unchanged answer's completed run is not run again, so a run recorded
     * before it answered that request). `startsAtMain` is whether the answer's runs start at a main method
-    * ([[it.evadid.vm.analysis.ProgramAnalysis.startsAtMain]]), so a run without one says none was found.
+    * ([[RunnableProgram.startsAtMain]]), so a run without one says none was found.
     * The feedback control owns the run; the console only shows it.
     */
   final case class Run(engine: ProgramEngine, annotation: Signal[FeedbackState[ProgramRunRecord]],
@@ -65,6 +64,6 @@ object ProgramTraceSource {
       engine: ProgramEngine, logger: Logger)(using programs: InteractionFormat.State[F] =:= ProgrammingState): Run = {
     val requested = RequestedAnnotation.of(interactions, exercise, ProgramRunFormat, logger, engineOf(engine))
     Run(engine, requested.annotation, requested.run, requested.stop, requested.requested,
-      requested.program.map(_.exists(ProgramAnalysis.startsAtMain)).distinct)
+      requested.program.map(_.exists(RunnableProgram.startsAtMain)).distinct)
   }
 }

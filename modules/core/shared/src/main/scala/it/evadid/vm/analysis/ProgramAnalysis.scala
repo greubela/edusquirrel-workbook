@@ -6,7 +6,6 @@ import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.conversion.dependencies.UnknownDependencies
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
-import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramFile, ProgramRun, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
@@ -19,7 +18,7 @@ import upickle.default.ReadWriter
   * side effects; the one static run of the program from its start, [[ProgramRun.of]]), the dependencies it calls without anything defining them and the source
   * it could not represent, with the located `diagnostics` of a program of one text ([[ReadingDiagnostics]]). Dynamic execution (console output, network access) runs in Pyodide, so the analysis
   * also carries the Python files that run ([[RunnableProgram.python]]): Python as written, other languages converted. A `Left` explains why a fact is
-  * unavailable. `mains` are the program's main methods ([[mainsOf]]), whose green flags in the editors run them.
+  * unavailable. `mains` are the program's main methods ([[RunnableProgram.mainsOf]]), whose green flags in the editors run them.
   */
 final case class ProgramAnalysis(
     python: Either[String, Vector[ProgramFile]],
@@ -50,22 +49,6 @@ final case class ProgramAnalysis(
 }
 
 object ProgramAnalysis {
-  /** The main methods of a Java or Python state ([[ProgrammingStateConverter.mainEntries]]); none for other states and
-    * for text that does not parse.
-    */
-  def mainsOf(state: ProgrammingState): Vector[MainEntry] = ProgrammingState.readable(state) match {
-    case value: ProgrammingStateTextBased => ProgrammingStateConverter.mainEntries(value).toOption.getOrElse(Vector.empty)
-    case _ => Vector.empty
-  }
-
-  /** Whether runs of `state` start at main methods: Java and Python do ([[mainsOf]]); a run of such a program without one
-    * executes only its code outside functions and classes.
-    */
-  def startsAtMain(state: ProgrammingState): Boolean = ProgrammingState.readable(state).isInstanceOf[ProgrammingStateTextBased]
-
-  /** The main method a run of `state` starts at: its first ([[mainsOf]]); none for a program without main methods. */
-  def startMain(state: ProgrammingState): Option[StructurePath] = mainsOf(state).headOption.map(_.path)
-
   /** The analysis of `state`, whose library calls bind to its own dependencies, run from `entry`: by default from its
     * first main method, else from the main method it names ([[ProgrammingStateConverter.withEntry]]) or as the call it
     * names, which has no Python to run in Pyodide. A Python state runs as written: it has at most one main method, its
@@ -92,6 +75,6 @@ object ProgramAnalysis {
     val python = runnable.python
     // The run from the entry that Run and graders share ([[ProgramRun.of]]).
     val run = ProgramRun.of(state, ProgramRunRequest(entry))
-    ProgramAnalysis(python, run, expression.toOption.flatMap(_.unknownDependency), unsupported, diagnostics, mainsOf(state))
+    ProgramAnalysis(python, run, expression.toOption.flatMap(_.unknownDependency), unsupported, diagnostics, RunnableProgram.mainsOf(state))
   }
 }

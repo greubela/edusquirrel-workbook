@@ -9,7 +9,7 @@ there. Check that a finding still holds before starting; remove it here once it 
 
 ## Recommended order
 
-1. Import check and package cycles (section 2): a cheap check first, then the cycles one by one.
+1. Package cycles (section 2), one by one.
 2. Language rules (section 1): the comparisons left outside the language profiles.
 3. One verdict pattern for interactions (section 4).
 4. Snap adaptations in one way (section 9).
@@ -32,14 +32,14 @@ The rules per programming language live in one `LanguageProfile` per language, r
 
 ## 2. Package boundaries and cycles
 
-[Package structure](../../architecture/package-structure.md) says to reconsider a module if imports against the
-direction keep slipping through review; they do. Direction: a static import check (like `JsonTextUsageSpec`) for the
-layer order and the engine rules, then resolve the cycles.
+`PackageDirectionSpec` checks the rank of the root packages and the cycles between `vm` sub-packages
+([package structure](../../architecture/package-structure.md#direction)); its lists of known exceptions are the cycles
+and misplacements still to resolve. Cycles inside `workbook` and the client are not checked yet.
 
 - **`vm`:** `state` ↔ `conversion` (`SnapPaletteCatalog`/`SnapBlockCatalog` ↔ `snapcode`), `conversion` ↔ `editing`
   (`PythonMethodEditing.module` in the UML views, `BeProgramStructure` in `SnapWritingPatterns`), `diagnostics` ↔
-  `conversion.layer` (the general text factory `Messages` sits in `layer/PipelineResult.scala`), `execution` ↔
-  `analysis`, `analysis` ↔ `views`; `layer` imports the language packages through `Children`, `Declarations`,
+  `conversion.layer` (the general text factory `Messages` sits in `layer/PipelineResult.scala`), `analysis` ↔
+  `views`; `layer` imports the language packages through `Children`, `Declarations`,
   `Scopes`.
 - **`workbook`:** `elements.structure` ↔ `reports`, `elements` → `interactions.programming`, `control` ↔ `sync`
   (`SyncPhases`), `GdpDeployedData` in `interactions.programming` serves every format. `workbook.abstractions` imports

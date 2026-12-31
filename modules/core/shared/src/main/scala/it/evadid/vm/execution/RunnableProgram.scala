@@ -1,14 +1,12 @@
 package it.evadid.vm.execution
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.analysis.ReadingDiagnostics
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.conversion.layer.{SourceIdentity, StructurePath}
 import it.evadid.vm.conversion.{ExecutionModule, ExecutionRecording, MainEntry, ProgrammingStateConverter, ReadState, UnitTestModule}
 import it.evadid.vm.diagnostics.DiagnosticKind
-import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured, ProgrammingStateTextBased}
 import it.evadid.vm.state.snap.SnapBlockMarks
 import it.evadid.vm.execution.python.PythonRuntime
@@ -38,7 +36,7 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
   /** What a run's log starts with, logged `at`: with several main methods (Java classes holding a `main`), a warning
     * naming the one that ran.
     */
-  def startNotes(at: Instant): Vector[ProgramLogEvent] = (ProgramAnalysis.mainsOf(state), entry) match {
+  def startNotes(at: Instant): Vector[ProgramLogEvent] = (RunnableProgram.mainsOf(state), entry) match {
     case (mains, ProgramEntry.Startup(Some(ran))) if mains.size > 1 => Vector(ProgramLogEvent(at, ProgramLogEntry.Warning(
       s"Several main methods were found (in ${mains.map(_.owner.label).mkString(", ")}); only ${StructurePath(ran.definitions.dropRight(1)).label}.main was run.\n")))
     case _ => Vector.empty
@@ -85,7 +83,7 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
       // Python as written does not start where it cannot be read; any other program runs up to such a part (D7).
       case Some(_) if unreadable => Left("Python that cannot be read does not run.")
       case Some(files) => main.fold(Right(files)) { path =>
-        ProgramAnalysis.mainsOf(state).find(_.path == path).map(RunnableProgram.calling(files, _))
+        RunnableProgram.mainsOf(state).find(_.path == path).map(RunnableProgram.calling(files, _))
           .toRight(s"The program has no main method ${path.label}.")
       }
       case None => expression.flatMap(program => ProgrammingStateConverter.runnableModule(program).toEither.left.map(RunnableProgram.reason))
@@ -93,9 +91,9 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     }
   }
 
-  /** Whether a module of the program's text cannot be read. */
+  /** Whether reading keeps a part of a module of the program's text unreadable ([[ProgrammingStateConverter.unsupported]]). */
   private def unreadable: Boolean = state match {
-    case text: ProgrammingStateTextBased => text.singleModules.exists(ReadingDiagnostics.of(_, Set.empty).exists(_.kind == DiagnosticKind.Unreadable))
+    case text: ProgrammingStateTextBased => text.singleModules.exists(module => ProgrammingStateConverter.unsupported(module.state).exists(_.kind == DiagnosticKind.Unreadable))
     case _ => false
   }
 
@@ -115,9 +113,9 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     * trees printed as they are, within the subset tests run.
     */
   def testModule(shared: Boolean): Either[String, RunnableProgram.TestModule] = started(shared).map { module =>
-    val mains = ProgramAnalysis.mainsOf(state).flatMap { entry =>
+    val mains = RunnableProgram.mainsOf(state).flatMap { entry =>
       val started = if writtenPython.isDefined && !shared then writtenPython.map(files => RunnableProgram.TestModule(RunnableProgram.calling(files, entry)))
-        else if ProgramAnalysis.mainsOf(state).headOption.contains(entry) then Some(module)
+        else if RunnableProgram.mainsOf(state).headOption.contains(entry) then Some(module)
         else RunnableProgram.of(state, ProgramEntry.Startup(Some(entry.path))).started(shared).toOption
       started.map(found => entry.name -> RunnableProgram.TestMain(entry.path, found.files, found.shared.map(_.startup)))
     }
@@ -139,6 +137,19 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
 }
 
 object RunnableProgram {
+  /** The main methods of a Java or Python state ([[ProgrammingStateConverter.mainEntries]]), at which its runs can
+    * start; none for other states and for text that does not parse.
+    */
+  def mainsOf(state: ProgrammingState): Vector[MainEntry] = ProgrammingState.readable(state) match {
+    case value: ProgrammingStateTextBased => ProgrammingStateConverter.mainEntries(value).toOption.getOrElse(Vector.empty)
+    case _ => Vector.empty
+  }
+
+  /** Whether runs of `state` start at main methods: Java and Python do ([[mainsOf]]); a run of such a program without one
+    * executes only its code outside functions and classes.
+    */
+  def startsAtMain(state: ProgrammingState): Boolean = ProgrammingState.readable(state).isInstanceOf[ProgrammingStateTextBased]
+
   /** Whether `state` runs as the text the student wrote ([[writtenPython]]); every other program runs as the Python its
     * tree prints. The one place that decides it.
     */
@@ -173,11 +184,11 @@ object RunnableProgram {
 
   /** `state` (a pseudo answer's conversion) prepared to run from `entry`. The prepared program's [[RunnableProgram.entry]]
     * is the entry resolved: a startup run names the main method it runs, the program's first by default
-    * ([[ProgramAnalysis.startMain]]), none only for a program without one. The one place that resolves an entry.
+    * ([[mainsOf]]), none only for a program without one. The one place that resolves an entry.
     */
   def of(state: ProgrammingState, entry: ProgramEntry = ProgramEntry.start): RunnableProgram = {
     val readable = ProgrammingState.readable(state)
-    val first = ProgramAnalysis.mainsOf(readable).headOption
+    val first = mainsOf(readable).headOption
     // A run from the first main, and a call, run the program as it starts itself: its first main is called only when
     // the program does not call it.
     val started = first.filterNot(_.called).map(_.path)
