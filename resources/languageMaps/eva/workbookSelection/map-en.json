@@ -40,6 +40,8 @@
   "robotDescription": "Lay bricks and marks with a robot: sequences, counting loops and conditional loops in Snap, Python or Java.",
   "primmPythonTitle": "Getting started with Python using PRIMM (digital)",
   "primmPythonDescription": "Max's Python course with an editor: predict, run, investigate, modify and write code.",
+  "primmPythonExamplesTitle": "PRIMM examples: Caesar and grades (digital)",
+  "primmPythonExamplesDescription": "Max's example worksheets with an editor: the Caesar cipher with ord and chr, and rating a grade average.",
   "evacuationTitle": "Evacuation with grid automata",
   "evacuationDescription": "Construct floors, compare locker and door layouts, and question evacuation models.",
   "shapeOfTheDayTitle": "Shape of the day",

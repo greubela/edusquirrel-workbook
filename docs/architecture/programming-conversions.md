@@ -176,7 +176,7 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 | list | `[1, 2]`, `[0] * n`, `xs[i]`, `xs.append(v)`, `len(xs)`, `xs[a:b]` | `new ArrayList<>(List.of(1, 2))`, `new int[n]`, `xs.get(i)`, `xs[i]`, `xs.add(v)`, `xs.size()`, `new ArrayList<>(xs.subList(a, b))` | `list`, `item (i + 1) of`, `add … to`, `list slice` |
 | set | `{1, 2}`, `s.add(x)`, `x in s`, `a \| b`, `a.update(b)` | `new LinkedHashSet<>(…)`, `s.contains(x)`, `c = new LinkedHashSet<>(a); c.addAll(b);` | — |
 | dict | `{"a": 1}`, `d[k]`, `d.get(k, v)`, `d.pop(k, None)` | `new LinkedHashMap<>(Map.of("a", 1))`, `d.get(k)`, `d.getOrDefault(k, v)`, `d.remove(k)` | — |
-| loop | `for x in xs:` | `for (int x : xs)` | `for each item in list` |
+| loop | `for x in xs:`, `for c in text:` | `for (int x : xs)`, `for (String c : WorkbookText.characters(text))` | `for each item in list` |
 
 - Indices count from 0 (Snap's shifted); Python's literal negative indices count from the end of lists only
   (`NeutralExpression.Index.fromEnd`). Collections are mutable, insertion-ordered, shared by reference; reading a missing

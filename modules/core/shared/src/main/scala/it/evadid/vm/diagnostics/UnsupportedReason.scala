@@ -215,8 +215,6 @@ enum UnsupportedReason derives ReadWriter {
   case CompoundRemainder
   /** Java's `/=` of a whole number by a floating-point or unknown divisor. */
   case CompoundDivision
-  /** A Python loop over a text. */
-  case CollectionsOnly
   case NotSnapProject(tag: String)
   /** A Python method without `self`. */
   case MethodSelf(method: String)

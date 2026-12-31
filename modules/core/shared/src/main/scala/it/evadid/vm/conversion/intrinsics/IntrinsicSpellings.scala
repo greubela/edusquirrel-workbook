@@ -29,7 +29,7 @@ private[vm] object IntrinsicSpellings {
 
   private val written: Seq[IntrinsicSpelling] = themes.flatMap(_.spellings)
 
-  private val unsupportedPython = Set("round", "chr", "ord", "isinstance", "type", "sum", "sorted", "enumerate")
+  private val unsupportedPython = Set("round", "isinstance", "type", "sum", "sorted", "enumerate")
   private val unsupportedPythonModules = Set("math", "random")
   private val unsupportedJava = Set("System.out.printf", "System.err.printf", "String.format", "String.join",
     "Integer.toString", "Long.toString", "Double.toString", "Collections.sort", "java.util.Collections.sort")

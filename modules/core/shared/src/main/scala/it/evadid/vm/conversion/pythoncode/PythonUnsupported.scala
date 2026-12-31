@@ -48,7 +48,6 @@ private[conversion] object PythonUnsupported {
       case _ => false
     }) => Some(Reason.DeleteOneEntry)
     case PythonWhile(_, _, _, Some(_)) => Some(Reason.Construct("while ... else"))
-    case PythonFor(_, _, PythonLiteral(_, PythonLiteralKind.Text, _), _, _, _) => Some(Reason.CollectionsOnly)
     case loop: PythonFor[Normalized] if loop.elseBlock.nonEmpty || loop.isAsync => Some(Reason.Construct("for ... else"))
     case loop: PythonFor[Normalized] if !loop.target.isInstanceOf[PythonName[?]] => Some(Reason.LoopVariable)
     case PythonExpressionStatement(_, value) if isYield(value) => Some(yieldReason)

@@ -8,7 +8,9 @@ import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.types.BeDataType
 
-/** Text operations share zero-based positions and literal (not regular-expression) separators. */
+/** Text operations share zero-based positions and literal (not regular-expression) separators. A character's code is
+  * its Unicode code point; a letter is a character of Unicode's letter categories, as in Python and Java.
+  */
 private[vm] object TextIntrinsics extends IntrinsicTheme {
 
   import BeDataType.{String as Text, Int as Index, Boolean as Truth, ListType}
@@ -21,7 +23,10 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     IntrinsicTheme.function("text_lower", Seq("text" -> Text), Text, TextLower),
     IntrinsicTheme.function("text_trim", Seq("text" -> Text), Text, TextTrim),
     IntrinsicTheme.function("text_contains", Seq("text" -> Text, "part" -> Text), Truth, TextContains),
-    IntrinsicTheme.function("text_split", Seq("text" -> Text, "separator" -> Text), ListType(Text), TextSplit))
+    IntrinsicTheme.function("text_split", Seq("text" -> Text, "separator" -> Text), ListType(Text), TextSplit),
+    IntrinsicTheme.function("text_code", Seq("text" -> Text), Index, TextCode),
+    IntrinsicTheme.function("text_from_code", Seq("code" -> Index), Text, TextFromCode),
+    IntrinsicTheme.function("text_is_letters", Seq("text" -> Text), Truth, TextIsLetters))
   private val byIntrinsic = definitions.map((_, definition) => definition.intrinsic.get -> definition).toMap
   val intrinsics: Set[BeIntrinsic] = byIntrinsic.keySet
 
@@ -38,10 +43,20 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     (Java, "length", 0) -> TextLength, (Java, "toUpperCase", 0) -> TextUpper,
     (Java, "toLowerCase", 0) -> TextLower, (Java, "trim", 0) -> TextTrim, (Java, "strip", 0) -> TextTrim, (Java, "contains", 1) -> TextContains,
     (Python, "upper", 0) -> TextUpper, (Python, "lower", 0) -> TextLower,
-    (Python, "strip", 0) -> TextTrim, (Python, "split", 1) -> TextSplit, (ArduinoC, "length", 0) -> TextLength)
+    (Python, "strip", 0) -> TextTrim, (Python, "split", 1) -> TextSplit, (Python, "isalpha", 0) -> TextIsLetters,
+    (ArduinoC, "length", 0) -> TextLength)
 
   override val spellings: Seq[IntrinsicSpelling] = Seq(
     IntrinsicSpelling(Java, Seq("WorkbookText", "split"), Some(2), Some("WorkbookText"), IntrinsicTheme.shared("text_split")),
+    IntrinsicSpelling(Java, Seq("WorkbookText", "isLetters"), Some(1), Some("WorkbookText"), IntrinsicTheme.shared("text_is_letters")),
+    IntrinsicSpelling(Python, Seq("ord"), Some(1), Some("ord"), IntrinsicTheme.shared("text_code")),
+    IntrinsicSpelling(Python, Seq("chr"), Some(1), Some("chr"), IntrinsicTheme.shared("text_from_code")),
+    // Java's code of the first character: the shared operation's text has only that one.
+    IntrinsicSpelling(Java, Seq("Character", "codePointAt"), Some(2), Some("Character"), {
+      case Seq(text, E.Literal("0")) => Some(E.Call(Seq("text_code"), Seq(text)))
+      case _ => None
+    }),
+    IntrinsicSpelling(Java, Seq("Character", "toString"), Some(1), Some("Character"), IntrinsicTheme.shared("text_from_code")),
     IntrinsicSpelling(Java, Seq("String", "valueOf"), Some(1), Some("String"), {
       case Seq(E.MethodCall(receiver, "charAt", Seq(index))) => Some(E.Call(Seq("text_letter"), Seq(receiver, index)))
       case Seq(E.Call(path, Seq(index))) if path.size > 1 && path.last == "charAt" =>
@@ -52,6 +67,9 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     IntrinsicSpelling(SnapLanguage, Seq("reportTextAttribute"), Some(1), None, IntrinsicTheme.shared("text_length"), options = Seq("length")),
     IntrinsicSpelling(SnapLanguage, Seq("reportTextAttribute"), Some(1), None, IntrinsicTheme.shared("text_upper"), options = Seq("upper case")),
     IntrinsicSpelling(SnapLanguage, Seq("reportTextAttribute"), Some(1), None, IntrinsicTheme.shared("text_lower"), options = Seq("lower case")),
+    // Snap has no letter class, so `text_is_letters` has no block (`SnapControlFlow.intrinsicsWithoutBlocks`).
+    IntrinsicSpelling(SnapLanguage, Seq("reportUnicode"), Some(1), None, IntrinsicTheme.shared("text_code")),
+    IntrinsicSpelling(SnapLanguage, Seq("reportUnicodeAsLetter"), Some(1), None, IntrinsicTheme.shared("text_from_code")),
     // Arduino C makes a text literal a `String` where C would add to its address; a letter is a `char` made a `String`.
     IntrinsicSpelling(ArduinoC, Seq("String"), Some(1), Some("String"), {
       case Seq(literal@E.Literal(raw)) if StringLiteral.isQuoted(raw) => Some(literal)

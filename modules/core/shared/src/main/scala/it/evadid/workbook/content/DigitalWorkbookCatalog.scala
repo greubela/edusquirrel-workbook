@@ -1,6 +1,6 @@
 package it.evadid.workbook.content
 
-import it.evadid.workbook.content.wip.{CreateAutonomousWeaponsWorkbook, CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateFaceRecognitionWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, CreateTrackingWorkbook, CreateVisualNovelWorkbook}
+import it.evadid.workbook.content.wip.{CreateAutonomousWeaponsWorkbook, CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateFaceRecognitionWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, PrimmEdition, CreateTrackingWorkbook, CreateVisualNovelWorkbook}
 
 import java.time.LocalDate
 
@@ -214,7 +214,11 @@ object DigitalWorkbookCatalog {
     workbook("robot", "André Greubel", "img/art/mockup/robot-workbook.svg", NativeWorkbook(CreateRobotWorkbook.apply),
       Maturity.Experimental, topic(LowerSecondary)(Programming)),
     workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg",
-      NativeWorkbook(CreatePrimmPythonWorkbook.apply, turtle = true), Maturity.InProgress, topic(LowerSecondary)(Python, Turtle)),
+      NativeWorkbook(() => CreatePrimmPythonWorkbook(PrimmEdition.Course), turtle = true), Maturity.InProgress,
+      topic(LowerSecondary)(Python, Turtle)),
+    workbook("primm-python-examples", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp",
+      NativeWorkbook(() => CreatePrimmPythonWorkbook(PrimmEdition.Examples)), Maturity.Experimental,
+      topic(LowerSecondary)(Python, Cryptography)),
     Entry("scratch", "Hoang Tang Griep", "img/art/mockup/scratch-flappy.gif",
       Target.Web("https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"), EntryKind.Standalone,
       ready(2026, 4, 22), topic(LowerSecondary)(Scratch)),

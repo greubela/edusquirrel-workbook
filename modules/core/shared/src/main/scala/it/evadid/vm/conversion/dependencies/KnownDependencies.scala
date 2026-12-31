@@ -8,6 +8,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
+import it.evadid.vm.code.controlStructures.BeForEach
+import it.evadid.vm.types.BeDataType
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.{ArduinoFunctionality, ListFunctionality, RobotFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.javacode.JavaProgramParser
@@ -72,13 +74,33 @@ object KnownDependencies {
 
   val signedRemainderImport: BeDependency = BeDependency(BeEntityName.fromCodeString("math"), Map(Python -> "import math"))
 
-  val textSplit: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookText"), Map(Java ->
+  /** Java's text operations without a method of `String` of the same meaning: splitting at a literal separator, and
+    * Python's `isalpha`.
+    */
+  val workbookText: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookText"), Map(Java ->
     """class WorkbookText {
       |    static java.util.List<String> split(String text, String separator) {
       |        if (separator.isEmpty()) throw new IllegalArgumentException("The separator must not be empty.");
       |        return new java.util.ArrayList<>(java.util.Arrays.asList(text.split(java.util.regex.Pattern.quote(separator), -1)));
       |    }
+      |
+      |    static boolean isLetters(String text) {
+      |        for (String character : characters(text)) {
+      |            if (!Character.isLetter(character.codePointAt(0))) return false;
+      |        }
+      |        return !text.isEmpty();
+      |    }
+      |
+      |    static java.util.List<String> characters(String text) {
+      |        java.util.List<String> characters = new java.util.ArrayList<>();
+      |        for (int i = 0; i < text.length(); i += Character.charCount(text.codePointAt(i))) {
+      |            characters.add(Character.toString(text.codePointAt(i)));
+      |        }
+      |        return characters;
+      |    }
       |}""".stripMargin))
+  /** The Java call that gives a text's characters, which Java loops over ([[BeForEach]]). */
+  val textCharacters: Seq[String] = Seq("WorkbookText", "characters")
   val randomInteger: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookRandom"), Map(
     Python -> "from random import randint",
     Java ->
@@ -121,7 +143,8 @@ object KnownDependencies {
       optional = true),
     Entry("FetchText", fetchText, Seq(BeIntrinsic.FetchText), javaFunction = Some(Seq("Web", "fetchText")),
       stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text")))), optional = true),
-    Entry("TextSplit", textSplit, Seq(BeIntrinsic.TextSplit)),
+    // Persisted by the name of its first operation.
+    Entry("TextSplit", workbookText, Seq(BeIntrinsic.TextSplit, BeIntrinsic.TextIsLetters)),
     Entry("RandomInteger", randomInteger, Seq(BeIntrinsic.RandomInteger),
       stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
     Entry("ListIndexOf", listIndexOf, Seq(BeIntrinsic.ListIndexOf)),
@@ -193,12 +216,17 @@ object KnownDependencies {
     entries.filter(_.intrinsics.exists(used)).map(_.dependency)
   }
 
-  /** The dependencies a program calls into, in registry order: [[calledIn]] and the helpers its operators need. */
+  /** The dependencies a program calls into, in registry order: [[calledIn]] and the helpers its operators and loops need
+    * (Java loops over a text's characters with `WorkbookText.characters`).
+    */
   def requiredBy(expression: BeExpression): Seq[BeDependency] = {
     val calls = expression.subtree.collect { case call: BeFunctionCall => call }
     val operators = calls.flatMap(_.operatorSymbol).toSet
-    calledIn(expression) ++
-      Option.when(operators("fmod"))(signedRemainderImport)
+    val textLoops = expression.subtree.exists {
+      case loop: BeForEach => BeForEach.iteratesText(loop)
+      case _ => false
+    }
+    (calledIn(expression) ++ Option.when(operators("fmod"))(signedRemainderImport) ++ Option.when(textLoops)(workbookText)).distinct
   }
 
   def definitionsFor(expression: BeExpression, language: ProgrammingLanguage): Seq[String] =

@@ -153,7 +153,7 @@ private[vm] object SnapUnsupported {
       case Some("reportReshape" | "doAddToList" | "reportRandom" | "reportLetter" | "reportTextSplit" | "reportListContainsItem" | "reportListIndex") => arity(2)
       case Some("doDeleteFromList") => arity(2).orElse(position(0))
       case Some("doInsertInList") => arity(3).orElse(position(1))
-      case Some("reportRound") => arity(1)
+      case Some("reportRound" | "reportUnicode" | "reportUnicodeAsLetter") => arity(1)
       case None if primitive.variable.isEmpty => Some(UnsupportedReason.BlockSelector)
       case _ => None
     }

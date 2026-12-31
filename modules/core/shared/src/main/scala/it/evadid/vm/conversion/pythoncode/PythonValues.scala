@@ -176,6 +176,9 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case BeIntrinsic.TextTrim => s"$receiver.strip()"
       case BeIntrinsic.TextContains => s"${operand(call.arguments(1), scope)} in $receiver"
       case BeIntrinsic.TextSplit => s"$receiver.split(${arguments.head})"
+      case BeIntrinsic.TextCode => s"ord(${value(call.arguments.head, scope)})"
+      case BeIntrinsic.TextFromCode => s"chr(${value(call.arguments.head, scope)})"
+      case BeIntrinsic.TextIsLetters => s"$receiver.isalpha()"
       case other => throw IllegalArgumentException(s"$other is not a text operation")
     }
   }

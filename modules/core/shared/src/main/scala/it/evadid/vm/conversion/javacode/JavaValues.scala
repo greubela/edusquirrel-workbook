@@ -133,6 +133,9 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case BeIntrinsic.TextTrim => s"$receiver.trim()"
       case BeIntrinsic.TextContains => s"$receiver.contains(${arguments.head})"
       case BeIntrinsic.TextSplit => s"WorkbookText.split(${value(call.arguments.head, scope)}, ${arguments.head})"
+      case BeIntrinsic.TextCode => s"Character.codePointAt(${value(call.arguments.head, scope)}, 0)"
+      case BeIntrinsic.TextFromCode => s"Character.toString(${asNumber(call.arguments.head, BeDataType.Int, scope)})"
+      case BeIntrinsic.TextIsLetters => s"WorkbookText.isLetters(${value(call.arguments.head, scope)})"
       case other => throw IllegalArgumentException(s"$other is not a text operation")
     }
   }

@@ -103,8 +103,8 @@ object PythonCorpus {
       "print(abs(size - 10))", "print(max(size, 3) - min(size, int(size)))")),
     unsupported("round", py("print(round(2.5))"), "round(2.5)"),
     unsupported("round to digits", py("print(round(2.567, 2))"), "round(2.567, 2)"),
-    unsupported("chr", py("print(chr(65))"), "chr(65)"),
-    unsupported("ord", py("print(ord(\"A\"))"), "ord(\"A\")"),
+    supported("chr", py("print(chr(65))")),
+    supported("ord", py("print(ord(\"A\"))")),
     unsupported("isinstance", py("print(isinstance(1, int))"), "isinstance(1, int)"),
     unsupported("type", py("print(type(1))"), "type(1)"),
     supportedInternal("input", py("x = input()", "print(x)", "print(input(\"Tag:\"))")),
@@ -149,10 +149,10 @@ object PythonCorpus {
     unsupported("raw text", py("print(r\"a\\n\")"), "r\"a\\n\""),
     unsupported("bytes", py("x = b\"a\""), "b\"a\""),
     unsupported("formatting", py("print(\"%d\" % 3)"), "\"%d\" % 3"),
-    unsupported("loop over text", py("for c in \"ab\":", "    print(c)"), "\"ab\"")
   )
 
   val control: Seq[RoundTripCase] = Seq(
+    supported("loop over text", py("for c in \"aÄ\":", "    print(ord(c))")),
     supported("if", py("x = 5", "if x > 3:", "    print(\"big\")")),
     supported("if else", py("x = 1", "if x > 3:", "    print(\"big\")", "else:", "    print(\"small\")")),
     supported("elif", py("x = 3", "if x > 3:", "    print(\"big\")", "elif x == 3:", "    print(\"three\")", "else:", "    print(\"small\")")),
