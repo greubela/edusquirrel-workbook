@@ -335,6 +335,11 @@ textarea.workbook-interaction {
     min-width: 0;
 }
 
+/* Another person's choice (the class overview): shown, not chosen. */
+.find-line-program--shown .code-view {
+    pointer-events: none;
+}
+
 /* The fullscreen editor: the program on the editor's surface, scrolling as a whole. */
 .find-line-editor {
     height: 100%;

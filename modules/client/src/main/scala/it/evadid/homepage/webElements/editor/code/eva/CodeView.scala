@@ -125,6 +125,10 @@ object CodeView {
   private final case class Panel(shown: Signal[Shown], humanLanguage: Signal[HumanLanguage], flowchart: Signal[Boolean], snapConfig: SnapCodeEditorConfig,
       picking: ProgrammingLanguage => Option[StatementPicking], blockPicking: Option[BlockPicking], height: () => Option[Double])
 
+  /** The mark of the chosen statement or block in a rendered code view (`view` or an element around it), if one shows. */
+  def chosenMark(view: org.scalajs.dom.Element): Option[org.scalajs.dom.Element] =
+    Option(view.querySelector(".cm-edusquirrel-statement--chosen, .snap-block-picker__mark--chosen"))
+
   private def view(language: ProgrammingLanguage, panel: Panel): HtmlAppElement =
     if blocks(language) then {
       val state = panel.shown.map {

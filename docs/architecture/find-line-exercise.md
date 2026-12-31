@@ -61,12 +61,15 @@ line numbers differ.
 ## Renderer and read-only editor
 
 [`HtmlFindLineRenderer`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/findLine/HtmlFindLineRenderer.scala)
-shows two cards: the drawing (`TurtleDrawingScenes.highlightedLineScene`, the line as `LineResult.Current`) and the
+is an `AnswerView.Card` ([renderer boundary](workbook-interaction-architecture.md#renderer-and-editor-boundary)) with the
+drawing as its module. It shows two cards: the drawing (`TurtleDrawingScenes.highlightedLineScene`, the line as `LineResult.Current`) and the
 program in [`CodeView`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/CodeView.scala),
 Eva's read-only view with its language tabs, which set the workbook's language. `CodeView` passes a `StatementPicking`
 per language to its `CodeMirrorEditor`, which shows the code read-only (`Content.Shown`): the pointer's line
 (`CodeMirrorHandle.lineAt`) gives the hovered statement, a click writes the answer to the bound answer Var, and hovered
 and chosen statements are line decorations (`setStatementMarks`, background only). Check button and feedback come from the shared interaction line.
+Its `overview` for reviewers shows the program alone in the language of the choice, since a choice is not shown in
+another language, and scrolls the preview to it (`WorkbookContentPreview.unframedProgram`, `CodeView.chosenMark`).
 
 The Snap tab shows the marked project in a [`SnapBlockPicker`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/snap/SnapBlockPicker.scala)
 instead of the plain preview: `SnapPreviewRenderer.renderBlocks` opens it in a temporary Snap world, as previews do, adds

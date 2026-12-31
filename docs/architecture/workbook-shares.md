@@ -39,4 +39,3 @@ as a parameter (`SectionMenu.taskPoints`), answers their preview from `AnswerPre
 ## Open
 
 - Learners who synchronize only to the blob layout are not read.
-- Assignment boards, slideshows and find-line exercises have no view of a copy; their answers show as text.
