@@ -33,10 +33,10 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
   // The shared analysis worker runs the program once the answer has rested; step navigation stays immediate.
   private val latest = analyzer.latestOf(source, entry, delay.toMillis.toInt)(_.drawingRun)
 
-  private val freshness = latest.map(_.map(_.freshness))
+  private val shown = latest.map(Some(_))
 
   private val commands: Signal[Vector[TurtleCommand[Double]]] =
-    latest.map(_.fold(Vector.empty)(_.value.turtleCommands.toVector)).distinct
+    latest.map(_.value.fold(Vector.empty)(_.turtleCommands.toVector)).distinct
 
   private val navigator = new StepNavigator(commands.map(_.size), text)
 
@@ -46,9 +46,9 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
     commands.combineWith(navigator.step).map((all, step) => TurtleStepPanel.scene(all, step).copy(template = template))
 
   override def getDomElement(): Element = div(cls := "step-panel turtle-step-panel",
-    LatestResultStatus.line(freshness, status),
+    LatestResultStatus.line(shown, status),
     // Each program and step gets a fresh board in its default view.
-    div(LatestResultStatus.dimmed(freshness), TurtleJsxGraphRenderer.render(scenes, "Turtle steps", text(TurtleJsxGraphRenderer.ResetViewLabel))),
+    div(LatestResultStatus.dimmed(shown), TurtleJsxGraphRenderer.render(scenes, "Turtle steps", text(TurtleJsxGraphRenderer.ResetViewLabel))),
     TurtleLegend(scenes.map(TurtleLegend.steps), text, single = true),
     navigator.element,
     p(cls := "step-panel__caption", aria.live := "polite", child.text <-- LabelSelection.formatted(commands.combineWith(navigator.step), Seq(InteractionEditorLabel.TurtleSteps("Start"), InteractionEditorLabel.TurtleSteps("Command")), text) { (all, step) =>

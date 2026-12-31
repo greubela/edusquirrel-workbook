@@ -26,25 +26,25 @@ final class RobotStepPanel(state: Signal[ProgrammingState], grader: RecreateWorl
 
   private val latest = runs.latest(state, grader.run)
 
-  private val freshness = latest.map(_.map(_.freshness))
+  private val shown = latest.map(Some(_))
 
   private val commands: Signal[Vector[RobotCommand]] =
-    latest.map(_.fold(Vector.empty)(_.value.commands(BeModules.Robot))).distinct
+    latest.map(_.value.fold(Vector.empty)(_.commands(BeModules.Robot))).distinct
 
   private val worlds: Signal[Vector[RobotWorld]] = commands.map(grader.start.replay)
 
   private val navigator = new StepNavigator(worlds.map(_.size - 1), text)
 
   /** The grader's verdict on a run that ended, with what it tells the learner. */
-  private val assessed: Signal[Option[(ExecutionOutcome, Verdict, Option[LanguageMapContentId])]] = latest.map(_.map(_.value).collect {
+  private val assessed: Signal[Option[(ExecutionOutcome, Verdict, Option[LanguageMapContentId])]] = latest.map(_.value.collect {
     case execution if execution.outcome != ExecutionOutcome.Cancelled =>
       val (verdict, message) = grader.evaluate(execution, target)
       (execution.outcome, verdict, message)
   })
 
   override def getDomElement(): Element = div(cls := "step-panel robot-step-panel",
-    LatestResultStatus.line(freshness, status),
-    div(LatestResultStatus.dimmed(freshness), cls <-- assessed.map(result => s"step-panel__frame${if result.exists(_._2 == Verdict.Correct) then " step-panel__frame--correct" else ""}"),
+    LatestResultStatus.line(shown, status),
+    div(LatestResultStatus.dimmed(shown), cls <-- assessed.map(result => s"step-panel__frame${if result.exists(_._2 == Verdict.Correct) then " step-panel__frame--correct" else ""}"),
       child <-- worlds.combineWith(navigator.step).map((worlds, step) =>
         RobotWorldPicture(worlds(step.min(worlds.size - 1)), text(InteractionEditorLabel.RobotWorld("Steps"))))),
     navigator.element,

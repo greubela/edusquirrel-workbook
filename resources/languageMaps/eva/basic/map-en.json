@@ -21,6 +21,7 @@
   "ContentDisplay-MissingContent": "[No Content Available]",
   "ContentDisplay-ResultPending": "Updating …",
   "ContentDisplay-ResultOutdated": {"template": "Outdated: _"},
+  "ContentDisplay-ResultNone": {"template": "No result yet: _"},
   "UnreadableElement-Title": "Unreadable element",
   "UnreadableElement-Text": "This part of the workbook cannot be shown. Saving keeps it unchanged.",
   "UnreadableElement-Saved": "Saved content",

@@ -30,7 +30,7 @@ final case class PreviewRuns(reader: ProgrammingState => AnnotationReader[Progra
     * ([[PreviewRuns.outcome]]).
     */
   def latest(source: Signal[ProgrammingState], run: ProgramRunRequest, delay: FiniteDuration = ProgramAnalyzer.restingDelay)
-    (using ExecutionContext): Signal[Option[LatestResult[ProgrammingState, ProgramRunRecord]]] =
+    (using ExecutionContext): Signal[LatestResult[ProgrammingState, ProgramRunRecord]] =
     LoadableSignals.latestResultOf(source, delay.toMillis.toInt)(this.run(_, run).map(PreviewRuns.outcome))
 }
 
@@ -64,8 +64,8 @@ object PreviewRuns {
   }
 
   /** Why the run a step panel shows is incomplete ([[incomplete]]), below the panel; nothing for a complete run. */
-  def problemLine(latest: Signal[Option[LatestResult[?, ProgramRunRecord]]], text: LanguageMapContentId => Signal[String]): Modifier[HtmlElement] =
-    child.maybe <-- latest.map(_.flatMap(shown => incomplete(shown.value.outcome, text))).distinct
+  def problemLine(latest: Signal[LatestResult[?, ProgramRunRecord]], text: LanguageMapContentId => Signal[String]): Modifier[HtmlElement] =
+    child.maybe <-- latest.map(_.value.flatMap(shown => incomplete(shown.outcome, text))).distinct
       .map(_.map(problem => p(cls := "step-panel__problem", child.text <-- problem)))
 
   /** Why a preview shows no complete run, in page words: a run stopped at a part that cannot run as the console words

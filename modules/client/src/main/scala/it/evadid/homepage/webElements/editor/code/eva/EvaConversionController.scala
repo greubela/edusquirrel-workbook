@@ -48,7 +48,7 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
     */
   val analysed: Signal[Option[Analysed]] =
     LoadableSignals.latest(requests.combineWith(analysis).map((current, status) => current -> status.map(Right(_))))
-      .map(_.map(latest => Analysed(latest.from.state, latest.value))).distinct
+      .map(latest => latest.value.map(Analysed(latest.from.state, _))).distinct
 
   /** What switching to `language` does with the answer: pending while the current answer is analysed (every
     * re-analysis included, so the tabs offer only what the current answer converts to), then that analysis; the

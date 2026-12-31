@@ -276,7 +276,8 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   /** The latest annotation of `format` that `request` asks for, as a view of `forState` shows it ([[LatestResult.after]]):
     * `forState`'s own where it has a value (completed, or the parts of a run so far), else the latest completed one of
     * any answer ([[FeedbackRecord.latestCompleted]], from the history or, for formats it does not record, from this
-    * session), pending while `forState`'s is requested and outdated where `forState` has none.
+    * session), pending while `forState`'s is requested and outdated where `forState` has none. `None` while no answer
+    * has a value: a view then shows `forState`'s own annotation, whose state says the rest.
     */
   def latestAnnotation[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
       request: AnnotationRequest = AnnotationRequest.OfAnswer): Option[LatestResult[StateReference, A]] = {
@@ -287,8 +288,8 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     val earlier =
       if format.persisted then history.latestCompleted(format, answers)
       else FeedbackRecord.latestCompleted(annotations.cacheCopy().values.flatMap(_.as(FeedbackSource.Annotation(format))), answers)
-    LatestResult.after(earlier.flatMap(record => record.outcome.arrived.map(LatestResult(_, record.state, Freshness.Current))),
-      history.referenceOf(forState), FeedbackControl.ownResult(getCurrentStateOfAnnotation(format, forState, request)))
+    Some(LatestResult.after(earlier.flatMap(record => record.outcome.arrived.map(value => LatestResult(Some(value), record.state, Freshness.Current))),
+      history.referenceOf(forState), FeedbackControl.ownResult(getCurrentStateOfAnnotation(format, forState, request)))).filter(_.value.nonEmpty)
   }
 
   /** Joins a running annotation of `format` for the current answer and `request`, returns its recorded one when that

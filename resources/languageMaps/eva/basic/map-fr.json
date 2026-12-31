@@ -21,6 +21,7 @@
   "ContentDisplay-MissingContent": "[Aucun contenu disponible]",
   "ContentDisplay-ResultPending": "Mise à jour …",
   "ContentDisplay-ResultOutdated": {"template": "Obsolète : _"},
+  "ContentDisplay-ResultNone": {"template": "Pas encore de résultat : _"},
   "UnreadableElement-Title": "Élément illisible",
   "UnreadableElement-Text": "Cette partie du cahier ne peut pas être affichée. L’enregistrement la conserve telle quelle.",
   "UnreadableElement-Saved": "Contenu enregistré",

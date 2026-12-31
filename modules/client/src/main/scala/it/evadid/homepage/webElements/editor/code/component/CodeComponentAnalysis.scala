@@ -30,16 +30,16 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
     * the next is analysed.
     */
   val unknownClasses: Signal[UmlStructureSelector.Unknown] = analysis.map { latest =>
-    val unknown = latest.flatMap(_.value.unknownDependency)
+    val unknown = latest.value.flatMap(_.unknownDependency)
     UmlStructureSelector.Unknown(unknown.fold(UmlClassDiagram(Nil))(ProgrammingStateConverter.unknownUmlDiagram),
-      latest.forall(_.freshness == Freshness.Pending))
+      latest.freshness == Freshness.Pending)
   }
 
   private val focused = state.map(current => (current.focus, current.text)).distinct
 
   /** Located diagnostics (unknown names, unreadable statements, …), only while the analysis describes the current source. */
   val warnings: Signal[Seq[CodeMirrorEditor.Diagnostic]] = marked(analysis.combineWith(messages).map {
-    case (Some(LatestResult(result, _, Freshness.Current)), message) => result.diagnostics.map(found => found -> message(found.message))
+    case (LatestResult(Some(result), _, Freshness.Current), message) => result.diagnostics.map(found => found -> message(found.message))
     case _ => Nil
   })
 
@@ -50,7 +50,7 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
     }.flatten)
 
   /** Whether the last analysis found statements it cannot read: it stays while the next is analysed. */
-  val unreadable: Signal[Boolean] = analysis.map(_.exists(_.value.diagnostics.exists(_.kind == DiagnosticKind.Unreadable))).distinct
+  val unreadable: Signal[Boolean] = analysis.map(_.value.exists(_.diagnostics.exists(_.kind == DiagnosticKind.Unreadable))).distinct
 
   /** The shown module's main methods ([[ProgrammingStateConverter.mainEntries]]) with the text they were found in:
     * the last ones stay while the next is analysed and while the source has unfinished brackets, strings or comments
@@ -59,7 +59,7 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
   val located: Signal[(Vector[MainEntry], String)] = LoadableSignals.latest(analysis.combineWith(focused, structureReady).map {
     case (latest, (focus, text), ready) => text -> readable(latest, ready)(_.mains.filter(_.module == focus))
   })
-    .map(_.fold((Vector.empty[MainEntry], ""))(kept => kept.value -> kept.from)).distinct
+    .map(kept => kept.value.fold((Vector.empty[MainEntry], ""))(_ -> kept.from)).distinct
 
   /** The main methods of [[located]]. */
   val mains: Signal[Vector[MainEntry]] = located.map(_._1).distinct
@@ -67,15 +67,15 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
   /** The main methods of every module, which the diagram flags: the last ones stay as [[located]]'s do. */
   val allMains: Signal[Set[StructurePath]] = LoadableSignals.latest(program.combineWith(analysis, structureReady).map(
     (current, latest, ready) => current -> readable(latest, ready)(_.mains.map(_.path).toSet)))
-    .map(_.fold(Set.empty[StructurePath])(_.value)).distinct
+    .map(_.value.getOrElse(Set.empty[StructurePath])).distinct
 
   /** The status of `view` of the current program's analysis while its sources can be read: pending while they cannot,
     * since no declarations are found in them then, so that the last result stays.
     */
-  private def readable[A](latest: Option[LatestResult[ProgrammingState, ProgramAnalysis]], ready: Boolean)(view: ProgramAnalysis => A)
+  private def readable[A](latest: LatestResult[ProgrammingState, ProgramAnalysis], ready: Boolean)(view: ProgramAnalysis => A)
     : Loadable[Either[MessageText, A]] = latest match {
-    case Some(LatestResult(result, _, Freshness.Current)) if ready => Loadable.Ready(Right(view(result)))
-    case Some(LatestResult(_, _, Freshness.Outdated(reason))) if ready => Loadable.Ready(Left(reason))
+    case LatestResult(Some(result), _, Freshness.Current) if ready => Loadable.Ready(Right(view(result)))
+    case LatestResult(_, _, Freshness.Outdated(reason)) if ready => Loadable.Ready(Left(reason))
     case _ => Loadable.Pending
   }
 }

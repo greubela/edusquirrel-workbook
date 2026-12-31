@@ -29,7 +29,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
 
   private val runs = PreviewRuns.unrecorded(ExecutionContextInformation.default)
 
-  private val status = LatestResultStatus.Labels(Val("updating"), Val("outdated: _"), Val(_.technical))
+  private val status = LatestResultStatus.Labels(Val("updating"), Val("outdated: _"), Val("none yet: _"), Val(_.technical))
 
   private def sortRun(example: Seq[Int]) = ProgramRunRequest(ProgramEntry.Call(FunctionReference("sortiere"), Seq(ProgramValue.NumberList(example))))
 
