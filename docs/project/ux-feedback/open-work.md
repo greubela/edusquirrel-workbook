@@ -38,6 +38,15 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Snap, chapter 3, tasks 3 and 4** suddenly could no longer be edited. Investigate. | unclear |
 | **Attempt counter** as part of the interaction configuration. There is no "partly correct" result. | medium |
 
+## Migrated workbooks
+
+New interactions that a migrated workbook needs to reach the original's full functionality. Each gets its own design
+session before it is built.
+
+| To-do | Effort |
+| --- | --- |
+| **Autonomous weapons, chapters 2 and 3:** reuse the threshold neuron and the pixel canvas from the image recognition workbook (`CreateImageRecognitionWorkbook`) for the hand-computed neuron and the digit drawing; the native edition shows them as text and figures until then. | medium, design session |
+
 ## Unclear: ask before working on these
 
 - "Page margin like an artifact", Esc in the window, mouse-over when embedded.
