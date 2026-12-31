@@ -25,8 +25,6 @@ object AppFont {
   def defaultFont: AppFont = AppFont("Arial", 12)
 
   def AnonymousPro: AppFont = AppFont("Anonymous Pro", 32)
-
-  val Aptos: AppFont = AppFont("Aptos", 12)
 }
 
 /** Contract implemented by each core platform's native text measuring backend. */
