@@ -46,6 +46,9 @@ private[vm] object DictIntrinsics extends IntrinsicTheme {
     case _ => None
   }
 
+  override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
+    TypedResolution.methods(this, _.isInstanceOf[BeDataType.DictType])((intrinsic, dict, arguments) => Right(DictFunctionality.call(intrinsic, dict, arguments))))
+
   override val methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map(
     (Java, "get", 1) -> BeIntrinsic.DictGet,
     (Java, "getOrDefault", 2) -> BeIntrinsic.DictGetOrDefault, (Python, "get", 2) -> BeIntrinsic.DictGetOrDefault,

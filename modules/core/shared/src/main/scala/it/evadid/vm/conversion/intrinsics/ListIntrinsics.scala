@@ -4,7 +4,9 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
-import it.evadid.vm.modules.ListFunctionality
+import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
+import it.evadid.vm.conversion.neutral.NeutralOperator
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 
@@ -41,18 +43,37 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
     */
   private val functions: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map((Python, "index_of", 1) -> BeIntrinsic.ListIndexOf)
 
-  /** The list operation `language` writes as the function `name` of a list and `arity` further arguments, if any. */
-  def function(language: ProgrammingLanguage, name: String, arity: Int): Option[BeIntrinsic] = functions.get((language, name, arity))
+  private def isList(value: BeExpression): Boolean = value.staticInformationExpression.staticType.isInstanceOf[BeDataType.ListType]
 
-  /** The removal without a position ([[ListFunctionality.Removal]]) `language` writes as the method `name` of a list
-    * with `arguments`: Python's `xs.remove(v)` and `xs.pop()`.
+  /** Python's removals without a position from a list whose receiver can be read twice ([[ListFunctionality.Removal]]):
+    * `xs.remove(v)` removes at `index_of(xs, v)`, `xs.pop()` is `xs.pop(len(xs) - 1)`. Then a list's methods; its
+    * functions (`index_of`) and the length function of texts and collections ([[lengthFunction]]).
     */
-  def removal(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[ListFunctionality.Removal] =
-    (language, name, arguments) match {
-      case (Python, "remove", List(value)) => Some(ListFunctionality.Removal.First(value))
-      case (Python, "pop", Nil) => Some(ListFunctionality.Removal.Last)
+  override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
+    (language, use) => use match {
+      case TypedUse.Method(list, "remove", List(value), Some(_)) if language == Python && isList(list) =>
+        Some(Resolved.Bound(ListFunctionality.call(BeIntrinsic.ListRemoveAt, list,
+          List(ListFunctionality.call(BeIntrinsic.ListIndexOf, list, List(value))))))
+      case TypedUse.Method(list, "pop", Nil, Some(written)) if language == Python && isList(list) =>
+        Some(Resolved.Rewritten(E.MethodCall(written, "pop",
+          Seq(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(written)), E.Literal("1"))))))
       case _ => None
-    }
+    },
+    TypedResolution.methods(this, _.isInstanceOf[BeDataType.ListType])((intrinsic, list, arguments) => Right(ListFunctionality.call(intrinsic, list, arguments))),
+    (language, use) => use match {
+      case TypedUse.Function(name, list :: rest) if functions.contains((language, name, rest.size)) =>
+        functions.get((language, name, rest.size)).map(intrinsic =>
+          if isList(list) then Resolved.Bound(ListFunctionality.call(intrinsic, list, rest)) else Resolved.Unsupported(UnsupportedReason.IndexLists))
+      case TypedUse.Function(name, List(counted)) if lengthFunction(language).contains(name) =>
+        (counted.staticInformationExpression.staticType match {
+          case BeDataType.String => Some(TextIntrinsics.call(BeIntrinsic.TextLength, counted, Nil))
+          case _: BeDataType.ListType => Some(ListFunctionality.call(BeIntrinsic.ListLength, counted, Nil))
+          case _: BeDataType.SetType => Some(SetFunctionality.call(BeIntrinsic.SetSize, counted, Nil))
+          case _: BeDataType.DictType => Some(DictFunctionality.call(BeIntrinsic.DictSize, counted, Nil))
+          case _ => None
+        }).map(Resolved.Bound(_))
+      case _ => None
+    })
 
   /** How a language counts a list's items when that is no method: Java's array attribute `xs.length`. */
   def lengthAttribute(language: ProgrammingLanguage): Option[String] = Option.when(language == AppLanguage.Java)("length")

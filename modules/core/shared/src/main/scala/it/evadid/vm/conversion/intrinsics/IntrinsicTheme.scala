@@ -53,6 +53,11 @@ trait IntrinsicTheme {
   /** The calls of this theme's kind a language writes that are known to have no shared meaning. */
   def unsupported: Seq[UnsupportedCall] = Seq.empty
 
+  /** How the binder resolves uses of this theme's operations whose meaning depends on types, in the order they are
+    * tried.
+    */
+  private[conversion] def resolutions: Seq[TypedResolution] = Seq.empty
+
   /** Operations a language writes as methods of a value of this theme's type, by name and number of arguments. Which
     * values have the type is known only when binding, so the binder reads these.
     */

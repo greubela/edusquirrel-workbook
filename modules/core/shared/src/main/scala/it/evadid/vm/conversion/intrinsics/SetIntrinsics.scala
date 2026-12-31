@@ -5,7 +5,6 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.modules.SetFunctionality
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralOperator}
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
@@ -42,10 +41,8 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
     (Java, "removeAll", 1) -> BeIntrinsic.SetRemoveAll, (Python, "difference_update", 1) -> BeIntrinsic.SetRemoveAll,
     (Java, "containsAll", 1) -> BeIntrinsic.SetContainsAll, (Python, "issuperset", 1) -> BeIntrinsic.SetContainsAll)
 
-  /** Set algebra a language writes as an operator on two sets ([[operator]]) or as a method beyond [[methods]]
-    * ([[relation]]).
-    */
-  enum SetAlgebra {
+  /** Set algebra a language writes as an operator on two sets or as a method beyond [[methods]]. */
+  private enum SetAlgebra {
     /** An operation of the first set taking the second. */
     case Operation(intrinsic: BeIntrinsic)
     /** Whether the second set contains the first ([[SetFunctionality.contained]]). */
@@ -53,12 +50,12 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
     /** No shared form. */
     case SymmetricDifference
 
-    /** This algebra of `first` and `second`, or why it has no shared form for them. */
-    def of(first: BeExpression, second: BeExpression): Either[UnsupportedReason, BeFunctionCall] = this match {
+    /** This algebra of `first` and `second`. */
+    def of(first: BeExpression, second: BeExpression): Resolved = Resolved.of(this match {
       case Operation(intrinsic) => SetFunctionality.bound(intrinsic, first, List(second))
       case Subset => SetFunctionality.contained(first, second)
       case SymmetricDifference => Left(UnsupportedReason.SymmetricDifference)
-    }
+    })
   }
 
   import SetAlgebra.{Operation, Subset, SymmetricDifference}
@@ -69,7 +66,9 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
     (Python, NeutralOperator.Minus) -> Operation(BeIntrinsic.SetDifference), (Python, NeutralOperator.GreaterEqual) -> Operation(BeIntrinsic.SetContainsAll),
     (Python, NeutralOperator.LessEqual) -> Subset, (Python, NeutralOperator.BitXor) -> SymmetricDifference)
 
-  /** Python's `a op= b` on two sets ([[NeutralCollectionOperation.Update]]), which changes `a` in place. */
+  /** Python's `a op= b` on two sets, which changes `a` in place; any other operator (`^=`) is the symmetric
+    * difference, the only other one Python has on sets.
+    */
   private val updates: Map[(ProgrammingLanguage, NeutralOperator), SetAlgebra] = Map(
     (Python, NeutralOperator.BitOr) -> Operation(BeIntrinsic.SetAddAll), (Python, NeutralOperator.BitAnd) -> Operation(BeIntrinsic.SetRetainAll),
     (Python, NeutralOperator.Minus) -> Operation(BeIntrinsic.SetRemoveAll))
@@ -77,15 +76,16 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
   /** Python's `a.issubset(b)`, which [[methods]] cannot hold, as it is `b`'s operation. */
   private val relations: Map[(ProgrammingLanguage, String), SetAlgebra] = Map((Python, "issubset") -> Subset)
 
-  /** The set algebra `language` writes as `operator` between two sets, if any. */
-  private[conversion] def operator(language: ProgrammingLanguage, operator: NeutralOperator): Option[SetAlgebra] = operators.get((language, operator))
+  private def isSet(value: BeExpression): Boolean = value.staticInformationExpression.staticType.isInstanceOf[BeDataType.SetType]
 
-  /** The change in place `a operator= b` makes to the set `a` in `language`; any other operator (`^=`) is reported as
-    * the symmetric difference, the only other one Python has on sets.
-    */
-  private[conversion] def update(language: ProgrammingLanguage, operator: NeutralOperator): SetAlgebra =
-    updates.getOrElse((language, operator), SymmetricDifference)
-
-  /** The set algebra `language` writes as the method `name` of a set taking one other set, if any. */
-  def relation(language: ProgrammingLanguage, name: String): Option[SetAlgebra] = relations.get((language, name))
+  /** A set's methods, then its relations; the operators and updates between two sets. */
+  override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
+    TypedResolution.methods(this, _.isInstanceOf[BeDataType.SetType])(SetFunctionality.bound),
+    (language, use) => use match {
+      case TypedUse.Method(set, name, List(other), _) if isSet(set) => relations.get((language, name)).map(_.of(set, other))
+      case TypedUse.Operator(operator, first, second) if isSet(first) && isSet(second) => operators.get((language, operator)).map(_.of(first, second))
+      case TypedUse.Update(operator, first, second) if isSet(first) && isSet(second) =>
+        Some(updates.getOrElse((language, operator), SymmetricDifference).of(first, second))
+      case _ => None
+    })
 }

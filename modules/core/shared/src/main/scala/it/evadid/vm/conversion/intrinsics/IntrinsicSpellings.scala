@@ -33,6 +33,14 @@ private[vm] object IntrinsicSpellings {
 
   private val unsupported: Seq[UnsupportedCall] = themes.flatMap(_.unsupported)
 
+  private val resolutions: Seq[TypedResolution] = themes.flatMap(_.resolutions)
+
+  /** What `use`, written in `language`, means by its operands' types: the first theme resolution that applies
+    * ([[TypedResolution]]); none when the binder binds it as it is.
+    */
+  def resolve(language: ProgrammingLanguage, use: TypedUse): Option[Resolved] =
+    resolutions.iterator.flatMap(_.resolve(language, use)).nextOption()
+
   /** The constant `language` writes as the name or field `path`, if any ([[IntrinsicTheme.fields]]). */
   def field(language: ProgrammingLanguage, path: Seq[String]): Option[IntrinsicField] =
     fields.find(field => field.language == language && field.path == path)

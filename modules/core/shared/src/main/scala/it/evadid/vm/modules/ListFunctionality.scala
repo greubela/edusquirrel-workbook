@@ -126,8 +126,9 @@ object ListFunctionality {
 
   /** Python's removals without a position, which are the removal at a computed one ([[BeIntrinsic.ListRemoveAt]]):
     * `xs.remove(v)` removes at `index_of(xs, v)` (no item there when `v` is missing, which fails as Python does),
-    * `xs.pop()` at `len(xs) - 1`. Unlike Python's `remove`, both yield the removed item. Python reads and writes them
-    * through this one definition; the other languages write the computed position.
+    * `xs.pop()` at `len(xs) - 1`. Unlike Python's `remove`, both yield the removed item. Python's writer writes them
+    * so ([[removal]]), reading resolves them (`ListIntrinsics.resolutions`); the other languages write the computed
+    * position.
     */
   enum Removal {
     case First(value: BeExpression)
