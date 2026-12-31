@@ -59,7 +59,7 @@ object EvaEditorLabels {
       history = AnswerHistory.Labels.fromContent(text),
       conversion = EvaConversionTexts.fromContent(text, messages),
       stateDialogs = EvaStateDialogTexts.fromContent(text, messages),
-      execution = ProgrammingExecutionLabels.fromContent(text),
+      execution = ProgrammingExecutionLabels.fromContent(text, messages),
       debugger = ProgramDebuggerLabels(text),
       projectImport = ProjectImportLabels.fromContent(text),
       blocks = BlockEditorLabels.fromContent(text),

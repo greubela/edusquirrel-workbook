@@ -107,7 +107,7 @@ final case class SettingsPage(fullInfo: FullInfo) {
   }
 
   private def running(editors: Var[FractionalCodeEditorConfig]): Section = {
-    val labels = ProgrammingExecutionLabels.fromContent(id => fullInfo.signals.textSignal(id))
+    val labels = ProgrammingExecutionLabels.fromContent(id => fullInfo.signals.textSignal(id), fullInfo.signals.messages)
     val runner = editors.runnerVar
     Section(InteractionEditorLabel.ProgramExecution("Runner"), None,
       row(text(WorkbookLabel.Settings("Runner")), Some(text(WorkbookLabel.Settings("RunnerHint"))), choices(ProgramEngine.values.toSeq, runner, labels.runnerOf)))

@@ -279,6 +279,14 @@ case class InteractionHistory[F <: InteractionFormat](
     feedbackState(FeedbackSelection.of(FeedbackSource.Annotation(format)), state,
       Option.when(format.concurrentRequests)(format.answers(state, _, request)))
 
+  /** The latest completed annotation of `format` of any answer ([[FeedbackRecord.latestCompleted]]), of those whose value
+    * answers the request where `answers` is given: what a view keeps showing while the current answer has none
+    * ([[it.evadid.workbook.control.FeedbackControl.latestAnnotation]]).
+    */
+  def latestCompleted[A](format: AnnotationFormat[InteractionFormat.State[F], A], answers: Option[A => Boolean] = None): Option[FeedbackRecord[A]] =
+    FeedbackRecord.latestCompleted(endedRecords.flatMap((_, record) => record.as(FeedbackSource.Annotation(format)))
+      .filter(record => answers.forall(asked => record.outcome.arrived.forall(asked))))
+
   /** The grading of `state` by `grader` that stands for it, if one ended ([[recordedFeedback]]). */
   def recordedGrading(grader: WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]],
       state: InteractionFormat.State[F]): Option[FeedbackRecord[Assessment[InteractionFormat.Grading[F]]]] =

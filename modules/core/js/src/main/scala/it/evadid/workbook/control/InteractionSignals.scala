@@ -4,7 +4,8 @@ import com.raquo.airstream.state.{LazyDerivedVar, LazyStrictSignal}
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.state.StateHelper.RichObservableValue
 import it.evadid.core.datastructures.state.observable.ObservableValue
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{InteractionFormat, StateReference, WorkbookInteractionElement}
+import it.evadid.core.datastructures.state.LatestResult
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.workbook.sync.{SyncInformationWithContext, UpdateImportance}
@@ -66,10 +67,26 @@ object InteractionSignals {
     def annotationSignal[F <: InteractionFormat, A](interaction: WorkbookInteractionElement[F],
         format: AnnotationFormat[InteractionFormat.State[F], A],
         request: AnnotationRequest = AnnotationRequest.OfAnswer): Signal[FeedbackState[A]] =
+      ofCurrentAnswer(interaction, format)((control, answer) => control.getCurrentStateOfAnnotation(format, answer, request), FeedbackState.NotRequested)
+
+    /** The latest annotation of `format` that `request` asks for, as views of the current answer show it
+      * ([[FeedbackControl.latestAnnotation]]): the answer's own, else the latest completed one of an earlier answer,
+      * pending or outdated; `None` while there never was one. It follows the session's [[FeedbackControl]].
+      */
+    def latestAnnotation[F <: InteractionFormat, A](interaction: WorkbookInteractionElement[F],
+        format: AnnotationFormat[InteractionFormat.State[F], A],
+        request: AnnotationRequest = AnnotationRequest.OfAnswer): Signal[Option[LatestResult[StateReference, A]]] =
+      ofCurrentAnswer(interaction, format)((control, answer) => control.latestAnnotation(format, answer, request), None)
+
+    /** `read` of the current answer in the session's [[FeedbackControl]], anew whenever the history or a running
+      * annotation of `format` changes; `none` without a current answer.
+      */
+    private def ofCurrentAnswer[F <: InteractionFormat, A, R](interaction: WorkbookInteractionElement[F],
+        format: AnnotationFormat[InteractionFormat.State[F], A])(read: (FeedbackControl[F], InteractionFormat.State[F]) => R, none: R): Signal[R] =
       projection(_.session).map(_ => controller.feedback(interaction)).flatMapSwitch { control =>
         val running = control.runningAnnotations(format).fold(Signal.fromValue(Map.empty))(_.toSignal(Map.empty))
         historySignal(interaction).combineWith(running).map((history, _) =>
-          history.latestAnswer.fold(FeedbackState.NotRequested)(answer => control.getCurrentStateOfAnnotation(format, answer.value, request)))
+          history.latestAnswer.fold(none)(answer => read(control, answer.value)))
       }.distinct
 
     /** The sync report of `interaction`. */

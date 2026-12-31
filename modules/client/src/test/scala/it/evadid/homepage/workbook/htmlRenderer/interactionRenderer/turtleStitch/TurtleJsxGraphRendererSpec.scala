@@ -24,7 +24,6 @@ import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.homepage.control.analysis.LocalWorker
-import org.scalajs.dom
 import scala.concurrent.duration.*
 
 class TurtleJsxGraphRendererSpec extends EditorDomSuite {
@@ -105,31 +104,28 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     assert(!empty.matches)
   }
 
-  test("while the program cannot be drawn, the shape preview keeps its last drawing and reports why") {
+  test("while the program cannot be drawn, the shape preview keeps its last drawing and says why") {
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
     def python(code: String) = ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)
 
-    val answer = Var(python("forward("))
+    val answer = Var(python("forward(12)"))
     val element = CompareShapePreview(pageInfo, answer.signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"),
       ShapeComparison(), 20.millis, LocalWorker.analyzer()).getDomElement()
     val close = mount(element)
     val root = element.ref
 
-    def alert = Option(root.querySelector("[role=alert]"))
+    def status = Option(root.querySelector("[role=status]")).fold("")(_.textContent)
 
-    def board = Option(root.querySelector("[aria-busy]")).filter(_.parentNode.asInstanceOf[dom.html.Element].style.display != "none")
+    def board = Option(root.querySelector("[aria-busy]"))
 
     (for {
-      _ <- pollUntil(alert.isDefined, root.innerHTML)
-      _ = assertEquals(board, None, "before any success the error stands alone")
-      _ = answer.set(python("forward(12)"))
-      _ <- pollUntil(alert.isEmpty && board.isDefined, root.innerHTML)
+      _ <- pollUntil(board.isDefined && status.isEmpty, root.innerHTML)
       drawn = board.get
       _ = answer.set(python("forward(12)\nforward("))
-      _ <- pollUntil(alert.isDefined, root.innerHTML)
-      _ = assert(board.exists(_ eq drawn), "the last valid drawing stays shown")
+      _ <- pollUntil(status.nonEmpty, root.innerHTML)
+      _ = assert(board.exists(_ eq drawn), "the last drawing stays shown")
       _ = answer.set(python("forward(12)"))
-      _ <- pollUntil(alert.isEmpty, root.innerHTML)
+      _ <- pollUntil(status.isEmpty, root.innerHTML)
       _ = assert(board.exists(_ eq drawn), "the same drawing is current again")
     } yield ()).andThen(_ => close())
   }

@@ -164,6 +164,13 @@ object FeedbackRecord {
       .map((winner, outcome) => all(winner).copy(outcome = outcome))
   }
 
+  /** The latest completed record among `records`, of any answers: the earlier result a view keeps while the current
+    * answer has none ([[it.evadid.core.datastructures.state.LatestResult]]). History and session records alike are
+    * chosen by this rule.
+    */
+  def latestCompleted[V](records: Iterable[FeedbackRecord[V]]): Option[FeedbackRecord[V]] =
+    records.filter(_.outcome.completed).maxByOption(_.time)
+
   /** Records as saved, the value with its source's codec, which selects it when reading; `sources` reads the sources
     * ([[FeedbackSource.codec]]).
     */

@@ -120,7 +120,8 @@ class ProjectDownloadSpec extends EditorDomSuite {
   }
 
   private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("previous main"), Val("next main"), Val("runner"), Val("statically"), Val("in Pyodide"), Val("in Pyodide, else statically"), Val("choose runner"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"),
-    Val("Download"), Val("executed:"), Val("no main found"), Val("drafts left:"), Val("stops at:"), Val("not supported: _"), cause => Val(s"failed: $cause"))
+    Val("Download"), Val("executed:"), Val("no main found"), Val("drafts left:"), Val("stops at:"), Val("not supported: _"), cause => Val(s"failed: $cause"),
+    it.evadid.homepage.webElements.basic.LatestResultStatus.Labels(Val("updating"), Val("outdated: _"), Val(_.technical)))
 
   test("the download button saves the program in the language it is given, such as the one a preview shows") {
     val recorder = Recorder()
