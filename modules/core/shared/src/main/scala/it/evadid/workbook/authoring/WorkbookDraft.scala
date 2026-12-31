@@ -52,8 +52,8 @@ final case class WorkbookDraft(workbook: Workbook, texts: ParsedTriples, textGro
   }.toSet
 
   /** The note an opened draft shows where some of its elements cannot be read ([[UnreadableElement]]). */
-  def unreadableNote: Option[String] = Option(UnreadableElement.in(workbook)).filter(_.nonEmpty).map(found =>
-    s"${found.size} element(s) cannot be read and are kept unchanged when saving: ${found.map(_.elementId.text).mkString(", ")}.")
+  def unreadableNote: Option[WorkbookEditProblem] = Option(UnreadableElement.in(workbook)).filter(_.nonEmpty).map(found =>
+    WorkbookEditProblem.UnreadableElements(found.map(_.elementId)))
 
   /** A new element id `<workbook>-<stem>-<n>`, `n` the smallest number not in use. */
   def newId(stem: String): ElementId =

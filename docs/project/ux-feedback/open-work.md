@@ -37,6 +37,36 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Safari:** submitting failed, students had to switch to Chrome. Reproduce. | unclear |
 | **Snap, chapter 3, tasks 3 and 4** suddenly could no longer be edited. Investigate. | unclear |
 | **Attempt counter** as part of the interaction configuration. There is no "partly correct" result. | medium |
+| **Figure in colour instead of black and white.** The turtle preview ignores colours too; ideas: a "coloured" area below the preview that shows it in colour on mouse-over, or a tooltip with the coloured SVG. | medium |
+| **Image editor for sketch tasks.** "Sketch the output, e.g. in Paint" (PRIMM 2.1 and similar) needs a drawing field instead of a text field. | medium to large |
+| **Feedback on a task:** a tile in the interaction panel (thumbs up/down and free text), or a "study mode" in the user config that shows the feedback section after every interaction. PRIMM's per-task survey would become this. | medium |
+| **The preview gives the result away:** the output is visible before the prediction task is done (PRIMM 2.2). Idea: a covered preview line with a button that shows the real preview full screen. | small to medium |
+| **Author in the title bar.** A workbook's author (e.g. Maximilian Droste for PRIMM) shows in the workbook's title bar instead of a credits text in the overview. | small |
+| **Make the place of grading more obvious**, e.g. an arrow fading in beside the panel that points to the check button when nobody checks for 10 s after answering. Designed in its own thread. | medium |
+| **Low-threshold keyword check:** an accepted answer that counts when the text contains one of its words, ignoring case ("farb", "colo", "farve"), as a cheap alternative to LLM grading of short answers. | small |
+
+## Migrated workbooks: own design sessions
+
+New interactions that a migrated workbook needs to reach the original's full functionality. Each needs its own design
+session with Andre before it is built or changed.
+
+| To-do | Effort |
+| --- | --- |
+| **Cluster editor** (face recognition workbook, p. 7): learners mark groups of points in a scatter plot. Own design session. | larger |
+| **Step simulator for k-NN and k-means** (face recognition workbook, chapters 5 and 6, and 8.3 of the original): run the algorithms step by step, including k-NN on the real LFW face vectors, which needs the data and vector maths in the browser. Own design session. | larger |
+| **Gradable format of the k-NN programming task** (face recognition workbook, chapter 7): the native edition stores points and labels in two parallel lists and gives the sorting, because the Python reader supports neither mixed lists nor lambdas. Review the expected solution's structure by hand with Andre; larger changes may be needed for a sensible, gradable format. | medium |
+
+### Image recognition workbook
+
+The [image recognition workbook](../../lookandfeel/workbooks/image-recognition.md) adapts these tasks of the original
+with existing interactions; implementing them in full needs a new interaction, each with its own design session first.
+
+| To-do | Effort |
+| --- | --- |
+| **Image hotspots.** Marking hazards in the street picture (part 1, chapter 1.1, task 1); today a table "Gefahr \| Beschreibung". Own design session. | medium |
+| **Picture choice.** Ticking the cat photos in the photo library (part 1, chapter 1.2, task 4); today a written answer. Own design session. | medium |
+| **Network editor.** Drawing hidden neurons and their connections (part 2, chapter 3, tasks 2, 5 and 6), including the simplified five-pixel network of option 2; today a detector table, a pixel canvas with fixed detectors and four threshold neurons. Own design session. | large |
+| **Guessing game with game state.** Guessing digits by naming fields, with rounds and score (part 2, chapter 3, task 3); today played on paper. Own design session. | medium |
 
 ## Unclear: ask before working on these
 

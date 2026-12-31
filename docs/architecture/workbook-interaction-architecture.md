@@ -167,7 +167,8 @@ or literal content), resolved by `HomepageSignalInfo.contentSignal` without
 flattening the saved model to strings. Optional explanations say why an option is right or wrong
 (`WorkbookContentChoiceInteraction.explanations`, rules in `ChoiceGrader`); several show as one
 `WorkbookContent.CombinedContent`. A `TextInteraction` with a `TextCheck` is checked on request against accepted
-spellings, by the rule of table cells (`AcceptedAnswers`). Grader codecs are registered in the
+spellings, a `NumberInteraction` against accepted numbers read in its mode, both by the rule of table cells
+(`AcceptedAnswers`, numbers read by `ReadNumber`). Grader codecs are registered in the
 interaction's `InteractionFormat`. Feedback is recorded per answer, independently of display language;
 a language change reuses it and merges feedback translations. Request rules are in
 [state and serialization](state-and-serialization.md#answer-state-and-sessions).

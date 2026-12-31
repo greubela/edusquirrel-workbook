@@ -8,7 +8,7 @@ import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.slideshow.SlideshowGrader
 import it.evadid.workbook.interactions.table.TableCellGrader
-import it.evadid.core.datastructures.number.MeasureUnit
+import it.evadid.core.datastructures.number.{MeasureUnit, NumberUnit}
 import it.evadid.workbook.serialization.WorkbookElementReference
 import scala.collection.immutable.ListMap
 import upickle.default.*
@@ -35,7 +35,7 @@ class GraderKeySpec extends munit.FunSuite {
       "expected" -> ContentIdentity.json(Seq("a", "b"))))
     assertEquals(spelled.key, ContentIdentity.key(asTexts))
     assertEquals(ujson.read(write(spelled)), ujson.Obj("index" -> 0, "expected" -> ujson.Arr("a", "b")))
-    val numbered = TableCellGrader(0, AcceptedAnswer.Number(BigDecimal("2.4"), BigDecimal("0.5"), MeasureUnit.parse("kWh")) +: spelled.expected)
+    val numbered = TableCellGrader(0, AcceptedAnswer.Number(BigDecimal("2.4"), BigDecimal("0.5"), MeasureUnit.parse("kWh").map(NumberUnit.Measure(_))) +: spelled.expected)
     assertEquals(read[TableCellGrader](write(numbered)), numbered)
     assert(numbered.key != spelled.key)
   }

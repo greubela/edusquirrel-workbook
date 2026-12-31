@@ -105,8 +105,9 @@
 .feedback-entry__meta { display: inline-flex; align-items: baseline; gap: var(--space-sm); margin-inline-start: auto; white-space: nowrap; }
 .feedback-entry__status { color: var(--tone); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); }
 .feedback-text { margin: 0; }
-/* Plain feedback keeps its line breaks; a hint only where it is plain text, as formatted hints are laid out by their markup. */
-.feedback-text, .feedback-hint-text .instruction-content--plain { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Words keep their line breaks; feedback a grader wrote and a hint are content
+   and keep them only where they are plain text, as formatted content is laid out by its markup. */
+p.feedback-text, .feedback-content .instruction-content--plain, .feedback-hint-text .instruction-content--plain { white-space: pre-wrap; overflow-wrap: anywhere; }
 .feedback-date { color: var(--color-text-muted-light); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
 
 .feedback-hint-text { min-width: 0; line-height: 1.5; }

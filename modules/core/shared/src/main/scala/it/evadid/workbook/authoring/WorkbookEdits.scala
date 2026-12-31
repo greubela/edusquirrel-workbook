@@ -20,9 +20,7 @@ final case class InsertionSlot(parentId: ElementId, index: Int)
   * construction checks it (ids, the content its elements refer to).
   */
 object WorkbookEdits {
-  type Edit = Either[String, WorkbookDraft]
-
-  private def message(error: Throwable): String = Option(error.getMessage).getOrElse(error.toString)
+  type Edit = Either[WorkbookEditProblem, WorkbookDraft]
 
   /** `draft` with `workbook`, checked: the workbook is built anew (its constructor checks its references) and must save,
     * which rejects two elements with one id.
@@ -32,7 +30,7 @@ object WorkbookEdits {
       val built = WorkbookStructure.relinked(workbook)
       SerializedWorkbook.fromElement(built)
       draft.copy(workbook = built)
-    }.toEither.left.map(message)
+    }.toEither.left.map(WorkbookEditProblem.failed)
 
   private def withTexts(draft: WorkbookDraft, added: Set[LanguageMapEntry]): WorkbookDraft =
     draft.copy(texts = draft.texts.withOverrides(ParsedTriples(added)))
@@ -44,8 +42,8 @@ object WorkbookEdits {
 
   def setLanguages(draft: WorkbookDraft, human: Seq[HumanLanguage], defaultHuman: Option[HumanLanguage],
       programming: Seq[ProgrammingLanguage], defaultProgramming: Option[ProgrammingLanguage]): Edit =
-    Try(LanguageConfig(human, defaultHuman.filter(human.contains), programming, defaultProgramming.filter(programming.contains)))
-      .toEither.left.map(message).flatMap(setLanguages(draft, _))
+    if human.isEmpty then Left(WorkbookEditProblem.NoHumanLanguage)
+    else setLanguages(draft, LanguageConfig(human, defaultHuman.filter(human.contains), programming, defaultProgramming.filter(programming.contains)))
 
   /** The authors, by name. */
   def setAuthors(draft: WorkbookDraft, names: Seq[String]): Edit =
@@ -89,7 +87,7 @@ object WorkbookEdits {
   // ---- sections
 
   /** A new section at `index`, with its id. */
-  def addSection(draft: WorkbookDraft, index: Int): Either[String, (WorkbookDraft, ElementId)] = {
+  def addSection(draft: WorkbookDraft, index: Int): Either[WorkbookEditProblem, (WorkbookDraft, ElementId)] = {
     val id = draft.newId("section")
     val title = draft.textId(s"${id.text}-title")
     val section = WorkbookSection(id, WorkbookSectionMetadata(title), Nil)
@@ -99,7 +97,7 @@ object WorkbookEdits {
   }
 
   def moveSection(draft: WorkbookDraft, id: ElementId, toIndex: Int): Edit =
-    draft.workbook.sections.find(_.elementId == id).toRight(s"No section $id.").flatMap { section =>
+    draft.workbook.sections.find(_.elementId == id).toRight(WorkbookEditProblem.NoElement(id)).flatMap { section =>
       val rest = draft.workbook.sections.filterNot(_.elementId == id)
       changed(draft, draft.workbook.copy(sections = rest.patch(toIndex.max(0).min(rest.size), Seq(section), 0)))
     }
@@ -118,9 +116,9 @@ object WorkbookEdits {
   // ---- elements
 
   /** A new element from `template` at `slot`, with its id. */
-  def insert(draft: WorkbookDraft, slot: InsertionSlot, template: ElementTemplate): Either[String, (WorkbookDraft, ElementId)] =
-    WorkbookStructure.find(draft.workbook, slot.parentId).toRight(s"No element ${slot.parentId}.").flatMap { (parent, _) =>
-      if !template.allowedIn(parent) then Left(s"${template.key} cannot be added to ${slot.parentId}.")
+  def insert(draft: WorkbookDraft, slot: InsertionSlot, template: ElementTemplate): Either[WorkbookEditProblem, (WorkbookDraft, ElementId)] =
+    WorkbookStructure.find(draft.workbook, slot.parentId).toRight(WorkbookEditProblem.NoElement(slot.parentId)).flatMap { (parent, _) =>
+      if !template.allowedIn(parent) then Left(WorkbookEditProblem.NotAllowedHere)
       else {
         val (element, texts) = template.create(draft)
         val children = parent.childrenOfThisElement.patch(slot.index.max(0).min(parent.childrenOfThisElement.size), Seq(element), 0)
@@ -134,7 +132,7 @@ object WorkbookEdits {
   def remove(draft: WorkbookDraft, id: ElementId): Edit =
     if draft.workbook.sections.exists(_.elementId == id) then
       changed(draft, draft.workbook.copy(sections = draft.workbook.sections.filterNot(_.elementId == id)))
-    else WorkbookStructure.find(draft.workbook, id).flatMap(_._2).toRight(s"No element $id.").flatMap { parent =>
+    else WorkbookStructure.find(draft.workbook, id).flatMap(_._2).toRight(WorkbookEditProblem.NoElement(id)).flatMap { parent =>
       replaceWith(draft, parent.elementId, WorkbookStructure.withChildren(_, parent.childrenOfThisElement.filterNot(_.elementId == id)))
     }
 
@@ -142,7 +140,7 @@ object WorkbookEdits {
   def move(draft: WorkbookDraft, id: ElementId, steps: Int): Edit =
     if draft.workbook.sections.exists(_.elementId == id) then
       moveSection(draft, id, draft.workbook.sections.indexWhere(_.elementId == id) + steps)
-    else WorkbookStructure.find(draft.workbook, id).flatMap(_._2).toRight(s"No element $id.").flatMap { parent =>
+    else WorkbookStructure.find(draft.workbook, id).flatMap(_._2).toRight(WorkbookEditProblem.NoElement(id)).flatMap { parent =>
       val siblings = parent.childrenOfThisElement
       val from = siblings.indexWhere(_.elementId == id)
       val to = (from + steps).max(0).min(siblings.size - 1)
@@ -155,11 +153,11 @@ object WorkbookEdits {
     replace(draft, changedElement.elementId)(_ => changedElement)
 
   private def replace(draft: WorkbookDraft, id: ElementId)(change: WorkbookElement => WorkbookElement): Edit =
-    Try(WorkbookStructure.replace(draft.workbook, id)(change)).toEither.left.map(message).flatten.flatMap(changed(draft, _))
+    Try(WorkbookStructure.replace(draft.workbook, id)(change)).toEither.left.map(WorkbookEditProblem.failed).flatten.flatMap(changed(draft, _))
 
   private def replaceWith(draft: WorkbookDraft, id: ElementId, change: WorkbookElement => Option[WorkbookElement]): Edit =
-    WorkbookStructure.find(draft.workbook, id).toRight(s"No element $id.").flatMap((element, _) =>
-      change(element).toRight(s"Elements inside $id cannot be changed here.")).flatMap(changedElement => replace(draft, id)(_ => changedElement))
+    WorkbookStructure.find(draft.workbook, id).toRight(WorkbookEditProblem.NoElement(id)).flatMap((element, _) =>
+      change(element).toRight(WorkbookEditProblem.FixedChildren(id))).flatMap(changedElement => replace(draft, id)(_ => changedElement))
 
   /** The element, section or workbook `oldId` renamed to `newId`, with every reference to it. Learners' answers are
     * stored by element id: an element renamed after a workbook was used loses them.
@@ -167,8 +165,8 @@ object WorkbookEdits {
   def rename(draft: WorkbookDraft, oldId: ElementId, newId: String): Edit = {
     val id = ElementId(newId.trim)
     if id == oldId then Right(draft)
-    else if !id.text.matches("[A-Za-z0-9_.-]+") then Left("An id consists of letters, digits, '-', '_' and '.'.")
-    else if draft.usedIds.contains(id) then Left(s"The id $id is already in use.")
+    else if !id.text.matches("[A-Za-z0-9_.-]+") then Left(WorkbookEditProblem.InvalidId)
+    else if draft.usedIds.contains(id) then Left(WorkbookEditProblem.IdTaken(id))
     else Try {
       val saved = SerializedWorkbook.fromElement(draft.workbook)
       val ref = saved.elements.find(_.elementId == oldId).map(element => s"(${element.elementType}/${oldId.text})")
@@ -189,6 +187,6 @@ object WorkbookEdits {
         case workbook: Workbook => workbook
         case other => throw IllegalArgumentException(s"Not a workbook: ${other.elementId}")
       }
-    }.toEither.left.map(message).flatMap(changed(draft, _))
+    }.toEither.left.map(WorkbookEditProblem.failed).flatMap(changed(draft, _))
   }
 }
