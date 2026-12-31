@@ -54,12 +54,14 @@
   "downloadDescription": "Workbooks to download as PDF or ZIP, to print or with software for your own computer.",
   "offersTitle": "More resources",
   "offersDescription": "Collections and projects by other providers. They open in a new tab.",
+  "unfinishedMaterialTitle": "Unfinished material (preview)",
+  "unfinishedMaterialDescription": "Workbooks in which tasks are still missing or replaced by simpler ones. For trying out, not for class; until then the downloadable edition applies.",
   "statusNew": {
     "template": "New · since _"
   },
   "statusReady": "Ready",
-  "statusInProgress": "In progress",
-  "statusExperimental": "Experimental",
+  "statusUnstable": "Unstable",
+  "statusUnfinished": "Unfinished",
   "openingExternal": "external ↗",
   "openingDownload": {
     "template": "⤓ _"

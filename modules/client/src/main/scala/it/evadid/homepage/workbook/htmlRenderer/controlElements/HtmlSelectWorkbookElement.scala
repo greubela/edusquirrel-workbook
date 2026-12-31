@@ -25,8 +25,8 @@ case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement 
   private def statusLabel(status: Status): (String, Signal[String]) = status match {
     case Status.New(since) => "new" -> textFor("workbookSelection/statusNew", Seq(InfoUtil.dateFormattedInFull(since)))
     case Status.Ready => "ready" -> textFor("workbookSelection/statusReady")
-    case Status.InProgress => "in-progress" -> textFor("workbookSelection/statusInProgress")
-    case Status.Experimental => "experimental" -> textFor("workbookSelection/statusExperimental")
+    case Status.Unstable => "unstable" -> textFor("workbookSelection/statusUnstable")
+    case Status.Unfinished => "unfinished" -> textFor("workbookSelection/statusUnfinished")
   }
 
   private def openingLabel(opening: Opening): Signal[String] = opening match {

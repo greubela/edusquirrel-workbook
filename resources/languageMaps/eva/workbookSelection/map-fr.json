@@ -54,12 +54,14 @@
   "downloadDescription": "Cahiers à télécharger en PDF ou ZIP, à imprimer ou avec un logiciel pour ton propre ordinateur.",
   "offersTitle": "Autres ressources",
   "offersDescription": "Collections et projets d’autres fournisseurs. Ils s’ouvrent dans un nouvel onglet.",
+  "unfinishedMaterialTitle": "Matériel inachevé (aperçu)",
+  "unfinishedMaterialDescription": "Cahiers dans lesquels des tâches manquent encore ou sont remplacées par des tâches plus simples. Pour essayer, pas pour la classe ; d’ici là, la version à télécharger fait foi.",
   "statusNew": {
     "template": "Nouveau · depuis le _"
   },
   "statusReady": "Terminé",
-  "statusInProgress": "En cours",
-  "statusExperimental": "Expérimental",
+  "statusUnstable": "Instable",
+  "statusUnfinished": "Inachevé",
   "openingExternal": "externe ↗",
   "openingDownload": {
     "template": "⤓ _"

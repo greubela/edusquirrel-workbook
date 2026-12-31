@@ -8,8 +8,9 @@ Every classic PDF/ZIP stays downloadable, in the catalogue's section **Lokal ode
 Titles keep both forms
 until content equivalence (tasks, explanations, figures, hints, teacher resources) has been reviewed; a working
 simulator or passing tests do not establish it. Until then do not replace classic links or call a migration finished.
-A native edition whose content review is open has the maturity `Experimental` (`DigitalWorkbookCatalog`); it becomes
-`InProgress` or `Ready(since)` as the review goes on: a content-review label, not an implementation status.
+A native edition whose content review is open has the maturity `Unstable` (`DigitalWorkbookCatalog`), or `Unfinished`
+while tasks of the original are missing or replaced by simpler ones; it becomes `Ready(since)` once the review is done: a
+content-review label, not an implementation status.
 That label is the only place a learner sees the review status: workbook texts name neither the source edition, its pages,
 its modules nor what is still missing, and say nothing about whether an answer is graded automatically (Stickmaschine
 and Mönche excepted).
@@ -129,6 +130,6 @@ npm run test:workbooks
 
 ## Demos to bring into the project
 
-- **NN-Simulator (Netvisard)**, linked from the catalogue at `evadid.it/Netvisard/` (`netvisard`, `Experimental`): its
+- **NN-Simulator (Netvisard)**, linked from the catalogue at `evadid.it/Netvisard/` (`netvisard`, `Unstable`): its
   source code is available and may be used here, so it moves into this project as a page of its own, like the
   evacuation editors.

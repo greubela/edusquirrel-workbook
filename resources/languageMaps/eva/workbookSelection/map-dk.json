@@ -54,12 +54,14 @@
   "downloadDescription": "Arbejdshæfter til download som PDF eller ZIP, til udskrivning eller med software til din egen computer.",
   "offersTitle": "Flere tilbud",
   "offersDescription": "Materialesamlinger og projekter fra andre udbydere. De åbner i en ny fane.",
+  "unfinishedMaterialTitle": "Ufærdigt materiale (forhåndsvisning)",
+  "unfinishedMaterialDescription": "Hæfter, hvor der stadig mangler opgaver, eller hvor de er erstattet af enklere. Til at prøve, ikke til undervisning; indtil da gælder udgaven til download.",
   "statusNew": {
     "template": "Ny · siden _"
   },
   "statusReady": "Færdig",
-  "statusInProgress": "Under udarbejdelse",
-  "statusExperimental": "Eksperimentel",
+  "statusUnstable": "Ustabil",
+  "statusUnfinished": "Ufærdig",
   "openingExternal": "ekstern ↗",
   "openingDownload": {
     "template": "⤓ _"
