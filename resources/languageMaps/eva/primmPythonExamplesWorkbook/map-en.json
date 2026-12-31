@@ -26,7 +26,7 @@
     "caption": "Emperor Caesar hands an encrypted message to a messenger (edited).",
     "copyright": {
       "licence": "unknown",
-      "author": "ChatGPT"
+      "author": "ai"
     }
   },
   "caesarHelper0Title": {
@@ -417,7 +417,7 @@
     "caption": "Abbot Blaise de Vigenère shows his encryption table (edited).",
     "copyright": {
       "licence": "unknown",
-      "author": "ChatGPT"
+      "author": "ai"
     }
   },
   "caesarT5S0Hint0": "Think about how you can adjust the shift for each letter of the text.",

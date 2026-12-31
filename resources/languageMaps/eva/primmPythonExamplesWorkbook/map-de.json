@@ -26,7 +26,7 @@
     "caption": "Kaiser Caesar übergibt einem Boten eine verschlüsselte Nachricht (eigene Bearbeitung).",
     "copyright": {
       "licence": "unknown",
-      "author": "ChatGPT"
+      "author": "ai"
     }
   },
   "caesarHelper0Title": {
@@ -417,7 +417,7 @@
     "caption": "Der Abt Blaise de Vigenère zeigt seine Verschlüsselungstabelle (eigene Bearbeitung).",
     "copyright": {
       "licence": "unknown",
-      "author": "ChatGPT"
+      "author": "ai"
     }
   },
   "caesarT5S0Hint0": "Denk darüber nach, wie du die Verschiebung für jeden Buchstaben des Textes anpassen kannst.",

@@ -113,6 +113,9 @@ enum NumberMode derives ReadWriter {
     case Decimal => BigDecimal("0.1")
   }
 
+  /** Whether [[stepped]] calculates with Algebrite, which has to be loaded for it. */
+  def stepsWithAlgebrite: Boolean = this == Decimal
+
   /** `text` with its number one `step` up or down, as the field's spinner changes it; the mark before the number and the
     * unit after it stay. A whole number steps from the value read (`sin(0) + 0.5 t` up is `1 t`); a decimal one stays
     * the expression it is, written as simply as `simplify`, Algebrite, can (`3sin(2)+4` up is `41/10+3*sin(2)`). Text

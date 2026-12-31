@@ -46,8 +46,7 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
   (`AcceptedAnswer.Number.bound`).
 - The spinner (`NumberSpinner`, also in the evacuation simulators) steps the number (`NumberMode.stepped`): a whole
   one from the value read, a decimal one through Algebrite (exact fractions so that 0.2 + 0.1 is 0.3); it keeps the
-  mark and the unit and waits for
-  Algebrite to load.
+  mark and the unit. Only decimal steps wait for Algebrite to load.
 
 ## Choosing, assigning, ordering
 
