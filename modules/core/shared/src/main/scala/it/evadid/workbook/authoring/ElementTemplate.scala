@@ -89,7 +89,7 @@ object ElementTemplate {
     }),
     ElementTemplate("TextAnswer", TemplateCategory.Interaction, draft => {
       val languages = draft.languages
-      // Accepted spellings are the same in every language: the placeholder in the workbook's first language.
+      // Accepted spellings are the same in every language: the placeholder in the workbook's default language, else its first.
       val accepted = languages.defaultHumanLanguage.orElse(languages.availableHumanLanguages.headOption).fold(Placeholders.Answer.english)(Placeholders.Answer.in)
       (TextInteraction(draft.newId("answer"), Some(TextCheck(AcceptedAnswer.spellings(accepted)))), Set.empty)
     }),
