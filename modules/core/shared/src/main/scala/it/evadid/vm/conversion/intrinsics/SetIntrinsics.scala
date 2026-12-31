@@ -63,15 +63,16 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
 
   import SetAlgebra.{Operation, Subset, SymmetricDifference}
 
-  /** Python's operators on two sets; values of unknown type compute as before collections were typed. */
+  /** Python's operators on two sets; values of unknown type keep the operator's ordinary meaning. */
   private val operators: Map[(ProgrammingLanguage, NeutralOperator), SetAlgebra] = Map(
     (Python, NeutralOperator.BitOr) -> Operation(BeIntrinsic.SetUnion), (Python, NeutralOperator.BitAnd) -> Operation(BeIntrinsic.SetIntersection),
     (Python, NeutralOperator.Minus) -> Operation(BeIntrinsic.SetDifference), (Python, NeutralOperator.GreaterEqual) -> Operation(BeIntrinsic.SetContainsAll),
     (Python, NeutralOperator.LessEqual) -> Subset, (Python, NeutralOperator.BitXor) -> SymmetricDifference)
 
   /** Python's `a op= b` on two sets ([[NeutralCollectionOperation.Update]]), which changes `a` in place. */
-  private val updates: Map[NeutralOperator, SetAlgebra] = Map(NeutralOperator.BitOr -> Operation(BeIntrinsic.SetAddAll),
-    NeutralOperator.BitAnd -> Operation(BeIntrinsic.SetRetainAll), NeutralOperator.Minus -> Operation(BeIntrinsic.SetRemoveAll))
+  private val updates: Map[(ProgrammingLanguage, NeutralOperator), SetAlgebra] = Map(
+    (Python, NeutralOperator.BitOr) -> Operation(BeIntrinsic.SetAddAll), (Python, NeutralOperator.BitAnd) -> Operation(BeIntrinsic.SetRetainAll),
+    (Python, NeutralOperator.Minus) -> Operation(BeIntrinsic.SetRemoveAll))
 
   /** Python's `a.issubset(b)`, which [[methods]] cannot hold, as it is `b`'s operation. */
   private val relations: Map[(ProgrammingLanguage, String), SetAlgebra] = Map((Python, "issubset") -> Subset)
@@ -79,8 +80,11 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
   /** The set algebra `language` writes as `operator` between two sets, if any. */
   private[conversion] def operator(language: ProgrammingLanguage, operator: NeutralOperator): Option[SetAlgebra] = operators.get((language, operator))
 
-  /** The change in place `a operator= b` makes to the set `a`; `^=` has no shared form. */
-  private[conversion] def update(operator: NeutralOperator): SetAlgebra = updates.getOrElse(operator, SymmetricDifference)
+  /** The change in place `a operator= b` makes to the set `a` in `language`; any other operator (`^=`) is reported as
+    * the symmetric difference, the only other one Python has on sets.
+    */
+  private[conversion] def update(language: ProgrammingLanguage, operator: NeutralOperator): SetAlgebra =
+    updates.getOrElse((language, operator), SymmetricDifference)
 
   /** The set algebra `language` writes as the method `name` of a set taking one other set, if any. */
   def relation(language: ProgrammingLanguage, name: String): Option[SetAlgebra] = relations.get((language, name))

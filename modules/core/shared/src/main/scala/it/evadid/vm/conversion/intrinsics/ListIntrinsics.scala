@@ -36,7 +36,8 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
   }
 
   /** List operations a language writes as functions of the list, by name and number of arguments after the list:
-    * Python's `index_of(xs, v)`, as its writer writes them.
+    * Python's `index_of(xs, v)`, as its writer writes them. Its method form `xs.index_of(v)` is in [[methods]]: two
+    * syntaxes of one operation.
     */
   private val functions: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map((Python, "index_of", 1) -> BeIntrinsic.ListIndexOf)
 

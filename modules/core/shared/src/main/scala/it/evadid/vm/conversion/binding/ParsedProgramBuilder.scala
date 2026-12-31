@@ -126,7 +126,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       first <- expression(target)
       second <- expression(change)
       built <- (first.staticInformationExpression.staticType, second.staticInformationExpression.staticType) match {
-        case (_: SetType, _: SetType) => ParseStep.pure(SetIntrinsics.update(operator).of(first, second).fold(BeExpressionUnsupported(s"$name ${operator.symbol}= ${written(second)}", Some(language), _), identity))
+        case (_: SetType, _: SetType) => ParseStep.pure(SetIntrinsics.update(language, operator).of(first, second).fold(BeExpressionUnsupported(s"$name ${operator.symbol}= ${written(second)}", Some(language), _), identity))
         case _ => binary(operator, first, second).flatMap(assigned(name, _))
       }
     } yield built
