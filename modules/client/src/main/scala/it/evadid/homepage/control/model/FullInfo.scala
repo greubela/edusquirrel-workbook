@@ -6,7 +6,7 @@ import it.evadid.workbook.model.InteractionScope
 
 
 import it.evadid.workbook.interactions.gpt.LlmConfiguration
-import it.evadid.workbook.session.user.User
+import it.evadid.workbook.session.user.{LearnedAction, User}
 import com.raquo.laminar.api.L.*
 import com.raquo.airstream.ownership.ManualOwner
 import it.evadid.homepage.control.info.interaction.InteractionReporterRegistry
@@ -114,7 +114,11 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
   signals.activeSection.foreach(section =>
     interactions.sync.showing(section.toSeq.flatMap(_.allInteractionsInThisInstance).map(_.keyForSerialization).toSet))(using owner)
 
-  val reporters: InteractionReporterRegistry = InteractionReporterRegistry(signals.workbook, interactions, owner)
+  /** A check the user asked for teaches them where checks are ([[LearnedAction.Checked]]). */
+  val reporters: InteractionReporterRegistry = InteractionReporterRegistry(signals.workbook, interactions, () =>
+    state.learn(LearnedAction.Checked).failed.foreach(error =>
+      loggerSystemInfo.contentControlLogger.logExceptionWarn("Could not record that the user checked an answer", error))(using ExecutionContext.global),
+    owner)
 
   /** What `info` binds: its sync context, the interactions of its workbook, and its user's destinations with their
     * credentials and feedback execution.
