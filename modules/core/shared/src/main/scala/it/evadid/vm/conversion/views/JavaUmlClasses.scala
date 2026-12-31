@@ -48,7 +48,11 @@ private[conversion] object JavaUmlClasses {
         val visible = DeclarationUml.visibility(modifiers.visibility)
         done :+ UmlMember(UmlEntityKey(owner, Some(UmlMemberKey(kind, name, done.count(_.name == name)))), s"${visible.symbol}$text", visible,
           modifiers.isStatic, modifiers.isAbstract, member.code,
-          path = StructurePath.find(paths, DeclarationUml.structureType(kind), name, member.span))
+          path = StructurePath.find(paths, DeclarationUml.structureType(kind), name, member.span),
+          parameters = member match {
+            case method: FunctionDeclaration => method.parameters
+            case _ => Vector.empty
+          })
     }
 
   private def box(source: String, owner: ClassDeclaration, paths: Vector[StructurePath.Defined]): UmlClass =

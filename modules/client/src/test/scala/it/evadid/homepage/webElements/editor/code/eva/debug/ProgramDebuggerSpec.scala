@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva.debug
 
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramLine, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramLine, ProgramRecording, ProgramRunRequest, RunnableProgram}
 
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.util.browser.Polling.pollUntil
@@ -39,7 +39,7 @@ class ProgramDebuggerSpec extends EditorDomSuite {
   private def line(number: Int): ProgramLine = ProgramLine(file, number)
 
   /** The recorded run of `program`: lines 1, 4, 2 (in `twice`), 5 and 6, which fails, then its final state. */
-  private val steps = ProgramRunRecord.Stepped(ProgramRunRequest(recordSteps = true),
+  private val steps = ProgramRunRecord.Stepped(ProgramRunRequest(recording = ProgramRecording.Steps),
     ExecutionOutcome.Failed("NameError: name 'missing' is not defined"), Vector.empty, Vector(
       ProgramStep(line(1), Vector(StepFrame(None, line(1), Vector.empty))),
       ProgramStep(line(4), Vector(StepFrame(None, line(4), Vector.empty))),
@@ -56,7 +56,7 @@ class ProgramDebuggerSpec extends EditorDomSuite {
     module("Box.py", "def twice(x):\n    return 2 * x\n")), Set.empty)
 
   /** Its recorded run: Box.py's line 1, main.py's lines 1 and 3, Box.py's line 2 (in `twice`), then its final state. */
-  private val filesSteps = ProgramRunRecord.Stepped(ProgramRunRequest(recordSteps = true), ExecutionOutcome.Completed, Vector.empty, Vector(
+  private val filesSteps = ProgramRunRecord.Stepped(ProgramRunRequest(recording = ProgramRecording.Steps), ExecutionOutcome.Completed, Vector.empty, Vector(
     ProgramStep(ProgramLine("Box.py", 1), Vector(StepFrame(None, ProgramLine("Box.py", 1), Vector.empty))),
     ProgramStep(ProgramLine("main.py", 1), Vector(StepFrame(None, ProgramLine("main.py", 1), Vector.empty))),
     ProgramStep(ProgramLine("main.py", 3), Vector(StepFrame(None, ProgramLine("main.py", 3), Vector.empty))),

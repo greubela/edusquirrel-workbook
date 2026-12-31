@@ -11,7 +11,7 @@ import it.evadid.vm.execution.python.PythonConsoleProgram
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, ExecutionWorker, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramLogEntry, ProgramLogEvent, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramLogEntry, ProgramLogEvent, ProgramRecording, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -20,7 +20,7 @@ import java.time.Instant
 
 object ProgramTraceAnnotator {
   /** The runs a programming exercise offers ([[ProgramRunAnnotator]]): by any engine, the learner's own run also after
-    * each change of at least MINOR importance; a run in Pyodide records steps when its request asks.
+    * each change of at least MINOR importance; a run in Pyodide records states when its request asks.
     */
   def all: List[WorkbookInteractionAnnotator[ProgrammingState, ?]] =
     List(ProgramRunAnnotator(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR))
@@ -29,13 +29,13 @@ object ProgramTraceAnnotator {
   private[programming] val noObservations = Messages("RunNoObservations")
   private[programming] val noCalls = Messages("RunNoCalls")
 
-  /** Why Pyodide cannot run `run` of `state`, none where it can: steps only of Python as written, whose lines are the
+  /** Why Pyodide cannot run `run` of `state`, none where it can: states only of Python as written, whose lines are the
     * student's ([[RunnableProgram.runsAsWritten]]); no observations ([[ProgramRunRequest.observe]]); no call of a single function;
     * no program without the inputs it needs ([[it.evadid.vm.execution.ModuleInputs.missing]]), which the static run
     * refuses as well.
     */
   def unsupported(state: ProgrammingState, run: ProgramRunRequest): Option[MessageText] =
-    if run.recordSteps && !RunnableProgram.runsAsWritten(state) then Some(onlyPythonSteps)
+    if run.recording != ProgramRecording.Log && !RunnableProgram.runsAsWritten(state) then Some(onlyPythonSteps)
     else if run.observe then Some(noObservations)
     else run.entry match {
       case _: ProgramEntry.Call => Some(noCalls)

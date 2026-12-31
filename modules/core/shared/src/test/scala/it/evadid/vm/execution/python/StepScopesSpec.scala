@@ -1,6 +1,6 @@
 package it.evadid.vm.execution.python
 
-import it.evadid.vm.execution.{ProgramLine, ProgramRunRecord, ProgramRunRequest}
+import it.evadid.vm.execution.{ProgramLine, ProgramRunRecord, ProgramRecording, ProgramRunRequest}
 import it.evadid.vm.execution.python.StepScopes.{Row, View}
 import munit.FunSuite
 
@@ -18,7 +18,7 @@ class StepScopesSpec extends FunSuite {
   private def square(turn: String) = StepFrame(Some("square"), at(5), Vector(variable("length", "50", parameter = true), variable("_", turn)))
 
   /** Lines 5 and 6 of square(50), in its second and third turn. */
-  private val run = ProgramRunRecord.Stepped(ProgramRunRequest(recordSteps = true), steps = Vector(
+  private val run = ProgramRunRecord.Stepped(ProgramRunRequest(recording = ProgramRecording.Steps), steps = Vector(
     ProgramStep(at(5), Vector(module, main, four, square("1"))),
     ProgramStep(at(5), Vector(module, main, four, square("2")))))
 
