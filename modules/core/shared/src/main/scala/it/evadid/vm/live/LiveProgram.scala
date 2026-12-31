@@ -2,7 +2,7 @@ package it.evadid.vm.live
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.layer.{Lineage, ParameterDeclaration}
+import it.evadid.vm.conversion.layer.{GeneratedConstructor, Lineage, ParameterDeclaration}
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.execution.{ExecutionLimits, ProgramEngine, ProgramRecording, ProgramRunRecord, ProgramRunRequest, ProgramStop, RunnableProgram}
@@ -37,14 +37,15 @@ final case class LiveProgram(answer: ProgrammingStateTextBased, script: Programm
   def adding(line: String): LiveProgram = copy(script = LiveProgram.scriptOf(lines :+ line))
 
   /** The call creating an object of `umlClass`, by the nearest constructor it has or inherits, written or generated;
-    * none for module code and for a class with abstract methods.
+    * none for module code, for a class with abstract methods and where a generated constructor's parameters are not read.
     */
   def creation(umlClass: UmlClass): Option[LiveCall] =
     Option.unless(isModule(umlClass) || methods(umlClass).exists(_._2.isAbstract)) {
-      val declared = lineage(umlClass).iterator.flatMap(owner => owner.functions.find(_.name == "__init__").map(_.parameters)
-        .orElse(Option.when(owner.generatedParameters.nonEmpty)(generatedParameters(owner)))).nextOption().getOrElse(Vector.empty)
-      LiveCall(umlClass.name, declared.map(_.text).mkString(s"${umlClass.name}(", ", ", ")"), declared, LiveCall.Gives.Object)
-    }
+      val owners = lineage(umlClass)
+      owners.find(owner => owner.generated.nonEmpty || owner.functions.exists(_.name == "__init__"))
+        .fold(Some(Vector.empty))(owner => owner.functions.find(_.name == "__init__").map(_.parameters).orElse(generated(owner)))
+    }.flatten.map(declared =>
+      LiveCall(umlClass.name, declared.map(_.text).mkString(s"${umlClass.name}(", ", ", ")"), declared, LiveCall.Gives.Object))
 
   /** The calls `umlClass` offers without an object: a class's static methods, module code's functions. */
   def staticCalls(umlClass: UmlClass): Vector[LiveCall] =
@@ -71,10 +72,12 @@ final case class LiveProgram(answer: ProgrammingStateTextBased, script: Programm
     case _ => None
   }
 
-  /** The parameters of the constructor Python generates for `umlClass`: its bases' fields first. */
-  private def generatedParameters(umlClass: UmlClass): Vector[ParameterDeclaration] =
-    lineage(umlClass).reverse.flatMap(_.generatedParameters).foldLeft(Vector.empty[ParameterDeclaration]) { (found, next) =>
-      if found.exists(_.name == next.name) then found.map(known => if known.name == next.name then next else known) else found :+ next
+  /** The parameters of the constructor Python generates for `umlClass`: its bases' fields first; none if one is not read. */
+  private def generated(umlClass: UmlClass): Option[Vector[ParameterDeclaration]] =
+    lineage(umlClass).reverse.flatMap(_.generated).foldLeft(Option(Vector.empty[ParameterDeclaration])) {
+      case (Some(found), GeneratedConstructor.Of(fields)) => Some(fields.foldLeft(found)((known, next) =>
+        if known.exists(_.name == next.name) then known.map(field => if field.name == next.name then next else field) else known :+ next))
+      case _ => None
     }
 
   private def isModule(umlClass: UmlClass): Boolean = umlClass.sourceKey == PythonMethodEditing.module

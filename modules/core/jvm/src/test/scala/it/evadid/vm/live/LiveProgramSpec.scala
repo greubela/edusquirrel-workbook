@@ -44,6 +44,8 @@ class LiveProgramSpec extends FunSuite {
       |    def roll(self):
       |        self.dice = random.randint(1, 10 ** 9)
       |
+      |_hidden = 1
+      |
       |def double(x):
       |    return 2 * x
       |
@@ -97,12 +99,21 @@ class LiveProgramSpec extends FunSuite {
         |class Named(Point):
         |    name: str = "p"
         |
+        |@dataclass(kw_only=True)
+        |class Options(Point):
+        |    size: int = 1
+        |
+        |@dataclass
+        |class Bag(Point):
+        |    items: list = field(default_factory=list)
+        |
         |def numbers():
         |    yield 1
         |""".stripMargin, Python))
     val named = shapes.diagram.classes.find(_.name == "Named").flatMap(shapes.creation).getOrElse(fail("a class creates objects"))
     assertEquals(named.parameters.map(_.name), Vector("x", "y", "name"))
     assertEquals(named.missing(Nil).map(_.name), Vector("x"))
+    assertEquals(shapes.diagram.classes.filter(found => Set("Options", "Bag")(found.name)).map(shapes.creation), Seq(None, None), "parameters options choose")
     assertEquals(shapes.callsOn(LiveState.LiveObject("p", StepInstance("Point", "1"), Vector.empty)), Vector.empty)
     assertEquals(shapes.diagram.classes.flatMap(shapes.staticCalls).map(_.gives), Seq(LiveCall.Gives.Value), "a generator is a value")
   }
@@ -121,9 +132,9 @@ class LiveProgramSpec extends FunSuite {
       val state = LiveState.of(ran)
       assertEquals(state.objects.map(found => found.name -> found.instance.className), Vector("abc" -> "Square", "other" -> "Square"))
       assertEquals(state.objects.map(_.instance.identity).distinct.size, 1, "two names of one object")
-      assertEquals(Seq("abc", "double", "random", "sum", "Shape", "new", "class", "2x").map(state.freeName),
-        Seq(Some("abc2"), Some("double2"), Some("random2"), Some("sum2"), Some("Shape2"), Some("new"), None, None), "a new name hides nothing")
-      assertEquals(state.values.map(value => value.name -> value.value), Vector("x" -> "8"))
+      assertEquals(Seq("abc", "double", "random", "sum", "Shape", "new", "class", "2x").map(state.freeName) :+ state.freeName("_hidden"),
+        Seq(Some("abc2"), Some("double2"), Some("random2"), Some("sum2"), Some("Shape2"), Some("new"), None, None, Some("_hidden2")), "a new name hides nothing")
+      assertEquals(state.values.map(value => value.name -> value.value), Vector("_hidden" -> "1", "x" -> "8"))
       val attributes = state.objects.head.attributes
       assertEquals(attributes.map(_.name), Vector("name", "size", "color", "friend", "dice"))
       assertEquals(attributes.find(_.name == "friend").flatMap(_.instance).map(_.className), Some("Shape"))
@@ -159,6 +170,8 @@ class LiveProgramSpec extends FunSuite {
       assertEquals(renamed.broken.flatMap(_.line), Some("abc = Square('a')"), "the line that no longer fits is named")
       assert(!renamed.ready)
       assert(restarted.ready)
+      val crashed = restarted.copy(ended = Some(restarted.program -> Failure(Exception("worker stopped"))))
+      assert(!crashed.ready && !crashed.busy && crashed.showing(crashed.program.answer).busy, "opened again, a failed execution is repeated")
       assertEquals(restarted.inspected, Vector.empty, "an object gone from the bench is closed")
       assertEquals(restarted.ran(created.program, Failure(Exception("late"))), restarted, "a program no longer asked for")
     }

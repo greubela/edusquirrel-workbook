@@ -419,7 +419,7 @@ class Run:
         self.flush()
         state = {"at": self.last_at, "frames": frames, "ended": True}
         if self.end:
-            state["names"] = [name for name in {**builtins.__dict__, **namespace} if not name.startswith("_")]
+            state["names"] = list({**builtins.__dict__, **namespace})
         self.report.step(state)
 
     def __enter__(self):

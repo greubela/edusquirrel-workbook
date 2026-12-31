@@ -20,6 +20,12 @@ enum ExecutionOutcome derives ReadWriter {
   /** The run did not finish within its engine's time limit and was stopped; `reason` says which. */
   @key("TimedOut") case TimedOut(reason: MessageText)
   @key("Cancelled") case Cancelled
+
+  /** Whether the same run may end otherwise next time: only the time it takes depends on the device. */
+  def mayChange: Boolean = this match {
+    case TimedOut(_) => true
+    case _ => false
+  }
 }
 
 /** All bounds of a run, part of what a run request asks ([[ProgramRunRequest]]), whatever engine runs it. A limit is a
