@@ -12,13 +12,11 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
 - **Places in program text.** `CodeLocation` (module and span) is the shared form, but `snapcode.SyntaxFailure`
   (offset, line, column), `FlowStatement` and `FlowchartGutter.Node` (`vm/conversion/ControlFlow.scala`,
   `vm/analysis`) and `ProgramStep` (`vm/execution/python`) carry bare line numbers without a module.
-- **What a library call means per language.** Reading takes constants, known unsupported calls, set algebra, list
-  removals and functions and Java's `repeat` from the themes. Still by language: `str()` of a text in
-  `CallBinding.builtinFunction` (Python reports it, Snap drops it silently for its `join`) and Snap's `for each` over a
-  value of unknown type in `ParsedProgramBuilder`; both would be flags for one language each. The writers still write
-  `Math.PI`/`math.pi`, `index_of(…)`, `remove`/`pop` and `repeat(Math.max(0, …))` by hand instead of from these
-  tables, and `IntrinsicSpellings.calls` lists Python's named functions by a language check. Direction: writers read
-  the same entries.
+- **What a library call means per language.** Reading and writing take constants, known unsupported calls, set
+  algebra, list functions and removals and Java's `repeat` from the themes. Still by language: `str()` of a text in
+  `CallBinding.builtinFunction` (Python reports it, Snap drops it silently for its `join`), Snap's `for each` over a
+  value of unknown type in `ParsedProgramBuilder` (both would be flags for one language each) and
+  `IntrinsicSpellings.calls`, which lists Python's named functions by a language check.
 - **Turtle segments and drawing comparison.** A drawn segment exists as `geometry.Line`, `TurtleGraphic.Movement`,
   `TurtleDrawingComparison.Segment`, the client's `LineToRender` and `RenderedLine`, and a private `Point` in
   `SvgToTurtleProgram`; a drawing as `TurtlePathBuilder` and as `TurtleGraphic`. Two algorithms compare drawings

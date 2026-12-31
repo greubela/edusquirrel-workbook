@@ -126,13 +126,21 @@ object ListFunctionality {
 
   /** Python's removals without a position, which are the removal at a computed one ([[BeIntrinsic.ListRemoveAt]]):
     * `xs.remove(v)` removes at `index_of(xs, v)` (no item there when `v` is missing, which fails as Python does),
-    * `xs.pop()` at `len(xs) - 1`. Unlike Python's `remove`, both yield the removed item. Python reads and writes them
-    * through this one definition; the other languages write the computed position.
+    * `xs.pop()` at `len(xs) - 1`. Unlike Python's `remove`, both yield the removed item. Which method a language writes
+    * each with is `ListIntrinsics.removalMethod`, which reading and Python's writer ([[removal]]) share; the other
+    * languages write the computed position.
     */
   enum Removal {
     case First(value: BeExpression)
     case Last
   }
+
+  /** Whether `value` is statically a list. */
+  def isList(value: BeExpression): Boolean = value.staticInformationExpression.staticType.isInstanceOf[BeDataType.ListType]
+
+  /** The [[Removal.First]] of `value` from `list`: the removal at `index_of(list, value)`, which [[removal]] reads back. */
+  def removingFirst(list: BeExpression, value: BeExpression): BeFunctionCall =
+    call(BeIntrinsic.ListRemoveAt, list, List(call(BeIntrinsic.ListIndexOf, list, List(value))))
 
   /** Which [[Removal]] `call` is, when the position it removes at is computed from the same list. */
   def removal(call: BeFunctionCall): Option[Removal] = Option.when(call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt))(

@@ -1,0 +1,62 @@
+package it.evadid.vm.conversion.intrinsics
+
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
+import it.evadid.vm.diagnostics.UnsupportedReason
+import it.evadid.vm.types.BeDataType
+
+/** How the binder resolves a use whose meaning depends on the static types of what it is applied to: `a | b` of two
+  * sets, `len(s)` of a text, `xs.pop()` of a list. Which spelling means what is an entry of a theme's tables; a
+  * resolution reads those entries for one kind of use, and each theme lists its own ([[IntrinsicTheme.resolutions]]).
+  * The binder asks them at one place ([[IntrinsicSpellings.resolve]]) and builds only what none resolves. What can be
+  * decided without types is resolved before binding, by [[ReadIntrinsicCalls]].
+  */
+private[conversion] trait TypedResolution {
+  /** What `use`, written in `language`, means; none when this resolution does not apply. */
+  def resolve(language: ProgrammingLanguage, use: TypedUse): Option[Resolved]
+}
+
+/** A use the binder resolves by its operands' static types, with its operands bound. */
+private[conversion] enum TypedUse {
+  /** `receiver.name(arguments)`; `written` is the receiver as the source writes it, where it is written as names and so
+    * can be read twice.
+    */
+  case Method(receiver: BeExpression, name: String, arguments: List[BeExpression], written: Option[NeutralExpression])
+  /** `name(arguments)`, a call without receiver. */
+  case Function(name: String, arguments: List[BeExpression])
+  /** `first operator second`. */
+  case Operator(operator: NeutralOperator, first: BeExpression, second: BeExpression)
+  /** `first operator= second`, changing `first` in place. */
+  case Update(operator: NeutralOperator, first: BeExpression, second: BeExpression)
+}
+
+/** What a [[TypedResolution]] resolves a use to. */
+private[conversion] enum Resolved {
+  /** The shared operation the use means. */
+  case Bound(value: BeExpression)
+  /** No shared form, for `reason`. */
+  case Unsupported(reason: UnsupportedReason)
+  /** The same as `source`, another way of writing it, which the binder binds instead (Python's `xs.pop()` is
+    * `xs.pop(len(xs) - 1)`).
+    */
+  case Rewritten(source: NeutralExpression)
+}
+
+private[conversion] object Resolved {
+  def of(result: Either[UnsupportedReason, BeExpression]): Resolved = result.fold(Unsupported(_), Bound(_))
+}
+
+private[conversion] object TypedResolution {
+  /** The operations of `theme`'s [[IntrinsicTheme.methods]] on a receiver of the theme's type (`accepts`), built by
+    * `build`.
+    */
+  def methods(theme: IntrinsicTheme, accepts: BeDataType => Boolean)(
+      build: (BeIntrinsic, BeExpression, List[BeExpression]) => Either[UnsupportedReason, BeExpression]): TypedResolution =
+    (language, use) => use match {
+      case TypedUse.Method(receiver, name, arguments, _) if accepts(receiver.staticInformationExpression.staticType) =>
+        theme.method(language, name, arguments.size).map(intrinsic => Resolved.of(build(intrinsic, receiver, arguments)))
+      case _ => None
+    }
+}

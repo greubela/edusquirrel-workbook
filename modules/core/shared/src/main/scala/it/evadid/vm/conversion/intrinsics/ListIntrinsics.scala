@@ -4,7 +4,9 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
-import it.evadid.vm.modules.ListFunctionality
+import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
+import it.evadid.vm.conversion.neutral.NeutralOperator
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 
@@ -41,18 +43,61 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
     */
   private val functions: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map((Python, "index_of", 1) -> BeIntrinsic.ListIndexOf)
 
-  /** The list operation `language` writes as the function `name` of a list and `arity` further arguments, if any. */
-  def function(language: ProgrammingLanguage, name: String, arity: Int): Option[BeIntrinsic] = functions.get((language, name, arity))
-
-  /** The removal without a position ([[ListFunctionality.Removal]]) `language` writes as the method `name` of a list
-    * with `arguments`: Python's `xs.remove(v)` and `xs.pop()`.
+  /** Python's removals without a position from a list whose receiver can be read twice ([[ListFunctionality.Removal]],
+    * which defines them and reads them back for the writer): `xs.remove(v)` is [[ListFunctionality.removingFirst]],
+    * `xs.pop()` is `xs.pop(len(xs) - 1)`. Then a list's methods; its
+    * functions (`index_of`) and the length function of texts and collections ([[lengthFunction]]).
     */
-  def removal(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[ListFunctionality.Removal] =
-    (language, name, arguments) match {
-      case (Python, "remove", List(value)) => Some(ListFunctionality.Removal.First(value))
-      case (Python, "pop", Nil) => Some(ListFunctionality.Removal.Last)
+  override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
+    (language, use) => use match {
+      case TypedUse.Method(list, name, arguments, Some(written)) if ListFunctionality.isList(list) => (arguments match {
+        case List(value) => Some(ListFunctionality.Removal.First(value))
+        case Nil => Some(ListFunctionality.Removal.Last)
+        case _ => None
+      }).filter(removal => removalMethod(language, removal).contains(name)).map {
+        case ListFunctionality.Removal.First(value) => Resolved.Bound(ListFunctionality.removingFirst(list, value))
+        case ListFunctionality.Removal.Last => Resolved.Rewritten(E.MethodCall(written, name,
+          Seq(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(written)), E.Literal("1")))))
+      }
       case _ => None
-    }
+    },
+    TypedResolution.methods(this, _.isInstanceOf[BeDataType.ListType])((intrinsic, list, arguments) => Right(ListFunctionality.call(intrinsic, list, arguments))),
+    (language, use) => use match {
+      case TypedUse.Function(name, arguments) => function(language, name, arguments).orElse(length(language, name, arguments))
+      case _ => None
+    })
+
+  /** The function `language` writes the list operation `intrinsic` as, taking the list first ([[functions]]). */
+  def functionName(language: ProgrammingLanguage, intrinsic: BeIntrinsic): Option[String] =
+    functions.collectFirst { case ((written, name, _), found) if written == language && found == intrinsic => name }
+
+  /** A list operation `language` writes as the function `name` of a list ([[functions]]). */
+  private def function(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[Resolved] = arguments match {
+    case list :: rest => functions.get((language, name, rest.size)).map(intrinsic =>
+      if ListFunctionality.isList(list) then Resolved.Bound(ListFunctionality.call(intrinsic, list, rest)) else Resolved.Unsupported(UnsupportedReason.IndexLists))
+    case Nil => None
+  }
+
+  /** A text's letters or a collection's items counted by `language`'s length function ([[lengthFunction]]). */
+  private def length(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[Resolved] = arguments match {
+    case List(counted) if lengthFunction(language).contains(name) => (counted.staticInformationExpression.staticType match {
+      case BeDataType.String => Some(TextIntrinsics.call(BeIntrinsic.TextLength, counted, Nil))
+      case _: BeDataType.ListType => Some(ListFunctionality.call(BeIntrinsic.ListLength, counted, Nil))
+      case _: BeDataType.SetType => Some(SetFunctionality.call(BeIntrinsic.SetSize, counted, Nil))
+      case _: BeDataType.DictType => Some(DictFunctionality.call(BeIntrinsic.DictSize, counted, Nil))
+      case _ => None
+    }).map(Resolved.Bound(_))
+    case _ => None
+  }
+
+  /** The method `language` writes a removal without a position with ([[ListFunctionality.Removal]]), read and written:
+    * Python's `xs.remove(v)` and `xs.pop()`; none where a language writes the computed position.
+    */
+  def removalMethod(language: ProgrammingLanguage, removal: ListFunctionality.Removal): Option[String] = (language, removal) match {
+    case (Python, ListFunctionality.Removal.First(_)) => Some("remove")
+    case (Python, ListFunctionality.Removal.Last) => Some("pop")
+    case _ => None
+  }
 
   /** How a language counts a list's items when that is no method: Java's array attribute `xs.length`. */
   def lengthAttribute(language: ProgrammingLanguage): Option[String] = Option.when(language == AppLanguage.Java)("length")

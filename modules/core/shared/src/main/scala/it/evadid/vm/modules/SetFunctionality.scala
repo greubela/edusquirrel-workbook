@@ -99,7 +99,8 @@ object SetFunctionality {
     case _ => false
   }
 
-  private def isSet(value: BeExpression) = value.staticInformationExpression.staticType.isInstanceOf[SetType]
+  /** Whether `value` is statically a set. */
+  def isSet(value: BeExpression): Boolean = value.staticInformationExpression.staticType.isInstanceOf[SetType]
 
   /** `intrinsic` called on `set` with `arguments`, or why their types do not fit: the set algebra takes a set, the
     * operations with items a list or set.

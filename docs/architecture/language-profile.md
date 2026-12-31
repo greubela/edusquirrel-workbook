@@ -49,11 +49,11 @@ switch. Conversions themselves are described in [programming conversions](progra
   operator blocks are one table (`SnapControlFlow.OperatorToSnapReporter`) its reader reads back.
 - **The themes also hold what reading needs beyond calls**, so the binder has no case per language: constants written
   as names or fields (`IntrinsicField`: `Math.PI`, `pi`, Arduino's `HIGH`), calls known to have no shared meaning
-  (`UnsupportedCall`), and what needs the receiver's type: set algebra on operators and `issubset`
-  (`SetIntrinsics.SetAlgebra`), list operations written as functions (`index_of(xs, v)`) and removals without a
-  position (`ListIntrinsics.removal`), Java's `repeat` (`TextIntrinsics.repetitionCount`) and the length function for
-  texts and collections. A negative bound counting from the end is said by the lowering (`fromEnd` on `Index` and
-  `ListOperation`).
+  (`UnsupportedCall`), and how uses are resolved whose meaning needs the operands' types (`TypedResolution`, listed by
+  each theme: methods of texts and collections, set algebra on operators and `issubset`, `len`, `index_of(xs, v)`,
+  Python's `remove`/`pop`, Java's `repeat`). The binder asks them at one place (`IntrinsicSpellings.resolve`) and has
+  no case per language; what needs no types is resolved before binding (`ReadIntrinsicCalls`). A negative bound
+  counting from the end is said by the lowering (`fromEnd` on `Index` and `ListOperation`).
 - **Snap has no Python names**: a block the table gives no meaning (`doWait`) is read as a call of its selector. The
   block catalogue is Snap's palette alone (selector, tab, slot kinds, injected blocks); a custom block's name follows
   from its spec (`SnapCustomBlockRules.functionName`).

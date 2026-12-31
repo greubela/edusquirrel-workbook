@@ -50,9 +50,9 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     * tree writes as the text operator `*`: Java's `s.repeat(n)`. Java's writer guards Python's empty text for a negative
     * count as `s.repeat(Math.max(0, n))`, which is read back as `s * n`.
     */
-  def repetitionCount(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[BeExpression] =
-    (language, name, arguments) match {
-      case (Java, "repeat", List(count)) => Some(count match {
+  private def repetitionCount(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[BeExpression] =
+    arguments match {
+      case List(count) if repetitionMethod(language).contains(name) => Some(count match {
         case maximum: BeFunctionCall if maximum.funcDef.intrinsic.contains(Maximum) => maximum.arguments match {
           case List(BeUseValue(BeDataValueLiteral("0"), _), guarded) => guarded
           case _ => count
@@ -61,6 +61,26 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
       })
       case _ => None
     }
+
+  /** The method of text `language` writes the text operator `*` as, read and written: Java's `repeat`. */
+  def repetitionMethod(language: ProgrammingLanguage): Option[String] = Option.when(language == Java)("repeat")
+
+  /** `text` repeated `count` times: the text operator `*`. */
+  private def repeated(text: BeExpression, count: BeExpression): BeExpression = {
+    val definition = CoreLibrary.operatorDefinitionsWithSymbols.collectFirst {
+      case ("*", function) if function.inputs.head.variableType == Text => function
+    }.get
+    BeFunctionCall.fromDefinition(definition, definition.inputs.zip(List(text, count)).toMap)
+  }
+
+  /** A text's repetition ([[repetitionCount]]), then its methods. */
+  override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
+    (language, use) => use match {
+      case TypedUse.Method(text, name, arguments, _) if text.staticInformationExpression.staticType == Text =>
+        repetitionCount(language, name, arguments).map(count => Resolved.Bound(repeated(text, count)))
+      case _ => None
+    },
+    TypedResolution.methods(this, _ == Text)((intrinsic, text, arguments) => Right(call(intrinsic, text, arguments))))
 
   override val unsupported: Seq[UnsupportedCall] =
     Seq(Seq("String", "format"), Seq("String", "join")).map(UnsupportedCall(Java, _))

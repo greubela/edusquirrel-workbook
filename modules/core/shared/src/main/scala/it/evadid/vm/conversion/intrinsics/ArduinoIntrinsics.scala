@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, ProgrammingLanguage, Python}
-import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.modules.ArduinoFunctionality
 import it.evadid.vm.naming.BeEntityName
 
@@ -24,6 +24,10 @@ private[evadid] object ArduinoIntrinsics extends NamedIntrinsicTheme {
     operation <- ArduinoFunctionality.operations.filter(_.isConstant)
     language <- Seq(Python, Java, ArduinoC)
   } yield IntrinsicField(language, spelling(language, operation), spelling(language, operation))
+
+  /** How `language` writes the library's constant `definition` (`HIGH`, `Arduino.HIGH`), the path of its field. */
+  def constant(language: ProgrammingLanguage, definition: BeDefineFunction): Option[String] =
+    ArduinoFunctionality.operation(definition).filter(_.isConstant).map(spelling(language, _).mkString("."))
 
   private def spelling(language: ProgrammingLanguage, operation: ArduinoFunctionality.Operation) =
     if language == ArduinoC then operation.arduino else Seq(ArduinoFunctionality.moduleName, operation.name)

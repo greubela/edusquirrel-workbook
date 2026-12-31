@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.{ReadLanguageProfile, SourceSyntax}
 import it.evadid.vm.conversion.snapcode.SnapProfile
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ListIntrinsics, SetIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ListIntrinsics, TypedUse}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
@@ -125,10 +125,9 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     case S.Assign(name, None, E.CollectionOperation(NeutralCollectionOperation.Update(operator), target, Seq(change)), _) => for {
       first <- expression(target)
       second <- expression(change)
-      built <- (first.staticInformationExpression.staticType, second.staticInformationExpression.staticType) match {
-        case (_: SetType, _: SetType) => ParseStep.pure(SetIntrinsics.update(language, operator).of(first, second).fold(BeExpressionUnsupported(s"$name ${operator.symbol}= ${written(second)}", Some(language), _), identity))
-        case _ => binary(operator, first, second).flatMap(assigned(name, _))
-      }
+      built <- calls.resolution(TypedUse.Update(operator, first, second),
+        BeExpressionUnsupported(s"$name ${operator.symbol}= ${written(second)}", Some(language), _))
+        .getOrElse(binary(operator, first, second).flatMap(assigned(name, _)))
     } yield built
     case S.Assign(name, None, value, _) => expression(value).flatMap(assigned(name, _))
     case S.AssignMember(receiver, member, value, _) =>
@@ -366,7 +365,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   }
 
   /** Calls and member reads, bound to their definitions. */
-  private val calls = CallBinding(language, syntax, expression, describe, written, coerced, listOperation(_, _, _, _))
+  private val calls = CallBinding(language, syntax, expression, describe, written, coerced)
 
   /** `pattern` applied to the statement being built, which locates it ([[ParsedSources.applying]]). */
   private def applying(pattern: PatternInfo): ParseStep[Unit] = ParseStep.update(_.withSources(_.applying(pattern)))
@@ -628,22 +627,18 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       case None => ParseStep.pure(first -> second)
     }
 
-  /** `operator` of two values that are no collections or of two sets (set algebra, [[SetIntrinsics.operator]], decided
-    * by their types: values of unknown type compute as before). Other collections (list concatenation `xs + ys`) have no shared form.
+  /** `operator` of two values that are no collections, or as their types resolve it ([[TypedUse.Operator]]: set
+    * algebra; values of unknown type keep the operator's ordinary meaning). Other collections (list concatenation `xs + ys`) have no shared form.
     */
   private def binary(operator: NeutralOperator, first: BeExpression, second: BeExpression): ParseStep[BeExpression] = {
     def unsupported(reason: UnsupportedReason) = BeExpressionUnsupported(s"${written(first)} ${operator.symbol} ${written(second)}", Some(language), reason)
 
     // Joining a collection's text to text (Java's `"items: " + xs`) stays the text `+`.
     val joinsText = operator == NeutralOperator.Plus && Seq(first, second).exists(_.staticInformationExpression.staticType == BeDataType.String)
-    val algebra = Option.when(Seq(first, second).forall(_.staticInformationExpression.staticType.isInstanceOf[SetType]))(
-      SetIntrinsics.operator(language, operator)).flatten
-    algebra match {
-      case Some(meaning) => ParseStep.pure(meaning.of(first, second).fold(unsupported, identity))
-      case None if !joinsText && Seq(first, second).exists(value => CallBinding.isCollection(value.staticInformationExpression.staticType)) =>
+    calls.resolution(TypedUse.Operator(operator, first, second), unsupported).getOrElse(
+      if !joinsText && Seq(first, second).exists(value => CallBinding.isCollection(value.staticInformationExpression.staticType)) then
         ParseStep.pure(unsupported(UnsupportedReason.CollectionOperator(operator.symbol)))
-      case None => ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second))).flatMap(operatorCall(_, operator, List(first, second)))
-    }
+      else ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second))).flatMap(operatorCall(_, operator, List(first, second))))
   }
 
   /** An assignment to an attribute nothing defines (`Config.limit = 3`) keeps its source, like a read of one;
