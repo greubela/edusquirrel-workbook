@@ -4,7 +4,8 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 
 /** The language maps of workbook content whose entries renderers and editors name in code, e.g.
   * `WorkbookContentLabel.DigitalWorkbooks("evacuationTitle")` for `digitalWorkbooks/evacuationTitle`. Each key is a
-  * literal where it is named; chrome and editor labels are [[WorkbookLabel]] and [[InteractionEditorLabel]].
+  * literal where it is named; chrome and editor labels are [[WorkbookLabel]] and [[InteractionEditorLabel]]. The
+  * workbook of such a map names its own texts through it too; other workbooks use [[LanguageMapContentId.inGroup]].
   */
 enum WorkbookContentLabel(val languageMapId: String) {
   case DigitalWorkbooks extends WorkbookContentLabel("digitalWorkbooks")

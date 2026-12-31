@@ -4,7 +4,7 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookId}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.io.zip.ZipArchive
-import it.evadid.workbook.content.{DigitalWorkbookCatalog, WorkbookFactory}
+import it.evadid.workbook.content.{WorkbookFactory, WorkbookRegister}
 import it.evadid.workbook.session.SessionData
 
 import java.nio.charset.StandardCharsets.UTF_8
@@ -44,7 +44,7 @@ object ReviewReading {
     * workbook already under review.
     */
   def read(fileName: String, bytes: Array[Byte], reviewing: Option[ReviewedWorkbook],
-      catalog: WorkbookId => Option[WorkbookFactory] = DigitalWorkbookCatalog.factory): Either[ReviewProblem, (ReviewedWorkbook, ReviewedSubmission)] =
+      catalog: WorkbookId => Option[WorkbookFactory] = WorkbookRegister.factory): Either[ReviewProblem, (ReviewedWorkbook, ReviewedSubmission)] =
     SessionData.readFile(new String(bytes, UTF_8), catalog(_).map(_.createEverything)) match {
       case Failure(error) => Left(ReviewProblem.unreadable(fileName, error))
       case Success(session) =>

@@ -1,0 +1,12 @@
+{
+  "caesarProgram": {
+    "code": {
+      "Python": "def shift_character(char, shift):\n    if char.isalpha():\n        char = char.upper()\n        new_position = ord(char) + shift\n        return chr(new_position)\n    else:\n        return char\n\ndef caesar_encrypt(text, shift):\n    result = \"\"\n    for char in text:\n        result = result + shift_character(char, shift)\n    return result\n\nmessage = \"Hello, World!\"\nshift = 3\nencrypted = caesar_encrypt(message, shift)\nprint(encrypted)"
+    }
+  },
+  "notenProgram": {
+    "code": {
+      "Python": "def zeugnis_bewertung(noten):\n    gesamt = 0\n    for note in noten:\n        gesamt = gesamt + note\n    durchschnitt = gesamt / len(noten)\n\n    if durchschnitt <= 2:\n        return \"🥳\"\n    else:\n        if durchschnitt <= 4:\n            return \"😐\"\n        else:\n            return \"😭\"\n\nnoten = [1, 4, 3, 5, 2]\nprint(zeugnis_bewertung(noten))"
+    }
+  }
+}

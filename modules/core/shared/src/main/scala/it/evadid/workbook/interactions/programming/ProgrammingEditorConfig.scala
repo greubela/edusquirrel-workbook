@@ -71,6 +71,7 @@ object ProgrammingEditorConfig {
   val allLibraries: ProgrammingEditorConfig = ProgrammingEditorConfig(
     allowedDependencies = KnownDependencies.libraries.toSeq.sortBy(_.structureName.universalInterpretation()))
   val java: ProgrammingEditorConfig = allLibraries.copy(allowedLanguages = Seq(Java))
+  val python: ProgrammingEditorConfig = allLibraries.copy(allowedLanguages = Seq(Python))
 
   /** A robot task's programs: the robot library and console output. */
   val robot: ProgrammingEditorConfig = ProgrammingEditorConfig(allowedDependencies = Seq(KnownDependencies.robot, KnownDependencies.system))

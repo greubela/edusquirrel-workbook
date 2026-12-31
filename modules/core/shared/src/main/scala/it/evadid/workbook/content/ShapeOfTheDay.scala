@@ -16,6 +16,7 @@ import it.evadid.workbook.session.user.User
 import java.time.LocalDate
 import scala.collection.immutable.SortedMap
 import scala.util.Try
+import it.evadid.workbook.elements.structure.WorkbookSection
 
 /** The shape of the day ([[SiteRoute.ShapeOfTheDay]]): a turtle pattern to recreate for each day of the [[schedule]].
   * The page only picks the day and goes on to the Eva page with that day's exercise ([[SingleExercise]]), which opens
@@ -37,7 +38,7 @@ object ShapeOfTheDay {
   /** The page's query parameter naming the day, an ISO date (`2027-01-05`). */
   val DayParameter = "day"
 
-  private def key(name: String) = LanguageMapContentId(s"shapeOfTheDay/$name")
+  private val key = LanguageMapContentId.inGroup("shapeOfTheDay")
 
   private def python(code: String): ProgrammingState = ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))
 
@@ -50,9 +51,9 @@ object ShapeOfTheDay {
     lazy val exercise: ProgrammingExercise = ProgrammingExercise.recreateTurtleShape(elementId, python("").toSnapStructured,
       ShapeTarget.SampleSolution(python(solution)), editorConfig = ProgrammingEditorConfig(), instructionText = Some(key("recreateTask")))
 
-    def titleKey: String = {
+    def title: LanguageMapContentId = {
       val words = name.split('-')
-      "shapeOfTheDay/" + words.head + words.tail.map(_.capitalize).mkString + "Title"
+      key(words.head + words.tail.map(_.capitalize).mkString + "Title")
     }
   }
 
@@ -577,6 +578,6 @@ object ShapeOfTheDay {
     override val workbookId: WorkbookId = ShapeOfTheDay.workbookId
 
     override def createWorkbook: Workbook = Workbook(workbookId, WorkbookMetadata(Set(User.AndreGreubel), Set(), key("title"), languages),
-      List(section(ElementId(pattern.elementId.text + "-section"), pattern.titleKey, List(pattern.exercise))))
+      List(WorkbookSection.titled(ElementId(pattern.elementId.text + "-section"), pattern.title, List(pattern.exercise))))
   }
 }

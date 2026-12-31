@@ -3,6 +3,7 @@ package it.evadid.workbook.elements.display
 import it.evadid.core.util.error.SerializedException
 
 import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.serialization.WorkbookElementFactory.NoRefsElementFactory
@@ -18,6 +19,12 @@ case class ContentDisplay(override val elementId: ElementId, content: WorkbookCo
 }
 
 object ContentDisplay {
+
+  /** The language map entry `content` on its own line. */
+  def text(elementId: ElementId, content: LanguageMapContentId): ContentDisplay = ContentDisplay(elementId, WorkbookContent(content))
+
+  /** The text `prompt` of the answer `answerId`, shown above it as `<answerId>-prompt`. */
+  def prompt(answerId: ElementId, prompt: LanguageMapContentId): ContentDisplay = text(ElementId(s"${answerId.text}-prompt"), prompt)
 
   val factory: NoRefsElementFactory[ContentDisplay] = new NoRefsElementFactory[ContentDisplay]() {
 

@@ -1,13 +1,37 @@
 # Image recognition workbook: scope and teaching limits
 
-Remaining source content: [migration inventory](../../project/digital-workbook-migration.md).
+The native edition is Dominic Schattka's workbook (`resources/workbookpdfs/20260925Bilderkennung.zip`), texts in the
+language map `imageRecognitionWorkbook` (`CreateImageRecognitionWorkbook`). English and Danish are translations of the
+German original. The pictures are cut from the PDFs into `resources/workbookresources/imageRecognition/`; their texts
+stay German. Remaining source content: [migration inventory](../../project/digital-workbook-migration.md).
 
-The partial native edition covers threshold-neuron experiments, binary-pixel
-features, robustness/generalization reflections and school-chatbot research.
-Neuron grading accepts any parameters matching the authored examples. These are
-inspectable fixed-rule experiments, not network training or complete digit
-recognition; matching the examples does not establish generalization.
+## Structure
 
-Robustness variants are explicitly identified digital counterfactuals, not exact
-reproductions of every source figure. The workbook distinguishes distribution
-shift, adversarial examples and overfitting. It downloads no model or dataset.
+- Chapters 1.1, 1.2, 2 and 3 of the original are sections 0 to 3, box by box: reading boxes are stories, definitions
+  (algorithm, neural network, feature importance) are terms, and each task box has a short title over the task
+  sentence of the original. Section 0 opens with a digital question (can a model always be right?) that the learner
+  revisits after chapter 4.
+- Section 4 (robustness and generalization) and section 5 (school chatbots) are digital adaptations of chapter 4 and
+  the closing activities, not transcriptions.
+
+## Adaptations
+
+- Answer lines become text fields and tables keep their rows and columns. Marking hazards in the street picture becomes
+  the original's table "Gefahr | Beschreibung"; ticking the cat photos becomes a written answer.
+- Labelling the network diagram becomes a matching of the six terms with the marks A to F drawn into the picture.
+- The partner game of chapter 3 is played on paper; the workbook keeps its rules and asks which fields helped.
+- Drawing hidden neurons (chapter 3, tasks 5 and 6) becomes a table of the three new detectors with a pixel canvas that
+  shows all five, and four threshold neurons (digits 8, 7, 4 and 1) whose inputs are the five detectors. The original
+  lets learners choose their four digits; 2 and 5 cannot be told apart by these detectors. The simplified five-pixel
+  network (option 2) is left out: the workbook has one path.
+- Graded: the video table (LiDAR masters every situation, the camera car movement and sun only, as reported on the
+  video), the pool algorithm (only Friday), the diagram terms, the output groups of the six/seven network, the binary
+  week, the pool neuron and the four digit neurons.
+
+## Teaching limits
+
+Neuron grading accepts any parameters matching the authored examples. These are inspectable fixed-rule experiments,
+not network training or complete digit recognition; matching the examples does not establish generalization.
+
+Robustness variants are explicitly identified digital counterfactuals, not exact reproductions of every source figure.
+The workbook distinguishes distribution shift, adversarial examples and overfitting. It downloads no model or dataset.

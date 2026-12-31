@@ -16,7 +16,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseRegular.Pr
 object FeedbackDemoExercises {
 
   /** The demo's text `key` in the language map `feedbackDemo`: its exercises' texts and those of its pages. */
-  def text(key: String): LanguageMapContentId = LanguageMapContentId("feedbackDemo/" + key)
+  val text: String => LanguageMapContentId = LanguageMapContentId.inGroup("feedbackDemo")
 
   /** The demo's text `key` in `texts`, a template's places filled by `values`. */
   def textIn(texts: LanguageTexts, key: String, values: String*): String = texts.text(text(key), values)
@@ -35,7 +35,7 @@ object FeedbackDemoExercises {
 
   private def exercise(id: String, start: String, tests: ProgrammingUnitTestGrader*): ProgrammingExercise =
     ProgrammingExercise(ElementId(prefix + id), ProgrammingState.fromRaw(start, Python),
-      ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(Python)),
+      ProgrammingEditorConfig.python,
       ProgrammingGraders(tests, Some(text(id + "Task")), hints = HintScaffolding.DemoTutor), Some(text(id + "Task")))
 
   val addTwoNumbers: ProgrammingExercise = exercise("addTwoNumbers", "def add(a, b):\n    # Intentionally wrong example to see feedback:\n    return a - b\n",

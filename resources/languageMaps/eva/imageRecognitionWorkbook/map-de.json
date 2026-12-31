@@ -1,0 +1,378 @@
+{
+  "active": "1 (aktiv)",
+  "adversarialReflection": "Erkläre, wie kleine Eingabeänderungen die Modellentscheidung ändern können, während die menschliche Interpretation ähnlich bleibt. Ein bekanntes Beispiel ist das Panda/Gibbon-Beispiel von Goodfellow et al. (2014). Unterscheide dieses gezielte adversariale Beispiel vom einfachen Ein-Pixel-Gegenbeispiel hier; ähnliches Verhalten belegt nicht dieselbe Ursache.",
+  "binaryTableTask": "Verwende 1, wenn eine Bedingung zutrifft, und sonst 0. Montag ist als Beispiel ausgefüllt. Am Dienstag hat Lina keine Zeit, ein Freund hat Zeit, die Hausaufgaben sind nicht fertig und es ist nicht sonnig/warm. Am Mittwoch haben Lina und ein Freund Zeit, die Hausaufgaben sind nicht fertig und es ist sonnig/warm. Am Donnerstag hat Lina keine Zeit, ein Freund hat Zeit, die Hausaufgaben sind fertig und es ist nicht sonnig/warm. Am Freitag haben Lina und ein Freund Zeit, die Hausaufgaben sind fertig und es ist sonnig/warm.",
+  "binaryTableTitle": "Die Woche als binäre Eingaben darstellen",
+  "boundaryPrompt": "Welche Ausgabe entsteht, wenn die gewichtete Summe gleich dem Schwellenwert ist?",
+  "chatbotAssessmentTitle": "Geplante Schulnutzungen beurteilen",
+  "chatbotResearchTitle": "Transformer-Recherche",
+  "detectorOutput": "Detektorausgabe",
+  "effectAlwaysRight": "Fünf passende Beispiele garantieren richtige Entscheidungen in jeder neuen Situation.",
+  "effectThreshold": "Der Schwellenwert bestimmt, wann die Ausgabe aktiv wird.",
+  "effectWeighted": "Ein Gewicht verändert, wie stark die zugehörige Eingabe zur Summe beiträgt.",
+  "friday": "Freitag",
+  "friends": "Ein Freund hat Zeit",
+  "generalizationReflection": "Welche zusätzlichen Beispiele prüfen Generalisierung? Trenne Beispiele zur Auswahl einer Regel von zurückgehaltenen Tests. Diskutiere fehlende Trainingsabdeckung, Überanpassung und Verteilungsänderungen. Unser fester Detektor hat keinen Trainingsprozess; sein Fehler allein belegt deshalb keine Trainingsüberanpassung. Eine falsche Klasse ist eine Fehlklassifikation, nicht automatisch eine LLM-Halluzination.",
+  "generalizationTitle": "Robustheit und Generalisierung",
+  "humanInterpretation": "Menschliche Interpretation",
+  "inactive": "0 (inaktiv)",
+  "introText": "Ein Klassifikator folgt seinen Eingaben und Regeln. Halte deine erste Einschätzung fest und begründe sie im Textfeld darunter. Kehre nach dem Experiment dazu zurück.",
+  "introTitle": "Kann ein Modell immer richtig liegen?",
+  "invertedOne": "1 mit umgekehrten Farben",
+  "lina": "Lina hat Zeit",
+  "missingPixelOne": "1 ohne ihr Merkmalspixel",
+  "mnistReflection": "Recherchiere die handgeschriebenen MNIST-Ziffern mit Quelle und Abrufdatum. Erkläre, warum invertierte Farben, verschobene Striche und andere Handschriften die Erkennung erschweren können. Welche Vorverarbeitung und zurückgehaltenen Tests schlägst du vor?",
+  "monday": "Montag",
+  "neuronTask": "Finde Gewichte und einen Schwellenwert, die nur für Mittwoch und Freitag einen Freibadbesuch vorhersagen. Die Eingaben sind 1, wenn Lina Zeit hat, mindestens ein Freund Zeit hat, die Hausaufgaben erledigt sind bzw. es sonnig und warm ist. Probiere Gewichte 0, 1 und 2. Mehrere Lösungen können passen.",
+  "one": "1",
+  "onePixelProbe": "Ziffer-1-Merkmal: Zeile 2, Spalte 2",
+  "opinionNo": "Nein",
+  "opinionPrompt": "Kann ein Modell in jeder Situation richtig entscheiden?",
+  "opinionUnsure": "Ich bin unsicher",
+  "opinionYes": "Ja",
+  "originalOne": "Ursprüngliche Ziffer 1",
+  "pixelChapter": "Von Pixeln zu Merkmalen",
+  "pixelDigit0": "Ziffer 0",
+  "pixelDigit1": "Ziffer 1",
+  "pixelDigit2": "Ziffer 2",
+  "pixelDigit3": "Ziffer 3",
+  "pixelDigit4": "Ziffer 4",
+  "pixelDigit5": "Ziffer 5",
+  "pixelDigit6": "Ziffer 6",
+  "pixelDigit7": "Ziffer 7",
+  "pixelDigit8": "Ziffer 8",
+  "pixelDigit9": "Ziffer 9",
+  "pixelExperimentTitle": "Zwei Zeilendetektoren untersuchen",
+  "pixelMiddleProbe": "Detektor für die mittlere Zeile",
+  "pixelProbeTask": "Lade jede Ziffer und vergleiche die beiden Ausgaben. Beide Detektoren verwenden Gewichte von 1 und den Schwellenwert 3: Einer prüft die drei Pixel der oberen Zeile, der andere die drei Pixel der mittleren Zeile. Verändere einzelne Pixel. Dies sind zwei feste Merkmalsdetektoren, kein trainierter Ziffernklassifikator.",
+  "pixelRecreateTask": "Bilde das Zielbild nach. Ein schwarzer Pixel steht für 1, ein weißer für 0. Die Koordinaten beginnen links oben bei Zeile 1, Spalte 1.",
+  "pixelRecreateTitle": "Die Ziffer 7 nachbilden",
+  "pixelReflection": "Welche Ziffern haben dieselben beiden Ausgaben? Erkläre, welche Informationen die Detektoren nicht berücksichtigen, und schlage ein zusätzliches Merkmal vor.",
+  "pixelTopProbe": "Detektor für die obere Zeile",
+  "pixelUniqueness": "Erkennen diese beiden Detektorausgaben jede Ziffer eindeutig?",
+  "recognitionReassessment": "Überprüfe deine anfängliche Meinung. Erkläre mögliche Gründe für falsche Treffer und übersehene Bilder in einer Fotosuche. Trenne Beobachtungen von Annahmen über ihr Modell. Notiere ein Gegenbeispiel und welche Belege deine Erklärung stützen würden.",
+  "reflection": "Erkläre deine Lösung. Was können uns fünf passende Beispiele sagen, und was können sie uns nicht sagen?",
+  "researchFinding": "Ergebnis / Unsicherheit",
+  "researchSource": "Quelle und Abrufdatum",
+  "roadSignReflection": "Im ursprünglichen Kapitel geht es um ein mit Aufklebern bedecktes Stoppschild. Erkläre mögliche Erkennungsprobleme und Folgen für autonomes Fahren. Welche weiteren Sensoren, Unsicherheitsbehandlung und unabhängigen Sicherheitsprüfungen könnten helfen? Leite aus einem Bildklassifikationsexperiment nicht die Sicherheit eines gesamten Fahrsystems ab.",
+  "robustnessObservationTask": "Notiere für jede Variante deine Interpretation, Detektorausgabe und Erklärung. Kann ein deutlich anderes Bild den Detektor weiterhin aktivieren? Finde ein Beispiel.",
+  "robustnessReason": "Erklärung / Gegenbeispiel",
+  "robustnessTable": "Beobachtete Robustheit",
+  "robustnessTask": "Das Pixel in Zeile 2, Spalte 2 unterscheidet die 1 von den anderen neun Ziffern. Dieser Detektor gibt einfach das Bit dieses Pixels aus. Teste die ursprüngliche, die um ein Pixel veränderte und die farbinvertierte Vorlage; ändere dann weitere Pixel. Die Varianten sind Gegenbeispiele. Hier wird kein Modell trainiert. Erfolg auf zehn Vorlagen bedeutet keine zuverlässige Handschrifterkennung.",
+  "robustnessTitle": "Ein empfindlicher Ein-Pixel-Detektor",
+  "school": "Hausaufgaben erledigt",
+  "schoolAssessment": "Tests und Korrekturen",
+  "schoolBenefit": "Nutzen",
+  "schoolChatbotAssessmentTask": "Vergleiche praktischen Nutzen, Risiken und Bedingungen jeder Nutzung. Berücksichtige Sachfehler, Lerneffekte, Datenschutz, Fairness und Verantwortung.",
+  "schoolChatbotJudgment": "Verfasse eine begründete Empfehlung an die Schule mit praktischen und gesellschaftlichen Aspekten. Formuliere ein klares Urteil, mögliche Bedingungen, ein Gegenargument und wie neue Belege deine Empfehlung ändern könnten.",
+  "schoolChatbotScenario": "Teil 2, Kapitel 5: Eine Schule beauftragt dein Unternehmen mit der Beratung zu einem LLM mit Transformer-Architektur für Hausaufgaben, Prüfungsvorbereitung, Unterrichtsplanung, Tests und Korrekturen. Recherchiere die fünf Fragen unten mit Quellen und Datum. Benenne Wissen und Unsicherheit; zum Speichern brauchst du hier weder externen Chatbot noch Konto.",
+  "schoolChatbotsTitle": "Eine Schule zu Chatbots beraten",
+  "schoolCondition": "Notwendige Bedingung",
+  "schoolExamPreparation": "Prüfungsvorbereitung",
+  "schoolHomework": "Hausaufgabenhilfe",
+  "schoolLessonPlanning": "Unterrichtsplanung",
+  "schoolRisk": "Risiko",
+  "thursday": "Donnerstag",
+  "transformerDefinition": "Was ist ein Transformer-Modell?",
+  "transformerGeneration": "Wie erzeugt es Antworten?",
+  "transformerInputOutput": "Welche Ein- und Ausgaben nutzt es?",
+  "transformerProblems": "Welche Schwierigkeiten können auftreten?",
+  "transformerStructure": "Wie ist es aufgebaut?",
+  "tuesday": "Dienstag",
+  "weather": "Sonnig und warm",
+  "wednesday": "Mittwoch",
+  "weightPrompt": "Welche Aussagen beschreiben dieses Neuron? Wähle alle passenden Aussagen.",
+  "workbookTitle": "Bilderkennung · Digitales Arbeitsheft",
+  "zero": "0",
+  "introductionTitle": "Autonomes Fahren",
+  "everydayTitle": "Bilderkennung im Alltag",
+  "thresholdNeuronTitle": "Neuronale Netze kennenlernen",
+  "binaryPixelsTitle": "Neuronales Netz erstellen",
+  "number": "Nr.",
+  "row1": "1",
+  "row2": "2",
+  "row3": "3",
+  "row4": "4",
+  "row5": "5",
+  "yes": "Ja",
+  "no": "Nein",
+  "carFutureTitle": "Die Zukunft des Autofahrens",
+  "carFuture": {
+    "markdown": "Bewegung und Mobilität im Allgemeinen haben die Menschheit schon immer beschäftigt, beziehungsweise im wahrsten Sinne des Wortes bewegt. So hat sich unser Transportwesen in den letzten Jahrtausenden immer weiterentwickelt. Mussten Menschen zu Beginn noch alle Strecken zu Fuß zurücklegen, hat die Domestizierung von Tieren wie Pferden oder Kamelen die Bewegung unserer Vorfahren die letzten Jahrtausende bestimmt. Ebenso waren Schiffe ein entscheidender Faktor, welcher uns in Gebiete brachte, die zu Fuß nie erreichbar wären.\n\nVor nicht einmal 200 Jahren hat dann eine neue Erfindung die Bewegung revolutioniert, die erste Eisenbahn fuhr. Diese war so erfolgreich, dass sich besonders in Europa ein umfangreiches Bahnnetz gebildet hat. Mehrere Vorteile waren hierbei offensichtlich, man kam schneller an weit entfernte Orte, reiste dabei vergleichsweise sicher und konnte während der Fahrt anderen Tätigkeiten nachgehen. Nachteilig war dabei die Abhängigkeit von der Bahn, sie fuhr nur zu bestimmten Zeiten und nur auf schon gebauten Strecken. Dies sollte sich bald ändern.\n\nWenige Jahrzehnte nach der Eisenbahn wurden in den 1880er Jahren die ersten mit Verbrennungsmotor betriebenen Wägen vorgestellt, auch Motorwagen genannt oder heute besser bekannt als Autos. Zunächst als Luxusprodukt verbreiteten sie sich zusehends, spätestens nach dem 2. Weltkrieg wurden sie für einen Großteil der Menschen hier zugänglich. Mit dem Vorteil der hohen Individualität ging aber der Nachteil einher, dass der Fahrer sich aufs Fahren konzentrieren muss, anders als bei der Bahn. Dafür findet sich in jüngster Zeit aber eine Lösung. Einige Hersteller arbeiten an autonomen, also selbstfahrenden, Autos. Die sollen ähnlich wie ein Taxi funktionieren, wir setzen uns rein, geben ein Ziel an und können uns während der Fahrt anderen Beschäftigungen widmen. Sicher angekommen parkt das Auto dann selbstständig ein und wartet, bis es wieder gebraucht wird. Nur so einfach gestaltet sich eine Fahrt nicht."
+  },
+  "hazardsTitle": "Gefahren erkennen",
+  "hazards": {
+    "markdown": "Schaue dir das untere Bild an. **Notiere** alle Dinge, welche potenziell die Fahrt gefährden können. **Beschreibe**, wie sich diese auf die Fahrt auswirken könnten."
+  },
+  "streetImage": {
+    "image": "imageRecognition/street-hazards.jpg",
+    "caption": "Ein selbstfahrendes Auto in der Stadt",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "hazard": "Gefahr",
+  "description": "Beschreibung",
+  "sensorsTitle": "Kameras und LiDAR",
+  "sensors": {
+    "markdown": "Es können also eine Vielzahl von Gefahren oder Bedingungen eintreten, welche die eigentliche Fahrt fast in einen Hindernisparcours verwandeln. Hersteller müssen auf diese reagieren, damit ihre Kunden in den Autos auch sicher ans Ziel kommen. Dafür muss die Umgebung während der Fahrt fortlaufend betrachtet werden.\n\nHierfür haben sich zwei Technologien durchgesetzt. Zunächst wären dies Kameras, welche die Umgebung optisch, also in einzelnen Bildern, erfassen, ähnlich wie wir sie wahrnehmen. Die andere ist die LiDAR-Technologie (Light Detection and Ranging, zu deutsch: Lichtdetektion und Entfernungsmessung). Hierbei werden tausende Lichtsignale in der Sekunde ausgesendet, welche je die Entfernung zu einem gemessenen Punkt zurückliefern. Daraus können dann präzise Abbilder der Umgebung erzeugt werden.\n\nWie dies in der Praxis aussieht und wie beide Systeme gegeneinander abschneiden, hat der Ingenieur und Youtuber Mark Rober 2025 untersucht. Hierbei sind ein weißes Auto mit Kameras und ein schwarzes Auto mit LiDAR in verschiedenen Szenarien gegeneinander angetreten."
+  },
+  "videoTitle": "Kamera gegen LiDAR",
+  "video": {
+    "markdown": "Schaue dir das [Video](https://youtu.be/IQJL3htsDyQ?t=648) an (von Minute 10:48 bis 16:21). **Trage** in die Tabelle **ein**, welche Technologie welche Situation gemeistert hat."
+  },
+  "situation": "Situation",
+  "lidar": "LiDAR",
+  "camera": "Kamera",
+  "movement": "Bewegung",
+  "fog": "Nebel",
+  "rain": "Regen",
+  "sun": "Sonne",
+  "deception": "Täuschung",
+  "mastered": "gemeistert",
+  "notMastered": "nicht gemeistert",
+  "teslaDecision": "Im Video hast du nun verschiedene Situationen gesehen und wie die Autos da mit der entsprechenden Technologie reagieren. Beide Autos sind so, wie sie gezeigt wurden, auf den Straßen unterwegs, und auch das weiße Auto von Tesla hatte in einer früheren Version zusätzlich zu den Kameras noch LiDAR an Bord. Diese wurden aber inzwischen gestrichen, mit der Zuversicht, dass allein die Kameras für das autonome Fahren ausreichen würden.",
+  "safeFeelingTitle": "Würdest du einsteigen?",
+  "safeFeeling": {
+    "markdown": "Wie stehst du zu dieser Entscheidung, wann würdest du dich in einem solchen Auto sicher fühlen und wann Bedenken haben? **Begründe** deine Entscheidung mit den Informationen aus dem Video!"
+  },
+  "camerasQuestion": "Nachdem wir uns nun mit der grundlegenden Technologie ein wenig beschäftigt haben, bleibt die Frage: Wie funktioniert die Technik hinter den Kameras eigentlich, und warum ist sie hier fehleranfällig? Dafür wollen wir uns noch einen anderen Anwendungsfall anschauen.",
+  "photoStoryTitle": "Du vs. Algorithmus: Wer findet die Bilder?",
+  "photoStory": "Dominic trifft sich nach langer Zeit wieder mit seinem Freund Julian, da sie beide in unterschiedlichen Städten wohnen, kommt das leider nicht häufig vor. Dominic möchte Julian unbedingt Fotos seiner neuen Katze zeigen, über die er schon viel erzählt hat, und geht dafür in seine Foto-App.",
+  "findCatsTitle": "Katzenfotos finden",
+  "findCats": {
+    "markdown": "**Finde** alle Fotos mit einer Katze in der Foto-Bibliothek! **Notiere**, wie viele du findest und welche weiteren ähnlichen Bildgruppen du findest."
+  },
+  "photoLibrary": {
+    "image": "imageRecognition/photo-library.jpg",
+    "caption": "Foto-Bibliothek mit 30 Fotos",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "searchApps": "Nun haben wir alle Bilder mit einer Katze per Hand rausgesucht, was bei dieser kleinen Anzahl von Bildern noch sehr gut machbar ist. Aber bei immer mehr Bildern, die über einen längeren Zeitraum aufgenommen wurden, wird dies immer schwieriger. Zum Glück hilft uns dabei die moderne Technik! Bei eigentlich allen heutzutage verfügbaren Apps können wir unsere Bilder gezielt nach Inhalten durchsuchen.",
+  "ownSearchTitle": "Selbst suchen",
+  "ownSearch": {
+    "markdown": "Probiere das Suchen von Bildern auf eurem eigenen Handy aus! Geht dafür auf eure Foto-App und halte nach einem Lupen-Symbol Ausschau. Sucht verschiedene Begriffe wie Haustier, Tafel, Buch, … **Notiere** deine Ergebnisse: Funktioniert die Suche wie erhofft?"
+  },
+  "searchTerm": "Gesuchter Begriff",
+  "searchWorked": "Hat die Suche funktioniert wie erwartet?",
+  "searchQueries": "Vielleicht haben deine Suchanfragen alle funktioniert, vielleicht gab es aber auch Probleme dabei. Wir wollen uns noch einmal die Foto-Bibliothek von oben anschauen. Es wurden vier Suchanfragen gestellt, wo das Handy aus den gezeigten Bildern jene raussuchen sollte, welche eine Katze, Essen, Natur oder einen Hund enthielten.",
+  "searchResultsTitle": "Suchergebnisse untersuchen",
+  "searchResults": {
+    "markdown": "**Untersuche**, welche Ergebnisse die Suche für die eingegebenen Begriffe ergeben hat, und **vergleiche** sie mit deinen Ergebnissen aus den beiden vorherigen Aufgaben. **Notiere**, was dir hierbei auffällt!"
+  },
+  "searchFoodImage": {
+    "image": "imageRecognition/search-food.jpg",
+    "caption": "Gesucht wurde Essen: 11 Ergebnisse",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "searchNatureImage": {
+    "image": "imageRecognition/search-nature.jpg",
+    "caption": "Gesucht wurde Natur: 2 Ergebnisse",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "searchCatImage": {
+    "image": "imageRecognition/search-cat.jpg",
+    "caption": "Gesucht wurde Katze: 7 Ergebnisse",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "searchDogImage": {
+    "image": "imageRecognition/search-dog.jpg",
+    "caption": "Gesucht wurde Hund: 3 Ergebnisse",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "search": "Gesucht wurde",
+  "searchFood": "Essen",
+  "searchNature": "Natur",
+  "searchCat": "Katze",
+  "searchDog": "Hund",
+  "noticed": "Was fällt dir auf?",
+  "searchErrors": "Wir sehen also, dass das System bei eigentlich allen Suchen irgendwelche Fehler macht, da es uns entweder zu wenige oder zu viele Bilder bei der Suche anzeigt. Nur warum passiert so etwas bei unseren heutzutage so leistungsstarken Systemen?",
+  "errorCauseTitle": "Ursachen der Fehler",
+  "errorCause": "Woran könnten die Fehler liegen, beziehungsweise was erkennt das System hier wahrscheinlich?",
+  "learnMore": "Um zu begreifen, warum das System hier Fehler gemacht hat, müssen wir mehr darüber lernen. Dafür müssen wir aber erst einmal verstehen lernen, wie ein solches System arbeitet. Wir werden uns nachfolgend mit der Bilderkennung auseinandersetzen und dabei auch noch Grundlagen von künstlicher Intelligenz kennen lernen. Auf geht’s!",
+  "computersIntro": "Wir haben gesehen, dass es nützlich sein kann, wenn wir beispielsweise Suchen in größerem Maßstab automatisieren können. Mit diesem Hintergrundwissen lässt sich der Erfolg der Computer in den letzten Jahrzehnten gut erklären. Während sie zu Beginn noch sehr spezifische Aufgaben erfüllten, beispielsweise die monatliche Erstellung von Gehaltsabrechnungen, wurden sie mit der Zeit für immer komplexere Aufgaben genutzt.",
+  "computerUsesTitle": "Computer damals und heute",
+  "computerUses": {
+    "markdown": "Schaue dir die beiden Szenarien an. **Analysiere**, welchen Nutzen beziehungsweise Verwendungszweck Computer in beiden Szenen haben."
+  },
+  "computersImage": {
+    "image": "imageRecognition/computers-1957-2024.jpg",
+    "caption": "1957: Ein riesiger Computer berechnet die Gehaltsabrechnungen für Tausende. 2024: Jessica scrollt durch Social Media auf ihrem Handy auf der Couch.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "algorithmTitle": "Algorithmus",
+  "algorithm": {
+    "markdown": "Damals wie heute brauchen Computer detaillierte Anleitungen, damit sie eine Aufgabe erfüllen können. Diese bezeichnen wir als **Algorithmus**. Wie bei einem Rezept wird dem Rechner dabei die Aufgabe schrittweise vorgegeben, die er befolgt, bis er zum Ende kommt."
+  },
+  "poolExampleTitle": "Gehe ich ins Freibad?",
+  "poolExample": "Lass uns nun folgendes Beispiel betrachten: Wir wollen ins Freibad gehen. Dafür müssen aber verschiedene Bedingungen erfüllt sein. Die Sonne muss scheinen, es muss warm sein, es sollen Freunde mitkommen und wir haben keine Hausaufgaben mehr auf. Daraus können wir den folgenden Algorithmus bauen.",
+  "poolFlowchart": {
+    "image": "imageRecognition/pool-flowchart.png",
+    "caption": "Algorithmus: Gehe ich ins Freibad?",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "poolDoubts": "Dieser Algorithmus entspricht genau unseren Beschreibungen und berücksichtigt die Bedingungen, aber spiegelt er die Realität wider? Wahrscheinlich würden einige doch ins Freibad gehen, auch wenn sie Hausaufgaben haben, besonders wenn Freunde mitkommen. Andererseits würden wir wohl kaum gehen, wenn die Sonne nicht scheint. Schauen wir uns daher mal folgende Wochenübersicht von Lina an.",
+  "poolAlgorithmTitle": "Linas Woche",
+  "poolAlgorithm": {
+    "markdown": "Schaue dir die Wochenübersicht aus Linas Sicht an, dort sind du, deine Freunde, Schulaufgaben und das Wetter angegeben. **Bestimme** mit dem Algorithmus, ob du an dem jeweiligen Tag ins Freibad gehst oder nicht.\n\nHinweis: Hausaufgaben sind an dem jeweils angegebenen Tag zu bearbeiten, und sobald ein Freund mitkommt, ist die Bedingung erfüllt."
+  },
+  "linaWeek": {
+    "markdown": "| | Montag | Dienstag | Mittwoch | Donnerstag | Freitag |\n|---|---|---|---|---|---|\n| Lina | | Verein | | Nachhilfe | |\n| Sally | verhindert | | verhindert | verhindert | |\n| Tim | verhindert | verhindert | verhindert | | |\n| Jan | verhindert | | | verhindert | verhindert |\n| Schule | | Hausaufgaben | Hausaufgaben | | |\n| Wetter | 25° ☀ | 19° 🌧 | 25° ☀ | 22° 🌧 | 26° ☀ |"
+  },
+  "pool": "Freibad",
+  "algorithmLimits": "Wenn wir den Algorithmus richtig durchgegangen sind, dann könnte Lina in dieser Woche lediglich einmal ins Freibad gehen. Fragen wir sie in der kommenden Woche danach, sagt sie uns aber, dass sie zweimal im Freibad war. Wie kommt das? Sie meint, dass sie am Mittwoch und Freitag war, die einen Hausaufgaben hatte sie dann abends noch schnell zusammengeschrieben. Das können wir mit dem Algorithmus aber nicht erfassen. Wir könnten jetzt Ausnahmen einbauen, aber dadurch würde der Algorithmus immer komplexer werden. Das mag bei diesem einfachen Beispiel noch funktionieren, denken wir aber zurück an unser Auto, da würden die ganzen Ausnahmen schnell zu komplex werden. Eine andere Lösung muss her.\n\nEin Algorithmus arbeitet immer nacheinander seine einzelnen Schritte ab. Gut, wenn wir Berechnungen durchführen, aber selbst denken wir nicht so. Wie soll ein Computer also intelligent werden und so wie unser Gehirn arbeiten? Diese Frage stellten sich die Wissenschaftler in den 1940er und 50er Jahren. In dieser Zeit wurden die Grundlagen für unsere heutige künstliche Intelligenz gelegt, beispielsweise in Form erster künstlicher neuronaler Netze. Aber was ist das und wie funktionieren diese?",
+  "neuralNetworkTitle": "Neuronales Netz",
+  "neuralNetwork": "Ein neuronales Netzwerk besteht meist aus 3 Schichten, der Eingabe-, der Versteckten und der Ausgabe-Schicht. Das Netz muss dabei nicht immer eine Versteckte Schicht haben. Jede Schicht besteht aus einzelnen sogenannten Neuronen, welche ebenfalls wie ihre Schichten benannt sind. Die einzelnen Neuronen sind untereinander verbunden, wobei jede Verbindung eine Richtung hat, hier von links nach rechts. Jede dieser Verbindungen, auch Kanten genannt, hat ein Gewicht. Dies ist ein Wert, welcher die Relevanz der Verbindung zeigt. Wichtige Neuronen sind hierbei stärker gewichtet, haben also einen höheren Wert für ihr Gewicht. Damit die jeweilige Verbindung aber aktiv wird, also ihren Wert überträgt, muss das jeweilige Neuron aktiv werden. Hierfür muss ein sogenannter Schwellenwert erreicht werden. Dieser gibt an, ab welchem Wert, der sich aus den jeweiligen eingegangenen Werten der aktiven Verbindungen zusammensetzt, das Neuron aktiv wird. Ein Neuron kann hierbei nur entweder aktiv oder inaktiv sein. Zum Ende kommt das Netzwerk zu einer Ausgabe, indem ein Ausgabe-Neuron aktiv wird, damit ist ein Durchgang beendet.",
+  "networkTermsTitle": "Begriffe im Schaubild",
+  "networkTerms": {
+    "markdown": "**Ordne** mit Hilfe des obigen Textes den Markierungen A bis F im Schaubild die fehlenden Begriffe **zu**.\n\nTipp: Achte genau darauf, wohin die Pfeilspitzen zeigen."
+  },
+  "networkTermsImage": {
+    "image": "imageRecognition/network-terms.png",
+    "caption": "Ein neuronales Netz mit den Markierungen A bis F",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "labelA": "A",
+  "labelB": "B",
+  "labelC": "C",
+  "labelD": "D",
+  "labelE": "E",
+  "labelF": "F",
+  "inputLayer": "Eingangsschicht",
+  "weights": "Gewichte",
+  "outputLayer": "Ausgabeschicht",
+  "neurons": "Neuronen",
+  "thresholds": "Schwellenwerte",
+  "hiddenLayer": "Versteckte Schicht",
+  "poolNetwork": "Aber wie soll uns das nun bei unserem Problem helfen, zu entscheiden, ob wir ins Freibad gehen oder nicht? Lass uns dafür zunächst mal ein Netz erstellen, welches unser obiges Problem beschreibt. Unsere 4 Voraussetzungen, welche wir schon beim Algorithmus hatten, werden zu Eingabeneuronen. Da wir nur wissen wollen, ob Lina ins Schwimmbad geht, haben wir lediglich 1 Ausgabeneuron und keine Versteckte Schicht. Was fehlt, sind nun noch die Gewichte und der Schwellenwert, ab wann wir ins Freibad gehen. Damit müssen wir uns noch einmal die obige Wochenübersicht anschauen und in eine Form bringen, dass das neuronale Netz damit arbeiten kann.",
+  "poolNeuronTitle": "Ein Netz für den Freibadbesuch",
+  "networkSummary": "Super! Wir haben in diesem Kapitel neuronale Netzwerke kennengelernt, wissen nun, wie diese aufgebaut sind und wie sie arbeiten. Im nächsten Abschnitt wollen wir dann ein komplexeres Beispiel anschauen, wo deine Knobelfähigkeiten gefragt sind.",
+  "signIntroTitle": "Zahlenerkennung: (K)ein einfaches Problem?",
+  "signIntro": "Nachdem wir uns nun mit neuronalen Netzen beschäftigt haben, bleibt die Frage: Warum ist das wichtig für unser Auto-Problem von Anfang? Stellen wir uns folgende Situation vor. Unser Auto fährt in der Stadt und biegt in eine Straße ab. Statt der in der Stadt üblichen 50 km/h dürfen wir dort nur noch 30 km/h fahren. Diese Beschränkung gilt aber nur am Montag bis Freitag und zwischen 7 und 16 Uhr. Die Kamera des Autos muss dieses Schild erfassen, aber wie gelangt die Information daraus zum Computer, der das Auto steuert?\n\nEin Computer kann ein Bild nicht so intuitiv interpretieren, wie wir es können. Da er mittels Algorithmen arbeitet, müssen wir ihm schrittweise sagen, was er tun soll. Für das 30-km/h-Schild müsste er wissen, dass das Schild rund ist, dass es von außen nach innen aus einem schmalen weißen, dann dickeren roten und mittig großen weißen Kreis besteht und dass drinnen eine schwarze 30 steht. Nur reicht auch das nicht aus, schauen wir uns dafür die folgenden Bilder an.",
+  "signScene": {
+    "image": "imageRecognition/sign-scene.jpg",
+    "caption": "Ein Auto erfasst ein 30-km/h-Schild mit Zusatzschild",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "signProblemsTitle": "Ein Schild, drei Bilder",
+  "signProblems": {
+    "markdown": "Sieh dir die drei Bilder an und **vergleiche** sie mit den Kriterien aus dem Text für ein 30-km/h-Schild. Welche Probleme oder Schwierigkeiten könnten bei der Erkennung auftreten? **Notiere** diese.\n\nTipp: Wie wirkt sich beispielsweise Schatten auf Farben aus?"
+  },
+  "signPictures": {
+    "image": "imageRecognition/sign-pictures.jpg",
+    "caption": "Bild 1 bis 3: dasselbe Schild in drei Situationen",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "picture": "Bild",
+  "picture1": "Bild 1",
+  "picture2": "Bild 2",
+  "picture3": "Bild 3",
+  "problems": "Mögliche Probleme",
+  "resolutionTitle": "Auflösung",
+  "resolution": "Nun gibt es verschiedene Arten von Schildern im Straßenverkehr, und neben der Form ist auch die Beschriftung meist relevant. Ein Computer kann das Bild nun zwar verarbeiten, etwas darin zu erkennen, muss ihm aber erst beigebracht werden.\n\nVielleicht sind dir im Alltag schon Bezeichnungen wie 1080p, 4K oder auch 8K begegnet, oder du hast Fotos gesehen, welche unscharf oder unklar waren. All diese Dinge haben mit der Auflösung zu tun, also aus wie vielen Pixeln das Bild besteht. Pixel sind eigentlich nur farbige Rechtecke, setzen wir viele davon zusammen, entsteht ein Bild. Eine Kamera arbeitet ebenso, sie schaut für jeden Pixel, welche Farbe dort am meisten vorkommt, und diese Farbe bekommt dann der Pixel. Je mehr Pixel ein Bild hat, desto schärfer und realistischer erscheint es uns.",
+  "signSharp": {
+    "image": "imageRecognition/sign-sharp.jpg",
+    "caption": "Scharfes Bild mit über 4 Millionen Pixeln",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "signPixelated": {
+    "image": "imageRecognition/sign-pixelated.jpg",
+    "caption": "Verkleinertes Bild mit knapp über 10.000 Pixeln",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "resolutionCost": "Damit der Computer darin nun etwas erkennen kann, wie beispielsweise unser 30-km/h-Schild mit dem kleinen Zusatzschild darunter, muss er jedes einzelne Pixel betrachten. Das scharfe Bild hat beispielsweise über 4 Millionen Pixel, welche der Computer alle betrachten muss. Wenn wir so viele Pixel betrachten müssen, erfordert dies viel Rechenleistung. Lass uns das Bild doch einmal kleiner machen wie beim zweiten Bild. Dieses hat nur noch knapp über 10.000 Pixel, also 0,25 % der ursprünglichen Pixel. Hier können wir die 30 auf dem Schild noch erkennen, die kleine Beschreibung darunter aber kaum noch. Dies stellt ein Problem dar: Ist das Bild zu gut, brauchen wir lange für die Bearbeitung, ist es zu unscharf, erkennen wir nicht mehr alles. Wobei wir nun schauen möchten, wie dieses Erkennen eigentlich funktioniert.",
+  "pixelNumbering": "Wie erkennt der Computer nun die Zahlen auf dem Schild? Wir nutzen unser neuronales Netzwerk! Damit wir aber nicht mit tausenden Eingabeneuronen arbeiten müssen, verwenden wir die Ziffern im 3-mal-5-Pixel-Feld. Jedes Pixel stellt hierbei ein Neuron dar. Für jede Zahl müssen wir also lediglich 15 Pixel betrachten und haben 10 mögliche Ausgaben. Wir beschriften die einzelnen Pixel entsprechend der folgenden Grafik, also die erste Zahl ist die Zeile und die zweite die Spalte. Nun kann daraus ein neuronales Netz gebaut werden.",
+  "pixelNumberingImage": {
+    "image": "imageRecognition/pixel-numbering.png",
+    "caption": "Die Pixel von 11 (Zeile 1, Spalte 1) bis 53 (Zeile 5, Spalte 3)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "networkSixSevenImage": {
+    "image": "imageRecognition/network-six-seven.png",
+    "caption": "Das Netz für 6 und 7: zwei rote versteckte Neuronen mit dem Schwellenwert 3",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "outputGroups": {
+    "markdown": "Das gegebene Netz unterscheidet zunächst nur, ob die Eingabe eine 6 oder 7 ist. **Beschreibe** für dich, was die beiden roten, versteckten Neuronen erkennen müssen. **Durchlaufe** das Netz mit allen Ziffern und **trage ein**, welche Ausgabe-Neuronen jeweils aktiv werden. So bilden sich vier Ergebnisgruppen heraus."
+  },
+  "outputGroupsTitle": "Welche Ausgabe-Neuronen werden aktiv?",
+  "digit": "Ziffer",
+  "outputNeuron": "Aktive Ausgabe-Neuronen",
+  "groupTop": "nur das obere (obere Zeile)",
+  "groupMiddle": "nur das untere (mittlere Zeile)",
+  "groupBoth": "beide",
+  "groupNone": "keines",
+  "guessingGameTitle": "Zahlen erraten",
+  "guessingGame": {
+    "markdown": "Aber sind eigentlich alle Pixel gleich wichtig und müssen somit auch alle betrachtet werden? Um das zu klären, wollen wir ein kleines Spiel spielen, nämlich Zahlen erraten. Es funktioniert ähnlich wie Schiffe versenken.\n\nSuche dir eine Partnerin oder einen Partner. Jeder von euch wählt eine Zahl aus den Ziffern im 3-mal-5-Pixel-Feld. Entscheidet, wer anfängt zu raten (Schere, Stein, Papier vielleicht?). Dann nennt ihr immer abwechselnd ein Feld (z. B. Feld 42), euer Mitspieler muss dann sagen, ob dieses Feld belegt ist oder nicht. Egal, ob du getroffen hast oder nicht, danach ist dein Gegenüber am Zug. Wenn du am Zug und sicher bist, welche Zahl dein Gegenüber hat, dann darfst du einmalig diese ansagen. Hast du richtig geraten, gewinnst du, andernfalls hat automatisch dein Gegenüber gewonnen. Es hat derjenige gewonnen, der zuerst 3 Runden gewinnt!\n\nTausche dich danach mit deinem Mitspieler aus: **Notiere**, welche Felder euch jeweils am meisten genützt haben, die gesuchte Zahl einzugrenzen."
+  },
+  "featureImportanceTitle": "Feature Importance",
+  "featureImportance": {
+    "markdown": "Du hast hoffentlich gemerkt, dass dir einige Felder mehr helfen als andere, da diese die möglichen Zahlen stärker einschränken. Dass einige Felder wichtiger sind, wird als **Feature Importance** (zu deutsch: Merkmals-Wichtigkeit) bezeichnet. Sie gibt eben jene Erkenntnis an, dass einige Eingaben oder auch Merkmale wichtiger sind als andere bei der Bestimmung. So wären bei unserem selbstfahrenden Auto wohl alle Pixel, die in einem Kreis sind, wichtiger als andere, da diese auf Verkehrszeichen hinweisen könnten. Oder die Pixel in der unteren Bildhälfte sind relevanter, da hier die anderen Verkehrsteilnehmer zu sehen sind. Dies können wir uns bei unserer Zahlenerkennung zunutze machen.\n\nAuch wenn uns einzelne Pixel teilweise schon ausreichen, um eine Zahl von einer anderen zu unterscheiden, so können wir ebenso die Zeilen und Spalten bei unseren Zahlen nutzen. Einführend haben wir schon gesehen, wie dies für die obere und mittlere Zeile aussieht. Aber es gibt noch andere nützliche Zeilen und Spalten."
+  },
+  "networkRowsTitle": "Das Netz erweitern",
+  "networkRows": {
+    "markdown": "**Erweitere** das Netz, sodass es folgende Pixelanordnungen erkennen kann: 1. untere Reihe mit Pixeln, 2. Pixelspalte links (von oben nach unten), 3. Pixelspalte rechts (von oben nach unten). **Trage** für jedes neue versteckte Neuron **ein**, mit welchen Pixeln es verbunden ist, welchen Schwellenwert es braucht und welche Ziffern es erkennt.\n\nTipp: Beschrifte die versteckten Neuronen, z. B. „obere Zeile“."
+  },
+  "detector": "Verstecktes Neuron",
+  "detectorPixels": "Verbundene Pixel",
+  "detectorThreshold": "Schwellenwert",
+  "detectorDigits": "Erkannte Ziffern",
+  "bottomProbe": "Detektor für die untere Zeile",
+  "leftProbe": "Detektor für die linke Spalte",
+  "rightProbe": "Detektor für die rechte Spalte",
+  "networkRowsCheck": "Prüfe deine Lösung: Das folgende Netz enthält alle fünf versteckten Neuronen mit den Gewichten 1. Lade die Ziffern und vergleiche, welche Neuronen aktiv werden. Gleichzeitig wurden einige Eingabe-Neuronen noch gar nicht betrachtet. Brauchen wir diese überhaupt?",
+  "networkRowsPixelsTitle": "Fünf versteckte Neuronen",
+  "digitNeuronsTitle": "Ziffern sicher erkennen",
+  "digitNeurons": {
+    "markdown": "**Erweitere** das neuronale Netz so, dass es einzelne Zahlen sicher erkennen kann: Baue für die Ziffern 8, 7, 4 und 1 je ein Ausgabe-Neuron. Seine Eingaben sind die fünf versteckten Neuronen von oben (1 = aktiv). Finde Gewichte und einen Schwellenwert, sodass das Neuron nur bei seiner Ziffer aktiv wird.\n\nTipp: Gewichte können auch negativ sein, so kannst du sagen, dass es eine Zahl auf gar keinen Fall sein kann, wenn ein bestimmtes verstecktes Neuron aktiv ist."
+  },
+  "digitNeuron8": "Ausgabe-Neuron für die Ziffer 8",
+  "digitNeuron7": "Ausgabe-Neuron für die Ziffer 7",
+  "digitNeuron4": "Ausgabe-Neuron für die Ziffer 4",
+  "digitNeuron1": "Ausgabe-Neuron für die Ziffer 1",
+  "networkDone": "Super, du hast nun gesehen, wie ein neuronales Netz zur Erkennung von Zahlen aussehen könnte. Vergleiche dein fertiges Netz mit dem deiner Mitschüler: Was haben sie vielleicht anders gemacht, wo seid ihr gleich vorgegangen? Im Folgenden wollen wir schauen, welche Schwierigkeiten das autonom fahrende Auto noch haben kann."
+}
