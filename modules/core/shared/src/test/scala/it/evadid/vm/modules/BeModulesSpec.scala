@@ -4,7 +4,6 @@ import it.evadid.vm.state.ProgramFixtures
 
 import it.evadid.vm.execution.StaticRuns.*
 
-
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations}
 import it.evadid.vm.execution.ExecutionOutcome
 import munit.FunSuite

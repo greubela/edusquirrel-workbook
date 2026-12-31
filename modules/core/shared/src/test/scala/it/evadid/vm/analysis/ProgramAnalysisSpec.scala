@@ -5,7 +5,6 @@ import it.evadid.vm.execution.{ProgramRun, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.SourceIdentity
 
-
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.state.*
 import munit.FunSuite

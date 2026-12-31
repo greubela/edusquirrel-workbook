@@ -4,7 +4,6 @@ import it.evadid.vm.state.ProgramFixtures
 
 import it.evadid.vm.execution.StaticRuns.*
 
-
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.execution.data.ListCommand
 

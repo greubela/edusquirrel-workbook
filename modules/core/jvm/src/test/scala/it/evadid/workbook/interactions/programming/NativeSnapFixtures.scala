@@ -2,7 +2,6 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.vm.state.ProgramFixtures
 
-
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.state.snap.SnapBlockCatalog
@@ -24,12 +23,6 @@ object NativeSnapFixtures {
 
   /** Programs written by our Snap writer; the native export of each must mean the same program. */
 
-  /** Java whose Main holds module code (`mainIsModule`), as the fixtures were recorded: Snap shows it as a green flag. */
-  private def moduleJava(source: String): ProgrammingState = {
-    val raw = ProgramFixtures.java(source)
-    raw
-  }
-
   val programs: List[(String, ProgrammingState)] = List(
     "py-text-intrinsics" -> ProgramFixtures.python(
       "t = '  Ab c  '\nforward(len(t.strip()))\nif t.strip().upper() == 'AB C':\n    forward(7)\n" +
@@ -46,9 +39,9 @@ object NativeSnapFixtures {
     "py-power" -> ProgramFixtures.python("side = 2\nforward(side ** 3)\nright(90)\n"),
     "py-reporters" -> ProgramFixtures.python("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 10\n\ndef fact(n: float) -> float:\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\nif big(double(fact(3))):\n    forward(double(5))\n"),
     "py-print" -> ProgramFixtures.python("name = \"Ada\"\nprint(\"Hello \" + name)\n"),
-    "java-loop" -> moduleJava("public class Main {\n  public static void main(String[] args) {\n    for (int i = 0; i < 4; i++) {\n      forward(40);\n      right(90);\n    }\n  }\n}\n"),
+    "java-loop" -> ProgramFixtures.java("public class Main {\n  public static void main(String[] args) {\n    for (int i = 0; i < 4; i++) {\n      forward(40);\n      right(90);\n    }\n  }\n}\n"),
     // Types Snap cannot show live in its code-mapping headers, which the native editor must keep.
-    "java-types" -> moduleJava("class Main {\n    static int count = 3;\n    static double size = 2.5;\n\n    static int twice(int n) {\n" +
+    "java-types" -> ProgramFixtures.java("class Main {\n    static int count = 3;\n    static double size = 2.5;\n\n    static int twice(int n) {\n" +
       "        return n * 2;\n    }\n\n    static void koch(double laenge, int tiefe) {\n        Turtle.forward(laenge * tiefe);\n    }\n\n" +
       "    public static void main(String[] args) {\n        koch(twice(count) * size, 1);\n    }\n}\n"),
     // A block's own variables keep their types as lines of its header, under the signature.

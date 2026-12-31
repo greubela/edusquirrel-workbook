@@ -12,20 +12,17 @@ import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 class LiftNestedMethodsSpec extends FunSuite {
-  private def state(source: String): ProgrammingStateTextBased =
-    ProgramFixtures.java(source)
-
   private def java(source: String): String =
-    ProgrammingStateConverter.writtenModule(ProgrammingStateConverter.toBeExpression(state(source)).orThrow, Java).orThrow
+    ProgrammingStateConverter.writtenModule(ProgrammingStateConverter.toBeExpression(ProgramFixtures.java(source)).orThrow, Java).orThrow
 
-  private def printed(source: String): String = state(source).toBeExpression.startupRun.stdout
+  private def printed(source: String): String = ProgramFixtures.java(source).toBeExpression.startupRun.stdout
 
   /** The lines of `source` that apply the pattern. */
   private def lifted(source: String): Vector[Int] =
-    ProgrammingStateConverter.read(state(source)).orThrow.appliedPatterns
+    ProgrammingStateConverter.read(ProgramFixtures.java(source)).orThrow.appliedPatterns
       .filter(_.patternId.value == "java-lift-nested-methods").flatMap(_.span.map(_.startLine)).sorted
 
-  private def python(source: String): String = ProgramAnalysis.of(state(source)).python.map(_.map(_.text).mkString).fold(fail(_), identity)
+  private def python(source: String): String = ProgramAnalysis.of(ProgramFixtures.java(source)).python.map(_.map(_.text).mkString).fold(fail(_), identity)
 
   /** The class of the parsed `source` with the pattern applied. */
   private def liftedClass(source: String): JavaClassDef[Phase.Parsed] =
@@ -74,7 +71,7 @@ class LiftNestedMethodsSpec extends FunSuite {
   test("a method nested in a method is lifted before it as outer_inner, and calls of it within call the lifted one") {
     assertEquals(printed(koch), "nested 9.0\nnested 9.0\nclass 9\n")
     assertEquals(lifted(koch), Vector(11))
-    val python = ProgramAnalysis.of(state(koch)).python.map(_.map(_.text).mkString).fold(fail(_), identity)
+    val python = ProgramAnalysis.of(ProgramFixtures.java(koch)).python.map(_.map(_.text).mkString).fold(fail(_), identity)
     assert(python.contains("def main_koch(laenge: float, tiefe: int):"), python)
     assert(python.indexOf("def main_koch(") < python.indexOf("def main("), python)
     assert(python.contains("main_koch(laenge / 3, tiefe - 1)") && python.contains("main_koch(27.0, 2)"), python)
@@ -88,7 +85,7 @@ class LiftNestedMethodsSpec extends FunSuite {
   }
 
   test("reading reports the lift as a relevant change, which converting the answer lists") {
-    val changes = ProgrammingStateConverter.conversionAnalysis(state(koch), Seq(Python)).reading
+    val changes = ProgrammingStateConverter.conversionAnalysis(ProgramFixtures.java(koch), Seq(Python)).reading
     assert(changes.exists(_.step.value == "java-lift-nested-methods"), changes.toString)
   }
 
@@ -106,7 +103,7 @@ class LiftNestedMethodsSpec extends FunSuite {
         |    }
         |}""".stripMargin
     assertEquals(printed(source), "b\nc\n")
-    val python = ProgramAnalysis.of(state(source)).python.map(_.map(_.text).mkString).fold(fail(_), identity)
+    val python = ProgramAnalysis.of(ProgramFixtures.java(source)).python.map(_.map(_.text).mkString).fold(fail(_), identity)
     val order = Seq("def main_a_b()", "def main_a()", "def main_c()", "def main(").map(python.indexOf)
     assert(order.forall(_ >= 0) && order == order.sorted, python)
     assert(python.contains("    main_a_b()\n    main_c()") && python.contains("    main_a()"), python)
@@ -125,7 +122,7 @@ class LiftNestedMethodsSpec extends FunSuite {
         |    }
         |}""".stripMargin
     assertEquals(printed(source), "nested\ntaken\n")
-    val python = ProgramAnalysis.of(state(source)).python.map(_.map(_.text).mkString).fold(fail(_), identity)
+    val python = ProgramAnalysis.of(ProgramFixtures.java(source)).python.map(_.map(_.text).mkString).fold(fail(_), identity)
     assert(python.contains("def main_koch2():") && python.contains("    main_koch2()\n    main_koch()"), python)
     // Names are taken by their parts, as writers spell them in their style.
     val spelled = source.replace("main_koch", "mainKoch")

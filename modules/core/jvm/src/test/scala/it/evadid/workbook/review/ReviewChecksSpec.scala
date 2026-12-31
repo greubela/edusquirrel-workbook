@@ -42,7 +42,6 @@ class ReviewChecksSpec extends FunSuite {
       |    }
       |}""".stripMargin
 
-
   private val checks = Seq(
     ReviewChecks.drawsNothing("jump", "springe", Seq(50)),
     ReviewChecks.recursesDown("steps", "stufen", 3),

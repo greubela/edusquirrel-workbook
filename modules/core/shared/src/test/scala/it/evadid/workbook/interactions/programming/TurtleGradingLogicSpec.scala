@@ -6,7 +6,6 @@ import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
 
-
 import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.geometry.{Line, Point}
@@ -137,10 +136,8 @@ class TurtleGradingLogicSpec extends FunSuite {
   }
 
   test("the recreate-shape grader compares the drawing of the program's startup run") {
-    import it.evadid.core.datastructures.language.AppLanguage.Python
     import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
-    import it.evadid.vm.state.ProgrammingState
     import it.evadid.workbook.abstractions.ExecutionContextInformation
     import scala.concurrent.ExecutionContext.Implicits.global
     val state = ProgramFixtures.python("forward(10)")

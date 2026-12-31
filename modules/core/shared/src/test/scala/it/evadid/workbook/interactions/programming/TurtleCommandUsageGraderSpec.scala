@@ -4,7 +4,6 @@ import it.evadid.vm.execution.turtle.TurtleGraphic
 
 import it.evadid.vm.code.defining.BeCallableReference
 
-
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.workbook.sync.UpdateImportance
 
