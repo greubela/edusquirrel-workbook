@@ -5,6 +5,7 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.code.usage.BeAssignVariable
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.editing.text.StructureEdits.Refusal
 import munit.FunSuite
 
 class BeProgramStructureSpec extends FunSuite {
@@ -29,8 +30,8 @@ class BeProgramStructureSpec extends FunSuite {
     val created = BeProgramStructure.newVariable(program, BeFocus.Main, "flag", BeDataType.Boolean).toOption.get
     assertEquals(created.target.variableType, BeDataType.Boolean)
     assertEquals(created.value, BeProgramStructure.defaultValue(BeDataType.Boolean))
-    assert(BeProgramStructure.newVariable(program, BeFocus.Main, "x", BeDataType.Int).isLeft)
-    assert(BeProgramStructure.newVariable(program, BeFocus.Main, "2bad", BeDataType.Int).isLeft)
+    assertEquals(BeProgramStructure.newVariable(program, BeFocus.Main, "x", BeDataType.Int), Left(Refusal.Exists))
+    assertEquals(BeProgramStructure.newVariable(program, BeFocus.Main, "2bad", BeDataType.Int), Left(Refusal.InvalidName))
     // The text editors' rule: letters beyond ASCII, no `$`; reserved words are kept apart when written.
     assert(BeProgramStructure.newVariable(program, BeFocus.Main, "größe", BeDataType.Int).isRight)
     assert(BeProgramStructure.newVariable(program, BeFocus.Main, "a$b", BeDataType.Int).isLeft)

@@ -1,0 +1,440 @@
+{
+  "title": "Wie „erkennt“ ein Computer Gesichter?",
+  "s1Title": "Einleitung",
+  "s1Question": {
+    "markdown": "Hast du dich jemals schon gefragt, wie ein Computer in der Lage ist, Gesichter zu erkennen?\n\nEin Computer macht nur das, was ihm ein Mensch, in Form eines Programmes, befohlen hat. Aber wie fängt man an, einem Computer überhaupt den Befehl zu geben, ein Gesicht zu erkennen?\n\nSagt man: „Bestimme die Breite der Nase.“, dann stellen sich die Fragen: „Was ist eine Nase?“ und „Wo auf dem Bild ist die Nase?“. Diese Fragen sind für uns Menschen sehr einfach zu beantworten, hingegen ein Programm zu schreiben, was diese „einfachen“ Fragen beantwortet, stellt sich als große Herausforderung dar."
+  },
+  "s1Goal": {
+    "markdown": "Ziel dieses Arbeitsheftes ist es, die grundlegende Funktionsweise der Gesichtserkennung zu vermitteln und dabei auf den gesellschaftlichen Einfluss einzugehen, welchen derartige Algorithmen haben können. Zuerst wird darauf eingegangen, wo uns Gesichtserkennung bereits im Alltag begegnet. Dann ist es Ziel, die technischen Grundlagen kennenzulernen und diese dann in vereinfachter Form zu implementieren. Anschließend werden diese Grundlagen an echten Bildern getestet und am Schluss wird die gesellschaftliche Wechselwirkung nochmal genauer betrachtet."
+  },
+  "s1Influence": {
+    "markdown": "Gesichtserkennung taucht in der heutigen Welt vermehrt auf und wird verwendet, um sich zu identifizieren oder um identifiziert zu werden. Dabei hat man selber nur teilweise einen Einfluss darauf, ob man richtig oder falsch identifiziert wird und ob Entscheidungen für oder gegen einen selbst getroffen werden. Dementsprechend ist es wichtig, die grundlegende Funktion dieser Verfahren zu kennen und sich über die Schwächen dieser bewusst zu sein. Vieles wird heutzutage über künstliche Intelligenz geregelt, deren Begründung bezüglich einer Identifizierung schwierig nachzuvollziehen ist. Hingegen können viele der zum Machine Learning gehörenden Verfahren auch ohne große Tiefe betrachtet werden."
+  },
+  "s2Title": "Gesellschaftlicher Einfluss",
+  "s2Examples": {
+    "markdown": "Einige Beispiele für Gesichtserkennung sind:\n\n- Eine Sicherheitskamera am Flughafen erkennt verdächtige Personen.\n- In einem Geschäft wirst du von einem Werbeschild „wiedererkannt“ und passende Werbung erscheint."
+  },
+  "s2EverydayTitle": "Gesichtserkennung im Alltag",
+  "s2Everyday": {
+    "markdown": "**Sammle** stichpunktartig weitere Beispiele aus deinem Alltag, in denen du mit Gesichtserkennung konfrontiert wirst oder du diese verwendest (z. B. Smartphone)."
+  },
+  "s2ProblemsTitle": "Problemfelder",
+  "s2Problems": {
+    "markdown": "**Nenne** zu mindestens drei der folgenden Problemfelder jeweils ein kurzes Beispiel oder einen Grund, warum diese problematisch sein könnten in Bezug auf automatische Gesichtserkennung."
+  },
+  "s2Field": "Problemfeld",
+  "s2Example": "Beispiel oder Grund",
+  "discrimination": "Diskriminierung",
+  "misclassification": "Fehlklassifikation",
+  "surveillance": "Überwachung",
+  "privacy": "Datenschutz",
+  "manipulation": "Manipulation",
+  "s2Controversial": "Der Einsatz von Gesichtserkennung an öffentlichen Einrichtungen wird kontrovers diskutiert.",
+  "s2CasesTitle": "Fallbeispiele",
+  "s2Cases": {
+    "markdown": "**Beantworte** die Fragen zu den folgenden Fallbeispielen stichpunktartig."
+  },
+  "s2Case1Title": "Fallbeispiel 1 (Gesichtserkennung in der Schule)",
+  "s2Case1": "An einer Schule wird testweise Gesichtserkennung zur automatischen Anwesenheitskontrolle eingesetzt. Morgens wird beim Betreten des Schulgebäudes das Gesicht gescannt und die Anwesenheit automatisch registriert.",
+  "s2Case1Question": "Welche Vorteile/Nachteile könnte dies haben?",
+  "s2Case2Title": "Fallbeispiel 2 (Gesichtserkennung an Umschlagplätzen)",
+  "s2Case2": "In einer Großstadt werden Bahnhöfe und andere Umschlagplätze mit Gesichtserkennungskameras überwacht, um bestimmte Personen schneller zu finden.",
+  "s2Case2Security": "Wie könnte das die Sicherheit erhöhen?",
+  "s2Case2Concerns": "Welche Bedenken könnten dabei entstehen?",
+  "s3Title": "Wie Maschinen lernen, Gesichter zu erkennen",
+  "s3Intro": {
+    "markdown": "Ein Computer „sieht“ keine Gesichter, sondern verarbeitet algorithmisch Zahlenwerte. Deswegen werden häufig Bilder, welche große Mengen an Pixeln mit verschiedenen Farbwerten enthalten, reduziert auf ein Datenformat, welches besser vergleichbare Daten enthält.\n\nBeispiele für eine derartige Reduktion sind wie folgt dargestellt:"
+  },
+  "s3ObserveTitle": "Vom Gesicht zu Werten",
+  "s3Observe": {
+    "markdown": "**Beschreibe** kurz, was du in den beiden Abbildungen oben beobachten kannst."
+  },
+  "s3Compare": {
+    "markdown": "Nun haben wir Werte, die miteinander verglichen werden können. Beispielsweise sollten eine Person A und Person B unterschiedliche Personen sein, wenn sich Werte wie Augenabstand und Nasengröße stark unterscheiden. Ebenfalls sollten zueinander gehörende Punktegatter ähnlich sein.\n\nJetzt wollen wir weiter darauf eingehen, wie man mithilfe von solchen Werten Gesichter einander zuordnen kann. Dafür müssen diese Werte verglichen werden."
+  },
+  "s3Points": {
+    "markdown": "Schon beim Vergleichen von nur zwei Gesichtern ist das Bild überfüllt mit Punkten. Da uns aber nur interessiert, ob ein Bild A ähnlicher ist zu einem Bild B oder einem Bild C, reicht es hier, dass wir anstatt von Punktegattern nur einzelne Punkte betrachten. Der einzige Unterschied zur Realität, der dabei entsteht, ist, dass wir uns nur den Abstand zwischen einzelnen Punkten angucken und nicht den Abstand zwischen den Wertevektoren. Dies macht das Rechnen per Hand und das Nachvollziehen einfacher. Auf technischer Ebene funktioniert der Ansatz in beiden Fällen genauso gut."
+  },
+  "s3PointsMeaning": {
+    "markdown": "Jeder dieser Punkte repräsentiert ein Bild von einem Gesicht. Ähnliche Gesichter sollten dabei nah nebeneinander sein. Unterschiedliche Gesichter hingegen sind weiter voneinander entfernt."
+  },
+  "s3CountTitle": "Personen erkennen",
+  "s3Count": {
+    "markdown": "**Überlege**, welche Bereiche der Abbildung zu verschiedenen Personen gehören, und **beantworte** die Frage: „Zu wie vielen verschiedenen Personen gehören die Gesichter (Punkte)?“"
+  },
+  "s3NewPoint": {
+    "markdown": "Nun haben wir einen neuen Punkt (schwarz), der einem dieser Cluster (deutsch Haufen/Bündel) zugeordnet werden soll."
+  },
+  "s3AssignTitle": "Einen Punkt zuordnen",
+  "s3Assign": {
+    "markdown": "**Benenne** die Farbe des Clusters, zu dem der schwarze Punkt gehören sollte, **begründe** zusätzlich kurz, weshalb du diese Farbe gewählt hast."
+  },
+  "s3AssignChoice": "Der schwarze Punkt gehört zum Cluster mit der Farbe:",
+  "red": "rot",
+  "blue": "blau",
+  "orange": "orange",
+  "green": "grün",
+  "yellow": "gelb",
+  "s3Steps": {
+    "markdown": "Wir haben jetzt die drei wichtigsten Schritte der Gesichtserkennung reduziert betrachtet:\n\n- Das Erstellen eines Wertevektors aus einem Bild\n- Das Erstellen von Clustern\n- Das Zuordnen eines Vektors in ein Cluster\n\nVieles, was wir hier gemacht haben, fällt uns Menschen intuitiv nicht schwer. Hingegen macht ein Computer nur das, was ihm klar beauftragt wurde. Dadurch können in jedem dieser drei Schritte Fehler entstehen, verursacht durch die verschiedensten Gründe. Um diese nachvollziehen zu können, müssen wir uns diese drei Schritte genauer angucken."
+  },
+  "s4Title": "Vom Bild zum Wertevektor",
+  "s4Intro": {
+    "markdown": "Um mithilfe eines Computers Bilder auf Werte zu reduzieren, werden häufig künstliche Intelligenzen trainiert, mit einer großen Menge an Trainingsdaten (hier Bilder). Im kommerziellen Bereich werden Datensätze mit weit über einer Million Bildern verwendet, zum Beispiel nutzt Incode Technologies (ein Anbieter für derartige Software) nach eigenen Angaben über 40 Millionen Bilder.\n\nDie folgenden vier Bilder sind deutlich weniger, als normalerweise in der Realität verwendet werden, trotzdem lassen sich daran bestimmte Eigenschaften beobachten."
+  },
+  "s4CommonTitle": "Gemeinsamkeiten",
+  "s4Common": {
+    "markdown": "**Erkenne** einige Gemeinsamkeiten, die diese vier Bilder miteinander haben."
+  },
+  "s4SimilarTitle": "Training auf ähnlichen Bildern",
+  "s4Similar": {
+    "markdown": "**Stelle** stichpunktartig eine Vermutung **auf**, warum es nachteilhaft ist, eine künstliche Intelligenz auf ähnlichen Bildern zu trainieren."
+  },
+  "s4Condition": {
+    "markdown": "Daraus folgern wir bereits die erste Bedingung an ein derartiges Modell (die künstliche Intelligenz). Das Modell muss an einem sehr großen und vor allem diversen Datensatz trainiert werden.\n\nEs gibt aber auch Faktoren, mit denen ein ausreichend trainiertes Modell Probleme hat."
+  },
+  "s4FailedTitle": "Gescheiterte Erkennung",
+  "s4Failed": {
+    "markdown": "Hier sind einige Bilder, an denen unser bisher verwendetes Modell gescheitert ist: [Gesicht 1](https://www.sueddeutsche.de/2022/06/14/3057ee11-806d-4881-87be-e891debb804d.jpeg?q=60&fm=avif&width=1536&rect=0%2C337%2C1024%2C577), [Gesicht 2](https://www.japantimes.co.jp/uploads/imported_images/uploads/2019/10/f-hkai-a-20191024.jpg), [Gesicht 3](https://www.esslinger-zeitung.de/media.media.2181c3bc-5761-482c-9a2a-fa15a51b9dbb.16x9_1024.jpg). **Vermute**, woran es gelegen haben könnte."
+  },
+  "s5Title": "Ein Bild einem Cluster zuordnen (k-nächste-Nachbarn)",
+  "s5Intro": {
+    "markdown": "Der k-nächste-Nachbarn-Algorithmus ist ein Algorithmus zum Zuordnen eines neuen Wertes in ein bereits bestehendes Cluster. „k“ steht für die Anzahl der Nachbarn eines neuen Wertes, welche betrachtet werden."
+  },
+  "s5NearestTitle": "Die drei nächsten Nachbarn",
+  "s5Nearest": {
+    "markdown": "**Gib** die Nummern der drei nächsten Nachbarn des neuen Punktes **an**."
+  },
+  "s5Number": "Nummer",
+  "nearest": "Nummer des nächsten Nachbarn",
+  "secondNearest": "Nummer des zweitnächsten Nachbarn",
+  "thirdNearest": "Nummer des drittnächsten Nachbarn",
+  "point1": "Punkt 1",
+  "point2": "Punkt 2",
+  "point3": "Punkt 3",
+  "point4": "Punkt 4",
+  "s5GuessTitle": "Die Farbe des neuen Punktes",
+  "s5Guess": {
+    "markdown": "Basierend auf den drei nächsten Nachbarn: **Vermute** die Farbe des neuen Punktes, **begründe** deine Wahl kurz."
+  },
+  "s5GuessChoice": "Der neue Punkt hat vermutlich die Farbe:",
+  "s5ColoursLead": "Wir betrachten jetzt die Angehörigkeit zu einem Cluster mithilfe von Farben.",
+  "s5VotesTitle": "Nachbarn zählen",
+  "s5VotesK3K1Title": "k = 3 und k = 1",
+  "s5VotesK5Title": "k = 5",
+  "s5VotesK2Title": "k = 2",
+  "s5Votes": {
+    "markdown": "**Bestimme** die Farbe der k nächsten Nachbarn des schwarzen Punktes, anschließend **bestimme** die dabei am häufigsten vorkommende Farbe und die entsprechende Zuordnung.\n\nHinweis: k entspricht der Anzahl der Nachbarn."
+  },
+  "s5K": "k",
+  "k3": "k = 3",
+  "k1": "k = 1",
+  "k5": "k = 5",
+  "k2": "k = 2",
+  "s5NeighbourColours": "Farben der Nachbarn",
+  "s5MostFrequent": "Häufigste Farbe",
+  "s5Assigned": "Zugeordnete Farbe",
+  "tie": "Gleichstand",
+  "notUnique": "nicht eindeutig",
+  "s5UniqueTitle": "Wahl von k",
+  "s5Unique": {
+    "markdown": "Was ist dir aufgefallen in Bezug auf die Wahl eines Zahlenwertes k und die Eindeutigkeit der Zuordnung? **Beschreibe** kurz deine Gedanken."
+  },
+  "s5TieTitle": "Gleichstand",
+  "s5Tie": {
+    "markdown": "Neben der Wahl des Zahlenwertes k müssen wir als Entwickler auch entscheiden, was wir machen, wenn es mehrere häufigste Farben gibt. **Entwerfe** einen oder mehrere Vorschläge, wie man trotzdem eine Zuordnung treffen kann, und **begründe** diese kurz."
+  },
+  "s5Outlook": {
+    "markdown": "Der k-nächste-Nachbarn-Algorithmus hat hier in ca. 9 von 10 Fällen korrekt funktioniert. Hingegen gibt es auch kompliziertere Verfahren, welche zum Beispiel auf Deep Learning basieren. Diese funktionieren zwar besser, hingegen funktioniert aufgrund der Variation der Gesichtsbilder, des möglichen Daten-Bias und der Ähnlichkeit von Gesichtern kein Verfahren immer perfekt. Zusätzlich wird der Erfolg der Verfahren eingeschränkt durch die Vielzahl an Bedingungen, welche an eine Gesichtsdatenbank gestellt werden müssen, damit eine korrekte Zuordnung überhaupt erfolgen kann."
+  },
+  "s6Title": "Clustering",
+  "s6Intro": {
+    "markdown": "Damit wir das Gesicht von Max Mustermann erkennen können, benötigen wir eine Datenbank, welche bereits Bilder von Max Mustermann enthält, sonst ist diese Person uns vollkommen unbekannt. Die Frage ist: „Wie erstellen wir eine derartige Datenbank?“\n\nWir betrachten zwei Möglichkeiten:\n\n- Wir füllen die Datenbank mit unbekannten Gesichtern und probieren herauszufinden, welche Bilder zusammengehören.\n- Wir füllen die Datenbank mit Gesichtern, von denen wir den Namen wissen."
+  },
+  "s6AdvancedTitle": "Für Fortgeschrittene (kann übersprungen werden)",
+  "s6KMeans": {
+    "markdown": "Ein Beispiel, wie man zusammengehörende Bilder bestimmen kann, ist der gleich visualisierte Algorithmus, bekannt als k-means-Algorithmus. Dieser teilt eine Menge von Datenpunkten in eine vorgegebene Anzahl an Clustern auf. Dabei schätzt er die means (Mittelpunkte) der Cluster iterativ ab und ordnet die Datenpunkte über den Abstand den Clustern zu."
+  },
+  "s6Pseudocode": {
+    "markdown": "Pseudocode:\n\n```\nEingabe:\n  Datenpunkte X = {x1, x2, ..., xn}\n  Anzahl Cluster k\nAusgabe:\n  Cluster-Zuordnungen der Datenpunkte\n  means M\nAlgorithmus:\n  Wähle zufällig k Datenpunkte aus X als means M = {m1, ..., mk}.\n  Wiederhole, bis die Abbruchbedingung erfüllt ist:\n    - ordne jeden Datenpunkt xi dem nächstgelegenen means mj zu\n    - berechne für jedes nun entstandene Cluster j den neuen means mj\n    - Abbruchbedingung: means bleiben unverändert\nAusgabe:\n  k viele Cluster von Datenpunkten\n  k viele means der Cluster\n```\n\nWeiterlesen: [k-Means-Algorithmus](https://de.wikipedia.org/wiki/K-Means-Algorithmus)"
+  },
+  "s6Stop": {
+    "markdown": "**Beantworte** kurz die folgende Frage: Warum ist die Abbruchbedingung, dass die means unverändert bleiben, eine sinnvolle Abbruchbedingung?"
+  },
+  "s6KMeansNote": {
+    "markdown": "Der k-means-Algorithmus wurde betrachtet, da er in seiner Vorgehensweise dem k-nächste-Nachbarn-Algorithmus ähnelt. Im Vergleich zu anderen Clustering-Verfahren liefert er auf hochdimensionalen Daten, wie etwa den Wertevektoren von Bildern, oft gute Ergebnisse. Eine Einschränkung besteht jedoch darin, dass die Anzahl der zu bildenden Cluster (k) im Voraus gewählt werden muss. Eine falsche Wahl kann das Ergebnis negativ beeinflussen."
+  },
+  "s6Known": {
+    "markdown": "Angenommen, wir füllen eine Datenbank mit einer großen Menge von Gesichtern, zu denen wir bereits die zugehörigen Namen wissen.\n\nWir kennen jetzt bereits den k-nächste-Nachbarn-Algorithmus, welcher verwendet werden kann, um ein neues Gesicht einem Cluster/einer Person zuzuordnen."
+  },
+  "s6UnknownTitle": "Unbekannte Personen",
+  "s6Unknown": {
+    "markdown": "Was passiert, wenn ein Gesicht einer Person zugeordnet werden soll, welche in der Datenbank nicht existiert? **Beantworte** diese Frage kurz.\n\nHinweis: Eine Zuordnung findet immer statt."
+  },
+  "s6UnequalTitle": "Ungleich große Cluster",
+  "s6Unequal": {
+    "markdown": "Was kann passieren, wenn zwei nah aneinanderliegende Cluster (von Gesichtern) sich in ihrer Menge an Bildern stark unterscheiden? **Beantworte** diese Frage kurz mithilfe des folgenden Bildes.\n\nHinweis: Betrachte die Zuordnung mit k = 5 für den k-nächste-Nachbarn-Algorithmus. (Welchem Cluster wird der Punkt zugeordnet und welchem sollte er zugeordnet werden?)"
+  },
+  "s6DatabaseTitle": "Eine gute Datenbank",
+  "s6Database": {
+    "markdown": "**Nenne** ein paar Eigenschaften, welche eine Datenbank erfüllen sollte, damit diese besser geeignet ist zur Gesichtserkennung. **Begründe** diese kurz.\n\nHinweis: Eigenschaften basierend auf den beiden Aufgaben zu unbekannten Personen und ungleich großen Clustern reichen aus, trotzdem können gerne mehr Vermutungen aufgestellt werden. (Im Kapitel „Vom Bild zum Wertevektor“ stehen auch zwei mögliche Bedingungen.)"
+  },
+  "s7Title": "Implementieren (k-nächste-Nachbarn | Zusatz)",
+  "s7Intro": {
+    "markdown": "Das folgende Kapitel kann freiwillig bearbeitet werden, und falls du vorzeitig fertig bist mit dem Arbeitsheft, kann dieses im Anschluss noch bearbeitet werden.\n\nNun implementieren wir einen vereinfachten Klassifikator für den k-nächste-Nachbarn-Algorithmus in Python. Die folgenden Funktionen werden im Editor vervollständigt. Wir betrachten zweidimensionale Punkte, wobei andere Datenformate ähnlich implementiert werden können. Bei grundlegenden Problemen mit dem Bearbeiten und Ausführen von Code bitte an die Lehrkraft wenden."
+  },
+  "s7FormatTitle": "Datenformat",
+  "s7Format": {
+    "markdown": "Die Daten, welche verwendet werden und an denen der Algorithmus getestet werden soll, haben die folgende Form:\n\n**Bereits gekennzeichnete Punkte:**\n\n```\npunkte = [[x-Koordinate, y-Koordinate], ..., [x-Koordinate, y-Koordinate]]\nkennzeichnungen = [Kennzeichnung, ..., Kennzeichnung]\n```\n\nsomit sind:\n\n| Ausdruck | Bedeutung |\n| --- | --- |\n| `punkte[i]` | Koordinaten des i-ten Punktes |\n| `punkte[i][0]` | x-Koordinate des i-ten Punktes |\n| `punkte[i][1]` | y-Koordinate des i-ten Punktes |\n| `kennzeichnungen[i]` | Kennzeichnung des i-ten Punktes |\n\n**Neuer einzufügender Punkt:** `neu = [x-Koordinate, y-Koordinate]`, somit sind `neu[0]` die x-Koordinate und `neu[1]` die y-Koordinate des neuen Punktes.\n\n**Anzahl der Nachbarn:** `k` = eine natürliche Zahl größer gleich 1\n\n**Punkte:** `P = [x-Koordinate, y-Koordinate]`"
+  },
+  "s7DistanceTitle": "Abstand",
+  "s7Distance": {
+    "markdown": "Um bewerten zu können, welche die nächsten Nachbarn zu einem Punkt sind, wird eine Funktion zum Bestimmen des Abstands zwischen zwei Punkten benötigt. Der euklidische Abstand d zwischen zwei Punkten P1(x1, y1), P2(x2, y2) ist definiert durch:\n\nd = √((x1 − x2)² + (y1 − y2)²)"
+  },
+  "s7AbstandTitle": "Der Abstand zweier Punkte",
+  "s7AbstandTask": {
+    "markdown": "**Vervollständige** den Code der Funktion `abstand()`, welche als Eingabe zwei Punkte wie oben beschrieben erhält und als Ausgabe den euklidischen Abstand ausgibt."
+  },
+  "s7KnnLead": {
+    "markdown": "Nun wollen wir den k-nächste-Nachbarn-Algorithmus implementieren. Dieser soll Werte `punkte`, `kennzeichnungen`, `neu` und `k` wie oben als Eingabe erhalten und als Ausgabe die zugeordnete Kennzeichnung des neuen Punktes ausgeben.\n\nHinweise:\n\n- Der neue Punkt `neu` muss nicht in die Liste `punkte` eingefügt werden.\n- Die Liste `reihenfolge` ist bereits vorgegeben: Sie enthält die Nummern der Punkte, sortiert nach ihrem Abstand zu `neu`."
+  },
+  "s7KnnTitle": "Der k-nächste-Nachbarn-Algorithmus",
+  "s7KnnTask": {
+    "markdown": "**Vervollständige** die Funktion `knn()`. Es müssen nur noch:\n\n1. die k nächsten Nachbarn mithilfe der sortierten Liste bestimmt werden,\n2. die häufigste Kennzeichnung der k nächsten Nachbarn bestimmt werden.\n\nDie Tests prüfen, ob die Ausgaben von `knn()` mit den erwarteten Ausgaben übereinstimmen."
+  },
+  "s7TieTitle": "Gleichstand implementieren (Zusatzaufgabe)",
+  "s7Tie": {
+    "markdown": "Diese Aufgabe kann gerne jetzt oder später bearbeitet werden. Bei der Aufgabe zum Gleichstand haben wir bereits kurz darüber nachgedacht, was wir machen, wenn es einen Gleichstand bei der häufigsten Kennzeichnung der Nachbarn gibt. **Implementiere** deinen Lösungsansatz im Editor oder **erstelle** passenden Pseudocode für deine Lösungsidee."
+  },
+  "testAbstand": "abstand() gibt für [0, 0] und [3, 4] den Abstand 5 aus, ebenso für [1, 2] und [4, 6], und für zwei gleiche Punkte 0.",
+  "testKnnOne": "knn() ordnet [9, 9] mit k = 1 dem nächsten Punkt [10, 10] zu: B.",
+  "testKnnThree": "knn() ordnet [9, 9] mit k = 3 der häufigsten Kennzeichnung der drei nächsten Punkte zu: A.",
+  "testKnnThreeLabels": "knn() ordnet [5, 5] mit k = 3 unter drei Kennzeichnungen richtig zu: C.",
+  "s8Title": "Anwendung an echten Bilddaten",
+  "s8Intro": {
+    "markdown": "Wir sind mit den technischen Grundlagen nun fertig und haben auch bereits einige Fehlerquellen kennengelernt, die dafür sorgen können, dass beim Prozess der Gesichtserkennung etwas schiefläuft. Jetzt betrachten wir einige dieser Dinge an echten Bilddaten und werden sehen, dass diese größtenteils funktionieren, aber nicht immer."
+  },
+  "s8VectorsLead": {
+    "markdown": "**Bilder zu Wertevektoren:** Bei den meisten Gesichtern hat das Erstellen der Wertevektoren problemlos funktioniert, aber es gab auch ein paar Fälle, wo es fehlgeschlagen ist."
+  },
+  "s8FailuresTitle": "Fehlgeschlagene Gatter",
+  "s8Failures": {
+    "markdown": "Bei den Bildern mit den folgenden Nummern ist etwas schiefgelaufen beim Erstellen der Gatter. **Betrachte** jeweils das Bild und sein Gatter und **benenne** jeweils eine mögliche Fehlerursache."
+  },
+  "s8Picture": "Person, Bild",
+  "person0": "Person 0, Bild 63",
+  "person1": "Person 1, Bild 60",
+  "person2": "Person 2, Bild 35",
+  "person3": "Person 3, Bild 219",
+  "person5": "Person 5, Bild 52",
+  "s8Cause": "mögliche Fehlerursache",
+  "s8MoreTitle": "Weitere Fehlerquellen (Zusatzaufgabe)",
+  "s8More": {
+    "markdown": "Diese Aufgabe kann jetzt oder später bearbeitet werden. **Benenne** einige weitere Eigenschaften von Gesichtern oder Bildaufnahmen, bei denen das Erstellen eines Wertevektors schieflaufen könnte."
+  },
+  "s9Title": "Gesellschaftliche Reflexion",
+  "s9Uses": {
+    "markdown": "Gesichtserkennung wird in vielen Bereichen verwendet. Zum Beispiel:\n\n- zur Entsperrung von Smartphones\n- an Grenzen und Flughäfen\n- in der Polizeiüberwachung\n- im Marketing\n- bei der automatischen Fotoorganisation\n\nTrotz hoher Genauigkeit sind viele Systeme nicht neutral, sie spiegeln die Daten wider, mit denen sie trainiert wurden."
+  },
+  "s9OrderTitle": "Ablauf einer Gesichtserkennung (Wiederholung)",
+  "s9OrderLead": {
+    "markdown": "Die folgenden Schritte beschreiben den generellen Ablauf einer Gesichtserkennung. Betrachten wir nochmal, wie der bisher kennengelernte Prozess abläuft."
+  },
+  "s9Order": {
+    "markdown": "**Bringe** die folgenden Schritte in eine sinnvolle Reihenfolge."
+  },
+  "s9Step1": {
+    "markdown": "**Erfassen eines Bildes:** Bilder erhalten z. B. über Kamera"
+  },
+  "s9Step2": {
+    "markdown": "**Erkennung des Gesichts:** Position vom Gesicht im Bild bestimmen"
+  },
+  "s9Step3": {
+    "markdown": "**Merkmale extrahieren:** Form des Gesichts, Augenabstand, …"
+  },
+  "s9Step4": {
+    "markdown": "**Vergleich mit bekannten Gesichtern:** Abgleich mit einer Datenbank"
+  },
+  "s9Step5": {
+    "markdown": "**Ergebnis ausgeben:** Wurde die Person erkannt/zugeordnet?"
+  },
+  "s9CausesTitle": "Technische Fehlerquellen (Wiederholung)",
+  "s9Causes": {
+    "markdown": "Wir haben bereits einige Fehlerquellen der Gesichtserkennung bestimmt. **Nenne** mindestens drei Ursachen, durch die etwas auf technischer Ebene schieflaufen könnte bei der Gesichtserkennung.\n\nHinweis: Einige haben wir bisher schon kennengelernt."
+  },
+  "s9DatabasesTitle": "Große Datenbanken",
+  "s9Databases": {
+    "markdown": "**Erkläre**, warum Gesichtserkennungssysteme auf große Datenbanken mit Gesichtsdaten angewiesen sind."
+  },
+  "s9MaterialATitle": "Material A (Infotext)",
+  "s9MaterialA": {
+    "markdown": "In einigen Ländern werden bereits große nationale Datenbanken aufgebaut, welche biometrische Daten wie Gesichter, Fingerabdrücke und Augen enthalten.\n\nBefürworter argumentieren, dass dadurch Kriminalität schneller aufgeklärt und Terroranschläge verhindert werden können. Auch im Alltag ist die Technik praktisch, zum Beispiel zum Entsperren von Handys oder Ermitteln von Anwesenheit.\n\nKritiker warnen jedoch vor einem Überwachungsstaat. Wenn jede Person auf Straßen, in Bahnhöfen, auf Flughäfen oder beim Einkaufen ständig überwacht wird, leidet das Recht auf Privatsphäre. Zusätzlich könnten Daten gestohlen oder missbraucht werden.\n\nEin weiteres Problem ist, dass Gesichtserkennungssysteme nicht fehlerfrei sind. Teilweise zeigen Studien, dass manche Gruppen (z. B. aufgrund von Ethnie oder Geschlecht) häufiger falsch erkannt werden. Dies kann zu Diskriminierung führen."
+  },
+  "s9MaterialBTitle": "Material B (Tabelle)",
+  "s9MaterialB": {
+    "markdown": "| Chancen | Risiken |\n| --- | --- |\n| Mehr Sicherheit in öffentlichen Räumen | Verlust der Privatsphäre |\n| Schnelleres Auffinden gesuchter Personen | Gefahr eines Überwachungsstaats |\n| Komfort (Handy, Passkontrolle) | Datenmissbrauch durch Fremde oder Behörden |\n| Personalisierung | Diskriminierung durch fehlerhafte Erkennung |"
+  },
+  "s9CompareTitle": "Chancen und Risiken",
+  "s9Compare": {
+    "markdown": "**Vergleiche** mithilfe der Materialien A und B die Chancen und Risiken der Gesichtserkennung."
+  },
+  "s9JudgeTitle": "Nutzen oder Risiken?",
+  "s9Judge": {
+    "markdown": "**Beurteile**, ob der Nutzen von Gesichtserkennung die Risiken überwiegt. Bezieh dich dabei auch auf das Problem möglicher Diskriminierung. Beziehe dich ebenfalls auf technische Schwächen der Gesichtserkennungssysteme."
+  },
+  "s9End": {
+    "markdown": "Nun bist du am Ende des Arbeitsheftes angekommen. Falls andere Schülerinnen und Schüler fertig sind, könnt ihr gemeinsam zu der folgenden Frage diskutieren:\n\n„Wo setzt ihr die Grenze? In welchen Bereichen würdet ihr Gesichtserkennung befürworten und in welchen Bereichen seht ihr die Verwendung kritisch?“\n\nSonst kannst du jetzt Zusatzaufgaben, welche du übersprungen hast, bearbeiten, oder du kannst dich selbstständig in den folgenden Textquellen weiter vertiefen.\n\n**Viel Erfolg!**\n\nTextquellen zur Vertiefung:\n\n- fachlich: [Automatische Gesichtserkennung: Methoden und Anwendungen](http://www.medien.ifi.lmu.de/fileadmin/mimuc/hs_ws0506/papers/Automatische_Gesichtserkennung.pdf)\n- gesellschaftlich: [Gesichtserkennung – Technologie zwischen Unterstützung und Unterdrückung](https://www.fotomuseum.ch/wp-content/uploads/2023/12/Gesichtserkennung_DE.pdf)\n- rechtlich: [Gesichtserkennung – Ein Diskussionsbeitrag zur Regulierung der Technologie](https://www.bidt.digital/wp-content/uploads/sites/2/2022/08/bidt-Reihe-Impulse-3-Gesichtserkennung_Online.pdf)"
+  },
+  "s1TitleImage": {
+    "image": "faceRecognition/computer-erkennt.png",
+    "caption": "Gesicht von George W. Bush (LFW Dataset (2007))",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s3VectorImage": {
+    "image": "faceRecognition/gesicht-zu-wertevektor.png",
+    "caption": "Von Gesicht zu Wertevektor (Tony Blair, LFW Dataset (2007))",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s3GridImage": {
+    "image": "faceRecognition/gesicht-zu-punktegatter.png",
+    "caption": "Von Gesicht zu Punktegatter (Hugo Chávez, LFW Dataset (2007))",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s3TwoGrids": {
+    "image": "faceRecognition/zwei-gatter.png",
+    "caption": "Zwei Gatter vergleichen",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s3PointsImage": {
+    "image": "faceRecognition/punkte-2d.png",
+    "caption": "Gesichter als Punkte in 2D",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s3AssignImage": {
+    "image": "faceRecognition/punkt-zuordnen.png",
+    "caption": "Punkt einem Cluster zuordnen",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s4Portraits": {
+    "image": "faceRecognition/vier-portraets.png",
+    "caption": "Bilder aus dem LFW Dataset (2007)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s5NearestImage": {
+    "image": "faceRecognition/drei-nachbarn.png",
+    "caption": "Der neue Punkt und seine Nachbarn",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s5VotesK3K1": {
+    "image": "faceRecognition/knn-k3-k1.png",
+    "caption": "k = 3 und k = 1",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s5VotesK5": {
+    "image": "faceRecognition/knn-k5.png",
+    "caption": "k = 5",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s5VotesK2": {
+    "image": "faceRecognition/knn-k2.png",
+    "caption": "k = 2",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s6KMeansImage": {
+    "image": "faceRecognition/k-means.png",
+    "caption": "k-means-Algorithmus, Iterationen 0, 5 und 13 (https://en.wikipedia.org/wiki/File:K-means_convergence.gif)",
+    "copyright": {
+      "licence": "cc",
+      "author": "Chire (Wikimedia Commons)"
+    }
+  },
+  "s6UnequalImage": {
+    "image": "faceRecognition/ungleiche-cluster.png",
+    "caption": "Zwei unterschiedlich große Cluster",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s8Image": {
+    "image": "faceRecognition/bild-und-gatter.png",
+    "caption": "Bild und Gatter (LFW Dataset (2007))",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s8Person0Image": {
+    "image": "faceRecognition/fehler-person0-bild63.png",
+    "caption": "Person 0, Bild 63: Bild und Gatter",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s8Person1Image": {
+    "image": "faceRecognition/fehler-person1-bild60.png",
+    "caption": "Person 1, Bild 60: Bild und Gatter",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s8Person2Image": {
+    "image": "faceRecognition/fehler-person2-bild35.png",
+    "caption": "Person 2, Bild 35: Bild und Gatter",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s8Person3Image": {
+    "image": "faceRecognition/fehler-person3-bild219.png",
+    "caption": "Person 3, Bild 219: Bild und Gatter",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s8Person5Image": {
+    "image": "faceRecognition/fehler-person5-bild52.png",
+    "caption": "Person 5, Bild 52: Bild und Gatter",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  }
+}

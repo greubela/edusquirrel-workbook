@@ -11,6 +11,11 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @key("TextTrim") case TextTrim
   @key("TextContains") case TextContains
   @key("TextSplit") case TextSplit
+  /** The code of a text's only character and the one-character text of a code (Python `ord`, `chr`). */
+  @key("TextCode") case TextCode
+  @key("TextFromCode") case TextFromCode
+  /** Whether a text is not empty and has only letters (Python `isalpha`). */
+  @key("TextIsLetters") case TextIsLetters
   @key("RandomInteger") case RandomInteger
   @key("Pi") case Pi
   @key("RoundHalfUp") case RoundHalfUp

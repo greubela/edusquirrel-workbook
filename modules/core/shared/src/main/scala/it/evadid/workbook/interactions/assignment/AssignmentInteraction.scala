@@ -109,6 +109,11 @@ case class AssignmentInteraction(override val elementId: ElementId, instruction:
 
 object AssignmentInteraction {
 
+  /** Each statement rated on the same categories, graded where `expected` is given. */
+  def scale(elementId: ElementId, statements: Seq[WorkbookContent], categories: Seq[WorkbookContent],
+      expected: Option[Seq[Int]]): AssignmentInteraction =
+    AssignmentInteraction(elementId, None, statements.map(AssignmentItem(_)), categories, expected, layout = AssignmentLayout.Scale)
+
   /** Statements connected with categories by lines, graded on request. */
   def matching(elementId: ElementId, instruction: Option[LanguageMapContentId], items: Seq[WorkbookContent],
       categories: Seq[WorkbookContent], expected: Option[Seq[Int]]): AssignmentInteraction =

@@ -1,0 +1,378 @@
+{
+  "active": "1 (aktiv)",
+  "adversarialReflection": "Forklar, hvordan små ændringer i input kan ændre modelbeslutningen, mens den menneskelige fortolkning er den samme. Et kendt eksempel er panda/gibbon-eksemplet af Goodfellow et al. (2014). Forskellen mellem dette målrettede adversariale eksempel og det simple et-pixel modeksemplar her; lignende adfærd viser ikke samme årsag.",
+  "binaryTableTask": "Anvend 1, hvis en betingelse er opfyldt, og ellers 0. Mandag er et eksempel. På tirsdag har Lina ikke tid, en ven har tid, lektierne er ikke færdige, og det er ikke solrigt/varmt. På onsdag har Lina og en ven tid, lektierne er ikke færdige, og det er solrigt/varmt. På torsdag har Lina ikke tid, en ven har tid, lektierne er færdige, og det er ikke solrigt/varmt. På fredag har Lina og en ven tid, lektierne er færdige, og det er solrigt/varmt.",
+  "binaryTableTitle": "Vis ugen som binære input",
+  "boundaryPrompt": "Hvilken udgift opstår, hvis det vægtede beløb er lig med tærsklen?",
+  "chatbotAssessmentTitle": "Vurdering af planlagt brug af skolen",
+  "chatbotResearchTitle": "Transformer- research",
+  "detectorOutput": "detektoruddata",
+  "effectAlwaysRight": "Fem relevante eksempler garanterer, at der træffes rigtige beslutninger i enhver ny situation.",
+  "effectThreshold": "Tærskelværdien angiver, hvornår outputtet bliver aktivt.",
+  "effectWeighted": "En vægt ændrer i hvor høj grad den tilsvarende input bidrager til summen.",
+  "friday": "Fredag",
+  "friends": "En ven har tid",
+  "generalizationReflection": "Hvilke yderligere eksempler undersøger generalisering? Separér eksempler på at vælge en regel fra tilbageholdte test. Diskutere manglende træningsdækning, overjustering og distribution ændringer. Vores faste detektor har ingen træningsproces, og dens fejl alene beviser derfor ikke en overjustering af træningen. En forkert klasse er en forkert klassificering, ikke automatisk en LLM-hallucination.",
+  "generalizationTitle": "Robusthed og generalisering",
+  "humanInterpretation": "Menneskelig fortolkning",
+  "inactive": "0 (inaktiv)",
+  "introText": "En klassiker følger sine regler. Hold fast i din første vurdering og begrund den i tekstfeltet. Vend tilbage efter eksperimentet.",
+  "introTitle": "Kan en model altid være rigtig?",
+  "invertedOne": "1 med omvendte farver",
+  "lina": "Lina har tid.",
+  "missingPixelOne": "1 uden pixel",
+  "mnistReflection": "Regn de håndskrevne MNIST-tal med kilde og dato. Forklar hvorfor inverterede farver, forskydede streger og andre manuskripter kan gøre det svært at identificere dem. Hvilke forbehandlinger og tests foreslår du?",
+  "monday": "Mandag",
+  "neuronTask": "Find vægte og en tærskel, der kun forudsiger et besøg i friluftsbadet onsdag og fredag. Inputtene er 1, når Lina har tid, mindst én ven har tid, lektierne er lavet, og det er solrigt og varmt. Prøv vægtene 0, 1 og 2. Der kan være flere løsninger.",
+  "one": "1",
+  "onePixelProbe": "Punkt 1-merkmal: Række 2, kolonne 2",
+  "opinionNo": "Nej",
+  "opinionPrompt": "Kan en model i enhver situation træffe den rette beslutning?",
+  "opinionUnsure": "Jeg er usikker",
+  "opinionYes": "Ja",
+  "originalOne": "Oprindeligt punkt 1",
+  "pixelChapter": "Fra pixel til karakteristik",
+  "pixelDigit0": "Punkt 0",
+  "pixelDigit1": "Punkt 1",
+  "pixelDigit2": "Punkt 2",
+  "pixelDigit3": "Punkt 3",
+  "pixelDigit4": "Punkt 4",
+  "pixelDigit5": "Punkt 5",
+  "pixelDigit6": "Punkt 6",
+  "pixelDigit7": "Punkt 7",
+  "pixelDigit8": "Punkt 8",
+  "pixelDigit9": "Punkt 9",
+  "pixelExperimentTitle": "Undersøg to linjedetektorer",
+  "pixelMiddleProbe": "Middellinjedetektor",
+  "pixelProbeTask": "Indlæs hvert tal og sammenlign de to udgifter. Begge detektorer bruger vægte på 1 og tærskelen 3: Den ene tjekker de tre pixels på den øverste linje, den anden de tre pixels på den midterste linje. Ændr individuelle pixels. Dette er to faste egenskabsdetektorer, ikke en trænet nummerklassifikator.",
+  "pixelRecreateTask": "Efterlign målbilledet. En sort pixel står for 1, en hvid til 0. Koordinaterne starter øverst til venstre på linje 1, kolonne 1.",
+  "pixelRecreateTitle": "Efterlign punkt 7",
+  "pixelReflection": "Hvilke tal har de samme to udgifter? Forklar, hvilke oplysninger detektorerne ikke tager hensyn til, og foreslår en yderligere egenskab.",
+  "pixelTopProbe": "detektor for den øverste linje",
+  "pixelUniqueness": "Kan disse to detektorer tydeligt genkende hvert eneste tal?",
+  "recognitionReassessment": "Tjek din oprindelige mening. Forklar mulige grunde til forkerte resultater og oversete billeder i en fotosøgning. Separere observationer fra antagelser om deres model. Skriv et modeksemplar og hvilke beviser du kunne bruge for at forklare det.",
+  "reflection": "Forklar din løsning. Hvad kan fem gode eksempler fortælle os, og hvad kan de ikke fortælle os?",
+  "researchFinding": "Resultat/ usikkerhed",
+  "researchSource": "Kilde og dato for søgning",
+  "roadSignReflection": "Det oprindelige kapitel handler om et stopskilt dækket af mærkater. Forklar mulige sporingsproblemer og konsekvenser for selvstændig kørsel. Hvilke andre sensorer, usikkerhedsbehandlinger og uafhængige sikkerhedskontroller kan hjælpe? Afleder ikke sikkerheden af et helt køresystem fra et billedklassifikationseksperiment.",
+  "robustnessObservationTask": "Skriv din fortolkning, detektorudskrift og forklaring for hver variant. Kan et helt andet billede stadig aktivere detektoren? Find et eksempel.",
+  "robustnessReason": "Forklaring / modeksemplar",
+  "robustnessTable": "Observeret robusthed",
+  "robustnessTask": "Pixelen i række 2, kolonne 2, adskiller 1 fra de øvrige ni cifre. Denne detektor bruger bare pixels' bit. Test den oprindelige, der ændrede en pixel og den farbinveret skabelon; derefter ændre yderligere pixels. Variationerne er modeksempler. Ingen model trænes her. Succes på ti skabeloner betyder ikke en pålidelig håndskriftgenkendelse.",
+  "robustnessTitle": "En følsom en-pixel-detektor",
+  "school": "Hjemmearbejde udført",
+  "schoolAssessment": "Test og korrektioner",
+  "schoolBenefit": "Fordele",
+  "schoolChatbotAssessmentTask": "Sammenlign praktiske fordele, risici og betingelser for enhver anvendelse. Overvejende materielle fejl, læringseffekter, databeskyttelse, retfærdighed og ansvar.",
+  "schoolChatbotJudgment": "Indsæt en velfunderet anbefaling til skolen med praktiske og samfundsmæssige aspekter. Formulér en klar dom, mulige betingelser, et modargument og hvordan nye beviser kan ændre din anbefaling.",
+  "schoolChatbotScenario": "Del 2, kapitel 5: En skole pålægger din virksomhed at rådgive om en LLM med Transformer-arkitektur til lektier, eksamensforberedelse, undervisningsplanlægning, test og rettelser. Regn de fem spørgsmål nedenfor med kilder og dato. Benne viden og usikkerhed; for at gemme behøver du hverken ekstern Chatbot eller konto her.",
+  "schoolChatbotsTitle": "Rådfør dig med en skole i Chatbots",
+  "schoolCondition": "Nødvendige betingelser",
+  "schoolExamPreparation": "Forberedelse af prøvningen",
+  "schoolHomework": "Hjælp til hjemmearbejde",
+  "schoolLessonPlanning": "Undervisningsplanlægning",
+  "schoolRisk": "Risiko",
+  "thursday": "Torsdag",
+  "transformerDefinition": "Hvad er en transformer-model?",
+  "transformerGeneration": "Hvordan kan det give svar?",
+  "transformerInputOutput": "Hvilke ind- og udgifter bruger den?",
+  "transformerProblems": "Hvilke vanskeligheder kan der opstå?",
+  "transformerStructure": "Hvordan er det opbygget?",
+  "tuesday": "tirsdag",
+  "weather": "Solrig og varm",
+  "wednesday": "Onsdag",
+  "weightPrompt": "Hvilke udtalelser beskriver dette neuron? Vælg alle relevante udsagn.",
+  "workbookTitle": "Billedgenkendelse · Digital arbejdsbog",
+  "zero": "0",
+  "introductionTitle": "Selvkørende biler",
+  "everydayTitle": "Billedgenkendelse i hverdagen",
+  "thresholdNeuronTitle": "Lær neurale netværk at kende",
+  "binaryPixelsTitle": "Byg et neuralt netværk",
+  "number": "Nr.",
+  "row1": "1",
+  "row2": "2",
+  "row3": "3",
+  "row4": "4",
+  "row5": "5",
+  "yes": "Ja",
+  "no": "Nej",
+  "carFutureTitle": "Fremtidens bilkørsel",
+  "carFuture": {
+    "markdown": "Bevægelse og mobilitet har altid optaget menneskeheden og i ordets bogstaveligste forstand bevæget den. Vores transport har udviklet sig gennem årtusinder. I begyndelsen måtte mennesker gå alle strækninger til fods; siden bestemte tæmningen af dyr som heste og kameler, hvordan vores forfædre bevægede sig i årtusinder. Også skibe var en afgørende faktor, der bragte os til egne, vi aldrig kunne nå til fods.\n\nFor mindre end 200 år siden revolutionerede en ny opfindelse bevægelsen: Det første tog kørte. Det blev så stor en succes, at der især i Europa opstod et omfattende jernbanenet. Flere fordele var tydelige: Man kom hurtigere til fjerne steder, rejste forholdsvis sikkert og kunne lave andre ting under turen. Ulempen var afhængigheden af toget, som kun kørte på bestemte tidspunkter og kun på allerede byggede strækninger. Det skulle snart ændre sig.\n\nNogle årtier efter jernbanen blev de første vogne med forbrændingsmotor præsenteret i 1880'erne, kaldet motorvogne eller i dag bedre kendt som biler. Først var de et luksusprodukt, men de blev stadig mere udbredte, og senest efter Anden Verdenskrig blev de tilgængelige for de fleste mennesker her. Med fordelen ved den store frihed fulgte ulempen, at føreren skal koncentrere sig om at køre, i modsætning til i toget. Men på det seneste er der dukket en løsning op. Nogle producenter arbejder på selvkørende biler. De skal fungere som en taxa: Vi sætter os ind, angiver et mål og kan lave andre ting under turen. Når vi er kommet sikkert frem, parkerer bilen selv og venter, til den skal bruges igen. Men så enkel er en tur ikke."
+  },
+  "hazardsTitle": "Find farerne",
+  "hazards": {
+    "markdown": "Se på billedet nedenfor. **Notér** alt, hvad der potentielt kan bringe turen i fare. **Beskriv**, hvordan det kan påvirke turen."
+  },
+  "streetImage": {
+    "image": "imageRecognition/street-hazards.jpg",
+    "caption": "En selvkørende bil i byen",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "hazard": "Fare",
+  "description": "Beskrivelse",
+  "sensorsTitle": "Kameraer og LiDAR",
+  "sensors": {
+    "markdown": "Der kan altså opstå mange farer eller forhold, som næsten forvandler turen til en forhindringsbane. Producenterne må reagere på dem, så deres kunder kommer sikkert frem. Derfor skal omgivelserne betragtes løbende under turen.\n\nTo teknologier har vundet frem til det. Den første er kameraer, som opfanger omgivelserne optisk, altså i enkelte billeder, ligesom vi selv ser dem. Den anden er LiDAR (Light Detection and Ranging, lysdetektion og afstandsmåling). Her udsendes tusindvis af lyssignaler i sekundet, som hver returnerer afstanden til et målt punkt. Ud fra dem kan der dannes præcise billeder af omgivelserne.\n\nHvordan det ser ud i praksis, og hvordan de to systemer klarer sig mod hinanden, undersøgte ingeniøren og youtuberen Mark Rober i 2025. En hvid bil med kameraer og en sort bil med LiDAR dystede i forskellige scenarier."
+  },
+  "videoTitle": "Kamera mod LiDAR",
+  "video": {
+    "markdown": "Se [videoen](https://youtu.be/IQJL3htsDyQ?t=648) (fra minut 10:48 til 16:21). **Udfyld** tabellen med, hvilken teknologi der klarede hvilken situation."
+  },
+  "situation": "Situation",
+  "lidar": "LiDAR",
+  "camera": "Kamera",
+  "movement": "Bevægelse",
+  "fog": "Tåge",
+  "rain": "Regn",
+  "sun": "Sol",
+  "deception": "Snyd",
+  "mastered": "klaret",
+  "notMastered": "ikke klaret",
+  "teslaDecision": "I videoen har du set forskellige situationer, og hvordan bilerne reagerer med deres teknologi. Begge biler kører på vejene, som de blev vist, og den hvide Tesla havde i en tidligere version også LiDAR om bord ud over kameraerne. Den er dog siden fjernet i tillid til, at kameraerne alene er nok til selvkørende biler.",
+  "safeFeelingTitle": "Ville du stige ind?",
+  "safeFeeling": {
+    "markdown": "Hvad mener du om den beslutning? Hvornår ville du føle dig sikker i sådan en bil, og hvornår ville du være betænkelig? **Begrund** dit svar med oplysninger fra videoen!"
+  },
+  "camerasQuestion": "Nu hvor vi har set lidt på den grundlæggende teknologi, er spørgsmålet: Hvordan fungerer teknikken bag kameraerne egentlig, og hvorfor laver den fejl her? Det vil vi se på i et andet eksempel.",
+  "photoStoryTitle": "Dig mod algoritmen: Hvem finder billederne?",
+  "photoStory": "Dominic mødes igen med sin ven Julian efter lang tid; da de bor i hver sin by, sker det desværre ikke tit. Dominic vil gerne vise Julian billeder af sin nye kat, som han allerede har fortalt meget om, og åbner sin billed-app.",
+  "findCatsTitle": "Find kattebillederne",
+  "findCats": {
+    "markdown": "**Find** alle billeder med en kat i billedbiblioteket! **Notér**, hvor mange du finder, og hvilke andre grupper af lignende billeder du finder."
+  },
+  "photoLibrary": {
+    "image": "imageRecognition/photo-library.jpg",
+    "caption": "Billedbibliotek med 30 billeder",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "searchApps": "Nu har vi fundet alle billeder med en kat i hånden, hvilket er let med så få billeder. Men med flere og flere billeder, taget over længere tid, bliver det sværere og sværere. Heldigvis hjælper moderne teknik os: Med næsten alle apps i dag kan vi søge i vores billeder efter indhold.",
+  "ownSearchTitle": "Søg selv",
+  "ownSearch": {
+    "markdown": "Prøv at søge efter billeder på jeres egen telefon! Åbn billed-appen, og kig efter et forstørrelsesglas. Søg på forskellige ord som kæledyr, tavle, bog, … **Notér** dine resultater: Virker søgningen, som du havde håbet?"
+  },
+  "searchTerm": "Søgeord",
+  "searchWorked": "Virkede søgningen som forventet?",
+  "searchQueries": "Måske virkede alle dine søgninger, måske var der også problemer. Lad os se på billedbiblioteket ovenfor igen. Der blev lavet fire søgninger, hvor telefonen skulle finde de billeder, der viste en kat, mad, natur eller en hund.",
+  "searchResultsTitle": "Undersøg søgeresultaterne",
+  "searchResults": {
+    "markdown": "**Undersøg**, hvilke resultater søgningen gav for de indtastede ord, og **sammenlign** dem med dine resultater fra de to forrige opgaver. **Notér**, hvad du lægger mærke til!"
+  },
+  "searchFoodImage": {
+    "image": "imageRecognition/search-food.jpg",
+    "caption": "Søgning efter mad: 11 resultater",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "searchNatureImage": {
+    "image": "imageRecognition/search-nature.jpg",
+    "caption": "Søgning efter natur: 2 resultater",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "searchCatImage": {
+    "image": "imageRecognition/search-cat.jpg",
+    "caption": "Søgning efter kat: 7 resultater",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "searchDogImage": {
+    "image": "imageRecognition/search-dog.jpg",
+    "caption": "Søgning efter hund: 3 resultater",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "search": "Søgt efter",
+  "searchFood": "Mad",
+  "searchNature": "Natur",
+  "searchCat": "Kat",
+  "searchDog": "Hund",
+  "noticed": "Hvad lægger du mærke til?",
+  "searchErrors": "Vi ser altså, at systemet laver fejl i næsten alle søgninger, fordi det enten viser for få eller for mange billeder. Men hvorfor sker det med vores i dag så kraftfulde systemer?",
+  "errorCauseTitle": "Årsager til fejlene",
+  "errorCause": "Hvad kan fejlene skyldes, og hvad genkender systemet sandsynligvis her?",
+  "learnMore": "For at forstå, hvorfor systemet lavede fejl her, må vi lære mere. Først skal vi forstå, hvordan sådan et system arbejder. I det følgende ser vi på billedgenkendelse og lærer samtidig det grundlæggende om kunstig intelligens. Lad os gå i gang!",
+  "computersIntro": "Vi har set, at det kan være nyttigt at automatisere for eksempel søgninger i større skala. Med den baggrund er det let at forklare computernes succes i de sidste årtier. I begyndelsen løste de meget specifikke opgaver, for eksempel den månedlige lønberegning; med tiden blev de brugt til stadig mere komplekse opgaver.",
+  "computerUsesTitle": "Computere dengang og i dag",
+  "computerUses": {
+    "markdown": "Se på de to scener. **Analysér**, hvilken nytte eller hvilket formål computere har i hver scene."
+  },
+  "computersImage": {
+    "image": "imageRecognition/computers-1957-2024.jpg",
+    "caption": "1957: En kæmpe computer beregner lønnen for tusinder. 2024: Jessica scroller gennem sociale medier på sin telefon i sofaen.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "algorithmTitle": "Algoritme",
+  "algorithm": {
+    "markdown": "Dengang som nu har computere brug for detaljerede anvisninger for at kunne løse en opgave. Dem kalder vi en **algoritme**. Som i en opskrift får computeren opgaven trin for trin og følger den, indtil den når til enden."
+  },
+  "poolExampleTitle": "Skal jeg i friluftsbad?",
+  "poolExample": "Lad os se på følgende eksempel: Vi vil i friluftsbad. Men så skal flere betingelser være opfyldt. Solen skal skinne, det skal være varmt, venner skal tage med, og vi må ikke have lektier for. Ud fra det kan vi lave følgende algoritme.",
+  "poolFlowchart": {
+    "image": "imageRecognition/pool-flowchart.png",
+    "caption": "Algoritme: Skal jeg i friluftsbad? (Sonne scheint: solen skinner, Ist es warm: er det varmt, kommen Freunde: kommer venner med, Hausaufgaben: lektier)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "poolDoubts": "Algoritmen svarer nøjagtigt til vores beskrivelse og tager højde for betingelserne, men afspejler den virkeligheden? Nogle ville nok tage i friluftsbad, selv om de har lektier, især hvis venner tager med. Omvendt ville vi næppe tage af sted, hvis solen ikke skinner. Lad os derfor se på Linas ugeoversigt.",
+  "poolAlgorithmTitle": "Linas uge",
+  "poolAlgorithm": {
+    "markdown": "Se på ugeoversigten fra Linas synsvinkel: Den viser dig, dine venner, lektier og vejret. **Bestem** med algoritmen, om du tager i friluftsbad den pågældende dag.\n\nBemærk: Lektier skal laves den dag, de står ved, og betingelsen er opfyldt, så snart én ven tager med."
+  },
+  "linaWeek": {
+    "markdown": "| | Mandag | Tirsdag | Onsdag | Torsdag | Fredag |\n|---|---|---|---|---|---|\n| Lina | | forening | | lektiehjælp | |\n| Sally | forhindret | | forhindret | forhindret | |\n| Tim | forhindret | forhindret | forhindret | | |\n| Jan | forhindret | | | forhindret | forhindret |\n| Skole | | lektier | lektier | | |\n| Vejr | 25° ☀ | 19° 🌧 | 25° ☀ | 22° 🌧 | 26° ☀ |"
+  },
+  "pool": "Friluftsbad",
+  "algorithmLimits": "Hvis vi har fulgt algoritmen rigtigt, kunne Lina kun tage i friluftsbad én gang i denne uge. Men spørger vi hende ugen efter, fortæller hun, at hun var der to gange. Hvordan kan det være? Hun siger, at hun var der onsdag og fredag; lektierne skrev hun hurtigt om aftenen. Det kan algoritmen ikke fange. Vi kunne indbygge undtagelser, men så ville algoritmen blive stadig mere kompleks. Det går måske i dette enkle eksempel, men tænk tilbage på bilen: Alle undtagelserne ville hurtigt blive for komplekse. Vi har brug for en anden løsning.\n\nEn algoritme arbejder altid sine trin igennem ét efter ét. Det er godt til beregninger, men vi tænker ikke selv sådan. Hvordan skal en computer så blive intelligent og arbejde som vores hjerne? Det spørgsmål stillede forskere sig i 1940'erne og 50'erne. Dengang blev grundlaget for nutidens kunstige intelligens lagt, for eksempel i form af de første kunstige neurale netværk. Men hvad er de, og hvordan fungerer de?",
+  "neuralNetworkTitle": "Neuralt netværk",
+  "neuralNetwork": "Et neuralt netværk består som regel af 3 lag: input-, det skjulte og output-laget. Et netværk behøver ikke altid have et skjult lag. Hvert lag består af enkelte såkaldte neuroner, som er navngivet som deres lag. Neuronerne er forbundet med hinanden, og hver forbindelse har en retning, her fra venstre mod højre. Hver forbindelse, også kaldet kant, har en vægt. Det er en værdi, som viser forbindelsens betydning: Vigtige neuroner vægtes stærkere og har altså en højere vægt. For at en forbindelse bliver aktiv, altså overfører sin værdi, skal dens neuron blive aktiv. Til det skal en såkaldt tærskelværdi nås. Den angiver, fra hvilken værdi, sammensat af de indkomne værdier fra de aktive forbindelser, neuronen bliver aktiv. En neuron kan kun være enten aktiv eller inaktiv. Til sidst når netværket et output, når en output-neuron bliver aktiv; så er en gennemkørsel slut.",
+  "networkTermsTitle": "Begreber i diagrammet",
+  "networkTerms": {
+    "markdown": "**Tilordn** ved hjælp af teksten ovenfor de manglende begreber til markeringerne A til F i diagrammet.\n\nTip: Se nøje efter, hvor pilespidserne peger hen."
+  },
+  "networkTermsImage": {
+    "image": "imageRecognition/network-terms.png",
+    "caption": "Et neuralt netværk med markeringerne A til F",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "labelA": "A",
+  "labelB": "B",
+  "labelC": "C",
+  "labelD": "D",
+  "labelE": "E",
+  "labelF": "F",
+  "inputLayer": "Inputlag",
+  "weights": "Vægte",
+  "outputLayer": "Outputlag",
+  "neurons": "Neuroner",
+  "thresholds": "Tærskelværdier",
+  "hiddenLayer": "Skjult lag",
+  "poolNetwork": "Men hvordan hjælper det os med at afgøre, om vi tager i friluftsbad? Lad os først lave et netværk, som beskriver vores problem. Vores 4 betingelser fra algoritmen bliver til inputneuroner. Da vi kun vil vide, om Lina tager i friluftsbad, har vi kun 1 outputneuron og intet skjult lag. Det, der mangler, er vægtene og tærskelværdien for, hvornår vi tager af sted. Derfor skal vi se på ugeoversigten igen og bringe den i en form, som det neurale netværk kan arbejde med.",
+  "poolNeuronTitle": "Et netværk til friluftsbadet",
+  "networkSummary": "Super! I dette kapitel har vi lært neurale netværk at kende og ved nu, hvordan de er bygget op, og hvordan de arbejder. I næste afsnit ser vi på et mere komplekst eksempel, hvor dine evner til at løse gåder bliver sat på prøve.",
+  "signIntroTitle": "Talgenkendelse: (ikke) et enkelt problem?",
+  "signIntro": "Nu hvor vi har beskæftiget os med neurale netværk, er spørgsmålet: Hvorfor er det vigtigt for vores bilproblem fra begyndelsen? Forestil dig følgende situation. Vores bil kører i byen og drejer ind på en gade. I stedet for de sædvanlige 50 km/t i byen må vi kun køre 30 km/t der. Men begrænsningen gælder kun mandag til fredag mellem kl. 7 og 16. Bilens kamera skal opfange skiltet, men hvordan når informationen frem til computeren, der styrer bilen?\n\nEn computer kan ikke tolke et billede så intuitivt, som vi kan. Da den arbejder med algoritmer, må vi fortælle den trin for trin, hvad den skal gøre. For 30 km/t-skiltet skulle den vide, at skiltet er rundt, at det udefra og ind består af en smal hvid, så en tykkere rød og i midten en stor hvid cirkel, og at der står et sort 30 indeni. Men heller ikke det er nok, som de følgende billeder viser.",
+  "signScene": {
+    "image": "imageRecognition/sign-scene.jpg",
+    "caption": "En bil opfanger et 30 km/t-skilt med tillægstavle",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "signProblemsTitle": "Ét skilt, tre billeder",
+  "signProblems": {
+    "markdown": "Se på de tre billeder, og **sammenlign** dem med kriterierne for et 30 km/t-skilt fra teksten. Hvilke problemer eller vanskeligheder kan der opstå ved genkendelsen? **Notér** dem.\n\nTip: Hvordan påvirker skygge for eksempel farver?"
+  },
+  "signPictures": {
+    "image": "imageRecognition/sign-pictures.jpg",
+    "caption": "Billede 1 til 3: det samme skilt i tre situationer",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "picture": "Billede",
+  "picture1": "Billede 1",
+  "picture2": "Billede 2",
+  "picture3": "Billede 3",
+  "problems": "Mulige problemer",
+  "resolutionTitle": "Opløsning",
+  "resolution": "Der findes mange slags vejskilte, og ud over formen er teksten som regel også vigtig. En computer kan godt behandle billedet, men at genkende noget i det skal den først lære.\n\nMåske er du stødt på betegnelser som 1080p, 4K eller 8K, eller du har set billeder, der var uskarpe eller utydelige. Alt det har med opløsningen at gøre, altså hvor mange pixels billedet består af. Pixels er egentlig bare farvede rektangler; sætter vi mange af dem sammen, opstår et billede. Et kamera arbejder på samme måde: For hver pixel ser det, hvilken farve der forekommer mest, og den farve får pixlen. Jo flere pixels et billede har, jo skarpere og mere realistisk virker det.",
+  "signSharp": {
+    "image": "imageRecognition/sign-sharp.jpg",
+    "caption": "Skarpt billede med over 4 millioner pixels",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "signPixelated": {
+    "image": "imageRecognition/sign-pixelated.jpg",
+    "caption": "Formindsket billede med lidt over 10.000 pixels",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "resolutionCost": "For at computeren kan genkende noget, for eksempel vores 30 km/t-skilt med den lille tillægstavle nedenunder, skal den se på hver eneste pixel. Det skarpe billede har over 4 millioner pixels, som computeren skal se på. Det kræver meget regnekraft. Lad os gøre billedet mindre som i det andet billede. Det har kun lidt over 10.000 pixels, altså 0,25 % af de oprindelige. Her kan vi stadig se 30 på skiltet, men næppe den lille tekst nedenunder. Det er et problem: Er billedet for godt, tager behandlingen lang tid; er det for uskarpt, kan vi ikke længere genkende alt. Lad os nu se, hvordan genkendelsen egentlig fungerer.",
+  "pixelNumbering": "Hvordan genkender computeren tallene på skiltet? Vi bruger vores neurale netværk! For ikke at skulle arbejde med tusindvis af inputneuroner bruger vi cifrene i 3-gange-5-pixelfeltet. Hver pixel er en neuron. For hvert tal skal vi altså kun se på 15 pixels og har 10 mulige output. Vi nummererer pixlerne som i følgende figur: Det første tal er rækken, det andet kolonnen. Nu kan der bygges et neuralt netværk ud fra dem.",
+  "pixelNumberingImage": {
+    "image": "imageRecognition/pixel-numbering.png",
+    "caption": "Pixlerne fra 11 (række 1, kolonne 1) til 53 (række 5, kolonne 3)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "networkSixSevenImage": {
+    "image": "imageRecognition/network-six-seven.png",
+    "caption": "Netværket for 6 og 7: to røde skjulte neuroner med tærskelværdien 3",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "outputGroups": {
+    "markdown": "Netværket skelner først kun, om inputtet er et 6-tal eller et 7-tal. **Beskriv** for dig selv, hvad de to røde skjulte neuroner skal genkende. **Gennemløb** netværket med alle cifre, og **udfyld**, hvilke output-neuroner der bliver aktive. Sådan opstår fire resultatgrupper."
+  },
+  "outputGroupsTitle": "Hvilke output-neuroner bliver aktive?",
+  "digit": "Ciffer",
+  "outputNeuron": "Aktive output-neuroner",
+  "groupTop": "kun den øverste (øverste række)",
+  "groupMiddle": "kun den nederste (midterste række)",
+  "groupBoth": "begge",
+  "groupNone": "ingen",
+  "guessingGameTitle": "Gæt tallet",
+  "guessingGame": {
+    "markdown": "Men er alle pixels egentlig lige vigtige, så de alle skal betragtes? For at finde ud af det spiller vi et lille spil: Gæt tallet. Det fungerer ligesom sænke slagskibe.\n\nFind en makker. I vælger hver et tal blandt cifrene i 3-gange-5-pixelfeltet. Bestem, hvem der begynder at gætte (sten, saks, papir?). Så nævner I på skift et felt (f.eks. felt 42), og den anden skal sige, om feltet er udfyldt eller ej. Uanset om du ramte eller ej, er det derefter den andens tur. Når det er din tur, og du er sikker på, hvilket tal den anden har, må du sige det én gang. Gætter du rigtigt, vinder du, ellers har den anden automatisk vundet. Den, der først vinder 3 runder, har vundet!\n\nTal bagefter med din makker: **Notér**, hvilke felter der hjalp jer mest med at indkredse tallet."
+  },
+  "featureImportanceTitle": "Feature importance",
+  "featureImportance": {
+    "markdown": "Du har forhåbentlig mærket, at nogle felter hjælper mere end andre, fordi de indskrænker de mulige tal mere. At nogle felter er vigtigere, kaldes **feature importance** (betydningen af kendetegn). Det udtrykker, at nogle input eller kendetegn betyder mere end andre for afgørelsen. I vores selvkørende bil ville alle pixels inden for en cirkel nok være vigtigere end andre, fordi de kan pege på vejskilte. Eller pixlerne i billedets nederste halvdel er mere relevante, fordi de andre trafikanter ses der. Det kan vi udnytte i vores talgenkendelse.\n\nSelv om enkelte pixels nogle gange er nok til at skelne ét tal fra et andet, kan vi også bruge rækkerne og kolonnerne i vores tal. Vi har allerede set, hvordan det ser ud for den øverste og den midterste række. Men der findes andre nyttige rækker og kolonner."
+  },
+  "networkRowsTitle": "Udvid netværket",
+  "networkRows": {
+    "markdown": "**Udvid** netværket, så det kan genkende følgende pixelmønstre: 1. nederste række pixels, 2. venstre pixelkolonne (oppefra og ned), 3. højre pixelkolonne (oppefra og ned). **Udfyld** for hver ny skjult neuron, hvilke pixels den er forbundet med, hvilken tærskelværdi den skal have, og hvilke cifre den genkender.\n\nTip: Navngiv de skjulte neuroner, f.eks. „øverste række“."
+  },
+  "detector": "Skjult neuron",
+  "detectorPixels": "Forbundne pixels",
+  "detectorThreshold": "Tærskelværdi",
+  "detectorDigits": "Genkendte cifre",
+  "bottomProbe": "Detektor for nederste række",
+  "leftProbe": "Detektor for venstre kolonne",
+  "rightProbe": "Detektor for højre kolonne",
+  "networkRowsCheck": "Tjek din løsning: Følgende netværk indeholder alle fem skjulte neuroner med vægtene 1. Indlæs cifrene, og sammenlign, hvilke neuroner der bliver aktive. Nogle inputneuroner er slet ikke brugt endnu. Har vi overhovedet brug for dem?",
+  "networkRowsPixelsTitle": "Fem skjulte neuroner",
+  "digitNeuronsTitle": "Genkend cifre sikkert",
+  "digitNeurons": {
+    "markdown": "**Udvid** det neurale netværk, så det kan genkende enkelte tal sikkert: Byg en output-neuron for hvert af cifrene 8, 7, 4 og 1. Dens input er de fem skjulte neuroner ovenfor (1 = aktiv). Find vægte og en tærskelværdi, så neuronen kun bliver aktiv ved sit ciffer.\n\nTip: Vægte kan også være negative; så kan du sige, at det på ingen måde kan være et bestemt tal, hvis en bestemt skjult neuron er aktiv."
+  },
+  "digitNeuron8": "Output-neuron for cifferet 8",
+  "digitNeuron7": "Output-neuron for cifferet 7",
+  "digitNeuron4": "Output-neuron for cifferet 4",
+  "digitNeuron1": "Output-neuron for cifferet 1",
+  "networkDone": "Super, nu har du set, hvordan et neuralt netværk til genkendelse af tal kunne se ud. Sammenlign dit færdige netværk med dine klassekammeraters: Hvad har de måske gjort anderledes, hvor har I gjort det samme? I det følgende ser vi på, hvilke vanskeligheder den selvkørende bil stadig kan have."
+}

@@ -60,9 +60,9 @@ object WorkbookArchive {
   /** A draft from an archive's files (path and UTF-8 text): the `.evaworkbook` file and the maps of the workbook's title group.
     * Maps of other groups are not the workbook's texts and are left out.
     */
-  def read(files: Seq[(String, String)]): Either[String, WorkbookDraft] =
-    files.find((path, _) => path.endsWith(Extension)).toRight(s"The archive holds no $Extension file.").flatMap { (path, text) =>
-      scala.util.Try(JsonText.read[Workbook](text)).toEither.left.map(error => s"$path cannot be read: ${error.getMessage}")
+  def read(files: Seq[(String, String)]): Either[WorkbookEditProblem, WorkbookDraft] =
+    files.find((path, _) => path.endsWith(Extension)).toRight(WorkbookEditProblem.NoWorkbookFile).flatMap { (path, text) =>
+      scala.util.Try(JsonText.read[Workbook](text)).toEither.left.map(error => WorkbookEditProblem.UnreadableFile(path, WorkbookEditProblem.detail(error)))
     }.map { workbook =>
       val pattern = s"(?:.*/)?$MapsFolder/([^/]+)/map-([a-z]+)\\.json".r
       // Ids ignore case; the folder keeps the group's spelling (`loopsIntro`).
@@ -79,10 +79,10 @@ object WorkbookArchive {
     }
 
   /** A draft from a downloaded archive, or from a bare `.evaworkbook` file. */
-  def read(bytes: Array[Byte])(using ExecutionContext): Future[Either[String, WorkbookDraft]] =
+  def read(bytes: Array[Byte])(using ExecutionContext): Future[Either[WorkbookEditProblem, WorkbookDraft]] =
     if bytes.length >= 2 && bytes(0) == 'P' && bytes(1) == 'K' then
       Future.fromTry(ZipArchive.entries(bytes, ZipArchive.Limits.Projects).toTry).flatMap(entries =>
           Future.sequence(entries.map(entry => ZipArchive.content(entry).map(content => entry.path -> new String(content, UTF_8)))))
-        .map(read).recover { case error => Left(s"The archive cannot be read: ${error.getMessage}") }
+        .map(read).recover { case error => Left(WorkbookEditProblem.UnreadableArchive(WorkbookEditProblem.detail(error))) }
     else Future.successful(read(Seq(s"workbook$Extension" -> new String(bytes, UTF_8))))
 }

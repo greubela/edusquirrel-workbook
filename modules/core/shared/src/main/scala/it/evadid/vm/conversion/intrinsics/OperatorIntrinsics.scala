@@ -55,9 +55,9 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
       case Seq(truncated@E.Call(Seq("int"), Seq(_))) => Some(truncated)
       case _ => None
     }),
-    IntrinsicSpelling(Java, Seq("Math", "pow"), Some(2), Some("Math"), decimalBinary(NeutralOperator.Power)),
-    IntrinsicSpelling(Python, Seq("pow"), Some(2), Some("pow"), binary(NeutralOperator.Power)),
-    IntrinsicSpelling(Python, Seq("math", "pow"), Some(2), Some("math"), decimalBinary(NeutralOperator.Power)),
-    IntrinsicSpelling(Python, Seq("math", "fmod"), Some(2), Some("math"), decimalBinary(NeutralOperator.Fmod))
+    IntrinsicSpelling(Java, Seq("Math", "pow"), Some(2), None, decimalBinary(NeutralOperator.Power)),
+    IntrinsicSpelling(Python, Seq("pow"), Some(2), None, binary(NeutralOperator.Power)),
+    IntrinsicSpelling(Python, Seq("math", "pow"), Some(2), None, decimalBinary(NeutralOperator.Power)),
+    IntrinsicSpelling(Python, Seq("math", "fmod"), Some(2), None, decimalBinary(NeutralOperator.Fmod))
   )
 }

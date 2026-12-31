@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapCo
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.LanguageSelectionLine
 import it.evadid.workbook.abstractions.WorkbookElement
-import it.evadid.workbook.authoring.{AuthoringField, TextKind, WorkbookDraft, WorkbookEdits}
+import it.evadid.workbook.authoring.{AuthoringField, TextKind, WorkbookDraft, WorkbookEditProblem, WorkbookEdits}
 import it.evadid.homepage.webElements.workbookEditor.WorkbookEditorState.Labels
 
 /** One control per kind of [[AuthoringField]], used for every element (and for the workbook's and sections' titles). */
@@ -101,7 +101,7 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
   /** A start program: its language and its text, written into the exercise when it is left; a program that cannot be
     * read keeps its text here and shows why.
     */
-  private def program(language: ProgrammingLanguage, text: String, set: (ProgrammingLanguage, String) => Either[String, WorkbookElement]): Element = {
+  private def program(language: ProgrammingLanguage, text: String, set: (ProgrammingLanguage, String) => Either[WorkbookEditProblem, WorkbookElement]): Element = {
     val chosen = Var(language)
     val written = Var(text)
 

@@ -3,6 +3,7 @@ package it.evadid.homepage.webElements.editor.code.block
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.vm.BeProgram
+import it.evadid.vm.editing.text.StructureEdits.Refusal
 import it.evadid.vm.editing.tree.{BeFocus, BeNodePath, BeProgramStructure}
 
 /** The popup completing a variable block: a dropped "new variable" asks for name and type and starts with the
@@ -28,16 +29,19 @@ final class BlockVariableDialog(program: Var[BeProgram], focus: Signal[BeFocus],
     request.set(Some(BlockVariableRequest.Choose(BlockVariableTarget.Assignment(path), workspace.workspacePosition(Point(bounds.startX, bounds.endY)), None)))
   }
 
-  /** The program with the request applied, or why it cannot be applied yet. */
-  private def result(current: BeProgram, at: BeFocus, open: BlockVariableRequest): Either[String, BeProgram] = open match {
+  /** The program with the request applied, or why it cannot be applied yet: the refused name, else nothing to show
+    * (no variable to choose, or an edit the structure does not take).
+    */
+  private def result(current: BeProgram, at: BeFocus, open: BlockVariableRequest): Either[Option[Refusal], BeProgram] = open match {
     case BlockVariableRequest.Create(placement, _, name, dataType) =>
-      BeProgramStructure.newVariable(current, at, name, dataType).flatMap(placement.place(current, _))
+      BeProgramStructure.newVariable(current, at, name, dataType).left.map(Some(_))
+        .flatMap(placement.place(current, _).left.map(_ => None))
     case BlockVariableRequest.Choose(target, _, chosen) =>
-      chosen.orElse(BeProgramStructure.knownVariables(current, at).headOption).toRight("none").flatMap { variable =>
-        target match {
+      chosen.orElse(BeProgramStructure.knownVariables(current, at).headOption).toRight(None).flatMap { variable =>
+        (target match {
           case BlockVariableTarget.Place(placement) => placement.place(current, BeProgramStructure.assignment(variable))
           case BlockVariableTarget.Assignment(path) => BeProgramStructure.retarget(current, path, variable)
-        }
+        }).left.map(_ => None)
       }
   }
 
@@ -48,13 +52,13 @@ final class BlockVariableDialog(program: Var[BeProgram], focus: Signal[BeFocus],
     child.maybe <-- request.signal.map(_.map(open => open.getClass -> open.anchor)).distinct.map(_.map((_, anchor) => element(anchor)))
   )
 
-  private val commit: Observer[Option[Either[String, BeProgram]]] = Observer(_.flatMap(_.toOption).foreach(program.set))
+  private val commit: Observer[Option[Either[Option[Refusal], BeProgram]]] = Observer(_.flatMap(_.toOption).foreach(program.set))
 
   private def element(anchor: Point[Double]): Element = {
     val known = program.signal.combineWith(focus).map(BeProgramStructure.knownVariables)
     val error = request.signal.combineWith(outcome, known).map {
-      case (Some(BlockVariableRequest.Create(_, _, name, _)), Some(Left("taken")), _) if name.trim.nonEmpty => Some(texts.nameTaken)
-      case (Some(BlockVariableRequest.Create(_, _, name, _)), Some(Left(_)), _) if name.trim.nonEmpty => Some(texts.nameInvalid)
+      case (Some(BlockVariableRequest.Create(_, _, name, _)), Some(Left(Some(Refusal.Exists))), _) if name.trim.nonEmpty => Some(texts.nameTaken)
+      case (Some(BlockVariableRequest.Create(_, _, name, _)), Some(Left(Some(Refusal.InvalidName))), _) if name.trim.nonEmpty => Some(texts.nameInvalid)
       case (Some(BlockVariableRequest.Choose(_, _, _)), _, variables) if variables.isEmpty => Some(labels.noVariables)
       case _ => None
     }
