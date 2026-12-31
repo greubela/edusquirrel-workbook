@@ -34,9 +34,9 @@ case class ChoiceGrader(options: Seq[ChoiceOption], multiple: Boolean, expected:
     val wrongFeedback = wrong.toSeq.sorted.flatMap(options(_).wrongFeedback)
     val feedback =
       if status == Verdict.Correct then
-        if explanations.nonEmpty then Some(ChoiceGrader.shown(explanations))
+        if explanations.nonEmpty then Some(WorkbookContent.CombinedContent(explanations.map(WorkbookContent(_))))
         else Option.when(!multiple)(WorkbookContent(ChoiceGrader.correct))
-      else if wrongFeedback.nonEmpty then Some(ChoiceGrader.shown(wrongFeedback))
+      else if wrongFeedback.nonEmpty then Some(WorkbookContent.CombinedContent(wrongFeedback.map(WorkbookContent(_))))
       else if !multiple && selected.nonEmpty then Some(WorkbookContent(ChoiceGrader.tryAgain))
       else Option.when(options.exists(option => option.explanation.nonEmpty || option.wrongFeedback.nonEmpty))(WorkbookContent(ChoiceGrader.tryAgain))
     Assessment(status, feedback, None)
@@ -48,11 +48,6 @@ object ChoiceGrader {
   val correct: LanguageMapContentId = LanguageMapContentId("digitalWorkbooks/correct")
   /** The general request to try again. */
   val tryAgain: LanguageMapContentId = LanguageMapContentId("digitalWorkbooks/tryAgain")
-  /** Texts shown together, one as itself. */
-  private def shown(texts: Seq[LanguageMapContentId]): WorkbookContent = texts match {
-    case Seq(one) => WorkbookContent(one)
-    case several => WorkbookContent.CombinedContent(several.map(WorkbookContent(_)))
-  }
 
   lazy val codec: WorkbookInteractionGrader.Codec[ChoiceGrader] = WorkbookInteractionGrader.codec("ChoiceGrader")
 

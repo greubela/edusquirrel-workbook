@@ -74,14 +74,19 @@ object WorkbookContentChoiceInteraction {
     expected.nonEmpty && expected.distinct == expected && expected.forall((0 until optionCount).contains) && (multiple || expected.size == 1)
 
   /** A choice among the texts `options`, graded when the learner checks it, where `expected` names the right options
-    * by index; `explanations` (by option index) say why an option is right or wrong.
+    * by index; `explanations` (by option index) say why an option is right or wrong: a right option's is its
+    * `explanation`, shown once the choice is right, a wrong option's its `wrongFeedback`, shown when it is chosen.
     */
   def of(elementId: ElementId, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
       multiple: Boolean = false, expected: Option[Seq[Int]] = None,
       explanations: Map[Int, LanguageMapContentId] = Map.empty, hintCards: Seq[LanguageMapContentId] = Nil): WorkbookContentChoiceInteraction = {
     require(explanations.keySet.forall(options.indices.contains), s"Explanations of $elementId must belong to its options")
     WorkbookContentChoiceInteraction(elementId, instruction,
-      options.zipWithIndex.map((id, index) => ChoiceOption(WorkbookContent(id), explanation = explanations.get(index))), multiple, expected, hintCards)
+      options.zipWithIndex.map { (id, index) =>
+        val text = explanations.get(index)
+        if expected.exists(right => !right.contains(index)) then ChoiceOption(WorkbookContent(id), wrongFeedback = text)
+        else ChoiceOption(WorkbookContent(id), explanation = text)
+      }, multiple, expected, hintCards)
   }
 
   /** [[of]] with the right options named instead of counted; a name that is not an option fails when the workbook is

@@ -68,7 +68,7 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
     cls := "workbook-editor__texts",
     children <-- draft.map(current => current.languages.availableHumanLanguages -> rows.map(row => current.textKind(row.id) -> current.textScopes(row.id)))
       .distinct.map { (languages, shapes) =>
-        Seq(table(cls := "workbook-editor__text-table",
+        Seq(table(cls := "workbook-editor__table workbook-editor__table--texts",
           thead(tr(th(), languages.map(language =>
             th(title := language.name, LanguageSelectionLine.flag.get(language).fold(span(language.name))(_.element))),
             th(cls := "workbook-editor__text-more", addLanguage(languages)))),
@@ -109,7 +109,7 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
         aria.label <-- textOf(Labels.fieldWarning(field)), UiIcon.Warning.element)))
     case AuthoringField.Note(_) => p(cls := "workbook-editor__note", child.text <-- textOf(Labels.field(field)))
     case AuthoringField.OptionalText(_, None, _, add, _) => div(cls := "workbook-editor__field",
-      addButton(textOf(Labels.field(field)), () => commitWithTexts(add)))
+      addButton(textOf(Labels.field(field)), () => { commitWithTexts(add); () }))
     case AuthoringField.OptionalText(_, Some(id), kinds, _, remove) => div(cls := "workbook-editor__field",
       div(cls := "workbook-editor__field-head", span(cls := "workbook-editor__field-label", child.text <-- textOf(Labels.field(field))),
         iconButton(UiIcon.Close, "Remove", () => commitElement(remove))),
@@ -137,8 +137,12 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
     state.edit(current => set.flatMap(WorkbookEdits.update(current, _)))
 
   /** Writes an element that comes with new texts (a part or text added with its placeholders). */
-  private def commitWithTexts(add: WorkbookDraft => Either[WorkbookEditProblem, (WorkbookElement, Set[LanguageMapEntry])]): Unit =
-    state.edit(current => add(current).flatMap((element, texts) => WorkbookEdits.update(current, element, texts)))
+  private def commitWithTexts(add: WorkbookDraft => Either[WorkbookEditProblem, (WorkbookElement, Set[LanguageMapEntry])]): Set[LanguageMapContentId] = {
+    // Adding is worked out once on the draft the edit applies to, so its texts are the ones written.
+    val added = add(state.history.now().present)
+    state.edit(current => added.flatMap((element, texts) => WorkbookEdits.update(current, element, texts)))
+    added.toOption.fold(Set.empty)(_._2.map(_.contentId))
+  }
 
   /** "+ `caption`": the one look of adding a part or an optional text. */
   private def addButton(caption: Signal[String], action: () => Unit): Button = button(typ := "button", cls := "workbook-editor__button workbook-editor__button--add",
@@ -182,7 +186,7 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
             button(typ := "button", cls := "workbook-editor__part-toggle", aria.expanded <-- open,
               span(cls := "workbook-editor__part-marker", child.text <-- open.map(if _ then "▾" else "▸")),
               span(cls := "workbook-editor__part-number", s"${index + 1}."),
-              span(cls := "workbook-editor__part-summary", child.text <-- name.fold(Val(""))(id => draft.map(summary(_, id)))),
+              span(cls := "workbook-editor__part-summary", child.text <-- name.fold(Val(""))(id => draft.map(_.summary(id)))),
               onClick --> (_ => name.foreach(id => openParts.update(opened => if opened(id) then opened - id else opened + id)))),
             fields.collect { case flag: AuthoringField.Flag => field(draft, flag) },
             div(cls := "workbook-editor__actions",
@@ -193,22 +197,16 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
             Option.when(rows.nonEmpty)(textTable(draft, rows)),
             // Texts the part may still get, side by side below its texts.
             div(cls := "workbook-editor__adds", fields.collect { case missing @ AuthoringField.OptionalText(_, None, _, addText, _) =>
-              addButton(textOf(Labels.field(missing)), () => commitWithTexts(addText)) }),
+              addButton(textOf(Labels.field(missing)), () => { commitWithTexts(addText); () }) }),
             fields.filter {
               case _: AuthoringField.Text | _: AuthoringField.Flag | _: AuthoringField.OptionalText => false
               case _ => true
             }.map(field(draft, _))))
       },
       addButton(textOf(Labels("Add")), () => {
-        // The new part's texts are known before it is written: adding is a pure function of the draft.
-        add(state.history.now().present).foreach((_, texts) => openParts.update(_ ++ texts.map(_.contentId)))
-        commitWithTexts(add)
+        val added = commitWithTexts(add)
+        openParts.update(_ ++ added)
       }))
-
-  /** The text naming a part in its line: its first written language's, as the workbook offers them. */
-  private def summary(draft: WorkbookDraft, id: LanguageMapContentId): String =
-    (draft.languages.availableHumanLanguages.map(LanguageScope.Only(_)) :+ LanguageScope.AllLanguages).iterator
-      .flatMap(draft.content(id, _).map(_.asString)).find(_.trim.nonEmpty).getOrElse("")
 
   /** A start program: its language and its text, written into the exercise when it is left; a program that cannot be
     * read keeps its text here and shows why.

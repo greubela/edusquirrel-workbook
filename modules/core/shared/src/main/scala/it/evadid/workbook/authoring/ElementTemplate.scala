@@ -281,7 +281,7 @@ object AuthoringField {
       label :+ Flag("Correct", right.contains(index), isRight => changed(choice.options,
         if !isRight then right.filterNot(_ == index) else if choice.multiple then (right :+ index).distinct else Seq(index))) :+
         feedback(index, "WrongFeedback", _.wrongFeedback, (option, id) => option.copy(wrongFeedback = id), Placeholders.WrongFeedback) :+
-        feedback(index, "RightFeedback", _.explanation, (option, id) => option.copy(explanation = id), Placeholders.Explanation)
+        feedback(index, "RightFeedback", _.explanation, (option, id) => option.copy(explanation = id), Placeholders.RightFeedback)
     }
     Seq(
       Text("Question", choice.instruction, Written),

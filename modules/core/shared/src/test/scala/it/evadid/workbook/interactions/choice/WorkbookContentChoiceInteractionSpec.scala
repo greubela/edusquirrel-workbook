@@ -58,7 +58,7 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
       assertEquals(right.feedbackInformation, Some(WorkbookContent(ChoiceGrader.correct)))
       assertEquals(wrong.verdict, Some(Verdict.Incorrect))
       assertEquals(wrong.feedbackInformation, Some(WorkbookContent(ChoiceGrader.tryAgain)))
-      assertEquals(wrongExplained.feedbackInformation, Some(WorkbookContent(id("wrong2"))), "a wrong choice shows its feedback when chosen wrongly")
+      assertEquals(wrongExplained.feedbackInformation, Some(WorkbookContent.CombinedContent(Seq(WorkbookContent(id("wrong2"))))), "a wrong choice shows its feedback when chosen wrongly")
       assertEquals(empty.verdict, Some(Verdict.Incorrect))
       assertEquals(partial.verdict, Some(Verdict.PartiallyCorrect))
       assertEquals(complete.verdict, Some(Verdict.Correct))
@@ -84,6 +84,11 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
     intercept[IllegalArgumentException](single.select(single.defaultValue, 3, true))
     intercept[IllegalArgumentException](single.validateState(selected(multiple, 0, 1)))
     intercept[IllegalArgumentException](single.validateState(ChoiceState(Seq(ChoiceSelectedEvent(Instant.now(), WorkbookContent(id("foreign")))))))
+  }
+  test("a right option's explanation shows once the choice is right, a wrong option's when it is chosen") {
+    val built = WorkbookContentChoiceInteraction.of(ElementId("of"), id("q"), Seq(id("a"), id("b")), expected = Some(Seq(0)),
+      explanations = Map(0 -> id("ea"), 1 -> id("eb")))
+    assertEquals(built.options.map(o => (o.explanation, o.wrongFeedback)), Seq((Some(id("ea")), None), (None, Some(id("eb")))))
   }
   test("definitions, event states and grader results use the current registered codecs") {
     val explained = multiple.copy(options = multiple.options.map(_.copy(explanation = Some(id("why")))), hintCards = Seq(id("hint")))

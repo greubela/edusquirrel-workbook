@@ -27,6 +27,13 @@ final case class WorkbookDraft(workbook: Workbook, texts: ParsedTriples, textGro
   def entries(id: LanguageMapContentId): Seq[LanguageMapEntry] = texts.entries.filter(_.contentId == id).toSeq
 
   /** The content of `id` for `language`, if written. */
+  /** The text naming `id` where one line stands for it (a part's line in the editor): its first written language's,
+    * as the workbook offers them, else its text for all languages.
+    */
+  def summary(id: LanguageMapContentId): String =
+    (languages.availableHumanLanguages.map(LanguageScope.Only(_)) :+ LanguageScope.AllLanguages).iterator
+      .flatMap(content(id, _).map(_.asString)).find(_.trim.nonEmpty).getOrElse("")
+
   def content(id: LanguageMapContentId, language: LanguageScope[HumanLanguage]): Option[LanguageMapContent] =
     entries(id).find(entry => entry.language == language && entry.programmingLanguage == LanguageScope.AllLanguages)
       .map(_.content)
@@ -149,6 +156,7 @@ object Placeholders {
   def answer(n: Int): Placeholder = Placeholder(s"${Answer.german} $n", s"${Answer.english} $n")
   val Explanation: Placeholder = Placeholder("Warum ist das richtig oder falsch?", "Why is this right or wrong?")
   val WrongFeedback: Placeholder = Placeholder("Das stimmt nicht, weil …", "That is not right, because …")
+  val RightFeedback: Placeholder = Placeholder("Das stimmt, weil …", "That is right, because …")
   val Hint: Placeholder = Placeholder("Ein Hinweis", "A hint")
   val CollapsibleTitle: Placeholder = Placeholder("Hilfe", "Help")
   val ImageAddress: String = "primmPython/turtle-beispielgrafik.jpg"
