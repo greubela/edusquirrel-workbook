@@ -1,6 +1,8 @@
 package it.evadid.vm.conversion.pythoncode
 
-/** A Python module text's leading imports, which a module of classes alone starts with ([[PythonWriter.module]]). */
+/** A Python module text's leading imports, which a module of classes alone starts with
+  * ([[PythonWriter.module]]) and a downloaded file's library classes follow ([[PythonLibraryCode.withClasses]]).
+  */
 private[conversion] object PythonModuleText {
   /** The leading import lines of `script` (comments and blank lines between them included), and the rest. */
   def splitImports(script: String): (Option[String], String) = importsEnd(script) match {

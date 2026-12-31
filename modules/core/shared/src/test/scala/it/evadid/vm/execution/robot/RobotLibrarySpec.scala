@@ -92,7 +92,7 @@ class RobotLibrarySpec extends FunSuite {
     assertEquals(JsonText.parse(RobotBridge(blocked, "move"))("error").str, RobotWorld.wall)
   }
 
-  test("a Python text never holds the library's class, as it holds no turtle: the download adds it once, a run leaves it out") {
+  test("a Python text never holds the library's class, as it holds no turtle: the download adds it once, reading takes it out") {
     val typed = state.asInstanceOf[ProgrammingStateTextBased]
     val normalized = ProgrammingStateConverter.normalization(typed).get.state
     val converted = ProgrammingStateConverter.convertToLanguage(ProgrammingStateConverter.convertToLanguage(state, Java).orThrow, Python).orThrow
@@ -108,14 +108,22 @@ class RobotLibrarySpec extends FunSuite {
       assertEquals(classes(text(program)), 0, text(program))
       val file = downloaded(program)
       assertEquals(classes(file), 1, file)
-      assert(file.trim.endsWith(text(program).trim), file)
-      // The file read again: the same program, whose run and next download know the class.
-      val again = ProgrammingState.fromRaw(file, Python, Set(KnownDependencies.robot))
-      assertEquals(again.toBeExpression.expression, program.toBeExpression.expression)
-      assertEquals(classes(downloaded(again)), 1)
-      val run = RunnableProgram.of(again).execution.toOption.get.files.map(_.text).mkString
-      assertEquals(classes(run), 0, run)
-      assertEquals(run.linesIterator.size, file.linesIterator.size, "lines keep their numbers")
+      // The file read again is the program, its library known.
+      val again = ProgrammingState.fromRaw(file, Python)
+      assertEquals(text(again).trim, text(program).trim)
+      assertEquals(again.availableDependencies, Set(KnownDependencies.robot))
+      assertEquals(downloaded(again), file)
     }
+    val sketchFile = downloaded(sketch)
+    assert(sketchFile.contains("class Arduino:"), sketchFile)
+    assertEquals(text(ProgrammingState.fromRaw(sketchFile, Python)).trim, "Arduino.delay(300)")
+    val importing = ProgrammingState.fromRaw("from __future__ import annotations\nimport time\n\nArduino.delay(300)\ntime.sleep(1)\n", Python, Set(KnownDependencies.arduino))
+    val importingFile = downloaded(importing)
+    assert(importingFile.startsWith("from __future__ import annotations\nimport time\n\n\nclass Arduino:"), importingFile)
+    assertEquals(text(ProgrammingState.fromRaw(importingFile, Python)), text(importing))
+    // A class with a method of the student's own is theirs, not the library's.
+    val edited = "\n    @staticmethod\n    def dance():\n        Robot.move()\n"
+    val library = KnownDependencies.robot.definition(Python).get
+    assert(text(ProgrammingState.fromRaw(library + "\n" + edited + "\nRobot.dance()\n", Python)).contains("class Robot:"))
   }
 }

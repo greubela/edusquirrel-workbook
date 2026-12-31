@@ -15,11 +15,10 @@ private[conversion] object JavaLibraryClasses {
   /** Whether `owner` is a library's class. */
   def isLibrary(owner: JavaClassDef[?]): Boolean = of(owner).nonEmpty
 
-  /** The text of `read`, a program of one module, without its top-level library classes, trimmed, and the libraries they
+  /** `text`, read as the one module of `read`, without its top-level library classes, trimmed, and the libraries they
     * are of; the text as it is when it holds none.
     */
-  def removed(read: SourceProgram[JavaCompilationUnit[?]]): (String, Set[BeDependency]) = {
-    val text = read.texts.values.head
+  def removed(text: String, read: SourceProgram[JavaCompilationUnit[?]]): (String, Set[BeDependency]) = {
     val libraries = read.program.classDefinitions.flatMap(_.statements).collect { case owner: JavaClassDef[?] => owner }
       .flatMap(owner => of(owner).map(owner.span -> _))
     if libraries.isEmpty then (text, Set.empty)

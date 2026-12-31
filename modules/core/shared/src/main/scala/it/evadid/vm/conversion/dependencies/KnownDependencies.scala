@@ -20,7 +20,8 @@ import upickle.default.ReadWriter
   *
   * A program's state carries its dependencies; binding resolves library calls against them ([[provides]]): a call of a
   * library the program does not depend on belongs to its unknown dependency. A dependency is required when the program
-  * calls a function with its intrinsic. Printers add the required definitions; the parsing pipeline's first step masks a
+  * calls a function with its intrinsic. Printers add the required imports and helpers, never a library's class, which
+  * only a download holds ([[it.evadid.vm.conversion.writing.ProjectLayout]]); the parsing pipeline's first step masks a
   * library class by its name ([[ofJavaClass]]), whatever its body ([[it.evadid.vm.conversion.javacode.JavaLibraryClasses]]).
   */
 object KnownDependencies {
@@ -230,15 +231,13 @@ object KnownDependencies {
   }
 
   /** The class `dependency` is in Python when no Python module provides it (`Arduino`, `Robot`; the turtle is the module
-    * `turtle`). As a Java library's class, it is the library's and never part of a program's text: runs bind it
+    * `turtle`). As a Java library's class, it is the library's: writing never puts it into a program's text and
+    * reading a file takes it out ([[it.evadid.vm.conversion.ProgrammingStateConverter.readState]]); runs bind it
     * ([[it.evadid.vm.conversion.ExecutionRecording]]) and a download adds it
     * ([[it.evadid.vm.conversion.writing.ProjectLayout]]).
     */
   def pythonClass(dependency: BeDependency): Option[String] =
     entry(dependency).filter(found => found.pythonModules.isEmpty && dependency.definedClasses.nonEmpty).flatMap(_ => dependency.definition(Python))
-
-  /** Every library's [[pythonClass]], in registry order. */
-  def pythonClasses: Seq[String] = all.flatMap(pythonClass)
 
   /** The definitions `expression`'s libraries add in `language`: Java's classes, or the imports and helpers a Python
     * text starts with (without the libraries' classes, [[pythonClass]]).
