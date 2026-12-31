@@ -328,6 +328,9 @@ only when the editor setting `showSilentWarnings` asks for every warning. Java's
 | `java-int-without-overflow` | yes | whole division or remainder of `int` arithmetic that may overflow (`(a + b) / 2`) |
 | `java-long-as-python-number` | no | whole division or remainder of `long`s |
 
+One difference is not reported yet: `ord` of a text with more than one character stops the program in Python, while the
+Java written for it (`Character.codePointAt(text, 0)`) takes the first character.
+
 ## Writing patterns
 
 The writer's counterpart of reading patterns: what a target cannot hold is changed explicitly before writing and
