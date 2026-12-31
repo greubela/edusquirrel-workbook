@@ -1,4 +1,4 @@
-package it.evadid.homepage.webElements.editorPage
+package it.evadid.homepage.webElements.sitePage
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo

@@ -39,6 +39,9 @@ object ShapeOfTheDay extends WorkbookFactory {
 
   private val key = LanguageMapContentId.inGroup("shapeOfTheDay")
 
+  /** The workbook's title, also its page's ([[SiteRoute.title]]). */
+  val title: LanguageMapContentId = key("title")
+
   private def python(code: String): ProgrammingState = ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))
 
   /** A pattern to recreate in any language with any turtle command; the drawing of the Python `solution` is the target,
@@ -557,8 +560,8 @@ object ShapeOfTheDay extends WorkbookFactory {
 
   override def preloadsTurtle: Boolean = true
 
-  override def createWorkbook: Workbook = workbook(key("title"), List(WorkbookSection.titled(ElementId("shape-of-the-day-patterns"),
-    key("title"), List(
+  override def createWorkbook: Workbook = workbook(title, List(WorkbookSection.titled(ElementId("shape-of-the-day-patterns"),
+    title, List(
       ContentDisplay.text(ElementId("shape-of-the-day-intro"), key("intro")),
       ExerciseSelection(ElementId("shape-of-the-day-all-patterns"), key("allPatternsTitle"), 0,
         patterns.map(pattern => ExerciseSelection.Choice(pattern.title, pattern.exercise)))))), User.AndreGreubel)

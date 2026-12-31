@@ -22,7 +22,7 @@ object CreateEvaEditorWorkbook extends WorkbookFactory {
     ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(SnapLanguage, Python, Java, EvaLanguage)))
 
   override def createWorkbook: Workbook = {
-    val title = LanguageMapContentId.inGroup("editorPage")("evaTitle")
+    val title = SiteEditor.Eva.title
     workbook(title, List(WorkbookSection.titled(ElementId("eva-editor"), title, List(program))), User.AndreGreubel)
   }
 }

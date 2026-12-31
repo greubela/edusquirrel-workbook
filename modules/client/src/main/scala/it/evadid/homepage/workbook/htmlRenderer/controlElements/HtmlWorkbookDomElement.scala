@@ -114,7 +114,7 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   lazy val headerChildren: Signal[Seq[Element]] =
     pageView.combineWith(fullInfo.signals.user).map((view, user) => view match {
       case WorkbookPageView.Catalogue =>
-        List(titleLine(LanguageMapContentId("workbookSelection/title")), DropdownMenuControl(fullInfo, Some(SiteRoute.Catalogue), None, user).getDomElement(),
+        List(titleLine(SiteRoute.CatalogueTitle), DropdownMenuControl(fullInfo, Some(SiteRoute.Catalogue), None, user).getDomElement(),
           LanguageSelectionLine(fullInfo).getDomElement())
       case WorkbookPageView.SigningIn(workbookInfo) => List(titleLine(workbookInfo.loadedWorkbook.metadata.workbookTitle))
       case WorkbookPageView.Login(workbookInfo) =>

@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlDropdownMenu, HtmlTabElement, HtmlTabbedElement, UiIcon}
-import it.evadid.homepage.webElements.editorPage.SitePage
+import it.evadid.homepage.webElements.sitePage.SitePage
 import it.evadid.homepage.webElements.workbookEditor.WorkbookEditorState.{Labels, Tab}
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.{LanguageSelectionLine, RailMenu, SectionMenu}
@@ -223,7 +223,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
         onClick --> (_ => state.addSection())))
   )
 
-  val element: Element = SitePage(fullInfo, Some(SiteRoute.Editor(SiteEditor.Workbook)), SiteRoute.Catalogue.href, SitePage.label(fullInfo, "back"), textOf("Title"), barContent,
+  val element: Element = SitePage(fullInfo, Some(SiteRoute.Editor(SiteEditor.Workbook)), SiteRoute.Catalogue.href, SitePage.label(fullInfo, "back"), textOf(SiteEditor.Workbook.title), barContent,
     div(
       cls := "workbook-editor",
       onMountCallback(context => state.start(context.owner)),

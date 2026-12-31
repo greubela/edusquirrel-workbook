@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.util.browser.FetchFromRemote
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.homepage.ultrichdemo.UltrichDemoStartup
-import it.evadid.homepage.webElements.editorPage.{EvaEditorPage, EvacuationFlowPage, EvacuationGridPage}
+import it.evadid.homepage.webElements.sitePage.{EvaEditorPage, EvacuationFlowPage, EvacuationGridPage}
 import it.evadid.workbook.content.{CreateEvaEditorWorkbook, CreateEvacuationEditorWorkbook, SimulatorMode, SiteEditor, SiteRoute, SiteTool, WorkbookRegister}
 import org.scalajs.dom
 

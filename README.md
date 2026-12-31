@@ -101,7 +101,7 @@ policy allows by its hash), so the site works at `/`, `/edusquirrel/` or `/edusq
 | `tool/feedback-demo/` | Python feedback demo (Feedback Studio), stand-alone beside the workbooks |
 
 A new page is a `SiteRoute` case and its entry in `SitePages`; a page besides catalogue and workbooks uses the frame of
-[SitePage](modules/client/src/main/scala/it/evadid/homepage/webElements/editorPage/SitePage.scala).
+[SitePage](modules/client/src/main/scala/it/evadid/homepage/webElements/sitePage/SitePage.scala).
 
 See [catalogue and cache startup](docs/architecture/workbook-catalog-and-language-cache.md) for the public registry, IndexedDB lifecycle and startup checks.
 

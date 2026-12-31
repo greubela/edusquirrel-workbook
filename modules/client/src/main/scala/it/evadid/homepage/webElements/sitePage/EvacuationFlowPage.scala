@@ -1,4 +1,4 @@
-package it.evadid.homepage.webElements.editorPage
+package it.evadid.homepage.webElements.sitePage
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
@@ -15,7 +15,7 @@ import it.evadid.workbook.sync.UpdateImportance
 object EvacuationFlowPage {
   def apply(fullInfo: FullInfo, missing: Boolean, mode: Option[SimulatorMode]): HtmlElement = {
     val flow = CreateEvacuationEditorWorkbook.flow
-    SitePage.free(fullInfo, SiteEditor.EvacuationFlow, "evacuationFlowTitle", missing,
+    SitePage.free(fullInfo, SiteEditor.EvacuationFlow, missing,
       EvacuationFlowRenderer.editor(fullInfo, flow, AnswerBinding.page(fullInfo, flow, UpdateImportance.MAJOR), mode))
   }
 }

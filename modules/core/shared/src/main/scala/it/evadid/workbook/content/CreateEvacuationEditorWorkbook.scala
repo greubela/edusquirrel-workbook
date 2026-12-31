@@ -25,7 +25,7 @@ object CreateEvacuationEditorWorkbook extends WorkbookFactory {
   val flow: EvacuationFlowInteraction = EvacuationFlowInteraction(ElementId("evacuation-editor-flow"))
 
   override def createWorkbook: Workbook = {
-    val title = LanguageMapContentId.inGroup("editorPage")("evacuationTitle")
+    val title = LanguageMapContentId.inGroup("sitePage")("evacuationTitle")
     workbook(title, List(WorkbookSection.titled(ElementId("evacuation-editor"), title, List(experiment, flow))), User.AndreGreubel)
   }
 }

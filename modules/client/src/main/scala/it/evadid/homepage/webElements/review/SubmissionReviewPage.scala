@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.review.SubmissionReviewState.Labels
-import it.evadid.homepage.webElements.editorPage.SitePage
+import it.evadid.homepage.webElements.sitePage.SitePage
 import it.evadid.homepage.workbook.htmlRenderer.AnswerPreview
 import it.evadid.workbook.content.SiteRoute
 import it.evadid.workbook.review.{InteractionReview, ReviewCriterion, ReviewDecisions, ReviewPosition, ReviewSheet, ReviewedSubmission}

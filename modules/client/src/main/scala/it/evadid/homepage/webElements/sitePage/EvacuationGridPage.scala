@@ -1,4 +1,4 @@
-package it.evadid.homepage.webElements.editorPage
+package it.evadid.homepage.webElements.sitePage
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
@@ -14,7 +14,7 @@ import it.evadid.workbook.sync.UpdateImportance
 object EvacuationGridPage {
   def apply(fullInfo: FullInfo, missing: Boolean, mode: Option[SimulatorMode]): HtmlElement = {
     val experiment = CreateEvacuationEditorWorkbook.experiment
-    SitePage.free(fullInfo, SiteEditor.EvacuationGrid, "evacuationGridTitle", missing,
+    SitePage.free(fullInfo, SiteEditor.EvacuationGrid, missing,
       EvacuationSimulationEditor(fullInfo, fullInfo.interactions.boundVar(experiment, UpdateImportance.MAJOR), experiment.initial, mode))
   }
 }

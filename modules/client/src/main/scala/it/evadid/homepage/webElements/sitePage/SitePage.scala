@@ -1,4 +1,4 @@
-package it.evadid.homepage.webElements.editorPage
+package it.evadid.homepage.webElements.sitePage
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -16,8 +16,8 @@ import it.evadid.workbook.content.{SiteEditor, SiteRoute}
   * `homepage/css/site-page.css`.
   */
 object SitePage {
-  /** A text of the site pages' own language map (`resources/languageMaps/eva/editorPage`). */
-  def label(fullInfo: FullInfo, key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId("editorPage/" + key))
+  /** A text of the site pages' own language map (`resources/languageMaps/eva/sitePage`). */
+  def label(fullInfo: FullInfo, key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId("sitePage/" + key))
 
   /** The page: `back` leads to the address `backHref` (relative to the site's root); `title` and `rest` follow it, `main` fills the area below. `page`
     * is the page itself where it is one the user menu's navigation names ([[SiteRoute.navigation]]), which then leaves it out.
@@ -36,11 +36,11 @@ object SitePage {
           LanguageSelectionLine(fullInfo).getDomElement())),
       mainTag(cls := "site-page__main", main))
 
-  /** The page of a free `editor` (`page`), titled by the label `title`, as no task: its shell has only the editor's own tabs and
+  /** The page of a free `editor` (`page`), titled by its page ([[SiteEditor.title]]), as no task: its shell has only the editor's own tabs and
     * the settings. Where the address named an exercise that was not found (`missing`), the bar says so.
     */
-  def free(fullInfo: FullInfo, page: SiteEditor, title: String, missing: Boolean, editor: Editor[?]): HtmlElement =
-    apply(fullInfo, Some(SiteRoute.Editor(page)), SiteRoute.Catalogue.href, label(fullInfo, "back"), label(fullInfo, title),
+  def free(fullInfo: FullInfo, page: SiteEditor, missing: Boolean, editor: Editor[?]): HtmlElement =
+    apply(fullInfo, Some(SiteRoute.Editor(page)), SiteRoute.Catalogue.href, label(fullInfo, "back"), fullInfo.signals.textSignal(page.title),
       Option.when(missing)(span(cls := "site-page__notice", role := "status", text <-- label(fullInfo, "exerciseNotFound"))).toSeq,
       EditorShell(editor, None, Nil, SettingsSideTab.of(fullInfo, editor), fullInfo.signals.textSignal(InteractionEditorLabel.Editor("SidePanelTabs")),
         None).getDomElement())

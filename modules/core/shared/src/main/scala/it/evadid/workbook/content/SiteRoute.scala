@@ -28,14 +28,24 @@ enum SiteRoute {
 
   /** The address relative to the site's root (the folder holding `homepage/`). */
   def href: String = SiteRoute.Folder + path
+
+  /** The page's own title, which its header or bar and the user menu's navigation show; none for a page titled by its
+    * workbook or by itself.
+    */
+  def title: Option[LanguageMapContentId] = this match {
+    case Catalogue => Some(SiteRoute.CatalogueTitle)
+    case ShapeOfTheDay => Some(_root_.it.evadid.workbook.content.ShapeOfTheDay.title)
+    case Editor(editor) => Some(editor.title)
+    case Workbook(_) | Tool(_) => None
+  }
 }
 
-/** The pages that show one editor on its own. */
-enum SiteEditor(val name: String) {
-  case Eva extends SiteEditor("eva")
-  case EvacuationGrid extends SiteEditor("evacuation-grid")
-  case EvacuationFlow extends SiteEditor("evacuation-flow")
-  case Workbook extends SiteEditor("workbook")
+/** The pages that show one editor on its own, each with its title. */
+enum SiteEditor(val name: String, val title: LanguageMapContentId) {
+  case Eva extends SiteEditor("eva", LanguageMapContentId("sitePage", "evaTitle"))
+  case EvacuationGrid extends SiteEditor("evacuation-grid", LanguageMapContentId("sitePage", "evacuationGridTitle"))
+  case EvacuationFlow extends SiteEditor("evacuation-flow", LanguageMapContentId("sitePage", "evacuationFlowTitle"))
+  case Workbook extends SiteEditor("workbook", LanguageMapContentId("workbookEditor", "Title"))
 }
 
 /** What a simulator's page ([[SiteEditor.EvacuationGrid]], [[SiteEditor.EvacuationFlow]]) shows of its one free
@@ -108,14 +118,13 @@ object SiteRoute {
     "submissionReview" -> Tool(SiteTool.Review),
     "ultrichdemo" -> Tool(SiteTool.FeedbackDemo))
 
-  /** The pages the user menu's navigation leads to, in this order, each named by its own title. The class overview needs
-    * a workbook, so the menu adds it beside these where a workbook is shown ([[ClassOverviewAddress]]).
+  /** The catalogue's title. */
+  val CatalogueTitle: LanguageMapContentId = LanguageMapContentId("workbookSelection", "title")
+
+  /** The pages the user menu's navigation leads to, in this order, each named by its [[SiteRoute.title]]. The class
+    * overview needs a workbook, so the menu adds it beside these where a workbook is shown ([[ClassOverviewAddress]]).
     */
-  val navigation: Seq[(SiteRoute, LanguageMapContentId)] = Seq(
-    Catalogue -> LanguageMapContentId("workbookSelection/title"),
-    ShapeOfTheDay -> LanguageMapContentId("shapeOfTheDay/title"),
-    Editor(SiteEditor.Eva) -> LanguageMapContentId("editorPage/evaTitle"),
-    Editor(SiteEditor.Workbook) -> LanguageMapContentId("workbookEditor/Title"))
+  val navigation: Seq[SiteRoute] = Seq(Catalogue, ShapeOfTheDay, Editor(SiteEditor.Eva), Editor(SiteEditor.Workbook))
 
   /** What the client does for `path` (below `homepage/`): start its page (`Right`), or go to another address relative to
     * `homepage/` (`Left`), the page a former folder now has or else the catalogue.

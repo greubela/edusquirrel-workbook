@@ -3,7 +3,7 @@ package it.evadid.homepage.control.startup
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.homepage.webElements.basic.FullscreenDialog
-import it.evadid.homepage.webElements.editorPage.SitePage
+import it.evadid.homepage.webElements.sitePage.SitePage
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.ClassOverview
 import it.evadid.workbook.content.{ClassOverviewAddress, SiteRoute}
 import org.scalajs.dom
