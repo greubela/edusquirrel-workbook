@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.review
 
-import it.evadid.workbook.abstractions.ElementId
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat}
 
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
@@ -129,11 +129,8 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
   )
 
   /** The answer's preview ([[AnswerPreview]]); none for a history that could not be read. */
-  private def preview(answer: InteractionReview[?]): Option[Seq[Element]] =
-    answer match {
-      case readable: InteractionReview[f] if readable.history.isSuccess => AnswerPreview.of(fullInfo, readable.interaction, readable.answer, editable = false).map(Seq(_))
-      case _ => None
-    }
+  private def preview[F <: InteractionFormat](answer: InteractionReview[F]): Option[Seq[Element]] =
+    answer.history.toOption.flatMap(AnswerPreview.of(fullInfo, answer.interaction, answer.answer, _, editable = false)).map(Seq(_))
 
   private def details(key: String, criterion: ReviewCriterion): Div = {
     val reviewed = state.submissions.signal.map(_.find(_.key == key))

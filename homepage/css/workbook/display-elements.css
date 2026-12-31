@@ -115,6 +115,19 @@
     overflow-anchor: none;
 }
 
+/* A person's furthest slide in an overview: its number beside the slide, laid out at full size and shrunk. */
+.slide-deck-overview {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-md);
+}
+
+.slide-deck-overview__slide {
+    width: calc(var(--slide-thumbnail-width) / var(--slide-thumbnail-scale));
+    zoom: var(--slide-thumbnail-scale);
+    pointer-events: none;
+}
+
 /* A slide shows its content large: images in it may take up to 60vh. */
 .slide-deck-content {
     --preview-max-height: 60vh;

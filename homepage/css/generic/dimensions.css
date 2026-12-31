@@ -15,6 +15,11 @@
     --mail-folder-width: 12rem;
     --mail-list-width: 20rem;
     --qr-symbol-size: 24rem;
+    /* A slide in an overview: laid out as wide as the scale allows, shown at --slide-thumbnail-scale. */
+    --slide-thumbnail-width: 12rem;
+    --slide-thumbnail-scale: 0.25;
+    /* An item of a board as a square in its brief view. */
+    --assignment-mark-size: 0.75rem;
     --turtle-preview-size: 300px;
     --block-editor-library-width: 12rem;
     --block-editor-popup-width: 14rem;

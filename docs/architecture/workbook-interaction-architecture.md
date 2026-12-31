@@ -34,14 +34,18 @@ initializes the answer; it is not another live state. See [state and serializati
 
 The renderer registers with `HtmlRenderFactory` and builds the interaction's view on an
 [`AnswerBinding`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/AnswerView.scala): the answer
-`Var`, the parts its last check found wrong, Reset and text drafts. As an `AnswerView.Factory` it returns an `AnswerView`,
+`Var`, whether its parts are judged and which of them are wrong, Reset and text drafts. As an `AnswerView.Factory` it returns an `AnswerView`,
 controls inline (`Inline`, optionally with an editor button) or a card with preview and editor (`Card`); the factory
 makes the line from it. The page binds the view to its answers (`AnswerBinding.page`); the class overview and the
-submission review bind it to a copy of another person's answer that nothing saves (`AnswerBinding.copy`, through
-`AnswerPreview` and `HtmlRenderFactory.answerViewOf`), so every interaction shows such an answer as the workbook does.
+submission review bind it to a copy of another person's answer that nothing saves and that the interaction's own
+rules judge, whether or not the person checked it (`AnswerBinding.copy`, through
+`AnswerPreview` and `HtmlRenderFactory.answerViewFactoryOf`), so every interaction shows such an answer as the workbook
+does. Where a brief view tells a reviewer more than the answer itself, the factory's `overview` builds it from the
+person's history instead, without the editor (a slideshow: how far it got, [look](../lookandfeel/class-overview.md)).
 Renderers read nothing of the page's answers beside the binding. Exceptions: programs (`AnswerPreview` opens a detached
-Eva, since the page's Eva writes partial answers into the page), the assignment board (judged by the page's grading as
-items are placed, `showsAnyAnswer` is false), slideshows and find-line exercises, whose answers show as text there.
+Eva, since the page's Eva writes partial answers into the page) and find-line exercises, whose answers show as text
+there. A view where seeing the start answer is answering (a slideshow's first slide) records it through the binding
+(`AnswerBinding.recordShown`); a copy records nothing.
 For example, the [QR renderer](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/qr/CreateQrCodeInteractionRenderer.scala)
 shares one value between preview and fullscreen editor:
 
@@ -100,7 +104,7 @@ but running text lies in a [content frame](../lookandfeel/content-frame.md), the
 
 Assigning items to categories is one interaction, `AssignmentInteraction` (core `interactions/assignment`): its `flow`
 says whether every change is graded (`immediateFeedback`) and whether each item needs a reason first (`reasons`), its
-`layout` how it looks (`Lines` connected by lines, a `Board` of fields opened in fullscreen, a `Scale` for surveys).
+`layout` how it looks (`Lines` connected by lines, a `Board` of fields opened in full screen to place items, its line showing a box per category with a square per item in its judged colour, a `Scale` for surveys).
 The companion builds the common configurations (`matching`, `likert`, `sortingImmediateFeedback`, `sortingWithReason`).
 Several items can share a category and unused categories act as distractors. A wrong placement stays and is marked
 until moved; the answer holds only what the learner chose (categories and reasons by index), no attempts or error
@@ -187,7 +191,8 @@ Feedback views derive everything from the history; nothing is stored separately:
   whether an answer is solved (`finished`, `InteractionProgress.correct`), and the progress mirrors the level between
   interacted and correct, so strips and task points turn red, light red, yellow or green.
   [`CheckReport`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/CheckReport.scala)
-  derives the learner's checks and the `wrongParts` that renderers mark.
+  derives the learner's checks, whether a complete assessment judged the current answer (`assessed`) and the
+  `wrongParts` that renderers mark: those that assessment found wrong, a check or the automatic grading of every edit.
 - `fullInfo.reporters.reportersFor(element)` returns the shared `grading` and `sync` reporters of
   one loaded workbook instance. Components consume them rather than constructing their own;
   lookups reject elements of another instance. Reporter signals observe history only while observed.
