@@ -137,6 +137,5 @@
   "audienceUniversity": "Université",
   "workbookFeaturesTitle": "Fonctions des cahiers en développement",
   "workbookFeaturesDescription": "Nouveaux types d’exercices et éditeurs, dont l’éditeur double blocs/Python.",
-  "networkTrainerTitle": "Entraîneur de réseaux",
   "networkTrainerDescription": "Modifie, entraîne et teste un petit réseau de neurones sur des images simples."
 }

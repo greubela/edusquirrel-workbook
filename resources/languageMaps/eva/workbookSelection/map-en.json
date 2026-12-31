@@ -137,6 +137,5 @@
   "audienceUniversity": "University",
   "workbookFeaturesTitle": "Workbook features in development",
   "workbookFeaturesDescription": "New exercise types and editors, including the dual block/Python editor.",
-  "networkTrainerTitle": "Network trainer",
   "networkTrainerDescription": "Change, train and test a small neural network on simple images."
 }
