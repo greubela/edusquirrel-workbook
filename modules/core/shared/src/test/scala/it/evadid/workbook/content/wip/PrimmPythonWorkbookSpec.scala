@@ -16,15 +16,15 @@ import it.evadid.core.util.io.TestFiles
 class PrimmPythonWorkbookSpec extends FunSuite {
   private lazy val workbooks = PrimmEdition.values.toList.map(CreatePrimmPythonWorkbook(_).createWorkbook)
 
-  private def languageMap(name: String): ujson.Obj =
-    ujson.read(TestFiles.read(s"resources/languageMaps/eva/${CreatePrimmPythonWorkbook.group}/map-$name.json")).obj
-
-  private lazy val universalMap = languageMap("universal")
+  private def languageMap(edition: PrimmEdition, name: String): ujson.Obj =
+    ujson.read(TestFiles.read(s"resources/languageMaps/eva/${edition.group}/map-$name.json")).obj
 
   test("a worksheet's program is shown as the editors start from it") {
-    PrimmEdition.values.flatMap(_.sheets).foreach { sheet =>
-      val shown = universalMap(s"${sheet.stem}Program")("code")("Python").str
-      assertEquals(shown + "\n", sheet.program, sheet.stem)
+    PrimmEdition.values.foreach { edition =>
+      edition.sheets.foreach { sheet =>
+        val shown = languageMap(edition, "universal")(s"${sheet.stem}Program")("code")("Python").str
+        assertEquals(shown + "\n", sheet.program, sheet.stem)
+      }
     }
   }
 
