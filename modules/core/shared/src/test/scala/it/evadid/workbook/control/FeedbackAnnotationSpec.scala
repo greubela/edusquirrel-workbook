@@ -7,7 +7,7 @@ import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.state.{Freshness, LatestResult, State}
-import it.evadid.vm.conversion.layer.Messages
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.workbook.abstractions.annotation.*
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
@@ -314,7 +314,7 @@ class FeedbackAnnotationSpec extends FunSuite {
     annotator.last.result.success(trace("old"))
     done.flatMap { _ =>
       value.answer(second)
-      assertEquals(latest, Some(LatestResult(trace("old"), value.history.referenceOf(first), Freshness.Outdated(Messages("OutdatedChanged")))))
+      assertEquals(latest, Some(LatestResult(trace("old"), value.history.referenceOf(first), Freshness.Outdated(MessageText.Entry(MessageText.entryId("OutdatedChanged"))))))
       val failed = value.control.getOrCalculateAnnotation(ProgramRunFormat)
       assertEquals(latest.map(_.from), Some(value.history.referenceOf(second)), "a started run is the answer's own, from its start")
       annotator.last.partial(trace("new"))

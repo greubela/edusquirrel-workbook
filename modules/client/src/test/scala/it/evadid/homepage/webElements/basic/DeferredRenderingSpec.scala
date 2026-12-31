@@ -16,7 +16,7 @@ class DeferredRenderingSpec extends EditorDomSuite {
 
   private def text(id: LanguageMapContentId): Signal[String] = Val(id.entryKey)
 
-  private def status(root: dom.Element): String = root.querySelector(".deferred-rendering__status").textContent
+  private def status(root: dom.Element): String = root.querySelector(".latest-result__status").textContent
 
   private def drawn(root: dom.Element): String = Option(root.querySelector(".drawing")).fold("")(_.textContent)
 
@@ -49,21 +49,21 @@ class DeferredRenderingSpec extends EditorDomSuite {
     (for {
       _ <- pollUntil(drawn(root) == "SQUARE", drawn(root))
       _ = assertEquals(fixture.prepared.now(), Vector("square"))
-      _ = assert(root.querySelector(".deferred-rendering__status--hidden") != null)
+      _ = assert(root.querySelector(".latest-result__status--hidden") != null)
       _ = fixture.source.set("s")
       _ = fixture.source.set("st")
       _ = fixture.source.set("star")
       _ = assertEquals(fixture.phases.now().last, Phase.Waiting)
       // The previous drawing stays visible, marked outdated, with the waiting status.
       _ = assertEquals((status(root), drawn(root)), (DeferredRendering.waitingText.entryKey, "SQUARE"))
-      _ = assert(root.querySelector(".deferred-rendering--outdated") != null)
+      _ = assert(root.querySelector(".latest-result--outdated") != null)
       _ = fixture.phases.set(Vector.empty)
       _ <- pollUntil(drawn(root) == "STAR", drawn(root))
       // Once the source rests the status changes to rendering before the preparation runs.
       _ = assertEquals(fixture.phases.now().distinct, Vector(Phase.Rendering, Phase.Ready))
       _ = assertEquals(fixture.prepared.now(), Vector("square", "star"), "intermediate states are never prepared")
-      _ = assert(root.querySelector(".deferred-rendering__status--hidden") != null)
-      _ = assert(root.querySelector(".deferred-rendering--outdated") == null)
+      _ = assert(root.querySelector(".latest-result__status--hidden") != null)
+      _ = assert(root.querySelector(".latest-result--outdated") == null)
     } yield ()).andThen(_ => close())
   }
 
@@ -76,12 +76,12 @@ class DeferredRenderingSpec extends EditorDomSuite {
       drawing = root.querySelector(".drawing")
       shownBefore = fixture.shown.now()
       _ = fixture.source.set("Line")
-      _ <- pollUntil(fixture.prepared.now() == Vector("line", "Line") && root.querySelector(".deferred-rendering__status--hidden") != null,
+      _ <- pollUntil(fixture.prepared.now() == Vector("line", "Line") && root.querySelector(".latest-result__status--hidden") != null,
         fixture.prepared.now().toString)
       _ = assertEquals(fixture.shown.now(), shownBefore, "an equal result is not drawn again")
       _ = fixture.source.set("broken")
       _ <- pollUntil(drawn(root) == "cannot draw", drawn(root))
-      _ = assert(root.querySelector(".deferred-rendering__status--hidden") != null, "a failure is a finished drawing")
+      _ = assert(root.querySelector(".latest-result__status--hidden") != null, "a failure is a finished drawing")
       _ = assert(root.querySelector(".drawing") eq drawing)
       _ = assertEquals(fixture.views.now(), 1)
     } yield ()).andThen(_ => close())

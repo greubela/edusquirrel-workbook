@@ -3,7 +3,6 @@ package it.evadid.workbook.control
 
 import it.evadid.core.datastructures.state.{Freshness, LatestResult, Loadable, State}
 import it.evadid.core.datastructures.language.MessageText
-import it.evadid.vm.conversion.layer.Messages
 import it.evadid.core.datastructures.storage.{AsyncCacheFunctionWithContext, EvaDataCacheWithContext}
 import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.core.util.error.SerializedException
@@ -283,10 +282,11 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
       request: AnnotationRequest = AnnotationRequest.OfAnswer): Option[LatestResult[StateReference, A]] = {
     val asked = canonicalOf(format, forState, request)
     val answers = Option.when(format.concurrentRequests)((value: A) => format.answers(forState, value, asked))
+    // Two sources for one rule, as for an answer's own annotation ([[getCurrentStateOfAnnotation]]): the history records
+    // only persisted formats; the others (program runs) live in this session alone.
     val earlier =
       if format.persisted then history.latestCompleted(format, answers)
-      else FeedbackRecord.latestCompleted(annotations.cacheCopy().values.flatMap(_.as(FeedbackSource.Annotation(format)))
-        .filter(record => answers.forall(arrived => record.outcome.arrived.forall(arrived))))
+      else FeedbackRecord.latestCompleted(annotations.cacheCopy().values.flatMap(_.as(FeedbackSource.Annotation(format))), answers)
     LatestResult.after(earlier.flatMap(record => record.outcome.arrived.map(LatestResult(_, record.state, Freshness.Current))),
       history.referenceOf(forState), FeedbackControl.ownResult(getCurrentStateOfAnnotation(format, forState, request)))
   }
@@ -503,10 +503,10 @@ object FeedbackControl {
     * otherwise none, with the reason: not run since the answer changed, or ended without any value.
     */
   private[control] def ownResult[A](state: FeedbackState[A]): Loadable[Either[MessageText, A]] = state match {
-    case FeedbackState.NotRequested => Loadable.Ready(Left(Messages("OutdatedChanged")))
+    case FeedbackState.NotRequested => Loadable.Ready(Left(MessageText.Entry(MessageText.entryId("OutdatedChanged"))))
     case FeedbackState.Requested(_) | FeedbackState.Running(None, _) => Loadable.Pending
     case FeedbackState.Running(Some(partial), _) => Loadable.Ready(Right(partial))
-    case FeedbackState.Ended(outcome, _) => Loadable.Ready(outcome.arrived.toRight(Messages("OutdatedNoResult")))
+    case FeedbackState.Ended(outcome, _) => Loadable.Ready(outcome.arrived.toRight(MessageText.Entry(MessageText.entryId("OutdatedNoResult"))))
   }
 
   /** The context of a feedback request: whether it is forced (a forced grading, hints that retry errors, a forced
