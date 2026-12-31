@@ -17,9 +17,9 @@ object NumberSpinner {
     def step(up: Boolean): Unit = set(mode.stepped(text(), up, Algebrite.loaded.run))
     span(cls := "number-spinner", field,
       span(cls := "number-spinner__buttons",
-        button(typ := "button", cls := "number-spinner__button", aria.label := "Increase number", "▲", disabled <-- ready.map(!_),
+        button(typ := "button", cls := "number-spinner__button", aria.label := "Increase number", UiIcon.Chevron.element, disabled <-- ready.map(!_),
           onClick --> (_ => step(true))),
-        button(typ := "button", cls := "number-spinner__button", aria.label := "Decrease number", "▼", disabled <-- ready.map(!_),
+        button(typ := "button", cls := "number-spinner__button", aria.label := "Decrease number", UiIcon.Chevron.element, disabled <-- ready.map(!_),
           onClick --> (_ => step(false)))))
   }
 }
