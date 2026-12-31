@@ -120,6 +120,9 @@
   "s5GuessChoice": "The new point probably has the colour:",
   "s5ColoursLead": "We now look at belonging to a cluster with the help of colours.",
   "s5VotesTitle": "Counting neighbours",
+  "s5VotesK3K1Title": "k = 3 and k = 1",
+  "s5VotesK5Title": "k = 5",
+  "s5VotesK2Title": "k = 2",
   "s5Votes": {
     "markdown": "**Determine** the colours of the k nearest neighbours of the black point, then **determine** the colour that occurs most often and the resulting assignment.\n\nHint: k is the number of neighbours."
   },
@@ -287,7 +290,7 @@
     "caption": "Face of George W. Bush (LFW Dataset (2007))",
     "copyright": {
       "licence": "unknown",
-      "author": "Martin Jakobs"
+      "author": "LFW Dataset (2007)"
     }
   },
   "s3VectorImage": {
