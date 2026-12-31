@@ -1,7 +1,5 @@
 package it.evadid.workbook.content
 
-import it.evadid.workbook.abstractions.WorkbookId
-
 import it.evadid.workbook.content.wip.{CreateAutonomousWeaponsWorkbook, CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateFaceRecognitionWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, CreateTrackingWorkbook, CreateVisualNovelWorkbook}
 
 import java.time.LocalDate
@@ -216,7 +214,7 @@ object DigitalWorkbookCatalog {
     workbook("robot", "André Greubel", "img/art/mockup/robot-workbook.svg", NativeWorkbook(CreateRobotWorkbook.apply),
       Maturity.Experimental, topic(LowerSecondary)(Programming)),
     workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg",
-      NativeWorkbook(CreatePrimmPythonWorkbook.apply), Maturity.InProgress, topic(LowerSecondary)(Python, Turtle)),
+      NativeWorkbook(CreatePrimmPythonWorkbook.apply, turtle = true), Maturity.InProgress, topic(LowerSecondary)(Python, Turtle)),
     Entry("scratch", "Hoang Tang Griep", "img/art/mockup/scratch-flappy.gif",
       Target.Web("https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"), EntryKind.Standalone,
       ready(2026, 4, 22), topic(LowerSecondary)(Scratch)),
@@ -300,7 +298,6 @@ object DigitalWorkbookCatalog {
     Section.values.toSeq.map(section => section -> ordered.filter(_.section == section)).filter(_._2.nonEmpty)
   }
 
-  /** The entry whose workbook is `workbookId`. */
-  def entryOf(workbookId: WorkbookId): Option[Entry] =
-    entries.find(_.native.exists(_.factory().workbookId == workbookId))
+  /** The entry `id`. */
+  def entry(id: String): Option[Entry] = entries.find(_.id == id)
 }

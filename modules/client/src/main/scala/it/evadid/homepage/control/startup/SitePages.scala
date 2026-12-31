@@ -29,10 +29,11 @@ object SitePages {
 
   private def page(route: SiteRoute): Page = route match {
     case SiteRoute.Catalogue => Page(Seq(Workbook), title = Some("Digital workbooks · EduSquirrel"))
-    case SiteRoute.Workbook("monks") =>
-      Page(Seq(Workbook, "homepage/css/workbook/monks-workbook.css", JsxGraph), bodyClass = Some("monks-workbook"), turtle = true)
     case SiteRoute.Workbook(id) =>
-      if WorkbookRegister.named(id).exists(_.turtle) then Page(Seq(Workbook, JsxGraph), turtle = true) else Page(Seq(Workbook))
+      // The monks workbook alone has a stylesheet of its own, scoped by its body class.
+      val own = Option.when(id == "monks")("homepage/css/workbook/monks-workbook.css")
+      val turtle = WorkbookRegister.named(id).exists(_.turtle)
+      Page(Seq(Workbook) ++ own ++ Option.when(turtle)(JsxGraph), bodyClass = own.map(_ => "monks-workbook"), turtle = turtle)
     case SiteRoute.Editor(SiteEditor.Eva | SiteEditor.EvacuationGrid | SiteEditor.EvacuationFlow) =>
       Page(Seq(Workbook, "homepage/css/editor-page.css", JsxGraph), bodyClass = Some("editor-page-body"), turtle = true)
     case SiteRoute.Editor(SiteEditor.Workbook) =>

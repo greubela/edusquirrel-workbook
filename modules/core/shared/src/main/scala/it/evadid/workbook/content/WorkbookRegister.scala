@@ -23,10 +23,11 @@ object WorkbookRegister {
   def named(id: String): Option[NativeWorkbook] = pages.collectFirst { case (`id`, workbook) => workbook }
 
   /** The page id of the workbook whose own id is `workbookId`. */
-  def idOf(workbookId: WorkbookId): Option[String] =
-    pages.collectFirst { case (id, workbook) if workbook.factory().workbookId == workbookId => id }
+  def idOf(workbookId: WorkbookId): Option[String] = byWorkbookId(workbookId).map(_._1)
 
   /** The factory of the workbook whose own id is `workbookId`, which gives its current definition. */
-  def factory(workbookId: WorkbookId): Option[WorkbookFactory] =
-    pages.iterator.map(_._2.factory()).find(_.workbookId == workbookId)
+  def factory(workbookId: WorkbookId): Option[WorkbookFactory] = byWorkbookId(workbookId).map(_._2)
+
+  private def byWorkbookId(workbookId: WorkbookId): Option[(String, WorkbookFactory)] =
+    pages.iterator.map((id, workbook) => id -> workbook.factory()).find(_._2.workbookId == workbookId)
 }
