@@ -4,7 +4,6 @@ import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage}
-import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise}
