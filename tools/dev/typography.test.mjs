@@ -8,7 +8,7 @@ import test from 'node:test';
 const root = path.resolve(import.meta.dirname, '../..');
 const css = path.join(root, 'homepage/css');
 const definitions = path.join(css, 'generic/typography.css');
-// The feedback demo keeps its own fonts (Aptos, Anonymous Pro) and its fluid title, the one size outside the scale.
+// The feedback demo keeps its own fonts (Hanken Grotesk, Anonymous Pro) and its fluid title, the one size outside the scale.
 const exceptions = new Set([
   'ultrichdemo.css: font-family: var(--fd-sans)',
   'ultrichdemo.css: font-family: var(--fd-mono)',
