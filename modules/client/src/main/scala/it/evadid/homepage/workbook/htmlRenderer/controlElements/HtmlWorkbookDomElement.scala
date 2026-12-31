@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
-import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo}
+import it.evadid.homepage.control.model.FullInfo
 
 import it.evadid.workbook.session.WorkbookPageView
 import it.evadid.homepage.webElements.basic.{FullscreenDialog, ModalDialog, UiIcon}
@@ -24,8 +24,7 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
       fullInfo.signals.activeSection.distinct.changes --> { _ => dom.window.scrollTo(0, 0) },
       cls := "workbook-app-shell",
       dialogElement,
-      settingsDialog,
-      accountDialog,
+      UserPageDialogs(fullInfo),
       mainTag(
         cls := "workbook-main", div(
           cls := "it/evadid/homepage/workbook",
@@ -133,16 +132,5 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
 
   /** The fullscreen element ([[FullscreenDialog.ofPage]]). */
   private lazy val dialogElement: Modifier[HtmlElement] = FullscreenDialog.ofPage(fullInfo)
-
-  /** The user's settings page ([[SettingsPage]]) in the same kind of dialog, above a fullscreen element. */
-  private lazy val settingsDialog: Modifier[HtmlElement] =
-    userPageDialog(_.settingsShown, SettingsPage(fullInfo).element, fullInfo.displayControl.showSettings(false))
-
-  /** The user's account page ([[AccountPage]]), like the settings page. */
-  private lazy val accountDialog: Modifier[HtmlElement] =
-    userPageDialog(_.accountShown, AccountPage(fullInfo).element, fullInfo.displayControl.showAccount(false))
-
-  private def userPageDialog(shown: AllDisplayInfo => Boolean, page: => Element, close: => Unit): Modifier[HtmlElement] =
-    child.maybe <-- fullInfo.signals.display.map(shown).distinct.map(open => Option.when(open)(FullscreenDialog(page, () => close)))
 
 }

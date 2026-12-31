@@ -27,8 +27,20 @@ body.editor-page-body { overflow: hidden; }
     font-size: var(--font-size-lg);
 }
 
-/* The page languages end the bar. */
-.editor-page__bar > :last-child { margin-inline-start: auto; }
+/* The user menu and the page languages end the bar. */
+.editor-page__end {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin-inline-start: auto;
+}
+
+/* In the bar the user menu takes its place in the row instead of the workbook header's corner (workbook-header.css). */
+.editor-page__end .workbook-user-menu {
+    position: relative;
+    top: auto;
+    right: auto;
+}
 
 .editor-page__section { color: var(--color-text-secondary); }
 
@@ -53,6 +65,8 @@ body.editor-page-body { overflow: hidden; }
     display: flex;
     flex: 1;
     min-height: 0;
+    /* A page taller than the window (the grading page) scrolls here, below the bar. */
+    overflow: auto;
     padding: var(--space-md);
     border-radius: var(--radius-md);
     background-color: var(--color-background-workarea-display);
