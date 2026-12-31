@@ -22,10 +22,8 @@ The rules per programming language live in one `LanguageProfile` per language, r
 ([language profile](../../architecture/language-profile.md)); its open points are listed there. Still deciding by
 `language == …` outside the profiles (about 80 comparisons in core and client main code):
 
-- **Intrinsics:** `IntrinsicSpellings.unsupportedCall` (hard-coded Python and Java sets), `ReadIntrinsicCalls` (`pi`),
-  `ArduinoIntrinsics`, `ListIntrinsics` (length attribute or function).
-- **Binding:** the per-language call cases of `CallBinding` and `ParsedProgramBuilder`
-  ([code-cleanup candidates](../code-cleanup/candidates.md)).
+- **Intrinsics and binding:** the remaining cases and the writers' hand-written spellings are listed in the
+  [code-cleanup candidates](../code-cleanup/candidates.md) ("What a library call means per language").
 - **Further places:** `MemberCompletion`, `WritingSteps` (empty Python module), `KnownDependencies`,
   `RunnableProgram`, `ElementTemplate` (start language).
 

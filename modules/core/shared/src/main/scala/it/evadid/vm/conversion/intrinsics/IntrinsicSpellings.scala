@@ -29,16 +29,21 @@ private[vm] object IntrinsicSpellings {
 
   private val written: Seq[IntrinsicSpelling] = themes.flatMap(_.spellings)
 
-  private val unsupportedPython = Set("round", "isinstance", "type", "sum", "sorted", "enumerate")
-  private val unsupportedPythonModules = Set("math", "random")
-  private val unsupportedJava = Set("System.out.printf", "System.err.printf", "String.format", "String.join",
-    "Integer.toString", "Long.toString", "Double.toString", "Collections.sort", "java.util.Collections.sort")
+  private val fields: Seq[IntrinsicField] = themes.flatMap(_.fields)
 
-  /** Standard calls known to have no shared semantics. User declarations take precedence in the front ends. */
+  private val unsupported: Seq[UnsupportedCall] = themes.flatMap(_.unsupported)
+
+  /** The constant `language` writes as the name or field `path`, if any ([[IntrinsicTheme.fields]]). */
+  def field(language: ProgrammingLanguage, path: Seq[String]): Option[IntrinsicField] =
+    fields.find(field => field.language == language && field.path == path)
+
+  /** Standard calls known to have no shared semantics ([[IntrinsicTheme.unsupported]]). User declarations take
+    * precedence in the front ends.
+    */
   def unsupportedCall(language: ProgrammingLanguage, path: Seq[String]): Option[UnsupportedReason] =
-    Option.when(language == AppLanguage.Python && (path.size == 1 && unsupportedPython(path.head) ||
-      path.headOption.exists(unsupportedPythonModules) && of(language, path).isEmpty) ||
-      language == AppLanguage.Java && unsupportedJava(path.mkString(".")))(UnsupportedReason.NoSharedCall(path.mkString(".")))
+    Option.when(unsupported.exists(call => call.language == language &&
+      (if call.wholeModule then path.headOption == call.path.headOption && of(language, path).isEmpty else call.path == path)))(
+      UnsupportedReason.NoSharedCall(path.mkString(".")))
 
   /** The methods a value of type `receiver` has in `language`, as the binder reads their calls by the themes' [[IntrinsicTheme.methods]]
     * (`CallBinding.instanceCall`): each name with its signature ([[IntrinsicTheme.signature]]), by name.

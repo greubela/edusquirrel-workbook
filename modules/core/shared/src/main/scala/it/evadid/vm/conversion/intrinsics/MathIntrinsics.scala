@@ -18,6 +18,19 @@ private[vm] object MathIntrinsics extends IntrinsicTheme {
     IntrinsicTheme.function("round_half_up", Seq("value" -> BeDataType.Numeric), BeDataType.Int, BeIntrinsic.RoundHalfUp),
     IntrinsicTheme.function("randint", Seq("start" -> BeDataType.Int, "end" -> BeDataType.Int), BeDataType.Int, BeIntrinsic.RandomInteger))
 
+  override val fields: Seq[IntrinsicField] = Seq(
+    IntrinsicField(Java, Seq("Math", "PI"), Seq("pi")),
+    IntrinsicField(Python, Seq("math", "pi"), Seq("pi")),
+    IntrinsicField(Python, Seq("pi"), Seq("pi")))
+
+  /** Python's `round` rounds half to even, unlike the shared `round_half_up`; the rest of its `math` and `random`
+    * modules has no shared meaning.
+    */
+  override val unsupported: Seq[UnsupportedCall] = Seq(
+    UnsupportedCall(Python, Seq("round")),
+    UnsupportedCall(Python, Seq("math"), wholeModule = true),
+    UnsupportedCall(Python, Seq("random"), wholeModule = true))
+
   override val spellings: Seq[IntrinsicSpelling] = Seq(
     IntrinsicSpelling(Java, Seq("Math", "round"), Some(1), None, shared("round_half_up")),
     IntrinsicSpelling(Java, Seq("WorkbookRandom", "between"), Some(2), Some("WorkbookRandom"), shared("randint")),

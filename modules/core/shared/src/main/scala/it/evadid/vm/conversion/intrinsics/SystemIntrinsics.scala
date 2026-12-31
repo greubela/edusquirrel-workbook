@@ -62,6 +62,9 @@ private[vm] object SystemIntrinsics extends NamedIntrinsicTheme {
 
   override def named(written: String): Option[NamedIntrinsic] = byAlias.get(written.trim.toLowerCase)
 
+  override val unsupported: Seq[UnsupportedCall] =
+    Seq(Seq("System", "out", "printf"), Seq("System", "err", "printf")).map(UnsupportedCall(Java, _))
+
   override val spellings: Seq[IntrinsicSpelling] =
     spelled.map(output => IntrinsicSpelling(Java, output.java, None, None, IntrinsicTheme.shared(output.shared))) ++
       spelled.flatMap(output => output.arduino.map(IntrinsicSpelling(ArduinoC, _, None, None, IntrinsicTheme.shared(output.shared)))) ++ Seq(

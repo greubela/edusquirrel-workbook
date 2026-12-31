@@ -19,14 +19,16 @@ private[evadid] object ArduinoIntrinsics extends NamedIntrinsicTheme {
 
   override def named(written: String): Option[NamedIntrinsic] = byAlias.get(written.trim.toLowerCase)
 
-  /** Whether `path`, a name or a member path as `language` writes it, is a constant of the library. */
-  def isConstant(language: ProgrammingLanguage, path: Seq[String]): Boolean =
-    ArduinoFunctionality.operations.exists(operation => operation.isConstant && path == spelling(language, operation))
+  /** The library's constants, read as calls of the path as written. */
+  override val fields: Seq[IntrinsicField] = for {
+    operation <- ArduinoFunctionality.operations.filter(_.isConstant)
+    language <- Seq(Python, Java, ArduinoC)
+  } yield IntrinsicField(language, spelling(language, operation), spelling(language, operation))
 
   private def spelling(language: ProgrammingLanguage, operation: ArduinoFunctionality.Operation) =
     if language == ArduinoC then operation.arduino else Seq(ArduinoFunctionality.moduleName, operation.name)
 
-  /** The functions' calls; constants are fields, read by [[isConstant]] and written by each writer. */
+  /** The functions' calls; constants are [[fields]], written by each writer. */
   override val spellings: Seq[IntrinsicSpelling] = ArduinoFunctionality.operations.filterNot(_.isConstant).flatMap { operation =>
     val meaning = IntrinsicTheme.shared(Seq(ArduinoFunctionality.moduleName, operation.name))
     Seq(Python, Java, ArduinoC).map(language => IntrinsicSpelling(language, spelling(language, operation), Some(operation.parameters.size), None, meaning))
