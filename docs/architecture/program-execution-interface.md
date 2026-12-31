@@ -114,7 +114,8 @@ The console and the tests use separate layouts on purpose, so that a trace shows
   the pipeline step `ProgrammingStateConverter.executionModule` with the pattern `execution-recording`): each call of a
   predefined module goes to a recording stub, generated from `TurtleOperations`, `ArduinoFunctionality.operations` and
   `RobotFunctionality.operations`, which reports it to the runtime's `_eva_record`. The Arduino and robot stubs are the
-  classes `Arduino` and `Robot` every prelude binds in place of the class a converted program's Python defines; an
+  classes `Arduino` and `Robot` every prelude binds; such a class in the text (of a downloaded file) is left out
+  of the run; an
   Arduino read answers its pin's next value from the run's `ModuleInputs` (`_eva_inputs`), as the interpreter does, and
   `millis` the delays so far. A robot call applies the world's rules through the JavaScript module `_eva_robot` the
   worker registers (`RobotBridge`), starting from the run's world ([robot workbook](workbooks/robot.md)). A converted program's calls are written as calls of the stubs (`_eva_turtle.forward(100)`); Python

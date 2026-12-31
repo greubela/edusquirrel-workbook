@@ -229,8 +229,22 @@ object KnownDependencies {
     (calledIn(expression) ++ Option.when(operators("fmod"))(signedRemainderImport) ++ Option.when(textLoops)(workbookText)).distinct
   }
 
+  /** The class `dependency` is in Python when no Python module provides it (`Arduino`, `Robot`; the turtle is the module
+    * `turtle`). As a Java library's class, it is the library's and never part of a program's text: runs bind it
+    * ([[it.evadid.vm.conversion.ExecutionRecording]]) and a download adds it
+    * ([[it.evadid.vm.conversion.writing.ProjectLayout]]).
+    */
+  def pythonClass(dependency: BeDependency): Option[String] =
+    entry(dependency).filter(found => found.pythonModules.isEmpty && dependency.definedClasses.nonEmpty).flatMap(_ => dependency.definition(Python))
+
+  /** Every library's [[pythonClass]], in registry order. */
+  def pythonClasses: Seq[String] = all.flatMap(pythonClass)
+
+  /** The definitions `expression`'s libraries add in `language`: Java's classes, or the imports and helpers a Python
+    * text starts with (without the libraries' classes, [[pythonClass]]).
+    */
   def definitionsFor(expression: BeExpression, language: ProgrammingLanguage): Seq[String] =
-    requiredBy(expression).flatMap(_.definition(language)) ++ Option.when(language == Python && expression.subtree.exists {
+    requiredBy(expression).filter(language != Python || pythonClass(_).isEmpty).flatMap(_.definition(language)) ++ Option.when(language == Python && expression.subtree.exists {
       case call: BeFunctionCall => call.funcDef.intrinsic.exists(SystemFunctionality.toErrorStream)
       case _ => false
     })(pythonErrorStreamImport)

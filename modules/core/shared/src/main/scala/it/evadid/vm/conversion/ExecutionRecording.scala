@@ -34,7 +34,7 @@ final case class ExecutionModule(prelude: String, files: Vector[ProgramFile]) de
   *     program's globals ([[written]]).
   *
   * Every prelude also binds the Arduino library as the class `Arduino` ([[arduino]]), which a converted program calls
-  * instead of the class its Python form defines: its commands and reads report to `_eva_record` as `Arduino.<name>`, a
+  * instead of the class its download adds: its commands and reads report to `_eva_record` as `Arduino.<name>`, a
   * read answering its pin's next value from `_eva_inputs` ([[inputs]], as [[it.evadid.vm.execution.ModuleInputs]]
   * answers) with the value as the keyword `answered`; `millis` answers the delays so far.
   */

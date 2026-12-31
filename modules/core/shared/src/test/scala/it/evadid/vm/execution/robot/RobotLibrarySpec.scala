@@ -4,8 +4,9 @@ import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, SourceKind}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.execution.{ExecutionOutcome, ModuleInputs, ProgramLogEntry, ProgramRun, ProgramRunRequest}
+import it.evadid.vm.execution.{ExecutionOutcome, ModuleInputs, ProgramLogEntry, ProgramRun, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.modules.{ModuleCommand, RobotCommand, RobotFunctionality}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
@@ -89,5 +90,32 @@ class RobotLibrarySpec extends FunSuite {
     assertEquals(JsonText.parse(RobotBridge(karolJson, "turn_left")).obj.get("answered"), None)
     val blocked = JsonText.write(start.copy(robot = RobotPosition(0, 0, Heading.North)))
     assertEquals(JsonText.parse(RobotBridge(blocked, "move"))("error").str, RobotWorld.wall)
+  }
+
+  test("a Python text never holds the library's class, as it holds no turtle: the download adds it once, a run leaves it out") {
+    val typed = state.asInstanceOf[ProgrammingStateTextBased]
+    val normalized = ProgrammingStateConverter.normalization(typed).get.state
+    val converted = ProgrammingStateConverter.convertToLanguage(ProgrammingStateConverter.convertToLanguage(state, Java).orThrow, Python).orThrow
+    val sketch = ProgrammingState.fromRaw("Arduino.delay(300)\n", Python, Set(KnownDependencies.arduino)).asInstanceOf[ProgrammingStateTextBased]
+    assert(!text(ProgrammingStateConverter.normalization(sketch).get.state).contains("class Arduino"))
+
+    def downloaded(state: ProgrammingState) =
+      ProgrammingStateConverter.toRaw(state, ProgrammingProjectFormat.source(SourceKind.PythonModule)).orThrow.modules.head.text
+
+    def classes(text: String) = text.linesIterator.count(_ == "class Robot:")
+
+    Seq(typed, normalized, converted).foreach { program =>
+      assertEquals(classes(text(program)), 0, text(program))
+      val file = downloaded(program)
+      assertEquals(classes(file), 1, file)
+      assert(file.trim.endsWith(text(program).trim), file)
+      // The file read again: the same program, whose run and next download know the class.
+      val again = ProgrammingState.fromRaw(file, Python, Set(KnownDependencies.robot))
+      assertEquals(again.toBeExpression.expression, program.toBeExpression.expression)
+      assertEquals(classes(downloaded(again)), 1)
+      val run = RunnableProgram.of(again).execution.toOption.get.files.map(_.text).mkString
+      assertEquals(classes(run), 0, run)
+      assertEquals(run.linesIterator.size, file.linesIterator.size, "lines keep their numbers")
+    }
   }
 }

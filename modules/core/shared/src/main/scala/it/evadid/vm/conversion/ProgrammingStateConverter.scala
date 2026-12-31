@@ -166,6 +166,11 @@ object ProgrammingStateConverter {
   def calledLibraries(state: ProgrammingState): Set[BeDependency] = StateConversion.reading(state).toOption.fold(Set.empty)(read =>
     read.reading.fold(dependencies.KnownDependencies.calledIn(read.program.expression).toSet)(_.calledLibraries))
 
+  /** A Python `text` as a run executes it, its lines kept: without the library classes a downloaded file holds, as the
+    * run binds its own ([[ExecutionRecording]]).
+    */
+  def runnableText(text: String): String = pythoncode.PythonLibraryCode.withoutClasses(text)
+
   /** Every definition of each module of `state` with its path, as the module's view of its text names them
     * ([[SourceView.definitions]]), and the module's kind: how conversion changes, class diagram entries and editor
     * drafts name what belongs to a definition. States of one language only.

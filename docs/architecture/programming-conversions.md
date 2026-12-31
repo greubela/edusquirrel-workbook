@@ -144,7 +144,9 @@ explicitly, never dropped. Extend the subset with round-trip tests.
 (`KnownDependencies`). A Java class named like a library's class is that library, whatever it holds
 (`JavaLibraryClasses`, `KnownDependencies.ofJavaClass`): the editor shows library classes read-only, so older or changed
 copies get the current library. Python library code (`PythonLibraryCode.masked`) is the library's only verbatim; edited
-copies are user code. `IntrinsicSpellings` defines each built-in once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
+copies are user code. A program's text never holds a library's class: Java's come with the BlueJ project, Python's `Arduino` and `Robot`
+(`KnownDependencies.pythonClass`), which no Python module provides as `turtle` provides the turtle, with the downloaded file (`ProjectLayout`);
+runs bind them. `IntrinsicSpellings` defines each built-in once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
 Turtle and System are read by name (`IntrinsicSpellings.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
 Turtle definition of that name shadows them, in any case and notation (`Turtle.setheading` reads like `Turtle.setHeading`);
 console output's names are reserved, so a program's own `print` or `println` is renamed on reading (`IntrinsicSpellings.reservedNames`).
