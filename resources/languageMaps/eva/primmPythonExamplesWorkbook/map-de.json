@@ -23,10 +23,10 @@
   },
   "caesarImage": {
     "image": "primmPythonExamples/caesar-chatgpt.jpg",
-    "caption": "Kaiser Caesar übergibt einem Boten eine verschlüsselte Nachricht. Bild: Generiert mit ChatGPT, eigene Bearbeitung.",
+    "caption": "Kaiser Caesar übergibt einem Boten eine verschlüsselte Nachricht (eigene Bearbeitung).",
     "copyright": {
       "licence": "unknown",
-      "author": "ChatGPT"
+      "author": "ai"
     }
   },
   "caesarHelper0Title": {
@@ -397,12 +397,11 @@
   "caesarT4S3Hint0": "Wäre es sinnvoll, die Häufigkeit von Buchstaben im Text zu analysieren?",
   "caesarT4S3Hint1": {
     "image": "primmPythonExamples/caesar-buchstabenhaeufigkeit.png",
-    "caption": {
-      "markdown": "Durchschnittliche Buchstabenhäufigkeit in deutschen Texten: E, N, I, R und S kommen am häufigsten vor. Diagramm: [Duden, Die häufigsten Buchstaben in deutschen Wörtern](https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern)."
-    },
+    "caption": "Durchschnittliche Buchstabenhäufigkeit in deutschen Texten: E, N, I, R und S kommen am häufigsten vor.",
     "copyright": {
       "licence": "unknown",
-      "author": "Duden"
+      "author": "Duden",
+      "source": "https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern"
     }
   },
   "caesarT4S3Hint2": "Wäre es möglich, den entschlüsselten Text auf bekannte und lesbare Wörter zu überprüfen?",
@@ -415,10 +414,10 @@
   },
   "caesarT5S0Image": {
     "image": "primmPythonExamples/vigenere-chatgpt.jpg",
-    "caption": "Der Abt Blaise de Vigenère zeigt seine Verschlüsselungstabelle. Bild: Generiert mit ChatGPT, eigene Bearbeitung.",
+    "caption": "Der Abt Blaise de Vigenère zeigt seine Verschlüsselungstabelle (eigene Bearbeitung).",
     "copyright": {
       "licence": "unknown",
-      "author": "ChatGPT"
+      "author": "ai"
     }
   },
   "caesarT5S0Hint0": "Denk darüber nach, wie du die Verschiebung für jeden Buchstaben des Textes anpassen kannst.",
@@ -432,12 +431,11 @@
   },
   "notenImage": {
     "image": "primmPythonExamples/zeugnis_bearbeitet.jpg",
-    "caption": {
-      "markdown": "Ein Zeugnis mit verschiedenen Schulnoten von sehr gut bis befriedigend. Bild: [iStock/Bildungsministerium NRW](https://www.schulministerium.nrw/wie-kommt-eine-zeugnisnote-zustande), eigene Bearbeitung."
-    },
+    "caption": "Ein Zeugnis mit verschiedenen Schulnoten von sehr gut bis befriedigend (eigene Bearbeitung).",
     "copyright": {
       "licence": "unknown",
-      "author": "iStock/Bildungsministerium NRW"
+      "author": "iStock/Bildungsministerium NRW",
+      "source": "https://www.schulministerium.nrw/wie-kommt-eine-zeugnisnote-zustande"
     }
   },
   "notenHelper0Title": {

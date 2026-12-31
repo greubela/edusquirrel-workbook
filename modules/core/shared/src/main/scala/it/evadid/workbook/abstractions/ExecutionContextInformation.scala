@@ -5,10 +5,12 @@ import it.evadid.workbook.session.user.User
 import it.evadid.core.datastructures.language.LanguageTexts
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.distribution.clients.ExecutionClient
+import it.evadid.core.util.error.{FailureCause, SerializedException}
 
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, ProgramRunRequest}
 import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
+import it.evadid.workbook.interactions.network.{NetworkDataset, NetworkImages}
 import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -56,6 +58,12 @@ trait ExecutionContextInformation {
     */
   def run(state: ProgrammingState, request: ProgramRunRequest): Future[ProgramRunRecord] =
     ProgramRunAnnotator.result(state, request, this)
+
+  /** The images of the network trainer's data set `dataset` ([[NetworkImages.load]] of its ZIP file): a client loads the
+    * file from the site's resources and shares the images; fails where no resources are reachable.
+    */
+  def networkImages(dataset: NetworkDataset): Future[NetworkImages] =
+    Future.failed(SerializedException.failed(FailureCause.Unavailable, s"The data set ${dataset.file} cannot be loaded here"))
 
 }
 

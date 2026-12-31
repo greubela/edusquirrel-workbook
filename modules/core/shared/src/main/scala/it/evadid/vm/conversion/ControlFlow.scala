@@ -11,10 +11,10 @@ import it.evadid.vm.conversion.pythoncode.*
 import scala.util.control.NonFatal
 
 /** What a statement is in a flowchart. Reading a text yields processes, decisions, loops, functions and classes; the
-  * gutter's chart ([[it.evadid.vm.analysis.FlowchartGutter]]) tells returns and console output apart from processes.
+  * gutter's chart ([[it.evadid.vm.analysis.FlowchartGutter]]) tells returns apart from processes.
   */
 enum FlowKind derives upickle.default.ReadWriter {
-  case Process, Output, Return, Decision, Loop, Function, Class
+  case Process, Return, Decision, Loop, Function, Class
 }
 
 /** A statement of a Java or Python text as written, placed on its source line `line` (its first row) with its code

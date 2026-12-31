@@ -29,8 +29,7 @@ import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.grading.GradingImportance.OPTIONAL_TEST
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
-import it.evadid.workbook.abstractions.grading.AcceptedAnswer
-import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, NumberBound, NumberMode, NumberUnit, SiPrefix}
+import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, BaseUnit, MeasureUnit, NumberBound, NumberMode, NumberUnit, SiPrefix}
 import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.blockchain.*
@@ -43,6 +42,7 @@ import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfi
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.plot.{CoordinatePlotInteraction, PlotAxis}
+import it.evadid.workbook.interactions.network.{Activation, NetworkAnswer, NetworkDataset, NetworkTrainerMode, NetworkTrainingInteraction, NeuralNetwork}
 import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFlowInteraction, EvacuationSimulationInteraction}
 import it.evadid.workbook.interactions.compression.{CompressionExperimentInteraction, RunLengthText}
 import it.evadid.workbook.interactions.blockchain.{TeachingBlock, TeachingChain}
@@ -106,6 +106,9 @@ object WorkbookElementSamples {
       EvacuationSimulationInteraction(ElementId("evacuation-simulation")),
       EvacuationConstructFloorInteraction(ElementId("evacuation")),
       EvacuationFlowInteraction(ElementId("evacuation-flow")),
+      NetworkTrainingInteraction(ElementId("network"), NetworkDataset.Flags3x3,
+        Some(NetworkAnswer(NeuralNetwork.random(Seq(9, 4, 2), Activation.ReLU, seed = 3), 20)), Some(90),
+        Seq(NetworkTrainerMode.Weights, NetworkTrainerMode.Test)),
       UnicodeComparisonInteraction(ElementId("unicode"), content("text/unicode"), UnicodeComparisonAnswer("paypal.com", "payраl.com")),
       BlockchainInteraction(ElementId("chain"), content("hash/chain"), TeachingChain(
         List(TeachingBlock("Anna → Lukas: 4 HP")))),

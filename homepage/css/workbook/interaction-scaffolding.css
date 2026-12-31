@@ -149,13 +149,16 @@
     background: inherit;
 }
 
+/* The row's state beside its controls, a third of the width each. A state that needs more (a long or a code hint) takes
+   the whole width: it wraps, and wrap-reverse puts the controls above it. */
 .interaction-drawer__row {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap-reverse;
     align-items: center;
+    row-gap: var(--space-md);
     min-height: 36px;
-    padding: var(--space-md) var(--space-lg) var(--space-md) var(--space-element-left);
+    padding: var(--space-md) var(--space-lg) var(--space-md) 0;
+    overflow: clip;
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     background: var(--color-surface-base);
     color: var(--color-text-primary);
@@ -173,10 +176,25 @@
     border-inline-start: 1px solid var(--color-border-soft);
 }
 
-.interaction-drawer__column:first-child {
-    padding-inline-start: 0;
+.interaction-drawer__row > .interaction-drawer__column {
+    flex: 1 1 auto;
+    min-width: 33%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding-inline-start: var(--space-element-left);
     border-inline-start: 0;
 }
+
+/* The line on its left separates it from the state; at the row's edge, above the state, the row clips it. */
+.interaction-drawer__controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1 1 66%;
+    margin-inline-start: -1px;
+    align-items: center;
+}
+
+.interaction-drawer__controls > .interaction-drawer__column { justify-content: center; }
 
 .interaction-drawer__note {
     display: inline-flex;
@@ -192,6 +210,7 @@
 
 .interaction-drawer__hint {
     display: grid;
+    flex: 1;
     gap: var(--space-xs);
     min-width: 0;
 }

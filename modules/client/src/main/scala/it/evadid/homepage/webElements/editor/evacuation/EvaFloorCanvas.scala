@@ -28,8 +28,8 @@ object EvaFloorCanvas {
     (spriteMap.sprites.map(_.frameData) :+ BasicOverlaySprite.whiteOverlay.frameData).distinct
       .map(frame => EvaImage.fromPath(spriteMap.getFullSpritePath(frame)))
 
-  /** Sets `width` to `area`'s width inside its padding whenever it changes; the area keeps room for its scrollbar
-    * (`scrollbar-gutter`), so a scrollbar that a sprite map brings does not change the width that chose it. */
+  /** Sets `width` to `area`'s width inside its padding whenever it changes; the pane around it keeps room for its
+    * scrollbar (`scrollbar-gutter` in `side-tab-controls.css`), so a scrollbar that a sprite map brings does not change the width that chose it. */
   private def observeWidth(area: dom.html.Element, width: Var[Option[Double]], owner: Owner): Unit = {
     def update(): Unit = width.set(Some(ElementSize.contentWidth(area)))
     ElementSize.observe(owner, area)(() => update())

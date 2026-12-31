@@ -12,6 +12,8 @@
   "UserMenu-ResetAllData": "Tüm cevapları sıfırla",
   "UserMenu-ResetAllDataConfirm": "Bu çalışma kitabındaki tüm cevaplar başlangıç değerine döndürülsün mü? Önceki cevapların geçmişte kalır.",
   "ContentDisplay-ImageLoading": "[görsel yükleniyor]",
+  "ContentDisplay-ImageCredit": "Görsel:",
+  "ContentDisplay-ImageByAi": "yapay zekâ ile oluşturuldu",
   "FeedbackPanel-TestNumber": {"template": "Test _"},
   "FeedbackPanel-HiddenTest": "Gizli test",
   "FeedbackPanel-AiBadge": "YZ",

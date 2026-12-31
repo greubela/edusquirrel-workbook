@@ -305,7 +305,7 @@
     box-shadow: var(--shadow-medium);
 }
 
-/* A number field with step buttons beside it (NumberSpinner): number tasks and the simulators' fields. */
+/* A number field with step buttons beside it (NumberSpinner): number fields (NumberField) and the simulators' fields. */
 /* Field and buttons touch and share their straight edge, so they read as one control. */
 .number-spinner { display: flex; align-items: stretch; gap: 0; flex: 1 1 auto; min-width: 0; }
 /* The field (a bare input, or a number answer's field) is square where the buttons join it. */

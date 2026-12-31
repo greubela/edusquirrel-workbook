@@ -1,11 +1,7 @@
 package it.evadid.evacuation.evacuationGrid.algorithm.escaping
 
 
-import it.evadid.evacuation.core.algorithm.routing.RoutingOptionsToDestinationCalculator
-import it.evadid.evacuation.core.algorithm.routing.model.RoutingOption
-import it.evadid.evacuation.core.datastructures.maps.MultiHashMapList
 import it.evadid.evacuation.core.datastructures.matrix.{Neighbourhood, PositionInMatrix}
-import it.evadid.evacuation.evacuationGrid.algorithm.escaping.RoutingMap.RoutingMap
 import it.evadid.evacuation.evacuationGrid.model.*
 import it.evadid.evacuation.evacuationGrid.model.{EvaFloorMap, Person}
 
@@ -39,11 +35,10 @@ object EvacuationStep {
         }
       }
 
-      val routingMap = calculateRoutingMap(initialState, neighbour)
       val evaSteps: Seq[EvacuationStep] = EvacuationStep.calculateEvacuationSteps(initialState,
         evacuationStrategy,
         neighbour,
-        evacuationStrategy.createInitialSimulationInformation(initialState, neighbour, routingMap), maxSteps)
+        evacuationStrategy.createInitialSimulationInformation(initialState, neighbour), maxSteps)
 
       evaSteps.foreach(curStep => {
         curStep.microSteps.foreach(addToBuffer)
@@ -53,21 +48,6 @@ object EvacuationStep {
 
       Evacuation(initialState, stateList.toList, stepList.toList)
     }
-  }
-
-  private def calculateRoutingMap(initialState: EvaFloorMap, neighbourhood: Neighbourhood): RoutingMap = {
-
-    val calculator = new RoutingOptionsToDestinationCalculator()
-    val floorMatrix = new FloorMatrix(initialState.floorMatrix)
-
-    val graph = floorMatrix.asGraph(neighbourhood)
-
-    val resultMap = new MultiHashMapList[PositionInMatrix, RoutingOption[PositionInMatrix]]
-
-    floorMatrix.savePositions.map(calculator.routingOptionsMap(graph, _)).foreach(resultMap.addAll)
-
-
-    resultMap
   }
 
   private def calculateEvacuationSteps[I, J](initialState: EvaFloorMap, evacuationStrategy: EvacuationStrategy[I, J], neighbourhood: Neighbourhood, evacuationInfo: I, maxSteps: Int): Seq[EvacuationStep] = {

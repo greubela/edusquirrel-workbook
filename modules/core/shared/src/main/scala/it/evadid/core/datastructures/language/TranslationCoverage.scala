@@ -2,6 +2,7 @@ package it.evadid.core.datastructures.language
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
+import it.evadid.core.util.text.Percent
 
 /** How many of the reference language's texts a human language translates: `translated` of `reference`. The
   * reference is the fallback language ([[LanguageSelection.defaultHuman]]), whose text replaces a missing one.
@@ -11,8 +12,8 @@ final case class TranslationCoverage(translated: Int, reference: Int) {
   /** Without reference texts (for example while the maps load) there is nothing to miss. */
   def share: Double = if reference == 0 then 1.0 else translated.toDouble / reference
 
-  /** The share in whole percent, rounded down so that an incomplete translation never shows 100. */
-  def percent: Int = (share * 100).floor.toInt
+  /** The share in whole percent, 100 only for a complete translation. */
+  def percent: Int = if reference == 0 then 100 else Percent.roundedDown(translated, reference)
 
   def status: TranslationStatus =
     if reference > 0 && translated == 0 then TranslationStatus.Unsupported

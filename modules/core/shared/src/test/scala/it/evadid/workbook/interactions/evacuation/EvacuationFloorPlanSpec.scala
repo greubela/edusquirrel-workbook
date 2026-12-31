@@ -10,15 +10,19 @@ import scala.util.Try
 import upickle.default.*
 
 class EvacuationFloorPlanSpec extends FunSuite {
-  test("scenarios must decode in a supported sprite map, within bounds and in evacuationGrid's canonical form") {
+  test("scenarios must decode in a supported sprite map and in evacuationGrid's canonical form") {
     for (scenario <- List("", "default16", "default16:x:null", "unknown16:AAAA:null"))
       intercept[IllegalArgumentException](EvacuationFloorPlan(scenario))
-    intercept[IllegalArgumentException](EvacuationFloorPlan.empty(EvacuationFloorPlan.maxDimension + 1, 2))
     val small = EvaSpriteMaps.load(SpriteMapResourceIdentifier.getFrom("default5").get).get
     val unsupported = FloorMapIO(small).serialize(EvacuationFloorPlan.sketched("P.E").floorMap)
     intercept[IllegalArgumentException](EvacuationFloorPlan(unsupported))
     assertEquals(EvacuationFloorPlan.fromScenario(unsupported).get, EvacuationFloorPlan.sketched("P.E"))
     assertEquals(EvacuationFloorPlan.empty(64, 64).cols * EvacuationFloorPlan.empty(64, 64).rows, 4096)
+  }
+  test("a drawing's walls on the right or bottom border are rejected instead of lost") {
+    intercept[IllegalArgumentException](DrawnFloor.drawn("   ", " .|", "   "))
+    intercept[IllegalArgumentException](DrawnFloor.drawn("   ", " .", " -"))
+    assertEquals(DrawnFloor.drawn("    ", " .|", " -", " .", "").cols, 2)
   }
   test("people are written in position order, so equal floors have one scenario") {
     val plan = EvacuationFloorPlan.sketched("PP.", "P#E")

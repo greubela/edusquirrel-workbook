@@ -12,7 +12,9 @@ final class EditorAppearance {
   private val dark = Var(EditorAppearance.isDarkNow)
   val theme: Signal[String] = dark.signal.map(if _ then "dark" else "light")
 
-  def watch(owner: Owner): Unit = EditorAppearance.watch(dark.set, owner)
+  /** Makes an element an editor shell (`editor-appearance.css`) in this theme while it is mounted. */
+  val shell: Modifier[HtmlElement] = Seq(cls := "editor-appearance", dataAttr("editor-theme") <-- theme,
+    onMountCallback(context => EditorAppearance.watch(dark.set, context.owner)))
 }
 
 object EditorAppearance {

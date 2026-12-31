@@ -20,8 +20,8 @@
     overflow: hidden;
     border-radius: var(--radius-md);
 }
-.editor-with-side-panel .editor-side-panel__tabs > .html-tabs__header { padding-inline-start: var(--space-md); }
-.editor-with-side-panel .editor-side-panel__tabs > .html-tabs__panel { border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
+.editor-with-side-panel :is(.editor-side-panel__tabs, .editor-modes) > .html-tabs__header { padding-inline-start: var(--space-md); }
+.editor-with-side-panel :is(.editor-side-panel__tabs, .editor-modes) > .html-tabs__panel { border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
 
 .fullscreen-content-container:has(> .editor-appearance) {
     border-radius: var(--radius-editor-shell);

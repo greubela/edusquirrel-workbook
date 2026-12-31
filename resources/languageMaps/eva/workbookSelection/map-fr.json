@@ -133,8 +133,10 @@
   "informatikzentraleTitle": "Informatikzentrale",
   "informatikzentraleDescription": "Matériel varié, surtout sur les réseaux.",
   "githubTitle": "Code sur GitHub",
+  "clusterLabDescription": "Charge ou dessine des points et observe comment k-means, k-medoids et le regroupement hiérarchique les répartissent en groupes.",
   "githubDescription": "Le code source de ce site.",
   "audienceUniversity": "Université",
   "workbookFeaturesTitle": "Fonctions des cahiers en développement",
-  "workbookFeaturesDescription": "Nouveaux types d’exercices et éditeurs, dont l’éditeur double blocs/Python."
+  "workbookFeaturesDescription": "Nouveaux types d’exercices et éditeurs, dont l’éditeur double blocs/Python.",
+  "networkTrainerDescription": "Modifie, entraîne et teste un petit réseau de neurones sur des images simples."
 }

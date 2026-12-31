@@ -133,8 +133,10 @@
   "informatikzentraleTitle": "Informatikzentrale",
   "informatikzentraleDescription": "Varied material, especially on networks.",
   "githubTitle": "Code on GitHub",
+  "clusterLabDescription": "Load or draw points and watch k-means, k-medoids and hierarchical clustering split them into groups.",
   "githubDescription": "The source code of this site.",
   "audienceUniversity": "University",
   "workbookFeaturesTitle": "Workbook features in development",
-  "workbookFeaturesDescription": "New exercise types and editors, including the dual block/Python editor."
+  "workbookFeaturesDescription": "New exercise types and editors, including the dual block/Python editor.",
+  "networkTrainerDescription": "Change, train and test a small neural network on simple images."
 }

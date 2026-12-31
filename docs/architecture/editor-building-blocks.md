@@ -43,7 +43,7 @@ comparison, SHA-256 and the square-middle hash use it. Plain text fields of answ
 `show(value)`, and text that reads (`parse`) is written at once; text that does not read stays in the field, marked
 invalid, until the next outside change replaces it. Text reading as the stored value stays as typed (`0.50` for
 `0.5`). Neuron's weights and threshold (its `parse` checks `NeuronParameters.safeFor`), Blockchain's nonce per block,
-Compression's numbers and the evacuation speed use it. The QR editor keeps its own state (whether a text fits depends
+Compression's numbers, the evacuation speed and the network trainer's weights use it. The QR editor keeps its own state (whether a text fits depends
 on the other options) but follows the answer through `DraftText.following`. The evacuation floor's scenario text is a
 load/store buffer, not a draft of the answer.
 
@@ -88,7 +88,15 @@ Back, forward and latest come to every task editor through its shell ([editor ar
 zone (`dropZone`, `dragging`; the import dialog's area). Reading goes through one `BrowserFiles` in core's browser
 utilities (`bytes`, `dataUrl` as `Future`s); `LoadedFile` is made from those bytes by the content control.
 `LaminarRenderHelper.fileUploadInput` (sessions, submission review), `ProjectImportDialog`,
-`HtmlTurtleStitchFileUploadCard` and `EvacuationFlowEditing` use it.
+`HtmlTurtleStitchFileUploadCard`, `EvacuationFlowEditing` and `NetworkTrainerTabs` use it.
+
+### EditorModes and SideTabControls
+
+Editors that show only a drawing area and keep their controls in side tabs (the evacuation simulators, the network
+trainer, the cluster lab) build both with `webElements/editor/controls`. `EditorModes[M]` shows the modes as tabs above the drawing area
+(none for a single mode) and can give each mode its own side tabs. `SideTabControls` builds a side tab: `panel` with
+titled `card`s, captioned `fields`, `Choices` for a value out of a few and `tools` for actions. Both are styled in
+`side-tab-controls.css`; the editors style only what they draw.
 
 ### ModalDialog
 
