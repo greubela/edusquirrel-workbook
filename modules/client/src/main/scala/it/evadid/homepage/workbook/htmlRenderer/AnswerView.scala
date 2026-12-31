@@ -73,14 +73,14 @@ object AnswerView {
   }
 }
 
-/** What an answer view works on: the answer (`answer`), the parts its last check found wrong (`wrongParts`, see
-  * [[WorkbookInteractionElement.wrongParts]]), Reset back to the exercise's start (`reset`), drafts of text inside the
-  * answer (`textDraft`) and recording the shown answer as given while none is (`recordShown`, for a view where seeing
-  * the start answer is answering, as a slideshow's first slide). The page binds them to its answers and their history
-  * ([[page]]); a copy keeps them to itself ([[copy]]).
+/** What an answer view works on: the answer (`answer`), whether its parts are judged (`assessed`) and which of them are
+  * wrong (`wrongParts`, see [[WorkbookInteractionElement.wrongParts]]), Reset back to the exercise's start (`reset`),
+  * drafts of text inside the answer (`textDraft`) and recording the shown answer as given while none is
+  * (`recordShown`, for a view where seeing the start answer is answering, as a slideshow's first slide). The page binds
+  * them to its answers and their history ([[page]]); a copy keeps them to itself ([[copy]]).
   */
-final case class AnswerBinding[S](answer: Var[S], wrongParts: Signal[Set[Int]], reset: AnswerReset,
-    textDraft: (S => String, (S, String) => S) => TextDraft[Unit], recordShown: () => Unit) {
+final case class AnswerBinding[S](answer: Var[S], assessed: Signal[Boolean], wrongParts: Signal[Set[Int]],
+    reset: AnswerReset, textDraft: (S => String, (S, String) => S) => TextDraft[Unit], recordShown: () => Unit) {
   /** The name of a radio group `base` of this view: several views of one interaction (the class overview's tiles) each
     * need their own group.
     */
@@ -88,22 +88,28 @@ final case class AnswerBinding[S](answer: Var[S], wrongParts: Signal[Set[Int]], 
 }
 
 object AnswerBinding {
-  /** The page's answer to `interaction`, changes recorded with `importance`. */
+  /** The page's answer to `interaction`, changes recorded with `importance`; judged as its last complete assessment
+    * judged it ([[it.evadid.workbook.reports.CheckReport]]).
+    */
   def page[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F],
-      importance: UpdateImportance): AnswerBinding[InteractionFormat.State[F]] =
-    AnswerBinding(fullInfo.interactions.boundVar(interaction, importance),
-      fullInfo.reporters.reportersFor(interaction).grading.checks.map(_.wrongParts).distinct,
+      importance: UpdateImportance): AnswerBinding[InteractionFormat.State[F]] = {
+    val checks = fullInfo.reporters.reportersFor(interaction).grading.checks
+    AnswerBinding(fullInfo.interactions.boundVar(interaction, importance), checks.map(_.assessed).distinct,
+      checks.map(_.wrongParts).distinct,
       AnswerReset.of(fullInfo.interactions, interaction),
       (get, set) => TextDraft.ofAnswer(fullInfo.interactions, interaction, get, set),
       () => fullInfo.interactions.recordShownAnswer(interaction, importance))
+  }
 
-  /** A copy starting at `start` that nothing saves: no check marks it, Reset returns to `interaction`'s start, showing
-    * it records nothing.
+  /** A copy starting at `start` that nothing saves: judged by `interaction`'s own rules whenever it has graders, for a
+    * teacher who reads it whether or not the learner checked; Reset returns to `interaction`'s start, showing it records
+    * nothing.
     */
   def copy[F <: InteractionFormat](interaction: WorkbookInteractionElement[F],
       start: InteractionFormat.State[F]): AnswerBinding[InteractionFormat.State[F]] = {
     val answer = Var(start)
-    AnswerBinding(answer, Val(Set.empty), AnswerReset.toValue(answer, interaction.defaultValue),
+    AnswerBinding(answer, Val(interaction.gradingElements.nonEmpty), answer.signal.map(interaction.wrongParts).distinct,
+      AnswerReset.toValue(answer, interaction.defaultValue),
       (get, set) => TextDraft(() => (), _ => Some(get(answer.now())), answer.signal, (_, typed, _) => answer.update(set(_, typed)),
         EventStream.empty), () => ())
   }

@@ -7,6 +7,7 @@
   "SortingEditor-SummaryPlaced": {"template": "_ placed"},
   "SortingEditor-SummaryWrong": {"template": "_ of them wrong"},
   "SortingEditor-SummaryOpen": {"template": "_ not placed yet"},
+  "SortingEditor-Unassigned": "Not placed",
   "SortingReasonEditor-Start": "Start sorting exercise with reasoning",
   "SortingReasonEditor-Confirm": "Confirm reasoning",
   "Editor-OpenEditor": "Open Editor",

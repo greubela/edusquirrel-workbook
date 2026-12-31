@@ -7,6 +7,7 @@
   "SortingEditor-SummaryPlaced": {"template": "_ placeret"},
   "SortingEditor-SummaryWrong": {"template": "heraf _ forkert"},
   "SortingEditor-SummaryOpen": {"template": "_ endnu ikke placeret"},
+  "SortingEditor-Unassigned": "Ikke placeret",
   "SortingReasonEditor-Start": "Start sorteringsøvelsen med begrundelse",
   "SortingReasonEditor-Confirm": "Bekræft begrundelsen",
   "ProgrammingEditor-Canvas": "Dit program",
