@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
 import it.evadid.facades.Snap.IDEMorph
-import it.evadid.facades.SnapPrototypePatch
+import it.evadid.facades.{SnapJs, SnapPrototypePatch}
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 

@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.snap.execution
 
 import it.evadid.vm.state.snap.SnapBlockCatalog
+import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 import munit.FunSuite
 import scala.scalajs.js
 
@@ -38,7 +39,7 @@ class SnapExtraPrimitivesSpec extends FunSuite {
     assert(js.isUndefined(prototype.blocks.home.defaults), "a primitive without inputs has no defaults")
     assertEquals(prototype.blocks.tatamiStitch.category.asInstanceOf[String], "embroidery")
     assertEquals(prototype.categories.asInstanceOf[js.Array[String]].toList, List("motion", "other", "embroidery"))
-    assertEquals(prototype.blockColor.embroidery.g.asInstanceOf[Int], 120)
+    assertEquals(prototype.blockColor.embroidery.g.asInstanceOf[Int], SnapBlockCatalog.ExtraCategories(BlockCategory.Embroidery).green)
   }
 
   test("a later rebuild of the primitive table, as during a project load, keeps the extra primitives") {

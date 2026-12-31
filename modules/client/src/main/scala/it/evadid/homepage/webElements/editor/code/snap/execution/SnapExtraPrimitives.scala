@@ -1,9 +1,9 @@
 package it.evadid.homepage.webElements.editor.code.snap.execution
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.facades.{Snap, SnapPrototypePatch}
+import it.evadid.facades.{Snap, SnapJs, SnapPrototypePatch}
 
-import it.evadid.homepage.webElements.editor.code.snap.{SnapHeadingConvention, SnapJs}
+import it.evadid.homepage.webElements.editor.code.snap.SnapHeadingConvention
 
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import scala.scalajs.js

@@ -98,7 +98,9 @@ object SnapBlockCatalog {
   /** The blocks vanilla Snap lacks, which the editor injects. */
   val ExtraPrimitives: Seq[Primitive] = SnapBlocks.filter(_.extraSpec.nonEmpty)
 
-  /** TurtleStitch's category, which the bundled Snap lacks, with its color; the editor adds it to Snap's categories. */
+  /** TurtleStitch's category, which the bundled Snap lacks, with its color; the editor adds it to Snap's categories.
+    * `--color-snap-embroidery` in `colors.css` repeats the color for blocks drawn without Snap, as CSS cannot read it.
+    */
   val ExtraCategories: Map[SnapVocabulary.BlockCategory, RGBColor] = Map(SnapVocabulary.BlockCategory.Embroidery -> RGBColor(0, 120, 0))
 
   /** TurtleStitch's stitch blocks by selector, which the bundled Snap lacks. The editor injects them so that TurtleStitch

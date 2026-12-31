@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.snap
 import com.raquo.airstream.state.Var
 import it.evadid.facades.Snap.*
 import org.scalajs.dom
-import it.evadid.facades.SnapPrototypePatch
+import it.evadid.facades.{SnapJs, SnapPrototypePatch}
 import scala.scalajs.js
 
 import SnapProjectRuntime.*

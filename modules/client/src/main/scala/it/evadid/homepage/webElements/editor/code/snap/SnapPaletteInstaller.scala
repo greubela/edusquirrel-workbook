@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
+import it.evadid.facades.SnapJs
 import it.evadid.homepage.control.info.HomepageLoggerInfo
 import com.raquo.airstream.state.Var
 import it.evadid.facades.Snap.*

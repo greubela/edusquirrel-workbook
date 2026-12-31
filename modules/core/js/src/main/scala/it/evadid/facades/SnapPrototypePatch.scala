@@ -10,7 +10,7 @@ private[evadid] object SnapPrototypePatch:
   def wrap(proto: js.Dynamic, method: String, key: String)(replacement: js.Dynamic => js.Any): Unit =
     val field = originalField(method, key)
     val original = proto.selectDynamic(method)
-    if !isPatched(proto, method, key) && !js.isUndefined(original) && original != null then
+    if !isPatched(proto, method, key) && !SnapJs.isAbsent(original) then
       proto.updateDynamic(field)(original)
       proto.updateDynamic(method)(replacement(original))
 
