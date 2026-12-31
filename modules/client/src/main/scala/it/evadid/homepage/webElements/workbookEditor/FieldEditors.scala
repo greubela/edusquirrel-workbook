@@ -86,13 +86,19 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
       Option.when(warning)(span(cls := "workbook-editor__warning", title <-- textOf(Labels.fieldWarning(field)),
         aria.label <-- textOf(Labels.fieldWarning(field)), UiIcon.Warning.element)))
     case AuthoringField.Note(_) => p(cls := "workbook-editor__note", child.text <-- textOf(Labels.field(field)))
+    case AuthoringField.OptionalText(_, None, _, add, _) => div(cls := "workbook-editor__field",
+      addButton(textOf(Labels.field(field)), () => commitWithTexts(add)))
+    case AuthoringField.OptionalText(_, Some(id), kinds, _, remove) => div(cls := "workbook-editor__field",
+      div(cls := "workbook-editor__field-head", span(cls := "workbook-editor__field-label", child.text <-- textOf(Labels.field(field))),
+        iconButton(UiIcon.Close, "Remove", () => commitElement(remove))),
+      text(draft, id, kinds))
     case _ => div(
       cls := "workbook-editor__field",
       span(cls := "workbook-editor__field-label", child.text <-- textOf(Labels.field(field))),
       field match {
         case AuthoringField.Text(_, id, kinds) => text(draft, id, kinds)
         case AuthoringField.Code(_, id) => code(draft, id)
-        case AuthoringField.Flag(_, _, _, _) | AuthoringField.Note(_) => emptyNode
+        case AuthoringField.Flag(_, _, _, _) | AuthoringField.Note(_) | AuthoringField.OptionalText(_, _, _, _, _) => emptyNode
         case AuthoringField.Languages(_, chosen, offered, set) => div(cls := "workbook-editor__choices", offered.map(language =>
           label(cls := "workbook-editor__choice", input(typ := "checkbox", controlled(checked <-- Val(chosen.contains(language)),
             onClick.mapToChecked --> (on => commitElement(set(if on then (chosen :+ language).distinct else chosen.filterNot(_ == language)))))),
@@ -107,6 +113,14 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
 
   private def commitElement(set: => Either[WorkbookEditProblem, WorkbookElement]): Unit =
     state.edit(current => set.flatMap(WorkbookEdits.update(current, _)))
+
+  /** Writes an element that comes with new texts (a part or text added with its placeholders). */
+  private def commitWithTexts(add: WorkbookDraft => Either[WorkbookEditProblem, (WorkbookElement, Set[LanguageMapEntry])]): Unit =
+    state.edit(current => add(current).flatMap((element, texts) => WorkbookEdits.update(current, element, texts)))
+
+  /** "+ `caption`": the one look of adding a part or an optional text. */
+  private def addButton(caption: Signal[String], action: () => Unit): Button = button(typ := "button", cls := "workbook-editor__button workbook-editor__button--add",
+    span("+ ", child.text <-- caption), onClick --> (_ => action()))
 
   /** A button showing `icon`, named by the editor's label `caption`: the one look of the editor's actions on a row,
     * element or part (moving, removing, undoing).
@@ -133,8 +147,7 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
           iconButton(UiIcon.ArrowDown, "MoveDown", () => commitElement(move(index, 1))),
           iconButton(UiIcon.Close, "Remove", () => commitElement(remove(index)))),
         fields.map(field(draft, _)))),
-      button(typ := "button", cls := "workbook-editor__button", span("+ ", child.text <-- textOf(Labels("Add"))),
-        onClick --> (_ => state.edit(current => add(current).flatMap((element, texts) => WorkbookEdits.update(current, element, texts))))))
+      addButton(textOf(Labels("Add")), () => commitWithTexts(add)))
 
   /** A start program: its language and its text, written into the exercise when it is left; a program that cannot be
     * read keeps its text here and shows why.

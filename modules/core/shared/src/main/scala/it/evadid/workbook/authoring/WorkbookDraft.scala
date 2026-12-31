@@ -147,6 +147,8 @@ object Placeholders {
 
   /** The placeholder of a choice's answer number `n`, so that new answers differ in the preview. */
   def answer(n: Int): Placeholder = Placeholder(s"${Answer.german} $n", s"${Answer.english} $n")
+  val Explanation: Placeholder = Placeholder("Warum ist das richtig oder falsch?", "Why is this right or wrong?")
+  val Hint: Placeholder = Placeholder("Ein Hinweis", "A hint")
   val CollapsibleTitle: Placeholder = Placeholder("Hilfe", "Help")
   val ImageAddress: String = "primmPython/turtle-beispielgrafik.jpg"
 

@@ -267,7 +267,10 @@
 .workbook-editor-page .workbook-editor__part { padding-top: var(--space-sm); border-top: 1px solid var(--color-border-soft); }
 .workbook-editor-page .workbook-editor__part > .workbook-editor__actions { margin-bottom: var(--space-xs); }
 .workbook-editor-page .workbook-editor__part-number { margin-right: auto; font-weight: var(--font-weight-semibold); }
-.workbook-editor-page .workbook-editor__parts > .workbook-editor__button { align-self: flex-start; }
+/* "+ Add" of a list or an optional text stands at the left, as wide as its words. */
+.workbook-editor-page .workbook-editor__button--add { align-self: flex-start; }
+/* An optional text's label with its remove button at the right. */
+.workbook-editor-page .workbook-editor__field-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); }
 
 .workbook-editor-page .workbook-editor__preview { padding: var(--space-lg) var(--space-xl); min-width: 0; }
 .workbook-editor-page .workbook-editor__section-head { margin-bottom: var(--space-md); }

@@ -89,5 +89,7 @@
   "Field-Ungraded": "Intet svar er markeret som rigtigt: valget bliver ikke kontrolleret.",
   "Field-AcceptedAnswers": "Accepterede svar (ét pr. linje, tomt: ikke kontrolleret)",
   "Field-Explanation": "Forklaring",
+  "Field-HintCards": "Hintkort",
+  "Field-Hint": "Hint",
   "File": "Filer"
 }
