@@ -11,6 +11,9 @@ object PrimmPythonCourse {
   private val u4 = Seq("Innsbrucker Platz", "Rathaus Schöneberg", "Bayerischer Platz", "Viktoria-Luise-Platz", "Nollendorfplatz")
   private val renamed = u4.updated(1, "Rathaus Partyberg")
 
+  /** The hints of every comparison of a run with the prediction made before it. */
+  private val comparePrediction = Seq("comparePredictionHint0", "comparePredictionHint1")
+
   val sheets: Seq[PrimmSheet] = Seq(
     {
       val program = "a = 5\nb = 7\nc = a + b\nprint(c)\n"
@@ -21,7 +24,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Checked(Seq("42"), explained = true), phrasing = false, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 4),
           PrimmSubtask(PrimmAnswer.Checked(Seq("Variablen", "variable", "Variable", "variablen"), explained = true), phrasing = false, hints = 2),
@@ -35,7 +38,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Prints("difference", "5"))), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Prints("product", "50"))), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Prints("quotient", "7.0"))), phrasing = false, hints = 2),
-          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Passes("swapped", "assert zahl1 == 5 and zahl2 == 10"))), phrasing = false, hints = 2)))))
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Passes("swapped", "assert zahl1 == 5 and zahl2 == 10"))), phrasing = false, hints = 2)))), programIntro = true)
     },
     {
       val program = "from turtle import *\n\npencolor(\"red\")\nforward(100)\nright(90)\npencolor(\"blue\")\nforward(100)\nright(90)\npencolor(\"green\")\nforward(100)\nright(90)\npencolor(\"yellow\")\nforward(100)\nright(90)\n"
@@ -44,7 +47,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 2))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Checked(Seq("Farbe", "Farbname", "Farbcode", "eine Farbe", "ein Farbname", "ein Farbcode", "Farbwert", "ein Farbwert"), explained = true), phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Checked(Seq("Zahl", "Pixel", "eine Zahl", "ein Pixelwert", "Pixelwert"), explained = true), phrasing = false, hints = 1),
@@ -70,7 +73,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Checked(Seq("Variable", "eine Variable", "variable"), explained = true), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Checked(Seq("Schleife", "eine Schleife", "loop", "While-Schleife", "eine While-Schleife", "While", "while", "while-Schleife", "while-schleife"), explained = true), phrasing = false, hints = 1),
@@ -97,7 +100,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Checked(Seq("Farbe", "eine Farbe", "color", "farbe", "eine farbe", "Eine Farbe", "Eine farbe", "Name einer Farbe", "Farbname", "ein Farbname", "Hexadezimalcode", "ein Hexadezimalcode", "Farbcode", "ein Farbcode"), explained = true), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Checked(Seq("Schleife", "eine Schleife", "loop", "For-Schleife", "eine For-Schleife", "for", "For", "for-Schleife", "For-schleife"), explained = true), phrasing = false, hints = 1),
@@ -124,7 +127,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Checked(Seq("10", "zehn", "Zehn", "10 mal", "zehn mal", "10x", "10x mal", "10 Mal", "zehn Mal", "Zehn Mal", "Zehn mal", "Zehnmal", "10-mal", "zehn-mal"), explained = true), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Choice(4, Seq(2), Set(0, 1, 2, 3)), phrasing = false, hints = 3),
@@ -156,7 +159,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Checked(Seq("input", "input()"), explained = true), phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Checked(Seq("or", "Or"), explained = false), phrasing = false, hints = 1),
@@ -188,7 +191,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Checked(Seq("def"), explained = true), phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Checked(Seq("Argumente", "Argument", "Parameter", "Parameterwerte"), explained = true), phrasing = false, hints = 1),
@@ -217,7 +220,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Checked(Seq("[]", "eckige klammern", "eckige klammer", "eckige Klammern", "eckige Klammer", "Eckige Klammern", "Eckige Klammer", "[", "]", "[ ]"), explained = true), phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Checked(Seq(",", "Komma", "komma"), explained = true), phrasing = false, hints = 1),
@@ -258,7 +261,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Choice(4, Seq(1), Set(0, 1, 2, 3)), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Choice(4, Seq(0), Set(0, 1, 2, 3)), phrasing = false, hints = 2),
@@ -297,7 +300,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Checked(Seq("5", "Fünf", "fünf", "5x", "5 mal", "Fünf mal"), explained = true), phrasing = false, hints = 3),
           PrimmSubtask(PrimmAnswer.Checked(Seq("1", "Eins", "eins", "1x", "1 mal", "Einmal"), explained = true), phrasing = false, hints = 3),

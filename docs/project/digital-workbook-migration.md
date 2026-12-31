@@ -62,7 +62,8 @@ investigate, modify, make, optional extra tasks), each split into subtasks with 
 Scaffolding: staged hints (next one after 10 s, none after checking) map to hint cards (`hintCards` of a text or
 choice, `HintCardScaffolder`), shown one after another without the delay; the "answer options" help turns a text subtask into a choice (8 times in Caesar); sentence starters are
 the first hint card, line explanations are collapsible content; programming tasks offer the editor's AI hints beside
-them. The optional per-task survey (two 5-point items, problems) maps to `AssignmentInteraction.likert` plus text.
+them. The optional per-task survey is not migrated: feedback on tasks is an open platform feature
+([open work](ux-feedback/open-work.md)).
 
 Programs: the course uses `print`, `input`, loops, `def`, lists, `random.randint` and turtle (`forward`, `left`/`right`,
 `penup`/`pendown`, `pencolor`, `pensize`, `goto`, `dot`, `speed`, `write`, `mainloop`). Not representable in
@@ -86,9 +87,10 @@ section each. The workbook is maintained in the internal format alone: the Germa
 structure `PrimmPythonCourse` with the checks of the programming tasks, and the pictures in
 `workbookresources/primmPython/`; none of them reads the submodule. The English and Danish maps are translated by hand; program code, its names and outputs stay German.
 
-- Every element stands in a box: the sheet's introduction, its program, then one box per task, which ends with the
-  optional survey (`AssignmentInteraction.likert` with Max's two items on five points, then a text for problems).
-- Texts stay word for word, as Markdown, except where they did not fit their program. Every instruction to run code
+- Every element stands in a box: the sheet's introduction, its program (a `ColumnPanel` of the program text and the
+  explanations of its parts), then one box per task.
+- Texts stay word for word, as Markdown, except where they did not fit their program; they address learners with
+  "du" throughout. Every instruction to run code
   gets an editor starting from the sheet's program (`mainloop()` dropped; starter code from a hint becomes the
   editor's start).
 - Free text → `TextInteraction`; checkable short text → `TextInteraction` with a `TextCheck`; choices →

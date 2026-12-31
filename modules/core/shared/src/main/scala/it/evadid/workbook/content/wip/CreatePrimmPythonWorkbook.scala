@@ -7,8 +7,8 @@ import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
+import it.evadid.workbook.elements.display.ColumnPanel
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
-import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
@@ -23,12 +23,12 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{Pr
   * [[PrimmPythonCourse]] holds their structure and the language map `primmPythonWorkbook` their texts, both maintained
   * here; see [the migration notes](docs/project/digital-workbook-migration.md).
   *
-  * Everything stands in a box: a worksheet shows its introduction, its program with explanations of its parts, then
-  * its tasks in PRIMM order. Running code happens in the embedded editor, starting from the worksheet's program;
-  * programming tasks offer the editor's AI hints. Beside the program, the line shows the turtle drawing on turtle
-  * worksheets and the console on the others. Max's staged hints of a text or choice task are its hint cards, shown one
-  * after another. What the platform does not offer yet (the per-task survey, input) is marked by ToDo elements. Element
-  * IDs follow the worksheet stem and the task and subtask positions (`primm-turtleFor-t2-s1`).
+  * Everything stands in a box: a worksheet shows its introduction, its program in two columns (the program text, the
+  * explanations of its parts), then its tasks in PRIMM order. Running code happens in the embedded editor, starting
+  * from the worksheet's program; programming tasks offer the editor's AI hints. Beside the program, the line shows the
+  * turtle drawing on turtle worksheets and the console on the others. Max's staged hints of a text or choice task are
+  * its hint cards, shown one after another. Element IDs follow the worksheet stem and the task and subtask positions
+  * (`primm-turtleFor-t2-s1`).
   */
 case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFactory {
 
@@ -59,8 +59,13 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
     val introduction = container(ElementId(s"primm-${nameFromKey(stem)}-introduction-box"), key("introductionTitle"), List(
       text(s"${stem}Description"),
       contentDisplay(ElementId(s"primm-$stem-image"), key(s"${stem}Image"))))
-    val program = container(ElementId(s"primm-${nameFromKey(stem)}-program-box"), key("programTitle"), text(s"${stem}Program") +:
-      List.tabulate(sheet.helpers)(index => collapsible(s"${stem}Helper${index}Title", s"${stem}Helper${index}Text")))
+    val p = s"primm-${nameFromKey(stem)}-program"
+    val columns = ColumnPanel(ElementId(s"$p-columns"), Seq(
+      container(ElementId(s"$p-text-box"), key("programTextTitle"), List(text(s"${stem}Program"))),
+      container(ElementId(s"$p-helpers-box"), key("codeHelpersTitle"),
+        List.tabulate(sheet.helpers)(index => collapsible(s"${stem}Helper${index}Title", s"${stem}Helper${index}Text")))))
+    val program = container(ElementId(s"$p-box"), key("programTitle"),
+      Option.when(sheet.programIntro)(text(s"${stem}ProgramIntro")).toList :+ columns)
     val tasks = sheet.tasks.zipWithIndex.map((task, index) => taskContainer(sheet, task, index))
     section(ElementId(s"primm-$stem"), key(s"${stem}Title"), introduction +: program +: tasks)
   }
@@ -70,21 +75,13 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
     val lead = Option.when(task.description)(text(s"${t}Description")).toList ++
       List.tabulate(task.helpers)(index => collapsible(s"${t}Helper${index}Title", s"${t}Helper${index}Text"))
     container(ElementId("primm-" + nameFromKey(t)), key(s"${t}Title"), lead ++ task.subtasks.zipWithIndex.flatMap((subtask, index) =>
-      subtaskElements(sheet, s"primm-${sheet.stem}-t$taskIndex-s$index", s"${t}S$index", subtask)) ++
-      survey(s"primm-${sheet.stem}-t$taskIndex-survey"))
+      subtaskElements(sheet, s"primm-${sheet.stem}-t$taskIndex-s$index", s"${t}S$index", subtask)))
   }
-
-  /** The worksheets' optional feedback after each task: two ratings on five points and a text for problems. */
-  private def survey(id: String): List[WorkbookElement] = List(
-    contentDisplay(ElementId(s"$id-title"), key("surveyTitle")),
-    AssignmentInteraction.likert(ElementId(id), None, List(lm("surveyLiked"), lm("surveyConfident")),
-      List.tabulate(5)(index => lm(s"surveyScale$index"))),
-    contentDisplay(ElementId(s"$id-problems-prompt"), key("surveyProblems")),
-    TextInteraction(ElementId(s"$id-problems")))
 
   private def subtaskElements(sheet: PrimmSheet, id: String, s: String, subtask: PrimmSubtask): List[WorkbookElement] = {
     val task = lm(s"${s}Task")
-    val hints = Option.when(subtask.phrasing)(lm(s"${s}Phrasing")).toList ++ List.tabulate(subtask.hints)(index => lm(s"${s}Hint$index"))
+    val hints = Option.when(subtask.phrasing)(lm(s"${s}Phrasing")).toList ++ List.tabulate(subtask.hints)(index => lm(s"${s}Hint$index")) ++
+      subtask.sharedHints.map(lm)
     // The task's picture, below its text, or above the choice that shows the text as its question.
     val image = Option.when(subtask.image)(text(s"${s}Image")).toList
     val taskText = text(s"${s}Task") :: image
@@ -152,7 +149,9 @@ object CreatePrimmPythonWorkbook {
   def program(code: String): ProgrammingState =
     ProgrammingState.fromRaw(code, Python).updateDependencies(_ ++ ProgrammingEditorConfig.python.allowedDependencies.toSet)
 
-  case class PrimmSheet(stem: String, program: String, helpers: Int, tasks: Seq[PrimmTask]) {
+  /** A worksheet: its `program` stands beside the explanations of its parts (`helpers` of them), after the text
+    * `<stem>ProgramIntro` where `programIntro` says so. */
+  case class PrimmSheet(stem: String, program: String, helpers: Int, tasks: Seq[PrimmTask], programIntro: Boolean = false) {
     /** What the sheet's editors show beside the program: the drawing of a turtle program, else what it prints. */
     def preview: ExercisePreviews = if program.contains("from turtle import") then ExercisePreviews.FromGraders
     else ExercisePreviews.Listed(Seq(ExercisePreviews.console), Nil)
@@ -161,9 +160,11 @@ object CreatePrimmPythonWorkbook {
   case class PrimmTask(description: Boolean, helpers: Int, subtasks: Seq[PrimmSubtask])
 
   /** `phrasing` adds Max's sentence starters (`<key>Phrasing`) and `hints` is the number of his staged hints
-    * (`<key>Hint<index>`), all shown as hint cards, the sentence starters first; `image` shows the task's picture (`<key>Image`) below its text.
+    * (`<key>Hint<index>`), all shown as hint cards, the sentence starters first, then the hints several subtasks share
+    * (`sharedHints`, keys of their own); `image` shows the task's picture (`<key>Image`) below its text.
     */
-  case class PrimmSubtask(answer: PrimmAnswer, phrasing: Boolean, hints: Int, image: Boolean = false)
+  case class PrimmSubtask(answer: PrimmAnswer, phrasing: Boolean, hints: Int, image: Boolean = false,
+      sharedHints: Seq[String] = Nil)
 
   enum PrimmAnswer {
     /** Text only; the editor follows where it asks to run code. */

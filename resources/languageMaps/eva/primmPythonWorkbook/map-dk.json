@@ -2,26 +2,18 @@
   "workbookTitle": "Kom i gang med Python med PRIMM",
   "overviewSection": "Oversigt",
   "overviewText": {
-    "markdown": "Arbejdsarkene introducerer Python efter PRIMM-princippet: Først forudsiger du, hvad et program gør (*Predict*), kører det (*Run*), undersøger det (*Investigate*), ændrer det (*Modify*) og skriver til sidst din egen kode (*Make*). Du skriver og kører programmer direkte her i editoren."
+    "markdown": "Velkommen til Python!\n\nPython er et meget **højniveau-programmeringssprog**, det vil sige: Kommandoerne ligger meget tæt på naturligt sprog. Til sammenligning er assembler et programmeringssprog, der ligger tæt på et maskinsprog på processorniveau og arbejder med de grundlæggende kommandoer. Fordelen ved assembler er, at programmeringen er utroligt effektiv, fordi hver enkelt bit kan flyttes og behandles for sig.\n\nSom vi allerede har set i Johnny, er programmer i assembler yderst besværlige at skrive og kræver en dyb forståelse af de enkelte kommandoer og deres anvendelsesmuligheder. De er derfor uegnede som indgang til mere omfattende programmering.\n\nArbejdsarkene introducerer Python efter PRIMM-princippet: Først forudsiger du, hvad et program gør (*Predict*), kører det (*Run*), undersøger det (*Investigate*), ændrer det (*Modify*) og skriver til sidst din egen kode (*Make*). Du skriver og kører programmer direkte her i editoren."
   },
   "credits": {
     "markdown": "Arbejdsark: Maximilian Droste, [Digitales Arbeitsblatt PRIMM](https://github.com/doktoroste/digitales-arbeitsblatt-primm)."
   },
   "introductionTitle": "Introduktion",
-  "programTitle": "Program",
-  "codeHelpersTitle": "Forklaringer til koden",
+  "programTitle": "Programmet",
+  "programTextTitle": "Programteksten",
+  "comparePredictionHint0": "Se på din forudsigelse fra opgave 1 igen, og sammenlign den trin for trin med det, programmet udskriver eller tegner.",
+  "comparePredictionHint1": "Hvis resultatet afviger, så find den linje, hvorfra din forudsigelse ikke længere passer, og overvej, hvad den kommando faktisk gør.",
+  "codeHelpersTitle": "Yderligere forklaringer",
   "runEditorTitle": "Kør koden",
-  "surveyTitle": {
-    "markdown": "**Feedback på opgaven**"
-  },
-  "surveyLiked": "Hvordan kunne du lide opgaven? (-- = slet ikke, ++ = rigtig godt)",
-  "surveyConfident": "Hvor sikker er du på, at dit svar er korrekt? (-- = usikker, ++ = sikker)",
-  "surveyProblems": "Var der problemer, mens du arbejdede med opgaven? Her kan du give feedback på opgaven.",
-  "surveyScale0": "--",
-  "surveyScale1": "-",
-  "surveyScale2": "o",
-  "surveyScale3": "+",
-  "surveyScale4": "++",
   "checkLoop": "Koden bruger en løkke.",
   "checkDifference": "Programmet udskriver kun differensen 5.",
   "checkProduct": "Programmet udskriver kun produktet 50.",
@@ -64,7 +56,7 @@
   "checkStops": "En liste indeholder præcis de krævede stationer i den rigtige rækkefølge.",
   "einstiegTitle": "Fra assemblerkode til Python: En første introduktion",
   "einstiegDescription": {
-    "markdown": "Velkommen til Python!\n\nPython er et meget **højniveau-programmeringssprog**, det vil sige: Kommandoerne ligger meget tæt på naturligt sprog. Til sammenligning er assembler et programmeringssprog, der ligger tæt på et maskinsprog på processorniveau og arbejder med de grundlæggende kommandoer. Fordelen ved assembler er, at programmeringen er utroligt effektiv, fordi hver enkelt bit kan flyttes og behandles for sig.\n\nSom vi allerede har set i Johnny, er programmer i assembler yderst besværlige at skrive og kræver en dyb forståelse af de enkelte kommandoer og deres anvendelsesmuligheder. De er derfor uegnede som indgang til mere omfattende programmering.\n\nPå billedet ser du assemblerkode, som du allerede burde kende fra Johnny. I denne introduktionsøvelse skal du analysere en enkel Python-kode, der skal gøre præcis det samme."
+    "markdown": "På billedet ser du assemblerkode, som du allerede burde kende fra Johnny."
   },
   "einstiegImage": {
     "image": "primmPython/01_python_maschinencode.jpg",
@@ -75,6 +67,9 @@
       "licence": "cc",
       "author": "Pablo BD"
     }
+  },
+  "einstiegProgramIntro": {
+    "markdown": "I denne introduktionsøvelse skal du analysere en enkel Python-kode, der skal gøre præcis det samme."
   },
   "einstiegHelper0Title": {
     "markdown": "`a`"
@@ -109,11 +104,11 @@
   "einstiegT0S1Task": "Angiv, hvad du forventer, at koden udskriver.",
   "einstiegT0S1Option0": "5",
   "einstiegT0S1Explanation0": {
-    "markdown": "I koden tildeles værdierne `5` og `7` først variablerne `a` og `b`. Derefter lægges de to værdier sammen, og resultatet gemmes i variablen `c`. Udskriften er derfor ikke `5`, men resultatet af additionen."
+    "markdown": "`5` er værdien af variablen `a`. Men programmet udskriver `c`. Se igen efter, hvilken værdi der gemmes i `c`."
   },
   "einstiegT0S1Option1": "7",
   "einstiegT0S1Explanation1": {
-    "markdown": "I koden tildeles værdierne `5` og `7` først variablerne `a` og `b`. Derefter lægges de to værdier sammen, og resultatet gemmes i variablen `c`. Udskriften er derfor ikke `7`, men resultatet af additionen."
+    "markdown": "`7` er værdien af variablen `b`. Men programmet udskriver `c`. Se igen efter, hvilken værdi der gemmes i `c`."
   },
   "einstiegT0S1Option2": "12",
   "einstiegT0S1Explanation2": {
@@ -121,7 +116,7 @@
   },
   "einstiegT0S1Option3": "57",
   "einstiegT0S1Explanation3": {
-    "markdown": "I koden tildeles værdierne `5` og `7` først variablerne `a` og `b`. Da begge værdier er hele tal, lægges de derefter sammen, og resultatet gemmes i variablen `c`. Udskriften er derfor ikke `57`, men resultatet af additionen."
+    "markdown": "`57` får man ved at skrive `5` og `7` ved siden af hinanden. Overvej, om `a` og `b` her er tekster eller tal, og hvad `+` så gør."
   },
   "einstiegT0S2Task": {
     "markdown": "Angiv, hvad du forventer, at koden udskriver med værdierne `a = 24` og `b = 18`."
@@ -368,11 +363,11 @@
   "turtleWhileT0S0Task": "Angiv, hvor mange gange løkken i linje 6 gentages.",
   "turtleWhileT0S0Option0": "1 gang",
   "turtleWhileT0S0Explanation0": {
-    "markdown": "Løkken udføres, så længe betingelsen `laenge < 200` er opfyldt. Variablen `laenge` starter ved `5` og øges med `2` i hvert gennemløb. Løkken udføres altså, indtil `laenge` når eller overskrider værdien `200`. I alt udføres løkken `98` gange."
+    "markdown": "Løkken kører ikke kun én gang: efter hvert gennemløb tjekkes betingelsen `laenge < 200` igen. Overvej, hvor ofte den er opfyldt."
   },
   "turtleWhileT0S0Option1": "50 gange",
   "turtleWhileT0S0Explanation1": {
-    "markdown": "Løkken udføres, så længe betingelsen `laenge < 200` er opfyldt. Variablen `laenge` starter ved `5` og øges med `2` i hvert gennemløb. Løkken udføres altså, indtil `laenge` når eller overskrider værdien `200`. I alt udføres løkken `98` gange."
+    "markdown": "Det ville være 50 gennemløb, hvis `laenge` voksede med 4 i hvert gennemløb. Se igen efter, hvor meget `laenge` faktisk øges, og hvilken værdi den starter med."
   },
   "turtleWhileT0S0Option2": "98 gange",
   "turtleWhileT0S0Explanation2": {
@@ -380,15 +375,15 @@
   },
   "turtleWhileT0S0Option3": "100 gange",
   "turtleWhileT0S0Explanation3": {
-    "markdown": "Løkken udføres, så længe betingelsen `laenge < 200` er opfyldt. Variablen `laenge` starter ved `5` og øges med `2` i hvert gennemløb. Løkken udføres altså, indtil `laenge` når eller overskrider værdien `200`. I alt udføres løkken `98` gange."
+    "markdown": "Det ville være 100 gennemløb, hvis `laenge` startede ved `0` og voksede med `2` i hvert gennemløb. Se igen efter, hvilken værdi `laenge` starter med."
   },
   "turtleWhileT0S0Option4": "195 gange",
   "turtleWhileT0S0Explanation4": {
-    "markdown": "Løkken udføres, så længe betingelsen `laenge < 200` er opfyldt. Variablen `laenge` starter ved `5` og øges med `2` i hvert gennemløb. Løkken udføres altså, indtil `laenge` når eller overskrider værdien `200`. I alt udføres løkken `98` gange."
+    "markdown": "Løkken starter ved `5` og kører op til `200`. Det ville faktisk være 195 skridt, hvis løkken blev udført én gang for hvert tal derimellem. Men se igen nøje efter, om det faktisk er tilfældet."
   },
   "turtleWhileT0S0Option5": "200 gange",
   "turtleWhileT0S0Explanation5": {
-    "markdown": "Løkken udføres, så længe betingelsen `laenge < 200` er opfyldt. Variablen `laenge` starter ved `5` og øges med `2` i hvert gennemløb. Løkken udføres altså, indtil `laenge` når eller overskrider værdien `200`. I alt udføres løkken `98` gange."
+    "markdown": "`200` i betingelsen `laenge < 200` er en grænse for værdien af `laenge`, ikke antallet af gennemløb. Se efter, hvilken værdi `laenge` starter med, og hvor meget den vokser i hvert gennemløb."
   },
   "turtleWhileT0S1Task": "Beskriv eller skitsér, hvilken grafik du forventer af koden. Du kan også lave en grov tegning, f.eks. i Paint.",
   "turtleWhileT0S1Phrasing": {
@@ -761,11 +756,11 @@
   },
   "turtleVerzweigungenT2S1Option0": "er større end 2.",
   "turtleVerzweigungenT2S1Explanation0": {
-    "markdown": "Betingelsen i linje 8 kontrollerer, om variablen `i` er et lige tal. Det sker med udtrykket `i % 2 == 0`, som bruger modulo-operatoren til at kontrollere, om resten ved divisionen af `i` med `2` er lig med `0`."
+    "markdown": "Betingelsen `i % 2 == 0` sammenligner ikke `i` med `2`. Se på, hvad operatoren `%` beregner."
   },
   "turtleVerzweigungenT2S1Option1": "er mindre end 2.",
   "turtleVerzweigungenT2S1Explanation1": {
-    "markdown": "Betingelsen i linje 8 kontrollerer, om variablen `i` er et lige tal. Det sker med udtrykket `i % 2 == 0`, som bruger modulo-operatoren til at kontrollere, om resten ved divisionen af `i` med `2` er lig med `0`."
+    "markdown": "Betingelsen `i % 2 == 0` sammenligner ikke `i` med `2`. Se på, hvad operatoren `%` beregner."
   },
   "turtleVerzweigungenT2S1Option2": "er et lige tal.",
   "turtleVerzweigungenT2S1Explanation2": {
@@ -773,7 +768,7 @@
   },
   "turtleVerzweigungenT2S1Option3": "er et ulige tal.",
   "turtleVerzweigungenT2S1Explanation3": {
-    "markdown": "Betingelsen i linje 8 kontrollerer, om variablen `i` er et lige tal. Det sker med udtrykket `i % 2 == 0`, som bruger modulo-operatoren til at kontrollere, om resten ved divisionen af `i` med `2` er lig med `0`."
+    "markdown": "Næsten: betingelsen tjekker resten ved division af `i` med `2`. Overvej, for hvilke tal denne rest er `0`."
   },
   "turtleVerzweigungenT2S2Task": {
     "markdown": "Angiv, hvilken slags værdi der kan gives i parenteserne til funktionen `goto()` i linje 3."
@@ -972,7 +967,7 @@
   },
   "verzweigungenT0S0Option0": "Wochenende!",
   "verzweigungenT0S0Explanation0": {
-    "markdown": "Når man indtaster `Freitag`, vises udskriften `Fast Wochenende!` (næsten weekend). Det skyldes, at betingelsen i `elif`-sætningen er opfyldt, når den indtastede værdi er `Freitag`."
+    "markdown": "`Wochenende!` vises kun, når betingelsen i linje 2 er opfyldt. Tjek, om den er opfyldt for `Freitag`."
   },
   "verzweigungenT0S0Option1": "Fast Wochenende!",
   "verzweigungenT0S0Explanation1": {
@@ -980,7 +975,7 @@
   },
   "verzweigungenT0S0Option2": "Noch ein Arbeitstag.",
   "verzweigungenT0S0Explanation2": {
-    "markdown": "Når man indtaster `Freitag`, vises udskriften `Fast Wochenende!` (næsten weekend). Det skyldes, at betingelsen i `elif`-sætningen er opfyldt, når den indtastede værdi er `Freitag`."
+    "markdown": "`Noch ein Arbeitstag.` vises kun, når ingen af betingelserne før den er opfyldt. Tjek betingelserne i linje 2 og 4 igen for `Freitag`."
   },
   "verzweigungenT0S1Task": "Beskriv med dine egne ord, hvad koden gør.",
   "verzweigungenT0S1Phrasing": {
@@ -1426,15 +1421,15 @@
   },
   "caesarT0S1Option0": "D",
   "caesarT0S1Explanation0": {
-    "markdown": "Forskydningen `shift` lægges til Unicode-værdien af tegnet `char`, så `H` (Unicode 72) forskydes med 3 og giver `K` (Unicode 75)."
+    "markdown": "`D` står fire bogstaver før `H`. Se på, om `shift` lægges til eller trækkes fra i linje 4, og hvor mange pladser der forskydes."
   },
   "caesarT0S1Option1": "E",
   "caesarT0S1Explanation1": {
-    "markdown": "Forskydningen `shift` lægges til Unicode-værdien af tegnet `char`, så `H` (Unicode 72) forskydes med 3 og giver `K` (Unicode 75)."
+    "markdown": "`E` står tre bogstaver før `H`. Se på, om `shift` lægges til eller trækkes fra i linje 4."
   },
   "caesarT0S1Option2": "J",
   "caesarT0S1Explanation2": {
-    "markdown": "Forskydningen `shift` lægges til Unicode-værdien af tegnet `char`, så `H` (Unicode 72) forskydes med 3 og giver `K` (Unicode 75)."
+    "markdown": "`J` står to bogstaver efter `H`. Tæl igen, hvor mange pladser der forskydes."
   },
   "caesarT0S1Option3": "K",
   "caesarT0S1Explanation3": {
@@ -1468,11 +1463,11 @@
   },
   "caesarT2S0Option2": "Integer",
   "caesarT2S0Explanation2": {
-    "markdown": "Datatypen `Integer` gemmer hele tal. Teksten er dog en tegnstreng og dermed en `String`."
+    "markdown": "Datatypen `Integer` gemmer hele tal. Se efter, hvilken værdi der overføres som `text` i kaldet i linje 17."
   },
   "caesarT2S0Option3": "Boolean",
   "caesarT2S0Explanation3": {
-    "markdown": "Datatypen `Boolean` gemmer kun to værdier: `True` eller `False`. Teksten er dog en tegnstreng og dermed en `String`."
+    "markdown": "Datatypen `Boolean` gemmer kun `True` eller `False`. Se efter, hvilken værdi der overføres som `text` i kaldet i linje 17."
   },
   "caesarT2S1Task": {
     "markdown": "Angiv den datatype, der overføres i parameteren `shift`."
@@ -1487,15 +1482,15 @@
   },
   "caesarT2S1Option1": "Float",
   "caesarT2S1Explanation1": {
-    "markdown": "Selvom det er muligt at overføre `shift` som `Float`, giver det ikke mening. Koden forskyder bogstaver, men der findes ingen 'halve' bogstaver. `shift` bør derfor altid være et helt tal og dermed en `Integer`."
+    "markdown": "En `Float` ville være mulig, men giver ikke mening: der findes ingen \"halve\" bogstaver. Overvej, hvilken slags tal en forskydning med hele bogstaver kræver."
   },
   "caesarT2S1Option2": "String",
   "caesarT2S1Explanation2": {
-    "markdown": "Selvom det er muligt at overføre `shift` som `String`, giver det ikke mening. I mange programmeringssprog er visse beregninger først mulige eller korrekte, når værdier er gemt som hele tal. `shift` bør altid være et helt tal og dermed en `Integer`."
+    "markdown": "Python kan ikke lægge en tekst til `ord(char)` i linje 4. Se efter, hvilken værdi der sættes som `shift` i linje 16."
   },
   "caesarT2S1Option3": "Char",
   "caesarT2S1Explanation3": {
-    "markdown": "Selvom det er muligt at overføre `shift` som `Char`, giver det ikke mening. `shift` er et tal, der angiver, hvor mange pladser bogstaverne skal forskydes. `shift` bør derfor altid være et helt tal og dermed en `Integer`."
+    "markdown": "En `Char` er et enkelt tegn. Men `shift` angiver, hvor mange pladser der forskydes. Overvej, hvilken datatype der passer til det."
   },
   "caesarT2S2Task": {
     "markdown": "Angiv, hvor mange gange `for`-løkken i linje 11 gennemløbes."
@@ -1508,7 +1503,7 @@
   },
   "caesarT2S2Option0": "Præcis 10 gange",
   "caesarT2S2Explanation0": {
-    "markdown": "Løkken gennemløbes ikke kun 10 gange, men lige så mange gange, som teksten `text` har tegn. Teksten `text` har 13 tegn, så her gennemløbes løkken 13 gange."
+    "markdown": "Løkken `for char in text` kører ikke et fast antal gange. Overvej, hvad antallet af gennemløb afhænger af."
   },
   "caesarT2S2Option1": "Præcis 13 gange",
   "caesarT2S2Explanation1": {
@@ -1520,7 +1515,7 @@
   },
   "caesarT2S2Option3": "Præcis 3 gange",
   "caesarT2S2Explanation3": {
-    "markdown": "Løkken gennemløbes ikke kun 3 gange, men lige så mange gange, som teksten `text` har tegn. Her er det 13 tegn."
+    "markdown": "`3` er værdien af `shift`, ikke antallet af gennemløb. Overvej, hvad antallet af gennemløb af `for char in text` afhænger af."
   },
   "caesarT2S3Task": {
     "markdown": "Begrund, hvorfor funktionen `ord()` ikke kan udelades i koden."
@@ -1528,11 +1523,17 @@
   "caesarT2S3Hint0": "Hvilken værdi overføres som funktionens parameter?",
   "caesarT2S3Hint1": "Hvad hedder den variabel, som resultatet af denne funktion gemmes i?",
   "caesarT2S3Option0": "Fordi denne funktion først omdanner tekstens tegn til store bogstaver.",
-  "caesarT2S3Explanation0": "Funktionen bruges til at finde tegnets Unicode-værdi, ikke til at omdanne det til et stort bogstav. Udelades den, kan koden ikke fungere korrekt, da bogstaver ikke bare kan lægges sammen.",
+  "caesarT2S3Explanation0": {
+    "markdown": "En anden funktion i linje 3 laver om til store bogstaver. Se på, hvad `ord()` gør med tegnet, og hvorfor det er nødvendigt for additionen i linje 4."
+  },
   "caesarT2S3Option1": "Funktionen returnerer tegnet for en Unicode-værdi. Uden den ville der kun blive returneret tal.",
-  "caesarT2S3Explanation1": "Funktionen bruges til at finde tegnets Unicode-værdi. Udelades den, kan koden ikke fungere korrekt, da bogstaver ikke bare kan lægges sammen.",
+  "caesarT2S3Explanation1": {
+    "markdown": "Denne beskrivelse passer til en anden funktion i koden. Se efter, om `ord()` laver et tegn om til et tal eller et tal om til et tegn."
+  },
   "caesarT2S3Option2": "Funktionen er ikke relevant for koden, den kan udelades.",
-  "caesarT2S3Explanation2": "Funktionen bruges til at finde tegnets Unicode-værdi. Udelades den, kan koden ikke fungere korrekt, da bogstaver ikke bare kan lægges sammen.",
+  "caesarT2S3Explanation2": {
+    "markdown": "Overvej, hvad linje 4 ville lægge sammen uden `ord()`: et bogstav og et tal. Kan Python det?"
+  },
   "caesarT2S3Option3": "Funktionen finder et tegns Unicode-værdi. Uden den ville koden ikke fungere, da chars ikke bare kan lægges sammen.",
   "caesarT2S3Explanation3": {
     "markdown": "Funktionen returnerer for eksempel Unicode-værdien af tegnet `H`, som er 72. Med dette tal kan forskydningen med værdien af `shift` så ske."
@@ -1543,15 +1544,21 @@
   "caesarT2S4Hint0": "Hvilken værdi overføres som funktionens parameter?",
   "caesarT2S4Hint1": "Hvilken værdi ville blive returneret uden denne funktion?",
   "caesarT2S4Option0": "Funktionen er ikke relevant for koden, den kan udelades.",
-  "caesarT2S4Explanation0": "Funktionen returnerer det tegn, der hører til Unicode-koden. Uden den ville der kun blive returneret tal.",
+  "caesarT2S4Explanation0": {
+    "markdown": "Overvej, hvad linje 5 ville returnere uden `chr()`, og om det stadig er et krypteret bogstav."
+  },
   "caesarT2S4Option1": "Funktionen returnerer det tegn, der hører til Unicode-koden. Uden den ville der kun blive returneret tal.",
   "caesarT2S4Explanation1": {
     "markdown": "Funktionen returnerer for eksempel det tegn, der hører til Unicode-koden 72, altså `H`."
   },
   "caesarT2S4Option2": "Funktionen finder et tegns Unicode-værdi. Uden den ville koden ikke fungere, da chars ikke bare kan lægges sammen.",
-  "caesarT2S4Explanation2": "Funktionen returnerer det tegn, der hører til Unicode-koden. Uden den ville der kun blive returneret tal.",
+  "caesarT2S4Explanation2": {
+    "markdown": "Denne beskrivelse passer til en anden funktion i koden. Se efter, om `chr()` laver et tegn om til et tal eller et tal om til et tegn."
+  },
   "caesarT2S4Option3": "Fordi denne funktion først omdanner tekstens tegn til store bogstaver.",
-  "caesarT2S4Explanation3": "Funktionen returnerer det tegn, der hører til Unicode-koden. Uden den ville der kun blive returneret tal.",
+  "caesarT2S4Explanation3": {
+    "markdown": "En anden funktion i linje 3 laver om til store bogstaver. Se på, hvad `chr()` gør med `new_position` i linje 5."
+  },
   "caesarT2S5Task": {
     "markdown": "Forklar koden i linje 4: `new_position = ord(char) + shift`"
   },
@@ -1592,7 +1599,7 @@
     "markdown": "Mellemrum og tegnsætning forskydes også med værdien af `shift` (linje 4)."
   },
   "caesarT2S6Explanation0": {
-    "markdown": "Da det ikke ville give mening at forskyde mellemrum og tegnsætning, undersøger `if`-tjekket i linje 2, om tegnet er et bogstav. Hvis ikke (`else`), overtages det uændret i linje 7."
+    "markdown": "Se på, hvornår linje 4 overhovedet udføres. Det afgør betingelsen i linje 2."
   },
   "caesarT2S6Option1": "Mellemrum og tegnsætning overtages uændret (linje 7).",
   "caesarT2S6Explanation1": {
@@ -1600,11 +1607,11 @@
   },
   "caesarT2S6Option2": "Der vises en fejlmeddelelse (linje 7).",
   "caesarT2S6Explanation2": {
-    "markdown": "Koden viser ingen fejlmeddelelse. `if`-tjekket i linje 2 undersøger, om tegnet er et bogstav. Hvis ikke (`else`), overtages det uændret i linje 7."
+    "markdown": "Koden giver ingen fejlmeddelelse nogen steder. Se på, hvad betingelsen i linje 2 og `else`-grenen gør med disse tegn."
   },
   "caesarT2S6Option3": "Mellemrum og tegnsætning fjernes fra teksten (linje 3).",
   "caesarT2S6Explanation3": {
-    "markdown": "Der fjernes ingen tegn fra den indtastede tekst. `if`-tjekket i linje 2 undersøger, om tegnet er et bogstav. Hvis ikke (`else`), overtages det uændret i linje 7."
+    "markdown": "Linje 3 laver bogstaver om til store bogstaver; den fjerner ingen tegn. Se på, hvad `else`-grenen gør med mellemrum og tegnsætning."
   },
   "caesarT2S7Task": {
     "markdown": "Forklar, hvorfor inputtene `\"hello, world!\"` og `\"HELLO, WORLD!\"` fører til den samme udskrift."
@@ -1615,12 +1622,16 @@
   },
   "caesarT2S7Option0": "Koden er fejlbehæftet og burde give forskellige udskrifter.",
   "caesarT2S7Explanation0": {
-    "markdown": "Koden er ikke fejlbehæftet. Med funktionen `upper()` i linje 3 omdanner den alle tegn til store bogstaver, før de krypteres. Derfor er udskriften den samme for begge input."
+    "markdown": "Det ens output er tilsigtet. Se på linje 3, og overvej, hvad der sker med hvert bogstav der."
   },
   "caesarT2S7Option1": "Da små og store bogstaver altid ligger præcis 26 tegn fra hinanden, er udskriften den samme.",
-  "caesarT2S7Explanation1": "Unicode-værdierne for store og små bogstaver er forskellige, så dette udsagn er ikke korrekt. Derfor omdanner koden i linje 3 alle tegn til store bogstaver, før de krypteres.",
+  "caesarT2S7Explanation1": {
+    "markdown": "Store og små bogstaver ligger 32 pladser fra hinanden i Unicode-tabellen, og koden forskyder ikke med den afstand. Se på, hvad der sker i linje 3."
+  },
   "caesarT2S7Option2": "Unicode-koden for store og små bogstaver er den samme, derfor er udskriften den samme.",
-  "caesarT2S7Explanation2": "Unicode-værdierne for store og små bogstaver er forskellige. Derfor omdanner koden i linje 3 alle tegn til store bogstaver, før de krypteres.",
+  "caesarT2S7Explanation2": {
+    "markdown": "Store og små bogstaver har forskellige Unicode-værdier, fx `A` 65 og `a` 97. Se på, hvad koden gør med hvert bogstav i linje 3."
+  },
   "caesarT2S7Option3": "Koden omdanner alle tegn til store bogstaver, før den krypterer dem.",
   "caesarT2S7Explanation3": {
     "markdown": "Med funktionen `upper()` i linje 3 omdanner koden alle tegn til store bogstaver, før de krypteres."
@@ -1836,11 +1847,11 @@
   },
   "notenT0S1Option1": "😐",
   "notenT0S1Explanation1": {
-    "markdown": "Lægger man værdierne `[1, 2, 1]` sammen, får man `4`. Deler man denne værdi med antallet af værdier, altså `3`, får man `1.33`. Da denne værdi er mindre end `2`, returneres emojien 🥳."
+    "markdown": "😐 kommer kun, når gennemsnittet er større end `2` og højst `4`. Beregn gennemsnittet af `[1, 2, 1]` igen."
   },
   "notenT0S1Option2": "😭",
   "notenT0S1Explanation2": {
-    "markdown": "Lægger man værdierne `[1, 2, 1]` sammen, får man `4`. Deler man denne værdi med antallet af værdier, altså `3`, får man `1.33`. Da denne værdi er mindre end `2`, returneres emojien 🥳."
+    "markdown": "😭 kommer kun, når gennemsnittet er større end `4`. Beregn gennemsnittet af `[1, 2, 1]` igen."
   },
   "notenT0S2Task": {
     "markdown": "Angiv, hvad funktionen `zeugnis_bewertung()` forventes at returnere, når alle kodelinjer køres, altså med værdierne `noten = [1, 4, 3, 5, 2]`."

@@ -2,26 +2,18 @@
   "workbookTitle": "Python-Einstieg mit PRIMM",
   "overviewSection": "Überblick",
   "overviewText": {
-    "markdown": "Die Arbeitsblätter führen nach dem PRIMM-Prinzip in Python ein: Sie sagen zuerst voraus, was ein Programm macht (*Predict*), führen es aus (*Run*), untersuchen es (*Investigate*), verändern es (*Modify*) und schreiben schließlich eigenen Code (*Make*). Programme schreiben und führen Sie direkt hier im Editor aus."
+    "markdown": "Willkommen zu Python!\n\nPython ist eine sehr **hohe Programmiersprache**, das heißt: Die Befehle sind sehr nah an der natürlichen Sprache. Im Vergleich dazu ist Assembler eine Programmiersprache, die nah an einer Maschinensprache auf der Prozessorebene ist und mit den grundlegenden Befehlen arbeitet. Der Vorteil von Assembler ist, dass die Programmierung unglaublich effizient ist, da jedes Bit einzeln verschoben und bearbeitet werden kann.\n\nWie wir im Johnny bereits gesehen haben, sind Programme mit Assembler äußerst umständlich zu schreiben und verlangen hohes Verständnis der einzelnen Befehle und derer Anwendungsmöglichkeiten. Für den Einstieg in die umfangreiche Programmierung sind sie daher ungeeignet.\n\nDie Arbeitsblätter führen nach dem PRIMM-Prinzip in Python ein: Du sagst zuerst voraus, was ein Programm macht (*Predict*), führst es aus (*Run*), untersuchst es (*Investigate*), veränderst es (*Modify*) und schreibst schließlich eigenen Code (*Make*). Programme schreibst und führst du direkt hier im Editor aus."
   },
   "credits": {
     "markdown": "Arbeitsblätter: Maximilian Droste, [Digitales Arbeitsblatt PRIMM](https://github.com/doktoroste/digitales-arbeitsblatt-primm)."
   },
   "introductionTitle": "Einführung",
-  "programTitle": "Programm",
-  "codeHelpersTitle": "Erklärungen zum Code",
+  "programTitle": "Das Programm",
+  "programTextTitle": "Der Programmtext",
+  "comparePredictionHint0": "Schau dir deine Vorhersage aus Aufgabe 1 noch einmal an und vergleiche sie Schritt für Schritt mit dem, was das Programm ausgibt oder zeichnet.",
+  "comparePredictionHint1": "Weicht das Ergebnis ab, such die Zeile, ab der deine Vorhersage nicht mehr stimmt, und überlege, was dieser Befehl tatsächlich macht.",
+  "codeHelpersTitle": "Weitere Erklärungen",
   "runEditorTitle": "Code ausführen",
-  "surveyTitle": {
-    "markdown": "**Feedback zur Aufgabe**"
-  },
-  "surveyLiked": "Wie hat Ihnen die Aufgabe gefallen? (-- = gar nicht gut, ++ = sehr gut)",
-  "surveyConfident": "Wie sicher sind Sie sich, dass Ihre Antwort korrekt ist? (-- = unsicher, ++ = sicher)",
-  "surveyProblems": "Gab es Probleme beim Bearbeiten der Aufgabe? Hier können Sie Feedback zur Aufgabe hinterlassen.",
-  "surveyScale0": "--",
-  "surveyScale1": "-",
-  "surveyScale2": "o",
-  "surveyScale3": "+",
-  "surveyScale4": "++",
   "checkLoop": "Der Code verwendet eine Schleife.",
   "checkDifference": "Das Programm gibt nur die Differenz 5 aus.",
   "checkProduct": "Das Programm gibt nur das Produkt 50 aus.",
@@ -64,7 +56,7 @@
   "checkStops": "Eine Liste enthält genau die geforderten Haltestellen in der richtigen Reihenfolge.",
   "einstiegTitle": "Vom Assembler-Code zu Python: Ein erster Einstieg",
   "einstiegDescription": {
-    "markdown": "Willkommen zu Python!\n\nPython ist eine sehr **hohe Programmiersprache**, das heißt: Die Befehle sind sehr nah an der natürlichen Sprache. Im Vergleich dazu ist Assembler eine Programmiersprache, die nah an einer Maschinensprache auf der Prozessorebene ist und mit den grundlegenden Befehlen arbeitet. Der Vorteil von Assembler ist, dass die Programmierung unglaublich effizient ist, da jedes Bit einzeln verschoben und bearbeitet werden kann.\n\nWie wir im Johnny bereits gesehen haben, sind Programme mit Assembler äußerst umständlich zu schreiben und verlangen hohes Verständnis der einzelnen Befehle und derer Anwendungsmöglichkeiten. Für den Einstieg in die umfangreiche Programmierung sind sie daher ungeeignet.\n\nIm Bild siehst du Assembler-Code, den du aus Johnny bereits kennen solltest. In dieser Einführungs-Übung wirst du einen einfachen Python-Code analysieren, der genau dasselbe machen soll."
+    "markdown": "Im Bild siehst du Assembler-Code, den du aus Johnny bereits kennen solltest."
   },
   "einstiegImage": {
     "image": "primmPython/01_python_maschinencode.jpg",
@@ -75,6 +67,9 @@
       "licence": "cc",
       "author": "Pablo BD"
     }
+  },
+  "einstiegProgramIntro": {
+    "markdown": "In dieser Einführungs-Übung wirst du einen einfachen Python-Code analysieren, der genau dasselbe machen soll."
   },
   "einstiegHelper0Title": {
     "markdown": "`a`"
@@ -96,24 +91,24 @@
   },
   "einstiegT0Title": "Aufgabe 1: Den Code beschreiben",
   "einstiegT0Description": {
-    "markdown": "In dieser Aufgabe sollen Sie den Code analysieren und verstehen, was er macht. Anschließend sollen Sie eine Prognose über die Ausgabe des Codes treffen. **Führen Sie den Code dazu noch nicht aus**, sondern versuchen Sie, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
-  "einstiegT0S0Task": "Beschreiben Sie, was der gezeigte Code macht.",
+  "einstiegT0S0Task": "Beschreibe, was der gezeigte Code macht.",
   "einstiegT0S0Phrasing": {
     "markdown": "- Der Code ...\n- Zuerst wird ...\n- Anschließend wird ...\n- Am Ende wird ..."
   },
-  "einstiegT0S0Hint0": "Gehen Sie den Code Zeile für Zeile durch und versuchen Sie, die Funktion der Zeilen nachzuvollziehen und zu beschreiben.",
+  "einstiegT0S0Hint0": "Geh den Code Zeile für Zeile durch und versuche, die Funktion der Zeilen nachzuvollziehen und zu beschreiben.",
   "einstiegT0S0Hint1": {
     "markdown": "Ein möglicher Start: *Der Code definiert zu Beginn zwei Variablen, denen Zahlen als Werte zugewiesen werden. Zuerst wird der Variable...*"
   },
-  "einstiegT0S1Task": "Nennen Sie die erwartete Ausgabe des Codes.",
+  "einstiegT0S1Task": "Nenne die erwartete Ausgabe des Codes.",
   "einstiegT0S1Option0": "5",
   "einstiegT0S1Explanation0": {
-    "markdown": "Im Code werden die Werte `5` und `7` zuerst den Variablen `a` und `b` zugewiesen. Anschließend werden die beiden Werte addiert und das Ergebnis in der Variable `c` gespeichert. Die Ausgabe ist daher nicht `5`, sondern das Ergebnis der Addition."
+    "markdown": "`5` ist der Wert der Variable `a`. Ausgegeben wird aber `c`. Schau noch einmal nach, welcher Wert in `c` gespeichert wird."
   },
   "einstiegT0S1Option1": "7",
   "einstiegT0S1Explanation1": {
-    "markdown": "Im Code werden die Werte `5` und `7` zuerst den Variablen `a` und `b` zugewiesen. Anschließend werden die beiden Werte addiert und das Ergebnis in der Variable `c` gespeichert. Die Ausgabe ist daher nicht `7`, sondern das Ergebnis der Addition."
+    "markdown": "`7` ist der Wert der Variable `b`. Ausgegeben wird aber `c`. Schau noch einmal nach, welcher Wert in `c` gespeichert wird."
   },
   "einstiegT0S1Option2": "12",
   "einstiegT0S1Explanation2": {
@@ -121,87 +116,87 @@
   },
   "einstiegT0S1Option3": "57",
   "einstiegT0S1Explanation3": {
-    "markdown": "Im Code werden die Werte `5` und `7` zuerst den Variablen `a` und `b` zugewiesen. Da es sich bei beiden Werten um ganze Zahlen handelt, werden diese anschließend addiert und das Ergebnis in der Variable `c` gespeichert. Die Ausgabe ist daher nicht `57`, sondern das Ergebnis der Addition."
+    "markdown": "`57` entsteht, wenn man `5` und `7` einfach hintereinander schreibt. Überlege, ob `a` und `b` hier Texte oder Zahlen sind und was `+` dann macht."
   },
   "einstiegT0S2Task": {
-    "markdown": "Nennen Sie die erwartete Ausgabe des Codes mit den Werten `a = 24` und `b = 18`."
+    "markdown": "Nenne die erwartete Ausgabe des Codes mit den Werten `a = 24` und `b = 18`."
   },
   "einstiegT0S2Explanation": {
     "markdown": "Wenn die Werte der Variablen `a` und `b` auf `24` bzw. `18` gesetzt werden, ergibt die Addition den Wert `42`, der in der Variable `c` gespeichert und am Ende ausgegeben wird."
   },
   "einstiegT1Title": "Aufgabe 2: Den Code ausführen",
-  "einstiegT1S0Task": "Führen Sie den Code aus.",
-  "einstiegT1S1Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage und erklären Sie, ob und warum Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "einstiegT1S0Task": "Führe den Code aus.",
+  "einstiegT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "einstiegT2Title": "Aufgabe 3: Den Code analysieren",
-  "einstiegT2S0Task": "Vergleichen Sie den Python-Code mit dem Assembler-Code im Bild oben. Nennen Sie mindestens zwei Unterschiede zwischen den beiden Codes.",
-  "einstiegT2S0Hint0": "Betrachten Sie die Anzahl der Zeilen in beiden Codes.",
-  "einstiegT2S0Hint1": "Betrachten Sie die Lesbarkeit der beiden Codes.",
-  "einstiegT2S0Hint2": "Betrachten Sie die Komplexität der beiden Codes.",
-  "einstiegT2S0Hint3": "Überlegen Sie, was Sie in beiden Codes ändern müssten, um eine dritte Zahl zu addieren.",
+  "einstiegT2S0Task": "Vergleiche den Python-Code mit dem Assembler-Code im Bild oben. Nenne mindestens zwei Unterschiede zwischen den beiden Codes.",
+  "einstiegT2S0Hint0": "Betrachte die Anzahl der Zeilen in beiden Codes.",
+  "einstiegT2S0Hint1": "Betrachte die Lesbarkeit der beiden Codes.",
+  "einstiegT2S0Hint2": "Betrachte die Komplexität der beiden Codes.",
+  "einstiegT2S0Hint3": "Überlege, was du in beiden Codes ändern müsstest, um eine dritte Zahl zu addieren.",
   "einstiegT2S1Task": {
-    "markdown": "Nennen Sie den Fachbegriff für die Elemente, die im Code mit `a`, `b` und `c` bezeichnet sind."
+    "markdown": "Nenne den Fachbegriff für die Elemente, die im Code mit `a`, `b` und `c` bezeichnet sind."
   },
-  "einstiegT2S1Hint0": "Betrachten Sie die Hilfestellungen zum Code weiter oben.",
+  "einstiegT2S1Hint0": "Betrachte die Hilfestellungen zum Code weiter oben.",
   "einstiegT2S1Hint1": {
     "markdown": "Die Elemente `a`, `b` und `c` speichern Werte."
   },
   "einstiegT2S1Explanation": {
     "markdown": "Die Elemente `a`, `b` und `c` sind Variablen. Variablen sind Speicherplätze, in denen Werte abgelegt werden können."
   },
-  "einstiegT2S2Task": "Ordnen Sie die einzelnen Zeilen des Python-Codes den Bestandteilen des EVA-Modells zu.",
+  "einstiegT2S2Task": "Ordne die einzelnen Zeilen des Python-Codes den Bestandteilen des EVA-Modells zu.",
   "einstiegT2S2Phrasing": {
     "markdown": "- Die Zeile `...` gehört zum Bestandteil ..."
   },
   "einstiegT3Title": "Aufgabe 4: Den Code verändern",
   "einstiegT3S0Task": {
-    "markdown": "Nennen und begründen Sie, welche Ausgaben Sie beim Ausführen des Codes erwarten, wenn Sie die ersten beiden Zeilen weglassen und stattdessen in Zeile 3 nur `c = a + b` stehen lassen."
+    "markdown": "Nenne und begründe, welche Ausgaben du beim Ausführen des Codes erwartest, wenn du die ersten beiden Zeilen weglässt und stattdessen in Zeile 3 nur `c = a + b` stehen lässt."
   },
   "einstiegT3S0Phrasing": {
     "markdown": "- Bei der Ausführung des Codes wird ...\n- Da die Variablen ... nicht definiert sind, ..."
   },
   "einstiegT3S0Hint0": "Was passiert, wenn im Code auf Variablen zugegriffen wird, die nicht definiert wurden?",
   "einstiegT3S1Task": {
-    "markdown": "Nennen und begründen Sie, welche Ausgaben Sie beim Ausführen des Codes erwarten, wenn Sie die ersten beiden Zeilen weglassen und stattdessen in Zeile 3 nur `c = 5 + 7` stehen lassen."
+    "markdown": "Nenne und begründe, welche Ausgaben du beim Ausführen des Codes erwartest, wenn du die ersten beiden Zeilen weglässt und stattdessen in Zeile 3 nur `c = 5 + 7` stehen lässt."
   },
   "einstiegT3S1Phrasing": {
     "markdown": "- Bei der Ausführung des Codes wird ...\n- Da der Variable c direkt ein Ergebnis einer ... zugewiesen wird, ..."
   },
   "einstiegT3S1Hint0": "Additionen können auch direkt mit Zahlenwerten durchgeführt werden, ohne dass diese vorher in Variablen gespeichert werden müssen.",
-  "einstiegT3S2Task": "Führen Sie die beiden vorherigen Änderungen nacheinander durch und überprüfen Sie Ihre Vorhersagen, indem Sie den Code jeweils ausführen.",
+  "einstiegT3S2Task": "Führe die beiden vorherigen Änderungen nacheinander durch und überprüfe deine Vorhersagen, indem du den Code jeweils ausführst.",
   "einstiegT3S3Task": {
-    "markdown": "Fügen Sie wieder den ursprünglichen Code ein. Ändern Sie den Code so ab, dass statt der Buchstaben `a` und `b` die Variablen `x` und `y` verwendet werden. Beschreiben Sie anschließend, was Sie geändert haben und warum der Code weiterhin funktioniert."
+    "markdown": "Füge wieder den ursprünglichen Code ein. Ändere den Code so ab, dass statt der Buchstaben `a` und `b` die Variablen `x` und `y` verwendet werden. Beschreibe anschließend, was du geändert hast und warum der Code weiterhin funktioniert."
   },
   "einstiegT4Title": "Aufgabe 5: Neuen Code schreiben",
   "einstiegT4S0Task": {
-    "markdown": "Schreiben Sie nun Code, der die Zahlen `x = 10` und `y = 5` voneinander subtrahiert."
+    "markdown": "Schreibe nun Code, der die Zahlen `x = 10` und `y = 5` voneinander subtrahiert."
   },
-  "einstiegT4S0Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie die Rechenoperation an.",
+  "einstiegT4S0Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe die Rechenoperation an.",
   "einstiegT4S0Hint1": {
-    "markdown": "Verwenden Sie den Minus-Operator `-` für die Subtraktion."
+    "markdown": "Verwende den Minus-Operator `-` für die Subtraktion."
   },
   "einstiegT4S1Task": {
-    "markdown": "Schreiben Sie nun Code, der die Zahlen `zahl1 = 10` und `zahl2 = 5` miteinander multipliziert."
+    "markdown": "Schreibe nun Code, der die Zahlen `zahl1 = 10` und `zahl2 = 5` miteinander multipliziert."
   },
-  "einstiegT4S1Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie die Rechenoperation an.",
+  "einstiegT4S1Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe die Rechenoperation an.",
   "einstiegT4S1Hint1": {
-    "markdown": "Verwenden Sie den Mal-Operator `*` für die Multiplikation."
+    "markdown": "Verwende den Mal-Operator `*` für die Multiplikation."
   },
   "einstiegT4S2Task": {
-    "markdown": "Schreiben Sie nun Code, der die Zahlen `dividend = 49` und `divisor = 7` miteinander dividiert."
+    "markdown": "Schreibe nun Code, der die Zahlen `dividend = 49` und `divisor = 7` miteinander dividiert."
   },
-  "einstiegT4S2Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie die Rechenoperation an.",
+  "einstiegT4S2Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe die Rechenoperation an.",
   "einstiegT4S2Hint1": {
-    "markdown": "Verwenden Sie den Divisions-Operator `/` für die Division."
+    "markdown": "Verwende den Divisions-Operator `/` für die Division."
   },
   "einstiegT4S3Task": {
-    "markdown": "Schreiben Sie nun Code, der zuerst die zwei Variablen `zahl1 = 10` und `zahl2 = 5` speichert. Anschließend sollen die Werte in den beiden Variablen getauscht werden, so dass `zahl1 = 5` und `zahl2 = 10` wird. Sie dürfen dabei nicht noch einmal die Zahlenwerte direkt verwenden, sondern müssen mit den Variablen arbeiten."
+    "markdown": "Schreibe nun Code, der zuerst die zwei Variablen `zahl1 = 10` und `zahl2 = 5` speichert. Anschließend sollen die Werte in den beiden Variablen getauscht werden, so dass `zahl1 = 5` und `zahl2 = 10` wird. Du darfst dabei nicht noch einmal die Zahlenwerte direkt verwenden, sondern musst mit den Variablen arbeiten."
   },
-  "einstiegT4S3Hint0": "Überlegen Sie, wie Sie eine dritte Variable verwenden können, um die Werte zu tauschen.",
+  "einstiegT4S3Hint0": "Überlege, wie du eine dritte Variable verwenden kannst, um die Werte zu tauschen.",
   "einstiegT4S3Hint1": {
-    "markdown": "Speichern Sie den Wert von `zahl1` zuerst in einer dritten Variable, bevor Sie `zahl1` den Wert von `zahl2` zuweisen."
+    "markdown": "Speichere den Wert von `zahl1` zuerst in einer dritten Variable, bevor du `zahl1` den Wert von `zahl2` zuweist."
   },
   "turtleEinstiegTitle": "Mit Python Turtle erste Grafiken erstellen",
-  "turtleEinstiegDescription": "Im ersten Arbeitsblatt haben Sie die Grundlagen von Python kennengelernt und einen einfachen Python-Code analysiert. In diesem Tutorial werden wir uns mit der Turtle-Grafik in Python beschäftigen. Mit dieser ist es möglich, über einfache Befehle Grafiken zu erstellen. So lässt sich Code direkt sichtbar machen.",
+  "turtleEinstiegDescription": "Im ersten Arbeitsblatt hast du die Grundlagen von Python kennengelernt und einen einfachen Python-Code analysiert. In diesem Tutorial werden wir uns mit der Turtle-Grafik in Python beschäftigen. Mit dieser ist es möglich, über einfache Befehle Grafiken zu erstellen. So lässt sich Code direkt sichtbar machen.",
   "turtleEinstiegImage": {
     "image": "primmPython/turtle-beispielgrafik.jpg",
     "caption": {
@@ -234,23 +229,23 @@
   "turtleEinstiegHelper3Text": "Mit diesem Code wird die Turtle um einen bestimmten Betrag nach rechts gedreht. Der Betrag wird in Grad angegeben und kann durch eine Zahl in den runden Klammern bestimmt werden.",
   "turtleEinstiegT0Title": "Aufgabe 1: Den Code beschreiben",
   "turtleEinstiegT0Description": {
-    "markdown": "In dieser Aufgabe sollen Sie den Code analysieren und verstehen, was er macht. Anschließend sollen Sie eine Prognose über die Ausgabe des Codes treffen. **Führen Sie den Code dazu noch nicht aus**, sondern versuchen Sie, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
-  "turtleEinstiegT0S0Task": "Beschreiben oder Skizzieren Sie, welche grafische Ausgabe Sie vom Code erwarten. Sie können auch eine Zeichnung anfertigen, z. B. in Paint.",
+  "turtleEinstiegT0S0Task": "Beschreibe oder skizziere, welche grafische Ausgabe du vom Code erwartest. Du kannst auch eine Zeichnung anfertigen, z. B. in Paint.",
   "turtleEinstiegT0S0Phrasing": {
     "markdown": "- Der Code zeichnet ...\n- Zuerst wird ... gezeichnet, danach ..."
   },
-  "turtleEinstiegT0S0Hint0": "Gehen Sie Zeile für Zeile durch den Code und versuchen Sie, die Funktion der Zeile in Paint zu zeichnen.",
-  "turtleEinstiegT0S0Hint1": "Betrachten Sie die Befehle im Code und überlegen Sie, welche Bewegungen die Turtle ausführt.",
+  "turtleEinstiegT0S0Hint0": "Geh Zeile für Zeile durch den Code und versuche, die Funktion der Zeile in Paint zu zeichnen.",
+  "turtleEinstiegT0S0Hint1": "Betrachte die Befehle im Code und überlege, welche Bewegungen die Turtle ausführt.",
   "turtleEinstiegT1Title": "Aufgabe 2: Den Code ausführen",
-  "turtleEinstiegT1S0Task": "Führen Sie den Code aus.",
-  "turtleEinstiegT1S1Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage und erklären Sie, ob und warum Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "turtleEinstiegT1S0Task": "Führe den Code aus.",
+  "turtleEinstiegT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleEinstiegT2Title": "Aufgabe 3: Den Code analysieren",
   "turtleEinstiegT2S0Task": {
     "markdown": "Welchen Wert erwartet der Code in der Funktion `pencolor()` (z. B. in Zeile 3) zwischen den beiden runden Klammern?"
   },
   "turtleEinstiegT2S0Hint0": {
-    "markdown": "Überlegen Sie, was die Funktion `pencolor()` macht und welche Art von Information sie benötigt, um die Stiftfarbe zu ändern."
+    "markdown": "Überlege, was die Funktion `pencolor()` macht und welche Art von Information sie benötigt, um die Stiftfarbe zu ändern."
   },
   "turtleEinstiegT2S0Explanation": {
     "markdown": "In der Funktion `pencolor()` wird eine Farbe angegeben, die die Stiftfarbe der Turtle-Grafik ändert. Dabei können entweder Farbnamen (z. B. `'red'`) oder Farbwerte (z. B. `#FF0000`) verwendet werden."
@@ -259,7 +254,7 @@
     "markdown": "Welchen Wert erwartet der Code in der Funktion `forward()` (z. B. in Zeile 4) zwischen den beiden runden Klammern?"
   },
   "turtleEinstiegT2S1Hint0": {
-    "markdown": "Überlegen Sie, was die Funktion `forward()` macht und welche Art von Information sie benötigt, um die Bewegung der Turtle zu bestimmen."
+    "markdown": "Überlege, was die Funktion `forward()` macht und welche Art von Information sie benötigt, um die Bewegung der Turtle zu bestimmen."
   },
   "turtleEinstiegT2S1Explanation": {
     "markdown": "In der Funktion `forward()` wird eine Zahl angegeben, die bestimmt, wie viele Pixel die Turtle vorwärts bewegt wird."
@@ -268,16 +263,16 @@
     "markdown": "Welchen Wert erwartet der Code in der Funktion `right()` (z. B. in Zeile 5) zwischen den beiden runden Klammern?"
   },
   "turtleEinstiegT2S2Hint0": {
-    "markdown": "Überlegen Sie, was die Funktion `right()` macht und welche Art von Information sie benötigt, um die Drehung der Turtle zu bestimmen."
+    "markdown": "Überlege, was die Funktion `right()` macht und welche Art von Information sie benötigt, um die Drehung der Turtle zu bestimmen."
   },
   "turtleEinstiegT2S2Explanation": {
     "markdown": "In der Funktion `right()` wird eine Zahl angegeben, die bestimmt, um wie viele Grad die Turtle nach rechts gedreht wird."
   },
-  "turtleEinstiegT2S3Task": "Vergleichen Sie den Python-Code mit dem Code aus dem ersten Arbeitsblatt, der zwei Zahlen addiert hat. Nennen Sie mindestens drei Unterschiede und drei Gemeinsamkeiten zwischen den beiden Codes.",
+  "turtleEinstiegT2S3Task": "Vergleiche den Python-Code mit dem Code aus dem ersten Arbeitsblatt, der zwei Zahlen addiert hat. Nenne mindestens drei Unterschiede und drei Gemeinsamkeiten zwischen den beiden Codes.",
   "turtleEinstiegT2S3Hint0": "Unterschiede könnten z. B. die verwendeten Bibliotheken, die Art der Befehle oder die Ausgabe sein.",
   "turtleEinstiegT3Title": "Aufgabe 4: Den Code verändern",
   "turtleEinstiegT3S0Task": {
-    "markdown": "Beschreiben Sie, welche Ausgaben Sie beim Ausführen des Codes erwarten, wenn Sie die Befehle `right(90)` durch `left(90)` ersetzen."
+    "markdown": "Beschreibe, welche Ausgaben du beim Ausführen des Codes erwartest, wenn du die Befehle `right(90)` durch `left(90)` ersetzt."
   },
   "turtleEinstiegT3S0Phrasing": {
     "markdown": "- Der Code zeichnet ...\n- Im Gegensatz zum ursprünglichen Code wird ..."
@@ -285,30 +280,30 @@
   "turtleEinstiegT3S0Hint0": {
     "markdown": "Der Befehl `left(90)` dreht die Turtle um 90 Grad nach links, während `right(90)` sie um 90 Grad nach rechts dreht."
   },
-  "turtleEinstiegT3S1Task": "Beschreiben Sie, welche Ausgabe Sie beim Ausführen des Codes erwarten, wenn Sie die Befehle right(90) durch right(45) ersetzen.",
+  "turtleEinstiegT3S1Task": "Beschreibe, welche Ausgabe du beim Ausführen des Codes erwartest, wenn du die Befehle `right(90)` durch `right(45)` ersetzt.",
   "turtleEinstiegT3S1Phrasing": {
     "markdown": "- Der Code zeichnet ...\n- Im Gegensatz zum ursprünglichen Code wird ..."
   },
   "turtleEinstiegT3S1Hint0": {
     "markdown": "Der Befehl `right(45)` dreht die Turtle um 45 Grad nach rechts, während `right(90)` sie um 90 Grad nach rechts dreht."
   },
-  "turtleEinstiegT3S2Task": "Führen Sie die beiden vorherigen Änderungen nacheinander durch und überprüfen Sie Ihre Vorhersagen, indem Sie den Code jeweils ausführen.",
+  "turtleEinstiegT3S2Task": "Führe die beiden vorherigen Änderungen nacheinander durch und überprüfe deine Vorhersagen, indem du den Code jeweils ausführst.",
   "turtleEinstiegT3S3Task": {
-    "markdown": "Fügen Sie wieder den ursprünglichen Code ein. Ändern Sie den Code so ab, dass statt der Buchstaben `a` und `b` die Variablen `x` und `y` verwendet werden. Beschreiben Sie anschließend, was Sie geändert haben und warum der Code weiterhin funktioniert."
+    "markdown": "Füge wieder den ursprünglichen Code ein. Ändere den Code so ab, dass statt der Buchstaben `a` und `b` die Variablen `x` und `y` verwendet werden. Beschreibe anschließend, was du geändert hast und warum der Code weiterhin funktioniert."
   },
   "turtleEinstiegT4Title": "Aufgabe 5: Neuen Code schreiben",
-  "turtleEinstiegT4S0Task": "Schreiben Sie nun Code, der die gleiche Grafik zeichnet wie der ursprüngliche Code, aber die Farben in umgekehrter Reihenfolge verwendet (also zuerst gelb, dann grün, dann blau, dann rot).",
+  "turtleEinstiegT4S0Task": "Schreibe nun Code, der die gleiche Grafik zeichnet wie der ursprüngliche Code, aber die Farben in umgekehrter Reihenfolge verwendet (also zuerst gelb, dann grün, dann blau, dann rot).",
   "turtleEinstiegT4S0Hint0": {
-    "markdown": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie die Farbnamen in den `pencolor()`-Funktionen an."
+    "markdown": "Kopiere die Struktur des ursprünglichen Codes und passe die Farbnamen in den `pencolor()`-Funktionen an."
   },
-  "turtleEinstiegT4S1Task": "Schreiben Sie nun Code, der statt der vier Seiten eines Quadrats die drei Seiten eines Dreiecks zeichnet. Verwenden Sie dabei die Farben rot, grün und blau.",
-  "turtleEinstiegT4S1Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie diesen an.",
-  "turtleEinstiegT4S2Task": "Schreiben Sie nun Code, der statt der vier Seiten eines Quadrats die sechs Seiten eines Sechsecks zeichnet. Verwenden Sie dabei die Farben rot, orange, gelb, grün, blau und violett. Außerdem soll die Seitenlänge 50 Pixel betragen.",
-  "turtleEinstiegT4S2Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie diesen an.",
-  "turtleEinstiegT4S3Task": "Passen Sie den Code aus der vorherigen Aufgabe so an, dass Sie die Seitenlänge nur noch an einer einzigen Stelle im Code ändern müssen, falls Sie die Seitenlänge anpassen möchten.",
-  "turtleEinstiegT4S3Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie diesen an.",
-  "turtleEinstiegT4S4Task": "Schreiben Sie nun Code, der statt der vier Seiten eines Quadrats die acht Seiten eines Achtecks zeichnet. Verwenden Sie dabei die Farben rot, orange, gelb, grün, blau, indigo, violett und pink. Außerdem soll die Seitenlänge 75 Pixel betragen.",
-  "turtleEinstiegT4S4Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie diesen an.",
+  "turtleEinstiegT4S1Task": "Schreibe nun Code, der statt der vier Seiten eines Quadrats die drei Seiten eines Dreiecks zeichnet. Verwende dabei die Farben rot, grün und blau.",
+  "turtleEinstiegT4S1Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe diesen an.",
+  "turtleEinstiegT4S2Task": "Schreibe nun Code, der statt der vier Seiten eines Quadrats die sechs Seiten eines Sechsecks zeichnet. Verwende dabei die Farben rot, orange, gelb, grün, blau und violett. Außerdem soll die Seitenlänge 50 Pixel betragen.",
+  "turtleEinstiegT4S2Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe diesen an.",
+  "turtleEinstiegT4S3Task": "Passe den Code aus der vorherigen Aufgabe so an, dass du die Seitenlänge nur noch an einer einzigen Stelle im Code ändern musst, falls du die Seitenlänge anpassen möchtest.",
+  "turtleEinstiegT4S3Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe diesen an.",
+  "turtleEinstiegT4S4Task": "Schreibe nun Code, der statt der vier Seiten eines Quadrats die acht Seiten eines Achtecks zeichnet. Verwende dabei die Farben rot, orange, gelb, grün, blau, indigo, violett und pink. Außerdem soll die Seitenlänge 75 Pixel betragen.",
+  "turtleEinstiegT4S4Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe diesen an.",
   "turtleWhileTitle": "Immer wieder dasselbe Spiel: Wenn sich Code wiederholen soll",
   "turtleWhileDescription": {
     "markdown": "In diesem Arbeitsblatt werden wir uns mit **Schleifen** in Python beschäftigen. Schleifen ermöglichen es, bestimmte Codeabschnitte mehrfach auszuführen, ohne sie wiederholt schreiben zu müssen. Dies ist besonders nützlich, um wiederkehrende Muster zu erstellen.\n\nEine der wichtigsten Schleifentypen ist die **while**-Schleife. Diese wird mit dem Schlüsselwort `while` eingeleitet, gefolgt von einer **Bedingung** und einem Doppelpunkt. So lange die Bedingung erfüllt ist, werden die Befehle im nachfolgenden Programmblock wiederholt. Der sich wiederholende Code muss dabei eingerückt sein.\n\nWhile-Schleifen sind dann interessant, wenn die Anzahl Durchläufe nicht zum vornherein feststeht. Sie läuft solange, wie die angegebene Bedingung wahr ist.\n\nDie Wiederholstruktur kann umgangssprachlich so formuliert werden: *Solange die folgende Bedingung erfüllt ist, führe den nachfolgenden Programmblock aus*."
@@ -363,16 +358,16 @@
   "turtleWhileHelper6Text": "Mit diesem Code wird die Turtle um einen bestimmten Betrag nach rechts gedreht. Der Betrag wird in Grad angegeben und kann durch eine Zahl in den runden Klammern bestimmt werden.",
   "turtleWhileT0Title": "Aufgabe 1: Den Code beschreiben",
   "turtleWhileT0Description": {
-    "markdown": "In dieser Aufgabe sollen Sie den Code analysieren und verstehen, was er macht. Anschließend sollen Sie eine Prognose über die Ausgabe des Codes treffen. **Führen Sie den Code dazu noch nicht aus**, sondern versuchen Sie, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
-  "turtleWhileT0S0Task": "Nennen Sie die Anzahl an Wiederholungen, die die Schleife in Zeile 6 ausführt.",
+  "turtleWhileT0S0Task": "Nenne die Anzahl an Wiederholungen, die die Schleife in Zeile 6 ausführt.",
   "turtleWhileT0S0Option0": "1 Mal",
   "turtleWhileT0S0Explanation0": {
-    "markdown": "Die Schleife wird so lange ausgeführt, wie die Bedingung `laenge < 200` erfüllt ist. Die Variable `laenge` startet bei `5` und wird in jedem Schleifendurchlauf um `2` erhöht. Die Schleife wird also ausgeführt, bis `laenge` den Wert `200` erreicht oder überschreitet. Insgesamt wird die Schleife `98` Mal ausgeführt."
+    "markdown": "Die Schleife läuft nicht nur einmal: Nach jedem Durchlauf wird die Bedingung `laenge < 200` erneut geprüft. Überlege, wie oft sie erfüllt ist."
   },
   "turtleWhileT0S0Option1": "50 Mal",
   "turtleWhileT0S0Explanation1": {
-    "markdown": "Die Schleife wird so lange ausgeführt, wie die Bedingung `laenge < 200` erfüllt ist. Die Variable `laenge` startet bei `5` und wird in jedem Schleifendurchlauf um `2` erhöht. Die Schleife wird also ausgeführt, bis `laenge` den Wert `200` erreicht oder überschreitet. Insgesamt wird die Schleife `98` Mal ausgeführt."
+    "markdown": "50 Durchläufe wären es, wenn `laenge` in jedem Durchlauf um 4 wächst. Schau noch einmal nach, um wie viel `laenge` tatsächlich erhöht wird und bei welchem Wert sie startet."
   },
   "turtleWhileT0S0Option2": "98 Mal",
   "turtleWhileT0S0Explanation2": {
@@ -380,53 +375,53 @@
   },
   "turtleWhileT0S0Option3": "100 Mal",
   "turtleWhileT0S0Explanation3": {
-    "markdown": "Die Schleife wird so lange ausgeführt, wie die Bedingung `laenge < 200` erfüllt ist. Die Variable `laenge` startet bei `5` und wird in jedem Schleifendurchlauf um `2` erhöht. Die Schleife wird also ausgeführt, bis `laenge` den Wert `200` erreicht oder überschreitet. Insgesamt wird die Schleife `98` Mal ausgeführt."
+    "markdown": "100 Durchläufe wären es, wenn `laenge` bei `0` startet und in jedem Durchlauf um `2` wächst. Schau noch einmal nach, mit welchem Wert `laenge` startet."
   },
   "turtleWhileT0S0Option4": "195 Mal",
   "turtleWhileT0S0Explanation4": {
-    "markdown": "Die Schleife wird so lange ausgeführt, wie die Bedingung `laenge < 200` erfüllt ist. Die Variable `laenge` startet bei `5` und wird in jedem Schleifendurchlauf um `2` erhöht. Die Schleife wird also ausgeführt, bis `laenge` den Wert `200` erreicht oder überschreitet. Insgesamt wird die Schleife `98` Mal ausgeführt."
+    "markdown": "Die Schleife startet bei `5` und läuft bis `200`. Das wären tatsächlich 195 Schritte, wenn die Schleife für jede Zahl dazwischen einmal ausgeführt wird. Schau aber noch einmal genau nach, ob das tatsächlich der Fall ist."
   },
   "turtleWhileT0S0Option5": "200 Mal",
   "turtleWhileT0S0Explanation5": {
-    "markdown": "Die Schleife wird so lange ausgeführt, wie die Bedingung `laenge < 200` erfüllt ist. Die Variable `laenge` startet bei `5` und wird in jedem Schleifendurchlauf um `2` erhöht. Die Schleife wird also ausgeführt, bis `laenge` den Wert `200` erreicht oder überschreitet. Insgesamt wird die Schleife `98` Mal ausgeführt."
+    "markdown": "Die `200` in der Bedingung `laenge < 200` ist eine Grenze für den Wert von `laenge`, nicht die Anzahl der Durchläufe. Schau nach, mit welchem Wert `laenge` startet und um wie viel sie in jedem Durchlauf wächst."
   },
-  "turtleWhileT0S1Task": "Beschreiben oder Skizzieren Sie, welche grafische Ausgabe Sie vom Code erwarten. Sie können auch eine grobe Zeichnung anfertigen, z. B. in Paint.",
+  "turtleWhileT0S1Task": "Beschreibe oder skizziere, welche grafische Ausgabe du vom Code erwartest. Du kannst auch eine grobe Zeichnung anfertigen, z. B. in Paint.",
   "turtleWhileT0S1Phrasing": {
     "markdown": "- Der Code zeichnet ...\n- So lange die Bedingung ... erfüllt ist, ...\n- Am Ende entsteht ein Bild, das ... darstellt.\n- Das Endergebnis sieht aus wie ...\n- Die Grafik wird in der Farbe ... gehalten."
   },
-  "turtleWhileT0S1Hint0": "Gehen Sie Zeile für Zeile durch den Code und versuchen Sie, die Funktion der Zeile in Paint zu zeichnen.",
-  "turtleWhileT0S1Hint1": "Betrachten Sie die Befehle im Code und überlegen Sie, welche Bewegungen die Turtle ausführt.",
+  "turtleWhileT0S1Hint0": "Geh Zeile für Zeile durch den Code und versuche, die Funktion der Zeile in Paint zu zeichnen.",
+  "turtleWhileT0S1Hint1": "Betrachte die Befehle im Code und überlege, welche Bewegungen die Turtle ausführt.",
   "turtleWhileT0S1Hint2": {
-    "markdown": "Achten Sie besonders auf die Schleife und wie sich die Variable `laenge` verändert."
+    "markdown": "Achte besonders auf die Schleife und wie sich die Variable `laenge` verändert."
   },
   "turtleWhileT1Title": "Aufgabe 2: Den Code ausführen",
-  "turtleWhileT1S0Task": "Führen Sie den Code aus.",
-  "turtleWhileT1S1Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage und erklären Sie, ob und warum Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "turtleWhileT1S0Task": "Führe den Code aus.",
+  "turtleWhileT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleWhileT2Title": "Aufgabe 3: Den Code analysieren",
   "turtleWhileT2S0Task": {
     "markdown": "Nennen sie die Bezeichnung des Code-Elements mit dem Namen `laenge` in Zeile 5, in dem ein Wert gespeichert werden kann."
   },
-  "turtleWhileT2S0Hint0": "Überlegen Sie, wie Werte in einem Programm gespeichert werden können und wie sie später wiederverwendet werden können.",
+  "turtleWhileT2S0Hint0": "Überlege, wie Werte in einem Programm gespeichert werden können und wie sie später wiederverwendet werden können.",
   "turtleWhileT2S0Hint1": {
     "markdown": "Der Anfangsbuchstabe ist *V*."
   },
   "turtleWhileT2S0Explanation": {
     "markdown": "Das Code-Element `laenge` in Zeile 5 ist eine Variable. Variablen werden verwendet, um Werte zu speichern, die im Laufe des Programms geändert oder verwendet werden können."
   },
-  "turtleWhileT2S1Task": "Nennen Sie den Namen des Konzepts, das in Zeile 6 verwendet wird, um bestimmte Codeabschnitte mehrfach auszuführen.",
-  "turtleWhileT2S1Hint0": "Lesen Sie sich den Einführungstext am Beginn des Arbeitsblatts noch einmal durch.",
+  "turtleWhileT2S1Task": "Nenne den Namen des Konzepts, das in Zeile 6 verwendet wird, um bestimmte Codeabschnitte mehrfach auszuführen.",
+  "turtleWhileT2S1Hint0": "Lies dir den Einführungstext am Beginn des Arbeitsblatts noch einmal durch.",
   "turtleWhileT2S1Explanation": {
     "markdown": "Das Konzept, das in Zeile 6 verwendet wird, um bestimmte Codeabschnitte mehrfach auszuführen, ist eine Schleife. In diesem Fall handelt es sich um eine `while`-Schleife, die so lange ausgeführt wird, wie die angegebene Bedingung erfüllt ist."
   },
-  "turtleWhileT2S2Task": "Nennen Sie den Namen des mathematischen Vergleichsoperators, der in der Bedingung der Schleife in Zeile 6 verwendet wird.",
-  "turtleWhileT2S2Hint0": "Überlegen Sie, welche mathematischen Vergleichsoperatoren es gibt und welcher in der Bedingung verwendet wird.",
+  "turtleWhileT2S2Task": "Nenne den Namen des mathematischen Vergleichsoperators, der in der Bedingung der Schleife in Zeile 6 verwendet wird.",
+  "turtleWhileT2S2Hint0": "Überlege, welche mathematischen Vergleichsoperatoren es gibt und welcher in der Bedingung verwendet wird.",
   "turtleWhileT2S2Hint1": {
     "markdown": "Mathematische Vergleichsoperatoren sind z. B. `<` (kleiner als), `>` (größer als), `==` (gleich), `<=` (kleiner oder gleich), `>=` (größer oder gleich) und `!=` (ungleich)."
   },
   "turtleWhileT2S2Explanation": {
     "markdown": "Der mathematische Vergleichsoperator, der in der Bedingung der Schleife in Zeile 6 verwendet wird, ist `<`, was für 'kleiner als' steht. Die Bedingung `laenge < 200` bedeutet, dass die Schleife so lange ausgeführt wird, wie der Wert der Variable `laenge` kleiner als `200` ist."
   },
-  "turtleWhileT2S3Task": "Beschreiben Sie, was die Code-Zeile 9 macht.",
+  "turtleWhileT2S3Task": "Beschreibe, was die Code-Zeile 9 macht.",
   "turtleWhileT2S3Hint0": "Welche mathematische Operation wird hier ausgeführt?",
   "turtleWhileT2S3Hint1": "Welche Variable wird in dieser Zeile verändert?",
   "turtleWhileT2S3Hint2": {
@@ -434,53 +429,53 @@
   },
   "turtleWhileT3Title": "Aufgabe 4: Den Code verändern",
   "turtleWhileT3S0Task": {
-    "markdown": "Beschreiben Sie die Auswirkungen auf die grafische Ausgabe, wenn in der Funktion `pencolor` in Zeile 3 der Wert \"green\" angegeben wird."
+    "markdown": "Beschreibe die Auswirkungen auf die grafische Ausgabe, wenn in der Funktion `pencolor()` in Zeile 3 der Wert `\"green\"` angegeben wird."
   },
   "turtleWhileT3S0Hint0": {
-    "markdown": "Überlegen Sie, wofür die Funktion `pencolor()` in Zeile 3 zuständig ist."
+    "markdown": "Überlege, wofür die Funktion `pencolor()` in Zeile 3 zuständig ist."
   },
   "turtleWhileT3S0Hint1": "Ändert sich durch die neue Farbe auch die Form der Zeichnung, also die Länge und Richtung der Linien?",
   "turtleWhileT3S1Task": {
-    "markdown": "Erklären Sie, inwiefern sich die Anzahl der Schleifendurchläufe verändern würde, wenn in Zeile 9 die Variable `laenge` um 10 erhöht wird."
+    "markdown": "Erkläre, inwiefern sich die Anzahl der Schleifendurchläufe verändern würde, wenn in Zeile 9 die Variable `laenge` um 10 erhöht wird."
   },
   "turtleWhileT3S1Hint0": {
-    "markdown": "Überlegen Sie, wie sich die Erhöhung der Variable `laenge` um 10 anstatt um 2 auf die Bedingung der Schleife auswirkt."
+    "markdown": "Überlege, wie sich die Erhöhung der Variable `laenge` um 10 anstatt um 2 auf die Bedingung der Schleife auswirkt."
   },
   "turtleWhileT3S1Hint1": {
-    "markdown": "Denken Sie daran, dass die Schleife so lange ausgeführt wird, wie die Bedingung `laenge < 200` erfüllt ist."
+    "markdown": "Denk daran, dass die Schleife so lange ausgeführt wird, wie die Bedingung `laenge < 200` erfüllt ist."
   },
   "turtleWhileT3S2Task": {
-    "markdown": "Stellen Sie eine Vermutung auf, wie sich die grafische Ausgabe verändern würde, wenn in Zeile 9 die Variable `laenge` um 10 erhöht wird."
+    "markdown": "Stelle eine Vermutung auf, wie sich die grafische Ausgabe verändern würde, wenn in Zeile 9 die Variable `laenge` um 10 erhöht wird."
   },
   "turtleWhileT3S2Hint0": {
-    "markdown": "Überlegen Sie, wie sich die Erhöhung der Variable `laenge` um 10 anstatt um 2 auf die grafische Ausgabe auswirkt."
+    "markdown": "Überlege, wie sich die Erhöhung der Variable `laenge` um 10 anstatt um 2 auf die grafische Ausgabe auswirkt."
   },
-  "turtleWhileT3S3Task": "Führen Sie die vorherige Änderung durch und überprüfen Sie Ihre Vorhersage, indem Sie den Code ausführen.",
-  "turtleWhileT3S4Task": "Erklären Sie, inwiefern sich die Anzahl der Schleifendurchläufe verändern würde, wenn der Code in Zeile 9 ausgelassen wird.",
-  "turtleWhileT3S4Hint0": "Überlegen Sie, wie sich das Weglassen der Zeile 9 auf die Bedingung der Schleife auswirkt.",
+  "turtleWhileT3S3Task": "Führe die vorherige Änderung durch und überprüfe deine Vorhersage, indem du den Code ausführst.",
+  "turtleWhileT3S4Task": "Erkläre, inwiefern sich die Anzahl der Schleifendurchläufe verändern würde, wenn der Code in Zeile 9 ausgelassen wird.",
+  "turtleWhileT3S4Hint0": "Überlege, wie sich das Weglassen der Zeile 9 auf die Bedingung der Schleife auswirkt.",
   "turtleWhileT3S4Hint1": {
-    "markdown": "Denken Sie daran, dass die Schleife so lange ausgeführt wird, wie die Bedingung `laenge < 200` erfüllt ist."
+    "markdown": "Denk daran, dass die Schleife so lange ausgeführt wird, wie die Bedingung `laenge < 200` erfüllt ist."
   },
   "turtleWhileT3S5Task": {
-    "markdown": "Verändern Sie den ursprünglichen Code so, dass in der Bedingung der Schleife in Zeile 6 die Variable der Vergleichsoperator größer als (`>`) verwendet wird. Das Endergebnis soll dabei unverändert bleiben."
+    "markdown": "Verändere den ursprünglichen Code so, dass in der Bedingung der Schleife in Zeile 6 der Vergleichsoperator größer als (`>`) verwendet wird. Das Endergebnis soll dabei unverändert bleiben."
   },
   "turtleWhileT3S5Hint0": "Die Reihenfolge, in der die Zielgrafik gezeichnet wird, ändert sich durch diese Anpassung.",
   "turtleWhileT3S5Hint1": {
-    "markdown": "Passen Sie den Anfangswert der Variable `laenge` sowie die Erhöhung in Zeile 9 entsprechend an."
+    "markdown": "Passe den Anfangswert der Variable `laenge` sowie die Erhöhung in Zeile 9 entsprechend an."
   },
   "turtleWhileT3S5Hint2": {
-    "markdown": "Greifen Sie statt auf eine Addition auf eine Subtraktion der Variable `laenge` zurück."
+    "markdown": "Greife statt auf eine Addition auf eine Subtraktion der Variable `laenge` zurück."
   },
   "turtleWhileT4Title": "Aufgabe 5: Neuen Code schreiben",
-  "turtleWhileT4S0Task": "Schreiben Sie Code, der ein ähnliches Muster wie in den vorherigen Aufgaben für ein Dreieck erzeugt.",
-  "turtleWhileT4S0Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie unter anderem den Winkel an.",
-  "turtleWhileT4S1Task": "Schreiben Sie Code, der ein ähnliches Muster wie in den vorherigen Aufgaben für ein Sechseck erzeugt.",
-  "turtleWhileT4S1Hint0": "Kopieren Sie die Struktur des ursprünglichen Codes und passen Sie unter anderem den Winkel an.",
-  "turtleWhileT4S2Task": "Schreiben Sie Code, der die Turtle in einer Endlosschleife im Kreis laufen lässt.",
+  "turtleWhileT4S0Task": "Schreibe Code, der ein ähnliches Muster wie in den vorherigen Aufgaben für ein Dreieck erzeugt.",
+  "turtleWhileT4S0Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe unter anderem den Winkel an.",
+  "turtleWhileT4S1Task": "Schreibe Code, der ein ähnliches Muster wie in den vorherigen Aufgaben für ein Sechseck erzeugt.",
+  "turtleWhileT4S1Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe unter anderem den Winkel an.",
+  "turtleWhileT4S2Task": "Schreibe Code, der die Turtle in einer Endlosschleife im Kreis laufen lässt.",
   "turtleWhileT4S2Hint0": {
     "markdown": "Eine Endlosschleife kann mit einer `while`-Schleife erzeugt werden, deren Bedingung immer wahr ist, z. B. `while True:`."
   },
-  "turtleWhileT4S3Task": "Schreiben Sie Code, der das folgende Bildmuster erzeugt:",
+  "turtleWhileT4S3Task": "Schreibe Code, der das folgende Bildmuster erzeugt:",
   "turtleWhileT4S3Image": {
     "image": "primmPython/turtle-schleife-dreiecke.png",
     "copyright": {
@@ -493,7 +488,7 @@
   "turtleWhileT4S3Hint2": "Das Programm beendet das Zeichnen, wenn die Seitenlänge kleiner als 10 ist.",
   "turtleForTitle": "Stufe für Stufe: Wenn Code genau weiß, wie oft er sich wiederholt",
   "turtleForDescription": {
-    "markdown": "Nachdem Sie im vorherigen Arbeitsblatt gelernt haben, wie man Code so lange wiederholen lassen kann, wie eine Bedingung erfüllt ist, werden wir uns in diesem Arbeitsblatt mit einer weiteren wichtigen Art von Schleifen beschäftigen: der **for**-Schleife. Diese kommt immer dann zum Einsatz, wenn wir bereits wissen, wie oft wir einen bestimmten Codeabschnitt ausführen möchten.\n\nEin Beispiel ist beispielsweise das Klettern von Treppenstufen: Wir starten auf dem Boden vor der ersten Stufe und wissen, dass wir genau zehn Stufen hinaufsteigen möchten. In diesem Fall können wir eine **for**-Schleife verwenden und ihr sagen, dass sie den folgenden Code zum Hinaufsteigen der Stufen genau zehn Mal ausführen soll."
+    "markdown": "Nachdem du im vorherigen Arbeitsblatt gelernt hast, wie man Code so lange wiederholen lassen kann, wie eine Bedingung erfüllt ist, werden wir uns in diesem Arbeitsblatt mit einer weiteren wichtigen Art von Schleifen beschäftigen: der **for**-Schleife. Diese kommt immer dann zum Einsatz, wenn wir bereits wissen, wie oft wir einen bestimmten Codeabschnitt ausführen möchten.\n\nEin Beispiel ist beispielsweise das Klettern von Treppenstufen: Wir starten auf dem Boden vor der ersten Stufe und wissen, dass wir genau zehn Stufen hinaufsteigen möchten. In diesem Fall können wir eine **for**-Schleife verwenden und ihr sagen, dass sie den folgenden Code zum Hinaufsteigen der Stufen genau zehn Mal ausführen soll."
   },
   "turtleForImage": {
     "image": "primmPython/treppe.jpg",
@@ -547,11 +542,11 @@
   "turtleForHelper6Text": "Mit dieser Funktion wird ein Text an der aktuellen Position der Turtle geschrieben. Der Text kann direkt durch eine Zeichenkette oder dem Aufrufen eines Variablenwerts in den runden Klammern angegeben werden.",
   "turtleForT0Title": "Aufgabe 1: Den Code beschreiben",
   "turtleForT0Description": {
-    "markdown": "In dieser Aufgabe sollen Sie den Code analysieren und verstehen, was er macht. Anschließend sollen Sie eine Prognose über die Ausgabe des Codes treffen. **Führen Sie den Code dazu noch nicht aus**, sondern versuchen Sie, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
-  "turtleForT0S0Task": "Nennen Sie die Anzahl an Wiederholungen, die die Schleife in Zeile 6 ausführt.",
+  "turtleForT0S0Task": "Nenne die Anzahl an Wiederholungen, die die Schleife in Zeile 6 ausführt.",
   "turtleForT0S0Hint0": {
-    "markdown": "Schauen Sie sich die Funktion `range()` in der Schleife an und überlegen Sie, wie viele Zahlen sie erzeugt."
+    "markdown": "Schau dir die Funktion `range()` in der Schleife an und überlege, wie viele Zahlen sie erzeugt."
   },
   "turtleForT0S0Hint1": {
     "markdown": "Die Schleife beginnt bei 0 und endet bei einer Zahl vor der in `range()` angegebenen Zahl."
@@ -559,91 +554,91 @@
   "turtleForT0S0Explanation": {
     "markdown": "Die Schleife in Zeile 6 wird genau zehn Mal ausgeführt. Dies wird durch die Funktion `range(10)` bestimmt, die eine Sequenz von Zahlen von 0 bis 9 erzeugt, was insgesamt zehn Zahlen sind."
   },
-  "turtleForT0S1Task": "Beschreiben oder Skizzieren Sie, welche grafische Ausgabe Sie vom Code erwarten. Sie können auch eine grobe Zeichnung anfertigen, z. B. in Paint.",
+  "turtleForT0S1Task": "Beschreibe oder skizziere, welche grafische Ausgabe du vom Code erwartest. Du kannst auch eine grobe Zeichnung anfertigen, z. B. in Paint.",
   "turtleForT0S1Phrasing": {
     "markdown": "- Der Code zeichnet ...\n- Für genau ... Wiederholungen zeichnet der Code ...\n- Am Ende entsteht ein Bild, das ... darstellt.\n- Das Endergebnis sieht aus wie ...\n- Die Grafik wird in der Farbe ... gehalten."
   },
-  "turtleForT0S1Hint0": "Gehen Sie Zeile für Zeile durch den Code und versuchen Sie, die Funktion der Zeile in Paint zu zeichnen.",
-  "turtleForT0S1Hint1": "Betrachten Sie die Befehle im Code und überlegen Sie, welche Bewegungen die Turtle ausführt.",
+  "turtleForT0S1Hint0": "Geh Zeile für Zeile durch den Code und versuche, die Funktion der Zeile in Paint zu zeichnen.",
+  "turtleForT0S1Hint1": "Betrachte die Befehle im Code und überlege, welche Bewegungen die Turtle ausführt.",
   "turtleForT0S1Hint2": {
-    "markdown": "Achten Sie besonders auf die Schleife und darauf, was `write(i)` bei jedem Durchlauf schreibt."
+    "markdown": "Achte besonders auf die Schleife und darauf, was `write(i)` bei jedem Durchlauf schreibt."
   },
   "turtleForT1Title": "Aufgabe 2: Den Code ausführen",
-  "turtleForT1S0Task": "Führen Sie den Code aus.",
-  "turtleForT1S1Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage und erklären Sie, ob und warum Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "turtleForT1S0Task": "Führe den Code aus.",
+  "turtleForT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleForT2Title": "Aufgabe 3: Den Code analysieren",
-  "turtleForT2S0Task": "Nennen Sie, welche Art von Wert in den Klammern der Funktion pencolor in Zeile 3 übergeben werden kann.",
-  "turtleForT2S0Hint0": "Überlegen Sie, welche anderen Werte in den vorherigen Arbeitsblättern in dieser Funktion eingesetzt wurden.",
+  "turtleForT2S0Task": "Nenne, welche Art von Wert in den Klammern der Funktion `pencolor()` in Zeile 3 übergeben werden kann.",
+  "turtleForT2S0Hint0": "Überlege, welche anderen Werte in den vorherigen Arbeitsblättern in dieser Funktion eingesetzt wurden.",
   "turtleForT2S0Hint1": "Was soll der Begriff 'red' darstellen?",
   "turtleForT2S0Explanation": {
     "markdown": "In den Klammern der Funktion `pencolor` in Zeile 3 kann der Name einer Farbe (in Englisch, z. B. `'red'` für Rot) übergeben werden. Der Wert gibt an, welche Farbe die Turtle zum Zeichnen verwenden soll."
   },
-  "turtleForT2S1Task": "Nennen Sie den Namen des Konzepts, das in Zeile 6 verwendet wird, um bestimmte Codeabschnitte mehrfach auszuführen.",
-  "turtleForT2S1Hint0": "Lesen Sie sich den Einführungstext am Beginn des Arbeitsblatts noch einmal durch.",
+  "turtleForT2S1Task": "Nenne den Namen des Konzepts, das in Zeile 6 verwendet wird, um bestimmte Codeabschnitte mehrfach auszuführen.",
+  "turtleForT2S1Hint0": "Lies dir den Einführungstext am Beginn des Arbeitsblatts noch einmal durch.",
   "turtleForT2S1Explanation": {
     "markdown": "Das Konzept, das in Zeile 6 verwendet wird, um bestimmte Codeabschnitte mehrfach auszuführen, ist eine Schleife. In diesem Fall handelt es sich um eine `for`-Schleife, die so lange ausgeführt wird, wie die angegebene Bedingung erfüllt ist."
   },
   "turtleForT2S2Task": {
-    "markdown": "Nennen Sie den Startwert, mit dem die Variable `i` in der Schleife in Zeile 6 beginnt."
+    "markdown": "Nenne den Startwert, mit dem die Variable `i` in der Schleife in Zeile 6 beginnt."
   },
-  "turtleForT2S2Hint0": "Denken Sie daran, dass das Zählen in der Informatik häufig nicht bei 1 beginnt.",
+  "turtleForT2S2Hint0": "Denk daran, dass das Zählen in der Informatik häufig nicht bei 1 beginnt.",
   "turtleForT2S2Explanation": {
     "markdown": "Der Startwert der Variable `i` in der Schleife in Zeile 6 ist `0`. Dies bedeutet, dass die Schleife mit `i = 0` beginnt und solange ausgeführt wird, wie die Bedingung erfüllt ist."
   },
   "turtleForT2S3Task": {
-    "markdown": "Erklären Sie, warum in der Funktion `range(10)` in Zeile 6 die Zahl 10 übergeben wird."
+    "markdown": "Erkläre, warum in der Funktion `range(10)` in Zeile 6 die Zahl 10 übergeben wird."
   },
   "turtleForT2S3Phrasing": {
     "markdown": "- Die Zahl 10 wird übergeben, weil ...\n- Die Schleife soll ... Wiederholungen ausführen.\n- Die Schleife beginnt bei ... und endet bei ... ."
   },
-  "turtleForT2S3Hint0": "Überlegen Sie, wie viele Wiederholungen die Schleife ausführen soll.",
-  "turtleForT2S3Hint1": "Denken Sie daran, dass die Schleife bei 0 beginnt zu zählen.",
-  "turtleForT2S4Task": "Nennen Sie den Endwert, bei dem die Schleife in Zeile 6 endet.",
+  "turtleForT2S3Hint0": "Überlege, wie viele Wiederholungen die Schleife ausführen soll.",
+  "turtleForT2S3Hint1": "Denk daran, dass die Schleife bei 0 beginnt zu zählen.",
+  "turtleForT2S4Task": "Nenne den Endwert, bei dem die Schleife in Zeile 6 endet.",
   "turtleForT2S4Hint0": {
-    "markdown": "Denken Sie daran, dass die Schleife bei 0 beginnt zu zählen und bei einer Zahl vor der in `range()` angegebenen Zahl endet."
+    "markdown": "Denk daran, dass die Schleife bei 0 beginnt zu zählen und bei einer Zahl vor der in `range()` angegebenen Zahl endet."
   },
   "turtleForT2S4Explanation": {
     "markdown": "Der Endwert, bei dem die Schleife in Zeile 6 endet, ist `9`. Dies bedeutet, dass die Schleife mit `i = 0` beginnt und bis `i = 9` ausgeführt wird, was insgesamt zehn Wiederholungen ergibt."
   },
   "turtleForT2S5Task": {
-    "markdown": "Erklären Sie, was mit der Variable `i` in der Schleife nach jedem Durchlauf passiert."
+    "markdown": "Erkläre, was mit der Variable `i` in der Schleife nach jedem Durchlauf passiert."
   },
   "turtleForT2S5Hint0": {
-    "markdown": "Überlegen Sie, wie sich der Wert von `i` nach jedem Durchlauf der Schleife verändert."
+    "markdown": "Überlege, wie sich der Wert von `i` nach jedem Durchlauf der Schleife verändert."
   },
-  "turtleForT2S5Hint1": "Denken Sie daran, dass die Schleife bei 0 beginnt und bei 9 endet.",
+  "turtleForT2S5Hint1": "Denk daran, dass die Schleife bei 0 beginnt und bei 9 endet.",
   "turtleForT3Title": "Aufgabe 4: Den Code verändern",
   "turtleForT3S0Task": {
-    "markdown": "Beschreiben Sie die Auswirkungen auf die grafische Ausgabe, wenn in der Funktion `range` in Zeile 6 der Wert von `10` auf `5` geändert wird."
+    "markdown": "Beschreibe die Auswirkungen auf die grafische Ausgabe, wenn in der Funktion `range()` in Zeile 6 der Wert von `10` auf `5` geändert wird."
   },
-  "turtleForT3S0Hint0": "Überlegen Sie, wie sich die Änderung des Endwerts auf die Anzahl der gezeichneten Formen auswirkt.",
-  "turtleForT3S1Task": "Passen Sie den Code so an, dass die Schleife in Zeile 6 nur zwei Mal ausgeführt wird, und führen Sie den Code anschließend aus, um Ihre Vorhersage zu überprüfen.",
+  "turtleForT3S0Hint0": "Überlege, wie sich die Änderung des Endwerts auf die Anzahl der gezeichneten Formen auswirkt.",
+  "turtleForT3S1Task": "Passe den Code so an, dass die Schleife in Zeile 6 nur zwei Mal ausgeführt wird, und führe den Code anschließend aus, um deine Vorhersage zu überprüfen.",
   "turtleForT3S1Hint0": {
-    "markdown": "Ändern Sie einen Wert in der Funktion `range` in Zeile 6."
+    "markdown": "Ändere einen Wert in der Funktion `range()` in Zeile 6."
   },
-  "turtleForT3S1Hint1": "Führen Sie den Code erneut aus, um die grafische Ausgabe zu überprüfen.",
+  "turtleForT3S1Hint1": "Führe den Code erneut aus, um die grafische Ausgabe zu überprüfen.",
   "turtleForT3S2Task": {
-    "markdown": "Stellen Sie eine Vermutung auf, wie sich die grafische Ausgabe verändert, wenn in Zeile 6 die Funktion `range(10)` auf `range(5,10)` geändert wird."
+    "markdown": "Stelle eine Vermutung auf, wie sich die grafische Ausgabe verändert, wenn in Zeile 6 die Funktion `range(10)` auf `range(5,10)` geändert wird."
   },
   "turtleForT3S2Hint0": {
-    "markdown": "Überlegen Sie, welche Werte die Variable `i` bei `range(5,10)` annimmt, wie oft die Schleife dadurch durchlaufen wird und welche Zahlen `write(i)` schreibt."
+    "markdown": "Überlege, welche Werte die Variable `i` bei `range(5,10)` annimmt, wie oft die Schleife dadurch durchlaufen wird und welche Zahlen `write(i)` schreibt."
   },
-  "turtleForT3S3Task": "Führen Sie die vorherige Änderung durch und überprüfen Sie Ihre Vorhersage, indem Sie den Code ausführen. Beschreiben Sie anschließend, ob Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "turtleForT3S3Task": "Führe die vorherige Änderung durch und überprüfe deine Vorhersage, indem du den Code ausführst. Beschreibe anschließend, ob deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleForT3S3Phrasing": {
     "markdown": "- Meine Vorhersage war korrekt, weil ...\n- Meine Vorhersage war nicht korrekt, weil ..."
   },
-  "turtleForT3S4Task": "Passen Sie den Code so an, dass die Aufzählungen an den Treppenstufen an der ersten Stufe bei 3 beginnt und bei 8 endet.",
+  "turtleForT3S4Task": "Passe den Code so an, dass die Aufzählung an den Treppenstufen an der ersten Stufe bei 3 beginnt und bei 8 endet.",
   "turtleForT3S4Hint0": {
-    "markdown": "Passen Sie die Funktion `range` in Zeile 6 entsprechend an."
+    "markdown": "Passe die Funktion `range()` in Zeile 6 entsprechend an."
   },
-  "turtleForT3S5Task": "Verändern Sie den ursprünglichen Code so, dass die Stufen absteigend gezeichnet werden. Es sollen wieder zehn Stufen gezeichnet werden, die entsprechend aufsteigen nummeriert werden.",
-  "turtleForT3S5Hint0": "Sie können die Richtungen der Bewegungsbefehle ändern, um die Stufen absteigend zu zeichnen.",
+  "turtleForT3S5Task": "Verändere den ursprünglichen Code so, dass die Stufen absteigend gezeichnet werden. Es sollen wieder zehn Stufen gezeichnet werden, die entsprechend aufsteigend nummeriert werden.",
+  "turtleForT3S5Hint0": "Du kannst die Richtungen der Bewegungsbefehle ändern, um die Stufen absteigend zu zeichnen.",
   "turtleForT3S5Hint1": "Damit die Zahlen sichtbar bleiben, macht es Sinn, die Turtle zuerst vorwärts laufen zu lassen, dann den Text zu schreiben und anschließend die Drehung vorzunehmen.",
   "turtleForT3S6Task": {
-    "markdown": "(Zusatzaufgabe) Verändern Sie den ursprünglichen Code so, dass die Stufen nicht nur absteigend gezeichnet werden, sondern auch absteigend beschriftet werden. Sie müssen dafür in der `range`-Funktion einen dritten Parameter angeben, der die Schrittweite bestimmt."
+    "markdown": "(Zusatzaufgabe) Verändere den ursprünglichen Code so, dass die Stufen nicht nur absteigend gezeichnet werden, sondern auch absteigend beschriftet werden. Du musst dafür in der `range()`-Funktion einen dritten Parameter angeben, der die Schrittweite bestimmt."
   },
   "turtleForT3S6Hint0": {
-    "markdown": "Der Standardwert für die Schrittweite in der `range`-Funktion ist 1. Überlegen Sie, wie Sie den Wert ändern müssen, damit er nicht aufsteigend zählt, sondern absteigend."
+    "markdown": "Der Standardwert für die Schrittweite in der `range()`-Funktion ist 1. Überlege, wie du den Wert ändern musst, damit er nicht aufsteigend zählt, sondern absteigend."
   },
   "turtleForT3S6Hint1": {
     "markdown": "Eine mögliche Lösung ist die Angabe eines negativen Werts als dritten Parameter in der `range`-Funktion."
@@ -653,13 +648,13 @@
   },
   "turtleForT4Title": "Aufgabe 5: Neuen Code schreiben",
   "turtleForT4S0Task": {
-    "markdown": "Schreiben Sie Code, der mithilfe einer `for`-Schleife ein Quadrat zeichnet. Das Quadrat soll in der Farbe Blau gezeichnet werden, eine Seitenlänge von 100 und eine Stiftgröße von 2 haben."
+    "markdown": "Schreibe Code, der mithilfe einer `for`-Schleife ein Quadrat zeichnet. Das Quadrat soll in der Farbe Blau gezeichnet werden, eine Seitenlänge von 100 und eine Stiftgröße von 2 haben."
   },
   "turtleForT4S0Hint0": {
-    "markdown": "Nutzen Sie die Ihre bisherigen Lösungen aus den vorherigen Arbeitsblättern mit der `while`-Schleife als Vorlage."
+    "markdown": "Nutze deine bisherigen Lösungen aus den vorherigen Arbeitsblättern mit der `while`-Schleife als Vorlage."
   },
   "turtleForT4S1Task": {
-    "markdown": "Schreiben Sie Code, der mithilfe einer `for`-Schleife eine immer größer werdende quadratische Spirale wie auf dem Bild erzeugt. Die `pencolor` wurde auf `magenta` gesetzt, die erste Seitenlänge ist 10 Pixel lang, die längste Seitenlänge soll nicht größer als 220 Pixel lang sein und die Länge soll immer 10 Pixel länger werden. Greifen Sie auf die Tipps unter der Aufgabe zurück, um sich Lösungsteile vorgeben zu lassen."
+    "markdown": "Schreibe Code, der mithilfe einer `for`-Schleife eine immer größer werdende quadratische Spirale wie auf dem Bild erzeugt. Die `pencolor` wurde auf `magenta` gesetzt, die erste Seitenlänge ist 10 Pixel lang, die längste Seitenlänge soll nicht größer als 220 Pixel lang sein und die Länge soll immer 10 Pixel länger werden. Greif auf die Tipps unter der Aufgabe zurück, um dir Lösungsteile vorgeben zu lassen."
   },
   "turtleForT4S1Image": {
     "image": "primmPython/turtle-schleife-spirale-for.png",
@@ -722,24 +717,24 @@
   },
   "turtleVerzweigungenT0Title": "Aufgabe 1: Den Code beschreiben",
   "turtleVerzweigungenT0Description": {
-    "markdown": "In dieser Aufgabe sollen Sie den Code analysieren und verstehen, was er macht. Anschließend sollen Sie eine Prognose über die Ausgabe des Codes treffen. **Führen Sie den Code dazu noch nicht aus**, sondern versuchen Sie, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
-  "turtleVerzweigungenT0S0Task": "Beschreiben oder Skizzieren Sie, welche grafische Ausgabe Sie vom Code erwarten. Sie können auch eine grobe Zeichnung anfertigen, z. B. in Paint.",
+  "turtleVerzweigungenT0S0Task": "Beschreibe oder skizziere, welche grafische Ausgabe du vom Code erwartest. Du kannst auch eine grobe Zeichnung anfertigen, z. B. in Paint.",
   "turtleVerzweigungenT0S0Phrasing": {
     "markdown": "- Der Code zeichnet ...\n- Für genau ... Wiederholungen zeichnet der Code ...\n- Am Ende entsteht ein Bild, das ... darstellt.\n- Das Endergebnis sieht aus wie ...\n- Die Grafik wird in der Farbe ... gehalten."
   },
-  "turtleVerzweigungenT0S0Hint0": "Gehen Sie Zeile für Zeile durch den Code und versuchen Sie, die Funktion der Zeile in Paint zu zeichnen.",
-  "turtleVerzweigungenT0S0Hint1": "Betrachten Sie die Befehle im Code und überlegen Sie, welche Bewegungen die Turtle ausführt.",
+  "turtleVerzweigungenT0S0Hint0": "Geh Zeile für Zeile durch den Code und versuche, die Funktion der Zeile in Paint zu zeichnen.",
+  "turtleVerzweigungenT0S0Hint1": "Betrachte die Befehle im Code und überlege, welche Bewegungen die Turtle ausführt.",
   "turtleVerzweigungenT0S0Hint2": {
-    "markdown": "Achten Sie besonders auf die Schleife und darauf, wie die Bedingung in Zeile 8 bei jedem Durchlauf die Stiftfarbe festlegt."
+    "markdown": "Achte besonders auf die Schleife und darauf, wie die Bedingung in Zeile 8 bei jedem Durchlauf die Stiftfarbe festlegt."
   },
   "turtleVerzweigungenT1Title": "Aufgabe 2: Den Code ausführen",
-  "turtleVerzweigungenT1S0Task": "Führen Sie den Code aus.",
-  "turtleVerzweigungenT1S1Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage und erklären Sie, ob und warum Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "turtleVerzweigungenT1S0Task": "Führe den Code aus.",
+  "turtleVerzweigungenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleVerzweigungenT2Title": "Aufgabe 3: Den Code analysieren",
-  "turtleVerzweigungenT2S0Task": "Nennen Sie die Anzahl an Wiederholungen, die die Schleife in Zeile 7 ausführt.",
+  "turtleVerzweigungenT2S0Task": "Nenne die Anzahl an Wiederholungen, die die Schleife in Zeile 7 ausführt.",
   "turtleVerzweigungenT2S0Hint0": {
-    "markdown": "Schauen Sie sich die Funktion `range()` in der Schleife an und überlegen Sie, wie viele Zahlen sie erzeugt."
+    "markdown": "Schau dir die Funktion `range()` in der Schleife an und überlege, wie viele Zahlen sie erzeugt."
   },
   "turtleVerzweigungenT2S0Hint1": {
     "markdown": "Die Schleife beginnt bei 0 und endet bei einer Zahl vor der in `range()` angegebenen Zahl."
@@ -748,7 +743,7 @@
     "markdown": "Die Schleife in Zeile 6 wird genau zehn Mal ausgeführt. Dies wird durch die Funktion `range(10)` bestimmt, die eine Sequenz von Zahlen von 0 bis 9 erzeugt, was insgesamt zehn Zahlen sind."
   },
   "turtleVerzweigungenT2S1Task": {
-    "markdown": "Beschreiben Sie, was die Bedingung in Zeile 8 überprüft – also wann der folgende Code ausgeführt wird. Die Bedingung überprüft, ob die Variable `i` ..."
+    "markdown": "Beschreibe, was die Bedingung in Zeile 8 überprüft – also wann der folgende Code ausgeführt wird. Die Bedingung überprüft, ob die Variable `i` ..."
   },
   "turtleVerzweigungenT2S1Hint0": {
     "markdown": "Der Modulo-Operator `%` gibt den Rest einer Division zurück."
@@ -761,11 +756,11 @@
   },
   "turtleVerzweigungenT2S1Option0": "größer als 2 ist.",
   "turtleVerzweigungenT2S1Explanation0": {
-    "markdown": "Die Bedingung in Zeile 8 überprüft, ob die Variable `i` eine gerade Zahl ist. Dies wird durch den Ausdruck `i % 2 == 0` erreicht, der den Modulo-Operator verwendet, um zu überprüfen, ob der Rest der Division von `i` durch `2` gleich `0` ist."
+    "markdown": "Die Bedingung `i % 2 == 0` vergleicht nicht `i` mit `2`. Schau dir an, was der Operator `%` berechnet."
   },
   "turtleVerzweigungenT2S1Option1": "kleiner als 2 ist.",
   "turtleVerzweigungenT2S1Explanation1": {
-    "markdown": "Die Bedingung in Zeile 8 überprüft, ob die Variable `i` eine gerade Zahl ist. Dies wird durch den Ausdruck `i % 2 == 0` erreicht, der den Modulo-Operator verwendet, um zu überprüfen, ob der Rest der Division von `i` durch `2` gleich `0` ist."
+    "markdown": "Die Bedingung `i % 2 == 0` vergleicht nicht `i` mit `2`. Schau dir an, was der Operator `%` berechnet."
   },
   "turtleVerzweigungenT2S1Option2": "eine gerade Zahl ist.",
   "turtleVerzweigungenT2S1Explanation2": {
@@ -773,81 +768,81 @@
   },
   "turtleVerzweigungenT2S1Option3": "eine ungerade Zahl ist.",
   "turtleVerzweigungenT2S1Explanation3": {
-    "markdown": "Die Bedingung in Zeile 8 überprüft, ob die Variable `i` eine gerade Zahl ist. Dies wird durch den Ausdruck `i % 2 == 0` erreicht, der den Modulo-Operator verwendet, um zu überprüfen, ob der Rest der Division von `i` durch `2` gleich `0` ist."
+    "markdown": "Fast: Die Bedingung prüft den Rest der Division von `i` durch `2`. Überlege, bei welchen Zahlen dieser Rest `0` ist."
   },
   "turtleVerzweigungenT2S2Task": {
-    "markdown": "Nennen Sie, welche Art von Wert in den Klammern der Funktion `goto()` in Zeile 3 übergeben werden kann."
+    "markdown": "Nenne, welche Art von Wert in den Klammern der Funktion `goto()` in Zeile 3 übergeben werden kann."
   },
-  "turtleVerzweigungenT2S2Hint0": "Überlegen Sie, was in einem Koordinatensystem mit zwei Werten angegeben werden kann.",
+  "turtleVerzweigungenT2S2Hint0": "Überlege, was in einem Koordinatensystem mit zwei Werten angegeben werden kann.",
   "turtleVerzweigungenT2S2Hint1": "Die Turtle bewegt sich wie in einem Koordinatensystem in einem zweidimensionalen Raum.",
   "turtleVerzweigungenT2S2Explanation": {
     "markdown": "In den Klammern der Funktion `goto` in Zeile 3 können die Koordinaten (x- und y-Wert) übergeben werden. Diese Werte geben an, zu welcher Position die Turtle bewegt werden soll."
   },
   "turtleVerzweigungenT2S3Task": {
-    "markdown": "Nennen Sie den Namen des Konzepts, das in Zeile 8 auf eine `if`-Anweisung folgt, um bestimmten Code nur unter bestimmten Bedingungen auszuführen."
+    "markdown": "Nenne den Namen des Konzepts, das in Zeile 8 auf eine `if`-Anweisung folgt, um bestimmten Code nur unter bestimmten Bedingungen auszuführen."
   },
-  "turtleVerzweigungenT2S3Hint0": "Lesen Sie sich den Einführungstext am Beginn des Arbeitsblatts noch einmal durch.",
+  "turtleVerzweigungenT2S3Hint0": "Lies dir den Einführungstext am Beginn des Arbeitsblatts noch einmal durch.",
   "turtleVerzweigungenT2S3Explanation": {
     "markdown": "Auf eine `if`-Anweisung folgt eine Bedingung, die überprüft, ob der folgende Code ausgeführt werden soll oder nicht. Wenn die Bedingung wahr ist, wird der eingerückte Code unterhalb der `if`-Anweisung ausgeführt."
   },
-  "turtleVerzweigungenT2S4Task": "Nennen Sie den Namen des Operators, der in der Bedingung in Zeile 8 verwendet wird, um den Rest einer Division zu berechnen.",
-  "turtleVerzweigungenT2S4Hint0": "Lesen Sie die weiteren Erklärungen zum Code am Anfang des Arbeitsblatts noch einmal durch.",
+  "turtleVerzweigungenT2S4Task": "Nenne den Namen des Operators, der in der Bedingung in Zeile 8 verwendet wird, um den Rest einer Division zu berechnen.",
+  "turtleVerzweigungenT2S4Hint0": "Lies die weiteren Erklärungen zum Code am Anfang des Arbeitsblatts noch einmal durch.",
   "turtleVerzweigungenT2S4Explanation": {
     "markdown": "Der Operator, der in der Bedingung in Zeile 8 verwendet wird, um den Rest einer Division zu berechnen, ist der Modulo-Operator. In Python wird dieser Operator durch das Prozentzeichen `%` dargestellt."
   },
-  "turtleVerzweigungenT2S5Task": "Erklären Sie, in welchen Fällen der Code in Zeile 11 ausgeführt wird.",
+  "turtleVerzweigungenT2S5Task": "Erkläre, in welchen Fällen der Code in Zeile 11 ausgeführt wird.",
   "turtleVerzweigungenT2S5Phrasing": {
     "markdown": "- Der Code in Zeile 11 wird nur dann ausgeführt, wenn ...\n- Ermöglicht wird dies durch die das Schlüsselwort ... in Zeile ..."
   },
-  "turtleVerzweigungenT2S5Hint0": "Überlegen Sie, unter welchen Bedingungen der Code darüber ausgeführt wird.",
+  "turtleVerzweigungenT2S5Hint0": "Überlege, unter welchen Bedingungen der Code darüber ausgeführt wird.",
   "turtleVerzweigungenT2S5Hint1": {
-    "markdown": "Denken Sie daran, dass der Code in Zeile 11 unter der `else`-Anweisung eingerückt ist."
+    "markdown": "Denk daran, dass der Code in Zeile 11 unter der `else`-Anweisung eingerückt ist."
   },
   "turtleVerzweigungenT2S5Hint2": {
     "markdown": "Wofür könnte das Schlüsselwort `else` stehen?"
   },
-  "turtleVerzweigungenT2S6Task": "Stellen Sie eine Vermutung auf, was passieren würde, wenn der Code in Zeilen 10 und 11 entfernt wird.",
+  "turtleVerzweigungenT2S6Task": "Stelle eine Vermutung auf, was passieren würde, wenn der Code in Zeilen 10 und 11 entfernt wird.",
   "turtleVerzweigungenT2S6Phrasing": {
     "markdown": "- Wenn der Code in Zeilen 10 und 11 entfernt wird, dann ...\n- Die grafische Ausgabe würde sich verändern, weil ..."
   },
-  "turtleVerzweigungenT2S6Hint0": "Überlegen Sie sich, wann der Code in Zeile 9 ausgeführt wird und was mit den anderen Fällen passiert.",
+  "turtleVerzweigungenT2S6Hint0": "Überlege dir, wann der Code in Zeile 9 ausgeführt wird und was mit den anderen Fällen passiert.",
   "turtleVerzweigungenT2S6Hint1": "Wird die Farbe in Zeile 9 auch für ungerade Zahlen geändert?",
   "turtleVerzweigungenT2S6Hint2": "Wird die Farbe überhaupt noch geändert?",
   "turtleVerzweigungenT3Title": "Aufgabe 4: Den Code verändern",
   "turtleVerzweigungenT3S0Task": {
-    "markdown": "Passen Sie den Code so an, dass die Turtle nur dann rot zeichnet, wenn der Wert von `i` durch 3 teilbar ist. In allen anderen Fällen soll die Turtle grün zeichnen."
+    "markdown": "Passe den Code so an, dass die Turtle nur dann rot zeichnet, wenn der Wert von `i` durch 3 teilbar ist. In allen anderen Fällen soll die Turtle grün zeichnen."
   },
-  "turtleVerzweigungenT3S0Hint0": "Ändern Sie einen Wert in der Bedingung.",
+  "turtleVerzweigungenT3S0Hint0": "Ändere einen Wert in der Bedingung.",
   "turtleVerzweigungenT3S0Hint1": {
-    "markdown": "Die Bedingung finden Sie hinter dem Stichwort `if`."
+    "markdown": "Die Bedingung findest du hinter dem Stichwort `if`."
   },
   "turtleVerzweigungenT3S0Hint2": {
-    "markdown": "Der Modulo-Operator `%` kann Ihnen dabei helfen, zu überprüfen, ob eine Zahl durch eine andere Zahl teilbar ist."
+    "markdown": "Der Modulo-Operator `%` kann dir dabei helfen, zu überprüfen, ob eine Zahl durch eine andere Zahl teilbar ist."
   },
   "turtleVerzweigungenT3S1Task": {
-    "markdown": "Stellen Sie eine Vermutung auf, wie sich die grafische Ausgabe verändert, wenn in der Bedingung geprüft wird, ob der Wert in der Variable `i` kleiner als 5 ist, anstatt ob er durch 2 teilbar ist."
+    "markdown": "Stelle eine Vermutung auf, wie sich die grafische Ausgabe verändert, wenn in der Bedingung geprüft wird, ob der Wert in der Variable `i` kleiner als 5 ist, anstatt ob er durch 2 teilbar ist."
   },
   "turtleVerzweigungenT3S1Phrasing": {
     "markdown": "- Meine Vermutung ist, dass ...\n- Ich glaube, dass ...\n- Für die ersten ... Werte von `i` wird die Farbe ... sein, weil ..."
   },
   "turtleVerzweigungenT3S1Hint0": {
-    "markdown": "Überlegen Sie, welche Werte die Variable `i` während der Schleife annimmt."
+    "markdown": "Überlege, welche Werte die Variable `i` während der Schleife annimmt."
   },
   "turtleVerzweigungenT3S2Task": {
-    "markdown": "Passen Sie den Code so an, dass in der Bedingung geprüft wird, ob der Wert in der Variable `i` kleiner als 5 ist."
+    "markdown": "Passe den Code so an, dass in der Bedingung geprüft wird, ob der Wert in der Variable `i` kleiner als 5 ist."
   },
-  "turtleVerzweigungenT3S2Hint0": "Passen Sie den Code in der Bedingung an.",
+  "turtleVerzweigungenT3S2Hint0": "Passe den Code in der Bedingung an.",
   "turtleVerzweigungenT3S2Hint1": {
-    "markdown": "Ob eine Zahl kleiner als 5 ist, können Sie mit dem Vergleichsoperator `<` überprüfen."
+    "markdown": "Ob eine Zahl kleiner als 5 ist, kannst du mit dem Vergleichsoperator `<` überprüfen."
   },
-  "turtleVerzweigungenT3S3Task": "Führen Sie den Code nun aus und überprüfen Sie Ihre Vorhersage. Beschreiben Sie anschließend, ob Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "turtleVerzweigungenT3S3Task": "Führe den Code nun aus und überprüfe deine Vorhersage. Beschreibe anschließend, ob deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleVerzweigungenT3S3Phrasing": {
     "markdown": "- Meine Vorhersage war korrekt, weil ...\n- Meine Vorhersage war nicht korrekt, weil ..."
   },
   "turtleVerzweigungenT3S4Task": {
-    "markdown": "Verändern Sie den ursprünglichen Code so, dass nur dann rot gezeichnet wird, wenn der Wert der Variable `i` nicht durch zwei teilbar ist. *Hinweis: Es gibt explizit mehrere Möglichkeiten, dies zu erreichen. Sie finden alle Varianten in den Hinweisen.*"
+    "markdown": "Verändere den ursprünglichen Code so, dass nur dann rot gezeichnet wird, wenn der Wert der Variable `i` nicht durch zwei teilbar ist. *Hinweis: Es gibt explizit mehrere Möglichkeiten, dies zu erreichen. Du findest alle Varianten in den Hinweisen.*"
   },
-  "turtleVerzweigungenT3S4Hint0": "Überlegen Sie, wie Sie die Bedingung anpassen können, um das Gegenteil der ursprünglichen Bedingung zu überprüfen.",
+  "turtleVerzweigungenT3S4Hint0": "Überlege, wie du die Bedingung anpassen kannst, um das Gegenteil der ursprünglichen Bedingung zu überprüfen.",
   "turtleVerzweigungenT3S4Hint1": {
     "markdown": "Eine Möglichkeit ist die Verwendung des Ungleichheitsoperators `!=`."
   },
@@ -861,37 +856,37 @@
     "markdown": "Eine vierte Möglichkeit ist das Austauschen der Anweisungen unter `if` und `else`."
   },
   "turtleVerzweigungenT3S5Task": {
-    "markdown": "Verändern Sie den ursprünglichen Code so, dass nur dann rot gezeichnet wird, wenn der Wert der Variable `i` sowohl durch zwei als auch durch drei teilbar ist. Sie können mehrere Bedingungen durch den Operator `and` verknüpfen. *Beispiel: Falls i kleiner als 10 und teilbar durch zwei sein soll, kann `if i < 10 and i % 2 == 0:`* als Bedingung genutzt werden"
+    "markdown": "Verändere den ursprünglichen Code so, dass nur dann rot gezeichnet wird, wenn der Wert der Variable `i` sowohl durch zwei als auch durch drei teilbar ist. Du kannst mehrere Bedingungen durch den Operator `and` verknüpfen. *Beispiel: Falls `i` kleiner als 10 und teilbar durch zwei sein soll, kann `if i < 10 and i % 2 == 0:` als Bedingung genutzt werden.*"
   },
-  "turtleVerzweigungenT3S5Hint0": "Überlegen Sie, wie Sie die Bedingung anpassen können, um beide Teilbarkeitsprüfungen zu integrieren.",
+  "turtleVerzweigungenT3S5Hint0": "Überlege, wie du die Bedingung anpassen kannst, um beide Teilbarkeitsprüfungen zu integrieren.",
   "turtleVerzweigungenT3S5Hint1": {
-    "markdown": "Nutzen Sie den logischen Operator `and`, um beide Bedingungen zu verknüpfen."
+    "markdown": "Nutze den logischen Operator `and`, um beide Bedingungen zu verknüpfen."
   },
   "turtleVerzweigungenT3S5Hint2": {
     "markdown": "Die Bedingung könnte so aussehen: `if i % ... == 0 and i % ... == 0:`"
   },
   "turtleVerzweigungenT3S6Task": {
-    "markdown": "Ergänzen Sie den ursprünglichen Code so, dass die Turtle bei durch zwei teilbaren Werten von `i` rot zeichnet, bei durch drei teilbaren Werten von `i` blau zeichnet und in allen anderen Fällen grün zeichnet."
+    "markdown": "Ergänze den ursprünglichen Code so, dass die Turtle bei durch zwei teilbaren Werten von `i` rot zeichnet, bei durch drei teilbaren Werten von `i` blau zeichnet und in allen anderen Fällen grün zeichnet."
   },
-  "turtleVerzweigungenT3S6Hint0": "An welcher Stelle im Code könnten Sie eine weitere Bedingung ergänzen? Wann ist die Zahl definitiv nicht durch zwei teilbar?",
+  "turtleVerzweigungenT3S6Hint0": "An welcher Stelle im Code könntest du eine weitere Bedingung ergänzen? Wann ist die Zahl definitiv nicht durch zwei teilbar?",
   "turtleVerzweigungenT3S6Hint1": {
-    "markdown": "Nutzen Sie eine weitere `if`-Anweisung innerhalb der `else`-Anweisung."
+    "markdown": "Nutze eine weitere `if`-Anweisung innerhalb der `else`-Anweisung."
   },
   "turtleVerzweigungenT3S6Hint2": {
-    "markdown": "Achten Sie auf die Einrückungen, wenn Sie eine neue `if`-Anweisung ergänzen."
+    "markdown": "Achte auf die Einrückungen, wenn du eine neue `if`-Anweisung ergänzt."
   },
   "turtleVerzweigungenT3S6Hint3": {
     "markdown": "Die neue Bedingung könnte so aussehen: `if i % 3 == 0:`"
   },
   "turtleVerzweigungenT4Title": "Aufgabe 5: Neuen Code schreiben",
   "turtleVerzweigungenT4S0Task": {
-    "markdown": "Schreiben Sie Code, der mithilfe einer `for`-Schleife ein Quadrat zeichnet. Dabei sollen die ungeraden Seiten des Quadrats rot und die geraden Seiten grün sein. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
+    "markdown": "Schreibe Code, der mithilfe einer `for`-Schleife ein Quadrat zeichnet. Dabei sollen die ungeraden Seiten des Quadrats rot und die geraden Seiten grün sein. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
   },
-  "turtleVerzweigungenT4S0Hint0": "Ergänzen Sie in der Starthilfe eine Bedingung, die überprüft, ob die Seite gerade oder ungerade ist.",
+  "turtleVerzweigungenT4S0Hint0": "Ergänze in der Starthilfe eine Bedingung, die überprüft, ob die Seite gerade oder ungerade ist.",
   "turtleVerzweigungenT4S0Hint1": {
-    "markdown": "Nutzen Sie den Modulo-Operator `%`, um zu überprüfen, ob die Zahl in der Variable `i` gerade oder ungerade ist."
+    "markdown": "Nutze den Modulo-Operator `%`, um zu überprüfen, ob die Zahl in der Variable `i` gerade oder ungerade ist."
   },
-  "turtleVerzweigungenT4S1Task": "Schreiben Sie Code, der mithilfe einer beliebigen Schleife eine Spirale zeichnet. Dabei soll die Spirale bei Seitenlängen unter 100 Pixel blau sein, ansonsten orange.",
+  "turtleVerzweigungenT4S1Task": "Schreibe Code, der mithilfe einer beliebigen Schleife eine Spirale zeichnet. Dabei soll die Spirale bei Seitenlängen unter 100 Pixel blau sein, ansonsten orange.",
   "turtleVerzweigungenT4S1Image": {
     "image": "primmPython/turtle-ifelse-spirale.png",
     "caption": "Beispiel einer Spirale, die aus vielen Linien besteht, die sich immer weiter nach außen drehen. Die inneren Linien sind blau, die äußeren orange.",
@@ -900,10 +895,10 @@
       "author": "unknown"
     }
   },
-  "turtleVerzweigungenT4S1Hint0": "Nutzen Sie die Ihre bisherigen Lösungen aus den vorherigen Arbeitsblättern und ergänzen Sie diese um eine Verzweigung.",
+  "turtleVerzweigungenT4S1Hint0": "Nutze deine bisherigen Lösungen aus den vorherigen Arbeitsblättern und ergänze diese um eine Verzweigung.",
   "turtleVerzweigungenT5Title": "Zusatzaufgaben",
   "turtleVerzweigungenT5S0Task": {
-    "markdown": "Schreiben Sie Code, der ähnlich wie im Bild zufällige Punkte zeichnet. Dabei soll jeder Punkt grün sein, wenn die Summe seiner x- und y-Koordinate kleiner als 0 ist, ansonsten rot. Nutzen Sie die Bibliothek `from random import *` und die Funktion `randint()` sowie eine einfache for-Schleife. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
+    "markdown": "Schreibe Code, der ähnlich wie im Bild zufällige Punkte zeichnet. Dabei soll jeder Punkt grün sein, wenn die Summe seiner x- und y-Koordinate kleiner als 0 ist, ansonsten rot. Nutze die Bibliothek `from random import *` und die Funktion `randint()` sowie eine einfache `for`-Schleife. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
   },
   "turtleVerzweigungenT5S0Image": {
     "image": "primmPython/turtle-ifelse-zufallspunkte.png",
@@ -914,7 +909,7 @@
     }
   },
   "turtleVerzweigungenT5S1Task": {
-    "markdown": "Schreiben Sie Code, das folgende Bild erzeugt. Nutzen Sie dazu zwei ineinander verschachtelte `for`-Schleifen und eine Verzweigung. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
+    "markdown": "Schreibe Code, der das folgende Bild erzeugt. Nutze dazu zwei ineinander verschachtelte `for`-Schleifen und eine Verzweigung. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
   },
   "turtleVerzweigungenT5S1Image": {
     "image": "primmPython/turtle-ifelse-punkte.png",
@@ -924,7 +919,7 @@
       "author": "unknown"
     }
   },
-  "turtleVerzweigungenT5S1Hint0": "Ergänzen Sie in der Starthilfe eine Bedingung, die überprüft, ob die Summe von i und j kleiner oder größer als 0 ist.",
+  "turtleVerzweigungenT5S1Hint0": "Ergänze in der Starthilfe eine Bedingung, die überprüft, ob die Summe von `i` und `j` kleiner oder größer als 0 ist.",
   "verzweigungenTitle": "Wenn es nicht nur eine Option gibt: Komplexe Verzweigungen in Python",
   "verzweigungenDescription": {
     "markdown": "Genau wie beispielsweise bei Parkzonen im Straßenverkehr gibt es auch beim Programmieren manchmal nicht nur eine oder zwei Möglichkeiten, sondern verschiedene Verzweigungen.\n\nUm weitere Bedingungen zu einer `if`-Anweisung hinzuzufügen, verwendet man in Python das Schlüsselwort `elif` (Abkürzung für *else if*)."
@@ -965,14 +960,14 @@
   },
   "verzweigungenT0Title": "Aufgabe 1: Den Code beschreiben",
   "verzweigungenT0Description": {
-    "markdown": "In dieser Aufgabe sollen Sie den Code analysieren und verstehen, was er macht. Anschließend sollen Sie eine Prognose über die Ausgabe des Codes treffen. **Führen Sie den Code dazu noch nicht aus**, sondern versuchen Sie, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
   "verzweigungenT0S0Task": {
-    "markdown": "Nennen Sie die Ausgabe, die bei der Eingabe von `Freitag` erscheint."
+    "markdown": "Nenne die Ausgabe, die bei der Eingabe von `Freitag` erscheint."
   },
   "verzweigungenT0S0Option0": "Wochenende!",
   "verzweigungenT0S0Explanation0": {
-    "markdown": "Bei der Eingabe von `Freitag` wird die Ausgabe `Fast Wochenende!` erscheinen. Dies liegt daran, dass die Bedingung in der `elif`-Anweisung erfüllt ist, wenn der eingegebene Wert `Freitag` ist."
+    "markdown": "`Wochenende!` erscheint nur, wenn die Bedingung in Zeile 2 erfüllt ist. Prüfe, ob sie für `Freitag` erfüllt ist."
   },
   "verzweigungenT0S0Option1": "Fast Wochenende!",
   "verzweigungenT0S0Explanation1": {
@@ -980,58 +975,58 @@
   },
   "verzweigungenT0S0Option2": "Noch ein Arbeitstag.",
   "verzweigungenT0S0Explanation2": {
-    "markdown": "Bei der Eingabe von `Freitag` wird die Ausgabe `Fast Wochenende!` erscheinen. Dies liegt daran, dass die Bedingung in der `elif`-Anweisung erfüllt ist, wenn der eingegebene Wert `Freitag` ist."
+    "markdown": "`Noch ein Arbeitstag.` erscheint nur, wenn keine der Bedingungen davor erfüllt ist. Prüfe die Bedingungen in Zeile 2 und 4 noch einmal für `Freitag`."
   },
-  "verzweigungenT0S1Task": "Beschreiben Sie in eigenen Worten, was der Code macht.",
+  "verzweigungenT0S1Task": "Beschreibe in eigenen Worten, was der Code macht.",
   "verzweigungenT0S1Phrasing": {
     "markdown": "- Der Code fragt die Benutzer*innen nach ...\n- Der Wert aus der Eingabe wird ...\n- Anschließend wird überprüft, ob ...\n- Ist dies nicht der Fall, wird überprüft, ob ...\n- Trifft das auch nicht zu, dann ...\n- ... wird ... ausgegeben."
   },
   "verzweigungenT1Title": "Aufgabe 2: Den Code ausführen",
-  "verzweigungenT1S0Task": "Führen Sie den Code aus.",
-  "verzweigungenT1S1Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage und erklären Sie, ob und warum Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "verzweigungenT1S0Task": "Führe den Code aus.",
+  "verzweigungenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "verzweigungenT2Title": "Aufgabe 3: Den Code analysieren",
   "verzweigungenT2S0Task": {
-    "markdown": "Nennen Sie den Namen der Funktion, mit der Eingaben von Benutzer*innen abgefragt werden können."
+    "markdown": "Nenne den Namen der Funktion, mit der Eingaben von Benutzer*innen abgefragt werden können."
   },
-  "verzweigungenT2S0Hint0": "Gucken Sie sich die erste Zeile des Codes an.",
+  "verzweigungenT2S0Hint0": "Guck dir die erste Zeile des Codes an.",
   "verzweigungenT2S0Explanation": {
     "markdown": "Die Funktion `input()` wird verwendet, um Eingaben von Benutzer*innen abzufragen."
   },
   "verzweigungenT2S1Task": {
-    "markdown": "Nennen Sie den Operator, mit dem man mehrere Bedingungen in einer `if`-Anweisung verknüpfen kann, falls mindestens eine der Bedingungen wahr ist."
+    "markdown": "Nenne den Operator, mit dem man mehrere Bedingungen in einer `if`-Anweisung verknüpfen kann, falls mindestens eine der Bedingungen wahr ist."
   },
   "verzweigungenT2S1Hint0": {
-    "markdown": "Gucken Sie sich die Bedingung in der `if`-Anweisung in Zeile 2 an."
+    "markdown": "Guck dir die Bedingung in der `if`-Anweisung in Zeile 2 an."
   },
   "verzweigungenT2S2Task": {
-    "markdown": "Nennen Sie den Operator, mit dem man mehrere Bedingungen in einer `if`-Anweisung verknüpfen kann, falls alle Bedingungen wahr sind."
+    "markdown": "Nenne den Operator, mit dem man mehrere Bedingungen in einer `if`-Anweisung verknüpfen kann, falls alle Bedingungen wahr sind."
   },
   "verzweigungenT2S2Hint0": {
-    "markdown": "Überlegen Sie sich, welcher Operator das Gegenstück zu `or` ist."
+    "markdown": "Überlege dir, welcher Operator das Gegenstück zu `or` ist."
   },
   "verzweigungenT2S2Explanation": {
     "markdown": "Der Operator `and` wird verwendet, um mehrere Bedingungen in einer `if`-Anweisung zu verknüpfen, falls alle Bedingungen wahr sein müssen."
   },
   "verzweigungenT2S3Task": {
-    "markdown": "Nennen Sie den Operator, mit dem man eine weitere Prüfung in einer `if`-Anweisung hinzufügen kann, falls die vorherige Bedingung nicht erfüllt ist."
+    "markdown": "Nenne den Operator, mit dem man eine weitere Prüfung in einer `if`-Anweisung hinzufügen kann, falls die vorherige Bedingung nicht erfüllt ist."
   },
-  "verzweigungenT2S3Hint0": "Lesen Sie sich den Einführungstext am Beginn des Arbeitsblatts noch einmal durch.",
+  "verzweigungenT2S3Hint0": "Lies dir den Einführungstext am Beginn des Arbeitsblatts noch einmal durch.",
   "verzweigungenT2S3Explanation": {
     "markdown": "Der Operator `elif` wird verwendet, um eine weitere Prüfung in einer `if`-Anweisung hinzuzufügen, falls die vorherige Bedingung nicht erfüllt ist."
   },
-  "verzweigungenT2S4Task": "Nennen Sie den Namen der Funktion, mit der Ausgaben auf der Konsole angezeigt werden können.",
-  "verzweigungenT2S4Hint0": "Gucken Sie sich die Zeilen 3, 5 und 7 des Codes an.",
+  "verzweigungenT2S4Task": "Nenne den Namen der Funktion, mit der Ausgaben auf der Konsole angezeigt werden können.",
+  "verzweigungenT2S4Hint0": "Guck dir die Zeilen 3, 5 und 7 des Codes an.",
   "verzweigungenT2S4Explanation": {
     "markdown": "Die Funktion `print()` wird verwendet, um Ausgaben auf der Konsole anzuzeigen."
   },
   "verzweigungenT2S5Task": {
-    "markdown": "Beschreiben Sie den Unterschied zwischen der `if`-Anweisung in Zeile 2 und der `elif`-Anweisung in Zeile 4."
+    "markdown": "Beschreibe den Unterschied zwischen der `if`-Anweisung in Zeile 2 und der `elif`-Anweisung in Zeile 4."
   },
   "verzweigungenT2S5Phrasing": {
     "markdown": "- Die `if`-Anweisung in Zeile 2 prüft ...\n- Die `elif`-Anweisung in Zeile 4 wird nur dann geprüft, wenn ..."
   },
   "verzweigungenT2S5Hint0": {
-    "markdown": "Überlegen Sie, wann die Bedingung in Zeile 4 überhaupt geprüft wird."
+    "markdown": "Überlege, wann die Bedingung in Zeile 4 überhaupt geprüft wird."
   },
   "verzweigungenT2S5Hint1": {
     "markdown": "Was passiert mit der `elif`-Anweisung, wenn die Bedingung der `if`-Anweisung in Zeile 2 schon erfüllt ist?"
@@ -1040,28 +1035,28 @@
     "markdown": "Wofür könnte das Schlüsselwort `elif` stehen?"
   },
   "verzweigungenT2S6Task": {
-    "markdown": "Vergleichen Sie den ursprünglichen Code mit dem folgenden Code. Was wurde hier anders programmiert? Würde der Code anders funktionieren oder gleiche Ergebnisse ausgeben? Begründen Sie Ihre Antwort.  \n  \n\n```python\na = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelse:\n    if a == \"Freitag\":\n        print(\"Fast Wochenende!\")\n    else:\n        print(\"Noch ein Arbeitstag.\")\n```"
+    "markdown": "Vergleiche den ursprünglichen Code mit dem folgenden Code. Was wurde hier anders programmiert? Würde der Code anders funktionieren oder gleiche Ergebnisse ausgeben? Begründe deine Antwort.  \n  \n\n```python\na = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelse:\n    if a == \"Freitag\":\n        print(\"Fast Wochenende!\")\n    else:\n        print(\"Noch ein Arbeitstag.\")\n```"
   },
   "verzweigungenT2S6Phrasing": {
     "markdown": "- Der ursprüngliche Code überprüft mithilfe einer ...\n- Die alternative Version überprüft mithilfe von ..."
   },
-  "verzweigungenT2S6Hint0": "Überlegen Sie, wie viele Bedingungen in beiden Codes überprüft werden.",
+  "verzweigungenT2S6Hint0": "Überlege, wie viele Bedingungen in beiden Codes überprüft werden.",
   "verzweigungenT3Title": "Aufgabe 4: Den Code verändern",
-  "verzweigungenT3S0Task": "Ergänzen Sie den Code um weitere Verzweigungen, so dass für jeden Wochentag eine eigene Ausgabe erscheint.",
+  "verzweigungenT3S0Task": "Ergänze den Code um weitere Verzweigungen, so dass für jeden Wochentag eine eigene Ausgabe erscheint.",
   "verzweigungenT3S0Hint0": {
-    "markdown": "Kopieren Sie die `elif`-Anweisung und passen Sie die Bedingung und die Ausgabe entsprechend an."
+    "markdown": "Kopiere die `elif`-Anweisung und passe die Bedingung und die Ausgabe entsprechend an."
   },
   "verzweigungenT3S0Hint1": {
     "markdown": "Eine zusätzliche `elif`-Anweisung könnte so aussehen: `elif a == \"Montag\":`"
   },
   "verzweigungenT3S1Task": {
-    "markdown": "Aktuell wird die Eingabe der Nutzer*innen in der Variable `a` gespeichert. Beschreiben Sie einen Vor- und Nachteil dieser Variablenbenennung und geben Sie einen Vorschlag für einen besseren Namen an."
+    "markdown": "Aktuell wird die Eingabe der Nutzer*innen in der Variable `a` gespeichert. Beschreibe einen Vor- und Nachteil dieser Variablenbenennung und gib einen Vorschlag für einen besseren Namen an."
   },
   "verzweigungenT3S1Phrasing": {
     "markdown": "- Ein Vorteil des Variablennamens a ist, ...\n- Allerdings hat der Name auch den Nachteil, dass ...\n- Ein besserer Name für die Variable wäre ..."
   },
-  "verzweigungenT3S1Hint0": "Überlegen Sie, ob der Name der Variable aussagekräftig ist.",
-  "verzweigungenT3S1Hint1": "Überlegen Sie, ob der Name der Variable kurz und einfach zu schreiben ist.",
+  "verzweigungenT3S1Hint0": "Überlege, ob der Name der Variable aussagekräftig ist.",
+  "verzweigungenT3S1Hint1": "Überlege, ob der Name der Variable kurz und einfach zu schreiben ist.",
   "verzweigungenT3S1Hint2": "Würde eine andere Person direkt verstehen, was in der Variable gespeichert ist?",
   "verzweigungenT4Title": "Aufgabe 5: Neuen Code schreiben",
   "verzweigungenT4Helper0Title": "Notentabelle",
@@ -1069,21 +1064,21 @@
     "markdown": "| Note | NP | ab Prozent |\n| --- | --- | --- |\n| sehr gut (1+) | 15 | 95 % |\n| sehr gut (1) | 14 | 90 % |\n| sehr gut (1-) | 13 | 85 % |\n| gut (2+) | 12 | 80 % |\n| gut (2) | 11 | 75 % |\n| gut (2-) | 10 | 70 % |\n| befriedigend (3+) | 9 | 65 % |\n| befriedigend (3) | 8 | 60 % |\n| befriedigend (3-) | 7 | 55 % |\n| ausreichend (4+) | 6 | 50 % |\n| ausreichend (4) | 5 | 45 % |\n| ausreichend (4-) | 4 | 40 % |\n| mangelhaft (5+) | 3 | 33 % |\n| mangelhaft (5) | 2 | 27 % |\n| mangelhaft (5-) | 1 | 20 % |\n| ungenügend (6) | 0 | < 20 % |"
   },
   "verzweigungenT4S0Task": {
-    "markdown": "Schreiben Sie ein Programm, das eine Eingabe fordert, in der Notenpunkte eingegeben werden soll (Zahlenwerte zwischen 0 und 15). Über die Ausgabe sollen diese Notenpunkte in den Namen der Note (z. B. \"befriedigend (plus), befriedigend, befriedigend (minus)\") umgewandelt werden. Nutzen Sie die Tabelle auf der rechten Seite als Hilfe. Tipp: Nutzen Sie die Funktion int(), um eine Eingabe aus der input-Funktion in eine Zahl umzuwandeln, z. B. `notenpunkte = int(input(\"Notenpunkte: \"))`"
+    "markdown": "Schreibe ein Programm, das eine Eingabe fordert, in der Notenpunkte eingegeben werden sollen (Zahlenwerte zwischen 0 und 15). Über die Ausgabe sollen diese Notenpunkte in den Namen der Note (z. B. \"befriedigend (plus), befriedigend, befriedigend (minus)\") umgewandelt werden. Nutze die Notentabelle als Hilfe. Tipp: Nutze die Funktion `int()`, um eine Eingabe aus der `input()`-Funktion in eine Zahl umzuwandeln, z. B. `notenpunkte = int(input(\"Notenpunkte: \"))`"
   },
-  "verzweigungenT4S1Task": "Passen Sie den Code aus der vorherigen Ausgabe so an, dass sichergestellt wird, dass die Eingabe tatsächlich nur eine Zahl zwischen 0 und 15 ist. Lassen Sie ansonsten eine Fehlermeldung ausgeben.",
-  "verzweigungenT4S1Hint0": "Nutzen Sie die Ihre bisherigen Lösungen aus den vorherigen Arbeitsblättern und ergänzen Sie diese um eine Verzweigung.",
+  "verzweigungenT4S1Task": "Passe den Code aus der vorherigen Aufgabe so an, dass sichergestellt wird, dass die Eingabe tatsächlich nur eine Zahl zwischen 0 und 15 ist. Lass ansonsten eine Fehlermeldung ausgeben.",
+  "verzweigungenT4S1Hint0": "Nutze deine bisherigen Lösungen aus den vorherigen Arbeitsblättern und ergänze diese um eine Verzweigung.",
   "verzweigungenT4S2Task": {
-    "markdown": "Passen Sie den Code aus der vorherigen Ausgabe so an, dass nach der Ausgabe wieder nach der Eingabe gefragt wird. Dies können Sie mit einer `while`-Schleife ermöglichen, die immer wieder ausgeführt wird, bis die Nutzer*innen eine bestimmte Eingabe machen (z. B. `exit`)."
+    "markdown": "Passe den Code aus der vorherigen Aufgabe so an, dass nach der Ausgabe wieder nach der Eingabe gefragt wird. Dies kannst du mit einer `while`-Schleife ermöglichen, die immer wieder ausgeführt wird, bis die Nutzer*innen eine bestimmte Eingabe machen (z. B. `exit`)."
   },
   "verzweigungenT4S2Hint0": {
     "markdown": "Der Schleifenkopf könnte so aussehen: `while True:`"
   },
   "verzweigungenT4S2Hint1": {
-    "markdown": "Nutzen Sie das Schlüsselwort `break`, um die Schleife zu beenden, wenn die Nutzer*innen `exit` eingeben."
+    "markdown": "Nutze das Schlüsselwort `break`, um die Schleife zu beenden, wenn die Nutzer*innen `exit` eingeben."
   },
   "verzweigungenT4S3Task": {
-    "markdown": "*Zusatzaufgabe:* Ergänzen Sie das Programm so, dass es zuerst eine Eingabe der maximal erreichbaren BE bzw. Punkte aus einer Klausur abfragt, dann die erreichten BE bzw. Punkte und anschließend anhand dieser Punktzahl die Notenpunkte berechnet."
+    "markdown": "*Zusatzaufgabe:* Ergänze das Programm so, dass es zuerst eine Eingabe der maximal erreichbaren BE bzw. Punkte aus einer Klausur abfragt, dann die erreichten BE bzw. Punkte und anschließend anhand dieser Punktzahl die Notenpunkte berechnet."
   },
   "verzweigungenT4S3Hint0": {
     "markdown": "Die Formel zur Berechnung der erreichten Prozentzahl lautet: `(erreichte_punkte / maximale_punkte) * 100`"
@@ -1114,103 +1109,103 @@
   },
   "funktionenT0Title": "Aufgabe 1: Den Code beschreiben",
   "funktionenT0Description": {
-    "markdown": "In dieser Aufgabe sollen Sie den Code analysieren und verstehen, was er macht. Anschließend sollen Sie eine Prognose über die Ausgabe des Codes treffen. **Führen Sie den Code dazu noch nicht aus**, sondern versuchen Sie, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
   "funktionenT0S0Task": {
-    "markdown": "Nennen Sie die Ausgabe der Funktion `berechne_preis`, die bei der Eingabe von `(\"saft\", 3)` zurückgegeben wird."
+    "markdown": "Nenne die Ausgabe der Funktion `berechne_preis`, die bei der Eingabe von `(\"saft\", 3)` zurückgegeben wird."
   },
   "funktionenT0S0Hint0": {
-    "markdown": "Prüfen Sie, welcher Code in der Verzweigung für die Eingabe `'saft'` ausgeführt wird."
+    "markdown": "Prüfe, welcher Code in der Verzweigung für die Eingabe `'saft'` ausgeführt wird."
   },
   "funktionenT0S0Explanation": {
-    "markdown": "Die Funktion gibt bei der Eingabe von `(\"saft\", 3)` den Wert 4.5 zurück, da der Preis für Saft 1.50 beträgt und dieser mit der Menge 3 multipliziert wird (1.50 * 3 = 4.5). Achten Sie darauf, dass Kommazahlen in den meisten Programmiersprachen mit einem Punkt geschrieben werden."
+    "markdown": "Die Funktion gibt bei der Eingabe von `(\"saft\", 3)` den Wert 4.5 zurück, da der Preis für Saft 1.50 beträgt und dieser mit der Menge 3 multipliziert wird (1.50 * 3 = 4.5). Achte darauf, dass Kommazahlen in den meisten Programmiersprachen mit einem Punkt geschrieben werden."
   },
-  "funktionenT0S1Task": "Beschreiben Sie in eigenen Worten, was der Code macht.",
+  "funktionenT0S1Task": "Beschreibe in eigenen Worten, was der Code macht.",
   "funktionenT0S1Phrasing": {
     "markdown": "- Es wird eine Funktion mit dem Namen ... definiert.\n- Diese akzeptiert zwei Parameter namens ... und ...\n- In der Funktion wird überprüft, ob ...\n- Ist dies nicht der Fall, wird überprüft, ob ...\n- Am Ende der Funktion wird ... zurückgegeben.\n- Außerhalb der Funktion wird diese mit den Werten ... aufgerufen."
   },
-  "funktionenT0S2Task": "Nennen Sie die Ausgabe des gesamten Codes, wenn er ausgeführt wird.",
+  "funktionenT0S2Task": "Nenne die Ausgabe des gesamten Codes, wenn er ausgeführt wird.",
   "funktionenT0S2Hint0": {
     "markdown": "Der Code ruft die Funktion `berechne_preis` dreimal auf, jeweils mit unterschiedlichen Eingabewerten."
   },
-  "funktionenT0S2Hint1": "Berechnen Sie die Ausgabe für jeden Funktionsaufruf einzeln und notieren Sie diese.",
+  "funktionenT0S2Hint1": "Berechne die Ausgabe für jeden Funktionsaufruf einzeln und notiere diese.",
   "funktionenT1Title": "Aufgabe 2: Den Code ausführen",
-  "funktionenT1S0Task": "Führen Sie den Code aus.",
-  "funktionenT1S1Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage und erklären Sie, ob und warum Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "funktionenT1S0Task": "Führe den Code aus.",
+  "funktionenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "funktionenT2Title": "Aufgabe 3: Den Code analysieren",
-  "funktionenT2S0Task": "Nennen Sie das Schlüsselwort, mit dem eine Funktion in Python definiert wird.",
-  "funktionenT2S0Hint0": "Gucken Sie sich die erste Zeile des Codes an.",
+  "funktionenT2S0Task": "Nenne das Schlüsselwort, mit dem eine Funktion in Python definiert wird.",
+  "funktionenT2S0Hint0": "Guck dir die erste Zeile des Codes an.",
   "funktionenT2S0Explanation": {
     "markdown": "Das Schlüsselwort `def` wird verwendet, um eine Funktion in Python zu definieren."
   },
-  "funktionenT2S1Task": "Nennen Sie den Fachbegriff für die Werte, die einer Funktion übergeben werden, damit sie ihre Aufgabe erfüllen kann.",
-  "funktionenT2S1Hint0": "Lesen Sie den Einführungstext am Beginn des Arbeitsblatts noch einmal durch.",
+  "funktionenT2S1Task": "Nenne den Fachbegriff für die Werte, die einer Funktion übergeben werden, damit sie ihre Aufgabe erfüllen kann.",
+  "funktionenT2S1Hint0": "Lies den Einführungstext am Beginn des Arbeitsblatts noch einmal durch.",
   "funktionenT2S1Explanation": {
     "markdown": "Die Werte, die einer Funktion übergeben werden, damit sie ihre Aufgabe erfüllen kann, werden als **Argumente** oder **Parameter** bezeichnet."
   },
-  "funktionenT2S2Task": "Nennen Sie das Schlüsselwort, mit dem eine Funktion in Python einen Wert zurückgibt.",
-  "funktionenT2S2Hint0": "Gucken Sie sich die Zeile 11 des Codes an.",
+  "funktionenT2S2Task": "Nenne das Schlüsselwort, mit dem eine Funktion in Python einen Wert zurückgibt.",
+  "funktionenT2S2Hint0": "Guck dir die Zeile 11 des Codes an.",
   "funktionenT2S2Explanation": {
     "markdown": "Das Schlüsselwort `return` wird verwendet, um einen Wert aus einer Funktion zurückzugeben. Werden hinter return noch Berechnungen und/oder Variablen angegeben, so wird deren Wert ausgerechnet und erst dann zurückgegeben."
   },
   "funktionenT2S3Task": {
-    "markdown": "Beschreiben Sie, wann der `else`-Code in Zeile 8 aufgerufen wird und weshalb dies sinnvoll ist."
+    "markdown": "Beschreibe, wann der `else`-Code in Zeile 8 aufgerufen wird und weshalb dies sinnvoll ist."
   },
   "funktionenT2S3Phrasing": {
     "markdown": "- Der Code in Zeile 8 wird nur dann ausgeführt, wenn ..."
   },
   "funktionenT2S3Hint0": {
-    "markdown": "Überlegen Sie, welche Bedingungen in den vorherigen `if`- und `elif`-Anweisungen überprüft werden."
+    "markdown": "Überlege, welche Bedingungen in den vorherigen `if`- und `elif`-Anweisungen überprüft werden."
   },
-  "funktionenT2S3Hint1": "Überlegen Sie, was passiert, wenn keine der vorherigen Bedingungen erfüllt ist.",
-  "funktionenT2S4Task": "Beschreiben Sie den Vorteil von Funktionen im Vergleich zu herkömmlichem Code.",
-  "funktionenT2S4Hint0": "Überlegen Sie, wie oft die Funktion im Beispielcode verwendet wird.",
-  "funktionenT2S4Hint1": "Überlegen Sie, wie der Code aussehen würde, wenn die Funktion nicht verwendet werden würde.",
+  "funktionenT2S3Hint1": "Überlege, was passiert, wenn keine der vorherigen Bedingungen erfüllt ist.",
+  "funktionenT2S4Task": "Beschreibe den Vorteil von Funktionen im Vergleich zu herkömmlichem Code.",
+  "funktionenT2S4Hint0": "Überlege, wie oft die Funktion im Beispielcode verwendet wird.",
+  "funktionenT2S4Hint1": "Überlege, wie der Code aussehen würde, wenn die Funktion nicht verwendet werden würde.",
   "funktionenT2S5Task": {
-    "markdown": "Vergleichen Sie die im Code genutzten Werte, die in den Variablen `getraenk`, `menge` und `preis` gespeichert werden. Falls Sie bereits die Fachbegriffe für die Art von Werten kennen, nennen Sie diese. Falls nicht, beschreiben Sie die Art der Werte."
+    "markdown": "Vergleiche die im Code genutzten Werte, die in den Variablen `getraenk`, `menge` und `preis` gespeichert werden. Falls du bereits die Fachbegriffe für die Art von Werten kennst, nenne diese. Falls nicht, beschreibe die Art der Werte."
   },
-  "funktionenT2S5Hint0": "Überlegen Sie, welche Art von Werten in den jeweiligen Variablen gespeichert werden (z. B. Text, Zahlen, Wahrheitswerte).",
+  "funktionenT2S5Hint0": "Überlege, welche Art von Werten in den jeweiligen Variablen gespeichert werden (z. B. Text, Zahlen, Wahrheitswerte).",
   "funktionenT3Title": "Aufgabe 4: Den Code verändern",
-  "funktionenT3S0Task": "Ergänzen Sie den Code um mindestens drei weitere Getränke oder Snacks.",
+  "funktionenT3S0Task": "Ergänze den Code um mindestens drei weitere Getränke oder Snacks.",
   "funktionenT3S0Hint0": {
-    "markdown": "Kopieren Sie die `elif`-Anweisung und passen Sie die Bedingung und die Ausgabe entsprechend an."
+    "markdown": "Kopiere die `elif`-Anweisung und passe die Bedingung und die Ausgabe entsprechend an."
   },
   "funktionenT3S0Hint1": {
     "markdown": "Eine zusätzliche `elif`-Anweisung könnte so aussehen: `elif getraenk == \"Energy\":`"
   },
-  "funktionenT3S1Task": "Aktuell lassen sich noch negative Mengen angeben. Ergänzen Sie den Code um eine Überprüfung, sodass nur positive Mengen akzeptiert werden. Lassen Sie ansonsten einen Preis von 0 Euro zurückgeben.",
+  "funktionenT3S1Task": "Aktuell lassen sich noch negative Mengen angeben. Ergänze den Code um eine Überprüfung, sodass nur positive Mengen akzeptiert werden. Lass ansonsten einen Preis von 0 Euro zurückgeben.",
   "funktionenT3S1Hint0": {
-    "markdown": "Nutzen Sie eine `if`-Anweisung, um zu überprüfen, ob die Menge negativ ist."
+    "markdown": "Nutze eine `if`-Anweisung, um zu überprüfen, ob die Menge negativ ist."
   },
   "funktionenT3S1Hint1": {
     "markdown": "Die Überprüfung könnte so aussehen: `if menge < 0:`"
   },
   "funktionenT3S1Hint2": "Die Überprüfung muss vor der Berechnung des Preises stattfinden.",
   "funktionenT3S2Task": {
-    "markdown": "Ergänzen Sie den Code um eine zweite Funktion mit dem Namen `zeige_preis(getraenk, menge)`, in der die Funktion berechne_preis aufgerufen wird und zusätzlich zum Preis auch eine kurze Zusammenfassung der Bestellung zurückgegeben wird, z. B. *2 Mal Wasser kosten 2 Euro*. Lassen Sie die Zusammenfassung mit dem `print`-Befehl zurückgeben, z. B. `print(menge, \" Mal \", getraenk, \" kosten \", preis, ” Euro.\")`."
+    "markdown": "Ergänze den Code um eine zweite Funktion mit dem Namen `zeige_preis(getraenk, menge)`, in der die Funktion `berechne_preis` aufgerufen wird und zusätzlich zum Preis auch eine kurze Zusammenfassung der Bestellung zurückgegeben wird, z. B. *2 Mal Wasser kosten 2 Euro*. Lass die Zusammenfassung mit dem `print`-Befehl ausgeben, z. B. `print(menge, \" Mal \", getraenk, \" kosten \", preis, \" Euro.\")`."
   },
   "funktionenT3S2Hint0": {
-    "markdown": "Nutzen Sie die Funktion `berechne_preis` innerhalb der neuen Funktion, um den Preis zu berechnen."
+    "markdown": "Nutze die Funktion `berechne_preis` innerhalb der neuen Funktion, um den Preis zu berechnen."
   },
-  "funktionenT3S2Hint1": "Sie können die Parameter der neuen Funktion direkt in den Aufruf der alten Funktion übergeben.",
+  "funktionenT3S2Hint1": "Du kannst die Parameter der neuen Funktion direkt in den Aufruf der alten Funktion übergeben.",
   "funktionenT3S3Task": {
-    "markdown": "*Zusatzaufgabe*: Ergänzen Sie den Code so, dass der User durchgehend nach einem Getränk und der Menge gefragt wird, bis er das Programm beendet. Nutzen Sie dazu eine Endlosschleife. Geben Sie dem User vor der Eingabe eine Übersicht über alle verfügbaren Getränke. Aufgerufen werden soll die Funktion `zeige_preis`, die Sie in der vorherigen Aufgabe erstellt haben."
+    "markdown": "*Zusatzaufgabe*: Ergänze den Code so, dass der User durchgehend nach einem Getränk und der Menge gefragt wird, bis er das Programm beendet. Nutze dazu eine Endlosschleife. Gib dem User vor der Eingabe eine Übersicht über alle verfügbaren Getränke. Aufgerufen werden soll die Funktion `zeige_preis`, die du in der vorherigen Aufgabe erstellt hast."
   },
   "funktionenT3S3Hint0": {
-    "markdown": "Nutzen Sie eine `while`-Schleife, um den Code immer wieder auszuführen."
+    "markdown": "Nutze eine `while`-Schleife, um den Code immer wieder auszuführen."
   },
   "funktionenT3S3Hint1": {
-    "markdown": "Nutzen Sie das Schlüsselwort `break`, um die Schleife zu beenden, wenn der User eine bestimmte Eingabe macht (z. B. `'exit'`)."
+    "markdown": "Nutze das Schlüsselwort `break`, um die Schleife zu beenden, wenn der User eine bestimmte Eingabe macht (z. B. `'exit'`)."
   },
   "funktionenT3S3Hint2": {
-    "markdown": "Fragen Sie den User mit der `input`-Funktion nach dem Getränk und der Menge."
+    "markdown": "Frag den User mit der `input()`-Funktion nach dem Getränk und der Menge."
   },
   "funktionenT4Title": "Aufgabe 5: Neuen Code schreiben",
   "funktionenT4S0Task": {
-    "markdown": "Schreiben Sie ein Programm, das die einfache Verwaltung eines Bankkontos ermöglicht. Erstellen Sie dazu die Funktionen `einzahlen(betrag)`, `abheben(betrag)` und `kontostand_anzeigen()`. Nutzen Sie eine Variable, um den Kontostand zu speichern. Achten Sie auf Sonderfälle wie z. B. das Abheben bei nicht gedecktem Kontostand. Testen Sie Ihre Funktionen mit Beispielwerten."
+    "markdown": "Schreibe ein Programm, das die einfache Verwaltung eines Bankkontos ermöglicht. Erstelle dazu die Funktionen `einzahlen(betrag)`, `abheben(betrag)` und `kontostand_anzeigen()`. Nutze eine Variable, um den Kontostand zu speichern. Achte auf Sonderfälle wie z. B. das Abheben bei nicht gedecktem Kontostand. Teste deine Funktionen mit Beispielwerten."
   },
   "funktionenT4S1Task": {
-    "markdown": "*Zusatzaufgabe:* Schreiben Sie ein Programm, das Funktionen zum Umrechnen von Einheiten beinhaltet. Erstellen Sie dazu mindestens die Funktionen `celsius_to_fahrenheit(celsius)`, die eine Temperatur in Celsius entgegennimmt und diese in Fahrenheit umrechnet, `fahrenheit_to_celsius(fahrenheit)`, `km_to_m(kilometer)`, `m_to_km(meter)`. Recherchieren Sie ggf. die Umrechnungsformeln im Internet. Testen Sie Ihre Funktionen mit Beispielwerten. Ergänzen Sie das Programm um weitere Umrechnungsfunktionen."
+    "markdown": "*Zusatzaufgabe:* Schreibe ein Programm, das Funktionen zum Umrechnen von Einheiten beinhaltet. Erstelle dazu mindestens die Funktionen `celsius_to_fahrenheit(celsius)`, die eine Temperatur in Celsius entgegennimmt und diese in Fahrenheit umrechnet, `fahrenheit_to_celsius(fahrenheit)`, `km_to_m(kilometer)`, `m_to_km(meter)`. Recherchiere ggf. die Umrechnungsformeln im Internet. Teste deine Funktionen mit Beispielwerten. Ergänze das Programm um weitere Umrechnungsfunktionen."
   },
   "listenTitle": "Wenn ein einzelner Wert nicht ausreicht: Listen in Python",
   "listenDescription": {
@@ -1218,7 +1213,7 @@
   },
   "listenImage": {
     "image": "primmPython/flixtrain.jpg",
-    "caption": "Listen in Python verhalten sich ähnlich wie Züge mit Waggons – warum, das werden Sie im Code sehen.",
+    "caption": "Listen in Python verhalten sich ähnlich wie Züge mit Waggons – warum, das wirst du im Code sehen.",
     "copyright": {
       "licence": "unknown",
       "author": "unknown"
@@ -1268,10 +1263,10 @@
   },
   "listenT0Title": "Aufgabe 1: Den Code beschreiben",
   "listenT0Description": {
-    "markdown": "In dieser Aufgabe sollen Sie den Code analysieren und verstehen, was er macht. Anschließend sollen Sie eine Prognose über die Ausgabe des Codes treffen. **Führen Sie den Code dazu noch nicht aus**, sondern versuchen Sie, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
   "listenT0S0Task": {
-    "markdown": "Nennen Sie die Ausgabe der `print`-Funktion in Zeile 3."
+    "markdown": "Nenne die Ausgabe der `print`-Funktion in Zeile 3."
   },
   "listenT0S0Hint0": {
     "markdown": "In den eckigen Klammern `[ ]` wird der Index des Wertes angegeben, auf den zugegriffen werden soll."
@@ -1282,82 +1277,82 @@
     "markdown": "Die Ausgabe der `print`-Funktion in Zeile 3 ist `24`, da dies der erste Wert in der Liste `reservierungen` ist, der über den Index `0` angesprochen wird."
   },
   "listenT0S1Task": {
-    "markdown": "Stellen Sie eine Vermutung über die folgenden Ausgaben in Zeile 5, 8, 11, 14 und 17 auf. Nennen Sie jeweils die Ausgabe der `print`-Funktion."
+    "markdown": "Stelle eine Vermutung über die folgenden Ausgaben in Zeile 5, 8, 11, 14 und 17 auf. Nenne jeweils die Ausgabe der `print`-Funktion."
   },
-  "listenT0S1Hint0": "Wenn Sie nicht wissen, was die einzelnen Methoden machen, schauen Sie sich die Code-Hilfen rechts vom Code an.",
+  "listenT0S1Hint0": "Wenn du nicht weißt, was die einzelnen Methoden machen, schau dir die weiteren Erklärungen neben dem Code an.",
   "listenT1Title": "Aufgabe 2: Den Code ausführen",
-  "listenT1S0Task": "Führen Sie den Code aus.",
-  "listenT1S1Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage und erklären Sie, ob und warum Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "listenT1S0Task": "Führe den Code aus.",
+  "listenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "listenT2Title": "Aufgabe 3: Den Code analysieren",
-  "listenT2S0Task": "Nennen Sie die Art der Klammern, die verwendet werden, um eine Liste in Python zu erstellen.",
-  "listenT2S0Hint0": "Gucken Sie sich die erste Zeile des Codes an.",
+  "listenT2S0Task": "Nenne die Art der Klammern, die verwendet werden, um eine Liste in Python zu erstellen.",
+  "listenT2S0Hint0": "Guck dir die erste Zeile des Codes an.",
   "listenT2S0Explanation": {
     "markdown": "Listen in Python werden mit **eckigen Klammern** `[ ]` erstellt."
   },
-  "listenT2S1Task": "Nennen Sie das Zeichen, mit dem die einzelnen Werte in einer Liste getrennt werden.",
-  "listenT2S1Hint0": "Gucken Sie sich die erste Zeile des Codes an.",
+  "listenT2S1Task": "Nenne das Zeichen, mit dem die einzelnen Werte in einer Liste getrennt werden.",
+  "listenT2S1Hint0": "Guck dir die erste Zeile des Codes an.",
   "listenT2S1Explanation": {
     "markdown": "Die einzelnen Werte in einer Liste werden durch ein **Komma** `,` getrennt."
   },
-  "listenT2S2Task": "Beschreiben Sie, wie auf einen bestimmten Wert in einer Liste zugegriffen werden kann.",
-  "listenT2S2Hint0": "Überlegen Sie, wie in Zeile 3 auf den ersten Wert in der Liste zugegriffen wird.",
-  "listenT2S3Task": "Beschreiben Sie, wie auf Elemente ab einer bestimmten Position in einer Liste zugegriffen werden kann.",
-  "listenT2S3Hint0": "Überlegen Sie, wie in Zeile 5 auf die Werte ab dem dritten Wert in der Liste zugegriffen wird.",
-  "listenT2S4Task": "Beschreiben Sie, wie auf das letzte Element in einer Liste zugegriffen werden kann.",
-  "listenT2S4Hint0": "Überlegen Sie, wie in Zeile 14 auf den letzten Wert in der Liste zugegriffen wird.",
-  "listenT2S5Task": "Erklären Sie, wie ein neuer Wert an einer bestimmten Position in einer Liste eingefügt werden kann.",
-  "listenT2S5Hint0": "Überlegen Sie, wie in Zeile 7 ein neuer Wert in der Liste eingefügt wird.",
+  "listenT2S2Task": "Beschreibe, wie auf einen bestimmten Wert in einer Liste zugegriffen werden kann.",
+  "listenT2S2Hint0": "Überlege, wie in Zeile 3 auf den ersten Wert in der Liste zugegriffen wird.",
+  "listenT2S3Task": "Beschreibe, wie auf Elemente ab einer bestimmten Position in einer Liste zugegriffen werden kann.",
+  "listenT2S3Hint0": "Überlege, wie in Zeile 5 auf die Werte ab dem dritten Wert in der Liste zugegriffen wird.",
+  "listenT2S4Task": "Beschreibe, wie auf das letzte Element in einer Liste zugegriffen werden kann.",
+  "listenT2S4Hint0": "Überlege, wie in Zeile 14 auf den letzten Wert in der Liste zugegriffen wird.",
+  "listenT2S5Task": "Erkläre, wie ein neuer Wert an einer bestimmten Position in einer Liste eingefügt werden kann.",
+  "listenT2S5Hint0": "Überlege, wie in Zeile 7 ein neuer Wert in der Liste eingefügt wird.",
   "listenT2S5Hint1": "Welche Parameter werden der Methode übergeben?",
   "listenT2S6Task": {
-    "markdown": "Erklären Sie den Unterschied zwischen den Methoden `insert()` und `append()`."
+    "markdown": "Erkläre den Unterschied zwischen den Methoden `insert()` und `append()`."
   },
-  "listenT2S6Hint0": "Überlegen Sie, wie in Zeile 7 und Zeile 13 neue Werte in die Liste eingefügt werden.",
-  "listenT2S7Task": "Nennen Sie die beiden im Code gezeigten Methoden, um Werte aus einer Liste zu entfernen, und erklären Sie den Unterschied zwischen ihnen.",
-  "listenT2S7Hint0": "Überlegen Sie, wie in Zeile 10 und Zeile 16 Werte aus der Liste entfernt werden.",
+  "listenT2S6Hint0": "Überlege, wie in Zeile 7 und Zeile 13 neue Werte in die Liste eingefügt werden.",
+  "listenT2S7Task": "Nenne die beiden im Code gezeigten Methoden, um Werte aus einer Liste zu entfernen, und erkläre den Unterschied zwischen ihnen.",
+  "listenT2S7Hint0": "Überlege, wie in Zeile 10 und Zeile 16 Werte aus der Liste entfernt werden.",
   "listenT3Title": "Aufgabe 4: Den Code verändern",
   "listenT3S0Task": {
-    "markdown": "Erstellen Sie eine Liste mit den  Haltestellen auf der [U-Bahn-Linie 4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) in der korrekten Reihenfolge. Die Liste soll mit der Haltestelle Nollendorfplatz enden."
+    "markdown": "Erstelle eine Liste mit den Haltestellen auf der [U-Bahn-Linie 4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) in der korrekten Reihenfolge. Die Liste soll mit der Haltestelle Nollendorfplatz enden."
   },
-  "listenT3S1Task": "Die Linie wird nun vorübergehend bis zur Haltestelle Wittenbergplatz verlängert. Schreiben Sie Code, der diese Haltestelle an das Ende der Liste anhängt.",
-  "listenT3S2Task": "Die Haltestelle Viktoria-Luise-Platz wird aufgrund von Bauarbeiten vorübergehend übersprungen. Schreiben Sie Code, der diese Haltestelle aus der Liste entfernt.",
-  "listenT3S3Task": "Die Haltestelle Wittenbergplatz wird wieder aus dem Fahrplan genommen. Schreiben Sie Code, der diese Haltestelle vom Ende der Liste entfernt.",
-  "listenT3S4Task": "Die Haltestelle Rathaus Schöneberg wird im Zuge eines Events kurzzeitig in Rathaus Partyberg umbenannt. Schreiben Sie Code, der diese Änderung in der Liste vornimmt.",
-  "listenT3S5Task": "Schreiben Sie Code, der die Anzahl der Haltestellen in der Liste ausgibt.",
-  "listenT3S6Task": "Die Haltestelle Viktoria-Luise-Platz wird wieder in den Fahrplan aufgenommen. Schreiben Sie Code, der diese Haltestelle an der korrekten Position in der Liste einfügt.",
+  "listenT3S1Task": "Die Linie wird nun vorübergehend bis zur Haltestelle Wittenbergplatz verlängert. Schreibe Code, der diese Haltestelle an das Ende der Liste anhängt.",
+  "listenT3S2Task": "Die Haltestelle Viktoria-Luise-Platz wird aufgrund von Bauarbeiten vorübergehend übersprungen. Schreibe Code, der diese Haltestelle aus der Liste entfernt.",
+  "listenT3S3Task": "Die Haltestelle Wittenbergplatz wird wieder aus dem Fahrplan genommen. Schreibe Code, der diese Haltestelle vom Ende der Liste entfernt.",
+  "listenT3S4Task": "Die Haltestelle Rathaus Schöneberg wird im Zuge eines Events kurzzeitig in Rathaus Partyberg umbenannt. Schreibe Code, der diese Änderung in der Liste vornimmt.",
+  "listenT3S5Task": "Schreibe Code, der die Anzahl der Haltestellen in der Liste ausgibt.",
+  "listenT3S6Task": "Die Haltestelle Viktoria-Luise-Platz wird wieder in den Fahrplan aufgenommen. Schreibe Code, der diese Haltestelle an der korrekten Position in der Liste einfügt.",
   "listenT3S7Task": {
-    "markdown": "Am stärksten ist eine Liste, wenn sie mit einer Schleife kombiniert wird. Dazu gibt es zwei Möglichkeiten:\n\n```python\nfor elem in reservierungen:\n    print(elem)\n```\n\n```python\nfor i in range(len(reservierungen)):\n    print(reservierungen[i])\n```\n\nTesten Sie beide beide Varianten. Beschreiben Sie, was jeweils ausgegeben wird und erklären Sie Vorteile der jeweiligen Variante sein könnten."
+    "markdown": "Am stärksten ist eine Liste, wenn sie mit einer Schleife kombiniert wird. Dazu gibt es zwei Möglichkeiten:\n\n```python\nfor elem in reservierungen:\n    print(elem)\n```\n\n```python\nfor i in range(len(reservierungen)):\n    print(reservierungen[i])\n```\n\nTeste beide Varianten. Beschreibe, was jeweils ausgegeben wird, und erkläre, welche Vorteile die jeweilige Variante haben könnte."
   },
   "listenT3S7Hint0": {
-    "markdown": "Kopieren Sie den Code in Ihren Python-Interpreter und führen Sie ihn aus. Nutzen Sie die Liste `reservierungen` aus dem ursprünglichen Code."
+    "markdown": "Kopiere den Code in den Editor und führe ihn aus. Nutze die Liste `reservierungen` aus dem ursprünglichen Code."
   },
   "listenT4Title": "Aufgabe 5: Neuen Code schreiben",
   "listenT4S0Task": {
-    "markdown": "Erstellen Sie eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreiben Sie anschließend ein Programm, das die **Summe** aller Werte in der Liste berechnet und ausgibt."
+    "markdown": "Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das die **Summe** aller Werte in der Liste berechnet und ausgibt."
   },
   "listenT4S1Task": {
-    "markdown": "Erstellen Sie eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreiben Sie anschließend ein Programm, das das **Produkt** aller Werte in der Liste berechnet und ausgibt."
+    "markdown": "Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das das **Produkt** aller Werte in der Liste berechnet und ausgibt."
   },
   "listenT4S2Task": {
-    "markdown": "Erstellen Sie eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreiben Sie anschließend ein Programm, das den **Durchschnitt** aller Werte in der Liste berechnet und ausgibt."
+    "markdown": "Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das den **Durchschnitt** aller Werte in der Liste berechnet und ausgibt."
   },
   "listenT4S3Task": {
-    "markdown": "Erstellen Sie eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreiben Sie anschließend ein Programm, das die Liste in **umgekehrter Reihenfolge** ausgibt."
+    "markdown": "Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das die Liste in **umgekehrter Reihenfolge** ausgibt."
   },
   "listenT4S4Task": {
-    "markdown": "Programmieren Sie ein einfaches kleines Spiel *NumberGuesser*. Das Programm soll am Anfang eine Zufallszahl von 0 bis 100 erzeugen. Spielziel ist es, die Zahl zu erraten. Nach jedem Rateversuch soll ausgegeben werden, ob die Zahl über oder unter dem geratenen Wert liegt. Speichern Sie die geratene Zahlen in einer Liste und lassen Sie eine Zählvariable mitlaufen, welche die Anzahl der Versuche zählt. Sobald die Zahl korrekt erraten wurde, lasse ein Ergebnis ausgeben wie z.B. *Du hast die Zahl 37 korrekt erraten. Du hast 3 Versuche gebraucht. Deine Versuche waren 50, 40, 37.*"
+    "markdown": "Programmiere ein einfaches kleines Spiel *NumberGuesser*. Das Programm soll am Anfang eine Zufallszahl von 0 bis 100 erzeugen. Spielziel ist es, die Zahl zu erraten. Nach jedem Rateversuch soll ausgegeben werden, ob die Zahl über oder unter dem geratenen Wert liegt. Speichere die geratenen Zahlen in einer Liste und lass eine Zählvariable mitlaufen, welche die Anzahl der Versuche zählt. Sobald die Zahl korrekt erraten wurde, lass ein Ergebnis ausgeben wie z. B. *Du hast die Zahl 37 korrekt erraten. Du hast 3 Versuche gebraucht. Deine Versuche waren 50, 40, 37.*"
   },
   "listenT4S4Hint0": {
-    "markdown": "Nutzen Sie die Funktion `import random` und `random.randint(0, 100)`, um eine Zufallszahl zu erzeugen."
+    "markdown": "Nutze `import random` und `random.randint(0, 100)`, um eine Zufallszahl zu erzeugen."
   },
   "listenT4S4Hint1": {
-    "markdown": "Nutzen Sie eine `while`-Schleife, um den Spieler so lange raten zu lassen, bis die Zahl korrekt erraten wurde."
+    "markdown": "Nutze eine `while`-Schleife, um so lange raten zu lassen, bis die Zahl korrekt erraten wurde."
   },
   "listenT4S4Hint2": {
-    "markdown": "Nutzen Sie die Methode `append()`, um die geratene Zahl in der Liste zu speichern."
+    "markdown": "Nutze die Methode `append()`, um die geratene Zahl in der Liste zu speichern."
   },
   "examplesWorkbookTitle": "PRIMM-Beispiele: Caesar und Noten",
   "examplesOverviewText": {
-    "markdown": "Zwei Beispiel-Arbeitsblätter nach dem PRIMM-Prinzip: Sie sagen zuerst voraus, was ein Programm macht (*Predict*), führen es aus (*Run*), untersuchen es (*Investigate*), verändern es (*Modify*) und schreiben schließlich eigenen Code (*Make*). Programme schreiben und führen Sie direkt hier im Editor aus."
+    "markdown": "Zwei Beispiel-Arbeitsblätter nach dem PRIMM-Prinzip: Du sagst zuerst voraus, was ein Programm macht (*Predict*), führst es aus (*Run*), untersuchst es (*Investigate*), veränderst es (*Modify*) und schreibst schließlich eigenen Code (*Make*). Programme schreibst und führst du direkt hier im Editor aus."
   },
   "caesarTitle": "Wie schaffte es schon Caesar, geheime Botschaften zu übermitteln?",
   "caesarDescription": {
@@ -1409,50 +1404,50 @@
   "caesarHelper6Text": "Die Unicode-Tabelle ist eine standardisierte Zuordnung von Zeichen zu Zahlen. Sie stellt sicher, dass die als Zahl gespeicherten Zeichen auf jedem digitalen Gerät das gleiche Zeichen darstellen. In diesem Fall werden Buchstaben durch ihre Unicode-Werte dargestellt. Ein Ausschnitt der Unicode-Tabelle für Großbuchstaben ist in Aufgabe 1 zu finden.",
   "caesarT0Title": "Aufgabe 1: Den Code beschreiben",
   "caesarT0Description": {
-    "markdown": "In dieser Aufgabe sollen Sie den Code analysieren und verstehen, was er macht. Anschließend sollen Sie eine Prognose über die Ausgabe des Codes treffen. **Führen Sie den Code dazu noch nicht aus**, sondern versuchen Sie, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
   "caesarT0Helper0Title": "Unicode-Tabelle (Ausschnitt)",
   "caesarT0Helper0Text": {
     "markdown": "| Buchstabe | Unicode |\n| --- | --- |\n| A | 65 |\n| B | 66 |\n| C | 67 |\n| D | 68 |\n| E | 69 |\n| F | 70 |\n| G | 71 |\n| H | 72 |\n| I | 73 |\n| J | 74 |\n| K | 75 |\n| L | 76 |\n| M | 77 |\n| N | 78 |\n| O | 79 |\n| P | 80 |\n| Q | 81 |\n| R | 82 |\n| S | 83 |\n| T | 84 |\n| U | 85 |\n| V | 86 |\n| W | 87 |\n| X | 88 |\n| Y | 89 |\n| Z | 90 |\n\n([Wikipedia, 2025](https://en.wikipedia.org/w/index.php?title=List_of_Unicode_characters&oldid=1291316821))"
   },
   "caesarT0S0Task": {
-    "markdown": "Beschreiben Sie, was die Funktion `shift_character()` macht."
+    "markdown": "Beschreibe, was die Funktion `shift_character()` macht."
   },
   "caesarT0S0Phrasing": {
     "markdown": "- Die Funktion `shift_character()` erhält als Parameter ... übergeben.\n- Es wird zuerst überprüft, ob...\n- In der Variable ... wird ... gespeichert."
   },
   "caesarT0S1Task": {
-    "markdown": "Nennen Sie die erwartete Ausgabe der Funktion `shift_character()` mit den Eingabewerten `char = \"H\"` und `shift = 3`."
+    "markdown": "Nenne die erwartete Ausgabe der Funktion `shift_character()` mit den Eingabewerten `char = \"H\"` und `shift = 3`."
   },
   "caesarT0S1Option0": "D",
   "caesarT0S1Explanation0": {
-    "markdown": "Die Verschiebung `shift` wird auf den Unicode-Wert des Zeichens `char` addiert, so dass `H` (Unicode 72) um 3 verschoben wird und `K` (Unicode 75) ergibt."
+    "markdown": "`D` steht vier Buchstaben vor `H`. Schau dir an, ob `shift` in Zeile 4 addiert oder abgezogen wird und um wie viele Stellen verschoben wird."
   },
   "caesarT0S1Option1": "E",
   "caesarT0S1Explanation1": {
-    "markdown": "Die Verschiebung `shift` wird auf den Unicode-Wert des Zeichens `char` addiert, so dass `H` (Unicode 72) um 3 verschoben wird und `K` (Unicode 75) ergibt."
+    "markdown": "`E` steht drei Buchstaben vor `H`. Schau dir an, ob `shift` in Zeile 4 addiert oder abgezogen wird."
   },
   "caesarT0S1Option2": "J",
   "caesarT0S1Explanation2": {
-    "markdown": "Die Verschiebung `shift` wird auf den Unicode-Wert des Zeichens `char` addiert, so dass `H` (Unicode 72) um 3 verschoben wird und `K` (Unicode 75) ergibt."
+    "markdown": "`J` steht zwei Buchstaben hinter `H`. Zähle noch einmal nach, um wie viele Stellen verschoben wird."
   },
   "caesarT0S1Option3": "K",
   "caesarT0S1Explanation3": {
     "markdown": "Die Verschiebung `shift` wird auf den Unicode-Wert des Zeichens `char` addiert, so dass `H` (Unicode 72) um 3 verschoben wird und `K` (Unicode 75) ergibt."
   },
   "caesarT0S2Task": {
-    "markdown": "Beschreiben Sie, was der gezeigte Code beim Aufruf des gesamten Codes (inklusive der Zeilen 15 bis 18) macht. Sie müssen hier nicht noch einmal auf die Details der Funktion `shift_character()` eingehen."
+    "markdown": "Beschreibe, was der gezeigte Code beim Aufruf des gesamten Codes (inklusive der Zeilen 15 bis 18) macht. Du musst hier nicht noch einmal auf die Details der Funktion `shift_character()` eingehen."
   },
   "caesarT0S2Phrasing": {
     "markdown": "- Beim Aufruf des gesamten Codes wird zunächst ...\n- Zuerst wird der Text aus der Variable ...\n- ... wird in der Bedingung `if` überprüft, ob ...\n- Danach wird ...\n- ... innerhalb der Schleife ...\n- Am Ende wird das Ergebnis ...\n- Die Funktion `shift_character()` überprüft ...\n- In der Funktion `caesar_encrypt()` wird jeder Buchstabe ..."
   },
-  "caesarT0S3Task": "Nennen Sie die erwartete Ausgabe.",
+  "caesarT0S3Task": "Nenne die erwartete Ausgabe.",
   "caesarT1Title": "Aufgabe 2: Den Code ausführen",
-  "caesarT1S0Task": "Führen Sie den Code aus.",
-  "caesarT1S1Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage und erklären Sie, ob und warum Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "caesarT1S0Task": "Führe den Code aus.",
+  "caesarT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "caesarT2Title": "Aufgabe 3: Den Code analysieren",
   "caesarT2S0Task": {
-    "markdown": "Nennen Sie den Datentyp, der in der Funktion `caesar_encrypt()` im Parameter `text` übergeben wird."
+    "markdown": "Nenne den Datentyp, der in der Funktion `caesar_encrypt()` im Parameter `text` übergeben wird."
   },
   "caesarT2S0Hint0": "Gibt es in Programmiersprachen wie Python oder JavaScript einen spezifischen Datentypen für Textketten?",
   "caesarT2S0Hint1": {
@@ -1468,14 +1463,14 @@
   },
   "caesarT2S0Option2": "Integer",
   "caesarT2S0Explanation2": {
-    "markdown": "Im Datentyp `Integer` werden ganze Zahlen gespeichert. Der Text ist jedoch eine Zeichenkette und damit ein `String`."
+    "markdown": "Im Datentyp `Integer` werden ganze Zahlen gespeichert. Schau nach, welcher Wert beim Aufruf in Zeile 17 als `text` übergeben wird."
   },
   "caesarT2S0Option3": "Boolean",
   "caesarT2S0Explanation3": {
-    "markdown": "Der Datentyp `Boolean` speichert nur zwei Werte: `True` oder `False`. Der Text ist jedoch eine Zeichenkette und damit ein `String`."
+    "markdown": "Der Datentyp `Boolean` speichert nur `True` oder `False`. Schau nach, welcher Wert beim Aufruf in Zeile 17 als `text` übergeben wird."
   },
   "caesarT2S1Task": {
-    "markdown": "Nennen Sie den Datentyp, der im Parameter `shift` übergeben wird."
+    "markdown": "Nenne den Datentyp, der im Parameter `shift` übergeben wird."
   },
   "caesarT2S1Hint0": "Welcher Datentyp wird in Programmiersprachen wie Python oder JavaScript für ganze Zahlen verwendet?",
   "caesarT2S1Hint1": {
@@ -1487,18 +1482,18 @@
   },
   "caesarT2S1Option1": "Float",
   "caesarT2S1Explanation1": {
-    "markdown": "Obwohl es möglich ist, den `shift` als `Float` zu übergeben, ist es nicht sinnvoll. Der Code verschiebt Buchstaben, es gibt allerdings keine 'halben' Buchstaben. Der `shift` sollte entsprechend immer eine ganze Zahl und damit ein `Integer` sein."
+    "markdown": "Ein `Float` wäre möglich, aber nicht sinnvoll: Es gibt keine „halben“ Buchstaben. Überlege, welche Art von Zahl eine Verschiebung um ganze Buchstaben braucht."
   },
   "caesarT2S1Option2": "String",
   "caesarT2S1Explanation2": {
-    "markdown": "Obwohl es möglich ist, den `shift` als `String` zu übergeben, ist es nicht sinnvoll. Bestimmte Rechenoperationen sind in vielen Programmiersprachen erst möglich oder korrekt, wenn Werte als ganze Zahl gespeichert werden. Der `shift` sollte immer eine ganze Zahl und damit ein `Integer` sein."
+    "markdown": "Einen Text kann Python in Zeile 4 nicht zu `ord(char)` addieren. Schau nach, welcher Wert in Zeile 16 als `shift` festgelegt wird."
   },
   "caesarT2S1Option3": "Char",
   "caesarT2S1Explanation3": {
-    "markdown": "Obwohl es möglich ist, den `shift` als `Char` zu übergeben, ist es nicht sinnvoll. Der `shift` ist eine Zahl, die angibt, um wie viele Stellen die Buchstaben verschoben werden sollen. Der `shift` sollte entsprechend immer eine ganze Zahl und damit ein `Integer` sein."
+    "markdown": "Ein `Char` ist ein einzelnes Zeichen. `shift` gibt aber an, um wie viele Stellen verschoben wird. Überlege, welcher Datentyp dazu passt."
   },
   "caesarT2S2Task": {
-    "markdown": "Nennen Sie die Anzahl, wie häufig die `for`-Schleife in Zeile 11 durchlaufen wird."
+    "markdown": "Nenne die Anzahl, wie häufig die `for`-Schleife in Zeile 11 durchlaufen wird."
   },
   "caesarT2S2Hint0": {
     "markdown": "Welcher Wert wird in `text` gespeichert?"
@@ -1508,7 +1503,7 @@
   },
   "caesarT2S2Option0": "Genau 10 Mal",
   "caesarT2S2Explanation0": {
-    "markdown": "Die Schleife wird nicht nur 10 Mal durchlaufen, sondern so oft, wie der Text `text` Zeichen enthält. Der Text `text` hat 13 Zeichen, daher wird die Schleife in diesem Fall 13 Mal durchlaufen."
+    "markdown": "Die Schleife `for char in text` läuft nicht eine feste Anzahl von Malen. Überlege, wovon die Anzahl der Durchläufe abhängt."
   },
   "caesarT2S2Option1": "Genau 13 Mal",
   "caesarT2S2Explanation1": {
@@ -1520,40 +1515,52 @@
   },
   "caesarT2S2Option3": "Genau 3 Mal",
   "caesarT2S2Explanation3": {
-    "markdown": "Die Schleife wird nicht nur 3 Mal durchlaufen, sondern so oft, wie der Text `text` Zeichen enthält. In diesem Fall sind es 13 Zeichen."
+    "markdown": "Die `3` ist der Wert von `shift`, nicht die Anzahl der Durchläufe. Überlege, wovon die Anzahl der Durchläufe von `for char in text` abhängt."
   },
   "caesarT2S3Task": {
-    "markdown": "Begründen Sie, warum die Funktion `ord()` im Code nicht weggelassen werden kann."
+    "markdown": "Begründe, warum die Funktion `ord()` im Code nicht weggelassen werden kann."
   },
   "caesarT2S3Hint0": "Welcher Wert wird im Parameter der Funktionen übergeben?",
   "caesarT2S3Hint1": "Wie heißt die Variable, in der das Ergebnis dieser Funktion gespeichert wird?",
   "caesarT2S3Option0": "Da mit dieser Funktion die Zeichen des Textes erst in Großbuchstaben umgewandelt werden.",
-  "caesarT2S3Explanation0": "Die Funktion wird verwendet, um den Unicode-Wert des Zeichens zu ermitteln, nicht um es in Großbuchstaben umzuwandeln. Wird sie weggelassen, kann der Code nicht korrekt funktionieren, da Buchstaben nicht einfach addiert werden können.",
+  "caesarT2S3Explanation0": {
+    "markdown": "In Großbuchstaben wandelt eine andere Funktion in Zeile 3 um. Schau nach, was `ord()` mit dem Zeichen macht und warum das für die Addition in Zeile 4 nötig ist."
+  },
   "caesarT2S3Option1": "Die Funktion gibt das Zeichen eines Unicode-Wertes zurück. Ohne sie würden nur Zahlen zurückgegeben werden.",
-  "caesarT2S3Explanation1": "Die Funktion wird verwendet, um den Unicode-Wert des Zeichens zu ermitteln. Wird sie weggelassen, kann der Code nicht korrekt funktionieren, da Buchstaben nicht einfach addiert werden können.",
+  "caesarT2S3Explanation1": {
+    "markdown": "Diese Beschreibung passt zu einer anderen Funktion im Code. Schau nach, ob `ord()` aus einem Zeichen eine Zahl macht oder aus einer Zahl ein Zeichen."
+  },
   "caesarT2S3Option2": "Die Funktion ist nicht relevant für den Code, sie kann weggelassen werden.",
-  "caesarT2S3Explanation2": "Die Funktion wird verwendet, um den Unicode-Wert des Zeichens zu ermitteln. Wird sie weggelassen, kann der Code nicht korrekt funktionieren, da Buchstaben nicht einfach addiert werden können.",
+  "caesarT2S3Explanation2": {
+    "markdown": "Überlege, was in Zeile 4 ohne `ord()` addiert würde: ein Buchstabe und eine Zahl. Kann Python das?"
+  },
   "caesarT2S3Option3": "Mit der Funktion wird der Unicode-Wert eines Zeichens ermittelt. Ohne sie würde der Code nicht funktionieren, da Chars nicht einfach addiert werden können.",
   "caesarT2S3Explanation3": {
     "markdown": "Die Funktion gibt beispielsweise den Unicode-Wert des Zeichens `H` zurück, der 72 ist. Mit dieser Zahl kann dann die Verschiebung um den Wert von `shift` erfolgen."
   },
   "caesarT2S4Task": {
-    "markdown": "Begründen Sie, warum die Funktion `chr()` im Code nicht weggelassen werden kann."
+    "markdown": "Begründe, warum die Funktion `chr()` im Code nicht weggelassen werden kann."
   },
   "caesarT2S4Hint0": "Welcher Wert wird im Parameter der Funktion übergeben?",
   "caesarT2S4Hint1": "Welcher Wert würde ohne diese Funktion zurückgegeben?",
   "caesarT2S4Option0": "Die Funktion ist nicht relevant für den Code, sie kann weggelassen werden.",
-  "caesarT2S4Explanation0": "Die Funktion gibt das Zeichen zurück, das dem Unicode-Code zugeordnet ist. Ohne sie würden nur Zahlen zurückgegeben werden.",
+  "caesarT2S4Explanation0": {
+    "markdown": "Überlege, was Zeile 5 ohne `chr()` zurückgeben würde und ob das noch ein verschlüsselter Buchstabe ist."
+  },
   "caesarT2S4Option1": "Die Funktion gibt das Zeichen zurück, das dem Unicode-Code zugeordnet ist. Ohne sie würden nur Zahlen zurückgegeben werden.",
   "caesarT2S4Explanation1": {
     "markdown": "Die Funktion gibt beispielsweise das Zeichen zurück, das dem Unicode-Code 72 zugeordnet ist, also `H`."
   },
   "caesarT2S4Option2": "Mit der Funktion wird der Unicode-Wert eines Zeichens ermittelt. Ohne sie würde der Code nicht funktionieren, da Chars nicht einfach addiert werden können.",
-  "caesarT2S4Explanation2": "Die Funktion gibt das Zeichen zurück, das dem Unicode-Code zugeordnet ist. Ohne sie würden nur Zahlen zurückgegeben werden.",
+  "caesarT2S4Explanation2": {
+    "markdown": "Diese Beschreibung passt zu einer anderen Funktion im Code. Schau nach, ob `chr()` aus einem Zeichen eine Zahl macht oder aus einer Zahl ein Zeichen."
+  },
   "caesarT2S4Option3": "Da mit dieser Funktion die Zeichen des Textes erst in Großbuchstaben umgewandelt werden.",
-  "caesarT2S4Explanation3": "Die Funktion gibt das Zeichen zurück, das dem Unicode-Code zugeordnet ist. Ohne sie würden nur Zahlen zurückgegeben werden.",
+  "caesarT2S4Explanation3": {
+    "markdown": "In Großbuchstaben wandelt eine andere Funktion in Zeile 3 um. Schau nach, was `chr()` in Zeile 5 mit `new_position` macht."
+  },
   "caesarT2S5Task": {
-    "markdown": "Erklären Sie den Code in Zeile 4: `new_position = ord(char) + shift`"
+    "markdown": "Erkläre den Code in Zeile 4: `new_position = ord(char) + shift`"
   },
   "caesarT2S5Hint0": {
     "markdown": "Welchen Wert gibt die Funktion `ord()` für den Buchstaben `H` zurück?"
@@ -1585,14 +1592,14 @@
   "caesarT2S5Explanation3": {
     "markdown": "Die Variable `shift` ist eine Zahl, die angibt, um wie viele Stellen die Buchstaben verschoben werden sollen. Sie wird nicht als Zeichen in den Text eingefügt."
   },
-  "caesarT2S6Task": "Beschreiben Sie, was bei der Eingabe von Leer- oder Satzzeichen passieren würde. Nennen Sie auch die Zeilen des Codes, die hier relevant sind.",
+  "caesarT2S6Task": "Beschreibe, was bei der Eingabe von Leer- oder Satzzeichen passieren würde. Nenne auch die Zeilen des Codes, die hier relevant sind.",
   "caesarT2S6Hint0": "In welchen Codezeilen wird überprüft, ob ein Zeichen ein Buchstabe ist?",
   "caesarT2S6Hint1": "Gibt es eine weitere Codezeile, die das Zeichen unverändert übernimmt?",
   "caesarT2S6Option0": {
     "markdown": "Leer- und Satzzeichen werden ebenfalls um den Wert von `shift` verschoben (Zeile 4)."
   },
   "caesarT2S6Explanation0": {
-    "markdown": "Da eine Verschiebung von Leer- und Satzzeichen keinen Sinn ergeben würde, wird in der `if`-Abfrage in Zeile 2 überprüft, ob das Zeichen ein Buchstabe ist. Wenn nicht (`else`), wird es in Zeile 7 unverändert übernommen."
+    "markdown": "Schau dir an, in welchem Fall Zeile 4 überhaupt ausgeführt wird. Darüber entscheidet die Bedingung in Zeile 2."
   },
   "caesarT2S6Option1": "Leer- und Satzzeichen werden unverändert übernommen (Zeile 7).",
   "caesarT2S6Explanation1": {
@@ -1600,27 +1607,31 @@
   },
   "caesarT2S6Option2": "Es wird eine Fehlermeldung ausgegeben (Zeile 7).",
   "caesarT2S6Explanation2": {
-    "markdown": "Eine Fehlermeldung wird im Code nicht ausgegeben. In der `if`-Abfrage in Zeile 2 wird überprüft, ob das Zeichen ein Buchstabe ist. Wenn nicht (`else`), wird es in Zeile 7 unverändert übernommen."
+    "markdown": "Im Code wird nirgends eine Fehlermeldung erzeugt. Schau dir an, was die Bedingung in Zeile 2 und der `else`-Zweig mit diesen Zeichen machen."
   },
   "caesarT2S6Option3": "Leer- und Satzzeichen werden aus dem Text entfernt (Zeile 3).",
   "caesarT2S6Explanation3": {
-    "markdown": "Es werden keine Zeichen aus dem eingebenen Text entfernt. In der `if`-Abfrage in Zeile 2 wird überprüft, ob das Zeichen ein Buchstabe ist. Wenn nicht (`else`), wird es in Zeile 7 unverändert übernommen."
+    "markdown": "Zeile 3 wandelt Buchstaben in Großbuchstaben um, sie entfernt keine Zeichen. Schau dir an, was der `else`-Zweig mit Leer- und Satzzeichen macht."
   },
   "caesarT2S7Task": {
-    "markdown": "Erklären Sie, warum die Eingaben `\"hello, world!\"` und `\"HELLO, WORLD!\"` zu einer identischen Ausgabe führen."
+    "markdown": "Erkläre, warum die Eingaben `\"hello, world!\"` und `\"HELLO, WORLD!\"` zu einer identischen Ausgabe führen."
   },
   "caesarT2S7Hint0": "Wird im Code zwischen Groß- und Kleinbuchstaben unterschieden?",
   "caesarT2S7Hint1": {
-    "markdown": "Betrachten Sie Zeile 3, in der der Wert der Variable `char` verändert wird."
+    "markdown": "Betrachte Zeile 3, in der der Wert der Variable `char` verändert wird."
   },
   "caesarT2S7Option0": "Der Code ist fehlerhaft und sollte unterschiedliche Ausgaben liefern.",
   "caesarT2S7Explanation0": {
-    "markdown": "Der Code ist nicht fehlerhaft. Er wandelt mit der Funktion `upper()` in Zeile 3 alle Zeichen in Großbuchstaben um, bevor sie verschlüsselt werden. Daher ist die Ausgabe für beide Eingaben identisch."
+    "markdown": "Die gleiche Ausgabe ist beabsichtigt. Schau dir Zeile 3 an und überlege, was dort mit jedem Buchstaben passiert."
   },
   "caesarT2S7Option1": "Da Klein- und Großbuchstaben immer um genau 26 Zeichen verschoben sind, ist die Ausgabe gleich.",
-  "caesarT2S7Explanation1": "Die Unicode-Werte von Groß- und Kleinbuchstaben sind unterschiedlich, daher ist diese Aussage nicht korrekt. Der Code wandelt entsprechend in Zeile 3 alle Zeichen in Großbuchstaben um, bevor sie verschlüsselt werden.",
+  "caesarT2S7Explanation1": {
+    "markdown": "Groß- und Kleinbuchstaben liegen in der Unicode-Tabelle 32 Stellen auseinander, und der Code verschiebt nicht um diesen Abstand. Schau dir an, was in Zeile 3 passiert."
+  },
   "caesarT2S7Option2": "Der Unicode-Code von Groß- und Kleinbuchstaben ist identisch, daher ist die Ausgabe gleich.",
-  "caesarT2S7Explanation2": "Die Unicode-Werte von Groß- und Kleinbuchstaben sind unterschiedlich. Der Code wandelt daher in Zeile 3 alle Zeichen in Großbuchstaben um, bevor sie verschlüsselt werden.",
+  "caesarT2S7Explanation2": {
+    "markdown": "Groß- und Kleinbuchstaben haben unterschiedliche Unicode-Werte, z. B. `A` 65 und `a` 97. Schau dir an, was der Code in Zeile 3 mit jedem Buchstaben macht."
+  },
   "caesarT2S7Option3": "Der Code konvertiert alle Zeichen in Großbuchstaben, bevor er sie verschlüsselt.",
   "caesarT2S7Explanation3": {
     "markdown": "Der Code wandelt mit der Funktion `upper()` in Zeile 3 alle Zeichen in Großbuchstaben um, bevor sie verschlüsselt werden."
@@ -1631,20 +1642,20 @@
     "markdown": "| Position | Zeichen | Unicode |\n| --- | --- | --- |\n| ... | | |\n| 24 | X | 88 |\n| 25 | Y | 89 |\n| 26 | Z | 90 |\n| 27 | `[` | 91 |\n| 28 | `\\` | 92 |\n| 29 | `]` | 93 |\n| 30 | `^` | 94 |\n| 31 | `_` | 95 |\n| 32 | `` ` `` | 96 |\n| 33 | a | 97 |\n| 34 | b | 98 |\n| 35 | c | 99 |\n| 36 | d | 100 |\n| 37 | e | 101 |\n| 38 | f | 102 |\n| ... | | |"
   },
   "caesarT3S0Task": {
-    "markdown": "Nennen und begründen Sie, welche Ausgabe Sie beim Ausführen des Codes mit den Parametern `message = 'A'` und `shift = 26` (Zeilen 15 und 16) erwarten. Sie müssen keinen spezifischen Ausgabewert angeben. Führen Sie den Code noch nicht aus."
+    "markdown": "Nenne und begründe, welche Ausgabe du beim Ausführen des Codes mit den Parametern `message = 'A'` und `shift = 26` (Zeilen 15 und 16) erwartest. Du musst keinen spezifischen Ausgabewert angeben. Führe den Code noch nicht aus."
   },
   "caesarT3S0Phrasing": {
     "markdown": "- Bei einer Verschiebung um 26 Zeichen wird das Zeichen ...\n- Das Unicode-Zeichen an der Stelle ... wird ausgegeben.\n- Die Verschiebung um 26 Zeichen führt dazu, dass das Zeichen ... ausgegeben wird."
   },
-  "caesarT3S0Hint0": "Vermuten Sie, welche Zeichen noch auf der Unicode-Tabelle vorhanden sind. Großbuchstaben sind nur zwischen den Werten 65 und 90 zu finden.",
+  "caesarT3S0Hint0": "Vermute, welche Zeichen noch auf der Unicode-Tabelle vorhanden sind. Großbuchstaben sind nur zwischen den Werten 65 und 90 zu finden.",
   "caesarT3S0Hint1": {
     "markdown": "Der Unicode-Wert von `A` ist 65. Welcher Buchstabe wird bei der Verschiebung um 26 Zeichen ausgegeben?"
   },
   "caesarT3S1Task": {
-    "markdown": "Setzen Sie die Parameter `message = 'A'` und `shift = 26` und führen Sie den Code aus."
+    "markdown": "Setze die Parameter `message = 'A'` und `shift = 26` und führe den Code aus."
   },
-  "caesarT3S2Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage.",
-  "caesarT3S3Task": "Im verschlüsselten Text sollen weiterhin nur Buchstaben angezeigt werden. Erklären Sie das entsprechende Problem mit dem aktuellen Code. Beschreiben Sie, um was der Code ergänzt oder verändert werden müsste, damit der Code auch mit dem aufgezeigten Problem umgehen kann.",
+  "caesarT3S2Task": "Vergleiche das Ergebnis mit deiner Vorhersage.",
+  "caesarT3S3Task": "Im verschlüsselten Text sollen weiterhin nur Buchstaben angezeigt werden. Erkläre das entsprechende Problem mit dem aktuellen Code. Beschreibe, um was der Code ergänzt oder verändert werden müsste, damit der Code auch mit dem aufgezeigten Problem umgehen kann.",
   "caesarT3S3Hint0": {
     "markdown": "Welches Zeichen würde ausgegeben werden, wenn die neu errechnete Position eines verschobenen Buchstaben größer ist als die Position des Buchstabens `Z`?"
   },
@@ -1654,62 +1665,62 @@
   "caesarT3S3Hint2": {
     "markdown": "Es könnte in einer `if`-Verzweigung geprüft werden, ob der `shift` größer als 25 ist."
   },
-  "caesarT3S4Task": "Verändern Sie den Code so, dass das in der vorigen Teilaufgabe beschriebene Problem behoben wird.",
+  "caesarT3S4Task": "Verändere den Code so, dass das in der vorigen Teilaufgabe beschriebene Problem behoben wird.",
   "caesarT3S4Hint0": {
-    "markdown": "Überlegen Sie, wie Sie sicherstellen können, dass der Wert von `shift` immer kleiner ist als die Anzahl der Buchstaben im Alphabet."
+    "markdown": "Überlege, wie du sicherstellen kannst, dass der Wert von `shift` immer kleiner ist als die Anzahl der Buchstaben im Alphabet."
   },
   "caesarT3S4Hint1": {
     "markdown": "Wäre es sinnvoll, mit einer if-Abfrage überprüfen, ob der Wert von `shift` größer ist als 25?"
   },
   "caesarT3S4Hint2": {
-    "markdown": "Sie könnten den Wert von `shift` auf 25 begrenzen, wenn er größer ist. Das könnte so aussehen:\n\n```python\nif shift > 25:\n    shift = 25\n```"
+    "markdown": "Du könntest den Wert von `shift` auf 25 begrenzen, wenn er größer ist. Das könnte so aussehen:\n\n```python\nif shift > 25:\n    shift = 25\n```"
   },
   "caesarT3S5Task": {
-    "markdown": "Beschreiben Sie, welche Ausgabe Sie beim Ausführen des veränderten Codes mit den Parametern `message = 'A'` und `shift = 100` erwarten. Sie müssen keinen spezifischen Ausgabewert angeben."
+    "markdown": "Beschreibe, welche Ausgabe du beim Ausführen des veränderten Codes mit den Parametern `message = 'A'` und `shift = 100` erwartest. Du musst keinen spezifischen Ausgabewert angeben."
   },
   "caesarT3S5Hint0": {
-    "markdown": "Wie haben Sie den Code verändert? Gibt es jetzt eine Begrenzung für den Wert von `shift`?"
+    "markdown": "Wie hast du den Code verändert? Gibt es jetzt eine Begrenzung für den Wert von `shift`?"
   },
   "caesarT3S5Hint1": {
-    "markdown": "Deckt Ihr neuer Code auch Fälle ab, in denen `shift` deutlich größer als 25 ist?"
+    "markdown": "Deckt dein neuer Code auch Fälle ab, in denen `shift` deutlich größer als 25 ist?"
   },
   "caesarT3S6Task": {
-    "markdown": "Setzen Sie die Parameter `message = 'A'` und `shift = 104` und führen Sie den Code aus."
+    "markdown": "Setze die Parameter `message = 'A'` und `shift = 104` und führe den Code aus."
   },
-  "caesarT3S7Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage.",
-  "caesarT3S8Task": "Falls die Ausgabe nicht Ihrer Vorhersage entsprach: Verändern Sie den Code so, dass auch ein Fall wie in der letzten Teilaufgabe ohne Probleme ausgeführt werden kann.",
+  "caesarT3S7Task": "Vergleiche das Ergebnis mit deiner Vorhersage.",
+  "caesarT3S8Task": "Falls die Ausgabe nicht deiner Vorhersage entsprach: Verändere den Code so, dass auch ein Fall wie in der letzten Teilaufgabe ohne Probleme ausgeführt werden kann.",
   "caesarT3S8Hint0": {
     "markdown": "Der Modulo-Operator `%` gibt den Rest einer Division zurück.\n\nBeispiel: `31 % 26` ergibt `5`, weil 26 genau einmal in 31 passt, mit einem Rest von 5.\n\nSo können Werte wie 27, 52 oder 86 in einen Bereich zwischen 0 und 25 gebracht werden."
   },
   "caesarT3S8Hint1": {
-    "markdown": "Um das Verschieben auch für Werte größer als 25 zu ermöglichen, sollten Sie einen sogenannten *Wraparound* implementieren. Für einen solchen benötigen Sie:\n\n1. Die Position des Buchstabens im Alphabet (z. B. A = 0, B = 1, ..., Z = 25),\n2. Eine Addition des Shift-Werts zu dieser Position,\n3. Einen Modulo 26 auf das Ergebnis – damit Sie bei Z wieder auf A springen können.\n4. Am Ende müssen Sie diesen neuen Wert wieder in einen Buchstaben umwandeln."
+    "markdown": "Um das Verschieben auch für Werte größer als 25 zu ermöglichen, solltest du einen sogenannten *Wraparound* implementieren. Für einen solchen benötigst du:\n\n1. Die Position des Buchstabens im Alphabet (z. B. A = 0, B = 1, ..., Z = 25),\n2. Eine Addition des Shift-Werts zu dieser Position,\n3. Einen Modulo 26 auf das Ergebnis – damit du bei Z wieder auf A springen kannst.\n4. Am Ende musst du diesen neuen Wert wieder in einen Buchstaben umwandeln."
   },
   "caesarT3S8Hint2": {
-    "markdown": "Die zuvor genannten Schritte können Sie mit folgendem Code umsetzen:\n\n1. `position = ord(char) - ord('A')`\n2. `position = position + shift`\n3. `position = position % 26`"
+    "markdown": "Die zuvor genannten Schritte kannst du mit folgendem Code umsetzen:\n\n1. `position = ord(char) - ord('A')`\n2. `position = position + shift`\n3. `position = position % 26`"
   },
   "caesarT4Title": "Aufgabe 5: Den Code erweitern",
   "caesarT4Description": {
-    "markdown": "Sie konnten den verschlüsselten Text `\"EVZE, ZTY YRSV DVZE VJJVE MVIXVJJVE. VJ XZSK JGRVKVI ELUVCE LEU VZJ ZE UVI TRWVKVIZR!\"`, der zwischen zwei Mitschüler\\*innen ausgetauscht wurde, abfangen. Wie können Sie nun möglichst schnell erfahren, worum es in der Nachricht geht?"
+    "markdown": "Du konntest den verschlüsselten Text `\"EVZE, ZTY YRSV DVZE VJJVE MVIXVJJVE. VJ XZSK JGRVKVI ELUVCE LEU VZJ ZE UVI TRWVKVIZR!\"`, der zwischen zwei Mitschüler\\*innen ausgetauscht wurde, abfangen. Wie kannst du nun möglichst schnell erfahren, worum es in der Nachricht geht?"
   },
   "caesarT4S0Task": {
-    "markdown": "Ergänzen Sie den Code um eine Funktion `caesar_decrypt` zum Entschlüsseln eines Strings, der vorher mit dem Caesar-Chiffre verschlüsselt wurde. Die Funktion sollte wie bisher die Parameter `text` und `shift` als Eingabe erhalten. Nutzen Sie die bestehende Funktion `shift_character()`, ohne diese zu verändern."
+    "markdown": "Ergänze den Code um eine Funktion `caesar_decrypt` zum Entschlüsseln eines Strings, der vorher mit dem Caesar-Chiffre verschlüsselt wurde. Die Funktion sollte wie bisher die Parameter `text` und `shift` als Eingabe erhalten. Nutze die bestehende Funktion `shift_character()`, ohne diese zu verändern."
   },
-  "caesarT4S0Hint0": "Denken Sie darüber nach, wie Sie die Richtung der Verschiebung umkehren können.",
-  "caesarT4S0Hint1": "Kopieren Sie den ursprünglichen Code bzw. Ihre Version aus Aufgabe 4. An welcher Stelle können Sie die Richtung umkehren?",
+  "caesarT4S0Hint0": "Denk darüber nach, wie du die Richtung der Verschiebung umkehren kannst.",
+  "caesarT4S0Hint1": "Kopiere den ursprünglichen Code bzw. deine Version aus Aufgabe 4. An welcher Stelle kannst du die Richtung umkehren?",
   "caesarT4S0Hint2": {
     "markdown": "Ein möglicher Ansatz für die Funktion (noch mit Lücken):\n\n```python\ndef caesar_decrypt(text, shift):\n    result = \"\"\n    for char in text:\n        # TODO\n    return result\n```"
   },
-  "caesarT4S1Task": "Erklären Sie, wie häufig Sie nun den Code ausführen müssten, um den verschlüsselten Text lesen zu können und was das für die Sicherheit des Caesar-Chiffres bedeutet. Handelt es sich um ein sicheres Verfahren?",
+  "caesarT4S1Task": "Erkläre, wie häufig du nun den Code ausführen müsstest, um den verschlüsselten Text lesen zu können, und was das für die Sicherheit des Caesar-Chiffres bedeutet. Handelt es sich um ein sicheres Verfahren?",
   "caesarT4S1Hint0": "Wie viele Verschiebungen müssen ausprobiert werden, um den Text zu entschlüsseln?",
   "caesarT4S1Hint1": "Ist es sinnvoll, ein Verfahren zu verwenden, bei dem nur 25 mögliche Schlüssel ausprobiert werden müssen?",
   "caesarT4S2Task": {
-    "markdown": "*(Zusatzaufgabe)* Schreiben Sie eine Funktion, die alle möglichen Varianten für Verschiebungen ausprobiert."
+    "markdown": "*(Zusatzaufgabe)* Schreibe eine Funktion, die alle möglichen Varianten für Verschiebungen ausprobiert."
   },
   "caesarT4S2Hint0": {
-    "markdown": "Wie können Sie es schaffen, die bereits implementierte Funktion `caesar_decrypt()` mehrmals mit verschiedenen Parametern auszuführen?"
+    "markdown": "Wie kannst du es schaffen, die bereits implementierte Funktion `caesar_decrypt()` mehrmals mit verschiedenen Parametern auszuführen?"
   },
   "caesarT4S2Hint1": {
-    "markdown": "Sie können mit einer `for`-Schleife arbeiten."
+    "markdown": "Du kannst mit einer `for`-Schleife arbeiten."
   },
   "caesarT4S2Hint2": {
     "markdown": "`for shift in range(1, 26):`"
@@ -1718,7 +1729,7 @@
     "markdown": "Ein möglicher Ansatz für die Funktion (noch mit Lücken):\n\n```python\ndef caesar_all_variants(text):\n    for shift in range(1, 26):\n        # TODO\n```"
   },
   "caesarT4S3Task": {
-    "markdown": "*(Zusatzaufgabe)* Erläutern Sie mögliche Wege, wie die Anzahl der Prüfung auf mögliche Verschiebungen reduziert werden kann. Geben Sie auch an, welche Informationen Sie dafür benötigen würden."
+    "markdown": "*(Zusatzaufgabe)* Erläutere mögliche Wege, wie die Anzahl der Prüfung auf mögliche Verschiebungen reduziert werden kann. Gib auch an, welche Informationen du dafür benötigen würdest."
   },
   "caesarT4S3Hint0": "Wäre es sinnvoll, die Häufigkeit von Buchstaben im Text zu analysieren?",
   "caesarT4S3Hint1": {
@@ -1727,10 +1738,10 @@
   "caesarT4S3Hint2": "Wäre es möglich, den entschlüsselten Text auf bekannte und lesbare Wörter zu überprüfen?",
   "caesarT5Title": "Aufgabe 6: Neuen Code schreiben (Zusatzaufgabe)",
   "caesarT5Description": {
-    "markdown": "Es dauerte nicht lange, bis das Caesar-Verfahren einer breiteren Masse bekannt war und nicht mehr als sicher galt. Im 16. Jahrhundert begannen Mönche, das Verfahren um eine weitere Dimension zu erweitern: Statt einer einfachen Verschiebung des Alphabets wurde nun für jeden Buchstaben eine unterschiedliche Verschiebung genutzt. Wegen dieser für damalige Verhältnisse komplexen Methode galt sie lange Zeit als die „unentzifferbare Chiffre“ ([Schrödel, 2008](https://doi.org/10.1080/01611190802336097)).\n\nSpäter entwickelte Blaise de **Vigenère** das Verfahren weiter, weshalb es nach ihm benannt wurde.\n\nDie verschiedenen Caesar-Verschiebungen im Vigenère-Chiffre werden durch ein Schlüsselwort bestimmt. Dieser Schlüssel wird wiederholt, um die Länge des Klartextes zu erreichen. Der Vigenère-Chiffre ist deutlich sicherer als der Caesar-Chiffre, da die Verschiebung für jeden Buchstaben unterschiedlich ist. Macht ihn das wirklich unentzifferbar?\n\nIn der folgenden Aufgabe sollen Sie einen neuen Code schreiben, der dieses Verfahren umsetzt. Sie können dabei auf den bereits geschriebenen Code für den Caesar-Chiffre zurückgreifen."
+    "markdown": "Es dauerte nicht lange, bis das Caesar-Verfahren einer breiteren Masse bekannt war und nicht mehr als sicher galt. Im 16. Jahrhundert begannen Mönche, das Verfahren um eine weitere Dimension zu erweitern: Statt einer einfachen Verschiebung des Alphabets wurde nun für jeden Buchstaben eine unterschiedliche Verschiebung genutzt. Wegen dieser für damalige Verhältnisse komplexen Methode galt sie lange Zeit als die „unentzifferbare Chiffre“ ([Schrödel, 2008](https://doi.org/10.1080/01611190802336097)).\n\nSpäter entwickelte Blaise de **Vigenère** das Verfahren weiter, weshalb es nach ihm benannt wurde.\n\nDie verschiedenen Caesar-Verschiebungen im Vigenère-Chiffre werden durch ein Schlüsselwort bestimmt. Dieser Schlüssel wird wiederholt, um die Länge des Klartextes zu erreichen. Der Vigenère-Chiffre ist deutlich sicherer als der Caesar-Chiffre, da die Verschiebung für jeden Buchstaben unterschiedlich ist. Macht ihn das wirklich unentzifferbar?\n\nIn der folgenden Aufgabe sollst du einen neuen Code schreiben, der dieses Verfahren umsetzt. Du kannst dabei auf den bereits geschriebenen Code für den Caesar-Chiffre zurückgreifen."
   },
   "caesarT5S0Task": {
-    "markdown": "Schreiben Sie eine Funktion `vigenere_encrypt`, die einen Text mit dem Vigenère-Chiffre verschlüsselt. Die Funktion soll die Parameter `text` und `key` als Eingabe erhalten. Nutzen Sie die bestehende Funktion `shift_character()`, ohne diese zu verändern."
+    "markdown": "Schreibe eine Funktion `vigenere_encrypt`, die einen Text mit dem Vigenère-Chiffre verschlüsselt. Die Funktion soll die Parameter `text` und `key` als Eingabe erhalten. Nutze die bestehende Funktion `shift_character()`, ohne diese zu verändern."
   },
   "caesarT5S0Image": {
     "image": "primmPython/vigenere-chatgpt.jpg",
@@ -1740,14 +1751,14 @@
       "author": "ChatGPT"
     }
   },
-  "caesarT5S0Hint0": "Denken Sie darüber nach, wie Sie die Verschiebung für jeden Buchstaben des Textes anpassen können.",
-  "caesarT5S0Hint1": "Kopieren Sie den ursprünglichen Code bzw. Ihre Version aus Aufgabe 4. An welcher Stelle müssen Sie die Verschiebung anpassen?",
+  "caesarT5S0Hint0": "Denk darüber nach, wie du die Verschiebung für jeden Buchstaben des Textes anpassen kannst.",
+  "caesarT5S0Hint1": "Kopiere den ursprünglichen Code bzw. deine Version aus Aufgabe 4. An welcher Stelle musst du die Verschiebung anpassen?",
   "caesarT5S0Hint2": {
     "markdown": "Ein möglicher Ansatz für die Funktion (noch mit Lücken):\n\n```python\ndef vigenere_encrypt(text, key):\n    result = \"\"\n    key_length = len(key)\n    for i, char in enumerate(text):\n        # TODO\n    return result\n```"
   },
   "notenTitle": "Frust oder Freude: Wie fällt mein Zeugnis aus?",
   "notenDescription": {
-    "markdown": "Das Schuljahresende naht und damit auch der Termin, der entweder Grund zur Freude oder leider auch für Frust ist: Die Ausgabe der Zeugnisse.\n\nDoch auf welche Emotion können Sie sich einstellen? In dieser Lektion lernen Sie, wie Sie mit Python ein Programm schreiben können, das Ihren Notendurchschnitt bewertet."
+    "markdown": "Das Schuljahresende naht und damit auch der Termin, der entweder Grund zur Freude oder leider auch für Frust ist: Die Ausgabe der Zeugnisse.\n\nDoch auf welche Emotion kannst du dich einstellen? In dieser Lektion lernst du, wie du mit Python ein Programm schreiben kannst, das deinen Notendurchschnitt bewertet."
   },
   "notenImage": {
     "image": "primmPython/zeugnis_bearbeitet.jpg",
@@ -1815,20 +1826,20 @@
   },
   "notenT0Title": "Aufgabe 1: Den Code beschreiben",
   "notenT0Description": {
-    "markdown": "In dieser Aufgabe sollen Sie den Code analysieren und verstehen, was er macht. Anschließend sollen Sie eine Prognose über die Ausgabe des Codes treffen. **Führen Sie den Code dazu noch nicht aus**, sondern versuchen Sie, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
   "notenT0S0Task": {
-    "markdown": "Beschreiben Sie, was die Funktion `zeugnis_bewertung()` macht."
+    "markdown": "Beschreibe, was die Funktion `zeugnis_bewertung()` macht."
   },
   "notenT0S0Phrasing": {
     "markdown": "- Die Funktion `zeugnis_bewertung()` erhält als Parameter ... übergeben.\n- In einer Schleife werden ...\n- Es wird zuerst überprüft, ob...\n- Wenn der Wert der Variable ... ist, dann wird ... zurückgegeben.\n- In der Variable ... wird ... gespeichert.\n- Es wird eine Variable mit dem Namen ... erstellt, die ... enthält."
   },
-  "notenT0S0Hint0": "Gehen Sie den Code Zeile für Zeile durch und versuchen Sie, die Funktion der Zeilen nachzuvollziehen und zu beschreiben.",
+  "notenT0S0Hint0": "Geh den Code Zeile für Zeile durch und versuche, die Funktion der Zeilen nachzuvollziehen und zu beschreiben.",
   "notenT0S0Hint1": {
     "markdown": "Ein möglicher Start: *Die Funktion `zeugnis_bewertung()` erhält eine Liste von Noten als Parameter übergeben. Anschließend wird der Wert der Variable ... auf ... gesetzt. ...*"
   },
   "notenT0S1Task": {
-    "markdown": "Nennen Sie die erwartete Ausgabe der Funktion `zeugnis_bewertung()` beim Ausführen mit den Werten `noten = [1, 2, 1]`."
+    "markdown": "Nenne die erwartete Ausgabe der Funktion `zeugnis_bewertung()` beim Ausführen mit den Werten `noten = [1, 2, 1]`."
   },
   "notenT0S1Option0": "🥳",
   "notenT0S1Explanation0": {
@@ -1836,21 +1847,21 @@
   },
   "notenT0S1Option1": "😐",
   "notenT0S1Explanation1": {
-    "markdown": "Addiert man die Werte `[1, 2, 1]` zusammen, erhält man `4`. Teilt man diesen Wert durch die Anzahl der Werte, also `3`, erhält man einen Wert von `1.33`. Da dieser Wert kleiner als `2` ist, wird das Emoji 🥳 zurückgegeben."
+    "markdown": "😐 kommt nur, wenn der Durchschnitt größer als `2` und höchstens `4` ist. Berechne den Durchschnitt von `[1, 2, 1]` noch einmal."
   },
   "notenT0S1Option2": "😭",
   "notenT0S1Explanation2": {
-    "markdown": "Addiert man die Werte `[1, 2, 1]` zusammen, erhält man `4`. Teilt man diesen Wert durch die Anzahl der Werte, also `3`, erhält man einen Wert von `1.33`. Da dieser Wert kleiner als `2` ist, wird das Emoji 🥳 zurückgegeben."
+    "markdown": "😭 kommt nur, wenn der Durchschnitt größer als `4` ist. Berechne den Durchschnitt von `[1, 2, 1]` noch einmal."
   },
   "notenT0S2Task": {
-    "markdown": "Nennen Sie die erwartete Ausgabe der Funktion `zeugnis_bewertung()` beim Ausführen aller Code-Zeilen, also mit den Werten `noten = [1, 4, 3, 5, 2]`."
+    "markdown": "Nenne die erwartete Ausgabe der Funktion `zeugnis_bewertung()` beim Ausführen aller Code-Zeilen, also mit den Werten `noten = [1, 4, 3, 5, 2]`."
   },
   "notenT1Title": "Aufgabe 2: Den Code ausführen",
-  "notenT1S0Task": "Führen Sie den Code aus.",
-  "notenT1S1Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage und erklären Sie, ob und warum Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "notenT1S0Task": "Führe den Code aus.",
+  "notenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "notenT2Title": "Aufgabe 3: Den Code analysieren",
   "notenT2S0Task": {
-    "markdown": "Nennen Sie die Anzahl, wie häufig die `for`-Schleife in Zeile 3 durchlaufen wird."
+    "markdown": "Nenne die Anzahl, wie häufig die `for`-Schleife in Zeile 3 durchlaufen wird."
   },
   "notenT2S0Explanation": {
     "markdown": "Die Schleife wird so häufig durchlaufen, wie es Elemente im Array `noten` gibt, in diesem Fall also fünf mal."
@@ -1863,7 +1874,7 @@
     "markdown": "Die Schleife wird so häufig durchlaufen, wie es Elemente im Array `noten` gibt."
   },
   "notenT2S1Task": {
-    "markdown": "Nennen Sie die Anzahl, wie oft die `if`-Bedingung in Zeile 7 durchlaufen wird."
+    "markdown": "Nenne die Anzahl, wie oft die `if`-Bedingung in Zeile 7 durchlaufen wird."
   },
   "notenT2S1Explanation": {
     "markdown": "Die `if`-Bedingung wird nur einmal durchlaufen, da sie sich außerhalb der Schleife befindet."
@@ -1878,7 +1889,7 @@
     "markdown": "Die `if`-Bedingung befindet sich außerhalb der Schleife."
   },
   "notenT2S2Task": {
-    "markdown": "Nennen Sie den Wert der Variable `gesamt` nach dem Durchlaufen der Schleife."
+    "markdown": "Nenne den Wert der Variable `gesamt` nach dem Durchlaufen der Schleife."
   },
   "notenT2S2Explanation": {
     "markdown": "Die Variable `gesamt` wird in der Schleife mit den Werten `1 + 4 + 3 + 5 + 2` addiert, was den Wert `15` ergibt."
@@ -1894,7 +1905,7 @@
   },
   "notenT2S2Hint3": "Wie häufig wird die Schleife durchlaufen?",
   "notenT2S3Task": {
-    "markdown": "Begründen Sie, warum die Funktion `len()` in Zeile 5 nicht weggelassen werden kann."
+    "markdown": "Begründe, warum die Funktion `len()` in Zeile 5 nicht weggelassen werden kann."
   },
   "notenT2S3Phrasing": {
     "markdown": "- Die Funktion `len()` wird benötigt, um ...\n- Ohne die Funktion `len()` würde ..."
@@ -1904,7 +1915,7 @@
   },
   "notenT2S3Hint1": "Wie wird der Notendurchschnitt berechnet?",
   "notenT2S4Task": {
-    "markdown": "Erklären Sie den Code in Zeile 5: `durchschnitt = gesamt / len(noten)`."
+    "markdown": "Erkläre den Code in Zeile 5: `durchschnitt = gesamt / len(noten)`."
   },
   "notenT2S4Phrasing": {
     "markdown": "- In dieser Zeile wird ...\n- ... um ... zu berechnen.\n- Der Wert der Variable ...\n- Die Variable ... wird erstellt, um ..."
@@ -1917,7 +1928,7 @@
   },
   "notenT2S4Hint2": "Welche mathematische Operation wird hier durchgeführt und warum?",
   "notenT2S5Task": {
-    "markdown": "Nennen Sie die Anzahl, wie viele `if`-Bedingungen bei einem Notendurchschnitt von `5` geprüft werden."
+    "markdown": "Nenne die Anzahl, wie viele `if`-Bedingungen bei einem Notendurchschnitt von `5` geprüft werden."
   },
   "notenT2S5Explanation": {
     "markdown": "Die `if`-Bedingung wird zwei Mal geprüft: Einmal für den Vergleich mit `2`. Da diese Bedingung falsch ist, wird in den `else`-Abschnitt gewechselt. Hier findet noch einmal ein Vergleich mit `4` statt."
@@ -1932,7 +1943,7 @@
     "markdown": "Im `else`-Abschnitt wird eine weitere `if`-Bedingung geprüft, die den Notendurchschnitt mit `4` vergleicht."
   },
   "notenT2S6Task": {
-    "markdown": "Begründen Sie, ob die `if`-Bedingung in Zeile 7 bei einem Notendurchschnitt von `2` zutrifft, also wahr ist."
+    "markdown": "Begründe, ob die `if`-Bedingung in Zeile 7 bei einem Notendurchschnitt von `2` zutrifft, also wahr ist."
   },
   "notenT2S6Phrasing": {
     "markdown": "- Die Bedingung `if` in Zeile 7 ist (nicht) wahr, wenn ...\n- Die Bedingung trifft (nicht) zu, weil ..."
@@ -1947,7 +1958,7 @@
     "markdown": "Beispiel: `5 <= 5` ist wahr, aber `5 < 5` ist falsch."
   },
   "notenT2S7Task": {
-    "markdown": "Beschreiben Sie, wie sich eine Änderung der Noten in der Variable `noten` auf die Ausgabe der Funktion `zeugnis_bewertung()` auswirkt. Gehen Sie auch darauf ein, was sich beim Ablauf der Schleife ändert."
+    "markdown": "Beschreibe, wie sich eine Änderung der Noten in der Variable `noten` auf die Ausgabe der Funktion `zeugnis_bewertung()` auswirkt. Geh auch darauf ein, was sich beim Ablauf der Schleife ändert."
   },
   "notenT2S7Phrasing": {
     "markdown": "- Wenn die Noten in der Variable `noten` geändert werden, dann ...\n- Die Schleife wird (nicht) mehr/weniger oft durchlaufen, weil ...\n- Die Ausgabe der Funktion könnte sich ändern/bleibt gleich/wird sich auf jeden Fall ändern, weil ..."
@@ -1955,7 +1966,7 @@
   "notenT2S7Hint0": "Welche Auswirkungen hat eine Änderung der Werte auf die Schleife und die Ausgabe der Funktion?",
   "notenT3Title": "Aufgabe 4: Den Code verbessern",
   "notenT3S0Task": {
-    "markdown": "Nennen und begründen Sie, welche Ausgaben Sie beim Ausführen des Codes erwarten, wenn der Notendurchschnitt entweder `2.1` oder `4` beträgt."
+    "markdown": "Nenne und begründe, welche Ausgaben du beim Ausführen des Codes erwartest, wenn der Notendurchschnitt entweder `2.1` oder `4` beträgt."
   },
   "notenT3S0Phrasing": {
     "markdown": "- Wenn der Notendurchschnitt `2.1` beträgt, dann ...\n- In beiden Fällen wird ...\n- Wenn der Notendurchschnitt `4` beträgt, dann ...\n- ... weil die if-Bedingung in Zeile ... für beide Fälle/für einen der beiden Fälle (nicht) zutrifft."
@@ -1970,18 +1981,18 @@
     "markdown": "Beispiel: `5 <= 5` ist wahr, aber `5 < 5` ist falsch."
   },
   "notenT3S1Task": {
-    "markdown": "Setzen Sie erst die Variable `noten` auf `noten = [1, 1, 2, 2, 4, 3]` (Notendurchschnitt 2.16) und führen Sie den Code aus. Setzen Sie anschließend die Variable `noten` auf `noten = [4, 4, 4, 4]` (Notendurchschnitt 4) und führen Sie den Code erneut aus."
+    "markdown": "Setze erst die Variable `noten` auf `noten = [1, 1, 2, 2, 4, 3]` (Notendurchschnitt 2.16) und führe den Code aus. Setze anschließend die Variable `noten` auf `noten = [4, 4, 4, 4]` (Notendurchschnitt 4) und führe den Code erneut aus."
   },
-  "notenT3S2Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage.",
+  "notenT3S2Task": "Vergleiche das Ergebnis mit deiner Vorhersage.",
   "notenT3S3Task": {
-    "markdown": "Erklären Sie, wie man für die Notendurchschnitte von `2.1` und `4` unterschiedliche Ausgaben zurückgeben lassen kann, zum Beispiel das Emoji 🤓 bei einem Durchschnitt von `2.1`."
+    "markdown": "Erkläre, wie man für die Notendurchschnitte von `2.1` und `4` unterschiedliche Ausgaben zurückgeben lassen kann, zum Beispiel das Emoji 🤓 bei einem Durchschnitt von `2.1`."
   },
   "notenT3S3Hint0": "Wie könnte man einen weiteren Vergleich hinzufügen, um die Ausgabe für einen Durchschnitt zwischen 2 und 3 abzubilden?",
   "notenT3S3Hint1": "An welcher Stelle im Code müsste dieser Vergleich eingefügt werden?",
   "notenT3S4Task": {
-    "markdown": "Schreiben Sie den Code so um, dass die Funktion `zeugnis_bewertung()` bei einem Notendurchschnitt zwischen 2 und 3 das Emoji 🤓 und bei einem Notendurchschnitt zwischen 3 und 4 das Emoji 😐 zurückgibt."
+    "markdown": "Schreibe den Code so um, dass die Funktion `zeugnis_bewertung()` bei einem Notendurchschnitt zwischen 2 und 3 das Emoji 🤓 und bei einem Notendurchschnitt zwischen 3 und 4 das Emoji 😐 zurückgibt."
   },
-  "notenT3S4Hint0": "Wenn Sie die Bedingung in Zeile 7 ändern, könnten Sie einen größeren Notenbereich abdecken.",
+  "notenT3S4Hint0": "Wenn du die Bedingung in Zeile 7 änderst, könntest du einen größeren Notenbereich abdecken.",
   "notenT3S4Hint1": {
     "markdown": "In der ersten `if`-Bedingung könnte nun eine weitere Bedingung hinzugefügt werden, ähnlich wie in der `else`-Bedingung."
   },
@@ -1992,10 +2003,10 @@
     "markdown": "Die zweite `if`-Bedingung könnte so aussehen: `if durchschnitt <= 4:`"
   },
   "notenT3S4Hint4": {
-    "markdown": "In folgendem Code-Ausschnitt müssen Sie noch die passenden Zahlenbereiche statt des `X` ergänzen:\n\n```python\nif durchschnitt <= X:\n    if durchschnitt <= X:\n        return \"🥳\"\n    else:\n        return \"🤓\"\nelse:\n    if durchschnitt <= X:\n        return \"😐\"\n    else:\n        return \"😭\"\n```"
+    "markdown": "In folgendem Code-Ausschnitt musst du noch die passenden Zahlenbereiche statt des `X` ergänzen:\n\n```python\nif durchschnitt <= X:\n    if durchschnitt <= X:\n        return \"🥳\"\n    else:\n        return \"🤓\"\nelse:\n    if durchschnitt <= X:\n        return \"😐\"\n    else:\n        return \"😭\"\n```"
   },
   "notenT3S5Task": {
-    "markdown": "*(Zusatzaufgabe)* Nennen und begründen Sie, welche Ausgabe Sie beim Ausführen des Codes mit den Werten `noten = [0]` erwarten."
+    "markdown": "*(Zusatzaufgabe)* Nenne und begründe, welche Ausgabe du beim Ausführen des Codes mit den Werten `noten = [0]` erwartest."
   },
   "notenT3S5Phrasing": {
     "markdown": "- Bei einem Notendurchschnitt von ... wird ...\n- Da die Bedingung in Zeile ... (nicht) zutrifft, wird ...\n- Bei einer Eingabe von einer Note mit dem Wert ..."
@@ -2005,29 +2016,29 @@
     "markdown": "Die einzige Note in der Liste ist `0`. Die Anzahl der Noten ist `1`."
   },
   "notenT3S6Task": {
-    "markdown": "*(Zusatzaufgabe)* Setzen Sie die Variable `noten` auf `noten = [0]` und führen Sie den Code aus."
+    "markdown": "*(Zusatzaufgabe)* Setze die Variable `noten` auf `noten = [0]` und führe den Code aus."
   },
   "notenT3S7Task": {
-    "markdown": "*(Zusatzaufgabe)* Vergleichen Sie das Ergebnis mit Ihrer Vorhersage."
+    "markdown": "*(Zusatzaufgabe)* Vergleiche das Ergebnis mit deiner Vorhersage."
   },
   "notenT3S8Task": {
-    "markdown": "*(Zusatzaufgabe)* Schreiben Sie den Code so um, dass die Funktion `zeugnis_bewertung()` nicht gültige Notenwerte nicht in die Durchschnittsberechnung einbezieht."
+    "markdown": "*(Zusatzaufgabe)* Schreibe den Code so um, dass die Funktion `zeugnis_bewertung()` nicht gültige Notenwerte nicht in die Durchschnittsberechnung einbezieht."
   },
   "notenT3S8Hint0": "Welche Notenwerte sind gültig?",
-  "notenT3S8Hint1": "An welcher Stelle sollten Sie die Prüfung auf gültige Notenwerte einfügen?",
+  "notenT3S8Hint1": "An welcher Stelle solltest du die Prüfung auf gültige Notenwerte einfügen?",
   "notenT3S8Hint2": {
-    "markdown": "Sie könnten die Prüfung auf gültige Notenwerte in der Schleife einfügen, bevor die Note zur Variable `gesamt` addiert wird."
+    "markdown": "Du könntest die Prüfung auf gültige Notenwerte in der Schleife einfügen, bevor die Note zur Variable `gesamt` addiert wird."
   },
-  "notenT3S8Hint3": "Denken Sie daran, dass Sie nicht gültige Notenwerte auch von der Anzahl der Noten abziehen müssen, um den Durchschnitt korrekt zu berechnen.",
+  "notenT3S8Hint3": "Denk daran, dass du nicht gültige Notenwerte auch von der Anzahl der Noten abziehen musst, um den Durchschnitt korrekt zu berechnen.",
   "notenT3S8Hint4": {
-    "markdown": "In folgendem Code-Ausschnitt müssen Sie noch die passenden Zahlenbereiche statt des `X` ergänzen:\n\n```python\nif X <= note <= X:\n    gesamt = gesamt + note\n```"
+    "markdown": "In folgendem Code-Ausschnitt musst du noch die passenden Zahlenbereiche statt des `X` ergänzen:\n\n```python\nif X <= note <= X:\n    gesamt = gesamt + note\n```"
   },
   "notenT4Title": "Aufgabe 5: Neuen Code schreiben",
   "notenT4S0Task": {
-    "markdown": "Schreiben Sie eine Funktion `ausgaben_bewerten()`, die eine Liste von Geldbeträgen als Parameter erhält und die Gesamtausgaben berechnet. Die Funktion soll anschließend eine Bewertung zurückgeben, die angibt, ob die Ausgaben im Rahmen des Budgets liegen oder ob sie zu hoch sind.\n\nEine beispielhafte Ausgabenliste könnte so aussehen: `beträge = [5, 10, 3, 2]`. Wurden insgesamt weniger als 20 Euro ausgegeben, soll die Funktion `\"Budget eingehalten\"` zurückgeben. Wurden zwischen 20 und 40 Euro ausgegeben, soll die Funktion `\"Budget überschritten\"` zurückgeben. Wurden mehr als 40 Euro ausgegeben, soll die Funktion `\"Budget stark überschritten\"` zurückgeben."
+    "markdown": "Schreibe eine Funktion `ausgaben_bewerten()`, die eine Liste von Geldbeträgen als Parameter erhält und die Gesamtausgaben berechnet. Die Funktion soll anschließend eine Bewertung zurückgeben, die angibt, ob die Ausgaben im Rahmen des Budgets liegen oder ob sie zu hoch sind.\n\nEine beispielhafte Ausgabenliste könnte so aussehen: `beträge = [5, 10, 3, 2]`. Wurden insgesamt weniger als 20 Euro ausgegeben, soll die Funktion `\"Budget eingehalten\"` zurückgeben. Wurden zwischen 20 und 40 Euro ausgegeben, soll die Funktion `\"Budget überschritten\"` zurückgeben. Wurden mehr als 40 Euro ausgegeben, soll die Funktion `\"Budget stark überschritten\"` zurückgeben."
   },
   "notenT4S0Hint0": "Die Funktion sollte eine Liste von Geldbeträgen als Parameter erhalten.",
-  "notenT4S0Hint1": "Sie sollten eine Schleife verwenden, um die Gesamtausgaben zu berechnen.",
+  "notenT4S0Hint1": "Du solltest eine Schleife verwenden, um die Gesamtausgaben zu berechnen.",
   "notenT4S0Hint2": "Die Funktion sollte eine Bewertung zurückgeben, die angibt, ob die Ausgaben im Rahmen des Budgets liegen oder ob sie zu hoch sind.",
   "notenT4S0Hint3": {
     "markdown": "Ein Beispiel für den Code könnte so aussehen:\n\n```python\ndef taschengeld_ausgaben(beträge):\n    gesamt = 0\n    for betrag in beträge:\n        gesamt += betrag\n    if gesamt <= budget:\n        return \"Budget eingehalten\"\n    else:\n        return \"Budget überschritten\"\n```"
