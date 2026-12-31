@@ -34,7 +34,7 @@ final case class InteractionReport[F <: InteractionFormat] private(interaction: 
       case GradingSummary.Level.Incorrect => InteractionProgress.Incorrect
       case GradingSummary.Level.PartiallyCorrect => InteractionProgress.PartiallyCorrect
       case GradingSummary.Level.RequiredCorrect => InteractionProgress.RequiredCorrect
-      case GradingSummary.Level.Correct => if grading.reliesOnLlm then InteractionProgress.CorrectByAi else InteractionProgress.Correct
+      case GradingSummary.Level.Correct => if grading.correctByAi then InteractionProgress.CorrectByAi else InteractionProgress.Correct
     }
     case _ => if interacted then InteractionProgress.Interacted else InteractionProgress.NotInteracted
   }

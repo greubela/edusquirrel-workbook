@@ -32,9 +32,9 @@ private[interactionInfo] object TestRow {
       () => InteractionRow.Columns(column(view, Group.Required), column(view, Group.Optional), action(view)),
       InteractionRow.Calls(open = view.reporter.requestedCheckEnded, cue = cue(view)))
 
-  /** Whether the tests together judged the answer correct with an AI taking part ([[Tone.CorrectByAi]]). */
+  /** Whether the tests together judged the answer correct with an AI taking part ([[GradingSummary.correctByAi]]). */
   private def byAi[F <: InteractionFormat](view: InteractionFeedbackView[F]): Signal[Boolean] =
-    view.grading.map(_.tone == Tone.CorrectByAi).distinct
+    view.grading.map(_.correctByAi).distinct
 
   /** The required tests in short and, where an AI judged the answer correct, that it did, e.g. "1/1 required tests ·
     * Correct per AI": the AI badge itself says nothing to assistive technology.

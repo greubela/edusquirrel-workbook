@@ -62,7 +62,7 @@ private[interactionInfo] object FeedbackPresentation {
     }
     def tone: Tone = summary.status match {
       // As the strip's colour: yellow once every required test passed but an optional one did not, red before.
-      case GradingSummary.Status.Assessed(GradingSummary.Level.Correct) => if summary.reliesOnLlm then Tone.CorrectByAi else Tone.Correct
+      case GradingSummary.Status.Assessed(GradingSummary.Level.Correct) => if summary.correctByAi then Tone.CorrectByAi else Tone.Correct
       case GradingSummary.Status.Assessed(GradingSummary.Level.RequiredCorrect) => Tone.Partial
       case GradingSummary.Status.Assessed(GradingSummary.Level.PartiallyCorrect | GradingSummary.Level.Incorrect) => Tone.Incorrect
       case GradingSummary.Status.Pending => Tone.Pending
