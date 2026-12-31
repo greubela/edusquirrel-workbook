@@ -85,7 +85,7 @@ class EvacuationRunSpec extends FunSuite {
     assertEquals(run(corner, EvacuationNeighbourhood.Eight).result.outcome, EvacuationOutcome.Blocked)
   }
   test("the real buildings decode as they are kept and evacuate everyone") {
-    val buildings = List(EvacuationBuildings.whiteHouse -> (102, 70, 75), EvacuationBuildings.didacticsCentre -> (303, 177, 300),
+    val buildings = List(EvacuationBuildings.whiteHouse -> (106, 74, 124), EvacuationBuildings.didacticsCentre -> (303, 177, 300),
       EvacuationBuildings.libraryCentre -> (226, 491, 400))
     for ((scenario, (cols, rows, people)) <- buildings) {
       val plan = EvacuationFloorPlan(scenario)

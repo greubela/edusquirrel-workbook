@@ -72,8 +72,9 @@ object EvacuationFloorPlan {
   /** A floor in the default sprite map drawn as text with thin walls between cells, like a floor plan. Line `2y + 1`
     * holds row `y`: at `2x + 1` cell `x` as in [[sketched]], at `2x` a `|` for a wall on its left. Line `2y` holds the
     * grid line above row `y`: at `2x + 1` a `-` for a wall on top of cell `x`. Other characters (corners, `+`) are
-    * ignored, as are walls on the floor's right and bottom border. A blank cell is floor, so that a drawing shows its
-    * walls and lines may end early.
+    * ignored. A blank cell is floor, so that a drawing shows its walls and lines may end early; the longest line gives
+    * the floor's width. No cell draws the floor's right and bottom border, so a wall there is rejected: a building needs
+    * a column and a row outside it.
     *
     * A cell draws the walls on its top and left edge with the default sprite map's border tiles. A cell whose top-left
     * corner closes walls coming from above and from the left gets a corner tile, so that nobody slips through the
@@ -96,6 +97,8 @@ object EvacuationFloorPlan {
 
     def wallOnLeft(x: Int, y: Int): Boolean = x >= 0 && y >= 0 && at(2 * y + 1, 2 * x) == '|'
 
+    require(!lines.last.contains('-') && (0 until rows).forall(y => at(2 * y + 1, 2 * cols) != '|'),
+      "A wall on the floor's right or bottom border would not be drawn: leave a column and a row outside it")
     val positions = for (y <- 0 until rows; x <- 0 until cols) yield MatrixPosition(x, y)
     require(positions.forall(pos => " .#EPS".contains(cell(pos.x, pos.y))), "Cells are blank or one of # . E P S")
     def drawsWall(x: Int, y: Int): Boolean = wallOnTop(x, y) || wallOnLeft(x, y) || wallOnLeft(x, y - 1) && wallOnTop(x - 1, y)
