@@ -2,7 +2,7 @@ package it.evadid.workbook.content
 
 import it.evadid.workbook.abstractions.WorkbookId
 
-import it.evadid.workbook.content.wip.{CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, CreateTrackingWorkbook}
+import it.evadid.workbook.content.wip.{CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, CreateTrackingWorkbook, CreateVisualNovelWorkbook}
 
 import java.time.LocalDate
 
@@ -203,6 +203,8 @@ object DigitalWorkbookCatalog {
       Maturity.Experimental, topic(LowerSecondary)(Security)),
     workbook("tracking", "Marisa Breßler", "img/art/mockup/Tracking.png", CreateTrackingWorkbook.apply,
       Maturity.Experimental, topic(LowerSecondary)(Privacy)),
+    workbook("visual-novel", "Alina Verworn", "img/art/mockup/Lovelace.jpg", CreateVisualNovelWorkbook.apply,
+      Maturity.Experimental, topic(LowerSecondary)(Scratch)),
     workbook("robot", "André Greubel", "img/art/mockup/robot-workbook.svg", CreateRobotWorkbook.apply,
       Maturity.Experimental, topic(LowerSecondary)(Programming)),
     workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg",
