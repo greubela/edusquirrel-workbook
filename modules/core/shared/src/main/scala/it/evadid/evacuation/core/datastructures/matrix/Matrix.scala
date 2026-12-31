@@ -7,16 +7,15 @@ import scala.language.implicitConversions
 import MatrixPosition._
 
 case class Matrix[T](dim: MatrixDimension, elements: List[T]) derives ReadWriter {
+  /** The elements by index: looking a position up in the list would walk it, which made a grid's graph quadratic. */
+  private val indexed: Vector[T] = elements.toVector
 
   val elementsAtPosition: Seq[(T, PositionInMatrix)] = dim.positions.map(pim => ((get(pim)).get, pim))
 
   assert(dim.rows * dim.cols == elements.length, "rows*cols must match the amount of tiles but " + dim.rows + " * " + dim.cols + " != " + elements.length)
 
-  //private val mutableElements = elements.toBuffer // performance for get method (faster than list lookup)
-
-
   def get(pos: MatrixPosition): Option[T] =
-    pos.in(this).asIndex.map(elements)
+    pos.in(this).asIndex.map(indexed)
 
   def getNeighbourPositions(pos: MatrixPosition, neighbours: Seq[MatrixPosition]): Set[PositionInMatrix] = pos.in(this).neighbours(neighbours)
 
