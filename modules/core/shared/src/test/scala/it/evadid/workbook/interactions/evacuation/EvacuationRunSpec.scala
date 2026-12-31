@@ -84,9 +84,12 @@ class EvacuationRunSpec extends FunSuite {
     val corner = EvacuationFloorPlan.drawn("      ", " P|.  ", " -    ", " . . E", "      ")
     assertEquals(run(corner, EvacuationNeighbourhood.Eight).result.outcome, EvacuationOutcome.Blocked)
   }
-  test("the White House residence floor evacuates everyone through its two staircases") {
-    val house = EvacuationBuildings.whiteHouse
-    assertEquals((house.cols, house.rows), (102, 69))
-    assertEquals(run(house).result.outcome, EvacuationOutcome.Evacuated)
+  test("the real buildings decode as they are kept and evacuate everyone") {
+    val buildings = List(EvacuationBuildings.whiteHouse -> (102, 70, 75), EvacuationBuildings.didacticsCentre -> (303, 177, 300))
+    for ((scenario, (cols, rows, people)) <- buildings) {
+      val plan = EvacuationFloorPlan(scenario)
+      assertEquals((plan.cols, plan.rows, plan.peopleCount), (cols, rows, people))
+      assertEquals(run(plan).result.outcome, EvacuationOutcome.Evacuated)
+    }
   }
 }

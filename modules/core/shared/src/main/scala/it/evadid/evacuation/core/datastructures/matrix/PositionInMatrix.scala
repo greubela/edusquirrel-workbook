@@ -17,9 +17,9 @@ case class PositionInMatrix(cPos: MatrixPosition, dim: MatrixDimension, unused: 
     if (isInRange) Some(cPos.x + dim.cols * cPos.y)
     else None
 
-  def getFromOrFail[T](m: Matrix[T]): T = m.elements(asIndex.get)
+  def getFromOrFail[T](m: Matrix[T]): T = getFrom(m).get
 
-  def getFrom[T](m: Matrix[T]): Option[T] = asIndex.map(m.elements)
+  def getFrom[T](m: Matrix[T]): Option[T] = m.get(cPos)
 
   def neighbours(neighbourFunc: Seq[MatrixPosition]): Set[PositionInMatrix] =
     neighbourFunc.map(_.add(cPos)).map(_.in(dim)).filter(_.isInRange).toSet

@@ -37,13 +37,14 @@ object ScenarioEditor {
     */
   def spriteMap(fullInfo: FullInfo, id: SpriteMapResourceIdentifier): EvaSpriteMap = EvaSpriteMaps.load(id, resourceRoot(fullInfo)).get
 
-  /** evacuationGrid's scenario manager presets that fit the workbook's floor size and the workbook's real buildings
-    * ([[EvacuationBuildings]]), by their label's text key.
+  /** evacuationGrid's scenario manager presets and the workbook's real buildings ([[EvacuationBuildings]]), by their
+    * label's text key.
     */
-  lazy val presets: Seq[(String, String)] = List(
+  val presets: Seq[(String, String)] = List(
     "evacuationPresetDefault" -> DefaultFloors.default,
     "evacuationPresetSportsHallTopdown" -> DefaultFloors.tdSportsHall40,
     "evacuationPresetSportsHallDefault" -> DefaultFloors.dfSportsHall120,
-    "evacuationPresetWhiteHouse" -> EvacuationBuildings.whiteHouse.scenario)
+    "evacuationPresetWhiteHouse" -> EvacuationBuildings.whiteHouse,
+    "evacuationPresetDidacticsCentre" -> EvacuationBuildings.didacticsCentre)
 
 }

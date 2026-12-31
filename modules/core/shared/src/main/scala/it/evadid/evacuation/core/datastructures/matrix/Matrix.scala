@@ -7,7 +7,7 @@ import scala.language.implicitConversions
 import MatrixPosition._
 
 case class Matrix[T](dim: MatrixDimension, elements: List[T]) derives ReadWriter {
-  /** The elements by index: looking a position up in the list would walk it, which made a grid's graph quadratic. */
+  /** The elements by index: looking a position up in the list would walk it, which made big grids quadratic to build. */
   private val indexed: Vector[T] = elements.toVector
 
   val elementsAtPosition: Seq[(T, PositionInMatrix)] = dim.positions.map(pim => ((get(pim)).get, pim))
@@ -40,9 +40,9 @@ case class Matrix[T](dim: MatrixDimension, elements: List[T]) derives ReadWriter
   def addRow(tileFactory: MatrixPosition => T, rowNr: Int = dim.rows): Matrix[T] = {
     assert(rowNr >= 0 && rowNr <= dim.rows)
 
-    val elementsBefore = (0 until rowNr).flatMap(dim.getRowPositions(_)).flatMap(_.asIndex).map(elements)
+    val elementsBefore = (0 until rowNr).flatMap(dim.getRowPositions(_)).flatMap(_.asIndex).map(indexed)
     val newElements = dim.getRowPositions(rowNr).map(pim => tileFactory(pim))
-    val elementsAfter = (rowNr until dim.rows).flatMap(dim.getRowPositions(_)).flatMap(_.asIndex).map(elements)
+    val elementsAfter = (rowNr until dim.rows).flatMap(dim.getRowPositions(_)).flatMap(_.asIndex).map(indexed)
 
     Matrix(dim.addRow(), (elementsBefore ++ newElements ++ elementsAfter).toList)
   }
@@ -66,9 +66,9 @@ case class Matrix[T](dim: MatrixDimension, elements: List[T]) derives ReadWriter
   def mapTiles[O](func: T => O): Matrix[O] =
     Matrix[O](dim, elements.map(func))
 
-  def transposed: Matrix[T] = Matrix(dim.transposed, dim.transposedPositions.flatMap(_.asIndex).map(elements).toList)
+  def transposed: Matrix[T] = Matrix(dim.transposed, dim.transposedPositions.flatMap(_.asIndex).map(indexed).toList)
 
-  override val toString: String = (0 until dim.rows).toList.map(dim.getRowPositions(_)).map(_.flatMap(_.asIndex).map(elements).mkString("\t\t")).mkString("\n")
+  override def toString: String = (0 until dim.rows).toList.map(dim.getRowPositions(_)).map(_.flatMap(_.asIndex).map(indexed).mkString("\t\t")).mkString("\n")
 
 }
 

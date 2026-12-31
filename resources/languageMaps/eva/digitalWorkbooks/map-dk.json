@@ -29,6 +29,7 @@
   "evacuationPresetSportsHallTopdown": "Idrætshal (TD40)",
   "evacuationPresetSportsHallDefault": "Idrætshal (DF120)",
   "evacuationPresetWhiteHouse": "Det Hvide Hus (beboelsesetage)",
+  "evacuationPresetDidacticsCentre": "Didaktik- og sprogcentret (Würzburg Universitet, stueetage)",
   "evacuationPreview": {"template": "_ × _ Celler · _ Personer · _ Udgange"},
   "evacuationComplete": "Konstruktionskriterierne er opfyldt.",
   "evacuationIncomplete": "Konstruktionskriterierne er endnu ikke opfyldt.",

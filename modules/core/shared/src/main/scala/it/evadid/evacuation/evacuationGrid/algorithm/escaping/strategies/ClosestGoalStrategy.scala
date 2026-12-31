@@ -1,7 +1,7 @@
 package it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies
 
 import it.evadid.evacuation.core.datastructures.matrix.{Neighbourhood, PositionInMatrix}
-import it.evadid.evacuation.evacuationGrid.algorithm.escaping.RoutingMap.RoutingMap
+import it.evadid.evacuation.evacuationGrid.algorithm.escaping.RoutingMap
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy.{CGSimInfo, CGStepInfo}
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.{EvacuationStrategy, PersonOrderSelector, PersonRoutingOption}
 import it.evadid.evacuation.evacuationGrid.model.{EvaFloorMap, Person}
@@ -13,9 +13,8 @@ import it.evadid.evacuation.evacuationGrid.model.{EvaFloorMap, Person}
   */
 case class ClosestGoalStrategy(personOrdering: PersonOrderSelector[CGSimInfo, CGStepInfo], stableRoutes: Boolean = false) extends EvacuationStrategy[CGSimInfo, CGStepInfo] {
 
-  override def createInitialSimulationInformation(initialState: EvaFloorMap, neighbourhood: Neighbourhood, routingMap: RoutingMap): CGSimInfo = {
-    CGSimInfo(routingMap.onlyShortestPaths())
-  }
+  override def createInitialSimulationInformation(initialState: EvaFloorMap, neighbourhood: Neighbourhood): CGSimInfo =
+    CGSimInfo(RoutingMap.toClosestExits(initialState, neighbourhood))
 
   override def createInitialStepInformation(initialState: EvaFloorMap, neighbourhood: Neighbourhood, stepInformation: CGSimInfo): CGStepInfo = CGStepInfo()
 
@@ -35,7 +34,7 @@ case class ClosestGoalStrategy(personOrdering: PersonOrderSelector[CGSimInfo, CG
 
 object ClosestGoalStrategy {
 
-  case class CGSimInfo(routingMap: RoutingMap)
+  case class CGSimInfo(routingMap: RoutingMap.RoutingMap)
 
   case class CGStepInfo()
 
