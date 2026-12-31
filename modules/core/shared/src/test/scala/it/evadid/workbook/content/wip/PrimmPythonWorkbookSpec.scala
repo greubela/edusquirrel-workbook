@@ -50,7 +50,8 @@ class PrimmPythonWorkbookSpec extends FunSuite {
   test("every program the editors start from can be represented in every language, but the Caesar sheet's loop over a text") {
     val programs = workbooks.flatMap(_.allChildrenFullSubtree).collect { case exercise: ProgrammingExercise => exercise.elementId -> exercise.initProgram }
     assert(programs.nonEmpty)
-    // The shared model does not loop over a text's characters yet (open point in the migration notes).
+    // The shared model does not loop over a text's characters yet, so these editors do not run either (open point in the
+    // migration notes).
     def textLoop(id: ElementId, messages: Seq[Diagnostic]) = id.text.startsWith("primm-caesar-") && messages.nonEmpty &&
       messages.forall(_.kind == DiagnosticKind.Unsupported(UnsupportedReason.IterateCollections))
     val failures = programs.flatMap { (id, program) =>

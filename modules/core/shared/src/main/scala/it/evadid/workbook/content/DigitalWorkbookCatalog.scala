@@ -207,7 +207,7 @@ object DigitalWorkbookCatalog {
       Maturity.Experimental, topic(LowerSecondary)(Programming)),
     workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg",
       () => CreatePrimmPythonWorkbook(PrimmEdition.Course), Maturity.InProgress, topic(LowerSecondary)(Python, Turtle)),
-    workbook("primm-python-examples", "Maximilian Droste", "workbookresources/primmPython/caesar-chatgpt.jpg",
+    workbook("primm-python-examples", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp",
       () => CreatePrimmPythonWorkbook(PrimmEdition.Examples), Maturity.Experimental, topic(LowerSecondary)(Python, Cryptography)),
     Entry("scratch", "Hoang Tang Griep", "img/art/mockup/scratch-flappy.gif",
       Target.Web("https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"), EntryKind.Standalone,

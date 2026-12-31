@@ -852,7 +852,9 @@ object BeProgramInterpreter {
             val code = number(arguments.head)
             require(code == math.rint(code) && Character.isValidCodePoint(code.toInt), "The number is no character code.")
             Value.Text(String(Character.toChars(code.toInt)))
-          case BeIntrinsic.TextIsLetters => truth(receiver.nonEmpty && receiver.codePoints().allMatch(Character.isLetter(_)))
+          case BeIntrinsic.TextIsLetters =>
+            val starts = Iterator.iterate(0)(i => i + Character.charCount(receiver.codePointAt(i))).takeWhile(_ < receiver.length)
+            truth(receiver.nonEmpty && starts.forall(i => Character.isLetter(receiver.codePointAt(i))))
           case other => throw IllegalArgumentException(s"Unresolved text operation: $other")
         }
       case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.Pi) => Value.Num(math.Pi)
