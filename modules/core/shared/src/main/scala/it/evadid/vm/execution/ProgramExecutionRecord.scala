@@ -50,7 +50,10 @@ trait ProgramExecutionRecord {
 }
 
 object ProgramExecutionRecord {
-  /** The reason a run that ended with `outcome` did not complete, for any engine: the program's error as it raised it. */
+  /** The reason a run that ended with `outcome` did not complete, for any engine: the program's error as it raised it.
+    * Previews word an incomplete run their own way, naming the call they ran
+    * (the client's `PreviewRuns.incomplete`).
+    */
   def failure(outcome: ExecutionOutcome): Option[MessageText] = outcome match {
     case ExecutionOutcome.Completed => None
     case ExecutionOutcome.Unrunnable(reason) => Some(reason)

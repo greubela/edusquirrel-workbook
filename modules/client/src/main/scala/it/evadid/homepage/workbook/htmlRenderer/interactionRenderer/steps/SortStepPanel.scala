@@ -77,7 +77,7 @@ final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunReques
       span(cls := "step-panel__stats", child.text <-- replay.combineWith(text(InteractionEditorLabel.SortSteps("Stats"))).map { (value, template) =>
         template.filledIn(Seq(value.count(_.isInstanceOf[ListCommand.Swap]).toString, value.count(_.isInstanceOf[ListCommand.Set]).toString, value.count(command => command.isInstanceOf[ListCommand.Get]).toString))
       })),
-    TurtleStepPanel.problem(latest, text))
+    PreviewRuns.problemLine(latest, text))
 }
 
 object SortStepPanel {
