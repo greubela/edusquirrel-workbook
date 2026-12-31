@@ -19,8 +19,6 @@
   "UserMenu-ResetAllDataConfirm": "Sæt alle svar i denne arbejdsbog tilbage til udgangspunktet? Dine tidligere svar bliver i historikken.",
   "ContentDisplay-ImageLoading": "[billedet indlæses]",
   "ContentDisplay-MissingContent": "[Intet indhold]",
-  "ContentDisplay-RenderingWaiting": "Venter på tegning …",
-  "ContentDisplay-RenderingInProgress": "Tegner …",
   "ContentDisplay-ResultPending": "Opdaterer …",
   "ContentDisplay-ResultOutdated": {"template": "Forældet: _"},
   "UnreadableElement-Title": "Element kan ikke læses",

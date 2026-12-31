@@ -127,7 +127,7 @@ step.
 - About 120 raw buttons beside `HtmlButtonElement`; block popups and `SessionCredentialsEditor` without `ModalDialog`;
   Java and Python structure dialogs solve the same task differently; three pointer-drag implementations; `Stepper` and
   `AnswerHistory.stepper`; several "after the next task" helpers (`NextTask`, `CodeMirror.inBackground`,
-  `FullInfo.afterCurrentTask`, `DeferredRendering`, `PreviewTurns`); content HTML built in four ways, one sanitised;
+  `FullInfo.afterCurrentTask`, `PreviewTurns`); content HTML built in four ways, one sanitised;
   login and submission with two form state models.
 
 ## 9. Snap patches

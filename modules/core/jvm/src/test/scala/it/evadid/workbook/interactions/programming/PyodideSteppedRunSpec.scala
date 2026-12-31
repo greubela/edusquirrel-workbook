@@ -40,10 +40,10 @@ class PyodideSteppedRunSpec extends FunSuite {
     val parts = State(ProgramRunFormat.empty(program, request))
     ProgramRunAnnotator().annotate(program, request, execution, part => parts.update(ProgramRunFormat.append(_, part)))
       .result.transform(outcome => scala.util.Success(outcome match {
-        case scala.util.Success(run) => (run, run.failure)
+        case scala.util.Success(run) => (run, run.failure.map(_.technical))
         case scala.util.Failure(FeedbackRun.Ended(part: ProgramRunRecord)) =>
           val joined = ProgramRunFormat.append(parts.now(), part)
-          (joined, joined.failure)
+          (joined, joined.failure.map(_.technical))
         case scala.util.Failure(failure) => (parts.now(), Some(failure.getMessage))
       }).map((run, failure) => (run.asInstanceOf[ProgramRunRecord.Stepped], failure)))
   }
@@ -104,7 +104,7 @@ class PyodideSteppedRunSpec extends FunSuite {
         variable("x", "1"), variable("y", "[1, {'a': <P>}]", items = Vector(variable("[0]", "1"),
           variable("[1]", "{'a': <P>}", items = Vector(variable("'a'", "<P>", items = Vector(variable("x", "2"))))))), variable("z", "0")))),
         "the module's variables after the last line, with their elements, entries and attributes to unfold")
-      assertEquals(java, Some("Only Python programs run line by line."))
+      assertEquals(java, Some(ProgramTraceAnnotator.onlyPythonSteps.technical))
     }
   }
 

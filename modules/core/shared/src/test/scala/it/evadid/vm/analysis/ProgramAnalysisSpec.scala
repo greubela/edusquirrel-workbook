@@ -1,5 +1,6 @@
 package it.evadid.vm.analysis
 
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.vm.execution.{ProgramRun, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -43,7 +44,7 @@ class ProgramAnalysisSpec extends FunSuite {
     val run = it.evadid.vm.execution.ProgramRun.of(ProgramFixtures.java(source),
       it.evadid.vm.execution.ProgramRunRequest())
     assertEquals(run.turtleCommands.map(_.args), List(Seq(50.0)))
-    assertEquals(run.failure, Some(it.evadid.vm.execution.BeProgramInterpreter.stoppedAt + "int y = = ;"))
+    assertEquals(run.failure, Some(MessageText.Untranslated(it.evadid.vm.execution.BeProgramInterpreter.stoppedAt + "int y = = ;")))
   }
 
   test("Python that cannot be read has no run, as it would not start; Python with unsupported parts runs as written") {

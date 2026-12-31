@@ -6,6 +6,8 @@ import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.conversion.dependencies.UnknownDependencies
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
+import it.evadid.core.datastructures.language.MessageText
+import it.evadid.vm.conversion.layer.{Messages, StructurePath}
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramFile, ProgramRun, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
@@ -29,19 +31,19 @@ final case class ProgramAnalysis(
     mains: Vector[MainEntry]
 ) derives ReadWriter {
   /** The commands of a completed run, which graders compare, else why it did not complete ([[it.evadid.vm.execution.ProgramExecutionRecord.failure]]). */
-  def completedCommands: Either[String, Seq[TurtleCommand[Double]]] = run.failure.toLeft(run.turtleCommands)
+  def completedCommands: Either[MessageText, Seq[TurtleCommand[Double]]] = run.failure.toLeft(run.turtleCommands)
 
   /** The startup run as a preview replays it, also an early stop; none for a program that cannot run or whose
     * unsupported or unfinished source it cannot represent.
     */
-  def drawingRun: Either[String, ProgramRunRecord] = run.outcome match {
-    case _ if unsupportedSource.nonEmpty => Left(s"Unsupported source: ${unsupportedSource.mkString(", ")}")
+  def drawingRun: Either[MessageText, ProgramRunRecord] = run.outcome match {
+    case _ if unsupportedSource.nonEmpty => Left(Messages("RunUnsupportedSource", Messages.code(unsupportedSource.mkString(", "))))
     case ExecutionOutcome.Unrunnable(reason) => Left(reason)
     case _ => Right(run)
   }
 
   /** The program's completed drawing, refused with the unrepresentable source when there is any. */
-  def drawing: Either[String, Seq[TurtleCommand[Double]]] = drawingRun.flatMap(_ => completedCommands)
+  def drawing: Either[MessageText, Seq[TurtleCommand[Double]]] = drawingRun.flatMap(_ => completedCommands)
 }
 
 object ProgramAnalysis {

@@ -12,6 +12,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.ProgramEntry
 
 import scala.concurrent.Future
+import scala.concurrent.duration.*
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** Static analyses of programming states, computed asynchronously in the page's shared analysis worker, so parsing,
@@ -51,4 +52,11 @@ final class ProgramAnalyzer(worker: SharedWorkerExecutionClient) {
 
 object ProgramAnalyzer {
   lazy val shared: ProgramAnalyzer = ProgramAnalyzer(PageWorkers.analysis)
+
+  /** How long an answer rests before previews analyse or run it ([[latestOf]], [[it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns]]).
+    * Short: answers already change only after a pause in typing
+    * ([[it.evadid.homepage.webElements.editor.commits.DraftCommits.commitDelayMillis]]), so waiting longer only delays the
+    * drawing; the delay still merges changes that follow each other closely into one.
+    */
+  val restingDelay: FiniteDuration = 200.millis
 }

@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.workbook.abstractions.ElementId
 
@@ -208,7 +209,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       assertEquals(missing.result, BeTestResult.Failed(TestFailure.Assertion))
       assertEquals(arity.result, BeTestResult.Failed(TestFailure.Assertion))
       assertEquals(missing.testInvocation.orElse(arity.testInvocation), None)
-      assertEquals(invalid.result, BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable("The program cannot be started as the test calls it."))))
+      assertEquals(invalid.result, BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(MessageText.Untranslated("The program cannot be started as the test calls it.")))))
       assertEquals(different.result, BeTestResult.Failed(TestFailure.Assertion))
       assertEquals(different.testInvocation.map(_.entry).collect { case ProgramEntry.Call(function, _) => function.name }, Some("side"))
       assertEquals(different.testInvocation.flatMap(_.commandComparison).flatMap(_.actual), Some(TurtleCommand.Right(60.0)))
@@ -240,7 +241,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       assertEquals(chosen.result, BeTestResult.Passed)
       assertEquals(wrong.result, BeTestResult.Failed(TestFailure.Assertion))
       assertEquals(wrong.testInvocation.map(_.entry), Some(ProgramEntry.Startup(Some(shared.mains("Square.main").path))))
-      assertEquals(unknown.result, BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable("The program cannot be started as the test calls it."))))
+      assertEquals(unknown.result, BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(MessageText.Untranslated("The program cannot be started as the test calls it.")))))
       assertEquals(main.result, BeTestResult.Passed)
       assertEquals(entered.result, BeTestResult.Passed)
     }

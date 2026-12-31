@@ -651,9 +651,8 @@ textarea.workbook-interaction {
     width: min(var(--turtle-preview-size), var(--preview-max-height));
 }
 
-/* Latest results (LatestResultStatus, DeferredRendering): a result of an earlier state stays visible, dimmed, below a
+/* Latest results (LatestResultStatus): a result of an earlier state stays visible, dimmed, below a
    status line saying why; the line keeps its place while hidden, so the result does not jump. */
-.deferred-rendering { display: flex; flex-direction: column; gap: var(--space-xs); }
 .latest-result--outdated { opacity: 0.55; transition: opacity 0.2s; }
 .latest-result__status { margin: 0; min-height: 1.4em; color: var(--color-text-muted-light); font-size: var(--font-size-sm); }
 .latest-result__status--hidden { visibility: hidden; }
