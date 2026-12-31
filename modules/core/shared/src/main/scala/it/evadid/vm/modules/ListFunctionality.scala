@@ -135,6 +135,13 @@ object ListFunctionality {
     case Last
   }
 
+  /** Whether `value` is statically a list. */
+  def isList(value: BeExpression): Boolean = value.staticInformationExpression.staticType.isInstanceOf[BeDataType.ListType]
+
+  /** The [[Removal.First]] of `value` from `list`: the removal at `index_of(list, value)`, which [[removal]] reads back. */
+  def removingFirst(list: BeExpression, value: BeExpression): BeFunctionCall =
+    call(BeIntrinsic.ListRemoveAt, list, List(call(BeIntrinsic.ListIndexOf, list, List(value))))
+
   /** Which [[Removal]] `call` is, when the position it removes at is computed from the same list. */
   def removal(call: BeFunctionCall): Option[Removal] = Option.when(call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt))(
     call.arguments.head).collect {

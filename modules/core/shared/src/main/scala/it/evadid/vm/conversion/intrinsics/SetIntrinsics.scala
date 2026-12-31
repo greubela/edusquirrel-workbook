@@ -76,15 +76,13 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
   /** Python's `a.issubset(b)`, which [[methods]] cannot hold, as it is `b`'s operation. */
   private val relations: Map[(ProgrammingLanguage, String), SetAlgebra] = Map((Python, "issubset") -> Subset)
 
-  private def isSet(value: BeExpression): Boolean = value.staticInformationExpression.staticType.isInstanceOf[BeDataType.SetType]
-
   /** A set's methods, then its relations; the operators and updates between two sets. */
   override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
     TypedResolution.methods(this, _.isInstanceOf[BeDataType.SetType])(SetFunctionality.bound),
     (language, use) => use match {
-      case TypedUse.Method(set, name, List(other), _) if isSet(set) => relations.get((language, name)).map(_.of(set, other))
-      case TypedUse.Operator(operator, first, second) if isSet(first) && isSet(second) => operators.get((language, operator)).map(_.of(first, second))
-      case TypedUse.Update(operator, first, second) if isSet(first) && isSet(second) =>
+      case TypedUse.Method(set, name, List(other), _) if SetFunctionality.isSet(set) => relations.get((language, name)).map(_.of(set, other))
+      case TypedUse.Operator(operator, first, second) if SetFunctionality.isSet(first) && SetFunctionality.isSet(second) => operators.get((language, operator)).map(_.of(first, second))
+      case TypedUse.Update(operator, first, second) if SetFunctionality.isSet(first) && SetFunctionality.isSet(second) =>
         Some(updates.getOrElse((language, operator), SymmetricDifference).of(first, second))
       case _ => None
     })

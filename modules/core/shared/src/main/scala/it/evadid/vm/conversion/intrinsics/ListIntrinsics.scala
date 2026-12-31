@@ -43,18 +43,16 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
     */
   private val functions: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map((Python, "index_of", 1) -> BeIntrinsic.ListIndexOf)
 
-  private def isList(value: BeExpression): Boolean = value.staticInformationExpression.staticType.isInstanceOf[BeDataType.ListType]
-
-  /** Python's removals without a position from a list whose receiver can be read twice ([[ListFunctionality.Removal]]):
-    * `xs.remove(v)` removes at `index_of(xs, v)`, `xs.pop()` is `xs.pop(len(xs) - 1)`. Then a list's methods; its
+  /** Python's removals without a position from a list whose receiver can be read twice ([[ListFunctionality.Removal]],
+    * which defines them and reads them back for the writer): `xs.remove(v)` is [[ListFunctionality.removingFirst]],
+    * `xs.pop()` is `xs.pop(len(xs) - 1)`. Then a list's methods; its
     * functions (`index_of`) and the length function of texts and collections ([[lengthFunction]]).
     */
   override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
     (language, use) => use match {
-      case TypedUse.Method(list, "remove", List(value), Some(_)) if language == Python && isList(list) =>
-        Some(Resolved.Bound(ListFunctionality.call(BeIntrinsic.ListRemoveAt, list,
-          List(ListFunctionality.call(BeIntrinsic.ListIndexOf, list, List(value))))))
-      case TypedUse.Method(list, "pop", Nil, Some(written)) if language == Python && isList(list) =>
+      case TypedUse.Method(list, "remove", List(value), Some(_)) if language == Python && ListFunctionality.isList(list) =>
+        Some(Resolved.Bound(ListFunctionality.removingFirst(list, value)))
+      case TypedUse.Method(list, "pop", Nil, Some(written)) if language == Python && ListFunctionality.isList(list) =>
         Some(Resolved.Rewritten(E.MethodCall(written, "pop",
           Seq(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(written)), E.Literal("1"))))))
       case _ => None
@@ -68,7 +66,7 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
   /** A list operation `language` writes as the function `name` of a list ([[functions]]). */
   private def function(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[Resolved] = arguments match {
     case list :: rest => functions.get((language, name, rest.size)).map(intrinsic =>
-      if isList(list) then Resolved.Bound(ListFunctionality.call(intrinsic, list, rest)) else Resolved.Unsupported(UnsupportedReason.IndexLists))
+      if ListFunctionality.isList(list) then Resolved.Bound(ListFunctionality.call(intrinsic, list, rest)) else Resolved.Unsupported(UnsupportedReason.IndexLists))
     case Nil => None
   }
 
