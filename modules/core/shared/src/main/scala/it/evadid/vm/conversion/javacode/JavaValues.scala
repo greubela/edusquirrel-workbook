@@ -11,7 +11,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.cfamily.WholeDivision
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{ArduinoIntrinsics, IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
 import it.evadid.vm.modules.{ArduinoFunctionality, DictFunctionality, ListFunctionality, RobotFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
@@ -102,8 +102,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
 
   private def call(call: BeFunctionCall, scope: JavaScope): String = call.funcDef.intrinsic match {
     case Some(intrinsic) if TextIntrinsics.intrinsics(intrinsic) => textOperation(call, scope)
-    case Some(BeIntrinsic.Pi) => "Math.PI"
-    case Some(BeIntrinsic.Arduino) if ArduinoFunctionality.operation(call.funcDef).exists(_.isConstant) => ArduinoFunctionality.qualified(call.funcDef).get
+    case Some(BeIntrinsic.Pi) if IntrinsicSpellings.fieldOf(Java, Seq("pi")).nonEmpty => IntrinsicSpellings.fieldOf(Java, Seq("pi")).mkString
+    case Some(BeIntrinsic.Arduino) if ArduinoIntrinsics.constant(Java, call.funcDef).nonEmpty => ArduinoIntrinsics.constant(Java, call.funcDef).mkString
     case Some(BeIntrinsic.RoundHalfUp) => s"(int) Math.round(${value(call.arguments.head, scope)})"
     case Some(BeIntrinsic.ReadLine) => s"WorkbookInput.readLine(${value(call.arguments.head, scope)})"
     case Some(BeIntrinsic.RandomInteger) => s"WorkbookRandom.between(${call.arguments.map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
@@ -133,6 +133,9 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case BeIntrinsic.TextTrim => s"$receiver.trim()"
       case BeIntrinsic.TextContains => s"$receiver.contains(${arguments.head})"
       case BeIntrinsic.TextSplit => s"WorkbookText.split(${value(call.arguments.head, scope)}, ${arguments.head})"
+      case BeIntrinsic.TextCode => s"Character.codePointAt(${value(call.arguments.head, scope)}, 0)"
+      case BeIntrinsic.TextFromCode => s"Character.toString(${asNumber(call.arguments.head, BeDataType.Int, scope)})"
+      case BeIntrinsic.TextIsLetters => s"WorkbookText.isLetters(${value(call.arguments.head, scope)})"
       case other => throw IllegalArgumentException(s"$other is not a text operation")
     }
   }
@@ -228,6 +231,10 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       if text != written && symbol == "not" then s"($text)" else text
     }
 
+    // Python's `s * n` (empty text for a negative count) as Java's repetition method ([[TextIntrinsics.repetitionMethod]]).
+    def repeated(text: BeExpression, count: BeExpression) =
+      s"${operand(text, scope)}.${TextIntrinsics.repetitionMethod(Java).mkString}(Math.max(0, ${asNumber(count, BeDataType.Int, scope)}))"
+
     // Java's `+` converts a value it joins to text itself, so `String.valueOf` is left out where another operand is text.
     def joinedText(index: Int) = symbol == "+" && values.zipWithIndex.exists((other, at) => at != index && isText(other) && !isToText(other))
 
@@ -256,8 +263,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
         arguments.mkString(" / ")
       case ("/", Seq(dividend, divisor)) =>
         WholeDivision.write(dividend -> arguments.head, divisor -> arguments(1), operand(_, scope))
-      case ("*", Seq(left, right)) if isText(left) => s"${operand(left, scope)}.repeat(Math.max(0, ${asNumber(right, BeDataType.Int, scope)}))"
-      case ("*", Seq(left, right)) if isText(right) => s"${operand(right, scope)}.repeat(Math.max(0, ${asNumber(left, BeDataType.Int, scope)}))"
+      case ("*", Seq(left, right)) if isText(left) => repeated(left, right)
+      case ("*", Seq(left, right)) if isText(right) => repeated(right, left)
       case ("<" | "<=" | ">" | ">=", Seq(left, right)) if isText(left) && isText(right) =>
         s"${arguments.head}.compareTo(${arguments(1)}) $symbol 0"
       case ("**", Seq(_, _)) =>

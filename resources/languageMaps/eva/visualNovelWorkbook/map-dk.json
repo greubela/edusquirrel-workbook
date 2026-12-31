@@ -1,0 +1,388 @@
+{
+  "title": "Lær at programmere med en visual novel i Scratch",
+  "noteTitle": "Bemærk",
+  "storyTitle": "Historie",
+  "tip1Title": "Tip 1",
+  "tip2Title": "Tip 2",
+  "tip3Title": "Tip 3",
+  "motion": "Bevægelse",
+  "looks": "Udseende",
+  "sound": "Lyd",
+  "events": "Hændelser",
+  "control": "Styring",
+  "sensing": "Registrering",
+  "operators": "Operatorer",
+  "variables": "Variabler",
+  "myBlocks": "Mine blokke",
+  "s0Title": "Visual novel",
+  "subtitle": "Et kursus for alle, der elsker historier – 5.–8. klasse",
+  "guidesTitle": "Vi følger dig",
+  "adaImage": {
+    "image": "visualNovel/ada-lovelace.jpg",
+    "caption": "Ada Lovelace",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "ada": "Mit navn er Ada Lovelace. Nogle ville sige, at jeg er verdens første programmør.",
+  "margaretImage": {
+    "image": "visualNovel/margaret-hamilton.jpg",
+    "caption": "Margaret Hamilton",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "margaret": "Mit navn er Margaret Hamilton. Jeg ledede den afdeling, der udviklede flysoftwaren til NASA's mission til Månen. Den skrevne kode til softwaren kan I se ved siden af mig på billedet.",
+  "guidesEnd": "Vi vil følge dig gennem arbejdshæftet. Hvis du har spørgsmål, er du også velkommen til at spørge din lærer.",
+  "s0CriteriaTitle": "Hvad er en visual novel?",
+  "s0Criteria": {
+    "markdown": "Brug en søgemaskine til at finde ud af, hvad en visual novel er. **Nævn** tre kendetegn ved en visual novel."
+  },
+  "s1Title": "Lær Scratch at kende",
+  "s1OpenTitle": "Åbn Scratch",
+  "s1Open": {
+    "markdown": "Gå ind på følgende hjemmeside: [scratch.mit.edu](https://scratch.mit.edu/). Klik derefter på „Skab“ øverst til venstre."
+  },
+  "s1Language": "Er alle ord på hjemmesiden på engelsk? Så klik på „Create“ og se derefter vejledningen i tillægget om, hvordan du skifter sproget til dansk.",
+  "s1Tutorial": "Se den første vejledning for at lære Scratch at kende.",
+  "s1TutorialImage": {
+    "image": "visualNovel/tutorial.png",
+    "caption": "Hvor finder jeg vejledningen? (på tysk)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s1ExploreTitle": "Kig rundt i Scratch",
+  "s1Explore": "Tag dig lidt tid og kig rundt i Scratch.",
+  "s1Categories": {
+    "markdown": "**Angiv**, hvilke blokkategorier der findes."
+  },
+  "s1Say": "Hvilken kategori hører blokken „sig …“ til?",
+  "s1Equals": "Hvilken kategori hører blokken „… = …“ til?",
+  "s1KeyPressed": "Hvilken kategori hører blokken „når der trykkes på tasten …“ til?",
+  "s1Motion": {
+    "markdown": "**Beskriv**, hvad der sker med figuren, når en blok fra kategorien „Bevægelse“ bliver udført."
+  },
+  "s1ChooseTitle": "Figurer og baggrund",
+  "s1Choose": "Vælg, mens du kigger rundt, tre figurer og et baggrundsbillede, som du vil bruge til din visual novel. Hvilke figurer og hvilken baggrund har du valgt?",
+  "character1": "Figur 1",
+  "character2": "Figur 2",
+  "character3": "Figur 3",
+  "background": "Baggrund",
+  "yourChoice": "Dit valg",
+  "s2Title": "Tegn en visual novel",
+  "s2DrawTitle": "Tegn på papir",
+  "s2Draw": "Tegn din visual novel på et hvidt stykke papir. Du har 30 minutter. Der bør ikke være mere end 8 scener på et ark. Sørg for, at scenerne står i rækker (sådan som du læser en bog).",
+  "s2Paper": "Du finder hvide ark på lærerens bord.",
+  "s2Count": "Hvor mange scener nåede du på 30 minutter?",
+  "s3Title": "Visual novel i Scratch (1)",
+  "s3Intro": "I dette kapitel begynder vi at programmere din visual novel.",
+  "s3FirstTitle": "Den første scene",
+  "s3First": {
+    "markdown": "1. Lav din første scene i Scratch.\n2. Gem din scene. Du finder derefter filen i mappen Overførsler. Omdøb filen til *Scene1_EfternavnFornavn.sb3* og flyt den derefter til den fælles mappe."
+  },
+  "s3Longer": {
+    "markdown": "**Beskriv**, hvilke problemer der kan opstå, når scriptet bliver længere og længere."
+  },
+  "s3ThreeScenes": "Forestil dig, at du nu laver tre scener i Scratch, der kører lige efter hinanden med ét klik på det grønne flag. Hvordan ville dit script så se ud?",
+  "s3KeysTitle": "Start scener med taster",
+  "s3Keys": {
+    "markdown": "Lav to scener mere i Scratch, som startes med forskellige taster. Brug for eksempel tasterne „1“ til „3“. Gem Scratch-projektet i den fælles mappe under navnet *StruktureredeScener_EfternavnFornavn.sb3*."
+  },
+  "s3Hundred": "Forestil dig, at din visual novel har over 100 scener. Hvilket problem opstår så?",
+  "s4Title": "Ekskurs: variabler",
+  "s4Intro": "Før vi ændrer dit script, lærer vi noget om variabler.",
+  "s4ScopeTitle": "To variabler",
+  "s4Scope": "Lav to nye variabler og kald dem „a“ og „b“. Ved variablen „a“ sætter du kryds ved „For alle figurer“, og ved variablen „b“ sætter du kryds ved „Kun for denne figur“. Klik derefter på de forskellige figurer og se på de tilgængelige variabler.",
+  "s4Notice": {
+    "markdown": "**Beskriv**, hvad du lægger mærke til. Læg især mærke til variablen „b“."
+  },
+  "s4ValuesTitle": "Hvad står der i en variabel?",
+  "s4Values": "Byg scriptet nedenfor og kør det. Ændr derefter „10“ til „Hallo“ og kør også dette script.",
+  "s4ValuesScript": {
+    "image": "visualNovel/skript-setze-a.png",
+    "caption": "Script: når der klikkes på det grønne flag, sæt a til 10 (på tysk)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4Contains": "Sæt kryds ved, hvad en variabel kan indeholde.",
+  "valueText": "Tekst",
+  "valueNumber": "Tal",
+  "valueOneAtATime": "Kun tekst eller kun tal på samme tidspunkt",
+  "valueNeither": "Ingen af delene",
+  "s4ChangeTitle": "Blokken „ændr … med …“",
+  "s4Change": "Udvid dit script med scriptet nedenfor og ændr „Hallo“ til „0“. Klik nu på det grønne flag og prøv derefter, hvad der sker, når du trykker på mellemrumstasten.",
+  "s4ChangeScript": {
+    "image": "visualNovel/skript-aendere-a.png",
+    "caption": "Script: når der trykkes på mellemrumstasten, ændr a med 1 (på tysk)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4ChangeBlock": {
+    "markdown": "**Beskriv**, hvad blokken „ændr … med …“ gør."
+  },
+  "s4MinusTitle": "Minus en",
+  "s4Minus": "Prøv „-1“ i stedet for „1“.",
+  "s4MinusDifference": {
+    "markdown": "**Beskriv** forskellen fra den forrige opgave."
+  },
+  "s4NullTitle": "Et ord i stedet for et tal",
+  "s4Null": "Prøv ordet „nul“ i stedet for „0“.",
+  "s4NullNotice": {
+    "markdown": "**Beskriv**, hvad du lægger mærke til."
+  },
+  "s4PredictTitle": "Hvad sker der, når der trykkes på mellemrumstasten?",
+  "s4Predict": "Se på scriptene nedenfor, men byg dem ikke endnu.",
+  "s4PredictScript": {
+    "image": "visualNovel/skript-a-plus-1.png",
+    "caption": "Scripts: sæt a til 10; når der trykkes på mellemrumstasten, sæt a til a + 1 (på tysk)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4PredictSpace": "Jeg har overtaget scriptene. Først klikker jeg på det grønne flag. Derefter trykker jeg flere gange på mellemrumstasten. Sæt kryds ved, hvad der sker, hver gang jeg trykker på mellemrumstasten.",
+  "predictSet11": "Variablen „a“ bliver sat til 11 hver gang.",
+  "predictChange1": "Variablen „a“ ændrer sig med 1.",
+  "predictError": "Der vises en fejlmeddelelse: „Scriptet kan kun udføres for tekst.“",
+  "predictNotRunnable": "Scriptet kan ikke udføres.",
+  "s4Check": "Byg scriptene og kontrollér dit svar.",
+  "s5Title": "Ekskurs: lister",
+  "s5Intro": "Nu viser jeg dig „lister“, som du senere kan bruge til at ændre dit script.",
+  "s5CreateTitle": "Lav en liste",
+  "s5Create": "Gå til kategorien „Variabler“ og klik på „Lav en liste“. Lav nu en liste (ligesom variablerne). Prøv at tilføje elementer til listen.",
+  "s5Contains": "Sæt kryds ved, hvad en liste kan indeholde (kun ét svar er rigtigt).",
+  "listOnlyText": "Kun tekst, ingen tal",
+  "listOnlyNumbers": "Kun tal, ingen tekst",
+  "listTextOrNumbers": "Enten kun tekst eller kun tal i en liste",
+  "listBoth": "Både tekst og tal i en liste",
+  "s5MenuTitle": "Listens menu",
+  "s5Menu": "Højreklik på listen på scenen.",
+  "s5Options": {
+    "markdown": "**Nævn** de muligheder, du får."
+  },
+  "s5TermsTitle": "Importere og eksportere",
+  "s5Terms": "Brug en søgemaskine til at finde ud af, hvad begreberne „importere“ og „eksportere“ betyder.",
+  "s5Import": {
+    "markdown": "**Forklar** med dine egne ord, hvad „importere“ betyder."
+  },
+  "s5Export": {
+    "markdown": "**Forklar** med dine egne ord, hvad „eksportere“ betyder."
+  },
+  "s5ItemTitle": "Et element i listen",
+  "s5Item": "Fyld din liste med tal og byg scriptet nedenfor. Kør derefter programmet.",
+  "s5ItemScript": {
+    "image": "visualNovel/skript-gehe-element.png",
+    "caption": "Script: når der trykkes på mellemrumstasten, gå (element 1 af liste) trin (på tysk)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s5Values": "Ændr nu „1“ og kør programmet igen. Prøv forskellige værdier.",
+  "s5Observe": {
+    "markdown": "**Beskriv**, hvad du kan observere."
+  },
+  "s6Title": "Visual novel i Scratch (2)",
+  "s6Intro": "I kapitlet „Visual novel i Scratch (1)“ fandt vi ud af, at lange scripts og at starte hver scene med en anden tast er problematisk. I dette kapitel vil vi løse disse problemer.",
+  "s6Goal": {
+    "markdown": "**Mål:** Scenerne skal skifte, når man trykker på en og samme tast."
+  },
+  "s6TableTitle": "Dine scener som tabel",
+  "s6Table": {
+    "markdown": "1. Opret en mappe *VisualNovel_EfternavnFornavn* i din mappe.\n2. Lav en tabel til de første tre scener i din visual novel som i eksemplet nedenfor i et regnearksprogram (f.eks. Microsoft Excel, OpenOffice Calc). Gem tabellen som CSV-fil i din nye mappe."
+  },
+  "s6TableExample": {
+    "image": "visualNovel/beispieltabelle.png",
+    "caption": "Eksempeltabel (på tysk)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s6Csv": "Hvis du ikke ved, hvordan man gemmer en tabel som CSV-fil, kan du slå det op i tillægget. Der er en kort vejledning.",
+  "s6RowColumnImage": {
+    "image": "visualNovel/spalte-zeile.png",
+    "caption": "Kolonne og række (på tysk: Spalte, Zeile)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s6Scene": "Hvad svarer til en scene i din tabel?",
+  "column": "Kolonne",
+  "row": "Række",
+  "s6ListsTitle": "En liste pr. kolonne",
+  "s6Lists": "Lav en liste for hver kolonne i din tabel og fyld den med indholdet af din tabel. Importér CSV-filen til din liste ved at bruge importfunktionen.",
+  "s6Marked": {
+    "markdown": "**Beskriv**, hvad der kendetegner en scene i de forskellige lister."
+  },
+  "s6ScriptTitle": "Skift scener med én tast",
+  "s6Script": {
+    "markdown": "1. Tilføj en variabel til dit script, som tæller, hvilken scene du er i.\n2. Overvej, hvordan du kan nå målet for dette kapitel.\n3. Lav et script, der opfylder målet for dette kapitel. Gem dit script i den fælles mappe under navnet *VisualNovel1_EfternavnFornavn.sb3*.\n\nHvis du har brug for hjælp, så åbn tipsene nedenfor."
+  },
+  "s6Tip1": "Du har kun brug for én figur. Prøv at tilføje alle dine personer som kostumer til én figur.",
+  "s6Tip2": "Prøv at sætte listernes elementer ind i dine blokke.",
+  "s6Tip3": "Din tællevariabel skal øges til sidst.",
+  "s7Title": "Visual novel i Scratch (3)",
+  "s7Goal": {
+    "markdown": "**Mål:** Figurerne kan ændre deres position på scenen."
+  },
+  "s7PositionsTitle": "Positioner",
+  "s7Positions": "Hvordan angives positioner i Scratch?",
+  "s7ColumnsTitle": "Positioner i tabellen",
+  "s7Columns": {
+    "markdown": "1. Udvid din tabel med kolonnen „x-position“ og kolonnen „y-position“.\n2. Tilføj begge lister i dit projekt.\n3. Tilpas dit script, så figurerne kan skifte position. Gem dit projekt i den fælles mappe under navnet *VisualNovel2_EfternavnFornavn.sb3*.\n4. Tilføj flere scener til din tabel. Du har 30 minutter."
+  },
+  "s7Count": "Hvor mange scener nåede du på 30 minutter?",
+  "s7CompareTitle": "Papir eller Scratch?",
+  "s7Compare": "Udfyld følgende tabel ved at angive fordele og ulemper.",
+  "advantages": "Fordele",
+  "disadvantages": "Ulemper",
+  "onPaper": "Visual novel på papir",
+  "inScratch": "Visual novel i Scratch",
+  "s7StoryTitle": "Tanjas visual novel",
+  "s7Story": "Læs følgende korte historie. Supplér om nødvendigt din tabel fra den forrige opgave.",
+  "s7Tanja": "Tanja har tegnet en visual novel, der er 54 sider lang. Susanne, hendes veninde, vil gerne se en scene, som Tanja har tegnet på side 20. Tanja bladrer hurtigt hen til scenen. Da hun kommer dertil, opdager hun, at hun har glemt at tegne en scene. „Åh nej, nu skal jeg tegne alt fra side 20 en gang til,“ siger Tanja frustreret. Susanne råder hende så: „Brug dog et program som Scratch til din visual novel.“",
+  "s7InformaticsTitle": "Hvad er datalogi?",
+  "s7Informatics": "Læs definitionen af datalogi grundigt.",
+  "s7DefinitionTitle": "Begreb: datalogi",
+  "s7Definition": {
+    "markdown": "Datalogi er et videnskabeligt område. På dette område skal information behandles, gemmes og overføres systematisk og automatisk, helst ved hjælp af en computer.\n\nEn stor del af det er databehandling (DB). Men DB har eksisteret længere end computere. Man kan derfor inddele DB i „manuel DB“ (med papir og blyant), „maskinunderstøttet DB“ (med hjælpemidler som skrivemaskine eller regnemaskine) og „automatiseret DB“ (et program/script klarer selv DB). Computeren følger altid IBU-princippet (input – behandling – output). For at behandle data bedre kan programmer/scripts udnytte strukturerede data. Data i tabelform er særligt velegnede til det.\n\nFor at behandle data skal der skrives programmer (i Scratch: scripts). De indeholder præcise arbejdsinstruktioner til computeren."
+  },
+  "s7Why": {
+    "markdown": "**Beskriv** med dine egne ord, hvorfor du i dette arbejdshæfte har løst opgaver inden for datalogi."
+  },
+  "s7Structuring": {
+    "markdown": "**Beskriv** ved hjælp af din visual novel, hvordan strukturering af data hjælper dig med at videreudvikle din visual novel hurtigere. Sammenlign de enkelte trin i dette arbejdshæfte."
+  },
+  "s7Optional": "Hvis du har mere end en lektion tilbage, kan du nu gå videre til kapitlet „Visual novel (4)*“. Der kan du lære, hvordan to figurer kan ses samtidig i en scene.",
+  "s7CompleteTitle": "Gør din visual novel færdig",
+  "s7Complete": "Gør din visual novel færdig.",
+  "s8Title": "Visual novel (4)*",
+  "s8Goal": {
+    "markdown": "**Mål:** To figurer kan ses samtidig i en scene."
+  },
+  "s8TablesTitle": "To tabeller",
+  "s8Tables": {
+    "markdown": "Lav to tabeller og gem dem som CSV-filer i din projektmappe.\n\n- Den første tabel indeholder oplysningerne som før, MEN én række (én figur ses) eller to rækker (to figurer ses) udgør hver en scene.\n- Den anden tabel har kun én kolonne, som for hver scene angiver antallet af tilhørende rækker i den første tabel."
+  },
+  "s8ScenesExample": {
+    "image": "visualNovel/beispieltabelle-szenen.png",
+    "caption": "Eksempel på den første tabel (på tysk)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s8RowsExample": {
+    "image": "visualNovel/beispieltabelle-zeilen.png",
+    "caption": "Eksempel på den anden tabel",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s8BroadcastTitle": "Send beskeder",
+  "s8Broadcast": "Før du laver listerne, så prøv at sætte „send … til alle“ ind i et script i baggrunden og bruge „når jeg modtager …“ ved en figur.",
+  "s8BroadcastScript": {
+    "image": "visualNovel/skript-nachricht.png",
+    "caption": "Blokkene „når jeg modtager besked“ og „send besked til alle“ (på tysk)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s8BroadcastUse": {
+    "markdown": "**Beskriv** med dine egne ord, hvordan de to blokke bruges."
+  },
+  "s8ScriptTitle": "To figurer i en scene",
+  "s8Script": {
+    "markdown": "1. Lav nu en liste for hver kolonne i dine to tabeller.\n2. Tilføj endnu en figur.\n3. Lav et script, der når kapitlets mål. Brug også scriptet fra det forrige kapitel. Gem filen som *VisualNovel3_EfternavnFornavn.sb3*.\n4. Gør din visual novel færdig.\n\nHvis du har brug for hjælp, så åbn tipsene nedenfor."
+  },
+  "s8Tip1": "Du har brug for tre scripts. Det første script styrer dine figurer. De to andre scripts kan du genbruge fra kapitlet „Visual novel i Scratch (3)“.",
+  "s8Tip2": {
+    "markdown": "Du har brug for tre variabler:\n\n1. en tællevariabel til listen „antal scener“,\n2. en variabel, der ved, hvor mange rækker der hører til en scene,\n3. en tællevariabel til de lister, der indeholder oplysninger om dine scener (som i kapitlet „Visual novel i Scratch (3)“)."
+  },
+  "s8Tip3": "Se på blokkene „hvis … så“.",
+  "s9Title": "Tillæg",
+  "s9LanguageTitle": "Vejledning: skift sproget",
+  "s9Language": "Klik øverst på tandhjulet „Settings“, derefter på „Language“, og vælg dit sprog.",
+  "s9Language1": {
+    "image": "visualNovel/sprache-1.png",
+    "caption": "Trin 1: klik på „Create“",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Language2": {
+    "image": "visualNovel/sprache-2.png",
+    "caption": "Trin 2: åbn „Settings“",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Language3": {
+    "image": "visualNovel/sprache-3.png",
+    "caption": "Trin 3: vælg „Language“",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Language4": {
+    "image": "visualNovel/sprache-4.png",
+    "caption": "Trin 4: vælg dit sprog",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9CsvTitle": "Vejledning: gem en CSV-fil",
+  "s9Csv": "Sådan gemmer du en tabel i Microsoft Excel som CSV-fil.",
+  "s9Csv1": "1. Vælg „Filer“.",
+  "s9CsvFile": {
+    "image": "visualNovel/csv-1.png",
+    "caption": "Menuen „Filer“ (på tysk: Datei)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Csv2": "2. Gå til „Gem som“. Find den ønskede mappe og åbn den.",
+  "s9CsvSaveAs": {
+    "image": "visualNovel/csv-2.png",
+    "caption": "„Gem som“ (på tysk: Speichern unter)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Csv3": "3. Vælg en anden filtype.",
+  "s9CsvType": {
+    "image": "visualNovel/csv-3.png",
+    "caption": "Skift filtype",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Csv4": "4. Din filtype skal hedde „CSV UTF-8 (kommasepareret)“. Når du har valgt den, skal det se sådan ud:",
+  "s9CsvTypeChosen": {
+    "image": "visualNovel/csv-4.png",
+    "caption": "Filtype „CSV UTF-8“",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  }
+}

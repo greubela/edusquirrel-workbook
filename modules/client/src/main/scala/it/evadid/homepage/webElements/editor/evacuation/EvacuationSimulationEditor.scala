@@ -14,7 +14,7 @@ import it.evadid.homepage.webElements.editor.evacuation.grid.control.traits.Tile
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.workbook.content.SimulatorMode
-import it.evadid.workbook.interactions.basic.LabeledNumberInteraction
+import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.workbook.interactions.evacuation.*
 
 /** The evacuation experiment: building its floor and simulating and measuring it, the two modes of the drawing area
@@ -77,9 +77,8 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
       t("evacuationNeighbourhood") -> EvacuationTab.Choices(EvacuationNeighbourhood.values.toSeq.map(neighbourhood =>
         LanguageSelectionLine.choice(t(s"evacuation$neighbourhood"), answer.signal.map(_.settings.neighbourhood == neighbourhood).distinct,
           () => answer.update(e => e.copy(settings = e.settings.copy(neighbourhood = neighbourhood))), title <-- t(s"evacuation$neighbourhood"), neighbourhoodIcon(neighbourhood).element))),
-      t("evacuationSpeed") -> speed.withUncommittedMark(NumberSpinner(speedField, up => {
-          speed.typed(LabeledNumberInteraction.step(speedField.ref.value, if (up) EvacuationSettings.speedStep else -EvacuationSettings.speedStep,
-            LabeledNumberInteraction.NumberType.FractionLike));
+      t("evacuationSpeed") -> speed.withUncommittedMark(NumberSpinner(speedField, NumberMode.Decimal, () => speedField.ref.value, stepped => {
+          speed.typed(stepped)
           speed.flush()
         }), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted"))))),
     EvacuationTab.card(fullInfo, "evacuationCardRun",

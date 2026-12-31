@@ -1,0 +1,610 @@
+{
+  "title": "Are autonomous weapon systems more objective than human soldiers?",
+  "task1": "Task 1",
+  "task2": "Task 2",
+  "task3": "Task 3",
+  "task4": "Task 4",
+  "task5": "Task 5",
+  "task6": "Task 6",
+  "task7": "Task 7",
+  "extraTask": "Extra task",
+  "solutionTitle": "Solution sketch",
+  "scenarioTitle": "Scenario",
+  "nr": "No.",
+  "premise": "Premise",
+  "assessment": "supported or refuted, because …",
+  "dudenTitle": "Dictionary entry for “objective” (Duden)",
+  "duden": {
+    "markdown": "1. actual (e.g. objective facts);\n2. not determined by feelings or prejudices; factual, unbiased, impartial"
+  },
+  "introTitle": "Introduction to autonomous weapon systems (AWS)",
+  "introVideos": {
+    "markdown": "Watch the following videos in this order:\n\n1. [Merry Christmas Buddy – scene from Iron Man 3](https://www.youtube.com/watch?v=QikeFMAbiJk)\n2. [Sci-Fi Short Film “Slaughterbots” | DUST](https://www.youtube.com/watch?v=O-2tpwW0kmU)"
+  },
+  "introAwsTitle": "Term: autonomous weapon systems",
+  "introAws": {
+    "markdown": "**Autonomous weapon systems (AWS)** are smart AI drones that can detect and eliminate targets without human control. Drones can take very different forms."
+  },
+  "introIronMan": {
+    "markdown": "**Interpret** how autonomous weapon systems (AWS) are portrayed in the Iron Man scene."
+  },
+  "introIronManSolution": {
+    "markdown": "Heroes who rescue Iron Man and his friend and eliminate “the bad guys”; effective and fast support for human soldiers."
+  },
+  "introSlaughterbots": {
+    "markdown": "**Interpret** how autonomous weapon systems (AWS) are portrayed in the short film Slaughterbots."
+  },
+  "introSlaughterbotsSolution": {
+    "markdown": "- at first precise, very efficient weapons without needless feelings that keep them from fighting;\n- in the end creepy/deterrent: they kill activists/students because of a hashtag; dissenting politicians (bad for the common good in the wrong hands)"
+  },
+  "introCompareA": {
+    "markdown": "a) **Compare** how autonomous weapon systems (AWS) are portrayed in the two videos."
+  },
+  "introCompareB": {
+    "markdown": "b) **Check** whether you covered the following criteria in a):\n\n- usefulness for the common good\n- intended effect of the videos\n\nAdd to your answer if necessary."
+  },
+  "introCompareSolution": {
+    "markdown": "Video 1:\n- heroes, supporters (good for the common good)\n- viewers root for Tony Stark and are pleased when the AWS appear\n\nVideo 2:\n- viewers are meant to follow the fictional presenter at first, then be deterred by the fictional news scenes, then be confused by the applause of the fictional audience and finally follow the critical statement of an AI professor who opposes fully autonomous AWS\n\n➔ different formats: heroic film scene vs. short film with a statement that is meant to deter"
+  },
+  "introQuote": {
+    "markdown": "“The processor can react 100 times faster than a human. The [jittery] movement is an anti-sniper feature. […] They used to say, guns don’t kill people, people do. Well, people don’t. They get emotional, disobey orders, aim high.” (Slaughterbots: 1:36 – 1:45)"
+  },
+  "introPosition": {
+    "markdown": "What do you currently think about AWS: are they more objective than human soldiers? **Take a position** and give at least 2 arguments for it."
+  },
+  "introPositionSolution": {
+    "markdown": "At least 2 of these or 2 equivalent other arguments:\n\n- Autonomous weapon systems have no feelings that cloud their judgement → precise/effective, but their targets depend on the people who deploy them (common good vs. misuse for ideological purposes or by a dictatorship)\n- Machines should not decide on life and death themselves: hashtags say too little about people to reliably identify terrorists by their ideology; innocent people could be killed\n- That people refuse can also be very positive; aiming high means ethical principles, which should never be ignored → studies show that in wars, too, many soldiers deliberately missed or spent much time needlessly reloading their weapons, so that there were fewer dead and wounded overall; AWS would kill, destroy and injure more efficiently and more"
+  },
+  "introEnd": {
+    "markdown": "In the course of this workbook you will look more closely at how the AI behind an AWS actually works and what has to be considered when designing an AWS. To do so, you will build and train simple AI models yourself in the next two sections. You will learn the technical basics an AWS needs to tell friend from foe. The following section is first about choosing the data used for training well. These data are called “training data”."
+  },
+  "dataTitle": "What are good training data?",
+  "dataModel": {
+    "markdown": "- Open the web application [Teachable Machine](https://teachablemachine.withgoogle.com/train/image) on a laptop, a tablet or, if need be, a phone.\n- Create 2–3 classes. They could be called “smartphone”, “chair” and “person”, for example. It is important that there are objects in the room that belong to your classes, so that you can test your model on them later.\n- Use royalty-free pictures. You can take them yourself or find and download them, e.g., on [Pixabay](https://pixabay.com/de/). Find at least 5 pictures for each class and upload them to that class.\n\n**Note:** Pictures with the file extension .webp cannot be loaded. Use other image formats!"
+  },
+  "dataTrainA": {
+    "markdown": "a) Now train your own AI model by clicking the button “Train Model”. Then use different objects in the room that match your classes to test how well your model works. Use your camera for this."
+  },
+  "dataTrainB": {
+    "markdown": "b) Then click the button “Advanced”. There you find the parameters “Epochs” and “Batch Size”. Vary these two parameters and try out which values give the best results."
+  },
+  "dataTrainC": {
+    "markdown": "c) **Explain** briefly what the two parameters are for."
+  },
+  "dataTrainSolution": {
+    "markdown": "c)\n- Batch size: training samples (a subset of the training pictures) per learning step\n- Epochs: number of times all training pictures are repeated during learning"
+  },
+  "dataFoolA": {
+    "markdown": "a) Now try to fool the AI model you trained. Find at least 4 strategies with which you can successfully fool the AI model, so that it makes wrong predictions again and again."
+  },
+  "dataFoolB": {
+    "markdown": "b) **Describe** at least 4 strategies for fooling your AI model in bullet points."
+  },
+  "dataFoolHint1": "Change the distance between object and camera.",
+  "dataFoolHint2": "Try objects of the same class that look different.",
+  "dataFoolHint3": "Test an object that belongs to none of your classes.",
+  "dataCriteria": {
+    "markdown": "c) Based on what you found in b), **devise** 4–5 criteria for good training data that keep these strategies from working."
+  },
+  "dataCriteriaTitle": "Criteria for good training data",
+  "criterion": "Criterion",
+  "dataPurpose": {
+    "markdown": "d) **Name** another purpose that criteria for good training data serve besides preventing active attempts to fool the model."
+  },
+  "dataFoolSolution": {
+    "markdown": "b)\n- vary the distance of objects\n- change the perspective/angle\n- shadow on the object\n- different light\n- cover part of the objects (even unimportant details)\n- choose an object of one of your own classes that differs strongly from the training pictures (e.g. for the class chair: a swivel chair)\n- let it recognise an object that belongs to none of the classes → it wrongly recognises one of the classes with high confidence\n- several objects in the picture confuse the AI model\n\nc)\n1. as many pictures as possible (so that unimportant details do not matter too much: e.g. the lock screen for recognising a phone)\n2. pictures as different as possible (diversity): vary the perspective, vary the distance, all strongly differing subtypes, include light/shadow\n3. a separate error class with training pictures for objects that belong to no class\n\nd)\n- wrong predictions because of wrongly learned patterns, especially: patterns incomplete in the training data; irrelevant similarities in the data become disproportionately important"
+  },
+  "dataRepresentativeTitle": "Good training data ⇒ representative training data",
+  "dataRepresentative": {
+    "markdown": "Criteria for good training data make sure that the AI model still works when used in the real, complex world and still assigns objects to the right class even under unfavourable circumstances. Criteria for good training data thus serve the goal that the training data **represent** (cover) the real world well."
+  },
+  "dataScenarios": {
+    "markdown": "**Explain** what consequences it could have for the use of autonomous weapon systems if the training data were not representative enough. Refer to the following scenarios."
+  },
+  "dataScenarioA": {
+    "markdown": "a) The AWS’s AI was trained only with military data, i.e. with military radar stations, tanks and soldiers. It can tell these apart."
+  },
+  "dataScenarioB": {
+    "markdown": "b) The AWS’s AI was trained with 90 % military data and 10 % civilian data. So a few civilian mobile phone antennas, cars and civilians appear. However, the training data contain no antennas on civilian buildings, only at military radar stations."
+  },
+  "dataScenarioC": {
+    "markdown": "c) The AWS’s AI was trained with 50 % civilian and 50 % military data. However, the military data are somewhat limited because there are no photos of other states’ new military technologies. So the AI has to be trained mainly with old tanks, aircraft etc. and pixelated satellite surveillance pictures taken from a great distance."
+  },
+  "dataScenariosSolution": {
+    "markdown": "a) 100 % military data: the AWS can, for example, tell different types of tanks apart, but cannot recognise cars → it could take a car for a tank or a police officer for a soldier (out-of-distribution problem) and shoot: killing of civilians or police officers\n\nb) 90 % military data, 10 % civilian data without antennas on civilian buildings: an antenna on a civilian building could be taken for a military radar station and attacked, killing many civilians\n\nc) 50 % : 50 %, with the military data on new technologies mainly pixelated satellite pictures from a great distance: better than the previous scenarios, but not ideal; especially with pixelated pictures it is unclear which patterns will be learned → pixelated often means losing details, so patterns are learned worse → danger of non-recognition or misrecognition; less problematic, though, if civilian buildings, vehicles and persons are recognised reliably (e.g. recognised with 99.3 % as a civilian aircraft and with 99.98 % as a new Russian fighter jet: it should still not be shot down)"
+  },
+  "dataAccuracyTitle": "Term: accuracy",
+  "dataAccuracy": {
+    "markdown": "The goal of training is that in the end the AI model makes correct predictions as often as possible and wrong ones as rarely as possible, not only on the training data but also on the test data. The simplest way to state the quality of an AI model is its **accuracy**. It states how exact an AI model is and is calculated like this:\n\n**accuracy = correct predictions ÷ all predictions**"
+  },
+  "dataDiagramsLegend": {
+    "markdown": "Figure 1: diagram A (left), figure 2: diagram B (right)\n\n- acc: accuracy on the training data\n- test: accuracy on the test data"
+  },
+  "dataOverfittingA": {
+    "markdown": "a) **Give reasons** for the course of acc and test in diagram A."
+  },
+  "dataOverfittingB": {
+    "markdown": "b) **Form a hypothesis** why acc and test run differently in diagram B."
+  },
+  "dataOverfittingC": {
+    "markdown": "c) **Research** the term “overfitting” in the context of AI image recognition and use it to check your hypothesis. Write down the right answer if your hypothesis was different."
+  },
+  "dataOverfittingD": {
+    "markdown": "d) **Name** one way, based on the diagram, to counteract overfitting."
+  },
+  "dataOverfittingHint1": "During training you can check the AI model on the test data after every epoch and compare acc and test acc. Then you see the course of the right diagram up to the current epoch.",
+  "dataOverfittingHint2": "Can you somehow tell when the AI model starts to overfit?",
+  "dataOverfittingHint3": "Does the AI model keep getting better forever the longer you train it on the training data?",
+  "dataOverfittingE": {
+    "markdown": "e) **Explain** what consequences overfitting could have for autonomous weapon systems."
+  },
+  "dataOverfittingSolution": {
+    "markdown": "a) Accuracy on the left: the more epochs, the better the AI model learns patterns.\n\nb) possible options:\n- gets worse for a while because it tries out different patterns, then the right ones, and becomes extremely good on the training data only by chance, which is then corrected\n- at some point learns more unimportant patterns of the training data once the data have nothing more to offer\n\nc) Overfitting: learning the training data by heart (random, actually unimportant patterns are learned too, the longer it learns on the limited training data)\n\nd) Compare the curves of the predictions on training and test data: stop when it no longer gets better on the test data.\n\ne)\n- AWS would rely too much on the training data and be overwhelmed in complex, unforeseen situations on the battlefield\n- example: they would recognise civilians only if they have hair or are children, or all women are civilians, instead of paying attention to weapons"
+  },
+  "dataEnd": {
+    "markdown": "You have now looked at what representative training data are and why AI models, especially AWS, need them. The next section is about how to implement an AI model so that it is as effective as possible. AWS have to be, in order to harm only enemy soldiers and, as far as possible, no civilians. One condition for effectiveness is representative training data and avoiding overfitting. What else matters, you will discover in the next section."
+  },
+  "effectTitle": "Effectiveness – Which factors does the effectiveness of artificial neural networks (ANNs) depend on?",
+  "effectVideo": {
+    "markdown": "You will soon watch the YouTube video [“But what is a neural network?”](https://www.youtube.com/watch?v=aircAruvnKk) from the beginning up to **12:42**. Look at the following tasks first so that you can answer them in bullet points while watching. Take notes on the questions during the video.\n\n**Describe** …"
+  },
+  "effectInput": "a) … what the input of the neural network is and how neurons relate to it.",
+  "effectOutput": "b) … what the output of the neural network is and how classes relate to it.",
+  "effectHidden": "c) … roughly what the hidden layers are for.",
+  "effectBias": "d) … what the bias is for.",
+  "effectWeights": "e) … what the weights are for.",
+  "effectActivation": "f) … what the activation function (here the sigmoid function) is for.",
+  "effectNeuronTry": {
+    "markdown": "Before you train a whole network in NetVisard, you set up a single neuron by hand. Its four inputs are the four pixels of a 2×2 image: 1 stands for a light pixel, 0 for a dark one. The neuron outputs 1 if the sum of input times weight is at least the threshold.\n\n**Find** weights and a threshold so that the neuron recognises exactly the images with at least three light pixels as “light”."
+  },
+  "effectNeuronTryExplain": {
+    "markdown": "**Explain** what role the weights and the threshold play, and how the threshold relates to the bias from the video."
+  },
+  "effectNeuronTryTitle": "Setting up a neuron by hand",
+  "pixelTopLeft": "Top left pixel",
+  "pixelTopRight": "Top right pixel",
+  "pixelBottomLeft": "Bottom left pixel",
+  "pixelBottomRight": "Bottom right pixel",
+  "imageA": "Image A",
+  "imageB": "Image B",
+  "imageC": "Image C",
+  "imageD": "Image D",
+  "imageE": "Image E",
+  "effectNeuronTrySolution": {
+    "markdown": "*Added in the digital edition, not in the original.*\n\nFor example all weights 1 and threshold 3: the neuron then counts the light pixels and outputs 1 from three light pixels on. All weights 2 and threshold 6 work too. The weights set how strongly each pixel counts, the threshold from when on the neuron “fires”. It corresponds to a negative bias: instead of comparing the sum with the threshold, one can add the bias and compare with 0."
+  },
+  "effectVideoSolution": {
+    "markdown": "a) Input: colour or brightness values of each pixel of the picture to be classified\n\nb) Output: class (in this case 0, 1, 2, 3, 4, 5, 6, 7, 8 or 9)\n\nc) Hidden layers: processing the picture, recognising patterns\n\nd) Bias: influencing the output value\n\ne) Weights: strengthening/weakening the relevance of certain neurons\n\nf) Activation function: determines the threshold above which a neuron passes on its value"
+  },
+  "effectGreyscale": {
+    "markdown": "Now you will build and train a simple artificial neural network (ANN) yourself. The data set consists of pictures of 2×2 pixels. The network is to classify these pictures as dark, grey or light."
+  },
+  "effectClassifyTitle": "Term: classify",
+  "effectClassify": "a picture is assigned a class",
+  "effectGreyscaleSteps": {
+    "markdown": "- Open the web application [NetVisard](https://evadid.it/Netvisard/).\n- Select the data set “Graustufen 2x2” (greyscale 2x2),\n- download it,\n- unzip the zip file\n- and upload it to NetVisard."
+  },
+  "effectGreyscaleA": {
+    "markdown": "a) Create a new neural network by clicking “neues Netzwerk erstellen” (create new network). A window appears in which you can enter the number of neurons per layer. Each number you enter stands for one layer. Think about how many neurons the input and output layers need and how many and how large hidden layers the ANN needs to classify the 2×2-pixel pictures as dark, grey and light."
+  },
+  "effectGreyscaleB": {
+    "markdown": "b) Train your network until the training statistic reaches 70 %. If necessary, vary the activation function, the learning rate and the number of pictures to train on. Try out which choice gives the best results.\n\n**Note:** Always create a new network when you change these settings."
+  },
+  "effectGreyscaleC": {
+    "markdown": "c) Test the AI model by clicking “Teste X Bilder” (test X pictures). **Write down** the training and test statistics of the last 5 runs (in %)."
+  },
+  "effectStatisticsTitle": "Statistics of the last 5 runs (in %)",
+  "trainingStatistics": "Training statistic",
+  "testStatistics": "Test statistic",
+  "effectGreyscaleSolution": {
+    "markdown": "c) for example\n- training statistic: 72 %, 65 %, 69 %, 71 %, 70 %\n- test statistic: 75 %, 69 %, 74 %, 74 %, 73 %"
+  },
+  "effectNeurons": {
+    "markdown": "Strongly positive weights are shown particularly blue, while strongly negative weights are shown particularly red. The closer a weight is to zero, positive or negative, the more transparent it is shown. The same applies to the activations of neurons in test runs."
+  },
+  "effectNeuronsA": {
+    "markdown": "a) **State** which neurons in your network correspond to which pixels of the picture, and **explain** how you can tell."
+  },
+  "effectNeuronsB": {
+    "markdown": "b) **State** which neurons of your network correspond to which class (light, dark, grey), and **explain** how you can tell."
+  },
+  "effectNeuronsHint": {
+    "markdown": "**Note:** Use a pretrained network with a good test statistic, because otherwise the network may make wrong predictions more often."
+  },
+  "effectNeuronsSolution": {
+    "markdown": "a) 1st input neuron top left, 2nd input neuron top right, 3rd input neuron bottom left, 4th input neuron bottom right.\nExplanation: the black-and-white values relate to the neurons of the input layer, the pictures consist of 4 pixels: the lighter or more transparent a neuron, the darker the colour (colour information 0), and the darker a neuron (colour information closer to 1), the lighter the colour.\n\nb) 1st output neuron: dark, 2nd output neuron: grey, 3rd output neuron: light.\nThe bluer the output neuron, the higher its value and vice versa. So if the picture is light, the neuron of the class light will be the bluest. The same applies to the other two output neurons for dark and grey."
+  },
+  "effectError": {
+    "markdown": "The picture below shows the artificial neural network (ANN) from the video. It is meant to recognise handwritten digits."
+  },
+  "effectLabelTitle": "Term: label",
+  "effectLabel": {
+    "markdown": "The right-hand bar stands for the **actual class** of the handwritten digit. Every training and test picture is stored together with this information. It is called the **label**."
+  },
+  "effectErrorA": {
+    "markdown": "a) **Describe** what is happening here."
+  },
+  "effectErrorB": "b) Read the following information text about errors.",
+  "effectMountainsTitle": "The error as a mountain landscape",
+  "effectMountains": {
+    "markdown": "*This and the following information texts in this section are AI-generated (edited): ChatGPT based on https://databasecamp.de/ki/backpropagation-grundlagen*\n\nYou can imagine the error as a huge three-dimensional mountain landscape.\n\n- High up on the mountains the error is large.\n- Deep down in the valley the error is small."
+  },
+  "effectMountainsEnd": {
+    "markdown": "Figure 3: error mountains and valleys\n\nThe goal of training is clear: the network should get into the deep valley as fast as possible. But where is the fastest way down? That is exactly what **gradient descent** answers. The exact definition of the term “gradient” is complicated and not so important for us. What matters is that the gradient shows the network the direction of **steepest descent** – the fastest way down to fewer errors. After every training step it comes closer to a valley – that is, to a better prediction."
+  },
+  "effectErrorC": {
+    "markdown": "c) **State** how large the error (mountain) is for the class “2” in our example."
+  },
+  "effectChanges": {
+    "markdown": "d) **Name** things you can change in the ANN after a training step to get a smaller error."
+  },
+  "effectChangesTitle": "What can be changed",
+  "change": "Option",
+  "effectErrorE": {
+    "markdown": "e) **Explain** why it is not easy to find out where in the ANN the error lies."
+  },
+  "effectBackpropagationTitle": "That is why the ANN works backwards during training",
+  "effectBackpropagation": {
+    "markdown": "To find out which weights and biases were really responsible, the network starts at the back – at the output layer, where the error becomes visible.\n\nFrom there the error is passed backwards through the network step by step:\n\n- Which neurons influenced the wrong decision?\n- Which connections were particularly important?\n- Which were almost ignored?\n\n➔ Which weights and biases have to be changed?\n\nThis running backwards through the network is called **backpropagation** (“propagating the error back”). For each layer the network calculates how the parameters have to change so that the error gets smaller."
+  },
+  "effectSteps": {
+    "markdown": "f) Now **summarise** the training process in 4–5 steps in bullet points. Include the terms “label”, “biases”, “weights”, “prediction”, “backpropagation” and “gradient descent”."
+  },
+  "effectStepsTitle": "The training process",
+  "step": "Step",
+  "effectErrorSolution": {
+    "markdown": "a) The neural network looks at a handwritten 2. The picture consists of 784 pixels, which are passed as numbers to the first layer of the network. From there the information travels through many neurons and layers. Each neuron processes the values with its weights, biases and the activation function. At the end the output layer makes its prediction: “This is probably a 3 or a 6.” But the right answer was actually 2. So the network was clearly wrong.\n\nc) 0.8\n\nd) biases, weights\n\ne) But where exactly did the error arise? The network has many layers with countless connections. When the wrong number comes out at the end, it is clear that the network made an error and also how large it is (for our 2 with a prediction of 0.2, that would be 0.8 off). But it is not immediately clear: where exactly is the error? Which neuron caused it? Perhaps an early layer already recognised the shape of the “2” wrongly. Perhaps the error only arose at the very end. And something else makes it complicated: even if a neuron “miscalculates”, that need not matter at all. The next layer could almost ignore this value – for example, because the connection has a weight close to 0. So how much a neuron contributes to the error also depends on how the following layers deal with its result.\n\nf) The network\n1. makes a prediction,\n2. checks the label and measures the error,\n3. traces the error backwards through the network using backpropagation,\n4. finds out how strongly which weights and biases were responsible,\n5. and changes them in the direction of steepest descent (gradient descent).\n\n3. and 4. can also be combined.\n\n*Texts for a), e) and f) AI-generated (edited): ChatGPT based on https://databasecamp.de/ki/backpropagation-grundlagen*"
+  },
+  "effectEpochs": {
+    "markdown": "a) **Give reasons** how the number of epochs and overfitting are related."
+  },
+  "effectSplit": {
+    "markdown": "b) Under “Netzkonfiguration” (network configuration) you see that the data set is split into training pictures and test pictures. The neural network is trained only on training pictures, while test pictures are used only for testing. **Explain** why this is important."
+  },
+  "effectSplitHint1": "Think about which problem would arise if an ANN were also trained with the test pictures.",
+  "effectSplitHint2": "Try out what happens if you train an ANN with test pictures. Copy all test pictures into the folder for the training pictures, then train a new model with them and test it.",
+  "effectSplitHint3": "Why is this better result a problem when the model is now used in the real world on yet other new pictures?",
+  "effectDataSolution": {
+    "markdown": "a) Overfitting: the more epochs the network is trained on the training data, the more irrelevant details of them it learns by heart.\n\nb) Separating training and test data is important so that you can tell at all when the network is overfitted, i.e. only learning by heart. Normally the network stops getting better on the test data at some point while it still gets better on the training data. But if you train it on the test data, it keeps getting better on the test data too, because it learns them by heart as well. More data can help to recognise patterns better, but then you can no longer tell when the network is overfitted and therefore actually predicts worse again in reality."
+  },
+  "effectBack": {
+    "markdown": "Let us come back to AWS. Here the effectiveness of the ANN means above all how well it distinguishes between civilian and military targets. That can mean, for example, whether the AWS can tell a block of flats from a military base. In the last section you already found that the effectiveness of an ANN depends strongly on representative training data. In this section you have learned further technical factors that the effectiveness of an ANN depends on."
+  },
+  "effectFactors": {
+    "markdown": "**Explain** how the effectiveness (test accuracy) of an AWS is related to the following factors. Use examples in which the AWS has to distinguish between a *block of flats* and a *military base*."
+  },
+  "effectFactorsA": "a) number of neurons and hidden layers",
+  "effectFactorsB": "b) suitable biases and weights (through backpropagation and gradient descent)",
+  "effectFactorsC": "c) number of epochs",
+  "effectFactorsD": "d) splitting the data into separate training and test data",
+  "effectFactorsSolution": {
+    "markdown": "a) Number of neurons and hidden layers: enough neurons and layers to be able to represent complex patterns in the form of biases and weights at all: a single house may not always be enough to tell whether it is a block of flats or a military base, perhaps only the combination of several buildings and facilities.\n\nb) Biases and weights (through training): suitable biases and weights for concrete patterns → the more suitable, the more effective the ANN → barbed-wire fences, shooting ranges etc. must be recognisable as such.\n\nc) Number of epochs: the more epochs, the more details are learned → better patterns, e.g. barbed-wire fences, watchtowers, moving tanks, shooting ranges, but also overfitting by learning irrelevant patterns in the training data (less so with representative training data).\n\nd) Splitting the data into separate training and test data: with a split, the representativeness of the data can be judged better afterwards. No split → more data and patterns to learn from, but no meaningful check possible: e.g. is barbed wire recognisable if it does not look 1:1 like in the training picture or is fastened differently, or if the shooting range lies elsewhere relative to the entrances?"
+  },
+  "effectFlags": {
+    "markdown": "Now select the data set “Flaggen 6x6 Rauschen” (flags 6x6 noise) in [NetVisard](https://evadid.it/Netvisard/), download it, unzip the zip file and upload it to NetVisard. The data set consists of flag-like pictures overlaid with noise, i.e. pixelated. The network will later recognise them as either vertical (v) or horizontal (h)."
+  },
+  "effectFlagsA": "a) Create a new neural network suitable for this purpose and train it so that it achieves the best possible results.",
+  "effectFlagsB": {
+    "markdown": "b) **Explain** what effect the learning rate has on the effectiveness of the ANN and why.\n\n**Tip:** Think of the error-mountain metaphor again."
+  },
+  "effectFlagsCanvas": {
+    "markdown": "c) For comparison: the following canvas has two fixed detectors whose weights are all 1. One checks the six pixels of the left column, the other the six pixels of the top row. Each outputs 1 if all six pixels are black. Load the two flags, then switch single pixels as if the image were noisy, and watch the outputs.\n\n**Explain** why your trained network copes better with noisy flags than these fixed detectors."
+  },
+  "effectFlagsCanvasTitle": "Flags with fixed detectors",
+  "flagVertical": "Vertical flag (v)",
+  "flagHorizontal": "Horizontal flag (h)",
+  "probeLeftColumn": "Left column detector (v)",
+  "probeTopRow": "Top row detector (h)",
+  "effectFlagsSolution": {
+    "markdown": "b)\n- Learning rate too small: after a while the network stops improving; it does not get out of a high valley further down.\n- Learning rate too large: the network becomes unstable, constantly improves and worsens abruptly, and mostly finds not the deep valley but some random valley that suits the current, sometimes very specific batch better.\n\nc) *Added in the digital edition, not in the original.* A single switched pixel in the left column or top row already makes the fixed detector fail. A trained network weighs all 36 pixels and has seen many noisy examples during training. So it does not rely on single pixels but on the overall pattern."
+  },
+  "effectEnd": {
+    "markdown": "You now know the technical basics of AWS. First you looked at the training data and then at the structure of ANNs, including the learning process in the hidden layers. But so far it has remained unclear what an ANN actually learns in the hidden layers. The next section is about transparency. Here we will shed light into the hidden layers to understand the reasons for classifications."
+  },
+  "transparencyTitle": "Transparency – Why should the reasons for the classifications of AWS be transparent?",
+  "transparencyLrpTitle": "Term: layer-wise relevance propagation (LRP)",
+  "transparencyLrp": {
+    "markdown": "**Layer-wise relevance propagation (LRP)** is a method for **making the reasons for AI classifications visible**. An example to illustrate: the picture on the bottom left is recognised as a castle. With LRP, for each pixel of the picture it is calculated how relevant it was for the classification as a castle. The bottom right picture shows this calculated relevance of all pixels, a so-called *saliency map*. Particularly relevant pixels are shown strongly red, while pixels that speak strongly against the classification are shown strongly blue."
+  },
+  "transparencyReasons": {
+    "markdown": "**State** the reason for each of the following classifications."
+  },
+  "transparencyReasonsSolution": {
+    "markdown": "Both classifications are more or less right:\n\n1. The house is recognised by the house, the plateau and the fence on the shore (mainly, though for some inexplicable reason the corners of the picture were relevant too).\n2. The car is recognised by the cars (the gaps between them apparently had some relevance too)."
+  },
+  "transparencyProblem": {
+    "markdown": "Here the classification is right and the saliency maps show the reasons for it. In the house picture mainly the house is marked red, in the car picture the cars. But two other kinds of cases are problematic: first, when the classification and its reasons are wrong. And second, when the ANN’s classification is right but made for the wrong reasons."
+  },
+  "transparencyWrong": {
+    "markdown": "The following pictures were classified correctly by an ANN, but for the wrong reasons. **Explain** which reasons the ANN had for the following classifications and how it could have come to them.\n\n**Note:** Here neutral pixels are shown green."
+  },
+  "transparencyWrongSolution": {
+    "markdown": "a) Watermark of horse lovers → mostly horse photos\n\nb) Sea with waves around the cruise ship → probably a ship (pictures of the sea with waves but without a ship are rarer in the database)"
+  },
+  "transparencyHans": {
+    "markdown": "Watch the following video: [Kluger Hans – Das Pferd, das rechnen konnte](https://www.youtube.com/watch?v=OlhR1pGfGY0) (Clever Hans – the horse that could count)."
+  },
+  "transparencyHansA": {
+    "markdown": "a) **Describe** Clever Hans’s trick for solving maths problems mostly correctly, but for the wrong reasons."
+  },
+  "transparencyHansB": {
+    "markdown": "b) **Explain** what Clever Hans tricks have to do with ANNs."
+  },
+  "transparencyHansSolution": {
+    "markdown": "a) Clever Hans was a horse that everyone thought could count; in reality it only read the facial expressions and gestures of the questioner and so knew when to stop tapping its hooves → it had no idea of arithmetic.\n\nb) ANNs can exploit such tricks too and so quickly find supposed patterns that no longer work, or are unreliable, on real data (heuristic methods)."
+  },
+  "transparencyFaces": {
+    "markdown": "An ANN was trained to distinguish men and women. Below you see test pictures with the ANN’s predictions. Relevant pixels are shown yellow, while neutral pixels are turquoise and opposing ones blue."
+  },
+  "transparencyTricks": {
+    "markdown": "a) **Name** Clever Hans tricks that are used for the classification."
+  },
+  "transparencyTricksTitle": "Clever Hans tricks",
+  "trick": "Trick",
+  "transparencyStereotypes": {
+    "markdown": "b) **Explain** which of the Clever Hans tricks are related to stereotypes and why stereotypes suddenly turn up in an AI model."
+  },
+  "transparencyLabels": {
+    "markdown": "c) **Give reasons** how, even with completely correct labels, stereotypes can get into an ANN merely through the choice of training data."
+  },
+  "transparencyFacesSolution": {
+    "markdown": "a)\n- small glasses speak for the classification “man” and against “woman”\n- large glasses speak for “woman”\n- shiny or colourful lips speak for “woman”\n- short hair and beard speak for “man”\n\nb)\n- stereotypes: “women have long hair and men short hair” and “women wear lipstick and men don’t”\n- The AI model is based on a data set that people labelled and that other people in turn considered representative enough.\n\nc) Even with perfect labels, the choice of training data and the choice of available labels can represent stereotypes:\n- Women can also have short hair or small glasses (probably did not appear, or too rarely, in the training data for “woman”).\n- Men can also have shiny or colourful lips (probably did not appear, or too rarely, in the training data for “man”).\n- Trans people are probably not taken into account and would then often be recognised wrongly.\n- Non-binary people beyond the labels “man” and “woman” are missing."
+  },
+  "transparencyLearning": {
+    "markdown": "**Place** the Clever Hans problem and overfitting in the learning process of ANNs. Use the terms “gradient descent”, “first valley found”, “lowest valley nearby”, “training data” and “test data”."
+  },
+  "transparencyLearningSolution": {
+    "markdown": "- Overfitting: after a long time, when there is nothing more to get out of the training data and the right patterns have already been learned, more and more unimportant details are learned by heart.\n- Clever Hans problem: quick, relatively high confidence of the ANN, which may even ignore the right patterns completely (as with the ship), especially when the data are so limited that they offer nothing better, because random similarities exist in the training data.\n- technically, with the mountain landscape:\n  - Clever Hans problem: first valley found (relatively low error)\n  - overfitting: searches nearby for the lowest valley, but orients itself too much by the training data and finds an ever lower valley for them by learning ever more irrelevant patterns, which is not the lowest for the test data"
+  },
+  "transparencyScenarioTitle": "Now let us come back to AWS!",
+  "transparencyScenario": {
+    "markdown": "**AWS design and AWS deployment:** Imagine the US military deploys an autonomous drone. It decides on its own which targets it eliminates. Its test accuracy in recognising civilians is 99.4 % and for enemy soldiers 99.1 %. However, there is a human operator who monitors it all the time via a live video stream and could stop it in an emergency. To enable the human operator to intervene, the AWS informs the operator 5 seconds before eliminating targets about the planned elimination and the classes of the targets.\n\n**Scenario:** The AWS recognises two female insurgents. In fact, the targets are very far away, so the operator can make out little on the live stream. But when zooming in, he vaguely thinks he sees a gun barrel pointing forward and does not intervene, partly because the AWS is otherwise always right. In fact, they are two hikers, one of whom was pointing with a walking stick at the next mountain. For the AWS, however, the decisive factor was that both carried camouflage backpacks and were female, because no such civilians appeared in training."
+  },
+  "transparencyDroneA": {
+    "markdown": "a) **Explain** why there is a Clever Hans problem here."
+  },
+  "transparencyDroneB": {
+    "markdown": "b) Using this scenario, **give reasons** why the reasons for the classifications of AWS should be transparent."
+  },
+  "transparencyDroneC": {
+    "markdown": "c) Using the scenario, **explain** why even saliency maps might sometimes not be enough to prevent an AWS from targeting and killing civilians."
+  },
+  "transparencyDroneSolution": {
+    "markdown": "a)\n- From limited training data the AWS learns that women carry camouflage backpacks only if they are insurgents/soldiers and that civilian women cannot carry camouflage backpacks → a shortcut with a quick, mostly good prediction,\n- which, however, is no adequate reason to classify them as insurgents (no logically or empirically necessary connection).\n\nb)\n- The AWS learns patterns and so has reasons for its classifications; leaving the operator in the dark about them causes needless confusion.\n- Here classifications decide on people’s life and death: civilians wrongly classified as soldiers/insurgents are killed, which is a war crime.\n- The AWS does not have 100 % test accuracy for civilians, so there is a danger of misrecognition → only the operator can prevent it, best if they can understand the reasons for the classification.\n\nc)\n- A live video stream contains thousands of single frames, and the relevant patterns may be visible only on some of them → too little time to analyse them all.\n- Wrong patterns cannot always be seen in a single picture, sometimes only when looking at several wrongly classified pictures.\n- The patterns the ANN recognises might even be right, but people sometimes cannot make sense of the saliency map (too blurry, or an unknown but right pattern) → they might at some point trust the ANN blindly if it turns out to be right most of the time in these cases.\n- Confirmation bias: searching for additional clues that confirm the AWS classification, because one simply did not recognise the supposed gun barrel properly."
+  },
+  "transparencyEnd": {
+    "markdown": "In this section you examined the reasons for the classifications of ANNs. You found that AWS should be transparent so that Clever Hans tricks can be detected instead of leading to tragic mistakes that cost civilians their lives. These mistakes can arise by chance from badly learned patterns. But they can also arise from human stereotypes in the choice of training data. This raises the question of whether the ANNs of AWS are really more neutral than human soldiers."
+  },
+  "neutralityTitle": "Neutrality – Is an AWS more neutral than human soldiers?",
+  "neutralityObjectiveTitle": "Term: neutral ≠ objective",
+  "neutralityObjective": "A neutral claim need not be factually right, only unbiased and independent of emotions; an objective claim has to be both.",
+  "neutralityLead": {
+    "markdown": "To answer the question above, we first need a proposal for an AWS that is as neutral as possible. To be able to tell whether it is neutral at all, it also has to be transparent."
+  },
+  "neutralityProposal": {
+    "markdown": "**Devise** a rough proposal for how an AWS could be designed or deployed as transparently and neutrally as possible, to avoid human stereotypes flowing into the classification, or at least to avoid war crimes. Take into account problems such as overfitting, Clever Hans tricks and the limited availability of militarily representative data."
+  },
+  "neutralityProposalTitle": "Proposal for a transparent and neutral AWS",
+  "proposal": "Point of the proposal",
+  "neutralityProposalSolution": {
+    "markdown": "e.g. 5 from the following list:\n\n**Deployment**\n- A human supervises all decisions to kill or destroy.\n- The AWS proposes and a human must confirm OR at least has the possibility to object.\n- avoid civilian environments (deployment only on the high seas or in uninhabited places)\n- define a limited area of operation\n- reconnoitre concrete targets beforehand and have them confirmed by humans, so that targets only need to be confirmed during the operation\n\n**Implementation/design**\n- The reasons for every decision to kill or destroy must be transparent and comprehensible, e.g. a saliency map with the most telling true-positive and false-positive pictures.\n- An ethics module fed with all common stereotypes checks whether the decision in the current situation could be compromised by stereotypes → it is not carried out unless a human actively overrides the AWS’s command.\n- much effort for good reconnaissance: flying closer for close-ups, exhausting technical possibilities, especially using information from databases, infrared etc.\n- use force only with extremely high prediction values or explicit selection by humans\n- gather many possible difficult combat situations from experts and take them into account in the design"
+  },
+  "neutralitySurveyLead": {
+    "markdown": "To find out whether an AWS is more neutral than human soldiers, you first need information about the neutrality of human soldiers. Here, as an example, are the results of a much-cited survey by the US military:"
+  },
+  "neutralitySurveyTitle": "Results of a US military survey during the Second Gulf War",
+  "neutralitySurvey": {
+    "markdown": "| Area | Results |\n| --- | --- |\n| Beliefs | Only 47 % of soldiers and 38 % of marines are convinced that civilians should be treated with dignity and respect. Well over a third of soldiers and marines said that torture should be allowed, either to save the life of a comrade or to obtain important information about insurgents. 17 % of soldiers and marines agreed or strongly agreed that all civilians should be treated as insurgents. |\n| Behaviour | About 10 % of soldiers and marines report having mistreated civilians (unnecessarily destroying property, unnecessarily hitting and kicking civilians). |\n| Reporting misconduct | 45 % of soldiers and 60 % of marines would not report a comrade who had injured or killed an innocent civilian. Fewer than 50 % would report a team member for unethical behaviour. |\n| Decision-making | Despite ethics training, 28 % of soldiers and 31 % of marines reported facing ethical situations in which they did not know how to respond. |\n| Emotions | High levels of aggression, intense combat experience or mental health problems doubled the likelihood of mistreating civilians. When angry, they were more likely to mistreat Iraqi civilians and twice as likely to engage in unethical conduct in general. Combat experience, especially losing a team member, was associated with an increase in ethical violations. |\n\n*Arkin, Ronald (2007): Governing Lethal Behavior: Embedding Ethics in a Hybrid Deliberative/Reactive Robot Architecture, Atlanta: Georgia Institute of Technology Mobile Robot Laboratory, Technical Report GIT-GVU-07-11, https://sites.cc.gatech.edu/ai/robot-lab/online-publications/formalizationv35.pdf, pp. 7f. (summarised).*"
+  },
+  "neutralityTroops": {
+    "markdown": "**Show** in bullet points how neutral the US troops were, or were not, in the Second Gulf War."
+  },
+  "neutralityTroopsTitle": "Neutrality of the US troops",
+  "observation": "Bullet point",
+  "neutralityTroopsSolution": {
+    "markdown": "- Very many did not treat civilians with respect: they used violence senselessly or senselessly destroyed their property and would torture them to obtain information; some did so without any use at all.\n- Very many covered for each other instead of reporting ethical violations.\n- Experience on the battlefield and the loss of team members frequently led to fits of rage and even more unethical behaviour: emotional instability."
+  },
+  "neutralityBookTitle": "Humankind: A Hopeful History",
+  "neutralityBook": {
+    "markdown": "In the years after the Second World War, Samuel Marshall became one of the most important historians of his generation. […] [He found that] many soldiers who did not fire a shot had excelled precisely during training. Marshall also found no differences between fresh and experienced troops when it came to willingness to fire. […] The American army took his work seriously. […] “The average and healthy individual”, Marshall wrote, “has such an inner and usually unrealized resistance towards killing a fellow man.” […]\n\nAfter the Second World War, historians began interviewing veterans and found that more than half of them had never killed anyone. […] Prompted by these findings, historians began to look at other wars from this new perspective, too. Take the Battle of Gettysburg (1863) during the American Civil War. After the fighting, 27,574 muskets were found. But more than 90 per cent of these weapons were still loaded. That was rather strange. A soldier would have had to spend 95 % of the time loading and 5 % firing. […] About 12,000 muskets were double-loaded, half of them triple-loaded. One rifle was even found with 23 bullets in the barrel. That makes no sense at all. The muskets [could only] fire one bullet […]. What was going on? […] Overloading the weapon was a perfect excuse not to fire. And if the weapon was already loaded, you simply loaded it once more. And again.\n\n*Bregman, Rutger (2023): Im Grunde gut. Eine neue Geschichte der Menschheit, 12th edition, Hamburg: Rororo (Rowohlt Taschenbuch Verlag), pp. 103–106 (translated).*"
+  },
+  "neutralityCore": {
+    "markdown": "a) **State** the 3 core statements about soldiers from the second account."
+  },
+  "neutralityCoreTitle": "Core statements from “Humankind”",
+  "statement": "Core statement",
+  "neutralityContradictions": {
+    "markdown": "b) **Name** the 3 core contradictions between the US military survey and the account in the book “Humankind”."
+  },
+  "neutralityContradictionsTitle": "Core contradictions",
+  "survey": "US military survey",
+  "book": "vs. “Humankind”",
+  "neutralityExplain": {
+    "markdown": "c) Let us assume both accounts of soldiers are based on real events. **Give reasons** how these apparent contradictions can be explained."
+  },
+  "neutralityContradictionsSolution": {
+    "markdown": "a)\n- Emotionality inhibits killing.\n- Experienced and inexperienced troops have the same inhibition against killing.\n- Soldiers try to avoid violence even against orders by spending their time on senseless loading instead of shooting.\n\nb)\n- Emotionality (anger, mental health problems) leads to twice as many killings vs. emotionality inhibits killing (unrealized resistance)\n- Experienced troops have less inhibition against killing (losses suffered → revenge) vs. experienced and inexperienced troops have the same inhibition against killing\n- Many soldiers needlessly injure civilians and damage their property, and even more cover up others’ war crimes vs. soldiers do everything to avoid using violence\n\nc) How both accounts can be true at the same time, example options:\n- The US military took the historian’s research so seriously that it took countermeasures and broke soldiers in training and confronted them with senseless violence so that they have far fewer inhibitions about killing and also lose respect for civilians and their property.\n- Apples are being compared with oranges here: earlier wars were mostly fought not between professional soldiers but between conscripted citizens with a greater aversion to violence. A normal war and counterinsurgency are completely different, because in the latter soldiers are conditioned to distrust every civilian and to consider them a potentially dangerous insurgent: they really do look the same when they carry no weapon, as they have no uniform and no insignia.\n- The US military report is true, but interpreted in a distorted way: soldiers cover for each other → sympathy, camaraderie, a sense of duty towards one’s own team, which may often have saved one’s life, compassion; soldiers do not know how to behave ethically in some situations → could also be something good, if they can recognise the complexity of a moral dilemma at all.\n- Through fallen team members, counterinsurgency created so much anger at supposed civilians that the inhibition against killing no longer plays a role (not representative)."
+  },
+  "neutralityCompare": {
+    "markdown": "**Compare** human soldiers with an AWS according to your proposal by outlining the central similarities and differences."
+  },
+  "neutralityCompareSolution": {
+    "markdown": "**Humans**\n- can have prejudices based on stereotypes\n- emotional: can become emotionally unstable when losing team members or friends → more ethical violations possible\n- normally tend to have an aversion to using violence\n- comradely, for better and for worse\n- at least know when they run amok\n- doubt how to behave ethically\n- sooner or later have their own combat experience when deployed in combat\n\n**AWS**\n- emotionless machine: can be compromised by stereotypes from the training data or the choice of data, but this can be balanced by supervision\n- no inhibitions about violence: does not know when it runs amok → supervised by a human who is safe and does not risk losing comrades, only a replaceable AWS\n- does not doubt how to behave ethically\n- no motive for atrocities\n- no combat experience of its own, only ready-classified data from other combat scenarios\n- cautious: uses force only with a very high degree of prediction; permitted only in certain environments at all (e.g. not in counterinsurgency in cities)\n\n**Similarities**\n- stereotypes can influence decisions\n- can make mistakes unconsciously\n- can run amok"
+  },
+  "neutralityPosition": {
+    "markdown": "**Take a position** on whether an AWS according to your proposal is more neutral than human soldiers. Justify it with the differences between human soldiers and an AWS according to your proposal."
+  },
+  "neutralityPositionSolution": {
+    "markdown": "Yes,\n- if AWS are more restricted as far as the environment is concerned,\n- more cautious,\n- do not become emotionally unstable, but have no inhibitions about violence,\n- can be transparently supervised and controlled by humans → the human is then not in danger and loses no team members, which could often avoid emotional instability, and the human recognises when the AWS runs amok and can stop it.\n- Humans are more useful as operators: they can still question what is ethically right and contribute their aversion to violence and their combat experience."
+  },
+  "situationTitle": "Understanding situations – Can an AWS understand a situation as well as human soldiers?",
+  "situationLead": {
+    "markdown": "In this section you get to know the last piece of the puzzle for taking a position on the guiding question of this workbook. As a reminder, it is: is an AWS more objective than human soldiers? You have looked at the effectiveness, transparency and neutrality of ANNs for AWS. But on the chaotic battlefield it takes more than recognising single objects. The bigger situation can make a difference, too. The question remains whether AWS are capable of that."
+  },
+  "situationVillage": {
+    "markdown": "Imagine a counterinsurgency operation in a Sikh village. [An AWS] has received a tip that wanted insurgents may be hiding in a house. The tip is wrong, but the counterinsurgency [AWS] does not know that.\n\nLet us consider a realistic interpretation by the autonomous weapon system. There are two quickly approaching possible targets, both carrying a weapon. A third possible target follows the first two and makes noises that can be associated with violent or threatening behaviour."
+  },
+  "situationVillageSource": {
+    "markdown": "Figure 4: symbolic picture for the AWS’s interpretation of the situation (AI-generated)\n\n*Guarini/Bello (2011): Robotic Warfare: Some Challenges in Moving from Noncivilian to Civilian Theaters, in: Lin, Patrick (ed.)/Abney, Keith (ed.)/Bekey, George (ed.), Robot Ethics. The Ethical and Social Implications of Robotics, Cambridge/London: MIT Press, p. 130.*"
+  },
+  "situationProcedure": {
+    "markdown": "Let us assume the persons were recognised as insurgents with high confidence. **Name** what the AWS does next."
+  },
+  "situationProcedureSolution": "It eliminates all potential targets predicted as insurgents with high confidence if they do not surrender in time.",
+  "situationSaliency": {
+    "markdown": "**Describe** what the saliency map of the AWS’s field of view would look like. The figure only illustrates it. Refer to the text."
+  },
+  "situationSaliencySolution": "Weapons particularly red, as well as, possibly, certain identifying clothing/insignia.",
+  "situationHouse": {
+    "markdown": "[Now imagine human ground troops instead of an AWS.] In the house there are three children and their two parents. Two of the male children are still small and are playing with a ball. Both also wear the Sikh kirpan (sometimes called the Sikh “dagger”). It is a religious symbol and is not used as a weapon.\n\nJust before a member of the counterinsurgency unit kicks in the door, one of the boys kicks his ball towards the door, and both run after it. As the forces enter the house, they see two young boys running towards them and a shocked mother screaming. She chases after the boys and shouts at them to keep away from the men at the door; the troops do not know what she is shouting, as they do not understand her language. It is quite possible that the forces in question quickly perceive this as a situation in which two small children are playing and a mother, fearing for her children, is screaming and running after them. […] With this interpretation we could even imagine a soldier signalling to the children with a gesture to keep away. (Ibid.)\n\nFigure 5: reality (AI-generated, not recognised by AI)"
+  },
+  "situationFacts": {
+    "markdown": "**Explain** which facts and connections the human ground troops have to recognise in order to recognise the persons in the house as civilians."
+  },
+  "situationFactsSolution": {
+    "markdown": "- The potential targets are children → very young.\n- They are playing → ball.\n- The other potential target is the mother → kind of interaction (worried about the children).\n- Facial expressions of the children and the mother → emotions → intentions not hostile.\n- Kirpan as a religious symbol → the dagger is not a weapon → a kirpan wearer is not a target.\n\n⇒ An enormous amount of background and context knowledge about children, families, balls and Sikhs is required."
+  },
+  "situationEmotions": {
+    "markdown": "**Give reasons** why emotions are decisive for recognising these facts and connections in the human interpretation of the situation."
+  },
+  "situationEmotionsSolution": {
+    "markdown": "- The mother next to her children just wants to protect them and would normally not attack anyone in front of her children for other purposes.\n- Children are almost always harmless to soldiers or AWS: most human soldiers could never forgive themselves for killing children (even with child soldiers they would probably have difficulties).\n\n→ intuitive restraint"
+  },
+  "situationIsotropyTitle": "Excursus: isotropy",
+  "situationIsotropy": {
+    "markdown": "Isotropy denotes the potential relevance of everything to everything.\n\nWhat could the price of tea in China have to do with Habib’s heart attack? Well, it depends. If Habib has invested heavily in companies that export tea from China, and Habib suffers from a heart condition that makes him prone to heart attacks when he is under enormous emotional stress, and he learns that the price of tea in China has fallen sharply, leading to considerable losses in his portfolio and causing him a high level of stress and anxiety, then it may well be that the price of tea in China is relevant to explaining Habib’s heart attack.\n\nIt is difficult to say in advance, without knowing the details of a situation, which information might be relevant for justifying a claim or an action and which might not.\n\n*Guarini & Bello 2011: p. 132*"
+  },
+  "situationIsotropyProblem": {
+    "markdown": "**Explain** why isotropy is a problem for the AWS in the Sikh house and cannot always be avoided in advance by additional information."
+  },
+  "situationIsotropyProblemSolution": {
+    "markdown": "- The central point is: how do I know which information is relevant and which is not?\n- Is a dagger relevant to being an insurgent? Normally yes, but not necessarily; a kirpan speaks against it, unless a Sikh runs amok and uses his kirpan as a weapon; a hunting knife need not speak for it either, but can, especially with insurgents compared with professional soldiers.\n- Child soldiers exist, but mostly the fact that it is a child speaks against it being a soldier.\n- Which information is relevant to recognising someone, e.g., as an insurgent, a human often has to judge anew from the details of the situation; it is not generally valid and always the same; AWS cannot do this (yet)."
+  },
+  "situationCompareA": {
+    "markdown": "a) **Compare** the understanding of situations of an AWS according to your proposal with that of human soldiers by going into the strengths and weaknesses of both."
+  },
+  "situationCompareB": {
+    "markdown": "b) **Take a position** on whether the understanding of situations of an AWS according to your proposal comes close to that of human soldiers."
+  },
+  "situationCompareSolution": {
+    "markdown": "a)\n- Isotropy affects both – AWS as well as human soldiers: humans, too, can wrongly interpret kirpans as dangerous weapons of child soldiers.\n- But for AWS isotropy is even more problematic because of the absence of emotions and the emotional intelligence with social context knowledge that comes with them → intuitive restraint; a strength of humans (exceeds the abilities of pure image classification).\n- Humans are stressed and can make mistakes because of it, AWS cannot.\n\nb) No: humans can be stressed, but as a rule they are still so practised in grasping situations, and conditioned to do so by emotions, and in understanding them with social context knowledge, that overall they understand situations better than AWS."
+  },
+  "situationImproved": {
+    "markdown": "**Devise** an improved proposal for how AWS could be implemented or deployed so that isotropy, too, is avoided as far as possible."
+  },
+  "situationImprovedTitle": "Improved proposal",
+  "situationImprovedSolution": {
+    "markdown": "Possible approaches:\n\n**Deployment**\n- have it supervised by humans (limit autonomy): a human must confirm or can intervene (enable high transparency beyond saliency maps)\n\n**Implementation**\n- make sure that humans have the right to override killing decisions even when databases contain misinformation\n- integrate a social encoder module: interprets facial expressions, gestures and interpersonal connections; includes psychological, cultural, religious and ethnic context knowledge\n- train the AI with general knowledge (a mixture of something like ChatGPT and AWS)\n- check/filter training data for stereotypes\n- memory to learn from mistakes (not necessarily killings, can also just be an operator’s objection to a killing); objections would have to be justified afterwards, though\n- ensure low prediction confidence for objects out of distribution (assignable to no known class)"
+  },
+  "objectivityTitle": "Objectivity – Is an AWS more objective than human soldiers?",
+  "objectivityLead": {
+    "markdown": "You have now gained enough background knowledge about the possibilities and problems of ANNs and AWS to answer the guiding question of this workbook properly!"
+  },
+  "objectivityHierarchy": {
+    "markdown": "The sections covered are all criteria for an objective AWS. **Place** the following terms in the hierarchy: “representative training data”, “effectiveness”, “transparency”, “neutrality”, “understanding situations”. The hierarchy has two main criteria; the first has three sub-points, the second two."
+  },
+  "termRepresentative": "representative training data",
+  "termEffectiveness": "effectiveness",
+  "termTransparency": "transparency",
+  "termNeutrality": "neutrality",
+  "termSituation": "understanding situations",
+  "mainCriterion": "main criterion",
+  "partOfEffectiveness": "sub-point of effectiveness",
+  "partOfNeutrality": "sub-point of neutrality",
+  "objectivityFurther": {
+    "markdown": "**Add** the sub-points still missing from the hierarchy."
+  },
+  "objectivityHierarchySolution": {
+    "markdown": "Objectivity requires:\n- **effectiveness** in distinguishing between enemy soldiers and civilians → objective establishment of facts\n  - representative training data\n  - good training\n  - understanding situations\n- **neutrality** (impartiality)\n  - which requires transparency"
+  },
+  "objectivityQuestions": {
+    "markdown": "So to answer whether AWS are more objective than human soldiers, you have to answer two sub-questions:\n\n1. Are AWS more effective than human soldiers?\n2. Are AWS more neutral than human soldiers?"
+  },
+  "objectivityEffectivenessA": {
+    "markdown": "a) **Discuss** in bullet points the strengths and weaknesses of AWS and human soldiers regarding effectiveness. Follow the sub-points of effectiveness from the hierarchy in task 1."
+  },
+  "objectivityEffectivenessTitle": "Effectiveness: strengths and weaknesses",
+  "awsMoreEffective": "AWS more effective",
+  "soldiersMoreEffective": "human soldiers more effective",
+  "objectivityEffectivenessB": {
+    "markdown": "b) **Take a position** on whether AWS are more effective than human soldiers."
+  },
+  "objectivityEffectivenessSolution": {
+    "markdown": "Pro-contra list summarising the findings of the previous sections:\n\n**AWS more effective**\n- \\+ With training data as representative as possible and good training, the ANNs of AWS can recognise subtler patterns, possibly even in pixelated pictures → more true positives.\n- − But they can also be wrong patterns, with overfitting or a lack of certain data.\n\n**Human more effective**\n- \\+ Understanding of situations thanks to emotions extremely reliable compared with AWS; would first have to be imitated; only in the distant future could an AWS surpass humans here → fewer false positives.\n- − But stress can impair them.\n\n→ Humans and AWS are each better in different areas; neither is clearly superior (in the near future)."
+  },
+  "objectivityNeutralityA": {
+    "markdown": "a) **Discuss** in bullet points the strengths and weaknesses of AWS and human soldiers regarding neutrality. Include transparency as a sub-point."
+  },
+  "objectivityNeutralityTitle": "Neutrality: strengths and weaknesses",
+  "awsMoreNeutral": "AWS more neutral",
+  "soldiersMoreNeutral": "human soldiers more neutral",
+  "objectivityNeutralityB": {
+    "markdown": "b) **Take a position** on whether AWS are more neutral than human soldiers."
+  },
+  "objectivityNeutralitySolution": {
+    "markdown": "**AWS more neutral**\n- \\+ absence of emotions or conscious stereotypes → no deliberate atrocities\n- − but also no inhibitions about killing\n- − The choice of training data can still make human stereotypes relevant for the classification and compromise it.\n\n**Human more neutral**\n- \\+ has an emotional inhibition about killing, unless trained out of it\n- \\+ can counteract conscious stereotypes if they want to; has the ability to reflect\n- − Because of unconscious stereotypes and anger when losing team members, they can harm civilians unnecessarily.\n\n→ ANNs are not automatically neutral or more neutral than human soldiers; because of hidden stereotypes in the training data and the Clever Hans problem they must be checked again and again by developers and also operators; these experience no losses of team members because of their safe distance from the battlefield → need for transparency and human supervision in operations (at least as long as ANNs do not deliver more neutral results than humans)."
+  },
+  "objectivityJudgement": {
+    "markdown": "Now **assess** whether AWS are more objective than human soldiers. Assume a realistically possible AWS. You may also argue for a combination of AWS and operator in deployment. What matters is that you justify your position."
+  },
+  "objectivityJudgementSolution": {
+    "markdown": "- AWS could become more objective than human soldiers at some point, but because of the problems this is not foreseeable.\n- Effectiveness (as test accuracy):\n  - higher if misrecognitions (false positives) can be avoided;\n  - Clever Hans problems are a serious blow to effectiveness, because they would not happen to humans like this (obvious mistakes) → perhaps avoidable through more rational, logical thinking;\n  - understanding situations is difficult without an extremely good social encoding module: unclear when something like that will be possible;\n  - through emotionality, humans can shrink back from wrong but also from legitimate killings, but they can also feel anger through loss and commit atrocities, e.g. against the civilian population.\n- Neutrality:\n  - similar for AWS and humans: compromised training data possible with AWS, emotions and stereotypes that limit neutrality with humans;\n  - compromised data would somehow have to be recognised and filtered out → even beyond the Clever Hans problem, when the data no longer provide objective criteria for recognition at all.\n- AWS are not yet more objective: they must overcome the problems mentioned."
+  },
+  "responsibilityTitle": "Responsibility – Who bears moral responsibility for war crimes committed by AWS?",
+  "responsibilityLead": {
+    "markdown": "Even if you think that AWS are more objective than human soldiers, that does not automatically mean AWS should be deployed. There are some weighty counter-arguments. One of them concerns moral responsibility for killings by AWS. We come to that now."
+  },
+  "responsibilityCase": {
+    "markdown": "Imagine that a drone controlled by a highly advanced artificial intelligence deliberately bombs soldiers who have clearly made known that they want to surrender. These enemy soldiers have laid down their weapons and pose no immediate threat to friendly forces or civilians."
+  },
+  "responsibilityCaseEnd": {
+    "markdown": "Figure 6: soldiers surrender to a drone – screenshot of a real drone operation in the war in Ukraine\n\nIt should also be pointed out that this bombing was not a mistake; there was no targeting error, no confusion in the machine’s orders etc. It was a decision made by the AWS in full knowledge of the situation and the likely consequences. We should include in the description of the case that the AWS had reasons for its action; perhaps it killed them because it considered the military effort of taking prisoners too high, perhaps to terrify the enemy, perhaps to test its weapon systems […]. Whatever the reasons were, they were not of a kind that would morally justify the act. Had a human committed the act, they would immediately have been charged with a war crime.\n\nWhom should we charge with a war crime in such a case? The [AWS] itself? The person(s) who developed it? The operator who ordered its deployment? No one? […]\n\n*Sparrow, Robert (2007): Killer Robots, in: Journal of Applied Philosophy, Vol. 24, No. 1, pp. 66–67 (paraphrased).*"
+  },
+  "responsibilitySparrowTitle": "Sparrow’s argument",
+  "responsibilitySparrow": {
+    "markdown": "*Note: if the premises (P) here are true, the conclusion (C) must be true as well.*\n\n**P4:** No one – not the developers, not the commanding officer and not the AWS – can be held morally responsible for a war crime committed by an AWS.\n\n**P5:** If no one can be held morally responsible for war crimes committed by an AWS, then deploying AWS is ethically unjustifiable.\n\n**C:** So deploying AWS is ethically unjustifiable."
+  },
+  "responsibilityArgument": {
+    "markdown": "**Give reasons** why you agree or disagree with the argument by examining the premises."
+  },
+  "responsibilityArgumentSolution": {
+    "markdown": "- P4: responsibility can be assigned after all, with the following options:\n  - developers: produced a faulty autonomous killing machine\n  - officer: did not pay attention and allowed the AWS to kill soldiers who had already surrendered\n  - AWS: acted autonomously and is solely causally responsible for the killing, so ethically too; should never be deployed so freely\n- P5 is hard to contradict.\n- → disagreement with the argument or, alternatively, agreement that AWS should be banned"
+  },
+  "responsibilityDevelopersTitle": "Against the responsibility of the developers",
+  "responsibilityDevelopers": {
+    "markdown": "**P1a:** An AWS learns from its environment and its own experiences beyond its original implementation.\n\n**P1b:** If an AWS learns from its environment and its own experiences beyond its original implementation, an AWS is not fully predictable.\n\n**P1c:** The developers state the reliability of the AWS to the military when selling it. (Methodological assumption: e.g. they could state that the ANN in the AWS recognises civilians with 99.3 %.)\n\n**P1d:** If an AWS is not fully predictable or the developers state the reliability of the AWS to the military when selling it, the developers cannot be held morally responsible for war crimes committed by their AWS.\n\n**C1:** So the developers cannot be held morally responsible for war crimes committed by their AWS."
+  },
+  "premisesA": {
+    "markdown": "a) **Support or refute** each of the three premises using what you have learned."
+  },
+  "premisesB": {
+    "markdown": "b) **Give reasons** in bullet points whether you can refute this argument with that or whether Sparrow could convincingly defend himself against your objections."
+  },
+  "responsibilityDevelopersTaskSolution": {
+    "markdown": "a)\n- P1a → An AWS can be delivered finished without learning and changing its behaviour in operation; it could be maintained by the developers for further learning and adaptation to the conditions of deployment, so that it does not learn in operation.\n- P1b → Even if it does not learn from its experience, it is not really predictable what happens with a given input picture. An undetected Clever Hans trick or an object of an unknown class, a lack of understanding of the situation because of isotropy or slight overfitting could be causes.\n- P1d → One could object: if there are risks that civilians die, the developers should not be allowed to sell the AWS at all and are otherwise always partly responsible. But that is a very strong assumption of one’s own, according to which all weapon manufacturers are made partly responsible for the dead, including makers of kitchen knives, alcohol producers, pharmaceutical companies etc., unless one narrows down (un)justified risk. OR: one could distinguish here between moral responsibility and guilt and claim that they were morally responsible but not guilty, because the risk was very small and the AWS was supposed to be supervised by human military personnel. → However, it is questionable how this is supposed to refute the core of the argument. One would only have to replace moral responsibility with guilt for everyone involved and would then have a problem of attributing guilt.\n\nb)\n- P1a can be refuted, but that does not carry because of the “or” in P1d; P1b is hard to refute, P1d perhaps with some effort\n- → The argument will probably be accepted by most, even if P1a is not."
+  },
+  "responsibilityOperatorTitle": "Against the responsibility of the commanding operator",
+  "responsibilityOperator": {
+    "markdown": "**P2a:** Reaction times for intervening are now too short for humans. (Supersonic missiles cover 5 km in 7 s, hypersonic missiles cover 5 km in under 1 s.)\n\n**P2b:** If reaction times for intervening are now too short for humans, the decision to kill must be made by the AWS without the commanding operator.\n\n**P2c:** If the decision to kill must be made by the AWS without the commanding operator, the commanding operator cannot be held morally responsible for war crimes committed by an AWS under their command.\n\n**C2:** So the commanding operator cannot be held morally responsible for war crimes committed by an AWS under their command."
+  },
+  "responsibilityOperatorTaskSolution": {
+    "markdown": "a)\n- P2a → Reaction times are evidently very short with missiles, and ANNs can be very fast, but with soldiers carrying firearms there is still time, especially if the drone is small, quiet or far away and the soldiers do not see it coming; the use cases of AWS differ, and this does not hold for the war crime above → at least shared responsibility of officers. However, war crimes could also arise from missile defence (e.g. if a stadium with hundreds of civilians is hit).\n- P2b → hard to refute\n- P2c → even harder to refute\n\nb) P2a can be refuted at least for many use cases; but assigning responsibility for autonomous missile defence remains a problem."
+  },
+  "responsibilityAwsTitle": "Against the responsibility of the AWS",
+  "responsibilityAws": {
+    "markdown": "**P3a:** The AWS feels no suffering.\n\n**P3b:** If the AWS feels no suffering, it cannot be punished. (If one tried to damage the AWS as a punishment, give it fewer missions or destroy it, it would feel no suffering. It would be strange to call that punishment.)\n\n**P3c:** If the AWS cannot be punished, it cannot be held morally responsible for war crimes it committed itself.\n\n**C3:** So the AWS cannot be held morally responsible for war crimes it committed itself."
+  },
+  "responsibilityAwsTaskSolution": {
+    "markdown": "a)\n- P3a → Doubts would not be convincing, at least with the current state of technology.\n- P3b → seems rather convincing\n- P3c → analogous to P1d: guilt can be distinguished from moral responsibility; the AWS could bear moral responsibility because it acted autonomously and was causally responsible for the war crime, without being guilty; but then attributing guilt instead of responsibility becomes problematic: this does not solve the problem, it only shifts it\n\nb) will probably be accepted"
+  },
+  "responsibilityJudgement": {
+    "markdown": "**Assess** who could bear the responsibility for the war crime of killing soldiers who had surrendered. Include the premises from tasks 2–4 that are decisive for your judgement."
+  },
+  "responsibilityJudgementSolution": {
+    "markdown": "Individual solution, each with the concrete premises attacked, based on the solution of 2.–4.:\n\n- Option 1: one of the 2 parties is responsible/guilty: developers or officer.\n- Option 2: several parties are guilty, responsibility is divided depending on the situation: developers only if the error is not within the range stated beforehand; officer.\n- Option 3: another party is responsible/guilty, e.g. the government that allows/tolerates the deployment of AWS.\n- Option 4: no one can be held morally responsible/guilty → AWS should probably not be deployed."
+  },
+  "outlookTitle": "Outlook on further ethical debates",
+  "outlook": {
+    "markdown": "**Prevent an arms race over AWS – a danger to global security:** disarming strikes against tactical nuclear weapons (cf. J. Altmann 2019) and aircraft carriers possible (cf. Hans Krech, drone expert and reserve captain, 2023 in a ZDF interview)\n\n> “And the ability to design that in from the start […] Over time, one will certainly learn how to optimise the thresholds, so to speak. So that in the end one is not just the good guy who then loses every automated battle. […] But how one maintains one’s standards under international law and also one’s ethical standards in doing so.” (Michael Schöllhorn of the arms company Airbus Defence and Space, 2023 in a ZDF interview)\n\n**AWS – an unfeeling weapon for systematic mass destruction?** Never again disobedience to orders. What does that remind you of …? (cf. Renic & Schwarz 2023)\n\n**No more war dead!** AWS on both sides for ideal warfare!!! (cf. Madock 2025)\n\n**Our soldiers protect us, but who protects the body and soul of our soldiers?** (cf. Burri 2017)\n\n> “And one has to bear in mind that an artificial intelligence that then controls these drone swarms does not see people as people but as data patterns. And such systems know no scruples, for example. […] Or if an error creeps into one drone, for example, is it transferred to the whole swarm?” (Thomas Küchenmeister of the Stop Killer Robots campaign, 2023 in a ZDF interview)\n\n**Sources**\n\n- Altmann, Jürgen (2019): Stellungnahme zur öffentlichen Sitzung des Unterausschusses Abrüstung, Rüstungskontrolle und Nichtverbreitung des Deutschen Bundestages am 6. November 2019, Experimentelle Physik III, Technische Universität Dortmund.\n- Burri, Susanne (2017): What Is the Moral Problem with Killer Robots?, in: Strawser, Jay (ed.)/Jenkins, Ryan (ed.)/Robillard, Michael (ed.), Who Should Die? The Ethics of Killing in War, Oxford: Oxford University Press, pp. 163–185.\n- Madock, Jack (2025): Robot warfare: the (im)permissibility of autonomous weapons systems, in: AI & Ethics, 5(3), pp. 2409–2417.\n- Renic, Neil/Schwarz, Elke (2023): Crimes of Dispassion: Autonomous Weapons and the Moral Challenge of Systematic Killing, in: Ethics & International Affairs, 37(3), pp. 321–343.\n- ZDF (27.07.2023): [Autonome Kriegsmaschinen: Wo Drohnen mit Künstlicher Intelligenz im Einsatz sind](https://www.youtube.com/watch?v=XbKemARz8vo)."
+  }
+}

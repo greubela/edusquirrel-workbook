@@ -146,7 +146,8 @@ explicitly, never dropped. Extend the subset with round-trip tests.
 copies get the current library. Python library code (`PythonLibraryCode.masked`) is the library's only verbatim; edited
 copies are user code. `IntrinsicSpellings` defines each built-in once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
 Turtle and System are read by name (`IntrinsicSpellings.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
-definition of that name shadows them, in any case and notation (`Turtle.setheading` reads like `Turtle.setHeading`).
+Turtle definition of that name shadows them, in any case and notation (`Turtle.setheading` reads like `Turtle.setHeading`);
+console output's names are reserved, so a program's own `print` or `println` is renamed on reading (`IntrinsicSpellings.reservedNames`).
 Java's `Turtle` class names every method in camelCase (`setHeading`, `penSize`, `hideTurtle`, getters `getX`/`getY` for `xcor`/`ycor`; `goto`, reserved in Java,
 is `setPosition`), while Python keeps its turtle module's names (`setheading`, `pensize`); the Java spellings live in
 `TurtleIntrinsics`. Console output is one table, `SystemFunctionality.outputs`.
@@ -176,7 +177,7 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 | list | `[1, 2]`, `[0] * n`, `xs[i]`, `xs.append(v)`, `len(xs)`, `xs[a:b]` | `new ArrayList<>(List.of(1, 2))`, `new int[n]`, `xs.get(i)`, `xs[i]`, `xs.add(v)`, `xs.size()`, `new ArrayList<>(xs.subList(a, b))` | `list`, `item (i + 1) of`, `add … to`, `list slice` |
 | set | `{1, 2}`, `s.add(x)`, `x in s`, `a \| b`, `a.update(b)` | `new LinkedHashSet<>(…)`, `s.contains(x)`, `c = new LinkedHashSet<>(a); c.addAll(b);` | — |
 | dict | `{"a": 1}`, `d[k]`, `d.get(k, v)`, `d.pop(k, None)` | `new LinkedHashMap<>(Map.of("a", 1))`, `d.get(k)`, `d.getOrDefault(k, v)`, `d.remove(k)` | — |
-| loop | `for x in xs:` | `for (int x : xs)` | `for each item in list` |
+| loop | `for x in xs:`, `for c in text:` | `for (int x : xs)`, `for (String c : WorkbookText.characters(text))` | `for each item in list` |
 
 - Indices count from 0 (Snap's shifted); Python's literal negative indices count from the end of lists only
   (`NeutralExpression.Index.fromEnd`). Collections are mutable, insertion-ordered, shared by reference; reading a missing

@@ -10,9 +10,10 @@ import upickle.ReadWriter
 
 import upickle.default.*
 
-/** A loop over the items of a list or set, or the keys of a dictionary, in their order: `variable` holds each in turn
-  * (Python `for x in xs:`, Java `for (T x : xs)`, Snap `for each item in list`). Changing the collection's size while
-  * the loop runs stops the run, as Java and Python (for sets and dictionaries) do.
+/** A loop over the items of a list or set, the keys of a dictionary, or the characters of a text, in their order:
+  * `variable` holds each in turn (Python `for x in xs:`, Java `for (T x : xs)`, Snap `for each item in list`). Changing
+  * the collection's size while the loop runs stops the run, as Java and Python (for sets and dictionaries) do. A text's
+  * characters are its code points, as Python's; Java loops over `WorkbookText.characters(text)`, Snap has no such loop.
   */
 case class BeForEach(variable: BeDefineVariable, collection: BeExpression, body: BeSequence) extends BeControlStructure derives ReadWriter {
 
@@ -38,13 +39,17 @@ case class BeForEach(variable: BeDefineVariable, collection: BeExpression, body:
 }
 
 object BeForEach {
-  /** The type of the values a loop over a value of `collection` type gives: a list's or set's items, a dictionary's keys;
-    * `None` for values not known to be collections.
+  /** Whether `loop` iterates a text's characters ([[itemType]]). */
+  def iteratesText(loop: BeForEach): Boolean = loop.collection.staticInformationExpression.staticType == BeDataType.String
+
+  /** The type of the values a loop over a value of `collection` type gives: a list's or set's items, a dictionary's keys,
+    * a text's characters (texts); `None` for values not known to be collections or texts.
     */
   def itemType(collection: BeDataType): Option[BeDataType] = collection match {
     case BeDataType.ListType(element) => Some(element)
     case BeDataType.SetType(element) => Some(element)
     case BeDataType.DictType(key, _) => Some(key)
+    case BeDataType.String => Some(BeDataType.String)
     case _ => None
   }
 }

@@ -2,7 +2,7 @@
 
 A text box is a text with a short heading and a coloured bar on the left
 ([`LabeledWorkbookElement`](../../modules/core/shared/src/main/scala/it/evadid/workbook/elements/display/LabeledWorkbookElement.scala),
-built with `WorkbookFactory.labeledInstruction`). Its label type says what the text is
+built with `LabeledWorkbookElement.text`). Its label type says what the text is
 for and sets the colour of the bar and the heading
 ([`display-elements.css`](../../homepage/css/workbook/display-elements.css)), so that
 learners recognise a kind of box across workbooks.

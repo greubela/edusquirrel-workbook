@@ -295,9 +295,7 @@
   "s6Careful": {
     "markdown": "**Bei dieser Art von Nachricht sollte ich vorsichtig sein:**"
   },
-  "s6Check": {
-    "markdown": "**So kann ich überprüfen, ob eine verdächtige Nachricht tatsächlich Phishing ist:**"
-  },
+  "s6CheckTitle": "So kann ich überprüfen, ob eine verdächtige Nachricht tatsächlich Phishing ist:",
   "s6Measure": "Maßnahme",
   "s6Description": "Beschreibung",
   "s6Reason": "Begründung",
@@ -464,14 +462,8 @@
   "t2CharactersCaption": {
     "markdown": "**ASCII-Code** (Ausschnitt)"
   },
-  "t2CharactersTable1": {
-    "markdown": "| Zeichen | Code |\n| --- | --- |\n| A | 65 |\n| B | 66 |\n| C | 67 |\n| D | 68 |\n| E | 69 |\n| F | 70 |\n| G | 71 |\n| H | 72 |\n| I | 73 |"
-  },
-  "t2CharactersTable2": {
-    "markdown": "| Zeichen | Code |\n| --- | --- |\n| J | 74 |\n| K | 75 |\n| L | 76 |\n| M | 77 |\n| N | 78 |\n| O | 79 |\n| P | 80 |\n| Q | 81 |\n| R | 82 |"
-  },
-  "t2CharactersTable3": {
-    "markdown": "| Zeichen | Code |\n| --- | --- |\n| S | 83 |\n| T | 84 |\n| U | 85 |\n| V | 86 |\n| W | 87 |\n| X | 88 |\n| Y | 89 |\n| Z | 90 |\n| Leerzeichen | 32 |"
+  "t2CharactersTable": {
+    "markdown": "| Zeichen | Code | Zeichen | Code | Zeichen | Code |\n| --- | --- | --- | --- | --- | --- |\n| A | 65 | J | 74 | S | 83 |\n| B | 66 | K | 75 | T | 84 |\n| C | 67 | L | 76 | U | 85 |\n| D | 68 | M | 77 | V | 86 |\n| E | 69 | N | 78 | W | 87 |\n| F | 70 | O | 79 | X | 88 |\n| G | 71 | P | 80 | Y | 89 |\n| H | 72 | Q | 81 | Z | 90 |\n| I | 73 | R | 82 | Leerzeichen | 32 |"
   },
   "t2NameTitle": "Gib deinen Vornamen im ASCII-Code an.",
   "t2Name": "(Benutze nur Großbuchstaben)",

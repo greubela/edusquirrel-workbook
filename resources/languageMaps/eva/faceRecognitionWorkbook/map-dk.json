@@ -1,0 +1,440 @@
+{
+  "title": "Hvordan „genkender“ en computer ansigter?",
+  "s1Title": "Indledning",
+  "s1Question": {
+    "markdown": "Har du nogensinde undret dig over, hvordan en computer er i stand til at genkende ansigter?\n\nEn computer gør kun det, som et menneske har befalet den i form af et program. Men hvordan begynder man overhovedet at give en computer besked på at genkende et ansigt?\n\nHvis man siger: „Bestem næsens bredde.“, opstår spørgsmålene: „Hvad er en næse?“ og „Hvor på billedet er næsen?“. Disse spørgsmål er meget lette for os mennesker at besvare, men at skrive et program, der besvarer disse „enkle“ spørgsmål, viser sig at være en stor udfordring."
+  },
+  "s1Goal": {
+    "markdown": "Målet med dette arbejdshæfte er at formidle, hvordan ansigtsgenkendelse grundlæggende fungerer, og samtidig se på den indflydelse, sådanne algoritmer kan have på samfundet. Først ser vi på, hvor vi allerede møder ansigtsgenkendelse i hverdagen. Derefter er målet at lære det tekniske grundlag at kende og implementere det i forenklet form. Bagefter afprøves dette grundlag på rigtige billeder, og til sidst ser vi nærmere på samspillet med samfundet igen."
+  },
+  "s1Influence": {
+    "markdown": "Ansigtsgenkendelse dukker oftere og oftere op i nutidens verden og bruges til at identificere sig selv eller til at blive identificeret. Man har kun delvist indflydelse på, om man bliver identificeret rigtigt eller forkert, og om der træffes beslutninger for eller imod en selv. Derfor er det vigtigt at kende den grundlæggende funktion af disse metoder og at være bevidst om deres svagheder. Meget styres i dag af kunstig intelligens, hvis begrundelse for en identifikation er svær at gennemskue. Til gengæld kan mange af de metoder, der hører til machine learning, også betragtes uden stor dybde."
+  },
+  "s2Title": "Indflydelse på samfundet",
+  "s2Examples": {
+    "markdown": "Nogle eksempler på ansigtsgenkendelse er:\n\n- Et overvågningskamera i lufthavnen genkender mistænkelige personer.\n- I en butik bliver du „genkendt“ af et reklameskilt, og der vises passende reklame."
+  },
+  "s2EverydayTitle": "Ansigtsgenkendelse i hverdagen",
+  "s2Everyday": {
+    "markdown": "**Saml** i stikordsform flere eksempler fra din hverdag, hvor du bliver konfronteret med ansigtsgenkendelse eller selv bruger den (f.eks. smartphone)."
+  },
+  "s2ProblemsTitle": "Problemområder",
+  "s2Problems": {
+    "markdown": "**Nævn** for mindst tre af de følgende problemområder et kort eksempel eller en grund til, hvorfor de kan være problematiske i forhold til automatisk ansigtsgenkendelse."
+  },
+  "s2Field": "Problemområde",
+  "s2Example": "Eksempel eller grund",
+  "discrimination": "Diskrimination",
+  "misclassification": "Fejlklassifikation",
+  "surveillance": "Overvågning",
+  "privacy": "Databeskyttelse",
+  "manipulation": "Manipulation",
+  "s2Controversial": "Brugen af ansigtsgenkendelse i offentlige institutioner diskuteres kontroversielt.",
+  "s2CasesTitle": "Eksempler",
+  "s2Cases": {
+    "markdown": "**Besvar** spørgsmålene til de følgende eksempler i stikordsform."
+  },
+  "s2Case1Title": "Eksempel 1 (ansigtsgenkendelse på skolen)",
+  "s2Case1": "På en skole afprøves ansigtsgenkendelse til automatisk fremmødekontrol. Om morgenen scannes ansigtet, når man går ind i skolebygningen, og fremmødet registreres automatisk.",
+  "s2Case1Question": "Hvilke fordele/ulemper kunne det have?",
+  "s2Case2Title": "Eksempel 2 (ansigtsgenkendelse ved trafikknudepunkter)",
+  "s2Case2": "I en storby overvåges banegårde og andre trafikknudepunkter med ansigtsgenkendelseskameraer for hurtigere at finde bestemte personer.",
+  "s2Case2Security": "Hvordan kunne det øge sikkerheden?",
+  "s2Case2Concerns": "Hvilke betænkeligheder kunne opstå?",
+  "s3Title": "Hvordan maskiner lærer at genkende ansigter",
+  "s3Intro": {
+    "markdown": "En computer „ser“ ikke ansigter, men behandler talværdier algoritmisk. Derfor bliver billeder, som indeholder store mængder pixels med forskellige farveværdier, ofte reduceret til et dataformat, der indeholder data, som er lettere at sammenligne.\n\nEksempler på en sådan reduktion er vist herunder:"
+  },
+  "s3ObserveTitle": "Fra ansigt til værdier",
+  "s3Observe": {
+    "markdown": "**Beskriv** kort, hvad du kan iagttage på de to figurer ovenfor."
+  },
+  "s3Compare": {
+    "markdown": "Nu har vi værdier, der kan sammenlignes med hinanden. For eksempel burde en person A og en person B være forskellige personer, hvis værdier som afstanden mellem øjnene og næsens størrelse er meget forskellige. Ligeledes burde punktgitre, der hører sammen, ligne hinanden.\n\nNu vil vi se nærmere på, hvordan man ved hjælp af sådanne værdier kan tilordne ansigter til hinanden. Til det skal disse værdier sammenlignes."
+  },
+  "s3Points": {
+    "markdown": "Allerede når man sammenligner bare to ansigter, er billedet fyldt med punkter. Da vi kun er interesserede i, om et billede A ligner et billede B eller et billede C mest, er det her nok, at vi betragter enkelte punkter i stedet for punktgitre. Den eneste forskel fra virkeligheden, der opstår herved, er, at vi kun ser på afstanden mellem enkelte punkter og ikke på afstanden mellem værdivektorerne. Det gør det lettere at regne i hånden og at følge med. Teknisk set fungerer fremgangsmåden lige godt i begge tilfælde."
+  },
+  "s3PointsMeaning": {
+    "markdown": "Hvert af disse punkter repræsenterer et billede af et ansigt. Ansigter, der ligner hinanden, burde ligge tæt ved siden af hinanden. Forskellige ansigter ligger derimod længere fra hinanden."
+  },
+  "s3CountTitle": "Genkende personer",
+  "s3Count": {
+    "markdown": "**Overvej**, hvilke områder af figuren der hører til forskellige personer, og **besvar** spørgsmålet: „Hvor mange forskellige personer hører ansigterne (punkterne) til?“"
+  },
+  "s3NewPoint": {
+    "markdown": "Nu har vi et nyt punkt (sort), som skal tilordnes en af disse klynger (grupper)."
+  },
+  "s3AssignTitle": "Tilordne et punkt",
+  "s3Assign": {
+    "markdown": "**Nævn** farven på den klynge, som det sorte punkt burde høre til, og **begrund** desuden kort, hvorfor du har valgt denne farve."
+  },
+  "s3AssignChoice": "Det sorte punkt hører til klyngen med farven:",
+  "red": "rød",
+  "blue": "blå",
+  "orange": "orange",
+  "green": "grøn",
+  "yellow": "gul",
+  "s3Steps": {
+    "markdown": "Vi har nu betragtet de tre vigtigste trin i ansigtsgenkendelse i forenklet form:\n\n- At lave en værdivektor ud fra et billede\n- At danne klynger\n- At tilordne en vektor til en klynge\n\nMeget af det, vi har gjort her, falder os mennesker intuitivt let. En computer gør derimod kun det, den klart er blevet bedt om. Derfor kan der opstå fejl i hvert af disse tre trin af de mest forskellige grunde. For at kunne forstå dem må vi se nærmere på disse tre trin."
+  },
+  "s4Title": "Fra billede til værdivektor",
+  "s4Intro": {
+    "markdown": "For at reducere billeder til værdier ved hjælp af en computer trænes der ofte kunstige intelligenser med en stor mængde træningsdata (her billeder). I den kommercielle verden bruges datasæt med langt over en million billeder; for eksempel bruger Incode Technologies (en udbyder af sådan software) efter egne oplysninger over 40 millioner billeder.\n\nDe følgende fire billeder er langt færre, end der normalt bruges i virkeligheden, men alligevel kan man se bestemte egenskaber ved dem."
+  },
+  "s4CommonTitle": "Fællestræk",
+  "s4Common": {
+    "markdown": "**Find** nogle fællestræk, som disse fire billeder har."
+  },
+  "s4SimilarTitle": "Træning på ensartede billeder",
+  "s4Similar": {
+    "markdown": "**Opstil** i stikordsform en formodning om, hvorfor det er en ulempe at træne en kunstig intelligens på billeder, der ligner hinanden."
+  },
+  "s4Condition": {
+    "markdown": "Heraf udleder vi allerede det første krav til en sådan model (den kunstige intelligens): Modellen skal trænes på et meget stort og frem for alt varieret datasæt.\n\nMen der er også faktorer, som selv en tilstrækkeligt trænet model har problemer med."
+  },
+  "s4FailedTitle": "Mislykket genkendelse",
+  "s4Failed": {
+    "markdown": "Her er nogle billeder, som den model, vi hidtil har brugt, ikke kunne klare: [Ansigt 1](https://www.sueddeutsche.de/2022/06/14/3057ee11-806d-4881-87be-e891debb804d.jpeg?q=60&fm=avif&width=1536&rect=0%2C337%2C1024%2C577), [Ansigt 2](https://www.japantimes.co.jp/uploads/imported_images/uploads/2019/10/f-hkai-a-20191024.jpg), [Ansigt 3](https://www.esslinger-zeitung.de/media.media.2181c3bc-5761-482c-9a2a-fa15a51b9dbb.16x9_1024.jpg). **Gæt** på, hvad det kunne skyldes."
+  },
+  "s5Title": "Tilordne et billede til en klynge (k nærmeste naboer)",
+  "s5Intro": {
+    "markdown": "k-nærmeste-naboer-algoritmen er en algoritme til at tilordne en ny værdi til en allerede eksisterende klynge. „k“ står for antallet af naboer til en ny værdi, som tages i betragtning."
+  },
+  "s5NearestTitle": "De tre nærmeste naboer",
+  "s5Nearest": {
+    "markdown": "**Angiv** numrene på det nye punkts tre nærmeste naboer."
+  },
+  "s5Number": "Nummer",
+  "nearest": "Nummer på den nærmeste nabo",
+  "secondNearest": "Nummer på den næstnærmeste nabo",
+  "thirdNearest": "Nummer på den tredjenærmeste nabo",
+  "point1": "Punkt 1",
+  "point2": "Punkt 2",
+  "point3": "Punkt 3",
+  "point4": "Punkt 4",
+  "s5GuessTitle": "Det nye punkts farve",
+  "s5Guess": {
+    "markdown": "Ud fra de tre nærmeste naboer: **Gæt** på det nye punkts farve, og **begrund** dit valg kort."
+  },
+  "s5GuessChoice": "Det nye punkt har sandsynligvis farven:",
+  "s5ColoursLead": "Vi betragter nu tilhørsforholdet til en klynge ved hjælp af farver.",
+  "s5VotesTitle": "Tælle naboer",
+  "s5VotesK3K1Title": "k = 3 og k = 1",
+  "s5VotesK5Title": "k = 5",
+  "s5VotesK2Title": "k = 2",
+  "s5Votes": {
+    "markdown": "**Bestem** farverne på det sorte punkts k nærmeste naboer, og **bestem** derefter den farve, der forekommer oftest, og den tilsvarende tilordning.\n\nTip: k er antallet af naboer."
+  },
+  "s5K": "k",
+  "k3": "k = 3",
+  "k1": "k = 1",
+  "k5": "k = 5",
+  "k2": "k = 2",
+  "s5NeighbourColours": "Naboernes farver",
+  "s5MostFrequent": "Hyppigste farve",
+  "s5Assigned": "Tilordnet farve",
+  "tie": "uafgjort",
+  "notUnique": "ikke entydig",
+  "s5UniqueTitle": "Valg af k",
+  "s5Unique": {
+    "markdown": "Hvad har du lagt mærke til med hensyn til valget af en værdi for k og tilordningens entydighed? **Beskriv** kort dine tanker."
+  },
+  "s5TieTitle": "Uafgjort",
+  "s5Tie": {
+    "markdown": "Ud over valget af værdien k må vi som udviklere også beslutte, hvad vi gør, hvis der er flere hyppigste farver. **Udarbejd** et eller flere forslag til, hvordan man alligevel kan foretage en tilordning, og **begrund** dem kort."
+  },
+  "s5Outlook": {
+    "markdown": "k-nærmeste-naboer-algoritmen virkede her korrekt i ca. 9 ud af 10 tilfælde. Der findes også mere komplicerede metoder, som for eksempel bygger på deep learning. De virker bedre, men på grund af variationen i ansigtsbillederne, mulig skævhed i data og ansigters lighed virker ingen metode altid perfekt. Desuden begrænses metodernes succes af de mange krav, en ansigtsdatabase skal opfylde, for at en korrekt tilordning overhovedet kan finde sted."
+  },
+  "s6Title": "Clustering",
+  "s6Intro": {
+    "markdown": "For at vi kan genkende Jens Hansens ansigt, har vi brug for en database, der allerede indeholder billeder af Jens Hansen; ellers er denne person helt ukendt for os. Spørgsmålet er: „Hvordan laver vi en sådan database?“\n\nVi betragter to muligheder:\n\n- Vi fylder databasen med ukendte ansigter og prøver at finde ud af, hvilke billeder der hører sammen.\n- Vi fylder databasen med ansigter, hvis navne vi kender."
+  },
+  "s6AdvancedTitle": "For de øvede (kan springes over)",
+  "s6KMeans": {
+    "markdown": "Et eksempel på, hvordan man kan bestemme billeder, der hører sammen, er den algoritme, der vises herunder, kendt som k-means-algoritmen. Den deler en mængde datapunkter op i et givet antal klynger. Den estimerer klyngernes means (midtpunkter) iterativt og tilordner datapunkterne til klyngerne efter afstand."
+  },
+  "s6Pseudocode": {
+    "markdown": "Pseudokode:\n\n```\nInput:\n  datapunkter X = {x1, x2, ..., xn}\n  antal klynger k\nOutput:\n  datapunkternes klyngetilordninger\n  means M\nAlgoritme:\n  Vælg tilfældigt k datapunkter fra X som means M = {m1, ..., mk}.\n  Gentag, indtil stopbetingelsen er opfyldt:\n    - tilordn hvert datapunkt xi til det nærmeste mean mj\n    - beregn for hver nu dannede klynge j det nye mean mj\n    - stopbetingelse: means forbliver uændrede\nOutput:\n  k klynger af datapunkter\n  k means for klyngerne\n```\n\nLæs mere (på tysk): [k-means-algoritmen](https://de.wikipedia.org/wiki/K-Means-Algorithmus)"
+  },
+  "s6Stop": {
+    "markdown": "**Besvar** kort følgende spørgsmål: Hvorfor er det en fornuftig stopbetingelse, at means forbliver uændrede?"
+  },
+  "s6KMeansNote": {
+    "markdown": "k-means-algoritmen blev betragtet, fordi dens fremgangsmåde ligner k-nærmeste-naboer-algoritmen. Sammenlignet med andre clusteringmetoder giver den ofte gode resultater på højdimensionale data som f.eks. billeders værdivektorer. En begrænsning er dog, at antallet af klynger, der skal dannes (k), skal vælges på forhånd. Et forkert valg kan påvirke resultatet negativt."
+  },
+  "s6Known": {
+    "markdown": "Antag, at vi fylder en database med en stor mængde ansigter, hvis navne vi allerede kender.\n\nVi kender nu allerede k-nærmeste-naboer-algoritmen, som kan bruges til at tilordne et nyt ansigt til en klynge/en person."
+  },
+  "s6UnknownTitle": "Ukendte personer",
+  "s6Unknown": {
+    "markdown": "Hvad sker der, hvis et ansigt skal tilordnes en person, som ikke findes i databasen? **Besvar** kort dette spørgsmål.\n\nTip: Der sker altid en tilordning."
+  },
+  "s6UnequalTitle": "Klynger af forskellig størrelse",
+  "s6Unequal": {
+    "markdown": "Hvad kan der ske, hvis to klynger (af ansigter), der ligger tæt på hinanden, er meget forskellige i antallet af billeder? **Besvar** kort dette spørgsmål ved hjælp af det følgende billede.\n\nTip: Betragt tilordningen med k = 5 for k-nærmeste-naboer-algoritmen. (Hvilken klynge tilordnes punktet, og hvilken burde det tilordnes?)"
+  },
+  "s6DatabaseTitle": "En god database",
+  "s6Database": {
+    "markdown": "**Nævn** nogle egenskaber, som en database bør have, for at den er bedre egnet til ansigtsgenkendelse. **Begrund** dem kort.\n\nTip: Egenskaber baseret på de to opgaver om ukendte personer og klynger af forskellig størrelse er nok, men du må gerne komme med flere formodninger. (I kapitlet „Fra billede til værdivektor“ står der også to mulige krav.)"
+  },
+  "s7Title": "Implementere (k nærmeste naboer | ekstra)",
+  "s7Intro": {
+    "markdown": "Det følgende kapitel er frivilligt, og hvis du bliver færdig med arbejdshæftet før tid, kan du arbejde med det bagefter.\n\nNu implementerer vi en forenklet klassifikator for k-nærmeste-naboer-algoritmen i Python. De følgende funktioner gøres færdige i editoren. Vi betragter todimensionale punkter, men andre dataformater kan implementeres på lignende måde. Hvis du har grundlæggende problemer med at redigere og køre kode, så spørg din lærer."
+  },
+  "s7FormatTitle": "Dataformat",
+  "s7Format": {
+    "markdown": "De data, der bruges, og som algoritmen skal afprøves på, har følgende form:\n\n**Allerede mærkede punkter:**\n\n```\npunkte = [[x-koordinat, y-koordinat], ..., [x-koordinat, y-koordinat]]\nkennzeichnungen = [mærkat, ..., mærkat]\n```\n\naltså er:\n\n| Udtryk | Betydning |\n| --- | --- |\n| `punkte[i]` | koordinaterne for det i-te punkt |\n| `punkte[i][0]` | x-koordinaten for det i-te punkt |\n| `punkte[i][1]` | y-koordinaten for det i-te punkt |\n| `kennzeichnungen[i]` | mærkatet for det i-te punkt |\n\n**Nyt punkt, der skal indsættes:** `neu = [x-koordinat, y-koordinat]`, altså er `neu[0]` x-koordinaten og `neu[1]` y-koordinaten for det nye punkt.\n\n**Antal naboer:** `k` = et naturligt tal større end eller lig med 1\n\n**Punkter:** `P = [x-koordinat, y-koordinat]`"
+  },
+  "s7DistanceTitle": "Afstand",
+  "s7Distance": {
+    "markdown": "For at kunne vurdere, hvilke punkter der er de nærmeste naboer til et punkt, skal vi bruge en funktion, der bestemmer afstanden mellem to punkter. Den euklidiske afstand d mellem to punkter P1(x1, y1), P2(x2, y2) er defineret ved:\n\nd = √((x1 − x2)² + (y1 − y2)²)"
+  },
+  "s7AbstandTitle": "Afstanden mellem to punkter",
+  "s7AbstandTask": {
+    "markdown": "**Gør** koden til funktionen `abstand()` (afstand) **færdig**. Den får to punkter som beskrevet ovenfor som input og returnerer den euklidiske afstand."
+  },
+  "s7KnnLead": {
+    "markdown": "Nu vil vi implementere k-nærmeste-naboer-algoritmen. Den får værdierne `punkte` (punkter), `kennzeichnungen` (mærkater), `neu` (ny) og `k` som ovenfor som input og returnerer det mærkat, det nye punkt tilordnes.\n\nTips:\n\n- Det nye punkt `neu` skal ikke indsættes i listen `punkte`.\n- Listen `reihenfolge` (rækkefølge) er allerede givet: Den indeholder punkternes numre, sorteret efter deres afstand til `neu`."
+  },
+  "s7KnnTitle": "k-nærmeste-naboer-algoritmen",
+  "s7KnnTask": {
+    "markdown": "**Gør** funktionen `knn()` **færdig**. Der mangler kun:\n\n1. at bestemme de k nærmeste naboer ved hjælp af den sorterede liste,\n2. at bestemme det hyppigste mærkat blandt de k nærmeste naboer.\n\nTestene kontrollerer, om `knn()` returnerer de forventede resultater."
+  },
+  "s7TieTitle": "Implementere uafgjort (ekstraopgave)",
+  "s7Tie": {
+    "markdown": "Du må gerne lave denne opgave nu eller senere. I opgaven om uafgjort har vi allerede kort tænkt over, hvad vi gør, når der er uafgjort om det hyppigste mærkat blandt naboerne. **Implementer** din løsning i editoren, eller **skriv** passende pseudokode til din idé."
+  },
+  "testAbstand": "abstand() returnerer afstanden 5 for [0, 0] og [3, 4], ligeledes for [1, 2] og [4, 6], og 0 for to ens punkter.",
+  "testKnnOne": "knn() tilordner [9, 9] med k = 1 til det nærmeste punkt [10, 10]: B.",
+  "testKnnThree": "knn() tilordner [9, 9] med k = 3 til det hyppigste mærkat blandt de tre nærmeste punkter: A.",
+  "testKnnThreeLabels": "knn() tilordner [5, 5] med k = 3 korrekt blandt tre mærkater: C.",
+  "s8Title": "Anvendelse på rigtige billeddata",
+  "s8Intro": {
+    "markdown": "Vi er nu færdige med det tekniske grundlag og har allerede lært nogle fejlkilder at kende, der kan få noget til at gå galt i ansigtsgenkendelsesprocessen. Nu ser vi på nogle af disse ting på rigtige billeddata og vil se, at det for det meste virker, men ikke altid."
+  },
+  "s8VectorsLead": {
+    "markdown": "**Billeder til værdivektorer:** For de fleste ansigter gik det uden problemer at lave værdivektorerne, men der var også nogle få tilfælde, hvor det mislykkedes."
+  },
+  "s8FailuresTitle": "Mislykkede gitre",
+  "s8Failures": {
+    "markdown": "Ved billederne med de følgende numre gik noget galt, da gitrene blev lavet. **Se på** hvert billede og dets gitter, og **nævn** en mulig fejlårsag for hvert."
+  },
+  "s8Picture": "Person, billede",
+  "person0": "Person 0, billede 63",
+  "person1": "Person 1, billede 60",
+  "person2": "Person 2, billede 35",
+  "person3": "Person 3, billede 219",
+  "person5": "Person 5, billede 52",
+  "s8Cause": "mulig fejlårsag",
+  "s8MoreTitle": "Flere fejlkilder (ekstraopgave)",
+  "s8More": {
+    "markdown": "Denne opgave kan laves nu eller senere. **Nævn** nogle flere egenskaber ved ansigter eller billedoptagelser, som kan få dannelsen af en værdivektor til at gå galt."
+  },
+  "s9Title": "Samfundsmæssig refleksion",
+  "s9Uses": {
+    "markdown": "Ansigtsgenkendelse bruges på mange områder. For eksempel:\n\n- til at låse smartphones op\n- ved grænser og i lufthavne\n- i politiets overvågning\n- i markedsføring\n- ved automatisk organisering af fotos\n\nTrods høj nøjagtighed er mange systemer ikke neutrale; de afspejler de data, de er trænet med."
+  },
+  "s9OrderTitle": "Forløbet i en ansigtsgenkendelse (repetition)",
+  "s9OrderLead": {
+    "markdown": "De følgende trin beskriver det generelle forløb i en ansigtsgenkendelse. Lad os se igen på, hvordan den proces, vi har lært, forløber."
+  },
+  "s9Order": {
+    "markdown": "**Sæt** de følgende trin i en fornuftig rækkefølge."
+  },
+  "s9Step1": {
+    "markdown": "**Optage et billede:** få billeder, f.eks. fra et kamera"
+  },
+  "s9Step2": {
+    "markdown": "**Finde ansigtet:** bestemme ansigtets position i billedet"
+  },
+  "s9Step3": {
+    "markdown": "**Udtrække kendetegn:** ansigtets form, afstanden mellem øjnene, …"
+  },
+  "s9Step4": {
+    "markdown": "**Sammenligne med kendte ansigter:** sammenholde med en database"
+  },
+  "s9Step5": {
+    "markdown": "**Give resultatet:** blev personen genkendt/tilordnet?"
+  },
+  "s9CausesTitle": "Tekniske fejlkilder (repetition)",
+  "s9Causes": {
+    "markdown": "Vi har allerede fundet nogle fejlkilder i ansigtsgenkendelse. **Nævn** mindst tre årsager til, at noget kan gå galt på det tekniske plan ved ansigtsgenkendelse.\n\nTip: Nogle af dem har vi allerede lært at kende."
+  },
+  "s9DatabasesTitle": "Store databaser",
+  "s9Databases": {
+    "markdown": "**Forklar**, hvorfor ansigtsgenkendelsessystemer er afhængige af store databaser med ansigtsdata."
+  },
+  "s9MaterialATitle": "Materiale A (infotekst)",
+  "s9MaterialA": {
+    "markdown": "I nogle lande er man allerede ved at opbygge store nationale databaser, som indeholder biometriske data som ansigter, fingeraftryk og øjne.\n\nTilhængere argumenterer for, at forbrydelser derved kan opklares hurtigere og terrorangreb forhindres. Også i hverdagen er teknikken praktisk, for eksempel til at låse mobiltelefoner op eller registrere fremmøde.\n\nKritikere advarer dog mod en overvågningsstat. Hvis hver person konstant overvåges på gader, på banegårde, i lufthavne eller under indkøb, lider retten til privatliv. Desuden kan data blive stjålet eller misbrugt.\n\nEt andet problem er, at ansigtsgenkendelsessystemer ikke er fejlfri. Nogle undersøgelser viser, at visse grupper (f.eks. på grund af etnicitet eller køn) oftere genkendes forkert. Det kan føre til diskrimination."
+  },
+  "s9MaterialBTitle": "Materiale B (tabel)",
+  "s9MaterialB": {
+    "markdown": "| Muligheder | Risici |\n| --- | --- |\n| Mere sikkerhed i offentlige rum | Tab af privatliv |\n| Hurtigere at finde eftersøgte personer | Fare for en overvågningsstat |\n| Komfort (mobil, paskontrol) | Misbrug af data fra fremmede eller myndigheder |\n| Personalisering | Diskrimination på grund af fejlagtig genkendelse |"
+  },
+  "s9CompareTitle": "Muligheder og risici",
+  "s9Compare": {
+    "markdown": "**Sammenlign** ved hjælp af materialerne A og B mulighederne og risiciene ved ansigtsgenkendelse."
+  },
+  "s9JudgeTitle": "Nytte eller risici?",
+  "s9Judge": {
+    "markdown": "**Vurder**, om nytten af ansigtsgenkendelse opvejer risiciene. Kom også ind på problemet med mulig diskrimination og på ansigtsgenkendelsessystemernes tekniske svagheder."
+  },
+  "s9End": {
+    "markdown": "Nu er du nået til slutningen af arbejdshæftet. Hvis andre elever er færdige, kan I sammen diskutere følgende spørgsmål:\n\n„Hvor sætter I grænsen? På hvilke områder ville I gå ind for ansigtsgenkendelse, og på hvilke områder ser I kritisk på brugen?“\n\nEllers kan du nu lave ekstraopgaver, som du har sprunget over, eller fordybe dig på egen hånd i de følgende kilder.\n\n**Held og lykke!**\n\nKilder til fordybelse (på tysk):\n\n- fagligt: [Automatische Gesichtserkennung: Methoden und Anwendungen](http://www.medien.ifi.lmu.de/fileadmin/mimuc/hs_ws0506/papers/Automatische_Gesichtserkennung.pdf)\n- samfundsmæssigt: [Gesichtserkennung – Technologie zwischen Unterstützung und Unterdrückung](https://www.fotomuseum.ch/wp-content/uploads/2023/12/Gesichtserkennung_DE.pdf)\n- juridisk: [Gesichtserkennung – Ein Diskussionsbeitrag zur Regulierung der Technologie](https://www.bidt.digital/wp-content/uploads/sites/2/2022/08/bidt-Reihe-Impulse-3-Gesichtserkennung_Online.pdf)"
+  },
+  "s1TitleImage": {
+    "image": "faceRecognition/computer-erkennt.png",
+    "caption": "George W. Bushs ansigt (LFW Dataset (2007))",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s3VectorImage": {
+    "image": "faceRecognition/gesicht-zu-wertevektor.png",
+    "caption": "Fra ansigt til værdivektor (Tony Blair, LFW Dataset (2007))",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s3GridImage": {
+    "image": "faceRecognition/gesicht-zu-punktegatter.png",
+    "caption": "Fra ansigt til punktgitter (Hugo Chávez, LFW Dataset (2007))",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s3TwoGrids": {
+    "image": "faceRecognition/zwei-gatter.png",
+    "caption": "Sammenligne to gitre",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s3PointsImage": {
+    "image": "faceRecognition/punkte-2d.png",
+    "caption": "Ansigter som punkter i 2D",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s3AssignImage": {
+    "image": "faceRecognition/punkt-zuordnen.png",
+    "caption": "Tilordne et punkt til en klynge",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s4Portraits": {
+    "image": "faceRecognition/vier-portraets.png",
+    "caption": "Billeder fra LFW Dataset (2007)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s5NearestImage": {
+    "image": "faceRecognition/drei-nachbarn.png",
+    "caption": "Det nye punkt og dets naboer",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s5VotesK3K1": {
+    "image": "faceRecognition/knn-k3-k1.png",
+    "caption": "k = 3 og k = 1",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s5VotesK5": {
+    "image": "faceRecognition/knn-k5.png",
+    "caption": "k = 5",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s5VotesK2": {
+    "image": "faceRecognition/knn-k2.png",
+    "caption": "k = 2",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s6KMeansImage": {
+    "image": "faceRecognition/k-means.png",
+    "caption": "k-means-algoritmen, iteration 0, 5 og 13 (https://en.wikipedia.org/wiki/File:K-means_convergence.gif)",
+    "copyright": {
+      "licence": "cc",
+      "author": "Chire (Wikimedia Commons)"
+    }
+  },
+  "s6UnequalImage": {
+    "image": "faceRecognition/ungleiche-cluster.png",
+    "caption": "To klynger af forskellig størrelse",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s8Image": {
+    "image": "faceRecognition/bild-und-gatter.png",
+    "caption": "Billede og gitter (LFW Dataset (2007))",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s8Person0Image": {
+    "image": "faceRecognition/fehler-person0-bild63.png",
+    "caption": "Person 0, billede 63: billede og gitter",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s8Person1Image": {
+    "image": "faceRecognition/fehler-person1-bild60.png",
+    "caption": "Person 1, billede 60: billede og gitter",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s8Person2Image": {
+    "image": "faceRecognition/fehler-person2-bild35.png",
+    "caption": "Person 2, billede 35: billede og gitter",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s8Person3Image": {
+    "image": "faceRecognition/fehler-person3-bild219.png",
+    "caption": "Person 3, billede 219: billede og gitter",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s8Person5Image": {
+    "image": "faceRecognition/fehler-person5-bild52.png",
+    "caption": "Person 5, billede 52: billede og gitter",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  }
+}

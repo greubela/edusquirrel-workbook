@@ -8,7 +8,6 @@
 .evacuation-fields { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); align-items: center; gap: var(--space-sm) var(--space-md); }
 .evacuation-fields > :is(label, [role="group"]) { display: contents; }
 .evacuation-fields :is(input:not([type="checkbox"], [type="range"]), select) { box-sizing: border-box; width: 100%; min-width: 0; margin-inline: 0; padding: var(--space-xs) var(--space-sm); }
-.evacuation-fields .number-spinner__button { padding: 0 var(--space-sm); font-size: var(--font-size-smaller); }
 .evacuation-fields input[type="checkbox"] { justify-self: start; margin-inline: 0; }
 .evacuation-panel textarea { box-sizing: border-box; width: 100%; font-family: var(--font-family-code); word-break: break-all; }
 .evacuation-choices { display: flex; flex-wrap: wrap; gap: var(--space-xs); }

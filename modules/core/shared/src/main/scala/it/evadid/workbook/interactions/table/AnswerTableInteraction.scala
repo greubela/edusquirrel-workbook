@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.table
 
+import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.core.util.error.SerializedException
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -37,12 +38,19 @@ case class EditableTableCell(expected: Option[Seq[AcceptedAnswer]] = None, choic
 
 object EditableTableCell {
 
+  /** How a cell reads a number written into it. */
+  val numberMode: NumberMode = NumberMode.Decimal
+
   /** How an answer stores `choice`. */
   def choiceValue(choice: LanguageMapContentId): String = choice.fullId
 
   /** A cell offering `choices`, of which `expected` is the right one when given. */
   def choice(choices: Seq[LanguageMapContentId], expected: Option[LanguageMapContentId] = None): EditableTableCell =
     EditableTableCell(expected.map(right => List(AcceptedAnswer.Spelling(choiceValue(right)))), choices)
+
+  /** A choice between `yes` and `no` (e.g. a tick box: ticked or not), right where `expected` is given. */
+  def binary(yes: LanguageMapContentId, no: LanguageMapContentId, expected: Option[Boolean] = None): EditableTableCell =
+    choice(List(yes, no), expected.map(if _ then yes else no))
 
 }
 
@@ -108,21 +116,19 @@ case class AnswerTableInteraction(elementId: ElementId, caption: LanguageMapCont
   /** Indices of the filled editable cells whose value is not accepted. */
   override def wrongParts(answer: TableAnswer): Set[Int] =
     editableCells.zip(answer.values).zipWithIndex.collect { case ((cell, value), index)
-      if value.trim.nonEmpty && cell.expected.exists(expected => !AcceptedAnswers.accepts(expected, value)) => index
+      if value.trim.nonEmpty && cell.expected.exists(expected => !AcceptedAnswers.accepts(expected, value, EditableTableCell.numberMode)) => index
     }.toSet
 
 }
 
 object AnswerTableInteraction {
 
-  /** A table whose every cell the learner fills in, without expected answers; caption and labels are the entries
-    * `<languageMapId>/<key>`.
+  /** A table whose every cell the learner fills in, without expected answers; without `rowHeader`, the row labels'
+    * column has the default heading.
     */
-  def editable(elementId: ElementId, languageMapId: String, caption: String, rowKeys: Seq[String], columnKeys: Seq[String]): AnswerTableInteraction = {
-    def id(key: String) = LanguageMapContentId(s"$languageMapId/$key")
-
-    AnswerTableInteraction(elementId, id(caption), rowKeys.map(id), columnKeys.map(id), rowKeys.map(_ => columnKeys.map(_ => EditableTableCell())))
-  }
+  def editable(elementId: ElementId, caption: LanguageMapContentId, rows: Seq[LanguageMapContentId], columns: Seq[LanguageMapContentId],
+      rowHeader: Option[LanguageMapContentId] = None): AnswerTableInteraction =
+    AnswerTableInteraction(elementId, caption, rows, columns, rows.map(_ => columns.map(_ => EditableTableCell())), rowHeader)
 
   val factory = new WorkbookElementFactory.SimpleWorkbookElementFactory[AnswerTableInteraction] {
     override protected val constructorFieldOrder = List("elementId", "caption", "rowLabels", "columnLabels", "rows", "rowHeader", "hintCards")

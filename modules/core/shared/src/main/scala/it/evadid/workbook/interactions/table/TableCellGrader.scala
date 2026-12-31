@@ -20,7 +20,7 @@ case class TableCellGrader(index: Int, expected: Seq[AcceptedAnswer]) extends Wo
 
   override protected def handleGrading(state: TableAnswer, context: ExecutionContextInformation) = Future {
     require(state.values.indices.contains(index), "Stored table dimensions do not match the exercise")
-    Assessment(if AcceptedAnswers.accepts(expected, state.values(index)) then Verdict.Correct else Verdict.Incorrect)
+    Assessment(if AcceptedAnswers.accepts(expected, state.values(index), EditableTableCell.numberMode) then Verdict.Correct else Verdict.Incorrect)
   }(using context.futureExecutionContext)
 }
 

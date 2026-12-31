@@ -15,7 +15,6 @@ there. Check that a finding still holds before starting; remove it here once it 
 4. Snap adaptations in one way (section 9).
 5. CSS base layer and status tokens (section 10), together with the open line-height scale
    ([code-cleanup candidates](../code-cleanup/candidates.md)).
-6. One workbook register (section 12).
 
 ## 1. Language knowledge without one place
 
@@ -23,10 +22,8 @@ The rules per programming language live in one `LanguageProfile` per language, r
 ([language profile](../../architecture/language-profile.md)); its open points are listed there. Still deciding by
 `language == …` outside the profiles (about 80 comparisons in core and client main code):
 
-- **Intrinsics:** `IntrinsicSpellings.unsupportedCall` (hard-coded Python and Java sets), `ReadIntrinsicCalls` (`pi`),
-  `ArduinoIntrinsics`, `ListIntrinsics` (length attribute or function).
-- **Binding:** the per-language call cases of `CallBinding` and `ParsedProgramBuilder`
-  ([code-cleanup candidates](../code-cleanup/candidates.md)).
+- **Intrinsics and binding:** the remaining cases and the writers' hand-written spellings are listed in the
+  [code-cleanup candidates](../code-cleanup/candidates.md) ("What a library call means per language").
 - **Further places:** `MemberCompletion`, `WritingSteps` (empty Python module), `KnownDependencies`,
   `RunnableProgram`, `ElementTemplate` (start language).
 
@@ -165,12 +162,10 @@ and main code only tests use (`successOrThrow`, `HtmlTabbedElement.selectable`, 
 
 ## 12. Infrastructure and embedded programs
 
-- No workbook register: `DigitalWorkbookCatalog`, `SiteRoute.formerFolders`, `SingleExercise` and the design
-  workbook map name ↔ id ↔ factory each.
 - MathWorld (React/TS/Vite) is built in every CI run but not by the webspace deploy; the standalone pages load
   `structure-editor.css` and with it the platform's global rules.
 - `CompressionExperiment` repeats the rules of the JS original with a different metadata rule; its generators depend on
-  fragile text positions. `import-phishing-mails.py` no longer produces the checked-in file.
+  fragile text positions.
 - Deployment: the MySQL version in five places, `server.env` validated twice, library versions split between
   `build.sbt` and `project/Dependencies.scala`, the MIME table three times in `tools/dev`, dev origins in the
   production CSP of `app.html`; worker and server build the error `ExecutionClientResponse` each themselves.

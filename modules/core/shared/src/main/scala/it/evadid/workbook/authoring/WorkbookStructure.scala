@@ -40,23 +40,24 @@ object WorkbookStructure {
   }
 
   /** `workbook` with the element `id` replaced by `change` of it; `Left` names why it cannot be. */
-  def replace(workbook: Workbook, id: ElementId)(change: WorkbookElement => WorkbookElement): Either[String, Workbook] = {
-    def inside(element: WorkbookElement): Either[String, WorkbookElement] =
+  def replace(workbook: Workbook, id: ElementId)(change: WorkbookElement => WorkbookElement): Either[WorkbookEditProblem, Workbook] = {
+    def inside(element: WorkbookElement): Either[WorkbookEditProblem, WorkbookElement] =
       if element.elementId == id then Right(change(element))
       else if !element.allChildrenFullSubtree.exists(_.elementId == id) then Right(element)
       else {
-        val children = element.childrenOfThisElement.foldRight(Right(Nil): Either[String, List[WorkbookElement]]) { (child, rest) =>
+        val children = element.childrenOfThisElement.foldRight(Right(Nil): Either[WorkbookEditProblem, List[WorkbookElement]]) { (child, rest) =>
           rest.flatMap(done => inside(child).map(_ :: done))
         }
-        children.flatMap(withChildren(element, _).toRight(s"Elements inside ${element.elementId} cannot be changed here."))
+        children.flatMap(withChildren(element, _).toRight(WorkbookEditProblem.FixedChildren(element.elementId)))
       }
 
     if !workbook.sections.exists(section => section.elementId == id || section.allChildrenFullSubtree.exists(_.elementId == id))
-    then Left(s"No element $id in the workbook.")
-    else workbook.sections.foldRight(Right(Nil): Either[String, List[WorkbookSection]]) { (section, rest) =>
+    then Left(WorkbookEditProblem.NoElement(id))
+    else workbook.sections.foldRight(Right(Nil): Either[WorkbookEditProblem, List[WorkbookSection]]) { (section, rest) =>
       rest.flatMap(done => inside(section).flatMap {
         case changed: WorkbookSection => Right(changed :: done)
-        case _ => Left("A section stays a section.")
+        // Only the editor's own code could replace a section by another element: a technical failure, not a refusal.
+        case other => Left(WorkbookEditProblem.Failed(s"${other.elementId} replaces a section by another element."))
       })
     }.map(sections => relinked(workbook.copy(sections = sections)))
   }

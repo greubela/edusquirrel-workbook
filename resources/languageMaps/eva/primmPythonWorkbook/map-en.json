@@ -2,26 +2,16 @@
   "workbookTitle": "Getting started with Python using PRIMM",
   "overviewSection": "Overview",
   "overviewText": {
-    "markdown": "The worksheets introduce Python following the PRIMM principle: first you predict what a program does (*Predict*), run it (*Run*), investigate it (*Investigate*), change it (*Modify*) and finally write your own code (*Make*). You write and run programs right here in the editor."
+    "markdown": "Welcome to Python!\n\nPython is a very **high-level programming language**, which means: its commands are very close to natural language. Assembler, by comparison, is a programming language close to a machine language at the processor level and works with the basic commands. The advantage of assembler is that programming is incredibly efficient, because every bit can be moved and processed individually.\n\nAs we have already seen in Johnny, programs in assembler are extremely tedious to write and require a deep understanding of the individual commands and how they can be used. They are therefore unsuitable for getting started with extensive programming."
   },
-  "credits": {
-    "markdown": "Worksheets: Maximilian Droste, [Digitales Arbeitsblatt PRIMM](https://github.com/doktoroste/digitales-arbeitsblatt-primm)."
-  },
+  "shortAnswerCriterion": "The answer is right if its meaning matches the solution. Wording, spelling, capitalisation, articles, synonyms and the language (German, English or Danish) do not matter; a whole sentence is as right as a single word. For a wrong answer, do not give the solution away; say where in the code the learner should look again.",
   "introductionTitle": "Introduction",
-  "programTitle": "Program",
-  "codeHelpersTitle": "Explanations of the code",
+  "programTitle": "The program",
+  "programTextTitle": "The program text",
+  "comparePredictionHint0": "Look at your prediction from task 1 again and compare it step by step with what the program prints or draws.",
+  "comparePredictionHint1": "If the result differs, find the line from which your prediction no longer holds and think about what that command actually does.",
+  "codeHelpersTitle": "Further explanations",
   "runEditorTitle": "Run the code",
-  "surveyTitle": {
-    "markdown": "**Feedback on the task**"
-  },
-  "surveyLiked": "How did you like the task? (-- = not at all, ++ = very much)",
-  "surveyConfident": "How sure are you that your answer is correct? (-- = unsure, ++ = sure)",
-  "surveyProblems": "Were there any problems while working on the task? You can leave feedback on the task here.",
-  "surveyScale0": "--",
-  "surveyScale1": "-",
-  "surveyScale2": "o",
-  "surveyScale3": "+",
-  "surveyScale4": "++",
   "checkLoop": "The code uses a loop.",
   "checkDifference": "The program prints only the difference 5.",
   "checkProduct": "The program prints only the product 50.",
@@ -64,7 +54,7 @@
   "checkStops": "A list contains exactly the required stops in the right order.",
   "einstiegTitle": "From assembler code to Python: a first introduction",
   "einstiegDescription": {
-    "markdown": "Welcome to Python!\n\nPython is a very **high-level programming language**, which means: its commands are very close to natural language. Assembler, by comparison, is a programming language close to a machine language at the processor level and works with the basic commands. The advantage of assembler is that programming is incredibly efficient, because every bit can be moved and processed individually.\n\nAs we have already seen in Johnny, programs in assembler are extremely tedious to write and require a deep understanding of the individual commands and how they can be used. They are therefore unsuitable for getting started with extensive programming.\n\nThe picture shows assembler code that you should already know from Johnny. In this introductory exercise you will analyse a simple Python program that is supposed to do exactly the same."
+    "markdown": "The picture shows assembler code that you should already know from Johnny."
   },
   "einstiegImage": {
     "image": "primmPython/01_python_maschinencode.jpg",
@@ -75,6 +65,9 @@
       "licence": "cc",
       "author": "Pablo BD"
     }
+  },
+  "einstiegProgramIntro": {
+    "markdown": "In this introductory exercise you will analyse a simple Python program that is supposed to do exactly the same."
   },
   "einstiegHelper0Title": {
     "markdown": "`a`"
@@ -109,11 +102,11 @@
   "einstiegT0S1Task": "State the expected output of the code.",
   "einstiegT0S1Option0": "5",
   "einstiegT0S1Explanation0": {
-    "markdown": "The code first assigns the values `5` and `7` to the variables `a` and `b`. Then the two values are added and the result is stored in the variable `c`. The output is therefore not `5` but the result of the addition."
+    "markdown": "`5` is the value of the variable `a`. But the program outputs `c`. Look again at which value is stored in `c`."
   },
   "einstiegT0S1Option1": "7",
   "einstiegT0S1Explanation1": {
-    "markdown": "The code first assigns the values `5` and `7` to the variables `a` and `b`. Then the two values are added and the result is stored in the variable `c`. The output is therefore not `7` but the result of the addition."
+    "markdown": "`7` is the value of the variable `b`. But the program outputs `c`. Look again at which value is stored in `c`."
   },
   "einstiegT0S1Option2": "12",
   "einstiegT0S1Explanation2": {
@@ -121,7 +114,7 @@
   },
   "einstiegT0S1Option3": "57",
   "einstiegT0S1Explanation3": {
-    "markdown": "The code first assigns the values `5` and `7` to the variables `a` and `b`. Since both values are whole numbers, they are then added and the result is stored in the variable `c`. The output is therefore not `57` but the result of the addition."
+    "markdown": "`57` is what you get by writing `5` and `7` next to each other. Think about whether `a` and `b` are texts or numbers here and what `+` does with them."
   },
   "einstiegT0S2Task": {
     "markdown": "State the expected output of the code with the values `a = 24` and `b = 18`."
@@ -368,11 +361,11 @@
   "turtleWhileT0S0Task": "State how many times the loop in line 6 repeats.",
   "turtleWhileT0S0Option0": "1 time",
   "turtleWhileT0S0Explanation0": {
-    "markdown": "The loop runs as long as the condition `laenge < 200` holds. The variable `laenge` starts at `5` and is increased by `2` in every pass of the loop. So the loop runs until `laenge` reaches or exceeds the value `200`. In total, the loop runs `98` times."
+    "markdown": "The loop does not run only once: after every pass the condition `laenge < 200` is checked again. Think about how often it holds."
   },
   "turtleWhileT0S0Option1": "50 times",
   "turtleWhileT0S0Explanation1": {
-    "markdown": "The loop runs as long as the condition `laenge < 200` holds. The variable `laenge` starts at `5` and is increased by `2` in every pass of the loop. So the loop runs until `laenge` reaches or exceeds the value `200`. In total, the loop runs `98` times."
+    "markdown": "It would be 50 passes if `laenge` grew by 4 in every pass. Look again at how much `laenge` actually increases and at which value it starts."
   },
   "turtleWhileT0S0Option2": "98 times",
   "turtleWhileT0S0Explanation2": {
@@ -380,15 +373,15 @@
   },
   "turtleWhileT0S0Option3": "100 times",
   "turtleWhileT0S0Explanation3": {
-    "markdown": "The loop runs as long as the condition `laenge < 200` holds. The variable `laenge` starts at `5` and is increased by `2` in every pass of the loop. So the loop runs until `laenge` reaches or exceeds the value `200`. In total, the loop runs `98` times."
+    "markdown": "It would be 100 passes if `laenge` started at `0` and grew by `2` in every pass. Look again at which value `laenge` starts with."
   },
   "turtleWhileT0S0Option4": "195 times",
   "turtleWhileT0S0Explanation4": {
-    "markdown": "The loop runs as long as the condition `laenge < 200` holds. The variable `laenge` starts at `5` and is increased by `2` in every pass of the loop. So the loop runs until `laenge` reaches or exceeds the value `200`. In total, the loop runs `98` times."
+    "markdown": "The loop starts at `5` and runs up to `200`. That would indeed be 195 steps if the loop ran once for every number in between. But look closely again at whether that is actually the case."
   },
   "turtleWhileT0S0Option5": "200 times",
   "turtleWhileT0S0Explanation5": {
-    "markdown": "The loop runs as long as the condition `laenge < 200` holds. The variable `laenge` starts at `5` and is increased by `2` in every pass of the loop. So the loop runs until `laenge` reaches or exceeds the value `200`. In total, the loop runs `98` times."
+    "markdown": "The `200` in the condition `laenge < 200` is a limit for the value of `laenge`, not the number of passes. Look at which value `laenge` starts with and how much it grows in every pass."
   },
   "turtleWhileT0S1Task": "Describe or sketch the graphical output you expect from the code. You can also make a rough drawing, e.g. in Paint.",
   "turtleWhileT0S1Phrasing": {
@@ -761,11 +754,11 @@
   },
   "turtleVerzweigungenT2S1Option0": "is greater than 2.",
   "turtleVerzweigungenT2S1Explanation0": {
-    "markdown": "The condition in line 8 checks whether the variable `i` is an even number. This is done by the expression `i % 2 == 0`, which uses the modulo operator to check whether the remainder of dividing `i` by `2` equals `0`."
+    "markdown": "The condition `i % 2 == 0` does not compare `i` with `2`. Look at what the operator `%` calculates."
   },
   "turtleVerzweigungenT2S1Option1": "is less than 2.",
   "turtleVerzweigungenT2S1Explanation1": {
-    "markdown": "The condition in line 8 checks whether the variable `i` is an even number. This is done by the expression `i % 2 == 0`, which uses the modulo operator to check whether the remainder of dividing `i` by `2` equals `0`."
+    "markdown": "The condition `i % 2 == 0` does not compare `i` with `2`. Look at what the operator `%` calculates."
   },
   "turtleVerzweigungenT2S1Option2": "is an even number.",
   "turtleVerzweigungenT2S1Explanation2": {
@@ -773,7 +766,7 @@
   },
   "turtleVerzweigungenT2S1Option3": "is an odd number.",
   "turtleVerzweigungenT2S1Explanation3": {
-    "markdown": "The condition in line 8 checks whether the variable `i` is an even number. This is done by the expression `i % 2 == 0`, which uses the modulo operator to check whether the remainder of dividing `i` by `2` equals `0`."
+    "markdown": "Almost: the condition checks the remainder of dividing `i` by `2`. Think about for which numbers this remainder is `0`."
   },
   "turtleVerzweigungenT2S2Task": {
     "markdown": "State which kind of value can be passed in the brackets of the function `goto()` in line 3."
@@ -972,7 +965,7 @@
   },
   "verzweigungenT0S0Option0": "Wochenende!",
   "verzweigungenT0S0Explanation0": {
-    "markdown": "When `Freitag` is entered, the output `Fast Wochenende!` (almost weekend) appears. This is because the condition in the `elif` statement holds when the value entered is `Freitag`."
+    "markdown": "`Wochenende!` only appears when the condition in line 2 holds. Check whether it holds for `Freitag`."
   },
   "verzweigungenT0S0Option1": "Fast Wochenende!",
   "verzweigungenT0S0Explanation1": {
@@ -980,7 +973,7 @@
   },
   "verzweigungenT0S0Option2": "Noch ein Arbeitstag.",
   "verzweigungenT0S0Explanation2": {
-    "markdown": "When `Freitag` is entered, the output `Fast Wochenende!` (almost weekend) appears. This is because the condition in the `elif` statement holds when the value entered is `Freitag`."
+    "markdown": "`Noch ein Arbeitstag.` only appears when none of the conditions before it holds. Check the conditions in lines 2 and 4 again for `Freitag`."
   },
   "verzweigungenT0S1Task": "Describe in your own words what the code does.",
   "verzweigungenT0S1Phrasing": {
@@ -1002,6 +995,9 @@
   },
   "verzweigungenT2S1Hint0": {
     "markdown": "Look at the condition of the `if` statement in line 2."
+  },
+  "verzweigungenT2S1Explanation": {
+    "markdown": "The operator `or` is used to combine several conditions in an `if` statement when at least one of them has to be true."
   },
   "verzweigungenT2S2Task": {
     "markdown": "Give the operator that combines several conditions in an `if` statement when all conditions are to be true."
