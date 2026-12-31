@@ -10,6 +10,9 @@ enum Quantity {
 /** A unit a learner may write after a number: its `symbol`, what it measures, its size in the quantity's base unit and
   * the `words` naming it in the workbooks' languages (German, English, Danish, French), lower case, singular and
   * plural. `prefixed` units take the SI prefixes ([[SiPrefix]]): `km`, `kWh`, `Mt`, `Kilowattstunden`.
+  * The words a learner may write live here, apart from the names a reading shows ([[it.evadid.workbook.abstractions.grading.NumberReading]],
+  * language maps): reading must not depend on loaded texts, as in tests and on the server, and accepts every language's
+  * words at once, while a reading names a unit once, in the learner's language.
   */
 enum BaseUnit(val symbol: String, val quantity: Quantity, val factor: BigDecimal, val prefixed: Boolean, val words: Seq[String]) {
   case Metre extends BaseUnit("m", Quantity.Length, 1, true, Seq("meter", "metre", "meters", "metres", "mètre", "mètres"))
@@ -101,7 +104,7 @@ final case class ReadNumber(value: BigDecimal, bound: NumberBound, unit: Option[
     .fold(value)(own => value * own.factor / expected.factor)
 }
 
-/** How a number field reads its numbers: as decimals, or as whole numbers, rounded down; its spinner steps by `step`. */
+/** How a number field reads its numbers: as decimals, or as whole numbers only; its spinner steps by `step`. */
 enum NumberMode derives ReadWriter {
   case Integer, Decimal
 
@@ -120,11 +123,8 @@ enum NumberMode derives ReadWriter {
         text.substring(read.number.end))
   }
 
-  /** The number `text` holds ([[ReadNumber.parse]]), whole in integer mode. */
-  def read(text: String): Option[ReadNumber] = ReadNumber.parse(text).map(read => this match {
-    case Integer => read.copy(value = read.value.setScale(0, BigDecimal.RoundingMode.FLOOR))
-    case Decimal => read
-  })
+  /** The number `text` holds ([[ReadNumber.parse]]); in integer mode only a whole one, so `2.9` reads as no number. */
+  def read(text: String): Option[ReadNumber] = ReadNumber.parse(text).filter(read => this == Decimal || read.value.isWhole)
 }
 
 object ReadNumber {

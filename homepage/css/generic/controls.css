@@ -308,7 +308,8 @@
 /* A number field with step buttons beside it (NumberSpinner): number tasks and the simulators' fields. */
 /* Field and buttons touch and share their straight edge, so they read as one control. */
 .number-spinner { display: flex; align-items: stretch; gap: 0; flex: 1 1 auto; min-width: 0; }
-.number-spinner > input:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* The field (a bare input, or a number answer's field) is square where the buttons join it. */
+.number-spinner > input:first-child, .number-spinner .number-answer__field { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .number-spinner:has(:focus-visible, .number-answer__input:focus) { border-radius: var(--radius-sm); box-shadow: var(--shadow-focus); }
 .number-spinner > :first-child { flex: 1 1 auto; min-width: 0; }
 /* The buttons form one column right of the field, rounded on the outside only and split by a line; each shows a
@@ -317,7 +318,7 @@
     display: inline-flex;
     flex-direction: column;
     flex: 0 0 auto;
-    width: 28px;
+    width: var(--space-xl);
     border: var(--interaction-border);
     border-left: none;
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
@@ -330,7 +331,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 14px;
+    min-height: var(--space-lg);
     padding: 0;
     border: none;
     border-radius: 0;
@@ -342,7 +343,7 @@
 .number-spinner__buttons > .number-spinner__button:hover:not(:disabled) { background: var(--color-button-hover); color: var(--color-focus); }
 .number-spinner__buttons > .number-spinner__button:disabled { opacity: 0.4; cursor: default; }
 .number-spinner__buttons > .number-spinner__button:focus-visible { outline: none; box-shadow: inset var(--shadow-focus); }
-.number-spinner__button > .ui-icon { width: 14px; height: 14px; }
+.number-spinner__button > .ui-icon { width: var(--space-lg); height: var(--space-lg); }
 .number-spinner__button:first-child > .ui-icon { transform: rotate(180deg); }
 
 /* A status shown as a pill (the catalogue's card status, the account page's status): the place sets the tone through

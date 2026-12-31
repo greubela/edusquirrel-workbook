@@ -65,19 +65,20 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
   /** The method of text `language` writes the text operator `*` as, read and written: Java's `repeat`. */
   def repetitionMethod(language: ProgrammingLanguage): Option[String] = Option.when(language == Java)("repeat")
 
-  /** `text` repeated `count` times: the text operator `*`. */
-  private def repeated(text: BeExpression, count: BeExpression): BeExpression = {
-    val definition = CoreLibrary.operatorDefinitionsWithSymbols.collectFirst {
-      case ("*", function) if function.inputs.head.variableType == Text => function
-    }.get
-    BeFunctionCall.fromDefinition(definition, definition.inputs.zip(List(text, count)).toMap)
+  /** The text operator `*`: a text repeated a number of times. */
+  private val repetition: Option[BeDefineFunction] = CoreLibrary.operatorDefinitionsWithSymbols.collectFirst {
+    case ("*", function) if function.inputs.headOption.exists(_.variableType == Text) => function
   }
+
+  /** `text` repeated `count` times ([[repetition]]). */
+  private def repeated(text: BeExpression, count: BeExpression): Option[BeExpression] =
+    repetition.map(definition => BeFunctionCall.fromDefinition(definition, definition.inputs.zip(List(text, count)).toMap))
 
   /** A text's repetition ([[repetitionCount]]), then its methods. */
   override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
     (language, use) => use match {
       case TypedUse.Method(text, name, arguments, _) if text.staticInformationExpression.staticType == Text =>
-        repetitionCount(language, name, arguments).map(count => Resolved.Bound(repeated(text, count)))
+        repetitionCount(language, name, arguments).flatMap(count => repeated(text, count).map(Resolved.Bound(_)))
       case _ => None
     },
     TypedResolution.methods(this, _ == Text)((intrinsic, text, arguments) => Right(call(intrinsic, text, arguments))))

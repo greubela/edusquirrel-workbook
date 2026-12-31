@@ -287,8 +287,6 @@ textarea.workbook-interaction {
     background: var(--color-surface-base);
 }
 
-.number-spinner .number-answer__field { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-
 .number-answer__field:focus-within { border-color: var(--color-focus); }
 
 .number-answer__field > .number-answer__input,

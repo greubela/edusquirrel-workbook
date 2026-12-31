@@ -50,6 +50,8 @@ object NumberReading {
     case NumberBound.Below => Some(InteractionEditorLabel.NumberReading("Below"))
   }
 
+  /** The name a reading shows for `unit`, from the language maps. The words a learner may write stay in [[BaseUnit]]:
+    * reading must not depend on loaded texts and accepts every language's words at once. */
   private def name(unit: BaseUnit): LanguageMapContentId = unit match {
     case BaseUnit.Metre => InteractionEditorLabel.NumberReading("UnitMetre")
     case BaseUnit.Gram => InteractionEditorLabel.NumberReading("UnitGram")
