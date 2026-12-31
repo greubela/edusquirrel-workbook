@@ -14,7 +14,7 @@ import it.evadid.workbook.session.user.UserCommands.{CreateAccountRequest, Login
 import it.evadid.homepage.control.info.WorkbookUserDataAnalyzer
 import it.evadid.homepage.control.model.*
 
-import com.raquo.laminar.api.L.{EventStream, Var}
+import com.raquo.laminar.api.L.{EventStream, Signal, Var}
 import scala.concurrent.*
 import scala.util.{Failure, Success}
 import it.evadid.workbook.content.DigitalWorkbookCatalog
@@ -229,10 +229,24 @@ final class UserSessionControl(val fullInfo: FullInfo) {
   private def signedIn: Option[(AllUserInfo, SignedToken)] =
     fullInfo.current.userInfo.flatMap(info => info.credentials.signedBackendToken.map(info -> _))
 
+  private val autoLoginRunning: Var[Boolean] = Var(false)
+
   /** Restores a local profile (also an anonymous one) or signs in an online account whose cached token the backend
     * accepts. Otherwise the login page stays, pre-filled with the cached name and email, and the cached login is cleared.
     */
-  def tryAutoLogin(): Future[?] = storage.restoreSession().flatMap { cached =>
+  def tryAutoLogin(): Future[?] = {
+    autoLoginRunning.set(true)
+    val attempt = restoreCachedLogin()
+    attempt.onComplete(_ => autoLoginRunning.set(false))
+    attempt
+  }
+
+  /** Whether [[tryAutoLogin]] is running ([[it.evadid.workbook.session.WorkbookPageView.SigningIn]]). A page starts it
+    * once; overlapping attempts are not tracked apart.
+    */
+  val autoLoginPending: Signal[Boolean] = autoLoginRunning.signal.distinct
+
+  private def restoreCachedLogin(): Future[?] = storage.restoreSession().flatMap { cached =>
     cached.orElse(loadSavedProfile()) match {
       case None => Future.failed(SerializedException("No cached login available"))
       case Some(info) =>

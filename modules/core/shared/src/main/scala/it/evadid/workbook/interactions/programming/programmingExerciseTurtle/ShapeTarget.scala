@@ -18,12 +18,12 @@ enum ShapeTarget derives ReadWriter {
   @key("SampleSolution") case SampleSolution(program: ProgrammingState)
   @key("AnyDrawing") case AnyDrawing
 
-  /** The target drawing for a test entering the program at `entry`: a written drawing as it is, else what the sample
-    * solution draws from `entry`; a sample solution that does not complete fails it. A free drawing has none.
+  /** The target drawing for a test entering the program at `entry` with the input `lines`: a written drawing as it is,
+    * else what the sample solution draws so; a sample solution that does not complete fails it. A free drawing has none.
     */
-  def drawing(execution: ExecutionContextInformation, entry: ProgramEntry): Option[Future[TurtleGraphic]] = this match {
+  def drawing(execution: ExecutionContextInformation, entry: ProgramEntry, lines: Seq[String] = Nil): Option[Future[TurtleGraphic]] = this match {
     case Drawing(graphic) => Some(Future.successful(graphic))
-    case SampleSolution(program) => Some(execution.run(program, ProgramRunRequest.graded(entry))
+    case SampleSolution(program) => Some(execution.run(program, ProgramRunRequest.graded(entry, lines))
       .map(run => TurtleGraphic(run.completedTurtleCommands))(using execution.futureExecutionContext))
     case AnyDrawing => None
   }

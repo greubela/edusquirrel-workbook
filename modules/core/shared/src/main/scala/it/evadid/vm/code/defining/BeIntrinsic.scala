@@ -31,6 +31,10 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @key("PrintErr") case PrintErr
   @key("PrintInline") case PrintInline
   @key("PrintInlineErr") case PrintInlineErr
+  /** The next line of the run's input after writing a prompt (Python `input`, Java `Scanner.nextLine`, Snap `ask` and
+    * `answer`): a line of [[it.evadid.vm.execution.ModuleInputs.lines]]; reading past the last one fails the run.
+    */
+  @key("ReadLine") case ReadLine
   /** The text behind a URL. */
   @key("FetchText")
   case FetchText

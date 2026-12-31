@@ -31,7 +31,8 @@ import scala.util.control.NonFatal
 /** With `sharedProgram`, tests can call `run_function("draw_side", [20])` using the
   * translated Python name. Each call initializes fresh module state. `run_program()` runs the test's [[entry]]: the
   * program from its start (`run_program(main=…)` from another main method), or the call `entry` names, which needs
-  * `sharedProgram`.
+  * `sharedProgram`. `run_program(lines=[…])` gives the run input lines, which also needs `sharedProgram`, as an unshared
+  * program runs before the test without input.
   * For either call, `trace_calls=True` records the called functions during that entry point. Each
   * record gives its name, its parent's record index (or None), and its half-open range of commands.
   * Up to eight numeric arguments are available together in `arguments`, otherwise it is None.
@@ -138,13 +139,15 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
 }
 
 object ProgrammingUnitTestGrader {
-  /** The test that the program, run from its entry, prints `expected` (trailing line breaks aside); a failure shows the
-    * expected and the printed text as the failed comparison.
+  /** The test that the program, run from its entry with the input `lines` (none by default), prints `expected`
+    * (trailing line breaks aside); a failure shows the expected and the printed text as the failed comparison.
     */
   def printing(testId: String, expected: String, importance: GradingImportance = GradingImportance.REQUIRED_TEST,
-      publicDescription: Option[LanguageMapContentId] = None): ProgrammingUnitTestGrader =
-    ProgrammingUnitTestGrader(testId,
-      s"""assert run_program()["output"].rstrip("\\n") == ${StringLiteral.quote(expected)}.rstrip("\\n")""", importance, publicDescription)
+      publicDescription: Option[LanguageMapContentId] = None, lines: Seq[String] = Nil): ProgrammingUnitTestGrader = {
+    val input = Option.when(lines.nonEmpty)(lines.map(StringLiteral.quote).mkString("lines=[", ", ", "]")).getOrElse("")
+    val code = s"""assert run_program($input)["output"].rstrip("\\n") == ${StringLiteral.quote(expected)}.rstrip("\\n")"""
+    ProgrammingUnitTestGrader(testId, code, importance, publicDescription, sharedProgram = lines.nonEmpty)
+  }
 
   /** What a test asks of the drawing of its one run besides its assertions. What a call draws is a shape test's
     * ([[it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader]] with its entry).

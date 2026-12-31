@@ -2,7 +2,7 @@ package it.evadid.vm.execution.python
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.ExecutionRecording
-import it.evadid.vm.execution.{ExecutionLimits, ProgramFile}
+import it.evadid.vm.execution.{ExecutionLimits, ModuleInputs, ProgramFile}
 
 /** The Python runtime every Pyodide run of a program uses, a console's ([[PythonConsoleProgram]]) as a unit test's
   * ([[it.evadid.vm.execution.unittest.ProgrammingTestRunner]]): the module `_eva_runtime` ([[bound]]) with
@@ -10,7 +10,8 @@ import it.evadid.vm.execution.{ExecutionLimits, ProgramFile}
   *  - `Run(prelude, budget, report, steps, inputs)`, a run of a program's execution Python: `namespace()` gives the
   *    fresh namespace a run of the program starts in, its recording stubs bound by `prelude` (their calls reach
   *    `_eva_record`, [[ExecutionRecording.record]], which counts them against the budget and reports them; their reads
-  *    answer from the run's `inputs`, `_eva_inputs`, [[ExecutionRecording.inputs]]); while the
+  *    answer from the run's `inputs`, `_eva_inputs`, [[ExecutionRecording.inputs]], and its `input` the lines of
+  *    those inputs, [[ModuleInputs.lines]]); while the
   *    run is entered (`with run:`), what it writes is counted against the budget and reported, and each call of a
   *    function the program defines is reported. The program is its files ([[it.evadid.vm.execution.ProgramFile]]):
   *    `compiled(files)` compiles each under its name, the run's program files from then on, and
@@ -51,7 +52,8 @@ object PythonRuntime {
   /** Python statements that bind `name` to the runtime module, each line indented by `indent`. */
   def bound(name: String, indent: String = ""): String = {
     val names = ujson.Obj("PROGRAM" -> programFile, "TESTS" -> testsFile, "PRELUDE" -> preludeFile,
-      "RECORD" -> ExecutionRecording.record, "INPUTS" -> ExecutionRecording.inputs, "MAX_ITEMS" -> ProgramStep.maxItems,
+      "RECORD" -> ExecutionRecording.record, "INPUTS" -> ExecutionRecording.inputs, "LINES" -> ModuleInputs.linesKey,
+      "END_OF_INPUT" -> ModuleInputs.endOfInput.stripPrefix("EOFError: "), "MAX_ITEMS" -> ProgramStep.maxItems,
       "MAX_ITEM_DEPTH" -> ProgramStep.maxItemDepth, "MAX_VALUE_LENGTH" -> ProgramStep.maxValueLength)
     s"""$name = __import__("types").ModuleType("_eva_runtime")
        |$name.__dict__.update(${names.render()})
@@ -74,7 +76,8 @@ object PythonRuntime {
     s"$runtime.Budget(${limits.maxSteps * runs}, ${limits.maxOutput * runs}, ${limits.maxCommands}, ${limits.maxCalls})"
 
   /** The runtime's Python; [[bound]] defines the names it reads: the file names `PROGRAM`, `TESTS` and `PRELUDE`, the
-    * name of the recording function `RECORD`, the name of the inputs `INPUTS` and the bounds `MAX_ITEMS`, `MAX_ITEM_DEPTH` and
+    * name of the recording function `RECORD`, the name of the inputs `INPUTS`, the key of their lines `LINES` and why
+    * reading past them fails `END_OF_INPUT`, and the bounds `MAX_ITEMS`, `MAX_ITEM_DEPTH` and
     * `MAX_VALUE_LENGTH`.
     */
   private val source: String =
@@ -283,9 +286,19 @@ class Run:
         self.recorders = []
         self.watchers = []
         self.previous = None
+        self.lines_read = 0
+
+    def read_line(self, prompt=""):
+        # Python's input(): the prompt is output, the answer the input's next line; there is none past the last.
+        sys.stdout.write(builtins.str(prompt))
+        lines = self.inputs.get(LINES, [])
+        if self.lines_read >= builtins.len(lines):
+            raise EOFError(END_OF_INPUT)
+        self.lines_read += 1
+        return lines[self.lines_read - 1]
 
     def namespace(self):
-        namespace = {"__name__": "__main__", "println": builtins.print, RECORD: self.record, INPUTS: self.inputs}
+        namespace = {"__name__": "__main__", "println": builtins.print, "input": self.read_line, RECORD: self.record, INPUTS: self.inputs}
         exec(self.prelude, namespace, namespace)
         return namespace
 

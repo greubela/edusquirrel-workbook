@@ -2,12 +2,11 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo}
 
-import it.evadid.workbook.session.AllWorkbookInfo
+import it.evadid.workbook.session.WorkbookPageView
 import it.evadid.homepage.webElements.basic.{FullscreenDialog, ModalDialog, UiIcon}
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.session.user.AllUserInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import org.scalajs.dom
 import org.scalajs.dom.HTMLDivElement
@@ -37,20 +36,28 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   }
   // BODY
 
-  private lazy val workbookBodyDomSignal: Signal[Element] = {
-    val workbookSignal = fullInfo.signals.workbook.distinctByFn((previous, next) =>
-      previous == next && previous.zip(next).forall((a, b) => a.loadedWorkbook eq b.loadedWorkbook))
-    // The body depends only on who is signed in: a changed setting of theirs (e.g. Eva's) must not rebuild it.
+  /** What the page shows ([[WorkbookPageView.of]]); a new view only when it changes, or its workbook is loaded anew. */
+  private lazy val pageView: Signal[WorkbookPageView] = {
+    // The view depends only on who is signed in: a changed setting of theirs (e.g. Eva's) must not rebuild the body.
     val userSignal = fullInfo.signals.user.map(_.map(_.user)).distinct
-    // Construct the registry before any view asks for an interaction's reporters.
-    val watchSignal = workbookSignal.combineWith(userSignal, fullInfo.reporters.all)
-
-    watchSignal.map {
-      case (None, _, _) => HtmlSelectWorkbookElement(fullInfo).getDomElement()
-      case (_, None, _) => HtmlLoginElement(fullInfo).getDomElement()
-      case (Some(workbookInfo), Some(_), _) => HtmlWorkbookBodyElement(fullInfo, workbookInfo).getDomElement()
-    }
+    fullInfo.signals.workbook.combineWith(userSignal, fullInfo.userSessionControl.autoLoginPending)
+      .map(WorkbookPageView.of)
+      .distinctByFn((previous, next) =>
+        previous == next && previous.shownWorkbook.zip(next.shownWorkbook).forall((a, b) => a.loadedWorkbook eq b.loadedWorkbook))
   }
+
+  private lazy val workbookBodyDomSignal: Signal[Element] =
+    // Construct the registry before any view asks for an interaction's reporters.
+    pageView.combineWith(fullInfo.reporters.all).map((view, _) => view match {
+      case WorkbookPageView.Catalogue => HtmlSelectWorkbookElement(fullInfo).getDomElement()
+      case WorkbookPageView.SigningIn(_) => signingInStatus
+      case WorkbookPageView.Login(_) => HtmlLoginElement(fullInfo).getDomElement()
+      case WorkbookPageView.Working(workbookInfo, _) => HtmlWorkbookBodyElement(fullInfo, workbookInfo).getDomElement()
+    })
+
+  private def signingInStatus: Element = div(
+    cls := "container-login",
+    div(cls := "login-status", role := "status", text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/statusPending"))))
 
   // HEADER AND FOOTER
 
@@ -82,7 +89,9 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
     bodyDom,
     footerTag(
       cls := "workbook-footer",
-      display <-- privacyFooterClosed.signal.map(closed => if closed then "none" else ""),
+      // While signing in, the notice for nobody signed in would be wrong a moment later.
+      display <-- privacyFooterClosed.signal.combineWith(pageView).map((closed, view) =>
+        if closed || view.isInstanceOf[WorkbookPageView.SigningIn] then "none" else ""),
       div(
         cls := "workbook-footer-content",
         span(text <-- privacyFooterStringSignal),
@@ -100,38 +109,24 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
 
 
   /** The title and the user menu; in a workbook the section path below ([[SectionPath]]), outside one the flags, which a
-    * workbook shows in its rail ([[WorkbookJumpRail]]).
+    * workbook shows in its rail ([[WorkbookJumpRail]]). While the automatic login runs, the workbook's title alone.
     */
-  lazy val headerChildren: Signal[Seq[Element]] = {
-    fullInfo.signals.workbook.combineWith(fullInfo.signals.user).map(
-      (workbook, user) => {
-        val below = (workbook, user) match {
-          case (Some(workbookInfo), Some(_)) => SectionPath(fullInfo, workbookInfo.loadedWorkbook).element.toList
-          case _ => List(LanguageSelectionLine(fullInfo).getDomElement())
-        }
-        List(createTitleLine(workbook, user), DropdownMenuControl(fullInfo, workbook, user).getDomElement()) ++ below
-      })
-  }
+  lazy val headerChildren: Signal[Seq[Element]] =
+    pageView.combineWith(fullInfo.signals.user).map((view, user) => view match {
+      case WorkbookPageView.Catalogue =>
+        List(titleLine(LanguageMapContentId("workbookSelection/title")), DropdownMenuControl(fullInfo, None, user).getDomElement(),
+          LanguageSelectionLine(fullInfo).getDomElement())
+      case WorkbookPageView.SigningIn(workbookInfo) => List(titleLine(workbookInfo.loadedWorkbook.metadata.workbookTitle))
+      case WorkbookPageView.Login(workbookInfo) =>
+        List(titleLine(LanguageMapContentId("login/titleLoginPage")), DropdownMenuControl(fullInfo, Some(workbookInfo), user).getDomElement(),
+          LanguageSelectionLine(fullInfo).getDomElement())
+      case WorkbookPageView.Working(workbookInfo, _) =>
+        List(titleLine(workbookInfo.loadedWorkbook.metadata.workbookTitle), DropdownMenuControl(fullInfo, Some(workbookInfo), user).getDomElement())
+          ++ SectionPath(fullInfo, workbookInfo.loadedWorkbook).element.toList
+    })
 
-  private def createTitleLine(workbook: Option[AllWorkbookInfo], user: Option[AllUserInfo]): Element = {
-    if (workbook.isEmpty) {
-      div(
-        cls := "workbook-title-line",
-        h1(text <-- fullInfo.signals.textSignal(LanguageMapContentId("workbookSelection/title"))),
-      )
-    }
-    else if (user.isEmpty)
-      div(
-        cls := "workbook-title-line",
-        h1(text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/titleLoginPage"))),
-      )
-    else {
-      div(
-        cls := "workbook-title-line",
-        h1(text <-- fullInfo.signals.textSignal(workbook.get.loadedWorkbook.metadata.workbookTitle)),
-      )
-    }
-  }
+  private def titleLine(title: LanguageMapContentId): Element =
+    div(cls := "workbook-title-line", h1(text <-- fullInfo.signals.textSignal(title)))
 
   // FULLSCREEN STUFF
 

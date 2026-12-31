@@ -57,8 +57,9 @@ the account page is
   is read: unreadable login records are discarded, other saved data is left intact.
 - **Startup.** A local profile is restored; an online account signs in if the backend accepts its cached token.
   Otherwise the cached login is cleared and the login page shows, pre-filled with the last recognized name and address
-  (`UserSessionControl.loginIdentity`). "Start locally" without a name creates `Anonymous` / `anonymous@evadid.it`
-  (`User.createAnonymous`), saved and restored like a named local profile until logout. Local accounts are recognized
+  (`UserSessionControl.loginIdentity`). While this is decided, a workbook page shows only its title and "please wait"
+  (`WorkbookPageView.SigningIn`), not the login page, which would show only to vanish. "Start locally" without a name
+  creates `Anonymous` / `anonymous@evadid.it` (`User.createAnonymous`), saved and restored like a named local profile until logout. Local accounts are recognized
   only by `UserConfig.isOnlineAccount = false`, never by name or mail; an online account loaded from a session file is
   never continued as a local one.
 

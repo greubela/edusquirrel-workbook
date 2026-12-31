@@ -169,7 +169,7 @@ class MonksWorkbookSpec extends FunSuite {
     assertEquals(curves.map(_.entry).toList, List(ProgramEntry.call("koch", ProgramValue.Number(90), ProgramValue.Integer(0)),
       ProgramEntry.call("koch", ProgramValue.Number(135), ProgramValue.Integer(1)),
       ProgramEntry.call("koch", ProgramValue.Number(137.5), ProgramValue.Integer(4))))
-    assertEquals(curves.collect { case RecreateShapeGrader(ShapeTarget.Drawing(target), _, _, _, _, _) => target.renderLines.size }.toList, List(1, 4, 256))
+    assertEquals(curves.collect { case RecreateShapeGrader(ShapeTarget.Drawing(target), _, _, _, _, _, _) => target.renderLines.size }.toList, List(1, 4, 256))
     assertEquals(curves.map(_.importance == HIDDEN_TEST).toList, List(false, false, true))
     assertEquals(curves.map(_.publicDescription.nonEmpty).toList, List(true, true, false))
     // Recursion is a call test: the calls of koch from one call, counted, and the first ones as expected.

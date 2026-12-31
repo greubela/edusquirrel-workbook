@@ -61,12 +61,14 @@ investigate, modify, make, optional extra tasks), each split into subtasks with 
 
 Scaffolding: staged hints (next one after 10 s, none after checking) map to hint cards (`hintCards` of a text or
 choice, `HintCardScaffolder`), shown one after another without the delay; the "answer options" help turns a text subtask into a choice (8 times in Caesar); sentence starters are
-the first hint card, line explanations are collapsible content. The optional per-task survey (two 5-point items, problems) maps to
-`AssignmentInteraction.likert` plus text.
+the first hint card, line explanations are collapsible content; programming tasks offer the editor's AI hints beside
+them. The optional per-task survey (two 5-point items, problems) maps to `AssignmentInteraction.likert` plus text.
 
 Programs: the course uses `print`, `input`, loops, `def`, lists, `random.randint` and turtle (`forward`, `left`/`right`,
 `penup`/`pendown`, `pencolor`, `pensize`, `goto`, `dot`, `speed`, `write`, `mainloop`). Not representable in
-`BeExpression` yet, hence unsupported: `input` (12 uses; `IntrinsicSpellings`) and `mainloop`; turtle `write` is a
+`BeExpression` yet, hence unsupported: `mainloop`. `input` is the intrinsic `ReadLine` (Java `Scanner.nextLine`,
+Snap "ask and wait"); only graders give a run input lines (`run_program(lines=[…])`), other runs read none, and reading
+past the last line fails as in CPython. Turtle `write` is a
 drawing command (`TurtleCommand.Write`, shown as text, not compared as geometry), list slices without a step are
 the list intrinsic `ListSlice`, and `xs.remove(v)` and `xs.pop()` are removals at a computed position. Task
 texts name line numbers and function names per language (`shift_character`/`shiftCharacter`); with Java or Snap
@@ -82,47 +84,23 @@ timestamps; active periods are not recorded). Sheet navigation and `?ws=` become
 (`homepage/workbook/primm-python/`, catalogue entry `primm-python`) holds the eight sheets Max's `index.htm` loads, one
 section each. The workbook is maintained in the internal format alone: the German map `primmPythonWorkbook`, the
 structure `PrimmPythonCourse` with the checks of the programming tasks, and the pictures in
-`workbookresources/primmPython/`; none of them reads the submodule. The submodule and the catalogue entries of the original pages stay until a full comparison of original and workbook
-has been accepted. The English and Danish maps are translated by hand; program code, its names and outputs stay German.
+`workbookresources/primmPython/`; none of them reads the submodule. The English and Danish maps are translated by hand; program code, its names and outputs stay German.
 
-- Every element stands in a box: the sheet's introduction (with the survey's ToDo), its program, then one box per
-  task.
-- Texts stay word for word, as Markdown, except hints and tasks that do not fit their program (copied from another
-  task, or naming a line it lacks), listed under [Corrections](#corrections-of-the-worksheets). Every instruction to run code gets an editor starting from the sheet's
-  program (`mainloop()` dropped; starter code from a hint becomes the editor's start).
+- Every element stands in a box: the sheet's introduction, its program, then one box per task, which ends with the
+  optional survey (`AssignmentInteraction.likert` with Max's two items on five points, then a text for problems).
+- Texts stay word for word, as Markdown, except where they did not fit their program. Every instruction to run code
+  gets an editor starting from the sheet's program (`mainloop()` dropped; starter code from a hint becomes the
+  editor's start).
 - Free text → `TextInteraction`; checkable short text → `TextInteraction` with a `TextCheck`; choices →
   `contentChoice` with per-option `explanations`; code → Python `ProgrammingExercise`, showing the console beside the
-  editor unless it draws, with the editor's AI hints instead of Max's.
+  editor unless it draws, with the editor's AI hints beside Max's hint cards (`ProgrammingGraders.hintCards`).
 - The program is a language-map `code` entry; its copy in `PrimmPythonCourse` starts the editors
   (`PrimmPythonWorkbookSpec` keeps both equal).
-- Max's sentence starters (`<subtask>Phrasing`) and staged hints (`<subtask>Hint<n>`) of text and choice subtasks are
-  their hint cards, the sentence starters first, as they reveal least; the next one is asked for at once, without the
-  original's 10 s wait.
-- `TodoLabel`s mark what is missing: the per-task survey and tasks that need `input()` (`Verzweigungen` reads a fixed
-  weekday and says so).
+- Max's sentence starters (`<subtask>Phrasing`) and staged hints (`<subtask>Hint<n>`) are a subtask's hint cards,
+  the sentence starters first, as they reveal least; the next one is asked for at once, without the original's 10 s
+  wait.
 - Not migrated: Caesar and grades (`examples.htm`), `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by
   `index.htm`).
-
-#### Corrections of the worksheets
-
-Adaptations to the embedded editor: the instructions to run code in a Python interpreter or to copy it became the
-editor; „Sie finden in den Hinweisen eine Starthilfe“ became „Der Editor enthält bereits eine Starthilfe“, whose code
-(from Max's first hint, with `pendown()` indented in its loop) the editor starts from; „Sie finden alle Varianten in
-den Hinweisen“ went with the programming tasks' hints; `mainloop()` was dropped; `Verzweigungen` reads the fixed
-weekday `"Montag"` instead of `input("Gib hier einen Wochentag ein:")` (note `inputNote`), and its subtasks T2S0, T4S0–3
-and `funktionen` T3S3 carry the input ToDo.
-
-Texts that did not fit their program, replaced:
-
-- `turtleWhileT3S0Hint0/1`: copied from T3S1 (`laenge` + 10); the task asks about the colour green.
-- `turtleForT0S1Hint2`, `turtleVerzweigungenT0S0Hint2`: copied from `turtleWhileT0S1Hint2`; these programs have no
-  `laenge`.
-- `turtleForT3S2Hint0`: copied from `turtleWhileT3S2`; the task asks about `range(5,10)`.
-- `verzweigungenT2S5Task`, `Phrasing`, `Hint0–2`: copied from `turtleVerzweigungenT2S5` (`else` in line 11); the task
-  compares `if` in line 2 with `elif` in line 4.
-- `verzweigungenT2S0Hint0`: points to the note below the program, as the weekday is fixed.
-
-Added: the programming tasks' checks (`check…` texts), which the worksheets do not have.
 
 ## Evacuation: the original sports hall
 

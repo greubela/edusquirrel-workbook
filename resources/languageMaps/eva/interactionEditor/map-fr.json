@@ -596,6 +596,7 @@
   "Message-Intrinsic-DictSize": "taille du dictionnaire",
   "Message-Intrinsic-DictValues": "valeurs du dictionnaire",
   "Message-Intrinsic-FetchText": "texte d’une adresse web",
+  "Message-Intrinsic-ReadLine": "ligne suivante de l’entrée",
   "Message-Intrinsic-Arduino": "fonction Arduino",
   "Message-Intrinsic-ListAppend": "ajouter à la liste",
   "Message-Intrinsic-ListContains": "la liste contient",

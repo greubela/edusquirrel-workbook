@@ -9,35 +9,6 @@
     padding-top: var(--space-md);
 }
 
-table.class-overview__progress {
-    display: table;
-    border-collapse: collapse;
-}
-
-.class-overview__progress th,
-.class-overview__progress td {
-    padding: var(--space-xs) var(--space-sm);
-}
-
-.class-overview__progress th {
-    font-weight: var(--font-weight-semibold);
-    white-space: nowrap;
-}
-
-.class-overview__progress th[scope="row"] {
-    padding-left: 0;
-    text-align: left;
-}
-
-.class-overview__progress thead th {
-    color: var(--color-text-secondary);
-    text-align: center;
-}
-
-.class-overview__progress tbody tr > * {
-    border-top: 1px solid var(--color-border-soft);
-}
-
 .class-overview__tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr));
@@ -47,14 +18,6 @@ table.class-overview__progress {
 /* A tile holds an element card (workbook-structure.css); only the card's frame shows the learner's progress. */
 .class-overview__tile > .element-card {
     border: 2px solid var(--progress-color, var(--color-border-soft));
-}
-
-.class-overview__answer {
-    margin: 0;
-    max-height: var(--preview-max-height);
-    overflow: auto;
-    font-size: var(--font-size-sm);
-    white-space: pre-wrap;
 }
 
 .class-overview__empty {

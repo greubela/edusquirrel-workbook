@@ -88,6 +88,16 @@ object KnownDependencies {
         |        return (int) java.util.concurrent.ThreadLocalRandom.current().nextLong(start, (long) end + 1);
         |    }
         |}""".stripMargin))
+  /** Java reads a line of input through one shared `Scanner`, as a single `Scanner` per run keeps the lines it buffered. */
+  val readLine: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookInput"), Map(Java ->
+    """class WorkbookInput {
+      |    private static final java.util.Scanner scanner = new java.util.Scanner(System.in);
+      |
+      |    static String readLine(String prompt) {
+      |        System.out.print(prompt);
+      |        return scanner.nextLine();
+      |    }
+      |}""".stripMargin))
   val listIndexOf: BeDependency = BeDependency(BeEntityName.fromLiteral("ListIndexOf"), Map(Python ->
     """def index_of(items, value):
       |    try:
@@ -115,6 +125,7 @@ object KnownDependencies {
     Entry("RandomInteger", randomInteger, Seq(BeIntrinsic.RandomInteger),
       stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
     Entry("ListIndexOf", listIndexOf, Seq(BeIntrinsic.ListIndexOf)),
+    Entry("ReadLine", readLine, Seq(BeIntrinsic.ReadLine)),
     // Python's `math` import, for `fmod`, `pi` and rounding half up.
     Entry("SignedRemainder", signedRemainderImport, Seq(BeIntrinsic.Pi, BeIntrinsic.RoundHalfUp),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),

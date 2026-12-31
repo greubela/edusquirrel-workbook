@@ -124,6 +124,7 @@ object ProgramRunRequest {
     * the shared worker ([[ProgramStop.Limits]], [[ExecutionLimits.shared]]). Graders that read observations run on the
     * interpreter anyway and ask for their own runs.
     */
-  def graded(entry: ProgramEntry = ProgramEntry.start): ProgramRunRequest =
-    ProgramRunRequest(entry, ExecutionLimits.shared, engine = ProgramEngine.PyodideOrStatic, stop = ProgramStop.Limits)
+  def graded(entry: ProgramEntry = ProgramEntry.start, lines: Seq[String] = Nil): ProgramRunRequest =
+    ProgramRunRequest(entry, ExecutionLimits.shared, engine = ProgramEngine.PyodideOrStatic, inputs = ModuleInputs(lines = lines.toVector),
+      stop = ProgramStop.Limits)
 }

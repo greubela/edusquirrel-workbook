@@ -114,6 +114,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     else if definition.intrinsic.contains(BeIntrinsic.RoundHalfUp) then s"math.floor(${value(call.arguments.head, scope)} + 0.5)"
     else if definition.intrinsic.contains(BeIntrinsic.ToBoolean) && Set(BeDataType.Int, BeDataType.Numeric)(call.arguments.head.staticInformationExpression.staticType) then s"${operand(call.arguments.head, scope)} != 0"
     else if definition.intrinsic.contains(BeIntrinsic.RandomInteger) then s"randint(${call.arguments.map(value(_, scope)).mkString(", ")})"
+    else if definition.intrinsic.contains(BeIntrinsic.ReadLine) then readLine(call, scope)
     else if ListFunctionality.isListOperation(definition) then listOperation(call, scope)
     else if SetFunctionality.isSetOperation(definition) || DictFunctionality.isDictOperation(definition) then setOrDictOperation(call, scope)
     else if SystemFunctionality.isOutput(definition) then print(call, scope)
@@ -151,6 +152,12 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     }
     val keywords = end.map(text => s"end=$text") ++ Option.when(SystemFunctionality.toErrorStream(intrinsic))("file=sys.stderr")
     s"print(${(written ++ keywords).mkString(", ")})"
+  }
+
+  /** `input(prompt)`, and `input()` for an empty prompt. */
+  private def readLine(call: BeFunctionCall, scope: PythonScope): String = {
+    val prompt = call.arguments.map(value(_, scope)).filterNot(written => StringLiteral.isQuoted(written) && StringLiteral.content(written).isEmpty)
+    s"${spelled(Seq(call.funcDef.universalName), 1)}(${prompt.mkString})"
   }
 
   private def isToText(expression: BeExpression): Boolean = expression match {

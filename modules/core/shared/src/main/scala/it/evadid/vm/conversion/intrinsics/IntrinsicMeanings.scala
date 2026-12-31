@@ -98,6 +98,7 @@ private[conversion] object IntrinsicMeanings {
       case PrintErr => at(T.System, "PrintErr")
       case PrintInline => at(T.System, "PrintInline")
       case PrintInlineErr => at(T.System, "PrintInlineErr")
+      case ReadLine => at(T.System, "ReadLine")
       case FetchText => at(T.Library, "FetchText")
       case Arduino => at(T.Library, "Arduino")
     }

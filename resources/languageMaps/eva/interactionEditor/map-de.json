@@ -618,6 +618,7 @@
   "Message-Intrinsic-DictSize": "Größe des Wörterbuchs",
   "Message-Intrinsic-DictValues": "Werte des Wörterbuchs",
   "Message-Intrinsic-FetchText": "Text einer Webadresse",
+  "Message-Intrinsic-ReadLine": "nächste Zeile der Eingabe",
   "Message-Intrinsic-Arduino": "Arduino-Funktion",
   "Message-Intrinsic-ListAppend": "an Liste anhängen",
   "Message-Intrinsic-ListContains": "Liste enthält",
