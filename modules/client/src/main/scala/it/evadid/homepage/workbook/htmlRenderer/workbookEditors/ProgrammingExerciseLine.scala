@@ -80,7 +80,7 @@ object ProgrammingExerciseLine {
           WorkbookEvaEditor.environment(fullInfo, exercise), Val(config),
           fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs")))),
         ExerciseLinkButton(fullInfo, exercise, InteractionEditorLabel.ProgrammingEditor("LinkToCopy"), cls := "interaction-drawer__link"),
-        AtomarLineRendering.openEditorButton(fullInfo, editor, cls := "feedback-action feedback-action--primary")))
+        AtomarLineRendering.openEditorButton(fullInfo, editor, AtomarLineRendering.OpenEditorLabel, cls := "feedback-action feedback-action--primary")))
   }
 
   /** The whole answer in `config`'s languages, as the editor's class mode shows it, not only where it starts. */

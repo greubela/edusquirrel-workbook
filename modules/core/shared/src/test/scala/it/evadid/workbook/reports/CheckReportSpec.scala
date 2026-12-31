@@ -48,7 +48,7 @@ class CheckReportSpec extends FunSuite {
     assertEquals(CheckReport(matching, changed).failedChecks, 2)
   }
 
-  test("execution errors are no checks and automatically graded interactions are not tracked") {
+  test("execution errors are no checks; automatically graded interactions are not tracked, but their wrong parts are marked") {
     val crashed = answer(Some(1), None, None)
     val errored = CheckReport(matching, InteractionHistory.empty(AssignmentInteractionFormat)
       .addState(InteractionState(crashed, UpdateImportance.MAJOR, at(1)))
@@ -58,6 +58,13 @@ class CheckReportSpec extends FunSuite {
       Some(GradingForChoice(if correct then Verdict.Correct else Verdict.Incorrect, id("feedback")))))
     val automatic = WorkbookContentChoiceInteraction(ElementId("auto-choice"), ChoiceConfig(id("q"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS), options)
     assertEquals(CheckReport(automatic, InteractionHistory.empty(automatic.interactionFormat)), CheckReport.untracked)
+    val board = AssignmentInteraction.sortingImmediateFeedback(ElementId("check-board"), Seq(id("x"), id("y")).map(WorkbookContent.IdBasedContent.apply),
+      Seq((WorkbookContent.IdBasedContent(id("a")), 0, id("wrongA")), (WorkbookContent.IdBasedContent(id("b")), 1, id("wrongB"))))
+    val boardGrader = board.gradingElements.head
+    val misplaced = AssignmentState(Seq(Some(1), None))
+    val judged = InteractionHistory.empty(AssignmentInteractionFormat).addState(InteractionState(misplaced, UpdateImportance.MAJOR, at(1)))
+      .addGrading(GradingResult(boardGrader, misplaced, GradingFixtures.assessed(Verdict.Incorrect, at(1), data = Some(0))))
+    assertEquals(CheckReport(board, judged), CheckReport(tracked = false, 0, Set(0)))
   }
 
   test("wrong parts name wrong options, filled wrong cells and misplaced items only") {

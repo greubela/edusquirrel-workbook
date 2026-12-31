@@ -76,7 +76,7 @@ layer order and the engine rules, then resolve the cycles.
 ## 4. No common verdict pattern for interactions
 
 - Neuron, floor plan, QR and tables decide "passed" or progress in the renderer; `isPassed`/`isCorrect` are
-  unused. `AssignmentBoard` is no `Editor[T]` and binds, grades and resets its answer itself.
+  unused.
 - Choice (`ChoiceSelectedEvent`) and mailbox (`MailboxEvent`) keep an event log inside the answer beside
   `InteractionHistory`; compression stores progress and UI flags in the answer and its editors cast it about 75 times.
 - "All correct / none / partly" exists three to four times; both hint givers look up the latest grading themselves

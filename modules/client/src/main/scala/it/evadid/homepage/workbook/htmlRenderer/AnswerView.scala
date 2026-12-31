@@ -19,10 +19,11 @@ import it.evadid.workbook.sync.UpdateImportance
   * the class overview to a copy of a learner's answer that nothing saves ([[AnswerPreview]]).
   */
 enum AnswerView {
-  /** Controls shown in the line itself; `lineClass` styles the line around them. With an `editor`, its button follows
-    * the controls, for more room than the line gives.
+  /** Controls shown in the line itself; `lineClass` styles the line around them. With an `editor`, its button, named
+    * `editorLabel`, follows the controls, for more room than the line gives.
     */
-  case Inline(content: DomElementCollection, lineClass: String = "", editor: Option[() => Editor[?]] = None)
+  case Inline(content: DomElementCollection, lineClass: String = "", editor: Option[() => Editor[?]] = None,
+      editorLabel: LanguageMapContentId = AtomarLineRendering.OpenEditorLabel)
 
   /** A card headed `headline` with `preview`, whose button opens `editor` in full screen. */
   case Card(headline: LanguageMapContentId, preview: DomElementCollection, editor: () => Editor[?])
@@ -38,16 +39,11 @@ object AnswerView {
 
     def answerView(fullInfo: FullInfo, element: T, answer: AnswerBinding[InteractionFormat.State[F]]): AnswerView
 
-    /** Whether [[answerView]] shows any answer: false where the view works only on the page's answer, as views judged
-      * by the page's grading do.
-      */
-    def showsAnyAnswer(element: T): Boolean = true
-
     override protected def createRendering(fullInfo: FullInfo, element: T): AtomarLineRendering = {
       val view = answerView(fullInfo, element, AnswerBinding.page(fullInfo, element, importance))
       AtomarLineRendering.basicLine(fullInfo, element, content(fullInfo, element, view, Some(TaskEditorShell.of(fullInfo, element, _))),
         view match {
-          case Inline(_, lineClass, _) => lineClass
+          case Inline(_, lineClass, _, _) => lineClass
           case Card(_, _, _) => AtomarLineRendering.CardLineClass
         })
     }
@@ -60,8 +56,8 @@ object AnswerView {
     */
   def content(fullInfo: FullInfo, interaction: WorkbookInteractionElement[? <: InteractionFormat], view: AnswerView,
       shell: Option[Editor[?] => HtmlAppElement]): DomElementCollection = view match {
-    case Inline(controls, _, editor) => editor.zip(shell).fold(controls)((open, inShell) => div(children <-- controls.allElementsSignal,
-      AtomarLineRendering.editorActions(fullInfo, interaction, () => inShell(open()))))
+    case Inline(controls, _, editor, editorLabel) => editor.zip(shell).fold(controls)((open, inShell) => div(children <-- controls.allElementsSignal,
+      AtomarLineRendering.editorActions(fullInfo, interaction, () => inShell(open()), editorLabel)))
     case Card(headline, preview, editor) => AtomarLineRendering.cardLineContent(interaction, List(shell.fold(
       ElementCard.preview(fullInfo, WorkbookContent(headline), preview))(inShell =>
       AtomarLineRendering.editorCard(fullInfo, interaction, headline, preview, () => inShell(editor())))))

@@ -14,7 +14,7 @@ import it.evadid.workbook.interactions.programming.ProgrammingExercise
 object AnswerPreview {
   /** The preview of `answer` to `interaction`: a program as its exercise's overview line shows it, any other answer as
     * its renderer's [[AnswerView]] ([[HtmlRenderFactory.answerViewOf]], [[AnswerView.content]]); none where the
-    * renderer shows only the page's answer. Where the interaction has an editor and the page shows fullscreen elements
+    * renderer builds no such view. Where the interaction has an editor and the page shows fullscreen elements
     * (`editable`), its button opens the editor on the copy above the page. Programs have their own way because the
     * page's Eva editor writes partial answers into the page's answers; the copy opens in a detached one
     * ([[WorkbookEvaEditor.detached]]).

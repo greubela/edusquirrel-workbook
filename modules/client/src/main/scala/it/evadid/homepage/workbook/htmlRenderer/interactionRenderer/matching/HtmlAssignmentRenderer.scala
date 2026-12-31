@@ -2,21 +2,15 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.HtmlButtonElement
 import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
 import it.evadid.workbook.abstractions.InteractionFormat.{AssignmentInteractionFormat, State}
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentLayout}
 
 /** An assignment in its layout: lines ([[HtmlMatchingInteractionRenderer]]), a scale ([[HtmlLikertScaleRenderer]]) or a
-  * board opened in fullscreen from its line ([[AssignmentBoard]]).
+  * board: its fields with the items placed so far, and the button (named by the layout) opening the board
+  * ([[AssignmentBoard]]) in full screen.
   */
 object HtmlAssignmentRenderer extends AnswerView.Factory[AssignmentInteractionFormat.type, AssignmentInteraction] {
-  // The board judges its answer with the page's grading as it is placed ([[AssignmentBoard]]): only the page shows it.
-  override def showsAnyAnswer(interaction: AssignmentInteraction): Boolean = interaction.layout match {
-    case AssignmentLayout.Board(_) => false
-    case _ => true
-  }
-
   override def answerView(fullInfo: FullInfo, interaction: AssignmentInteraction,
       answer: AnswerBinding[State[AssignmentInteractionFormat.type]]): AnswerView =
     interaction.layout match {
@@ -24,9 +18,8 @@ object HtmlAssignmentRenderer extends AnswerView.Factory[AssignmentInteractionFo
       case AssignmentLayout.Scale => HtmlLikertScaleRenderer.view(fullInfo, interaction, answer)
       case AssignmentLayout.Board(openButtonLabel) =>
         AnswerView.Inline(div(cls := "sorting-interaction sorting-interaction--inline",
-          div(cls := "sorting-interaction__controls",
-            HtmlButtonElement.withTextLabel(fullInfo, openButtonLabel,
-              _ => fullInfo.displayControl.setFullscreen(AssignmentBoard(fullInfo, interaction))).getDomElement())),
-          "sorting-interaction")
+          AssignmentBoard.fields(interaction, interaction.categories.indices.map(field =>
+            AssignmentBoard.field(fullInfo, interaction, field, answer.answer.signal, answer.wrongParts, _ => emptyMod)))),
+          "sorting-interaction", Some(() => AssignmentBoard(fullInfo, interaction, answer)), openButtonLabel)
     }
 }

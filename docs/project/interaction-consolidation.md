@@ -61,7 +61,6 @@ overview and the submission review show other people's answers as the workbook d
 
 - To do: `ProgrammingExercise` and `ProgrammingExerciseStage`: the page's Eva writes partial answers into the page's
   answers; the overview previews programs through `AnswerPreview` with a detached Eva instead.
-- To do: `FindLineProgrammingExercise`: its line and fullscreen editor bind the page's answer and grading.
-- To do: `Slideshow`: it records its first view through the page's history.
-- To do: `AssignmentInteraction` with the board layout (`AssignmentBoard`): it judges each placement with the page's
-  grading.
+- To do: `FindLineProgrammingExercise`: its line and fullscreen editor bind the page's answer and grading. As an
+  `AnswerView.Card` it would need the task's cards (the drawing) in the line and the side panel, the check in the task's
+  tab and a program card cut to the preview height; programming exercises need the same, so both move together.

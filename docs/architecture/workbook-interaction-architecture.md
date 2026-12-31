@@ -40,8 +40,9 @@ makes the line from it. The page binds the view to its answers (`AnswerBinding.p
 submission review bind it to a copy of another person's answer that nothing saves (`AnswerBinding.copy`, through
 `AnswerPreview` and `HtmlRenderFactory.answerViewOf`), so every interaction shows such an answer as the workbook does.
 Renderers read nothing of the page's answers beside the binding. Exceptions: programs (`AnswerPreview` opens a detached
-Eva, since the page's Eva writes partial answers into the page), the assignment board (judged by the page's grading as
-items are placed, `showsAnyAnswer` is false), slideshows and find-line exercises, whose answers show as text there.
+Eva, since the page's Eva writes partial answers into the page) and find-line exercises, whose answers show as text
+there. A view where seeing the start answer is answering (a slideshow's first slide) records it through the binding
+(`AnswerBinding.recordShown`); a copy records nothing.
 For example, the [QR renderer](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/qr/CreateQrCodeInteractionRenderer.scala)
 shares one value between preview and fullscreen editor:
 

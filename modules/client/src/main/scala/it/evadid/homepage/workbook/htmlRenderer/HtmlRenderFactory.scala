@@ -122,14 +122,14 @@ object HtmlRenderFactory {
     lineFactoryOf(element).map(factory => fullInfo => factory.asInstanceOf[LineBasedRenderingFactory[WorkbookElement]].renderWorkbookElement(fullInfo, element))
 
   /** The view of `answer` to `interaction` on a copy that nothing saves ([[AnswerBinding.copy]]), where its renderer
-    * shows any answer ([[AnswerView.Factory]]).
+    * builds one ([[AnswerView.Factory]]).
     */
   def answerViewOf[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F],
       answer: InteractionFormat.State[F]): Option[AnswerView] =
     lineFactoryOf(interaction).collect { case factory: AnswerView.Factory[?, ?] =>
       // The factory was chosen by the interaction's class, so it takes the interaction and its answers.
       factory.asInstanceOf[AnswerView.Factory[F, WorkbookInteractionElement[F]]]
-    }.filter(_.showsAnyAnswer(interaction)).map(_.answerView(fullInfo, interaction, AnswerBinding.copy(interaction, answer)))
+    }.map(_.answerView(fullInfo, interaction, AnswerBinding.copy(interaction, answer)))
 
   /** The renderer of `element` as a line; none for a type without one. */
   private def lineFactoryOf(element: WorkbookElement): Option[LineBasedRenderingFactory[?]] =
