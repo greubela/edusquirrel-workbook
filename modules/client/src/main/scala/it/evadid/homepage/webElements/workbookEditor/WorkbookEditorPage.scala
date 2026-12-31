@@ -10,11 +10,11 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlDropdownMenu, HtmlTabElement, HtmlTabbedElement, UiIcon}
-import it.evadid.homepage.webElements.editorPage.EditorPage
+import it.evadid.homepage.webElements.sitePage.SitePage
 import it.evadid.homepage.webElements.workbookEditor.WorkbookEditorState.{Labels, Tab}
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.{LanguageSelectionLine, RailMenu, SectionMenu}
-import it.evadid.workbook.content.SiteRoute
+import it.evadid.workbook.content.{SiteEditor, SiteRoute}
 import org.scalajs.dom
 import it.evadid.workbook.authoring.{AuthoringField, TextKind, WorkbookDraft, WorkbookEdits}
 
@@ -63,7 +63,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
     inContext(menu => documentEvents(_.onClick).filter(event => !menu.ref.contains(event.target.asInstanceOf[dom.Node])) --> (_ => fileMenuOpen.set(false)))
   )
 
-  /** What the page bar ([[EditorPage]]) names after its title: the workbook, then the editor's actions. */
+  /** What the page bar ([[SitePage]]) names after its title: the workbook, then the editor's actions. */
   private val barContent: Seq[Modifier[HtmlElement]] = Seq(
     span(cls := "workbook-editor__workbook", child.text <-- draft.map(_.workbook.metadata.workbookTitle).flatMapSwitch(textOf),
       " · ", code(child.text <-- draft.map(_.workbook.elementId.text))),
@@ -218,7 +218,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
         onClick --> (_ => state.addSection())))
   )
 
-  val element: Element = EditorPage(fullInfo, SiteRoute.Catalogue.href, EditorPage.label(fullInfo, "back"), textOf("Title"), barContent,
+  val element: Element = SitePage(fullInfo, Some(SiteRoute.Editor(SiteEditor.Workbook)), SiteRoute.Catalogue.href, SitePage.label(fullInfo, "back"), textOf(SiteEditor.Workbook.title), barContent,
     div(
       cls := "workbook-editor",
       onMountCallback(context => state.start(context.owner)),

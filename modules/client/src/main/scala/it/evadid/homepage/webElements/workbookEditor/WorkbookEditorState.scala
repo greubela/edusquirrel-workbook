@@ -5,6 +5,7 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookId}
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file.LoadedFile
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.WorkbookContentLabel
 import it.evadid.core.util.time.InfoUtil
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.syncDestination.LocalIndexedDbStorageSyncHandler
@@ -183,7 +184,7 @@ object WorkbookEditorState {
     * `Template-<key>`, `Template-<key>Info`, `Field-<key>`, `Field-<key>NotText` and `Field-<key>Warning`.
     */
   object Labels {
-    def apply(key: String): LanguageMapContentId = LanguageMapContentId("workbookEditor", key)
+    def apply(key: String): LanguageMapContentId = WorkbookContentLabel.WorkbookEditor(key)
 
     def template(template: ElementTemplate): LanguageMapContentId = apply(s"Template-${template.key}")
 

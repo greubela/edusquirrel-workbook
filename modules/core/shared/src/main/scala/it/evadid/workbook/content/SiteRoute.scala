@@ -1,5 +1,8 @@
 package it.evadid.workbook.content
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.WorkbookContentLabel
+
 /** A page of the client and its address: the one place that turns a path below `homepage/` into a page and a page into
   * its path. Every such page is the one document `homepage/app.html`, which the servers deliver for paths without a file
   * (`deployment/client/homepage.htaccess`, `tools/dev/site-files.mjs`, GitHub Pages' `404.html`); the client reads the
@@ -26,14 +29,24 @@ enum SiteRoute {
 
   /** The address relative to the site's root (the folder holding `homepage/`). */
   def href: String = SiteRoute.Folder + path
+
+  /** The page's own title, which its header or bar and the user menu's navigation show; none for a page titled by its
+    * workbook or by itself.
+    */
+  def title: Option[LanguageMapContentId] = this match {
+    case Catalogue => Some(SiteRoute.CatalogueTitle)
+    case ShapeOfTheDay => Some(_root_.it.evadid.workbook.content.ShapeOfTheDay.title)
+    case Editor(editor) => Some(editor.title)
+    case Workbook(_) | Tool(_) => None
+  }
 }
 
-/** The pages that show one editor on its own. */
-enum SiteEditor(val name: String) {
-  case Eva extends SiteEditor("eva")
-  case EvacuationGrid extends SiteEditor("evacuation-grid")
-  case EvacuationFlow extends SiteEditor("evacuation-flow")
-  case Workbook extends SiteEditor("workbook")
+/** The pages that show one editor on its own, each with its title. */
+enum SiteEditor(val name: String, val title: LanguageMapContentId) {
+  case Eva extends SiteEditor("eva", WorkbookContentLabel.SitePage("evaTitle"))
+  case EvacuationGrid extends SiteEditor("evacuation-grid", WorkbookContentLabel.SitePage("evacuationGridTitle"))
+  case EvacuationFlow extends SiteEditor("evacuation-flow", WorkbookContentLabel.SitePage("evacuationFlowTitle"))
+  case Workbook extends SiteEditor("workbook", WorkbookContentLabel.WorkbookEditor("Title"))
 }
 
 /** What a simulator's page ([[SiteEditor.EvacuationGrid]], [[SiteEditor.EvacuationFlow]]) shows of its one free
@@ -105,6 +118,15 @@ object SiteRoute {
     "workbookEditor" -> Editor(SiteEditor.Workbook),
     "submissionReview" -> Tool(SiteTool.Review),
     "ultrichdemo" -> Tool(SiteTool.FeedbackDemo))
+
+  /** The catalogue's title. */
+  val CatalogueTitle: LanguageMapContentId = LanguageMapContentId("workbookSelection", "title")
+
+  /** The pages the user menu's navigation leads to, in this order, each named by its [[SiteRoute.title]] (so each has
+    * one). The class
+    * overview needs a workbook, so the menu adds it beside these where a workbook is shown ([[ClassOverviewAddress]]).
+    */
+  val navigation: Seq[SiteRoute] = Seq(Catalogue, ShapeOfTheDay, Editor(SiteEditor.Eva), Editor(SiteEditor.Workbook))
 
   /** What the client does for `path` (below `homepage/`): start its page (`Right`), or go to another address relative to
     * `homepage/` (`Left`), the page a former folder now has or else the catalogue.

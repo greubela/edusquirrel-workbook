@@ -9,11 +9,12 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.review.SubmissionReviewState.Labels
-import it.evadid.homepage.workbook.htmlRenderer.controlElements.LanguageSelectionLine
+import it.evadid.homepage.webElements.sitePage.SitePage
 import it.evadid.homepage.workbook.htmlRenderer.AnswerPreview
+import it.evadid.workbook.content.SiteRoute
 import it.evadid.workbook.review.{InteractionReview, ReviewCriterion, ReviewDecisions, ReviewPosition, ReviewSheet, ReviewedSubmission}
 
-/** The grading page for teachers ([[SubmissionReviewState]]): load session files or ZIP archives of them, step through
+/** The grading page for teachers ([[SubmissionReviewState]]) in the frame of the site's pages ([[SitePage]]): load session files or ZIP archives of them, step through
   * submissions (left) and criteria (right) or jump to the next criterion nobody decided yet, read the answers a
   * criterion shows, mark it met or not, and download the table.
   */
@@ -43,7 +44,6 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
 
   private val header = div(
     cls := "submission-review-header",
-    div(cls := "submission-review-title", h1(text <-- label(Labels.Title)), LanguageSelectionLine(fullInfo).getDomElement()),
     p(text <-- label(Labels.Introduction)),
     div(
       cls := "submission-review-actions",
@@ -195,13 +195,13 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
     })
   )
 
-  private val domElement = div(
+  private val domElement = SitePage(fullInfo, None, SiteRoute.Catalogue.href, SitePage.label(fullInfo, "back"), label(Labels.Title), Nil, div(
     cls := "submission-review",
     header,
     navigation,
     current,
     child <-- Signal.combine(state.submissions.signal, state.criteria, state.decisions.signal, state.position.signal).map(overview)
-  )
+  ))
 
   override def getDomElement(): L.Element = domElement
 }

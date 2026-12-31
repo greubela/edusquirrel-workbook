@@ -1,4 +1,4 @@
-package it.evadid.homepage.webElements.editorPage
+package it.evadid.homepage.webElements.sitePage
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
@@ -17,9 +17,9 @@ import it.evadid.workbook.sync.UpdateImportance
   */
 object SingleExercisePage {
   def apply(fullInfo: FullInfo, found: Found): HtmlElement =
-    EditorPage(fullInfo, found.page.href, EditorPage.label(fullInfo, "backToWorkbook"),
+    SitePage(fullInfo, None, found.page.href, SitePage.label(fullInfo, "backToWorkbook"),
       fullInfo.signals.textSignal(found.workbook.loadedWorkbook.metadata.workbookTitle),
-      Seq(span(cls := "editor-page__section", text <-- fullInfo.signals.textSignal(found.title))),
+      Seq(span(cls := "site-page__section", text <-- fullInfo.signals.textSignal(found.title))),
       editor(fullInfo, found.exercise).getDomElement())
 
   /** The exercise's fullscreen editor, as its renderer opens it. */

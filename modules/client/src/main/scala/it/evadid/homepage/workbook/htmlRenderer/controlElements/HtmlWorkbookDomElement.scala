@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
-import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo}
+import it.evadid.homepage.control.model.FullInfo
 
 import it.evadid.workbook.session.WorkbookPageView
 import it.evadid.homepage.webElements.basic.{FullscreenDialog, ModalDialog, UiIcon}
@@ -8,6 +8,7 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.workbook.content.SiteRoute
 import org.scalajs.dom
 import org.scalajs.dom.HTMLDivElement
 
@@ -24,8 +25,7 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
       fullInfo.signals.activeSection.distinct.changes --> { _ => dom.window.scrollTo(0, 0) },
       cls := "workbook-app-shell",
       dialogElement,
-      settingsDialog,
-      accountDialog,
+      UserPageDialogs(fullInfo),
       mainTag(
         cls := "workbook-main", div(
           cls := "it/evadid/homepage/workbook",
@@ -114,14 +114,14 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   lazy val headerChildren: Signal[Seq[Element]] =
     pageView.combineWith(fullInfo.signals.user).map((view, user) => view match {
       case WorkbookPageView.Catalogue =>
-        List(titleLine(LanguageMapContentId("workbookSelection/title")), DropdownMenuControl(fullInfo, None, user).getDomElement(),
+        List(titleLine(SiteRoute.CatalogueTitle), DropdownMenuControl(fullInfo, Some(SiteRoute.Catalogue), None, user).getDomElement(),
           LanguageSelectionLine(fullInfo).getDomElement())
       case WorkbookPageView.SigningIn(workbookInfo) => List(titleLine(workbookInfo.loadedWorkbook.metadata.workbookTitle))
       case WorkbookPageView.Login(workbookInfo) =>
-        List(titleLine(LanguageMapContentId("login/titleLoginPage")), DropdownMenuControl(fullInfo, Some(workbookInfo), user).getDomElement(),
+        List(titleLine(LanguageMapContentId("login/titleLoginPage")), DropdownMenuControl(fullInfo, None, Some(workbookInfo), user).getDomElement(),
           LanguageSelectionLine(fullInfo).getDomElement())
       case WorkbookPageView.Working(workbookInfo, _) =>
-        List(titleLine(workbookInfo.loadedWorkbook.metadata.workbookTitle), DropdownMenuControl(fullInfo, Some(workbookInfo), user).getDomElement())
+        List(titleLine(workbookInfo.loadedWorkbook.metadata.workbookTitle), DropdownMenuControl(fullInfo, None, Some(workbookInfo), user).getDomElement())
           ++ SectionPath(fullInfo, workbookInfo.loadedWorkbook).element.toList
     })
 
@@ -133,16 +133,5 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
 
   /** The fullscreen element ([[FullscreenDialog.ofPage]]). */
   private lazy val dialogElement: Modifier[HtmlElement] = FullscreenDialog.ofPage(fullInfo)
-
-  /** The user's settings page ([[SettingsPage]]) in the same kind of dialog, above a fullscreen element. */
-  private lazy val settingsDialog: Modifier[HtmlElement] =
-    userPageDialog(_.settingsShown, SettingsPage(fullInfo).element, fullInfo.displayControl.showSettings(false))
-
-  /** The user's account page ([[AccountPage]]), like the settings page. */
-  private lazy val accountDialog: Modifier[HtmlElement] =
-    userPageDialog(_.accountShown, AccountPage(fullInfo).element, fullInfo.displayControl.showAccount(false))
-
-  private def userPageDialog(shown: AllDisplayInfo => Boolean, page: => Element, close: => Unit): Modifier[HtmlElement] =
-    child.maybe <-- fullInfo.signals.display.map(shown).distinct.map(open => Option.when(open)(FullscreenDialog(page, () => close)))
 
 }
