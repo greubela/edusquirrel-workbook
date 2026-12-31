@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion
 
 import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, drawing}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.defining.BeDefineClass
@@ -17,7 +16,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 class StaticClassMembersSpec extends FunSuite {
   private def classes(state: ProgrammingState) = state.toBeExpression.expression.subtree.collect { case owner: BeDefineClass => owner }
 
-  private val java = ProgrammingState.fromRaw(
+  private val java = ProgramFixtures.java(
     """class Counter {
       |    static int start = 2;
       |    static int step = start + 1;
@@ -36,7 +35,7 @@ class StaticClassMembersSpec extends FunSuite {
       |        Turtle.forward(Counter.start + start);
       |    }
       |}
-      |""".stripMargin, Java, KnownDependencies.libraries)
+      |""".stripMargin)
 
   test("a Java class's static fields are its own variables, initialized in order and changed by its static methods") {
     val counter = classes(java).find(_.name.universalInterpretation() == BeEntityName.fromCodeString("Counter").universalInterpretation())
@@ -59,7 +58,7 @@ class StaticClassMembersSpec extends FunSuite {
   }
 
   test("a Python class attribute used as Owner.name and never through self is static; one used through self stays an instance field") {
-    val python = ProgrammingState.fromRaw(
+    val python = ProgramFixtures.python(
       """from turtle import *
         |
         |class Settings:
@@ -82,7 +81,7 @@ class StaticClassMembersSpec extends FunSuite {
         |    forward(Settings.double)
         |
         |main()
-        |""".stripMargin, Python, KnownDependencies.libraries)
+        |""".stripMargin)
     val byName = classes(python).map(owner => owner.name.universalInterpretation() -> owner).toMap
     assertEquals(byName("settings").staticAttributes.map(_.name.universalInterpretation()), List("size", "double"))
     assertEquals(byName("box").staticAttributes, Nil)

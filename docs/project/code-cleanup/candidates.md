@@ -61,10 +61,3 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
 - **Legacy evacuation code.** `DefaultFloors` except the sports halls (`dfSportsHall40` is the evacuation workbook's
   sports hall, `dfSportsHall120` the same hall with 120 people), the example graphs, pathfinding and the straight-line strategy have no caller on any page. They stay until the
   evacuation test workbook has taken over what it still needs from them; then they go.
-
-## Tests
-
-- About 40 specs still read programs by hand with `ProgrammingState(TextBased).fromRaw(…, Python|Java,
-  KnownDependencies.libraries)` or a local helper doing so, instead of `ProgramFixtures.python`/`java`/`javaMain`
-  (`grep -rlE "fromRaw\([^)]*(Python|Java), *KnownDependencies" modules --include=*Spec.scala`). Specs of the static
-  interpreter itself and of block trees keep `StaticRuns`; drawings of a state go through `ProgramFixtures.drawing`.

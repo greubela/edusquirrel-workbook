@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 
@@ -18,7 +20,6 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.facades.Snap
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.util.logging.derived.PrintToStdLogger
 import it.evadid.core.util.logging.Logger
 
@@ -221,10 +222,10 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
   test("text edits retain their exact source without rebuilding an identical block preview") {
     val java = "public class Drawing { static void line(int size) { Turtle.forward(size); } " +
       "public static void main(String[] args) { line(30); } }"
-    val python = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toPythonCode
+    val python = ProgramFixtures.java(java).toPythonCode
     List[(String, String => ProgrammingState)](
-      java -> ((code: String) => ProgrammingState.fromRaw(code, Java, KnownDependencies.libraries)),
-      python -> ((code: String) => ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries))
+      java -> ((code: String) => ProgramFixtures.java(code)),
+      python -> ((code: String) => ProgramFixtures.python(code))
     ).foldLeft(Future.unit) { case (previous, (source, wrap)) => previous.flatMap(_ => withRoot { container =>
       val initial = wrap(source)
       val state = Var[ProgrammingState](initial)

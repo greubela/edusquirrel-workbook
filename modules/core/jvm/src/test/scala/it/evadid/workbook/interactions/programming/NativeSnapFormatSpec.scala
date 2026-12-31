@@ -109,7 +109,7 @@ class NativeSnapFormatSpec extends FunSuite {
     native.foreach { case (name, (_, state)) =>
       val analysis = ProgramAnalysis.of(state)
       analysis.python.map(_.map(_.text).mkString).foreach { code =>
-        assertEquals(commands(ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)), analysis.run.turtleCommands, s"$name via Python:\n$code")
+        assertEquals(commands(ProgramFixtures.python(code)), analysis.run.turtleCommands, s"$name via Python:\n$code")
       }
     }
   }

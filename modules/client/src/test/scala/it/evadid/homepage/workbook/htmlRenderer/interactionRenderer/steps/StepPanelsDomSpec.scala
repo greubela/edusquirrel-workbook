@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.vm.execution.{FunctionReference, ProgramValue}
 
@@ -16,7 +18,6 @@ import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.duration.*
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 class StepPanelsDomSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -37,7 +38,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
   private def click(root: dom.Element, key: String): Unit = root.querySelector(s"button[title='$key']").asInstanceOf[dom.HTMLButtonElement].click()
 
   test("the turtle panel replays the commands of the bound answer and follows changes") {
-    val state: Var[ProgrammingState] = Var(ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)\n", Python, KnownDependencies.libraries))
+    val state: Var[ProgrammingState] = Var(ProgramFixtures.python("forward(100)\nright(90)\nforward(50)\n"))
     val panel = new TurtleStepPanel(state.signal, text, 50.millis, it.evadid.homepage.control.analysis.LocalWorker.analyzer()).getDomElement()
     val close = mount(panel)
     val root = panel.ref
@@ -50,7 +51,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = assertEquals(find(root, ".step-panel__caption"), "Step 2: right(90)")
       _ = click(root, "stepnavigator-first")
       _ = assertEquals(find(root, ".step-panel__caption"), "turtlesteps-start")
-      _ = state.set(ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries))
+      _ = state.set(ProgramFixtures.python("forward(10)\n"))
       _ <- pollUntil(find(root, ".step-navigator__position") == "0 / 1", "debounced update")
       _ = state.set(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
       _ <- pollUntil(find(root, ".step-panel__problem").startsWith("Unavailable:"), find(root, ".step-panel"))

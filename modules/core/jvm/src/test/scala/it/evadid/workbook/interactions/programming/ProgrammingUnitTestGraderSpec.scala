@@ -28,7 +28,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
 
   private val python = CPythonRuntime.client
 
-  private val square = ProgrammingState.fromRaw("for _ in range(4):\n    forward(20)\n    right(90)\n", Python, KnownDependencies.libraries)
+  private val square = ProgramFixtures.python("for _ in range(4):\n    forward(20)\n    right(90)\n")
   /** The expected commands as a literal, which lets a failure report the first differing command. */
   private val squareTest = "assert run_program()[\"commands\"] == " + List.fill(4)("""["forward", 20], ["right", 90]""").mkString("[", ", ", "]")
 
@@ -98,8 +98,8 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     // Python of several modules runs as written: the module code after the module it imports.
     val modules = ProgrammingStateTextBased(Vector(module("main.py", "from Shapes import side\n\nfor _ in range(4):\n    side()\n"),
       module("Shapes.py", "import turtle\n\ndef side():\n    turtle.forward(20)\n    turtle.right(90)\n")), KnownDependencies.libraries)
-    val answers = imports.map(header => ProgrammingState.fromRaw(header + square.toPythonCode, Python, KnownDependencies.libraries)) :+
-      ProgrammingState.fromRaw("import turtle\n\nfor _ in range(4):\n    turtle.forward(20)\n    turtle.right(90)\n", Python, KnownDependencies.libraries) :+
+    val answers = imports.map(header => ProgramFixtures.python(header + square.toPythonCode)) :+
+      ProgramFixtures.python("import turtle\n\nfor _ in range(4):\n    turtle.forward(20)\n    turtle.right(90)\n") :+
       modules
     assert(RunnableProgram.of(modules).testModule(shared = false).exists(_.asWritten))
     Future.traverse(answers)(answer => status(squareTest, answer)).map { results =>
@@ -110,9 +110,9 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   test("a student's syntax or runtime error fails the test, and so does a runaway program") {
     val cases = List("forward(" -> Verdict.Incorrect, "forward(1)\nx = 1 / 0\n" -> Verdict.Incorrect,
       "forward(1)\nundefined_name()\n" -> Verdict.Incorrect)
-    Future.traverse(cases)((source, _) => status(squareTest, ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries))).flatMap { results =>
+    Future.traverse(cases)((source, _) => status(squareTest, ProgramFixtures.python(source))).flatMap { results =>
       assertEquals(results, cases.map(_._2))
-      status(squareTest, ProgrammingState.fromRaw("while True:\n    pass\n", Python, KnownDependencies.libraries))
+      status(squareTest, ProgramFixtures.python("while True:\n    pass\n"))
     }.map(result => assertEquals(result, Verdict.Incorrect))
   }
 
@@ -139,8 +139,8 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a Java answer's methods can be invoked by name with arguments") {
-    val java = ProgrammingState.fromRaw("class Drawing {\n    static void side(double length) {\n        Turtle.forward(length);\n        Turtle.turnRight(90);\n    }\n" +
-      "    public static void main(String[] args) {\n        for (int i = 0; i < 4; i++) {\n            side(20);\n        }\n    }\n}\n", Java, KnownDependencies.libraries)
+    val java = ProgramFixtures.java("class Drawing {\n    static void side(double length) {\n        Turtle.forward(length);\n        Turtle.turnRight(90);\n    }\n" +
+      "    public static void main(String[] args) {\n        for (int i = 0; i < 4; i++) {\n            side(20);\n        }\n    }\n}\n")
     val functions = RunnableProgram.of(java).testModule(shared = false).toOption.flatMap(_.shared).map(_.functions)
     assertEquals(functions, Some(Set("side")), "main is the whole program, not a function target")
     val sideTest = """assert run_function("side", [20])["commands"] == [["forward", 20], ["right", 90]]"""
@@ -156,13 +156,13 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("shared unit tests invoke the same function and startup in Java, Python and Snap") {
-    val java = ProgrammingStateTextBased.fromRaw(
+    val java = ProgramFixtures.java(
       """class Drawing {
         |    static final double EXTRA = 5.0;
         |    static void drawSide(double length) { draw(length + EXTRA); }
         |    static void draw(double length) { Turtle.forward(length); }
         |    public static void main(String[] args) { drawSide(15.0); }
-        |}""".stripMargin, Java, KnownDependencies.libraries)
+        |}""".stripMargin)
     val answers = List(java, java.toPythonState, java.toSnapStructured)
     val tests =
       """assert run_function("draw_side", [7])["commands"] == [["forward", 12]]
@@ -176,7 +176,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a shared named invocation initializes class fields without executing main") {
-    val java = ProgrammingStateTextBased.fromRaw(
+    val java = ProgramFixtures.java(
       """class Drawing {
         |    static final double ANGLE = 120.0 / 2.0;
         |    static void side(double length) {
@@ -187,7 +187,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
         |    public static void main(String[] args) {
         |        while (true) { Turtle.turnRight(1.0); }
         |    }
-        |}""".stripMargin, Java, KnownDependencies.libraries)
+        |}""".stripMargin)
     val program = RunnableProgram.of(java).testModule(shared = true)
       .fold(error => fail(error), identity)
     val tests = """assert run_function("side", [25])["commands"] == [["forward", 25], ["right", 60]]"""
@@ -216,14 +216,14 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a test starts a program at the main method it names, in Python as written and in the shared layout") {
-    val java = ProgrammingStateTextBased.fromRaw(
+    val java = ProgramFixtures.java(
       """class Spin {
         |    public static void main(String[] args) { while (true) { Turtle.turnRight(1.0); } }
         |}
         |class Square {
         |    public static void main(String[] args) { Turtle.forward(10.0); }
-        |}""".stripMargin, Java, KnownDependencies.libraries)
-    val script = ProgrammingState.fromRaw("def main():\n    forward(5)\n", Python, KnownDependencies.libraries)
+        |}""".stripMargin)
+    val script = ProgramFixtures.python("def main():\n    forward(5)\n")
     val shared = RunnableProgram.of(java).testModule(shared = true).fold(error => fail(error), identity)
     val written = RunnableProgram.of(script).testModule(shared = false).fold(error => fail(error), identity)
     val square = """assert run_program(main="Square.main")["commands"] == [["forward", 10]]"""
@@ -247,7 +247,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a test entering at a call runs that call for run_program()") {
-    val koch = ProgrammingState.fromRaw("def side(length: int) -> None:\n    forward(length)\n\nside(1)\n", Python, KnownDependencies.libraries)
+    val koch = ProgramFixtures.python("def side(length: int) -> None:\n    forward(length)\n\nside(1)\n")
     def entered(code: String) = ProgrammingUnitTestGrader("call", code, sharedProgram = true,
       entry = ProgramEntry.call("side", ProgramValue.Integer(30))).gradeState(koch, python).map(_.verdict)
     for {
@@ -260,13 +260,13 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a shared unit-test grader can check a returned value with more arguments than it publishes") {
-    val java = ProgrammingStateTextBased.fromRaw(
+    val java = ProgramFixtures.java(
       """class Drawing {
         |    static double sideLength(double length, int a, int b, int c, int d, int e, int f, int g, int h) {
         |        return length / 3.0;
         |    }
         |    public static void main(String[] args) { return; }
-        |}""".stripMargin, Java, KnownDependencies.libraries)
+        |}""".stripMargin)
     val grader = ProgrammingUnitTestGrader("length",
       """assert run_function("side_length", [12, 1, 2, 3, 4, 5, 6, 7, 8])["value"] == 4""",
       publishInvocationArguments = true,
@@ -282,11 +282,11 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a test records every turtle operation its arguments fit, and rejects arguments none fits") {
-    val drawn = ProgrammingState.fromRaw("dot(5)\ncircle(10, 90)\nwrite('hi')\nforward(1)\n", Python, KnownDependencies.libraries)
+    val drawn = ProgramFixtures.python("dot(5)\ncircle(10, 90)\nwrite('hi')\nforward(1)\n")
     val recorded = """assert run_program()["commands"] == [["dot", 5], ["circle", 10, 90], ["write", "hi"], ["forward", 1]]"""
     for {
       all <- status(recorded, drawn)
-      wrong <- status("assert run_program()[\"status\"] == 'Completed'", ProgrammingState.fromRaw("forward('ten')\n", Python, KnownDependencies.libraries))
+      wrong <- status("assert run_program()[\"status\"] == 'Completed'", ProgramFixtures.python("forward('ten')\n"))
     } yield {
       assertEquals(all, Verdict.Correct)
       assertEquals(wrong, Verdict.Incorrect)
@@ -294,21 +294,21 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a test runs a converted program that Snap could not show, such as one with a set") {
-    val python = ProgrammingState.fromRaw("seen = {1, 2}\nforward(len(seen))\n", Python, KnownDependencies.libraries)
+    val python = ProgramFixtures.python("seen = {1, 2}\nforward(len(seen))\n")
     status("""assert run_program()["commands"] == [["forward", 2]]""", python.toJavaState).map(verdict => assertEquals(verdict, Verdict.Correct))
   }
 
   test("a call test counts the calls of a function from its entry and compares the first ones") {
-    val java = ProgrammingStateTextBased.fromRaw(
+    val java = ProgramFixtures.java(
       """class Drawing {
         |    static void steps(int n) { if (n == 0) { return; } Turtle.forward(10); steps(n - 1); }
         |    public static void main(String[] args) { steps(4); }
-        |}""".stripMargin, Java, KnownDependencies.libraries)
-    val loop = ProgrammingStateTextBased.fromRaw(
+        |}""".stripMargin)
+    val loop = ProgramFixtures.java(
       """class Drawing {
         |    static void steps(int n) { for (int i = 0; i < n; i++) { Turtle.forward(10); } }
         |    public static void main(String[] args) { steps(4); }
-        |}""".stripMargin, Java, KnownDependencies.libraries)
+        |}""".stripMargin)
     def callTest(total: Int, first: Seq[Seq[Double]], entry: ProgramEntry = ProgramEntry.call("steps", ProgramValue.Integer(3))) =
       ProgrammingUnitTestGrader.calls("steps", entry, "steps", total, first)
     for {
@@ -324,7 +324,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a shared test can trace which function calls produced the drawing") {
-    val java = ProgrammingStateTextBased.fromRaw(
+    val java = ProgramFixtures.java(
       """class Drawing {
         |    static void side(double length) { branch(1, length); }
         |    static void branch(int level, double length) {
@@ -332,7 +332,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
         |        branch(level - 1, length / 2); Turtle.turnRight(90); branch(level - 1, length / 2);
         |    }
         |    public static void main(String[] args) { Turtle.forward(1); side(12); side(4); }
-        |}""".stripMargin, Java, KnownDependencies.libraries)
+        |}""".stripMargin)
     val testCode =
       """assert [(c["name"], c["parent"], c["arguments"], c["start"], c["end"])
         |        for c in run_function("side", [12], trace_calls=True)["calls"]] == [
@@ -357,10 +357,10 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
         |}""".stripMargin
     val owner = ProgrammingUnitTestGrader("owner", """assert run_program()["status"] == 'Completed'""",
       sharedProgram = true, drawingTest = Some(DrawingTest.DrawnBy("side")))
-    val student = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
+    val student = ProgramFixtures.java(source)
     for {
       owned <- owner.gradeState(student, python)
-      extra <- owner.gradeState(ProgrammingStateTextBased.fromRaw(source.replace("side(2);", "Turtle.forward(1); side(2);"), Java, KnownDependencies.libraries), python)
+      extra <- owner.gradeState(ProgramFixtures.java(source.replace("side(2);", "Turtle.forward(1); side(2);")), python)
     } yield {
       assertEquals(owned.verdict, Verdict.Correct)
       assertEquals(extra.verdict, Verdict.Incorrect)
@@ -368,28 +368,25 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("shared tests reject functions whose names coincide after conversion") {
-    val java = ProgrammingStateTextBased.fromRaw(
+    val java = ProgramFixtures.java(
       """class Drawing {
         |    static int sideLength() { return 1; }
         |    static int side_length() { return 2; }
         |    public static void main(String[] args) { }
-        |}""".stripMargin, Java, KnownDependencies.libraries)
+        |}""".stripMargin)
     val program = RunnableProgram.of(java).testModule(shared = true)
     assertEquals(program.left.toOption, Some("Two functions have the same name after conversion to Python."))
   }
 
   test("Snap answers run as their reading to the shared tree, as every language, loops included") {
-    val straight = ProgrammingState.fromRaw("forward(20)\nright(90)\n" * 4, Python, KnownDependencies.libraries)
+    val straight = ProgramFixtures.python("forward(20)\nright(90)\n" * 4)
     Future.traverse(List(straight.toSnapStructured, square.toSnapStructured))(answer => status(squareTest, answer))
       .map(results => assertEquals(results, List.fill(2)(Verdict.Correct)))
   }
 
   test("Java pen controls appear in public evidence as the shared turtle commands") {
-    def drawing(commands: String) = ProgrammingState.fromRaw(
-      s"class Drawing { public static void main(String[] args) { $commands } }", Java, KnownDependencies.libraries)
-
-    val bothPenControls = drawing("Turtle.penUp(); Turtle.forward(20); Turtle.penDown();")
-    val onlyPenDown = drawing("Turtle.forward(20); Turtle.penDown();")
+    val bothPenControls = ProgramFixtures.javaMain("Turtle.penUp(); Turtle.forward(20); Turtle.penDown();")
+    val onlyPenDown = ProgramFixtures.javaMain("Turtle.forward(20); Turtle.penDown();")
     val matching = """assert run_program()["commands"] == [["penup"], ["forward", 20], ["pendown"]]"""
     val forward = """assert run_program()["commands"] == [["forward", 20]]"""
     val wrongDistance = matching.replace("20", "19")
@@ -414,7 +411,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a failed test publishes the observed drawing only when the test is visible") {
-    val wrong = ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python, KnownDependencies.libraries)
+    val wrong = ProgramFixtures.python("forward(10)\nright(90)\n")
     for {
       visible <- grader(squareTest, observe = true).gradeState(wrong, python)
       hidden <- grader(squareTest, GradingImportance.HIDDEN_TEST, observe = true).gradeState(wrong, python)
@@ -429,7 +426,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a failed test publishes the invocation and the first differing command when allowed") {
-    val wrong = ProgrammingState.fromRaw("forward(20)\nright(45)\n", Python, KnownDependencies.libraries)
+    val wrong = ProgramFixtures.python("forward(20)\nright(45)\n")
     for {
       detailed <- grader(squareTest, invocation = true, comparison = true).gradeState(wrong, python)
       plain <- grader(squareTest).gradeState(wrong, python)
@@ -524,8 +521,8 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a failed assertion of one comparison reports both values, each evaluated once") {
-    val counter = RunnableProgram.of(ProgrammingState.fromRaw(
-      "calls = []\ndef add(a, b):\n    calls.append(1)\n    return a + b + len(calls) - 1\n", Python, KnownDependencies.libraries))
+    val counter = RunnableProgram.of(ProgramFixtures.python(
+      "calls = []\ndef add(a, b):\n    calls.append(1)\n    return a + b + len(calls) - 1\n"))
       .testModule(shared = false).fold(error => fail(error), identity)
     def run(test: String) = ProgrammingTestRunner.execute(counter, test, python).map(_.comparison)
     for {

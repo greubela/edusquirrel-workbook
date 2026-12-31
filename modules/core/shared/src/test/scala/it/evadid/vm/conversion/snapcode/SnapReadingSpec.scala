@@ -1,12 +1,14 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.state.ProgramFixtures.{snapOf, drawing}
 import it.evadid.vm.conversion.ReadText
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
 import it.evadid.vm.conversion.pythoncode.BeToPython
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.conversion.snapcode.SnapModelToXml.toXml
@@ -67,7 +69,7 @@ class SnapReadingSpec extends FunSuite {
     assert(python.contains("3 ** 0") && python.contains("0 - 2"), python)
     val drawn = firstArgs(state)
     assertEquals(drawn, List(1.0, -2.0))
-    assertEquals(firstArgs(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries)), drawn)
+    assertEquals(firstArgs(ProgramFixtures.python(python)), drawn)
     // Primitive number slots too: native Snap moves 0 steps for `forward ()`.
     val empty = ProgrammingState.fromRaw(xml.replace(
       """<block s="forward"><block s="reportPower"><l>3</l><l></l></block></block>""", """<block s="forward"><l></l></block>"""), SnapLanguage, KnownDependencies.libraries)
