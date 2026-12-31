@@ -50,6 +50,8 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
 
   override def reviewScheme: Option[ReviewScheme] = Some(MonksReviewScheme.scheme)
 
+  override def preloadsTurtle: Boolean = true
+
   override val languages: LanguageConfig = LanguageConfig(List(AppLanguage.German, AppLanguage.English), Some(AppLanguage.German),
     CreateMonksWorkbook.EditorLanguages, Some(AppLanguage.Java))
 

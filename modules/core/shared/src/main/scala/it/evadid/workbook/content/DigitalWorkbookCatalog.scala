@@ -13,10 +13,8 @@ import java.time.LocalDate
   * its card leads ([[Target]]).
   */
 object DigitalWorkbookCatalog {
-  /** A workbook with a page of its own: its factory, whether its exercises also open on their own ([[SingleExercise]]),
-    * and whether it draws with the turtle, so that its page preloads the turtle's editors.
-    */
-  case class NativeWorkbook(factory: () => WorkbookFactory, singleExercises: Boolean = false, turtle: Boolean = false)
+  /** A workbook with a page of its own, by its factory. */
+  case class NativeWorkbook(factory: () => WorkbookFactory)
 
   /** What an entry is; [[Native]] carries its workbook. */
   enum EntryKind {
@@ -187,7 +185,7 @@ object DigitalWorkbookCatalog {
     Entry(id, author, image, Target.Web(url), EntryKind.Offer, maturity, about)
 
   val entries: Seq[Entry] = List(
-    workbook("evacuation", "André Greubel", "img/art/mockup/Evakuierung.jpg", NativeWorkbook(CreateEvacuationWorkbook.apply, singleExercises = true),
+    workbook("evacuation", "André Greubel", "img/art/mockup/Evakuierung.jpg", NativeWorkbook(CreateEvacuationWorkbook.apply),
       Maturity.Experimental, topic(LowerSecondary)(Simulation, Society)),
     workbook("plant", "Yanneck Dimitrov", "img/art/mockup/pflanzengiessen.jpg", NativeWorkbook(() => CreatePlantworkshopWorkbook()),
       ready(2026, 5, 28), topic(LowerSecondary)(PhysicalComputing)),
@@ -197,9 +195,9 @@ object DigitalWorkbookCatalog {
       Maturity.Experimental, topic(UpperSecondary)(Ai)),
     workbook("face-recognition", "Martin Jakobs", "img/art/mockup/gesichtserkennung.jpg", NativeWorkbook(CreateFaceRecognitionWorkbook.apply),
       Maturity.Experimental, topic(UpperSecondary)(Ai, Society)),
-    workbook("monks", "André Greubel", "img/art/mockup/monks-workbook.png", NativeWorkbook(CreateMonksWorkbook.apply, singleExercises = true, turtle = true),
+    workbook("monks", "André Greubel", "img/art/mockup/monks-workbook.png", NativeWorkbook(CreateMonksWorkbook.apply),
       Maturity.InProgress, topic(UpperSecondary)(Recursion, Turtle)),
-    workbook("embroidery", "André Greubel", "img/art/mockup/Stickmaschine.png", NativeWorkbook(CreateEmbroideryWorkbook.apply, singleExercises = true, turtle = true),
+    workbook("embroidery", "André Greubel", "img/art/mockup/Stickmaschine.png", NativeWorkbook(CreateEmbroideryWorkbook.apply),
       Maturity.InProgress, topic(LowerSecondary)(Turtle, PhysicalComputing)),
     workbook("compression", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", NativeWorkbook(CreateCompressionWorkbook.apply),
       Maturity.Experimental, topic(UpperSecondary)(Compression, Society)),
@@ -214,7 +212,7 @@ object DigitalWorkbookCatalog {
     workbook("robot", "André Greubel", "img/art/mockup/robot-workbook.svg", NativeWorkbook(CreateRobotWorkbook.apply),
       Maturity.Experimental, topic(LowerSecondary)(Programming)),
     workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg",
-      NativeWorkbook(CreatePrimmPythonWorkbook.apply, turtle = true), Maturity.InProgress, topic(LowerSecondary)(Python, Turtle)),
+      NativeWorkbook(CreatePrimmPythonWorkbook.apply), Maturity.InProgress, topic(LowerSecondary)(Python, Turtle)),
     Entry("scratch", "Hoang Tang Griep", "img/art/mockup/scratch-flappy.gif",
       Target.Web("https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"), EntryKind.Standalone,
       ready(2026, 4, 22), topic(LowerSecondary)(Scratch)),

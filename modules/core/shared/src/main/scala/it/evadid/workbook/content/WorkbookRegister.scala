@@ -17,7 +17,7 @@ object WorkbookRegister {
   /** The workbooks by their page's id, in the catalogue's order and the design workbook last. */
   val pages: Seq[(String, NativeWorkbook)] =
     DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(entry.id -> _)) :+
-      (Design -> NativeWorkbook(() => CreateTestWorkbook(), turtle = true))
+      (Design -> NativeWorkbook(() => CreateTestWorkbook()))
 
   /** The workbook of the page `id`. */
   def named(id: String): Option[NativeWorkbook] = pages.collectFirst { case (`id`, workbook) => workbook }

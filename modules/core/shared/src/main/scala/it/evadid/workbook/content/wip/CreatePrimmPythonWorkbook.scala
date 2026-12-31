@@ -38,6 +38,8 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German), ProgrammingEditorConfig.python.allowedLanguages, Some(Python))
 
+  override def preloadsTurtle: Boolean = true
+
   private def key(name: String): String = s"$group/$name"
 
   private def lm(name: String): LanguageMapContentId = LanguageMapContentId(key(name))

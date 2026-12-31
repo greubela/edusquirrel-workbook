@@ -1,9 +1,8 @@
 # Workbook catalogue and language-cache startup
 
 `homepage/workbook/` mounts the public Laminar catalogue, the start page. `DigitalWorkbookCatalog` is its one registry:
-every card the page shows, and the native workbooks with a page of their own (`homepage/workbook/<entry id>/`,
-`SiteRoute`): their factory, whether their exercises also open on their own (`SingleExercise`) and whether the page
-preloads the turtle. `WorkbookRegister` adds the unlisted design workbook and is the one lookup by page id or workbook
+every card the page shows, and the factories of the native workbooks with a page of their own
+(`homepage/workbook/<entry id>/`, `SiteRoute`). `WorkbookRegister` adds the unlisted design workbook and is the one lookup by page id or workbook
 id, for the pages, single-exercise links, the class overview, session files and the review.
 Selecting a workbook uses its normal login/local-session flow; the user menu returns to the catalogue.
 

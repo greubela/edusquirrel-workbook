@@ -1045,6 +1045,7 @@ button:disabled {
     justify-content: space-between;
     align-items: center;
     gap: var(--space-md);
+    box-sizing: border-box;
     width: min(100%, 980px);
     margin: var(--space-xl) auto;
     padding: 0 var(--space-xl);
