@@ -1722,7 +1722,14 @@
   },
   "caesarT4S3Hint0": "Ville det give mening at analysere, hvor ofte bogstaverne forekommer i teksten?",
   "caesarT4S3Hint1": {
-    "markdown": "I tyske tekster forekommer bogstaverne E, N, I, R og S oftest ([De hyppigste bogstaver i tyske ord, DUDEN](https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern))."
+    "image": "primmPython/caesar-buchstabenhaeufigkeit.png",
+    "caption": {
+      "markdown": "Gennemsnitlig bogstavhyppighed i tyske tekster: E, N, I, R og S forekommer oftest ([De hyppigste bogstaver i tyske ord, DUDEN](https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern))."
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "Maximilian Droste"
+    }
   },
   "caesarT4S3Hint2": "Ville det være muligt at tjekke den dekrypterede tekst for kendte, læsbare ord?",
   "caesarT5Title": "Skriv ny kode (ekstraopgave)",
