@@ -18,6 +18,7 @@
   "FeedbackPanel-AiAssessment": "Valoración de la IA",
   "FeedbackPanel-AiCriterion": {"template": "Valoración de la IA _"},
   "GradingStatus-Correct": "Correcto",
+  "GradingStatus-CorrectByAi": "Correcto según la IA",
   "GradingStatus-Incorrect": "No correcto",
   "GradingStatus-Pending": "Sin terminar",
   "GradingStatus-ExecutionError": "Error de ejecución",

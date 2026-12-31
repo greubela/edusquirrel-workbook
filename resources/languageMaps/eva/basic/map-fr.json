@@ -35,6 +35,7 @@
   "GradingStatus-Error": "Vérification indisponible",
   "GradingStatus-PartiallyCorrect": "Partiellement correct",
   "GradingStatus-Correct": "Correct",
+  "GradingStatus-CorrectByAi": "Correct selon l’IA",
   "GradingStatus-Incorrect": "Incorrect",
   "GradingStatus-Pending": "Non terminé",
   "GradingStatus-ExecutionError": "Erreur d’exécution",

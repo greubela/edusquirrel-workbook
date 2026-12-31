@@ -195,8 +195,11 @@ Feedback views derive everything from the history; nothing is stored separately:
   ([`InteractionRail`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionRail.scala)),
   coloured by its progress, with an entry per row
   ([`InteractionRow`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionRow.scala):
-  its `Entry`: icon, short name, tooltip, optional badge; three `Columns`: state | complement | action; and its `Calls`
-  to the rail). A click on an entry opens
+  its `Entry`: icon, short name, tooltip, optional `Badge`: a count or the AI badge; three `Columns`: state | complement | action; and its `Calls`
+  to the rail). A test graded by an AI (`GradingSummary.Entry.byAi`, from the grader's `gradingEntity`) that judged the
+  answer correct takes a lighter green (`Tone.CorrectByAi`; the rail's `status-correct-ai`), as does the whole answer
+  once all tests passed with an AI taking part; the Test entry then carries the AI badge, and only its tooltip says so
+  in words, since an AI's verdict may be mistaken. A click on an entry opens
   its row below the line in the rail's colour until a second click; hovering an entry with a mouse opens it while the
   pointer stays there, in place of a pinned one. A row can ask to be opened (`Calls.open`): the Test row
   does when a check the user asked for ends (`GradingReporter.requestedCheckEnded`), unless another row is pinned. A

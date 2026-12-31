@@ -40,6 +40,8 @@ object GradingSummary {
     lazy val hidden: Boolean = grader.importance == HIDDEN_TEST
     /** Hidden tests are required ones the learner does not see. */
     lazy val optional: Boolean = grader.importance == OPTIONAL_TEST
+    /** The test is graded by an AI ([[FeedbackEntity.LlmEntity]]), so its verdict may be mistaken. */
+    lazy val byAi: Boolean = grader.gradingEntity == FeedbackEntity.LlmEntity
     lazy val group: Group = result.map(_.state) match {
       case None | Some(FeedbackState.NotRequested) => Group.NotRequested
       case Some(FeedbackState.Requested(_) | FeedbackState.Running(_, _)) => Group.Pending
@@ -80,7 +82,7 @@ final case class GradingSummary(entries: Seq[GradingSummary.Entry]) {
   lazy val notRequested: Int = in(Group.NotRequested).size
   lazy val unfinished: Int = in(Group.Pending).size
   lazy val retries: Int = entries.count(_.result.exists(_.shouldRetry))
-  lazy val reliesOnLlm: Boolean = entries.exists(_.result.exists(_.grader.gradingEntity == FeedbackEntity.LlmEntity))
+  lazy val reliesOnLlm: Boolean = entries.exists(entry => entry.byAi && entry.result.nonEmpty)
 
   /** The required tests, hidden ones included; all are checked together with the optional ones. */
   lazy val required: GradingSummary = GradingSummary(entries.filterNot(_.optional))
