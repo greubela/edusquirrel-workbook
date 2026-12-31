@@ -13,7 +13,8 @@ import it.evadid.workbook.interactions.table.{AnswerTableCell, AnswerTableIntera
 
 /** A native edition of a printed workbook, transcribed box by box: its texts are the entries of the language map
   * `group`, and its element IDs are `<idPrefix>-<scope>-<name>`, the scope naming the section or module (`s1`, `w3`, …),
-  * boxes ending in `-box`. The building blocks every such edition writes its boxes, tables and answers with.
+  * boxes ending in `-box`; answers taken over from an older workbook keep their IDs ([[keptId]]). The building blocks
+  * every such edition writes its boxes, tables and answers with.
   */
 trait NativeEditionFactory extends WorkbookFactory {
 

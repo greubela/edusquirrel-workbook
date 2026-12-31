@@ -1,7 +1,6 @@
 package it.evadid.workbook.content.wip
 
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookId}
-import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.NativeEditionFactory
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
@@ -155,8 +154,8 @@ case class CreateEvacuationWorkbook() extends NativeEditionFactory {
     section(s,
       box(s, "prediction", "furtherPredictionTitle", prompted(s, "furtherPrediction", "prediction")*),
       // The simulator's card and the test workbook show the same title and task.
-      container(eid(s, "corridor-box"), DigitalWorkbooks("evacuationSimulationTitle").fullId, List(
-        contentDisplay(eid(s, "experiment-task"), DigitalWorkbooks("evacuationExperimentTask").fullId),
+      container(eid(s, "corridor-box"), "digitalWorkbooks/evacuationSimulationTitle", List(
+        contentDisplay(eid(s, "experiment-task"), "digitalWorkbooks/evacuationExperimentTask"),
         simulation("layout-experiment", CreateEvacuationWorkbook.corridor)) ++ prompted(s, "furtherComparison", "comparison")),
       box(s, "limits", "furtherLimitsTitle", (
         prompted(s, "furtherLimitsTask", "model-limits") ++ prompted(s, "furtherTransferTask", "transfer"))*),
