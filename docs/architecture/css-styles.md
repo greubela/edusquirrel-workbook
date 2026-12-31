@@ -7,8 +7,8 @@ use these instead of literal font values, except the feedback demo's own fonts (
 this). Laminar binds semantic state and classes. Every workbook page and editor page loads `workbook/workbook.css`
 (`SitePages`), which only imports, in cascade order, the page frame and navigation (`workbook-structure.css`,
 `workbook-header.css`, `workbook-catalog.css`) and then workbook content (`display-elements.css`, editors and
-interaction files); keep page-level and interaction-specific rules in separate files. Workbook-specific sheets such as
-`monks-workbook.css` follow it. Inline SVG uses classes or variables; drawings that cannot see the page's variables
+interaction files); keep page-level and interaction-specific rules in separate files. Workbooks have no sheets of their
+own: what one workbook needs, such as room for a long title on phones, holds for every workbook. Inline SVG uses classes or variables; drawings that cannot see the page's variables
 (canvas, an SVG drawn into an image) read the colours at the DOM boundary, like block and evacuation drawings:
 `BlockPalette` and `EvacuationPalette` in core name the `--color-block-*`, `--color-snap-*` and `--color-evacuation-*`
 tokens and give them roles, `CssColors` in the client reads them. Only computed drawing geometry stays in code.

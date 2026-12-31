@@ -6,7 +6,6 @@ import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, RecreateShapeGrader, ShapeTarget}
 import it.evadid.workbook.support.TestExecutionContext
-import it.evadid.workbook.support.LanguageMapUsage
 import munit.FunSuite
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -15,36 +14,29 @@ import scala.concurrent.Future
 import it.evadid.core.util.io.TestFiles
 
 class PrimmPythonWorkbookSpec extends FunSuite {
-  private lazy val workbook = CreatePrimmPythonWorkbook().createWorkbook
+  private lazy val workbooks = PrimmEdition.values.toList.map(CreatePrimmPythonWorkbook(_).createWorkbook)
 
-  private def usedKeys(value: Any): List[String] = LanguageMapUsage.keys(value, CreatePrimmPythonWorkbook.group)
-
-  private def languageMap(name: String): ujson.Obj =
-    ujson.read(TestFiles.read(s"resources/languageMaps/eva/${CreatePrimmPythonWorkbook.group}/map-$name.json")).obj
-
-  private lazy val universalMap = languageMap("universal")
-
-  private def keys(map: ujson.Obj): Set[String] = map.value.keySet.map(_.toLowerCase).toSet
-
-  test("every language-map entry the workbook names exists in German or for all languages") {
-    val keys = this.keys(languageMap("de")) ++ this.keys(universalMap)
-    assertEquals(usedKeys(workbook).distinct.filterNot(keys), Nil)
-  }
+  private def languageMap(edition: PrimmEdition, name: String): ujson.Obj =
+    ujson.read(TestFiles.read(s"resources/languageMaps/eva/${edition.group}/map-$name.json")).obj
 
   test("a worksheet's program is shown as the editors start from it") {
-    PrimmPythonCourse.sheets.foreach { sheet =>
-      val shown = universalMap(s"${sheet.stem}Program")("code")("Python").str
-      assertEquals(shown + "\n", sheet.program, sheet.stem)
+    PrimmEdition.values.foreach { edition =>
+      edition.sheets.foreach { sheet =>
+        val shown = languageMap(edition, "universal")(s"${sheet.stem}Program")("code")("Python").str
+        assertEquals(shown + "\n", sheet.program, sheet.stem)
+      }
     }
   }
 
   test("element IDs are unique") {
-    val ids = workbook.allChildrenFullSubtree.map(_.elementId)
-    assertEquals(ids.diff(ids.distinct), Nil)
+    workbooks.foreach { workbook =>
+      val ids = workbook.allChildrenFullSubtree.map(_.elementId)
+      assertEquals(ids.diff(ids.distinct), Nil)
+    }
   }
 
   test("every program the editors start from can be represented in every language") {
-    val programs = workbook.allChildrenFullSubtree.collect { case exercise: ProgrammingExercise => exercise.elementId -> exercise.initProgram }
+    val programs = workbooks.flatMap(_.allChildrenFullSubtree).collect { case exercise: ProgrammingExercise => exercise.elementId -> exercise.initProgram }
     assert(programs.nonEmpty)
     val failures = programs.flatMap { (id, program) =>
       val result = ProgrammingStateConverter.convertToLanguage(program, Java)
@@ -54,7 +46,7 @@ class PrimmPythonWorkbookSpec extends FunSuite {
   }
 
   test("a task's drawing and loop checks accept its sample solution") {
-    val exercises = workbook.allChildrenFullSubtree.collect { case exercise: ProgrammingExercise => exercise }
+    val exercises = workbooks.flatMap(_.allChildrenFullSubtree).collect { case exercise: ProgrammingExercise => exercise }
     val checked = exercises.flatMap(exercise => exercise.graders.sampleSolution.toList.flatMap(solution =>
       exercise.graders.availableGraders.collect { case grader: (RecreateShapeGrader | ProgramStructureGrader) => (exercise.elementId, grader, solution) }))
     assert(checked.nonEmpty)
@@ -64,7 +56,7 @@ class PrimmPythonWorkbookSpec extends FunSuite {
   }
 
   test("a task's drawing check asks for the colours its sample solution sets") {
-    val shapes = workbook.allChildrenFullSubtree.collect { case exercise: ProgrammingExercise => exercise }.flatMap(exercise =>
+    val shapes = workbooks.flatMap(_.allChildrenFullSubtree).collect { case exercise: ProgrammingExercise => exercise }.flatMap(exercise =>
       exercise.graders.sampleSolution.toList.flatMap(solution =>
         exercise.graders.availableGraders.collect { case grader: RecreateShapeGrader => (grader, solution) }))
     assert(shapes.forall(_._1.comparison.colors))

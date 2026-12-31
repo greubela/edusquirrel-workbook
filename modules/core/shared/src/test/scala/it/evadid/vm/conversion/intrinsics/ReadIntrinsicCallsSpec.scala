@@ -24,16 +24,38 @@ class ReadIntrinsicCallsSpec extends FunSuite {
     assertEquals(read(Python, S.Evaluate(E.Call(Seq("Math", "pow"), Seq(a, b)))), Seq(S.Evaluate(E.Call(Seq("Math", "pow"), Seq(a, b)))))
   }
 
-  test("the program's own definition shadows a spelling that names it") {
-    val own = S.FunctionDef("pow", Nil, None, Nil, NeutralFunctionKind.Function)
-    assertEquals(read(Python, own, S.Evaluate(E.Call(Seq("pow"), Seq(a, b)))), Seq(own, S.Evaluate(E.Call(Seq("pow"), Seq(a, b)))))
+  test("the program's own module-level definition of a built-in's name is renamed with its uses, so the built-in's spellings stay the built-in's") {
+    val own = S.FunctionDef("pow", Seq(NeutralParameter("print", None)), None, Seq(S.Evaluate(E.Call(Seq("print"), Seq(E.Name("print"))))),
+      NeutralFunctionKind.Function)
+    // The parameter `print` hides the built-in only in its function, which the binder's scopes decide: it keeps its name.
+    assertEquals(read(Python, own, S.Evaluate(E.Call(Seq("pow"), Seq(a, b))), S.Evaluate(E.Call(Seq("math", "pow"), Seq(a, b)))),
+      Seq(own.copy(name = "pow_"), S.Evaluate(E.Call(Seq("pow_"), Seq(a, b))),
+        S.Evaluate(E.Binary(NeutralOperator.Power, E.Call(Seq("float"), Seq(a)), b))))
     assertEquals(read(Python, S.Evaluate(E.Call(Seq("pow"), Seq(a, b)))), Seq(S.Evaluate(E.Binary(NeutralOperator.Power, a, b))))
+    // A name the program already has is not taken: `len` beside the program's own `len_` becomes `len__`.
+    assertEquals(read(Python, S.Assign("len", None, a), S.Assign("len_", None, b), S.Evaluate(E.Name("len"))),
+      Seq(S.Assign("len__", None, a), S.Assign("len_", None, b), S.Evaluate(E.Name("len__"))))
+    // Console output's and the conversions' names are the built-in's in every language.
+    val println = S.FunctionDef("println", Nil, None, Nil, NeutralFunctionKind.Function)
+    assertEquals(read(Java, println, S.Evaluate(E.Call(Seq("println"), Nil))),
+      Seq(println.copy(name = "println_"), S.Evaluate(E.Call(Seq("println_"), Nil))))
+    val str = S.FunctionDef("str", Nil, None, Nil, NeutralFunctionKind.Function)
+    assertEquals(read(AppLanguage.SnapLanguage, str), Seq(str.copy(name = "str_")))
+    // A variable named like a constant stays the program's (Python's `pi`).
+    assertEquals(read(Python, S.Assign("pi", None, a), S.Evaluate(E.Name("pi"))), Seq(S.Assign("pi_", None, a), S.Evaluate(E.Name("pi_"))))
   }
 
-  test("a class's method of a spelling's name leaves the spelling the built-in, the class's own name shadows it") {
+  test("a class's method keeps a built-in's name and leaves the spelling the built-in, the class's own name is renamed") {
     val method = S.FunctionDef("pow", Seq(NeutralParameter("a", None), NeutralParameter("b", None)), None, Nil, NeutralFunctionKind.StaticMethod)
     val owner = S.ClassDef("math", Nil, Seq(method), "")
-    assertEquals(read(Python, owner, S.Evaluate(E.Call(Seq("pow"), Seq(a, b)))), Seq(owner, S.Evaluate(E.Binary(NeutralOperator.Power, a, b))))
-    assertEquals(read(Python, owner, S.Evaluate(E.Call(Seq("math", "pow"), Seq(a, b)))), Seq(owner, S.Evaluate(E.Call(Seq("math", "pow"), Seq(a, b)))))
+    assertEquals(read(Python, owner, S.Evaluate(E.Call(Seq("pow"), Seq(a, b)))),
+      Seq(owner.copy(name = "math_"), S.Evaluate(E.Binary(NeutralOperator.Power, a, b))))
+    assertEquals(read(Python, owner, S.Evaluate(E.Call(Seq("math", "pow"), Seq(a, b)))),
+      Seq(owner.copy(name = "math_"), S.Evaluate(E.Call(Seq("math_", "pow"), Seq(a, b)))))
+  }
+
+  test("only names that no built-in takes shadow a spelling: a library the program holds as its own definitions") {
+    IntrinsicSpellings.themes.flatMap(_.spellings).foreach(spelling =>
+      assert(spelling.shadowedBy.forall(name => !IntrinsicSpellings.reservedNames(spelling.language)(name)), spelling.path))
   }
 }

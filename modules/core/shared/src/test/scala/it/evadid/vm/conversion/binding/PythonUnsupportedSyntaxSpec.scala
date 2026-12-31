@@ -51,7 +51,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "@dataclass\nclass Point:\n    x: int" -> "Decorators on a class are not supported",
       "class Names(make_base()):\n    pass" -> "Inheritance (a class deriving from another)",
       "for i, x in enumerate([1, 2]):\n    forward(x)" -> "A loop over a collection needs one variable",
-      "for x in 3:\n    forward(x)" -> "Only lists, sets and dictionaries can be iterated")
+      "for x in 3:\n    forward(x)" -> "Only lists, sets, dictionaries and texts can be iterated")
   }
 
   test("simple statements without a shared form are unsupported") {

@@ -5,11 +5,21 @@ import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.elements.display.LabeledWorkbookElement
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.TeacherLabel
 import it.evadid.workbook.abstractions.WorkbookStructuringType.EXERCISE_CONTAINER
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookStructureElement, WorkbookStructuringType}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 
 object ExerciseContainer {
+
+  /** A task box under the heading `title`: its parts, then the teacher edition's solution sketch `solution` under the
+    * heading `solutionTitle`, which only teachers see; the sketch is `<id>-solution`.
+    */
+  def solved(elementId: ElementId, title: LanguageMapContentId, solutionTitle: LanguageMapContentId, solution: LanguageMapContentId,
+      elements: Seq[WorkbookElement]): ExerciseContainer =
+    ExerciseContainer(elementId, title,
+      elements :+ LabeledWorkbookElement.text(ElementId(s"${elementId.text}-solution"), solutionTitle, solution, TeacherLabel))
   val factory: WorkbookElementFactory[ExerciseContainer] = new WorkbookElementFactory[ExerciseContainer] {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "title", "content")
 

@@ -35,6 +35,14 @@ class IntrinsicFeaturesSpec extends FunSuite {
   test("text containment and literal splitting preserve empty and trailing pieces") {
     check("t = 'a..b.'\nif '.' in t:\n    print(len(t.split('.')))\nif '' in t:\n    print('empty')\n", "4\nempty\n")
   }
+  test("character codes survive the language routes, and Python's isalpha those but Snap, which has no letter class") {
+    check("print(chr(ord('a') + 1))\nprint(ord('Ä'))\n", "b\n196\n")
+    val letters = "def shift(c, n):\n    if c.isalpha():\n        return chr(ord(c.upper()) + n)\n    return c\n" +
+      "print(shift('h', 3) + shift('!', 3))\nif 'äb'.isalpha():\n    print('letters')\nif not ''.isalpha() and not 'a1'.isalpha():\n    print('none')\n"
+    check(letters, "K!\nletters\nnone\n", snap = false)
+    val snap = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(letters, Python, KnownDependencies.libraries).toBeExpression, SnapLanguage)
+    assert(snap.losesFunctionality, snap.toString)
+  }
   test("list searching and editing use zero-based positions") {
     check("items = [2, 4, 6]\nitems.insert(1, 3)\nitems.pop(2)\nprint(index_of(items, 6))\nprint(index_of(items, 9))\nprint(items[1])\n", "2\n-1\n3\n")
   }
@@ -57,6 +65,11 @@ class IntrinsicFeaturesSpec extends FunSuite {
     val python = ProgrammingStateConverter.convertToLanguage(ProgramFixtures.python(source).toBeExpression, Python)
     val written = python.toOption.collect { case text: ProgrammingStateTextBased => text.moduleTexts.mkString }.getOrElse(fail(python.toString))
     assert(written.contains("items.remove(4)") && written.contains("items.pop()") && !written.contains("index_of"), written)
+  }
+  test("a program's own function named like a built-in is its own, and the built-in stays the built-in in every language") {
+    check("def len(value):\n    return 0\n\nitems = [2, 4, 6]\nitems.pop()\nprint(len(items))\nprint(items[1])\n", "0\n4\n")
+    // A parameter named like a built-in hides it in its function alone.
+    check("def bigger(abs):\n    return abs + 1\n\nprint(bigger(2))\nprint(abs(-4))\n", "3\n4\n")
   }
   test("literal separators also work when Snap has a splitting mode of that name") {
     check("print(len('a,wordb,word'.split(',word')))\nprint(len('csvcsv'.split('csv')))\nif 'word' in 'a word b':\n    print('found')\n", "3\n3\nfound\n")

@@ -12,12 +12,13 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
 - **Places in program text.** `CodeLocation` (module and span) is the shared form, but `snapcode.SyntaxFailure`
   (offset, line, column), `FlowStatement` and `FlowchartGutter.Node` (`vm/conversion/ControlFlow.scala`,
   `vm/analysis`) and `ProgramStep` (`vm/execution/python`) carry bare line numbers without a module.
-- **What a library call means per language.** `IntrinsicSpellings` and its themes are meant to be the one table of how
-  Java and Python write a shared function, yet `binding/CallBinding.scala` and `binding/ParsedProgramBuilder.scala`
-  still decide 9 cases by `language == Python` / `language == Java` (Python's `issubset` and set operations,
-  `str()`, `len` on text, `index_of`, negative slice bounds, Java's `String.repeat`), and
-  `IntrinsicSpellings.unsupportedCall` keeps hard-coded sets. Direction: these cases become theme entries or answers of
-  the [language profile](../../architecture/language-profile.md).
+- **What a library call means per language.** Reading and writing take constants, known unsupported calls, set
+  algebra, list functions and removals and Java's `repeat` from the themes. Still by language: `str()` of a text in
+  `CallBinding.builtinFunction` (Python reports it, Snap drops it silently for its `join`), Snap's `for each` over a
+  value of unknown type in `ParsedProgramBuilder` (both would be flags for one language each) and
+  `IntrinsicSpellings.calls`, which lists Python's named functions by a language check. Built-in names are reserved
+  on reading (`IntrinsicSpellings.reservedNames`), but only after lowering: Python's lowering still asks whether the
+  program defines a called name itself (`PythonToNeutral.ownCallables`) before it reports a known unsupported call.
 - **Turtle segments and drawing comparison.** A drawn segment exists as `geometry.Line`, `TurtleGraphic.Movement`,
   `TurtleDrawingComparison.Segment`, the client's `LineToRender` and `RenderedLine`, and a private `Point` in
   `SvgToTurtleProgram`; a drawing as `TurtlePathBuilder` and as `TurtleGraphic`. Two algorithms compare drawings
@@ -25,10 +26,6 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
   client's `LineResult`), and geometric tolerances from 1e-6 to 1e-12 are spread over seven files. Needs a design.
 - **Translatable text.** Messages are `MessageText`, but `ExecutionOutcome` (`Unrunnable`, `Failed`, `TimedOut`) still
   carries string reasons.
-- **Validation errors users see.** Core transitions report errors as `Either[String, …]` (mainly `workbook/authoring`
-  and `vm/editing`); the workbook editor shows these English sentences as they are (`WorkbookEditorState`), while the
-  block editor matches string codes (`BeProgramStructure.validName` returns `Left("taken")` / `Left("invalid")`, read
-  by `BlockVariableDialog`). Direction: `MessageText` or an enum for errors a user sees, strings only for technical ones.
 - **Tooltips.** Native `title` (about 55 places), the CSS tooltip of `LaminarRenderHelper.createTooltip`
   (`custom-tooltip-target`, `data-tooltip` in `client-components.css`) and own hover boxes
   (`workbook-interactions.css`, the run flags in CodeMirror) look and behave differently; the
@@ -42,10 +39,6 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
   and the flow simulation (`evacuationFlow`, `FlowStrategy`/`EvacuationFlowStrategy`) each define a
   `ClosestGoalStrategy` and a `MultipleGoalStrategy` and their own routing map (`RoutingMap`, `FlowRoutingMap`). Both
   simulations stay; their shared strategies could be one, which needs a design.
-- **The evacuation workbook's own building blocks.** `CreateEvacuationWorkbook` writes its boxes and texts with its own
-  helpers (`t`, `lc`, `show`, `box`) instead of `NativeEditionFactory`, like the other transcribed editions. Its texts
-  live in `digitalWorkbooks` with an `evacuation` prefix, partly shared with the evacuation editors (the tabs' cards),
-  so moving them to an own map group needs sorting them first; its element IDs would change.
 
 ## Styles
 

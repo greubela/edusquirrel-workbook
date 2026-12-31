@@ -117,7 +117,6 @@
   "sourceLosslessTask2BText": {
     "html": "b) Beschreibe das RLE-Verfahren in Pseudocode. Wie würde ein Programm aussehen, das eine Zeichenkette in Tupel umwandelt und aus Tupeln die Zeichenkette wiederherstellt?"
   },
-  "sourceLosslessTask2BSkeleton": "def encode(text):\n    result = []  # 2D-Array: z.B. [[Zeichen, Anzahl], ...]\n    i = 0\n    while i < len(text):\n        # TODO\n    return result\n\ndef decode(tuples):\n    result = \"\"\n    for item in tuples:\n        # TODO\n    return result",
   "sourceLosslessTask3Title": {
     "html": "Wörterbuchkompression"
   },
@@ -136,7 +135,6 @@
   "sourceLosslessTask3CText": {
     "html": "c) Formuliere das Wörterbuchverfahren in Pseudocode. Hinweis: In dem Gerüst ist <code>text</code> bereits eine Liste von Wörtern (ohne Leerzeichen)."
   },
-  "sourceLosslessTask3CSkeleton": "def compress(text):\n    dictionary = []  # 2D-Array: z.B. [[Code, Wort], ...]\n    result = []\n    next_code = 1\n    for word in text:\n        # TODO\n    return result, dictionary\n\ndef decompress(data, dictionary):\n    result = \"\"\n    for item in data:\n        # TODO\n    return result",
   "sourceLosslessTask4Title": {
     "html": "Verschlüsselung und Kompression"
   },
@@ -570,11 +568,19 @@
   "sourceWidgetLossyClosingFiles3FeedbackCorrect": "Richtig! Verschlüsselte Daten enthalten keine nutzbaren Muster. Verlustbehaftete Kompression würde Bits verändern und den Inhalt unbrauchbar machen, verlustfreie bringt kaum Ersparnis.",
   "sourceWidgetFilesystemSimulatorDeltaMetaOnly": "Problematische Metadaten entfernt",
   "sourceWidgetFilesystemSimulatorDeltaUnchanged": "Keine Größenänderung",
+  "sourceLosslessTask2BHint1": {"markdown": "Gehe die Zeichenkette von links nach rechts durch. Merke dir das aktuelle Zeichen und zähle, wie oft es **direkt hintereinander** vorkommt. Sobald ein anderes Zeichen kommt, ist ein Tupel aus Zeichen und Anzahl fertig, und du machst beim neuen Zeichen weiter."},
+  "sourceLosslessTask2BHint2": {"markdown": "Ein möglicher Ablauf der Schleife in encode:\n\n1. Die Variablen zeichen und anzahl auf die aktuellen Werte setzen: das Zeichen an der Stelle i und die Anzahl 1.\n2. Solange das nächste Zeichen gleich ist, die Anzahl um eins erhöhen. Achte auf das Ende der Zeichenkette.\n3. Das Paar aus Zeichen und Anzahl an das Ergebnis anhängen.\n4. Die Stelle i hinter die gezählten Zeichen setzen."},
+  "sourceLosslessTask2BHint3": {"markdown": "Ein möglicher Ablauf der `while`-Schleife in `encode`:\n\n1. `zeichen = text[i]` und `anzahl = 1` setzen.\n2. Solange das nächste Zeichen `text[i + anzahl]` gleich `zeichen` ist, `anzahl` erhöhen. Achte auf das Ende der Zeichenkette.\n3. `[zeichen, anzahl]` an `result` anhängen.\n4. `i` um `anzahl` weiterschieben."},
+  "sourceLosslessTask2BHint4": {"markdown": "Für `decode`: Jedes Tupel `item` besteht aus einem Zeichen `item[0]` und einer Anzahl `item[1]`. Hänge das Zeichen so oft an `result` an, wie die Anzahl angibt. In Python wiederholt `zeichen * anzahl` ein Zeichen; eine Schleife geht auch."},
   "sourceLosslessTask2BSolution": {
     "code": {
       "Python": "# Lösungsvorschlag:\n\ndef encode(text):\n    result = []  # 2D-Array: z.B. [[Zeichen, Anzahl], ...]\n    i = 0\n    while i < len(text):\n        zeichen = text[i]\n        anzahl = 1\n        while i + anzahl < len(text) and text[i + anzahl] == zeichen:\n            anzahl += 1\n        result.append([zeichen, anzahl])\n        i += anzahl\n    return result\n\ndef decode(tuples):\n    result = \"\"\n    for item in tuples:\n        zeichen = item[0]\n        anzahl = item[1]\n        result += zeichen * anzahl\n    return result"
     }
   },
+  "sourceLosslessTask3CHint1": {"markdown": "Für jedes Wort gibt es zwei Fälle:\n\n- Das Wort steht **schon im Wörterbuch**: Statt des Wortes kommt sein Code ins Ergebnis.\n- Das Wort ist **neu**: Es bekommt einen neuen Code (W1, W2, …), kommt mit diesem Code ins Wörterbuch und bleibt im Ergebnis als Wort stehen."},
+  "sourceLosslessTask3CHint2": {"markdown": "Ein möglicher Ablauf der Schleife in compress:\n\n1. Festhalten, dass das Wort noch nicht gefunden wurde.\n2. Alle Einträge im Wörterbuch durchgehen: Steht dort das Wort, seinen Code an das Ergebnis anhängen und festhalten, dass es gefunden wurde.\n3. Wurde das Wort nicht gefunden: einen neuen Code bilden, Code und Wort ins Wörterbuch eintragen, das Wort selbst an das Ergebnis anhängen und den Zähler für den nächsten Code erhöhen."},
+  "sourceLosslessTask3CHint3": {"markdown": "Ein möglicher Ablauf der Schleife in `compress`:\n\n1. `gefunden = False` setzen.\n2. Alle Einträge im Wörterbuch durchgehen: Ist `eintrag[1]` das Wort, `eintrag[0]` an `result` anhängen und `gefunden = True` setzen.\n3. Ist `gefunden` danach noch `False`: neuen Code bilden, `[Code, Wort]` ins Wörterbuch eintragen, das Wort an `result` anhängen und `next_code` erhöhen."},
+  "sourceLosslessTask3CHint4": {"markdown": "Für `decompress`: Jedes Element in `data` ist entweder ein Wort oder ein Code wie `W1`. Bei einem Code suchst du im Wörterbuch den Eintrag mit diesem Code und hängst dessen Wort an `result` an, sonst das Element selbst. Denke an die Leerzeichen zwischen den Wörtern."},
   "sourceLosslessTask3CSolution": {
     "code": {
       "Python": "# Lösungsvorschlag: Hier ist text bereits eine Liste von Wörtern (ohne Leerzeichen), z. B. nach dem Aufteilen am Leerzeichen.\n\ndef compress(text):\n    dictionary = []  # 2D-Array: z.B. [[Code, Wort], ...]\n    result = []\n    next_code = 1\n    for word in text:\n        gefunden = False\n        for eintrag in dictionary:\n            if eintrag[1] == word:\n                result.append(eintrag[0])  # bekannten Code speichern\n                gefunden = True\n                break\n        if not gefunden:\n            code = \"W\" + str(next_code)\n            dictionary.append([code, word])\n            result.append(word)  # Erstvorkommen: Wort selbst\n            next_code += 1\n    return result, dictionary\n\ndef decompress(data, dictionary):\n    result = \"\"\n    for item in data:\n        # item ist entweder noch das Wort oder ein Code wie \"W1\"\n        if isinstance(item, str) and item.startswith(\"W\") and item[1:].isdigit():\n            for eintrag in dictionary:\n                if eintrag[0] == item:\n                    result += eintrag[1] + \" \"\n                    break\n        else:\n            result += item + \" \"\n    return result.strip()"
