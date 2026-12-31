@@ -117,7 +117,6 @@
   "sourceLosslessTask2BText": {
     "html": "b) Beschreibe das RLE-Verfahren in Pseudocode. Wie würde ein Programm aussehen, das eine Zeichenkette in Tupel umwandelt und aus Tupeln die Zeichenkette wiederherstellt?"
   },
-  "sourceLosslessTask2BSkeleton": "def encode(text):\n    result = []  # 2D-Array: z.B. [[Zeichen, Anzahl], ...]\n    i = 0\n    while i < len(text):\n        # TODO\n    return result\n\ndef decode(tuples):\n    result = \"\"\n    for item in tuples:\n        # TODO\n    return result",
   "sourceLosslessTask3Title": {
     "html": "Wörterbuchkompression"
   },
@@ -136,7 +135,6 @@
   "sourceLosslessTask3CText": {
     "html": "c) Formuliere das Wörterbuchverfahren in Pseudocode. Hinweis: In dem Gerüst ist <code>text</code> bereits eine Liste von Wörtern (ohne Leerzeichen)."
   },
-  "sourceLosslessTask3CSkeleton": "def compress(text):\n    dictionary = []  # 2D-Array: z.B. [[Code, Wort], ...]\n    result = []\n    next_code = 1\n    for word in text:\n        # TODO\n    return result, dictionary\n\ndef decompress(data, dictionary):\n    result = \"\"\n    for item in data:\n        # TODO\n    return result",
   "sourceLosslessTask4Title": {
     "html": "Verschlüsselung und Kompression"
   },
