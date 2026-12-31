@@ -26,5 +26,9 @@ translations of the German original. The figures are cut from the learner PDF in
   else is a judgement or an open answer and stays ungraded.
 - Teachable Machine, NetVisard and the videos open as links; the screenshots of the video thumbnails and the QR codes
   are left out. The network of the video is shown in tasks 1 and 4 of the effectiveness chapter, as in the original.
+- Added, not in the original, with the interactions of the image recognition workbook: before the NetVisard tasks a
+  threshold neuron over the four pixels of a 2×2 image, set by hand to tell light images (task „Ein Neuron von Hand
+  einstellen“); in the flags task a part c), a 6×6 pixel canvas with the two flags and two fixed detectors (left column,
+  top row) to set against the trained network's robustness to noise. Their solution sketches say that they are added.
 - The hints „hole dir Hilfekarten von der Lehrkraft“ are left out: the help cards are hint cards.
 - Clear spelling and grammar slips of the original are corrected in all languages.

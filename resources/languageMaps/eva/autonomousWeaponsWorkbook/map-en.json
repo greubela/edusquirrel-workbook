@@ -154,6 +154,25 @@
   "effectBias": "d) … what the bias is for.",
   "effectWeights": "e) … what the weights are for.",
   "effectActivation": "f) … what the activation function (here the sigmoid function) is for.",
+  "effectNeuronTry": {
+    "markdown": "Before you train a whole network in NetVisard, you set up a single neuron by hand. Its four inputs are the four pixels of a 2×2 image: 1 stands for a light pixel, 0 for a dark one. The neuron outputs 1 if the sum of input times weight is at least the threshold.\n\n**Find** weights and a threshold so that the neuron recognises exactly the images with at least three light pixels as “light”."
+  },
+  "effectNeuronTryExplain": {
+    "markdown": "**Explain** what role the weights and the threshold play, and how the threshold relates to the bias from the video."
+  },
+  "effectNeuronTryTitle": "Setting up a neuron by hand",
+  "pixelTopLeft": "Top left pixel",
+  "pixelTopRight": "Top right pixel",
+  "pixelBottomLeft": "Bottom left pixel",
+  "pixelBottomRight": "Bottom right pixel",
+  "imageA": "Image A",
+  "imageB": "Image B",
+  "imageC": "Image C",
+  "imageD": "Image D",
+  "imageE": "Image E",
+  "effectNeuronTrySolution": {
+    "markdown": "*Added in the digital edition, not in the original.*\n\nFor example all weights 1 and threshold 3: the neuron then counts the light pixels and outputs 1 from three light pixels on. All weights 2 and threshold 6 work too. The weights set how strongly each pixel counts, the threshold from when on the neuron “fires”. It corresponds to a negative bias: instead of comparing the sum with the threshold, one can add the bias and compare with 0."
+  },
   "effectVideoSolution": {
     "markdown": "a) Input: colour or brightness values of each pixel of the picture to be classified\n\nb) Output: class (in this case 0, 1, 2, 3, 4, 5, 6, 7, 8 or 9)\n\nc) Hidden layers: processing the picture, recognising patterns\n\nd) Bias: influencing the output value\n\ne) Weights: strengthening/weakening the relevance of certain neurons\n\nf) Activation function: determines the threshold above which a neuron passes on its value"
   },
@@ -268,8 +287,16 @@
   "effectFlagsB": {
     "markdown": "b) **Explain** what effect the learning rate has on the effectiveness of the ANN and why.\n\n**Tip:** Think of the error-mountain metaphor again."
   },
+  "effectFlagsCanvas": {
+    "markdown": "c) For comparison: the following canvas has two fixed detectors whose weights are all 1. One checks the six pixels of the left column, the other the six pixels of the top row. Each outputs 1 if all six pixels are black. Load the two flags, then switch single pixels as if the image were noisy, and watch the outputs.\n\n**Explain** why your trained network copes better with noisy flags than these fixed detectors."
+  },
+  "effectFlagsCanvasTitle": "Flags with fixed detectors",
+  "flagVertical": "Vertical flag (v)",
+  "flagHorizontal": "Horizontal flag (h)",
+  "probeLeftColumn": "Left column detector (v)",
+  "probeTopRow": "Top row detector (h)",
   "effectFlagsSolution": {
-    "markdown": "b)\n- Learning rate too small: after a while the network stops improving; it does not get out of a high valley further down.\n- Learning rate too large: the network becomes unstable, constantly improves and worsens abruptly, and mostly finds not the deep valley but some random valley that suits the current, sometimes very specific batch better."
+    "markdown": "b)\n- Learning rate too small: after a while the network stops improving; it does not get out of a high valley further down.\n- Learning rate too large: the network becomes unstable, constantly improves and worsens abruptly, and mostly finds not the deep valley but some random valley that suits the current, sometimes very specific batch better.\n\nc) *Added in the digital edition, not in the original.* A single switched pixel in the left column or top row already makes the fixed detector fail. A trained network weighs all 36 pixels and has seen many noisy examples during training. So it does not rely on single pixels but on the overall pattern."
   },
   "effectEnd": {
     "markdown": "You now know the technical basics of AWS. First you looked at the training data and then at the structure of ANNs, including the learning process in the hidden layers. But so far it has remained unclear what an ANN actually learns in the hidden layers. The next section is about transparency. Here we will shed light into the hidden layers to understand the reasons for classifications."
