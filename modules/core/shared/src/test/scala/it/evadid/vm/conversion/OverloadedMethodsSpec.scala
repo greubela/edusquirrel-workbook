@@ -155,7 +155,7 @@ class OverloadedMethodsSpec extends FunSuite {
     val forms = Seq(Java, Python, SnapLanguage).map(language => converted(java.toBeExpression, language).toBeExpression)
     forms.foreach { form =>
       assertEquals(form.startupRun.stdout, "12\n")
-      assertEquals(form.startupTurtleRun.completedCommands, drawing(java))
+      assertEquals(drawing(form), drawing(java))
     }
   }
 

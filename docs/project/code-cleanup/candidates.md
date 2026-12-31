@@ -64,8 +64,7 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
 
 ## Tests
 
-- `MonksWorkbookSpec` (with a local `drawing`), `SessionFileJourneySpec`, `TurtleJsxGraphRendererSpec`,
-  `ProgrammingStateSerializationSpec` and the specs that read a `BeProgram` or pipeline result directly still read
-  `turtleCommandExecutionInfo.completedCommands` by hand; the shared helper is `ProgramFixtures.drawing`.
-- `TurtleCommandExecutionInfoSpec`, `SemanticConsistencySpec` and the client's `DataExerciseRenderersSpec` still wrap
-  Java statements in a class of their own; the shared form is `ProgramFixtures.javaMain`/`javaMainSource`.
+- About 40 specs still read programs by hand with `ProgrammingState(TextBased).fromRaw(…, Python|Java,
+  KnownDependencies.libraries)` or a local helper doing so, instead of `ProgramFixtures.python`/`java`/`javaMain`
+  (`grep -rlE "fromRaw\([^)]*(Python|Java), *KnownDependencies" modules --include=*Spec.scala`). Specs of the static
+  interpreter itself and of block trees keep `StaticRuns`; drawings of a state go through `ProgramFixtures.drawing`.
