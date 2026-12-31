@@ -1,7 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import it.evadid.workbook.abstractions.WorkbookLabel
-import it.evadid.workbook.content.{ClassOverviewAddress, SiteRoute, SiteTool}
+import it.evadid.workbook.content.{ClassOverviewAddress, SiteRoute}
 import it.evadid.homepage.control.startup.SitePages
 
 import it.evadid.homepage.control.model.FullInfo
@@ -86,7 +86,7 @@ case class DropdownMenuControl(fullInfo: FullInfo, page: Option[SiteRoute], curW
   private val navigationSection: Seq[HtmlAppElement] = {
     def link(label: Signal[String], href: String) = HtmlDropdownMenu.menuItem(label, _ => dom.window.location.assign(SitePages.url(href)))
     val pages = SiteRoute.navigation.filterNot((route, _) => page.contains(route)).map((route, title) => link(fullInfo.signals.textSignal(title), route.href))
-    val classOverview = curWorkbook.filter(_ => teacher && !page.contains(SiteRoute.Tool(SiteTool.ClassOverview)))
+    val classOverview = curWorkbook.filter(_ => teacher)
       .flatMap(workbook => ClassOverviewAddress.href(workbook.loadedWorkbook.workbookId))
       .map(link(fullInfo.signals.textSignal(WorkbookLabel.UserMenu("ClassOverview")), _))
     HtmlDropdownMenu.menuLabel(fullInfo.signals.textSignal(WorkbookLabel.UserMenu("Navigation"))) +: (pages ++ classOverview)

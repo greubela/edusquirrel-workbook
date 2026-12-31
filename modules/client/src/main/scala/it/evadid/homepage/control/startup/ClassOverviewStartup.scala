@@ -5,7 +5,7 @@ import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.homepage.webElements.basic.FullscreenDialog
 import it.evadid.homepage.webElements.editorPage.SitePage
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.ClassOverview
-import it.evadid.workbook.content.{ClassOverviewAddress, SiteRoute, SiteTool}
+import it.evadid.workbook.content.{ClassOverviewAddress, SiteRoute}
 import org.scalajs.dom
 
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -24,7 +24,7 @@ object ClassOverviewStartup {
       case Some((id, factory)) =>
         val workbook = factory.createEverything
         fullInfo.workbookNavigationControl.changeWorkbook(Some(workbook))
-        HomepageStartupLogic.renderElementIntoApp(logger, SitePage(fullInfo, Some(SiteRoute.Tool(SiteTool.ClassOverview)), SiteRoute.Workbook(id).href,
+        HomepageStartupLogic.renderElementIntoApp(logger, SitePage(fullInfo, None, SiteRoute.Workbook(id).href,
           SitePage.label(fullInfo, "backToWorkbook"), fullInfo.signals.textSignal(workbook.loadedWorkbook.metadata.workbookTitle), Nil,
           div(cls := "class-overview-page", ClassOverview(fullInfo, workbook.loadedWorkbook).getDomElement(), FullscreenDialog.ofPage(fullInfo))))
         HomepageStartupLogic.startLanguages()

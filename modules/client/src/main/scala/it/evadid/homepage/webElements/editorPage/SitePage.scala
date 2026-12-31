@@ -19,11 +19,11 @@ object SitePage {
   /** A text of the site pages' own language map (`resources/languageMaps/eva/editorPage`). */
   def label(fullInfo: FullInfo, key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId("editorPage/" + key))
 
-  /** The page: `back` leads to the address `backHref` (relative to the site's root); `title` and `rest` follow it. `page`
+  /** The page: `back` leads to the address `backHref` (relative to the site's root); `title` and `rest` follow it, `main` fills the area below. `page`
     * is the page itself where it is one the user menu's navigation names ([[SiteRoute.navigation]]), which then leaves it out.
     */
   def apply(fullInfo: FullInfo, page: Option[SiteRoute], backHref: String, back: Signal[String], title: Signal[String], rest: Seq[Modifier[HtmlElement]],
-      editor: Element): HtmlElement =
+      main: Element): HtmlElement =
     div(cls := "site-page",
       UserPageDialogs(fullInfo),
       headerTag(cls := "site-page__bar",
@@ -34,7 +34,7 @@ object SitePage {
           // Without a workbook of its own on show, the menu has only the user's section ([[DropdownMenuControl]]).
           child <-- fullInfo.signals.user.map(user => DropdownMenuControl(fullInfo, page, None, user).getDomElement()),
           LanguageSelectionLine(fullInfo).getDomElement())),
-      mainTag(cls := "site-page__main", editor))
+      mainTag(cls := "site-page__main", main))
 
   /** The page of a free `editor` (`page`), titled by the label `title`, as no task: its shell has only the editor's own tabs and
     * the settings. Where the address named an exercise that was not found (`missing`), the bar says so.

@@ -41,7 +41,8 @@ object SitePages {
       Page(Seq(Workbook, "homepage/css/site-page.css", "homepage/css/submission-review.css"), title = Some("Korrekturmodus · EduSquirrel"),
         bodyClass = Some("site-page-body"), turtle = true)
     case SiteRoute.Tool(SiteTool.ClassOverview) =>
-      Page(Seq(Workbook, "homepage/css/site-page.css", JsxGraph), title = Some("Klassenübersicht · EduSquirrel"), turtle = true)
+      Page(Seq(Workbook, "homepage/css/site-page.css", JsxGraph), title = Some("Klassenübersicht · EduSquirrel"),
+        bodyClass = Some("site-page-body"), turtle = true)
     case SiteRoute.Tool(SiteTool.FeedbackDemo) =>
       Page(Seq("homepage/css/ultrichdemo.css", "homepage/css/structure-editor.css"), title = Some("Feedback Demo"))
     case SiteRoute.ShapeOfTheDay => Page(Nil, preload = false)

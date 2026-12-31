@@ -36,13 +36,6 @@ body.site-page-body { overflow: hidden; }
     margin-inline-start: auto;
 }
 
-/* In the bar the user menu takes its place in the row instead of the workbook header's corner (workbook-header.css). */
-.site-page__end .workbook-user-menu {
-    position: relative;
-    top: auto;
-    right: auto;
-}
-
 .site-page__section { color: var(--color-text-secondary); }
 
 /* An address that names no exercise: a quiet note, the page stays usable with a free program. */
