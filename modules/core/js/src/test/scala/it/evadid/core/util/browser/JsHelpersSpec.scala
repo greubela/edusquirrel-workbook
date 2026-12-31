@@ -1,6 +1,6 @@
 package it.evadid.core.util.browser
 
-import java.util.Base64
+import it.evadid.core.util.io.Base64Text
 import scala.scalajs.js
 import scala.scalajs.js.typedarray.{Int8Array, Uint8Array}
 
@@ -9,9 +9,9 @@ class JsHelpersSpec extends JsDomSuite {
     val bytes = new Uint8Array(js.Array[Short](0, 1, 127, 128, 255))
     val decoded = JsHelpers.decodeArrayBuffer(bytes.buffer)
     assertEquals(decoded.toList, List[Byte](0, 1, 127, -128, -1))
-    val encoded = JsHelpers.byteArrayToBase64String(decoded)
+    val encoded = Base64Text.write(decoded)
     assertEquals(encoded, "AAF/gP8=")
-    assertEquals(Base64.getDecoder.decode(encoded).toList, decoded.toList)
+    assertEquals(Base64Text.read(encoded).toList, decoded.toList)
     assertEquals(JsHelpers.decodeArrayBuffer(new Int8Array(0).buffer).length, 0)
   }
 }

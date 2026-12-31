@@ -50,14 +50,14 @@ object EvacuationFloorPlan {
   private val decodings = EvaDataCache[String, (EvaSpriteMap, EvaFloorMap)](ConsoleLogger("EvacuationFloorPlans"),
     SyncCacheFunction(scenario => {
       val (spriteMap, floorMap) = FloorMapIO.decodeScenario(scenario, modelRoot).get
-      require(scenario == FloorMapIO(spriteMap).encode(floorMap), "The scenario is not written in evacuationGrid's canonical form")
+      require(scenario == FloorMapIO(spriteMap).serialize(floorMap), "The scenario is not written in evacuationGrid's canonical form")
       (spriteMap, floorMap)
     }), capacity = Some(64))
 
   def of(spriteMap: EvaSpriteMap, floorMap: EvaFloorMap): EvacuationFloorPlan = {
-    val scenario = FloorMapIO(spriteMap).encode(floorMap)
+    val scenario = FloorMapIO(spriteMap).serialize(floorMap)
     // Decoded again, so that people are numbered as when the scenario is read.
-    decodings.informAboutResult(scenario, (spriteMap, FloorMapIO(spriteMap).decode(scenario)))
+    decodings.informAboutResult(scenario, (spriteMap, FloorMapIO(spriteMap).deserialize(scenario)))
     EvacuationFloorPlan(scenario)
   }
 

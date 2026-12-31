@@ -11,7 +11,7 @@ import it.evadid.evacuation.shared.traits.graphic.EvaCanvas
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{FileChoice, NumberSpinner, UiIcon}
 import it.evadid.core.util.browser.BrowserFiles
-import it.evadid.evacuation.core.io.instances.eva.evacuationFlow.{EvaFlowGraphBase64Converter, EvaGraphFlowJsonConverter}
+import it.evadid.evacuation.evacuationFlow.io.EvaFlowGraphText
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowBackground, EvacuationFlowInteraction, EvacuationFlowScenario}
 import org.scalajs.dom
@@ -211,9 +211,9 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
           case Left(_) => problem.set(Some("evacuationFlowLoadUnreadable"))
         })),
       EvacuationTab.iconButton(UiIcon.Download, t("evacuationFlowStoreJson"),
-        onClick --> (_ => scenarioText.set(EvaGraphFlowJsonConverter.encode(currentGraph)))),
+        onClick --> (_ => scenarioText.set(EvaFlowGraphText.json.serialize(currentGraph)))),
       EvacuationTab.iconButton(UiIcon.Download, t("evacuationFlowStoreBase64"),
-        onClick --> (_ => scenarioText.set(EvaFlowGraphBase64Converter.encode(currentGraph))))))
+        onClick --> (_ => scenarioText.set(EvaFlowGraphText.base64.serialize(currentGraph))))))
 }
 
 object EvacuationFlowEditing {
