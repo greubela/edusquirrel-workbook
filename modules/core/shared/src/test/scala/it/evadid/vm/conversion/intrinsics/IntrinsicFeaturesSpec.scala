@@ -1,20 +1,21 @@
 package it.evadid.vm.conversion.intrinsics
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
-import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 import it.evadid.vm.execution.ExecutionOutcome
 
 class IntrinsicFeaturesSpec extends FunSuite {
   private def check(source: String, expected: String, snap: Boolean = true): Unit = {
-    val original = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression
+    val original = ProgramFixtures.python(source).toBeExpression
     val languages = if snap then Seq(Java, Python, SnapLanguage) else Seq(Java, Python)
     (original +: languages.map { language =>
       val converted = ProgrammingStateConverter.convertToLanguage(original, language)
@@ -53,7 +54,7 @@ class IntrinsicFeaturesSpec extends FunSuite {
   test("Python removes the first equal item and the last item in every language and keeps its spelling") {
     val source = "items = [2, 4, 6, 4]\nitems.remove(4)\nprint(items[1])\nitems.pop()\nprint(len(items))\nprint(items[1])\n"
     check(source, "6\n2\n6\n")
-    val python = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression, Python)
+    val python = ProgrammingStateConverter.convertToLanguage(ProgramFixtures.python(source).toBeExpression, Python)
     val written = python.toOption.collect { case text: ProgrammingStateTextBased => text.moduleTexts.mkString }.getOrElse(fail(python.toString))
     assert(written.contains("items.remove(4)") && written.contains("items.pop()") && !written.contains("index_of"), written)
   }
@@ -62,18 +63,18 @@ class IntrinsicFeaturesSpec extends FunSuite {
   }
 
   test("numeric text and math results can drive the turtle through every route") {
-    val source = ProgrammingState.fromRaw("import math\nforward(len('  Ab c  '.strip()))\nforward(math.pi)\nforward(math.floor(-2.5 + 0.5))\n", Python, KnownDependencies.libraries).toBeExpression
+    val source = ProgramFixtures.python("import math\nforward(len('  Ab c  '.strip()))\nforward(math.pi)\nforward(math.floor(-2.5 + 0.5))\n").toBeExpression
     for language <- Seq(Python, Java, SnapLanguage) do {
       val state = ProgrammingStateConverter.convertToLanguage(source, language).toOption.getOrElse(fail(s"No $language state"))
       assertEquals(drawing(state).flatMap(_.args), List(4.0, math.Pi, -2.0))
     }
   }
   test("splitting observes the interpreter's item limit") {
-    val program = ProgrammingState.fromRaw(
+    val program = ProgramFixtures.java(
       """class Main { public static void main(String[] args) {
         |  java.util.List<Integer> items = Collections.nCopies(1000000, 0);
         |  java.util.List<String> parts = WorkbookText.split("a,b,c", ",");
-        |} }""".stripMargin, Java, KnownDependencies.libraries).toBeExpression
+        |} }""".stripMargin).toBeExpression
     val result = program.startupRun
     assertEquals(result.status, ExecutionOutcome.LimitExceeded)
   }

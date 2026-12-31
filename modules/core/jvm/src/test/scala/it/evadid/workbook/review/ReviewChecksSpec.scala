@@ -1,10 +1,11 @@
 package it.evadid.workbook.review
 
+import it.evadid.vm.state.ProgramFixtures.java
+
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.workbook.abstractions.grading.Verdict
-import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -41,7 +42,6 @@ class ReviewChecksSpec extends FunSuite {
       |    }
       |}""".stripMargin
 
-  private def java(source: String) = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
 
   private val checks = Seq(
     ReviewChecks.drawsNothing("jump", "springe", Seq(50)),

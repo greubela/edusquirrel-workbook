@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.state.ProgramFixtures.distances
-import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.BeEntityName
@@ -11,8 +11,8 @@ import munit.FunSuite
 
 /** A Snap state's meta information: an attribute, written into and read from one JSON scene header entry. */
 class SnapMetaHeaderSpec extends FunSuite {
-  private val python = ProgrammingState.fromRaw("from turtle import *\n\nsize: int = 2\n\ndef step(times: int) -> int:\n    k: int = times * size\n" +
-    "    forward(k)\n    return k\n\ndef main():\n    count: int = 3\n    forward(step(count))\n\nmain()\n", Python, KnownDependencies.libraries)
+  private val python = ProgramFixtures.python("from turtle import *\n\nsize: int = 2\n\ndef step(times: int) -> int:\n    k: int = times * size\n" +
+    "    forward(k)\n    return k\n\ndef main():\n    count: int = 3\n    forward(step(count))\n\nmain()\n")
 
   private def name(text: String) = BeEntityName.fromCodeString(text)
 

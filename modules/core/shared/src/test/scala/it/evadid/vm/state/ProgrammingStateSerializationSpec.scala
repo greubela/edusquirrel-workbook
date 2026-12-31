@@ -27,7 +27,7 @@ import java.util.UUID
   */
 class ProgrammingStateSerializationSpec extends FunSuite {
   private val serializer = ProgrammingState.serializer
-  private val python = ProgrammingState.fromRaw("forward(1)\nprint(2)", Python, KnownDependencies.libraries)
+  private val python = ProgramFixtures.python("forward(1)\nprint(2)")
   private val rawJava = ProgrammingStateTextBased.fromRaw("class Main { public static void main(String[] args) { Turtle.forward(1); } }", Java, Set(KnownDependencies.turtle))
   private val moduleJava = rawJava
   private val states: Seq[ProgrammingState] = Seq(rawJava, moduleJava, python, python.toBeExpression, python.toSnapStructured)
@@ -55,11 +55,11 @@ class ProgrammingStateSerializationSpec extends FunSuite {
   test("unfinished drafts, Unicode, line separators and expressions round-trip as JSON, MessagePack and interaction content") {
     import upickle.default.{readBinary, write, writeBinary}
     val xml = ProgrammingState.fromRaw("\n<project name='🐢'><notes>draft &amp; notes</notes><scripts/></project>\r\n", SnapLanguage, KnownDependencies.libraries)
-    val java = ProgrammingState.fromRaw("\r\nclass Drawing { public static void main(String[] args) { Turtle.forward(12); } }\t\n", Java, KnownDependencies.libraries)
-    List("", " ", "\t\r\n\n  ", "🐢\r\n\u0000").flatMap(code => List(ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries), ProgrammingState.fromRaw(code, Java, KnownDependencies.libraries)))
+    val java = ProgramFixtures.java("\r\nclass Drawing { public static void main(String[] args) { Turtle.forward(12); } }\t\n")
+    List("", " ", "\t\r\n\n  ", "🐢\r\n\u0000").flatMap(code => List[ProgrammingState](ProgramFixtures.python(code), ProgramFixtures.java(code)))
       .foreach(state => assertEquals(upickle.default.read[ProgrammingState](write(state)), state))
-    val drafts: List[ProgrammingState] = List(ProgrammingState.fromRaw("\tdef unfinished(\r\n  ", Python, KnownDependencies.libraries),
-      ProgrammingState.fromRaw("\r\npublic class Drawing {\t", Java, KnownDependencies.libraries), xml, xml.toSnapStructured,
+    val drafts: List[ProgrammingState] = List(ProgramFixtures.python("\tdef unfinished(\r\n  "),
+      ProgramFixtures.java("\r\npublic class Drawing {\t"), xml, xml.toSnapStructured,
       ProgrammingStateBeExpression.of(BeExpression.pass), java.toBeExpression)
     val interactions = List(ProgrammingExercise.free(ElementId("regular")).interactionFormat.stateSerializer,
       ProgrammingExercise.java(ElementId("java")).interactionFormat.stateSerializer)

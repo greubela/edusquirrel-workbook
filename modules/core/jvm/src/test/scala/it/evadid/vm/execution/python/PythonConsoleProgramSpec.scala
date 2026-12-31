@@ -1,6 +1,8 @@
 package it.evadid.vm.execution.python
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.vm.state.ProgramFixtures
+
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.{ExecutionModule, ExecutionRecording, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.PipelineResult
@@ -8,7 +10,7 @@ import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPa
 import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramFile, ProgramLine, ProgramLogEntry, ProgramLogKind, ProgramRun, RunnableProgram}
 import it.evadid.vm.modules.ModuleCommand
 import it.evadid.vm.worker.WorkerCommands.RunPythonRequest
-import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import munit.FunSuite
 
@@ -82,9 +84,8 @@ class PythonConsoleProgramSpec extends FunSuite {
   }
 
   test("a converted program's turtle calls go to the recording stubs, written at their call sites") {
-    val java = ProgrammingState.fromRaw(
-      "class Main { public static void main(String[] args) { for (int i = 0; i < 2; i++) { Turtle.forward(10); } Turtle.turnLeft(90); } }",
-      Java, KnownDependencies.libraries)
+    val java = ProgramFixtures.java(
+      "class Main { public static void main(String[] args) { for (int i = 0; i < 2; i++) { Turtle.forward(10); } Turtle.turnLeft(90); } }")
     val module = RunnableProgram.of(java).execution.fold(fail(_), identity)
     assert(module.files.exists(_.text.contains(s"${ExecutionRecording.module}.forward(")), module.files)
     val forward = "module Turtle -> forward(10)"
@@ -156,7 +157,7 @@ class PythonConsoleProgramSpec extends FunSuite {
     val result = CPythonRuntime.run(RunPythonRequest(files = module.files, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced))
     def sites(entries: Seq[ProgramLogEntry]) = entries.collect { case ProgramLogEntry.Module(ModuleCommand.Turtle(_), site) => site }
     assertEquals(sites(result.log.map(_.entry)), Seq(Some(ProgramLine("main.py", 3)), Some(ProgramLine("main.py", 6))))
-    val static = ProgramRun.of(ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries))
+    val static = ProgramRun.of(ProgramFixtures.python(source))
     assertEquals(sites(static.log.entries.map(_.entry)), Seq(Some(ProgramLine("main.py", 3)), Some(ProgramLine("main.py", 6))))
     val saved = ProgramLogEntry.Module(ModuleCommand.Turtle(it.evadid.vm.execution.turtle.TurtleCommand.Forward(10)), Some(ProgramLine("main.py", 3)))
     assertEquals(upickle.default.read[ProgramLogEntry](upickle.default.write(saved)), saved)

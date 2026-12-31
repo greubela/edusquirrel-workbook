@@ -1,12 +1,13 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.ReadText
 
 import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 
 import it.evadid.vm.execution.turtle.TurtleOperations
-import it.evadid.vm.state.ProgrammingState
 
 
 import it.evadid.vm.conversion.binding.SymbolTable
@@ -131,18 +132,18 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
   }
 
   test("printing aliases and user print functions keep separate semantics through Java") {
-    val builtin = ProgrammingState.fromRaw("print(3)\n", Python, KnownDependencies.libraries)
+    val builtin = ProgramFixtures.python("print(3)\n")
     assert(builtin.toJavaCode.contains("System.out.println(3);"), builtin.toJavaCode)
     assertEquals(builtin.toJavaState.toPythonCode.trim, builtin.toBeExpression.toPythonCode.trim)
-    val user = ProgrammingState.fromRaw(
-      "def print(value: float):\n    forward(value)\nprint(3)\n", Python, KnownDependencies.libraries)
+    val user = ProgramFixtures.python(
+      "def print(value: float):\n    forward(value)\nprint(3)\n")
     assert(!user.toJavaCode.contains("System.out.println"), user.toJavaCode)
     assertEquals(user.toJavaState.toPythonCode.trim, user.toBeExpression.toPythonCode.trim)
   }
 
   test("Java rejects a user class that would hide native turtle operations") {
-    val source = ProgrammingState.fromRaw(
-      "class Turtle:\n    pass\nforward(3)\n", Python, KnownDependencies.libraries)
+    val source = ProgramFixtures.python(
+      "class Turtle:\n    pass\nforward(3)\n")
     val result = ProgrammingStateConverter.convertToLanguage(source, AppLanguage.Java)
     assert(result.toOption.isEmpty)
     assert(result.messages.exists(_.english.contains("conflicts")))

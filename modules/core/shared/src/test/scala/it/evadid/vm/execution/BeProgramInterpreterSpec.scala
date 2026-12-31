@@ -1,20 +1,20 @@
 package it.evadid.vm.execution
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.execution.StaticRuns.*
 
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.execution.data.ListCommand
 
-import it.evadid.vm.state.{ProgrammingStateTextBased, ProgrammingState}
 import it.evadid.vm.modules.BeModules
 import munit.FunSuite
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.code.usage.BeCallTarget
 
 class BeProgramInterpreterSpec extends FunSuite {
-  private def java(body: String) = ProgrammingStateTextBased.fromRaw(s"public class Main {\n$body\n}", Java, KnownDependencies.libraries)
+  private def java(body: String) = ProgramFixtures.java(s"public class Main {\n$body\n}")
 
   /** Helper methods called directly, with an empty startup. */
   private def withEmptyMain(methods: String) =
@@ -63,13 +63,13 @@ class BeProgramInterpreterSpec extends FunSuite {
   }
 
   test("Python keyword arguments: print(..., file=sys.stderr) is the error stream, other keywords stay placeholders") {
-    val written = ProgrammingState.fromRaw("import sys\nprint(\"a\", 1, file=sys.stderr)\nprint(\"b\")\nprint(\"c\", sep=\"\")\n", Python, KnownDependencies.libraries)
+    val written = ProgramFixtures.python("import sys\nprint(\"a\", 1, file=sys.stderr)\nprint(\"b\")\nprint(\"c\", sep=\"\")\n")
     val expression = written.toBeExpression
     assertEquals(expression.startupRun.stderr, "a 1\n")
     assertEquals(expression.startupRun.stdout, "b\n")
     val unsupported = expression.expression.subtree.collect { case value: BeExpressionUnsupported => value }
     assertEquals(unsupported.size, 1, expression.expression.toString)
-    val java = ProgrammingState.fromRaw("import sys\nprint(\"a\", file=sys.stderr)\n", Python, KnownDependencies.libraries).toJavaCode
+    val java = ProgramFixtures.python("import sys\nprint(\"a\", file=sys.stderr)\n").toJavaCode
     assert(java.contains("System.err.println(\"a\");"), java)
     intercept[IllegalArgumentException](written.toJavaState)
   }
@@ -106,7 +106,7 @@ class BeProgramInterpreterSpec extends FunSuite {
   test("list operations print in each language and run again after a round trip through Python") {
     val python = swap.toPythonCode
     assert(python.contains("liste[i] = liste[j]"), python)
-    val again = ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toBeExpression.staticRun(ProgramEntry.Call(FunctionReference("tausche"), Seq(numbers(1, 2, 3), number(0), number(2))))
+    val again = ProgramFixtures.python(python).toBeExpression.staticRun(ProgramEntry.Call(FunctionReference("tausche"), Seq(numbers(1, 2, 3), number(0), number(2))))
     assertEquals(again.argumentLists, Vector(Vector(3.0, 2.0, 1.0)))
   }
 
@@ -154,7 +154,7 @@ class BeProgramInterpreterSpec extends FunSuite {
     assert(program.staticRun(ProgramEntry.Call(FunctionReference("fehlt"))).status.toString.contains("does not define fehlt"))
   }
 
-  private val arithmetic = ProgrammingState.fromRaw(
+  private val arithmetic = ProgramFixtures.python(
     """def rechne(a, b):
       |    return a % b + (a // b) * 10 - (-b)
       |def zaehle(liste: list[int], n):
@@ -165,7 +165,7 @@ class BeProgramInterpreterSpec extends FunSuite {
       |    return k
       |def teile(a):
       |    return 10 / a
-      |""".stripMargin, Python, KnownDependencies.libraries).toBeExpression
+      |""".stripMargin).toBeExpression
 
   test("operators follow Python semantics for remainder and floor division; while loops repeat until false") {
     assertEquals(arithmetic.staticRun(ProgramEntry.Call(FunctionReference("rechne"), Seq(number(7), number(2)))).returnValue, Some(1.0 + 30.0 + 2.0))
@@ -202,7 +202,7 @@ class BeProgramInterpreterSpec extends FunSuite {
   }
 
   test("recursive calls keep their caller's locals, while functions still update module variables") {
-    val program = ProgrammingState.fromRaw(
+    val program = ProgramFixtures.python(
       """zaehler = 0
         |def zaehle():
         |    global zaehler
@@ -216,7 +216,7 @@ class BeProgramInterpreterSpec extends FunSuite {
         |zaehle()
         |zaehle()
         |print(zaehler)
-        |""".stripMargin, Python, KnownDependencies.libraries).toBeExpression
+        |""".stripMargin).toBeExpression
     assertEquals(program.startupRun.stdout, "2\n")
     val nested = program.staticRun(ProgramEntry.Call(FunctionReference("tiefe"), Seq(numbers(0, 0), number(2))))
     // Every level runs its own loop to the end: 3 + 3·3 + 3·3·3 assignments, the last one from the outermost loop.
@@ -225,7 +225,7 @@ class BeProgramInterpreterSpec extends FunSuite {
     assertEquals(nested.argumentLists, Vector(Vector(2.0, 0.0)))
   }
 
-  private def python(source: String) = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression.startupRun
+  private def python(source: String) = ProgramFixtures.python(source).toBeExpression.startupRun
 
   test("bitwise operators compute on whole numbers like Python's integers") {
     val run = python("a = 12\nb = 10\nn = -7\nprint(a & b)\nprint(a | b)\nprint(a ^ b)\nprint(~a)\nprint(a << 3)\nprint(n >> 1)\n" +

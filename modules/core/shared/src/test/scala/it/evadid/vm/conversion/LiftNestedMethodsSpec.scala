@@ -1,10 +1,11 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaCompilationUnit, JavaFrontend, JavaMethodCall, JavaMethodDef, JavaNew, JavaProgramParser, LiftNestedMethods}
 import it.evadid.vm.conversion.layer.{GenericAstElement, Phase, Program}
 import it.evadid.vm.state.ProgrammingStateTextBased
@@ -12,7 +13,7 @@ import munit.FunSuite
 
 class LiftNestedMethodsSpec extends FunSuite {
   private def state(source: String): ProgrammingStateTextBased =
-    ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
+    ProgramFixtures.java(source)
 
   private def java(source: String): String =
     ProgrammingStateConverter.writtenModule(ProgrammingStateConverter.toBeExpression(state(source)).orThrow, Java).orThrow

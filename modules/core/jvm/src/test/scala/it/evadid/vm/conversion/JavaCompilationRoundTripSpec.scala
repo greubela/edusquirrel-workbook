@@ -9,9 +9,9 @@ import munit.FunSuite
 
 /** Printed Java compiles and runs as the shared program does; every program of the suite is compiled in one run. */
 class JavaCompilationRoundTripSpec extends FunSuite {
-  private val objects = ProgrammingState.fromRaw("class Counter:\n    def __init__(self, value: float):\n        self.value = value\n    def read(self) -> float:\n        return self.value\ncounter = Counter(3)\ncounter.value = 7\nresult = counter.read()\ndef answer() -> float:\n    return result\n", Python, KnownDependencies.libraries)
+  private val objects = ProgramFixtures.python("class Counter:\n    def __init__(self, value: float):\n        self.value = value\n    def read(self) -> float:\n        return self.value\ncounter = Counter(3)\ncounter.value = 7\nresult = counter.read()\ndef answer() -> float:\n    return result\n")
 
-  private lazy val localsThroughSnap = ProgrammingState.fromRaw(ProgrammingState.fromRaw(
+  private lazy val localsThroughSnap = ProgrammingState.fromRaw(ProgramFixtures.java(
     """class Main {
       |    public static void main(String[] args) { draw(81, 2); }
       |    static int next(int depth) {
@@ -28,9 +28,9 @@ class JavaCompilationRoundTripSpec extends FunSuite {
       |        double remaining = size / 2.0;
       |        Turtle.forward(remaining);
       |    }
-      |}""".stripMargin, Java, KnownDependencies.libraries).toSnapXml, SnapLanguage).toJavaCode
+      |}""".stripMargin).toSnapXml, SnapLanguage).toJavaCode
 
-  private val pythonLists = ProgrammingState.fromRaw(
+  private val pythonLists = ProgramFixtures.python(
     """def fill(target: list[int], value: int):
       |    target[len(target) - 1] = value
       |
@@ -44,8 +44,8 @@ class JavaCompilationRoundTripSpec extends FunSuite {
       |
       |def shared() -> float:
       |    return len(numbers) + len(ratios)
-      |""".stripMargin, Python, KnownDependencies.libraries)
-  private val javaArrays = ProgrammingState.fromRaw(
+      |""".stripMargin)
+  private val javaArrays = ProgramFixtures.java(
     """class Main {
       |  public static void main(String[] args) {
       |    int[] items = new int[2];
@@ -53,9 +53,9 @@ class JavaCompilationRoundTripSpec extends FunSuite {
       |    double[] weights = {1, 2};
       |    weights[0] = items[1] * 2;
       |  }
-      |}""".stripMargin, Java, KnownDependencies.libraries)
+      |}""".stripMargin)
 
-  private val javaCounters = ProgrammingState.fromRaw(
+  private val javaCounters = ProgramFixtures.java(
     """class Main {
       |    static void steps(int n) {
       |        for (int k = 0; k <= n - 1; k++) {
@@ -72,10 +72,10 @@ class JavaCompilationRoundTripSpec extends FunSuite {
       |        }
       |        steps(2);
       |    }
-      |}""".stripMargin, Java, KnownDependencies.libraries)
+      |}""".stripMargin)
   // Python keeps a counter after its loop: assigned before it, or only read after it.
-  private val pythonCounters = ProgrammingState.fromRaw("from turtle import *\n\ndef f(n: int):\n    for j in range(n):\n        forward(j + 1)\n" +
-    "    forward(j + 1)\n\ni = 5\nfor i in range(3):\n    forward(i + 1)\nforward(i + 1)\nf(2)\n", Python, KnownDependencies.libraries)
+  private val pythonCounters = ProgramFixtures.python("from turtle import *\n\ndef f(n: int):\n    for j in range(n):\n        forward(j + 1)\n" +
+    "    forward(j + 1)\n\ni = 5\nfor i in range(3):\n    forward(i + 1)\nforward(i + 1)\nf(2)\n")
   private val counterRoutes = for source <- List(javaCounters, pythonCounters); route <- List(Java, Python, SnapLanguage) yield (source, route)
 
   private def counterName(source: ProgrammingState, route: ProgrammingLanguage) = s"counters from ${source.associatedLanguage} via $route"
@@ -84,7 +84,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
   private lazy val untypedSnapLoop = convertedAllowingLoss(ProgrammingState.fromRaw(convertedAllowingLoss(ProgrammingState.fromRaw("for i in range(1, 4):\n    forward(i)\n", Python),
     SnapLanguage).toSnapXml.replaceAll("<metaInformation>.*?</metaInformation>", ""), SnapLanguage, KnownDependencies.libraries), Java)
 
-  private val staticMembers = ProgrammingState.fromRaw(
+  private val staticMembers = ProgramFixtures.java(
     """class Counter {
       |    static int start = 2;
       |    static int step = start + 1;
@@ -101,13 +101,13 @@ class JavaCompilationRoundTripSpec extends FunSuite {
       |        Turtle.forward(Counter.next());
       |    }
       |}
-      |""".stripMargin, Java, KnownDependencies.libraries)
+      |""".stripMargin)
   private val staticRoutes = List(List(Java), List(Python, Java))
 
   private def staticPrinted(route: List[ProgrammingLanguage]) =
-    route.foldLeft(staticMembers)((state, language) => ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language).toOption.get)
+    route.foldLeft[ProgrammingState](staticMembers)((state, language) => ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language).toOption.get)
 
-  private val conditions = ProgrammingState.fromRaw(
+  private val conditions = ProgramFixtures.python(
     """name = "ab"
       |new = 2
       |count = 3
@@ -119,7 +119,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
       |        forward(count * new)
       |    step()
       |print("done", count)
-      |""".stripMargin, Python, KnownDependencies.libraries)
+      |""".stripMargin)
 
   private def javaOf(state: ProgrammingState): String = {
     val result = ProgrammingStateConverter.convertToLanguage(state, Java)
@@ -132,7 +132,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     "Python lists" -> (() => javaOf(pythonLists)),
     "Java arrays" -> (() => javaOf(javaArrays)),
     "untyped Snap loop" -> (() => untypedSnapLoop.toString),
-    "URL" -> (() => javaOf(ProgrammingState.fromRaw("page = fetch_text(\"http://localhost:1/unused\")\nprint(page)\n", Python, KnownDependencies.libraries))),
+    "URL" -> (() => javaOf(ProgramFixtures.python("page = fetch_text(\"http://localhost:1/unused\")\nprint(page)\n"))),
     "conditions" -> (() => javaOf(conditions))) ++
     counterRoutes.map((source, route) => counterName(source, route) -> (() => convertedAllowingLoss(convertedAllowingLoss(source, route), Java).toString)) ++
     staticRoutes.map(route => route.mkString(" -> ") -> (() => staticPrinted(route).toString)))

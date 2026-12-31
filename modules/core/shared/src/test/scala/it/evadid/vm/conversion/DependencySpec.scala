@@ -34,14 +34,14 @@ class DependencySpec extends FunSuite {
   }
 
   test("turtle programs carry the library each language needs and parse it back as the library, not a user class") {
-    val python = ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)", Python, KnownDependencies.libraries)
+    val python = ProgramFixtures.python("forward(100)\nright(90)\nforward(50)")
     val converted = python.toJavaCode
     assert(!converted.contains("class Turtle"), "the converted program names the library as a dependency only: " + converted)
     assert(python.toJavaState.availableDependencies.contains(KnownDependencies.turtle))
     val java = converted + "\n\n" + KnownDependencies.turtle.definition(Java).get
     assert(java.contains("public static void forward(double distance)"), java)
     assertEquals(KnownDependencies.requiredBy(python.toBeExpression.expression), Seq(KnownDependencies.turtle))
-    val fromJava = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries)
+    val fromJava = ProgramFixtures.java(java)
     assertEquals(userDefinitions(fromJava), Set.empty[String], "the library class is not a user definition")
     assertEquals(intrinsics(fromJava), Set(BeIntrinsic.Turtle))
     val backToPython = fromJava.toPythonCode
@@ -51,7 +51,7 @@ class DependencySpec extends FunSuite {
   }
 
   test("Java -> Snap -> Java keeps the turtle a dependency, out of the program's classes and source") {
-    val java = ProgrammingState.fromRaw("public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n}\n", Java, KnownDependencies.libraries)
+    val java = ProgramFixtures.java("public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n}\n")
     val back = ProgrammingStateConverter.convertToLanguage(ProgrammingStateConverter.convertToLanguage(java, SnapLanguage).toOption.get, Java).toOption.get
     assert(!back.toString.contains("class Turtle"), back.toString)
     assert(back.availableDependencies.contains(KnownDependencies.turtle))
@@ -60,35 +60,35 @@ class DependencySpec extends FunSuite {
 
   test("a library class in Java text (an answer saved before, a pasted download) becomes a dependency, also an older or edited copy") {
     val program = "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}"
-    val state = ProgrammingStateTextBased.fromRaw(program + "\n\n" + KnownDependencies.turtle.definition(Java).get, Java, KnownDependencies.libraries)
+    val state = ProgramFixtures.java(program + "\n\n" + KnownDependencies.turtle.definition(Java).get)
     assertEquals(state.toString, program)
     assert(state.availableDependencies.contains(KnownDependencies.turtle))
-    val edited = ProgrammingStateTextBased.fromRaw(program + "\n\n" +
-      KnownDependencies.turtle.definition(Java).get.replace("move(distance);", "move(2 * distance);"), Java, KnownDependencies.libraries)
+    val edited = ProgramFixtures.java(program + "\n\n" +
+      KnownDependencies.turtle.definition(Java).get.replace("move(distance);", "move(2 * distance);"))
     assertEquals(edited.toString, program, "a class is its library's by name: the current library replaces it")
     assert(edited.availableDependencies.contains(KnownDependencies.turtle))
   }
 
   test("Java's Turtle class names every method in camelCase, `goto` (reserved in Java) as setPosition, and the names read back") {
     val commands = "goto(10, 20)\nsetheading(90)\npensize(2)\nsetx(5)\nsety(xcor() + ycor())\nhideturtle()\nshowturtle()\npenup()\nleft(10)"
-    val java = ProgrammingState.fromRaw(commands, Python, KnownDependencies.libraries).toJavaCode
+    val java = ProgramFixtures.python(commands).toJavaCode
     Seq("setPosition(10, 20)", "setHeading(90)", "penSize(2)", "setX(5)", "setY(Turtle.getX() + Turtle.getY())", "hideTurtle()", "showTurtle()", "penUp()", "turnLeft(10)")
       .foreach(call => assert(java.contains(s"Turtle.$call;"), java))
     assert(!java.contains("goto"), java)
     val methods = raw"public static \w+ (\w+)\(".r.findAllMatchIn(KnownDependencies.turtle.definition(Java).get).map(_.group(1)).toSet
     Seq("setheading", "pensize", "setx", "sety", "xcor", "ycor", "hideturtle", "showturtle").foreach(name => assert(!methods.contains(name), methods))
-    val back = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toPythonCode
+    val back = ProgramFixtures.java(java).toPythonCode
     Seq("goto(10, 20)", "setheading(90)", "pensize(2)", "setx(5)", "sety(turtle.xcor() + turtle.ycor())", "hideturtle()", "showturtle()").foreach(call => assert(back.contains(call), back))
   }
 
   test("the Java parser treats the generated Turtle class as its library, keeping program offsets") {
-    val python = ProgrammingState.fromRaw("for _ in range(4):\n    forward(25)\n    right(90)\n", Python, KnownDependencies.libraries)
+    val python = ProgramFixtures.python("for _ in range(4):\n    forward(25)\n    right(90)\n")
     val java = python.toJavaCode + "\n\n" + KnownDependencies.turtle.definition(Java).get
-    val execution = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toBeExpression.startupRun
+    val execution = ProgramFixtures.java(java).toBeExpression.startupRun
     assert(execution.completed, execution.status)
     assertEquals(execution.moduleCommands(BeModules.Turtle).map(command => command.name.universalInterpretation() -> command.args),
       List.fill(4)(List("forward" -> List(25.0), "right" -> List(90.0))).flatten)
-    val broken = ProgrammingState.fromRaw(java.replace("Turtle.forward(25);", "Turtle.forwrd(25);"), Java, KnownDependencies.libraries).toBeExpression
+    val broken = ProgramFixtures.java(java.replace("Turtle.forward(25);", "Turtle.forwrd(25);")).toBeExpression
     val unknown = broken.unknownDependency.getOrElse(fail("a misspelled library call is an unknown dependency"))
     assert(unknown.toString.contains("forwrd"), unknown)
   }
@@ -102,12 +102,12 @@ class DependencySpec extends FunSuite {
   }
 
   test("text behind a URL needs a helper in Python and Java and the url reporter in Snap") {
-    val python = ProgrammingState.fromRaw("page = fetch_text(\"https://example.org\")\nprint(page)", Python, KnownDependencies.libraries)
+    val python = ProgramFixtures.python("page = fetch_text(\"https://example.org\")\nprint(page)")
     assertEquals(intrinsics(python), Set(BeIntrinsic.FetchText, BeIntrinsic.Print))
     val printedPython = python.toBeExpression.toPythonCode
     assert(printedPython.contains("def fetch_text(url: str) -> str:"), printedPython)
     assert(printedPython.contains("urllib.request.urlopen(url)"), printedPython)
-    assertEquals(userDefinitions(ProgrammingState.fromRaw(printedPython, Python, KnownDependencies.libraries)), Set.empty[String], "the helper is library code")
+    assertEquals(userDefinitions(ProgramFixtures.python(printedPython)), Set.empty[String], "the helper is library code")
     val java = python.toJavaCode
     assert(!java.contains("class Web") && java.contains("Web.fetchText(\"https://example.org\")"), java)
     assert(python.toJavaState.availableDependencies.exists(dependency => dependency.definition(Java).exists(_.contains("class Web {"))),
@@ -115,7 +115,7 @@ class DependencySpec extends FunSuite {
     assert(java.contains("System.out.println(page);"), java)
     // Main's start is global code, also when the text is read raw.
     assertEquals(python.toJavaState.toPythonCode, printedPython)
-    assert(!ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toPythonCode.contains("class Main:"))
+    assert(!ProgramFixtures.java(java).toPythonCode.contains("class Main:"))
     val snap = python.toSnapXml
     assert(snap.contains("""<block s="reportURL">"""), snap)
     assert(snap.contains("""<block s="bubble">"""), snap)
@@ -123,12 +123,12 @@ class DependencySpec extends FunSuite {
   }
 
   test("standard output and the error stream convert to Python and to Snap's say and think bubbles") {
-    val java = ProgrammingState.fromRaw(
-      "public class Zeichnung {\n  public static void main(String[] args) {\n    System.out.println(\"hi!\");\n    System.err.println(\"oh!\");\n  }\n}", Java, KnownDependencies.libraries)
+    val java = ProgramFixtures.java(
+      "public class Zeichnung {\n  public static void main(String[] args) {\n    System.out.println(\"hi!\");\n    System.err.println(\"oh!\");\n  }\n}")
     assertEquals(intrinsics(java), Set(BeIntrinsic.Print, BeIntrinsic.PrintErr))
     val python = java.toPythonCode
     assert(python.contains("print(\"hi!\")") && python.contains("print(\"oh!\", file=sys.stderr)"), python)
-    assertEquals(intrinsics(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries)), Set(BeIntrinsic.Print, BeIntrinsic.PrintErr))
+    assertEquals(intrinsics(ProgramFixtures.python(python)), Set(BeIntrinsic.Print, BeIntrinsic.PrintErr))
     val snap = java.toSnapXml
     assert(snap.contains("""<block s="bubble"><l>hi!</l></block>"""), snap)
     assert(snap.contains("""<block s="doThink"><l>oh!</l></block>"""), snap)
@@ -139,7 +139,7 @@ class DependencySpec extends FunSuite {
   }
 
   test("an edited helper is an ordinary user function") {
-    val edited = ProgrammingState.fromRaw("def fetch_text(url: str) -> str:\n    return url\nprint(fetch_text(\"x\"))", Python, KnownDependencies.libraries)
+    val edited = ProgramFixtures.python("def fetch_text(url: str) -> str:\n    return url\nprint(fetch_text(\"x\"))")
     assertEquals(userDefinitions(edited), Set("fetch_text"))
     assertEquals(intrinsics(edited), Set(BeIntrinsic.Print))
   }

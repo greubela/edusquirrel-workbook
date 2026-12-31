@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.state.ProgramFixtures
+
 
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind, UnsupportedReason}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -8,7 +10,7 @@ import it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.*
 import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter, Consequence}
 import it.evadid.vm.conversion.layer.{PatternId, PipelineLayer, PipelineResult}
 import it.evadid.vm.conversion.layer.Phase
-import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
+import it.evadid.vm.state.ProgrammingStateSnapStructured
 import munit.FunSuite
 import scala.compiletime.testing.typeCheckErrors
 import it.evadid.core.datastructures.language.AppLanguage
@@ -105,8 +107,7 @@ class SnapPhasesSpec extends FunSuite {
   }
 
   test("the writer's helper definitions are dropped while reading, each reported by its block") {
-    val python = ProgrammingState.fromRaw("print(\" a \".strip())\n",
-      AppLanguage.Python, KnownDependencies.libraries)
+    val python = ProgramFixtures.python("print(\" a \".strip())\n")
     val state = ProgrammingStateSnapStructured.fromRaw(python.toSnapXml, KnownDependencies.libraries)
     val result = Pipelines.snapDocumentToBe((state.model, state.metaInformation))
     assertEquals(applied(result).filter(_._1 == "snap-intrinsic-helper-definitions"), Vector("snap-intrinsic-helper-definitions" ->
@@ -150,9 +151,8 @@ class SnapPhasesSpec extends FunSuite {
   }
 
   test("an assignment breaking a type constraint is an unsupported part with its reason, once lowering has inferred types") {
-    val java = ProgrammingState.fromRaw(
-      "class Main { static void main(String[] args) { draw(); } static void draw() { int remaining = 2; Turtle.forward(remaining); } }",
-      AppLanguage.Java, KnownDependencies.libraries)
+    val java = ProgramFixtures.java(
+      "class Main { static void main(String[] args) { draw(); } static void draw() { int remaining = 2; Turtle.forward(remaining); } }")
     val edited = java.toSnapXml.replace("<l>remaining</l><l>2</l>", "<l>remaining</l><l>1.5</l>")
     val state = ProgrammingStateSnapStructured.fromRaw(edited, KnownDependencies.libraries)
     ProgrammingStateConverter.conversionAnalysis(state, Seq(AppLanguage.Python)).targets.values.head match {

@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.core.datastructures.language.MapTexts.english
@@ -11,7 +13,6 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionException}
-import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.defining.BeDefineClass
@@ -122,9 +123,9 @@ class JavaToExpressionSpec extends FunSuite {
   }
 
   test("full class programs and loose statements both run through the shared expression") {
-    val classProgram = ProgrammingState.fromRaw("class Main { public static void main(String[] args) { Turtle.forward(5); } }", Java, KnownDependencies.libraries)
+    val classProgram = ProgramFixtures.java("class Main { public static void main(String[] args) { Turtle.forward(5); } }")
     assert(classProgram.toBeExpression.startupRun.completed)
-    val fragment = ProgrammingState.fromRaw("Turtle.forward(5);\nTurtle.turnLeft(90);", Java, KnownDependencies.libraries)
+    val fragment = ProgramFixtures.java("Turtle.forward(5);\nTurtle.turnLeft(90);")
     assert(fragment.toBeExpression.startupRun.completed)
     assertEquals(drawing(fragment).size, 2)
   }
@@ -187,7 +188,7 @@ class JavaToExpressionSpec extends FunSuite {
         |    static double second = nextLength() + third;
         |    static double nextLength() { seed += 15.0; return seed; }""".stripMargin)
     assertEquals(expression(java).startupTurtleRun.completedCommands.map(_.args.head), List(25.0, 41.0, 1.0))
-    val state = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries)
+    val state = ProgramFixtures.java(java)
     val python = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, AppLanguage.Python)
     val text = python.toOption.fold(fail(python.messages.toString))(_.toString)
     assert(!text.contains("class Main"), text)

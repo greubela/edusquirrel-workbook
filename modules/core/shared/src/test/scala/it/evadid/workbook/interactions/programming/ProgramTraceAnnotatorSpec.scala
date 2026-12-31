@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramFile}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -219,7 +221,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
 
   test("a static run executes the shared BeExpression here, without Pyodide: its output and turtle calls in order, from the requested main method") {
     val isolated = Isolated((_, _) => Future.failed(AssertionError("a static run does not run Python")))
-    val program = ProgrammingState.fromRaw(
+    val program = ProgramFixtures.java(
       """class First {
         |    public static void main(String[] args) {
         |        System.out.println("square");
@@ -236,7 +238,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
         |    public static void main(String[] args) {
         |        System.out.println(1 / 0);
         |    }
-        |}""".stripMargin, Java, KnownDependencies.libraries)
+        |}""".stripMargin)
     val static = ProgramTraceAnnotator.all.collectFirst { case run: ProgramRunAnnotator => run }.get
 
     def run(request: AnnotationRequest) = static.annotate(program, request, isolated.execution, _ => ()).result
