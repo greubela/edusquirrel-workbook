@@ -40,7 +40,7 @@ class IntrinsicFeaturesSpec extends FunSuite {
     val letters = "def shift(c, n):\n    if c.isalpha():\n        return chr(ord(c.upper()) + n)\n    return c\n" +
       "print(shift('h', 3) + shift('!', 3))\nif 'äb'.isalpha():\n    print('letters')\nif not ''.isalpha() and not 'a1'.isalpha():\n    print('none')\n"
     check(letters, "K!\nletters\nnone\n", snap = false)
-    val snap = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(letters, Python, KnownDependencies.libraries).toBeExpression, SnapLanguage)
+    val snap = ProgrammingStateConverter.convertToLanguage(ProgramFixtures.python(letters).toBeExpression, SnapLanguage)
     assert(snap.losesFunctionality, snap.toString)
   }
   test("list searching and editing use zero-based positions") {
