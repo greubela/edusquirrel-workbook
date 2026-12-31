@@ -684,6 +684,7 @@
   "Message-WorkbookEdit-IdTaken": {"template": "The id _ is already in use."},
   "Message-WorkbookEdit-NoHumanLanguage": "A workbook offers at least one language.",
   "Message-WorkbookEdit-NoProgrammingLanguage": "An exercise offers at least one programming language.",
+  "Message-WorkbookEdit-NoOption": "A choice has at least one answer.",
   "Message-WorkbookEdit-NoElement": {"template": "The workbook has no element _."},
   "Message-WorkbookEdit-NotAllowedHere": "This element cannot be added here.",
   "Message-WorkbookEdit-FixedChildren": {"template": "The elements inside _ cannot be changed here."},

@@ -399,7 +399,6 @@ class UserSessionControlSpec extends EditorDomSuite {
     import it.evadid.workbook.elements.WorkbookContent
     import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
     import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.choice.WorkbookContentChoiceInteractionRenderer
-    import it.evadid.workbook.abstractions.FeedbackRunningBehavior
     import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
     import it.evadid.workbook.history.InteractionHistory
     import it.evadid.workbook.history.events.{AnswerChangedEvent, InteractionEvent, InteractionEvents}
@@ -408,9 +407,9 @@ class UserSessionControlSpec extends EditorDomSuite {
     import it.evadid.workbook.sync.{SyncContext, UpdateImportance, UsageContext}
     import it.evadid.workbook.sync.model.InteractionHistoryJson
     val options = Seq("First", "Second").map(text =>
-      ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.universal[HumanLanguage](LanguageMapContent.plain(text))), None))
+      ChoiceOption(WorkbookContent(LanguageMap.universal[HumanLanguage](LanguageMapContent.plain(text)))))
     // An automatic ID that another workbook's text exercise had too.
-    val choice = WorkbookContentChoiceInteraction(ElementId("auto-id-5"), ChoiceConfig(LanguageMapContentId("spec/prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
+    val choice = WorkbookContentChoiceInteraction(ElementId("auto-id-5"), LanguageMapContentId("spec/prompt"), options)
     val section = WorkbookSection(ElementId("section"),
       WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("spec/section")), Seq(choice))
     val workbook = Workbook(WorkbookId("workbook"), Workbook.WorkbookMetadata(

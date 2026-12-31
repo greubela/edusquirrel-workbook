@@ -153,6 +153,10 @@ object WorkbookEdits {
   def update(draft: WorkbookDraft, changedElement: WorkbookElement): Edit =
     replace(draft, changedElement.elementId)(_ => changedElement)
 
+  /** `changedElement` in place of its element, with the texts it adds (a new part's placeholders, [[AuthoringField.Parts]]). */
+  def update(draft: WorkbookDraft, changedElement: WorkbookElement, added: Set[LanguageMapEntry]): Edit =
+    update(withTexts(draft, added), changedElement)
+
   private def replace(draft: WorkbookDraft, id: ElementId)(change: WorkbookElement => WorkbookElement): Edit =
     Try(WorkbookStructure.replace(draft.workbook, id)(change)).toEither.left.map(WorkbookEditProblem.failed).flatten.flatMap(changed(draft, _))
 

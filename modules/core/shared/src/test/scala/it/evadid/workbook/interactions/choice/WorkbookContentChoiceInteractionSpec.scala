@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.choice
 
-import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
+import it.evadid.workbook.abstractions.ElementId
 import java.time.Instant
 
 import it.evadid.workbook.support.OfflineController
@@ -14,17 +14,17 @@ import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 import scala.concurrent.ExecutionContext
-import it.evadid.core.util.crypto.ContentIdentity
+import it.evadid.core.util.io.JsonText
 
 class WorkbookContentChoiceInteractionSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   private def id(s: String) = LanguageMapContentId(s"test/$s")
 
-  private val options = (0 to 2).map(i => ChoiceOptionWorkbookContent(WorkbookContent(id(s"option$i")),
-    Some(GradingForChoice(if i < 2 then Verdict.Correct else Verdict.Incorrect, id(s"feedback$i")))))
-  private val single = WorkbookContentChoiceInteraction(ElementId("single"), ChoiceConfig(id("prompt"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS), options)
-  private val multiple = single.copy(elementId = ElementId("multi"), config = single.config.copy(allowMultipleSelected = Some(true)))
+  private val texts = (0 to 2).map(i => id(s"option$i"))
+  private def content(index: Int) = WorkbookContent(texts(index))
+  private val single = WorkbookContentChoiceInteraction.of(ElementId("single"), id("prompt"), texts, expected = Some(Seq(0)))
+  private val multiple = WorkbookContentChoiceInteraction.of(ElementId("multi"), id("prompt"), texts, multiple = true, expected = Some(Seq(0, 1)))
 
   private def selected(e: WorkbookContentChoiceInteraction, indices: Int*) = indices.foldLeft(e.defaultValue)((s, i) => e.select(s, i, true))
 
@@ -32,52 +32,65 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
 
   test("single selection replaces the previous choice; stale unchecking is ignored") {
     val state = selected(single, 0, 1)
-    assertEquals(state.selectedOptions, Seq(options(1)))
+    assertEquals(state.selected, Seq(content(1)))
+    assert(single.isSelected(state, 1) && !single.isSelected(state, 0))
     assertEquals(single.select(state, 0, false), state)
     assert(!single.select(state, 1, false).isAnswered)
   }
   test("multiple choices retain selection and deselection events without duplicate selections") {
     val state = selected(multiple, 1, 0)
-    assertEquals(state.selectedOptions.toSet, Set(options(0), options(1)))
+    assertEquals(state.selected.toSet, Set(content(0), content(1)))
     assertEquals(multiple.select(state, 0, true), state)
-    assertEquals(multiple.select(state, 0, false).selectedOptions, Seq(options(1)))
+    assertEquals(multiple.select(state, 0, false).selected, Seq(content(1)))
   }
-  test("the grader evaluates exact multiple choices and publishes the chosen option's content feedback") {
+  test("the grader compares the selection with the expected options and explains the chosen option") {
+    val explained = single.copy(options = single.options.updated(2, single.options(2).copy(explanation = Some(id("why2")))))
     for {
       right <- grade(single, selected(single, 0))
       wrong <- grade(single, selected(single, 2))
+      wrongExplained <- grade(explained, selected(explained, 2))
       empty <- grade(single, single.defaultValue)
       partial <- grade(multiple, selected(multiple, 1))
       complete <- grade(multiple, selected(multiple, 1, 0))
       extra <- grade(multiple, selected(multiple, 1, 0, 2))
     } yield {
       assertEquals(right.verdict, Some(Verdict.Correct))
-      assertEquals(right.feedbackInformation, Some(WorkbookContent(id("feedback0"))))
+      assertEquals(right.feedbackInformation, Some(WorkbookContent(ChoiceGrader.correct)))
       assertEquals(wrong.verdict, Some(Verdict.Incorrect))
+      assertEquals(wrong.feedbackInformation, Some(WorkbookContent(ChoiceGrader.tryAgain)))
+      assertEquals(wrongExplained.feedbackInformation, Some(WorkbookContent(id("why2"))))
       assertEquals(empty.verdict, Some(Verdict.Incorrect))
       assertEquals(partial.verdict, Some(Verdict.PartiallyCorrect))
       assertEquals(complete.verdict, Some(Verdict.Correct))
       assertEquals(extra.verdict, Some(Verdict.Incorrect))
+      assertEquals(multiple.wrongParts(selected(multiple, 1, 2)), Set(2))
     }
   }
-  test("reflection choices record answers without inventing a grader") {
-    val reflection = single.copy(options = options.map(_.copy(gradingForChoice = None)))
-    assert(reflection.gradingElements.isEmpty)
-    assert(selected(reflection, 0).isAnswered)
+  test("a choice without expected options records answers without a grader, single or multiple") {
+    for (survey <- Seq(single, multiple).map(_.copy(expected = None))) {
+      assert(survey.gradingElements.isEmpty)
+      assert(selected(survey, 0).isAnswered)
+      assertEquals(survey.wrongParts(selected(survey, 0)), Set.empty[Int])
+    }
   }
   test("invalid choices and foreign restored states are rejected") {
     intercept[IllegalArgumentException](single.copy(options = Seq.empty))
-    intercept[IllegalArgumentException](single.copy(options = options :+ options.head))
-    intercept[IllegalArgumentException](single.copy(options = options.updated(0, options.head.copy(gradingForChoice = None))))
+    intercept[IllegalArgumentException](single.copy(options = single.options :+ single.options.head))
+    intercept[IllegalArgumentException](single.copy(expected = Some(Seq.empty)))
+    intercept[IllegalArgumentException](single.copy(expected = Some(Seq(0, 1))))
+    intercept[IllegalArgumentException](single.copy(expected = Some(Seq(3))))
+    intercept[IllegalArgumentException](multiple.copy(expected = Some(Seq(1, 1))))
     intercept[IllegalArgumentException](single.select(single.defaultValue, -1, true))
     intercept[IllegalArgumentException](single.select(single.defaultValue, 3, true))
     intercept[IllegalArgumentException](single.validateState(selected(multiple, 0, 1)))
-    val foreign = options.head.copy(content = WorkbookContent(id("foreign")))
-    intercept[IllegalArgumentException](single.validateState(ChoiceState(Seq(ChoiceSelectedEvent(Instant.now(), foreign)))))
+    intercept[IllegalArgumentException](single.validateState(ChoiceState(Seq(ChoiceSelectedEvent(Instant.now(), WorkbookContent(id("foreign")))))))
   }
   test("definitions, event states and grader results use the current registered codecs") {
-    for (exercise <- Seq(single, multiple); serializer <- Seq(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike))
+    val explained = multiple.copy(options = multiple.options.map(_.copy(explanation = Some(id("why")))), hintCards = Seq(id("hint")))
+    for (exercise <- Seq(single, multiple, multiple.copy(expected = None), explained);
+         serializer <- Seq(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike))
       assertEquals(serializer.deserialize(serializer.serialize(exercise)), exercise)
+    assert(!WorkbookElementFactory.serializerRefBasedJson.serialize(single).contains("hintCards"))
     val state = selected(multiple, 0, 1)
     val format = multiple.interactionFormat
     assertEquals(format.stateSerializer.deserialize(format.stateSerializer.serialize(state)), state)
@@ -90,19 +103,14 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
       assertEquals(restored.gradingForState(multiple.gradingElements, state).testsWithResults.head.verdict, Some(Verdict.Correct))
     }
   }
-
-  private val explained = single.copy(explanations = Map(0 -> id("why0"), 2 -> id("why2")))
-  private val explainedMultiple = multiple.copy(explanations = explained.explanations)
-
-  test("a choice without explanations keeps the grader identity and definition it had before explanations existed") {
-    // The deployed Monks workbook has saved checks referring to this identity.
-    case class Before(options: Seq[ChoiceOptionWorkbookContent], allowMultiple: Boolean, runningBehavior: FeedbackRunningBehavior)
-    val grader = single.gradingElements.head
-    val before = ContentIdentity.typed("ChoiceGrader", Before(options, false, FeedbackRunningBehavior.RUN_ALWAYS))
-    assertEquals(grader.key, ContentIdentity.key(before))
-    assertNotEquals(explained.gradingElements.head.key, grader.key)
-    assert(!WorkbookElementFactory.serializerRefBasedJson.serialize(single).contains("explanations"))
-    for (serializer <- Seq(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike))
-      assertEquals(serializer.deserialize(serializer.serialize(explained)), explained)
+  test("an answer written by the version deployed for the Monks workbook reads as the options it selected") {
+    // Its events held whole options, with their grading.
+    val deployed = """{"selectionEvents":[
+      {"timestamp":"2026-03-01T10:00:00Z","selected":{"content":{"$type":"IdBasedContent","id":"LangMapId(test/option1)"},"gradingForChoice":{"answerCorrectness":"Correct","feedbackIfChosen":"LangMapId(test/f)"}}},
+      {"timestamp":"2026-03-01T10:00:01Z","selected":{"content":{"$type":"IdBasedContent","id":"LangMapId(test/option1)"},"gradingForChoice":null},"isSelected":false},
+      {"timestamp":"2026-03-01T10:00:02Z","selected":{"content":{"$type":"IdBasedContent","id":"LangMapId(test/option2)"}}}]}"""
+    val state = JsonText.read[ChoiceState](deployed)
+    assertEquals(state.selected, Seq(content(2)))
+    assertEquals(state.selectionEvents.map(_.isSelected), Seq(true, false, true))
   }
 }
