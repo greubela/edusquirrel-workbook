@@ -78,23 +78,19 @@
     background: var(--color-background-workarea-interactible);
 }
 
-.interaction-info__icons button.interaction-rail__entry.interaction-rail__entry--open {
-    background: var(--color-surface-base);
-}
-
 /* An entry asking to be noticed (InteractionRow.Calls.cue, e.g. an answer waiting for its check) looks like an open one
-   and wears a ring whose opacity pulses, in the colour that outlines a revealed exercise (workbook-header.css); the
-   ring is ::before, since the entry's tooltip takes ::after (client-components.css). */
-.interaction-info__icons button.interaction-rail__entry.interaction-rail__entry--cue {
+   and also wears a ring whose opacity pulses: the outline of a revealed exercise (workbook-header.css); the ring is
+   ::before, since the entry's tooltip takes ::after (client-components.css). */
+.interaction-info__icons button.interaction-rail__entry:is(.interaction-rail__entry--open, .interaction-rail__entry--cue) {
     background: var(--color-surface-base);
 }
 
 .interaction-info__icons button.interaction-rail__entry.interaction-rail__entry--cue::before {
     content: "";
     position: absolute;
-    inset: -3px;
-    border: 3px solid var(--color-accent-primary);
+    inset: 0;
     border-radius: var(--radius-sm);
+    box-shadow: 0 0 0 4px var(--color-accent-primary);
     pointer-events: none;
     animation: interaction-rail-cue 1.6s ease-in-out infinite;
 }

@@ -40,14 +40,13 @@ final case class InteractionRail(fullInfo: FullInfo, rows: Seq[InteractionRow], 
 
   private def entry(row: InteractionRow): Element = {
     val open = shown.map(_.contains(row.key)).distinct
-    val look = row.entry
     button(typ := "button", cls := "interaction-rail__entry", dataAttr("row") := row.key, cls("interaction-rail__entry--open") <-- open,
       cls("interaction-rail__entry--cue") <-- row.calls.cue.combineWith(open).map(_ && !_).distinct,
-      aria.expanded <-- open, aria.controls := drawerId, htmlAttr("aria-description", StringAsIsCodec) <-- look.tooltip,
-      helper.createTooltip(look.tooltip),
-      child <-- look.icon.distinct.map(_.element.amend(cls := "interaction-rail__icon")),
-      span(cls := "interaction-rail__label", child.text <-- fullInfo.signals.textSignal(look.label)),
-      child.maybe <-- look.badge.distinct.map(_.map(count => span(cls := "interaction-rail__badge", aria.hidden := true, count))),
+      aria.expanded <-- open, aria.controls := drawerId, htmlAttr("aria-description", StringAsIsCodec) <-- row.entry.tooltip,
+      helper.createTooltip(row.entry.tooltip),
+      child <-- row.entry.icon.distinct.map(_.element.amend(cls := "interaction-rail__icon")),
+      span(cls := "interaction-rail__label", child.text <-- fullInfo.signals.textSignal(row.entry.label)),
+      child.maybe <-- row.entry.badge.distinct.map(_.map(count => span(cls := "interaction-rail__badge", aria.hidden := true, count))),
       onPointerEnter.filter(byMouse).mapTo(Some(row.key)) --> hoverIntent,
       onPointerLeave.filter(byMouse).mapTo(None) --> hoverIntent,
       onClick --> (_ => toggle(row.key)))

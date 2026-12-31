@@ -35,7 +35,6 @@ import java.time.Instant
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{WorkbookContentPreview, WorkbookContentView}
 import it.evadid.workbook.control.InteractionSignals.historySignal
-import it.evadid.workbook.session.user.LearnedAction
 import scala.util.Try
 
 /** Presentation model shared by an interaction's rows and side tabs; requests still belong to the interaction control. */
@@ -77,13 +76,8 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
     }
   }
 
-  /** Grades what the student sees: edits an editor shows but has not committed are committed first. The user has then
-    * learned to check ([[LearnedAction.Checked]]).
-    */
-  def requestGrading(): Unit = {
-    request(reporter.requestGrading())
-    request(fullInfo.state.learn(LearnedAction.Checked))
-  }
+  /** Grades what the student sees: edits an editor shows but has not committed are committed first. */
+  def requestGrading(): Unit = request(reporter.requestGrading())
 
   /** The task's chat as it stands ([[TaskChat.of]]): derived again whenever the history or the page language changes. */
   lazy val chat: Signal[TaskChat] = fullInfo.interactions.historySignal(interaction).combineWith(fullInfo.signals.texts.map(_.human).distinct)
