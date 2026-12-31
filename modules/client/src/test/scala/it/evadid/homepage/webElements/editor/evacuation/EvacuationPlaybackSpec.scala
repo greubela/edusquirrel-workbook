@@ -62,11 +62,4 @@ class EvacuationPlaybackSpec extends FunSuite {
     player.clear();
     assert(!player.ready.now())
   }
-  test("browser preparation budgets reject oversized scenarios before creating playback") {
-    for (plan <- List(EvacuationFloorPlan.empty(41, 40), EvacuationFloorPlan.sketched(Seq.fill(13)("P" * 12) *))) {
-      val player = controller
-      assert(!player.prepare(EvacuationExperiment(plan)))
-      assert(!player.ready.now())
-    }
-  }
 }

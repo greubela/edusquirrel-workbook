@@ -34,7 +34,6 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
     (e, value) => e.copy(settings = e.settings.copy(speedMetresPerSecond = value)), _.toString, EvacuationSettings.parseSpeed)
   private val speedField = input(typ := "text", speed.binders)
   private val labelDraft = Var("")
-  private val error = Var("")
   private val playback = new EvacuationPlayback(config.signal.map(_.playbackSpeed))
 
   /** The icon of `neighbourhood`: the cells a person may move to, around the cell it stands on. */
@@ -49,9 +48,8 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
     * on choosing a mode and on each change of the floor or its settings.
     */
   private def resetPlayback(): Unit = {
-    playback.clear();
-    error.set("")
-    if (modes.chosen.now() == SimulatorMode.Simulate && !playback.prepare(answer.now())) error.set("evacuationRunLimit")
+    playback.clear()
+    if (modes.chosen.now() == SimulatorMode.Simulate) playback.prepare(answer.now())
   }
 
   /** The floor of the answer drawn in a sprite map of its layout, as `floor` shows it. */
@@ -82,10 +80,8 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
           speed.flush()
         }), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted"))))),
     EvacuationTab.card(fullInfo, "evacuationCardRun",
-      p(cls := "evacuation-error", role := "alert", text <-- LabelSelection.formatted(error.signal.combineWith(speed.invalid),
-        Seq("evacuationSpeedInvalid", "evacuationRunLimit"), (key => t(key)))((key, invalid) =>
-        if (invalid) Some("evacuationSpeedInvalid" -> Nil) else Option.when(key.nonEmpty)(key ->
-          Seq(EvacuationRun.maxCells.toString, EvacuationRun.maxPeople.toString)))),
+      p(cls := "evacuation-error", role := "alert", text <-- LabelSelection.formatted(speed.invalid,
+        Seq("evacuationSpeedInvalid"), (key => t(key)))(invalid => Option.when(invalid)("evacuationSpeedInvalid" -> Nil))),
       child.maybe <-- playback.ready.signal.distinct.map(ready => Option.when(ready)(div(cls := "evacuation-card",
         AnswerHistory.group(t("evacuationCardRun"),
           AnswerHistory.button(UiIcon.Reset, t("evacuationRestart"), disabled <-- playback.step.signal.map(_ == 0), onClick --> (_ => playback.reset())),

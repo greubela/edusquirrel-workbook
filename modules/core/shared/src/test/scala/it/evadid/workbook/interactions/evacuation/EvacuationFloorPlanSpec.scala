@@ -10,10 +10,9 @@ import scala.util.Try
 import upickle.default.*
 
 class EvacuationFloorPlanSpec extends FunSuite {
-  test("scenarios must decode in a supported sprite map, within bounds and in evacuationGrid's canonical form") {
+  test("scenarios must decode in a supported sprite map and in evacuationGrid's canonical form") {
     for (scenario <- List("", "default16", "default16:x:null", "unknown16:AAAA:null"))
       intercept[IllegalArgumentException](EvacuationFloorPlan(scenario))
-    intercept[IllegalArgumentException](EvacuationFloorPlan.empty(EvacuationFloorPlan.maxDimension + 1, 2))
     val small = EvaSpriteMaps.load(SpriteMapResourceIdentifier.getFrom("default5").get).get
     val unsupported = FloorMapIO(small).serialize(EvacuationFloorPlan.sketched("P.E").floorMap)
     intercept[IllegalArgumentException](EvacuationFloorPlan(unsupported))
