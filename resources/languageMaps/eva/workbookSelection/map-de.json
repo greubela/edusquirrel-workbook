@@ -20,6 +20,8 @@
   "compressionDescription": "Erkunde verlustfreie und verlustbehaftete Kompression.",
   "phishingTitle": "Phishing enttarnen!",
   "phishingDescription": "Prüfe Nachrichten, Domains und Anhänge in einem Mail-Simulator.",
+  "faceRecognitionTitle": "Wie „erkennt“ ein Computer Gesichter?",
+  "faceRecognitionDescription": "Vergleiche Gesichter als Punkte, ordne sie mit k-nächsten Nachbarn zu und programmiere den Algorithmus in Python.",
   "trackingTitle": "Tracking im Netz",
   "trackingDescription": "Erstelle Werbeprofile, untersuche Cookies und Cookie-Banner und plane deinen Schutz vor Tracking.",
   "scratchTitle": "Scratch-Einführung: Flappy Bird",

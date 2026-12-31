@@ -38,7 +38,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
 
   override val workbookId: WorkbookId = WorkbookId("PrimmPythonWorkbook")
 
-  override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German), EditorConfig.allowedLanguages, Some(Python))
+  override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German), ProgrammingEditorConfig.python.allowedLanguages, Some(Python))
 
   private def key(name: String): String = s"$group/$name"
 
@@ -109,7 +109,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
   private def editor(sheet: PrimmSheet, id: String, start: String, task: Option[LanguageMapContentId], checks: Seq[PrimmCheck],
       hints: Seq[LanguageMapContentId]): ProgrammingExercise = {
     val sampleSolution = checks.collectFirst { case PrimmCheck.Draws(solution) => program(solution) }
-    ProgrammingExercise(ElementId(id), program(start), EditorConfig, ProgrammingGraders(checks.map(grader(id, _)), hintTask = task,
+    ProgrammingExercise(ElementId(id), program(start), ProgrammingEditorConfig.python, ProgrammingGraders(checks.map(grader(id, _)), hintTask = task,
       sampleSolution = sampleSolution, hintCards = hints), task, previews = sheet.preview)
   }
 
@@ -130,12 +130,11 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
 object CreatePrimmPythonWorkbook {
   val group = "primmPythonWorkbook"
 
-  /** Python only for now; the programs are language states, so further editor languages need no new content. */
-  val EditorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(Python))
-
-  /** `code` as a program of the course's editors, with the libraries they offer. */
+  /** `code` as a program of the course's editors (Python only for now; the programs are language states, so further
+    * editor languages need no new content), with the libraries they offer.
+    */
   def program(code: String): ProgrammingState =
-    ProgrammingState.fromRaw(code, Python).updateDependencies(_ ++ EditorConfig.allowedDependencies.toSet)
+    ProgrammingState.fromRaw(code, Python).updateDependencies(_ ++ ProgrammingEditorConfig.python.allowedDependencies.toSet)
 
   case class PrimmSheet(stem: String, program: String, helpers: Int, tasks: Seq[PrimmTask]) {
     /** What the sheet's editors show beside the program: the drawing of a turtle program, else what it prints. */

@@ -1,0 +1,437 @@
+{
+  "title": "How does a computer “recognize” faces?",
+  "s1Title": "Introduction",
+  "s1Question": {
+    "markdown": "Have you ever wondered how a computer is able to recognize faces?\n\nA computer only does what a human has told it to do, in the form of a program. But how do you even begin to tell a computer to recognize a face?\n\nIf you say: “Determine the width of the nose.”, the questions arise: “What is a nose?” and “Where in the picture is the nose?”. These questions are very easy for us humans to answer, but writing a program that answers these “simple” questions turns out to be a big challenge."
+  },
+  "s1Goal": {
+    "markdown": "The aim of this workbook is to teach the basic workings of face recognition and to look at the influence such algorithms can have on society. First, we look at where we already encounter face recognition in everyday life. Then the aim is to get to know the technical basics and to implement them in a simplified form. After that, these basics are tested on real images, and at the end the interaction with society is looked at more closely once more."
+  },
+  "s1Influence": {
+    "markdown": "Face recognition appears more and more in today's world and is used to identify oneself or to be identified. You have only partial influence on whether you are identified correctly or incorrectly and on whether decisions are made for or against you. It is therefore important to know the basic function of these methods and to be aware of their weaknesses. Much is handled by artificial intelligence today, and its reasons for an identification are hard to follow. However, many of the methods belonging to machine learning can also be looked at without going into great depth."
+  },
+  "s2Title": "Influence on society",
+  "s2Examples": {
+    "markdown": "Some examples of face recognition are:\n\n- A security camera at the airport recognizes suspicious people.\n- In a shop, an advertising sign “recognizes” you and suitable advertising appears."
+  },
+  "s2EverydayTitle": "Face recognition in everyday life",
+  "s2Everyday": {
+    "markdown": "**Collect** further examples from your everyday life, in note form, in which you are confronted with face recognition or use it (e.g. smartphone)."
+  },
+  "s2ProblemsTitle": "Problem areas",
+  "s2Problems": {
+    "markdown": "For at least three of the following problem areas, **name** a short example or a reason why they could be problematic with regard to automatic face recognition."
+  },
+  "s2Field": "Problem area",
+  "s2Example": "Example or reason",
+  "discrimination": "Discrimination",
+  "misclassification": "Misclassification",
+  "surveillance": "Surveillance",
+  "privacy": "Data protection",
+  "manipulation": "Manipulation",
+  "s2Controversial": "The use of face recognition at public facilities is the subject of controversial debate.",
+  "s2CasesTitle": "Case studies",
+  "s2Cases": {
+    "markdown": "**Answer** the questions on the following case studies in note form."
+  },
+  "s2Case1Title": "Case study 1 (face recognition at school)",
+  "s2Case1": "A school is trialling face recognition for automatic attendance checks. In the morning, the face is scanned on entering the school building and attendance is registered automatically.",
+  "s2Case1Question": "What advantages/disadvantages could this have?",
+  "s2Case2Title": "Case study 2 (face recognition at transport hubs)",
+  "s2Case2": "In a large city, train stations and other transport hubs are monitored with face recognition cameras in order to find certain people more quickly.",
+  "s2Case2Security": "How could this increase security?",
+  "s2Case2Concerns": "What concerns could arise?",
+  "s3Title": "How machines learn to recognize faces",
+  "s3Intro": {
+    "markdown": "A computer does not “see” faces; it processes numbers algorithmically. That is why images, which contain large numbers of pixels with different colour values, are often reduced to a data format that contains data that is easier to compare.\n\nExamples of such a reduction are shown below:"
+  },
+  "s3ObserveTitle": "From a face to values",
+  "s3Observe": {
+    "markdown": "**Describe** briefly what you can observe in the two figures above."
+  },
+  "s3Compare": {
+    "markdown": "Now we have values that can be compared with one another. For example, a person A and a person B should be different people if values such as the distance between the eyes and the size of the nose differ greatly. Likewise, point grids that belong together should be similar.\n\nNow we want to look further at how faces can be matched to one another with the help of such values. To do this, these values have to be compared."
+  },
+  "s3Points": {
+    "markdown": "Even when comparing just two faces, the picture is crowded with points. But since we are only interested in whether a picture A is more similar to a picture B or to a picture C, it is enough here to look at single points instead of point grids. The only difference from reality that this creates is that we only look at the distance between single points and not at the distance between the value vectors. This makes calculating by hand and following along easier. On a technical level, the approach works just as well in both cases."
+  },
+  "s3PointsMeaning": {
+    "markdown": "Each of these points represents a picture of a face. Similar faces should be close to each other. Different faces, on the other hand, are further apart."
+  },
+  "s3CountTitle": "Recognizing people",
+  "s3Count": {
+    "markdown": "**Think about** which areas of the figure belong to different people, and **answer** the question: “How many different people do the faces (points) belong to?”"
+  },
+  "s3NewPoint": {
+    "markdown": "Now we have a new point (black) that is to be assigned to one of these clusters (groups)."
+  },
+  "s3AssignTitle": "Assigning a point",
+  "s3Assign": {
+    "markdown": "**Name** the colour of the cluster that the black point should belong to, and also **justify** briefly why you chose this colour."
+  },
+  "s3AssignChoice": "The black point belongs to the cluster coloured:",
+  "red": "red",
+  "blue": "blue",
+  "orange": "orange",
+  "green": "green",
+  "yellow": "yellow",
+  "s3Steps": {
+    "markdown": "We have now looked at the three most important steps of face recognition in reduced form:\n\n- Creating a value vector from a picture\n- Creating clusters\n- Assigning a vector to a cluster\n\nMuch of what we did here comes intuitively to us humans. A computer, however, only does what it has clearly been told to do. As a result, errors can occur in each of these three steps, caused by all kinds of reasons. To understand them, we have to look at these three steps more closely."
+  },
+  "s4Title": "From a picture to a value vector",
+  "s4Intro": {
+    "markdown": "To reduce pictures to values with the help of a computer, artificial intelligences are often trained with a large amount of training data (here: pictures). Commercially, data sets with well over a million pictures are used; for example, Incode Technologies (a provider of such software) states that it uses over 40 million pictures.\n\nThe following four pictures are far fewer than are normally used in reality, yet certain properties can be observed in them."
+  },
+  "s4CommonTitle": "Things in common",
+  "s4Common": {
+    "markdown": "**Identify** some things these four pictures have in common."
+  },
+  "s4SimilarTitle": "Training on similar pictures",
+  "s4Similar": {
+    "markdown": "In note form, **suggest** why it is disadvantageous to train an artificial intelligence on similar pictures."
+  },
+  "s4Condition": {
+    "markdown": "From this we already derive the first requirement for such a model (the artificial intelligence): the model must be trained on a very large and, above all, diverse data set.\n\nBut there are also factors that cause problems even for a sufficiently trained model."
+  },
+  "s4FailedTitle": "Failed recognition",
+  "s4Failed": {
+    "markdown": "Here are some pictures on which the model we have used so far failed: [Face 1](https://www.sueddeutsche.de/2022/06/14/3057ee11-806d-4881-87be-e891debb804d.jpeg?q=60&fm=avif&width=1536&rect=0%2C337%2C1024%2C577), [Face 2](https://www.japantimes.co.jp/uploads/imported_images/uploads/2019/10/f-hkai-a-20191024.jpg), [Face 3](https://www.esslinger-zeitung.de/media.media.2181c3bc-5761-482c-9a2a-fa15a51b9dbb.16x9_1024.jpg). **Suggest** what the reason could have been."
+  },
+  "s5Title": "Assigning a picture to a cluster (k nearest neighbours)",
+  "s5Intro": {
+    "markdown": "The k-nearest-neighbours algorithm is an algorithm for assigning a new value to an existing cluster. “k” stands for the number of neighbours of a new value that are considered."
+  },
+  "s5NearestTitle": "The three nearest neighbours",
+  "s5Nearest": {
+    "markdown": "**State** the numbers of the three nearest neighbours of the new point."
+  },
+  "s5Number": "Number",
+  "nearest": "Number of the nearest neighbour",
+  "secondNearest": "Number of the second nearest neighbour",
+  "thirdNearest": "Number of the third nearest neighbour",
+  "point1": "Point 1",
+  "point2": "Point 2",
+  "point3": "Point 3",
+  "point4": "Point 4",
+  "s5GuessTitle": "The colour of the new point",
+  "s5Guess": {
+    "markdown": "Based on the three nearest neighbours: **suggest** the colour of the new point and briefly **justify** your choice."
+  },
+  "s5GuessChoice": "The new point probably has the colour:",
+  "s5ColoursLead": "We now look at belonging to a cluster with the help of colours.",
+  "s5VotesTitle": "Counting neighbours",
+  "s5Votes": {
+    "markdown": "**Determine** the colours of the k nearest neighbours of the black point, then **determine** the colour that occurs most often and the resulting assignment.\n\nHint: k is the number of neighbours."
+  },
+  "s5K": "k",
+  "k3": "k = 3",
+  "k1": "k = 1",
+  "k5": "k = 5",
+  "k2": "k = 2",
+  "s5NeighbourColours": "Colours of the neighbours",
+  "s5MostFrequent": "Most frequent colour",
+  "s5Assigned": "Assigned colour",
+  "tie": "tie",
+  "notUnique": "not unique",
+  "s5UniqueTitle": "Choosing k",
+  "s5Unique": {
+    "markdown": "What did you notice about the choice of a value for k and whether the assignment is unique? **Describe** your thoughts briefly."
+  },
+  "s5TieTitle": "Tie",
+  "s5Tie": {
+    "markdown": "Besides choosing the value of k, we as developers also have to decide what to do when there are several most frequent colours. **Design** one or more proposals for how an assignment can still be made, and **justify** them briefly."
+  },
+  "s5Outlook": {
+    "markdown": "Here, the k-nearest-neighbours algorithm worked correctly in about 9 out of 10 cases. There are also more complicated methods, for example based on deep learning. They work better, but because of the variation in face pictures, possible data bias and the similarity of faces, no method always works perfectly. In addition, the success of these methods is limited by the many requirements a face database has to meet for a correct assignment to be possible at all."
+  },
+  "s6Title": "Clustering",
+  "s6Intro": {
+    "markdown": "To be able to recognize the face of John Doe, we need a database that already contains pictures of John Doe; otherwise this person is completely unknown to us. The question is: “How do we create such a database?”\n\nWe consider two options:\n\n- We fill the database with unknown faces and try to find out which pictures belong together.\n- We fill the database with faces whose names we know."
+  },
+  "s6AdvancedTitle": "For advanced learners (can be skipped)",
+  "s6KMeans": {
+    "markdown": "One example of how to determine which pictures belong together is the algorithm visualized below, known as the k-means algorithm. It divides a set of data points into a given number of clusters. In doing so, it iteratively estimates the means (centre points) of the clusters and assigns the data points to the clusters by their distance."
+  },
+  "s6Pseudocode": {
+    "markdown": "Pseudocode:\n\n```\nInput:\n  data points X = {x1, x2, ..., xn}\n  number of clusters k\nOutput:\n  cluster assignments of the data points\n  means M\nAlgorithm:\n  Randomly choose k data points from X as means M = {m1, ..., mk}.\n  Repeat until the stopping condition is met:\n    - assign each data point xi to the nearest mean mj\n    - for each cluster j now formed, calculate the new mean mj\n    - stopping condition: the means stay unchanged\nOutput:\n  k clusters of data points\n  k means of the clusters\n```\n\nRead more (in German): [k-means algorithm](https://de.wikipedia.org/wiki/K-Means-Algorithmus)"
+  },
+  "s6Stop": {
+    "markdown": "**Answer** the following question briefly: why is it a sensible stopping condition that the means stay unchanged?"
+  },
+  "s6KMeansNote": {
+    "markdown": "The k-means algorithm was considered because its approach resembles the k-nearest-neighbours algorithm. Compared with other clustering methods, it often gives good results on high-dimensional data, such as the value vectors of pictures. One limitation, however, is that the number of clusters to form (k) has to be chosen in advance. A wrong choice can affect the result negatively."
+  },
+  "s6Known": {
+    "markdown": "Suppose we fill a database with a large number of faces whose names we already know.\n\nWe already know the k-nearest-neighbours algorithm, which can be used to assign a new face to a cluster/a person."
+  },
+  "s6UnknownTitle": "Unknown people",
+  "s6Unknown": {
+    "markdown": "What happens if a face is to be assigned to a person who does not exist in the database? **Answer** this question briefly.\n\nHint: an assignment always takes place."
+  },
+  "s6UnequalTitle": "Clusters of unequal size",
+  "s6Unequal": {
+    "markdown": "What can happen if two clusters (of faces) that lie close together differ greatly in their number of pictures? **Answer** this question briefly with the help of the following picture.\n\nHint: consider the assignment with k = 5 for the k-nearest-neighbours algorithm. (Which cluster is the point assigned to, and which should it be assigned to?)"
+  },
+  "s6DatabaseTitle": "A good database",
+  "s6Database": {
+    "markdown": "**Name** a few properties a database should have so that it is better suited for face recognition. **Justify** them briefly.\n\nHint: properties based on the two tasks on unknown people and clusters of unequal size are enough, but you are welcome to make more suggestions. (The chapter “From a picture to a value vector” also states two possible requirements.)"
+  },
+  "s7Title": "Implementing (k nearest neighbours | extra)",
+  "s7Intro": {
+    "markdown": "The following chapter is optional, and if you finish the workbook early, you can work on it afterwards.\n\nNow we implement a simplified classifier for the k-nearest-neighbours algorithm in Python. You complete the following functions in the editor. We consider two-dimensional points, though other data formats can be implemented similarly. If you have basic problems editing and running code, please ask your teacher."
+  },
+  "s7FormatTitle": "Data format",
+  "s7Format": {
+    "markdown": "The data that is used, and on which the algorithm is to be tested, has the following form:\n\n**Points already labelled:**\n\n```\npunkte = [[x coordinate, y coordinate], ..., [x coordinate, y coordinate]]\nkennzeichnungen = [label, ..., label]\n```\n\nso:\n\n| Expression | Meaning |\n| --- | --- |\n| `punkte[i]` | coordinates of the i-th point |\n| `punkte[i][0]` | x coordinate of the i-th point |\n| `punkte[i][1]` | y coordinate of the i-th point |\n| `kennzeichnungen[i]` | label of the i-th point |\n\n**New point to insert:** `neu = [x coordinate, y coordinate]`, so `neu[0]` is the x coordinate and `neu[1]` the y coordinate of the new point.\n\n**Number of neighbours:** `k` = a natural number greater than or equal to 1\n\n**Points:** `P = [x coordinate, y coordinate]`"
+  },
+  "s7DistanceTitle": "Distance",
+  "s7Distance": {
+    "markdown": "To judge which are the nearest neighbours of a point, we need a function that determines the distance between two points. The Euclidean distance d between two points P1(x1, y1), P2(x2, y2) is defined by:\n\nd = √((x1 − x2)² + (y1 − y2)²)"
+  },
+  "s7AbstandTitle": "The distance between two points",
+  "s7AbstandTask": {
+    "markdown": "**Complete** the code of the function `abstand()` (distance), which receives two points as described above as input and returns the Euclidean distance."
+  },
+  "s7KnnLead": {
+    "markdown": "Now we want to implement the k-nearest-neighbours algorithm. It receives the values `punkte` (points), `kennzeichnungen` (labels), `neu` (new) and `k` as above as input and returns the label assigned to the new point.\n\nHints:\n\n- The new point `neu` does not have to be inserted into the list `punkte`.\n- The list `reihenfolge` (order) is already given: it contains the numbers of the points, sorted by their distance to `neu`."
+  },
+  "s7KnnTitle": "The k-nearest-neighbours algorithm",
+  "s7KnnTask": {
+    "markdown": "**Complete** the function `knn()`. All that remains is to:\n\n1. determine the k nearest neighbours with the help of the sorted list,\n2. determine the most frequent label among the k nearest neighbours.\n\nThe tests check whether the outputs of `knn()` match the expected outputs."
+  },
+  "s7TieTitle": "Implementing a tie (extra task)",
+  "s7Tie": {
+    "markdown": "You are welcome to do this task now or later. In the task on ties, we already thought briefly about what to do when there is a tie for the most frequent label among the neighbours. **Implement** your solution in the editor or **write** suitable pseudocode for your idea."
+  },
+  "testAbstand": "abstand() returns the distance 5 for [0, 0] and [3, 4], likewise for [1, 2] and [4, 6], and 0 for two equal points.",
+  "testKnnOne": "knn() assigns [9, 9] with k = 1 to the nearest point [10, 10]: B.",
+  "testKnnThree": "knn() assigns [9, 9] with k = 3 to the most frequent label of the three nearest points: A.",
+  "testKnnThreeLabels": "knn() assigns [5, 5] with k = 3 correctly among three labels: C.",
+  "s8Title": "Applying it to real image data",
+  "s8Intro": {
+    "markdown": "We are now done with the technical basics and have already met some sources of error that can make something go wrong in the process of face recognition. Now we look at some of these things on real image data and will see that it mostly works, but not always."
+  },
+  "s8VectorsLead": {
+    "markdown": "**Pictures to value vectors:** For most faces, creating the value vectors worked without problems, but there were also a few cases where it failed."
+  },
+  "s8FailuresTitle": "Failed grids",
+  "s8Failures": {
+    "markdown": "For the pictures with the following numbers, something went wrong when the grids were created. **Look at** each picture and its grid and **name** a possible cause of the error for each."
+  },
+  "s8Picture": "Person, picture",
+  "person0": "Person 0, picture 63",
+  "person1": "Person 1, picture 60",
+  "person2": "Person 2, picture 35",
+  "person3": "Person 3, picture 219",
+  "person5": "Person 5, picture 52",
+  "s8Cause": "possible cause of the error",
+  "s8MoreTitle": "More sources of error (extra task)",
+  "s8More": {
+    "markdown": "You can do this task now or later. **Name** some further properties of faces or of how pictures are taken that could make creating a value vector go wrong."
+  },
+  "s9Title": "Reflecting on society",
+  "s9Uses": {
+    "markdown": "Face recognition is used in many areas. For example:\n\n- to unlock smartphones\n- at borders and airports\n- in police surveillance\n- in marketing\n- in automatic photo organization\n\nDespite high accuracy, many systems are not neutral; they reflect the data they were trained on."
+  },
+  "s9OrderTitle": "How face recognition works (revision)",
+  "s9OrderLead": {
+    "markdown": "The following steps describe the general process of face recognition. Let us look once more at how the process we have learned works."
+  },
+  "s9Order": {
+    "markdown": "**Put** the following steps into a sensible order."
+  },
+  "s9Step1": {
+    "markdown": "**Capturing a picture:** getting pictures, e.g. from a camera"
+  },
+  "s9Step2": {
+    "markdown": "**Detecting the face:** determining the position of the face in the picture"
+  },
+  "s9Step3": {
+    "markdown": "**Extracting features:** shape of the face, distance between the eyes, …"
+  },
+  "s9Step4": {
+    "markdown": "**Comparing with known faces:** matching against a database"
+  },
+  "s9Step5": {
+    "markdown": "**Outputting the result:** was the person recognized/assigned?"
+  },
+  "s9CausesTitle": "Technical sources of error (revision)",
+  "s9Causes": {
+    "markdown": "We have already identified some sources of error in face recognition. **Name** at least three causes that could make something go wrong on a technical level in face recognition.\n\nHint: we have already met some of them."
+  },
+  "s9DatabasesTitle": "Large databases",
+  "s9Databases": {
+    "markdown": "**Explain** why face recognition systems depend on large databases of face data."
+  },
+  "s9MaterialATitle": "Material A (information text)",
+  "s9MaterialA": {
+    "markdown": "Some countries are already building large national databases containing biometric data such as faces, fingerprints and eyes.\n\nSupporters argue that this allows crimes to be solved faster and terrorist attacks to be prevented. The technology is also practical in everyday life, for example for unlocking phones or checking attendance.\n\nCritics, however, warn of a surveillance state. If every person is constantly monitored on streets, at train stations, at airports or while shopping, the right to privacy suffers. In addition, data could be stolen or misused.\n\nAnother problem is that face recognition systems are not free of errors. Some studies show that certain groups (e.g. because of ethnicity or gender) are misrecognized more often. This can lead to discrimination."
+  },
+  "s9MaterialBTitle": "Material B (table)",
+  "s9MaterialB": {
+    "markdown": "| Opportunities | Risks |\n| --- | --- |\n| More security in public spaces | Loss of privacy |\n| Finding wanted people faster | Danger of a surveillance state |\n| Convenience (phone, passport control) | Misuse of data by strangers or authorities |\n| Personalization | Discrimination through faulty recognition |"
+  },
+  "s9CompareTitle": "Opportunities and risks",
+  "s9Compare": {
+    "markdown": "Using materials A and B, **compare** the opportunities and risks of face recognition."
+  },
+  "s9JudgeTitle": "Benefits or risks?",
+  "s9Judge": {
+    "markdown": "**Assess** whether the benefits of face recognition outweigh the risks. Also refer to the problem of possible discrimination, and to technical weaknesses of face recognition systems."
+  },
+  "s9End": {
+    "markdown": "You have now reached the end of the workbook. If other students have finished, you can discuss the following question together:\n\n“Where do you draw the line? In which areas would you support face recognition, and in which areas do you see its use critically?”\n\nOtherwise, you can now work on extra tasks you skipped, or explore the following sources on your own.\n\n**Good luck!**\n\nSources for further reading (in German):\n\n- technical: [Automatische Gesichtserkennung: Methoden und Anwendungen](http://www.medien.ifi.lmu.de/fileadmin/mimuc/hs_ws0506/papers/Automatische_Gesichtserkennung.pdf)\n- social: [Gesichtserkennung – Technologie zwischen Unterstützung und Unterdrückung](https://www.fotomuseum.ch/wp-content/uploads/2023/12/Gesichtserkennung_DE.pdf)\n- legal: [Gesichtserkennung – Ein Diskussionsbeitrag zur Regulierung der Technologie](https://www.bidt.digital/wp-content/uploads/sites/2/2022/08/bidt-Reihe-Impulse-3-Gesichtserkennung_Online.pdf)"
+  },
+  "s1TitleImage": {
+    "image": "faceRecognition/computer-erkennt.png",
+    "caption": "Face of George W. Bush (LFW Dataset (2007))",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s3VectorImage": {
+    "image": "faceRecognition/gesicht-zu-wertevektor.png",
+    "caption": "From a face to a value vector (Tony Blair, LFW Dataset (2007))",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s3GridImage": {
+    "image": "faceRecognition/gesicht-zu-punktegatter.png",
+    "caption": "From a face to a point grid (Hugo Chávez, LFW Dataset (2007))",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s3TwoGrids": {
+    "image": "faceRecognition/zwei-gatter.png",
+    "caption": "Comparing two grids",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s3PointsImage": {
+    "image": "faceRecognition/punkte-2d.png",
+    "caption": "Faces as points in 2D",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s3AssignImage": {
+    "image": "faceRecognition/punkt-zuordnen.png",
+    "caption": "Assigning a point to a cluster",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s4Portraits": {
+    "image": "faceRecognition/vier-portraets.png",
+    "caption": "Pictures from the LFW Dataset (2007)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s5NearestImage": {
+    "image": "faceRecognition/drei-nachbarn.png",
+    "caption": "The new point and its neighbours",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s5VotesK3K1": {
+    "image": "faceRecognition/knn-k3-k1.png",
+    "caption": "k = 3 and k = 1",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s5VotesK5": {
+    "image": "faceRecognition/knn-k5.png",
+    "caption": "k = 5",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s5VotesK2": {
+    "image": "faceRecognition/knn-k2.png",
+    "caption": "k = 2",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s6KMeansImage": {
+    "image": "faceRecognition/k-means.png",
+    "caption": "k-means algorithm, iterations 0, 5 and 13 (https://en.wikipedia.org/wiki/File:K-means_convergence.gif)",
+    "copyright": {
+      "licence": "cc",
+      "author": "Chire (Wikimedia Commons)"
+    }
+  },
+  "s6UnequalImage": {
+    "image": "faceRecognition/ungleiche-cluster.png",
+    "caption": "Two clusters of different size",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Martin Jakobs"
+    }
+  },
+  "s8Image": {
+    "image": "faceRecognition/bild-und-gatter.png",
+    "caption": "Picture and grid (LFW Dataset (2007))",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s8Person0Image": {
+    "image": "faceRecognition/fehler-person0-bild63.png",
+    "caption": "Person 0, picture 63: picture and grid",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s8Person1Image": {
+    "image": "faceRecognition/fehler-person1-bild60.png",
+    "caption": "Person 1, picture 60: picture and grid",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s8Person2Image": {
+    "image": "faceRecognition/fehler-person2-bild35.png",
+    "caption": "Person 2, picture 35: picture and grid",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s8Person3Image": {
+    "image": "faceRecognition/fehler-person3-bild219.png",
+    "caption": "Person 3, picture 219: picture and grid",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  },
+  "s8Person5Image": {
+    "image": "faceRecognition/fehler-person5-bild52.png",
+    "caption": "Person 5, picture 52: picture and grid",
+    "copyright": {
+      "licence": "unknown",
+      "author": "LFW Dataset (2007)"
+    }
+  }
+}
